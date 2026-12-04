@@ -146,6 +146,11 @@ jobs:
           sh scripts/comment-rules.sh --selftest
           sh scripts/comment-rules.sh
 
+      # Both self-tests above, run for commits from a linked worktree of a
+      # throwaway repository, which must leave that repository alone. Git alone.
+      - name: Self-tests from a worktree
+        run: sh scripts/worktree-selftest.sh
+
       # Deliberately NOT cached. Measured: the download takes under 4 s and
       # hashing it 0.2 s, so a cache would save nothing worth having - while
       # a cache hit would skip the script's SHA-256 verification entirely.

@@ -12,6 +12,7 @@ toml_edit = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }
+serde_json = { workspace = true }
 
 # `unsafe_code = "forbid"` and clippy's `all` group, from the workspace. Without
 # this table a member crate inherits none of them, silently.
