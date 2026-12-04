@@ -360,6 +360,7 @@ sh scripts/impact.sh <NEED_ID>                                 # what a change t
 sh scripts/change-records.sh --staged                          # does every changed requirement have a record?
 sh scripts/comment-rules.sh                                    # no need id in a comment, every code marker well formed
 sh scripts/comment-rules.sh --report                           # long comments and docstrings, for review
+sh scripts/worktree-selftest.sh                                # do the self-tests leave a worktree's repository alone?
 ```
 
 The tests write a JUnit report to `target/nextest/default/junit.xml`, and a test still running after
@@ -383,10 +384,16 @@ degrade rather than block: a missing `ubc` or a missing `cargo` skips its own ga
 rather than failing the commit, a missing nextest falls back to `cargo test`, and the Rust steps are
 skipped while the workspace has no crates in it.
 
-The self-test is the one step restricted to commits that can affect it — the metamodel, the fixtures,
+The metamodel self-test is restricted to commits that can affect it — the metamodel, the fixtures,
 the driver, or the pinned `ubc` version. It costs around a quarter of a second per fixture, and it is
 safe to filter precisely because each fixture is checked as a one-file project, so editing prose in
 `docs/` cannot change its result. CI runs it unconditionally regardless.
+
+Two more steps run only when what they prove is staged, and CI runs both unconditionally: the
+change-records self-test, about eleven seconds on Windows, and `scripts/worktree-selftest.sh`, about
+forty. That one commits from a linked worktree of a throwaway repository, where git hands the hook
+`GIT_DIR` and `GIT_INDEX_FILE` as absolute paths into the repository, and checks that the
+comment-rules and change-records self-tests leave it alone.
 
 Every `ubc` step except the self-test is licensed through ubCode's free open-source grant, which is
 determined from the repository's remote and needs network access — the answer is then cached for a

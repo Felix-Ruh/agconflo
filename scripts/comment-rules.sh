@@ -115,6 +115,12 @@ report() {
 }
 
 selftest() {
+    # Git's variables naming a repository, cleared so that every git command below
+    # works on the scratch repository. A hook run from a linked worktree gets
+    # GIT_DIR and GIT_INDEX_FILE pointing into the repository being committed to
+    # (scripts/worktree-selftest.sh).
+    # shellcheck disable=SC2046
+    unset $(git rev-parse --local-env-vars)
     scratch=$(mktemp -d) || exit 2
     trap 'rm -rf "$scratch"' EXIT
     ( cd "$scratch" && git init -q . && git config core.autocrlf false ) || exit 2

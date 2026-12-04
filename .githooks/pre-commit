@@ -317,6 +317,22 @@ sh scripts/comment-rules.sh --selftest > /dev/null ||
 sh scripts/comment-rules.sh --staged ||
     fail "a comment names a need or a marker is malformed - see AGENTS.md, 'Comments and docstrings'"
 
+# --- self-tests from a worktree ----------------------------------------------
+# A commit from a linked worktree hands this hook GIT_DIR and GIT_INDEX_FILE as
+# absolute paths into the repository, and the two self-tests above build scratch
+# repositories with plain git commands. scripts/worktree-selftest.sh commits from
+# a linked worktree of a throwaway repository and checks that both self-tests
+# leave it alone. It runs them three times over, about forty seconds on Windows,
+# so it runs only when this hook, either script or the test itself is staged.
+# CI runs it unconditionally.
+
+if git diff --cached --name-only |
+    grep -qE '^(\.githooks/pre-commit|scripts/(comment-rules|change-records|worktree-selftest)\.sh)$'; then
+    echo "pre-commit: self-tests from a worktree"
+    sh scripts/worktree-selftest.sh ||
+        fail "a self-test changed the repository it was run for - run 'sh scripts/worktree-selftest.sh'"
+fi
+
 # --- rust --------------------------------------------------------------------
 # Written before the first crate existed and skipped until it did, so that it
 # never had to be remembered and retrofitted; each step was tripped once when
