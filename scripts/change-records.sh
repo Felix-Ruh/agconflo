@@ -146,6 +146,11 @@ check() {
 # Build a scratch repository, plant each kind of change, and require the check
 # to refuse exactly the ones it should. Run against both modes.
 selftest() {
+    # Git's variables naming a repository, cleared so that every git command below
+    # works on the scratch repository. A hook run from a linked worktree gets
+    # GIT_DIR and GIT_INDEX_FILE pointing into the repository being committed to.
+    # shellcheck disable=SC2046
+    unset $(git rev-parse --local-env-vars)
     scratch=$(mktemp -d) || exit 2
     trap 'rm -rf "$scratch"' EXIT
     cd "$scratch" || exit 2
