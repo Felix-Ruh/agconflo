@@ -73,11 +73,11 @@ error, since code comes after its requirement; the review report
    Not ``compile_fail`` doctests: the test runner does not run doctests
    (``EVD_NEXTEST_NO_DOCTESTS``), so such a case would never produce a result.
    Not ``trybuild`` either, which compares the compiler's whole output against a
-   stored copy - wording, layout, line numbers - while the toolchain follows
-   stable, so a new compiler could fail those cases with no code having
-   changed; it also rebuilt every dev-dependency for its scratch project,
-   measured at 9 s from cold. What a case needs asserted is narrower: the error
-   code, and the phrase naming why the code was refused.
+   stored copy - wording, layout, line numbers - while the toolchain moves to
+   each new stable release, so a new compiler could fail those cases with no
+   code having changed; it also rebuilt every dev-dependency for its scratch
+   project, measured at 9 s from cold. What a case needs asserted is narrower:
+   the error code, and the phrase naming why the code was refused.
 
    Each snippet is the body of ``main`` in a project of its own under
    ``<target>/compile-fail/<case>/``, depending on the crate by path and checked
