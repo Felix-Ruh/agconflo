@@ -81,11 +81,15 @@ error, since code comes after its requirement; the review report
 
    Each snippet is the body of ``main`` in a project of its own under
    ``<target>/compile-fail/<case>/``, depending on the crate by path and checked
-   with ``cargo check``. The projects share one target directory, so the crate
-   is compiled for them once and cargo's lock serialises concurrent cases, and
-   it is compiled there without ``cfg(test)``: a snippet sees exactly what a
-   dependent crate would. A refusal is evidence only beside a neighbouring
-   snippet that is seen to compile.
+   with ``cargo check``. ``<target>`` is the target directory ``cargo metadata``
+   names, not one read off the test binary's path: cargo calls the layout of
+   its build directory internal, and 1.100 moved the test binary out of
+   ``deps/`` (``EVD_TEST_BINARY_OUTSIDE_DEPS``). The projects share one target
+   directory, so the crate is compiled for them once and cargo's lock
+   serialises concurrent cases, and it is compiled there without
+   ``cfg(test)``: a snippet sees exactly what a dependent crate would. A
+   refusal is evidence only beside a neighbouring snippet that is seen to
+   compile.
 
 .. code_note:: A workflow definition holds every malformed shape
    :id: NOTE_WORKFLOW_SHAPE

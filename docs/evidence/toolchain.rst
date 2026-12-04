@@ -505,3 +505,19 @@ against.
    the other names it in its observation, and ``any(f IN [n.title,
    n.statement, n.observation, n.content] WHERE f CONTAINS "setuid")``
    matched both.
+
+.. evd:: A unit-test binary runs from outside deps/ since cargo 1.100
+   :id: EVD_TEST_BINARY_OUTSIDE_DEPS
+   :evd_kind: measurement
+   :observed_on: 2026-12-04
+   :observation: With cargo 1.100.1 the agconflo-core unit-test binary ran from target/debug/build/agconflo-core/<hash>/out/, where cargo 1.96.0 ran it from target/debug/deps/.
+
+   Taken on the development machine with both toolchains installed side by
+   side, each building into a target directory of its own. On 1.96.0 the
+   compile-fail cases passed; on 1.100.1 the three test functions holding
+   them failed, each because the test binary's path held no ``deps``
+   directory. CI, which takes the runner image's ``stable``, failed the same
+   three with the same message on a branch that changed only ``CLAUDE.md``.
+   Cargo's documentation calls the build directory's layout internal and
+   subject to change, and dates this change to 1.100.0. The target directory
+   is a field of ``cargo metadata``'s output, which it documents.

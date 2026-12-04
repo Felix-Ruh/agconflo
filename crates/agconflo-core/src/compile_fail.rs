@@ -6,7 +6,7 @@
 //! with `cargo check`. A snippet that compiles, a refusal with another error
 //! code, and cargo not starting at all each fail the assertion.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
 
 /// Asserts that `body` does not compile, refused with error `code` and a
@@ -70,14 +70,29 @@ fn check(case: &str, body: &str) -> Result<(), String> {
     }
 }
 
-/// The target directory this test binary was built into. The binary runs from
-/// `<target>/<profile>/deps/`, which also holds when the target directory has
-/// been moved with `CARGO_TARGET_DIR`.
+/// The workspace's target directory, as `cargo metadata` names it. Panics when
+/// cargo cannot be started or fails, or its output names no target directory.
 fn target_dir() -> PathBuf {
-    let exe = std::env::current_exe().expect("the test binary knows its own path");
-    exe.ancestors()
-        .find(|dir| dir.ends_with("deps"))
-        .and_then(|deps| deps.parent()?.parent())
-        .map(Path::to_path_buf)
-        .unwrap_or_else(|| panic!("{} is not inside <target>/<profile>/deps", exe.display()))
+    let output = Command::new(env!("CARGO"))
+        .args([
+            "metadata",
+            "--format-version",
+            "1",
+            "--no-deps",
+            "--offline",
+        ])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .unwrap_or_else(|error| panic!("cargo metadata could not be started: {error}"));
+    assert!(
+        output.status.success(),
+        "cargo metadata failed:\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let metadata: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("cargo metadata prints JSON");
+    metadata["target_directory"]
+        .as_str()
+        .map(PathBuf::from)
+        .expect("cargo metadata names the target directory")
 }
