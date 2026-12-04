@@ -29,11 +29,26 @@ transcript first inherits the previous agent's framing, its mistakes included.
 ### Reading the transcript
 
 It lives at `~/.claude/projects/<project-slug>/<session-uuid>.jsonl`, and the current session's
-uuid is in the scratchpad path given in the environment — no guessing from modification times. It
-keeps everything the terminal no longer renders, because compaction drops rows from the model's
-context, not from the file.
+uuid is in the environment variable `CLAUDE_CODE_SESSION_ID` — not in the scratchpad path any
+more, and no guessing from modification times. It keeps everything the terminal no longer renders,
+because compaction drops rows from the model's context, not from the file.
 
-Four things make a naive extraction wrong, all of them measured:
+**Where the `claude-history` command is installed, use it** (`claude-history --help` answers). It
+is a standard-library Python script with its own README and a self-check against the raw logs, it
+knows every trap listed below, and it never prints a tool result:
+
+```sh
+claude-history --current --user  -o <scratchpad>/user.md    # every human message, in full
+claude-history --current --tails -o <scratchpad>/tails.md   # per response, its last words
+```
+
+Read `user.md` whole: it holds the messages typed during a turn and the answers to questions too,
+and at the top how far back the log goes and whether it is complete. Read `tails.md` from the end:
+the assistant's text after each response's last tool call, in full for the newest compaction
+segments and shortened the older they are. Go into a turn in detail (`--turn N -d`) only where a
+human message points at it.
+
+Without the command, extract yourself. These make a naive extraction wrong, all of them measured:
 
 - **Filter per content block, not per row.** Prose written before a tool call sits in the *same*
   assistant row as the `tool_use` block.
@@ -49,6 +64,13 @@ Four things make a naive extraction wrong, all of them measured:
 - **The file can hold the same rows twice.** Whole stretches are re-appended with identical
   `uuid`s, which makes counts of messages and of compaction boundaries alike come out wrong. Keep a
   set of seen `uuid`s and skip repeats.
+- **An answer given through the question tool is a tool result**: the `toolUseResult` of the
+  `AskUserQuestion` call, its `answers` keyed by question. Skipping every tool result drops these
+  decisions, approvals included.
+- **A subagent's report is in the subagent's own log**,
+  `<session-uuid>/subagents/agent-<id>.jsonl`: a `SubagentHandback` call's `input.message`, or,
+  without one, the text of its last message when that message ended the turn (`stop_reason`
+  `end_turn` or `stop_sequence`, no tool call after it). Both forms occur, about half each.
 
 Extract everything to the scratchpad and read selectively from there: every human message in full,
 used as an index into the rest, and the assistant's own prose only for the last few turns — the
