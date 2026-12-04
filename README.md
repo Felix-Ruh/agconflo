@@ -309,10 +309,10 @@ agconflo run manifest.toml --record run.toml --models models.toml --grants grant
 - **Git.** On Windows, [Git for Windows](https://git-scm.com/download/win) — it supplies the POSIX
   `sh`, `curl`, `unzip` and `sha256sum` that the setup scripts and the commit hook need, so nothing
   else has to be installed for them.
-- **Rust**, via [rustup](https://rustup.rs). `rust-toolchain.toml` pins the channel and components,
-  so the right ones are installed on first use. `agconflo-lua` builds Lua from its C source, so it
-  needs the C compiler Rust's own toolchain already relies on — the MSVC build tools on Windows —
-  and no Lua installed anywhere.
+- **Rust**, via [rustup](https://rustup.rs). `rust-toolchain.toml` pins the exact Rust release and
+  its components, so the right ones are installed on first use. `agconflo-lua` builds Lua from its C
+  source, so it needs the C compiler Rust's own toolchain already relies on — the MSVC build tools
+  on Windows — and no Lua installed anywhere.
 - **Docker**, running, for the tests of a tool's container, with the two images they pin present:
   `docker pull alpine@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6` and
   `docker pull python@sha256:cea0e6040540fb2b965b6e7fb5ffa00871e632eef63719f0ea54bca189ce14a6`.
