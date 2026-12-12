@@ -134,3 +134,4 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    process/verification
    process/plan
    process/author-need
+   process/change-metamodel

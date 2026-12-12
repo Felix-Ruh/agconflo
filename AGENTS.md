@@ -115,7 +115,7 @@ Categories that produce hits here:
   only the review sees a reason with no id in it.
 - **Blast radius, not diff.** Which documents, rules, fixtures and gates reach the thing that
   changed. Editing `schemas.json` reaches every golden below the rule you touched, for the reason
-  the README gives under "Changing a rule".
+  `RULE_APPEND_NEW_SCHEMA_RULES` gives.
 - **Mechanical.** Line endings, a bare key landing inside the previous table of a TOML file, a
   document added but never listed in the toctree.
 
@@ -148,7 +148,7 @@ what it found, the fixes included. "Nothing found" is said only with what was lo
 ## Tests
 
 Three kinds, all expected, none an alternative to the others. **`test_kind` declares the first and
-the third. The second is a proof technique, not a need type — do not add an enum value for it.**
+the third; the second is a proof technique (`RULE_NO_DEFECT_CATCHING_TEST_KIND`).**
 
 | Kind | What it asserts | When it must fail |
 | --- | --- | --- |
@@ -199,43 +199,8 @@ They are rules of gathering facts and of testing, in the requirements graph: `MA
 
 ## Gates that go green without checking anything
 
-Measured, not folklore. Each of these reports success while doing less than it appears to. The two
-that live in the metamodel are in the README, under "Changing a rule"; these are the rest.
-
-**`ubc check <path>` filters diagnostics; it does not scope the check.** The whole project is
-resolved either way, and findings outside `<path>` are dropped. On a project carrying eight
-diagnostics in `decisions/`, `check --deny warning stakeholder/context.rst` prints `No errors
-found.` and exits 0. Passing a path does now print a notice that the whole project was resolved,
-which is the only hint. Never pass a path when the question is "is the project clean" — use the
-`( cd docs && ../tools/ubc check --deny warning )` subshell.
-
-**A Cypher gate is vacuously green in more ways than it looks.** Without `--strict`, an unknown
-label or property is a warning with an empty result and exit 0: `MATCH (n:not_a_real_type) RETURN
-n.id` prints `[]` and exits 0, and exits 1 only under `--strict`. But `--strict` catches just the
-unknown name — a well-formed query matching nothing still exits 0. **Pass `--strict` and count the
-rows yourself.** A gate asserting "no need violates this" is otherwise indistinguishable from one
-whose query could never match.
-
-**`-c 'source.include=[…]'` resolves against the current directory, not against `--project`.** From
-the repository root, `query cypher --project docs-selftest -c 'source.include=["fixtures/x.rst"]'`
-matches zero needs and prints `[]` with exit 0, while the same command run from inside
-`docs-selftest/` finds all of them. A scoped query is therefore run from inside its project, as
-`scripts/cypher-gates.sh` does, and a scoped gate needs a planted offender to prove it matched
-anything at all.
-
-**Cypher's regex is not `schemas.json`'s regex.** `=~` matches the whole value, so
-`n.statement =~ "shall"` returns nothing where `n.statement =~ ".*shall.*"` returns every
-stakeholder requirement. `\b` does not work either: `n.id =~ ".*\bSELF.*"` matches zero needs
-where `".*SELF.*"` matches one. A gate written with either mistake passes by matching nothing.
-
-**A stray key in `ubproject.toml` is dropped without a word.** It produces no diagnostic and it
-does not appear in `ubc config`. TOML also means a bare key appended at the end of the file belongs
-to whatever table precedes it rather than to the document, so it can be both misplaced and ignored.
-**Verify a config change by finding it in `ubc config` output**, never by the absence of complaints.
-
-**Declaring an enum field is already a rule.** A value outside it is `needs.invalid_field_value` at
-warning severity, and every gate here runs `--deny warning`, so it fails the build. Adding or
-changing an enum value is a change that needs its own fixture, not a neutral edit.
+They are rules of asking the graph and of changing the metamodel, in the requirements graph, each
+resting on the measurement of its trap: `MATCH (r:rule)-[:supported_by]->(e:evd)-[:concerns]->(t:tool {id: "TOOL_UBC"}) RETURN r.id, e.id`.
 
 ## Comments and docstrings
 
@@ -354,16 +319,10 @@ would be refused for before it is added to the script's `HELD`.
 
 ## Stop and ask when
 
-- a golden file moves that was not predicted;
 - anything is about to be merged, or anything a workflow run produced is about to be pushed.
 
 ## Never
 
-- Never bless golden files without reading the diff. Blessing blindly turns a broken rule into an
-  expectation, which is the one way this harness fails while staying green.
-- Never weaken a rule to make your own material pass.
-- Never add a coverage rule. It fires on everything not yet built and blocks the first step of
-  authoring; coverage is a query here.
 - Never commit a secret. This repository is public from its first commit, so a leak is permanent.
 - Never let a test, a probe or a live run use a provider key found in the environment -
   `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or any other - unless the maintainer allows it for that run.

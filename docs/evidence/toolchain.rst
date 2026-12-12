@@ -639,3 +639,17 @@ against.
    as null, neither true nor false, so the need drops out of a test and of its
    negation alike: a Cypher gate cannot find a missing field, only a wrong
    one. A missing field is a ``required`` rule of ``schemas.json``.
+
+.. evd:: contains passes a list holding one right target among wrong ones
+   :id: EVD_CONTAINS_MISSES_A_MIXED_LIST
+   :concerns: TOOL_UBC
+   :evd_kind: measurement
+   :observed_on: 2026-12-12
+   :observation: A rule whose during list named an activity and a tool was reported once, by the items half of its network rule, while the contains half passed it for holding one target of the right type.
+
+   Seen on ubc 0.35.0 in ``docs-selftest/fixtures/rule_knowledge_links.rst``,
+   whose ``RULE_KL_MIXED_ACTIVITY`` is reported in its expected output only as
+   ``local_fail`` of ``rule-must-apply-during-an-activity``, where the rule
+   applying during nothing, ``RULE_KL_NO_ACTIVITY``, is reported as
+   ``contains_too_few``. Each half catches what the other passes: presence by
+   ``contains`` with ``minContains``, the type of every target by ``items``.

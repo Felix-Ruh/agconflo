@@ -595,51 +595,9 @@ reports every document that no toctree reaches — so adding a file under `docs/
 `docs/index.rst` fails the build rather than leaving it to be read by nobody. A mistyped entry is caught
 from the other side, as a reference to a document that does not exist.
 
-### Changing a rule
+### Changing a rule or a gate
 
-`docs-selftest/` holds deliberately invalid needs. Each fixture breaks one rule on purpose, and
-`docs-selftest/expected/` records the exact diagnostics that break must produce.
-
-It exists because a wrongly shaped rule in `ubc` can be **silently ignored**, leaving the project green.
-Of the four shapes measured, two still do that on the pinned version — a misspelled keyword, and a
-keyword of the wrong kind for the field — while a composite keyword in the wrong place is now rejected,
-and a rule about a need's body is reported as a configuration warning. A rule of the right shape can
-also simply match the wrong thing, which nothing reports at all. So a rule that has never been seen to
-fail cannot be assumed to work.
-
-A rule's `message` is printed under each finding as a note, so it appears in the golden files too:
-editing a message moves its fixture's golden, and that diff is read like any other.
-
-After deliberately changing a rule, or bumping the pinned `ubc`:
-
-```
-sh scripts/docs-selftest.sh --bless    # rewrite every golden file
-git diff                               # this diff is the review
-```
-
-Two rules of thumb. **Every rule needs a fixture that fails without it** — the driver refuses to pass a
-rule in `schemas.json` that no golden file mentions. And **append new rules to the end of
-`schemas.json`, never insert**: a rule's array index appears in every message it produces, so inserting
-one re-blesses every golden below it for nothing.
-
-### Adding a Cypher gate
-
-Some checks compare two needs — a requirement's statement against the title of the component it is
-allocated to — and no schema rule can express that. Those are Cypher queries in
-`scripts/gates/<name>.cypher`, run by `sh scripts/cypher-gates.sh`, and a gate passes when its query
-returns no rows. A query must return a column named `offender`; rows without one are refused rather
-than counted as none.
-
-Every gate needs `docs-selftest/fixtures/gate_<name>.rst`, and the runner proves the gate on it before
-trusting it on `docs/`: every need there whose id contains `_BAD_` must be reported, and no other may
-be. The controls matter as much as the offenders — the first version of the subject-agreement gate
-reported five valid requirements and missed one wrong one.
-
-A question whose honest answer is sometimes "yes" is a **report** instead:
-`scripts/reports/<name>.cypher` with a fixture `report_<name>.rst`, proved the same way, whose rows in
-`docs/` are printed for a person to read rather than failing anything.
-`sh scripts/cypher-gates.sh --report` runs them. The hook does not, since output nobody asked for on
-every commit is output nobody reads; CI does, so a report whose query has stopped working fails there.
+Its rules are in the requirements graph: `MATCH (r:rule)-[:during]->(a:activity {id: "ACT_CHANGE_METAMODEL"}) RETURN r.id, r.statement`.
 
 ### Code in the graph
 
