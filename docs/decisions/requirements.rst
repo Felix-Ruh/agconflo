@@ -86,8 +86,8 @@ judge.
    :supported_by: EVD_CHANGE_CHECK_FIRES
    :statement: Agconflo's requirements project shall record every change to an existing requirement as a decision supported by the impact analysis it rests on.
 
-   A change request is carried out by a procedure (``AGENTS.md``, "The change
-   procedure"), and the record is what makes the procedure auditable after the
+   A change request is carried out by a procedure (``RULE_CHANGE_NAMED_IN_THE_PLAN``
+   and the rules after it), and the record is what makes the procedure auditable after the
    pull request is squashed: which requirement, the old and new statement, what
    raised it, which justification applied, and a verdict on every need the
    impact analysis found.

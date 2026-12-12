@@ -19,8 +19,8 @@ requirement's body names its record.
 
 ``scripts/change-records.sh`` refuses a change to an existing requirement's
 statement, pattern, verification method, stakeholder or placing links, or its
-removal, unless the same range adds a line here naming it. The procedure is in
-``AGENTS.md``, under "The V-Model".
+removal, unless the same range adds a line here naming it. The procedure is the
+rules of writing a need, from ``RULE_CHANGE_NAMED_IN_THE_PLAN`` on.
 
 The first five records are the revision the procedure began with: every change
 made to an existing requirement before the procedure existed, from #22 to #27,
@@ -323,7 +323,7 @@ that changed them show through, and are revised here.
    answers the parent's question as exactly as one does. Those three are
    ``DEC_PROMPT_IS_A_CONTEXT``'s choices, and a choice of mechanism belongs in
    a decision, where evidence can move it, rather than in a statement that is
-   not meant to (``AGENTS.md``, "The V-Model").
+   not meant to (``RULE_PROPERTY_NOT_MECHANISM``).
 
    The revised feature moves the parent's own sentence to the call. Its
    "exactly" is the parent's closure, and it names no script, no count and no
@@ -464,8 +464,8 @@ that changed them show through, and are revised here.
    This is the weaker of the two run records, and it says so. While every
    activation belongs to an instance, the two wordings pick out the same type,
    and no test can tell them apart. The case for changing it is the rule that a
-   statement names the property and not the mechanism of its day (``AGENTS.md``,
-   "The V-Model"), and here the property is the parent's own word. Nothing the
+   statement names the property and not the mechanism of its day
+   (``RULE_PROPERTY_NOT_MECHANISM``), and here the property is the parent's own word. Nothing the
    code does changes: it compares with the type the activation carries, which
    is what the revised statement says.
 

@@ -1,7 +1,7 @@
 #!/bin/sh
 #
 # Print everything a change to one need can reach: the impact analysis a change
-# request starts from (AGENTS.md, "Changing a requirement").
+# request starts from (RULE_CHANGE_IMPACT_ANALYSED).
 #
 #     sh scripts/impact.sh <NEED_ID>
 #

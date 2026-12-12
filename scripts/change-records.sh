@@ -7,7 +7,7 @@
 #     sh scripts/change-records.sh --selftest  prove the check on planted changes
 #
 # A requirement answers to its parents, and changing one is a change request
-# with a fixed procedure (AGENTS.md, "Changing a requirement"). The procedure is
+# with a fixed procedure (RULE_CHANGE_NAMED_IN_THE_PLAN on). The procedure is
 # judgement; this is the part of it a machine can hold: whatever changed what an
 # existing requirement obliges must arrive with a record of why.
 #
