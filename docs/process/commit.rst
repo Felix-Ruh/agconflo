@@ -262,7 +262,7 @@ How an agent makes a commit and a pull request, and who pushes and merges.
    :id: RULE_WORK_IN_A_CLONE
    :during: ACT_SETUP
    :derived_from: STKH_SELF_HOSTING
-   :supported_by: EVD_UBC_NO_GRANT_IN_A_WORKTREE
+   :supported_by: EVD_UBC_NO_GRANT_IN_A_WORKTREE, EVD_UBC_NO_GRANT_FOR_A_LOCAL_ORIGIN
    :concerns: TOOL_GIT, TOOL_UBC
    :ears_pattern: ubiquitous
    :audience: all

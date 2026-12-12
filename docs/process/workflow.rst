@@ -160,3 +160,90 @@ does.
    u.content`` of one gives its example, and ``MATCH (u:usage {id:
    "..."})-[:specified_by]->(r) RETURN r.id, r.statement`` what the engine
    does with it.
+
+.. rule:: A tool is granted a copy, never the checkout
+   :id: RULE_GRANT_NO_CHECKOUT
+   :during: ACT_WORKFLOW
+   :derived_from: STKH_TOOLS_CONFINED
+   :supported_by: EVD_TOOLS_LIVE_RUN
+   :concerns: TOOL_GIT, TOOL_DOCKER
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: An agent shall grant a tool's writable folder a copy of the repository made for the run, never the checkout it works in.
+
+   Inside a writable grant a tool may change anything, mistakes included,
+   as ``STKH_TOOLS_CONFINED`` allows. In a copy ``git diff`` shows every
+   change and removing the copy discards them; ``EVD_TOOLS_LIVE_RUN`` read a
+   run's changes that way from a granted worktree.
+
+.. rule:: A tool running ubc is granted a clone whose origin is on GitHub
+   :id: RULE_UBC_TOOL_GETS_A_CLONE
+   :during: ACT_WORKFLOW
+   :derived_from: STKH_SELF_HOSTING
+   :refines: RULE_GRANT_NO_CHECKOUT
+   :supported_by: EVD_UBC_REFUSES_A_WORKTREE, EVD_UBC_NO_GRANT_IN_A_WORKTREE, EVD_UBC_NO_GRANT_FOR_A_LOCAL_ORIGIN
+   :concerns: TOOL_UBC, TOOL_GIT
+   :ears_pattern: optional
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: Where a tool runs ubc, An agent shall grant it a clone whose origin is the repository on GitHub rather than a worktree.
+
+   ubc grants its licence neither in a worktree, mounted or not, nor in a
+   clone whose ``origin`` is a local path, and a gate that cannot run skips
+   itself. ``git clone`` of a local clone names that clone as ``origin``, so
+   ``git -C ../work remote set-url origin
+   https://github.com/Felix-Ruh/agconflo.git`` follows it.
+
+.. rule:: What a root step left is searched for setuid files
+   :id: RULE_SETUID_AFTER_A_ROOT_STEP
+   :during: ACT_WORKFLOW
+   :derived_from: STKH_TOOLS_CONFINED
+   :follows: DEC_STEP_USER_ROOT_INCLUDED
+   :supported_by: EVD_ROOT_STEP_WITHOUT_CAPABILITIES, EVD_GIT_BLIND_TO_SETUID
+   :concerns: TOOL_DOCKER, TOOL_GIT
+   :ears_pattern: event
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: When a tool has run as root in a writable folder, An agent shall list the files there whose setuid bit is set before using what the tool left.
+
+   A root step can set the bit on a file it writes, which on the host is then
+   a program running as root for whoever may run it, and ``git diff`` does
+   not show it. ``find ../work -perm -4000`` does.
+
+.. rule:: What every call of a prompt shares comes first
+   :id: RULE_PROMPT_SHARED_PART_FIRST
+   :during: ACT_WORKFLOW
+   :derived_from: STKH_PROMPT_CACHE_REUSED
+   :supported_by: EVD_REPEATED_PREFIX_SERVED_FROM_CACHE
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: An agent writing a workflow's script shall put the part of a prompt that every call of it shares before the part that changes.
+
+   What calls share from their first byte is what a provider caching by
+   itself reuses across them. Marking where a prompt's shared part ends, for
+   a cache that needs marks, is left undone
+   (``DEC_CACHE_MARKED_BEFORE_A_CONTINUATION``).
+
+.. rule:: A model cached only when marked is named through its provider's adapter
+   :id: RULE_MARKED_CACHE_THROUGH_ITS_ADAPTER
+   :during: ACT_WORKFLOW
+   :derived_from: STKH_PROMPT_CACHE_REUSED
+   :follows: DEC_CACHE_MARKS_THROUGH_GENAI
+   :supported_by: EVD_GENAI_CACHE_MARKS_BY_ADAPTER
+   :concerns: TOOL_GENAI
+   :ears_pattern: optional
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: Where a role is played by a model whose provider caches only what a request marks, An agent shall name the model through that provider's own adapter.
+
+   ``anthropic::claude-...`` rather than the same model through OpenRouter,
+   where ``genai`` drops the marks and the model runs uncached.
+   ``DEC_CACHE_MARKED_BEFORE_A_CONTINUATION`` lists what each provider is
+   given.
