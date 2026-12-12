@@ -584,6 +584,7 @@ docs/decisions/           choices made, grouped by what they are about
 docs/decisions/changes    every change to an existing requirement, with its impact analysis
 docs/evidence/            measurements the decisions rest on
 docs/test-runs.json       the latest run of each test case, written by the importer
+docs/process/             the knowledge an agent works from: activities, tools, the rules of each
 workflows/                the development workflows Agconflo runs on itself, one folder each
 ```
 
