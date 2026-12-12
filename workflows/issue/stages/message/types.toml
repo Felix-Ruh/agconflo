@@ -1,0 +1,23 @@
+# Word the commit: a subject, what was wrong, what was changed. Three sentences, each from a
+# step of its own. Everything in the message that is a count or a result of a run is put there
+# by the caller from what was measured, never by a model.
+
+[types.given]
+required = { text = "note" }
+output = "note"
+
+[types.subject]
+required = { task = "note", diff = "note" }
+output = "subject"
+
+[types.problem]
+required = { task = "note", shown = "note" }
+output = "problem"
+
+[types.change]
+required = { task = "note", plan = "note", diff = "note" }
+output = "change"
+
+[types.sheet]
+required = { subject = "subject", problem = "problem", change = "change" }
+output = "note"

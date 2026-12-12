@@ -1,0 +1,49 @@
+name = "check"
+output = "result"
+
+# what the run is handed
+[instances.claim]
+node_type = "given"
+
+[instances.about]
+node_type = "given"
+
+# one attempt: an experiment, what it should show, the run, and three readings of the result
+[instances.experiment]
+node_type = "experiment"
+calls = ["sh"]
+bindings = { claim = "claim", about = "about", tried = { from = "more", input = "tried", first = { text = "" } } }
+
+[instances.expect]
+node_type = "expect"
+bindings = { claim = "claim", command = "experiment" }
+
+[instances.run]
+node_type = "sh"
+bindings = { command = "experiment" }
+
+[instances.usable]
+node_type = "usable"
+bindings = { claim = "claim", command = "experiment", output = "run" }
+
+[instances.shows]
+node_type = "shows"
+bindings = { claim = "claim", command = "experiment", expect = "expect", output = "run", usable = "usable" }
+
+[instances.observed]
+node_type = "observed"
+bindings = { claim = "claim", command = "experiment", output = "run", usable = "usable" }
+
+[instances.tally]
+node_type = "tally"
+bindings = { tried = { from = "more", input = "tried", first = { text = "" } }, command = "experiment", expect = "expect", output = "run", usable = "usable", shows = "shows", observed = "observed" }
+
+# another attempt while the last one settled nothing and fewer than three were made
+[instances.more]
+node_type = "more"
+bindings = { tried = "tally" }
+branches = { again = ["experiment", "tally"], done = ["result"] }
+
+[instances.result]
+node_type = "result"
+bindings = { claim = "claim", tried = { from = "more", input = "tried" } }

@@ -1,0 +1,16 @@
+workflow = "flow.toml"
+types = ["types.toml"]
+budget = 20
+
+[scripts]
+given = "../../lib/given.lua"
+subject = "steps.lua"
+problem = "steps.lua"
+change = "steps.lua"
+sheet = "sheet.lua"
+
+[modules]
+ask = "../../lib/ask.lua"
+
+[limits]
+model_calls = 4

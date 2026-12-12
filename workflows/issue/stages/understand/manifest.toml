@@ -1,0 +1,25 @@
+workflow = "flow.toml"
+types = ["types.toml"]
+budget = 120
+
+[scripts]
+given = "../../lib/given.lua"
+asked = "steps.lua"
+kind = "steps.lua"
+files = "steps.lua"
+how = "steps.lua"
+claim = "steps.lua"
+users = "steps.lua"
+tests = "steps.lua"
+docs = "steps.lua"
+sheet = "sheet.lua"
+
+[modules]
+ask = "../../lib/ask.lua"
+blocks = "../../lib/blocks.lua"
+
+[tools]
+sh = "run"
+
+[limits]
+model_calls = 30
