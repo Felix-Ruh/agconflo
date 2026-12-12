@@ -65,7 +65,7 @@ Each stage is an agconflo workflow of its own under `stages/`, started by `run.s
 **`run.sh` is a stopgap, and so is the split into seven workflows it drives.** The workflow
 belongs in one graph: its lists split into steps, its choices as branches, its git work and its
 checks as tool steps. The engine cannot hold it that way yet. Each gap is an engine need,
-filed in `Felix-Ruh/agconflo-issues` (`AGENTS.md`, "What the work is for"). The workflow is
+filed in `Felix-Ruh/agconflo-issues` (`RULE_ENGINE_LIMIT_IS_A_FINDING`). The workflow is
 rebuilt on the engine once the needs below it depends on are built, and `run.sh` goes then.
 
 | what stands in for the graph | the engine need that removes it |

@@ -182,7 +182,7 @@ description = "Run a shell command with sh in /work, in a container that has ubc
 [types.read_file]
 required = { path = "note" }
 output = "note"
-description = "Read one file. path is relative to /work: the repository is the folder repo, so a path looks like repo/AGENTS.md."
+description = "Read one file. path is relative to /work: the repository is the folder repo, so a path looks like repo/README.md."
 
 [types.write_file]
 required = { path = "note", text = "note" }

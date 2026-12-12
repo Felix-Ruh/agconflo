@@ -47,7 +47,7 @@ tool step (`Felix-Ruh/agconflo-issues#7`).
 
    **A limit of the engine is not a defect of the workflow.** Where the workflow could not be
    written or run the way its work wants, file the need in `Felix-Ruh/agconflo-issues`, in terms
-   that hold for any workflow (`AGENTS.md`, "What the work is for"), name it in the round, and
+   that hold for any workflow (`RULE_ENGINE_LIMIT_IS_A_FINDING`), name it in the round, and
    leave it off the tally sheet: what puts it right is the engine.
 
 5. **Enter each finding in `TALLY.md`.** If the defect is there already, add this round to it;

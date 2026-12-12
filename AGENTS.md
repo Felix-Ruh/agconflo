@@ -16,33 +16,8 @@ committing.**
 
 ## What the work is for
 
-Agconflo's engine is given what its own development workflows are shown to need
-(`STKH_ENGINE_FROM_WORKFLOW_NEEDS`), and this repository does nothing else: a workflow is written
-the way its work wants to be done, what the engine cannot do for it becomes a requirement of the
-engine, the requirement is built, the workflow is rewritten to use it, and it runs again. The
-README has the loop under "How it is built". For whoever works here it means four things.
-
-- **A limit of the engine is a finding, never a constraint.** When a workflow cannot be written
-  or run the way its work wants - a loop that cannot sit where it belongs, a choice that has to
-  hide in a script, a list that cannot be split, anything a shell script around `agconflo` has to
-  do - do not design around it. Write down what the workflow needs, in terms that would hold for
-  any workflow, with what was measured, as an issue (below).
-- **A need a workflow was shown to have is a stakeholder requirement already.** The maintainer
-  gave his word for all of them at once, so writing one is not the stop-and-ask that inventing a
-  stakeholder requirement otherwise is. It is written like any other - a property and not a
-  mechanism, naming no workflow - and built through the V. A decision resting on "no workflow
-  needs this" is superseded on the evidence of one that does, by a new decision, the ordinary
-  way. Existing requirements still change only by the change procedure.
-- **A stopgap says that it is one.** Where a workflow has to keep running before the engine can
-  do what it needs, the workaround is named as such in the workflow's README and in the issue,
-  with what removes it, and it goes when that is built.
-- **Nothing in the engine knows a workflow.** What is built is the general capability. The
-  workflow that showed the need is its evidence and its first user.
-
-**Issues** are kept in a private repository, `Felix-Ruh/agconflo-issues`, because this one is
-public and its issues would be too: `gh issue list -R Felix-Ruh/agconflo-issues`. A pull
-request here names the issue it settles as `Closes Felix-Ruh/agconflo-issues#N` in its
-description, and whoever merges it looks afterwards whether the issue is closed.
+Its rules are in the requirements graph: `MATCH (r:rule)-[:during]->(a:activity {id: "ACT_WORKFLOW"}) RETURN r.id, r.statement`,
+and issues are kept in `Felix-Ruh/agconflo-issues` (`RULE_ISSUES_IN_THE_PRIVATE_REPOSITORY`).
 
 ## The cycle
 
