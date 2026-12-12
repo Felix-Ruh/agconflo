@@ -1,0 +1,314 @@
+==================
+The issue workflow
+==================
+
+The development workflow that works one issue from its text to one commit on
+the local model, its stopgaps, and the flaws its runs have shown.
+
+.. workflow:: The issue workflow
+   :id: WORKFLOW_ISSUE
+   :path: workflows/issue
+
+   Works one task - an issue: a defect, a change, an addition - from its text
+   to one commit, on the local model, without a person: the way a single issue
+   is handled by hand, as the rules of work describe it, cut into steps small
+   enough for a small model (``STKH_SMALL_STEPS``).
+
+   **One step, one question.** A model step is shown only what its question
+   needs, thinks for as long as it likes, and answers in a form code can read:
+   one word, one sentence, a short list, one command, one edit to one file. An
+   answer in another form is refused with the reason and asked for again, a
+   few times, and then the step fails; ``lib/ask.lua`` holds the forms. **A
+   list is split**: what a step lists is handled one item at a time, each in a
+   run of its own knowing nothing of the others. **Code does what code can
+   decide**: applying an edit (only if its text stands in the file exactly
+   once), running the checks, reading an exit status, counting, keeping and
+   discarding changes, taking a change out to see a test fail, the commit
+   message's numbers. **Nothing is believed that was not run**: today's
+   behaviour is shown by experiment before anything is planned, each
+   suspicion is settled by an experiment whose expected result is written
+   first, and a test counts once the checks fail with the change taken out.
+
+   Each stage is an agconflo workflow under ``stages/``, run by ``run.sh`` in
+   a clone of the project: ``understand`` (8 model steps, five reading the
+   project with a shell) on a project it cannot write to; the project's checks
+   on the untouched code, which must pass; ``check`` (5 steps an attempt, up
+   to three) on the task's claim, which must show the defect; ``plan`` (8);
+   ``edit`` (1 step an attempt, up to three) for each planned edit, checked by
+   the build command and kept as a commit, then for each planned test,
+   checked by the project's checks; ``suspect`` (5) on the whole diff, the
+   plan's unmeasured assumptions added to its list; ``check`` for each
+   suspicion in a throwaway copy, and for each confirmed one, up to five,
+   ``edit`` to put it right, ``edit`` for its test and ``check`` again; each
+   change taken out alone with the checks run, which must fail; the checks on
+   the final state, which must pass; and ``message`` (3), after which the
+   clone's commits become one whose message ends with what the run measured.
+
+   Run once per machine, and again when the pinned toolchain or
+   ``Cargo.lock`` changes: ``cargo build``, then ``sh
+   workflows/issue/prepare.sh``, which builds the tool image and fetches the
+   crates. Then ``sh workflows/issue/run.sh --task TASK.md --project PATH
+   --profile PROFILE.sh --out NEW/FOLDER``. The task is the issue's text, its
+   title on the first line. The profile sets ``IMAGE`` (the tool image),
+   ``BUILD`` (a quick check after an edit), ``GATE`` (the tests, exit 0 a
+   pass), ``NOTES`` (a file saying how the project is worked on), and
+   optionally ``CACHE`` (granted as ``/work/cache``) and ``STEP_SECONDS``;
+   ``BUILD`` and ``GATE`` run in ``/work`` with the project at ``project``.
+
+   The run folder holds ``journal.txt``, ``report.md``, ``out/`` (each stage
+   run's result), ``records/`` (what every step was shown and answered),
+   ``edits.txt``, ``review.txt``, ``proof.txt``, ``message.txt`` and
+   ``work/project``, whose branch ``issue/work`` carries the commit. Exit
+   status 0 committed; 1 a stage failed; 2 a bad command line or a machine not
+   prepared; 3 today's behaviour could not be shown as the task describes it;
+   4 the checks fail before any change; 5 no change was made; 6 the checks
+   fail on the final state. Its commits are made as ``agconflo workflow``,
+   unsigned and without the project's hooks, and never pushed
+   (``RULE_WORKFLOW_RUN_NEVER_PUSHED``).
+
+   ``models.toml`` names the model (``DEC_WORKFLOWS_ON_THE_LOCAL_MODEL``).
+   ``fixtures/`` holds small projects with a task each, for trying a change:
+   ``sh workflows/issue/fixtures/try.sh FIXTURE NEW/FOLDER`` makes the
+   fixture a repository in ``NEW/FOLDER/source`` and runs the workflow on it
+   into ``NEW/FOLDER/run``.
+
+.. stopgap:: Seven workflows chained by a script
+   :id: STOPGAP_STAGES_CHAINED_BY_A_SCRIPT
+   :concerns: WORKFLOW_ISSUE
+   :removed_by: Felix-Ruh/agconflo-issues#4
+
+   The workflow belongs in one graph: its lists split into steps, its choices
+   as branches, its git work and checks as tool steps. ``run.sh`` chains seven
+   workflows, each a straight chain with at most one loop. A workflow invoked
+   as a node of another is built (Felix-Ruh/agconflo-issues#1); a loop inside a
+   loop, and a loop working on what an earlier one made, are not.
+
+.. stopgap:: One run for each item of a list
+   :id: STOPGAP_ONE_RUN_PER_ITEM
+   :concerns: WORKFLOW_ISSUE
+   :removed_by: Felix-Ruh/agconflo-issues#2
+
+   ``run.sh`` starts one run for each planned edit, planned test, suspicion
+   and change to take out again.
+
+.. stopgap:: A step skipping itself in code
+   :id: STOPGAP_STEP_SKIPS_ITSELF
+   :concerns: WORKFLOW_ISSUE
+   :removed_by: Felix-Ruh/agconflo-issues#3
+
+   Where the graph should branch, ``shows.lua`` answers "unclear" without
+   asking when the command broke down.
+
+.. stopgap:: Throwaway copies made by the script
+   :id: STOPGAP_THROWAWAY_COPIES_BY_THE_SCRIPT
+   :concerns: WORKFLOW_ISSUE
+   :removed_by: Felix-Ruh/agconflo-issues#6
+
+   ``run.sh`` copies the project for each check and throws the copy away, and
+   keeps a grants file of its own for the stages that only read.
+
+.. stopgap:: Exit statuses read out of text
+   :id: STOPGAP_EXIT_STATUS_FROM_TEXT
+   :concerns: WORKFLOW_ISSUE
+   :removed_by: Felix-Ruh/agconflo-issues#8
+
+   The scripts and ``run.sh`` read ``exit status N`` out of a step's output.
+
+.. stopgap:: Steps run one after another
+   :id: STOPGAP_STEPS_ONE_AFTER_ANOTHER
+   :concerns: WORKFLOW_ISSUE
+   :removed_by: Felix-Ruh/agconflo-issues#11
+
+   Many steps and checks share their inputs and nothing else, and still run
+   one after another.
+
+.. stopgap:: A logger in front of the model server
+   :id: STOPGAP_MODEL_LOGGER
+   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
+   :removed_by: Felix-Ruh/agconflo-issues#5
+
+   For a model's thinking, tokens and time; ``MODEL_LOG_TARGET`` tells it
+   where a stage's calls go. The logger is not part of this repository.
+
+.. stopgap:: No profile for agconflo itself
+   :id: STOPGAP_NO_PROFILE_FOR_AGCONFLO
+   :concerns: WORKFLOW_ISSUE
+   :removed_by: Felix-Ruh/agconflo-issues#7
+
+   The workflow cannot yet work on agconflo, whose commit gate a tool step
+   cannot run.
+
+.. flaw:: The review puts right what the change did not break
+   :id: FLAW_REVIEW_FIXES_WHAT_WAS_NOT_BROKEN
+   :flaw_status: open
+   :seen_in: EVD_FIRST_FULL_RUN
+   :concerns: WORKFLOW_ISSUE
+
+   A confirmed suspicion is treated as a defect of the change; nothing asks
+   whether it was already so before it. Behaviour the task never mentioned
+   gets changed, and the project's checks pass: three of the four fixes of
+   the first run did.
+
+.. flaw:: The review's questions are not centred on the change
+   :id: FLAW_REVIEW_NOT_CENTRED_ON_THE_CHANGE
+   :flaw_status: open
+   :seen_in: EVD_FIRST_FULL_RUN
+   :concerns: WORKFLOW_ISSUE
+   :refines: FLAW_REVIEW_FIXES_WHAT_WAS_NOT_BROKEN
+
+   Only one of its five asks what the change broke; "unusual inputs" and
+   "what a user sees" invite weaknesses that were there before, and those
+   became most of the suspicions.
+
+.. flaw:: A fix made in review is not reviewed itself
+   :id: FLAW_REVIEW_FIX_NOT_REVIEWED
+   :flaw_status: open
+   :seen_in: EVD_FIRST_FULL_RUN
+   :concerns: WORKFLOW_ISSUE
+   :refines: FLAW_REVIEW_FIXES_WHAT_WAS_NOT_BROKEN
+
+   The list of suspicions is made once, before any fix, so nothing asks what
+   a fix changed or broke; three fixes changed behaviour and none was looked
+   at again.
+
+.. flaw:: Experiment files end up in the commit
+   :id: FLAW_EXPERIMENT_FILES_COMMITTED
+   :flaw_status: open
+   :seen_in: EVD_FIRST_FULL_RUN
+   :concerns: WORKFLOW_ISSUE
+
+   A step that writes an edit can also write in the clone, everything is
+   staged, and the clean-up goes by a file name.
+
+.. flaw:: No test is shown to fail without the main change
+   :id: FLAW_NO_TEST_SHOWN_TO_FAIL_WITHOUT_THE_CHANGE
+   :flaw_status: open
+   :seen_in: EVD_FIRST_FULL_RUN
+   :concerns: WORKFLOW_ISSUE
+
+   A change is taken out by applying its patch backwards, which fails once a
+   later edit touched the same lines, and the tests meant to catch the defect
+   are never run on the unfixed code when they are written.
+
+.. flaw:: A verdict can contradict its own observation
+   :id: FLAW_VERDICT_CONTRADICTS_ITS_OBSERVATION
+   :flaw_status: open
+   :seen_in: EVD_FIRST_FULL_RUN
+   :concerns: WORKFLOW_ISSUE
+
+   One judgement decides and nothing cross-checks it: 1 of 20 checks.
+
+.. flaw:: A fix that edits only a test is treated as code
+   :id: FLAW_TEST_EDIT_TREATED_AS_CODE
+   :flaw_status: open
+   :seen_in: EVD_FIRST_FULL_RUN
+   :concerns: WORKFLOW_ISSUE
+
+   It is given a test of its own and a revert proof, neither of which makes
+   sense for it.
+
+.. flaw:: Assumptions are checked as suspicions
+   :id: FLAW_ASSUMPTIONS_MIXED_WITH_SUSPICIONS
+   :flaw_status: open
+   :seen_in: EVD_FIRST_FULL_RUN
+   :concerns: WORKFLOW_ISSUE
+
+   The plan's assumptions, good when true, are checked in one list with the
+   review's suspicions, bad when true, and counted and handled alike.
+
+.. flaw:: The same suspicion is checked again in other words
+   :id: FLAW_SAME_SUSPICION_CHECKED_TWICE
+   :flaw_status: open
+   :seen_in: EVD_FIRST_FULL_RUN
+   :concerns: WORKFLOW_ISSUE
+
+   5 of 20 suspicions repeated another.
+
+.. flaw:: The review is not told what each new test is for
+   :id: FLAW_REVIEW_NOT_TOLD_WHAT_TESTS_ARE_FOR
+   :flaw_status: open
+   :seen_in: EVD_FIRST_FULL_RUN
+   :concerns: WORKFLOW_ISSUE
+
+   A test that must pass with and without the change is reported as unable
+   to detect the defect.
+
+.. flaw:: Some questions are too wide for one step
+   :id: FLAW_QUESTION_TOO_WIDE_FOR_ONE_STEP
+   :flaw_status: open
+   :seen_in: EVD_FIRST_FULL_RUN
+   :concerns: WORKFLOW_ISSUE
+
+   A review question over the whole change needed up to 21974 tokens of
+   thinking, and 18 such calls made 40 per cent of the run's output. The
+   thinking was real work (``EVD_A_STEP_THOUGHT_TEN_MINUTES``), so the answer
+   is a smaller question, not a limit on thinking (``RULE_NO_CAP_ON_THINKING``).
+
+.. flaw:: The limit of 30 model calls ends steps still working
+   :id: FLAW_CALL_LIMIT_ENDS_WORKING_STEPS
+   :flaw_status: open
+   :seen_in: EVD_FIRST_FULL_RUN
+   :concerns: WORKFLOW_ISSUE
+
+   Four steps were ended by it, one after 32 minutes, and their work was
+   lost.
+
+.. flaw:: An edit with a sentence around its block is refused
+   :id: FLAW_EDIT_WITH_A_SENTENCE_REFUSED
+   :flaw_status: open
+   :seen_in: EVD_FIRST_FULL_RUN
+   :concerns: WORKFLOW_ISSUE
+
+   After three tries it fails its stage: 1 of 19 edits.
+
+.. flaw:: The commit message counts lines that are no suspicions
+   :id: FLAW_MESSAGE_COUNTS_OTHER_LINES
+   :flaw_status: open
+   :seen_in: EVD_FIRST_FULL_RUN
+   :concerns: WORKFLOW_ISSUE
+
+   Its count of suspicions counts the lines of a file that also holds other
+   lines: 25 for 20.
+
+.. flaw:: Documents are not looked at again after a fix
+   :id: FLAW_DOCUMENTS_NOT_RECHECKED_AFTER_A_FIX
+   :flaw_status: open
+   :seen_in: EVD_FIRST_FULL_RUN
+   :concerns: WORKFLOW_ISSUE
+
+   After a fix made in review, the documents describing the behaviour are not
+   read again; the fixture's README still described the old behaviour.
+
+.. flaw:: The review is out of proportion to the change
+   :id: FLAW_REVIEW_OUT_OF_PROPORTION
+   :flaw_status: open
+   :seen_in: EVD_FIRST_FULL_RUN
+   :concerns: WORKFLOW_ISSUE
+
+   Twenty suspicions and close to three hours for two characters.
+
+.. dec:: The first flaw to fix is the review putting right what was not broken
+   :id: DEC_FIRST_TARGET_OF_THE_ISSUE_WORKFLOW
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :supported_by: EVD_FIRST_FULL_RUN
+   :picks: FLAW_REVIEW_FIXES_WHAT_WAS_NOT_BROKEN
+   :concerns: WORKFLOW_ISSUE
+   :statement: Agconflo's issue workflow shall have its review's habit of putting right what the change did not break fixed first, once its learning rounds begin.
+
+   The other flaws cost time or weaken the evidence; this one changes what the
+   software does in ways nobody asked for, under a commit subject that says
+   something else, with every check passing. The maintainer's words of
+   2026-12-12: "thats the single most problematic thing when using smaller LLM
+   models and should be very high, if not at the very top to be an
+   improvement target", and of what the review is for: "there should be a
+   quite large part of hypothesis be dedicated to find regressions like that.
+   That's the main thing it's for. New bugs and regressions."
+
+   So its fix has three parts, two of them the flaws that refine it: most of
+   the review's questions ask what the change broke or newly got wrong, each
+   as a difference between before and after; a confirmed suspicion is tried on
+   the project as it was before the change, and only what is new with it is
+   put right, what was there before reported as found on the way; and every
+   fix made in review is reviewed the same way. Nothing is fixed before the
+   rounds begin (``RULE_ROUNDS_BEGIN_WITHOUT_STOPGAPS``).

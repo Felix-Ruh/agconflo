@@ -6,11 +6,11 @@ error[needs.schema_network_violation]
 error[needs.schema_network_violation]
   --> (need)
       fixtures/rule_knowledge_links.rst:159:4
-  DEC_KL_WRONG_CONCERNS:concerns/STKH_KL: "stkh_req" is not one of "tool" or "comp" (concerns-must-point-at-a-tool-or-component[67]/local_fail)
+  DEC_KL_WRONG_CONCERNS:concerns/STKH_KL: "stkh_req" is not one of "tool", "comp" or "workflow" (concerns-must-point-at-a-tool-or-component[67]/local_fail)
 error[needs.schema_network_violation]
   --> (need)
       fixtures/rule_knowledge_links.rst:166:4
-  EVD_KL_WRONG_CONCERNS:concerns/RULE_KL_BASE: "rule" is not one of "tool" or "comp" (concerns-must-point-at-a-tool-or-component[67]/local_fail)
+  EVD_KL_WRONG_CONCERNS:concerns/RULE_KL_BASE: "rule" is not one of "tool", "comp" or "workflow" (concerns-must-point-at-a-tool-or-component[67]/local_fail)
 error[needs.schema_network_violation]
   --> (need)
       fixtures/rule_knowledge_links.rst:60:4
@@ -34,7 +34,7 @@ error[needs.schema_network_violation]
 error[needs.schema_network_violation]
   --> (need)
       fixtures/rule_knowledge_links.rst:148:4
-  RULE_KL_WRONG_CONCERNS:concerns/EVD_KL: "evd" is not one of "tool" or "comp" (concerns-must-point-at-a-tool-or-component[67]/local_fail)
+  RULE_KL_WRONG_CONCERNS:concerns/EVD_KL: "evd" is not one of "tool", "comp" or "workflow" (concerns-must-point-at-a-tool-or-component[67]/local_fail)
 error[needs.schema_network_violation]
   --> (need)
       fixtures/rule_knowledge_links.rst:89:4

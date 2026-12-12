@@ -171,3 +171,25 @@ to answer, and an existing one was taken only where it answered as well
 
    What the README keeps beside the line is what has to be known before the
    graph can be asked: how to install ``ubc``, which asks it.
+
+.. dec:: A workflow, its flaws and its stopgaps are needs
+   :id: DEC_WORKFLOW_KNOWLEDGE_IN_THE_GRAPH
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :supported_by: EVD_FIRST_FULL_RUN
+   :statement: Agconflo's requirements metamodel shall hold each development workflow, each flaw seen in its runs and each stopgap it carries as needs of types of their own.
+
+   The learning loop asks of a workflow: which flaws are open, how often each
+   was seen and in which runs, which one a round picked as the worst, which
+   flaw is part of another, which stopgaps it carries and what removes each.
+   A tally sheet in a file answered them as prose, appended to; the graph
+   answers each with a query.
+
+   A ``flaw`` is seen in runs, so ``seen_in`` links it to the evidence of
+   each, and the tally is a count; a round's ``dec`` ``picks`` the one it
+   fixes, resting on its run's evidence. Evidence alone was the alternative
+   for a flaw, and loses: evidence is one sighting on one date, where a flaw
+   spans runs and has a status. A ``stopgap`` is not a flaw: no run found it,
+   the engine's limit made it, and the issue that removes it is a field of
+   its own. A ``workflow`` is a need so that all of these name it in
+   ``concerns`` and a query starts from it; its folder is its ``path``.

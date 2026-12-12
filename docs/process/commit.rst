@@ -254,7 +254,8 @@ How an agent makes a commit and a pull request, and who pushes and merges.
    requirements, ``tests/`` how each is checked, ``code/`` per crate where
    each component requirement is met, ``decisions/`` the choices made with
    ``changes`` for every change to a requirement, ``evidence/`` the
-   measurements, ``process/`` the activities, tools and rules of work.
+   measurements, ``process/`` the activities, tools and rules of work,
+   ``workflows/`` each development workflow with its stopgaps and flaws.
 
 .. rule:: Work happens in a clone, not a linked worktree
    :id: RULE_WORK_IN_A_CLONE

@@ -109,3 +109,10 @@ order: they happen within any of the others.
    Rebuilding what a chat agent knows of its session once its context has
    been compacted into a summary: from the graph and the files, the
    repository's state, and the session's transcript.
+
+.. activity:: Running a learning round
+   :id: ACT_ROUND
+
+   Giving a development workflow the issue an agent works by hand, comparing
+   the two results, recording the workflow's flaws and fixing the worst one
+   (``STKH_WORKFLOWS_LEARN_FROM_EACH_ISSUE``).

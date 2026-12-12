@@ -17,8 +17,11 @@
     "type-rule": { "properties": { "type": { "const": "rule" } } },
     "type-activity": { "properties": { "type": { "const": "activity" } } },
     "type-tool": { "properties": { "type": { "const": "tool" } } },
-    "type-concerning": { "properties": { "type": { "enum": ["rule", "dec", "evd"] } } },
-    "type-concerned": { "properties": { "type": { "enum": ["tool", "comp"] } } }
+    "type-concerning": { "properties": { "type": { "enum": ["rule", "dec", "evd", "flaw", "stopgap"] } } },
+    "type-concerned": { "properties": { "type": { "enum": ["tool", "comp", "workflow"] } } },
+    "type-workflow": { "properties": { "type": { "const": "workflow" } } },
+    "type-flaw": { "properties": { "type": { "const": "flaw" } } },
+    "type-stopgap": { "properties": { "type": { "const": "stopgap" } } }
   },
   "schemas": [
     {
@@ -767,6 +770,195 @@
       "select": { "$ref": "#/$defs/type-concerning" },
       "validate": {
         "network": { "concerns": { "items": { "local": { "$ref": "#/$defs/type-concerned" } } } }
+      }
+    },
+    {
+      "id": "workflow-id-must-start-with-workflow",
+      "severity": "violation",
+      "message": "An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.",
+      "select": {
+        "$ref": "#/$defs/type-workflow"
+      },
+      "validate": {
+        "local": {
+          "properties": {
+            "id": {
+              "pattern": "^WORKFLOW_"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "flaw-id-must-start-with-flaw",
+      "severity": "violation",
+      "message": "An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.",
+      "select": {
+        "$ref": "#/$defs/type-flaw"
+      },
+      "validate": {
+        "local": {
+          "properties": {
+            "id": {
+              "pattern": "^FLAW_"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "stopgap-id-must-start-with-stopgap",
+      "severity": "violation",
+      "message": "An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.",
+      "select": {
+        "$ref": "#/$defs/type-stopgap"
+      },
+      "validate": {
+        "local": {
+          "properties": {
+            "id": {
+              "pattern": "^STOPGAP_"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "workflow-must-name-its-folder",
+      "severity": "violation",
+      "message": "A workflow that does not say where it is cannot be run or read.",
+      "select": {
+        "$ref": "#/$defs/type-workflow"
+      },
+      "validate": {
+        "local": {
+          "required": [
+            "path"
+          ]
+        }
+      }
+    },
+    {
+      "id": "flaw-must-have-a-status",
+      "severity": "violation",
+      "message": "Which flaws are open is the question a round starts from.",
+      "select": {
+        "$ref": "#/$defs/type-flaw"
+      },
+      "validate": {
+        "local": {
+          "required": [
+            "flaw_status"
+          ]
+        }
+      }
+    },
+    {
+      "id": "flaw-must-be-seen-in-a-run",
+      "severity": "violation",
+      "message": "A flaw nobody saw in a run is a guess; how often it was seen is the count of these links. Presence and purity.",
+      "select": {
+        "$ref": "#/$defs/type-flaw"
+      },
+      "validate": {
+        "network": {
+          "seen_in": {
+            "contains": {
+              "local": {
+                "$ref": "#/$defs/type-evd"
+              }
+            },
+            "minContains": 1,
+            "items": {
+              "local": {
+                "$ref": "#/$defs/type-evd"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "flaw-and-stopgap-must-concern-a-workflow",
+      "severity": "violation",
+      "message": "A flaw or a stopgap belongs to a workflow, and is found from it. The types of every target are held by the concerns rule above.",
+      "select": {
+        "properties": {
+          "type": {
+            "enum": [
+              "flaw",
+              "stopgap"
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "validate": {
+        "network": {
+          "concerns": {
+            "contains": {
+              "local": {
+                "$ref": "#/$defs/type-workflow"
+              }
+            },
+            "minContains": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "stopgap-must-name-what-removes-it",
+      "severity": "violation",
+      "message": "A stopgap says what removes it (RULE_STOPGAP_SAYS_SO); the field's pattern holds it to an issue.",
+      "select": {
+        "$ref": "#/$defs/type-stopgap"
+      },
+      "validate": {
+        "local": {
+          "required": [
+            "removed_by"
+          ]
+        }
+      }
+    },
+    {
+      "id": "picks-must-point-at-a-flaw",
+      "severity": "violation",
+      "message": "A round's decision picks a flaw to fix. items with no contains, since most decisions pick none.",
+      "select": {
+        "$ref": "#/$defs/type-dec"
+      },
+      "validate": {
+        "network": {
+          "picks": {
+            "items": {
+              "local": {
+                "$ref": "#/$defs/type-flaw"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "flaw-refines-only-flaws",
+      "severity": "violation",
+      "message": "A flaw that is part of another names that one; a refines link to anything else is no part of a flaw.",
+      "select": {
+        "$ref": "#/$defs/type-flaw"
+      },
+      "validate": {
+        "network": {
+          "refines": {
+            "items": {
+              "local": {
+                "$ref": "#/$defs/type-flaw"
+              }
+            }
+          }
+        }
       }
     }
   ]

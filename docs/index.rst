@@ -144,3 +144,6 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    process/commit
    process/report
    process/chat
+   process/learning
+   workflows/issue
+   workflows/record-goals

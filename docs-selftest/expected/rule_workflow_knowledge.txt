@@ -1,0 +1,68 @@
+# exit: 1
+warning[needs.invalid_field_value]
+  --> (need)
+      fixtures/rule_workflow_knowledge.rst:47:4
+  FLAW_WK_BAD_STATUS:flaw_status: "wontfix" is not one of "open" or "fixed" (flaw_status/enum)
+warning[needs.invalid_field_value]
+  --> (need)
+      fixtures/rule_workflow_knowledge.rst:92:4
+  STOPGAP_WK_BAD_ISSUE:removed_by: "issue 2" does not match "^Felix-Ruh/agconflo-issues#[0-9]+$" (removed_by/pattern)
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_workflow_knowledge.rst:42:4
+  FLAW_WK_NO_STATUS:flaw-must-have-a-status: "flaw_status" is a required property (flaw-must-have-a-status[72]/required)
+    note: Which flaws are open is the question a round starts from.
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_workflow_knowledge.rst:36:4
+  FLW_WK_PREFIX:id: "FLW_WK_PREFIX" does not match "^FLAW_" (flaw-id-must-start-with-flaw[69]/properties/id/pattern)
+    note: An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_workflow_knowledge.rst:88:4
+  STOPGAP_WK_NO_ISSUE:stopgap-must-name-what-removes-it: "removed_by" is a required property (stopgap-must-name-what-removes-it[75]/required)
+    note: A stopgap says what removes it (RULE_STOPGAP_SAYS_SO); the field's pattern holds it to an issue.
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_workflow_knowledge.rst:83:4
+  STOP_WK_PREFIX:id: "STOP_WK_PREFIX" does not match "^STOPGAP_" (stopgap-id-must-start-with-stopgap[70]/properties/id/pattern)
+    note: An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_workflow_knowledge.rst:29:4
+  WF_WK_PREFIX:id: "WF_WK_PREFIX" does not match "^WORKFLOW_" (workflow-id-must-start-with-workflow[68]/properties/id/pattern)
+    note: An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_workflow_knowledge.rst:33:4
+  WORKFLOW_WK_NO_PATH:workflow-must-name-its-folder: "path" is a required property (workflow-must-name-its-folder[71]/required)
+    note: A workflow that does not say where it is cannot be run or read.
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_workflow_knowledge.rst:101:4
+  DEC_WK_WRONG_PICK:picks/TOOL_WK: "flaw" was expected (picks-must-point-at-a-flaw[76]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_workflow_knowledge.rst:58:4
+  FLAW_WK_MIXED_SIGHTING:seen_in/DEC_WK: "evd" was expected (flaw-must-be-seen-in-a-run[73]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_workflow_knowledge.rst:64:4
+  FLAW_WK_NO_WORKFLOW:concerns: Too few valid links of type 'concerns' (0 < 1) / nok: TOOL_WK (flaw-and-stopgap-must-concern-a-workflow[74]/contains_too_few)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_workflow_knowledge.rst:53:4
+  FLAW_WK_UNSEEN:seen_in: Too few valid links of type 'seen_in' (0 < 1) (flaw-must-be-seen-in-a-run[73]/contains_too_few)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_workflow_knowledge.rst:77:4
+  FLAW_WK_WRONG_CONCERNS:concerns/EVD_WK: "evd" is not one of "tool", "comp" or "workflow" (concerns-must-point-at-a-tool-or-component[67]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_workflow_knowledge.rst:70:4
+  FLAW_WK_WRONG_REFINES:refines/DEC_WK: "flaw" was expected (flaw-refines-only-flaws[77]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_workflow_knowledge.rst:97:4
+  STOPGAP_WK_NO_WORKFLOW:concerns: Too few valid links of type 'concerns' (0 < 1) (flaw-and-stopgap-must-concern-a-workflow[74]/contains_too_few)
+Found 13 error(s), 2 warning(s).
