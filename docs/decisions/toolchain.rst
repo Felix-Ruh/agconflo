@@ -366,7 +366,10 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    The maintainer's words of 2026-12-12: "nothing should have any long
    explanations and those places should instead link to where they can
    actually be found in the docs", and "go" to a plan setting the limit at
-   three lines in every language (Felix-Ruh/agconflo-issues#13).
+   three lines in every language (Felix-Ruh/agconflo-issues#13). Told on
+   2026-12-13 that the limit overrides their earlier refusal of one, for an
+   argument list's sake, and offered to change it, the maintainer kept it:
+   "dont".
 
    What ``DEC_COMMENTS_SAY_WHAT`` held still holds: a docstring says what its
    item does, takes, gives back and how it fails, never why. It held no
