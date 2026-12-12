@@ -1,8 +1,8 @@
 # The issue workflow
 
 Works one task (an issue: a defect, a change, an addition) from its text to one commit, on a
-local model, without a person. It is the way a single issue is handled by hand, as `AGENTS.md`
-describes it, cut into steps small enough for a small model.
+local model, without a person. It is the way a single issue is handled by hand, as the rules of work
+in the requirements graph describe it, cut into steps small enough for a small model.
 
 ## The idea
 
@@ -109,7 +109,7 @@ change; 5 no change was made; 6 the checks fail on the final state.
 
 The commits in the clone are made under the name `agconflo workflow`, unsigned and without the
 project's hooks. They are the run's, not anyone's who works on the project, and they are never
-pushed (`AGENTS.md`, "Commits and branches").
+pushed (`RULE_WORKFLOW_RUN_NEVER_PUSHED`).
 
 `models.toml` names the model. `fixtures/` holds small projects with a task each, for trying a
 change to the workflow; `sh workflows/issue/fixtures/try.sh FIXTURE NEW/FOLDER` makes the

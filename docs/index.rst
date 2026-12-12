@@ -137,3 +137,8 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    process/author-need
    process/change-metamodel
    process/workflow
+   process/implement
+   process/test
+   process/review
+   process/commit
+   process/report

@@ -1,7 +1,8 @@
 // Component requirements that no code answers for - a REVIEW QUEUE, not a gate.
 // A component requirement is written before its code, and a feature's first
 // commits have no code at all, so a gate here would refuse exactly that work: a
-// coverage rule by another name, which this project does not have (AGENTS.md).
+// coverage rule by another name, which this project does not have
+// (RULE_NO_COVERAGE_RULE).
 // So each row is read by whoever reviews the change, and nothing fails on it.
 //
 // A row means no marker in the Rust source names the requirement in its
