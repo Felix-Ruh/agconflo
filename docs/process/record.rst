@@ -30,7 +30,7 @@ thing in a new chat it'd just append it to a file again."
 .. rule:: No notes file, agent memory or agent instruction file
    :id: RULE_NO_NOTES_FILE
    :during: ACT_RECORD
-   :derived_from: STKH_KNOWLEDGE_IN_THE_GRAPH
+   :derived_from: STKH_KNOWLEDGE_IN_THE_GRAPH, STKH_NOTHING_DOCUMENTED_OUTSIDE_THE_GRAPH
    :supported_by: EVD_AGENT_FILES_MEASURED
    :refines: RULE_LEARNING_GOES_INTO_THE_GRAPH
    :ears_pattern: ubiquitous
@@ -238,3 +238,51 @@ thing in a new chat it'd just append it to a file again."
    is still the goal". It is given the rules a query for its activity and for
    the audiences ``all`` and ``workflow`` returns, and nothing else, as
    ``STKH_ONLY_WHAT_A_STEP_NEEDS`` asks.
+
+.. rule:: No explanation outside the graph
+   :id: RULE_NO_EXPLANATION_OUTSIDE_THE_GRAPH
+   :during: ACT_RECORD, ACT_IMPLEMENT, ACT_TEST, ACT_CHANGE_METAMODEL, ACT_WORKFLOW
+   :derived_from: STKH_NOTHING_DOCUMENTED_OUTSIDE_THE_GRAPH, STKH_REASONS_IN_THE_GRAPH
+   :supported_by: EVD_CODELINKS_LANGUAGES
+   :concerns: TOOL_UBC
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: never
+   :checked: review
+   :statement: An agent shall leave in a script, a configuration file or a comment no explanation beyond a line saying what its item is and naming the need that explains it.
+
+   The maintainer's words of 2026-12-12: "nothing should have any long
+   explanations and those places should instead link to where they can
+   actually be found in the docs. nothing should get documented out of the
+   graph; though codelinks can be used if they work, as they are part of the
+   graph".
+
+   Where the file's language is one codelinks reads (Rust, shell, YAML and
+   the others in ``EVD_CODELINKS_LANGUAGES``), the link is a marker, which the
+   graph reads as a need of its own. Elsewhere - TOML, JSON, Cypher - it is a
+   comment naming the need's id, until a marker is measured to work there.
+   The explanations already outside are moved by Felix-Ruh/agconflo-issues#13,
+   which also settles ``DEC_COMMENTS_SAY_WHAT``'s "no length limit" for a
+   docstring that is all interface; until then this rule holds for what is
+   newly written.
+
+.. rule:: No Markdown document about Agconflo
+   :id: RULE_NO_MARKDOWN_DOCUMENT
+   :during: ACT_RECORD, ACT_AUTHOR_NEED, ACT_WORKFLOW
+   :derived_from: STKH_NOTHING_DOCUMENTED_OUTSIDE_THE_GRAPH
+   :refines: RULE_NO_EXPLANATION_OUTSIDE_THE_GRAPH
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: never
+   :checked: review
+   :statement: An agent shall write no Markdown file about Agconflo other than the root README.
+
+   The maintainer's words of 2026-12-12, of the README: "Maybe no md files
+   should be a general rule in the project... Seems like another
+   documentation document to be integrated". The root README keeps the line
+   pointing at the graph, the maintainer's disclaimer, a paragraph saying what
+   Agconflo is, the steps installing the tool that asks the graph and the
+   licence (``DEC_ONE_LINE_ENTRY``); a workflow's README, a notes file and an
+   agent instruction file are documents this rules out. The files a workflow
+   is tested on are data standing in for another project, and a task text or
+   a fixture project's README among them is about that project.

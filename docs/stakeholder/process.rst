@@ -9,8 +9,8 @@ fourth about where an agent working on it looks first, and the fifth about
 what decides what its engine is given next. The rest are about the knowledge
 an agent working on Agconflo works from: where it is kept, how one step of
 work finds what it needs and nothing else, what decides the shape of the
-metamodel it is recorded in, and how small a step of a development workflow
-is.
+metamodel it is recorded in, how small a step of a development workflow is,
+and that nothing about Agconflo is documented anywhere else.
 
 .. stkh_req:: The process that builds Agconflo runs on Agconflo
    :id: STKH_SELF_HOSTING
@@ -269,3 +269,40 @@ is.
    It is separate from ``STKH_ONLY_WHAT_A_STEP_NEEDS``: that goal is about what
    a step is given, this one about what it is asked. A step could be given
    exactly what it needs and still be asked five things at once.
+
+.. stkh_req:: Nothing about Agconflo is documented outside its graph
+   :id: STKH_NOTHING_DOCUMENTED_OUTSIDE_THE_GRAPH
+   :stakeholder: maintainer
+   :statement: Agconflo shall keep no documentation of itself outside its requirements graph.
+
+   The maintainer's words of 2026-12-12: "that nothing should be documented
+   outside the graph should also become a core stakeholder requirement". Said
+   first of the README, "Maybe no md files should be a general rule in the
+   project... Seems like another documentation document to be integrated",
+   and then of the explanations in scripts, configuration and comments: "all
+   that stuff also shouldn't be there but in the documentation. nothing should
+   have any long explanations and those places should instead link to where
+   they can actually be found in the docs. nothing should get documented out
+   of the graph; though codelinks can be used if they work, as they are part
+   of the graph".
+
+   Documentation is anything saying what Agconflo is, how it works, how to
+   work on it or why it is as it is: a Markdown file, a section of the README,
+   a comment explaining more than what its item is, the reasoning in a
+   script's header, a configuration file's comments, the message of a schema
+   rule. Outside the graph, each is a second copy that nothing keeps true, or
+   the only copy, where no query finds it.
+
+   Not documentation outside the graph: a codelinks marker, which the graph
+   reads from the source as a need of its own; a comment saying in a line what
+   its item is and naming the need that explains it; and data, such as the
+   files a workflow is tested on, which stand in for another project. The one
+   place outside is the README's line pointing at the graph with the steps
+   installing the tool that asks it, which have to be readable before the
+   graph can be asked (``DEC_ONE_LINE_ENTRY``).
+
+   It is separate from ``STKH_KNOWLEDGE_IN_THE_GRAPH`` because either can hold
+   without the other: everything an agent needs could be in the graph with
+   copies of it elsewhere, and nothing could be elsewhere while the graph
+   lacks what an agent needs. And from ``STKH_REASONS_IN_THE_GRAPH``, which
+   asks the same of the reasons for the source code alone.
