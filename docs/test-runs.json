@@ -1569,6 +1569,24 @@
           "title": "agconflo-core record::diverged_record_refused",
           "type": "test_run"
         },
+        "RUN_RECORD_ELSEWHERE_OUT_OF_PLACE_REFUSED": {
+          "executes": [
+            "TEST_RECORD_ELSEWHERE_OUT_OF_PLACE_REFUSED"
+          ],
+          "id": "RUN_RECORD_ELSEWHERE_OUT_OF_PLACE_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::elsewhere_out_of_place_refused",
+          "type": "test_run"
+        },
+        "RUN_RECORD_ELSEWHERE_REPLAYED": {
+          "executes": [
+            "TEST_RECORD_ELSEWHERE_REPLAYED"
+          ],
+          "id": "RUN_RECORD_ELSEWHERE_REPLAYED",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::elsewhere_replayed",
+          "type": "test_run"
+        },
         "RUN_RECORD_EXCHANGES_KEPT": {
           "executes": [
             "TEST_RECORD_EXCHANGES_KEPT"
@@ -1974,6 +1992,15 @@
           "title": "agconflo-core run::activations_never_exceed_budget",
           "type": "test_run"
         },
+        "RUN_RUN_ACTIVATIONS_NUMBERED": {
+          "executes": [
+            "TEST_RUN_ACTIVATIONS_NUMBERED"
+          ],
+          "id": "RUN_RUN_ACTIVATIONS_NUMBERED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::activations_numbered",
+          "type": "test_run"
+        },
         "RUN_RUN_ACTIVATIONS_WITH_CALLS_NEVER_EXCEED_BUDGET": {
           "executes": [
             "TEST_RUN_ACTIVATIONS_WITH_CALLS_NEVER_EXCEED_BUDGET"
@@ -2145,6 +2172,24 @@
           "title": "agconflo-core run::designated_undeclared_output_is_refused",
           "type": "test_run"
         },
+        "RUN_RUN_ELSEWHERE_COUNTED": {
+          "executes": [
+            "TEST_RUN_ELSEWHERE_COUNTED"
+          ],
+          "id": "RUN_RUN_ELSEWHERE_COUNTED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::elsewhere_counted",
+          "type": "test_run"
+        },
+        "RUN_RUN_ELSEWHERE_WITHOUT_ACTIVATION_REFUSED": {
+          "executes": [
+            "TEST_RUN_ELSEWHERE_WITHOUT_ACTIVATION_REFUSED"
+          ],
+          "id": "RUN_RUN_ELSEWHERE_WITHOUT_ACTIVATION_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::elsewhere_without_activation_refused",
+          "type": "test_run"
+        },
         "RUN_RUN_EXCHANGES_HELD_WITH_THEIR_ACTIVATION": {
           "executes": [
             "TEST_RUN_EXCHANGES_HELD_WITH_THEIR_ACTIVATION"
@@ -2296,6 +2341,15 @@
           "id": "RUN_RUN_OUTPUT_WALKS_EVERY_EDGE",
           "test_outcome": "passed",
           "title": "agconflo-core run::output_walks_every_edge",
+          "type": "test_run"
+        },
+        "RUN_RUN_OVER_BUDGET_ELSEWHERE": {
+          "executes": [
+            "TEST_RUN_OVER_BUDGET_ELSEWHERE"
+          ],
+          "id": "RUN_RUN_OVER_BUDGET_ELSEWHERE",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::over_budget_elsewhere",
           "type": "test_run"
         },
         "RUN_RUN_PARTS_SHARING_AN_IDENTIFIER_ARE_REFUSED": {

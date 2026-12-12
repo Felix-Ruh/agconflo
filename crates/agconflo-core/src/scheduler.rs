@@ -194,9 +194,18 @@ pub struct Activation {
     pub(crate) call: Option<String>,
     pub(crate) inputs: Vec<(String, Context)>,
     pub(crate) output: Option<ContextType>,
+    pub(crate) number: usize,
 }
 
 impl Activation {
+    /// The count of activations the run had spent once it offered this one,
+    /// this one included: 1 for the first it offers. An activation offered
+    /// again is the same one, with the same number.
+    // @Each activation numbered by what its run had spent,IMPL_SCHEDULER_ACTIVATION_NUMBER,impl,[CREQ_RUN_NUMBERS_ACTIVATIONS],[DEC_INVOKED_RECORD_BESIDE_ITS_STEP]
+    pub fn number(&self) -> usize {
+        self.number
+    }
+
     /// The instance this activation is for: the one activated, or for a call,
     /// the one whose model made it.
     pub fn instance(&self) -> &str {
@@ -288,6 +297,7 @@ pub(crate) fn activation_for(
         call: None,
         inputs,
         output: declared.output().cloned(),
+        number: 0,
     })
 }
 

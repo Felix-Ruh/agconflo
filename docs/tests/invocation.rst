@@ -24,12 +24,11 @@ that catches it, and where one is caught only in part the case says so.
    :test_kind: positive
    :coverage: full
 
-   A chain of three instances, the second of whose node type a model calls
-   once: the activations are numbered 1 to 4 in the order offered, the call's
-   with a number of its own, and the caller resumed after it keeps its own.
-   An outstanding activation offered again keeps its number and is not
-   counted again. After three activations reported spent elsewhere for the
-   first, the next is numbered 5.
+   An instance whose model makes one call, then two more instances. The
+   first is numbered 1; offered again while outstanding it keeps 1 and is not
+   counted again; the call it makes is numbered 2, and the caller resumed
+   after the call keeps 1. Three activations reported spent elsewhere for the
+   caller put the next two instances at 6 and 7.
 
    Catches: the number taken before the activation is counted, an activation
    offered again numbered again, a call's activation numbered as its
@@ -86,7 +85,9 @@ that catches it, and where one is caught only in part the case says so.
    a place with a space and a slash in it, then produces; its record is
    written and resumed. The resumed run's record is the same text, its next
    activation has the same number the original's had, and the record says
-   version 6.
+   version 6. A record taken while the activation was still outstanding,
+   after the spending and before its output, resumes with that activation
+   offered again and the spending counted once.
 
    Catches: the place lost, the version left at 5.
 
