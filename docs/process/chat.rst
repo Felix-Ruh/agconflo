@@ -22,9 +22,10 @@ compacted, speaking with the maintainer, and its shell.
    ``git status``, ``git log --oneline -5`` and
    ``git rev-list --left-right --count origin/main...main``.
 
-   The maintainer's own instructions for every project ask that the
-   transcript be read first after a compaction; the order between the two is
-   the maintainer's to settle.
+   The maintainer settled the order on 2026-12-12, when the instructions for
+   every project still asked for the transcript first: "the local one is
+   better and the global one should actually also be in that order". Both
+   now read the repository first and the transcript last.
 
 .. rule:: A transcript is read with claude-history where it is installed
    :id: RULE_TRANSCRIPT_WITH_CLAUDE_HISTORY
