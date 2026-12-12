@@ -143,3 +143,20 @@ does.
    step that thinks too long is asked too wide a question, and the answer is
    a narrower question. A guard against a call that never ends is another
    thing, far above what any step needs (Felix-Ruh/agconflo-issues#10).
+
+.. rule:: How a workflow is written is looked up in the graph
+   :id: RULE_USAGE_FROM_THE_GRAPH
+   :during: ACT_WORKFLOW
+   :derived_from: STKH_KNOWLEDGE_IN_THE_GRAPH
+   :follows: DEC_USAGE_IS_A_NEED_TYPE
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: An agent writing or running a workflow shall take how each of its documents, scripts and commands is written from the usage needs of the graph.
+
+   ``MATCH (u:usage) RETURN u.written_in, u.id, u.title ORDER BY
+   u.written_in, u.id`` lists them by where each is written; ``RETURN
+   u.content`` of one gives its example, and ``MATCH (u:usage {id:
+   "..."})-[:specified_by]->(r) RETURN r.id, r.statement`` what the engine
+   does with it.

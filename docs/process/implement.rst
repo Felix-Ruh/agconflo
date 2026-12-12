@@ -141,3 +141,23 @@ tie it to the graph (``STKH_REASONS_IN_THE_GRAPH``).
    ``sh scripts/comment-rules.sh --report`` lists the long blocks, and
    ``--crate <name>`` shows what a crate would be refused for before it is
    held.
+
+.. rule:: A change to what an author writes changes its usage
+   :id: RULE_USAGE_CHANGES_WITH_THE_ENGINE
+   :during: ACT_IMPLEMENT, ACT_REVIEW
+   :derived_from: STKH_KNOWLEDGE_IN_THE_GRAPH
+   :follows: DEC_USAGE_IS_A_NEED_TYPE
+   :supported_by: EVD_REVIEWED_COMMITS_MISSED_THE_WHOLE
+   :ears_pattern: event
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: When a change alters what an author writes or types to run a workflow, An agent shall change the usage needs showing it in the same commit.
+
+   A new key, option or host function gets a usage of its own or a line in
+   the one it belongs to, and a changed one its example; a usage's
+   ``specified_by`` links name the requirements to look at. The README of
+   #72 told a person what the command line never printed, because nothing
+   tied it to the change. ``MATCH (u:usage)-[:specified_by]->(r) WHERE r.id
+   IN [...] RETURN u.id`` finds the usages of the requirements a change
+   touches.

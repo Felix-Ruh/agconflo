@@ -285,6 +285,12 @@ directive = "stopgap"
 title = "Stopgap"
 prefix = "STOPGAP_"
 
+[[needs.types]]
+# DEC_USAGE_IS_A_NEED_TYPE
+directive = "usage"
+title = "Usage"
+prefix = "USE_"
+
 # -----------------------------------------------------------------------------
 # Links.
 #
@@ -425,6 +431,12 @@ description = "The evidence of a run in which this flaw was seen."
 outgoing = "picks"
 incoming = "picked by"
 description = "The flaw a round's decision chose to fix."
+
+# DEC_USAGE_IS_A_NEED_TYPE
+[needs.links.specified_by]
+outgoing = "specified by"
+incoming = "shown in use by"
+description = "A requirement saying what the engine does with what this usage shows."
 
 # -----------------------------------------------------------------------------
 # Fields.
@@ -685,6 +697,12 @@ schema = { type = "string", pattern = "^Felix-Ruh/agconflo-issues#[0-9]+$" }
 description = "The file pinning this tool's version."
 nullable = true
 schema = { type = "string" }
+
+[needs.fields.written_in]
+# DEC_USAGE_IS_A_NEED_TYPE
+description = "Where an author writes or types what this usage shows."
+nullable = true
+schema = { type = "string", enum = ["manifest", "models", "grants", "workflow", "types", "script", "command"] }
 
 # -----------------------------------------------------------------------------
 # Test results.
