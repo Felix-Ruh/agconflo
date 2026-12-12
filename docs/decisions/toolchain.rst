@@ -117,6 +117,21 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    a rule means re-blessing golden files and reading the resulting diff carefully,
    because blessing without reading turns a broken rule into an expectation.
 
+   The fixtures are a project of their own, ``docs-selftest/``, beside
+   ``docs/`` rather than in it, where the real project's recursive source
+   patterns would sweep every planted defect into the graph; ``ubc check``
+   run there reports them all, as it should. Its configuration extends the
+   real one, so the fixtures test the rules themselves and not a copy
+   (``EVD_SELFTEST_EXTENDS_THE_CONFIGURATION``); the fixtures ``id_required``,
+   ``ok_minimal`` and ``id_regex`` fail if that stops. It clears the imported
+   test runs, which no fixture holds the cases of
+   (``EVD_SELFTEST_EXTERNAL_NEEDS_CLEARED``).
+
+   A Cypher gate or report has a fixture too, ``gate_<name>`` or
+   ``report_<name>``, valid by every schema rule so that its expected output
+   records no diagnostics; ``scripts/cypher-gates.sh`` runs the query on it,
+   and every need whose id holds ``_BAD_`` must be reported and no other.
+
 .. dec:: Tests run under nextest
    :id: DEC_TESTS_UNDER_NEXTEST
    :concerns: TOOL_NEXTEST
@@ -177,6 +192,10 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    would refuse every commit from the one that writes a requirement to the one
    that writes its code.
 
+   Only a fixture of ``docs-selftest/`` writes an ``impl`` by hand: a
+   diagnostic raised on a marker carries the source's absolute path, which no
+   expected output could hold on two machines.
+
 .. dec:: Test results are committed, and verified rather than rewritten
    :id: DEC_RUNS_COMMITTED
    :concerns: TOOL_UBC, TOOL_NEXTEST
@@ -201,6 +220,11 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
    What keeps this bearable is that the file changes only when an outcome or an
    identity changes, which is the decision below.
+
+   ``docs/ubproject.toml`` imports the file as external needs, with a
+   ``base_url`` pointing at the file itself, since a run has no page of its
+   own, and without which the check warns. The sources are ``*.rst`` alone,
+   so the file is read through that entry and nowhere else.
 
 .. dec:: Only the latest run of each test case is kept
    :id: DEC_LATEST_RUN_ONLY
@@ -227,6 +251,10 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    dead link until the case is renamed to match. A deleted test is quieter - its
    case simply has no run - which is a question for a query rather than an
    error, for the same reason coverage is never gated here.
+
+   A run ``executes`` its case, a link of its own: a run checks nothing, and
+   sharing ``verifies`` with the test case that checks a requirement would
+   make the two indistinguishable in a query.
 
 .. dec:: Code names the decisions it follows in its marker
    :id: DEC_CODE_FOLLOWS_BY_MARKER

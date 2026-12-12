@@ -688,3 +688,101 @@ against.
    Measured on the host in a scratch repository. On a file committed as
    644 the same chmod showed in ``git diff`` only as ``new mode 100755``:
    git records the execute bit of a file and no other mode bit.
+
+.. evd:: ubc does not enforce a type's prefix
+   :id: EVD_UBC_PREFIX_NOT_ENFORCED
+   :concerns: TOOL_UBC
+   :evd_kind: measurement
+   :observed_on: 2026-08-17
+   :observation: A feat_req given the id STKH_MISPLACED passed every check ubc makes of its own, the prefix declared for its type notwithstanding.
+
+   Recorded in the comment on the types of ``docs/ubproject.toml`` from
+   ``e53ac7c`` and moved here on 2026-12-13. A schema rule per type holds the
+   prefix instead, proved by the fixture ``rule_id_prefix``.
+
+.. evd:: ubc generates an id for a need written without one
+   :id: EVD_UBC_ID_GENERATED_BY_DEFAULT
+   :concerns: TOOL_UBC
+   :evd_kind: measurement
+   :observed_on: 2026-08-16
+   :observation: With id_required left at ubc's default of false, a need written with no id was accepted and given an id generated from its content.
+
+   Recorded in ``docs/ubproject.toml`` from ``dc8e8b7`` and moved here on
+   2026-12-13. The fixture ``id_required`` holds the refusal the setting
+   turns on.
+
+.. evd:: ubc's default id pattern is anchored only at its start
+   :id: EVD_UBC_DEFAULT_ID_REGEX_UNANCHORED
+   :concerns: TOOL_UBC
+   :evd_kind: vendor_doc
+   :observed_on: 2026-08-16
+   :observation: ubc's default id_regex is ^[A-Z0-9_]{5,}, anchored at its start alone, so an id followed by any other text, as STKH_FOO benign-looking-typo, matches it.
+
+   Recorded in ``docs/ubproject.toml`` from ``dc8e8b7`` and moved here on
+   2026-12-13. The fixture ``id_regex`` holds the project's own pattern.
+
+.. evd:: A field value wrapped onto a second line keeps the newline
+   :id: EVD_UBC_FIELD_VALUE_KEEPS_NEWLINE
+   :concerns: TOOL_UBC
+   :evd_kind: measurement
+   :observed_on: 2026-08-17
+   :observation: A statement wrapped onto a second line kept a literal newline in its value, and so failed every anchored grammar rule, with a message naming the grammar rather than the break.
+
+   Recorded in ``docs/ubproject.toml`` from ``e53ac7c`` and moved here on
+   2026-12-13.
+
+.. evd:: Two link keys in one network_back rule must both hold
+   :id: EVD_UBC_NETWORK_BACK_IS_AND
+   :concerns: TOOL_UBC
+   :evd_kind: measurement
+   :observed_on: 2026-08-17
+   :observation: A validate.network_back holding two link keys required both of them, so no single rule could accept one link type or the other.
+
+   Recorded in ``docs/ubproject.toml`` from ``e53ac7c`` and moved here on
+   2026-12-13.
+
+.. evd:: An enum's message names two values and counts the rest
+   :id: EVD_UBC_ENUM_MESSAGE_TRUNCATES
+   :concerns: TOOL_UBC
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: A value outside an enum of seven was reported as not one of the first two values or 5 other candidates, so a fixture's expected output pins two values and the count.
+
+   Read in ``docs-selftest/expected/rule_usage.txt``, whose ``written_in``
+   value ``readme`` is reported against ``"manifest", "models" or 5 other
+   candidates``. A changed value set still moves a fixture's expected output
+   through the count.
+
+.. evd:: A needs key written after the types lands in the last of them
+   :id: EVD_UBC_BARE_KEY_LANDS_IN_THE_LAST_TABLE
+   :concerns: TOOL_UBC
+   :evd_kind: measurement
+   :observed_on: 2026-08-17
+   :observation: A key meant for the needs table, written at the end of ubproject.toml, belonged by TOML's rules to the last needs.types entry and was ignored: the project ran with no schema rules and checked clean.
+
+   Recorded in ``docs/ubproject.toml`` from ``e53ac7c`` and moved here on
+   2026-12-13. ``EVD_STRAY_CONFIG_KEY_DROPPED`` is the same silence for a key
+   ubc does not know, and ``RULE_CONFIG_CHANGE_SEEN_IN_UBC_CONFIG`` the check
+   that catches both.
+
+.. evd:: A project extending the configuration inherits its rules
+   :id: EVD_SELFTEST_EXTENDS_THE_CONFIGURATION
+   :concerns: TOOL_UBC
+   :evd_kind: measurement
+   :observed_on: 2026-08-17
+   :observation: A project whose ubproject.toml extends docs/ubproject.toml inherited its need types, links, fields, id settings and schema rules, with relative paths resolved against the extended file.
+
+   Recorded in ``docs-selftest/ubproject.toml`` from ``e53ac7c`` and moved
+   here on 2026-12-13. Its codelinks configuration is inherited too, and
+   harmlessly (``EVD_CODELINKS_FREE_TIER``).
+
+.. evd:: The imported test runs must be cleared for the fixtures
+   :id: EVD_SELFTEST_EXTERNAL_NEEDS_CLEARED
+   :concerns: TOOL_UBC
+   :evd_kind: measurement
+   :observed_on: 2026-09-20
+   :observation: Inherited, the test runs' external needs loaded into every fixture and added 38 errors and 19 warnings of dead links named by an absolute path; an empty external_needs list cleared them.
+
+   Recorded in ``docs-selftest/ubproject.toml`` from ``ff9f83b`` and moved
+   here on 2026-12-13; ``ubc config`` then reported no external source, and
+   removing the empty list turned every fixture red.
