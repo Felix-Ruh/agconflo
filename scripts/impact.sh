@@ -55,9 +55,8 @@ if [ ! -e "$ubc" ] && [ -e "$ubc.exe" ]; then
     ubc="$ubc.exe"
 fi
 
-# Run one query from inside docs/, as every scoped query here is (AGENTS.md,
-# "Gates that go green without checking anything"), with --strict so that a
-# misspelt label fails rather than returning nothing.
+# Run one query from inside docs/ (RULE_SCOPED_QUERY_FROM_ITS_PROJECT), with
+# --strict (RULE_QUERY_STRICT_AND_COUNTED).
 query() {
     ( cd "$root/docs" && "$ubc" query cypher --strict --project . "$1" ) || {
         echo "impact: ubc failed on the query above" >&2

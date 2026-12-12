@@ -403,8 +403,8 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    a question nothing matches and a query that could never match look like,
    and only ``--strict`` refuses the second (``EVD_CYPHER_EMPTY_UNLESS_STRICT``).
    An empty answer is believed once a control that should return rows has
-   returned them. ``AGENTS.md`` gives the command, the graph's labels and
-   links, and the traps a query falls into.
+   returned them. The rules of asking the graph give the command, the graph's
+   labels and links, and the traps a query falls into (``ACT_QUERY_GRAPH``).
 
    Searching the files stays right for what the graph does not hold: the body
    of a function, the text of a file that is not a need. When ubc cannot run,
