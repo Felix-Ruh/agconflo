@@ -1,0 +1,412 @@
+=========================================
+Invoking a workflow as a node: test cases
+=========================================
+
+How each requirement in ``components/invocation`` is to be checked, with cases
+at the feature level where the claim is about a whole run through the
+command. Results are never written here: they are imported from the test
+runner.
+
+A case's id is the path of the Rust test that implements it, uppercased. The
+cases live in ``agconflo-core``'s modules ``run`` and ``record``, in
+``agconflo-lua``'s module ``scripted``, in ``agconflo-runner``'s modules
+``project`` and ``runner``, and in ``agconflo-cli``'s integration test file
+``command``, which runs the real binary. A run's tool steps are performed by
+the stand-in for the sandbox the tool cases use, and no case reaches the
+network, a provider or Docker.
+
+Every failure mode listed in ``components/invocation`` is named by the case
+that catches it, and where one is caught only in part the case says so.
+
+.. test_case:: Each activation is numbered by what the run has spent
+   :id: TEST_RUN_ACTIVATIONS_NUMBERED
+   :verifies: CREQ_RUN_NUMBERS_ACTIVATIONS
+   :test_kind: positive
+   :coverage: full
+
+   An instance whose model makes one call, then two more instances. The
+   first is numbered 1; offered again while outstanding it keeps 1 and is not
+   counted again; the call it makes is numbered 2, and the caller resumed
+   after the call keeps 1. Three activations reported spent elsewhere for the
+   caller put the next two instances at 6 and 7.
+
+   Catches: the number taken before the activation is counted, an activation
+   offered again numbered again, a call's activation numbered as its
+   caller's.
+
+.. test_case:: Activations spent elsewhere count against the budget
+   :id: TEST_RUN_ELSEWHERE_COUNTED
+   :verifies: CREQ_RUN_COUNTS_ELSEWHERE
+   :test_kind: positive
+   :coverage: partial
+
+   A run of budget 4: the first activation reports three activations spent
+   elsewhere and produces, and the run ends over its budget before offering
+   another. The same run whose first output is its designated result
+   completes instead. With budget 5 it offers the second activation, numbered
+   5. The place each report named is in what the run records, beside the
+   activation it was reported for.
+
+   Catches: counted into the number but not the budget or the reverse, kept
+   apart from the activation it was spent for.
+
+.. test_case:: Spending reported with nothing outstanding is refused
+   :id: TEST_RUN_ELSEWHERE_WITHOUT_ACTIVATION_REFUSED
+   :verifies: CREQ_RUN_COUNTS_ELSEWHERE, CREQ_RUN_ENDS_OVER_BUDGET_ELSEWHERE
+   :test_kind: error_path
+   :coverage: partial
+
+   Before the first step and after an output, a report of activations spent
+   elsewhere is refused as nothing outstanding, and the next activation's
+   number shows nothing was counted. A report that the budget ran out
+   elsewhere, with nothing outstanding, is refused the same way.
+
+   Catches: accepted with nothing outstanding, for both reports.
+
+.. test_case:: A budget run out elsewhere ends the run over its budget
+   :id: TEST_RUN_OVER_BUDGET_ELSEWHERE
+   :verifies: CREQ_RUN_ENDS_OVER_BUDGET_ELSEWHERE
+   :test_kind: positive
+   :coverage: partial
+
+   The outstanding activation of a run of budget 7 is reported as having run
+   out of budget elsewhere: the run ends over its budget, carrying 7, and not
+   as a failed node.
+
+   Catches: the run ended as failed instead.
+
+.. test_case:: A record holds what was spent elsewhere and a resume counts it again
+   :id: TEST_RECORD_ELSEWHERE_REPLAYED
+   :verifies: CREQ_RECORD_HOLDS_ELSEWHERE
+   :test_kind: positive
+   :coverage: partial
+
+   A run whose first activation reports two activations spent elsewhere under
+   a place with a space and a slash in it, then produces; its record is
+   written and resumed. The resumed run's record is the same text, its next
+   activation has the same number the original's had, and the record says
+   version 6. A record taken while the activation was still outstanding,
+   after the spending and before its output, resumes with that activation
+   offered again and the spending counted once.
+
+   Catches: the place lost, the version left at 5.
+
+.. test_case:: Spending recorded outside its activation is refused on resume
+   :id: TEST_RECORD_ELSEWHERE_OUT_OF_PLACE_REFUSED
+   :verifies: CREQ_RECORD_HOLDS_ELSEWHERE
+   :test_kind: error_path
+   :coverage: partial
+
+   A record whose spending event names an instance the run would not have
+   outstanding at that point is refused as diverging from the workflow,
+   naming that instance; one whose spent count leaves out the spending is
+   refused as a count that disagrees with its events. A record of version 5
+   is refused as unreadable.
+
+   Catches: replayed outside the activation it was spent for, in part: what
+   the record holds is checked, not where a writer put it.
+
+.. test_case:: An answer with spending counts it before the answer
+   :id: TEST_SCRIPTED_ANSWER_WITH_SPENT_COUNTED
+   :verifies: CREQ_HOST_REPORTS_SPENT_WITH_ANSWER
+   :test_kind: positive
+   :coverage: partial
+
+   A person's step answered with text and three activations spent elsewhere:
+   the record handed over after it counts the three, with the place named,
+   and holds the step's output. With a budget exactly enough for the step
+   before it, the step, its spending and the step after it, the run
+   completes; with one less it ends over its budget.
+
+   Catches: reported after the answer.
+
+.. test_case:: A refused answer reports no spending
+   :id: TEST_SCRIPTED_REFUSED_ANSWER_SPENDS_NOTHING
+   :verifies: CREQ_HOST_REPORTS_SPENT_WITH_ANSWER
+   :test_kind: error_path
+   :coverage: partial
+
+   A step the run does not await, answered with text and spending, is refused
+   naming the step answered; a router's step answered with text and spending
+   is refused as text for a router's step. Neither hands a record over: the
+   spending went nowhere.
+
+   Catches: dropped when the answer is refused.
+
+.. test_case:: A step answered as failed ends the run with its instance failed
+   :id: TEST_SCRIPTED_ANSWERED_FAILURE_ENDS_RUN
+   :verifies: CREQ_HOST_FAILS_ANSWERED_STEP
+   :test_kind: error_path
+   :coverage: full
+
+   A person's step answered as failed with a reason spanning two lines: the
+   run ends with that instance failed, and the failure carries the reason
+   byte for byte and is told as it. Nothing after the step runs, and no
+   record is handed over.
+
+   Catches: the reason changed or dropped, the run going on, a record handed
+   over after it.
+
+.. test_case:: A step answered as out of budget ends the run over its budget
+   :id: TEST_SCRIPTED_ANSWERED_OVER_BUDGET_ENDS_RUN
+   :verifies: CREQ_HOST_ENDS_ANSWERED_OVER_BUDGET
+   :test_kind: error_path
+   :coverage: full
+
+   A person's step of a run of budget 6 answered as out of budget with five
+   activations spent for it: the run ends over its budget, carrying 6, and no
+   record is handed over.
+
+   Catches: ended as a failure, a record handed over after it.
+
+.. test_case:: A manifest's workflows are read, each manifest once
+   :id: TEST_PROJECT_READS_WORKFLOWS
+   :verifies: CREQ_PROJECT_READS_WORKFLOWS
+   :test_kind: positive
+   :coverage: full
+
+   A manifest naming two node types under workflows, one performed by a
+   manifest in a folder below it and one by itself; the manifest below names
+   one performed by the first manifest by a path going up. Read by its full
+   path from a working directory where those relative paths name nothing,
+   each node type is given the project its path names from its own
+   manifest's directory, the two naming the first manifest give one and the
+   same project, the reading ends with two projects, and each node type's
+   parameter fills the instance it names. A manifest reached through a link
+   reads what it names beside the link, as a manifest always did.
+
+   Catches: a path resolved against the working directory, reading that does
+   not end, a manifest reached twice read twice.
+
+.. test_case:: An invoked manifest that cannot be read refuses the manifest naming it
+   :id: TEST_PROJECT_INVOKED_UNREADABLE_REFUSED
+   :verifies: CREQ_PROJECT_REFUSES_UNREADABLE
+   :test_kind: error_path
+   :coverage: partial
+
+   A manifest naming under workflows a manifest that does not exist is
+   refused naming that path as given; one naming a manifest holding a
+   misspelt key is refused as that workflow, at that key, in that file.
+
+.. test_case:: An invocation not matching its workflow's signature is refused
+   :id: TEST_PROJECT_MISMATCHED_INVOCATION_REFUSED
+   :verifies: CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION
+   :test_kind: error_path
+   :coverage: full
+
+   One manifest per mismatch, each refused naming the node type and the
+   mismatch: a node type its documents do not declare; one named under
+   workflows and under scripts; a parameter naming no instance of the invoked
+   workflow; one naming an instance with two unbound parameters; one of a
+   type whose name differs from the unbound parameter's only in case; a
+   parameter of the signature no parameter fills; an output of another type
+   than the designated one. A manifest with two mismatches names both. A
+   manifest matching in every respect is read.
+
+   Catches: a parameter filling an instance with two unbound parameters, a
+   type compared by its rendering, an unfilled parameter found only at the
+   step, a node type named twice run by one of the two.
+
+.. test_case:: A step a workflow performs is answered with its result
+   :id: TEST_RUNNER_PERFORMS_INVOKED
+   :verifies: CREQ_RUNNER_PERFORMS_INVOKED, FEAT_INVOKED_PERFORMED
+   :test_kind: positive
+   :coverage: partial
+
+   An invoking workflow whose middle step is performed by a workflow of two
+   scripted steps, whose first instance has the same name as an instance of
+   the invoking workflow. The run completes; the middle step's output is the
+   invoked run's result, as text of the type the invoking node type declares;
+   the invoked workflow's first script was given the input's text, and the
+   invoking workflow's instance of the same name was given nothing of it.
+
+   Catches: an argument given to an instance of the same name in the invoking
+   workflow.
+
+.. test_case:: Text crosses an invocation byte for byte
+   :id: TEST_RUNNER_INVOKED_TEXT_KEPT_EXACTLY
+   :verifies: CREQ_RUNNER_PERFORMS_INVOKED
+   :test_kind: positive
+   :coverage: partial
+
+   A property: for any text of spaces, line breaks of both kinds and letters,
+   given as the input of an invoked step whose workflow passes its argument
+   through as its result, the step's output is that text exactly.
+
+   Catches: an input's text changed on the way in, or the result's on the
+   way out.
+
+.. test_case:: A model calls a node type a workflow performs
+   :id: TEST_RUNNER_MODEL_CALLS_AN_INVOKED_WORKFLOW
+   :verifies: CREQ_RUNNER_PERFORMS_INVOKED
+   :test_kind: positive
+   :coverage: partial
+
+   A stand-in model calls a node type a workflow performs, then answers with
+   what the call gave it. The run completes with that text; nothing was
+   handed back to a person.
+
+   Catches: a step a model called handed back to the person.
+
+.. test_case:: Each invocation is recorded beside the invoking record under its step's number
+   :id: TEST_RUNNER_INVOKED_RECORD_BESIDE
+   :verifies: CREQ_RUNNER_INVOKED_RECORD, FEAT_INVOKED_RECORD_SCOPED
+   :test_kind: positive
+   :coverage: full
+
+   One instance whose model calls the invoked node type twice: two record
+   files under ``run.toml.invoked``, named by the two calls' numbers and the
+   instance, each a record of its own invocation with its own argument and
+   not the other's. The invoking record names each file, relative to its own
+   folder, with the step it answered.
+
+   Catches: a file named by the instance alone, an absolute path named with
+   the answer. A run whose folder was moved is caught by
+   ``TEST_RUNNER_RESUMES_INSIDE_INVOKED``, a file written without the
+   invoking record held by ``TEST_RUNNER_INVOKED_PERSON_STEP_BY_PATH``.
+
+.. test_case:: A run awaiting inside an invoked run resumes it without repeating anything
+   :id: TEST_RUNNER_RESUMES_INSIDE_INVOKED
+   :verifies: CREQ_RUNNER_RESUMES_INVOKED, FEAT_INVOKED_RESUMED
+   :test_kind: positive
+   :coverage: partial
+
+   An invoked workflow whose first step is scripted and second a person's.
+   The run stops awaiting the person's step; resumed twice, it stops there
+   again each time, the invoked run's record the same text and its first
+   step recorded once. Resumed from a copy of its folder elsewhere, it finds
+   the invoked run's record there and starts nothing. Answered, it
+   completes.
+
+   Catches: the invoked run started again over its own record, and in part
+   an invoked record found by anything but where the invoking one is.
+
+.. test_case:: An invoked run that ended before its step was answered is read, not run again
+   :id: TEST_RUNNER_ENDED_INVOKED_RUN_READ
+   :verifies: CREQ_RUNNER_RESUMES_INVOKED, FEAT_INVOKED_RESUMED
+   :test_kind: positive
+   :coverage: partial
+
+   A run whose invoking record is put back to what it was while the step was
+   awaited, after the invoked run completed: resumed, the step is answered
+   with the invoked run's result and no script of the invoked workflow runs
+   again.
+
+   Catches: an ended invoked run run again rather than read.
+
+.. test_case:: An invoked run is given the budget left and its spending is charged
+   :id: TEST_RUNNER_BUDGET_HANDED_ON
+   :verifies: CREQ_RUNNER_HANDS_ON_THE_BUDGET, FEAT_INVOKED_BUDGET_SHARED
+   :test_kind: positive
+   :coverage: full
+
+   An invoking run of budget 10 whose second step invokes a workflow of
+   budget 20 and three steps: the invoked record says budget 8, and the
+   invoking record counts the three spent for the step, its spent count 6
+   once its third step is done. With the invoked manifest's budget at 3, its
+   record says 3.
+
+   Catches: the invoked run given the whole budget, the step counted twice.
+
+.. test_case:: A workflow invoking itself is stopped by the one budget
+   :id: TEST_RUNNER_RECURSION_STOPS_AT_BUDGET
+   :verifies: CREQ_RUNNER_HANDS_ON_THE_BUDGET, CREQ_RUNNER_SETTLES_INVOKED_ENDING, FEAT_INVOKED_BUDGET_SHARED
+   :test_kind: error_path
+   :coverage: partial
+
+   A workflow whose second step invokes the workflow itself, budget 12: the
+   run ends over its budget, carrying 12. Each run of the tree was given what
+   the one above had left - 12, 10 and on down to 0 - and no run was started
+   past the one given nothing.
+
+   Catches: the invoked run given the whole budget, a budget handed on taken
+   for the invoked manifest's own.
+
+.. test_case:: An invoked run ending without its result fails the step
+   :id: TEST_RUNNER_INVOKED_FAILURE_FAILS_STEP
+   :verifies: CREQ_RUNNER_SETTLES_INVOKED_ENDING, FEAT_INVOKED_FAILURE_FAILS_STEP
+   :test_kind: error_path
+   :coverage: full
+
+   Three invoked workflows, each in its own run: one whose script raises
+   an error, one with a node that can never activate, and one of its own
+   budget 1 with two steps. Each ends the invoking run with the invoking
+   instance failed, the failure naming the invoked manifest and how its run
+   ended: the instance and its error, the instance that never activated, its
+   budget of 1. None ends the invoking run as over its budget, and no step
+   after the invoking one runs.
+
+   Catches: the step answered with the failure's text, a budget of the
+   invoked manifest's own taken for the one handed on.
+
+.. test_case:: A person's step inside an invoked run is awaited and answered by its path
+   :id: TEST_RUNNER_INVOKED_PERSON_STEP_BY_PATH
+   :verifies: CREQ_RUNNER_INVOKED_STEP_AWAITED, FEAT_INVOKED_PERSON_STEP
+   :test_kind: positive
+   :coverage: full
+
+   Two levels deep: the run stops awaiting ``second/s1/s1``, a router's step
+   a person performs, handed back with its routes. An answer naming ``s1``
+   alone, ``second/s1`` or ``second/s2/s1`` is refused naming the awaited
+   path, every record file left as it was. While the run's record is held,
+   an answer is refused by its lock. Answered by the path with a route, the
+   run stops at the review after it, ``second/s1/s2``; answered by that path
+   with text, it completes, its result carrying the person's text through
+   both levels.
+
+   Catches: a step named by its own instance alone, an answer not reaching
+   the invoking step, a file written without the invoking record held.
+
+.. test_case:: An invoked run's tool steps are performed in the invoking run's containers
+   :id: TEST_RUNNER_INVOKED_TOOL_STEPS
+   :verifies: CREQ_RUNNER_INVOKED_TOOLS
+   :test_kind: positive
+   :coverage: full
+
+   An invoked workflow with two tool steps naming the container the invoking
+   workflow's tool names: the stand-in is asked for all three in one
+   container, in order, and the run completes. When the stand-in fails the
+   invoked run's second tool step as an engine failure, the run stops
+   awaiting that step by its path, with the failure; resumed, it is performed
+   and the run completes.
+
+   Catches: a tool step of an invoked run handed back to the person, a fresh
+   container for the invoked run.
+
+.. test_case:: A check and a start find every invoked workflow's faults
+   :id: TEST_RUNNER_CHECK_REPORTS_INVOKED
+   :verifies: CREQ_RUNNER_CHECKS_INVOKED
+   :test_kind: error_path
+   :coverage: full
+
+   An invoked workflow whose wiring is defective and that names a tool the
+   grants do not allow: a check reports both, each naming the invoked
+   manifest, and a start is refused with nothing run and no record file
+   taken.
+
+   Catches: only the invoking workflow checked, a tool of an invoked workflow
+   left out.
+
+.. test_case:: The command prints a step inside an invoked run by its path and answers it so
+   :id: TEST_COMMAND_INVOKED_STEP_ANSWERED_BY_PATH
+   :verifies: CREQ_COMMAND_NAMES_INVOKED_STEP, FEAT_INVOKED_PERSON_STEP
+   :test_kind: positive
+   :coverage: full
+
+   Through the binary: ``run`` exits 3 printing ``instance: second/last`` and
+   telling on standard error that it awaits a person for ``second/last``;
+   ``answer --instance last`` exits 4 naming the awaited path; and
+   ``answer --instance second/last`` exits 0 printing the result.
+
+   Catches: the invoked step's own instance printed.
+
+.. test_case:: A workflow invoking another runs through the command
+   :id: TEST_COMMAND_INVOKED_WORKFLOW_RUNS
+   :verifies: FEAT_INVOKED_PERFORMED, FEAT_INVOKED_MISMATCH_REFUSED
+   :test_kind: positive
+   :coverage: partial
+
+   Through the binary: ``check`` passes a manifest invoking another, and
+   ``run`` exits 0 printing the result made from the invoked run's. The same
+   manifest with the invoked node type's output type changed is reported by
+   ``check`` naming the node type, and refused by ``run`` with exit status 4.

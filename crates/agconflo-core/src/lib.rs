@@ -33,7 +33,7 @@ pub use id::{ContextId, IdSource, SourceExhausted};
 pub use reader::{
     FaultKind, NodeTypeDocument, ReadFault, WorkflowDocument, read_node_types, read_workflow,
 };
-pub use record::{Divergence, RecordFault, RecordFaultKind, ResumeRefusal};
+pub use record::{Divergence, RecordFault, RecordFaultKind, ResumeRefusal, spent_in};
 pub use run::{
     Arguments, Call, CallFault, CallRefusal, Exchange, ExchangeRefusal, NothingOutstanding,
     OutputRefusal, RefusedCall, Run, RunEnding, SignatureFault, StartRefusal, Step,

@@ -38,9 +38,9 @@ workflows were last shown to lack.
 
 **Pre-alpha. Nodes run as scripts, call models or wait for a person, a model can call another node
 type, a router chooses where a run goes and a loop repeats part of it, a run survives an
-interruption, a person runs a workflow from its documents with the `agconflo` command, and a node
+interruption, a person runs a workflow from its documents with the `agconflo` command, a node
 type can be a tool — reading a file, writing one, running a command — kept in a container to what
-that person granted** — no MCP yet. What exists is the
+that person granted, and a node type can be another workflow** — no MCP yet. What exists is the
 development process around it and the first slices of code through it: a requirements project
 under `docs/` with a validated metamodel behind it, a commit gate, continuous integration, three
 library crates and a command.
@@ -306,6 +306,45 @@ with the reason on standard error: `agconflo resume` performs it again once Dock
 ```
 agconflo run manifest.toml --record run.toml --models models.toml --grants grants.toml --arg-file given brief task.txt
 ```
+
+### A workflow as a node
+
+A node type can be performed by another workflow. The manifest names it in a `workflows` table,
+beside its scripts, persons and tools, by the path of that workflow's manifest:
+
+```toml
+[workflows]
+check = "stages/check/manifest.toml"
+```
+
+A step of `check` then runs that workflow and goes on with its result as the step's output. Each
+parameter the node type declares names the instance of the invoked workflow it fills, which must
+have exactly one parameter nothing binds, of the same type; every parameter nothing binds in the
+invoked workflow must be filled so; and the node type's output is of the type of the invoked
+workflow's designated output. `agconflo check` names every way an invocation does not match, and a
+run of a manifest with one is refused before anything runs. Every manifest a `workflows` table
+reaches is read once, so a workflow may invoke itself.
+
+What crosses is text: each input's rendering becomes the argument, and the invoked run's result's
+rendering becomes the step's output. The invoked run is a run of its own with a record file of its
+own, `run.toml.invoked/4-check.toml` for the step that was the fourth activation of the run
+recorded in `run.toml`, of the instance `check`; the step's recorded answer names that file, and a
+run it invokes in turn has a folder beside its own record. One budget holds them all: an invoked
+run is given what its invoking run has left, or its own manifest's budget when smaller, and what it
+spent is counted against the run that invoked it. A model may call such a node type as any other.
+
+How the invoked run ends settles the step. Its result answers it; a failed node, a run that can go
+no further or one stopped at its own budget fails the step, saying how; one that ran out of the
+budget it was handed ends the invoking run over its budget. A step it awaits - a person's, or a
+tool step the engine could not perform - is the run's to await: it is printed by its path, the
+instance of each invoking step and then its own, `check/experiment`, and answered by that path:
+
+```
+agconflo answer manifest.toml --record run.toml --models models.toml --instance check/experiment --text "..."
+```
+
+Its tools run within the run's one grants file, in the same containers by name, and its models
+through the run's one model mapping.
 
 ## Planned shape
 

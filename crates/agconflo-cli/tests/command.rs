@@ -1121,3 +1121,126 @@ fn person_routes() {
     let (status, out, err) = answered("nowhere.toml", &["--route", ""]);
     assert_eq!((status, out.as_str()), (7, ""), "{err}");
 }
+
+/// A workflow invoking the one in `stage/`: `first` begins, `second` is a step
+/// that workflow performs, declared to produce `output`, and `third` adds.
+/// The workflow in `stage/` begins with `first` and then has `last`, of the
+/// node type `last_type`, designated.
+fn invoking(scratch: &Scratch, output: &str, last_type: &str) {
+    scratch.project(&chain("add"), 20);
+    scratch.write(
+        "types.toml",
+        format!(
+            "{TYPES}\n[types.staged]\nrequired = {{ first = \"note\" }}\noutput = \"{output}\"\n"
+        ),
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"invoking\"\noutput = \"third\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.second]\nnode_type = \"staged\"\nbindings = { first = \"first\" }\n\n[instances.third]\nnode_type = \"add\"\nbindings = { before = \"second\" }\n",
+    );
+    let manifest = std::fs::read_to_string(scratch.path("manifest.toml")).expect("the manifest");
+    scratch.write(
+        "manifest.toml",
+        format!("{manifest}\n[workflows]\nstaged = \"stage/manifest.toml\"\n"),
+    );
+    scratch.write("stage/types.toml", TYPES);
+    for (file, text) in SCRIPTS {
+        scratch.write(&format!("stage/{file}"), text);
+    }
+    scratch.write(
+        "stage/flow.toml",
+        format!(
+            "name = \"stage\"\noutput = \"last\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.last]\nnode_type = \"{last_type}\"\nbindings = {{ before = \"first\" }}\n"
+        ),
+    );
+    scratch.write(
+        "stage/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 10\npersons = [\"review\"]\n\n[scripts]\nbegin = \"begin.lua\"\nadd = \"add.lua\"\n",
+    );
+}
+
+#[test]
+fn invoked_step_answered_by_path() {
+    let scratch = Scratch::new("invoked_step_answered_by_path");
+    invoking(&scratch, "note", "review");
+    let (status, out, err) = scratch.ran(&[
+        "run",
+        "manifest.toml",
+        "--record",
+        "run.toml",
+        "--arg",
+        "first",
+        "brief",
+        "x",
+    ]);
+    assert_eq!(status, 3, "{err}");
+    assert!(out.contains("instance: second/last\n"), "{out}");
+    assert!(err.contains("awaits a person for second/last"), "{err}");
+
+    let answer = |instance: &str| {
+        scratch.ran(&[
+            "answer",
+            "manifest.toml",
+            "--record",
+            "run.toml",
+            "--instance",
+            instance,
+            "--text",
+            "ok",
+        ])
+    };
+    let (status, out, err) = answer("last");
+    assert_eq!((status, out.as_str()), (4, ""), "{err}");
+    assert!(
+        err.contains("does not await last; it offers second/last next"),
+        "{err}"
+    );
+    let (status, out, err) = answer("second/last");
+    assert_eq!((status, out.as_str()), (0, "ok+c"), "{err}");
+}
+
+#[test]
+fn invoked_workflow_runs() {
+    let scratch = Scratch::new("invoked_workflow_runs");
+    invoking(&scratch, "note", "add");
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml"]);
+    assert_eq!(status, 0, "{out}{err}");
+    let (status, out, err) = scratch.ran(&[
+        "run",
+        "manifest.toml",
+        "--record",
+        "run.toml",
+        "--arg",
+        "first",
+        "brief",
+        "x",
+    ]);
+    // first x; the invoked run's first x and last +c; third +c.
+    assert_eq!((status, out.as_str()), (0, "x+c+c"), "{err}");
+    assert!(
+        scratch.path("run.toml.invoked/2-second.toml").exists(),
+        "the invoked run's record beside the run's"
+    );
+
+    // The node type's output of another type than the invoked workflow's.
+    let scratch = Scratch::new("invoked_workflow_runs_mismatched");
+    invoking(&scratch, "verdict", "add");
+    let (status, _, err) = scratch.ran(&["check", "manifest.toml"]);
+    assert_eq!(status, 4, "{err}");
+    assert!(
+        err.contains("staged, performed by the workflow stage/manifest.toml: its output is of the type verdict"),
+        "{err}"
+    );
+    let (status, out, err) = scratch.ran(&[
+        "run",
+        "manifest.toml",
+        "--record",
+        "run.toml",
+        "--arg",
+        "first",
+        "brief",
+        "x",
+    ]);
+    assert_eq!((status, out.as_str()), (4, ""), "{err}");
+    assert!(!scratch.path("run.toml").exists(), "nothing ran");
+}

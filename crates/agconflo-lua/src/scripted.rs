@@ -258,8 +258,7 @@ pub async fn answer_scripted(
         limits,
         Some(Answer {
             instance,
-            text,
-            route,
+            given: Given::Person { text, route },
         }),
         keep,
     )
@@ -267,13 +266,102 @@ pub async fn answer_scripted(
     Ok((outcome, source))
 }
 
-/// A person's answer: the instance whose step it answers, and its text or, for
-/// a router's step, the instances named.
+/// What a caller brings back for a step it was handed and performed
+/// elsewhere: the activations it spent there, the place it names for them,
+/// and how the step came out.
+#[derive(Clone, Copy, Debug)]
+pub struct Elsewhere<'a> {
+    /// The activations spent performing the step.
+    pub activations: usize,
+    /// Where they were spent: kept in the run's record, and not read.
+    pub place: &'a str,
+    /// How the step came out.
+    pub came_out: CameOut<'a>,
+}
+
+/// How a step performed elsewhere came out.
+#[derive(Clone, Copy, Debug)]
+pub enum CameOut<'a> {
+    /// It produced this text, the step's output.
+    Text(&'a str),
+    /// It failed, for this reason.
+    Failed(&'a str),
+    /// The budget handed on for it ran out.
+    OverBudget,
+}
+
+/// Resume the run `record` is a record of with `elsewhere` settling the step
+/// handed to its caller for `instance`, and run it on as [`resume_scripted`]
+/// would - or refuse to.
+///
+/// What was spent elsewhere is reported to the run first, and counts against
+/// its budget. Text then becomes the step's output, as a person's text does.
+/// A step that failed ends the run with its instance failed, carrying the
+/// reason as [`ScriptFailure::Reported`], and a budget run out ends the run as
+/// over its budget. Neither of those two hands over a record: the last one
+/// handed over stays the run's, as for any failed activation, so that a resume
+/// settles the step again rather than counting its spending twice.
+///
+/// Refused, with nothing reported and no record handed over, unless the
+/// record's run next offers an activation of `instance` by a node type a
+/// person performs, and when text settles a router's step.
+// @A step settled with what was spent elsewhere,IMPL_SCRIPTED_SETTLE,impl,[CREQ_HOST_REPORTS_SPENT_WITH_ANSWER, CREQ_HOST_FAILS_ANSWERED_STEP, CREQ_HOST_ENDS_ANSWERED_OVER_BUDGET],[DEC_INVOKED_ENDING_SETTLES_THE_STEP, DEC_ONE_BUDGET_FOR_AN_INVOCATION]
+#[allow(clippy::too_many_arguments)]
+pub async fn settle_scripted(
+    definition: &WorkflowDefinition,
+    behaviours: &Behaviours,
+    roster: &Roster,
+    record: &str,
+    instance: &str,
+    elsewhere: Elsewhere<'_>,
+    limits: Limits,
+    keep: impl FnMut(String),
+) -> Result<(Outcome, IdSource), ScriptedRefusal> {
+    let (run, mut source) = Run::resume(definition, record).map_err(ScriptedRefusal::Resume)?;
+    let outcome = drive(
+        run,
+        definition,
+        behaviours,
+        roster,
+        &mut source,
+        limits,
+        Some(Answer {
+            instance,
+            given: Given::Elsewhere(elsewhere),
+        }),
+        keep,
+    )
+    .await?;
+    Ok((outcome, source))
+}
+
+/// An answer to a step handed to the caller: the instance whose step it
+/// answers, and what it is answered with.
 #[derive(Clone, Copy)]
 struct Answer<'a> {
     instance: &'a str,
-    text: Option<&'a str>,
-    route: Option<&'a [String]>,
+    given: Given<'a>,
+}
+
+/// What a step is answered with: a person's text or, for a router's step, the
+/// instances named - or what came of performing it elsewhere.
+#[derive(Clone, Copy)]
+enum Given<'a> {
+    Person {
+        text: Option<&'a str>,
+        route: Option<&'a [String]>,
+    },
+    Elsewhere(Elsewhere<'a>),
+}
+
+/// What answering a step came to, once accepted.
+enum Answered {
+    /// The run has its output or its route.
+    Reported,
+    /// The activation fails with this.
+    Failed(ScriptFailure),
+    /// The budget handed on for it ran out.
+    OverBudget,
 }
 
 /// Perform `run`'s activations until it ends or reaches a step a person
@@ -304,9 +392,15 @@ async fn drive(
     }
 
     if let Some(answer) = answer {
-        let reported = answered(&mut run, definition, behaviours, &lent, answer)?;
-        if let Err(failure) = reported {
-            return Ok(Outcome::Ended(fail(run, failure)));
+        match answered(&mut run, definition, behaviours, &lent, answer)? {
+            Answered::Reported => {}
+            Answered::Failed(failure) => return Ok(Outcome::Ended(fail(run, failure))),
+            Answered::OverBudget => match run.over_budget() {
+                Ok(ending) => return Ok(Outcome::Ended(ending)),
+                Err(NothingOutstanding) => {
+                    unreachable!("the step just answered is outstanding until it is reported")
+                }
+            },
         }
     }
 
@@ -570,12 +664,8 @@ fn answered(
     behaviours: &Behaviours,
     lent: &Lent<'_>,
     answer: Answer<'_>,
-) -> Result<Result<(), ScriptFailure>, ScriptedRefusal> {
-    let Answer {
-        instance,
-        text,
-        route,
-    } = answer;
+) -> Result<Answered, ScriptedRefusal> {
+    let Answer { instance, given } = answer;
     let refused = |offered: Option<&str>| ScriptedRefusal::NotAwaited {
         answered: instance.to_owned(),
         offered: offered.map(str::to_owned),
@@ -594,36 +684,66 @@ fn answered(
             .iter()
             .any(|declared| declared.name == activation.node_type() && declared.routes());
     let refusing = |refusal: fn(String) -> ScriptedRefusal| Err(refusal(instance.to_owned()));
-    let reported = match (routes, route, text, activation.output()) {
-        (true, None, _, _) => {
-            return refusing(|instance| ScriptedRefusal::RouteMissing { instance });
+    // The step's output made from `text`, of the type the activation declares,
+    // and reported.
+    let produce = |run: &mut Run<'_, ScriptFailure>, text: &str| {
+        let Some(declared) = activation.output() else {
+            unreachable!("a node type that does not route declares an output");
+        };
+        match Context::text(&mut lent.source.borrow_mut(), declared.clone(), text) {
+            Err(exhausted) => Err(ScriptFailure::SourceExhausted(exhausted)),
+            Ok(output) => Ok(run.produced(output)),
         }
-        (true, Some(_), Some(_), _) => {
-            return refusing(|instance| ScriptedRefusal::TextForRouter { instance });
-        }
-        (true, Some(route), None, _) => run.routed(route.to_vec()),
-        (false, Some(_), _, _) => {
-            return refusing(|instance| ScriptedRefusal::RouteNotTaken { instance });
-        }
-        (false, None, None, _) => {
-            return refusing(|instance| ScriptedRefusal::TextMissing { instance });
-        }
-        (false, None, Some(text), declared) => {
-            let Some(declared) = declared else {
-                unreachable!("a node type that does not route declares an output");
-            };
-            match Context::text(&mut lent.source.borrow_mut(), declared.clone(), text) {
-                Err(exhausted) => return Ok(Err(ScriptFailure::SourceExhausted(exhausted))),
-                Ok(output) => run.produced(output),
+    };
+    let reported = match given {
+        Given::Person { text, route } => match (routes, route, text) {
+            (true, None, _) => {
+                return refusing(|instance| ScriptedRefusal::RouteMissing { instance });
+            }
+            (true, Some(_), Some(_)) => {
+                return refusing(|instance| ScriptedRefusal::TextForRouter { instance });
+            }
+            (true, Some(route), None) => run.routed(route.to_vec()),
+            (false, Some(_), _) => {
+                return refusing(|instance| ScriptedRefusal::RouteNotTaken { instance });
+            }
+            (false, None, None) => {
+                return refusing(|instance| ScriptedRefusal::TextMissing { instance });
+            }
+            (false, None, Some(text)) => match produce(run, text) {
+                Err(failure) => return Ok(Answered::Failed(failure)),
+                Ok(reported) => reported,
+            },
+        },
+        Given::Elsewhere(elsewhere) => {
+            if routes && matches!(elsewhere.came_out, CameOut::Text(_)) {
+                return refusing(|instance| ScriptedRefusal::TextForRouter { instance });
+            }
+            if let Err(NothingOutstanding) =
+                run.spent_elsewhere(elsewhere.activations, elsewhere.place)
+            {
+                unreachable!("the step just offered is outstanding");
+            }
+            match elsewhere.came_out {
+                CameOut::Failed(reason) => {
+                    return Ok(Answered::Failed(ScriptFailure::Reported {
+                        reason: reason.to_owned(),
+                    }));
+                }
+                CameOut::OverBudget => return Ok(Answered::OverBudget),
+                CameOut::Text(text) => match produce(run, text) {
+                    Err(failure) => return Ok(Answered::Failed(failure)),
+                    Ok(reported) => reported,
+                },
             }
         }
     };
     Ok(match reported {
-        Ok(()) => Ok(()),
+        Ok(()) => Answered::Reported,
         Err(refusal @ (OutputRefusal::NoEdgeTo { .. } | OutputRefusal::NotABranch { .. })) => {
             return Err(ScriptedRefusal::RouteRefused(refusal));
         }
-        Err(refusal) => Err(ScriptFailure::OutputRefused(refusal)),
+        Err(refusal) => Answered::Failed(ScriptFailure::OutputRefused(refusal)),
     })
 }
 
@@ -3116,4 +3236,151 @@ fn person_bad_route_refused() {
     );
     let (outcome, _) = answer(Some("the harbour is closed"), None).expect("text for a call's step");
     assert_eq!(rendered(Ok(outcome)), "done");
+}
+
+// --- steps settled with what was spent elsewhere --------------------------------
+
+/// [`REVIEWED`]'s person's step settled with `elsewhere`, from the record of a
+/// run of `budget` stopped there, and every record handed over after it.
+#[cfg(test)]
+fn settled(
+    budget: usize,
+    instance: &str,
+    elsewhere: Elsewhere<'_>,
+) -> (Result<(Outcome, IdSource), ScriptedRefusal>, Vec<String>) {
+    let (outcome, records) = reviewed_until_it_stops(&reviewed(CLOSING), budget);
+    assert!(matches!(outcome, Ok(Outcome::Awaiting(_))), "{outcome:?}");
+    let definition = workflow(REVIEWED_TYPES, REVIEWED);
+    let mut after = Vec::new();
+    let settled = block(settle_scripted(
+        &definition,
+        &reviewed(CLOSING),
+        &offline(),
+        records.last().expect("records were handed over"),
+        instance,
+        elsewhere,
+        SMALL,
+        |record| after.push(record),
+    ));
+    (settled, after)
+}
+
+#[cfg(test)]
+#[test]
+fn answer_with_spent_counted() {
+    let elsewhere = |text| Elsewhere {
+        activations: 3,
+        place: "run.toml.invoked/2-second.toml",
+        came_out: CameOut::Text(text),
+    };
+
+    // Budget 6: the seed, the step, three spent for it, and the closing step.
+    let (answered, after) = settled(6, "second", elsewhere("looks right"));
+    let (outcome, _) = answered.expect("the settled step is taken");
+    assert_eq!(rendered(Ok(outcome)), "hello seeded / looks right");
+    let first = after.first().expect("a record after the answer");
+    assert!(first.contains("spent = \"5\""), "{first}");
+    assert!(
+        first.contains("place = \"run.toml.invoked/2-second.toml\""),
+        "{first}"
+    );
+    assert_eq!(outputs_in(first), 2, "the step's output is in it too");
+
+    // One less: the spending counted with the step leaves nothing for the
+    // closing step.
+    let (answered, _) = settled(5, "second", elsewhere("looks right"));
+    let Ok((Outcome::Ended(RunEnding::BudgetExceeded { budget }), _)) = answered else {
+        panic!("expected the budget to stop the run, got {answered:?}")
+    };
+    assert_eq!(budget, 5);
+}
+
+#[cfg(test)]
+#[test]
+fn refused_answer_spends_nothing() {
+    let elsewhere = Elsewhere {
+        activations: 3,
+        place: "somewhere",
+        came_out: CameOut::Text("looks right"),
+    };
+    let (answered, after) = settled(6, "third", elsewhere);
+    assert!(
+        matches!(answered, Err(ScriptedRefusal::NotAwaited { ref answered, .. }) if answered == "third"),
+        "{answered:?}"
+    );
+    assert!(after.is_empty(), "nothing handed over: {after:?}");
+
+    // A router's step settled with text.
+    let (ended, records) = loop_run(&loop_behaviours(true));
+    assert!(matches!(ended, Ok(Outcome::Awaiting(_))), "{ended:?}");
+    let definition = workflow(LOOP_TYPES, LOOP);
+    let mut after = Vec::new();
+    let refused = block(settle_scripted(
+        &definition,
+        &loop_behaviours(true),
+        &offline(),
+        records.last().expect("a record"),
+        "router",
+        elsewhere,
+        SMALL,
+        |record| after.push(record),
+    ));
+    assert!(
+        matches!(refused, Err(ScriptedRefusal::TextForRouter { ref instance }) if instance == "router"),
+        "{refused:?}"
+    );
+    assert!(after.is_empty(), "nothing handed over: {after:?}");
+}
+
+#[cfg(test)]
+#[test]
+fn answered_failure_ends_run() {
+    let reason = "the workflow check.toml ended:\r\nthe node experiment failed";
+    let (answered, after) = settled(
+        10,
+        "second",
+        Elsewhere {
+            activations: 4,
+            place: "run.toml.invoked/2-second.toml",
+            came_out: CameOut::Failed(reason),
+        },
+    );
+    let Ok((Outcome::Ended(RunEnding::NodeFailed { instance, failure }), _)) = answered else {
+        panic!("expected the step to fail, got {answered:?}")
+    };
+    assert_eq!(instance, "second");
+    assert_eq!(
+        failure,
+        ScriptFailure::Reported {
+            reason: reason.to_owned()
+        }
+    );
+    assert_eq!(failure.to_string(), reason, "told as the caller gave it");
+    // `close` would have composed an output and handed a record over.
+    assert!(
+        after.is_empty(),
+        "nothing ran after it, and no record: {after:?}"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn answered_over_budget_ends_run() {
+    let (answered, after) = settled(
+        6,
+        "second",
+        Elsewhere {
+            activations: 5,
+            place: "run.toml.invoked/2-second.toml",
+            came_out: CameOut::OverBudget,
+        },
+    );
+    let Ok((Outcome::Ended(RunEnding::BudgetExceeded { budget }), _)) = answered else {
+        panic!("expected the run over its budget, got {answered:?}")
+    };
+    assert_eq!(budget, 6);
+    assert!(
+        after.is_empty(),
+        "no record, so a resume settles the step again rather than counting it twice: {after:?}"
+    );
 }

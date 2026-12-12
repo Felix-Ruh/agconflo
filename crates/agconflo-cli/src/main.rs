@@ -60,7 +60,8 @@ enum Command {
     Answer {
         #[command(flatten)]
         files: Files,
-        /// The instance whose step is answered.
+        /// The instance whose step is answered, as the awaited step was
+        /// printed: for a step inside an invoked workflow, its path.
         #[arg(long)]
         instance: String,
         #[command(flatten)]
@@ -277,15 +278,14 @@ fn report(stopped: &Stopped) -> u8 {
     match &stopped.outcome {
         Outcome::Ended(RunEnding::Completed(result)) => print(&result.render()),
         Outcome::Awaiting(activation) => {
-            print(&awaited(activation, stopped.routes.as_deref()));
+            let instance = path_of(&stopped.path, activation);
+            print(&awaited(&instance, activation, stopped.routes.as_deref()));
             match &stopped.engine {
                 Some(failure) => eprintln!(
-                    "agconflo: the tool step for {} was not performed - {failure}; `agconflo resume` performs it again once the engine is back, or answer it with `agconflo answer`",
-                    activation.instance()
+                    "agconflo: the tool step for {instance} was not performed - {failure}; `agconflo resume` performs it again once the engine is back, or answer it with `agconflo answer`"
                 ),
                 None => eprintln!(
-                    "agconflo: the run awaits a person for {}; answer it with `agconflo answer`",
-                    activation.instance()
+                    "agconflo: the run awaits a person for {instance}; answer it with `agconflo answer`"
                 ),
             }
         }
@@ -323,12 +323,25 @@ fn status(stopped: &Stopped) -> u8 {
     }
 }
 
-/// The step a run awaits, as a person is shown it: the instance, the type of
-/// context it produces - none for a router's step, which shows the instances
-/// it may name instead - and each input by parameter with its rendering.
+/// The instance an awaited step is named by: its own, after the instance of
+/// each invoking step above it when it is awaited inside an invoked run, all
+/// joined by `/`.
+// @A step inside an invoked run named by its path,IMPL_MAIN_PATH_OF,impl,[CREQ_COMMAND_NAMES_INVOKED_STEP],[DEC_INVOKED_ENDING_SETTLES_THE_STEP]
+fn path_of(path: &[String], activation: &Activation) -> String {
+    path.iter()
+        .map(String::as_str)
+        .chain(std::iter::once(activation.instance()))
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
+/// The step a run awaits, as a person is shown it: the instance, named by its
+/// path as `instance` gives it, the type of context it produces - none for a
+/// router's step, which shows the instances it may name instead - and each
+/// input by parameter with its rendering.
 // @A router's choices printed with its awaited step,IMPL_MAIN_ROUTES_SHOWN,impl,[CREQ_COMMAND_READS_ROUTE],[DEC_PERSON_ROUTE_IS_THE_ANSWER]
-fn awaited(activation: &Activation, routes: Option<&[String]>) -> String {
-    let mut shown = format!("instance: {}\n", activation.instance());
+fn awaited(instance: &str, activation: &Activation, routes: Option<&[String]>) -> String {
+    let mut shown = format!("instance: {instance}\n");
     if let Some(declared) = activation.output() {
         shown.push_str(&format!("produces: {}\n", declared.as_str()));
     }

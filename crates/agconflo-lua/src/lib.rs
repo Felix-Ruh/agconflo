@@ -19,6 +19,9 @@
 //! A node type can instead be named as performed by a person. A scripted run
 //! then stops at each of its activations and hands it to its caller, and goes
 //! on from its record once the caller supplies the person's answer as text.
+//! A caller that performed such a step elsewhere settles it instead with what
+//! it spent there and how the step came out: its text, a failure, or a budget
+//! run out.
 //!
 //! A comment starting with `// @` is a code marker, read into the requirements
 //! graph by `docs/code/agconflo-lua.rst`, which gives its shapes.
@@ -32,4 +35,7 @@ mod scripted;
 pub use behaviours::{BehaviourFault, Behaviours};
 pub use host::{Limits, ModelCallFault, ScriptFailure};
 pub use models::{ModelFailure, Roster};
-pub use scripted::{Outcome, ScriptedRefusal, answer_scripted, resume_scripted, run_scripted};
+pub use scripted::{
+    CameOut, Elsewhere, Outcome, ScriptedRefusal, answer_scripted, resume_scripted, run_scripted,
+    settle_scripted,
+};

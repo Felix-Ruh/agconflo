@@ -998,6 +998,15 @@ pub(crate) enum Event {
         activation: Activation,
         route: Vec<String>,
     },
+    /// Activations the caller spent elsewhere for the activation for
+    /// `instance` performing `call`, or its own when `call` is `None`, and the
+    /// place the caller named for them.
+    Elsewhere {
+        instance: String,
+        performing: Option<String>,
+        activations: usize,
+        place: String,
+    },
 }
 
 /// One run of one workflow definition, which it borrows and never changes.
@@ -1132,8 +1141,9 @@ impl<'a, F> Run<'a, F> {
     /// scheduler. Asked again before an outcome is reported, it hands back the
     /// activation it is already holding, so the budget is spent once per
     /// activation. A call found with the budget spent is not offered, and the run
-    /// ends as over budget.
-    // @Completion then the budget then a call then quiescence,IMPL_RUN_STEP,impl,[CREQ_RUN_COMPLETES, CREQ_RUN_STOPS_AT_BUDGET, CREQ_RUN_ENDS_QUIESCENT, CREQ_RUN_CALL_OFFERED],[DEC_CALL_IS_AN_ACTIVATION]
+    /// ends as over budget. Each activation offered is numbered with the count
+    /// of activations spent once it is counted.
+    // @Completion then the budget then a call then quiescence,IMPL_RUN_STEP,impl,[CREQ_RUN_COMPLETES, CREQ_RUN_STOPS_AT_BUDGET, CREQ_RUN_ENDS_QUIESCENT, CREQ_RUN_CALL_OFFERED, CREQ_RUN_NUMBERS_ACTIVATIONS],[DEC_CALL_IS_AN_ACTIVATION, DEC_INVOKED_RECORD_BESIDE_ITS_STEP]
     pub fn step(&mut self) -> Step<F> {
         if let Some(result) = self.result() {
             return Step::Ended(RunEnding::Completed(result));
@@ -1149,16 +1159,18 @@ impl<'a, F> Run<'a, F> {
             });
         }
 
-        if let Some(called) = self.called.take() {
-            self.outstanding = Some(InProgress::new(called.clone()));
+        if let Some(mut called) = self.called.take() {
             self.activations += 1;
+            called.number = self.activations;
+            self.outstanding = Some(InProgress::new(called.clone()));
             return Step::Activate(called);
         }
 
         match next_activation(self.definition, &self.arguments, &self.passes) {
-            Some(activation) => {
-                self.outstanding = Some(InProgress::new(activation.clone()));
+            Some(mut activation) => {
                 self.activations += 1;
+                activation.number = self.activations;
+                self.outstanding = Some(InProgress::new(activation.clone()));
                 Step::Activate(activation)
             }
             None => Step::Ended(RunEnding::Quiescent {
@@ -1177,6 +1189,38 @@ impl<'a, F> Run<'a, F> {
         Ok(RunEnding::NodeFailed {
             instance: outstanding.activation.instance().to_owned(),
             failure,
+        })
+    }
+
+    /// Report activations the caller spent elsewhere for the outstanding
+    /// activation, and the place it names for them: they count against the
+    /// budget from now on, and are recorded with that activation. Refused, with
+    /// nothing counted, when no activation is outstanding.
+    // @Activations spent elsewhere counted and kept with their place,IMPL_RUN_SPENT_ELSEWHERE,impl,[CREQ_RUN_COUNTS_ELSEWHERE],[DEC_ONE_BUDGET_FOR_AN_INVOCATION]
+    pub fn spent_elsewhere(
+        &mut self,
+        activations: usize,
+        place: &str,
+    ) -> Result<(), NothingOutstanding> {
+        let outstanding = self.outstanding.as_ref().ok_or(NothingOutstanding)?;
+        self.log.push(Event::Elsewhere {
+            instance: outstanding.activation.instance().to_owned(),
+            performing: outstanding.activation.call.clone(),
+            activations,
+            place: place.to_owned(),
+        });
+        self.activations = self.activations.saturating_add(activations);
+        Ok(())
+    }
+
+    /// Report that the budget ran out while the outstanding activation was
+    /// performed elsewhere, which ends the run as over its budget. Consumes the
+    /// run, as a failure does. Refused when no activation is outstanding.
+    // @A budget run out elsewhere ends the run over its budget,IMPL_RUN_OVER_BUDGET_ELSEWHERE,impl,[CREQ_RUN_ENDS_OVER_BUDGET_ELSEWHERE],[DEC_INVOKED_ENDING_SETTLES_THE_STEP]
+    pub fn over_budget(self) -> Result<RunEnding<F>, NothingOutstanding> {
+        self.outstanding.ok_or(NothingOutstanding)?;
+        Ok(RunEnding::BudgetExceeded {
+            budget: self.budget,
         })
     }
 
@@ -1438,6 +1482,7 @@ impl<'a, F> Run<'a, F> {
             call: Some(call.id),
             inputs,
             output: declared.output().cloned(),
+            number: 0,
         };
 
         let Some(mut caller) = self.outstanding.take() else {
@@ -4434,4 +4479,143 @@ fn refused_calls_held() {
         })
     );
     assert_eq!(run.exchanges().len(), 1, "nothing of it is held");
+}
+
+// --- activations spent elsewhere ----------------------------------------------
+
+#[cfg(test)]
+#[test]
+fn activations_numbered() {
+    let mut source = IdSource::new();
+    let workflow = calling("after");
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), 20, &mut source).expect("sound");
+
+    let asking = offered(&mut run);
+    assert_eq!((asking.instance(), asking.number()), ("asker", 1));
+    // Offered again while outstanding: the same activation, not counted again.
+    assert_eq!(offered(&mut run).number(), 1);
+    assert_eq!(run.recorded().spent, 1);
+
+    let (call, _, _) = lookup_call(&mut source, "call_1");
+    run.call(call).expect("declared");
+    let called = offered(&mut run);
+    assert_eq!((called.call(), called.number()), (Some("call_1"), 2));
+    run.produced(ctx(&mut source, "note"))
+        .expect("lookup's output");
+
+    // The caller resumed after its call keeps its own number.
+    let resumed = offered(&mut run);
+    assert_eq!(
+        (resumed.instance(), resumed.call(), resumed.number()),
+        ("asker", None, 1)
+    );
+    run.spent_elsewhere(3, "elsewhere").expect("outstanding");
+    run.produced(ctx(&mut source, "note"))
+        .expect("the asker's own output");
+
+    let second = offered(&mut run);
+    assert_eq!((second.instance(), second.number()), ("second", 6));
+    run.produced(ctx(&mut source, "note"))
+        .expect("second's output");
+    let after = offered(&mut run);
+    assert_eq!((after.instance(), after.number()), ("after", 7));
+}
+
+#[cfg(test)]
+#[test]
+fn elsewhere_counted() {
+    let mut source = IdSource::new();
+
+    // Budget 4: one activation and three spent elsewhere for it leave nothing
+    // for the next.
+    let workflow = chain(2);
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), 4, &mut source).expect("sound");
+    offered(&mut run);
+    run.spent_elsewhere(3, "run.toml.invoked/1-n0.toml")
+        .expect("outstanding");
+    run.produced(ctx(&mut source, "note")).expect("n0's output");
+    match run.step() {
+        Step::Ended(RunEnding::BudgetExceeded { budget }) => assert_eq!(budget, 4),
+        other => panic!("the spending counts against the budget: {other:?}"),
+    }
+
+    // The same spending on an output that is the result completes the run.
+    let single = chain(1);
+    let mut run =
+        Run::<Infallible>::start(&single, Arguments::new(), 4, &mut source).expect("sound");
+    offered(&mut run);
+    run.spent_elsewhere(3, "there").expect("outstanding");
+    let result = ctx(&mut source, "note");
+    run.produced(result.clone()).expect("n0's output");
+    match run.step() {
+        Step::Ended(RunEnding::Completed(done)) => assert!(done.is(&result)),
+        other => panic!("completion is asked before the budget: {other:?}"),
+    }
+
+    // Budget 5 leaves one, numbered past the spending, and the place is kept
+    // with the activation it was spent for, before its output.
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), 5, &mut source).expect("sound");
+    offered(&mut run);
+    run.spent_elsewhere(3, "a place").expect("outstanding");
+    run.produced(ctx(&mut source, "note")).expect("n0's output");
+    assert_eq!(offered(&mut run).number(), 5);
+    let log: Vec<String> = run
+        .recorded()
+        .log
+        .iter()
+        .map(|event| match event {
+            Event::Elsewhere {
+                instance,
+                activations,
+                place,
+                ..
+            } => format!("{instance} spent {activations} at {place}"),
+            Event::Output { activation, .. } => format!("{} produced", activation.instance()),
+            _ => "other".to_owned(),
+        })
+        .collect();
+    assert_eq!(log, ["n0 spent 3 at a place", "n0 produced"]);
+}
+
+#[cfg(test)]
+#[test]
+fn elsewhere_without_activation_refused() {
+    let mut source = IdSource::new();
+    let workflow = chain(2);
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), 10, &mut source).expect("sound");
+
+    assert_eq!(run.spent_elsewhere(2, "early"), Err(NothingOutstanding));
+    offered(&mut run);
+    run.produced(ctx(&mut source, "note")).expect("n0's output");
+    assert_eq!(run.spent_elsewhere(2, "late"), Err(NothingOutstanding));
+    assert_eq!(offered(&mut run).number(), 2, "nothing was counted");
+    assert!(
+        !run.recorded()
+            .log
+            .iter()
+            .any(|event| matches!(event, Event::Elsewhere { .. })),
+        "nothing was recorded"
+    );
+
+    let unstarted =
+        Run::<Infallible>::start(&workflow, Arguments::new(), 10, &mut source).expect("sound");
+    assert_eq!(unstarted.over_budget().err(), Some(NothingOutstanding));
+}
+
+#[cfg(test)]
+#[test]
+fn over_budget_elsewhere() {
+    let mut source = IdSource::new();
+    let workflow = chain(2);
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), 7, &mut source).expect("sound");
+    offered(&mut run);
+    match run.over_budget() {
+        Ok(RunEnding::BudgetExceeded { budget }) => assert_eq!(budget, 7),
+        other => panic!("a budget run out elsewhere ends the run over its budget: {other:?}"),
+    }
 }

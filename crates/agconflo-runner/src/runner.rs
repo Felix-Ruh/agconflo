@@ -1,22 +1,27 @@
 //! The runner: a run started, resumed, answered or checked from a project, a
 //! model mapping and grants, with its records kept in a file and its tool
-//! steps performed in a container.
+//! steps performed in a container. A step another workflow performs is
+//! performed by running that workflow, its record kept beside the run's.
 
 use std::fmt;
-use std::path::Path;
+use std::future::Future;
+use std::path::{Path, PathBuf};
+use std::pin::Pin;
 
 use agconflo_core::{
-    Activation, Arguments, Context, IdSource, WiringDefect, WorkflowDefinition, validate_wiring,
+    Activation, Arguments, Context, IdSource, RunEnding, Step, WiringDefect, WorkflowDefinition,
+    spent_in, validate_wiring,
 };
 use agconflo_lua::{
-    BehaviourFault, Outcome, ScriptedRefusal, answer_scripted, resume_scripted, run_scripted,
+    BehaviourFault, CameOut, Elsewhere, Outcome, ScriptFailure, ScriptedRefusal, answer_scripted,
+    resume_scripted, run_scripted, settle_scripted,
 };
 
 use crate::grants::{Action, Grants, GrantsFault, read_grants};
 use crate::keeper::{KeeperRefusal, RecordKeeper, Unkept};
 use crate::model_map::{ModelMap, ModelsFault, read_models};
 use crate::performer::{Container, parameters, perform};
-use crate::project::{Project, ProjectFault, read_project};
+use crate::project::{Invoked, Project, ProjectFault, Projects, read_projects};
 use crate::sandbox::{EngineFailure, Environment, NotReady, Sandbox};
 
 /// The files a run is read from: its manifest, the model mapping when it has
@@ -58,6 +63,10 @@ pub struct Stopped {
     /// in the workflow's order, which a person's answer may name; `None`
     /// otherwise.
     pub routes: Option<Vec<String>>,
+    /// For a step awaited inside a workflow the run invoked, the instance of
+    /// each invoking step above it, outermost first; empty for a step of the
+    /// run's own.
+    pub path: Vec<String>,
 }
 
 /// Why a run was not started, resumed or answered. Nothing ran for any of them.
@@ -85,6 +94,14 @@ pub enum Refusal {
     Grants(GrantsFault),
     /// The grants do not provide for the run's tools: every reason.
     Ungranted(Vec<ToolFault>),
+    /// A workflow the run may invoke would refuse a run of its own, as it
+    /// would refuse.
+    Invoked {
+        /// Its manifest, as it was named.
+        manifest: String,
+        /// Its refusal.
+        refusal: Box<ScriptedRefusal>,
+    },
 }
 
 impl fmt::Display for Refusal {
@@ -106,6 +123,9 @@ impl fmt::Display for Refusal {
             Self::Ungranted(faults) => {
                 let faults: Vec<String> = faults.iter().map(ToString::to_string).collect();
                 f.write_str(&faults.join("; "))
+            }
+            Self::Invoked { manifest, refusal } => {
+                write!(f, "in the workflow {manifest}: {refusal}")
             }
         }
     }
@@ -145,6 +165,13 @@ pub enum ToolFault {
     },
     /// An image the run's tools run in cannot be used.
     NotReady(NotReady),
+    /// A tool of a workflow the run may invoke, and why.
+    Invoked {
+        /// That workflow's manifest, as it was named.
+        manifest: String,
+        /// Why.
+        fault: Box<ToolFault>,
+    },
 }
 
 impl fmt::Display for ToolFault {
@@ -167,6 +194,9 @@ impl fmt::Display for ToolFault {
                 "the tool {node_type} names the image {image}, which the grants do not list"
             ),
             Self::NotReady(why) => why.fmt(f),
+            Self::Invoked { manifest, fault } => {
+                write!(f, "in the workflow {manifest}: {fault}")
+            }
         }
     }
 }
@@ -189,6 +219,13 @@ pub enum Finding {
     Grants(GrantsFault),
     /// The grants do not provide for a tool.
     Tool(ToolFault),
+    /// A finding of a workflow the run may invoke.
+    Invoked {
+        /// Its manifest, as it was named.
+        manifest: String,
+        /// The finding.
+        finding: Box<Finding>,
+    },
 }
 
 impl fmt::Display for Finding {
@@ -201,6 +238,9 @@ impl fmt::Display for Finding {
             Self::NoGrants => f.write_str(NO_GRANTS),
             Self::Grants(fault) => fault.fmt(f),
             Self::Tool(fault) => fault.fmt(f),
+            Self::Invoked { manifest, finding } => {
+                write!(f, "in the workflow {manifest}: {finding}")
+            }
         }
     }
 }
@@ -227,8 +267,9 @@ async fn start_in<C: Container>(
     arguments: &[Argument],
     make: impl FnOnce(&Grants, &Path) -> C,
 ) -> Result<Stopped, Refusal> {
-    let (project, models) = read(sources)?;
-    let mut prepared = prepared(sources, &project, record, make, Unreachable::GoesOn)?;
+    let (projects, models) = read(sources)?;
+    let mut prepared = prepared(sources, &projects, record, make, Unreachable::GoesOn)?;
+    let project = projects.root();
     let mut source = IdSource::new();
     let supplied = supplied(project.definition(), arguments, &mut source)?;
     let mut kept = Kept::new(RecordKeeper::new_run(record).map_err(Refusal::Record)?);
@@ -244,13 +285,19 @@ async fn start_in<C: Container>(
         |record| kept.keep(record),
     )
     .await;
-    let run = Tooled {
-        project: &project,
-        behaviours: &behaviours,
+    let tree = Tree {
+        projects: &projects,
         models: &models,
     };
-    let (outcome, engine) = run.tools(prepared.as_mut(), &mut kept, outcome).await;
-    stopped(project.definition(), kept, outcome, engine)
+    let level = Level {
+        project,
+        record,
+        budget: project.budget(),
+    };
+    let reached = tree
+        .settle(level, prepared.as_mut(), &mut kept, outcome, None)
+        .await;
+    stopped(kept, reached)
 }
 
 /// The run whose record `record` holds, resumed against the project `sources`
@@ -267,8 +314,9 @@ async fn resume_in<C: Container>(
     record: &Path,
     make: impl FnOnce(&Grants, &Path) -> C,
 ) -> Result<Stopped, Refusal> {
-    let (project, models) = read(sources)?;
-    let mut prepared = prepared(sources, &project, record, make, Unreachable::GoesOn)?;
+    let (projects, models) = read(sources)?;
+    let mut prepared = prepared(sources, &projects, record, make, Unreachable::GoesOn)?;
+    let project = projects.root();
     let (keeper, text) = RecordKeeper::resume(record).map_err(Refusal::Record)?;
     let mut kept = Kept::new(keeper);
     let behaviours = project.behaviours();
@@ -282,13 +330,19 @@ async fn resume_in<C: Container>(
     )
     .await
     .map(|(outcome, _)| outcome);
-    let run = Tooled {
-        project: &project,
-        behaviours: &behaviours,
+    let tree = Tree {
+        projects: &projects,
         models: &models,
     };
-    let (outcome, engine) = run.tools(prepared.as_mut(), &mut kept, outcome).await;
-    stopped(project.definition(), kept, outcome, engine)
+    let level = Level {
+        project,
+        record,
+        budget: project.budget(),
+    };
+    let reached = tree
+        .settle(level, prepared.as_mut(), &mut kept, outcome, None)
+        .await;
+    stopped(kept, reached)
 }
 
 /// The run whose record `record` holds, continued with `text` as the output of
@@ -296,6 +350,11 @@ async fn resume_in<C: Container>(
 /// the instances its run goes on to and no text - its later records kept in the
 /// same file and its tool steps performed in a sandbox; or why it was not. A
 /// refused answer leaves the file as it was.
+///
+/// A step awaited inside a workflow the run invoked is named by its path: the
+/// instance of each invoking step, outermost first, then its own, joined by
+/// `/`. An answer naming another path than the one awaited is refused, naming
+/// the one awaited, with nothing run.
 pub async fn answer(
     sources: Sources<'_>,
     record: &Path,
@@ -307,7 +366,7 @@ pub async fn answer(
 }
 
 /// [`answer`], performing tool steps in the container `make` makes.
-// @A person's text answering the record its file holds,IMPL_RUNNER_ANSWER,impl,[CREQ_RUNNER_ANSWERS, CREQ_RUNNER_ANSWERS_WITH_ROUTE, CREQ_RUNNER_HANDS_BACK_HOW],[DEC_ANSWER_ONCE_BY_THE_KEEPER, DEC_RUNNER_ON_ONE_THREAD]
+// @A person's text answering the record its file holds,IMPL_RUNNER_ANSWER,impl,[CREQ_RUNNER_ANSWERS, CREQ_RUNNER_ANSWERS_WITH_ROUTE, CREQ_RUNNER_HANDS_BACK_HOW, CREQ_RUNNER_INVOKED_STEP_AWAITED],[DEC_ANSWER_ONCE_BY_THE_KEEPER, DEC_RUNNER_ON_ONE_THREAD, DEC_INVOKED_ENDING_SETTLES_THE_STEP]
 async fn answer_in<C: Container>(
     sources: Sources<'_>,
     record: &Path,
@@ -316,53 +375,85 @@ async fn answer_in<C: Container>(
     route: Option<&[String]>,
     make: impl FnOnce(&Grants, &Path) -> C,
 ) -> Result<Stopped, Refusal> {
-    let (project, models) = read(sources)?;
-    let mut prepared = prepared(sources, &project, record, make, Unreachable::GoesOn)?;
+    let (projects, models) = read(sources)?;
+    let mut prepared = prepared(sources, &projects, record, make, Unreachable::GoesOn)?;
+    let project = projects.root();
     let (keeper, held) = RecordKeeper::resume(record).map_err(Refusal::Record)?;
     let mut kept = Kept::new(keeper);
     kept.latest = held.clone();
-    let behaviours = project.behaviours();
-    let outcome = answer_scripted(
-        project.definition(),
-        &behaviours,
-        models.roster(),
-        &held,
-        instance,
-        text,
-        route,
-        project.limits(),
-        |record| kept.keep(record),
-    )
-    .await
-    .map(|(outcome, _)| outcome);
-    let run = Tooled {
-        project: &project,
-        behaviours: &behaviours,
+    let tree = Tree {
+        projects: &projects,
         models: &models,
     };
-    let (outcome, engine) = run.tools(prepared.as_mut(), &mut kept, outcome).await;
-    stopped(project.definition(), kept, outcome, engine)
+    let level = Level {
+        project,
+        record,
+        budget: project.budget(),
+    };
+
+    // A step inside an invoked run is answered only by the path the run
+    // awaits, found without running anything.
+    let path: Vec<String> = instance.split('/').map(str::to_owned).collect();
+    let awaited = tree.awaited_path(level, &held)?;
+    if (path.len() > 1 || awaited.len() > 1) && path != awaited {
+        return Err(Refusal::Run(ScriptedRefusal::NotAwaited {
+            answered: instance.to_owned(),
+            offered: (!awaited.is_empty()).then(|| awaited.join("/")),
+        }));
+    }
+    let (outcome, below) = match path.as_slice() {
+        [_, rest @ ..] if !rest.is_empty() => (
+            awaited_step(project.definition(), &held),
+            Some(Below {
+                path: rest,
+                text,
+                route,
+            }),
+        ),
+        _ => {
+            let behaviours = project.behaviours();
+            let outcome = answer_scripted(
+                project.definition(),
+                &behaviours,
+                models.roster(),
+                &held,
+                instance,
+                text,
+                route,
+                project.limits(),
+                |record| kept.keep(record),
+            )
+            .await
+            .map(|(outcome, _)| outcome);
+            (outcome, None)
+        }
+    };
+    let reached = tree
+        .settle(level, prepared.as_mut(), &mut kept, outcome, below)
+        .await;
+    stopped(kept, reached)
 }
 
 /// Every reason a run of the project `sources` names would be refused that
 /// does not depend on its arguments or a record: the project's fault or the
-/// model mapping's, then every wiring defect and every script's fault, then
-/// the grants' absence or fault and every tool they do not provide for. Empty
-/// when there is none. Nothing runs, no file is written, and the engine is
-/// asked whether the image is ready and nothing else.
+/// model mapping's, then every wiring defect and every script's fault of each
+/// workflow it may invoke as well as its own, then the grants' absence or fault
+/// and every tool of any of them they do not provide for. Empty when there is
+/// none. Nothing runs, no file is written, and the engine is asked whether the
+/// image is ready and nothing else.
 pub fn check(sources: Sources<'_>) -> Vec<Finding> {
     check_in(sources, Sandbox::new)
 }
 
 /// [`check`], asking the container `make` makes whether its image is ready.
-// @What would refuse a run found without running it,IMPL_RUNNER_CHECK,impl,[CREQ_RUNNER_CHECKS, CREQ_RUNNER_CHECKS_TOOLS, CREQ_RUNNER_CHECKS_TOOL_ENVIRONMENT],[DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN]
+// @What would refuse a run found without running it,IMPL_RUNNER_CHECK,impl,[CREQ_RUNNER_CHECKS, CREQ_RUNNER_CHECKS_TOOLS, CREQ_RUNNER_CHECKS_TOOL_ENVIRONMENT, CREQ_RUNNER_CHECKS_INVOKED],[DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN, DEC_ONE_GRANT_FOR_AN_INVOCATION]
 fn check_in<C: Container>(
     sources: Sources<'_>,
     make: impl FnOnce(&Grants, &Path) -> C,
 ) -> Vec<Finding> {
     let mut findings = Vec::new();
-    let project = read_project(sources.manifest);
-    if let Err(fault) = &project {
+    let projects = read_projects(sources.manifest);
+    if let Err(fault) = &projects {
         findings.push(Finding::Project(fault.clone()));
     }
     if let Some(models) = sources.models
@@ -370,17 +461,41 @@ fn check_in<C: Container>(
     {
         findings.push(Finding::Models(fault));
     }
-    if let Ok(project) = project {
-        let definition = project.definition();
-        findings.extend(validate_wiring(definition).into_iter().map(Finding::Wiring));
-        findings.extend(
-            project
-                .behaviours()
-                .faults(definition)
-                .into_iter()
-                .map(Finding::Script),
-        );
-        match prepared(sources, &project, Path::new(""), make, Unreachable::Refuses) {
+    if let Ok(projects) = projects {
+        for project in projects.each() {
+            let definition = project.definition();
+            let within = |finding: Finding| {
+                if std::ptr::eq(project, projects.root()) {
+                    finding
+                } else {
+                    Finding::Invoked {
+                        manifest: project.manifest().to_owned(),
+                        finding: Box::new(finding),
+                    }
+                }
+            };
+            findings.extend(
+                validate_wiring(definition)
+                    .into_iter()
+                    .map(Finding::Wiring)
+                    .map(within),
+            );
+            findings.extend(
+                project
+                    .behaviours()
+                    .faults(definition)
+                    .into_iter()
+                    .map(Finding::Script)
+                    .map(within),
+            );
+        }
+        match prepared(
+            sources,
+            &projects,
+            Path::new(""),
+            make,
+            Unreachable::Refuses,
+        ) {
             Ok(_) => {}
             Err(Refusal::NoGrants) => findings.push(Finding::NoGrants),
             Err(Refusal::Grants(fault)) => findings.push(Finding::Grants(fault)),
@@ -393,15 +508,36 @@ fn check_in<C: Container>(
     findings
 }
 
-/// The project and the model mapping `sources` names.
-fn read(sources: Sources<'_>) -> Result<(Project, ModelMap), Refusal> {
-    let project = read_project(sources.manifest).map_err(Refusal::Project)?;
+/// Every project the manifest `sources` names reaches, and the model mapping -
+/// or the first refusal: reading either, then the wiring or the scripts of a
+/// workflow the run may invoke, which a start of the run's own would not find
+/// until that workflow's step.
+// @Every workflow a run may invoke read and checked before it starts,IMPL_RUNNER_READ,impl,[CREQ_RUNNER_CHECKS_INVOKED],[DEC_INVOKED_NAMED_IN_THE_MANIFEST]
+fn read(sources: Sources<'_>) -> Result<(Projects, ModelMap), Refusal> {
+    let projects = read_projects(sources.manifest).map_err(Refusal::Project)?;
     let models = match sources.models {
         Some(models) => read_models(models, environment),
         None => ModelMap::none(),
     }
     .map_err(Refusal::Models)?;
-    Ok((project, models))
+    for project in projects.each().skip(1) {
+        let definition = project.definition();
+        let defects = validate_wiring(definition);
+        let refusal = if !defects.is_empty() {
+            ScriptedRefusal::Start(agconflo_core::StartRefusal::Wiring(defects))
+        } else {
+            let faults = project.behaviours().faults(definition);
+            if faults.is_empty() {
+                continue;
+            }
+            ScriptedRefusal::Behaviours(faults)
+        };
+        return Err(Refusal::Invoked {
+            manifest: project.manifest().to_owned(),
+            refusal: Box::new(refusal),
+        });
+    }
+    Ok((projects, models))
 }
 
 /// A variable of this process's environment, when it is set to text.
@@ -469,25 +605,26 @@ struct Prepared<C> {
 
 /// The containers a run's tool steps are performed in, made by `make` from the
 /// grants `sources` names for the run whose record file is `record` - or
-/// `None` for a run whose manifest names no tool and that was given no
-/// grants. Refused for the grants' absence when the manifest names a tool, for
+/// `None` for a run none of whose projects names a tool and that was given no
+/// grants. Refused for the grants' absence when a project names a tool, for
 /// grants that cannot be read, and for every tool they do not provide for; an
 /// engine out of reach refuses only when `unreachable` says it does.
-// @Grants read and the run's tools provided for before anything else,IMPL_RUNNER_PREPARED,impl,[CREQ_RUNNER_REFUSES_WITHOUT_GRANTS, CREQ_RUNNER_REFUSES_UNGRANTED, CREQ_RUNNER_REFUSES_UNGRANTED_IMAGE],[DEC_GRANTS_IN_A_FILE_OF_THEIR_OWN, DEC_IMAGE_BY_DIGEST_NEVER_PULLED, DEC_GRANTS_LIST_IMAGES, DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN]
+// @Grants read and the run's tools provided for before anything else,IMPL_RUNNER_PREPARED,impl,[CREQ_RUNNER_REFUSES_WITHOUT_GRANTS, CREQ_RUNNER_REFUSES_UNGRANTED, CREQ_RUNNER_REFUSES_UNGRANTED_IMAGE, CREQ_RUNNER_CHECKS_INVOKED],[DEC_GRANTS_IN_A_FILE_OF_THEIR_OWN, DEC_IMAGE_BY_DIGEST_NEVER_PULLED, DEC_GRANTS_LIST_IMAGES, DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN, DEC_ONE_GRANT_FOR_AN_INVOCATION]
 fn prepared<C: Container>(
     sources: Sources<'_>,
-    project: &Project,
+    projects: &Projects,
     record: &Path,
     make: impl FnOnce(&Grants, &Path) -> C,
     unreachable: Unreachable,
 ) -> Result<Option<Prepared<C>>, Refusal> {
+    let tools = projects.each().any(|project| !project.tools().is_empty());
     let grants = match sources.grants {
         Some(grants) => read_grants(grants).map_err(Refusal::Grants)?,
-        None if project.tools().is_empty() => return Ok(None),
+        None if !tools => return Ok(None),
         None => return Err(Refusal::NoGrants),
     };
     let container = make(&grants, record);
-    let mut faults = ungranted(project, &grants, &container);
+    let mut faults = ungranted(projects, &grants, &container);
     if unreachable == Unreachable::GoesOn {
         faults.retain(|fault| !matches!(fault, ToolFault::NotReady(NotReady::Engine(_))));
     }
@@ -501,53 +638,63 @@ fn prepared<C: Container>(
     }
 }
 
-/// Every reason `grants` do not provide for `project`'s tools: each tool
+/// Every reason `grants` do not provide for the tools of `projects`: each tool
 /// whose action they do not allow, each parameter a tool's node type does not
 /// declare that its action takes, each tool naming an image they do not list,
-/// and each image the tools run in not ready in `container`, asked once per
-/// image and no more once the engine is out of reach. Nothing is asked of
-/// `container` for a project naming no tool.
-fn ungranted(project: &Project, grants: &Grants, container: &impl Container) -> Vec<ToolFault> {
-    if project.tools().is_empty() {
-        return Vec::new();
-    }
+/// each named within the workflow it belongs to when that is not the run's
+/// own; and each image the tools run in not ready in `container`, asked once
+/// per image and no more once the engine is out of reach. Nothing is asked of
+/// `container` when no project names a tool.
+fn ungranted(projects: &Projects, grants: &Grants, container: &impl Container) -> Vec<ToolFault> {
     let mut faults = Vec::new();
     let mut images: Vec<&str> = Vec::new();
-    for tool in project.tools() {
-        if !grants.allows(tool.action) {
-            faults.push(ToolFault::NotGranted {
-                node_type: tool.node_type.clone(),
-                action: tool.action,
-            });
-        }
-        let declared = project
-            .definition()
-            .node_types
-            .iter()
-            .find(|node_type| node_type.name == tool.node_type);
-        for parameter in parameters(tool.action) {
-            let has = declared.is_none_or(|node_type| {
-                node_type
-                    .required
-                    .iter()
-                    .any(|declared| declared.name == *parameter)
-            });
-            if !has {
-                faults.push(ToolFault::MissingParameter {
+    for project in projects.each() {
+        let within = |fault: ToolFault| {
+            if std::ptr::eq(project, projects.root()) {
+                fault
+            } else {
+                ToolFault::Invoked {
+                    manifest: project.manifest().to_owned(),
+                    fault: Box::new(fault),
+                }
+            }
+        };
+        for tool in project.tools() {
+            if !grants.allows(tool.action) {
+                faults.push(within(ToolFault::NotGranted {
                     node_type: tool.node_type.clone(),
                     action: tool.action,
-                    parameter,
-                });
+                }));
             }
-        }
-        let image = tool.image.as_deref().unwrap_or(grants.image());
-        if !grants.allows_image(image) {
-            faults.push(ToolFault::ImageNotGranted {
-                node_type: tool.node_type.clone(),
-                image: image.to_owned(),
-            });
-        } else if !images.contains(&image) {
-            images.push(image);
+            let declared = project
+                .definition()
+                .node_types
+                .iter()
+                .find(|node_type| node_type.name == tool.node_type);
+            for parameter in parameters(tool.action) {
+                let has = declared.is_none_or(|node_type| {
+                    node_type
+                        .required
+                        .iter()
+                        .any(|declared| declared.name == *parameter)
+                });
+                if !has {
+                    faults.push(within(ToolFault::MissingParameter {
+                        node_type: tool.node_type.clone(),
+                        action: tool.action,
+                        parameter,
+                    }));
+                }
+            }
+            let image = tool.image.as_deref().unwrap_or(grants.image());
+            if !grants.allows_image(image) {
+                faults.push(within(ToolFault::ImageNotGranted {
+                    node_type: tool.node_type.clone(),
+                    image: image.to_owned(),
+                }));
+            } else if !images.contains(&image) {
+                images.push(image);
+            }
         }
     }
     for image in images {
@@ -584,84 +731,425 @@ impl Kept {
     }
 }
 
-/// What a run's tool steps are answered against: its project, the behaviours
-/// the scripted run was given, and its models.
-struct Tooled<'r> {
-    project: &'r Project,
-    behaviours: &'r agconflo_lua::Behaviours,
-    models: &'r ModelMap,
+/// What every run of a tree is performed against: every project its
+/// manifest reaches, and the models.
+struct Tree<'p> {
+    projects: &'p Projects,
+    models: &'p ModelMap,
 }
 
-impl Tooled<'_> {
-    /// `outcome`, or - while it awaits a step of a node type the manifest
-    /// names as a tool - where the run stopped once each such step was
-    /// performed in its tool's container and image and answered with its
-    /// text, each record kept.
-    /// A step the engine failed to perform is handed back as awaited, with the
-    /// engine's failure.
-    // @Each awaited tool step performed in its tool's environment and answered with its text,IMPL_RUNNER_TOOLS,impl,[CREQ_RUNNER_PERFORMS_TOOLS, CREQ_RUNNER_ENGINE_FAILURE_STOPS, CREQ_RUNNER_STEPS_IN_THEIR_ENVIRONMENT],[DEC_TOOL_PERFORMED_BY_THE_RUNNER, DEC_ENGINE_FAILURE_LEAVES_THE_STEP, DEC_ONE_CONTAINER_PER_NAME, DEC_TOOL_NAMES_ITS_ENVIRONMENT]
-    async fn tools<C: Container>(
-        &self,
-        mut prepared: Option<&mut Prepared<C>>,
-        kept: &mut Kept,
-        mut outcome: Result<Outcome, ScriptedRefusal>,
-    ) -> (Result<Outcome, ScriptedRefusal>, Option<EngineFailure>) {
-        loop {
-            let Ok(Outcome::Awaiting(activation)) = &outcome else {
-                return (outcome, None);
-            };
-            let (Some(tool), Some(Prepared { container, image })) = (
-                self.project.tool(activation.node_type()),
-                prepared.as_deref_mut(),
-            ) else {
-                return (outcome, None);
-            };
-            let environment = Environment {
-                container: &tool.container,
-                image: tool.image.as_deref().unwrap_or(image.as_str()),
-            };
-            let text = match perform(tool.action, environment, activation.inputs(), container) {
-                Ok(text) => text,
-                Err(failure) => return (outcome, Some(failure)),
-            };
-            let instance = activation.instance().to_owned();
-            let held = kept.latest.clone();
-            outcome = answer_scripted(
-                self.project.definition(),
-                self.behaviours,
-                self.models.roster(),
-                &held,
-                &instance,
-                Some(&text),
-                None,
-                self.project.limits(),
-                |record| kept.keep(record),
-            )
-            .await
-            .map(|(outcome, _)| outcome);
+/// One run of a tree: its project, its record file, and the budget it was
+/// started with.
+#[derive(Clone, Copy)]
+struct Level<'p, 'r> {
+    project: &'p Project,
+    record: &'r Path,
+    budget: usize,
+}
+
+/// Where a run of a tree stopped: how, the workflow whose step it awaits
+/// when it awaits one, the instances of the invoking steps above that step,
+/// the engine's failure a tool step was left for, and the record file of an
+/// invoked run that does not hold its latest record.
+struct Reached<'p> {
+    outcome: Result<Outcome, ScriptedRefusal>,
+    awaiting_in: &'p WorkflowDefinition,
+    path: Vec<String>,
+    engine: Option<EngineFailure>,
+    unkept: Option<Unkept>,
+}
+
+impl<'p> Reached<'p> {
+    /// `outcome`, reached by the run of `level` itself.
+    fn here(level: Level<'p, '_>, outcome: Result<Outcome, ScriptedRefusal>) -> Self {
+        Self {
+            outcome,
+            awaiting_in: level.project.definition(),
+            path: Vec::new(),
+            engine: None,
+            unkept: None,
         }
     }
 }
 
+/// An answer for a step awaited inside an invoked run: the path of instances
+/// to it below the run it is handed to, and its text or route.
+#[derive(Clone, Copy)]
+struct Below<'a> {
+    path: &'a [String],
+    text: Option<&'a str>,
+    route: Option<&'a [String]>,
+}
+
+/// How a step another workflow performs came out: settled, with what the
+/// invoked run spent and where its record is, or stopped inside that run.
+enum Performed<'p> {
+    Settled {
+        activations: usize,
+        place: String,
+        came_out: Came,
+        unkept: Option<Unkept>,
+    },
+    Stopped(Reached<'p>),
+}
+
+/// How an invoked run came out, owned: its result's text, a failure, or the
+/// budget handed on to it run out.
+enum Came {
+    Text(String),
+    Failed(String),
+    OverBudget,
+}
+
+/// A future borrowing what it runs on, driven on one thread.
+type Driven<'s, T> = Pin<Box<dyn Future<Output = T> + 's>>;
+
+impl<'p> Tree<'p> {
+    /// The run of `level`, from `outcome`: while it awaits a step of a node
+    /// type a tool or another workflow performs, that step performed and the
+    /// run continued from it, each record kept by `kept`; then where it
+    /// stopped. `below`, when given, answers a step inside the first step it
+    /// awaits. A tool step the engine failed to perform is handed back as
+    /// awaited, with the engine's failure, and so is a step awaited inside an
+    /// invoked run, named by its path.
+    // @Each awaited tool or workflow step performed and the run continued from it,IMPL_RUNNER_TOOLS,impl,[CREQ_RUNNER_PERFORMS_TOOLS, CREQ_RUNNER_ENGINE_FAILURE_STOPS, CREQ_RUNNER_STEPS_IN_THEIR_ENVIRONMENT, CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_TOOLS, CREQ_RUNNER_INVOKED_STEP_AWAITED],[DEC_TOOL_PERFORMED_BY_THE_RUNNER, DEC_ENGINE_FAILURE_LEAVES_THE_STEP, DEC_ONE_CONTAINER_PER_NAME, DEC_TOOL_NAMES_ITS_ENVIRONMENT, DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER, DEC_ONE_GRANT_FOR_AN_INVOCATION]
+    fn settle<'s, C: Container>(
+        &'s self,
+        level: Level<'p, 's>,
+        mut prepared: Option<&'s mut Prepared<C>>,
+        kept: &'s mut Kept,
+        mut outcome: Result<Outcome, ScriptedRefusal>,
+        mut below: Option<Below<'s>>,
+    ) -> Driven<'s, Result<Reached<'p>, Refusal>>
+    where
+        'p: 's,
+    {
+        Box::pin(async move {
+            let project = level.project;
+            let behaviours = project.behaviours();
+            let mut unkept_below = None;
+            let mut reached = loop {
+                let Ok(Outcome::Awaiting(activation)) = &outcome else {
+                    break Reached::here(level, outcome);
+                };
+                let activation = activation.clone();
+                let instance = activation.instance().to_owned();
+                if let Some(tool) = project.tool(activation.node_type()) {
+                    let Some(Prepared { container, image }) = prepared.as_deref_mut() else {
+                        break Reached::here(level, outcome);
+                    };
+                    let environment = Environment {
+                        container: &tool.container,
+                        image: tool.image.as_deref().unwrap_or(image.as_str()),
+                    };
+                    let text =
+                        match perform(tool.action, environment, activation.inputs(), container) {
+                            Ok(text) => text,
+                            Err(failure) => {
+                                let mut reached = Reached::here(level, outcome);
+                                reached.engine = Some(failure);
+                                break reached;
+                            }
+                        };
+                    let held = kept.latest.clone();
+                    outcome = answer_scripted(
+                        project.definition(),
+                        &behaviours,
+                        self.models.roster(),
+                        &held,
+                        &instance,
+                        Some(&text),
+                        None,
+                        project.limits(),
+                        |record| kept.keep(record),
+                    )
+                    .await
+                    .map(|(outcome, _)| outcome);
+                    continue;
+                }
+                let Some(invoked) = project.invoking(activation.node_type()) else {
+                    break Reached::here(level, outcome);
+                };
+                let performed = self
+                    .invoke(
+                        level,
+                        &activation,
+                        invoked,
+                        prepared.as_deref_mut(),
+                        below.take(),
+                    )
+                    .await?;
+                let (activations, place, came, inner_unkept) = match performed {
+                    Performed::Settled {
+                        activations,
+                        place,
+                        came_out,
+                        unkept,
+                    } => (activations, place, came_out, unkept),
+                    Performed::Stopped(mut reached) => {
+                        reached.path.insert(0, instance);
+                        break reached;
+                    }
+                };
+                unkept_below = unkept_below.or(inner_unkept);
+                let came_out = match &came {
+                    Came::Text(text) => CameOut::Text(text),
+                    Came::Failed(reason) => CameOut::Failed(reason),
+                    Came::OverBudget => CameOut::OverBudget,
+                };
+                let held = kept.latest.clone();
+                outcome = settle_scripted(
+                    project.definition(),
+                    &behaviours,
+                    self.models.roster(),
+                    &held,
+                    &instance,
+                    Elsewhere {
+                        activations,
+                        place: &place,
+                        came_out,
+                    },
+                    project.limits(),
+                    |record| kept.keep(record),
+                )
+                .await
+                .map(|(outcome, _)| outcome);
+            };
+            reached.unkept = reached.unkept.or(unkept_below);
+            Ok(reached)
+        })
+    }
+
+    /// The step `activation` of the run of `level`, which the workflow
+    /// `invoked` names performs: that workflow's run started with the text of
+    /// each input as the argument its parameter fills, or resumed - answered
+    /// with `below` when given - from the record kept for this step beside the
+    /// run's own, and driven on as [`Tree::settle`] drives a run; then how it
+    /// came out.
+    // @A step performed by running the workflow that performs it,IMPL_RUNNER_INVOKE,impl,[CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_RECORD, CREQ_RUNNER_RESUMES_INVOKED, CREQ_RUNNER_HANDS_ON_THE_BUDGET, CREQ_RUNNER_SETTLES_INVOKED_ENDING],[DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER, DEC_TEXT_ACROSS_AN_INVOCATION, DEC_INVOKED_RECORD_BESIDE_ITS_STEP, DEC_ONE_BUDGET_FOR_AN_INVOCATION, DEC_INVOKED_ENDING_SETTLES_THE_STEP]
+    fn invoke<'s, C: Container>(
+        &'s self,
+        level: Level<'p, 's>,
+        activation: &'s Activation,
+        invoked: &'p Invoked,
+        prepared: Option<&'s mut Prepared<C>>,
+        below: Option<Below<'s>>,
+    ) -> Driven<'s, Result<Performed<'p>, Refusal>>
+    where
+        'p: 's,
+    {
+        Box::pin(async move {
+            let project = self.projects.of(invoked);
+            let definition = project.definition();
+            let behaviours = project.behaviours();
+            let file = format!("{}-{}.toml", activation.number(), activation.instance());
+            let folder = invoked_folder(level.record);
+            let record = folder.join(&file);
+            let place = format!(
+                "{}/{file}",
+                folder
+                    .file_name()
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .unwrap_or_default()
+            );
+            let left = level.budget.saturating_sub(activation.number());
+            let budget = project.budget().min(left);
+            let mut next = None;
+
+            let (mut kept, outcome) = if record.exists() {
+                let (keeper, text) = RecordKeeper::resume(&record).map_err(Refusal::Record)?;
+                let mut kept = Kept::new(keeper);
+                kept.latest = text.clone();
+                let outcome = match below {
+                    Some(Below {
+                        path: [instance],
+                        text: answer,
+                        route,
+                    }) => answer_scripted(
+                        definition,
+                        &behaviours,
+                        self.models.roster(),
+                        &text,
+                        instance,
+                        answer,
+                        route,
+                        project.limits(),
+                        |record| kept.keep(record),
+                    )
+                    .await
+                    .map(|(outcome, _)| outcome),
+                    Some(Below {
+                        path: [_, rest @ ..],
+                        text: answer,
+                        route,
+                    }) => {
+                        next = Some(Below {
+                            path: rest,
+                            text: answer,
+                            route,
+                        });
+                        awaited_step(definition, &text)
+                    }
+                    _ => resume_scripted(
+                        definition,
+                        &behaviours,
+                        self.models.roster(),
+                        &text,
+                        project.limits(),
+                        |record| kept.keep(record),
+                    )
+                    .await
+                    .map(|(outcome, _)| outcome),
+                };
+                (kept, outcome)
+            } else {
+                let arguments: Vec<Argument> = invoked
+                    .fills()
+                    .iter()
+                    .map(|(parameter, instance, filled)| Argument {
+                        instance: instance.clone(),
+                        parameter: filled.clone(),
+                        text: activation
+                            .inputs()
+                            .iter()
+                            .find(|(given, _)| given == parameter)
+                            .map(|(_, context)| context.render().into_owned())
+                            .unwrap_or_default(),
+                    })
+                    .collect();
+                let mut source = IdSource::new();
+                let supplied = supplied(definition, &arguments, &mut source)?;
+                // A keeper finding no folder refuses the run with the reason,
+                // so a folder that cannot be made is told there.
+                let _ = std::fs::create_dir_all(&folder);
+                let mut kept = Kept::new(RecordKeeper::new_run(&record).map_err(Refusal::Record)?);
+                let outcome = run_scripted(
+                    definition,
+                    &behaviours,
+                    self.models.roster(),
+                    supplied,
+                    &mut source,
+                    budget,
+                    project.limits(),
+                    |record| kept.keep(record),
+                )
+                .await;
+                (kept, outcome)
+            };
+
+            let inner = Level {
+                project,
+                record: &record,
+                budget,
+            };
+            let reached = self
+                .settle(inner, prepared, &mut kept, outcome, next)
+                .await?;
+            let unkept = kept.keeper.release().or(reached.unkept);
+            let ending = match reached.outcome {
+                Ok(Outcome::Ended(ending)) => ending,
+                outcome => {
+                    return Ok(Performed::Stopped(Reached {
+                        outcome,
+                        unkept,
+                        ..reached
+                    }));
+                }
+            };
+            let manifest = &invoked.manifest;
+            let came_out = match ending {
+                RunEnding::Completed(result) => Came::Text(result.render().into_owned()),
+                RunEnding::NodeFailed { instance, failure } => Came::Failed(format!(
+                    "the workflow {manifest} ended with the node {instance} failed: {failure}"
+                )),
+                RunEnding::Quiescent { waiting } => Came::Failed(format!(
+                    "the workflow {manifest} could make no further progress; nothing came from {}",
+                    waiting.join(", ")
+                )),
+                RunEnding::BudgetExceeded { budget: own } if project.budget() < left => {
+                    Came::Failed(format!(
+                        "the workflow {manifest} stopped at its own budget of {own} activations"
+                    ))
+                }
+                RunEnding::BudgetExceeded { .. } => Came::OverBudget,
+            };
+            Ok(Performed::Settled {
+                activations: spent_in(&kept.latest).unwrap_or(budget),
+                place,
+                came_out,
+                unkept,
+            })
+        })
+    }
+}
+
+/// The folder the records of the runs a run invokes are kept in: its record
+/// file's name with `.invoked` added, beside it.
+fn invoked_folder(record: &Path) -> PathBuf {
+    let mut name = record.as_os_str().to_owned();
+    name.push(".invoked");
+    PathBuf::from(name)
+}
+
+impl Tree<'_> {
+    /// The path of the step the run of `level`, whose record is `record`,
+    /// awaits: its own instance, or for a step another workflow performs whose
+    /// run has a record, that instance followed by the path that run awaits.
+    /// Empty when it awaits nothing. Found without running anything.
+    fn awaited_path(&self, level: Level<'_, '_>, record: &str) -> Result<Vec<String>, Refusal> {
+        let Ok(Outcome::Awaiting(activation)) = awaited_step(level.project.definition(), record)
+        else {
+            return Ok(Vec::new());
+        };
+        let mut path = vec![activation.instance().to_owned()];
+        if let Some(invoked) = level.project.invoking(activation.node_type()) {
+            let file = format!("{}-{}.toml", activation.number(), activation.instance());
+            let inner = invoked_folder(level.record).join(file);
+            if inner.exists() {
+                let text = crate::text::read_text(&inner, &inner.display().to_string())
+                    .map_err(|fault| Refusal::Project(ProjectFault::File(fault)))?;
+                let project = self.projects.of(invoked);
+                let below = Level {
+                    project,
+                    record: &inner,
+                    budget: project.budget(),
+                };
+                path.extend(self.awaited_path(below, &text)?);
+            }
+        }
+        Ok(path)
+    }
+}
+
+/// The step the run `record` is a record of awaits, found without running
+/// anything, as the scripted run would hand it back.
+fn awaited_step(definition: &WorkflowDefinition, record: &str) -> Result<Outcome, ScriptedRefusal> {
+    let (mut run, _) = agconflo_core::Run::<ScriptFailure>::resume(definition, record)
+        .map_err(ScriptedRefusal::Resume)?;
+    match run.step() {
+        Step::Activate(activation) => Ok(Outcome::Awaiting(activation)),
+        Step::Ended(ending) => Ok(Outcome::Ended(ending)),
+    }
+}
+
 /// How a run stopped, with its record keeper let go, its report beside it,
-/// and the engine's failure an awaited tool step was left for.
-fn stopped(
-    definition: &WorkflowDefinition,
-    kept: Kept,
-    outcome: Result<Outcome, ScriptedRefusal>,
-    engine: Option<EngineFailure>,
-) -> Result<Stopped, Refusal> {
+/// the engine's failure an awaited tool step was left for, and the path to a
+/// step awaited inside a run it invoked.
+fn stopped(kept: Kept, reached: Result<Reached<'_>, Refusal>) -> Result<Stopped, Refusal> {
     let unkept = kept.keeper.release();
-    let outcome = outcome.map_err(Refusal::Run)?;
+    let reached = reached?;
+    let unkept = unkept.or(reached.unkept);
+    let outcome = reached.outcome.map_err(Refusal::Run)?;
     let routes = match &outcome {
-        Outcome::Awaiting(activation) => routes_from(definition, activation),
+        Outcome::Awaiting(activation) => routes_from(reached.awaiting_in, activation),
         Outcome::Ended(_) => None,
     };
     Ok(Stopped {
         outcome,
         unkept,
-        engine,
+        engine: reached.engine,
         routes,
+        path: reached.path,
     })
 }
 
@@ -694,10 +1182,6 @@ fn routes_from(definition: &WorkflowDefinition, activation: &Activation) -> Opti
 
 #[cfg(test)]
 use crate::testing::{Scratch, Stub};
-#[cfg(test)]
-use agconflo_core::RunEnding;
-#[cfg(test)]
-use agconflo_lua::ScriptFailure;
 #[cfg(test)]
 use proptest::prelude::*;
 
@@ -806,6 +1290,7 @@ fn completed(stopped: Result<Stopped, Refusal>) -> String {
             unkept: None,
             engine: None,
             routes: _,
+            path: _,
         }) => result.render().into_owned(),
         other => panic!("expected the run to complete with its record kept, got {other:?}"),
     }
@@ -1036,6 +1521,7 @@ fn answers_the_awaited_step() {
             unkept: None,
             engine: None,
             routes: _,
+            path: _,
         }) => assert_eq!(activation.instance(), "second"),
         other => panic!("expected the run to await a person, got {other:?}"),
     }
@@ -1244,6 +1730,7 @@ fn endings_handed_back() {
             unkept: None,
             engine: None,
             routes: _,
+            path: _,
         })
     ));
     match run("broken", 5, "fails.toml") {
@@ -1256,6 +1743,7 @@ fn endings_handed_back() {
             unkept: None,
             engine: None,
             routes: _,
+            path: _,
         }) => {
             assert_eq!(instance, "second");
             assert!(message.contains("broke here"), "{message}");
@@ -1269,6 +1757,7 @@ fn endings_handed_back() {
             unkept: None,
             engine: None,
             routes: _,
+            path: _,
         })
     ));
 
@@ -1289,6 +1778,7 @@ fn endings_handed_back() {
             unkept: None,
             engine: None,
             routes: _,
+            path: _,
         }) => assert_eq!(waiting, ["third"]),
         other => panic!("expected the run stuck, got {other:?}"),
     }
@@ -1308,6 +1798,7 @@ fn endings_handed_back() {
             unkept: Some(unkept),
             engine: None,
             routes: _,
+            path: _,
         }) => {
             assert_eq!(result.render(), "x+a+c+c");
             assert_eq!(unkept.holds, 0);
@@ -1406,6 +1897,7 @@ fn awaiting(stopped: Result<Stopped, Refusal>) -> Activation {
             unkept: None,
             engine: None,
             routes: _,
+            path: _,
         }) => activation,
         other => panic!("expected the run to await a step, got {other:?}"),
     }
@@ -1540,7 +2032,7 @@ proptest! {
         let stopped = runtime().block_on(start_in(sources, &scratch.path("run.toml"), &brief("x"), |_, _| stand_in.clone()));
 
         match stopped {
-            Ok(Stopped { outcome: Outcome::Ended(RunEnding::Completed(result)), unkept: None, engine: None , routes: _ }) => {
+            Ok(Stopped { outcome: Outcome::Ended(RunEnding::Completed(result)), unkept: None, engine: None , routes: _, path: _ }) => {
                 prop_assert_eq!(result.render(), text);
                 prop_assert_eq!(result.declared_type().as_str(), "note");
             }
@@ -1644,6 +2136,7 @@ fn tool_steps_count_against_budget() {
                 unkept: None,
                 engine: None,
                 routes: _,
+                path: _,
             })
         ),
         "{stopped:?}"
@@ -1895,6 +2388,7 @@ fn engine_failure_leaves_the_step() {
             unkept: None,
             engine: Some(EngineFailure { message }),
             routes: _,
+            path: _,
         }) => {
             assert_eq!(activation.instance(), "executed");
             assert_eq!(message, "the engine went away");
@@ -2212,6 +2706,7 @@ fn unreachable_engine_not_refused() {
             unkept: None,
             engine: Some(engine),
             routes: _,
+            path: _,
         }) => {
             assert_eq!(engine, failure);
             activation.instance().to_owned()
@@ -2498,4 +2993,797 @@ fn person_routes() {
         Some(&["third".to_owned()]),
     ));
     assert_eq!(completed(answered), "x+a+c");
+}
+
+// --- workflows invoked as nodes ---------------------------------------------------
+
+/// A node type the invoking workflows' steps are of, performed by the
+/// workflow in `stage/`, filling its instance `first`.
+#[cfg(test)]
+const STAGED: &str = "\n[types.staged]\nrequired = { first = \"note\" }\noutput = \"note\"\n";
+
+/// The scripts' table every test manifest names.
+#[cfg(test)]
+const SCRIPTS_TABLE: &str = "[scripts]\nbegin = \"begin.lua\"\nask = \"ask.lua\"\nadd = \"add.lua\"\nbroken = \"broken.lua\"\nstop = \"stop.lua\"\n";
+
+/// A workflow in `scratch`'s folder `folder`, of the tests' types and
+/// scripts: `first` begins from its brief, then an instance of each node type
+/// of `rest`, named `s1`, `s2` and on, takes what came before, the last
+/// designated; its budget `budget`, `persons` performing what they name, and
+/// `extra` after its scripts' table. Returns the manifest.
+#[cfg(test)]
+fn stage(
+    scratch: &Scratch,
+    folder: &str,
+    rest: &[&str],
+    budget: usize,
+    persons: &[&str],
+    extra: &str,
+) -> std::path::PathBuf {
+    scratch.write(&format!("{folder}/types.toml"), format!("{TYPES}{STAGED}"));
+    for (file, text) in SCRIPTS {
+        scratch.write(&format!("{folder}/{file}"), text);
+    }
+    let mut instances = "[instances.first]\nnode_type = \"begin\"\n".to_owned();
+    let mut before = "first".to_owned();
+    for (n, node_type) in rest.iter().enumerate() {
+        let name = format!("s{}", n + 1);
+        instances.push_str(&format!(
+            "\n[instances.{name}]\nnode_type = \"{node_type}\"\nbindings = {{ before = \"{before}\" }}\n"
+        ));
+        before = name;
+    }
+    scratch.write(
+        &format!("{folder}/flow.toml"),
+        format!("name = \"{folder}\"\noutput = \"{before}\"\n\n{instances}"),
+    );
+    let persons: Vec<String> = persons.iter().map(|p| format!("\"{p}\"")).collect();
+    scratch.write(
+        &format!("{folder}/manifest.toml"),
+        format!(
+            "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = {budget}\npersons = [{}]\n\n{SCRIPTS_TABLE}{extra}",
+            persons.join(", ")
+        ),
+    )
+}
+
+/// The invoking workflow in `scratch`: `first` begins, `second` is a step the
+/// workflow in `stage/` performs, given what `first` made, and `third` adds;
+/// its budget `budget`, a person performing `review`, and `extra` after its
+/// workflows' table. Returns the manifest.
+#[cfg(test)]
+fn invoking(scratch: &Scratch, budget: usize, extra: &str) -> std::path::PathBuf {
+    project(scratch, "add", budget);
+    scratch.write("types.toml", format!("{TYPES}{STAGED}"));
+    scratch.write(
+        "flow.toml",
+        "name = \"invoking\"\noutput = \"third\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.second]\nnode_type = \"staged\"\nbindings = { first = \"first\" }\n\n[instances.third]\nnode_type = \"add\"\nbindings = { before = \"second\" }\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        format!(
+            "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = {budget}\npersons = [\"review\"]\n\n{SCRIPTS_TABLE}\n[workflows]\nstaged = \"stage/manifest.toml\"\n{extra}"
+        ),
+    )
+}
+
+/// The sources of a run of `manifest` with no model mapping and no grants.
+#[cfg(test)]
+fn plain(manifest: &std::path::Path) -> Sources<'_> {
+    Sources {
+        manifest,
+        models: None,
+        grants: None,
+    }
+}
+
+/// The value a record's text gives `key` at its top, as written.
+#[cfg(test)]
+fn top_value(record: &str, key: &str) -> String {
+    record
+        .lines()
+        .find_map(|line| line.strip_prefix(&format!("{key} = ")))
+        .unwrap_or_else(|| panic!("no {key} in {record}"))
+        .trim_matches('"')
+        .to_owned()
+}
+
+/// The step a run awaits inside a workflow it invoked, with the path to it,
+/// its record kept and no engine failure beside it - or a panic naming how
+/// it stopped.
+#[cfg(test)]
+fn awaiting_inside(stopped: Result<Stopped, Refusal>) -> (Vec<String>, Activation) {
+    match stopped {
+        Ok(Stopped {
+            outcome: Outcome::Awaiting(activation),
+            unkept: None,
+            engine: None,
+            routes: _,
+            path,
+        }) => (path, activation),
+        other => panic!("expected the run to await a step, got {other:?}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn performs_invoked() {
+    let scratch = Scratch::new("performs_invoked");
+    stage(&scratch, "stage", &["add"], 20, &[], "");
+    let manifest = invoking(&scratch, 20, "");
+    let record = scratch.path("run.toml");
+
+    let stopped = runtime().block_on(start(plain(&manifest), &record, &brief("x")));
+    // first x+a; second the invoked run: its own first x+a+a, then s1 +c;
+    // third +c.
+    assert_eq!(completed(stopped), "x+a+a+c+c");
+
+    // The invoked run was given what first made, under its own first, and
+    // nothing of it went to the invoking workflow's first.
+    let inner = std::fs::read_to_string(scratch.path("run.toml.invoked/2-second.toml"))
+        .expect("the invoked run's record");
+    assert!(inner.contains("text = \"x+a\""), "{inner}");
+    let outer = std::fs::read_to_string(&record).expect("the record");
+    assert!(outer.contains("text = \"x\""), "{outer}");
+    assert!(!outer.contains("text = \"x+a+a\"\n\n[context"), "{outer}");
+}
+
+#[cfg(test)]
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(48))]
+    /// For any text, given as the input of a step whose workflow hands its
+    /// argument back as its result, the step's output is that text.
+    #[test]
+    fn invoked_text_kept_exactly(text in any_answer()) {
+        let scratch = Scratch::new("invoked_text_kept_exactly");
+        let echo = "\n[types.echo]\nrequired = { brief = \"note\" }\noutput = \"note\"\n";
+        let script = "local given, host = ...\nreturn host.text(host.output, given.brief:render())\n";
+        for folder in ["", "stage/"] {
+            scratch.write(&format!("{folder}types.toml"), format!("{TYPES}{STAGED}{echo}"));
+            scratch.write(&format!("{folder}echo.lua"), script);
+        }
+        scratch.write(
+            "stage/flow.toml",
+            "name = \"stage\"\noutput = \"first\"\n\n[instances.first]\nnode_type = \"echo\"\n",
+        );
+        scratch.write(
+            "stage/manifest.toml",
+            "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 5\n\n[scripts]\necho = \"echo.lua\"\n",
+        );
+        scratch.write(
+            "flow.toml",
+            "name = \"invoking\"\noutput = \"second\"\n\n[instances.given]\nnode_type = \"echo\"\n\n[instances.second]\nnode_type = \"staged\"\nbindings = { first = \"given\" }\n",
+        );
+        let manifest = scratch.write(
+            "manifest.toml",
+            "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 5\n\n[scripts]\necho = \"echo.lua\"\n\n[workflows]\nstaged = \"stage/manifest.toml\"\n",
+        );
+        let arguments = [Argument {
+            instance: "given".to_owned(),
+            parameter: "brief".to_owned(),
+            text: text.clone(),
+        }];
+        let stopped = runtime().block_on(start(plain(&manifest), &scratch.path("run.toml"), &arguments));
+        prop_assert_eq!(completed(stopped), text);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn model_calls_an_invoked_workflow() {
+    let scratch = Scratch::new("model_calls_an_invoked_workflow");
+    stage(&scratch, "stage", &["add"], 20, &[], "");
+    invoking(&scratch, 20, "");
+    scratch.write(
+        "flow.toml",
+        "name = \"asking\"\noutput = \"asker\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.asker]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\ncalls = [\"staged\"]\n",
+    );
+    let manifest = scratch.path("manifest.toml");
+    let text = std::fs::read_to_string(&manifest).expect("the manifest");
+    scratch.write(
+        "manifest.toml",
+        format!("{text}\n[limits]\nmodel_calls = 4\n"),
+    );
+    let staging = |id: &str, first: &str| {
+        (
+            String::new(),
+            vec![(
+                id.to_owned(),
+                "staged".to_owned(),
+                format!("{{\"first\": \"{first}\"}}"),
+            )],
+        )
+    };
+    let stub = Stub::replying(vec![
+        staging("c1", "one"),
+        staging("c2", "two"),
+        ("Both came back.".to_owned(), Vec::new()),
+    ]);
+    let models = models(&scratch, "models.toml", &stub);
+
+    let stopped = runtime().block_on(start(
+        Sources {
+            manifest: &manifest,
+            models: Some(&models),
+            grants: None,
+        },
+        &scratch.path("run.toml"),
+        &brief("x"),
+    ));
+
+    assert_eq!(completed(stopped), "Both came back.+b");
+    let bodies = stub.bodies();
+    assert_eq!(bodies.len(), 3);
+    assert!(
+        bodies[2].contains("one+a+c") && bodies[2].contains("two+a+c"),
+        "{}",
+        bodies[2]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn invoked_record_beside() {
+    let scratch = Scratch::new("invoked_record_beside");
+    stage(&scratch, "stage", &["add"], 20, &[], "");
+    invoking(&scratch, 20, "");
+    scratch.write(
+        "flow.toml",
+        "name = \"asking\"\noutput = \"asker\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.asker]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\ncalls = [\"staged\"]\n",
+    );
+    let manifest = scratch.path("manifest.toml");
+    let text = std::fs::read_to_string(&manifest).expect("the manifest");
+    scratch.write(
+        "manifest.toml",
+        format!("{text}\n[limits]\nmodel_calls = 4\n"),
+    );
+    let staging = |id: &str, first: &str| {
+        (
+            String::new(),
+            vec![(
+                id.to_owned(),
+                "staged".to_owned(),
+                format!("{{\"first\": \"{first}\"}}"),
+            )],
+        )
+    };
+    let stub = Stub::replying(vec![
+        staging("c1", "one"),
+        staging("c2", "two"),
+        ("Both came back.".to_owned(), Vec::new()),
+    ]);
+    let models = models(&scratch, "models.toml", &stub);
+    let record = scratch.path("run.toml");
+    let stopped = runtime().block_on(start(
+        Sources {
+            manifest: &manifest,
+            models: Some(&models),
+            grants: None,
+        },
+        &record,
+        &brief("x"),
+    ));
+    assert_eq!(completed(stopped), "Both came back.+b");
+
+    // One instance invoking twice: first is 1, asker 2, its first call 3 and
+    // the two that call spent elsewhere bring the second call to 6.
+    let mut files: Vec<String> = std::fs::read_dir(scratch.path("run.toml.invoked"))
+        .expect("the folder")
+        .map(|entry| {
+            entry
+                .expect("an entry")
+                .file_name()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .filter(|name| name.ends_with(".toml"))
+        .collect();
+    files.sort();
+    assert_eq!(files, ["3-asker.toml", "6-asker.toml"]);
+    let one = std::fs::read_to_string(scratch.path("run.toml.invoked/3-asker.toml")).expect("one");
+    let two = std::fs::read_to_string(scratch.path("run.toml.invoked/6-asker.toml")).expect("two");
+    assert!(
+        one.contains("text = \"one\"") && !one.contains("text = \"two\""),
+        "{one}"
+    );
+    assert!(
+        two.contains("text = \"two\"") && !two.contains("text = \"one\""),
+        "{two}"
+    );
+    let outer = std::fs::read_to_string(&record).expect("the record");
+    assert!(
+        outer.contains("place = \"run.toml.invoked/3-asker.toml\"")
+            && outer.contains("place = \"run.toml.invoked/6-asker.toml\""),
+        "{outer}"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn resumes_inside_invoked() {
+    let scratch = Scratch::new("resumes_inside_invoked");
+    stage(&scratch, "stage", &["review"], 20, &["review"], "");
+    let manifest = invoking(&scratch, 20, "");
+    let record = scratch.path("run.toml");
+    let inner = scratch.path("run.toml.invoked/2-second.toml");
+
+    let (path, step) =
+        awaiting_inside(runtime().block_on(start(plain(&manifest), &record, &brief("x"))));
+    assert_eq!(
+        (path.as_slice(), step.instance()),
+        (&["second".to_owned()][..], "s1")
+    );
+    let kept = std::fs::read_to_string(&inner).expect("the invoked run's record");
+    assert_eq!(kept.matches("instance = \"first\"\noutput").count(), 1);
+
+    for _ in 0..2 {
+        let (path, step) = awaiting_inside(runtime().block_on(resume(plain(&manifest), &record)));
+        assert_eq!(
+            (path.as_slice(), step.instance()),
+            (&["second".to_owned()][..], "s1")
+        );
+        assert_eq!(
+            std::fs::read_to_string(&inner).expect("the invoked run's record"),
+            kept,
+            "nothing performed again"
+        );
+    }
+
+    // The run's folder moved elsewhere: resumed there, its invoked run is
+    // found by where the run's record is, and not started again.
+    let moved = Scratch::new("resumes_inside_invoked_moved");
+    std::fs::copy(&record, moved.path("run.toml")).expect("the record copied");
+    std::fs::create_dir_all(moved.path("run.toml.invoked")).expect("the folder");
+    std::fs::copy(&inner, moved.path("run.toml.invoked/2-second.toml")).expect("copied");
+    let (path, step) =
+        awaiting_inside(runtime().block_on(resume(plain(&manifest), &moved.path("run.toml"))));
+    assert_eq!(
+        (path.as_slice(), step.instance()),
+        (&["second".to_owned()][..], "s1")
+    );
+    assert_eq!(
+        std::fs::read_to_string(moved.path("run.toml.invoked/2-second.toml")).expect("kept"),
+        kept
+    );
+
+    // Answered by its path, the invoked run ends and the run goes on.
+    let answered = runtime().block_on(answer(
+        plain(&manifest),
+        &record,
+        "second/s1",
+        Some("seen"),
+        None,
+    ));
+    assert_eq!(completed(answered), "seen+c");
+}
+
+/// The workflow two levels below the invoking one, in `deeper/`: `first`
+/// begins, `s1` is a router a person performs with one branch, to `s2`, a
+/// person's review, and `s3` adds and is designated.
+#[cfg(test)]
+fn deeper(scratch: &Scratch) {
+    scratch.write("deeper/types.toml", TYPES);
+    for (file, text) in SCRIPTS {
+        scratch.write(&format!("deeper/{file}"), text);
+    }
+    scratch.write(
+        "deeper/flow.toml",
+        "name = \"deeper\"\noutput = \"s3\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.s1]\nnode_type = \"stop\"\nbindings = { before = \"first\" }\nbranches = { on = [\"s2\"] }\n\n[instances.s2]\nnode_type = \"review\"\nbindings = { before = { from = \"s1\", input = \"before\" } }\n\n[instances.s3]\nnode_type = \"add\"\nbindings = { before = \"s2\" }\n",
+    );
+    scratch.write(
+        "deeper/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 20\npersons = [\"stop\", \"review\"]\n\n[scripts]\nbegin = \"begin.lua\"\nadd = \"add.lua\"\n",
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn invoked_person_step_by_path() {
+    let scratch = Scratch::new("invoked_person_step_by_path");
+    deeper(&scratch);
+    stage(
+        &scratch,
+        "stage",
+        &[],
+        20,
+        &[],
+        "\n[workflows]\nstaged = \"../deeper/manifest.toml\"\n",
+    );
+    scratch.write(
+        "stage/flow.toml",
+        "name = \"stage\"\noutput = \"s1\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.s1]\nnode_type = \"staged\"\nbindings = { first = \"first\" }\n",
+    );
+    let manifest = invoking(&scratch, 30, "");
+    let record = scratch.path("run.toml");
+    let files = [
+        record.clone(),
+        scratch.path("run.toml.invoked/2-second.toml"),
+        scratch.path("run.toml.invoked/2-second.toml.invoked/2-s1.toml"),
+    ];
+    let read = || -> Vec<String> {
+        files
+            .iter()
+            .map(|file| std::fs::read_to_string(file).expect("a record"))
+            .collect()
+    };
+
+    let stopped = runtime()
+        .block_on(start(plain(&manifest), &record, &brief("x")))
+        .expect("it starts");
+    let Outcome::Awaiting(step) = &stopped.outcome else {
+        panic!("a step inside is awaited: {stopped:?}")
+    };
+    assert_eq!(
+        (stopped.path.as_slice(), step.instance()),
+        (&["second".to_owned(), "s1".to_owned()][..], "s1")
+    );
+    assert_eq!(stopped.routes, Some(vec!["s2".to_owned()]));
+    let before = read();
+
+    // Named by anything but its path, refused naming the path, every record
+    // file as it was.
+    for wrong in ["s1", "second/s1", "second/s2/s1"] {
+        match runtime().block_on(answer(
+            plain(&manifest),
+            &record,
+            wrong,
+            None,
+            Some(&["s2".to_owned()]),
+        )) {
+            Err(Refusal::Run(ScriptedRefusal::NotAwaited { answered, offered })) => {
+                assert_eq!(answered, wrong);
+                assert_eq!(offered.as_deref(), Some("second/s1/s1"));
+            }
+            other => panic!("expected {wrong} refused, got {other:?}"),
+        }
+        assert_eq!(read(), before, "nothing written for {wrong}");
+    }
+
+    // While the run's record is held, an answer is refused by its lock.
+    let holder = RecordKeeper::resume(&record).expect("the record held");
+    match runtime().block_on(answer(
+        plain(&manifest),
+        &record,
+        "second/s1/s1",
+        None,
+        Some(&["s2".to_owned()]),
+    )) {
+        Err(Refusal::Record(KeeperRefusal::Held { .. })) => {}
+        other => panic!("expected the held record to refuse, got {other:?}"),
+    }
+    drop(holder);
+    assert_eq!(read(), before);
+
+    // Answered by the path: the router's route, then the review two levels
+    // down, whose text comes up through both to the run's result.
+    let (path, step) = awaiting_inside(runtime().block_on(answer(
+        plain(&manifest),
+        &record,
+        "second/s1/s1",
+        None,
+        Some(&["s2".to_owned()]),
+    )));
+    assert_eq!(
+        (path.as_slice(), step.instance()),
+        (&["second".to_owned(), "s1".to_owned()][..], "s2")
+    );
+    let answered = runtime().block_on(answer(
+        plain(&manifest),
+        &record,
+        "second/s1/s2",
+        Some("ok"),
+        None,
+    ));
+    assert_eq!(completed(answered), "ok+c+c");
+}
+
+#[cfg(test)]
+#[test]
+fn ended_invoked_run_read() {
+    let scratch = Scratch::new("ended_invoked_run_read");
+    let stage_manifest = stage(&scratch, "stage", &["review"], 20, &["review"], "");
+    let manifest = invoking(&scratch, 20, "");
+    let record = scratch.path("run.toml");
+    let inner = scratch.path("run.toml.invoked/2-second.toml");
+    awaiting_inside(runtime().block_on(start(plain(&manifest), &record, &brief("x"))));
+
+    // The invoked run answered and ended on its own, the invoking record still
+    // awaiting the step: as a run interrupted after the invoked run ended.
+    let inner_ended = runtime().block_on(answer(
+        plain(&stage_manifest),
+        &inner,
+        "s1",
+        Some("seen"),
+        None,
+    ));
+    assert_eq!(completed(inner_ended), "seen");
+    let ended = std::fs::read_to_string(&inner).expect("the invoked run's record");
+
+    let stopped = runtime().block_on(resume(plain(&manifest), &record));
+    assert_eq!(completed(stopped), "seen+c");
+    assert_eq!(
+        std::fs::read_to_string(&inner).expect("the invoked run's record"),
+        ended,
+        "read, not run again"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn budget_handed_on() {
+    let scratch = Scratch::new("budget_handed_on");
+    stage(&scratch, "stage", &["add", "add"], 20, &[], "");
+    let manifest = invoking(&scratch, 10, "");
+    let record = scratch.path("run.toml");
+    let stopped = runtime().block_on(start(plain(&manifest), &record, &brief("x")));
+    assert_eq!(completed(stopped), "x+a+a+c+c+c");
+    let inner = std::fs::read_to_string(scratch.path("run.toml.invoked/2-second.toml"))
+        .expect("the invoked run's record");
+    assert_eq!(top_value(&inner, "budget"), "8", "ten less the step's two");
+    let outer = std::fs::read_to_string(&record).expect("the record");
+    assert!(outer.contains("activations = \"3\""), "{outer}");
+    // first 1, second 2, three spent for it, third 6.
+    assert_eq!(top_value(&outer, "spent"), "6");
+
+    // The invoked manifest's own budget, when smaller.
+    let scratch = Scratch::new("budget_handed_on_own");
+    stage(&scratch, "stage", &["add", "add"], 3, &[], "");
+    let manifest = invoking(&scratch, 10, "");
+    let stopped = runtime().block_on(start(
+        plain(&manifest),
+        &scratch.path("run.toml"),
+        &brief("x"),
+    ));
+    assert_eq!(completed(stopped), "x+a+a+c+c+c");
+    let inner = std::fs::read_to_string(scratch.path("run.toml.invoked/2-second.toml"))
+        .expect("the invoked run's record");
+    assert_eq!(top_value(&inner, "budget"), "3");
+}
+
+#[cfg(test)]
+#[test]
+fn recursion_stops_at_budget() {
+    let scratch = Scratch::new("recursion_stops_at_budget");
+    project(&scratch, "add", 12);
+    scratch.write(
+        "types.toml",
+        format!("{TYPES}\n[types.again]\nrequired = {{ first = \"note\" }}\noutput = \"note\"\n"),
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"again\"\noutput = \"second\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.second]\nnode_type = \"again\"\nbindings = { first = \"first\" }\n",
+    );
+    let manifest = scratch.write(
+        "manifest.toml",
+        format!(
+            "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 12\n\n{SCRIPTS_TABLE}\n[workflows]\nagain = \"manifest.toml\"\n"
+        ),
+    );
+    let record = scratch.path("run.toml");
+    let stopped = runtime().block_on(start(plain(&manifest), &record, &brief("x")));
+    assert!(
+        matches!(
+            stopped,
+            Ok(Stopped {
+                outcome: Outcome::Ended(RunEnding::BudgetExceeded { budget: 12 }),
+                ..
+            })
+        ),
+        "{stopped:?}"
+    );
+
+    // Each run spends two and hands on what is left: 12, 10, ..., 0. Every
+    // activation of the tree came out of the one budget of 12.
+    let mut level = record.clone();
+    for budget in (0..=12).rev().step_by(2) {
+        let text = std::fs::read_to_string(&level).expect("a run's record");
+        assert_eq!(top_value(&text, "budget"), budget.to_string(), "{level:?}");
+        level = invoked_folder(&level).join("2-second.toml");
+    }
+    assert!(!level.exists(), "no run past the one given nothing");
+}
+
+#[cfg(test)]
+#[test]
+fn invoked_failure_fails_step() {
+    let scratch = Scratch::new("invoked_failure_fails_step");
+    let failed = |stopped: Result<Stopped, Refusal>| match stopped {
+        Ok(Stopped {
+            outcome:
+                Outcome::Ended(RunEnding::NodeFailed {
+                    instance,
+                    failure: ScriptFailure::Reported { reason },
+                }),
+            ..
+        }) => {
+            assert_eq!(instance, "second");
+            reason
+        }
+        other => panic!("expected the invoking step failed, got {other:?}"),
+    };
+
+    stage(&scratch, "stage", &["broken"], 20, &[], "");
+    let manifest = invoking(&scratch, 20, "");
+    let reason = failed(runtime().block_on(start(
+        plain(&manifest),
+        &scratch.path("broken.toml"),
+        &brief("x"),
+    )));
+    assert!(
+        reason.contains("stage/manifest.toml")
+            && reason.contains("node s1 failed")
+            && reason.contains("broke here"),
+        "{reason}"
+    );
+
+    // A router naming nothing: the instance on its branch never activates.
+    stage(&scratch, "stage", &["add"], 20, &[], "");
+    scratch.write(
+        "stage/flow.toml",
+        "name = \"stage\"\noutput = \"s2\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.s1]\nnode_type = \"stop\"\nbindings = { before = \"first\" }\nbranches = { on = [\"s2\"] }\n\n[instances.s2]\nnode_type = \"add\"\nbindings = { before = { from = \"s1\", input = \"before\" } }\n",
+    );
+    let reason = failed(runtime().block_on(start(
+        plain(&manifest),
+        &scratch.path("stuck.toml"),
+        &brief("x"),
+    )));
+    assert!(reason.contains("nothing came from s2"), "{reason}");
+
+    // Its own budget of 1, with two steps.
+    stage(&scratch, "stage", &["add"], 1, &[], "");
+    let record = scratch.path("own.toml");
+    let reason = failed(runtime().block_on(start(plain(&manifest), &record, &brief("x"))));
+    assert!(reason.contains("its own budget of 1"), "{reason}");
+    let outer = std::fs::read_to_string(&record).expect("the record");
+    assert!(!outer.contains("instance = \"third\""), "{outer}");
+}
+
+#[cfg(test)]
+#[test]
+fn invoked_tool_steps() {
+    let scratch = Scratch::new("invoked_tool_steps");
+    let grants = granting(&scratch, "\"read\", \"run\"");
+    stage(
+        &scratch,
+        "stage",
+        &["add"],
+        20,
+        &[],
+        "\n[tools]\nexec = \"run\"\n",
+    );
+    scratch.write("stage/types.toml", format!("{TYPES}{STAGED}{TOOL_TYPES}"));
+    scratch.write(
+        "stage/flow.toml",
+        "name = \"stage\"\noutput = \"s2\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.ran]\nnode_type = \"exec\"\nbindings = { command = \"first\" }\n\n[instances.s2]\nnode_type = \"exec\"\nbindings = { command = \"ran\" }\n",
+    );
+    invoking(&scratch, 20, "\n[tools]\nfetch = \"read\"\n");
+    scratch.write("types.toml", format!("{TYPES}{STAGED}{TOOL_TYPES}"));
+    scratch.write(
+        "flow.toml",
+        "name = \"invoking\"\noutput = \"third\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.fetched]\nnode_type = \"fetch\"\nbindings = { path = \"first\" }\n\n[instances.second]\nnode_type = \"staged\"\nbindings = { first = \"fetched\" }\n\n[instances.third]\nnode_type = \"add\"\nbindings = { before = \"second\" }\n",
+    );
+    let manifest = scratch.path("manifest.toml");
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: Some(&grants),
+    };
+    let stand_in = echoing();
+    let stopped = runtime().block_on(start_in(
+        sources,
+        &scratch.path("run.toml"),
+        &brief("x"),
+        |_, _| stand_in.clone(),
+    ));
+    assert_eq!(
+        completed(stopped),
+        "exit status 0\nran exit status 0\nran read x+a+a+c"
+    );
+    assert_eq!(
+        steps(&stand_in),
+        [
+            Asked::Read("x+a".to_owned()),
+            Asked::Run("read x+a+a".to_owned()),
+            Asked::Run("exit status 0\nran read x+a+a".to_owned()),
+        ]
+    );
+    let containers: Vec<String> = stand_in
+        .environments()
+        .into_iter()
+        .map(|(container, _)| container)
+        .collect();
+    assert_eq!(containers, ["tools", "tools", "tools"], "one container");
+
+    // The engine failing the invoked run's second tool step: the run awaits
+    // that step by its path, and a resume performs it.
+    let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+    let counted = calls.clone();
+    let failing = StandIn::with(move |asked| {
+        counted.set(counted.get() + 1);
+        match counted.get() {
+            3 => Err(crate::EngineFailure {
+                message: "the engine went away".to_owned(),
+            }),
+            _ => Ok(crate::Done {
+                status: 0,
+                output: format!("{asked:?}"),
+            }),
+        }
+    });
+    let record = scratch.path("failing.toml");
+    let stopped = runtime()
+        .block_on(start_in(sources, &record, &brief("x"), |_, _| {
+            failing.clone()
+        }))
+        .expect("it starts");
+    let Outcome::Awaiting(step) = &stopped.outcome else {
+        panic!("the tool step is awaited: {stopped:?}")
+    };
+    assert_eq!(
+        (stopped.path.as_slice(), step.instance()),
+        (&["second".to_owned()][..], "s2")
+    );
+    assert!(stopped.engine.is_some(), "{stopped:?}");
+    let stand_in = echoing();
+    let resumed = runtime().block_on(resume_in(sources, &record, |_, _| stand_in.clone()));
+    assert!(completed(resumed).ends_with("+c"));
+    assert_eq!(steps(&stand_in).len(), 1, "only the step left is performed");
+}
+
+#[cfg(test)]
+#[test]
+fn check_reports_invoked() {
+    let scratch = Scratch::new("check_reports_invoked");
+    let grants = granting(&scratch, "\"read\"");
+    stage(
+        &scratch,
+        "stage",
+        &["add"],
+        20,
+        &[],
+        "\n[tools]\nexec = \"run\"\n",
+    );
+    scratch.write("stage/types.toml", format!("{TYPES}{STAGED}{TOOL_TYPES}"));
+    // s1 bound to an instance there is none of.
+    scratch.write(
+        "stage/flow.toml",
+        "name = \"stage\"\noutput = \"s1\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.s1]\nnode_type = \"add\"\nbindings = { before = \"nowhere\" }\n",
+    );
+    let manifest = invoking(&scratch, 20, "");
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: Some(&grants),
+    };
+    let stand_in = echoing();
+    let findings = check_in(sources, |_, _| stand_in.clone());
+    let invoked = scratch.path("stage/manifest.toml").display().to_string();
+    let mut wiring = 0;
+    let mut tools = 0;
+    for finding in &findings {
+        match finding {
+            Finding::Invoked { manifest, finding } if *manifest == invoked => {
+                if matches!(**finding, Finding::Wiring(_)) {
+                    wiring += 1;
+                }
+            }
+            Finding::Tool(ToolFault::Invoked { manifest, fault }) if *manifest == invoked => {
+                if matches!(**fault, ToolFault::NotGranted { .. }) {
+                    tools += 1;
+                }
+            }
+            _ => {}
+        }
+    }
+    assert!(wiring >= 1 && tools == 1, "{findings:?}");
+
+    let record = scratch.path("run.toml");
+    match runtime().block_on(start_in(sources, &record, &brief("x"), |_, _| {
+        stand_in.clone()
+    })) {
+        Err(Refusal::Invoked { manifest, .. }) => assert_eq!(manifest, invoked),
+        other => panic!("expected the start refused for the invoked workflow, got {other:?}"),
+    }
+    assert!(!record.exists(), "no record file taken");
+    assert!(!scratch.path("run.toml.lock").exists(), "nor its lock");
 }

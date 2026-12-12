@@ -26,8 +26,8 @@ use crate::run::{
 use crate::workflow::WorkflowDefinition;
 
 /// The version of the record this module writes, and the only one it reads.
-// @Records at version 5,TRACE_RECORD_VERSION,trace,[],[DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE]
-const VERSION: &str = "5";
+// @Records at version 6,TRACE_RECORD_VERSION,trace,[],[DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_FOR_AN_INVOCATION]
+const VERSION: &str = "6";
 
 /// What a record says of a source that has issued every identifier it has.
 const EXHAUSTED: &str = "exhausted";
@@ -501,6 +501,13 @@ impl<'a, F> Run<'a, F> {
                         unreachable!("a record's exchange is refused: {refusal}");
                     }
                 }
+                // @Activations spent elsewhere counted again in their activation,IMPL_RECORD_ELSEWHERE_REPLAYED,impl,[CREQ_RECORD_HOLDS_ELSEWHERE],[DEC_ONE_BUDGET_FOR_AN_INVOCATION]
+                Happened::Elsewhere { activations, place } => {
+                    if let Err(refusal) = run.spent_elsewhere(*activations, place) {
+                        // An activation is outstanding: it was just reached.
+                        unreachable!("a record's spending elsewhere is refused: {refusal}");
+                    }
+                }
             }
         }
 
@@ -530,6 +537,14 @@ impl<'a, F> Run<'a, F> {
 
         Ok((run, IdSource::resumed_at(read.source)))
     }
+}
+
+/// The activations the record `record` says its run spent, its own and those
+/// reported spent elsewhere - or why it cannot be read as a record. Nothing is
+/// resumed, so the record is not checked against any workflow.
+// @What a record says its run spent read alone,TRACE_RECORD_SPENT_IN,trace,[],[DEC_ONE_BUDGET_FOR_AN_INVOCATION]
+pub fn spent_in(record: &str) -> Result<usize, RecordFault> {
+    Reading::new(record).read().map(|read| read.spent)
 }
 
 /// The first contexts `read` holds, each matched to the binding of
@@ -670,6 +685,22 @@ fn written_event(event: &Event) -> Table {
             entry["instance"] = value(instance);
             entry["call"] = value(written_call(call));
         }
+        // @Activations spent elsewhere written with their place,IMPL_RECORD_ELSEWHERE,impl,[CREQ_RECORD_HOLDS_ELSEWHERE],[DEC_ONE_BUDGET_FOR_AN_INVOCATION]
+        Event::Elsewhere {
+            instance,
+            performing,
+            activations,
+            place,
+        } => {
+            entry["instance"] = value(instance);
+            if let Some(call) = performing {
+                entry["performing"] = value(call);
+            }
+            let mut written = InlineTable::new();
+            written.insert("activations", activations.to_string().into());
+            written.insert("place", place.as_str().into());
+            entry["elsewhere"] = value(written);
+        }
     }
     entry
 }
@@ -734,6 +765,8 @@ enum Happened {
     Exchange(Exchange),
     /// A call, its contexts made.
     Call(Call),
+    /// Activations spent elsewhere, and the place named for them.
+    Elsewhere { activations: usize, place: String },
 }
 
 /// One context as the record writes it, before it is made.
@@ -986,6 +1019,32 @@ impl<'t> Reading<'t> {
         } else if let Some(written) = event.get("call") {
             self.only(event, &["event", at], &["instance", "performing", "call"])?;
             Happened::Call(self.call(written, &["event", at, "call"], known, contexts)?)
+        } else if let Some(written) = event.get("elsewhere") {
+            self.only(
+                event,
+                &["event", at],
+                &["instance", "performing", "elsewhere"],
+            )?;
+            let key = ["event", at, "elsewhere"];
+            let fields = self.table(written, &key)?;
+            self.only(fields, &key, &["activations", "place"])?;
+            let under = |name: &'static str| [&key[..], &[name]].concat();
+            let activations = self.needed(fields, written.span(), &under("activations"))?;
+            let spent = self.number(activations, &under("activations"))?;
+            let activations = usize::try_from(spent).map_err(|_| {
+                self.fault(
+                    activations.span(),
+                    RecordFaultKind::NotANumber {
+                        key: owned(&under("activations")),
+                        found: spent.to_string(),
+                    },
+                )
+            })?;
+            let place = self.needed(fields, written.span(), &under("place"))?;
+            Happened::Elsewhere {
+                activations,
+                place: self.string(place, &under("place"))?.to_owned(),
+            }
         } else {
             return Err(self.fault(
                 place,
@@ -1540,7 +1599,7 @@ fn holds_the_run() {
     // the text holds and not what a reader makes of it.
     let text = run.record(&source);
     let record: DocumentMut = text.parse().expect("a record is TOML");
-    assert_eq!(record["version"].as_str(), Some("5"));
+    assert_eq!(record["version"].as_str(), Some("6"));
     assert_eq!(record["budget"].as_str(), Some("7"));
     // Two outputs and one activation outstanding.
     assert_eq!(record["spent"].as_str(), Some("3"));
@@ -2297,9 +2356,9 @@ fn unreadable_refused() {
     assert_eq!(not_toml.line(), 2);
 
     assert_eq!(
-        damaged("version = \"5\"", "version = \"6\"").kind(),
+        damaged("version = \"6\"", "version = \"7\"").kind(),
         &RecordFaultKind::Version {
-            found: "6".to_owned()
+            found: "7".to_owned()
         }
     );
     assert_eq!(
@@ -2491,7 +2550,7 @@ fn holds_exchanges() {
 
     let text = run.record(&source);
     let record: DocumentMut = text.parse().expect("a record is TOML");
-    assert_eq!(record["version"].as_str(), Some("5"));
+    assert_eq!(record["version"].as_str(), Some("6"));
     let events = events_of(&text);
     let kinds: Vec<&str> = events
         .iter()
@@ -2792,11 +2851,163 @@ proptest! {
         let (again, source_again) = Run::<()>::resume(&workflow, &record).expect("resumes");
         prop_assert_eq!(again.record(&source_again), record.clone(), "written again byte for byte");
 
-        let older = record.replacen("version = \"5\"", "version = \"4\"", 1);
+        prop_assert!(record.contains("version = \"6\""), "the record says its version");
+        let older = record.replacen("version = \"6\"", "version = \"5\"", 1);
         let refused = fault(Run::<()>::resume(&workflow, &older));
         prop_assert_eq!(
             refused.kind(),
-            &RecordFaultKind::Version { found: "4".to_owned() }
+            &RecordFaultKind::Version { found: "5".to_owned() }
         );
     }
+}
+
+/// A run of `chain(3)` whose `n0` reported two activations spent elsewhere,
+/// at a place with a space and a slash in it, and then produced; the record
+/// taken while `n0` was still outstanding, the record taken after, and the
+/// source.
+#[cfg(test)]
+fn spent_elsewhere(workflow: &WorkflowDefinition) -> (String, String, IdSource) {
+    let mut source = IdSource::new();
+    let argument = note(&mut source, "hello");
+    let mut run = Run::<()>::start(
+        workflow,
+        Arguments::new().supply("n0", "input", argument),
+        10,
+        &mut source,
+    )
+    .expect("a sound chain starts");
+    let Step::Activate(activation) = run.step() else {
+        panic!("a chain offers its first")
+    };
+    run.spent_elsewhere(2, "run.toml.invoked/1-n0 here.toml")
+        .expect("outstanding");
+    let during = run.record(&source);
+    let output = answer(&mut source, &activation);
+    run.produced(output).expect("accepted");
+    (during, run.record(&source), source)
+}
+
+#[cfg(test)]
+#[test]
+fn elsewhere_replayed() {
+    let workflow = chain(3);
+    let (during, after, _) = spent_elsewhere(&workflow);
+    assert!(after.contains("version = \"6\""));
+    assert!(
+        after.contains("run.toml.invoked/1-n0 here.toml"),
+        "the place is written: {after}"
+    );
+
+    // Taken after the output: written again the same, and the next activation
+    // numbered past the spending, as the original's was.
+    let (mut resumed, source) = Run::<()>::resume(&workflow, &after).expect("resumes");
+    assert_eq!(
+        resumed.record(&source),
+        after,
+        "written again byte for byte"
+    );
+    let Step::Activate(next) = resumed.step() else {
+        panic!("n1 is offered")
+    };
+    assert_eq!((next.instance(), next.number()), ("n1", 4));
+
+    // Taken while the activation it was spent for was outstanding: that
+    // activation is offered again, the spending counted once.
+    let (mut resumed, source) = Run::<()>::resume(&workflow, &during).expect("resumes");
+    assert_eq!(
+        resumed.record(&source),
+        during,
+        "written again byte for byte"
+    );
+    assert_eq!(resumed.recorded().spent, 3);
+    let Step::Activate(again) = resumed.step() else {
+        panic!("n0 is offered again")
+    };
+    assert_eq!((again.instance(), again.number()), ("n0", 1));
+    assert_eq!(resumed.recorded().spent, 3, "not counted twice");
+
+    // A call accepted and not yet offered when the record was taken is numbered
+    // on resume as it would have been, and spending for a call's activation is
+    // replayed in that activation.
+    let calling = asking(1);
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(&calling, Arguments::new(), 10, &mut source).expect("sound");
+    let Step::Activate(_) = run.step() else {
+        panic!("the asker is offered")
+    };
+    let query = note(&mut source, "query");
+    run.call(Call::new("call_1", "lookup").input("query", query))
+        .expect("declared");
+    let pending = run.record(&source);
+    let (mut resumed, _) = Run::<()>::resume(&calling, &pending).expect("resumes");
+    let Step::Activate(called) = resumed.step() else {
+        panic!("the call is offered")
+    };
+    let Step::Activate(original) = run.step() else {
+        panic!("the call is offered")
+    };
+    assert_eq!(
+        (called.call(), called.number()),
+        (original.call(), original.number())
+    );
+    assert_eq!(called.number(), 2);
+    run.spent_elsewhere(4, "for the call").expect("outstanding");
+    run.produced(note(&mut source, "found"))
+        .expect("lookup's output");
+    let answered = run.record(&source);
+    assert!(answered.contains("performing = \"call_1\""), "{answered}");
+    let (mut resumed, again_source) = Run::<()>::resume(&calling, &answered).expect("resumes");
+    assert_eq!(resumed.record(&again_source), answered);
+    assert_eq!(resumed.recorded().spent, 6);
+    let Step::Activate(caller) = resumed.step() else {
+        panic!("the asker is outstanding again")
+    };
+    assert_eq!((caller.call(), caller.number()), (None, 1));
+}
+
+#[cfg(test)]
+#[test]
+fn elsewhere_out_of_place_refused() {
+    let workflow = chain(3);
+    let (_, after, _) = spent_elsewhere(&workflow);
+
+    // Spending recorded for an instance the run does not have outstanding then.
+    let moved = "instance = \"n0\"\nelsewhere";
+    assert!(after.contains(moved), "{after}");
+    let misplaced = after.replacen(moved, "instance = \"n1\"\nelsewhere", 1);
+    match Run::<()>::resume(&workflow, &misplaced) {
+        Err(ResumeRefusal::Diverged {
+            report,
+            instance,
+            divergence,
+        }) => {
+            assert_eq!((report, instance.as_str()), (0, "n1"));
+            assert_eq!(
+                divergence,
+                Divergence::OtherOffered {
+                    offered: "n0".to_owned()
+                }
+            );
+        }
+        other => panic!("expected a divergence, got {other:?}"),
+    }
+
+    // A spent count leaving out what was spent elsewhere.
+    assert!(after.contains("spent = \"3\""), "{after}");
+    let short = after.replacen("spent = \"3\"", "spent = \"1\"", 1);
+    match Run::<()>::resume(&workflow, &short) {
+        Err(ResumeRefusal::SpentDisagrees { spent, reports }) => {
+            assert_eq!((spent, reports), (1, 1));
+        }
+        other => panic!("expected the count to disagree, got {other:?}"),
+    }
+
+    // The version before spending elsewhere could be written.
+    let older = after.replacen("version = \"6\"", "version = \"5\"", 1);
+    assert_eq!(
+        fault(Run::<()>::resume(&workflow, &older)).kind(),
+        &RecordFaultKind::Version {
+            found: "5".to_owned()
+        }
+    );
 }
