@@ -259,6 +259,32 @@ directive = "tool"
 title = "Tool"
 prefix = "TOOL_"
 
+[[needs.types]]
+# One of the development workflows Agconflo runs on itself, named by its
+# folder (DEC_WORKFLOW_KNOWLEDGE_IN_THE_GRAPH). Its body says what it does and
+# how it is run; what is known of it - its flaws, its stopgaps, the rules of
+# working on it - is found through the needs that name it in `concerns`.
+directive = "workflow"
+title = "Workflow"
+prefix = "WORKFLOW_"
+
+[[needs.types]]
+# A defect of a development workflow, seen in one or more of its runs and
+# worded so that it would hold for another issue. `seen_in` names the
+# evidence of each run that showed it, so how often it was seen is a count;
+# a round's decision `picks` the one it fixes.
+directive = "flaw"
+title = "Flaw"
+prefix = "FLAW_"
+
+[[needs.types]]
+# What a development workflow does around a limit of the engine until the
+# engine can do the thing, with the issue whose build removes it in
+# `removed_by` (RULE_STOPGAP_SAYS_SO).
+directive = "stopgap"
+title = "Stopgap"
+prefix = "STOPGAP_"
+
 # -----------------------------------------------------------------------------
 # Links.
 #
@@ -388,7 +414,17 @@ description = "A rule this one overrides, for its audience or its case."
 [needs.links.concerns]
 outgoing = "concerns"
 incoming = "concerned by"
-description = "A tool or component this rule, decision or evidence is about."
+description = "A tool, component or workflow this rule, decision, evidence, flaw or stopgap is about."
+
+[needs.links.seen_in]
+outgoing = "seen in"
+incoming = "saw"
+description = "The evidence of a run in which this flaw was seen."
+
+[needs.links.picks]
+outgoing = "picks"
+incoming = "picked by"
+description = "The flaw a round's decision chose to fix."
 
 # -----------------------------------------------------------------------------
 # Fields.
@@ -623,6 +659,25 @@ schema = { type = "string", enum = ["do", "ask", "never"] }
 description = "What checks that this rule is kept."
 nullable = true
 schema = { type = "string", enum = ["gate", "report", "review"] }
+
+[needs.fields.path]
+# Where a workflow's files are, a folder in the repository.
+description = "The folder holding this workflow."
+nullable = true
+schema = { type = "string" }
+
+[needs.fields.flaw_status]
+# Whether a flaw still strikes: open until a round's fix is shown on the
+# fixtures, open again when a later run sees it once more.
+description = "Whether this flaw is open or fixed."
+nullable = true
+schema = { type = "string", enum = ["open", "fixed"] }
+
+[needs.fields.removed_by]
+# The issue whose build removes a stopgap, as Felix-Ruh/agconflo-issues#N.
+description = "The issue whose build removes this stopgap."
+nullable = true
+schema = { type = "string", pattern = "^Felix-Ruh/agconflo-issues#[0-9]+$" }
 
 [needs.fields.pinned_in]
 # Where a tool's version is pinned, so a bump finds its file. Free text, a
