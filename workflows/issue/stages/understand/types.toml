@@ -1,0 +1,48 @@
+# Understand the task before anything is changed: what is asked, where the code is, how it
+# behaves today, who else uses it, what tests and what text describe it. Each step answers one
+# of these and is shown only what it needs. The project is read, never written.
+
+[types.given]
+required = { text = "note" }
+output = "note"
+
+[types.sh]
+description = "Run one shell command with `sh -c` in the folder /work and get back its exit status and what it printed. The project is the folder /work/project and cannot be written to. There is no network. Output past a limit keeps its start and its end."
+required = { command = "note" }
+output = "note"
+
+[types.asked]
+required = { task = "note" }
+output = "asked"
+
+[types.kind]
+required = { task = "note", asked = "asked" }
+output = "kind"
+
+[types.files]
+required = { task = "note", asked = "asked", notes = "note" }
+output = "files"
+
+[types.how]
+required = { task = "note", files = "files" }
+output = "how"
+
+[types.claim]
+required = { task = "note", kind = "kind", how = "how" }
+output = "claim"
+
+[types.users]
+required = { asked = "asked", how = "how", files = "files" }
+output = "users"
+
+[types.tests]
+required = { asked = "asked", how = "how", files = "files", notes = "note" }
+output = "tests"
+
+[types.docs]
+required = { asked = "asked", how = "how", files = "files" }
+output = "docs"
+
+[types.sheet]
+required = { asked = "asked", kind = "kind", claim = "claim", files = "files", how = "how", users = "users", tests = "tests", docs = "docs" }
+output = "note"

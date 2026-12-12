@@ -1,0 +1,405 @@
+#!/bin/sh
+# Work one task through the stages of this workflow, in a clone of the project made for the run.
+#
+# Usage: sh run.sh --task FILE --project DIR --profile FILE --out DIR
+#                  [--base REV] [--models FILE] [--agconflo BINARY]
+#
+# Every judgement is made by a model in a small step of one of the stages (an agconflo workflow
+# each, under stages/); everything mechanical is done here: cloning, copying, git, running the
+# project's checks, taking a change out again to see that a test fails without it, the counts in
+# the commit message. The README beside this file describes the stages and the run folder.
+#
+# Exit status: 0 the change is committed on a branch of the clone; 1 a stage failed; 2 bad
+# command line, or a machine not yet prepared; 3 today's behaviour could not be shown as the task describes it; 4 the project's
+# checks fail before anything was changed; 5 no change was made; 6 the checks fail on the final
+# state, so nothing was committed.
+
+set -u
+
+here=$(cd "$(dirname "$0")" && pwd)
+task="" project="" profile="" out="" base="" models="" agconflo=""
+while [ $# -gt 0 ]; do
+  case $1 in
+    --task) task=$2 ;;
+    --project) project=$2 ;;
+    --profile) profile=$2 ;;
+    --out) out=$2 ;;
+    --base) base=$2 ;;
+    --models) models=$2 ;;
+    --agconflo) agconflo=$2 ;;
+    *) echo "run.sh: unknown argument: $1" >&2; exit 2 ;;
+  esac
+  [ $# -ge 2 ] || { echo "run.sh: $1 needs a value" >&2; exit 2; }
+  shift 2
+done
+for needed in task project profile out; do
+  eval "value=\$$needed"
+  [ -n "$value" ] || { echo "run.sh: --$needed is required" >&2; exit 2; }
+done
+[ -f "$task" ] || { echo "run.sh: no such task file: $task" >&2; exit 2; }
+[ -f "$profile" ] || { echo "run.sh: no such profile: $profile" >&2; exit 2; }
+[ -e "$out" ] && { echo "run.sh: $out exists already; a run gets a folder of its own" >&2; exit 2; }
+git -C "$project" rev-parse --git-dir >/dev/null 2>&1 || { echo "run.sh: $project is not a git repository" >&2; exit 2; }
+
+models=${models:-$here/models.toml}
+agconflo=${agconflo:-$here/../../target/debug/agconflo}
+[ -x "$agconflo" ] || { echo "run.sh: no agconflo binary at $agconflo (cargo build, or --agconflo)" >&2; exit 2; }
+
+# The profile says how this project is built and checked. It sets IMAGE, BUILD, GATE and NOTES,
+# and may set CACHE and STEP_SECONDS.
+IMAGE="" BUILD="" GATE="" NOTES="" CACHE="" STEP_SECONDS=600
+profile_dir=$(cd "$(dirname "$profile")" && pwd)
+# shellcheck disable=SC1090
+. "$profile"
+for needed in IMAGE BUILD GATE NOTES; do
+  eval "value=\$$needed"
+  [ -n "$value" ] || { echo "run.sh: the profile does not set $needed" >&2; exit 2; }
+done
+notes=$profile_dir/$NOTES
+[ -f "$notes" ] || { echo "run.sh: no such notes file: $notes" >&2; exit 2; }
+
+mkdir -p "$out"
+out=$(cd "$out" && pwd)
+mkdir -p "$out/out" "$out/records" "$out/args" "$out/probes" "$out/work" "$out/model"
+started=$(date +%s)
+
+say() {
+  printf '%s +%4ss  %s\n' "$(date +%H:%M:%S)" "$(($(date +%s) - started))" "$*" | tee -a "$out/journal.txt" >&2
+}
+
+# write_grants FILE WRITABLE: what the tool steps of a stage may touch.
+write_grants() {
+  {
+    echo "image = \"$IMAGE\""
+    echo 'actions = ["run"]'
+    echo 'network = false'
+    echo
+    echo '[folders.project]'
+    echo 'path = "project"'
+    echo "writable = $2"
+    if [ -n "$CACHE" ]; then
+      echo
+      echo '[folders.cache]'
+      echo "path = \"$CACHE\""
+      echo 'writable = true'
+    fi
+    echo
+    echo '[limits]'
+    echo "seconds = $STEP_SECONDS"
+    echo 'output = 12000'
+  } > "$1"
+}
+
+# stage LABEL NAME GRANTS [INSTANCE FILE]...: run one stage, each FILE handed to INSTANCE.
+# Its result goes to out/LABEL.txt, its record to records/LABEL.toml.
+stage() {
+  s_label=$1 s_name=$2 s_grants=$3
+  shift 3
+  s_left=$#
+  while [ "$s_left" -gt 0 ]; do
+    set -- "$@" --arg-file "$1" text "$2"
+    shift 2
+    s_left=$((s_left - 2))
+  done
+  # A logger in front of the model server, if one runs, is told where this stage's calls go.
+  if [ -n "${MODEL_LOG_TARGET:-}" ]; then
+    printf '%s\n' "$out/model/$s_label.jsonl" > "$MODEL_LOG_TARGET"
+  fi
+  s_from=$(date +%s)
+  "$agconflo" run "$here/stages/$s_name/manifest.toml" --record "$out/records/$s_label.toml" \
+    --models "$models" --grants "$s_grants" "$@" > "$out/out/$s_label.txt" 2> "$out/out/$s_label.err"
+  s_code=$?
+  say "stage $s_name as $s_label: exit $s_code after $(($(date +%s) - s_from)) s"
+  return "$s_code"
+}
+
+# field FILE KEY: the text after "KEY: " on the first line that starts so.
+field() {
+  sed -n "s/^$2: //p" "$1" | head -n 1
+}
+
+# items FILE LABEL: the "- " lines under the line "LABEL:", without the dash.
+items() {
+  awk -v want="$2:" '
+    $0 == want { on = 1; next }
+    /^[A-Z]+:/ { on = 0 }
+    on && /^- / { sub(/^- /, ""); if ($0 != "(none)") print }
+  ' "$1"
+}
+
+work=$out/work/project
+git_w() {
+  git -C "$work" -c user.name="agconflo workflow" -c user.email="workflow@agconflo.invalid" \
+    -c commit.gpgsign=false -c core.hooksPath=/dev/null "$@"
+}
+
+# Throwaway files a step made for an experiment do not belong to the change.
+sweep() {
+  find "$1" -name 'probe_*' -not -path '*/.git/*' -prune -exec rm -rf {} + 2>/dev/null
+}
+
+# check_claim LABEL CLAIM_FILE ABOUT_FILE: check one claim by experiment, in a copy of the
+# project as it stands, which is thrown away afterwards.
+check_claim() {
+  rm -rf "$out/probes/$1"
+  mkdir -p "$out/probes/$1"
+  cp -a "$work" "$out/probes/$1/project"
+  write_grants "$out/probes/$1/grants.toml" true
+  stage "$1" check "$out/probes/$1/grants.toml" claim "$2" about "$3"
+  c_code=$?
+  rm -rf "$out/probes/$1"
+  return "$c_code"
+}
+
+# run_command LABEL COMMAND: run a command in a copy of the project; prints its exit status.
+run_command() {
+  rm -rf "$out/probes/$1"
+  mkdir -p "$out/probes/$1"
+  cp -a "$work" "$out/probes/$1/project"
+  write_grants "$out/probes/$1/grants.toml" true
+  printf '%s\n' "$2" > "$out/args/$1.command.txt"
+  stage "$1" run "$out/probes/$1/grants.toml" command "$out/args/$1.command.txt" || { rm -rf "$out/probes/$1"; echo stage-failed; return; }
+  rm -rf "$out/probes/$1"
+  sed -n '1s/^exit status //p' "$out/out/$1.txt"
+}
+
+# make_edit LABEL KIND CHANGE ABOUT_FILE VERIFY: one change as one edit, kept as a commit of its
+# own in the clone if it was applied and its check passed, and taken out again if not.
+made=0
+make_edit() {
+  printf '%s\n' "$3" > "$out/args/$1.change.txt"
+  printf '%s\n' "$5" > "$out/args/$1.verify.txt"
+  stage "$1" edit "$out/work/grants-rw.toml" change "$out/args/$1.change.txt" about "$4" verify "$out/args/$1.verify.txt"
+  e_code=$?
+  sweep "$work"
+  if [ "$e_code" -eq 0 ] && [ "$(field "$out/out/$1.txt" STATUS)" = done ]; then
+    git_w add -A
+    if git_w diff --cached --quiet; then
+      say "edit $1: reported done but changed nothing"
+      echo "$1|$2|unchanged|$3" >> "$out/edits.txt"
+      return 1
+    fi
+    git_w commit -q -m "wip $2: $1"
+    echo "$2 $(git_w rev-parse HEAD) $1" >> "$out/commits.txt"
+    echo "$1|$2|done|$3" >> "$out/edits.txt"
+    made=$((made + 1))
+    return 0
+  fi
+  git_w reset -q --hard HEAD
+  git_w clean -fdq
+  echo "$1|$2|failed|$3" >> "$out/edits.txt"
+  return 1
+}
+
+finish() {
+  say "finished: $2"
+  {
+    echo "# Run report"
+    echo
+    echo "Result: $2 (exit status $1)"
+    echo
+    echo "## Journal"
+    echo
+    sed 's/^/    /' "$out/journal.txt"
+    for part in understand repro plan suspect; do
+      if [ -s "$out/out/$part.txt" ]; then
+        echo
+        echo "## $part"
+        echo
+        sed 's/^/    /' "$out/out/$part.txt"
+      fi
+    done
+    for part in edits review proof; do
+      if [ -s "$out/$part.txt" ]; then
+        echo
+        echo "## $part"
+        echo
+        sed 's/^/    /' "$out/$part.txt"
+      fi
+    done
+    if [ -s "$out/message.txt" ]; then
+      echo
+      echo "## commit message"
+      echo
+      sed 's/^/    /' "$out/message.txt"
+    fi
+  } > "$out/report.md"
+  exit "$1"
+}
+
+# --- the clone the change is made in -------------------------------------------------------
+
+git clone -q --no-hardlinks "$project" "$work" || exit 1
+[ -n "$base" ] || base=$(git -C "$project" rev-parse HEAD)
+git_w checkout -q -b issue/work "$base" || exit 1
+base=$(git_w rev-parse HEAD)
+write_grants "$out/work/grants-ro.toml" false
+write_grants "$out/work/grants-rw.toml" true
+cp "$task" "$out/args/task.txt"
+cp "$notes" "$out/args/notes.txt"
+: > "$out/edits.txt"
+: > "$out/commits.txt"
+say "run starts: base $base, task $(head -n 1 "$task")"
+
+# --- stage 1: understand, show today's behaviour, plan; nothing is changed -----------------
+
+stage understand understand "$out/work/grants-ro.toml" task "$out/args/task.txt" notes "$out/args/notes.txt" \
+  || finish 1 "the understanding stage failed"
+kind=$(field "$out/out/understand.txt" KIND)
+field "$out/out/understand.txt" CLAIM > "$out/args/claim.txt"
+
+status=$(run_command baseline "$GATE")
+[ "$status" = 0 ] || finish 4 "the project's checks do not pass before any change (exit status $status)"
+
+check_claim repro "$out/args/claim.txt" "$out/args/task.txt" || finish 1 "the reproduction stage failed"
+verdict=$(field "$out/out/repro.txt" VERDICT)
+say "today's behaviour as the task describes it: $verdict"
+if [ "$kind" = defect ] && [ "$verdict" != confirmed ]; then
+  finish 3 "the defect could not be shown by an experiment ($verdict)"
+fi
+
+stage plan plan "$out/work/grants-ro.toml" task "$out/args/task.txt" facts "$out/out/understand.txt" \
+  shown "$out/out/repro.txt" notes "$out/args/notes.txt" || finish 1 "the planning stage failed"
+
+# --- stage 2: build; the code first, then the tests ----------------------------------------
+
+{
+  cat "$out/args/task.txt"
+  echo
+  echo "The approach chosen for it: $(field "$out/out/plan.txt" APPROACH)"
+  echo
+  echo "How this project is worked on:"
+  cat "$out/args/notes.txt"
+} > "$out/args/about-build.txt"
+
+n=0
+items "$out/out/plan.txt" CHANGES > "$out/args/changes.txt"
+while IFS= read -r change <&3; do
+  n=$((n + 1))
+  make_edit "change-$n" code "$change" "$out/args/about-build.txt" "$BUILD"
+done 3< "$out/args/changes.txt"
+[ "$made" -gt 0 ] || finish 5 "none of the planned edits could be made"
+
+n=0
+for group in CATCHING POSITIVE NEGATIVE; do
+  items "$out/out/plan.txt" "$group" > "$out/args/tests-$group.txt"
+  case $group in
+    CATCHING) purpose="It must fail without the change that was just made and pass with it." ;;
+    POSITIVE) purpose="It shows that what the task wants works now." ;;
+    NEGATIVE) purpose="It shows what must stay as it is: it passes with the change, and would have passed before it." ;;
+  esac
+  while IFS= read -r wanted <&3; do
+    n=$((n + 1))
+    make_edit "test-$n" test "Add this test, and only this test: $wanted. $purpose The code under test is already changed; do not change it." \
+      "$out/args/about-build.txt" "$GATE"
+  done 3< "$out/args/tests-$group.txt"
+done
+
+# --- review: suspicions from the diff, each checked in a run of its own --------------------
+
+git_w diff "$base" HEAD > "$out/args/diff.txt"
+[ -s "$out/args/diff.txt" ] || finish 5 "no change was made"
+{
+  cat "$out/args/task.txt"
+  echo
+  echo "The change under review, as a diff against the state before it:"
+  cat "$out/args/diff.txt"
+} > "$out/args/about-review.txt"
+
+stage suspect suspect "$out/work/grants-ro.toml" task "$out/args/task.txt" facts "$out/out/understand.txt" \
+  diff "$out/args/diff.txt" || finish 1 "the review stage failed"
+{
+  cat "$out/out/suspect.txt"
+  echo
+  items "$out/out/plan.txt" ASSUMED
+} | sed '/^$/d' > "$out/args/suspicions.txt"
+
+: > "$out/review.txt"
+n=0 fixes=0
+while IFS= read -r suspicion <&3; do
+  n=$((n + 1))
+  printf '%s\n' "$suspicion" > "$out/args/suspicion-$n.txt"
+  if check_claim "review-$n" "$out/args/suspicion-$n.txt" "$out/args/about-review.txt"; then
+    verdict=$(field "$out/out/review-$n.txt" VERDICT)
+  else
+    verdict=untested
+  fi
+  echo "$verdict|$suspicion" >> "$out/review.txt"
+  if [ "$verdict" = confirmed ] && [ "$fixes" -lt 5 ]; then
+    fixes=$((fixes + 1))
+    seen=$(field "$out/out/review-$n.txt" OBSERVED)
+    if make_edit "fix-$n" fix "Put right this defect, which a review of the change found: $suspicion An experiment showed: $seen" \
+      "$out/args/about-review.txt" "$GATE"; then
+      make_edit "fix-$n-test" test "Add a test that fails while this defect is there and passes now that it is put right: $suspicion" \
+        "$out/args/about-build.txt" "$GATE"
+      if check_claim "recheck-$n" "$out/args/suspicion-$n.txt" "$out/args/about-review.txt"; then
+        echo "  after the fix: $(field "$out/out/recheck-$n.txt" VERDICT)" >> "$out/review.txt"
+      fi
+    else
+      echo "  no fix could be made" >> "$out/review.txt"
+    fi
+  fi
+done 3< "$out/args/suspicions.txt"
+
+# --- proof: each change to the code taken out again; a test must then fail -----------------
+
+: > "$out/proof.txt"
+uncaught=0
+sed -n '1!G;h;$p' "$out/commits.txt" > "$out/args/commits-newest-first.txt"
+while read -r c_kind c_hash c_label <&3; do
+  [ "$c_kind" = test ] && continue
+  git_w diff "$c_hash~1" "$c_hash" > "$out/args/$c_label.patch"
+  if git_w apply -R "$out/args/$c_label.patch" 2>/dev/null; then
+    status=$(run_command "revert-$c_label" "$GATE")
+    git_w reset -q --hard HEAD
+    git_w clean -fdq
+    if [ "$status" = 0 ]; then
+      uncaught=$((uncaught + 1))
+      echo "NOT CAUGHT: with $c_label taken out, every test still passes" >> "$out/proof.txt"
+    else
+      echo "caught: with $c_label taken out, the checks fail (exit status $status)" >> "$out/proof.txt"
+    fi
+  else
+    echo "not shown: $c_label cannot be taken out by itself any more (a later edit changed the same lines)" >> "$out/proof.txt"
+  fi
+done 3< "$out/args/commits-newest-first.txt"
+[ -z "$(git_w status --porcelain)" ] || finish 1 "the clone was not clean after the revert proofs"
+
+# --- the project's checks on the final state, then one commit ------------------------------
+
+status=$(run_command gate "$GATE")
+[ "$status" = 0 ] || finish 6 "the project's checks fail on the final state (exit status $status)"
+
+git_w diff "$base" HEAD > "$out/args/diff.txt"
+stage message message "$out/work/grants-ro.toml" task "$out/args/task.txt" shown "$out/out/repro.txt" \
+  plan "$out/out/plan.txt" diff "$out/args/diff.txt" || finish 1 "the message stage failed"
+
+count() {
+  grep -c "$1" "$2" 2>/dev/null || true
+}
+{
+  cat "$out/out/message.txt"
+  echo
+  if [ -n "$(items "$out/out/plan.txt" REJECTED)" ]; then
+    echo
+    echo "Rejected:"
+    items "$out/out/plan.txt" REJECTED | sed 's/^/- /'
+  fi
+  echo
+  echo "Measured by the workflow run that made this change:"
+  echo "- before the change: $(field "$out/out/repro.txt" OBSERVED)"
+  echo "- tests added: $(count '|test|done|' "$out/edits.txt")"
+  echo "- review: $(count '' "$out/review.txt" | tr -d ' ') suspicions checked by experiment," \
+    "$(count '^confirmed|' "$out/review.txt") confirmed, $(count '^untested|' "$out/review.txt") could not be tested"
+  echo "- each change to the code taken out again: $(count '^caught' "$out/proof.txt") made the checks fail," \
+    "$(count '^NOT CAUGHT' "$out/proof.txt") did not, $(count '^not shown' "$out/proof.txt") could not be taken out alone"
+  echo "- the project's checks pass on the final state: $(tail -n 1 "$out/out/gate.txt")"
+} > "$out/message.txt"
+
+git_w reset -q --soft "$base"
+git_w commit -q -F "$out/message.txt" || finish 1 "the commit failed"
+say "committed $(git_w rev-parse --short HEAD) on issue/work in $work"
+if [ "$uncaught" -gt 0 ]; then
+  finish 0 "committed, but $uncaught change(s) are not caught by any test (see proof)"
+fi
+finish 0 "committed"

@@ -6,7 +6,10 @@ it here — one copy is the only copy that stays true.
 
 This file is the working mode: how a change gets from a request to a merged commit. It applies to
 any agent or contributor working in this repository, an agent that is a node of one of Agconflo's
-own workflows included.
+own workflows included. An agent working as a step of a workflow has nobody to ask: where this
+file says to wait for approval or to stop and ask, it decides by itself, unless its workflow
+gives that decision to a person in a step of its own, and its run keeps what it decided. It
+never pushes, opens a pull request or merges.
 
 The short version: **plan before implementing, gather facts from the files rather than from
 recollection, verify by running rather than by reasoning, and review your own diff before

@@ -1,0 +1,9 @@
+workflow = "flow.toml"
+types = ["types.toml"]
+budget = 4
+
+[scripts]
+given = "../../lib/given.lua"
+
+[tools]
+sh = "run"

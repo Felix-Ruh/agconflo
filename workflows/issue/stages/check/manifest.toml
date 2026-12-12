@@ -1,0 +1,25 @@
+workflow = "flow.toml"
+types = ["types.toml"]
+budget = 80
+
+[scripts]
+given = "../../lib/given.lua"
+experiment = "experiment.lua"
+expect = "expect.lua"
+usable = "usable.lua"
+shows = "shows.lua"
+observed = "observed.lua"
+tally = "tally.lua"
+more = "more.lua"
+result = "result.lua"
+
+[modules]
+ask = "../../lib/ask.lua"
+blocks = "../../lib/blocks.lua"
+attempts = "attempts.lua"
+
+[tools]
+sh = "run"
+
+[limits]
+model_calls = 30

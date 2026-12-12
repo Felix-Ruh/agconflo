@@ -1,0 +1,257 @@
+-- One small question to a model, with the form its answer must have.
+--
+-- A step asks one thing and is shown only what that thing needs. The model thinks as long as it
+-- likes; what goes on to the next step is the answer alone, read here by code in the form the
+-- step named. An answer in another form is not used: the model is told what was wrong and asked
+-- again, a few times, and then the step fails.
+local M = {}
+
+local function trim(s)
+  return (s:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+M.trim = trim
+
+-- Emphasis, quotes and a closing full stop around a short answer mean nothing.
+local function bare(s)
+  s = trim(s)
+  s = s:gsub("^[%*_`\"']+", ""):gsub("[%*_`\"']+$", "")
+  s = s:gsub("[%.!]+$", "")
+  return trim(s)
+end
+
+-- A model sometimes wraps a whole answer in a code fence.
+local function unfenced(s)
+  s = trim(s)
+  local inner = s:match("^```[%w_%-]*\n(.-)\n?```$")
+  return inner or s
+end
+
+function M.lines(text)
+  local found = {}
+  for line in (text or ""):gmatch("[^\n]+") do
+    local item = trim(line)
+    if item ~= "" then
+      found[#found + 1] = item
+    end
+  end
+  return found
+end
+
+local OPENING = "This is one small step of a larger piece of work on a software project. Other steps "
+  .. "do the rest, so do only what is asked here, from what is shown here. Think it through "
+  .. "carefully and at length before you answer, and take your time over it: say in your own "
+  .. "words what is asked, go through each fact you are given, argue for an answer and then "
+  .. "against it, and only then decide. Your thinking is not passed on; only your answer is. "
+
+M.forms = {}
+
+M.forms.yesno = {
+  say = function()
+    return "Your answer is one word, YES or NO, and nothing else."
+  end,
+  read = function(text)
+    local word = bare(text):lower()
+    if word == "yes" or word == "no" then
+      return word
+    end
+    return nil, "it was not the single word YES or NO"
+  end,
+}
+
+M.forms.choice = {
+  say = function(spec)
+    local parts = {}
+    for _, option in ipairs(spec.options) do
+      parts[#parts + 1] = option[1] .. " (" .. option[2] .. ")"
+    end
+    return "Your answer is exactly one of these words, and nothing else: " .. table.concat(parts, "; ") .. "."
+  end,
+  read = function(text, spec)
+    local word = bare(text):lower()
+    for _, option in ipairs(spec.options) do
+      if word == option[1]:lower() then
+        return option[1]
+      end
+    end
+    return nil, "it was not one of the words offered"
+  end,
+}
+
+M.forms.line = {
+  say = function(spec)
+    local none = spec.none and (" If " .. spec.none .. ", answer with the single word NONE.") or ""
+    return "Your answer is one sentence on one line, and nothing else: no heading, no list, "
+      .. "nothing before or after it." .. none
+  end,
+  read = function(text, spec)
+    local line = trim(text)
+    if spec.none and bare(line):upper() == "NONE" then
+      return ""
+    end
+    if line == "" then
+      return nil, "it was empty"
+    end
+    if line:find("\n") then
+      return nil, "it had more than one line"
+    end
+    if #line > (spec.limit or 400) then
+      return nil, "it was longer than " .. (spec.limit or 400) .. " characters"
+    end
+    return line
+  end,
+}
+
+M.forms.list = {
+  say = function(spec)
+    local most = spec.most or 8
+    local none = spec.none and (" If " .. spec.none .. ", answer with the single word NONE.") or ""
+    return "Your answer is a list of at most " .. most .. " items, one item on each line, each "
+      .. "item " .. (spec.item or "one sentence") .. ", and nothing else: no heading, no numbering, "
+      .. "nothing before or after the list." .. none
+  end,
+  read = function(text, spec)
+    text = unfenced(text)
+    if spec.none and bare(text):upper() == "NONE" then
+      return ""
+    end
+    local items = {}
+    for _, raw in ipairs(M.lines(text)) do
+      local item = raw:gsub("^[%-%*•]%s+", ""):gsub("^%d+[%.%)]%s+", "")
+      item = trim(item)
+      if item ~= "" then
+        if #item > (spec.limit or 400) then
+          return nil, "an item was longer than " .. (spec.limit or 400) .. " characters"
+        end
+        items[#items + 1] = item
+      end
+    end
+    if #items == 0 then
+      return nil, "it held no item"
+    end
+    if #items > (spec.most or 8) then
+      return nil, "it held " .. #items .. " items, more than " .. (spec.most or 8)
+    end
+    if spec.least and #items < spec.least then
+      return nil, "it held " .. #items .. " items, fewer than " .. spec.least
+    end
+    return table.concat(items, "\n")
+  end,
+}
+
+M.forms.command = {
+  say = function(spec)
+    local none = spec.none and (" If " .. spec.none .. ", answer with the single word NONE.") or ""
+    return "Your answer is one shell command on one line, as it would be typed, and nothing "
+      .. "else: no explanation, no code fence. It is run by `sh -c` in the folder /work, where the "
+      .. "project is the folder `project`, so it usually starts with `cd project &&`." .. none
+  end,
+  read = function(text, spec)
+    local line = unfenced(text)
+    line = trim(line:gsub("^`+", ""):gsub("`+$", ""))
+    if spec.none and line:upper() == "NONE" then
+      return ""
+    end
+    if line == "" then
+      return nil, "it was empty"
+    end
+    if line:find("\n") then
+      return nil, "it had more than one line"
+    end
+    if #line > (spec.limit or 1500) then
+      return nil, "it was longer than " .. (spec.limit or 1500) .. " characters"
+    end
+    return line
+  end,
+}
+
+-- An edit to one file: the text to find, which must stand in the file exactly once, and the
+-- text to put in its place. A new file has an empty FIND part.
+M.forms.edit = {
+  say = function()
+    return "Your answer is one edit to one file, in exactly this layout and nothing else:\n\n"
+      .. "FILE: <path of the file, from the project folder>\n"
+      .. "<<<<<<< FIND\n"
+      .. "<lines as they stand in the file now, copied exactly, enough of them to occur only once>\n"
+      .. "=======\n"
+      .. "<the lines that replace them>\n"
+      .. ">>>>>>> END\n\n"
+      .. "Copy the FIND lines character for character, indentation included. Keep the edit as "
+      .. "small as the change allows. To create a new file, leave the FIND part empty. To add "
+      .. "lines, FIND the line they follow and repeat it at the top of the replacement."
+  end,
+  read = function(text)
+    text = unfenced(text)
+    local path, find, put = text:match("^%s*FILE:%s*([^\n]+)\n<<<<<<< FIND\n(.-)\n?=======\n(.-)\n?>>>>>>> END%s*$")
+    if not path then
+      return nil, "it was not in the layout FILE / <<<<<<< FIND / ======= / >>>>>>> END"
+    end
+    path = trim(path):gsub("^`+", ""):gsub("`+$", "")
+    if path == "" or path:find("^/") or path:find("%.%.") or path:find("%s") then
+      return nil, "the path was empty, absolute, held `..` or held a space"
+    end
+    return "FILE: " .. path .. "\n<<<<<<< FIND\n" .. find .. "\n=======\n" .. put .. "\n>>>>>>> END"
+  end,
+}
+
+-- The three parts of an edit as `forms.edit` wrote it.
+function M.edit_parts(text)
+  local path, find, put = text:match("^FILE: ([^\n]+)\n<<<<<<< FIND\n(.-)\n=======\n(.-)\n>>>>>>> END$")
+  return path, find, put
+end
+
+-- How often `needle` stands in `hay`, as plain text.
+function M.count(hay, needle)
+  if needle == "" then
+    return 0
+  end
+  local n, from = 0, 1
+  while true do
+    local a, b = hay:find(needle, from, true)
+    if not a then
+      return n
+    end
+    n = n + 1
+    from = b + 1
+  end
+end
+
+-- Ask one question. `spec` names the form, the question, and the facts to show: a list of
+-- { heading, context } in the order they are shown. Returns the answer as code read it.
+function M.ask(host, spec)
+  local form = M.forms[spec.form]
+  if not form then
+    error("no such form: " .. tostring(spec.form))
+  end
+  local kind = spec.kind or "note"
+  local parts = { host.text(kind, OPENING .. form.say(spec)) }
+  for _, fact in ipairs(spec.facts or {}) do
+    parts[#parts + 1] = host.text(kind, "## " .. fact[1])
+    parts[#parts + 1] = fact[2]
+  end
+  parts[#parts + 1] = host.text(kind, "## What is asked")
+  parts[#parts + 1] = host.text(kind, spec.question)
+  local prompt = host.compose(kind, parts, "\n\n")
+  local asking = prompt
+  local why = "no answer"
+  for _ = 1, (spec.tries or 3) do
+    local answer = host.complete(spec.role or "worker", asking, kind)
+    local value, wrong = form.read(answer:render(), spec)
+    if value ~= nil then
+      return value
+    end
+    why = wrong
+    asking = host.compose(kind, {
+      prompt,
+      host.text(kind, "## Your last answer could not be used\nIt was:\n" .. answer:render():sub(1, 600)
+        .. "\n\nThe fault: " .. wrong .. ". Answer again, in the form asked for."),
+    }, "\n\n")
+  end
+  error("no usable answer after " .. (spec.tries or 3) .. " tries: " .. why)
+end
+
+-- A step's whole script, for the common case: ask, and return the answer as the output.
+function M.step(host, spec)
+  return host.text(host.output, M.ask(host, spec))
+end
+
+return M

@@ -1,0 +1,50 @@
+name = "understand"
+output = "sheet"
+
+# what the run is handed: the task, and the project's notes on how it is worked on
+[instances.task]
+node_type = "given"
+
+[instances.notes]
+node_type = "given"
+
+[instances.asked]
+node_type = "asked"
+bindings = { task = "task" }
+
+[instances.kind]
+node_type = "kind"
+bindings = { task = "task", asked = "asked" }
+
+[instances.files]
+node_type = "files"
+calls = ["sh"]
+bindings = { task = "task", asked = "asked", notes = "notes" }
+
+[instances.how]
+node_type = "how"
+calls = ["sh"]
+bindings = { task = "task", files = "files" }
+
+[instances.claim]
+node_type = "claim"
+bindings = { task = "task", kind = "kind", how = "how" }
+
+[instances.users]
+node_type = "users"
+calls = ["sh"]
+bindings = { asked = "asked", how = "how", files = "files" }
+
+[instances.tests]
+node_type = "tests"
+calls = ["sh"]
+bindings = { asked = "asked", how = "how", files = "files", notes = "notes" }
+
+[instances.docs]
+node_type = "docs"
+calls = ["sh"]
+bindings = { asked = "asked", how = "how", files = "files" }
+
+[instances.sheet]
+node_type = "sheet"
+bindings = { asked = "asked", kind = "kind", claim = "claim", files = "files", how = "how", users = "users", tests = "tests", docs = "docs" }

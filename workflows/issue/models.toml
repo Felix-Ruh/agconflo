@@ -1,0 +1,7 @@
+# Which model plays the one role the stages name, `worker`: the local model, as llama-server's
+# router names its preset for work in small steps (Qwen4 35B A3B, the Q4 quant with the Q6
+# quant's table, 64k context, MTP at depth 3; the preset is the section of that name in
+# ~/.config/llama-server/presets.ini). agconflo sends no sampling or reasoning options, so the
+# preset's sampling applies and the model's own chat template turns thinking on at effort "high".
+[roles]
+worker = { model = "openai::Qwen4-35B-A3B-UD-Q4_K_XL-steps", endpoint = "http://127.0.0.1:9931/v1/" }

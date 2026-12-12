@@ -1,0 +1,48 @@
+# Plan the change, after the task is understood and today's behaviour has been shown by an
+# experiment: the approach, what was rejected, the edits in order, the tests of three kinds, the
+# pitfalls, and what the plan assumes without a measurement. Nothing is changed here.
+
+[types.given]
+required = { text = "note" }
+output = "note"
+
+[types.sh]
+description = "Run one shell command with `sh -c` in the folder /work and get back its exit status and what it printed. The project is the folder /work/project and cannot be written to. There is no network. Output past a limit keeps its start and its end."
+required = { command = "note" }
+output = "note"
+
+[types.approach]
+required = { task = "note", facts = "note", shown = "note" }
+output = "approach"
+
+[types.rejected]
+required = { task = "note", facts = "note", approach = "approach" }
+output = "rejected"
+
+[types.changes]
+required = { task = "note", facts = "note", approach = "approach" }
+output = "changes"
+
+[types.positive]
+required = { task = "note", approach = "approach", changes = "changes", notes = "note" }
+output = "positive"
+
+[types.catching]
+required = { task = "note", shown = "note", approach = "approach", notes = "note" }
+output = "catching"
+
+[types.negative]
+required = { task = "note", facts = "note", approach = "approach", changes = "changes", notes = "note" }
+output = "negative"
+
+[types.pitfalls]
+required = { task = "note", facts = "note", approach = "approach", changes = "changes" }
+output = "pitfalls"
+
+[types.assumed]
+required = { facts = "note", shown = "note", approach = "approach", changes = "changes" }
+output = "assumed"
+
+[types.sheet]
+required = { approach = "approach", rejected = "rejected", changes = "changes", positive = "positive", catching = "catching", negative = "negative", pitfalls = "pitfalls", assumed = "assumed" }
+output = "note"
