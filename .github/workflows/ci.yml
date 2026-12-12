@@ -146,6 +146,12 @@ jobs:
           sh scripts/comment-rules.sh --selftest
           sh scripts/comment-rules.sh
 
+      # RULE_NO_MARKDOWN_DOCUMENT.
+      - name: Markdown files
+        run: |
+          sh scripts/markdown-files.sh --selftest
+          sh scripts/markdown-files.sh
+
       # Both self-tests above, run for commits from a linked worktree of a
       # throwaway repository, which must leave that repository alone. Git alone.
       - name: Self-tests from a worktree

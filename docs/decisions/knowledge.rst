@@ -227,3 +227,30 @@ to answer, and an existing one was taken only where it answered as well
    ``written_in`` is a field with fixed values, as ``DEC_RULE_FIELDS`` gives
    a rule's: seven places with no relations of their own. ``concerns`` may
    name a tool a usage needs, as Docker for a grants file.
+
+.. dec:: No agent instruction file is kept, and Claude Code's memory is off
+   :id: DEC_NO_AGENT_FILES
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :supported_by: EVD_AGENT_FILES_MEASURED, EVD_CLAUDE_CODE_MEMORY_AND_HOOK
+   :concerns: TOOL_CLAUDE_CODE
+   :statement: Agconflo's repository shall hold no agent instruction file and switch Claude Code's memory off for the project.
+
+   The maintainer's words of 2026-12-12, of the project's memory, AGENTS.md
+   and CLAUDE.md: "in the end I don't want these files (aka they should get
+   "deleted" (but really just moved to a backup location and never be used
+   again unless to check if this migration missed anything)) and also a
+   fixed rule that they should never be created again in the future, once
+   everything is migrated (that one also in the docs)".
+
+   Removed once what they held was in the graph, and copied with the
+   project's memory to a folder outside every place an agent loads from, to
+   check the migration against and for nothing else. ``RULE_NO_NOTES_FILE``
+   is the rule, and the gate of ``RULE_NO_MARKDOWN_DOCUMENT`` refuses an
+   AGENTS.md or a CLAUDE.md anywhere in the tree as it refuses any Markdown
+   file; ``"autoMemoryEnabled": false`` in ``.claude/settings.json``
+   keeps Claude Code from writing a memory again
+   (``EVD_CLAUDE_CODE_MEMORY_AND_HOOK``), which no check in the repository
+   could see, since the memory lives outside it. A rule alone was the
+   alternative, and a rule stops nobody who was not told it: these files
+   grew by agents appending to them (``EVD_AGENT_FILES_MEASURED``).
