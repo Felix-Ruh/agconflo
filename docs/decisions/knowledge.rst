@@ -1,0 +1,173 @@
+=====================================
+Decisions about how knowledge is kept
+=====================================
+
+How the knowledge an agent working on Agconflo works from is held in the
+graph (``STKH_KNOWLEDGE_IN_THE_GRAPH``) so that one step of work can be given
+what it needs and nothing else (``STKH_ONLY_WHAT_A_STEP_NEEDS``). The types,
+fields and links below were designed from the questions that knowledge has
+to answer, and an existing one was taken only where it answered as well
+(``STKH_METAMODEL_FROM_NEEDS``).
+
+.. dec:: A rule of work is a need of its own type
+   :id: DEC_RULE_IS_A_NEED_TYPE
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :supported_by: EVD_KNOWLEDGE_INVENTORIED
+   :statement: Agconflo's requirements metamodel shall hold each rule of work as a need of a type of its own.
+
+   A rule of work obliges an agent working on Agconflo - to plan before
+   implementing, to pass ``--strict`` to a query, never to commit a secret. It
+   is a ``rule``: one obligation in its ``statement``, held to the EARS
+   grammar its ``ears_pattern`` names with an agent as its subject, and the
+   reason for it in its body.
+
+   Every question the inventory found is asked of rules
+   (``EVD_KNOWLEDGE_INVENTORIED``), so a query has to be able to say "the
+   rules" and mean nothing else. The types that exist each answer something
+   else:
+
+   - A decision, ``dec``, is a choice of Agconflo's design among
+     alternatives, found by what it shaped - the code that follows it. About
+     170 rules among the 263 decisions of the day would answer every query
+     about the design with working mode, and a rule has no alternatives it was
+     chosen over, no status of being superseded by evidence.
+   - A stakeholder requirement is a goal. A rule serves one: "pass
+     ``--strict``" is a means to ``STKH_GRAPH_QUERIED_FIRST``, and is not a
+     goal anyone holds for its own sake.
+   - A feature requirement is a behaviour of the product, verified by its
+     tests through the V. A rule is an agent's conduct, checked by a gate, a
+     report or a reviewer.
+
+   The subject is an agent because a rule obliging Agconflo is a requirement
+   of the product filed in the wrong place.
+
+.. dec:: An activity of work is a need a rule applies during
+   :id: DEC_ACTIVITY_IS_A_NEED_TYPE
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :supported_by: EVD_KNOWLEDGE_INVENTORIED, EVD_NEW_TYPES_QUERYABLE
+   :statement: Agconflo's requirements metamodel shall hold each activity of work as a need that a rule names with a during link.
+
+   An activity is what an agent is doing - gathering facts, planning,
+   committing, recording what it learned. "Which rules apply to what I am
+   doing" is the first question of every step, and the one
+   ``STKH_ONLY_WHAT_A_STEP_NEEDS`` turns on: a step that commits is given the
+   rules of committing.
+
+   A field naming the activity was the alternative, and it loses three ways.
+   A rule often applies during several activities, where a field holds one
+   value. The activities have an order of their own - planning after
+   gathering, committing after reviewing - which belongs between them and has
+   no place on a field of each rule. And adding an activity would change an
+   enum, re-approving the expected output of the metamodel's checks; as a
+   need it is one more need. A node type of a workflow can also come to name
+   the activity it performs, by a link, and be handed exactly its rules.
+
+.. dec:: A tool the project uses is a need its knowledge concerns
+   :id: DEC_TOOL_IS_A_NEED_TYPE
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :supported_by: EVD_KNOWLEDGE_INVENTORIED, EVD_NEW_TYPES_QUERYABLE
+   :statement: Agconflo's requirements metamodel shall hold each tool its development uses from outside as a need that a rule, a decision or evidence names with a concerns link.
+
+   ubc, git, cargo, nextest, docker, the local model server: much of what an
+   agent has to know is what one of them does wrong, and an agent about to use
+   one asks for everything concerning it. A ``tool`` need is what that
+   question selects on, and ``concerns`` joins a rule, a decision or a
+   measurement to the tools it is about.
+
+   A component was the alternative, and is not one: a component is part of
+   Agconflo, has requirements allocated to it and names its crate, so "the
+   components of the engine" would return git. A field naming the tool fails
+   where one trap concerns two tools at once - ubc run inside docker - and a
+   tool has facts of its own, such as the file pinning its version.
+
+   ``concerns`` may also point at a component, so a rule about working on one
+   part of the engine says which.
+
+.. dec:: A rule says who it is for, what it allows and what checks it
+   :id: DEC_RULE_FIELDS
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :supported_by: EVD_KNOWLEDGE_INVENTORIED
+   :statement: Agconflo's requirements metamodel shall give a rule fields with fixed values for its audience, its authority and what checks it, and take when it applies from its EARS pattern.
+
+   - ``audience``: ``all``, ``chat`` or ``workflow``. An agent in a chat beside
+     the maintainer can ask; a step of a workflow has nobody to ask and must
+     never push. 25 of the facts the inventory moved apply to a chat agent
+     alone.
+   - ``authority``: ``do``, ``ask`` or ``never`` - an obligation the agent
+     carries out, a point where it stops and asks the maintainer, a
+     prohibition. A step of a workflow reads ``ask`` by the rule that makes
+     it decide alone, which narrows every ``ask`` rule at once.
+   - ``checked``: ``gate``, ``report`` or ``review`` - whether a machine
+     refuses a breach, prints it for a reader, or only a reviewer can see it.
+     What only review catches is where a reviewer has to look.
+
+   Each is a small closed set with no relations of its own, which is what a
+   field with an enum is for; a need per value would carry nothing a link
+   could follow. When a rule applies - always, on an event, while a state
+   holds, if something unwanted happens - is exactly what ``ears_pattern``
+   already says, and taking it from there holds the rule's statement to the
+   grammar of that pattern with no rule of its own.
+
+.. dec:: A rule is linked by what it is to other needs
+   :id: DEC_RULE_LINKS
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :supported_by: EVD_KNOWLEDGE_INVENTORIED, EVD_NEW_TYPES_QUERYABLE
+   :statement: Agconflo's requirements metamodel shall link a rule to its goal by derived_from, to its evidence by supported_by, to its decision by follows, and to other rules by refines, excepts and after.
+
+   A link says how two needs relate, so a query can follow one relation and
+   not another; a tree of one parent and bare children says only that they
+   are related.
+
+   Taken as they are, because each means here what it means elsewhere:
+   ``derived_from`` to the stakeholder requirement a rule serves, the goal one
+   level up, as a feature requirement's does; ``supported_by`` to the
+   measurement a rule rests on, as a decision's does - and a tool's known
+   trap is the measurement that the rule guarding against it rests on, so no
+   separate link for a trap; ``follows`` to the decision a rule acts on, as
+   code's marker does.
+
+   New, because none of those means it: ``refines`` to a rule this one is a
+   narrower case of; ``excepts`` to a rule this one overrides for its
+   audience or case; ``after`` to the rule or activity this one comes after,
+   which is how a procedure's order and the cycle of work are kept;
+   ``during`` and ``concerns`` as the decisions above give them. Reusing
+   ``derived_from`` for ``refines`` would turn every query walking up from a
+   requirement to its goals sideways into rules.
+
+   Each link is written on the need written second, so none dangles when it
+   is written.
+
+.. dec:: An agent is pointed at the graph by one line
+   :id: DEC_ONE_LINE_ENTRY
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :supported_by: EVD_AGENT_FILES_MEASURED
+   :statement: Agconflo shall point an agent at its knowledge with one line naming the graph and the queries for the rules of an activity and for recording what is learned.
+
+   The maintainer's words of 2026-12-12: "ok then have a single hint to where
+   the entry to the docs is". An agent starts with nothing but where it is
+   started, so something outside the graph has to say the graph is there;
+   whatever says it holds no knowledge of its own, so it has nothing that can
+   grow.
+
+   It names two queries. The rules of the activity an agent is in, because
+   that is what it needs next; and the rules of recording what it learns,
+   because writing knowledge down outside the graph is the mistake an agent
+   makes without being told otherwise.
+
+   The same line reaches every agent: printed at the start of a Claude Code
+   session by the repository's session-start hook, first in the README for
+   anyone who opens the repository, and given to a step of a workflow by its
+   workflow. A short instruction file was the alternative: Claude Code loads
+   such a file whole into every session, and AGENTS.md and CLAUDE.md both
+   grew by being appended to (``EVD_AGENT_FILES_MEASURED``). A need in the graph acting
+   as an entry document was the other, and it is one document again, read
+   whole by every step.
+
+   What the README keeps beside the line is what has to be known before the
+   graph can be asked: how to install ``ubc``, which asks it.

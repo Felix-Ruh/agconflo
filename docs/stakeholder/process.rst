@@ -2,11 +2,15 @@
 Agconflo on itself
 ==================
 
-Five goals about Agconflo's relationship with its own development. The first
-two pull against each other on purpose: the first is what makes the second worth
+Goals about Agconflo's relationship with its own development. The first two
+pull against each other on purpose: the first is what makes the second worth
 stating. The third is about where the reasons for its code are kept, the
 fourth about where an agent working on it looks first, and the fifth about
-what decides what its engine is given next.
+what decides what its engine is given next. The rest are about the knowledge
+an agent working on Agconflo works from: where it is kept, how one step of
+work finds what it needs and nothing else, what decides the shape of the
+metamodel it is recorded in, and how small a step of a development workflow
+is.
 
 .. stkh_req:: The process that builds Agconflo runs on Agconflo
    :id: STKH_SELF_HOSTING
@@ -140,3 +144,128 @@ what decides what its engine is given next.
    the other. Agconflo could run its development workflows on an engine whose
    capabilities were chosen from a list drawn up beforehand, and an engine
    could be given what workflows need that were never its own.
+
+.. stkh_req:: What an agent needs to work on Agconflo is in its graph
+   :id: STKH_KNOWLEDGE_IN_THE_GRAPH
+   :stakeholder: maintainer
+   :statement: Agconflo shall keep everything an agent needs to work on it in its requirements graph.
+
+   The maintainer's words of 2026-12-12: "really everything important should
+   be in the docs graph itself documented. Workflow agents should in the
+   future be able to do exactly the same thing you do, so they also need
+   access to all the same information", and "the point of the docs ghraph is
+   to have a structured information database about the project; so basically
+   what's usually in your memories".
+
+   Everything, said twice: "in the future this would need to also
+   be different graph objects. *everything*". The rules of work, what a tool
+   was measured doing wrong, the reasons for a way of working, the maintainer's
+   rulings, and what a chat agent would otherwise keep in its own memory or in
+   a notes file beside the work.
+
+   The same for every agent: "The workflow model also doesn't have these
+   file, I'd guess? So same information for all is still the goal". An agent
+   in a chat beside the maintainer and an agent that is a step of one of
+   Agconflo's own workflows work from the same needs, so what one learns the
+   other can find.
+
+   What it rules out is knowledge kept anywhere an agent alone would look: an
+   agent's memory, an instruction file read at the start of a session, a notes
+   file. Of the files that held it before this goal was written: "in
+   the end I don't want these files" and "a fixed rule that they should never
+   be created again in the future, once everything is migrated", for the
+   reason that "these documentations have a habit of growing ridiculously"
+   (``EVD_AGENT_FILES_MEASURED``). What stays outside the graph is what has to
+   be there before the graph can be asked: how to install the tool that asks
+   it.
+
+   It is separate from ``STKH_GRAPH_QUERIED_FIRST`` because either can hold
+   without the other. An agent can ask the graph first and still find the
+   answer only in a file beside it, and a graph can hold everything while an
+   agent reads its files instead.
+
+.. stkh_req:: A step of work finds what it needs and nothing else
+   :id: STKH_ONLY_WHAT_A_STEP_NEEDS
+   :stakeholder: maintainer
+   :statement: Agconflo shall let a query of its requirements graph return the needs one step of work requires without the needs it does not.
+
+   The maintainer's words of 2026-12-12: "the docs should still be split as
+   far as possible and be organized in a graph and not just one document or it
+   misses the point again and the small model would also always have all the
+   info available. Only ever the info needed for each step should be given and
+   used", "so that reasonaple cypher queries can find what's needed for
+   specific tasks", and "also link stuff and tag it in a reasonable way, other
+   than one parent and all children with no extra info".
+
+   This is Agconflo's own thesis turned on its development: a node sees what
+   was wired to it and nothing else, and a step of work is given the knowledge
+   that step needs and nothing else. A small model in a step of a workflow
+   answers better the less it is given that does not bear on its question, and
+   a chat agent spends less reading what it does not need.
+
+   Two things follow, and both are what makes a query able to answer. What is
+   recorded is split, one fact to a need, so a query can return one without
+   its neighbours. And each need says what it applies to and how it relates to
+   the others - which activity of work, which tool, which goal it serves, which
+   rule it narrows - so a query has something to select on beyond one parent
+   and its children.
+
+   It is separate from ``STKH_KNOWLEDGE_IN_THE_GRAPH`` because either can hold
+   without the other. Everything could be in the graph as one long need, and
+   knowledge kept in files could be split and tagged.
+
+.. stkh_req:: The metamodel is given what the project's knowledge needs
+   :id: STKH_METAMODEL_FROM_NEEDS
+   :stakeholder: maintainer
+   :statement: Agconflo shall give its requirements metamodel each need type, field and link that the knowledge it records has been shown to need.
+
+   The maintainer's words of 2026-12-12: "new stuff is allowed. this is
+   technically part of the engine and also needs to conform to the needs of
+   the project. so metamodel changes are like engine changes and need to be
+   based on the needs, not the otehr way araound. If tehre are already fitting
+   ways then that's all the better, but no reason to fit into that if
+   extending it would be better".
+
+   The metamodel - the need types, their fields and the links between them -
+   is designed from the questions the project's knowledge has to answer, as
+   the engine is from what its workflows need. A type, field or link that
+   exists is used where it answers as well as a new one would, and never
+   because it exists. Knowledge bent into a type made for something else
+   answers the queries of that other thing.
+
+   How a change to the metamodel is built is unchanged: each check it adds is
+   proved by a fixture that fails without it (``DEC_FIXTURE_PER_RULE``). That
+   rule is about how, not whether.
+
+   It is separate from ``STKH_ENGINE_FROM_WORKFLOW_NEEDS`` because either can
+   hold without the other: the engine could be given what its workflows need
+   while the metamodel stayed fixed, and the reverse.
+
+.. stkh_req:: A development workflow is cut into small steps
+   :id: STKH_SMALL_STEPS
+   :stakeholder: maintainer
+   :statement: Agconflo shall split each of its development workflows into steps that each put one question to a model.
+
+   The maintainer's words of 2026-12-12: "each step in the workflow should be
+   as small as possible for the local LLM to only have to do as simple
+   decisions and a few per workflow step. e.g. the hypothesis should get
+   created in one node and then the list should get split and each hypothesis
+   in the review process should get its own follow up and run async and
+   theoretically maybe even parallel to the other hypotheses without even
+   knowing about the others", and "every node and step should be broken down
+   as far as possible, while keep being generic enoguh for the default
+   workflow for all tasks [...] This can go as far down as having yes/no
+   questions or single sentence answers. The less the model has to output as
+   output the more reliable it gets."
+
+   Small in what it answers, not in how long it thinks: "Each step should
+   have thinking though, and not too little (more is better, especially since
+   at the next step that gets not passed through the context, and only the
+   "real" answer is; that's basically the main benefit from arconflo: only
+   relevant stuff is in the context at all times)", and of a cap on thinking,
+   "some tasks are more complicated than others, so limiting thinking might
+   have negative consequences".
+
+   It is separate from ``STKH_ONLY_WHAT_A_STEP_NEEDS``: that goal is about what
+   a step is given, this one about what it is asked. A step could be given
+   exactly what it needs and still be asked five things at once.
