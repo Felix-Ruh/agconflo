@@ -19,10 +19,15 @@
 //
 // Covers every level joined by derived_from, which is where a requirement
 // refines another; feat_arch and comp are not requirements and are left out.
+// A rule of work derives from a goal too, and is neither counted as a child nor
+// reported: it does not refine its goal into a requirement, and counting it
+// would hide a goal's only requirement behind its rules.
 MATCH (c)-[:derived_from]->(p)
+WHERE c.type <> "rule"
 WITH p, count(c) AS n
 WHERE n = 1
 MATCH (c)-[:derived_from]->(p)
+WHERE c.type <> "rule"
 RETURN c.id AS offender,
        p.id AS parent,
        split(c.statement, " shall ")[1] = split(p.statement, " shall ")[1] AS same_response,

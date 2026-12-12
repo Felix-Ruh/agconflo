@@ -530,6 +530,13 @@ dec -> evd                                              a decision, and the meas
 the Rust source, and a run is imported from the test runner's report. Both are described in their own
 sections below.
 
+Beside the chain sits the knowledge an agent working on Agconflo works from
+(`STKH_KNOWLEDGE_IN_THE_GRAPH`). A `rule` is one obligation on an agent: it derives from the goal it
+serves, applies `during` one or more `activity` needs, says in its fields whom it is for, whether it
+obliges, asks or forbids, and what checks it, and is joined to other rules by `refines`, `excepts`
+and `after`. A `tool` is something the development uses from outside, which a rule, a decision or
+evidence `concerns`. `docs/decisions/knowledge.rst` says why each is shaped as it is.
+
 Each level exists because it carries a decision the level above cannot: `stkh_req` says whose goal it
 is, `feat_req` says how the behaviour will be verified, `feat_arch` names the components a feature
 decomposes into, `comp_req` allocates a behaviour to exactly one of them. A level that cannot name such
