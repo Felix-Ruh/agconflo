@@ -2,10 +2,11 @@
 Agconflo on itself
 ==================
 
-Four goals about Agconflo's relationship with its own development. The first
+Five goals about Agconflo's relationship with its own development. The first
 two pull against each other on purpose: the first is what makes the second worth
-stating. The third is about where the reasons for its code are kept, and the
-fourth about where an agent working on it looks first.
+stating. The third is about where the reasons for its code are kept, the
+fourth about where an agent working on it looks first, and the fifth about
+what decides what its engine is given next.
 
 .. stkh_req:: The process that builds Agconflo runs on Agconflo
    :id: STKH_SELF_HOSTING
@@ -97,3 +98,45 @@ fourth about where an agent working on it looks first.
    without the other. The reasons for the code can be kept in the graph and
    still be found by searching its files, and an agent can ask a graph that
    holds no reasons.
+
+.. stkh_req:: The engine is given what its own workflows need
+   :id: STKH_ENGINE_FROM_WORKFLOW_NEEDS
+   :stakeholder: maintainer
+   :statement: Agconflo shall give its engine each capability that a development workflow run on it has been shown to need.
+
+   This is what the repository is for, in the maintainer's words of
+   2026-12-12: "the whole point is that the engine get built to serve the
+   needs of the workflows", and "the point of the bootstrap is to get these
+   requirements and to see which features it actually needs and to then
+   implement them; and iterate that process until it's as good as it gets.
+   That's what this repo is supposed to do and nothing else."
+
+   A development workflow is written the way its work wants to be done. Where
+   the engine cannot express that or cannot run it, the gap is a need of the
+   workflow, and a need so shown is a requirement of the engine: it is written
+   down in terms that hold for any workflow, built, and the workflow is
+   rewritten to use it and run again. The maintainer has given his word for
+   these requirements once, for all of them: a need a workflow has been shown
+   to have does not wait to be asked about.
+
+   What it rules out is designing a workflow around the engine. A script
+   beside a workflow doing what its graph should say, a step hiding a choice
+   in its code where a branch belongs, a run cut into several where one cannot
+   hold it: each stands where a requirement has not been written yet. Such a
+   stopgap may keep a workflow running until the engine can do the thing, and
+   says of itself that it is one.
+
+   Shown, not supposed. The need is measured on a workflow that was written
+   and run - what it could not say, what refused it, what had to be done
+   outside the engine - and a capability nobody's workflow has needed is not
+   asked for by this goal. A decision resting on no workflow needing something
+   is, by the same measure, open to the evidence of one that does.
+
+   Each capability is the engine's, and general. The workflow that showed the
+   need is its evidence and its first user; nothing built for it names it, as
+   ``STKH_NO_PRIVILEGED_TYPES`` already requires of node types.
+
+   It is separate from ``STKH_SELF_HOSTING`` because either can hold without
+   the other. Agconflo could run its development workflows on an engine whose
+   capabilities were chosen from a list drawn up beforehand, and an engine
+   could be given what workflows need that were never its own.

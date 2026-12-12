@@ -5,6 +5,11 @@ the plan format, the two stages of a behaviour change, the diff review before ev
 three kinds of test, commits and branches, reporting, and what to stop and ask about. The README is
 the mechanical reference — setup, gates, branch protection, the metamodel.
 
+**Before anything else, know what the work is for** (AGENTS.md, "What the work is for"): the
+engine is given what its own development workflows are shown to need, and that loop is all this
+repository does. A limit of the engine met while writing or running a workflow is a requirement
+to write down and build, never something to design the workflow around.
+
 This file covers only what is specific to running as Claude Code here.
 
 ## This project keeps no agent memory
@@ -84,9 +89,9 @@ repository asserts that the files contradict.
 
 - **Anything requiring action on their part goes in the final message, or in a question.** Text
   written between tool calls is not read.
-- **Use the question tool only for what is genuinely theirs to decide** — pushing, opening or
-  merging; a value only they have; a confirmation to click; a preference this repository does not
-  record. A choice the files, a query or an experiment can settle is yours to settle and report,
+- **Use the question tool only for what is genuinely theirs to decide** — merging; a value only
+  they have; a confirmation to click; a preference this repository does not record. Pushing your
+  own branch and opening its pull request are yours (AGENTS.md, "Commits and branches"). A choice the files, a query or an experiment can settle is yours to settle and report,
   and putting it to them instead hands back the work you were asked to do.
 - **Do not start background pollers or scheduled wake-ups** to wait on something long. Hand it
   over, say what to look for, and stop.
