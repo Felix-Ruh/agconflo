@@ -28,7 +28,10 @@ pub use grants::{Action, CommandLimits, Folder, FolderFault, Grants, GrantsFault
 pub use keeper::{KeeperRefusal, RecordKeeper, Unkept};
 pub use model_map::{ModelMap, ModelsFault, read_models};
 pub use performer::{Container, parameters, perform};
-pub use project::{Module, Project, ProjectFault, Script, Tool, read_project};
+pub use project::{
+    Invoked, Mismatch, Mismatched, Module, Project, ProjectFault, Projects, Script, Tool,
+    read_project, read_projects,
+};
 pub use runner::{
     Argument, Finding, Refusal, Sources, Stopped, ToolFault, answer, check, resume, start,
 };

@@ -167,11 +167,13 @@ that catches it, and where one is caught only in part the case says so.
 
    A manifest naming two node types under workflows, one performed by a
    manifest in a folder below it and one by itself; the manifest below names
-   one performed by the first manifest by a path going up. Read from a
-   directory where the same relative paths name other files, each node type
-   is given the project its path names from its own manifest's directory, the
-   two naming the first manifest give one and the same project, and the
-   reading ends. Each such node type is handed on as performed by a person.
+   one performed by the first manifest by a path going up. Read by its full
+   path from a working directory where those relative paths name nothing,
+   each node type is given the project its path names from its own
+   manifest's directory, the two naming the first manifest give one and the
+   same project, the reading ends with two projects, and each node type's
+   parameter fills the instance it names. A manifest reached through a link
+   reads what it names beside the link, as a manifest always did.
 
    Catches: a path resolved against the working directory, reading that does
    not end, a manifest reached twice read twice.
@@ -184,7 +186,7 @@ that catches it, and where one is caught only in part the case says so.
 
    A manifest naming under workflows a manifest that does not exist is
    refused naming that path as given; one naming a manifest holding a
-   misspelt key is refused at that key, in that file.
+   misspelt key is refused as that workflow, at that key, in that file.
 
 .. test_case:: An invocation not matching its workflow's signature is refused
    :id: TEST_PROJECT_MISMATCHED_INVOCATION_REFUSED
@@ -195,12 +197,11 @@ that catches it, and where one is caught only in part the case says so.
    One manifest per mismatch, each refused naming the node type and the
    mismatch: a node type its documents do not declare; one named under
    workflows and under scripts; a parameter naming no instance of the invoked
-   workflow; one naming an instance with two unbound parameters; one naming
-   an instance whose unbound parameter is of another type; a parameter of the
-   signature no parameter fills; an output of another type than the
-   designated one. A manifest with two mismatches names both. A manifest
-   matching in every respect, with a type whose name differs from another's
-   only in case, is read.
+   workflow; one naming an instance with two unbound parameters; one of a
+   type whose name differs from the unbound parameter's only in case; a
+   parameter of the signature no parameter fills; an output of another type
+   than the designated one. A manifest with two mismatches names both. A
+   manifest matching in every respect is read.
 
    Catches: a parameter filling an instance with two unbound parameters, a
    type compared by its rendering, an unfilled parameter found only at the
