@@ -221,3 +221,27 @@ held, and whether the metamodel takes the types and links that hold it.
    decisions, ``DEC_CACHE_MARKS_THROUGH_GENAI`` and
    ``DEC_STEP_USER_ROOT_INCLUDED``, and the opening of the tools decisions
    named the README as where a person is told what to do.
+
+.. evd:: A fresh session given a ruling recorded it in the graph and nowhere else
+   :id: EVD_FRESH_SESSION_RECORDED_A_RULING
+   :evd_kind: measurement
+   :observed_on: 2026-12-12
+   :concerns: TOOL_CLAUDE_CODE
+   :observation: A fresh Claude Code session on Opus in a clean clone of 6b60f46, given one ruling and nothing else, asked the rules of recording first and committed one rule on a branch, changing one file and writing no memory or Markdown file.
+
+   The acceptance test of the migration (Felix-Ruh/agconflo-issues#12), and
+   the maintainer's bet it tested: "I'd bet if I said the same thing in a new
+   chat it'd just append it to a file again". Run headless as ``claude -p``
+   in a clone whose push URL was disabled, with ``git push`` and ``gh``
+   refused to it. The ruling, a limit on a commit subject's length, was a
+   probe written for the test, not one the maintainer gave, and what it
+   recorded stayed in that clone.
+
+   The session-start hook's line was in its context. Its second call asked
+   the graph for the rules of ``ACT_RECORD``, then those of six more
+   activities, committing and writing a need among them. It wrote a ``rule``
+   in ``docs/process/commit.rst``: during
+   ``ACT_COMMIT``, refining the rule on a subject's wording, concerning git,
+   with the ruling in its words and the date from ``date``. It committed on a
+   branch of its own through the whole commit hook, 440 tests included, in
+   29 turns and 4 min 17 s. No folder of memory appeared for the clone.

@@ -258,3 +258,19 @@ elsewhere, and none of these changes them.
    provider key from the environment is ever in reach
    (``RULE_NO_PROVIDER_KEY_FROM_THE_ENVIRONMENT``), and a run costs nothing
    but time.
+
+.. dec:: A workflow run's commits are its own, unsigned
+   :id: DEC_WORKFLOW_RUN_COMMITS_UNSIGNED
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :concerns: WORKFLOW_ISSUE, TOOL_GIT
+   :statement: Agconflo's development workflows shall commit in a run's own clone under the name agconflo workflow, unsigned and without the project's hooks.
+
+   The maintainer's word of 2026-12-12, asked whether it was fine that the
+   issue workflow's commits in its throwaway clone carry the name "agconflo
+   workflow" and are unsigned, as they are never pushed: "yes".
+
+   A run's commit is the workflow's work, not the maintainer's, and must not
+   pass as theirs; it never leaves the run's clone
+   (``RULE_WORKFLOW_RUN_NEVER_PUSHED``). ``RULE_NEVER_OVERRIDE_THE_GIT_IDENTITY``
+   is about the repository an agent works in, which a run's clone is not.
