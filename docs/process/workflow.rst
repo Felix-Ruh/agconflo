@@ -1,0 +1,112 @@
+==========================================
+Rules of working on a development workflow
+==========================================
+
+What working on Agconflo's own development workflows is for, and what it
+asks of an agent: the engine is given what they are shown to need
+(``STKH_ENGINE_FROM_WORKFLOW_NEEDS``), and that loop is all the repository
+does.
+
+.. rule:: A limit of the engine is written down as a need
+   :id: RULE_ENGINE_LIMIT_IS_A_FINDING
+   :during: ACT_WORKFLOW
+   :derived_from: STKH_ENGINE_FROM_WORKFLOW_NEEDS
+   :concerns: TOOL_GH
+   :ears_pattern: event
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: When a workflow cannot be written or run the way its work wants, An agent shall file what the workflow needs as an issue, in terms that hold for any workflow, with what was measured.
+
+   A loop that cannot sit where it belongs, a choice that has to hide in a
+   script, a list that cannot be split, anything a shell script around
+   ``agconflo`` has to do. The issue goes to the private issues repository
+   (``RULE_ISSUES_IN_THE_PRIVATE_REPOSITORY``) and is built through the V as a
+   need a workflow showed (``RULE_WORKFLOW_NEED_IS_A_GOAL``).
+
+.. rule:: No workflow is designed around the engine
+   :id: RULE_NO_DESIGN_AROUND_THE_ENGINE
+   :during: ACT_WORKFLOW, ACT_PLAN
+   :derived_from: STKH_ENGINE_FROM_WORKFLOW_NEEDS
+   :refines: RULE_ENGINE_LIMIT_IS_A_FINDING
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: never
+   :checked: review
+   :statement: An agent shall design no workflow around a limit of the engine.
+
+   The maintainer's words of 2026-12-12: "the whole point is that the engine
+   get built to serve the needs of the workflows". A limit of the engine is a
+   finding, never a constraint.
+
+.. rule:: A stopgap says that it is one
+   :id: RULE_STOPGAP_SAYS_SO
+   :during: ACT_WORKFLOW
+   :derived_from: STKH_ENGINE_FROM_WORKFLOW_NEEDS
+   :excepts: RULE_NO_DESIGN_AROUND_THE_ENGINE
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: An agent shall name a workaround keeping a workflow running as a stopgap where it stands and in its issue, with what removes it.
+
+   It goes when what removes it is built.
+
+.. rule:: Nothing in the engine knows a workflow
+   :id: RULE_ENGINE_KNOWS_NO_WORKFLOW
+   :during: ACT_WORKFLOW, ACT_IMPLEMENT
+   :derived_from: STKH_ENGINE_FROM_WORKFLOW_NEEDS, STKH_NO_PRIVILEGED_TYPES
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: never
+   :checked: review
+   :statement: An agent shall build into the engine no capability that names a workflow.
+
+   What is built is the general capability; the workflow that showed the need
+   is its evidence and its first user.
+
+.. rule:: Issues are kept in the private issues repository
+   :id: RULE_ISSUES_IN_THE_PRIVATE_REPOSITORY
+   :during: ACT_GATHER, ACT_PLAN, ACT_WORKFLOW
+   :derived_from: STKH_SELF_HOSTING
+   :follows: DEC_ISSUES_IN_A_PRIVATE_REPOSITORY
+   :concerns: TOOL_GH
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: An agent shall look up and file Agconflo's issues in the repository Felix-Ruh/agconflo-issues.
+
+   ``gh issue list -R Felix-Ruh/agconflo-issues``. A step of a workflow files
+   none: what it finds is in its run, for a chat agent to file.
+
+.. rule:: A pull request names the issue it settles
+   :id: RULE_PULL_REQUEST_CLOSES_ITS_ISSUE
+   :during: ACT_COMMIT
+   :derived_from: STKH_SELF_HOSTING
+   :follows: DEC_ISSUES_IN_A_PRIVATE_REPOSITORY
+   :concerns: TOOL_GH
+   :ears_pattern: ubiquitous
+   :audience: chat
+   :authority: do
+   :checked: review
+   :statement: An agent working in a chat shall name the issue a pull request settles as Closes Felix-Ruh/agconflo-issues#N in its description.
+
+   A pull request that is one of several for an issue says ``Part of`` instead.
+
+.. rule:: Whoever merges checks that the issue closed
+   :id: RULE_MERGER_CHECKS_THE_ISSUE_CLOSED
+   :during: ACT_COMMIT
+   :derived_from: STKH_SELF_HOSTING
+   :follows: DEC_ISSUES_IN_A_PRIVATE_REPOSITORY
+   :after: RULE_PULL_REQUEST_CLOSES_ITS_ISSUE
+   :concerns: TOOL_GH
+   :ears_pattern: event
+   :audience: chat
+   :authority: do
+   :checked: review
+   :statement: When a pull request naming an issue it closes is merged, An agent shall check that the issue is closed.
+
+   Closing across two repositories was seen to work on 2026-12-12, when #88
+   closed Felix-Ruh/agconflo-issues#9; the check is what notices the day it
+   does not.

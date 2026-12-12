@@ -5,7 +5,7 @@ the plan format, the two stages of a behaviour change, the diff review before ev
 three kinds of test, commits and branches, reporting, and what to stop and ask about. The README is
 the mechanical reference — setup, gates, branch protection, the metamodel.
 
-**Before anything else, know what the work is for** (AGENTS.md, "What the work is for"): the
+**Before anything else, know what the work is for** (`STKH_ENGINE_FROM_WORKFLOW_NEEDS`): the
 engine is given what its own development workflows are shown to need, and that loop is all this
 repository does. A limit of the engine met while writing or running a workflow is a requirement
 to write down and build, never something to design the workflow around.

@@ -128,7 +128,7 @@ jobs:
           fetch-depth: 0
 
       # A change to an existing requirement must arrive with a record naming it
-      # (AGENTS.md, "The V-Model"). Compared against the merge base with main,
+      # (RULE_CHANGE_RECORDED). Compared against the merge base with main,
       # so the whole branch is held to it rather than only its last commit; on
       # main itself the range is empty and it passes, having been held on the
       # branch that brought each change. The self-test first, unconditionally,

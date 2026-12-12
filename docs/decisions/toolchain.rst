@@ -25,6 +25,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
 .. dec:: The repository holds no Python and needs none
    :id: DEC_NO_PYTHON_IN_THE_REPOSITORY
+   :concerns: TOOL_UBC, TOOL_CARGO, TOOL_SH
    :dec_status: accepted
    :decided_on: 2026-10-06
    :supersedes: DEC_NO_PYTHON
@@ -54,6 +55,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
 .. dec:: Requirements are authored in reStructuredText
    :id: DEC_MARKUP_RST
+   :concerns: TOOL_UBC
    :dec_status: accepted
    :decided_on: 2026-08-16
    :supported_by: EVD_FORMATTER_RST_ONLY
@@ -81,6 +83,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
 .. dec:: The obligation lives in a declared field
    :id: DEC_OBLIGATION_IN_STATEMENT
+   :concerns: TOOL_UBC
    :dec_status: accepted
    :decided_on: 2026-08-17
    :supported_by: EVD_CONTENT_INVISIBLE
@@ -98,6 +101,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
 .. dec:: Every rule is guarded by a fixture
    :id: DEC_FIXTURE_PER_RULE
+   :concerns: TOOL_UBC
    :dec_status: accepted
    :decided_on: 2026-08-17
    :supported_by: EVD_SILENT_RULE_DROP
@@ -115,6 +119,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
 .. dec:: Tests run under nextest
    :id: DEC_TESTS_UNDER_NEXTEST
+   :concerns: TOOL_NEXTEST
    :dec_status: accepted
    :decided_on: 2026-09-19
    :supported_by: EVD_STABLE_NO_JUNIT, EVD_NEXTEST_TEST_PATHS, EVD_NEXTEST_TIMEOUT
@@ -143,6 +148,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
 .. dec:: Code is traced by one-line markers
    :id: DEC_IMPL_FROM_MARKERS
+   :concerns: TOOL_UBC
    :dec_status: accepted
    :decided_on: 2026-09-19
    :supported_by: EVD_NEED_ID_REFS_KEEP_FIRST, EVD_CODELINKS_CUSTOM_LINK
@@ -173,6 +179,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
 .. dec:: Test results are committed, and verified rather than rewritten
    :id: DEC_RUNS_COMMITTED
+   :concerns: TOOL_UBC, TOOL_NEXTEST
    :dec_status: accepted
    :decided_on: 2026-09-19
    :supported_by: EVD_EXTERNAL_ZERO_NEEDS, EVD_EXTERNAL_MISSING_WARNS
@@ -197,6 +204,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
 .. dec:: Only the latest run of each test case is kept
    :id: DEC_LATEST_RUN_ONLY
+   :concerns: TOOL_NEXTEST
    :dec_status: accepted
    :decided_on: 2026-09-19
    :supported_by: EVD_NEXTEST_TEST_PATHS, EVD_NEXTEST_IGNORED_ABSENT
@@ -222,6 +230,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
 .. dec:: Code names the decisions it follows in its marker
    :id: DEC_CODE_FOLLOWS_BY_MARKER
+   :concerns: TOOL_UBC
    :dec_status: accepted
    :decided_on: 2026-09-25
    :supported_by: EVD_CODELINKS_SECOND_LIST, EVD_NEED_ID_REFS_KEEP_FIRST
@@ -241,6 +250,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
 .. dec:: Code that implements no requirement is traced by a trace marker
    :id: DEC_TRACE_MARKERS
+   :concerns: TOOL_UBC
    :dec_status: accepted
    :decided_on: 2026-09-25
    :supported_by: EVD_CODELINKS_SECOND_TYPE
@@ -258,6 +268,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
 .. dec:: An explanation local to code is a note in its crate's code document
    :id: DEC_NOTES_BESIDE_THE_CRATE
+   :concerns: TOOL_UBC
    :dec_status: accepted
    :decided_on: 2026-09-25
    :supported_by: EVD_CODELINKS_MARKED_RST_INERT
@@ -299,6 +310,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
 .. dec:: The commit gate refuses a need id in a comment and a malformed marker
    :id: DEC_COMMENT_CHECKS
+   :concerns: TOOL_UBC, TOOL_SH
    :dec_status: accepted
    :decided_on: 2026-09-25
    :supported_by: EVD_CODELINKS_COMMA_DROPS_MARKER, EVD_SOURCE_COMMENTS_COUNTED
@@ -318,6 +330,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
 .. dec:: The test results file carries an empty version
    :id: DEC_RUNS_FILE_VERSION_EMPTY
+   :concerns: TOOL_UBC
    :dec_status: accepted
    :decided_on: 2026-09-25
    :supported_by: EVD_EXTERNAL_VERSION_FREE
@@ -363,6 +376,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
 .. dec:: An agent asks the graph through ubc's Cypher, strictly and counting rows, before searching the files
    :id: DEC_GRAPH_ASKED_THROUGH_UBC
+   :concerns: TOOL_UBC
    :dec_status: accepted
    :decided_on: 2026-09-26
    :supported_by: EVD_GRAPH_TELLS_LINK_FROM_MENTION, EVD_CYPHER_EMPTY_UNLESS_STRICT, EVD_CONTENT_IS_THE_BODY, EVD_REGEX_STOPS_AT_A_LINE_BREAK
@@ -389,8 +403,8 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    a question nothing matches and a query that could never match look like,
    and only ``--strict`` refuses the second (``EVD_CYPHER_EMPTY_UNLESS_STRICT``).
    An empty answer is believed once a control that should return rows has
-   returned them. ``AGENTS.md`` gives the command, the graph's labels and
-   links, and the traps a query falls into.
+   returned them. The rules of asking the graph give the command, the graph's
+   labels and links, and the traps a query falls into (``ACT_QUERY_GRAPH``).
 
    Searching the files stays right for what the graph does not hold: the body
    of a function, the text of a file that is not a need. When ubc cannot run,

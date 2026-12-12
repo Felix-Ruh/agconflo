@@ -285,7 +285,7 @@ fi
 # --- change records ----------------------------------------------------------
 # A change to what an existing requirement obliges - its statement, pattern,
 # verification method, stakeholder or placing links, or its removal - is a change
-# request (AGENTS.md, "The V-Model"), and must arrive with a record naming it in
+# request (RULE_NEVER_CHANGED_FOR_OTHER_WORK), and must arrive with a record naming it in
 # docs/decisions/changes.rst. scripts/change-records.sh compares the index with
 # HEAD. Git alone, no ubc and no network, so it never stands down.
 #
@@ -297,7 +297,7 @@ fi
 
 echo "pre-commit: change records"
 sh scripts/change-records.sh --staged ||
-    fail "an existing requirement changed with no change record - see AGENTS.md, 'The change procedure'"
+    fail "an existing requirement changed with no change record - see RULE_CHANGE_RECORDED in the requirements graph"
 
 if git diff --cached --name-only | grep -qx 'scripts/change-records\.sh'; then
     echo "pre-commit: change records self-test"

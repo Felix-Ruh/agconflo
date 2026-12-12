@@ -63,9 +63,8 @@ where the loop went after each verdict. #55 was measured from `1f67ee4` and
 
 **Once.** The statements and stakeholders from the brief; the stakeholder
 files with their goals; every goal and every need the brief names, from the
-graph; the sections of `AGENTS.md` and the README whose headings mention
-requirements; the repository's definition of the stakeholders; an example
-goal.
+graph; the rules of writing a need meant for a workflow step, from the
+graph; the repository's definition of the stakeholders; an example goal.
 
 **Per goal, in one loop.** The judge's output is the loop's state: which goal,
 which pass, and the feedback. The router after it, `next`, passes that state

@@ -103,3 +103,17 @@ held, and whether the metamodel takes the types and links that hold it.
    observation's date with its decision's would have passed too, since the
    invented date was later than the decision. Only a comparison with the
    world outside the notes finds it.
+
+.. evd:: The languages codelinks reads markers from
+   :id: EVD_CODELINKS_LANGUAGES
+   :evd_kind: vendor_doc
+   :observed_on: 2026-12-12
+   :concerns: TOOL_UBC
+   :observation: ubc 0.35.0 lists C++, Python, Rust, C#, YAML, Go and Bash or POSIX shell as the languages codelinks extracts markers from, and TOML, JSON and Cypher are not among them.
+
+   Read from the pinned binary's own description of its configuration, under
+   "Supported programming languages for code links extraction", where
+   ``comment_type`` in a codelinks project's ``source_discover`` takes one of
+   them. Only Rust has been tried here (``DEC_IMPL_FROM_MARKERS``); a marker in
+   a shell script or in ``ci.yml`` is untried, and whether one of the listed
+   comment styles reads a TOML or Cypher file is unmeasured.
