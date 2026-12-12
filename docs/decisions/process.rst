@@ -95,3 +95,32 @@ were taken over.
    missing piece leaves the rest in place. In every session, local ones
    included, it first prints the README's line pointing at the graph
    (``DEC_ONE_LINE_ENTRY``).
+
+.. dec:: A hook refuses a look into the graph's documents
+   :id: DEC_GRAPH_FILES_GUARDED_BY_A_HOOK
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supported_by: EVD_CHAT_AGENT_SEARCHED_THE_FILES, EVD_CLAUDE_CODE_PRETOOLUSE_REFUSES
+   :concerns: TOOL_CLAUDE_CODE
+   :statement: Agconflo's Claude Code settings shall refuse a shell command or a Grep that searches or reads a document of the requirements graph.
+
+   The maintainer's words of 2026-12-13, asked whether such a hook should be
+   built that night: "pls do that too now". An agent told to ask the graph
+   still searched its files more than it asked
+   (``EVD_CHAT_AGENT_SEARCHED_THE_FILES``), and a rule checked by review
+   alone did not change that.
+
+   ``.claude/hooks/graph-files.sh``, a PreToolUse hook on Bash and Grep
+   (``EVD_CLAUDE_CODE_PRETOOLUSE_REFUSES``), refuses a part of a command
+   that runs ``grep``, ``sed``, ``awk``, ``cat``, ``head``, ``tail``, a
+   scripting language or the like on a path under ``docs/``, text in single
+   quotes - a pattern, a query - left out, and a Grep
+   whose path is there or whose glob or type is ``rst``, naming the query
+   that answers instead. The Read tool stays allowed: an edit needs the text
+   it changes (``RULE_GRAPH_FILES_READ_ONLY_TO_EDIT``), and nothing before
+   the call tells a read for an edit from a lookup. A script reading the
+   files itself, and a workflow's steps, which run in containers, are not
+   seen by it. Its self-test runs in the commit hook and CI. In the session
+   that wrote it, it took effect at once and refused the agent's next command,
+   a test loop whose quoted cases joined ``tail`` and ``docs`` across a pipe;
+   that case is now in the self-test.

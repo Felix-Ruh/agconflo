@@ -35,6 +35,7 @@ How an agent makes a commit and a pull request, and who pushes and merges.
    - ``sh scripts/comment-rules.sh`` - no need id in a comment, every marker well formed;
    - ``sh scripts/markdown-files.sh`` - no Markdown file but the README and fixture data;
    - ``sh scripts/comment-length.sh --staged`` - no comment block over three lines written, ``sh scripts/comment-length.sh`` lists the rest;
+   - ``sh .claude/hooks/graph-files.sh --selftest`` - the hook guarding the graph's documents refuses what it must;
    - ``sh scripts/worktree-selftest.sh`` - the self-tests leave a worktree's repository alone.
 
    The metamodel self-test runs only when what can affect it is staged, and

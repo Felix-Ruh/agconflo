@@ -21,9 +21,10 @@ right while it is not.
    ``tools/ubc query cypher --project docs --strict '<query>'``, run from the
    repository's root. Need types are labels, links are relationships, fields
    are properties, a need's body is ``n.content``; ``--schema`` lists them
-   with their counts. The files are for what the graph does not hold - a
-   function's body, a file that is no need - and for checking an answer.
-   Queries this repository has asked, each seen to return rows:
+   with their counts. Other files are for what the graph does not hold - a
+   function's body, a file that is no need; the graph's own documents are read
+   only to edit them (``RULE_GRAPH_FILES_READ_ONLY_TO_EDIT``). Queries this
+   repository has asked, each seen to return rows:
 
    - ``MATCH (n) WHERE n.id = "STKH_GRAPH_QUERIED_FIRST" RETURN n.title, n.statement, n.content``
    - ``MATCH (n) WHERE any(f IN [n.title, n.statement, n.observation, n.content] WHERE f CONTAINS "setuid") RETURN n.id, n.type``
@@ -34,6 +35,35 @@ right while it is not.
 
    ``sh scripts/impact.sh <ID>`` asks the questions of a change - up, down,
    sideways - and searches the files for prose naming it.
+
+.. rule:: A document of the graph is read only to edit it
+   :id: RULE_GRAPH_FILES_READ_ONLY_TO_EDIT
+   :during: ACT_RESUME, ACT_GATHER, ACT_QUERY_GRAPH, ACT_PLAN, ACT_AUTHOR_NEED, ACT_CHANGE_METAMODEL, ACT_REVIEW
+   :derived_from: STKH_GRAPH_QUERIED_FIRST
+   :refines: RULE_GRAPH_BEFORE_THE_FILES
+   :follows: DEC_GRAPH_ASKED_THROUGH_UBC
+   :supported_by: EVD_CHAT_AGENT_SEARCHED_THE_FILES
+   :concerns: TOOL_UBC, TOOL_CLAUDE_CODE
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: never
+   :checked: review
+   :statement: An agent shall read or search a document of the requirements graph only to edit it.
+
+   The maintainer's words of 2026-12-13, of reading a file before editing it
+   against every other look into the graph's files: "before editing the one
+   is legitemite, all others aren't".
+
+   A document of the graph is an ``.rst`` file under ``docs/``. Reading,
+   ``grep``, ``sed``, ``awk``, an editor's search and a script parsing the
+   files are all looks into it. Every other question is a query: where a need
+   is, ``RETURN n.docname``; what its body says, ``n.content``; whether a
+   word is anywhere, ``CONTAINS`` (``RULE_SEARCH_TEXT_WITH_CONTAINS``);
+   whether ids exist, ``WHERE n.id IN [...]``. Editing reads the part it
+   changes, right before the change. In a Claude Code session a hook refuses
+   a shell search or read of these documents
+   (``DEC_GRAPH_FILES_GUARDED_BY_A_HOOK``); a read with the Read tool is the
+   agent's to keep to an edit.
 
 .. rule:: Every query is strict and its rows are counted
    :id: RULE_QUERY_STRICT_AND_COUNTED

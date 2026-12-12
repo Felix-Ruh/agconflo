@@ -335,6 +335,13 @@ sh scripts/comment-length.sh --selftest > /dev/null ||
 sh scripts/comment-length.sh --staged ||
     fail "a comment block over three lines is staged - see RULE_COMMENT_AT_MOST_THREE_LINES in the requirements graph"
 
+# --- the graph's documents ---------------------------------------------------
+# DEC_GRAPH_FILES_GUARDED_BY_A_HOOK.
+
+echo "pre-commit: the hook guarding the graph's documents"
+sh .claude/hooks/graph-files.sh --selftest > /dev/null ||
+    fail "the hook guarding the graph's documents did not refuse what it must - run 'sh .claude/hooks/graph-files.sh --selftest'"
+
 # --- self-tests from a worktree ----------------------------------------------
 # A commit from a linked worktree hands this hook GIT_DIR and GIT_INDEX_FILE as
 # absolute paths into the repository, and the two self-tests above build scratch
