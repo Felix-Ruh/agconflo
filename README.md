@@ -1,5 +1,7 @@
 # Disclaimer: This project is 100% vibe-coded. If you don't like this, please don't waste your time and don't use it.
 
+**Working on Agconflo, as a person or an agent:** everything about it is in its requirements graph under `docs/`, asked with `tools/ubc query cypher --project docs --strict '<query>'` once `sh scripts/get-ubc.sh` has installed `ubc`. Ask first how to record what you learn, `MATCH (r:rule)-[:during]->(a:activity {id: "ACT_RECORD"}) RETURN r.id, r.statement`, then for the rules of each activity as you reach it: `MATCH (a:activity) RETURN a.id, a.title` lists them.
+
 # Agconflo
 
 ***Ag**ent **con**text **flo**w* — a workflow engine for AI pipelines whose single organising concern

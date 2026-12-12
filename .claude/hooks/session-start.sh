@@ -1,20 +1,34 @@
 #!/bin/sh
 #
-# Provision a Claude Code on the web session so every gate runs: the steps of
-# the README's "Setup", the Docker daemon, the images the tool tests pin, and a
-# first build. A local clone never runs it; it stops at once off the web.
+# Start every Claude Code session here with the one line pointing at the
+# requirements graph (DEC_ONE_LINE_ENTRY), and provision a session on the web
+# so every gate runs: the steps of the README's "Setup", the Docker daemon, the
+# images the tool tests pin, and a first build. Off the web it prints the line
+# and stops.
 #
 # Idempotent and non-interactive. Each step reports and moves on when it
 # fails, so one missing piece leaves the others in place and the session still
-# starts; what failed is printed for the session to read.
+# starts; what failed is printed for the session to read. What it prints on
+# standard output is added to the session's context.
 
 set -u
+
+if ! cd "${CLAUDE_PROJECT_DIR:-$(dirname "$0")/../..}"; then
+    echo 'session-start: the repository was not found; read its README.md'
+    exit 0
+fi
+
+# The line is the README's, so there is one copy of it.
+hint=$(sed -n '/^\*\*Working on Agconflo/{p;q;}' README.md 2>/dev/null)
+if [ -n "$hint" ]; then
+    printf '%s\n' "$hint"
+else
+    echo 'session-start: the line pointing at the graph is missing from README.md; read README.md'
+fi
 
 if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
     exit 0
 fi
-
-cd "${CLAUDE_PROJECT_DIR:-$(dirname "$0")/../..}" || exit 1
 
 failed=''
 step() {

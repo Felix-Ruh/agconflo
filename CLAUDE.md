@@ -103,7 +103,8 @@ repository asserts that the files contradict.
   README, under "Prerequisites" and "The commit hook". They apply unchanged.
 - In a Claude Code cloud session, `.claude/hooks/session-start.sh` does the README's setup, starts
   the Docker daemon, pulls the images the tool tests pin and builds the workspace before the session
-  begins. What it could not do it names on standard error; a local clone skips it.
+  begins. What it could not do it names on standard error. In every session, local ones included,
+  it first prints the README's line pointing at the requirements graph.
 - **Exit 126 from a binary is group policy, not a bad download.** `[ -x ]` returns true for a
   blocked binary, so probe by running it — and ask rather than working around a block.
 - **Never put multi-line text in a shell command: no heredoc, no here-string, no multi-line
