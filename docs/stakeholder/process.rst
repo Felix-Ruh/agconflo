@@ -318,3 +318,32 @@ and that nothing about Agconflo is documented anywhere else.
    A pre-release is preferred where it carries a feature the project
    actually needs, as ubc's did with Cypher. Newest is not unpinned: an exact
    version keeps a build reproducible, and a bump is a commit of its own.
+
+.. stkh_req:: The development workflows learn from each issue
+   :id: STKH_WORKFLOWS_LEARN_FROM_EACH_ISSUE
+   :stakeholder: maintainer
+   :statement: Agconflo shall improve each of its development workflows from the issues its project is worked on, one change of the workflow at a time.
+
+   The maintainer's words of 2026-12-12: "I don't want old issues to be fixed
+   for benchmarking, but from after we finish this chat, each time an issue is
+   worked on the local workflow agent should get the same task and only after
+   finishing in the Chat the Chat-Agent [...] should look at the results of
+   the Workflow and improve it, kind like reinforcement learning, but instead
+   of weights it's the workflow that gets updated. For that I want to also
+   make the "learn rate" smaller by collecting the list of issues that the
+   Chat-Agent finds, then estimate which is the "worst" one and only fix that;
+   the others should be written into a list of issues (tally sheet), but not
+   get fixed."
+
+   The tally is there to show over the rounds how often a flaw strikes, and
+   how often does not decide alone: "This doesn't mean that the highest tally
+   always has to be the "worst" issue (it's subjective (but the Chat Agent
+   should decide itself without my input; agconflow should work completely
+   autonomous without me compared to EpubTTS)), e.g. a really hard and
+   breaking bug could only happen after a few issues, than that one might be
+   worst, even if some other issues have 3 tallies."
+
+   An issue is used once, when it is new: a workflow adjusted until it passes
+   one old issue has learned that issue. It is separate from
+   ``STKH_ENGINE_FROM_WORKFLOW_NEEDS``: that one changes the engine from what a
+   workflow lacks, this one the workflow from what its runs got wrong.

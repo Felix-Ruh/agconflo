@@ -60,6 +60,21 @@ what the engine refused, and how the model's server can be set for it.
    stages ran as small workflows joined by a shell driver, the stopgap the
    workflow's own needs name.
 
+   It made 617 model calls and wrote 546000 output tokens, all but about a
+   minute of the run in the model, on the general preset at about 40 tokens
+   a second. The checks of suspicions took 104 min over 20 runs, the tests for
+   fixes 40 min, the five review questions 39 min, the fixes 17 min,
+   understanding, the baseline, the reproduction, the plan and the change 17
+   min, the checks after a fix 9 min, the planned tests 9 min, and the
+   message, the revert proofs and the final checks a minute. It gave evidence
+   for engine needs: independent steps run one after another
+   (Felix-Ruh/agconflo-issues#11), a call nothing can bound (#10), a reading
+   step writing files that reached the commit (#6), a wrong verdict's
+   reasoning only in the logger's files (#5), and every loop and condition of
+   the run held by the driver (#1, #2, #4). The task was the fixture's own,
+   ``workflows/issue/fixtures/rotate/task.md``; the flaws it showed are the
+   ``flaw`` needs of ``WORKFLOW_ISSUE`` that name it in ``seen_in``.
+
 .. evd:: A step's thinking is bounded by nothing
    :id: EVD_A_STEP_THOUGHT_TEN_MINUTES
    :evd_kind: measurement
