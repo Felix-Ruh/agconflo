@@ -10,6 +10,7 @@ against.
 
 .. evd:: ubc covers the documentation stack natively
    :id: EVD_UBC_REPLACES_STACK
+   :concerns: TOOL_UBC
    :evd_kind: vendor_doc
    :observed_on: 2026-08-16
    :observation: ubc provides the needs model, schema validation, code links and diagram rendering with no Python packages.
@@ -25,6 +26,7 @@ against.
 
 .. evd:: The formatter skips Markdown
    :id: EVD_FORMATTER_RST_ONLY
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-08-18
    :observation: ubc format processed the six reStructuredText files of this project and skipped a Markdown file in the same source set.
@@ -40,6 +42,7 @@ against.
 
 .. evd:: A need's body is invisible to schema validation
    :id: EVD_CONTENT_INVISIBLE
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-08-17
    :observation: An impossible pattern required of every decision's body matched nothing and reported nothing.
@@ -52,6 +55,7 @@ against.
 
 .. evd:: A wrongly shaped rule is ignored rather than rejected
    :id: EVD_SILENT_RULE_DROP
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-08-17
    :observation: A not keyword directly under validate.local reported nothing, where the same keyword inside allOf reported six violations.
@@ -67,6 +71,7 @@ against.
 
 .. evd:: Two misshapen rule forms still pass silently on 0.35.0
    :id: EVD_UBC035_RULE_SHAPES
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-09-19
    :observation: On ubc 0.35.0 a misspelled keyword and a keyword of the wrong kind still pass silently, while a composite keyword under validate.local now fails the check.
@@ -94,6 +99,7 @@ against.
 
 .. evd:: nextest names a unit test by its full module path
    :id: EVD_NEXTEST_TEST_PATHS
+   :concerns: TOOL_NEXTEST
    :evd_kind: measurement
    :observed_on: 2026-09-19
    :observation: cargo-nextest 0.9.145 names a unit test by its module path, including any tests module, and an integration test by its function alone, with the file in classname.
@@ -129,6 +135,7 @@ against.
 
 .. evd:: nextest does not run doctests
    :id: EVD_NEXTEST_NO_DOCTESTS
+   :concerns: TOOL_NEXTEST
    :evd_kind: vendor_doc
    :observed_on: 2026-09-19
    :observation: The nextest documentation states that doctests are not supported by nextest and must be run separately with cargo test --doc.
@@ -140,6 +147,7 @@ against.
 
 .. evd:: proptest adds seconds, not minutes, to a cold build
    :id: EVD_PROPTEST_COLD_BUILD
+   :concerns: TOOL_CARGO
    :evd_kind: measurement
    :observed_on: 2026-09-19
    :observation: With proptest 1.11.0 in a one-crate workspace, a cold clippy took 4.8 s and a cold nextest build 6.9 s; after a one-line change, 0.2 s and 0.8 s.
@@ -156,6 +164,7 @@ against.
 
 .. evd:: A codelinks include glob is not relative to src_dir
    :id: EVD_CODELINKS_INCLUDE
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-09-19
    :observation: On ubc 0.35.0 a codelinks include glob agconflo-core/**/*.rs matched no file under src_dir ../crates, while **/agconflo-core/src/**/*.rs matched exactly that crate.
@@ -175,6 +184,7 @@ against.
 
 .. evd:: A code marker can populate a custom link
    :id: EVD_CODELINKS_CUSTOM_LINK
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-09-19
    :observation: On ubc 0.35.0 a oneline marker whose last field is declared as a custom list link produced an implements relationship to the comp_req it named.
@@ -187,6 +197,7 @@ against.
 
 .. evd:: A code location filled in by codelinks is visible to schema rules
    :id: EVD_CODELINKS_URL_VISIBLE
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-09-19
    :observation: On ubc 0.35.0 an implementation produced from a code marker satisfied a rule requiring code_url while set_local_url filled it, and failed the same rule once set_local_url was off.
@@ -204,6 +215,7 @@ against.
 
 .. evd:: A remote code URL pairs the checked-out commit with the working tree
    :id: EVD_CODELINKS_REMOTE_URL
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-09-19
    :observation: On ubc 0.35.0 a remote_url_pattern of blob/{commit}/{path}#L{line} gave HEAD's full commit, the path from the git root and the marker's line in the working tree, so an uncommitted edit moved the line against an unchanged commit.
@@ -220,6 +232,7 @@ against.
 
 .. evd:: Traced Rust files do not count toward the unlicensed tier
    :id: EVD_CODELINKS_FREE_TIER
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-09-19
    :observation: On ubc 0.35.0 a project with four documents and six traced Rust files checked without a licence, six documents with the same Rust files did not, and a project extending the configuration indexed no code needs without a src-trace directive.
@@ -232,6 +245,7 @@ against.
 
 .. evd:: Need-id references keep only the first call site
    :id: EVD_NEED_ID_REFS_KEEP_FIRST
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-09-19
    :observation: On ubc 0.35.0 two need-id references to one requirement, in two Rust files, gave it the location of the first alone, with no diagnostic about the second.
@@ -246,6 +260,7 @@ against.
 
 .. evd:: An empty external needs file is legal and a missing one is not
    :id: EVD_EXTERNAL_ZERO_NEEDS
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-09-19
    :observation: On ubc 0.35.0 an external needs file holding zero needs checked clean, and a missing one failed the check; a test_case imported from one linked into the graph.
@@ -267,6 +282,7 @@ against.
 
 .. evd:: A missing external needs file is a warning, not an error
    :id: EVD_EXTERNAL_MISSING_WARNS
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-09-19
    :observation: On ubc 0.35.0 a wired external needs file that was deleted produced one needs.external warning: the check exited 1 by default and under --deny warning, and exited 0 under --deny error.
@@ -283,6 +299,7 @@ against.
 
 .. evd:: Stable cargo test cannot write a JUnit report
    :id: EVD_STABLE_NO_JUNIT
+   :concerns: TOOL_CARGO, TOOL_NEXTEST
    :evd_kind: measurement
    :observed_on: 2026-09-19
    :observation: On cargo 1.96.0 stable, cargo test refused the junit output format as accepted only on the nightly compiler with unstable options, and ran no test.
@@ -295,6 +312,7 @@ against.
 
 .. evd:: nextest fails a test that never finishes
    :id: EVD_NEXTEST_TIMEOUT
+   :concerns: TOOL_NEXTEST
    :evd_kind: measurement
    :observed_on: 2026-09-19
    :observation: Under a slow-timeout of 10 s terminating after two periods, nextest 0.9.145 killed a test that could not finish at 20.0 s, exited 100, and recorded a failure of type test timeout in its JUnit report.
@@ -311,6 +329,7 @@ against.
 
 .. evd:: nextest writes no test case for an ignored test
    :id: EVD_NEXTEST_IGNORED_ABSENT
+   :concerns: TOOL_NEXTEST
    :evd_kind: measurement
    :observed_on: 2026-09-19
    :observation: cargo-nextest 0.9.145 counted an ignored test as skipped in its run summary and wrote no testcase element for it in the JUnit report, whose own skipped count was zero.
@@ -332,6 +351,7 @@ against.
 
 .. evd:: The version in an external needs file is not checked
    :id: EVD_EXTERNAL_VERSION_FREE
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-09-19
    :observation: On ubc 0.35.0 an external needs file imported the same need under a current_version of 0.0.0, 9.9.9 or the empty string, and a file with no current_version key failed the check.
@@ -348,6 +368,7 @@ against.
 
 .. evd:: Schema rules reach needs imported from a file
    :id: EVD_RULES_REACH_IMPORTED_RUNS
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-09-19
    :observation: On ubc 0.35.0 three rules written for test runs fired on runs imported from JSON: a missing outcome, an id without its prefix, and a run executing a component requirement rather than a test case.
@@ -376,6 +397,7 @@ against.
 
 .. evd:: A code marker can carry a second list link
    :id: EVD_CODELINKS_SECOND_LIST
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-09-25
    :observation: On ubc 0.35.0 a oneline marker with a second list field after implements gave both links, [] left the first empty, a trailing list could be left out, and a dead id in the second list failed the check.
@@ -391,6 +413,7 @@ against.
 
 .. evd:: A code marker can make a need of a second type
    :id: EVD_CODELINKS_SECOND_TYPE
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-09-25
    :observation: On ubc 0.35.0 a oneline marker naming a second declared need type in its type field became a need of that type with its follows link; a type registered as code collided with a built-in directive.
@@ -404,6 +427,7 @@ against.
 
 .. evd:: A code marker with a comma in its title vanishes
    :id: EVD_CODELINKS_COMMA_DROPS_MARKER
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-09-25
    :observation: On ubc 0.35.0 a oneline marker whose title held a comma produced no need and no diagnostic, while a marker written in a /// doc comment produced its need.
@@ -416,6 +440,7 @@ against.
 
 .. evd:: A need written inside a comment is not read
    :id: EVD_CODELINKS_MARKED_RST_INERT
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-09-25
    :observation: On ubc 0.35.0 a need directive between marked-rst sequences in a Rust comment never reached the graph, in // lines or a block comment, with or without oneline markers; 0.35.0 was the newest release offered.
@@ -434,6 +459,7 @@ against.
 
 .. evd:: A query of the graph tells a link from a mention, and joins in one line what the files need a script for
    :id: EVD_GRAPH_TELLS_LINK_FROM_MENTION
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-09-26
    :observation: Of six lines naming DEC_STEP_USER_NEVER_ROOT, one query found the one link among five prose mentions, and one query gave the 19 cases of the sandbox's 15 requirements with outcomes, as a 26-line script over three sets of files did.
@@ -462,6 +488,7 @@ against.
 
 .. evd:: A Cypher query naming what the graph lacks answers nothing and succeeds unless strict
    :id: EVD_CYPHER_EMPTY_UNLESS_STRICT
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-09-26
    :observation: ubc query cypher gave [] and exit 0 for a label the graph lacks, with a warning on stderr, and exit 1 under --strict, while a well-formed query matching nothing gave [] and exit 0 either way.
@@ -475,6 +502,7 @@ against.
 
 .. evd:: A need's content in the graph is its body as written
    :id: EVD_CONTENT_IS_THE_BODY
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-09-26
    :observation: For all 926 needs written in docs, the graph's content was their body exactly as written, markup included, the longest at 4506 characters, while implementations, traces and test runs had none.
@@ -491,6 +519,7 @@ against.
 
 .. evd:: A regular expression over a need's content stops at a line break unless told otherwise
    :id: EVD_REGEX_STOPS_AT_A_LINE_BREAK
+   :concerns: TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-09-26
    :observation: n.content =~ ".*nobody.*" matched no need and exited 0 under --strict, where "(?s).*nobody.*" and CONTAINS "nobody" matched the 45 needs whose text a search of the files found, and CONTAINS matched case as written.
@@ -508,6 +537,7 @@ against.
 
 .. evd:: A unit-test binary runs from outside deps/ since cargo 1.100
    :id: EVD_TEST_BINARY_OUTSIDE_DEPS
+   :concerns: TOOL_CARGO
    :evd_kind: measurement
    :observed_on: 2026-12-04
    :observation: With cargo 1.100.1 the agconflo-core unit-test binary ran from target/debug/build/agconflo-core/<hash>/out/, where cargo 1.96.0 ran it from target/debug/deps/.
@@ -524,6 +554,7 @@ against.
 
 .. evd:: A snippet project with no lock file resolves apart from the repository's
    :id: EVD_SNIPPET_PROJECT_RESOLVED_AFRESH
+   :concerns: TOOL_CARGO
    :evd_kind: measurement
    :observed_on: 2026-12-12
    :observation: With no lock file of its own, a compile-fail case's project was built with equivalent 1.0.3 where the repository pins 1.0.2, and with the pinned serde_core 1.0.229 yanked its check stopped with "version 1.0.229 is yanked".
@@ -546,3 +577,65 @@ against.
    check, all three passed in both, and the project's lock file named
    ``equivalent 1.0.2``. ``cargo check --offline --locked`` on such a project
    stopped with "cannot update the lock file ... because --locked was passed".
+
+.. evd:: A check given a path filters what it reports
+   :id: EVD_CHECK_PATH_ONLY_FILTERS
+   :concerns: TOOL_UBC
+   :evd_kind: measurement
+   :observed_on: 2026-12-12
+   :observation: With a decision lacking its fields planted in docs/decisions, ubc check --deny warning stakeholder/context.rst printed No errors found. and exited 0, where the same check without a path reported the planted need and exited 1.
+
+   Measured on ubc 0.35.0 from inside ``docs/``, the planted need removed
+   afterwards. With a path, ubc printed "``ubc check`` now resolves the whole
+   project; pass ``--per-file`` for the previous per-file behaviour" before
+   its verdict: the whole project is resolved, and what lies outside the path
+   is left out of the report. That notice is the only sign.
+
+.. evd:: A source.include override resolves from the current directory
+   :id: EVD_INCLUDE_RESOLVES_FROM_THE_CWD
+   :concerns: TOOL_UBC
+   :evd_kind: measurement
+   :observed_on: 2026-12-12
+   :observation: A query of docs-selftest with -c source.include naming one fixture counted 0 needs run from the repository root and 13 run from inside docs-selftest, exit 0 both times.
+
+   Measured on ubc 0.35.0 with ``fixtures/ok_knowledge.rst``, which holds 13
+   needs. The override is resolved against the directory the command runs in,
+   not against ``--project``, so from anywhere else it names no file, and a
+   query over no needs answers as a clean result.
+
+.. evd:: A Cypher regular expression matches the whole value
+   :id: EVD_CYPHER_REGEX_WHOLE_VALUE
+   :concerns: TOOL_UBC
+   :evd_kind: measurement
+   :observed_on: 2026-12-12
+   :observation: Of 43 stakeholder requirements, statement =~ "shall" matched 0 and ".*shall.*" matched 43, and id =~ ".*\bSELF.*" matched 0 needs where ".*SELF.*" matched 3.
+
+   Measured on ubc 0.35.0 against ``docs/``. ``=~`` holds a pattern to the
+   whole value, unlike the patterns of ``schemas.json``, which search; and
+   ``\b`` matches nothing, most likely because a Cypher string reads it as a
+   backspace before the pattern sees it. A gate written with either mistake
+   passes by matching nothing.
+
+.. evd:: A stray key in the configuration is dropped without a word
+   :id: EVD_STRAY_CONFIG_KEY_DROPPED
+   :concerns: TOOL_UBC
+   :evd_kind: measurement
+   :observed_on: 2026-12-12
+   :observation: A key ubc does not know, added under [needs] in docs/ubproject.toml, left ubc check --deny warning at No errors found. and exit 0, and did not appear in the output of ubc config.
+
+   Measured on ubc 0.35.0, the key removed afterwards. Only ``ubc config``
+   shows whether a setting took: a misspelt or misplaced key - a bare key
+   appended at the end of a TOML file belongs to the table before it - is
+   indistinguishable from a correct one by the check.
+
+.. evd:: An absent property is null on both sides of a test
+   :id: EVD_ABSENT_PROPERTY_IS_NULL
+   :concerns: TOOL_UBC
+   :evd_kind: measurement
+   :observed_on: 2026-12-12
+   :observation: Of 43 stakeholder requirements, none with an observation field, observation =~ ".*" matched 0 and NOT observation =~ ".*" matched 0 as well.
+
+   Measured on ubc 0.35.0 against ``docs/``. A property a need lacks compares
+   as null, neither true nor false, so the need drops out of a test and of its
+   negation alike: a Cypher gate cannot find a missing field, only a wrong
+   one. A missing field is a ``required`` rule of ``schemas.json``.

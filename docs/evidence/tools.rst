@@ -448,6 +448,7 @@ feature, which ``EVD_TOOLS_LIVE_RUN`` records; its project needed no package.
 
 .. evd:: ubc checks a project in a locked-down container once the container trusts the host's authority
    :id: EVD_UBC_IN_A_CONTAINER
+   :concerns: TOOL_UBC, TOOL_DOCKER
    :evd_kind: measurement
    :observed_on: 2026-09-26
    :observation: In a locked-down container on the bridge network, ubc 0.35.0 checked a clone's 73 documents and answered a Cypher query when the host's CA bundle was at the system path or named by SSL_CERT_FILE, and without it refused as not open source.
@@ -464,6 +465,7 @@ feature, which ``EVD_TOOLS_LIVE_RUN`` records; its project needed no package.
 
 .. evd:: ubc does not find its licence in a git worktree mounted into a container
    :id: EVD_UBC_REFUSES_A_WORKTREE
+   :concerns: TOOL_UBC, TOOL_GIT
    :evd_kind: measurement
    :observed_on: 2026-09-26
    :observation: With the CA trusted, ubc refused a mounted git worktree as not open source, also with the worktree's git directory mounted read-only at its own path, where the clone it came from passed.
@@ -476,6 +478,7 @@ feature, which ``EVD_TOOLS_LIVE_RUN`` records; its project needed no package.
 
 .. evd:: A single file bind-mounted read-only into a locked-down container stays unchanged and is trusted by ubc
    :id: EVD_TRUST_FILE_MOUNTS_READ_ONLY
+   :concerns: TOOL_DOCKER, TOOL_UBC
    :evd_kind: measurement
    :observed_on: 2026-09-26
    :observation: A CA bundle bind-mounted read-only at /etc/agconflo/trust.pem into a read-only-root container could be neither removed nor written by a root or a 1000 step, and ubc trusted it through SSL_CERT_FILE.
@@ -504,6 +507,7 @@ feature, which ``EVD_TOOLS_LIVE_RUN`` records; its project needed no package.
 
 .. evd:: A workflow's tool runs ubc through agconflo once the grants name the host's authorities
    :id: EVD_UBC_THROUGH_AGCONFLO
+   :concerns: TOOL_UBC, TOOL_DOCKER
    :evd_kind: measurement
    :observed_on: 2026-09-26
    :observation: Through agconflo at bbc6f2c, a DeepSeek model ran ubc check and a Cypher query in a tool container in 6 s, "No errors found." and 27 goals; with the grants' trust line removed, both answered "Not determined to be an open source project".
