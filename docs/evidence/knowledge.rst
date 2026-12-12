@@ -205,3 +205,19 @@ held, and whether the metamodel takes the types and links that hold it.
    its text as ``additionalContext``; the hook runs again when a session is
    resumed. With neither CLAUDE.md nor AGENTS.md, a session is given no text
    of the project's but what a hook prints (``DEC_ONE_LINE_ENTRY``).
+
+.. evd:: What the README's section on running a workflow held that the graph did not
+   :id: EVD_README_USAGE_MEASURED
+   :evd_kind: measurement
+   :observed_on: 2026-12-12
+   :observation: Of the 47 keys, options and script functions the README's 262-line section on running a workflow showed, 46 were named in the graph; none of its 11 examples was, and no need held a code block.
+
+   Measured at ``b05d11f`` by looking each name up as literal text in the
+   needs under ``docs/``; ``model_calls`` was the one missing, written there
+   as "model calls". What the section said the engine does was the component
+   requirements' and decisions' already. What it held alone was how a thing
+   is written: the manifest, the model mapping, the grants file, a router's
+   and a loop's documents and the command lines, each as an example. Two
+   decisions, ``DEC_CACHE_MARKS_THROUGH_GENAI`` and
+   ``DEC_STEP_USER_ROOT_INCLUDED``, and the opening of the tools decisions
+   named the README as where a person is told what to do.

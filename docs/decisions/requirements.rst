@@ -139,9 +139,10 @@ judge.
    in ``observation`` so that the wording rules written for statements do not
    fire on an honest "faster"; ``impl`` and ``test_run``, which nobody writes,
    come from code markers and the test report; the knowledge of the work,
-   ``rule``, ``activity`` and ``tool`` (``DEC_RULE_IS_A_NEED_TYPE``); and the
+   ``rule``, ``activity`` and ``tool`` (``DEC_RULE_IS_A_NEED_TYPE``); the
    development workflows with their ``flaw`` and ``stopgap`` needs
-   (``DEC_WORKFLOW_KNOWLEDGE_IN_THE_GRAPH``).
+   (``DEC_WORKFLOW_KNOWLEDGE_IN_THE_GRAPH``); and ``usage``, how a workflow
+   is written (``DEC_USAGE_IS_A_NEED_TYPE``).
    ``docs/ubproject.toml`` declares them and ``tools/ubc query cypher
    --project docs --strict --schema`` lists them with their counts.
 

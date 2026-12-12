@@ -169,8 +169,10 @@ to answer, and an existing one was taken only where it answered as well
    as an entry document was the other, and it is one document again, read
    whole by every step.
 
-   What the README keeps beside the line is what has to be known before the
-   graph can be asked: how to install ``ubc``, which asks it.
+   What the README keeps beside the line is the setup of a clone, which
+   installs ``ubc``, the tool that asks the graph, and so has to be readable
+   before the graph can be. A second line points a person who only wants to
+   run a workflow at the usage needs (``DEC_USAGE_IS_A_NEED_TYPE``).
 
 .. dec:: A workflow, its flaws and its stopgaps are needs
    :id: DEC_WORKFLOW_KNOWLEDGE_IN_THE_GRAPH
@@ -193,3 +195,35 @@ to answer, and an existing one was taken only where it answered as well
    the engine's limit made it, and the issue that removes it is a field of
    its own. A ``workflow`` is a need so that all of these name it in
    ``concerns`` and a query starts from it; its folder is its ``path``.
+
+.. dec:: How a workflow is written is a need of its own type
+   :id: DEC_USAGE_IS_A_NEED_TYPE
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :supported_by: EVD_README_USAGE_MEASURED
+   :statement: Agconflo's requirements metamodel shall hold how each thing an author writes or types to run a workflow is written as a need of a type of its own, linked to the requirements saying what the engine does with it.
+
+   An agent writing a workflow asks: how is this written, in which file, and
+   what does the engine do with it? A ``usage`` answers the first with an
+   example in a code block in its body, which a gate requires; the second
+   with ``written_in``, one of the manifest, the model mapping, the grants
+   file, the workflow document, the node type documents, a script or the
+   command line; the third by ``specified_by`` links to the component or
+   feature requirements that say it, whose tests check it. What the engine
+   does stays in those requirements, said once (``EVD_README_USAGE_MEASURED``
+   found it there already), and the usage shows only the writing.
+
+   The alternatives lose:
+
+   - **An example in a requirement's body.** The manifest alone is read by
+     eleven component requirements in five feature documents; an example in
+     each would say the manifest eleven times, and an example in one would be
+     found from none of the others.
+   - **A rule.** A usage obliges nobody; it shows. What an author has to do
+     beside writing - grant a copy, pull an image - is a rule, and is one.
+   - **A section of the README.** It was one, read whole by whoever wanted
+     one key of it, and nothing linked it to the requirements it showed.
+
+   ``written_in`` is a field with fixed values, as ``DEC_RULE_FIELDS`` gives
+   a rule's: seven places with no relations of their own. ``concerns`` may
+   name a tool a usage needs, as Docker for a grants file.

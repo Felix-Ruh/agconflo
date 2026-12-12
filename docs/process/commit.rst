@@ -255,13 +255,14 @@ How an agent makes a commit and a pull request, and who pushes and merges.
    each component requirement is met, ``decisions/`` the choices made with
    ``changes`` for every change to a requirement, ``evidence/`` the
    measurements, ``process/`` the activities, tools and rules of work,
-   ``workflows/`` each development workflow with its stopgaps and flaws.
+   ``workflows/`` each development workflow with its stopgaps and flaws,
+   ``usage/`` how a workflow is written and run.
 
 .. rule:: Work happens in a clone, not a linked worktree
    :id: RULE_WORK_IN_A_CLONE
    :during: ACT_SETUP
    :derived_from: STKH_SELF_HOSTING
-   :supported_by: EVD_UBC_NO_GRANT_IN_A_WORKTREE
+   :supported_by: EVD_UBC_NO_GRANT_IN_A_WORKTREE, EVD_UBC_NO_GRANT_FOR_A_LOCAL_ORIGIN
    :concerns: TOOL_GIT, TOOL_UBC
    :ears_pattern: ubiquitous
    :audience: all

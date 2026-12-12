@@ -147,3 +147,9 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    process/learning
    workflows/issue
    workflows/record-goals
+   usage/manifest
+   usage/models
+   usage/grants
+   usage/documents
+   usage/scripts
+   usage/commands

@@ -13,7 +13,9 @@ decisions and measurements that name it in ``concerns``
 
    ubCode's command line: it checks and formats the requirements project,
    runs the metamodel's rules and answers Cypher queries of the graph. Fetched
-   into ``tools/`` and always run by its path.
+   into ``tools/`` and always run by its path. Its script refuses a download
+   whose SHA-256 is not the pinned one, leaves a right binary alone and
+   downloads again with ``--force``.
 
 .. tool:: git
    :id: TOOL_GIT
@@ -37,7 +39,8 @@ decisions and measurements that name it in ``concerns``
    :pinned_in: scripts/get-nextest.sh
 
    The test runner, for the JUnit report the test results are imported from.
-   Fetched into ``tools/`` and always run by its path.
+   Fetched into ``tools/`` and always run by its path, by a script that
+   checks it as ``TOOL_UBC``'s does.
 
 .. tool:: Docker
    :id: TOOL_DOCKER

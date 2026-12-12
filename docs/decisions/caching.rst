@@ -102,8 +102,9 @@ undone, on the evidence in ``evidence/caching``.
    (``EVD_GENAI_TWO_FORMATS_EXACT``) would be about a request nobody sends.
 
    So a model whose provider caches only what is marked is mapped through
-   that provider's own adapter, ``anthropic::claude-...``, as the README
-   says. Mapped through OpenRouter it runs, uncached.
+   that provider's own adapter, ``anthropic::claude-...``, as
+   ``RULE_MARKED_CACHE_THROUGH_ITS_ADAPTER`` has an agent do. Mapped through
+   OpenRouter it runs, uncached.
 
    A warning from ``agconflo check`` for such a mapping was the other way. It
    would guess a provider's way of caching from a model's name, which changes

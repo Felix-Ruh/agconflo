@@ -664,3 +664,27 @@ against.
    Measured with ubc 0.35.0 on the host, the worktree removed afterwards; the
    clone it was made from checked clean. ``EVD_UBC_REFUSES_A_WORKTREE`` is the
    same refusal inside a container.
+
+.. evd:: ubc grants no licence in a clone whose origin is a local path
+   :id: EVD_UBC_NO_GRANT_FOR_A_LOCAL_ORIGIN
+   :concerns: TOOL_UBC, TOOL_GIT
+   :evd_kind: measurement
+   :observed_on: 2026-12-12
+   :observation: In a fresh clone of a local clone, ubc check exited 1 with Not determined to be an open source project; after git remote set-url origin to the GitHub URL it exited 0 with No errors found.
+
+   Measured with ubc 0.35.0 on the host at ``b05d11f``: ``git clone`` of the
+   working clone, whose ``origin`` is then that clone's path, and
+   ``docs/.ub_cache`` removed before each run so no earlier grant answered.
+   Set back to the local path, it refused again. Seen first as a confound in
+   ``EVD_TRUST_FILE_MOUNTS_READ_ONLY``.
+
+.. evd:: git does not show a setuid bit set on a tracked file
+   :id: EVD_GIT_BLIND_TO_SETUID
+   :concerns: TOOL_GIT
+   :evd_kind: measurement
+   :observed_on: 2026-12-12
+   :observation: After chmod 4755 of a tracked file committed as 755, git diff printed nothing and git status listed nothing, while find -perm -4000 listed the file.
+
+   Measured on the host in a scratch repository. On a file committed as
+   644 the same chmod showed in ``git diff`` only as ``new mode 100755``:
+   git records the execute bit of a file and no other mode bit.

@@ -20,8 +20,8 @@ not text. Each is one
 more action, or one more field of a grant, of the shape these decisions give,
 and waits for a workflow that needs it. Nothing decides how a person reviews
 what a tool changed inside a writable grant; ``STKH_TOOLS_CONFINED`` allows
-any change there, mistakes included; the README is to advise granting a git
-worktree.
+any change there, mistakes included; ``RULE_GRANT_NO_CHECKOUT`` has an agent
+grant a copy.
 
 .. dec:: A tool is a node type the runner performs as it would hand a person the step
    :id: DEC_TOOL_PERFORMED_BY_THE_RUNNER
@@ -627,8 +627,9 @@ worktree.
    is then a program running as root for whoever may run it
    (``EVD_ROOT_STEP_WITHOUT_CAPABILITIES``). Any person's step can do the same
    as that person. ``STKH_TOOLS_CONFINED`` is met against accident, not
-   attack, and allows any change inside a writable grant, so the README tells
-   it rather than the sandbox undoing it: clearing the bit would scan every
+   attack, and allows any change inside a writable grant, so
+   ``RULE_SETUID_AFTER_A_ROOT_STEP`` has an agent look for it rather than the
+   sandbox undoing it: clearing the bit would scan every
    writable folder after every step, for a change the goal allows.
 
    Keeping 1000 and having a root person give their folders to it was the

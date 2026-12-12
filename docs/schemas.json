@@ -17,11 +17,12 @@
     "type-rule": { "properties": { "type": { "const": "rule" } } },
     "type-activity": { "properties": { "type": { "const": "activity" } } },
     "type-tool": { "properties": { "type": { "const": "tool" } } },
-    "type-concerning": { "properties": { "type": { "enum": ["rule", "dec", "evd", "flaw", "stopgap"] } } },
+    "type-concerning": { "properties": { "type": { "enum": ["rule", "dec", "evd", "flaw", "stopgap", "usage"] } } },
     "type-concerned": { "properties": { "type": { "enum": ["tool", "comp", "workflow"] } } },
     "type-workflow": { "properties": { "type": { "const": "workflow" } } },
     "type-flaw": { "properties": { "type": { "const": "flaw" } } },
-    "type-stopgap": { "properties": { "type": { "const": "stopgap" } } }
+    "type-stopgap": { "properties": { "type": { "const": "stopgap" } } },
+    "type-usage": { "properties": { "type": { "const": "usage" } } }
   },
   "schemas": [
     {
@@ -955,6 +956,63 @@
             "items": {
               "local": {
                 "$ref": "#/$defs/type-flaw"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "usage-id-must-start-with-use",
+      "severity": "violation",
+      "message": "An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.",
+      "select": {
+        "$ref": "#/$defs/type-usage"
+      },
+      "validate": {
+        "local": {
+          "properties": {
+            "id": {
+              "pattern": "^USE_"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "usage-must-say-where-it-is-written",
+      "severity": "violation",
+      "message": "Where a thing is written is what an author looks a usage up by (DEC_USAGE_IS_A_NEED_TYPE).",
+      "select": {
+        "$ref": "#/$defs/type-usage"
+      },
+      "validate": {
+        "local": {
+          "required": [
+            "written_in"
+          ]
+        }
+      }
+    },
+    {
+      "id": "usage-must-be-specified-by-requirements",
+      "severity": "violation",
+      "message": "What the engine does with what a usage shows is said by requirements, once (DEC_USAGE_IS_A_NEED_TYPE). Presence and purity.",
+      "select": {
+        "$ref": "#/$defs/type-usage"
+      },
+      "validate": {
+        "network": {
+          "specified_by": {
+            "contains": {
+              "local": {
+                "$ref": "#/$defs/type-requirement"
+              }
+            },
+            "minContains": 1,
+            "items": {
+              "local": {
+                "$ref": "#/$defs/type-requirement"
               }
             }
           }

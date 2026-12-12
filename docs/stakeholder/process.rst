@@ -297,9 +297,9 @@ and that nothing about Agconflo is documented anywhere else.
    reads from the source as a need of its own; a comment saying in a line what
    its item is and naming the need that explains it; and data, such as the
    files a workflow is tested on, which stand in for another project. The one
-   place outside is the README's line pointing at the graph with the steps
-   installing the tool that asks it, which have to be readable before the
-   graph can be asked (``DEC_ONE_LINE_ENTRY``).
+   place outside is the README: its lines pointing at the graph, and the setup
+   of a clone, which installs the tool that asks the graph and so has to be
+   readable before it can be asked (``DEC_ONE_LINE_ENTRY``).
 
    It is separate from ``STKH_KNOWLEDGE_IN_THE_GRAPH`` because either can hold
    without the other: everything an agent needs could be in the graph with

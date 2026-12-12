@@ -7,7 +7,7 @@
 # Every judgement is made by a model in a small step of one of the stages (an agconflo workflow
 # each, under stages/); everything mechanical is done here: cloning, copying, git, running the
 # project's checks, taking a change out again to see that a test fails without it, the counts in
-# the commit message. The README beside this file describes the stages and the run folder.
+# the commit message. WORKFLOW_ISSUE describes the stages and the run folder.
 #
 # Exit status: 0 the change is committed on a branch of the clone; 1 a stage failed; 2 bad
 # command line, or a machine not yet prepared; 3 today's behaviour could not be shown as the task describes it; 4 the project's
