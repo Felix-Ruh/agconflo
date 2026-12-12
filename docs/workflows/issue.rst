@@ -63,8 +63,8 @@ the local model, its stopgaps, and the flaws its runs have shown.
    prepared; 3 today's behaviour could not be shown as the task describes it;
    4 the checks fail before any change; 5 no change was made; 6 the checks
    fail on the final state. Its commits are made as ``agconflo workflow``,
-   unsigned and without the project's hooks, and never pushed
-   (``RULE_WORKFLOW_RUN_NEVER_PUSHED``).
+   unsigned and without the project's hooks (``DEC_WORKFLOW_RUN_COMMITS_UNSIGNED``),
+   and never pushed (``RULE_WORKFLOW_RUN_NEVER_PUSHED``).
 
    ``models.toml`` names the model (``DEC_WORKFLOWS_ON_THE_LOCAL_MODEL``).
    ``fixtures/`` holds small projects with a task each, for trying a change:

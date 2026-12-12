@@ -146,7 +146,7 @@ to answer, and an existing one was taken only where it answered as well
    :id: DEC_ONE_LINE_ENTRY
    :dec_status: accepted
    :decided_on: 2026-12-12
-   :supported_by: EVD_AGENT_FILES_MEASURED
+   :supported_by: EVD_AGENT_FILES_MEASURED, EVD_FRESH_SESSION_RECORDED_A_RULING
    :statement: Agconflo shall point an agent at its knowledge with one line naming the graph and the queries for the rules of an activity and for recording what is learned.
 
    The maintainer's words of 2026-12-12: "ok then have a single hint to where

@@ -33,18 +33,48 @@ decides itself rather than asking.
    :id: RULE_WORKFLOW_STEP_DECIDES_ALONE
    :during: ACT_SETUP, ACT_GATHER, ACT_QUERY_GRAPH, ACT_PLAN, ACT_AUTHOR_NEED, ACT_CHANGE_METAMODEL, ACT_IMPLEMENT, ACT_TEST, ACT_REVIEW, ACT_COMMIT, ACT_REPORT, ACT_RECORD, ACT_WORKFLOW
    :derived_from: STKH_SELF_HOSTING
-   :excepts: RULE_WAIT_FOR_APPROVAL, RULE_ASK_WHAT_NOTHING_SETTLES
+   :excepts: RULE_WAIT_FOR_APPROVAL, RULE_ASK_WHAT_NOTHING_SETTLES, RULE_ASK_WHEN_A_CORRECT_STATEMENT_IS_REFUSED
    :ears_pattern: ubiquitous
    :audience: workflow
    :authority: do
    :checked: review
-   :statement: An agent working as a step of a workflow shall decide by itself where a rule has an agent ask the maintainer, unless a person step of its workflow holds that decision.
+   :statement: An agent working as a step of a workflow shall decide by itself what a rule it excepts has an agent ask the maintainer, unless a person step of its workflow holds that decision.
 
-   A step has nobody to ask. Every rule whose ``authority`` is ``ask`` reads,
-   for a step, as a decision it takes and its run keeps; where the decision
-   belongs to the maintainer, the workflow gives it to a person step of its
-   own. Agconflo's development is to run without the maintainer, which is the
-   point of ``STKH_SELF_HOSTING``.
+   A step has nobody to ask, and Agconflo's development is to run without
+   the maintainer (``STKH_SELF_HOSTING``). Where a rule this one excepts would
+   have it ask, it decides and its run keeps the reasons: a decision nothing
+   in the repository or a measurement settles, and a statement a wording rule
+   refuses, which it rewords. The rules whose question stays the
+   maintainer's are ``RULE_WORKFLOW_STEP_STOPS_FOR_THE_MAINTAINER``'s.
+
+   The maintainer's words of 2026-12-12, of a proposal sorting the rules an
+   agent asks by into those a step decides and those it stops at: "ok, yea I
+   like your proposal for that".
+
+.. rule:: A workflow step stops where only the maintainer may decide
+   :id: RULE_WORKFLOW_STEP_STOPS_FOR_THE_MAINTAINER
+   :during: ACT_SETUP, ACT_PLAN, ACT_AUTHOR_NEED, ACT_CHANGE_METAMODEL, ACT_TEST
+   :derived_from: STKH_SELF_HOSTING
+   :excepts: RULE_ASK_WHEN_EXPECTED_OUTPUT_MOVES, RULE_ASK_WHEN_GOALS_CONFLICT, RULE_GOAL_CHANGES_AT_ITS_STAKEHOLDERS_WORD, RULE_NO_INVENTED_GOAL, RULE_EXIT_126_IS_POLICY
+   :ears_pattern: ubiquitous
+   :audience: workflow
+   :authority: do
+   :checked: review
+   :statement: An agent working as a step of a workflow shall end its run saying why where a rule it excepts has an agent ask the maintainer, unless a person step of its workflow holds that decision.
+
+   The maintainer's words of 2026-12-12, of a proposal sorting the rules an
+   agent asks by into those a step decides and those it stops at: "ok, yea I
+   like your proposal for that". Nothing waits on the maintainer: the run
+   ends, and the chat agent reviewing it sees why.
+
+   - An expected output that moved as nobody predicted: kept silently, it
+     turns a broken check into a passing one.
+   - Two requirements that cannot both hold, a goal to change, a requirement
+     needing a goal nobody stated: each settles a goal of the maintainer's.
+     A need a development workflow was shown to have is the exception, which
+     ``RULE_WORKFLOW_NEED_IS_A_GOAL`` has a step write as a goal.
+   - A binary blocked by policy: a step does not work around a security
+     block.
 
 .. rule:: One recommendation per decision
    :id: RULE_ONE_RECOMMENDATION_PER_DECISION
