@@ -20,7 +20,7 @@ removes its own. The runner's and the tool performer's handling of a step is
 checked against a stand-in for the sandbox that answers as told and counts
 what it was asked. No case reaches the network or a provider, and every
 process a case starts has the providers' key variables removed from its
-environment (AGENTS.md).
+environment (``RULE_NO_PROVIDER_KEY_FROM_THE_ENVIRONMENT``).
 
 Every failure mode listed in ``components/tools`` is named by the case that
 catches it, and where one is caught only in part the case says so.

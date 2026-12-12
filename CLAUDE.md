@@ -91,7 +91,7 @@ repository asserts that the files contradict.
   written between tool calls is not read.
 - **Use the question tool only for what is genuinely theirs to decide** — merging; a value only
   they have; a confirmation to click; a preference this repository does not record. Pushing your
-  own branch and opening its pull request are yours (AGENTS.md, "Commits and branches"). A choice the files, a query or an experiment can settle is yours to settle and report,
+  own branch and opening its pull request are yours (`RULE_CHAT_AGENT_PUSHES_ITS_BRANCH`). A choice the files, a query or an experiment can settle is yours to settle and report,
   and putting it to them instead hands back the work you were asked to do.
 - **Do not start background pollers or scheduled wake-ups** to wait on something long. Hand it
   over, say what to look for, and stop.
@@ -100,7 +100,7 @@ repository asserts that the files contradict.
 ## Shell and tooling
 
 - The shell rules — POSIX `sh` for the hook and the scripts, `ubc` invoked by path — are in the
-  README, under "Prerequisites" and "The commit hook". They apply unchanged.
+  README, under "Prerequisites", and in `RULE_GATES_RUN_BY_THE_HOOK`. They apply unchanged.
 - In a Claude Code cloud session, `.claude/hooks/session-start.sh` does the README's setup, starts
   the Docker daemon, pulls the images the tool tests pin and builds the workspace before the session
   begins. What it could not do it names on standard error. In every session, local ones included,

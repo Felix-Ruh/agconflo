@@ -117,3 +117,38 @@ held, and whether the metamodel takes the types and links that hold it.
    them. Only Rust has been tried here (``DEC_IMPL_FROM_MARKERS``); a marker in
    a shell script or in ``ci.yml`` is untried, and whether one of the listed
    comment styles reads a TOML or Cypher file is unmeasured.
+
+.. evd:: A pull request reviewed commit by commit left what it replaced in force
+   :id: EVD_REVIEWED_COMMITS_MISSED_THE_WHOLE
+   :evd_kind: measurement
+   :observed_on: 2026-10-04
+   :observation: Pull request 72 superseded four decisions and left five others in force describing what it replaced, and its README said a refused run was told which node and why, which the command line never printed.
+
+   Found after #72 was merged on 2026-10-04, each of its commits having been
+   reviewed on its own, and named in #74, which added the review of a whole
+   pull request before it is handed over. No single commit showed either
+   defect: the stale decisions were untouched by any commit, and the README's
+   claim was true of the library the commit tested.
+
+.. evd:: A review report stopped reporting what it was for
+   :id: EVD_REPORT_HID_A_REQUIREMENT_BEHIND_A_RULE
+   :evd_kind: measurement
+   :observed_on: 2026-12-12
+   :observation: Once a rule derived from the same goal, the single-child report stopped listing the goal's only requirement, and it listed a rule as an only child; its fixture failed both ways before the fix.
+
+   Found in the review of #91's metamodel commit, which no test of the new
+   types could have shown: they asserted what the change added. The report
+   counted every need joined by ``derived_from`` as a child, and the new
+   rules use that link.
+
+.. evd:: The protection of main as GitHub holds it
+   :id: EVD_MAIN_PROTECTION_READ
+   :evd_kind: measurement
+   :observed_on: 2026-12-12
+   :concerns: TOOL_GH
+   :observation: GitHub's protection of main requires the rust and docs checks on an up-to-date branch, signed commits, linear history and resolved conversations, applies to admins, blocks force-pushes and deletion, and requires 0 approvals.
+
+   Read with ``gh api repos/Felix-Ruh/agconflo/branches/main/protection``,
+   and required signatures from its own endpoint,
+   ``.../protection/required_signatures``, which the protection object does
+   not include. ``.github/workflows/ci.yml`` has no ``pull_request`` trigger.

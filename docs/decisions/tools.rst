@@ -386,8 +386,8 @@ worktree.
 
    Whether a tool is kept to its grant is a property of the container, and a
    test that pretends to be one checks the pretence. A skipped test is a gate
-   that goes green having checked nothing, which ``AGENTS.md`` names as the
-   failure to fear most. The runner's own logic - which steps are tools, what
+   that goes green having checked nothing, which ``RULE_REVERT_PROOF`` names as
+   the failure to fear most. The runner's own logic - which steps are tools, what
    is answered, what is refused - is tested without a container, against a
    stand-in, and only what the container does needs one.
 

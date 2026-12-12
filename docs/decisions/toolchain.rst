@@ -303,7 +303,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    does it, which is what the item hides, nor why, which is the graph's. A
    comment inside a body clarifies the code at that point, in a line or two.
 
-   It is judged case by case, against the guidelines in ``AGENTS.md``, because
+   It is judged case by case, against ``RULE_COMMENT_SAYS_WHAT``, because
    whether a sentence is a what or a why is not something text shows. A length
    limit was the alternative, and the stakeholder turned it down: an argument
    list is long for a good reason.

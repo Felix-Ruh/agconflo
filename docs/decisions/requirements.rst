@@ -117,3 +117,43 @@ judge.
    unless the same range adds a line to ``decisions/changes.rst`` naming it
    (``EVD_CHANGE_CHECK_FIRES``). That a record exists is checked; whether its
    analysis stands on the requirement's own parents is the review's.
+
+.. dec:: A level exists only where it carries a decision of its own
+   :id: DEC_A_LEVEL_CARRIES_A_DECISION
+   :dec_status: accepted
+   :decided_on: 2026-08-17
+   :concerns: TOOL_UBC
+   :statement: Agconflo's requirements metamodel shall have a level only where that level carries a decision the level above it cannot.
+
+   A descending chain from what someone wants to the code that does it, and
+   back up from the tests that check it. A ``stkh_req`` says whose goal it is,
+   a ``feat_req`` how the behaviour will be verified, a ``feat_arch`` which
+   components a feature decomposes into, a ``comp_req`` the one component a
+   behaviour is allocated to. A level that cannot name such a field is not a
+   level, which is why there is no detailed-design level below ``comp_req``:
+   in Rust the type system is the detailed design, and a need restating a
+   trait signature restates it by construction.
+
+   Beside the chain, not on it: a ``dec`` records a choice not to be
+   re-litigated, an ``evd`` the measurement one rests on, carrying its finding
+   in ``observation`` so that the wording rules written for statements do not
+   fire on an honest "faster"; ``impl`` and ``test_run``, which nobody writes,
+   come from code markers and the test report; and the knowledge of the work,
+   ``rule``, ``activity`` and ``tool`` (``DEC_RULE_IS_A_NEED_TYPE``).
+   ``docs/ubproject.toml`` declares them and ``tools/ubc query cypher
+   --project docs --strict --schema`` lists them with their counts.
+
+.. dec:: No link dangles when it is written
+   :id: DEC_NO_LINK_DANGLES
+   :dec_status: accepted
+   :decided_on: 2026-08-17
+   :concerns: TOOL_UBC
+   :statement: Agconflo's requirements metamodel shall have every link name a need that exists when the link is written.
+
+   Most links manage it by pointing up the V, from the concrete to the
+   abstract written first. The decision links manage it the other way -
+   evidence is recorded before the decision resting on it, a superseded
+   decision exists before its successor - so a link belongs on whichever need
+   was written second. The guarantee is the absence of dangling references,
+   not a direction, and ``allow_dead_links`` stays false so a broken
+   reference is a diagnostic.

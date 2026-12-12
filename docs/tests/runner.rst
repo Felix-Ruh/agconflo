@@ -18,7 +18,8 @@ a manifest reads it from a directory other than the one the test runs in. A
 model is answered by a stub on the loopback interface, as the scripted run's
 own cases are, and no case reaches a provider. Every process a case starts
 has the providers' key variables removed from its environment, and a case
-that needs one set sets a value of its own (AGENTS.md).
+that needs one set sets a value of its own
+(``RULE_NO_PROVIDER_KEY_FROM_THE_ENVIRONMENT``).
 
 Every failure mode listed in ``components/runner`` is named by the case that
 catches it.
