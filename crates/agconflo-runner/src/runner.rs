@@ -350,6 +350,11 @@ async fn resume_in<C: Container>(
 /// the instances its run goes on to and no text - its later records kept in the
 /// same file and its tool steps performed in a sandbox; or why it was not. A
 /// refused answer leaves the file as it was.
+///
+/// A step awaited inside a workflow the run invoked is named by its path: the
+/// instance of each invoking step, outermost first, then its own, joined by
+/// `/`. An answer naming another path than the one awaited is refused, naming
+/// the one awaited, with nothing run.
 pub async fn answer(
     sources: Sources<'_>,
     record: &Path,
@@ -361,7 +366,7 @@ pub async fn answer(
 }
 
 /// [`answer`], performing tool steps in the container `make` makes.
-// @A person's text answering the record its file holds,IMPL_RUNNER_ANSWER,impl,[CREQ_RUNNER_ANSWERS, CREQ_RUNNER_ANSWERS_WITH_ROUTE, CREQ_RUNNER_HANDS_BACK_HOW],[DEC_ANSWER_ONCE_BY_THE_KEEPER, DEC_RUNNER_ON_ONE_THREAD]
+// @A person's text answering the record its file holds,IMPL_RUNNER_ANSWER,impl,[CREQ_RUNNER_ANSWERS, CREQ_RUNNER_ANSWERS_WITH_ROUTE, CREQ_RUNNER_HANDS_BACK_HOW, CREQ_RUNNER_INVOKED_STEP_AWAITED],[DEC_ANSWER_ONCE_BY_THE_KEEPER, DEC_RUNNER_ON_ONE_THREAD, DEC_INVOKED_ENDING_SETTLES_THE_STEP]
 async fn answer_in<C: Container>(
     sources: Sources<'_>,
     record: &Path,
@@ -376,20 +381,6 @@ async fn answer_in<C: Container>(
     let (keeper, held) = RecordKeeper::resume(record).map_err(Refusal::Record)?;
     let mut kept = Kept::new(keeper);
     kept.latest = held.clone();
-    let behaviours = project.behaviours();
-    let outcome = answer_scripted(
-        project.definition(),
-        &behaviours,
-        models.roster(),
-        &held,
-        instance,
-        text,
-        route,
-        project.limits(),
-        |record| kept.keep(record),
-    )
-    .await
-    .map(|(outcome, _)| outcome);
     let tree = Tree {
         projects: &projects,
         models: &models,
@@ -399,8 +390,46 @@ async fn answer_in<C: Container>(
         record,
         budget: project.budget(),
     };
+
+    // A step inside an invoked run is answered only by the path the run
+    // awaits, found without running anything.
+    let path: Vec<String> = instance.split('/').map(str::to_owned).collect();
+    let awaited = tree.awaited_path(level, &held)?;
+    if (path.len() > 1 || awaited.len() > 1) && path != awaited {
+        return Err(Refusal::Run(ScriptedRefusal::NotAwaited {
+            answered: instance.to_owned(),
+            offered: (!awaited.is_empty()).then(|| awaited.join("/")),
+        }));
+    }
+    let (outcome, below) = match path.as_slice() {
+        [_, rest @ ..] if !rest.is_empty() => (
+            awaited_step(project.definition(), &held),
+            Some(Below {
+                path: rest,
+                text,
+                route,
+            }),
+        ),
+        _ => {
+            let behaviours = project.behaviours();
+            let outcome = answer_scripted(
+                project.definition(),
+                &behaviours,
+                models.roster(),
+                &held,
+                instance,
+                text,
+                route,
+                project.limits(),
+                |record| kept.keep(record),
+            )
+            .await
+            .map(|(outcome, _)| outcome);
+            (outcome, None)
+        }
+    };
     let reached = tree
-        .settle(level, prepared.as_mut(), &mut kept, outcome, None)
+        .settle(level, prepared.as_mut(), &mut kept, outcome, below)
         .await;
     stopped(kept, reached)
 }
@@ -959,7 +988,7 @@ impl<'p> Tree<'p> {
                             text: answer,
                             route,
                         });
-                        awaited(definition, &text)
+                        awaited_step(definition, &text)
                     }
                     _ => resume_scripted(
                         definition,
@@ -1062,9 +1091,39 @@ fn invoked_folder(record: &Path) -> PathBuf {
     PathBuf::from(name)
 }
 
+impl Tree<'_> {
+    /// The path of the step the run of `level`, whose record is `record`,
+    /// awaits: its own instance, or for a step another workflow performs whose
+    /// run has a record, that instance followed by the path that run awaits.
+    /// Empty when it awaits nothing. Found without running anything.
+    fn awaited_path(&self, level: Level<'_, '_>, record: &str) -> Result<Vec<String>, Refusal> {
+        let Ok(Outcome::Awaiting(activation)) = awaited_step(level.project.definition(), record)
+        else {
+            return Ok(Vec::new());
+        };
+        let mut path = vec![activation.instance().to_owned()];
+        if let Some(invoked) = level.project.invoking(activation.node_type()) {
+            let file = format!("{}-{}.toml", activation.number(), activation.instance());
+            let inner = invoked_folder(level.record).join(file);
+            if inner.exists() {
+                let text = crate::text::read_text(&inner, &inner.display().to_string())
+                    .map_err(|fault| Refusal::Project(ProjectFault::File(fault)))?;
+                let project = self.projects.of(invoked);
+                let below = Level {
+                    project,
+                    record: &inner,
+                    budget: project.budget(),
+                };
+                path.extend(self.awaited_path(below, &text)?);
+            }
+        }
+        Ok(path)
+    }
+}
+
 /// The step the run `record` is a record of awaits, found without running
 /// anything, as the scripted run would hand it back.
-fn awaited(definition: &WorkflowDefinition, record: &str) -> Result<Outcome, ScriptedRefusal> {
+fn awaited_step(definition: &WorkflowDefinition, record: &str) -> Result<Outcome, ScriptedRefusal> {
     let (mut run, _) = agconflo_core::Run::<ScriptFailure>::resume(definition, record)
         .map_err(ScriptedRefusal::Resume)?;
     match run.step() {
@@ -3286,6 +3345,136 @@ fn resumes_inside_invoked() {
         std::fs::read_to_string(moved.path("run.toml.invoked/2-second.toml")).expect("kept"),
         kept
     );
+
+    // Answered by its path, the invoked run ends and the run goes on.
+    let answered = runtime().block_on(answer(
+        plain(&manifest),
+        &record,
+        "second/s1",
+        Some("seen"),
+        None,
+    ));
+    assert_eq!(completed(answered), "seen+c");
+}
+
+/// The workflow two levels below the invoking one, in `deeper/`: `first`
+/// begins, `s1` is a router a person performs with one branch, to `s2`, a
+/// person's review, and `s3` adds and is designated.
+#[cfg(test)]
+fn deeper(scratch: &Scratch) {
+    scratch.write("deeper/types.toml", TYPES);
+    for (file, text) in SCRIPTS {
+        scratch.write(&format!("deeper/{file}"), text);
+    }
+    scratch.write(
+        "deeper/flow.toml",
+        "name = \"deeper\"\noutput = \"s3\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.s1]\nnode_type = \"stop\"\nbindings = { before = \"first\" }\nbranches = { on = [\"s2\"] }\n\n[instances.s2]\nnode_type = \"review\"\nbindings = { before = { from = \"s1\", input = \"before\" } }\n\n[instances.s3]\nnode_type = \"add\"\nbindings = { before = \"s2\" }\n",
+    );
+    scratch.write(
+        "deeper/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 20\npersons = [\"stop\", \"review\"]\n\n[scripts]\nbegin = \"begin.lua\"\nadd = \"add.lua\"\n",
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn invoked_person_step_by_path() {
+    let scratch = Scratch::new("invoked_person_step_by_path");
+    deeper(&scratch);
+    stage(
+        &scratch,
+        "stage",
+        &[],
+        20,
+        &[],
+        "\n[workflows]\nstaged = \"../deeper/manifest.toml\"\n",
+    );
+    scratch.write(
+        "stage/flow.toml",
+        "name = \"stage\"\noutput = \"s1\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.s1]\nnode_type = \"staged\"\nbindings = { first = \"first\" }\n",
+    );
+    let manifest = invoking(&scratch, 30, "");
+    let record = scratch.path("run.toml");
+    let files = [
+        record.clone(),
+        scratch.path("run.toml.invoked/2-second.toml"),
+        scratch.path("run.toml.invoked/2-second.toml.invoked/2-s1.toml"),
+    ];
+    let read = || -> Vec<String> {
+        files
+            .iter()
+            .map(|file| std::fs::read_to_string(file).expect("a record"))
+            .collect()
+    };
+
+    let stopped = runtime()
+        .block_on(start(plain(&manifest), &record, &brief("x")))
+        .expect("it starts");
+    let Outcome::Awaiting(step) = &stopped.outcome else {
+        panic!("a step inside is awaited: {stopped:?}")
+    };
+    assert_eq!(
+        (stopped.path.as_slice(), step.instance()),
+        (&["second".to_owned(), "s1".to_owned()][..], "s1")
+    );
+    assert_eq!(stopped.routes, Some(vec!["s2".to_owned()]));
+    let before = read();
+
+    // Named by anything but its path, refused naming the path, every record
+    // file as it was.
+    for wrong in ["s1", "second/s1", "second/s2/s1"] {
+        match runtime().block_on(answer(
+            plain(&manifest),
+            &record,
+            wrong,
+            None,
+            Some(&["s2".to_owned()]),
+        )) {
+            Err(Refusal::Run(ScriptedRefusal::NotAwaited { answered, offered })) => {
+                assert_eq!(answered, wrong);
+                assert_eq!(offered.as_deref(), Some("second/s1/s1"));
+            }
+            other => panic!("expected {wrong} refused, got {other:?}"),
+        }
+        assert_eq!(read(), before, "nothing written for {wrong}");
+    }
+
+    // While the run's record is held, an answer is refused by its lock.
+    let holder = RecordKeeper::resume(&record).expect("the record held");
+    match runtime().block_on(answer(
+        plain(&manifest),
+        &record,
+        "second/s1/s1",
+        None,
+        Some(&["s2".to_owned()]),
+    )) {
+        Err(Refusal::Record(KeeperRefusal::Held { .. })) => {}
+        other => panic!("expected the held record to refuse, got {other:?}"),
+    }
+    drop(holder);
+    assert_eq!(read(), before);
+
+    // Answered by the path: the router's route, then the review two levels
+    // down, whose text comes up through both to the run's result.
+    let (path, step) = awaiting_inside(runtime().block_on(answer(
+        plain(&manifest),
+        &record,
+        "second/s1/s1",
+        None,
+        Some(&["s2".to_owned()]),
+    )));
+    assert_eq!(
+        (path.as_slice(), step.instance()),
+        (&["second".to_owned(), "s1".to_owned()][..], "s2")
+    );
+    let answered = runtime().block_on(answer(
+        plain(&manifest),
+        &record,
+        "second/s1/s2",
+        Some("ok"),
+        None,
+    ));
+    assert_eq!(completed(answered), "ok+c+c");
 }
 
 #[cfg(test)]

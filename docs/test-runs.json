@@ -219,6 +219,24 @@
           "title": "agconflo-cli::command held_record_refused",
           "type": "test_run"
         },
+        "RUN_COMMAND_INVOKED_STEP_ANSWERED_BY_PATH": {
+          "executes": [
+            "TEST_COMMAND_INVOKED_STEP_ANSWERED_BY_PATH"
+          ],
+          "id": "RUN_COMMAND_INVOKED_STEP_ANSWERED_BY_PATH",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command invoked_step_answered_by_path",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_INVOKED_WORKFLOW_RUNS": {
+          "executes": [
+            "TEST_COMMAND_INVOKED_WORKFLOW_RUNS"
+          ],
+          "id": "RUN_COMMAND_INVOKED_WORKFLOW_RUNS",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command invoked_workflow_runs",
+          "type": "test_run"
+        },
         "RUN_COMMAND_KILLED_TOOL_STEP_PERFORMED_ALONE": {
           "executes": [
             "TEST_COMMAND_KILLED_TOOL_STEP_PERFORMED_ALONE"
@@ -1891,6 +1909,15 @@
           "id": "RUN_RUNNER_INVOKED_FAILURE_FAILS_STEP",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::invoked_failure_fails_step",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_INVOKED_PERSON_STEP_BY_PATH": {
+          "executes": [
+            "TEST_RUNNER_INVOKED_PERSON_STEP_BY_PATH"
+          ],
+          "id": "RUN_RUNNER_INVOKED_PERSON_STEP_BY_PATH",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::invoked_person_step_by_path",
           "type": "test_run"
         },
         "RUN_RUNNER_INVOKED_RECORD_BESIDE": {

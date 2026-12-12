@@ -345,12 +345,14 @@ that catches it, and where one is caught only in part the case says so.
    :test_kind: positive
    :coverage: full
 
-   Two levels deep: the run stops awaiting ``outer/middle/review``, a router's
-   step inside handed back with its routes. An answer naming ``review`` alone,
-   or ``outer/review``, is refused, every record file left as it was. While
-   the run is held by an answer in progress, a second answer is refused by
-   the lock. Answered by the path, the run completes, its result carrying the
-   person's text through both levels.
+   Two levels deep: the run stops awaiting ``second/s1/s1``, a router's step
+   a person performs, handed back with its routes. An answer naming ``s1``
+   alone, ``second/s1`` or ``second/s2/s1`` is refused naming the awaited
+   path, every record file left as it was. While the run's record is held,
+   an answer is refused by its lock. Answered by the path with a route, the
+   run stops at the review after it, ``second/s1/s2``; answered by that path
+   with text, it completes, its result carrying the person's text through
+   both levels.
 
    Catches: a step named by its own instance alone, an answer not reaching
    the invoking step, a file written without the invoking record held.
@@ -391,9 +393,10 @@ that catches it, and where one is caught only in part the case says so.
    :test_kind: positive
    :coverage: full
 
-   Through the binary: ``run`` exits 3 printing ``instance: stage/review``,
-   ``answer --instance review`` is refused with the awaited path named, and
-   ``answer --instance stage/review`` exits 0 printing the result.
+   Through the binary: ``run`` exits 3 printing ``instance: second/last`` and
+   telling on standard error that it awaits a person for ``second/last``;
+   ``answer --instance last`` exits 4 naming the awaited path; and
+   ``answer --instance second/last`` exits 0 printing the result.
 
    Catches: the invoked step's own instance printed.
 
