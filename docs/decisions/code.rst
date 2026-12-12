@@ -24,3 +24,29 @@ the items it shapes.
    the decision: a run ends in exactly one of four ways
    (``DEC_RUN_ENDS_ONE_WAY``), so ``RunEnding`` is exhaustive, and a caller
    handling its four cases has handled everything.
+
+.. dec:: The engine is written in Rust, as a Cargo workspace
+   :id: DEC_ENGINE_IN_RUST
+   :dec_status: accepted
+   :decided_on: 2026-08-14
+   :concerns: TOOL_CARGO
+   :statement: Agconflo shall be written in Rust, as a Cargo workspace whose core is a library with a strict public API and whose frontends are crates depending on it.
+
+   Stated as the planned shape in the README of the repository's first
+   commit, ``3e5f20e``, and held since; recorded here on 2026-12-12 when that
+   section left the README. The alternatives weighed then were not written
+   down. ``DEC_BEHAVIOUR_OWN_CRATE`` and ``DEC_RUNNER_CRATES`` say which crate
+   holds what, and a component's ``crate`` field where each part is.
+
+.. dec:: The public API changes without warning before a release
+   :id: DEC_API_CHANGES_WITHOUT_WARNING
+   :dec_status: accepted
+   :decided_on: 2026-08-14
+   :statement: Agconflo's public API shall change without warning or deprecation until a release of it says otherwise.
+
+   Stated in the README's status from the first commit, ``3e5f20e``:
+   "Expect the public API to change without warning", breaking changes
+   included; recorded here on 2026-12-12 when that section left the README.
+   Force-pushes are another matter, refused by ``DEC_MAIN_IS_PROTECTED``.
+   What the engine does today is what its feature requirements say, each
+   traced to code and tests.

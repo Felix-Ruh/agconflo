@@ -169,8 +169,10 @@ to answer, and an existing one was taken only where it answered as well
    as an entry document was the other, and it is one document again, read
    whole by every step.
 
-   What the README keeps beside the line is what has to be known before the
-   graph can be asked: how to install ``ubc``, which asks it.
+   What the README keeps beside the line is the setup of a clone, which
+   installs ``ubc``, the tool that asks the graph, and so has to be readable
+   before the graph can be. A second line points a person who only wants to
+   run a workflow at the usage needs (``DEC_USAGE_IS_A_NEED_TYPE``).
 
 .. dec:: A workflow, its flaws and its stopgaps are needs
    :id: DEC_WORKFLOW_KNOWLEDGE_IN_THE_GRAPH

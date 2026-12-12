@@ -279,10 +279,11 @@ thing in a new chat it'd just append it to a file again."
 
    The maintainer's words of 2026-12-12, of the README: "Maybe no md files
    should be a general rule in the project... Seems like another
-   documentation document to be integrated". The root README keeps the line
-   pointing at the graph, the maintainer's disclaimer, a paragraph saying what
-   Agconflo is, the steps installing the tool that asks the graph and the
-   licence (``DEC_ONE_LINE_ENTRY``); a workflow's README, a notes file and an
+   documentation document to be integrated". The root README keeps the
+   maintainer's disclaimer, a paragraph saying what Agconflo is, the lines
+   pointing at the graph, the setup of a clone, which installs the tool that
+   asks the graph, and the licence (``DEC_ONE_LINE_ENTRY``); a workflow's
+   README, a notes file and an
    agent instruction file are documents this rules out. The files a workflow
    is tested on are data standing in for another project, and a task text or
    a fixture project's README among them is about that project.
