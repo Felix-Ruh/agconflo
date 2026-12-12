@@ -2,7 +2,9 @@
 //!
 //! A manifest names a workflow document, its node type documents, a script
 //! for each node type a script performs, the node types a person performs,
-//! the node types a tool performs, and the run's budget and limits. The project reader reads all of it into
+//! the node types a tool performs, the node types another workflow performs,
+//! and the run's budget and limits. The project reader reads all of it, and
+//! every manifest it reaches, into
 //! what a scripted run is started with. A model mapping names the model each
 //! role is played by, and the model map reads it into the roster models are
 //! called through. A grants file names what a run's tools may do, and the
@@ -10,7 +12,8 @@
 //! performed in, and the tool performer performs one step's action in it. The record keeper holds a run's record file for one run at
 //! a time and replaces it with each record the run hands over. The runner
 //! starts, resumes, answers and checks a run from all of them, performing its
-//! tool steps as they come.
+//! tool steps as they come, and the steps another workflow performs by running
+//! that workflow, its record kept beside the run's.
 
 mod grants;
 mod keeper;

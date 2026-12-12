@@ -65,12 +65,12 @@ Each stage is an agconflo workflow of its own under `stages/`, started by `run.s
 **`run.sh` is a stopgap, and so is the split into seven workflows it drives.** The workflow
 belongs in one graph: its lists split into steps, its choices as branches, its git work and its
 checks as tool steps. The engine cannot hold it that way yet. Each gap is an engine need,
-filed in `Felix-Ruh/agconflo-issues` (`AGENTS.md`, "What the work is for"). As each need is
-built, the workflow moves into the graph and `run.sh` shrinks, until it goes.
+filed in `Felix-Ruh/agconflo-issues` (`AGENTS.md`, "What the work is for"). The workflow is
+rebuilt on the engine once the needs below it depends on are built, and `run.sh` goes then.
 
 | what stands in for the graph | the engine need that removes it |
 |---|---|
-| seven workflows chained by `run.sh`, each a straight chain with at most one loop | #1 a workflow invoked as a node of another; #4 a loop inside a loop, and a loop working on what an earlier one made |
+| seven workflows chained by `run.sh`, each a straight chain with at most one loop | #1 a workflow invoked as a node of another (built: README, "A workflow as a node"); #4 a loop inside a loop, and a loop working on what an earlier one made |
 | `run.sh` starting one run for each planned edit, planned test, suspicion and change to take out again | #2 a step run once for each item of a list |
 | a step that skips itself in code where the graph should branch: `shows.lua` answers "unclear" without asking when the command broke down | #3 two alternative branches meeting again |
 | `run.sh` copying the project for each check and throwing the copy away, and a grants file of its own for the stages that only read | #6 a throwaway copy of a granted folder, and a folder read-only for some steps only |

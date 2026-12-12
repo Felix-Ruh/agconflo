@@ -87,7 +87,8 @@ component requirement whose subject is anything else.
    :statement: Run record shall write each refused call an exchange holds with the identifier and node type the model gave it, its arguments and its answer.
 
    ``DEC_RECORD_HOLDS_REFUSED_CALLS``, beside ``CREQ_RECORD_HOLDS_EXCHANGES``.
-   The record is of version 5 from here on.
+   The record was of version 5 from here on, and is of version 6 since it
+   also holds what was spent elsewhere (``CREQ_RECORD_HOLDS_ELSEWHERE``).
 
    Failure modes:
 
