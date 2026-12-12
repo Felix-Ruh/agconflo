@@ -1,0 +1,92 @@
+===================================================
+Evidence from the issue workflow on the local model
+===================================================
+
+What was measured on 2026-12-12 while the issue workflow was built in small
+steps and run on the local model: how small steps answer, what one run cost,
+what the engine refused, and how the model's server can be set for it.
+
+.. evd:: Small steps answer in form on the local model
+   :id: EVD_SMALL_STEPS_ON_THE_LOCAL_MODEL
+   :evd_kind: prototype
+   :observed_on: 2026-12-12
+   :concerns: TOOL_MODEL_SERVER
+   :observation: Steps asking for a yes or no, one sentence or a short list came back in the required form on the first ask in 9 of 9 probes on the local model, thinking about 300 tokens for a yes or no and 1400 to 4200 for a five-item list.
+
+   A probe workflow of one model node asking one question of a fixed form,
+   through a shared module that checks the form, run for each of the three
+   forms on the local Qwen4
+   35B A3B model at about 42 tokens a second, its thinking counted through a
+   logging pass-through. A yes or no took 7 to 18 s, a sentence 300 to 450
+   tokens of thinking, a list 33 to 98 s.
+
+.. evd:: One run holds one loop that matters
+   :id: EVD_ONE_LOOP_PER_RUN
+   :evd_kind: prototype
+   :observed_on: 2026-12-12
+   :observation: The engine refused a loop inside a loop, a loop fed by an earlier loop's result, and two alternative branches meeting again, each before anything ran.
+
+   Probed with model-free workflows written for each shape. The refusals are
+   the ones ``DEC_PAIRING_IS_WIRING`` gives, and each became an engine issue
+   in Felix-Ruh/agconflo-issues (#3, #4) under
+   ``STKH_ENGINE_FROM_WORKFLOW_NEEDS``.
+
+.. evd:: Each item of a list in its own run, without the engine's help
+   :id: EVD_PER_ITEM_WITHOUT_THE_ENGINE
+   :evd_kind: prototype
+   :observed_on: 2026-12-12
+   :observation: A model-free loop handing each item of a three-item list to an activation of its own took 14 activations, and one model node with a shell tool in a container answered right in 5 s.
+
+   The cost of working through a list item by item with what the engine has
+   today, the evidence behind Felix-Ruh/agconflo-issues#2.
+
+.. evd:: The issue workflow's first full run on the local model
+   :id: EVD_FIRST_FULL_RUN
+   :evd_kind: measurement
+   :observed_on: 2026-12-12
+   :concerns: TOOL_MODEL_SERVER
+   :observation: On the rotate fixture the issue workflow ran 3 h 56 min to exit 0 and one commit, its fix right and 13 of its checks passing, while 3 of the 4 fixes its review made changed behaviour the task never mentioned.
+
+   The defect was reproduced by experiment in 104 s with a control case the
+   workflow added itself, the fix was two quote characters, made at the first
+   try, and ten tests were added. The review raised 20 suspicions in 2 h 50
+   min, five repeating another, and confirmed four by experiment. What went
+   wrong, each a flaw of the workflow recorded on its own: the review fixing
+   what the change did not break; nine files of experiments in the commit; no
+   test shown to fail without the main fix, the proof reversing patches that
+   later edits had touched; a verdict contradicting its own observation; four
+   steps stopped at the limit of 30 model calls, one after 32 minutes; and a
+   commit message counting 25 suspicions for 20, a fault of the driver. Its
+   stages ran as small workflows joined by a shell driver, the stopgap the
+   workflow's own needs name.
+
+.. evd:: A step's thinking is bounded by nothing
+   :id: EVD_A_STEP_THOUGHT_TEN_MINUTES
+   :evd_kind: measurement
+   :observed_on: 2026-12-12
+   :concerns: TOOL_MODEL_SERVER, TOOL_GENAI
+   :observation: One review step asked for up to four things that could be wrong with a diff thought for 588 s and wrote 21974 tokens before its four-line answer; agconflo sends a model no request options at all.
+
+   In the first full run. In all 18 of its calls over 5000 tokens, 94 to 100
+   per cent of the sentences of the thinking were distinct: long thinking,
+   not a loop. The maintainer's words of 2026-12-12 on capping it: "some
+   tasks are more complicated than others, so limiting thinking might have
+   negative consequences". What the engine lacks is the means to set a
+   request's options for a role at all, Felix-Ruh/agconflo-issues#10.
+
+.. evd:: The local model's server set for small steps
+   :id: EVD_STEPS_PRESET_MEASURED
+   :evd_kind: measurement
+   :observed_on: 2026-12-12
+   :concerns: TOOL_MODEL_SERVER
+   :observation: A preset of 64k context, the default batch and multi-token prediction at depth 3 generated 62.7 tok/s against 37.9 for the long-session preset, and four requests at once at 64k each gave 84.4 tok/s in total against 61.8 for one.
+
+   Measured back to back on the development machine with an 8k-token prompt,
+   384 tokens generated, the median of three. A smaller free margin than the
+   default crashed with out of memory on the first request, so the margin
+   stays. Several requests at once add up in total: two gave 73.6 tok/s,
+   four 84.4, and four of 16k each 102.4. The maintainer's words on what
+   counts: "the total tok/s is more important than per request, as 60 tok/s
+   on two requests is still 1.5 times as fast as only one request would be".
+   The preset ``workflows/issue/models.toml`` names has one slot, since
+   nothing sends steps side by side yet (Felix-Ruh/agconflo-issues#11).

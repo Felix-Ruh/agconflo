@@ -110,3 +110,36 @@ does.
    Closing across two repositories was seen to work on 2026-12-12, when #88
    closed Felix-Ruh/agconflo-issues#9; the check is what notices the day it
    does not.
+
+.. rule:: A model step asks one small question
+   :id: RULE_STEP_ASKS_ONE_SMALL_QUESTION
+   :during: ACT_WORKFLOW
+   :derived_from: STKH_SMALL_STEPS
+   :follows: DEC_ONE_QUESTION_PER_MODEL_STEP
+   :supported_by: EVD_SMALL_STEPS_ON_THE_LOCAL_MODEL
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: An agent writing a development workflow shall give each model step one question whose answer is a yes or no, a sentence or a short list where it can be.
+
+   A list is made in one step and each item handled in a step of its own that
+   knows nothing of the others. The less a step writes, the more reliably it
+   answers in form.
+
+.. rule:: A model step's thinking is not capped
+   :id: RULE_NO_CAP_ON_THINKING
+   :during: ACT_WORKFLOW
+   :derived_from: STKH_SMALL_STEPS
+   :supported_by: EVD_A_STEP_THOUGHT_TEN_MINUTES
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: never
+   :checked: review
+   :statement: An agent writing a development workflow shall set no limit on how long a model step thinks.
+
+   The maintainer's words of 2026-12-12: "some tasks are more complicated
+   than others, so limiting thinking might have negative consequences". A
+   step that thinks too long is asked too wide a question, and the answer is
+   a narrower question. A guard against a call that never ends is another
+   thing, far above what any step needs (Felix-Ruh/agconflo-issues#10).

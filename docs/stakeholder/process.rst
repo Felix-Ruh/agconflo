@@ -306,3 +306,15 @@ and that nothing about Agconflo is documented anywhere else.
    copies of it elsewhere, and nothing could be elsewhere while the graph
    lacks what an agent needs. And from ``STKH_REASONS_IN_THE_GRAPH``, which
    asks the same of the reasons for the source code alone.
+
+.. stkh_req:: Agconflo is built on the newest versions
+   :id: STKH_NEWEST_VERSIONS
+   :stakeholder: maintainer
+   :statement: Agconflo shall be built on the newest release of each dependency and tool it uses, pinned exactly.
+
+   Stated by the maintainer on 2026-08-14, emphatically and for everything -
+   libraries, command-line tools, language editions, toolchains - as the
+   agent memory of the time recorded it; the words themselves were not kept.
+   A pre-release is preferred where it carries a feature the project
+   actually needs, as ubc's did with Cypher. Newest is not unpinned: an exact
+   version keeps a build reproducible, and a bump is a commit of its own.
