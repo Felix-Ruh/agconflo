@@ -2,10 +2,13 @@
 //! that some code does not compile.
 //!
 //! Each snippet becomes the body of `main` in its own project under
-//! `<target>/compile-fail/<case>/`, depending on this crate by path, checked
-//! with `cargo check`. A snippet that compiles, a refusal with another error
-//! code, and cargo not starting at all each fail the assertion.
+//! `<target>/compile-fail/<case>/`, depending on this crate by path, given the
+//! repository's lock file and checked with `cargo check`. A snippet that
+//! compiles, a refusal with another error code, cargo not starting at all, and
+//! a project built with a package version the repository's lock file does not
+//! pin each fail the assertion.
 
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -36,7 +39,8 @@ pub(crate) fn assert_compiles(case: &str, body: &str) {
 
 /// `Ok` when the snippet compiles, otherwise cargo's error output.
 fn check(case: &str, body: &str) -> Result<(), String> {
-    let root = target_dir().join("compile-fail");
+    let (workspace, target) = workspace();
+    let root = target.join("compile-fail");
     let project = root.join(case);
     std::fs::create_dir_all(project.join("src")).expect("the case directory can be created");
 
@@ -55,6 +59,10 @@ fn check(case: &str, body: &str) -> Result<(), String> {
         format!("fn main() {{\n    {body}\n}}\n"),
     )
     .expect("the snippet can be written");
+    // The repository's lock file, in place of the one an earlier check left.
+    let locked = std::fs::read_to_string(workspace.join("Cargo.lock"))
+        .expect("the repository's lock file can be read");
+    std::fs::write(project.join("Cargo.lock"), &locked).expect("the lock file can be written");
 
     let output = Command::new(env!("CARGO"))
         .args(["check", "--offline", "--quiet", "--color", "never"])
@@ -63,6 +71,17 @@ fn check(case: &str, body: &str) -> Result<(), String> {
         .output()
         .unwrap_or_else(|error| panic!("cargo could not be started: {error}"));
 
+    let built = std::fs::read_to_string(project.join("Cargo.lock"))
+        .expect("the project's lock file can be read");
+    let pinned = packages(&locked);
+    for (name, version) in packages(&built) {
+        assert!(
+            name == format!("compile-fail-{case}")
+                || pinned.contains(&(name.clone(), version.clone())),
+            "`{case}` was built with {name} {version}, which the repository's lock file does not pin"
+        );
+    }
+
     if output.status.success() {
         Ok(())
     } else {
@@ -70,9 +89,30 @@ fn check(case: &str, body: &str) -> Result<(), String> {
     }
 }
 
-/// The workspace's target directory, as `cargo metadata` names it. Panics when
-/// cargo cannot be started or fails, or its output names no target directory.
-fn target_dir() -> PathBuf {
+/// Each package a lock file names, with its version.
+fn packages(lock: &str) -> BTreeSet<(String, String)> {
+    let value = |line: &str, key: &str| {
+        line.strip_prefix(key)
+            .and_then(|rest| rest.strip_prefix(" = \""))
+            .and_then(|rest| rest.strip_suffix('"'))
+            .map(str::to_owned)
+    };
+    let mut found = BTreeSet::new();
+    let mut name = None;
+    for line in lock.lines() {
+        if let Some(named) = value(line, "name") {
+            name = Some(named);
+        } else if let (Some(version), Some(named)) = (value(line, "version"), name.take()) {
+            found.insert((named, version));
+        }
+    }
+    found
+}
+
+/// The workspace's root and its target directory, as `cargo metadata` names
+/// them. Panics when cargo cannot be started or fails, or its output lacks
+/// either.
+fn workspace() -> (PathBuf, PathBuf) {
     let output = Command::new(env!("CARGO"))
         .args([
             "metadata",
@@ -91,8 +131,11 @@ fn target_dir() -> PathBuf {
     );
     let metadata: serde_json::Value =
         serde_json::from_slice(&output.stdout).expect("cargo metadata prints JSON");
-    metadata["target_directory"]
-        .as_str()
-        .map(PathBuf::from)
-        .expect("cargo metadata names the target directory")
+    let named = |field: &str| {
+        metadata[field]
+            .as_str()
+            .map(PathBuf::from)
+            .unwrap_or_else(|| panic!("cargo metadata names no {field}"))
+    };
+    (named("workspace_root"), named("target_directory"))
 }
