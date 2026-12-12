@@ -23,3 +23,61 @@ were taken over.
    closes one by naming it. Issue files kept outside any repository were the
    alternative, and lose the tracker: no state, no link from the pull request
    that settles one.
+
+.. dec:: The repository is public from its first commit
+   :id: DEC_PUBLIC_FROM_THE_FIRST_COMMIT
+   :dec_status: accepted
+   :decided_on: 2026-08-14
+   :concerns: TOOL_UBC, TOOL_GIT
+   :statement: Agconflo's repository shall be public and open source from its first commit, under MIT or Apache-2.0 at the user's option.
+
+   ubCode, which ``ubc`` is, is free for open-source projects, and the
+   requirements toolchain rests on it. There is no private phase: everything
+   in any commit, removed later or not, is visible to anyone for good, which
+   is why no secret and no personal data is ever committed. The dual licence
+   is the Rust ecosystem's: Apache-2.0 adds a patent grant MIT lacks, and MIT
+   keeps the compatibility with GPLv2 that Apache-2.0 alone breaks.
+
+.. dec:: main is protected, the owner included
+   :id: DEC_MAIN_IS_PROTECTED
+   :dec_status: accepted
+   :decided_on: 2026-08-17
+   :concerns: TOOL_GH, TOOL_GIT
+   :statement: Agconflo's main branch shall take every change through a pull request whose required checks passed, with no bypass for the repository's owner.
+
+   A gate the only contributor can step around is not a gate, so a direct
+   push to main is refused. Both CI jobs pass on a branch up to date with
+   main, commits are signed, history stays linear - a merge by squash or
+   rebase, never a merge commit - and force-pushes and deletion are blocked.
+
+   Zero approving reviews, because GitHub allows nobody to approve their own
+   pull request, and on a repository with one contributor any other count
+   would leave main unmergeable for good; it becomes one the day there is a
+   second. The required checks are met only because the run a push starts
+   attaches to the pull request's head commit, ``ci.yml`` having no
+   ``pull_request`` trigger: true of a branch of this repository and not of
+   a fork, whose first pull request will never report its checks until that
+   trigger is added.
+
+   Read again on 2026-12-12 and unchanged (``EVD_MAIN_PROTECTION_READ``). The
+   live configuration is ``gh api repos/Felix-Ruh/agconflo/branches/main/protection``;
+   required signatures sit at an endpoint of their own, which a PUT of the
+   protection object cannot switch on.
+
+.. dec:: The commit hook skips what it cannot run, and CI decides
+   :id: DEC_HOOK_SKIPS_CI_DECIDES
+   :dec_status: accepted
+   :decided_on: 2026-08-16
+   :concerns: TOOL_GIT, TOOL_UBC, TOOL_NEXTEST
+   :statement: Agconflo's commit hook shall skip a gate whose tool is missing or unlicensed, saying so, and leave continuous integration as the authority.
+
+   A clone without ``ubc`` skips the documentation gates with the command
+   that installs it; without nextest the tests run under ``cargo test``; a
+   workspace with no crates skips the Rust steps. ``ubc``'s open-source grant
+   is looked up over the network and cached for a few days, ``docs/`` is past
+   the free tier of ``ubc check``, and the formatter and Cypher queries need
+   the grant at any size (``EVD_CODELINKS_FREE_TIER``), so a machine offline longer than the cache lasts
+   checks no documentation, and is told so. The grant's absence exits as a
+   real defect does, so the hook tells them apart by the message. CI has the
+   grant, runs every gate and fails hard. The hook is a courtesy; main's
+   protection is the gate (``DEC_MAIN_IS_PROTECTED``).
