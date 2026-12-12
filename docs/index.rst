@@ -132,3 +132,4 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    process/record
    process/query-graph
    process/verification
+   process/plan

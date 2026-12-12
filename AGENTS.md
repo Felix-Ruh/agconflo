@@ -6,10 +6,9 @@ it here — one copy is the only copy that stays true.
 
 This file is the working mode: how a change gets from a request to a merged commit. It applies to
 any agent or contributor working in this repository, an agent that is a node of one of Agconflo's
-own workflows included. An agent working as a step of a workflow has nobody to ask: where this
-file says to wait for approval or to stop and ask, it decides by itself, unless its workflow
-gives that decision to a person in a step of its own, and its run keeps what it decided. It
-never pushes, opens a pull request or merges.
+own workflows included. An agent working as a step of a workflow decides by itself where this
+file says to ask (`RULE_WORKFLOW_STEP_DECIDES_ALONE`), and never pushes, opens a pull request or
+merges.
 
 The short version: **plan before implementing, gather facts from the files rather than from
 recollection, verify by running rather than by reasoning, and review your own diff before
@@ -50,7 +49,7 @@ description, and whoever merges it looks afterwards whether the issue is closed.
 1. A change is requested.
 2. **Gather facts from the repository first**: the rules of `ACT_GATHER` and `ACT_QUERY_GRAPH`
    in the requirements graph.
-3. **Present a plan** in the format below, and wait for approval.
+3. **Present a plan**, and wait for approval: the rules of `ACT_PLAN` in the requirements graph.
 4. **Implement as a series of commits**, one at a time, each independently verifiable, with the
    gates green between each.
 5. **Review your own diff before each commit.** A green gate is the input to that review, not a
@@ -68,37 +67,7 @@ Its rules are in the requirements graph: `MATCH (r:rule)-[:during]->(a:activity 
 
 ## Planning
 
-Analyse the options from the files and the data, then present **one recommendation per decision**
-with the alternatives and concretely why each lost. A plan that ends in a list of open questions
-hands back the work it existed to do. Where a decision genuinely cannot be made from what is in the
-repository, that is a stop-and-ask, not a bullet list.
-
-**Decide what can be measured, and say what you decided.** Nearly every choice here is settled by
-reading a file, running a query or running an experiment, and doing that is the work. Asking about
-one instead spends a round trip to arrive where the measurement already was. Present the decision
-and the evidence for it; a reader who disagrees can say so, and that is cheaper than a question
-nobody needed.
-
-### The plan format
-
-- **Lead with anything that changes scope**, or that might be cut. A fact discovered while
-  gathering that invalidates part of the request belongs in the first paragraph, not an appendix.
-- **A decision table**: `# | Decision | Recommended | Alternatives considered`. One recommendation
-  per row, never a question. The alternatives column says *why* each was rejected, concretely — "an
-  enum change needs its own fixture", not "that seemed worse".
-- **Reasoning from this repository**, with numbers read out of it rather than recalled.
-- **Pitfalls**, numbered, each naming the concrete failure it prevents.
-- **Build order as N commits**, each independently verifiable.
-- **Tests**: positive briefly, error-path at length, with the reason each case matters.
-- **A self-evaluation**: what is most likely to be wrong, what cannot be verified, what is most
-  likely to grow in scope.
-- End by inviting approval or a cut.
-
-Keep it tight. Tables and short paragraphs; padding costs the reader time and gains nothing.
-
-**Experiments are part of planning, not a failure of it.** When a detail is uncertain, run
-something and roll it back — a throwaway fixture, a query, a scratch clone. Replanning because an
-experiment contradicted the plan is the normal outcome, not a mistake to hide.
+Its rules are in the requirements graph: `MATCH (r:rule)-[:during]->(a:activity {id: "ACT_PLAN"}) RETURN r.id, r.statement`.
 
 ## The V-Model: what a requirement answers to, and how it changes
 
@@ -180,27 +149,7 @@ cannot check that the analysis is any good - that is the review's - only that on
 
 ## Changing behaviour: two stages
 
-When a defect is reported or a behaviour has to change, the thinking comes first and the code
-second, as two separate turns.
-
-**Stage 1 — analyse. Change nothing.**
-
-- Gather the facts from the files first. This is what reveals that a fix has a different shape than
-  the report implied.
-- Several real options, each with why it would or would not work *here*.
-- **One recommendation**, with the alternatives and concretely why they lost.
-- **Pitfalls**, numbered.
-- **Which tests to add** — positive, defect-catching and error-path, named correctly (below).
-- Self-evaluation: what is expected to be wrong, and what cannot be verified.
-
-**Stage 2 — implement, only after approval.**
-
-**Stage 3 — review the diff before committing.** Standing, and not something to wait to be asked
-for.
-
-**Bundling is expected.** Three defects means stage 1 for all three in one message, then one
-approval covering the batch. Do not interleave — no implementing the first while the second is
-still unapproved.
+Its rules are rules of planning, in the requirements graph (`RULE_ANALYSE_BEFORE_CHANGING_BEHAVIOUR`, `RULE_BUNDLE_ANALYSES`).
 
 ## Before every commit: review your own diff
 
@@ -486,7 +435,6 @@ would be refused for before it is added to the script's `HELD`.
   a development workflow was shown to have ("What the work is for");
 - an existing requirement that is right for its own parents cannot hold beside new work - two
   stakeholder requirements conflict, and resolving that is the stakeholder's;
-- the work needs a decision the plan has not pinned **and that no measurement can settle**;
 - anything is about to be merged, or anything a workflow run produced is about to be pushed.
 
 ## Never
