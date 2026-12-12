@@ -653,3 +653,14 @@ against.
    applying during nothing, ``RULE_KL_NO_ACTIVITY``, is reported as
    ``contains_too_few``. Each half catches what the other passes: presence by
    ``contains`` with ``minContains``, the type of every target by ``items``.
+
+.. evd:: ubc grants no licence in a linked worktree
+   :id: EVD_UBC_NO_GRANT_IN_A_WORKTREE
+   :concerns: TOOL_UBC, TOOL_GIT
+   :evd_kind: measurement
+   :observed_on: 2026-12-12
+   :observation: In a linked git worktree of the repository's clone, ubc check refused with Not determined to be an open source project and Requires active license, the 122 files over the free tier of 5.
+
+   Measured with ubc 0.35.0 on the host, the worktree removed afterwards; the
+   clone it was made from checked clean. ``EVD_UBC_REFUSES_A_WORKTREE`` is the
+   same refusal inside a container.

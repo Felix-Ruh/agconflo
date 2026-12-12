@@ -190,3 +190,21 @@ compacted, speaking with the maintainer, and its shell.
    :authority: do
    :checked: review
    :statement: An agent shall look up the version of a dependency or tool it names, never state one from memory, and pin it exactly.
+
+.. rule:: Subagents run on Opus or Sonnet, and few
+   :id: RULE_SUBAGENTS_ON_OPUS_OR_SONNET
+   :during: ACT_GATHER, ACT_PLAN, ACT_REVIEW
+   :derived_from: STKH_SELF_HOSTING
+   :concerns: TOOL_CLAUDE_CODE
+   :ears_pattern: ubiquitous
+   :audience: chat
+   :authority: do
+   :checked: review
+   :statement: An agent working in a chat shall start a subagent only on Opus or Sonnet, chosen by how hard its task is, and only where it is worth what it costs.
+
+   The maintainer's words of 2026-12-12: "you can't use fable subagents, only
+   opus or sonnet depending on how difficult the task is", and "prpbably try
+   avoiding subagents for this task, ... as they are indirectly more
+   expensive anyway (since they all have to regain the context from
+   scratch)". A subagent left without a model inherits the session's; its
+   long work is written to a file as it goes, so a stop loses nothing.

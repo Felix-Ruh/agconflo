@@ -192,3 +192,16 @@ held, and whether the metamodel takes the types and links that hold it.
 
    Confirmed by the maintainer the same day. The machine has run Kubuntu
    since 2026-12, with no such policy; the trap returns with Windows.
+
+.. evd:: How Claude Code's memory and session-start hook behave
+   :id: EVD_CLAUDE_CODE_MEMORY_AND_HOOK
+   :evd_kind: vendor_doc
+   :observed_on: 2026-12-12
+   :concerns: TOOL_CLAUDE_CODE
+   :observation: Claude Code's documentation says autoMemoryEnabled false in a project's settings turns its memory off, a session-start hook's output enters the session up to 10000 characters, and AGENTS.md is read only without a CLAUDE.md.
+
+   Read in its pages on memory and on hooks on 2026-12-12. The setting may
+   also be given as ``CLAUDE_CODE_DISABLE_AUTO_MEMORY=1``, and a hook may hand
+   its text as ``additionalContext``; the hook runs again when a session is
+   resumed. With neither CLAUDE.md nor AGENTS.md, a session is given no text
+   of the project's but what a hook prints (``DEC_ONE_LINE_ENTRY``).

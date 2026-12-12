@@ -15,7 +15,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: Development workflows are measured on a weak model
    :id: DEC_WORKFLOWS_ON_A_WEAK_MODEL
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-09-27
    :supported_by: EVD_JUDGE_WEIGHS_WHAT_WAS_RAISED
    :statement: Agconflo's development workflows shall be built and measured with deepseek-v4.1-flash for every model step, the judge's included.
@@ -236,3 +236,25 @@ elsewhere, and none of these changes them.
    the pass limit (``EVD_CLOSING_WORDS_BANNED_OUTRIGHT``). The judge's form
    now asks which set the sentence declares complete, and a finding whose
    answer is NONE is not counted (``EVD_CLOSING_WORD_NAMES_ITS_SET``).
+
+.. dec:: Development workflows are built and measured on the local model
+   :id: DEC_WORKFLOWS_ON_THE_LOCAL_MODEL
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :supersedes: DEC_WORKFLOWS_ON_A_WEAK_MODEL
+   :supported_by: EVD_SMALL_STEPS_ON_THE_LOCAL_MODEL, EVD_FIRST_FULL_RUN
+   :concerns: TOOL_MODEL_SERVER
+   :statement: Agconflo's development workflows shall be built and measured with the local Qwen4 35B A3B model at 4-bit quantisation for every model step.
+
+   The maintainer's words of 2026-12-12: "For the local model see the ~
+   memories, I want to use the Q4 version with the Q6 table, as configured for
+   dsh." The model the development machine serves, with the preset for small
+   steps ``workflows/issue/models.toml`` names (``EVD_STEPS_PRESET_MEASURED``).
+
+   What ``DEC_WORKFLOWS_ON_A_WEAK_MODEL`` held still holds: a workflow is there
+   to make a small model do what it could not do in one call, so its worth is
+   measured with one, and a stronger model in any step hides whether the
+   structure did the work. The model is local now: it needs no key, so no
+   provider key from the environment is ever in reach
+   (``RULE_NO_PROVIDER_KEY_FROM_THE_ENVIRONMENT``), and a run costs nothing
+   but time.
