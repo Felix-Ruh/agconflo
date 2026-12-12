@@ -91,6 +91,14 @@ error, since code comes after its requirement; the review report
    refusal is evidence only beside a neighbouring snippet that is seen to
    compile.
 
+   Each project is given the repository's lock file before every check, and a
+   project found built with a package version that file does not pin fails
+   its case. Left to resolve by itself, a project took whichever versions the
+   machine's registry cache held, and none at all once a pinned version had
+   been yanked (``EVD_SNIPPET_PROJECT_RESOLVED_AFRESH``). ``--locked`` is not
+   passed: the repository's file names more packages than a snippet's project
+   uses, and cargo refuses under it to write the file without them.
+
 .. code_note:: A workflow definition holds every malformed shape
    :id: NOTE_WORKFLOW_SHAPE
 

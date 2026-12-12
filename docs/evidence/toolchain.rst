@@ -521,3 +521,28 @@ against.
    Cargo's documentation calls the build directory's layout internal and
    subject to change, and dates this change to 1.100.0. The target directory
    is a field of ``cargo metadata``'s output, which it documents.
+
+.. evd:: A snippet project with no lock file resolves apart from the repository's
+   :id: EVD_SNIPPET_PROJECT_RESOLVED_AFRESH
+   :evd_kind: measurement
+   :observed_on: 2026-12-12
+   :observation: With no lock file of its own, a compile-fail case's project was built with equivalent 1.0.3 where the repository pins 1.0.2, and with the pinned serde_core 1.0.229 yanked its check stopped with "version 1.0.229 is yanked".
+
+   CI passed on ``main`` on 2026-12-04 and failed those three functions on
+   2026-12-12 on a branch that changed only documents (run 48984773549: 413
+   run, 410 passed, 3 failed). crates.io gives 2026-12-08 as the day
+   ``serde_core 1.0.229`` was yanked. The workspace itself still built: a
+   version a lock file pins may be a yanked one, and a fresh resolution may
+   not choose it.
+
+   Taken again on the development machine. With a target directory holding no
+   earlier snippet project and a cargo home filled that day by ``cargo fetch
+   --locked``, the three functions failed with CI's message. With the
+   machine's usual cargo home, whose index was older than the yank, they
+   passed, and the lock file cargo had written for a snippet's project named
+   ``equivalent 1.0.3``.
+
+   With the repository's lock file written into each project before its
+   check, all three passed in both, and the project's lock file named
+   ``equivalent 1.0.2``. ``cargo check --offline --locked`` on such a project
+   stopped with "cannot update the lock file ... because --locked was passed".
