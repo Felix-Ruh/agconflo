@@ -292,7 +292,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
 .. dec:: Comments and docstrings say what the code does
    :id: DEC_COMMENTS_SAY_WHAT
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-09-25
    :supported_by: EVD_SOURCE_COMMENTS_COUNTED
    :statement: Agconflo's comments and docstrings shall describe what its code does, and not why it does so or which needs it relates to.
@@ -323,10 +323,53 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    (``EVD_CODELINKS_COMMA_DROPS_MARKER``), so only a check reading the source
    itself can see it.
 
-   The length of a comment is reported for review, not gated: whether a long
-   block holds a reason is a question whose honest answer is sometimes no. Each
-   crate is held once its comments have been brought to the decisions above,
-   so the gate is green on every commit of the way there.
+   The length of a comment is ``DEC_COMMENT_BLOCKS_RATCHETED``'s. Each crate
+   is held to these two checks once its comments have been brought to the
+   decisions above, so the gate is green on every commit of the way there.
+
+.. dec:: A comment says what its item is in at most three lines
+   :id: DEC_COMMENT_BLOCKS_AT_MOST_THREE_LINES
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :supersedes: DEC_COMMENTS_SAY_WHAT
+   :supported_by: EVD_EXPLANATIONS_IN_COMMENTS_COUNTED, EVD_CODELINKS_READS_SHELL_AND_YAML
+   :statement: Agconflo's comments and docstrings shall say what their item is in blocks of at most three lines and leave every explanation to a need they name.
+
+   The maintainer's words of 2026-12-12: "nothing should have any long
+   explanations and those places should instead link to where they can
+   actually be found in the docs", and "go" to a plan setting the limit at
+   three lines in every language (Felix-Ruh/agconflo-issues#13).
+
+   What ``DEC_COMMENTS_SAY_WHAT`` held still holds: a docstring says what its
+   item does, takes, gives back and how it fails, never why. It held no
+   length, because an argument list is long for a good reason; one longer
+   than three lines now goes to the need the item names. The need is named by
+   a codelinks marker where ubc reads one - Rust, a shell script, ``ci.yml``
+   (``EVD_CODELINKS_READS_SHELL_AND_YAML``) - by its id in a comment line in
+   TOML, Cypher, Lua and the commit hook, and by its id in a schema rule's
+   message, JSON holding no comments. Two lines were the
+   alternative, and leave a docstring too little to say what a function
+   takes and gives back.
+
+.. dec:: The commit gate refuses a long comment block a change writes
+   :id: DEC_COMMENT_BLOCKS_RATCHETED
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :supported_by: EVD_EXPLANATIONS_IN_COMMENTS_COUNTED
+   :concerns: TOOL_SH, TOOL_GIT
+   :statement: Agconflo's commit gate shall refuse a comment block of more than three lines wherever a change writes a line of it.
+
+   301 blocks stood over the limit when it was set
+   (``EVD_EXPLANATIONS_IN_COMMENTS_COUNTED``), and moving each needs its
+   explanation found in the graph or written there first. So the commit hook
+   (``--staged``) and CI against the merge base (``--since``) refuse a long
+   block only where a change adds or rewrites a line of it, and a change that
+   deletes lines from one passes: the count can only fall. CI lists the
+   rest; once none is left it fails on any (``--strict``).
+
+   Gating every block at once was the alternative, and would refuse every
+   commit until all were moved; a listing alone was the other, and would let
+   a new long block in while the old ones were being moved.
 
 .. dec:: The test results file carries an empty version
    :id: DEC_RUNS_FILE_VERSION_EMPTY

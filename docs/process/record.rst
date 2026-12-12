@@ -262,11 +262,10 @@ thing in a new chat it'd just append it to a file again."
    Where the file's language is one codelinks reads (Rust, shell, YAML and
    the others in ``EVD_CODELINKS_LANGUAGES``), the link is a marker, which the
    graph reads as a need of its own. Elsewhere - TOML, JSON, Cypher - it is a
-   comment naming the need's id, until a marker is measured to work there.
-   The explanations already outside are moved by Felix-Ruh/agconflo-issues#13,
-   which also settles ``DEC_COMMENTS_SAY_WHAT``'s "no length limit" for a
-   docstring that is all interface; until then this rule holds for what is
-   newly written.
+   comment naming the need's id (``EVD_CODELINKS_READS_SHELL_AND_YAML``,
+   ``DEC_COMMENT_BLOCKS_AT_MOST_THREE_LINES``). The explanations already
+   outside are moved by Felix-Ruh/agconflo-issues#13; until then this rule
+   holds for what is newly written.
 
 .. rule:: No Markdown document about Agconflo
    :id: RULE_NO_MARKDOWN_DOCUMENT

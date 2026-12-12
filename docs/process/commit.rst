@@ -20,7 +20,8 @@ How an agent makes a commit and a pull request, and who pushes and merges.
    .githooks`` is set. It scans the staged changes for credentials, checks
    and format-checks the requirements project, runs the Cypher gates and the
    metamodel's self-test, refuses a changed requirement with no change record,
-   a need id in a Rust comment and a Markdown file, then runs ``cargo fmt --check``,
+   a need id in a Rust comment, a Markdown file and a comment block over three
+   lines, then runs ``cargo fmt --check``,
    ``clippy -D warnings`` and the tests. Each gate can be run by hand:
 
    - ``sh .githooks/pre-commit`` - all of them;
@@ -33,6 +34,7 @@ How an agent makes a commit and a pull request, and who pushes and merges.
    - ``sh scripts/change-records.sh --staged`` - every changed requirement has a record;
    - ``sh scripts/comment-rules.sh`` - no need id in a comment, every marker well formed;
    - ``sh scripts/markdown-files.sh`` - no Markdown file but the README and fixture data;
+   - ``sh scripts/comment-length.sh --staged`` - no comment block over three lines written, ``sh scripts/comment-length.sh`` lists the rest;
    - ``sh scripts/worktree-selftest.sh`` - the self-tests leave a worktree's repository alone.
 
    The metamodel self-test runs only when what can affect it is staged, and

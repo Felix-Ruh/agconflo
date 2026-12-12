@@ -902,3 +902,28 @@ needs_fields = [
     { name = "implements", type = "list[str]", default = [] },
     { name = "follows", type = "list[str]", default = [] },
 ]
+
+# The shell scripts' markers (EVD_CODELINKS_READS_SHELL_AND_YAML).
+[codelinks.projects.scripts]
+remote_url_pattern = "https://github.com/Felix-Ruh/agconflo/blob/{commit}/{path}#L{line}"
+
+[codelinks.projects.scripts.source_discover]
+src_dir = "../scripts"
+include = ["**/*.sh"]
+comment_type = "bash"
+
+[codelinks.projects.scripts.analyse]
+get_oneline_needs = true
+get_need_id_refs = false
+
+[codelinks.projects.scripts.analyse.oneline_comment_style]
+start_sequence = "@"
+end_sequence = "\n"
+field_split_char = ","
+needs_fields = [
+    { name = "title", type = "str" },
+    { name = "id", type = "str" },
+    { name = "type", type = "str", default = "impl" },
+    { name = "implements", type = "list[str]", default = [] },
+    { name = "follows", type = "list[str]", default = [] },
+]

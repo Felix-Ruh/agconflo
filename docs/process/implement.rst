@@ -36,7 +36,7 @@ tie it to the graph (``STKH_REASONS_IN_THE_GRAPH``).
    :id: RULE_COMMENT_SAYS_WHAT
    :during: ACT_IMPLEMENT, ACT_TEST, ACT_REVIEW
    :derived_from: STKH_REASONS_IN_THE_GRAPH
-   :follows: DEC_COMMENTS_SAY_WHAT
+   :follows: DEC_COMMENT_BLOCKS_AT_MOST_THREE_LINES
    :ears_pattern: ubiquitous
    :audience: all
    :authority: do
@@ -56,8 +56,24 @@ tie it to the graph (``STKH_REASONS_IN_THE_GRAPH``).
      body of the need that owns the relation;
    - how an item does what it does: nowhere in its docstring.
 
-   How long a docstring may be is being settled under
-   Felix-Ruh/agconflo-issues#13 (``RULE_NO_EXPLANATION_OUTSIDE_THE_GRAPH``).
+   How long a docstring may be is ``RULE_COMMENT_AT_MOST_THREE_LINES``'s.
+
+.. rule:: A comment block is at most three lines
+   :id: RULE_COMMENT_AT_MOST_THREE_LINES
+   :during: ACT_IMPLEMENT, ACT_REVIEW, ACT_WORKFLOW
+   :derived_from: STKH_NOTHING_DOCUMENTED_OUTSIDE_THE_GRAPH
+   :follows: DEC_COMMENT_BLOCKS_AT_MOST_THREE_LINES
+   :refines: RULE_NO_EXPLANATION_OUTSIDE_THE_GRAPH
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: never
+   :checked: gate
+   :statement: An agent shall write no comment or docstring block of more than three lines.
+
+   A block is a run of lines starting with the file's comment mark, a marker
+   line apart. ``scripts/comment-length.sh`` refuses one a change writes a
+   line of (``DEC_COMMENT_BLOCKS_RATCHETED``) and lists the rest; a long
+   block a change touches is brought under the limit in that change.
 
 .. rule:: A reason disguised as a description is moved out
    :id: RULE_REASON_DISGUISED_AS_DESCRIPTION

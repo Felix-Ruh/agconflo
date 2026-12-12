@@ -245,3 +245,32 @@ held, and whether the metamodel takes the types and links that hold it.
    with the ruling in its words and the date from ``date``. It committed on a
    branch of its own through the whole commit hook, 440 tests included, in
    29 turns and 4 min 17 s. No folder of memory appeared for the clone.
+
+.. evd:: How much explanation stood in comments outside the graph
+   :id: EVD_EXPLANATIONS_IN_COMMENTS_COUNTED
+   :evd_kind: measurement
+   :observed_on: 2026-12-12
+   :observation: On main at 0b5bbf3, comment blocks of over two lines held 1596 lines in the files other than Rust and the needs' documents, and 1768 lines in 375 blocks in Rust; docs/schemas.json held 15100 characters of message.
+
+   Counted by a scratch script over the tracked files, a block being a run of
+   lines starting with the file's comment mark, in 79 files holding any:
+   ``docs/ubproject.toml`` held 425 such lines, the commit hook 239 and
+   ``ci.yml`` 135. Of the Rust blocks 307 had three to five lines, 52 six to
+   twelve and 16 more. 50 of the 81 schema messages ran over 120 characters.
+   Over three lines, the limit
+   ``DEC_COMMENT_BLOCKS_AT_MOST_THREE_LINES`` set, ``scripts/comment-length.sh``
+   counted 301 blocks.
+
+.. evd:: codelinks reads a marker in a shell script and in YAML
+   :id: EVD_CODELINKS_READS_SHELL_AND_YAML
+   :evd_kind: measurement
+   :observed_on: 2026-12-12
+   :concerns: TOOL_UBC
+   :observation: With comment_type bash and yaml and include globs of **/*.sh and **/*.yml, ubc 0.35.0 made trace needs with their code_url and follows link of markers in a script and in ci.yml; the commit hook, which has no extension, gave none.
+
+   Measured in a scratch clone at ``0b5bbf3``, a codelinks project each and a
+   ``src-trace`` directive each, with a ``# @`` marker shaped as the Rust ones
+   are. An include naming a file, ``impact.sh`` or ``pre-commit``, found
+   nothing, and nor did ``**/pre-commit``; ``shell`` is no ``comment_type``,
+   ``bash`` is. So the commit hook names its needs by id, as TOML, JSON,
+   Cypher and Lua do.

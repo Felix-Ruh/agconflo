@@ -152,6 +152,13 @@ jobs:
           sh scripts/markdown-files.sh --selftest
           sh scripts/markdown-files.sh
 
+      # RULE_COMMENT_AT_MOST_THREE_LINES, DEC_COMMENT_BLOCKS_RATCHETED.
+      - name: Comment length
+        run: |
+          sh scripts/comment-length.sh --selftest
+          sh scripts/comment-length.sh --since "$(git merge-base HEAD origin/main)"
+          sh scripts/comment-length.sh
+
       # Both self-tests above, run for commits from a linked worktree of a
       # throwaway repository, which must leave that repository alone. Git alone.
       - name: Self-tests from a worktree
