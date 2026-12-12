@@ -1,0 +1,81 @@
+================
+Writing a script
+================
+
+How a node type's Lua script reads its inputs, calls a model and gives its
+output (``DEC_USAGE_IS_A_NEED_TYPE``).
+
+.. usage:: A script reads its inputs and returns one context
+   :id: USE_SCRIPT
+   :written_in: script
+   :specified_by: CREQ_HOST_RUNS_THE_SCRIPT, CREQ_HOST_ONE_CONTEXT, CREQ_HOST_NOTHING_OUTSIDE, CREQ_VALUE_RENDER_JOINED
+
+   It is handed its inputs by parameter and the host functions.
+   ``host.output`` is the type its output is declared as, ``host.text``
+   makes a context of a text, ``host.compose`` one of contexts, and
+   ``:render()`` reads one as text.
+
+   .. code-block:: lua
+
+      local given, host = ...
+      local claim = given.claim:render()
+      return host.text(host.output, "CLAIM " .. claim)
+
+.. usage:: A script requires a module by its name
+   :id: USE_SCRIPT_REQUIRE
+   :written_in: script
+   :specified_by: CREQ_HOST_REQUIRE_RUNS_MODULE, CREQ_HOST_REQUIRE_UNSUPPLIED, CREQ_HOST_REQUIRE_WHILE_RUNNING
+
+   A module is given nothing but its name, so a helper needing the host
+   functions is handed ``host`` by the script.
+
+   .. code-block:: lua
+
+      local given, host = ...
+      local help = require('help')
+      return help.answer(host, given.claim)
+
+.. usage:: A script asks a model by its role
+   :id: USE_SCRIPT_COMPLETE
+   :written_in: script
+   :specified_by: CREQ_ROSTER_ROLE_TO_MODEL, CREQ_HOST_PROMPT_IS_A_CONTEXT, CREQ_HOST_MODEL_ANSWER, CREQ_HOST_MODEL_CALL_LIMIT
+
+   The prompt is a context, and the answer one of the type the script
+   names, or of ``host.output`` when it names none; a router's script names
+   it. ``RULE_PROMPT_SHARED_PART_FIRST`` says how to order a prompt.
+
+   .. code-block:: lua
+
+      local given, host = ...
+      local prompt = host.text(host.output, "Name one thing this change could break.\n\n" .. given.diff:render())
+      return host.complete('reviewing', prompt)
+
+.. usage:: A script asks a decisions model to choose
+   :id: USE_SCRIPT_DECIDE
+   :written_in: script
+   :specified_by: CREQ_HOST_GIVES_CHOICE, CREQ_HOST_REFUSES_BAD_QUESTIONS, CREQ_HOST_REFUSES_CHOICE_WITH_CALLS, CREQ_ROSTER_REFUSES_BAD_ANSWER
+
+   Questions by name, each with its instructions and two options or more;
+   back come the answer as a context of the type named and each question's
+   ``choice`` and ``confidence``. Only an instance declaring no calls asks.
+
+   .. code-block:: lua
+
+      local given, host = ...
+      local answer, chosen = host.decide('routing', given.review, {
+        verdict = { instructions = "Is the draft ready?", options = { accept = "ready", revise = "not yet" } },
+      }, 'verdict')
+      if chosen.verdict.choice == 'accept' then host.route({ 'finisher' }) else host.route({ 'drafter' }) end
+
+.. usage:: A router's script names where its run goes
+   :id: USE_SCRIPT_ROUTE
+   :written_in: script
+   :specified_by: CREQ_HOST_ROUTE_NAMED, CREQ_HOST_REFUSES_ROUTE, CREQ_RUN_REFUSES_BAD_ROUTE
+
+   Once, with the instances of one branch in any order, or none; the script
+   returns nothing.
+
+   .. code-block:: lua
+
+      local given, host = ...
+      host.route({ 'drafter' })

@@ -1,0 +1,86 @@
+==================
+Writing a manifest
+==================
+
+How a workflow's documents, scripts, modules, tools and invoked workflows are
+named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
+
+.. usage:: A manifest names a workflow's documents and scripts
+   :id: USE_MANIFEST
+   :written_in: manifest
+   :specified_by: CREQ_PROJECT_READS_THE_MANIFEST, CREQ_PROJECT_REFUSES_MISSING_KEYS, CREQ_PROJECT_REFUSES_UNKNOWN_KEYS, CREQ_BEHAVIOURS_PERSON_OR_SCRIPT
+
+   Each path is relative to the manifest. A node type a person performs is
+   listed under ``persons`` and has no script.
+
+   .. code-block:: toml
+
+      workflow = "flow.toml"
+      types = ["types.toml"]
+      budget = 10                 # the most activations a run may make
+      persons = ["review"]
+
+      [scripts]
+      draft = "draft.lua"
+
+.. usage:: A manifest limits what each activation of a script may do
+   :id: USE_MANIFEST_LIMITS
+   :written_in: manifest
+   :specified_by: CREQ_HOST_INSTRUCTION_LIMIT, CREQ_HOST_MEMORY_LIMIT, CREQ_HOST_MODEL_CALL_LIMIT
+
+   Each of the three is optional; left out, it is ten million instructions,
+   64 MiB and one model call.
+
+   .. code-block:: toml
+
+      [limits]
+      instructions = 10000000
+      memory = 67108864           # bytes
+      model_calls = 30
+
+.. usage:: A manifest names the modules its scripts share
+   :id: USE_MANIFEST_MODULES
+   :written_in: manifest
+   :specified_by: CREQ_PROJECT_READS_MODULES, CREQ_BEHAVIOURS_REFUSE_MODULE_FAULTS
+
+   Under the name a script requires each by (``USE_SCRIPT_REQUIRE``).
+
+   .. code-block:: toml
+
+      [modules]
+      help = "lib/help.lua"
+
+.. usage:: A manifest names the node types that are tools
+   :id: USE_MANIFEST_TOOLS
+   :written_in: manifest
+   :specified_by: CREQ_PROJECT_READS_TOOLS, CREQ_PROJECT_REFUSES_TOOL_FAULTS, CREQ_PROJECT_READS_TOOL_ENVIRONMENT, CREQ_PROJECT_REFUSES_ENVIRONMENT_FAULTS, CREQ_PERFORMER_PERFORMS_THE_ACTION, CREQ_PERFORMER_FAILURE_AS_TEXT, CREQ_SANDBOX_CONTAINER_PER_NAME, CREQ_RUNNER_STEPS_IN_THEIR_ENVIRONMENT
+   :concerns: TOOL_DOCKER
+
+   Each value is an action: ``read`` takes the parameter ``path``,
+   ``write`` takes ``path`` and ``text``, ``run`` takes ``command``, and the
+   node type declares them. A tool may name its image, by digest, and its
+   container, by name; one naming its own image names a container of its own.
+   What the tools may reach is the grants file's (``USE_GRANTS``).
+
+   .. code-block:: toml
+
+      [tools]
+      read_file = "read"
+      write_file = "write"
+      run_tests = { action = "run", image = "python@sha256:cea0e6040540fb2b965b6e7fb5ffa00871e632eef63719f0ea54bca189ce14a6", container = "py" }
+
+.. usage:: A manifest names the node types other workflows perform
+   :id: USE_MANIFEST_WORKFLOWS
+   :written_in: manifest
+   :specified_by: CREQ_PROJECT_READS_WORKFLOWS, CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION, CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_RECORD, CREQ_RUNNER_HANDS_ON_THE_BUDGET, CREQ_RUNNER_SETTLES_INVOKED_ENDING, CREQ_RUNNER_INVOKED_TOOLS
+
+   By the path of each workflow's manifest. Each parameter of the node type
+   is named for the instance of the invoked workflow it fills, an instance
+   with one parameter nothing binds, of the same type; the node type's
+   output is of the type of that workflow's output. ``agconflo check`` names
+   every mismatch.
+
+   .. code-block:: toml
+
+      [workflows]
+      check = "stages/check/manifest.toml"

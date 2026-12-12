@@ -1,0 +1,102 @@
+==============================================
+Writing a workflow and its node type documents
+==============================================
+
+How a workflow's graph and its node types are written, as TOML documents a
+manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
+
+.. usage:: A node type declares its parameters and its output
+   :id: USE_NODE_TYPE
+   :written_in: types
+   :specified_by: CREQ_READER_TYPES, CREQ_CATALOGUE_DECLARED_ONCE
+
+   A node type a model may call carries a ``description``, which the model
+   is shown.
+
+   .. code-block:: toml
+
+      [types.expect]
+      required = { claim = "note", command = "note" }
+      output = "note"
+
+      [types.sh]
+      description = "Run one shell command with `sh -c` in the folder /work."
+      required = { command = "note" }
+      output = "note"
+
+.. usage:: A workflow names its instances, their bindings and its output
+   :id: USE_WORKFLOW
+   :written_in: workflow
+   :specified_by: CREQ_READER_WORKFLOW, CREQ_VALIDATOR_BINDING_RESOLVES, CREQ_RUN_COMPLETES, CREQ_READER_CALLS
+
+   A binding names, for each parameter, the instance whose output it reads;
+   an instance with a parameter nothing binds takes it as an argument of the
+   run. ``calls`` names the node types an instance's model may call.
+
+   .. code-block:: toml
+
+      name = "check"
+      output = "result"
+
+      [instances.claim]
+      node_type = "given"
+
+      [instances.experiment]
+      node_type = "experiment"
+      calls = ["sh"]
+      bindings = { claim = "claim" }
+
+.. usage:: A router's node type declares that it routes and no output
+   :id: USE_ROUTER_TYPE
+   :written_in: types
+   :specified_by: CREQ_READER_READS_ROUTES, CREQ_READER_ROUTER_DECLARES_NO_OUTPUT
+
+   .. code-block:: toml
+
+      [types.route]
+      required = { draft = "note", review = "note" }
+      routes = true                # and no output
+
+.. usage:: A router's instance declares its branches
+   :id: USE_ROUTER_BRANCHES
+   :written_in: workflow
+   :specified_by: CREQ_READER_READS_BRANCHES, CREQ_VALIDATOR_BRANCHES, CREQ_RUN_REFUSES_UNDECLARED_BRANCH
+
+   Each branch names the instances a route taking it goes on to; every
+   instance an edge out of the router enters is in one branch.
+
+   .. code-block:: toml
+
+      [instances.router]
+      node_type = "route"
+      bindings = { draft = "drafter", review = "reviewer" }
+      branches = { again = ["drafter"], done = ["finisher"] }
+
+.. usage:: An instance after a router reads one of the router's inputs
+   :id: USE_ROUTED_INPUT
+   :written_in: workflow
+   :specified_by: CREQ_READER_READS_ROUTED_INPUT, CREQ_VALIDATOR_ROUTED_INPUT, CREQ_VALIDATOR_ROUTER_GIVES_ONLY_INPUTS, CREQ_RUN_WALKS_ROUTED
+
+   By naming the router and the input, made by the node that made it.
+
+   .. code-block:: toml
+
+      [instances.finisher]
+      node_type = "finish"
+      bindings = { draft = { from = "router", input = "draft" } }
+
+.. usage:: A binding going back round a loop declares its first context
+   :id: USE_LOOP_FIRST
+   :written_in: workflow
+   :specified_by: CREQ_READER_READS_FIRST, CREQ_SCHEDULER_GIVES_FIRST, CREQ_VALIDATOR_CYCLE_STARTED, CREQ_RUN_HOLDS_DECLARED_FIRST, CREQ_SCHEDULER_GIVES_ONE_PASS, CREQ_VALIDATOR_REPORTS_UNPAIRED
+
+   An edge going back repeats part of a workflow. ``first`` beside ``from``
+   is the text read on the first pass, of the parameter's type; ``--arg``
+   gives no parameter a binding holds. A loop no router ends is stopped by
+   the budget.
+
+   .. code-block:: toml
+
+      [instances.drafter]
+      node_type = "draft"
+      bindings = { brief = "brief", previous = { from = "router", input = "draft", first = { text = "" } } }
