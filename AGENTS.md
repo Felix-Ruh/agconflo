@@ -12,6 +12,36 @@ The short version: **plan before implementing, gather facts from the files rathe
 recollection, verify by running rather than by reasoning, and review your own diff before
 committing.**
 
+## What the work is for
+
+Agconflo's engine is given what its own development workflows are shown to need
+(`STKH_ENGINE_FROM_WORKFLOW_NEEDS`), and this repository does nothing else: a workflow is written
+the way its work wants to be done, what the engine cannot do for it becomes a requirement of the
+engine, the requirement is built, the workflow is rewritten to use it, and it runs again. The
+README has the loop under "How it is built". For whoever works here it means four things.
+
+- **A limit of the engine is a finding, never a constraint.** When a workflow cannot be written
+  or run the way its work wants - a loop that cannot sit where it belongs, a choice that has to
+  hide in a script, a list that cannot be split, anything a shell script around `agconflo` has to
+  do - do not design around it. Write down what the workflow needs, in terms that would hold for
+  any workflow, with what was measured, as an issue (below).
+- **A need a workflow was shown to have is a stakeholder requirement already.** The maintainer
+  gave his word for all of them at once, so writing one is not the stop-and-ask that inventing a
+  stakeholder requirement otherwise is. It is written like any other - a property and not a
+  mechanism, naming no workflow - and built through the V. A decision resting on "no workflow
+  needs this" is superseded on the evidence of one that does, by a new decision, the ordinary
+  way. Existing requirements still change only by the change procedure.
+- **A stopgap says that it is one.** Where a workflow has to keep running before the engine can
+  do what it needs, the workaround is named as such in the workflow's README and in the issue,
+  with what removes it, and it goes when that is built.
+- **Nothing in the engine knows a workflow.** What is built is the general capability. The
+  workflow that showed the need is its evidence and its first user.
+
+**Issues** are kept in a private repository, `Felix-Ruh/agconflo-issues`, because this one is
+public and its issues would be too: `gh issue list -R Felix-Ruh/agconflo-issues`. A pull
+request here names the issue it settles as `Closes Felix-Ruh/agconflo-issues#N` in its
+description, and whoever merges it looks afterwards whether the issue is closed.
+
 ## The cycle
 
 1. A change is requested.
@@ -501,9 +531,10 @@ would be refused for before it is added to the script's `HELD`.
   to build it", not "never two deliberate pieces".
 - **Stage explicit paths** rather than everything, so scratch files cannot ride along.
 - **Never use `git commit --no-verify` to get past a gate.**
-- **Nothing is pushed without explicit approval.** An instruction to implement is not an
-  instruction to push, and approval does not carry from one commit to the next. When a commit is
-  ready and unpushed, say so and stop.
+- **An agent working in a chat pushes its own branch and opens its pull request itself**, once
+  the gates are green and both reviews above are done. Merging is the maintainer's. **What a run
+  of a development workflow produces is never pushed and never opened as a pull request**: it is
+  there to be compared with the work done by hand, not to be shipped.
 
 ## Reporting
 
@@ -520,11 +551,12 @@ would be refused for before it is added to the script's `HELD`.
 - a wording rule rejects a statement believed to be correct, since changing a rule is a decision
   rather than a workaround;
 - a golden file moves that was not predicted;
-- a requirement cannot be written without inventing a new `stkh_req` parent;
+- a requirement cannot be written without inventing a new `stkh_req` parent, unless it is a need
+  a development workflow was shown to have ("What the work is for");
 - an existing requirement that is right for its own parents cannot hold beside new work - two
   stakeholder requirements conflict, and resolving that is the stakeholder's;
 - the work needs a decision the plan has not pinned **and that no measurement can settle**;
-- anything is about to be pushed, opened or merged.
+- anything is about to be merged, or anything a workflow run produced is about to be pushed.
 
 ## Never
 

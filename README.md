@@ -14,6 +14,26 @@ That is the deliberate opposite of frameworks where state is one mutable shared 
 lands in an LLM's context window is emergent. Here, *"what was in this call's context window, and
 where did every byte come from?"* has an exact answer.
 
+## How it is built
+
+Agconflo is built by running its own development workflows on itself and giving the engine what
+they turn out to need. **That loop is what this repository is for, and all it is for**
+(`STKH_ENGINE_FROM_WORKFLOW_NEEDS`):
+
+1. A development workflow is written the way its work wants to be done: every step as small as
+   it goes, every list split, every choice a branch of the graph.
+2. Where the engine cannot express that, or cannot run it, the gap is written down as a
+   requirement of the engine, in terms that hold for any workflow.
+3. The requirement is built, through the process in [AGENTS.md](AGENTS.md).
+4. The workflow is rewritten to use it and run again, and shows the next gap.
+
+So a limit of the engine is never something a workflow is designed around. A script beside a
+workflow doing what its graph should say, a step that hides a choice in its code, a run cut into
+several because one cannot hold it: each stands where a requirement has not been written yet. A
+stopgap may keep a workflow running until the engine catches up, and it says that it is one. The
+engine has no list of features of its own to work through; what it is given next is what its
+workflows were last shown to lack.
+
 ## Status
 
 **Pre-alpha. Nodes run as scripts, call models or wait for a person, a model can call another node
