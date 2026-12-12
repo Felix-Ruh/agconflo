@@ -102,6 +102,12 @@ pub enum ScriptFailure {
         /// Whether what differs is the offer rather than the window.
         offer: bool,
     },
+    /// The caller performed the step elsewhere, and reported that it failed,
+    /// for this reason.
+    Reported {
+        /// The reason, exactly as the caller gave it.
+        reason: String,
+    },
 }
 
 /// What is wrong with a call a model made.
@@ -174,6 +180,7 @@ impl fmt::Display for ScriptFailure {
                 "resumed, the script sent another {} than its record holds for exchange {exchange}",
                 if *offer { "offer" } else { "window" }
             ),
+            Self::Reported { reason } => f.write_str(reason),
         }
     }
 }

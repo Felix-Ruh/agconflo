@@ -113,9 +113,10 @@ that catches it, and where one is caught only in part the case says so.
    :coverage: partial
 
    A person's step answered with text and three activations spent elsewhere:
-   the record handed over after it counts the three, with the place named.
-   In a run of budget exactly what the step and its spending need, where the
-   step's output is the designated result, the run completes.
+   the record handed over after it counts the three, with the place named,
+   and holds the step's output. With a budget exactly enough for the step
+   before it, the step, its spending and the step after it, the run
+   completes; with one less it ends over its budget.
 
    Catches: reported after the answer.
 
@@ -125,8 +126,10 @@ that catches it, and where one is caught only in part the case says so.
    :test_kind: error_path
    :coverage: partial
 
-   A router's step answered with text and spending is refused as text for a
-   router's step, and no record is handed over: the spending went nowhere.
+   A step the run does not await, answered with text and spending, is refused
+   naming the step answered; a router's step answered with text and spending
+   is refused as text for a router's step. Neither hands a record over: the
+   spending went nowhere.
 
    Catches: dropped when the answer is refused.
 
@@ -138,9 +141,11 @@ that catches it, and where one is caught only in part the case says so.
 
    A person's step answered as failed with a reason spanning two lines: the
    run ends with that instance failed, and the failure carries the reason
-   byte for byte. Nothing after the step runs.
+   byte for byte and is told as it. Nothing after the step runs, and no
+   record is handed over.
 
-   Catches: the reason changed or dropped, the run going on.
+   Catches: the reason changed or dropped, the run going on, a record handed
+   over after it.
 
 .. test_case:: A step answered as out of budget ends the run over its budget
    :id: TEST_SCRIPTED_ANSWERED_OVER_BUDGET_ENDS_RUN
@@ -149,10 +154,10 @@ that catches it, and where one is caught only in part the case says so.
    :coverage: full
 
    A person's step of a run of budget 6 answered as out of budget with five
-   activations spent for it: the run ends over its budget, carrying 6, and the
-   last record handed over counts the five.
+   activations spent for it: the run ends over its budget, carrying 6, and no
+   record is handed over.
 
-   Catches: the spending not reported first, ended as a failure.
+   Catches: ended as a failure, a record handed over after it.
 
 .. test_case:: A manifest's workflows are read, each manifest once
    :id: TEST_PROJECT_READS_WORKFLOWS

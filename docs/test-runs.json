@@ -2847,6 +2847,24 @@
           "title": "agconflo-core scheduler::unresolved_source_never_ready",
           "type": "test_run"
         },
+        "RUN_SCRIPTED_ANSWERED_FAILURE_ENDS_RUN": {
+          "executes": [
+            "TEST_SCRIPTED_ANSWERED_FAILURE_ENDS_RUN"
+          ],
+          "id": "RUN_SCRIPTED_ANSWERED_FAILURE_ENDS_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::answered_failure_ends_run",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_ANSWERED_OVER_BUDGET_ENDS_RUN": {
+          "executes": [
+            "TEST_SCRIPTED_ANSWERED_OVER_BUDGET_ENDS_RUN"
+          ],
+          "id": "RUN_SCRIPTED_ANSWERED_OVER_BUDGET_ENDS_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::answered_over_budget_ends_run",
+          "type": "test_run"
+        },
         "RUN_SCRIPTED_ANSWER_ELSEWHERE_REFUSED": {
           "executes": [
             "TEST_SCRIPTED_ANSWER_ELSEWHERE_REFUSED"
@@ -2854,6 +2872,15 @@
           "id": "RUN_SCRIPTED_ANSWER_ELSEWHERE_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-lua scripted::answer_elsewhere_refused",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_ANSWER_WITH_SPENT_COUNTED": {
+          "executes": [
+            "TEST_SCRIPTED_ANSWER_WITH_SPENT_COUNTED"
+          ],
+          "id": "RUN_SCRIPTED_ANSWER_WITH_SPENT_COUNTED",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::answer_with_spent_counted",
           "type": "test_run"
         },
         "RUN_SCRIPTED_ARGUMENTS_FROM_ANOTHER_SOURCE_FAIL": {
@@ -3079,6 +3106,15 @@
           "id": "RUN_SCRIPTED_REFUSAL_REPLAYED",
           "test_outcome": "passed",
           "title": "agconflo-lua scripted::refusal_replayed",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_REFUSED_ANSWER_SPENDS_NOTHING": {
+          "executes": [
+            "TEST_SCRIPTED_REFUSED_ANSWER_SPENDS_NOTHING"
+          ],
+          "id": "RUN_SCRIPTED_REFUSED_ANSWER_SPENDS_NOTHING",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::refused_answer_spends_nothing",
           "type": "test_run"
         },
         "RUN_SCRIPTED_REFUSED_CALL_ANSWERED": {

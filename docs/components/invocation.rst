@@ -124,11 +124,16 @@ grammatical subject of the requirements allocated to it, as the gate in
    own kind, carrying the caller's text exactly, so the ending says which
    instance and why, as a failing script's does.
 
+   What was spent for the step is reported to the run first, and no record is
+   handed over after it, as for any failing activation.
+
    Failure modes:
 
    - **The reason changed or dropped**: a failure saying nothing of which
      invoked node failed.
    - **The run going on** past a failed step.
+   - **A record handed over after it**, holding the spending, which a resume
+     would count a second time.
 
 .. comp_req:: A step answered as out of budget ends the run over its budget
    :id: CREQ_HOST_ENDS_ANSWERED_OVER_BUDGET
@@ -137,11 +142,16 @@ grammatical subject of the requirements allocated to it, as the gate in
    :ears_pattern: event
    :statement: When the awaited step is answered as having run out of the budget handed on for it, Script host shall report what was spent for it and end the run as over its budget.
 
+   No record is handed over after it, as none is after any activation that
+   fails: the last one handed over stays the run's, the step still awaited
+   in it, so that a resume settles the step again and its spending is counted
+   once.
+
    Failure modes:
 
-   - **The spending not reported first**, so the run's record says less was
-     spent than was.
    - **Ended as a failure** of the step.
+   - **A record handed over after it**, holding the spending: a resume reports
+     the spending again and counts it twice.
 
 .. comp_req:: A manifest gives the node types workflows perform, every manifest reached read once
    :id: CREQ_PROJECT_READS_WORKFLOWS
