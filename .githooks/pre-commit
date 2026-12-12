@@ -317,6 +317,15 @@ sh scripts/comment-rules.sh --selftest > /dev/null ||
 sh scripts/comment-rules.sh --staged ||
     fail "a comment names a need or a marker is malformed - see RULE_NO_NEED_ID_IN_A_RUST_COMMENT and RULE_NO_COMMA_IN_A_MARKER_TITLE in the requirements graph"
 
+# --- Markdown files ----------------------------------------------------------
+# RULE_NO_MARKDOWN_DOCUMENT.
+
+echo "pre-commit: Markdown files"
+sh scripts/markdown-files.sh --selftest > /dev/null ||
+    fail "the Markdown check did not refuse what it must - run 'sh scripts/markdown-files.sh --selftest'"
+sh scripts/markdown-files.sh --staged ||
+    fail "a Markdown file is staged - see RULE_NO_MARKDOWN_DOCUMENT in the requirements graph"
+
 # --- self-tests from a worktree ----------------------------------------------
 # A commit from a linked worktree hands this hook GIT_DIR and GIT_INDEX_FILE as
 # absolute paths into the repository, and the two self-tests above build scratch

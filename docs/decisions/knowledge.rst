@@ -246,7 +246,9 @@ to answer, and an existing one was taken only where it answered as well
    Removed once what they held was in the graph, and copied with the
    project's memory to a folder outside every place an agent loads from, to
    check the migration against and for nothing else. ``RULE_NO_NOTES_FILE``
-   is the rule; ``"autoMemoryEnabled": false`` in ``.claude/settings.json``
+   is the rule, and the gate of ``RULE_NO_MARKDOWN_DOCUMENT`` refuses an
+   AGENTS.md or a CLAUDE.md anywhere in the tree as it refuses any Markdown
+   file; ``"autoMemoryEnabled": false`` in ``.claude/settings.json``
    keeps Claude Code from writing a memory again
    (``EVD_CLAUDE_CODE_MEMORY_AND_HOOK``), which no check in the repository
    could see, since the memory lives outside it. A rule alone was the

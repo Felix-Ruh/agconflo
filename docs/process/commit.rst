@@ -19,8 +19,8 @@ How an agent makes a commit and a pull request, and who pushes and merges.
    ``.githooks/pre-commit``, in force once ``git config core.hooksPath
    .githooks`` is set. It scans the staged changes for credentials, checks
    and format-checks the requirements project, runs the Cypher gates and the
-   metamodel's self-test, refuses a changed requirement with no change record
-   and a need id in a Rust comment, then runs ``cargo fmt --check``,
+   metamodel's self-test, refuses a changed requirement with no change record,
+   a need id in a Rust comment and a Markdown file, then runs ``cargo fmt --check``,
    ``clippy -D warnings`` and the tests. Each gate can be run by hand:
 
    - ``sh .githooks/pre-commit`` - all of them;
@@ -32,6 +32,7 @@ How an agent makes a commit and a pull request, and who pushes and merges.
    - ``sh scripts/import-test-runs.sh --check`` - the committed runs are current;
    - ``sh scripts/change-records.sh --staged`` - every changed requirement has a record;
    - ``sh scripts/comment-rules.sh`` - no need id in a comment, every marker well formed;
+   - ``sh scripts/markdown-files.sh`` - no Markdown file but the README and fixture data;
    - ``sh scripts/worktree-selftest.sh`` - the self-tests leave a worktree's repository alone.
 
    The metamodel self-test runs only when what can affect it is staged, and

@@ -276,7 +276,7 @@ thing in a new chat it'd just append it to a file again."
    :ears_pattern: ubiquitous
    :audience: all
    :authority: never
-   :checked: review
+   :checked: gate
    :statement: An agent shall write no Markdown file about Agconflo other than the root README.
 
    The maintainer's words of 2026-12-12, of the README: "Maybe no md files
@@ -285,7 +285,9 @@ thing in a new chat it'd just append it to a file again."
    maintainer's disclaimer, a paragraph saying what Agconflo is, the lines
    pointing at the graph, the setup of a clone, which installs the tool that
    asks the graph, and the licence (``DEC_ONE_LINE_ENTRY``); a workflow's
-   README, a notes file and an
-   agent instruction file are documents this rules out. The files a workflow
-   is tested on are data standing in for another project, and a task text or
-   a fixture project's README among them is about that project.
+   README, a notes file and an agent instruction file are documents this
+   rules out. The files a workflow is tested on are data standing in for
+   another project, and a task text or a fixture project's README among them
+   is about that project: under ``workflows/*/fixtures/``, the one place
+   ``scripts/markdown-files.sh`` lets a Markdown file be, beside the README.
+   The commit hook and CI run it.
