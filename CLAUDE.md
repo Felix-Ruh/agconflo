@@ -12,12 +12,12 @@ to write down and build, never something to design the workflow around.
 
 This file covers only what is specific to running as Claude Code here.
 
-## This project keeps no agent memory
+## Recording what you learn
 
-Everything needed is in the repository: `README.md`, `AGENTS.md`, and `docs/` for the requirements
-themselves. Do not create memory files for this project, and do not treat anything outside the
-repository as authoritative. When something is worth keeping, it belongs in one of those files, in
-a commit that can be reviewed.
+What you learn or are told goes into the requirements graph as needs, never into a file or a
+memory. Its rules are needs too, being moved there with the rest of this file:
+
+    tools/ubc query cypher --project docs --strict 'MATCH (r:rule)-[:during]->(a:activity {id: "ACT_RECORD"}) RETURN r.id, r.statement'
 
 ## Resuming after a compaction
 
@@ -103,7 +103,8 @@ repository asserts that the files contradict.
   README, under "Prerequisites" and "The commit hook". They apply unchanged.
 - In a Claude Code cloud session, `.claude/hooks/session-start.sh` does the README's setup, starts
   the Docker daemon, pulls the images the tool tests pin and builds the workspace before the session
-  begins. What it could not do it names on standard error; a local clone skips it.
+  begins. What it could not do it names on standard error. In every session, local ones included,
+  it first prints the README's line pointing at the requirements graph.
 - **Exit 126 from a binary is group policy, not a bad download.** `[ -x ]` returns true for a
   blocked binary, so probe by running it — and ask rather than working around a block.
 - **Never put multi-line text in a shell command: no heredoc, no here-string, no multi-line

@@ -1,0 +1,54 @@
+# exit: 1
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_knowledge_links.rst:144:4
+  ACT_KL_WRONG_AFTER:after/RULE_KL_BASE: "activity" was expected (activity-comes-after-activities-only[66]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_knowledge_links.rst:159:4
+  DEC_KL_WRONG_CONCERNS:concerns/STKH_KL: "stkh_req" is not one of "tool" or "comp" (concerns-must-point-at-a-tool-or-component[67]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_knowledge_links.rst:166:4
+  EVD_KL_WRONG_CONCERNS:concerns/RULE_KL_BASE: "rule" is not one of "tool" or "comp" (concerns-must-point-at-a-tool-or-component[67]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_knowledge_links.rst:60:4
+  RULE_KL_MIXED_ACTIVITY:during/TOOL_KL: "activity" was expected (rule-must-apply-during-an-activity[59]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_knowledge_links.rst:79:4
+  RULE_KL_MIXED_GOAL:derived_from/ACT_KL: "stkh_req" was expected (rule-must-derive-from-a-stkh-req[60]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_knowledge_links.rst:51:4
+  RULE_KL_NO_ACTIVITY:during: Too few valid links of type 'during' (0 < 1) (rule-must-apply-during-an-activity[59]/contains_too_few)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_knowledge_links.rst:70:4
+  RULE_KL_NO_GOAL:derived_from: Too few valid links of type 'derived_from' (0 < 1) (rule-must-derive-from-a-stkh-req[60]/contains_too_few)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_knowledge_links.rst:133:4
+  RULE_KL_WRONG_AFTER:after/ACT_KL: "rule" was expected (rule-comes-after-rules-only[65]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_knowledge_links.rst:148:4
+  RULE_KL_WRONG_CONCERNS:concerns/EVD_KL: "evd" is not one of "tool" or "comp" (concerns-must-point-at-a-tool-or-component[67]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_knowledge_links.rst:89:4
+  RULE_KL_WRONG_EVIDENCE:supported_by/DEC_KL: "evd" was expected (rule-supported-by-must-point-at-evidence[61]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_knowledge_links.rst:122:4
+  RULE_KL_WRONG_EXCEPTS:excepts/DEC_KL: "rule" was expected (rule-excepts-only-rules[64]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_knowledge_links.rst:100:4
+  RULE_KL_WRONG_FOLLOWS:follows/EVD_KL: "evd" is not one of "dec" or "code_note" (rule-follows-only-decisions-or-notes[62]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_knowledge_links.rst:111:4
+  RULE_KL_WRONG_REFINES:refines/STKH_KL: "rule" was expected (rule-refines-only-rules[63]/local_fail)
+Found 13 error(s).

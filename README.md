@@ -1,5 +1,7 @@
 # Disclaimer: This project is 100% vibe-coded. If you don't like this, please don't waste your time and don't use it.
 
+**Working on Agconflo, as a person or an agent:** everything about it is in its requirements graph under `docs/`, asked with `tools/ubc query cypher --project docs --strict '<query>'` once `sh scripts/get-ubc.sh` has installed `ubc`. Ask first how to record what you learn, `MATCH (r:rule)-[:during]->(a:activity {id: "ACT_RECORD"}) RETURN r.id, r.statement`, then for the rules of each activity as you reach it: `MATCH (a:activity) RETURN a.id, a.title` lists them.
+
 # Agconflo
 
 ***Ag**ent **con**text **flo**w* — a workflow engine for AI pipelines whose single organising concern
@@ -530,6 +532,13 @@ dec -> evd                                              a decision, and the meas
 the Rust source, and a run is imported from the test runner's report. Both are described in their own
 sections below.
 
+Beside the chain sits the knowledge an agent working on Agconflo works from
+(`STKH_KNOWLEDGE_IN_THE_GRAPH`). A `rule` is one obligation on an agent: it derives from the goal it
+serves, applies `during` one or more `activity` needs, says in its fields whom it is for, whether it
+obliges, asks or forbids, and what checks it, and is joined to other rules by `refines`, `excepts`
+and `after`. A `tool` is something the development uses from outside, which a rule, a decision or
+evidence `concerns`. `docs/decisions/knowledge.rst` says why each is shaped as it is.
+
 Each level exists because it carries a decision the level above cannot: `stkh_req` says whose goal it
 is, `feat_req` says how the behaviour will be verified, `feat_arch` names the components a feature
 decomposes into, `comp_req` allocates a behaviour to exactly one of them. A level that cannot name such
@@ -577,6 +586,7 @@ docs/decisions/           choices made, grouped by what they are about
 docs/decisions/changes    every change to an existing requirement, with its impact analysis
 docs/evidence/            measurements the decisions rest on
 docs/test-runs.json       the latest run of each test case, written by the importer
+docs/process/             the knowledge an agent works from: activities, tools, the rules of each
 workflows/                the development workflows Agconflo runs on itself, one folder each
 ```
 

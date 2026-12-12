@@ -79,3 +79,54 @@ Fixture: report_single_child
    The only child of a requirement that is itself one of two siblings, so the
    report works at every level rather than only at the top. It refines its
    parent into something new. Must appear, with same_response false.
+
+.. stkh_req:: A goal with one requirement and a rule of work below it
+   :id: STKH_WITH_RULE
+   :stakeholder: maintainer
+   :statement: Agconflo shall keep the rules of its own work in its requirements graph.
+
+   A rule of work derives from a goal too, and is not a requirement: the
+   requirement below is still this goal's only child, and the rule is no
+   sibling that could hide it.
+
+.. feat_req:: The only requirement below a goal that also has a rule
+   :id: FEAT_BAD_BESIDE_A_RULE
+   :derived_from: STKH_WITH_RULE
+   :ears_pattern: ubiquitous
+   :verification_method: test
+   :statement: Agconflo shall return the rules of one activity of work to a query for them.
+
+   Must appear, though its parent has two derived needs.
+
+.. activity:: An activity for the rules below
+   :id: ACT_ONE
+
+.. rule:: A rule beside the requirement
+   :id: RULE_OK_BESIDE
+   :during: ACT_ONE
+   :derived_from: STKH_WITH_RULE
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: An agent shall ask for the rules of the activity it is in.
+
+   Not a requirement, so not reported, and not counted as a sibling.
+
+.. stkh_req:: A goal whose only derived need is a rule
+   :id: STKH_ONLY_RULE
+   :stakeholder: maintainer
+   :statement: Agconflo shall keep the order of its own work in its requirements graph.
+
+   Its one derived need is a rule, which restates no requirement level, so
+   nothing about it may appear.
+
+.. rule:: The only rule below a goal
+   :id: RULE_OK_ONLY_RULE
+   :during: ACT_ONE
+   :derived_from: STKH_ONLY_RULE
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: An agent shall plan a change before implementing it.

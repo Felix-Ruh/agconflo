@@ -13,7 +13,12 @@
     "type-test-run": { "properties": { "type": { "const": "test_run" } } },
     "type-trace": { "properties": { "type": { "const": "trace" } } },
     "type-note": { "properties": { "type": { "const": "code_note" } } },
-    "type-followed": { "properties": { "type": { "enum": ["dec", "code_note"] } } }
+    "type-followed": { "properties": { "type": { "enum": ["dec", "code_note"] } } },
+    "type-rule": { "properties": { "type": { "const": "rule" } } },
+    "type-activity": { "properties": { "type": { "const": "activity" } } },
+    "type-tool": { "properties": { "type": { "const": "tool" } } },
+    "type-concerning": { "properties": { "type": { "enum": ["rule", "dec", "evd"] } } },
+    "type-concerned": { "properties": { "type": { "enum": ["tool", "comp"] } } }
   },
   "schemas": [
     {
@@ -639,6 +644,129 @@
             "items": { "local": { "$ref": "#/$defs/type-followed" } }
           }
         }
+      }
+    },
+    {
+      "id": "rule-id-must-start-with-rule",
+      "severity": "violation",
+      "message": "An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.",
+      "select": { "$ref": "#/$defs/type-rule" },
+      "validate": { "local": { "properties": { "id": { "pattern": "^RULE_" } } } }
+    },
+    {
+      "id": "activity-id-must-start-with-act",
+      "severity": "violation",
+      "message": "An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.",
+      "select": { "$ref": "#/$defs/type-activity" },
+      "validate": { "local": { "properties": { "id": { "pattern": "^ACT_" } } } }
+    },
+    {
+      "id": "tool-id-must-start-with-tool",
+      "severity": "violation",
+      "message": "An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.",
+      "select": { "$ref": "#/$defs/type-tool" },
+      "validate": { "local": { "properties": { "id": { "pattern": "^TOOL_" } } } }
+    },
+    {
+      "id": "rule-must-have-a-statement-a-pattern-an-audience-an-authority-and-a-check",
+      "severity": "violation",
+      "message": "The statement holds the obligation where the wording rules can see it, the pattern decides its grammar, and the three fields are what a step of work selects its rules by (DEC_RULE_FIELDS): a rule without them is found by no query that should find it.",
+      "select": { "$ref": "#/$defs/type-rule" },
+      "validate": {
+        "local": { "required": ["statement", "ears_pattern", "audience", "authority", "checked"] }
+      }
+    },
+    {
+      "id": "rule-must-apply-during-an-activity",
+      "severity": "violation",
+      "message": "A rule applying during no activity is returned by no step's query for its rules, so nobody is held to it (DEC_ACTIVITY_IS_A_NEED_TYPE). Presence and purity, as in the network rules above.",
+      "select": { "$ref": "#/$defs/type-rule" },
+      "validate": {
+        "network": {
+          "during": {
+            "contains": { "local": { "$ref": "#/$defs/type-activity" } },
+            "minContains": 1,
+            "items": { "local": { "$ref": "#/$defs/type-activity" } }
+          }
+        }
+      }
+    },
+    {
+      "id": "rule-must-derive-from-a-stkh-req",
+      "severity": "violation",
+      "message": "A rule nobody's goal asks for is how working mode grows unnoticed, the same reason a feature requirement must derive from one. Presence and purity, as in the network rules above.",
+      "select": { "$ref": "#/$defs/type-rule" },
+      "validate": {
+        "network": {
+          "derived_from": {
+            "contains": { "local": { "$ref": "#/$defs/type-stkh-req" } },
+            "minContains": 1,
+            "items": { "local": { "$ref": "#/$defs/type-stkh-req" } }
+          }
+        }
+      }
+    },
+    {
+      "id": "rule-supported-by-must-point-at-evidence",
+      "severity": "violation",
+      "message": "What a rule rests on is a measurement, as for a decision. items with no contains, since a rule may rest on reasoning alone.",
+      "select": { "$ref": "#/$defs/type-rule" },
+      "validate": {
+        "network": { "supported_by": { "items": { "local": { "$ref": "#/$defs/type-evd" } } } }
+      }
+    },
+    {
+      "id": "rule-follows-only-decisions-or-notes",
+      "severity": "violation",
+      "message": "What a rule acts on is a decision or a note, as for code; the goal it serves goes in derived_from. items with no contains, since a rule need follow nothing.",
+      "select": { "$ref": "#/$defs/type-rule" },
+      "validate": {
+        "network": { "follows": { "items": { "local": { "$ref": "#/$defs/type-followed" } } } }
+      }
+    },
+    {
+      "id": "rule-refines-only-rules",
+      "severity": "violation",
+      "message": "A rule narrows another rule. Narrowing a goal is what derived_from says, and a refines link to one would hide a parent from every query walking up to the goals.",
+      "select": { "$ref": "#/$defs/type-rule" },
+      "validate": {
+        "network": { "refines": { "items": { "local": { "$ref": "#/$defs/type-rule" } } } }
+      }
+    },
+    {
+      "id": "rule-excepts-only-rules",
+      "severity": "violation",
+      "message": "Only a rule can be overridden by a rule. An exception to a requirement or a decision is a change to it, which has a procedure of its own.",
+      "select": { "$ref": "#/$defs/type-rule" },
+      "validate": {
+        "network": { "excepts": { "items": { "local": { "$ref": "#/$defs/type-rule" } } } }
+      }
+    },
+    {
+      "id": "rule-comes-after-rules-only",
+      "severity": "violation",
+      "message": "after orders the steps of a procedure among rules and the cycle among activities. A rule after an activity mixes the two orders, and a query following one chain would leave it.",
+      "select": { "$ref": "#/$defs/type-rule" },
+      "validate": {
+        "network": { "after": { "items": { "local": { "$ref": "#/$defs/type-rule" } } } }
+      }
+    },
+    {
+      "id": "activity-comes-after-activities-only",
+      "severity": "violation",
+      "message": "The twin of the rule above, for the cycle of activities.",
+      "select": { "$ref": "#/$defs/type-activity" },
+      "validate": {
+        "network": { "after": { "items": { "local": { "$ref": "#/$defs/type-activity" } } } }
+      }
+    },
+    {
+      "id": "concerns-must-point-at-a-tool-or-component",
+      "severity": "violation",
+      "message": "What a rule, decision or measurement is about is found from the tool or component it names (DEC_TOOL_IS_A_NEED_TYPE); a concerns link to anything else is a relation no query for a tool follows.",
+      "select": { "$ref": "#/$defs/type-concerning" },
+      "validate": {
+        "network": { "concerns": { "items": { "local": { "$ref": "#/$defs/type-concerned" } } } }
       }
     }
   ]

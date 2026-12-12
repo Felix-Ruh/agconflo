@@ -1,0 +1,54 @@
+# exit: 1
+warning[needs.invalid_field_value]
+  --> (need)
+      fixtures/rule_knowledge_fields.rst:43:4
+  RULE_KF_ENUMS:audience: "everyone" is not one of "all", "chat" or "workflow" (audience/enum)
+warning[needs.invalid_field_value]
+  --> (need)
+      fixtures/rule_knowledge_fields.rst:43:4
+  RULE_KF_ENUMS:authority: "may" is not one of "do", "ask" or "never" (authority/enum)
+warning[needs.invalid_field_value]
+  --> (need)
+      fixtures/rule_knowledge_fields.rst:43:4
+  RULE_KF_ENUMS:checked: "ci" is not one of "gate", "report" or "review" (checked/enum)
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_knowledge_fields.rst:37:4
+  ACTIVITY_KF:id: "ACTIVITY_KF" does not match "^ACT_" (activity-id-must-start-with-act[56]/properties/id/pattern)
+    note: An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_knowledge_fields.rst:22:4
+  RULE_KF_NO_FIELDS:rule-must-have-a-statement-a-pattern-an-audience-an-authority-and-a-check: "statement" is a required property (rule-must-have-a-statement-a-pattern-an-audience-an-authority-and-a-check[58]/required)
+    note: The statement holds the obligation where the wording rules can see it, the pattern decides its grammar, and the three fields are what a step of work selects its rules by (DEC_RULE_FIELDS): a rule without them is found by no query that should find it.
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_knowledge_fields.rst:22:4
+  RULE_KF_NO_FIELDS:rule-must-have-a-statement-a-pattern-an-audience-an-authority-and-a-check: "ears_pattern" is a required property (rule-must-have-a-statement-a-pattern-an-audience-an-authority-and-a-check[58]/required)
+    note: The statement holds the obligation where the wording rules can see it, the pattern decides its grammar, and the three fields are what a step of work selects its rules by (DEC_RULE_FIELDS): a rule without them is found by no query that should find it.
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_knowledge_fields.rst:22:4
+  RULE_KF_NO_FIELDS:rule-must-have-a-statement-a-pattern-an-audience-an-authority-and-a-check: "audience" is a required property (rule-must-have-a-statement-a-pattern-an-audience-an-authority-and-a-check[58]/required)
+    note: The statement holds the obligation where the wording rules can see it, the pattern decides its grammar, and the three fields are what a step of work selects its rules by (DEC_RULE_FIELDS): a rule without them is found by no query that should find it.
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_knowledge_fields.rst:22:4
+  RULE_KF_NO_FIELDS:rule-must-have-a-statement-a-pattern-an-audience-an-authority-and-a-check: "authority" is a required property (rule-must-have-a-statement-a-pattern-an-audience-an-authority-and-a-check[58]/required)
+    note: The statement holds the obligation where the wording rules can see it, the pattern decides its grammar, and the three fields are what a step of work selects its rules by (DEC_RULE_FIELDS): a rule without them is found by no query that should find it.
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_knowledge_fields.rst:22:4
+  RULE_KF_NO_FIELDS:rule-must-have-a-statement-a-pattern-an-audience-an-authority-and-a-check: "checked" is a required property (rule-must-have-a-statement-a-pattern-an-audience-an-authority-and-a-check[58]/required)
+    note: The statement holds the obligation where the wording rules can see it, the pattern decides its grammar, and the three fields are what a step of work selects its rules by (DEC_RULE_FIELDS): a rule without them is found by no query that should find it.
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_knowledge_fields.rst:27:4
+  RUL_KF_PREFIX:id: "RUL_KF_PREFIX" does not match "^RULE_" (rule-id-must-start-with-rule[55]/properties/id/pattern)
+    note: An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_knowledge_fields.rst:40:4
+  TL_KF:id: "TL_KF" does not match "^TOOL_" (tool-id-must-start-with-tool[57]/properties/id/pattern)
+    note: An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.
+Found 8 error(s), 3 warning(s).
