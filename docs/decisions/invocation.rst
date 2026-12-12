@@ -1,0 +1,214 @@
+==========================================
+Decisions on invoking a workflow as a node
+==========================================
+
+How a workflow is invoked as a node of another (``STKH_WORKFLOW_AS_NODE``):
+who performs it, how a manifest names it, what crosses between the two runs,
+where the invoked run's record is kept, how the budget is shared, and what an
+invoked run that does not complete does to the step that invoked it.
+
+The need was shown by a development workflow (``STKH_ENGINE_FROM_WORKFLOW_NEEDS``).
+The single-issue workflow of 2026-12-12 has seven stages, two of which hold a
+retry loop and are used many times in one run, and the engine could not nest
+them, so a shell script started one run for each stage and each item. The
+stakeholder requirement had said since the start what invoking needs: a
+signature, the invoked activations shown under the invoking one, and the
+budget as the valve against recursion.
+
+.. dec:: A workflow invoked as a node is performed by the runner as it answers a person's step
+   :id: DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :supported_by: EVD_ANSWER_COST_FLAT
+   :statement: Agconflo shall perform a node type that a workflow performs as a step the runner is handed and answers with the result of a run of that workflow.
+
+   ``DEC_RUN_IS_DRIVEN`` gives performing an activation to the caller, and
+   ``DEC_TOOL_PERFORMED_BY_THE_RUNNER`` made a tool one more thing the caller
+   answers a step with. A workflow is a third: the runner is handed the step
+   as a person's, runs the invoked workflow as a run of its own, and answers
+   the step with its result. Everything a step is comes with it, as it did
+   for a tool: the answer is an output of the run, recorded, and never
+   performed again once recorded; a model calls such a node type as it calls
+   any other (``DEC_CALL_IS_AN_ACTIVATION``). Answering from outside the run
+   was measured costing nothing that matters (``EVD_ANSWER_COST_FLAT``).
+
+   Two alternatives lost. Sub-runs inside the core would have the core hold
+   several runs, each with its clock, its identifier source and its budget,
+   and drive one from inside another: the driving ``DEC_RUN_IS_DRIVEN`` keeps
+   out of it. And ``agconflo-lua`` reads no manifest and holds no grants or
+   containers, while an invoked workflow's own tools need both.
+
+.. dec:: Which node types a workflow performs is named in the manifest
+   :id: DEC_INVOKED_NAMED_IN_THE_MANIFEST
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :statement: Agconflo shall take the node types that workflows perform, and the manifest of each workflow, from a workflows table of the manifest beside its scripts, persons and tools.
+
+   The manifest already says what performs every node type
+   (``DEC_RUN_FROM_A_MANIFEST``, ``DEC_TOOLS_NAMED_IN_THE_MANIFEST``), and a
+   workflow is one more answer to the same question. Its value is the path of
+   the invoked workflow's manifest, relative to the manifest naming it, as
+   every path in a manifest is.
+
+   Every manifest reachable this way is read once, by the path it resolves to,
+   so a workflow may invoke itself or one that invokes it: the recursion is
+   the budget's to stop (``STKH_STEP_BUDGET``'s body), and reading does not
+   loop. A manifest reached that cannot be read refuses the run that reaches
+   it, as its own manifest would.
+
+   Naming the workflow in the workflow document or in the node type document
+   was the alternative. Both are kept free of file paths, and what performs a
+   node type is the manifest's to say for scripts, persons and tools alike.
+   Copying the invoked workflow's documents into the invoking one was the
+   other, and is the copying that drifts, which is why the stakeholder
+   requirement exists.
+
+.. dec:: Each parameter of an invoking node type names the instance whose unbound parameter it fills
+   :id: DEC_PARAMETER_NAMES_ITS_INSTANCE
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :supported_by: EVD_RUN_ENTRY_NAME_SHARED
+   :statement: Agconflo shall fill the signature of an invoked workflow by taking each parameter of the invoking node type as the name of the instance of that workflow whose one unbound parameter it fills.
+
+   A workflow's signature is the parameters nothing in it binds, each a pair
+   of an instance and a parameter (``DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS``,
+   ``DEC_ARGUMENTS_PER_PARAMETER``), and the invoking node type declares
+   parameters by name alone. A parameter names the instance it fills, which
+   must have exactly one parameter nothing binds, of the same type
+   (``DEC_CONTEXT_TYPING``). Every pair of the signature must be filled, by
+   exactly one parameter, and the node type's output must be of the type of
+   the invoked workflow's designated output. Each mismatch refuses the run
+   before any node runs, and ``agconflo check`` names it.
+
+   Matching by parameter name was the alternative, and two instances of one
+   node type share their parameter names (``EVD_RUN_ENTRY_NAME_SHARED``): the
+   reason runs take their arguments by instance and parameter. A mapping
+   written in the manifest was the other. It says the same as the names for
+   the shape every workflow here has, pass-through instances of one parameter
+   each, and it is added the day a workflow is shown to need an instance with
+   two parameters filled from outside.
+
+.. dec:: Text crosses between an invoking run and the run it invoked
+   :id: DEC_TEXT_ACROSS_AN_INVOCATION
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :statement: Agconflo shall give an invoked workflow the text of each input of the invoking step as the argument its parameter fills, and answer the invoking step with the text of the invoked run's result.
+
+   Each side keeps its own identifiers. An identifier names one context in
+   one run, and a run resumes with a source continuing from its own recorded
+   position (``DEC_RECORD_CARRIES_THE_SOURCE``), so a context made by the
+   invoked run carries identifiers the invoking run's source may issue again.
+   Text is what a person's answer and a tool's are, and an argument given
+   from the command line already is (``DEC_ARGUMENTS_AS_TEXT_PER_PARAMETER``).
+
+   Provenance is not lost but chained. The invoking step's recorded answer
+   names the invoked run's record (``DEC_INVOKED_RECORD_BESIDE_ITS_STEP``),
+   whose arguments are the texts given, and whose result is the context the
+   answer's text came from, with everything it was made from.
+
+   Handing the contexts themselves across was the alternative. It needs both
+   runs to share one source, which needs the invoking run to know where the
+   invoked one left it: the core knowing about invocation, the option
+   ``DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER`` rejected. A workflow shown to need
+   the parts of an invoked result rather than its text is the evidence that
+   would reopen it.
+
+.. dec:: An invoked run's record is a file of its own beside the invoking run's
+   :id: DEC_INVOKED_RECORD_BESIDE_ITS_STEP
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :supported_by: EVD_CALL_ANSWER_COST_LINEAR
+   :statement: Agconflo shall keep the record of an invoked run in a file of its own in a folder beside the invoking run's record and named after it, the file named by the number and instance of the invoking step.
+
+   For a record ``run.toml`` the folder is ``run.toml.invoked``, and the step
+   that is the fourth activation of the run, of the instance ``repro``, has
+   its invoked run recorded in ``4-repro.toml`` there. A run that invoked
+   others has a folder of its own beside its own record, so the tree of runs
+   is a tree of folders, and a person finds the activations of an invoked
+   workflow under the step that invoked it (``STKH_WORKFLOW_AS_NODE``'s
+   body). The invoking step's recorded answer names the file as well.
+
+   The number is the count of activations the invoking run had spent when it
+   offered the step, the step itself included. It does not change while the
+   step is awaited, and a resumed run offers the step again counted once, so
+   a resume finds the record it left. The runner writes these files only
+   while it holds the invoking run's record (``DEC_ANSWER_ONCE_BY_THE_KEEPER``).
+
+   One file holding every run of the tree was the alternative. It stops being
+   a record that a run is resumed from as it is, every reader has to take it
+   apart, and since a record is written whole after each output
+   (``DEC_RECORD_WRITTEN_WHOLE``), growing by about 2.8 kB a call
+   (``EVD_CALL_ANSWER_COST_LINEAR``), each step of an invoked run would
+   rewrite the records of every run above it.
+
+.. dec:: One budget holds a run and every run it invokes
+   :id: DEC_ONE_BUDGET_FOR_AN_INVOCATION
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :statement: Agconflo shall start an invoked run with the budget its invoking run has left or its own manifest's when that is smaller, and count every activation the invoked run spent against the invoking run's budget.
+
+   ``STKH_STEP_BUDGET`` names the budget as the valve for the recursion that
+   invoking makes possible, and wants no other. A budget per run is no valve:
+   a workflow invoking itself starts each run with a full one.
+
+   ``DEC_BUDGET_COUNTS_ACTIVATIONS`` stands, and counts activations. What it
+   said of the engine seeing every activation holds for a run's own; an
+   invoked run's are spent elsewhere and reported. The runner reports them
+   with the answer, and the run counts them and records them with where they
+   were spent, the invoked run's record, so that a resumed run counts them
+   again without running anything.
+
+   Counting in the runner alone was the alternative, and leaves the invoking
+   run free to spend its whole budget again after the invoked one spent most
+   of it. An invoked run whose own manifest's budget is the smaller one
+   stops at that, which is that workflow's own guard, and fails the step that
+   invoked it; one that ran out of what its invoking run had left ends the
+   invoking run as over its budget (``DEC_INVOKED_ENDING_SETTLES_THE_STEP``).
+
+.. dec:: How an invoked run stopped settles the step that invoked it
+   :id: DEC_INVOKED_ENDING_SETTLES_THE_STEP
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :statement: Agconflo shall fail the step that invoked a run ending without its result, end the invoking run over its budget when the budget it handed on ran out, and stop the invoking run awaiting any step the invoked run awaits.
+
+   An invoked run ends in one of four ways or stops awaiting someone, and
+   each has one meaning for the step:
+
+   - **completed**: its result's text answers the step;
+   - **a node failed**, or **nothing more could activate**, or **its own
+     budget ran out**: the step fails, saying which workflow, and how it
+     ended, with the instance and the failure or the instances that never
+     activated;
+   - **the budget it was handed ran out**: the invoking run is over its
+     budget too, and ends so;
+   - **awaiting a person**: the invoking run stops awaiting the same step,
+     named by the path of instances leading to it, and a person's answer
+     naming that path reaches it;
+   - **a tool step the container engine failed**: the same, as for a tool
+     step of the invoking run (``DEC_ENGINE_FAILURE_LEAVES_THE_STEP``).
+
+   Answering the step with the text of the failure was the alternative, and
+   hands the invoking run an error as if it were a result, to go on with.
+   Ending the invoking run directly was the other, and would skip the run's
+   own way of ending on a failed step and what its record says of it. A
+   failed step needs the caller to be able to fail a step handed to it, which
+   no caller could before: a person and a tool always answered.
+
+.. dec:: One set of grants and one model mapping serve every workflow a run invokes
+   :id: DEC_ONE_GRANT_FOR_AN_INVOCATION
+   :dec_status: accepted
+   :decided_on: 2026-12-12
+   :statement: Agconflo shall perform the tools of every workflow a run invokes within the grants and the containers of the run a person asked for, and call their models through that run's model mapping.
+
+   The person granting is the one asking for the run
+   (``FEAT_TOOL_GRANTED_BY_THE_PERSON``), and an invoked workflow is part of
+   that run. Its tools are checked against those grants before anything runs,
+   as the invoking workflow's are, and its steps are performed in the same
+   containers by name within one start, resume or answer
+   (``DEC_ONE_CONTAINER_PER_NAME``), so a tool of an invoked workflow sees
+   what a tool of the same container name left.
+
+   Grants or a model mapping per manifest were the alternative: they are the
+   machine's and the person's, not the workflow's (``DEC_GRANTS_IN_A_FILE_OF_THEIR_OWN``),
+   so a workflow invoked from another would ask a second time for what the
+   person already gave.
