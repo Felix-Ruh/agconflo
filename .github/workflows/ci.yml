@@ -159,6 +159,10 @@ jobs:
           sh scripts/comment-length.sh --since "$(git merge-base HEAD origin/main)"
           sh scripts/comment-length.sh
 
+      # DEC_GRAPH_FILES_GUARDED_BY_A_HOOK.
+      - name: The hook guarding the graph's documents
+        run: sh .claude/hooks/graph-files.sh --selftest
+
       # Both self-tests above, run for commits from a linked worktree of a
       # throwaway repository, which must leave that repository alone. Git alone.
       - name: Self-tests from a worktree

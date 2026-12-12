@@ -274,3 +274,34 @@ held, and whether the metamodel takes the types and links that hold it.
    nothing, and nor did ``**/pre-commit``; ``shell`` is no ``comment_type``,
    ``bash`` is. So the commit hook names its needs by id, as TOML, JSON,
    Cypher and Lua do.
+
+.. evd:: An agent told to ask the graph searched its files more than it asked
+   :id: EVD_CHAT_AGENT_SEARCHED_THE_FILES
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :concerns: TOOL_CLAUDE_CODE, TOOL_UBC
+   :observation: Over 434 tool calls of one chat session, an agent asked ubc 47 queries and looked into the needs' rst files 67 times by grep, sed, awk, reads and scripts, most for answers a query gives.
+
+   The maintainer's bet of 2026-12-13: "even if I didn't watch I'd bet my
+   money that you did use a normal file lookup instead, cause that's what
+   LLMs are trained to do, even if instructed explicitly otherwise".
+   Counted by a script over the session's transcript, from its compaction at
+   23:03 on 2026-12-12: 50 shell calls of ``grep``, ``sed`` or ``awk`` over
+   the needs' documents, 13 reads of them and 4 scripts parsing them. Reads
+   made to edit were among them and legitimate; the rest asked whether a
+   fact was in the graph, where a need was, or whether ids existed. The
+   agent had not asked for the rules of ``ACT_QUERY_GRAPH``, where
+   ``RULE_GRAPH_BEFORE_THE_FILES`` and ``RULE_SEARCH_TEXT_WITH_CONTAINS``
+   stand, both held by review alone.
+
+.. evd:: A PreToolUse hook refuses a call by exiting 2
+   :id: EVD_CLAUDE_CODE_PRETOOLUSE_REFUSES
+   :evd_kind: vendor_doc
+   :observed_on: 2026-12-13
+   :concerns: TOOL_CLAUDE_CODE
+   :observation: Claude Code's documentation says a PreToolUse hook is given the call as JSON on standard input, tool_name and tool_input among it, and that exiting 2 refuses the call with standard error as the reason.
+
+   Read in its pages on hooks on 2026-12-13. A hook's ``matcher`` names the
+   tools it is run for, ``Bash|Grep`` matching either; a Bash call's command
+   is ``tool_input.command``. Exiting 0 leaves the call to the usual
+   permissions, and another status is a notice that refuses nothing.
