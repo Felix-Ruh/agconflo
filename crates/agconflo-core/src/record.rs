@@ -539,6 +539,14 @@ impl<'a, F> Run<'a, F> {
     }
 }
 
+/// The activations the record `record` says its run spent, its own and those
+/// reported spent elsewhere - or why it cannot be read as a record. Nothing is
+/// resumed, so the record is not checked against any workflow.
+// @What a record says its run spent read alone,TRACE_RECORD_SPENT_IN,trace,[],[DEC_ONE_BUDGET_FOR_AN_INVOCATION]
+pub fn spent_in(record: &str) -> Result<usize, RecordFault> {
+    Reading::new(record).read().map(|read| read.spent)
+}
+
 /// The first contexts `read` holds, each matched to the binding of
 /// `definition` declaring it, in the definition's order - or the first
 /// binding whose recorded first context is not the text and type it

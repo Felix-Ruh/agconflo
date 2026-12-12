@@ -254,16 +254,16 @@ that catches it, and where one is caught only in part the case says so.
    :test_kind: positive
    :coverage: full
 
-   A loop invoking one workflow on each of two passes: two record files
-   under ``run.toml.invoked``, named by the two steps' numbers and the
-   instance, each a record of its own invocation with its own argument. The
-   invoking record names each file, relative to its own folder, with the
-   step it answered. A run whose folder is moved elsewhere and resumed still
-   finds them.
+   One instance whose model calls the invoked node type twice: two record
+   files under ``run.toml.invoked``, named by the two calls' numbers and the
+   instance, each a record of its own invocation with its own argument and
+   not the other's. The invoking record names each file, relative to its own
+   folder, with the step it answered.
 
    Catches: a file named by the instance alone, an absolute path named with
-   the answer. A file written without the invoking record held is caught by
-   ``TEST_RUNNER_INVOKED_PERSON_STEP_BY_PATH``.
+   the answer. A run whose folder was moved is caught by
+   ``TEST_RUNNER_RESUMES_INSIDE_INVOKED``, a file written without the
+   invoking record held by ``TEST_RUNNER_INVOKED_PERSON_STEP_BY_PATH``.
 
 .. test_case:: A run awaiting inside an invoked run resumes it without repeating anything
    :id: TEST_RUNNER_RESUMES_INSIDE_INVOKED
@@ -273,10 +273,13 @@ that catches it, and where one is caught only in part the case says so.
 
    An invoked workflow whose first step is scripted and second a person's.
    The run stops awaiting the person's step; resumed twice, it stops there
-   again each time, the invoked run's record the same text and its script run
-   once in all. Answered, it completes.
+   again each time, the invoked run's record the same text and its first
+   step recorded once. Resumed from a copy of its folder elsewhere, it finds
+   the invoked run's record there and starts nothing. Answered, it
+   completes.
 
-   Catches: the invoked run started again over its own record.
+   Catches: the invoked run started again over its own record, and in part
+   an invoked record found by anything but where the invoking one is.
 
 .. test_case:: An invoked run that ended before its step was answered is read, not run again
    :id: TEST_RUNNER_ENDED_INVOKED_RUN_READ
@@ -299,8 +302,9 @@ that catches it, and where one is caught only in part the case says so.
 
    An invoking run of budget 10 whose second step invokes a workflow of
    budget 20 and three steps: the invoked record says budget 8, and the
-   invoking record's spent count after the step is 5. With the invoked
-   manifest's budget at 3, its record says 3.
+   invoking record counts the three spent for the step, its spent count 6
+   once its third step is done. With the invoked manifest's budget at 3, its
+   record says 3.
 
    Catches: the invoked run given the whole budget, the step counted twice.
 
@@ -310,9 +314,10 @@ that catches it, and where one is caught only in part the case says so.
    :test_kind: error_path
    :coverage: partial
 
-   A workflow whose one step invokes the workflow itself, budget 12: the run
-   ends over its budget, carrying 12, and the activations recorded across
-   every record of the tree add up to no more than 12.
+   A workflow whose second step invokes the workflow itself, budget 12: the
+   run ends over its budget, carrying 12. Each run of the tree was given what
+   the one above had left - 12, 10 and on down to 0 - and no run was started
+   past the one given nothing.
 
    Catches: the invoked run given the whole budget, a budget handed on taken
    for the invoked manifest's own.

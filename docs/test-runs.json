@@ -1785,6 +1785,15 @@
           "title": "agconflo-runner runner::argument_for_any_instance_taken",
           "type": "test_run"
         },
+        "RUN_RUNNER_BUDGET_HANDED_ON": {
+          "executes": [
+            "TEST_RUNNER_BUDGET_HANDED_ON"
+          ],
+          "id": "RUN_RUNNER_BUDGET_HANDED_ON",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::budget_handed_on",
+          "type": "test_run"
+        },
         "RUN_RUNNER_CHECK_FINDS_UNSTARTED_LOOP": {
           "executes": [
             "TEST_RUNNER_CHECK_FINDS_UNSTARTED_LOOP"
@@ -1792,6 +1801,15 @@
           "id": "RUN_RUNNER_CHECK_FINDS_UNSTARTED_LOOP",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::check_finds_unstarted_loop",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_CHECK_REPORTS_INVOKED": {
+          "executes": [
+            "TEST_RUNNER_CHECK_REPORTS_INVOKED"
+          ],
+          "id": "RUN_RUNNER_CHECK_REPORTS_INVOKED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::check_reports_invoked",
           "type": "test_run"
         },
         "RUN_RUNNER_CHECK_REPORTS_TOOLS": {
@@ -1819,6 +1837,15 @@
           "id": "RUN_RUNNER_CHECK_RUNS_NOTHING",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::check_runs_nothing",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_ENDED_INVOKED_RUN_READ": {
+          "executes": [
+            "TEST_RUNNER_ENDED_INVOKED_RUN_READ"
+          ],
+          "id": "RUN_RUNNER_ENDED_INVOKED_RUN_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::ended_invoked_run_read",
           "type": "test_run"
         },
         "RUN_RUNNER_ENDINGS_HANDED_BACK": {
@@ -1857,6 +1884,51 @@
           "title": "agconflo-runner runner::environment_shared_end_to_end",
           "type": "test_run"
         },
+        "RUN_RUNNER_INVOKED_FAILURE_FAILS_STEP": {
+          "executes": [
+            "TEST_RUNNER_INVOKED_FAILURE_FAILS_STEP"
+          ],
+          "id": "RUN_RUNNER_INVOKED_FAILURE_FAILS_STEP",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::invoked_failure_fails_step",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_INVOKED_RECORD_BESIDE": {
+          "executes": [
+            "TEST_RUNNER_INVOKED_RECORD_BESIDE"
+          ],
+          "id": "RUN_RUNNER_INVOKED_RECORD_BESIDE",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::invoked_record_beside",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_INVOKED_TEXT_KEPT_EXACTLY": {
+          "executes": [
+            "TEST_RUNNER_INVOKED_TEXT_KEPT_EXACTLY"
+          ],
+          "id": "RUN_RUNNER_INVOKED_TEXT_KEPT_EXACTLY",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::invoked_text_kept_exactly",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_INVOKED_TOOL_STEPS": {
+          "executes": [
+            "TEST_RUNNER_INVOKED_TOOL_STEPS"
+          ],
+          "id": "RUN_RUNNER_INVOKED_TOOL_STEPS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::invoked_tool_steps",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_MODEL_CALLS_AN_INVOKED_WORKFLOW": {
+          "executes": [
+            "TEST_RUNNER_MODEL_CALLS_AN_INVOKED_WORKFLOW"
+          ],
+          "id": "RUN_RUNNER_MODEL_CALLS_AN_INVOKED_WORKFLOW",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::model_calls_an_invoked_workflow",
+          "type": "test_run"
+        },
         "RUN_RUNNER_MODEL_CALLS_A_TOOL": {
           "executes": [
             "TEST_RUNNER_MODEL_CALLS_A_TOOL"
@@ -1864,6 +1936,15 @@
           "id": "RUN_RUNNER_MODEL_CALLS_A_TOOL",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::model_calls_a_tool",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_PERFORMS_INVOKED": {
+          "executes": [
+            "TEST_RUNNER_PERFORMS_INVOKED"
+          ],
+          "id": "RUN_RUNNER_PERFORMS_INVOKED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::performs_invoked",
           "type": "test_run"
         },
         "RUN_RUNNER_PERFORMS_TOOL_STEPS": {
@@ -1891,6 +1972,15 @@
           "id": "RUN_RUNNER_RECORDED_TOOL_STEP_NOT_REPEATED",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::recorded_tool_step_not_repeated",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_RECURSION_STOPS_AT_BUDGET": {
+          "executes": [
+            "TEST_RUNNER_RECURSION_STOPS_AT_BUDGET"
+          ],
+          "id": "RUN_RUNNER_RECURSION_STOPS_AT_BUDGET",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::recursion_stops_at_budget",
           "type": "test_run"
         },
         "RUN_RUNNER_REFUSED_START_TAKES_NOTHING": {
@@ -1936,6 +2026,15 @@
           "id": "RUN_RUNNER_RESUMES_AN_INTERRUPTED_RUN",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::resumes_an_interrupted_run",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_RESUMES_INSIDE_INVOKED": {
+          "executes": [
+            "TEST_RUNNER_RESUMES_INSIDE_INVOKED"
+          ],
+          "id": "RUN_RUNNER_RESUMES_INSIDE_INVOKED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::resumes_inside_invoked",
           "type": "test_run"
         },
         "RUN_RUNNER_RUNS_TO_COMPLETION": {
