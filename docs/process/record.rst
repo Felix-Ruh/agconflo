@@ -32,6 +32,7 @@ thing in a new chat it'd just append it to a file again."
    :during: ACT_RECORD
    :derived_from: STKH_KNOWLEDGE_IN_THE_GRAPH, STKH_NOTHING_DOCUMENTED_OUTSIDE_THE_GRAPH
    :supported_by: EVD_AGENT_FILES_MEASURED
+   :follows: DEC_NO_AGENT_FILES
    :refines: RULE_LEARNING_GOES_INTO_THE_GRAPH
    :ears_pattern: ubiquitous
    :audience: all
@@ -44,7 +45,8 @@ thing in a new chat it'd just append it to a file again."
    this you already record everything into one file *again*. in the future
    this would need to also be different graph objects. *everything*". The
    memory, AGENTS.md, CLAUDE.md and that notes file each grew by being
-   appended to (``EVD_AGENT_FILES_MEASURED``).
+   appended to (``EVD_AGENT_FILES_MEASURED``), and are gone
+   (``DEC_NO_AGENT_FILES``).
 
    A notes file is any file that outlives the task it was written in and
    holds what was learned or decided: a resume note, a list of findings kept

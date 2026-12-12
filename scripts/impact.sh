@@ -99,6 +99,6 @@ echo
 echo "== TEXT: lines naming $id outside its own definition"
 # Link fields and the generated test-run file are left out: what they carry is
 # already in DOWN, by link.
-( cd "$root" && git grep -n -w -e "$id" -- docs crates scripts README.md AGENTS.md ':!docs/test-runs.json' ) \
+( cd "$root" && git grep -n -w -e "$id" -- docs crates scripts README.md ':!docs/test-runs.json' ) \
     | grep -v -e ":id: $id\$" -e ':\(derived_from\|realises\|uses\|allocated_to\|verifies\|supported_by\|supersedes\): ' \
     || echo "(none)"
