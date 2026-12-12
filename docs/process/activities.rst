@@ -102,3 +102,10 @@ order: they happen within any of the others.
 
    Writing, running and improving the development workflows Agconflo runs on
    itself, and turning what they cannot do into requirements of the engine.
+
+.. activity:: Resuming after a compaction
+   :id: ACT_RESUME
+
+   Rebuilding what a chat agent knows of its session once its context has
+   been compacted into a summary: from the graph and the files, the
+   repository's state, and the session's transcript.

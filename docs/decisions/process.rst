@@ -81,3 +81,17 @@ were taken over.
    real defect does, so the hook tells them apart by the message. CI has the
    grant, runs every gate and fails hard. The hook is a courtesy; main's
    protection is the gate (``DEC_MAIN_IS_PROTECTED``).
+
+.. dec:: A cloud session is provisioned to run every gate
+   :id: DEC_CLOUD_SESSION_PROVISIONED
+   :dec_status: accepted
+   :decided_on: 2026-09-26
+   :concerns: TOOL_CLAUDE_CODE, TOOL_DOCKER
+   :statement: Agconflo's session-start hook shall provision a Claude Code session on the web to run every gate before the session begins.
+
+   ``.claude/hooks/session-start.sh`` does the README's setup, starts the
+   Docker daemon, pulls the images the tool tests pin and builds the
+   workspace, naming on standard error whatever it could not do, so one
+   missing piece leaves the rest in place. In every session, local ones
+   included, it first prints the README's line pointing at the graph
+   (``DEC_ONE_LINE_ENTRY``).

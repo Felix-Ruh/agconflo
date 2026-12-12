@@ -142,3 +142,4 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    process/review
    process/commit
    process/report
+   process/chat

@@ -152,3 +152,43 @@ held, and whether the metamodel takes the types and links that hold it.
    and required signatures from its own endpoint,
    ``.../protection/required_signatures``, which the protection object does
    not include. ``.github/workflows/ci.yml`` has no ``pull_request`` trigger.
+
+.. evd:: What a session's transcript holds, and where
+   :id: EVD_TRANSCRIPT_SHAPE
+   :evd_kind: measurement
+   :observed_on: 2026-09-17
+   :concerns: TOOL_CLAUDE_CODE
+   :observation: A session's transcript held prose and tool calls in one assistant row, tool results as user rows, messages typed during a turn as attachment rows, and whole stretches of rows twice.
+
+   Measured while reading transcripts back after compactions, and written
+   into CLAUDE.md in ``286f42f``. A message typed while a turn runs is
+   ``type: "attachment"`` with ``attachment.type == "queued_command"``, its
+   text under ``attachment.prompt`` and ``attachment.origin.kind ==
+   "human"``, surfaced again beside several tool results under one
+   ``source_uuid``; about half of everything said arrived that way. A row
+   carrying ``toolUseResult`` is a tool result, the answers to the question
+   tool among them; ``isCompactSummary`` marks the summary and
+   ``isSidechain`` a subagent's traffic, whose report is in its own log under
+   ``subagents/``. Repeated stretches carry the same ``uuid``.
+
+.. evd:: Multi-line text in a shell command failed before it ran
+   :id: EVD_HEREDOC_FAILED
+   :evd_kind: measurement
+   :observed_on: 2026-10-04
+   :concerns: TOOL_CLAUDE_CODE, TOOL_SH
+   :observation: In one session every Bash heredoc carrying a commit message, a script or an rst section failed with unexpected EOF before anything ran, and a quoted backslash-n in python -c arrived as a real newline.
+
+   Written into CLAUDE.md in ``f878ace``, on the Windows machine of the day,
+   where a PowerShell here-string also mangled a commit's subject. On the
+   Linux machine on 2026-12-12 multi-line ``python3 -c`` commands ran as
+   written; the rule against them stands, since writing the text to a file
+   first costs nothing on either.
+
+.. evd:: A binary blocked by policy looks installed
+   :id: EVD_BLOCKED_BINARY_LOOKS_INSTALLED
+   :evd_kind: measurement
+   :observed_on: 2026-08-16
+   :observation: Under AppLocker on Windows a script in the project's folder was blocked while the same script under the user's Temp folder ran, and a blocked binary passed [ -x ] and failed with exit status 126 when run.
+
+   Confirmed by the maintainer the same day. The machine has run Kubuntu
+   since 2026-12, with no such policy; the trap returns with Windows.
