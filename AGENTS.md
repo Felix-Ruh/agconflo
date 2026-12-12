@@ -390,9 +390,6 @@ and it costs minutes.
   one lucky sample is not a property.
 - **Check that a faster version gives the same answers before measuring how much faster it is.**
 - **Distinguish "the test was wrong" from "the code is wrong", out loud and immediately.**
-- **Dates come from `git log` or the environment, never from a note.** A fabricated date is well
-  formed, so no rule catches it. One propagated through thirteen places here and reached a
-  queryable field, claiming a measurement taken in the future.
 
 ## Gates that go green without checking anything
 

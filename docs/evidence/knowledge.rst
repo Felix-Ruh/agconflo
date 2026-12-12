@@ -17,13 +17,14 @@ held, and whether the metamodel takes the types and links that hold it.
    for this project outside the repository, an index and 21 notes, its size
    the sum of their bytes. AGENTS.md's history is ``git log -- AGENTS.md``:
    13 commits since it was added on 2026-09-17, and 275 lines in the commit
-   that added it. CLAUDE.md had 120 lines. The session notes were one file
-   written by a chat agent through one working day, last at 20:57, to carry
-   rulings, measurements and plans across compactions of its context.
+   that added it. CLAUDE.md had grown from 81 lines, added the same day, to
+   120 over 6 commits. The session notes were one file written by a chat
+   agent through one working day, last at 20:57, to carry rulings,
+   measurements and plans across compactions of its context.
 
-   Each of the three was one document an agent read whole, and each grew by
-   being appended to: the notes file to about 30 KB in a day, AGENTS.md to
-   more than twice its first length.
+   Each was a document an agent read whole, and each grew by being appended
+   to: the notes file to about 30 KB in a day, AGENTS.md to more than twice
+   its first length, CLAUDE.md by half.
 
 .. evd:: What the agent files held, fact by fact
    :id: EVD_KNOWLEDGE_INVENTORIED
@@ -83,3 +84,22 @@ held, and whether the metamodel takes the types and links that hold it.
    ran on the probe's statements - the grammar of the ubiquitous pattern among
    them - and passed; what the check showed beyond that is that the
    declarations load and the project stays valid.
+
+.. evd:: A date copied from a note reached a queryable field
+   :id: EVD_DATE_COPIED_FROM_A_NOTE
+   :evd_kind: measurement
+   :observed_on: 2026-08-18
+   :observation: Four claims and nine fixture values were dated 2026-08-20, two days after the commits making them, one of them a measurement's observed_on, and the field's date pattern accepted every one.
+
+   Found and corrected in ``665a17e`` on 2026-08-18. Two sessions had written
+   a whole phase's work under a date that came from a note rather than from
+   git or the clock, and the date spread by being copied: into
+   ``EVD_FORMATTER_RST_ONLY``'s ``observed_on``, a queryable claim that a
+   measurement was taken in the future, into the commit hook, the self-test
+   driver and the installer, and into nine fixture values.
+
+   Nothing in the toolchain could have caught it. A fabricated date is well
+   formed, so the field's pattern accepts it, and a gate comparing an
+   observation's date with its decision's would have passed too, since the
+   invented date was later than the decision. Only a comparison with the
+   world outside the notes finds it.
