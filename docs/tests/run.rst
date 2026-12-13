@@ -705,3 +705,29 @@ single requirement to verify.
    identifier sources, composing it freely of what the run holds and of new
    contexts: whatever the run accepts, every context reachable from its
    arguments and accepted outputs is the only context under its identifier.
+
+.. test_case:: A run with no budget keeps offering activations
+   :id: TEST_RUN_NO_BUDGET_KEEPS_OFFERING
+   :verifies: CREQ_RUN_UNCOUNTED_WITHOUT_A_BUDGET, CREQ_RUN_ENDS_OVER_BUDGET_ELSEWHERE
+   :test_kind: positive
+   :coverage: full
+
+   An instance reading its own output, started with no budget: two hundred
+   steps each offer the next activation, numbered in turn. A budget then
+   reported run out elsewhere still ends it, over the 201 activations it had
+   spent.
+
+   Catches: no budget read as nought; no budget replaced by a count.
+
+.. test_case:: A run with no budget completes as one with a budget does
+   :id: TEST_RUN_NO_BUDGET_COMPLETES_AS_A_BUDGET_DOES
+   :verifies: CREQ_RUN_UNCOUNTED_WITHOUT_A_BUDGET
+   :test_kind: property
+   :coverage: partial
+
+   For any well-formed definition, every parameter nothing binds supplied:
+   run with no budget, it completes, activating the same instances in the
+   same order as under a budget of one activation per instance.
+
+   Catches: no budget read as nought; no budget changing what a run does
+   short of its count.

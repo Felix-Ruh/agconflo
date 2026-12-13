@@ -695,3 +695,18 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    below its parent but ``ARCH_MODELS`` and itself. The lines: five markers in
    ``host.rs``, ``components/routing``, and the ``specified_by`` of
    ``USE_MANIFEST_LIMITS`` and ``USE_SCRIPT_COMPLETE``.
+
+.. evd:: The impact of a record holding a budget only where its run has one
+   :id: EVD_IMPACT_RECORD_HOLDS_ANY_BUDGET
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: CREQ_RECORD_HOLDS_THE_RUN answers to 2 needs, has 4 below it by link and 16 requirements sharing its component, and is named on 14 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_RECORD_HOLDS_THE_RUN``, on 06a95d5. Above it:
+   ``FEAT_RUN_RECORDED`` and ``STKH_RESUMABLE_RUN``. Below: the markers
+   ``IMPL_RECORD_WRITE`` and ``IMPL_RECORD_EVENTS`` in ``record.rs``, and
+   ``TEST_RECORD_HOLDS_THE_RUN`` with its run. Beside it: every other
+   requirement allocated to ``COMP_RUN_RECORD``. The lines: the two markers,
+   two in ``components/resume``, two in ``decisions/changes``, one in
+   ``evidence/changes``, and seven planted markers in
+   ``scripts/comment-rules.sh``.

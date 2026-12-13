@@ -1758,6 +1758,15 @@
           "title": "agconflo-core record::identifiers_only_with_a_source",
           "type": "test_run"
         },
+        "RUN_RECORD_NO_BUDGET_RECORDED_AND_RESUMED": {
+          "executes": [
+            "TEST_RECORD_NO_BUDGET_RECORDED_AND_RESUMED"
+          ],
+          "id": "RUN_RECORD_NO_BUDGET_RECORDED_AND_RESUMED",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::no_budget_recorded_and_resumed",
+          "type": "test_run"
+        },
         "RUN_RECORD_OUTSTANDING_NOT_CHARGED_AGAIN": {
           "executes": [
             "TEST_RECORD_OUTSTANDING_NOT_CHARGED_AGAIN"
@@ -2566,6 +2575,24 @@
           "id": "RUN_RUN_MISSING_ARGUMENT_IS_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-core run::missing_argument_is_refused",
+          "type": "test_run"
+        },
+        "RUN_RUN_NO_BUDGET_COMPLETES_AS_A_BUDGET_DOES": {
+          "executes": [
+            "TEST_RUN_NO_BUDGET_COMPLETES_AS_A_BUDGET_DOES"
+          ],
+          "id": "RUN_RUN_NO_BUDGET_COMPLETES_AS_A_BUDGET_DOES",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::no_budget_completes_as_a_budget_does",
+          "type": "test_run"
+        },
+        "RUN_RUN_NO_BUDGET_KEEPS_OFFERING": {
+          "executes": [
+            "TEST_RUN_NO_BUDGET_KEEPS_OFFERING"
+          ],
+          "id": "RUN_RUN_NO_BUDGET_KEEPS_OFFERING",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::no_budget_keeps_offering",
           "type": "test_run"
         },
         "RUN_RUN_NO_IDENTIFIER_NAMES_TWO_CONTEXTS": {

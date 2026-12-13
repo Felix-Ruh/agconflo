@@ -246,3 +246,17 @@ that the record amended.
    the last record it handed over, it makes one call, for the interrupted
    activation, and completes with the result an uninterrupted run gives, whose
    lineage holds the identifiers the first half recorded.
+
+.. test_case:: A run with no budget is recorded with none and resumed with none
+   :id: TEST_RECORD_NO_BUDGET_RECORDED_AND_RESUMED
+   :verifies: CREQ_RECORD_HOLDS_THE_RUN, CREQ_RECORD_RESUMES_WITHOUT_A_BUDGET
+   :test_kind: positive
+   :coverage: full
+
+   An instance reading its own output, started with no budget and recorded
+   after three activations: the record has no ``budget`` key and has spent
+   three. Resumed, the run has no budget and offers activations four to
+   sixty, and written again it still has no ``budget``.
+
+   Catches: a missing budget refused; a missing budget read as nought; some
+   number written in place of none.

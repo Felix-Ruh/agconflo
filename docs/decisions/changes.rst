@@ -2125,3 +2125,37 @@ changed.
 
    Verdicts on the impact analysis (``EVD_IMPACT_HOST_MODEL_CALL_LIMIT``):
    as for its parent, and ``components/routing``'s naming of it unchanged.
+
+.. dec:: Restated: a record holds its run's budget where the run has one
+   :id: DEC_CHANGE_RECORD_HOLDS_ANY_BUDGET
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supported_by: EVD_IMPACT_RECORD_HOLDS_ANY_BUDGET
+   :statement: Agconflo's requirements project shall state CREQ_RECORD_HOLDS_THE_RUN as holding any budget its run has because its parent asks for a record of the run and a run can now have none.
+
+   Old: "Run record shall write a run as text holding its budget, the
+   activations it spent, ..." New: "Run record shall write a run as text
+   holding any budget it has, the activations it spent, ...", the rest
+   unchanged.
+
+   Raised by the maintainer's ruling that a run's steps follow what its
+   models cost (``STKH_STEPS_BOUNDED_BY_COST``), under which a run whose
+   models all have a price has no budget (``FEAT_PRICED_RUN_NOT_COUNTED``).
+   The justification is the second: wrong against its own parent.
+   ``FEAT_RUN_RECORDED`` asks for a record of the run, and a record holding a
+   budget for a run that has none records one the run never had
+   (``DEC_NO_BUDGET_RECORDED``).
+
+   Verdicts on the impact analysis (``EVD_IMPACT_RECORD_HOLDS_ANY_BUDGET``):
+
+   - Up: unchanged.
+   - Down: ``IMPL_RECORD_WRITE`` writes the budget only where the run has
+     one, and names the decision; ``IMPL_RECORD_EVENTS`` unchanged;
+     ``TEST_RECORD_HOLDS_THE_RUN`` holds, its run having a budget of 7, and
+     ``TEST_RECORD_NO_BUDGET_RECORDED_AND_RESUMED`` covers a run with none.
+   - Sideways, the 16 requirements of the run record: unaffected but
+     ``CREQ_RECORD_RESUMES_WITHOUT_A_BUDGET``, new beside it.
+     ``CREQ_RECORD_REFUSES_UNREADABLE`` still refuses a field missing; its
+     test now plants ``spent`` missing, since a missing budget is now read.
+   - Text: the lines in ``components/resume`` and in the older change records
+     speak of reports, unchanged; the planted markers are text.

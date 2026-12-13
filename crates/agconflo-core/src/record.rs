@@ -26,8 +26,8 @@ use crate::run::{
 use crate::workflow::WorkflowDefinition;
 
 /// The version of the record this module writes, and the only one it reads.
-// @Records at version 7,TRACE_RECORD_VERSION,trace,[],[DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_TOKENS]
-const VERSION: &str = "7";
+// @Records at version 8,TRACE_RECORD_VERSION,trace,[],[DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_TOKENS, DEC_NO_BUDGET_RECORDED]
+const VERSION: &str = "8";
 
 /// What a record says of a source that has issued every identifier it has.
 const EXHAUSTED: &str = "exhausted";
@@ -329,13 +329,15 @@ impl std::error::Error for RecordFault {}
 impl<'a, F> Run<'a, F> {
     /// This run written down as text, whole, with the position of `source`, which
     /// must be the source its contexts are being made from. Contexts are written
-    /// in the order of their identifiers.
-    // @A run written down whole,IMPL_RECORD_WRITE,impl,[CREQ_RECORD_HOLDS_THE_RUN],[DEC_RECORD_WRITTEN_WHOLE]
+    /// in the order of their identifiers; a run with no budget is written without one.
+    // @A run written down whole,IMPL_RECORD_WRITE,impl,[CREQ_RECORD_HOLDS_THE_RUN],[DEC_RECORD_WRITTEN_WHOLE, DEC_NO_BUDGET_RECORDED]
     pub fn record(&self, source: &IdSource) -> String {
         let state = self.recorded();
         let mut record = DocumentMut::new();
         record["version"] = value(VERSION);
-        record["budget"] = value(state.budget.to_string());
+        if let Some(budget) = state.budget {
+            record["budget"] = value(budget.to_string());
+        }
         record["spent"] = value(state.spent.to_string());
         record["source"] = value(match source.position() {
             Some(next) => next.to_string(),
@@ -414,7 +416,7 @@ impl<'a, F> Run<'a, F> {
     /// from that activation; and an exchange, which it holds with the
     /// activation. Then whatever was outstanding when the record was taken is
     /// offered again, counted once. Nothing is performed.
-    // @A record replayed through the run,IMPL_RECORD_RESUME,impl,[CREQ_RECORD_CONTINUES_THE_RUN, CREQ_RECORD_REFUSES_DIVERGENCE, CREQ_RECORD_REFUSES_WHAT_START_REFUSES, CREQ_RECORD_KEEPS_EXCHANGES, CREQ_RECORD_REFUSES_UNDECLARED_CALL, CREQ_RECORD_REFUSES_CHANGED_FIRST],[DEC_RESUME_REPLAYS_CALLS, DEC_RECORD_CARRIES_THE_SOURCE, DEC_FIRST_CONTEXT_DECLARED]
+    // @A record replayed through the run,IMPL_RECORD_RESUME,impl,[CREQ_RECORD_CONTINUES_THE_RUN, CREQ_RECORD_RESUMES_WITHOUT_A_BUDGET, CREQ_RECORD_REFUSES_DIVERGENCE, CREQ_RECORD_REFUSES_WHAT_START_REFUSES, CREQ_RECORD_KEEPS_EXCHANGES, CREQ_RECORD_REFUSES_UNDECLARED_CALL, CREQ_RECORD_REFUSES_CHANGED_FIRST],[DEC_RESUME_REPLAYS_CALLS, DEC_RECORD_CARRIES_THE_SOURCE, DEC_FIRST_CONTEXT_DECLARED, DEC_NO_BUDGET_RECORDED]
     pub fn resume(
         definition: &'a WorkflowDefinition,
         record: &str,
@@ -748,7 +750,7 @@ fn written_call(call: &Call) -> InlineTable {
 /// A record's content once read: its values, and every context it holds made.
 struct Read<'t> {
     reading: Reading<'t>,
-    budget: usize,
+    budget: Option<usize>,
     spent: usize,
     source: Option<u64>,
     arguments: Vec<(String, String, ContextId)>,
@@ -867,7 +869,10 @@ impl<'t> Reading<'t> {
         }
         self.only(top, &[], &TOP)?;
 
-        let budget = self.count(self.needed(top, None, &["budget"])?, "budget")?;
+        let budget = top
+            .get("budget")
+            .map(|budget| self.count(budget, "budget"))
+            .transpose()?;
         let spent = self.count(self.needed(top, None, &["spent"])?, "spent")?;
         let source = self.needed(top, None, &["source"])?;
         let source = match self.string(source, &["source"])? {
@@ -1625,6 +1630,44 @@ fn fault(resumed: Result<(Run<'_, ()>, IdSource), ResumeRefusal>) -> RecordFault
 
 #[cfg(test)]
 #[test]
+fn no_budget_recorded_and_resumed() {
+    // `x` reads its own output and runs again on every one.
+    let types = vec![node_type("Take", &[("seed", "note")], "note")];
+    let instances = vec![
+        instance("x", "Take", &[("seed", "x")]).first("seed", ""),
+        instance("after", "Take", &[("seed", "x")]),
+    ];
+    let workflow = definition(types, instances, &["after"]);
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(&workflow, Arguments::new(), None, &mut source).expect("starts");
+    for _ in 0..3 {
+        let Step::Activate(_) = run.step() else {
+            panic!("a run with no budget ended")
+        };
+        run.produced(note(&mut source, "again")).expect("accepted");
+    }
+    let record = run.record(&source);
+    let written: DocumentMut = record.parse().expect("the record is TOML");
+    assert!(written.get("budget").is_none(), "{record}");
+    assert_eq!(written["spent"].as_str(), Some("3"));
+
+    let (mut resumed, mut source) = Run::<()>::resume(&workflow, &record).expect("resumes");
+    assert_eq!(resumed.recorded().budget, None);
+    for number in 4..=60 {
+        let Step::Activate(activation) = resumed.step() else {
+            panic!("the resumed run ended at activation {number}")
+        };
+        assert_eq!(activation.number(), number);
+        resumed
+            .produced(note(&mut source, "again"))
+            .expect("accepted");
+    }
+    let again: DocumentMut = resumed.record(&source).parse().expect("TOML");
+    assert!(again.get("budget").is_none());
+}
+
+#[cfg(test)]
+#[test]
 fn holds_the_run() {
     let workflow = chain(3);
     let mut source = IdSource::new();
@@ -1651,7 +1694,7 @@ fn holds_the_run() {
     // the text holds and not what a reader makes of it.
     let text = run.record(&source);
     let record: DocumentMut = text.parse().expect("a record is TOML");
-    assert_eq!(record["version"].as_str(), Some("7"));
+    assert_eq!(record["version"].as_str(), Some("8"));
     assert_eq!(record["budget"].as_str(), Some("7"));
     // Two outputs and one activation outstanding.
     assert_eq!(record["spent"].as_str(), Some("3"));
@@ -2408,15 +2451,15 @@ fn unreadable_refused() {
     assert_eq!(not_toml.line(), 2);
 
     assert_eq!(
-        damaged("version = \"7\"", "version = \"8\"").kind(),
+        damaged("version = \"8\"", "version = \"9\"").kind(),
         &RecordFaultKind::Version {
-            found: "8".to_owned()
+            found: "9".to_owned()
         }
     );
     assert_eq!(
-        damaged("budget = \"5\"\n", "").kind(),
+        damaged("spent = \"2\"\n", "").kind(),
         &RecordFaultKind::MissingKey {
-            key: key(&["budget"])
+            key: key(&["spent"])
         }
     );
     assert_eq!(
@@ -2664,7 +2707,7 @@ fn holds_exchanges() {
 
     let text = run.record(&source);
     let record: DocumentMut = text.parse().expect("a record is TOML");
-    assert_eq!(record["version"].as_str(), Some("7"));
+    assert_eq!(record["version"].as_str(), Some("8"));
     let events = events_of(&text);
     let kinds: Vec<&str> = events
         .iter()
@@ -2965,12 +3008,12 @@ proptest! {
         let (again, source_again) = Run::<()>::resume(&workflow, &record).expect("resumes");
         prop_assert_eq!(again.record(&source_again), record.clone(), "written again byte for byte");
 
-        prop_assert!(record.contains("version = \"7\""), "the record says its version");
-        let older = record.replacen("version = \"7\"", "version = \"6\"", 1);
+        prop_assert!(record.contains("version = \"8\""), "the record says its version");
+        let older = record.replacen("version = \"8\"", "version = \"7\"", 1);
         let refused = fault(Run::<()>::resume(&workflow, &older));
         prop_assert_eq!(
             refused.kind(),
-            &RecordFaultKind::Version { found: "6".to_owned() }
+            &RecordFaultKind::Version { found: "7".to_owned() }
         );
     }
 }
@@ -3006,7 +3049,7 @@ fn spent_elsewhere(workflow: &WorkflowDefinition) -> (String, String, IdSource) 
 fn elsewhere_replayed() {
     let workflow = chain(3);
     let (during, after, _) = spent_elsewhere(&workflow);
-    assert!(after.contains("version = \"7\""));
+    assert!(after.contains("version = \"8\""));
     assert!(
         after.contains("run.toml.invoked/1-n0 here.toml"),
         "the place is written: {after}"
@@ -3116,12 +3159,12 @@ fn elsewhere_out_of_place_refused() {
         other => panic!("expected the count to disagree, got {other:?}"),
     }
 
-    // The version before spending elsewhere could be written.
-    let older = after.replacen("version = \"7\"", "version = \"6\"", 1);
+    // An earlier version is refused.
+    let older = after.replacen("version = \"8\"", "version = \"7\"", 1);
     assert_eq!(
         fault(Run::<()>::resume(&workflow, &older)).kind(),
         &RecordFaultKind::Version {
-            found: "6".to_owned()
+            found: "7".to_owned()
         }
     );
 }

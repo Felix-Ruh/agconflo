@@ -30,7 +30,7 @@ the run's rule of one context per identifier, kept across an interruption.
    :derived_from: FEAT_RUN_RECORDED
    :allocated_to: COMP_RUN_RECORD
    :ears_pattern: ubiquitous
-   :statement: Run record shall write a run as text holding its budget, the activations it spent, its arguments, each report it accepted in the order accepted with the inputs its activation was given, and every context those hold once each.
+   :statement: Run record shall write a run as text holding any budget it has, the activations it spent, its arguments, each report it accepted in the order accepted with the inputs its activation was given, and every context those hold once each.
 
    A report is what the run's caller gave for an activation performed: its
    output, or a router's route, which a router gives in place of one
@@ -39,7 +39,9 @@ the run's rule of one context per identifier, kept across an interruption.
    workflow from another (``DEC_RECORD_IS_OUTPUTS``).
 
    Revised under ``DEC_CHANGE_RECORD_HOLDS_THE_RUN``: it had held each output
-   accepted.
+   accepted. Revised under ``DEC_CHANGE_RECORD_HOLDS_ANY_BUDGET``: it had held
+   a budget, which a run held to none does not have
+   (``DEC_NO_BUDGET_RECORDED``).
 
    Failure modes:
 
@@ -96,6 +98,23 @@ the run's rule of one context per identifier, kept across an interruption.
 
    Revised under ``DEC_CHANGE_RECORD_CONTINUES_THE_RUN``: it had held every
    output its record holds.
+
+.. comp_req:: A record holding no budget resumes a run held to none
+   :id: CREQ_RECORD_RESUMES_WITHOUT_A_BUDGET
+   :derived_from: FEAT_PRICED_RUN_NOT_COUNTED
+   :allocated_to: COMP_RUN_RECORD
+   :ears_pattern: ubiquitous
+   :statement: Run record shall resume the run of a record holding no budget as a run with no budget.
+
+   A run started with no budget is resumed with none, whatever the mapping
+   says by then (``DEC_NO_BUDGET_RECORDED``).
+
+   Failure modes:
+
+   - **A missing budget refused.** Every run held to no count stops for good
+     at its first interruption.
+   - **A missing budget read as nought.** The resumed run ends at once, over
+     a budget it never had.
 
 .. comp_req:: A resumed context is the context recorded
    :id: CREQ_RECORD_KEEPS_CONTEXTS

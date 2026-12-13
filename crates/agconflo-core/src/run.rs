@@ -992,8 +992,8 @@ pub enum Step<F> {
 /// everything it has accepted since, and nothing that can be derived from those.
 // @A run's state as its record writes it,TRACE_RUN_RECORDED,trace,[],[DEC_RECORD_HOLDS_EXCHANGES]
 pub(crate) struct Recorded<'r> {
-    /// The budget the run is held to.
-    pub(crate) budget: usize,
+    /// The budget the run is held to, or `None` for none.
+    pub(crate) budget: Option<usize>,
     /// The activations it has spent: its outputs and routes, and one more for each
     /// activation outstanding or waiting on a call.
     pub(crate) spent: usize,
@@ -1070,7 +1070,8 @@ pub struct Run<'a, F> {
     suspended: Option<InProgress>,
     /// A call accepted and not yet offered, which the next step offers.
     called: Option<Activation>,
-    budget: usize,
+    /// The activations the run may make, or `None` for no count.
+    budget: Option<usize>,
     activations: usize,
     failure: PhantomData<fn() -> F>,
 }
@@ -1105,12 +1106,12 @@ impl<'a, F> Run<'a, F> {
     pub fn start(
         definition: &'a WorkflowDefinition,
         arguments: Arguments,
-        budget: usize,
+        budget: impl Into<Option<usize>>,
         source: &mut IdSource,
     ) -> Result<Self, StartRefusal> {
         Self::checked(definition, &arguments)?;
         let firsts = made_firsts(definition, source)?;
-        Self::begun(definition, arguments, firsts, budget)
+        Self::begun(definition, arguments, firsts, budget.into())
     }
 
     /// Nothing, or the refusal of a run of `definition` given `arguments` for
@@ -1138,7 +1139,7 @@ impl<'a, F> Run<'a, F> {
         definition: &'a WorkflowDefinition,
         arguments: Arguments,
         firsts: Vec<(String, String, Context)>,
-        budget: usize,
+        budget: Option<usize>,
     ) -> Result<Self, StartRefusal> {
         let given = firsts
             .iter()
@@ -1179,7 +1180,7 @@ impl<'a, F> Run<'a, F> {
     /// activation. A call found with the budget spent is not offered, and the run
     /// ends as over budget. Each activation offered is numbered with the count
     /// of activations spent once it is counted.
-    // @Completion then the budget then a call then quiescence,IMPL_RUN_STEP,impl,[CREQ_RUN_COMPLETES, CREQ_RUN_STOPS_AT_BUDGET, CREQ_RUN_ENDS_QUIESCENT, CREQ_RUN_CALL_OFFERED, CREQ_RUN_NUMBERS_ACTIVATIONS],[DEC_CALL_IS_AN_ACTIVATION, DEC_INVOKED_RECORD_BESIDE_ITS_STEP]
+    // @Completion then the budget then a call then quiescence,IMPL_RUN_STEP,impl,[CREQ_RUN_COMPLETES, CREQ_RUN_STOPS_AT_BUDGET, CREQ_RUN_UNCOUNTED_WITHOUT_A_BUDGET, CREQ_RUN_ENDS_QUIESCENT, CREQ_RUN_CALL_OFFERED, CREQ_RUN_NUMBERS_ACTIVATIONS],[DEC_CALL_IS_AN_ACTIVATION, DEC_INVOKED_RECORD_BESIDE_ITS_STEP, DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT]
     pub fn step(&mut self) -> Step<F> {
         if let Some(result) = self.result() {
             return Step::Ended(RunEnding::Completed(result));
@@ -1189,10 +1190,8 @@ impl<'a, F> Run<'a, F> {
             return Step::Activate(outstanding.activation.clone());
         }
 
-        if self.activations >= self.budget {
-            return Step::Ended(RunEnding::BudgetExceeded {
-                budget: self.budget,
-            });
+        if let Some(budget) = self.budget.filter(|&budget| self.activations >= budget) {
+            return Step::Ended(RunEnding::BudgetExceeded { budget });
         }
 
         if let Some(mut called) = self.called.take() {
@@ -1249,14 +1248,14 @@ impl<'a, F> Run<'a, F> {
         Ok(())
     }
 
-    /// Report that the budget ran out while the outstanding activation was
-    /// performed elsewhere, which ends the run as over its budget. Consumes the
-    /// run, as a failure does. Refused when no activation is outstanding.
+    /// Report that the budget ran out while the outstanding activation was performed
+    /// elsewhere: the run ends over its budget, or over the activations it spent when it
+    /// has none. Consumes the run, as a failure does; refused when nothing is outstanding.
     // @A budget run out elsewhere ends the run over its budget,IMPL_RUN_OVER_BUDGET_ELSEWHERE,impl,[CREQ_RUN_ENDS_OVER_BUDGET_ELSEWHERE],[DEC_INVOKED_ENDING_SETTLES_THE_STEP]
     pub fn over_budget(self) -> Result<RunEnding<F>, NothingOutstanding> {
         self.outstanding.ok_or(NothingOutstanding)?;
         Ok(RunEnding::BudgetExceeded {
-            budget: self.budget,
+            budget: self.budget.unwrap_or(self.activations),
         })
     }
 
@@ -1682,7 +1681,7 @@ fn ctx(source: &mut IdSource, type_name: &str) -> Context {
 fn drive(
     workflow: &WorkflowDefinition,
     arguments: Arguments,
-    budget: usize,
+    budget: impl Into<Option<usize>>,
     source: &mut IdSource,
 ) -> (RunEnding<Infallible>, Vec<(String, Option<ContextId>)>) {
     let mut run =
@@ -2052,24 +2051,7 @@ proptest! {
     #[test]
     fn well_formed_runs_complete(workflow in well_formed_definition()) {
         let mut source = IdSource::new();
-
-        // Every parameter nothing binds is the workflow's own.
-        let mut arguments = Arguments::new();
-        for node in &workflow.instances {
-            let declared = workflow
-                .node_types
-                .iter()
-                .find(|declared| declared.name == node.node_type)
-                .expect("a well-formed definition declares every type it names");
-            for parameter in &declared.required {
-                if node.bindings.iter().any(|b| b.parameter == parameter.name) {
-                    continue;
-                }
-                let supplied = ctx(&mut source, parameter.context_type.as_str());
-                arguments = arguments.supply(&node.name, &parameter.name, supplied);
-            }
-        }
-
+        let arguments = every_parameter_supplied(&workflow, &mut source);
         let budget = workflow.instances.len();
         let (ending, activated) = drive(&workflow, arguments, budget, &mut source);
         let designated = &workflow.designated_outputs[0];
@@ -2085,6 +2067,28 @@ proptest! {
             other => prop_assert!(false, "a well-formed workflow completes, got {:?}", other),
         }
     }
+}
+
+/// An argument from `source` for every parameter of `workflow` that nothing
+/// binds, each of its declared type.
+#[cfg(test)]
+fn every_parameter_supplied(workflow: &WorkflowDefinition, source: &mut IdSource) -> Arguments {
+    let mut arguments = Arguments::new();
+    for node in &workflow.instances {
+        let declared = workflow
+            .node_types
+            .iter()
+            .find(|declared| declared.name == node.node_type)
+            .expect("a well-formed definition declares every type it names");
+        for parameter in &declared.required {
+            if node.bindings.iter().any(|b| b.parameter == parameter.name) {
+                continue;
+            }
+            let supplied = ctx(source, parameter.context_type.as_str());
+            arguments = arguments.supply(&node.name, &parameter.name, supplied);
+        }
+    }
+    arguments
 }
 
 /// The signature faults a refusal carries, or a panic naming what came instead.
@@ -2525,6 +2529,64 @@ fn budget_counts_each_pass() {
     for pair in passes.windows(2) {
         assert_eq!(pair[0].0, "x");
         assert_eq!(pair[1].1, [pair[0].2]);
+    }
+}
+
+/// The workflow of [`budget_counts_each_pass`]: `x` reads its own output and
+/// runs again on every one, and `after` is never offered while `x` is ready.
+#[cfg(test)]
+fn endless() -> WorkflowDefinition {
+    let types = vec![node_type("Take", &[("seed", "note")], "note")];
+    let instances = vec![
+        instance("x", "Take", &[("seed", "x")]).first("seed", ""),
+        instance("after", "Take", &[("seed", "x")]),
+    ];
+    definition(types, instances, &["after"])
+}
+
+#[cfg(test)]
+#[test]
+fn no_budget_keeps_offering() {
+    let mut source = IdSource::new();
+    let workflow = endless();
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), None, &mut source).expect("starts");
+    // Far past any budget the other tests give, every step still activates.
+    for number in 1..=200 {
+        let Step::Activate(activation) = run.step() else {
+            panic!("a run with no budget ended at activation {number}");
+        };
+        assert_eq!(activation.number(), number);
+        run.produced(ctx(&mut source, "note")).expect("accepted");
+    }
+
+    // A budget run out elsewhere still ends it, over what it had spent.
+    let Step::Activate(_) = run.step() else {
+        panic!("the next activation");
+    };
+    assert!(matches!(
+        run.over_budget(),
+        Ok(RunEnding::BudgetExceeded { budget: 201 })
+    ));
+}
+
+#[cfg(test)]
+proptest! {
+    /// A well-formed definition run with no budget completes as it does under
+    /// a budget just large enough, activating the same instances in turn.
+    #[test]
+    fn no_budget_completes_as_a_budget_does(workflow in well_formed_definition()) {
+        let mut source = IdSource::new();
+        let arguments = every_parameter_supplied(&workflow, &mut source);
+        let (counted, counted_order) = drive(&workflow, arguments, workflow.instances.len(), &mut source);
+
+        let mut source = IdSource::new();
+        let arguments = every_parameter_supplied(&workflow, &mut source);
+        let (uncounted, uncounted_order) = drive(&workflow, arguments, None, &mut source);
+
+        prop_assert!(matches!(counted, RunEnding::Completed(_)), "{:?}", counted);
+        prop_assert!(matches!(uncounted, RunEnding::Completed(_)), "{:?}", uncounted);
+        prop_assert_eq!(names(&counted_order), names(&uncounted_order));
     }
 }
 
