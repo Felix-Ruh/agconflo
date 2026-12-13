@@ -390,3 +390,25 @@ held, and whether the metamodel takes the types and links that hold it.
    ``cwd`` in ``docs/``. Placed in a folder whose path held a blank and an
    ``&``, it got 10 wrong, since it split a command at that ``&``. It took
    13 to 22 ms a call, and the hook replacing it 17 to 18.
+
+.. evd:: The graph-files hook split a quoted pattern and knew only its own checkout
+   :id: EVD_GRAPH_FILES_HOOK_SPLIT_A_QUOTED_PATTERN
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :concerns: TOOL_CLAUDE_CODE, TOOL_DSH
+   :observation: At d391d75 the graph-files hook let through a grep of docs/ whose double-quoted pattern held a |, and any look into the graph of another checkout of the repository.
+
+   A dsh session's agent ran ``grep -rn "issue 2\|issue #2\|issues/2\|issues#2"
+   --include="*.rst" ... docs/ README.md workflows/`` and was not refused
+   (Felix-Ruh/agconflo-issues#18): the hook cut the command at every ``|``
+   before it looked at quotes, and the part naming ``docs/`` no longer held
+   ``grep``. The hook before #103 cut the same way. And since #103 a path
+   counted only in the checkout the hook belongs to, so an agent in a session
+   started in one checkout, working in a clone of its own as
+   ``RULE_WORK_IN_A_CLONE`` asks, could search the clone's graph freely: a
+   ``grep -c`` of a clone's ``docs/evidence/knowledge.rst`` passed in the
+   session that found this. Over the 47 calls of the self-test that replaced
+   it, it got 7 wrong: the two quoted patterns, four looks into another
+   checkout's graph, and a quoted pattern merely naming ``docs/`` refused.
+   Each of 16 single weakenings of its replacement, run from a folder whose
+   path held a blank and an ``&``, failed the cases that cover it.
