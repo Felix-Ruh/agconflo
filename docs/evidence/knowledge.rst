@@ -250,11 +250,47 @@ held, and whether the metamodel takes the types and links that hold it.
    :observation: In a dsh session on the local model, in a clone holding ubc in tools/, the agent's first command was sh scripts/get-ubc.sh, which answered that ubc was installed already.
 
    The session of ``EVD_DSH_RUNS_THE_REPOSITORYS_HOOKS`` that asked which
-   activities the project defines. The README's line, all it was told,
-   says to query "once ``sh scripts/get-ubc.sh`` has installed ``ubc``", and
+   activities the project defines. The README's line, all it was told, said
+   then to query "once ``sh scripts/get-ubc.sh`` has installed ``ubc``", and
    nothing told the agent that had happened. The step cost little because
    the script leaves a right binary alone; where one is missing it would have
    downloaded it from inside the session.
+
+.. evd:: An agent explored the files before the graph, and looked for an issue in the wrong repository
+   :id: EVD_DSH_AGENT_EXPLORED_BEFORE_THE_GRAPH
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :concerns: TOOL_DSH, TOOL_GH
+   :observation: Given "Use the new workflow to fix issue 2" with the line and the hook's installed line in its context, a dsh agent made 18 calls listing, reading and searching files before its first query, and looked issue 2 up in the code's repository.
+
+   Read from the session's log; the local model, Qwen4 35B A3B, thinking at
+   its default. The line then named two queries, the rules of recording and
+   the list of activities, and the agent ran both as its 19th and 20th
+   calls, which answered nothing about issues. Before them it had listed the
+   repository's folders with ``ls`` and ``find``, looked at git's remotes and
+   ``.claude/settings.json``, read the issue workflow's need and two documents
+   of evidence with the read tool, and been refused a ``sed`` and a ``cat`` of
+   ``docs/``. A ``grep`` it found ``Felix-Ruh/agconflo-issues#2`` with was let
+   through by the hook (``EVD_GRAPH_FILES_HOOK_SPLIT_A_QUOTED_PATTERN``); it
+   still ran ``gh issue view 2 --repo Felix-Ruh/agconflo``, unauthenticated
+   then, and fetched that repository's "issue" 2, a pull request, before the
+   issues repository's page, which answered 404 as private. The maintainer
+   stopped it there.
+
+.. evd:: Given the line with the issues repository and the start query, an agent began with both
+   :id: EVD_START_PAGE_FOLLOWED
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :concerns: TOOL_DSH, TOOL_GH
+   :observation: Given the task of EVD_DSH_AGENT_EXPLORED_BEFORE_THE_GRAPH with the new line, a dsh agent's first call read issue 2 from the issues repository and its fifth asked for the rules of starting a task.
+
+   A fresh dsh session in a clone at the branch's head, on the same model
+   with thinking at its default, its ``gh`` reading with a read-only token.
+   After the start rules it found the issue workflow with
+   ``MATCH (w:workflow)``, asked for the rules of recording, and read the
+   workflow's need from the graph; between them it listed folders and read
+   the README and ``run.sh``, none of the graph's documents. Stopped after 12
+   calls, before it changed anything.
 
 .. evd:: What provisioning a session costs
    :id: EVD_SESSION_PROVISIONING_MEASURED

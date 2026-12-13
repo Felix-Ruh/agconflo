@@ -1,6 +1,6 @@
 # Disclaimer: This project is 100% vibe-coded. If you don't like this, please don't waste your time and don't use it.
 
-**Working on Agconflo, as a person or an agent:** everything about it is in its requirements graph under `docs/`, asked with `tools/ubc query cypher --project docs --strict '<query>'` once `sh scripts/get-ubc.sh` has installed `ubc`. Ask first how to record what you learn, `MATCH (r:rule)-[:during]->(a:activity {id: "ACT_RECORD"}) RETURN r.id, r.statement`, then for the rules of each activity as you reach it: `MATCH (a:activity) RETURN a.id, a.title` lists them.
+**Working on Agconflo, as a person or an agent:** everything about it is in its requirements graph under `docs/`, asked with `tools/ubc query cypher --project docs --strict '<query>'` (`sh scripts/get-ubc.sh` installs `ubc`), and its issues are in the private repository `Felix-Ruh/agconflo-issues`, as `gh issue view 2 -R Felix-Ruh/agconflo-issues` reads issue 2. Look in the graph before the files, starting every task with `MATCH (r:rule)-[:during]->(a:activity {id: "ACT_START"}) RETURN r.id, r.statement`: its rules show, each with an example, how to find what the task needs.
 
 # Agconflo
 

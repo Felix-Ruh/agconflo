@@ -5,13 +5,23 @@ Activities of the work
 What an agent working on Agconflo does, one need each, so that a step of work
 asks for the rules of the activity it is in and gets those alone
 (``DEC_ACTIVITY_IS_A_NEED_TYPE``). The cycle of a change is their ``after``
-chain: setting up, gathering facts, planning, writing needs, implementing,
-testing, reviewing, committing, reporting. Asking the graph, recording what
-was learned and working on a development workflow have no place in that
-order: they happen within any of the others.
+chain: starting a task, setting up, gathering facts, planning, writing needs,
+implementing, testing, reviewing, committing, reporting. Asking the graph,
+recording what was learned and working on a development workflow have no
+place in that order: they happen within any of the others.
+
+.. activity:: Starting a task
+   :id: ACT_START
+
+   What an agent does first with any task it is given: finding in the graph
+   what the task needs, how to ask for it, where the task's issue is, and
+   how what it learns gets recorded. The line every agent starts with names
+   the query for this activity's rules (``DEC_ONE_LINE_ENTRY``), so they are
+   the first page an agent reads, each with an example query or command.
 
 .. activity:: Setting up a clone
    :id: ACT_SETUP
+   :after: ACT_START
 
    Making a clone of the repository able to run every gate: the tools it
    fetches into ``tools/``, the commit hook, Docker and the images the tool
