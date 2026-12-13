@@ -262,13 +262,15 @@ the local model, its stopgaps, and the flaws its runs have shown.
 
 .. flaw:: The limit of 30 model calls ends steps still working
    :id: FLAW_CALL_LIMIT_ENDS_WORKING_STEPS
-   :flaw_status: open
+   :flaw_status: fixed
    :seen_in: EVD_FIRST_FULL_RUN, EVD_AGCONFLO_RUN_ENDED_AT_THE_CALL_LIMIT
    :concerns: WORKFLOW_ISSUE
 
    Four steps were ended by it, one after 32 minutes, and their work was
    lost; on Agconflo itself it ended a run in its first stage. No decision
-   records why it is 30 (``EVD_CALL_LIMIT_RECORDED_NOWHERE``).
+   records why it is 30 (``EVD_CALL_LIMIT_RECORDED_NOWHERE``). Fixed by
+   ``DEC_LOCAL_MODEL_PRICED_AT_NOTHING``: the workflow's model is priced at
+   nothing, and its stages count no calls.
 
 .. flaw:: An edit with a sentence around its block is refused
    :id: FLAW_EDIT_WITH_A_SENTENCE_REFUSED

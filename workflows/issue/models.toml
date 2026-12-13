@@ -4,4 +4,5 @@
 # ~/.config/llama-server/presets.ini). agconflo sends no sampling or reasoning options, so the
 # preset's sampling applies and the model's own chat template turns thinking on at effort "high".
 [roles]
-worker = { model = "openai::Qwen4-35B-A3B-UD-Q4_K_XL-steps", endpoint = "http://127.0.0.1:9931/v1/" }
+# Priced at nothing, so its calls are not bounded (DEC_LOCAL_MODEL_PRICED_AT_NOTHING).
+worker = { model = "openai::Qwen4-35B-A3B-UD-Q4_K_XL-steps", endpoint = "http://127.0.0.1:9931/v1/", price = { input = 0, output = 0 } }

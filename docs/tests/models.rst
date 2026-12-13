@@ -210,3 +210,124 @@ unless they are set where the script runs (``EVD_LUA_HOOK_PER_THREAD``).
    identifier the caller's source issues is none of those the run's contexts
    carry. Handed back reset, it would repeat the argument's and the run's own,
    and the caller's next run would hold two contexts under one identifier.
+
+.. test_case:: A model priced at nothing is called past any count
+   :id: TEST_HOST_FREE_MODEL_NOT_COUNTED
+   :verifies: CREQ_HOST_SPEND_LIMIT, FEAT_FREE_CALLS_UNBOUNDED
+   :test_kind: positive
+   :coverage: full
+
+   A chain of three activations under a limit of two calls, its first asking
+   the drafting model five times and the others once, the model priced at
+   nothing: the run completes, and the stub saw seven requests.
+
+   Catches: a free model held to the count.
+
+.. test_case:: A priced model's calls stop at the run's spending limit
+   :id: TEST_HOST_SPEND_LIMIT_HOLDS
+   :verifies: CREQ_HOST_SPEND_LIMIT, CREQ_ROSTER_REPORTS_TOKENS, FEAT_PRICED_CALLS_BOUNDED
+   :test_kind: error_path
+   :coverage: full
+
+   Each call takes one token each way at a million for a million, so costs
+   two, under a limit of five and a call count of two: asking ten times
+   fails the activation as the spending limit, not the count, after three
+   requests, with six spent. A roster that has spent its five before the
+   run sends nothing and fails the same.
+
+   Catches: the call made and then refused; the count still applied; a
+   spent roster calling once more.
+
+.. test_case:: A priced call whose provider reports no tokens fails naming its role
+   :id: TEST_HOST_UNPRICEABLE_CALL_FAILS
+   :verifies: CREQ_HOST_UNPRICEABLE_CALL, CREQ_ROSTER_REPORTS_TOKENS
+   :test_kind: error_path
+   :coverage: full
+
+   A stub answering in OpenAI's format with no usage: a model priced above
+   nothing fails its activation as unpriceable, naming ``drafting``, after
+   one request; the same answers from a model priced at nothing complete the
+   run.
+
+   Catches: an unreported call counted as free.
+
+.. test_case:: An exchange's role and tokens are recorded and read back
+   :id: TEST_RECORD_TOKENS_KEPT
+   :verifies: CREQ_RECORD_HOLDS_TOKENS
+   :test_kind: positive
+   :coverage: full
+
+   A run reporting three exchanges - one with a role and 120000000000 and 34
+   tokens, one with a role and none, one with neither - writes the first's
+   role and both counts as text, and neither key where it has nothing;
+   ``tokens_in`` gives the first alone; resumed, the run holds each as it was
+   reported. A record whose tokens hold one number is refused at the key.
+
+   Catches: tokens dropped on reading; a count too large for TOML's integer.
+
+.. test_case:: A mapping gives each role's price and the run's spending limit
+   :id: TEST_MODEL_MAP_PRICES_READ
+   :verifies: CREQ_MODEL_MAP_READS_PRICES
+   :test_kind: positive
+   :coverage: full
+
+   A mapping with a spending limit of 5 and three roles - unpriced, priced at
+   nothing, priced at 2.5 and 10 - gives no price, the zero price and that
+   price; spending 5 spends the limit. A mapping of a free role alone needs
+   no limit and is never spent.
+
+   Catches: a free role read as unpriced; a limit not held.
+
+.. test_case:: A priced role without a limit or a price that is no amount is refused
+   :id: TEST_MODEL_MAP_UNBOUNDED_PRICE_REFUSED
+   :verifies: CREQ_MODEL_MAP_REFUSES_UNBOUNDED_PRICE
+   :test_kind: error_path
+   :coverage: full
+
+   A role priced at 0 and 0.5 with no ``spend`` is refused at its line,
+   naming it. Refused at their keys: a ``spend`` of 0, of -1 and of text; a
+   price of -1; a price lacking ``output``; a price with a third key. A
+   decisions role given a price is refused as priced.
+
+   Catches: a paid role with no limit; a negative price.
+
+.. test_case:: A resumed run counts what its record says it spent
+   :id: TEST_RUNNER_RECORDED_SPEND_COUNTED
+   :verifies: CREQ_RUNNER_COUNTS_RECORDED_SPEND, CREQ_RECORD_HOLDS_TOKENS
+   :test_kind: positive
+   :coverage: full
+
+   A run that called a priced model once through the runner, one token each
+   way: counted at a million for a million its record has spent 2, at three
+   million for a million of request 3, and at nothing 0; a text that is no
+   record adds nothing.
+
+   Catches: spending forgotten across a resume; the prices of the start used
+   where the mapping given says otherwise.
+
+.. test_case:: An answered run is held to its limit with what its record spent
+   :id: TEST_RUNNER_ANSWERED_RUN_COUNTS_ITS_SPEND
+   :verifies: CREQ_RUNNER_COUNTS_RECORDED_SPEND, FEAT_PRICED_CALLS_BOUNDED
+   :test_kind: error_path
+   :coverage: partial
+
+   A chain of a priced call, a person's step and a second priced call, each
+   costing two: started under a limit of 100, it awaits the person having
+   spent 2; answered under a limit of 2, the second call is refused as the
+   spending limit with no request sent; a second such run answered under a
+   limit of 3 completes.
+
+   Catches: the record's spending forgotten when the run is answered.
+
+.. test_case:: A resumed run is held to its limit with what its record spent
+   :id: TEST_RUNNER_RESUMED_RUN_COUNTS_ITS_SPEND
+   :verifies: CREQ_RUNNER_COUNTS_RECORDED_SPEND, FEAT_PRICED_CALLS_BOUNDED
+   :test_kind: error_path
+   :coverage: partial
+
+   A chain of two priced calls, each costing two, interrupted while the
+   second is held, its record holding the first: resumed under a limit of 2,
+   the second call is refused as the spending limit with no request sent; a
+   second such run resumed under a limit of 3 completes with one request.
+
+   Catches: the record's spending forgotten when the run is resumed.

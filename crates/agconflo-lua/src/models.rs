@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::fmt;
 
-use agconflo_core::{Call, Context, RefusedCall};
+use agconflo_core::{Call, Context, RefusedCall, Tokens};
 use genai::Client;
 use genai::chat::{
     CacheControl, ChatMessage, ChatOptions, ChatRequest, ContentPart, MessageContent, Tool,
@@ -27,6 +27,39 @@ pub struct Roster {
     /// The client decisions are sent through, made at the first decision.
     http: std::sync::OnceLock<reqwest::Client>,
     decisions: HashMap<String, Decider>,
+    prices: HashMap<String, Price>,
+    /// What the run has spent and may spend, shared by every clone.
+    spending: std::sync::Arc<std::sync::Mutex<Spending>>,
+}
+
+/// What a model's calls cost: an amount for each million tokens read and for
+/// each million written, in whatever currency the person keeps.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Price {
+    /// For each million tokens of a request.
+    pub input: f64,
+    /// For each million tokens of an answer.
+    pub output: f64,
+}
+
+impl Price {
+    /// Whether a call of the model costs nothing.
+    pub fn free(&self) -> bool {
+        self.input == 0.0 && self.output == 0.0
+    }
+
+    /// What a call that took `tokens` cost.
+    // @A call's cost from its tokens and its model's price,IMPL_MODELS_PRICE,impl,[CREQ_HOST_SPEND_LIMIT],[DEC_PRICES_IN_THE_MAPPING]
+    pub fn of(&self, tokens: Tokens) -> f64 {
+        (tokens.input as f64 * self.input + tokens.output as f64 * self.output) / 1_000_000.0
+    }
+}
+
+/// What a run has spent on priced models, and what it may spend.
+#[derive(Clone, Copy, Debug, Default)]
+struct Spending {
+    limit: Option<f64>,
+    spent: f64,
 }
 
 /// Where a role's decisions go: the model, the endpoint the decisions path is
@@ -55,7 +88,48 @@ impl Roster {
             roles: HashMap::new(),
             http: std::sync::OnceLock::new(),
             decisions: HashMap::new(),
+            prices: HashMap::new(),
+            spending: std::sync::Arc::default(),
         }
+    }
+
+    /// The same roster, the chat model `role` is played by priced at `price`.
+    pub fn priced(mut self, role: &str, price: Price) -> Self {
+        self.prices.insert(role.to_owned(), price);
+        self
+    }
+
+    /// The same roster, its run allowed to spend `limit` on priced models.
+    pub fn spending_at_most(self, limit: f64) -> Self {
+        self.meter().limit = Some(limit);
+        self
+    }
+
+    /// The price of the model `role` is played by, if it has one.
+    pub fn price(&self, role: &str) -> Option<Price> {
+        self.prices.get(role).copied()
+    }
+
+    /// What the run has spent on priced models so far.
+    pub fn spent(&self) -> f64 {
+        self.meter().spent
+    }
+
+    /// The run's spending counted as `amount` more.
+    pub fn spend(&self, amount: f64) {
+        self.meter().spent += amount;
+    }
+
+    /// Whether the run has spent its spending limit, where it has one.
+    pub fn spent_up(&self) -> bool {
+        let meter = self.meter();
+        meter.limit.is_some_and(|limit| meter.spent >= limit)
+    }
+
+    fn meter(&self) -> std::sync::MutexGuard<'_, Spending> {
+        self.spending
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     /// The same roster, with `role` played by the chat model `model`. Mapping a
@@ -113,7 +187,7 @@ impl Roster {
     /// back in the order it made them, unjudged.
     ///
     /// A role mapped to nothing fails before anything is sent.
-    // @One role one model and every part as it is,IMPL_MODELS_CALL,impl,[CREQ_ROSTER_ROLE_TO_MODEL, CREQ_ROSTER_CONTEXTS_WHOLE, CREQ_ROSTER_UNMAPPED_ROLE, CREQ_ROSTER_PROVIDER_FAILURE, CREQ_ROSTER_ANSWER_AS_SENT],[DEC_WINDOW_IS_A_CONTEXT, DEC_ANSWER_AS_SENT, DEC_MODELS_BY_ROLE]
+    // @One role one model and every part as it is,IMPL_MODELS_CALL,impl,[CREQ_ROSTER_ROLE_TO_MODEL, CREQ_ROSTER_CONTEXTS_WHOLE, CREQ_ROSTER_UNMAPPED_ROLE, CREQ_ROSTER_PROVIDER_FAILURE, CREQ_ROSTER_ANSWER_AS_SENT, CREQ_ROSTER_REPORTS_TOKENS],[DEC_WINDOW_IS_A_CONTEXT, DEC_ANSWER_AS_SENT, DEC_MODELS_BY_ROLE]
     pub(crate) async fn send(
         &self,
         role: &str,
@@ -141,13 +215,27 @@ impl Roster {
         let options = ChatOptions::default().with_capture_raw_body(true);
         match self.client.exec_chat(model, request, Some(&options)).await {
             Ok(response) => {
+                let tokens = match (
+                    response.usage.prompt_tokens,
+                    response.usage.completion_tokens,
+                ) {
+                    (Some(input), Some(output)) => u64::try_from(input)
+                        .ok()
+                        .zip(u64::try_from(output).ok())
+                        .map(|(input, output)| Tokens { input, output }),
+                    _ => None,
+                };
                 let calls = returned_calls(&response.tool_calls());
                 let text = response
                     .captured_raw_body
                     .as_ref()
                     .and_then(answer_as_sent)
                     .unwrap_or_else(|| response.into_first_text().unwrap_or_default());
-                Ok(Answered { text, calls })
+                Ok(Answered {
+                    text,
+                    calls,
+                    tokens,
+                })
             }
             Err(error) => Err(ModelFailure::Provider {
                 role: role.to_owned(),
@@ -337,6 +425,7 @@ pub(crate) struct Offered {
 pub(crate) struct Answered {
     pub(crate) text: String,
     pub(crate) calls: Vec<Asked>,
+    pub(crate) tokens: Option<Tokens>,
 }
 
 /// One call a model's answer made, as the provider sent it: its identifier, the
@@ -597,6 +686,11 @@ impl Stub {
         Self::serving(status, vec![Reply::text(answer)], true, usize::MAX, None)
     }
 
+    /// A stub answering every request with 200 and `body`, as it is.
+    pub(crate) fn sending(body: &str) -> Self {
+        Self::refusing(200, body)
+    }
+
     /// A stub refusing every request with `status` and `body`, as it is.
     pub(crate) fn refusing(status: u16, body: &str) -> Self {
         Self::serving(
@@ -652,11 +746,11 @@ impl Stub {
                 }
                 drop(log);
                 let reply = if repeat { &replies[0] } else { &replies[index] };
-                let reply = if status != 200 {
-                    refusal.clone().unwrap_or_else(|| {
-                        serde_json::json!({"error": {"message": "the stub refused", "type": "stub"}})
-                            .to_string()
-                    })
+                let reply = if let Some(body) = &refusal {
+                    body.clone()
+                } else if status != 200 {
+                    serde_json::json!({"error": {"message": "the stub refused", "type": "stub"}})
+                        .to_string()
                 } else if path.ends_with("/decisions") {
                     reply.decisions()
                 } else if path.ends_with("/messages") {

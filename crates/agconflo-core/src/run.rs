@@ -663,6 +663,18 @@ pub struct Exchange {
     answer: Context,
     calls: Vec<Call>,
     refused: Vec<RefusedCall>,
+    role: Option<String>,
+    tokens: Option<Tokens>,
+}
+
+/// The tokens a provider reported a model call took: those it read, and those
+/// it wrote.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Tokens {
+    /// The tokens of the request.
+    pub input: u64,
+    /// The tokens of the answer.
+    pub output: u64,
 }
 
 impl Exchange {
@@ -675,7 +687,31 @@ impl Exchange {
             answer,
             calls: Vec::new(),
             refused: Vec::new(),
+            role: None,
+            tokens: None,
         }
+    }
+
+    /// The same exchange, made with the model `role` is played by.
+    pub fn by(mut self, role: &str) -> Self {
+        self.role = Some(role.to_owned());
+        self
+    }
+
+    /// The same exchange, its provider having reported `tokens`.
+    pub fn taking(mut self, tokens: Tokens) -> Self {
+        self.tokens = Some(tokens);
+        self
+    }
+
+    /// The role whose model the exchange was made with, if it is known.
+    pub fn role(&self) -> Option<&str> {
+        self.role.as_deref()
+    }
+
+    /// The tokens its provider reported, if it reported them.
+    pub fn tokens(&self) -> Option<Tokens> {
+        self.tokens
     }
 
     /// The same exchange, its answer also making `refused`, which was refused.

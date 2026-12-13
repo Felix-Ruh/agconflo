@@ -20,6 +20,3 @@ blocks = "../../lib/blocks.lua"
 
 [tools]
 sh = "run"
-
-[limits]
-model_calls = 30

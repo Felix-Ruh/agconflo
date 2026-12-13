@@ -668,3 +668,30 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    their runs, and ``USE_GRANTS_IMAGES_PULLED``. Beside it: every other
    requirement allocated to ``COMP_SANDBOX``. The lines: the marker in
    ``sandbox.rs`` and the usage's ``specified_by``.
+
+.. evd:: The impact of counting only the calls of a model given no price
+   :id: EVD_IMPACT_MODEL_CALLS_LIMITED
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: FEAT_MODEL_CALLS_LIMITED answers to 1 need, has 15 below it by link and 43 requirements sharing a component with it or anything below it, and is named on 1 line outside its definition.
+
+   ``sh scripts/impact.sh FEAT_MODEL_CALLS_LIMITED``, on cd6521d. Above it:
+   ``STKH_STEP_BUDGET``. Below: ``CREQ_HOST_MODEL_CALL_LIMIT``,
+   ``ARCH_MODELS``, five markers in ``host.rs``, three test cases with their
+   runs - ``TEST_HOST_MODEL_CALL_LIMIT_HOLDS``,
+   ``TEST_HOST_DECISIONS_COUNTED`` and
+   ``TEST_SCRIPTED_CONTINUATION_COUNTS_AGAINST_THE_LIMIT`` - and the usages
+   ``USE_MANIFEST_LIMITS`` and ``USE_SCRIPT_COMPLETE``. The line: in
+   ``features/yield``.
+
+.. evd:: The impact of the host counting only the calls of a model given no price
+   :id: EVD_IMPACT_HOST_MODEL_CALL_LIMIT
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: CREQ_HOST_MODEL_CALL_LIMIT answers to 2 needs, has 13 below it by link and 43 requirements sharing its component, and is named on 8 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_HOST_MODEL_CALL_LIMIT``, on cd6521d. Above
+   it: ``FEAT_MODEL_CALLS_LIMITED`` and ``STKH_STEP_BUDGET``. Below: what is
+   below its parent but ``ARCH_MODELS`` and itself. The lines: five markers in
+   ``host.rs``, ``components/routing``, and the ``specified_by`` of
+   ``USE_MANIFEST_LIMITS`` and ``USE_SCRIPT_COMPLETE``.

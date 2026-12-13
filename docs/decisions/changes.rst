@@ -2071,3 +2071,57 @@ changed.
      ``CREQ_SANDBOX_ENGINE_LOADED`` holds once the store is the containerd
      one, which this check now ensures before a run.
    - Text: the marker, changing with the code; the usage's list unchanged.
+
+.. dec:: Restated: only the calls of a model given no price are counted
+   :id: DEC_CHANGE_MODEL_CALLS_LIMITED
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supported_by: EVD_IMPACT_MODEL_CALLS_LIMITED
+   :statement: Agconflo's requirements project shall state FEAT_MODEL_CALLS_LIMITED as limiting the calls of models given no price because its parent's reason is what calls cost and a priced model is bounded by that.
+
+   Old: "If a node's script makes more model calls than its limit allows,
+   then Agconflo shall fail that activation." New: "If a node's script makes
+   more calls to models given no price than its limit allows, then Agconflo
+   shall fail that activation."
+
+   Raised by the maintainer's ruling that the limit follow what calls cost
+   (``STKH_CALLS_BOUNDED_BY_COST``). The justification is the second: wrong
+   against its own parent. ``STKH_STEP_BUDGET`` bounds a run because "a
+   runaway loop through an LLM spends real money"; a count of calls to a
+   model priced at nothing spends nothing and ends steps for no saving
+   (``EVD_AGCONFLO_RUN_ENDED_AT_THE_CALL_LIMIT``), and a priced model is
+   bounded by its cost (``FEAT_PRICED_CALLS_BOUNDED``). The count stays for
+   a model nobody priced, where it is the only bound.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_MODEL_CALLS_LIMITED``):
+
+   - Up: unchanged.
+   - Down: ``CREQ_HOST_MODEL_CALL_LIMIT`` changes with it
+     (``DEC_CHANGE_HOST_MODEL_CALL_LIMIT``); ``ARCH_MODELS`` names the new
+     decision; the markers change with the code; the three test cases hold,
+     their models unpriced; ``USE_MANIFEST_LIMITS`` says the count is for
+     models given no price; ``USE_SCRIPT_COMPLETE`` unchanged.
+   - Sideways, the 43 requirements of the script host and the roster:
+     unaffected but the new ones beside it.
+   - Text: ``features/yield`` speaks of requests counted against the limit,
+     still true of an unpriced model.
+
+.. dec:: Restated: the script host counts only the calls of a model given no price
+   :id: DEC_CHANGE_HOST_MODEL_CALL_LIMIT
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supported_by: EVD_IMPACT_HOST_MODEL_CALL_LIMIT
+   :statement: Agconflo's requirements project shall state CREQ_HOST_MODEL_CALL_LIMIT as counting the calls of models given no price because its parent now asks that alone.
+
+   Old: "If a script makes more model calls than its limit, then Script host
+   shall fail that activation as having exceeded its model call limit
+   without making that call." New: "If a script makes more calls to models
+   given no price than its limit, then Script host shall fail that
+   activation as having exceeded its model call limit without making that
+   call."
+
+   The justification is the first: its parent, ``FEAT_MODEL_CALLS_LIMITED``,
+   changed (``DEC_CHANGE_MODEL_CALLS_LIMITED``).
+
+   Verdicts on the impact analysis (``EVD_IMPACT_HOST_MODEL_CALL_LIMIT``):
+   as for its parent, and ``components/routing``'s naming of it unchanged.

@@ -8,17 +8,24 @@ machine's own, given with ``--models`` (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A model mapping names the model each role is played by
    :id: USE_MODEL_MAPPING
    :written_in: models
-   :specified_by: CREQ_MODEL_MAP_ROLE_TO_MODEL, CREQ_MODEL_MAP_REFUSES_UNNAMESPACED, CREQ_MODEL_MAP_REFUSES_UNSET_VARIABLE, CREQ_MODEL_MAP_REFUSES_UNREADABLE
+   :specified_by: CREQ_MODEL_MAP_ROLE_TO_MODEL, CREQ_MODEL_MAP_REFUSES_UNNAMESPACED, CREQ_MODEL_MAP_REFUSES_UNSET_VARIABLE, CREQ_MODEL_MAP_REFUSES_UNREADABLE, CREQ_MODEL_MAP_READS_PRICES, CREQ_MODEL_MAP_REFUSES_UNBOUNDED_PRICE, CREQ_HOST_SPEND_LIMIT
 
    A model is named with its provider, and a key is read only from the
    variable ``key_env`` names. ``RULE_MARKED_CACHE_THROUGH_ITS_ADAPTER``
-   says which adapter to name a model through.
+   says which adapter to name a model through. ``price`` gives what a million
+   tokens of request and of answer cost, and ``spend`` what a run may spend,
+   in one currency of the person's choosing: a model priced at nothing is
+   called without a bound, a priced one until the run has spent ``spend``,
+   which a priced role needs, and one with no price is counted against the
+   manifest's ``model_calls``.
 
    .. code-block:: toml
 
+      spend = 5.0                 # the prices below are examples, not any provider's
       [roles]
-      drafting = "anthropic::claude-sonnet-5"
-      asking = { model = "openai::qwen3.8-27b-ridge", endpoint = "http://localhost:1234/v1/", key_env = "LM_API_TOKEN" }
+      drafting = { model = "anthropic::claude-sonnet-5", price = { input = 3.0, output = 15.0 } }
+      asking = { model = "openai::qwen3.8-27b-ridge", endpoint = "http://localhost:1234/v1/", key_env = "LM_API_TOKEN", price = { input = 0, output = 0 } }
+      judging = "openai::gpt-5-mini"
 
 .. usage:: A model mapping names a decisions model for a role
    :id: USE_DECISIONS_MODEL

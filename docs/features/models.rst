@@ -17,11 +17,13 @@ holds unchanged.
 Each requirement was checked by hand against the question no rule can ask:
 could this be false while its parent is true? The body of each says how.
 Three statements are ``ubiquitous`` - which model answers, what it is shown and
-what comes back are true of every call - and two ``unwanted``.
+what comes back are true of every call - and two ``unwanted``; of the two
+added for what calls cost, one of each.
 
-The feature's architecture closes the file. It realises all five requirements
+The feature's architecture follows them. It realises those five requirements
 and names the components they are divided between, which are defined in
-``components/models``.
+``components/models``. The last two, bounding calls by what they cost, have an
+architecture of their own, ``ARCH_MODEL_COST``.
 
 .. feat_req:: A script's call goes to the model its caller chose for the role
    :id: FEAT_MODEL_BY_ROLE
@@ -94,7 +96,7 @@ and names the components they are divided between, which are defined in
    :derived_from: STKH_STEP_BUDGET
    :ears_pattern: unwanted
    :verification_method: test
-   :statement: If a node's script makes more model calls than its limit allows, then Agconflo shall fail that activation.
+   :statement: If a node's script makes more calls to models given no price than its limit allows, then Agconflo shall fail that activation.
 
    The parent stops a run that exceeds its step budget, because a runaway loop
    through a model spends real money. A step is an activation, and one
@@ -102,8 +104,11 @@ and names the components they are divided between, which are defined in
 
    It can be false while the parent holds, exactly as measured: the run stopped
    at its budget every time, having counted 2000 calls as one step. With calls
-   limited per activation (``DEC_MODEL_CALLS_COUNTED``), the budget and the
-   limit together bound what a run can spend.
+   limited per activation (``DEC_CALLS_BOUNDED_BY_PRICE_OR_COUNT``), the budget
+   and the limit together bound what a run can spend. A model with a price is
+   bounded by what its calls cost instead (``FEAT_PRICED_CALLS_BOUNDED``), and
+   one priced at nothing by neither; revised under
+   ``DEC_CHANGE_MODEL_CALLS_LIMITED``.
 
 .. feat_req:: A failed model call says which failure it was
    :id: FEAT_MODEL_FAILURE_CARRIED
@@ -156,6 +161,58 @@ and names the components they are divided between, which are defined in
      asynchronously.
    - ``DEC_HOOK_ON_THE_THREAD``: the instruction limit is set on the thread a
      script runs in, since the state's hook does not reach it there.
-   - ``DEC_MODEL_CALLS_COUNTED``: calls are counted per activation.
+   - ``DEC_CALLS_BOUNDED_BY_PRICE_OR_COUNT``: calls to a model given no price
+     are counted per activation.
    - ``DEC_PROMPT_IS_A_CONTEXT``: a prompt is a context and its rendering is all
      that is sent.
+
+.. feat_req:: A priced model's calls stop at the run's spending limit
+   :id: FEAT_PRICED_CALLS_BOUNDED
+   :derived_from: STKH_CALLS_BOUNDED_BY_COST, STKH_STEP_BUDGET
+   :ears_pattern: unwanted
+   :verification_method: test
+   :statement: If a run has spent its spending limit on model calls, then Agconflo shall make no further call in it to a model priced above nothing.
+
+   What a run spends is what its calls cost at the prices the person gave,
+   counted from the tokens each call's provider reported, the calls of an
+   earlier start or resume of the same run included. A run is stopped where
+   the money is, not where a count of calls guessed it would be.
+
+   It can be false while the parents hold: a run counting calls is bounded
+   and has met ``STKH_STEP_BUDGET``, and a mapping naming prices that nothing
+   reads gives the prices and bounds nothing by them.
+
+.. feat_req:: A model priced at nothing is called without a bound
+   :id: FEAT_FREE_CALLS_UNBOUNDED
+   :derived_from: STKH_CALLS_BOUNDED_BY_COST
+   :ears_pattern: ubiquitous
+   :verification_method: test
+   :statement: Agconflo shall bound by neither their number nor their cost the calls of a model its person prices at nothing.
+
+   The second half of the parent, which the maintainer ruled in so many words:
+   "the local model costs nothing". A step on such a model works as long as
+   its question needs.
+
+   It can be false while the first half of the parent holds, which is the
+   case it was written for: a bound by cost alongside a count kept for every
+   model.
+
+.. feat_arch:: Bounding calls by cost splits across the mapping, the roster, the host, the record and the runner
+   :id: ARCH_MODEL_COST
+   :realises: FEAT_PRICED_CALLS_BOUNDED, FEAT_FREE_CALLS_UNBOUNDED
+   :uses: COMP_MODEL_MAP, COMP_MODEL_ROSTER, COMP_SCRIPT_HOST, COMP_RUN_RECORD, COMP_RUNNER
+   :statement: Agconflo shall allocate bounding model calls by their cost to the model map, the model roster, the script host, the run record and the runner.
+
+   - The model map reads each role's price and the run's spending limit, and
+     refuses a priced role with no limit.
+   - The model roster reports each call's tokens, holds the prices, and keeps
+     what the run has spent.
+   - The script host refuses a priced call once the limit is spent, adds each
+     call's cost, fails a priced call whose tokens are unknown, and counts
+     only unpriced calls.
+   - The run record keeps each exchange's role and tokens.
+   - The runner counts what a resumed or answered run's record says it spent.
+
+   The decisions it is built against: ``DEC_PRICES_IN_THE_MAPPING``,
+   ``DEC_SPEND_LIMIT_PER_RUN``, ``DEC_RECORD_HOLDS_TOKENS`` and
+   ``DEC_CALLS_BOUNDED_BY_PRICE_OR_COUNT``.

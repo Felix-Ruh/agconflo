@@ -19,7 +19,7 @@ use std::fmt;
 use std::path::Path;
 
 use crate::text::{FileFault, KeyFault, Place, Toml, article, path, read_text};
-use agconflo_lua::Roster;
+use agconflo_lua::{Price, Roster};
 use genai::adapter::AdapterKind;
 use genai::resolver::{AuthData, Endpoint, ServiceTargetResolver};
 use genai::{Client, ModelIden, ServiceTarget};
@@ -91,6 +91,14 @@ pub enum ModelsFault {
         /// genai's account of why.
         message: String,
     },
+    /// A role is priced above nothing and the mapping names no spending
+    /// limit.
+    Unbounded {
+        /// Where the price is given.
+        place: Place,
+        /// The role.
+        role: String,
+    },
 }
 
 /// Why a role's decisions entry is refused.
@@ -108,6 +116,8 @@ pub enum DecisionsFault {
     },
     /// The entry names no variable to take the key from.
     NoKeyVariable,
+    /// The entry gives a price, which a decisions model is not given.
+    Priced,
 }
 
 impl fmt::Display for DecisionsFault {
@@ -122,6 +132,9 @@ impl fmt::Display for DecisionsFault {
             Self::NoKeyVariable => {
                 f.write_str("a decisions model needs key_env, the variable its key is in")
             }
+            Self::Priced => f.write_str(
+                "a decisions model is not priced; its calls are counted against the manifest's limit",
+            ),
         }
     }
 }
@@ -149,6 +162,10 @@ impl fmt::Display for ModelsFault {
             Self::Client { message } => {
                 write!(f, "no client for the models could be made: {message}")
             }
+            Self::Unbounded { place, role } => write!(
+                f,
+                "{place}: the role {role} is priced above nothing and the mapping names no spending limit; give one as spend = <amount> beside roles"
+            ),
         }
     }
 }
@@ -168,7 +185,7 @@ pub fn read_models(
 ) -> Result<ModelMap, ModelsFault> {
     let file = path.display().to_string();
     let text = read_text(path, &file).map_err(ModelsFault::File)?;
-    let roles = roles(&file, &text, &env)?;
+    let (roles, spend) = roles(&file, &text, &env)?;
     let targets = roles
         .iter()
         .filter_map(|role| match &role.plays {
@@ -176,18 +193,25 @@ pub fn read_models(
             Plays::Decisions { .. } => None,
         })
         .collect();
-    let roster = roles
+    let mut roster = roles
         .iter()
         .fold(Roster::new(client(targets)?), |roster, role| {
-            match &role.plays {
+            let roster = match &role.plays {
                 Plays::Chat(target) => roster.map(&role.name, &role.called_as(target)),
                 Plays::Decisions {
                     model,
                     endpoint,
                     key,
                 } => roster.map_decisions(&role.name, model, endpoint, key),
+            };
+            match role.price {
+                Some(price) => roster.priced(&role.name, price),
+                None => roster,
             }
         });
+    if let Some(spend) = spend {
+        roster = roster.spending_at_most(spend);
+    }
     Ok(ModelMap { roster })
 }
 
@@ -195,6 +219,7 @@ pub fn read_models(
 struct Role {
     name: String,
     plays: Plays,
+    price: Option<Price>,
 }
 
 /// What plays a role: a chat model at its target, or a decisions model at its
@@ -227,18 +252,23 @@ struct Target {
     key: String,
 }
 
-/// Every role the mapping `text` gives, named `file` in its faults.
-// @Each model named with its provider and each key variable set,IMPL_MODEL_MAP_ROLES,impl,[CREQ_MODEL_MAP_REFUSES_UNNAMESPACED, CREQ_MODEL_MAP_REFUSES_UNSET_VARIABLE, CREQ_MODEL_MAP_REFUSES_UNREADABLE],[DEC_MODELS_NAMED_WITH_THEIR_PROVIDER, DEC_KEYS_ONLY_BY_NAMED_VARIABLE]
+/// Every role the mapping `text` gives, named `file` in its faults, and the
+/// spending limit it names, if any.
+// @Each model named with its provider and each key variable set,IMPL_MODEL_MAP_ROLES,impl,[CREQ_MODEL_MAP_REFUSES_UNNAMESPACED, CREQ_MODEL_MAP_REFUSES_UNSET_VARIABLE, CREQ_MODEL_MAP_REFUSES_UNREADABLE, CREQ_MODEL_MAP_READS_PRICES, CREQ_MODEL_MAP_REFUSES_UNBOUNDED_PRICE],[DEC_MODELS_NAMED_WITH_THEIR_PROVIDER, DEC_KEYS_ONLY_BY_NAMED_VARIABLE, DEC_PRICES_IN_THE_MAPPING, DEC_SPEND_LIMIT_PER_RUN]
 fn roles(
     file: &str,
     text: &str,
     env: &impl Fn(&str) -> Option<String>,
-) -> Result<Vec<Role>, ModelsFault> {
+) -> Result<(Vec<Role>, Option<f64>), ModelsFault> {
     let mapping = |(place, fault)| ModelsFault::Mapping { place, fault };
     let toml = Toml::parse(file, text).map_err(mapping)?;
     let root = toml.root();
     let top: &[String] = &[];
-    toml.only(root, top, &["roles"]).map_err(mapping)?;
+    toml.only(root, top, &["roles", "spend"]).map_err(mapping)?;
+    let spend = root
+        .get("spend")
+        .map(|item| amount(&toml, item, &path(top, "spend"), true))
+        .transpose()?;
     let under = path(top, "roles");
     let table = toml
         .table(toml.needed(root, top, "roles").map_err(mapping)?, &under)
@@ -260,9 +290,20 @@ fn roles(
                             found: article(item.type_name()),
                         },
                     })?;
-                toml.only(role, &key, &["model", "decisions", "endpoint", "key_env"])
-                    .map_err(mapping)?;
+                toml.only(
+                    role,
+                    &key,
+                    &["model", "decisions", "endpoint", "key_env", "price"],
+                )
+                .map_err(mapping)?;
                 if let Some(decisions) = role.get("decisions") {
+                    if let Some(price) = role.get("price") {
+                        return Err(ModelsFault::Decisions {
+                            place: toml.place(price.span()),
+                            role: name.to_owned(),
+                            fault: DecisionsFault::Priced,
+                        });
+                    }
                     roles.push(decider(&toml, env, name, &key, role, decisions)?);
                     continue;
                 }
@@ -273,6 +314,19 @@ fn roles(
                     role.get("key_env"),
                 )
             }
+        };
+        let price = match item.as_table_like().and_then(|role| role.get("price")) {
+            Some(written) => {
+                let price = price(&toml, written, &path(&key, "price"))?;
+                if !price.free() && spend.is_none() {
+                    return Err(ModelsFault::Unbounded {
+                        place: toml.place(written.span()),
+                        role: name.to_owned(),
+                    });
+                }
+                Some(price)
+            }
+            None => None,
         };
 
         let written = toml.string(model, &model_key).map_err(mapping)?;
@@ -309,9 +363,57 @@ fn roles(
                 endpoint,
                 key: key_value,
             }),
+            price,
         });
     }
-    Ok(roles)
+    Ok((roles, spend))
+}
+
+/// The price `item`, under `key`, gives: a table of `input` and `output`, each
+/// an amount for a million tokens from 0 - or the fault at the first wrong key.
+fn price(toml: &Toml<'_>, item: &toml_edit::Item, key: &[String]) -> Result<Price, ModelsFault> {
+    let mapping = |(place, fault)| ModelsFault::Mapping { place, fault };
+    let table = toml.table(item, key).map_err(mapping)?;
+    toml.only(table, key, &["input", "output"])
+        .map_err(mapping)?;
+    let each = |name: &str| {
+        let item = toml.needed(table, key, name).map_err(mapping)?;
+        amount(toml, item, &path(key, name), false)
+    };
+    Ok(Price {
+        input: each("input")?,
+        output: each("output")?,
+    })
+}
+
+/// `item`, under `key`, read as an amount: a finite number from 0, or above 0
+/// when `positive` - or the fault naming what it is instead.
+fn amount(
+    toml: &Toml<'_>,
+    item: &toml_edit::Item,
+    key: &[String],
+    positive: bool,
+) -> Result<f64, ModelsFault> {
+    let number = item
+        .as_float()
+        .or_else(|| item.as_integer().map(|whole| whole as f64));
+    match number {
+        Some(number) if number.is_finite() && (number > 0.0 || !positive && number == 0.0) => {
+            Ok(number)
+        }
+        _ => Err(ModelsFault::Mapping {
+            place: toml.place(item.span()),
+            fault: KeyFault::WrongKind {
+                key: key.to_vec(),
+                expected: if positive {
+                    "a number above 0"
+                } else {
+                    "a number from 0"
+                },
+                found: item.to_string().trim().to_owned(),
+            },
+        }),
+    }
 }
 
 /// The role `name`, whose entry `role` under `key` names the decisions model
@@ -370,6 +472,7 @@ fn decider(
             endpoint: endpoint.to_owned(),
             key: key_value,
         },
+        price: None,
     })
 }
 
@@ -849,4 +952,97 @@ fn bad_decisions_entry_refused() {
         env(&[("K", "k")]),
     )
     .expect("a whole entry reads");
+}
+
+#[cfg(test)]
+#[test]
+fn prices_read() {
+    let scratch = Scratch::new("prices_read");
+    let map = mapped(
+        &scratch,
+        "spend = 5\n\n[roles]\nplain = \"openai::m\"\nlocal = { model = \"openai::q\", price = { input = 0, output = 0 } }\npaid = { model = \"openai::g\", price = { input = 2.5, output = 10 } }\n",
+    )
+    .expect("the mapping reads");
+    let roster = map.roster();
+    assert_eq!(roster.price("plain"), None);
+    assert_eq!(
+        roster.price("local"),
+        Some(Price {
+            input: 0.0,
+            output: 0.0
+        })
+    );
+    assert_eq!(
+        roster.price("paid"),
+        Some(Price {
+            input: 2.5,
+            output: 10.0
+        })
+    );
+    assert!(!roster.spent_up());
+    roster.spend(5.0);
+    assert!(roster.spent_up());
+
+    let free_alone = mapped(
+        &scratch,
+        "[roles]\nlocal = { model = \"openai::q\", price = { input = 0, output = 0 } }\n",
+    )
+    .expect("a free model needs no spending limit");
+    free_alone.roster().spend(1e9);
+    assert!(!free_alone.roster().spent_up());
+}
+
+#[cfg(test)]
+#[test]
+fn unbounded_price_refused() {
+    let scratch = Scratch::new("unbounded_price_refused");
+    match mapped(
+        &scratch,
+        "[roles]\npaid = { model = \"openai::g\", price = { input = 0, output = 0.5 } }\n",
+    ) {
+        Err(ModelsFault::Unbounded { place, role }) => {
+            assert_eq!((place.line, role.as_str()), (2, "paid"));
+        }
+        other => panic!("expected the paid role refused, got {other:?}"),
+    }
+    for (text, key) in [
+        ("spend = 0\n[roles]\nr = \"openai::m\"\n", vec!["spend"]),
+        ("spend = -1\n[roles]\nr = \"openai::m\"\n", vec!["spend"]),
+        ("spend = \"5\"\n[roles]\nr = \"openai::m\"\n", vec!["spend"]),
+        (
+            "spend = 1\n[roles]\nr = { model = \"openai::m\", price = { input = -1, output = 0 } }\n",
+            vec!["roles", "r", "price", "input"],
+        ),
+        (
+            "spend = 1\n[roles]\nr = { model = \"openai::m\", price = { input = 1 } }\n",
+            vec!["roles", "r", "price", "output"],
+        ),
+        (
+            "spend = 1\n[roles]\nr = { model = \"openai::m\", price = { input = 1, output = 1, cached = 1 } }\n",
+            vec!["roles", "r", "price", "cached"],
+        ),
+    ] {
+        let fault = mapped(&scratch, text).expect_err(text);
+        let named = match &fault {
+            ModelsFault::Mapping {
+                fault:
+                    KeyFault::WrongKind { key, .. }
+                    | KeyFault::Missing { key }
+                    | KeyFault::Unexpected { key },
+                ..
+            } => key.clone(),
+            other => panic!("expected {text:?} refused at a key, got {other:?}"),
+        };
+        assert_eq!(named, key, "{text}");
+    }
+    match mapped(
+        &scratch,
+        "spend = 1\n[roles]\nd = { decisions = \"x\", endpoint = \"http://e/\", key_env = \"K\", price = { input = 1, output = 1 } }\n",
+    ) {
+        Err(ModelsFault::Decisions {
+            fault: DecisionsFault::Priced,
+            ..
+        }) => {}
+        other => panic!("expected a priced decisions role refused, got {other:?}"),
+    }
 }

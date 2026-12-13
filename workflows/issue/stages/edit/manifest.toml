@@ -19,6 +19,3 @@ attempts = "attempts.lua"
 
 [tools]
 sh = "run"
-
-[limits]
-model_calls = 30

@@ -194,13 +194,19 @@ pub(crate) type Call = (String, String, String);
 impl Stub {
     /// A stub answering every request with `answer`.
     pub(crate) fn answering(answer: &str) -> Self {
-        Self::serving(Some(vec![(answer.to_owned(), Vec::new())]))
+        Self::serving(Some(vec![(answer.to_owned(), Vec::new())]), usize::MAX)
     }
 
     /// A stub holding every request open without a word: a provider a run can
     /// be interrupted while waiting on.
     pub(crate) fn holding() -> Self {
-        Self::serving(None)
+        Self::serving(None, 0)
+    }
+
+    /// A stub answering its first `answered` requests with `answer` and holding
+    /// every later one open.
+    pub(crate) fn answering_then_holding(answer: &str, answered: usize) -> Self {
+        Self::serving(Some(vec![(answer.to_owned(), Vec::new())]), answered)
     }
 
     /// A stub answering its n-th request with the n-th of `replies` - a text
@@ -208,10 +214,10 @@ impl Stub {
     /// in OpenAI's format.
     pub(crate) fn replying(replies: Vec<(String, Vec<Call>)>) -> Self {
         assert!(!replies.is_empty(), "a stub replies with something");
-        Self::serving(Some(replies))
+        Self::serving(Some(replies), usize::MAX)
     }
 
-    fn serving(replies: Option<Vec<(String, Vec<Call>)>>) -> Self {
+    fn serving(replies: Option<Vec<(String, Vec<Call>)>>, answered: usize) -> Self {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a loopback port");
         let base = format!("http://{}/v1/", listener.local_addr().expect("an address"));
         let seen = Arc::new(Mutex::new(Vec::new()));
@@ -230,7 +236,7 @@ impl Stub {
                     log.push((request, body));
                     log.len() - 1
                 };
-                let Some(replies) = &replies else {
+                let Some(replies) = replies.as_ref().filter(|_| index < answered) else {
                     held.push(connection);
                     continue;
                 };

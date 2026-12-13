@@ -11,6 +11,3 @@ sheet = "sheet.lua"
 
 [modules]
 ask = "../../lib/ask.lua"
-
-[limits]
-model_calls = 4

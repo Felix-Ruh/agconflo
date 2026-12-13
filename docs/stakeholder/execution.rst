@@ -375,3 +375,25 @@ run one. Several of these constrain each other, or a goal in
    without the other: a tool can run in the environment its workflow names
    and still be unable to start a container, and a tool given its own
    containers could run in one environment for the whole run.
+
+.. stkh_req:: A model's calls are bounded by what they cost
+   :id: STKH_CALLS_BOUNDED_BY_COST
+   :stakeholder: maintainer
+   :statement: Agconflo shall bound a run's model calls by what they cost, from a price the person running it gives for each model, and leave unbounded the calls of a model that costs nothing.
+
+   The maintainer's words of 2026-12-13, of the count of model calls that had
+   ended the issue workflow's steps: "that limit should be decided by what
+   the calls actually cost, which should be specified per model in
+   agconflo. the local model costs nothing." A count of calls bounds what a
+   run spends only as far as every call costs alike, and a model that costs
+   nothing is stopped by it for no saving at all
+   (``EVD_AGCONFLO_RUN_ENDED_AT_THE_CALL_LIMIT``).
+
+   What a model costs is the person's to say, as the model is: the person
+   pays, at the price their provider charges them, or nothing for a model on
+   their own machine. A model whose price nobody gave keeps a count of
+   calls, since a bound nobody can compute is no bound.
+
+   It narrows ``STKH_STEP_BUDGET`` and does not replace it: the step budget
+   still ends a runaway of steps; this goal says what bounds the calls inside
+   one.
