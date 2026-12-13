@@ -52,9 +52,10 @@ budget as the valve against recursion.
 
    Every manifest reachable this way is read once, by the path it resolves to,
    so a workflow may invoke itself or one that invokes it: the recursion is
-   the budget's to stop (``STKH_STEP_BUDGET``'s body), and reading does not
-   loop. A manifest reached that cannot be read refuses the run that reaches
-   it, as its own manifest would.
+   the budget's to stop (``STKH_STEP_BUDGET``'s body) where the run has one
+   and the person's where not (``STKH_STEPS_BOUNDED_BY_COST``), and reading
+   does not loop. A manifest reached that cannot be read refuses the run that
+   reaches it, as its own manifest would.
 
    Naming the workflow in the workflow document or in the node type document
    was the alternative. Both are kept free of file paths, and what performs a
@@ -143,7 +144,7 @@ budget as the valve against recursion.
 
 .. dec:: One budget holds a run and every run it invokes
    :id: DEC_ONE_BUDGET_FOR_AN_INVOCATION
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-12
    :statement: Agconflo shall start an invoked run with the budget its invoking run has left or its own manifest's when that is smaller, and count every activation the invoked run spent against the invoking run's budget.
 
@@ -164,6 +165,25 @@ budget as the valve against recursion.
    stops at that, which is that workflow's own guard, and fails the step that
    invoked it; one that ran out of what its invoking run had left ends the
    invoking run as over its budget (``DEC_INVOKED_ENDING_SETTLES_THE_STEP``).
+
+   Superseded by ``DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION``, which keeps it
+   for a run held to a budget and hands on none where the run has none.
+
+.. dec:: One budget or none holds a run and every run it invokes
+   :id: DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supersedes: DEC_ONE_BUDGET_FOR_AN_INVOCATION
+   :supported_by: EVD_AGCONFLO_RUN_ENDED_AT_THE_BUDGET
+   :statement: Agconflo shall start an invoked run with no budget where its invoking run has none, and otherwise with what that run has left or its own manifest's budget when smaller, counting what it spent against the invoking run's.
+
+   One model mapping serves the whole tree (``DEC_ONE_GRANT_FOR_AN_INVOCATION``),
+   and whether a run is held to a budget follows from the mapping alone
+   (``DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT``), so the tree is held to one or to
+   none as a whole. Where it is held, everything
+   ``DEC_ONE_BUDGET_FOR_AN_INVOCATION`` said stands. Where it is not, an
+   invoked manifest's own budget would be the count the maintainer ruled out,
+   one level down, and is not applied.
 
 .. dec:: How an invoked run stopped settles the step that invoked it
    :id: DEC_INVOKED_ENDING_SETTLES_THE_STEP

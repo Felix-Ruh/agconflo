@@ -484,3 +484,17 @@ held, and whether the metamodel takes the types and links that hold it.
    and ``EVD_AGCONFLO_RUN_ENDED_AT_THE_CALL_LIMIT`` a run it ended in its
    first stage. The workflow runs on a local model, whose calls cost only
    time (``DEC_WORKFLOWS_ON_THE_LOCAL_MODEL``).
+
+.. evd:: The issue workflow's budgets were recorded nowhere
+   :id: EVD_BUDGET_RECORDED_NOWHERE
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: No decision of the graph chose the budgets of 120, 80, 40, 20 and 4 activations the issue workflow's stages give, nor evidence supported them; the commit adding them gave no reason.
+
+   Asked of the graph by the text of every need after the run on Agconflo
+   ended at a stage's budget (``EVD_AGCONFLO_RUN_ENDED_AT_THE_BUDGET``): the
+   engine's budget has its decision, ``DEC_BUDGET_COUNTS_ACTIVATIONS``,
+   resting on a runaway loop through a model spending money, and every
+   manifest had to give one (``CREQ_PROJECT_REFUSES_MISSING_KEYS``). The
+   stages' numbers came with the commit adding the workflow, #89, whose
+   message names no budget, and no later commit changed them.

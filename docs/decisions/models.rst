@@ -249,3 +249,43 @@ not exist yet.
    mapping given. The version goes to 7, and a record of version 6 is
    refused as another version, as every earlier change of the record was;
    reading it as holding no tokens would forget what it spent.
+
+.. dec:: A run is held to a budget only where a model has no price
+   :id: DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supported_by: EVD_AGCONFLO_RUN_ENDED_AT_THE_BUDGET, EVD_BUDGET_RECORDED_NOWHERE
+   :statement: Agconflo shall hold a run to its manifest's budget only where its model mapping names a role without a price, hold it to no count of activations otherwise, and refuse a run held to a budget whose manifest gives none.
+
+   The maintainer's words of 2026-12-13: "this should only be decided by the
+   model price, now part of the model definition. the local model is still
+   free and shouldn't be limited in calls." ``DEC_BUDGET_COUNTS_ACTIVATIONS``
+   counts in activations because an activation was what costs money; it
+   still says how a budget counts where one holds. But only a step's model
+   calls cost money, and where every model has a price those are bounded by
+   what they cost (``DEC_CALLS_BOUNDED_BY_PRICE_OR_COUNT``). A decisions
+   model takes no price, so it is a role without one. A mapping naming no
+   role at all calls no model, and is held to nothing.
+
+   The manifest's budget is the author's count for a mapping that leaves
+   some role without a price, and is optional, as ``model_calls`` is. Lost:
+   a budget for every run, the case the maintainer ruled out; counting only
+   the steps that call a model, still a count where a price says what a step
+   costs; looking only at the roles a workflow uses, which a script names
+   only when it runs; a budget every manifest must give and that bounds
+   nothing where the models are priced; and a default budget where an
+   unpriced role meets a manifest giving none, a count nobody chose.
+
+.. dec:: A run held to no budget records none
+   :id: DEC_NO_BUDGET_RECORDED
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supported_by: EVD_AGCONFLO_RUN_ENDED_AT_THE_BUDGET
+   :statement: Agconflo shall write no budget in the record of a run held to none, read such a record back as a run held to none, at a record version of its own.
+
+   A resumed or answered run keeps the budget its record holds, as it always
+   has, so a run started with no budget is resumed with none whatever the
+   mapping says then. The version goes to 8, and a record of version 7 is
+   refused as another version, as every earlier change of the record was.
+   Writing the largest count the engine can hold was the alternative: a
+   record showing a budget of 18446744073709551615 that nobody set.

@@ -394,6 +394,30 @@ run one. Several of these constrain each other, or a goal in
    their own machine. A model whose price nobody gave keeps a count of
    calls, since a bound nobody can compute is no bound.
 
-   It narrows ``STKH_STEP_BUDGET`` and does not replace it: the step budget
-   still ends a runaway of steps; this goal says what bounds the calls inside
-   one.
+   It narrows ``STKH_STEP_BUDGET`` for the calls inside a step;
+   ``STKH_STEPS_BOUNDED_BY_COST`` narrows it for the steps.
+
+.. stkh_req:: A run's steps are bounded by what its models cost
+   :id: STKH_STEPS_BOUNDED_BY_COST
+   :stakeholder: maintainer
+   :statement: Agconflo shall bound a run's steps by what its models cost, from the price the person running it gives for each model, and leave unbounded the steps of a run whose models cost nothing.
+
+   The maintainer's words of 2026-12-13, of the step budget that had ended
+   the issue workflow's first stage: "same as with the model calls. this
+   should only be decided by the model price, now part of the model
+   definition. the local model is still free and shouldn't be limited in
+   calls." Of the 120 steps that stage was allowed, 112 were shell calls,
+   and not one of the 120 cost anything
+   (``EVD_AGCONFLO_RUN_ENDED_AT_THE_BUDGET``).
+
+   A step costs what its model calls cost and nothing more: a tool's, a
+   script's or a person's step costs no money. A run whose models all have a
+   price is bounded by what it spends (``STKH_CALLS_BOUNDED_BY_COST``), and
+   one whose models cost nothing by nothing. A run that can call a model
+   whose price nobody gave keeps its count of steps, since a bound nobody
+   can compute is no bound.
+
+   It narrows ``STKH_STEP_BUDGET``: a configured budget holds a run only
+   where a model has no price. That goal also called the budget the valve
+   for a workflow invoking itself, and on models that cost nothing such a
+   run is stopped by the person, as a step that loops is.

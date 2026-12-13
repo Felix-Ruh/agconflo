@@ -18,12 +18,14 @@ Each requirement was checked by hand against the question no rule can ask:
 could this be false while its parent is true? The body of each says how.
 Three statements are ``ubiquitous`` - which model answers, what it is shown and
 what comes back are true of every call - and two ``unwanted``; of the two
-added for what calls cost, one of each.
+added for what calls cost, one of each, and of the two added for what steps
+cost, one of each.
 
 The feature's architecture follows them. It realises those five requirements
 and names the components they are divided between, which are defined in
-``components/models``. The last two, bounding calls by what they cost, have an
-architecture of their own, ``ARCH_MODEL_COST``.
+``components/models``. The two bounding calls by what they cost have an
+architecture of their own, ``ARCH_MODEL_COST``, and so have the two bounding
+steps, ``ARCH_STEP_COST``.
 
 .. feat_req:: A script's call goes to the model its caller chose for the role
    :id: FEAT_MODEL_BY_ROLE
@@ -216,3 +218,54 @@ architecture of their own, ``ARCH_MODEL_COST``.
    The decisions it is built against: ``DEC_PRICES_IN_THE_MAPPING``,
    ``DEC_SPEND_LIMIT_PER_RUN``, ``DEC_RECORD_HOLDS_TOKENS`` and
    ``DEC_CALLS_BOUNDED_BY_PRICE_OR_COUNT``.
+
+.. feat_req:: A run whose models all have a price is held to no count of steps
+   :id: FEAT_PRICED_RUN_NOT_COUNTED
+   :derived_from: STKH_STEPS_BOUNDED_BY_COST
+   :ears_pattern: ubiquitous
+   :verification_method: test
+   :statement: Agconflo shall hold to no step budget a run that can call no model without a price.
+
+   The parent's second half, and the maintainer's ruling: "the local model
+   is still free and shouldn't be limited in calls". A run whose models all
+   have a price spends what ``FEAT_PRICED_CALLS_BOUNDED`` lets it, and one
+   whose models cost nothing spends nothing, so a count of its steps bounds
+   no money. A run with no model at all is such a run.
+
+   It can be false while the parent's first half holds, which is the case
+   it was written for: a run bounded by what it spends and still stopped at
+   a count of steps that cost nothing.
+
+.. feat_req:: A run that can call a model without a price needs a step budget
+   :id: FEAT_UNPRICED_RUN_NEEDS_A_BUDGET
+   :derived_from: STKH_STEPS_BOUNDED_BY_COST, STKH_STEP_BUDGET
+   :ears_pattern: unwanted
+   :verification_method: test
+   :statement: If a run can call a model without a price and a workflow it runs gives no step budget, then Agconflo shall refuse the run before any node in it runs and say which workflow and which model.
+
+   What such a model costs nobody can compute, so a count of steps is the
+   only bound on it, as ``STKH_STEP_BUDGET`` has it. Every workflow the run
+   may invoke is held to the same, since a budget missing below is found
+   otherwise only when the step that invokes it is reached.
+
+   It can be false while ``STKH_STEP_BUDGET`` holds: that goal stops a run
+   at the budget it was given, and says nothing of a workflow that gives
+   none.
+
+.. feat_arch:: Bounding steps by cost splits across the mapping, the project reader, the runner, the run and the record
+   :id: ARCH_STEP_COST
+   :realises: FEAT_PRICED_RUN_NOT_COUNTED, FEAT_UNPRICED_RUN_NEEDS_A_BUDGET
+   :uses: COMP_MODEL_MAP, COMP_PROJECT_READER, COMP_RUNNER, COMP_WORKFLOW_RUN, COMP_RUN_RECORD
+   :statement: Agconflo shall allocate bounding a run's steps by its models' cost to the model map, the project reader, the runner, the workflow run and the run record.
+
+   - The model map says which role it gives no price, if any.
+   - The project reader reads a manifest with a budget or without one.
+   - The runner holds a run, and every run it invokes, to their manifests'
+     budgets where the mapping has a role without a price, refuses a manifest
+     giving none then, and holds them to none otherwise.
+   - The workflow run, started with no budget, is ended by no count.
+   - The run record holds a run's budget where it has one, and none where
+     not.
+
+   The decisions it is built against: ``DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT``,
+   ``DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION`` and ``DEC_NO_BUDGET_RECORDED``.

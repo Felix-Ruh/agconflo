@@ -120,3 +120,18 @@ what the engine refused, and how the model's server can be set for it.
    background job. The understanding stage's ``files`` step, one of its
    five that read the project with a shell, spent its 30 calls exploring a
    project far larger than the fixtures the workflow had run on.
+
+.. evd:: A run on Agconflo itself ended in its first stage at a budget spent on shell calls
+   :id: EVD_AGCONFLO_RUN_ENDED_AT_THE_BUDGET
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :concerns: TOOL_DSH, TOOL_MODEL_SERVER
+   :observation: Started by a dsh agent on issue 2 at b1c1b83, the understanding stage stopped after 616 s at its budget of 120 activations: 8 steps and 112 shell calls, its 84 requests to a model priced at nothing counting for none.
+
+   Read from the stage's record. The ``files`` step made 35 requests and 50
+   shell calls, its window growing from 1958 to 54439 tokens, and answered;
+   ``how`` made 42 and 58 over three askings, the first two refused for
+   their length and each asked afresh (Felix-Ruh/agconflo-issues#23);
+   ``users`` had made 4 when the budget ran out. Since #115 the model's
+   calls were bounded by nothing, and a shell call costs nothing either:
+   every activation the budget counted was free.
