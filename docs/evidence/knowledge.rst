@@ -292,6 +292,23 @@ held, and whether the metamodel takes the types and links that hold it.
    the README and ``run.sh``, none of the graph's documents. Stopped after 12
    calls, before it changed anything.
 
+.. evd:: An agent designed around a stopgap it had not asked for
+   :id: EVD_AGENT_DESIGNED_AROUND_A_STOPGAP
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :concerns: TOOL_DSH, WORKFLOW_ISSUE
+   :observation: Asked to fix issue 2 with the issue workflow, a dsh agent spent 44 calls on a profile for agconflo, its gate leaving out the tests that need Docker, and never found the stopgap saying the workflow cannot yet work on agconflo.
+
+   The session of the live dsh after ``EVD_START_PAGE_FOLLOWED``, started and
+   stopped by the maintainer. ``run.sh`` needs a profile, and none exists
+   for agconflo: ``STOPGAP_NO_PROFILE_FOR_AGCONFLO``, removed by
+   Felix-Ruh/agconflo-issues#7, whose content reads "The workflow cannot yet
+   work on agconflo, whose commit gate a tool step cannot run". The agent
+   searched the needs' ``content`` twice for "profile", which only that
+   stopgap's title holds, and never asked for the stopgaps naming the
+   workflow; its reasoning then weighed which tests to leave out of the gate
+   and what the notes could say without ``ubc``, which the tool image lacks.
+
 .. evd:: What provisioning a session costs
    :id: EVD_SESSION_PROVISIONING_MEASURED
    :evd_kind: measurement

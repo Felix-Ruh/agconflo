@@ -88,6 +88,26 @@ starts with names the query that lists them (``DEC_ONE_LINE_ENTRY``).
    goals. A workflow's need says how it is prepared and run, and its flaws
    and stopgaps name it in ``concerns``.
 
+.. rule:: What a workflow cannot do yet is asked before it is used
+   :id: RULE_START_WHAT_A_WORKFLOW_CANNOT_DO
+   :during: ACT_START
+   :derived_from: STKH_GRAPH_QUERIED_FIRST
+   :after: RULE_START_WORKFLOW_FROM_ITS_NEED
+   :supported_by: EVD_AGENT_DESIGNED_AROUND_A_STOPGAP
+   :concerns: WORKFLOW_ISSUE
+   :ears_pattern: event
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: When a task is to be done by a development workflow, An agent shall ask what that workflow cannot do yet, as MATCH (s:stopgap)-[:concerns]->(w:workflow {id: "WORKFLOW_ISSUE"}) RETURN s.title, s.content asks of the issue workflow.
+
+   A stopgap that rules the task out is not designed around
+   (``RULE_NO_DESIGN_AROUND_THE_ENGINE``): its ``removed_by`` names the issue
+   that lifts it, which is the work to do first, or to ask the maintainer
+   about. ``STOPGAP_NO_PROFILE_FOR_AGCONFLO`` is one: the issue workflow
+   cannot yet work on agconflo itself, and an agent that did not ask spent 44
+   calls designing a way round it (``EVD_AGENT_DESIGNED_AROUND_A_STOPGAP``).
+
 .. rule:: How to record what is learned is asked for first
    :id: RULE_START_KNOW_HOW_TO_RECORD
    :during: ACT_START
