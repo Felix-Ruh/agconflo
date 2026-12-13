@@ -104,9 +104,10 @@ starts with names the query that lists them (``DEC_ONE_LINE_ENTRY``).
    A stopgap that rules the task out is not designed around
    (``RULE_NO_DESIGN_AROUND_THE_ENGINE``): its ``removed_by`` names the issue
    that lifts it, which is the work to do first, or to ask the maintainer
-   about. ``STOPGAP_NO_PROFILE_FOR_AGCONFLO`` is one: the issue workflow
-   cannot yet work on agconflo itself, and an agent that did not ask spent 44
-   calls designing a way round it (``EVD_AGENT_DESIGNED_AROUND_A_STOPGAP``).
+   about. One said the issue workflow could not yet work on agconflo itself,
+   until Felix-Ruh/agconflo-issues#7 lifted it, and an agent that did not ask
+   spent 44 calls designing a way round it
+   (``EVD_AGENT_DESIGNED_AROUND_A_STOPGAP``).
 
 .. rule:: How to record what is learned is asked for first
    :id: RULE_START_KNOW_HOW_TO_RECORD

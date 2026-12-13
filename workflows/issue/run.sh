@@ -1,24 +1,17 @@
 #!/bin/sh
-# Work one task through the stages of this workflow, in a clone of the project made for the run.
-#
-# Usage: sh run.sh --task FILE --project DIR --profile FILE --out DIR
-#                  [--base REV] [--models FILE] [--agconflo BINARY]
-#
-# Every judgement is made by a model in a small step of one of the stages (an agconflo workflow
-# each, under stages/); everything mechanical is done here: cloning, copying, git, running the
-# project's checks, taking a change out again to see that a test fails without it, the counts in
-# the commit message. WORKFLOW_ISSUE describes the stages and the run folder.
-#
-# Exit status: 0 the change is committed on a branch of the clone; 1 a stage failed; 2 bad
-# command line, or a machine not yet prepared; 3 today's behaviour could not be shown as the task describes it; 4 the project's
-# checks fail before anything was changed; 5 no change was made; 6 the checks fail on the final
-# state, so nothing was committed.
+# Work one task through the stages of this workflow in a clone of the project, or with --gate only its checks.
+# Usage: sh run.sh --task FILE --project DIR --profile FILE --out DIR [--base REV] [--models FILE]
+#                  [--agconflo BINARY] [--privileged-engine] [--gate]; WORKFLOW_ISSUE says the rest.
 
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
-task="" project="" profile="" out="" base="" models="" agconflo=""
+task="" project="" profile="" out="" base="" models="" agconflo="" privileged=false gate_only=false
 while [ $# -gt 0 ]; do
+  case $1 in
+    --privileged-engine) privileged=true; shift; continue ;;
+    --gate) gate_only=true; shift; continue ;;
+  esac
   case $1 in
     --task) task=$2 ;;
     --project) project=$2 ;;
@@ -34,9 +27,9 @@ while [ $# -gt 0 ]; do
 done
 for needed in task project profile out; do
   eval "value=\$$needed"
-  [ -n "$value" ] || { echo "run.sh: --$needed is required" >&2; exit 2; }
+  [ -n "$value" ] || [ "$needed.$gate_only" = task.true ] || { echo "run.sh: --$needed is required" >&2; exit 2; }
 done
-[ -f "$task" ] || { echo "run.sh: no such task file: $task" >&2; exit 2; }
+[ "$gate_only" = true ] || [ -f "$task" ] || { echo "run.sh: no such task file: $task" >&2; exit 2; }
 [ -f "$profile" ] || { echo "run.sh: no such profile: $profile" >&2; exit 2; }
 [ -e "$out" ] && { echo "run.sh: $out exists already; a run gets a folder of its own" >&2; exit 2; }
 git -C "$project" rev-parse --git-dir >/dev/null 2>&1 || { echo "run.sh: $project is not a git repository" >&2; exit 2; }
@@ -45,9 +38,9 @@ models=${models:-$here/models.toml}
 agconflo=${agconflo:-$here/../../target/debug/agconflo}
 [ -x "$agconflo" ] || { echo "run.sh: no agconflo binary at $agconflo (cargo build, or --agconflo)" >&2; exit 2; }
 
-# The profile says how this project is built and checked. It sets IMAGE, BUILD, GATE and NOTES,
-# and may set CACHE and STEP_SECONDS.
+# The profile says how this project is built and checked; WORKFLOW_ISSUE names what it sets.
 IMAGE="" BUILD="" GATE="" NOTES="" CACHE="" STEP_SECONDS=600
+NETWORK=false HOSTS="" COPY="" ORIGIN="" ENGINE="" ENGINE_IMAGES=""
 profile_dir=$(cd "$(dirname "$profile")" && pwd)
 # shellcheck disable=SC1090
 . "$profile"
@@ -57,6 +50,31 @@ for needed in IMAGE BUILD GATE NOTES; do
 done
 notes=$profile_dir/$NOTES
 [ -f "$notes" ] || { echo "run.sh: no such notes file: $notes" >&2; exit 2; }
+case $NETWORK in true | false) ;; *) echo "run.sh: the profile sets NETWORK to $NETWORK, not true or false" >&2; exit 2 ;; esac
+
+# How tool steps reach out where the network is granted: the caller's proxy, and each of HOSTS as it resolves.
+proxy="" hosts=""
+if [ "$NETWORK" = true ]; then
+  proxy=${HTTPS_PROXY:-${https_proxy:-${HTTP_PROXY:-${http_proxy:-}}}}
+  for name in $HOSTS; do
+    address=$(getent hosts "$name" | awk '{ print $1; exit }')
+    [ -n "$address" ] || { echo "run.sh: the profile's host $name cannot be resolved here" >&2; exit 2; }
+    hosts="$hosts $name=$address"
+  done
+fi
+
+# What confines the tool steps' Docker engine: sysbox-runc where the daemon has it, else the caller's word.
+confinement=""
+if [ -n "$ENGINE" ]; then
+  if docker info --format ' {{range $name, $_ := .Runtimes}}{{$name}} {{end}}' 2>/dev/null | grep -q ' sysbox-runc '; then
+    confinement='runtime = "sysbox-runc"'
+  elif [ "$privileged" = true ]; then
+    confinement='privileged = true'
+  else
+    echo "run.sh: the profile gives tool steps a Docker engine, and this Docker daemon has no sysbox-runc to confine it; where the daemon is itself confined, as dsh's is, say so with --privileged-engine" >&2
+    exit 2
+  fi
+fi
 
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
@@ -72,7 +90,8 @@ write_grants() {
   {
     echo "image = \"$IMAGE\""
     echo 'actions = ["run"]'
-    echo 'network = false'
+    echo "network = $NETWORK"
+    [ -z "$proxy" ] || echo "proxy = \"$proxy\""
     echo
     echo '[folders.project]'
     echo 'path = "project"'
@@ -83,10 +102,30 @@ write_grants() {
       echo "path = \"$CACHE\""
       echo 'writable = true'
     fi
+    if [ -n "$hosts" ]; then
+      echo
+      echo '[hosts]'
+      for pair in $hosts; do
+        echo "\"${pair%%=*}\" = \"${pair#*=}\""
+      done
+    fi
     echo
     echo '[limits]'
     echo "seconds = $STEP_SECONDS"
     echo 'output = 12000'
+    if [ -n "$ENGINE" ]; then
+      echo
+      echo '[docker]'
+      echo "image = \"$ENGINE\""
+      echo "$confinement"
+      printf 'images = ['
+      sep=""
+      for loaded in $ENGINE_IMAGES; do
+        printf '%s"%s"' "$sep" "$loaded"
+        sep=", "
+      done
+      echo ']'
+    fi
   } > "$1"
 }
 
@@ -233,12 +272,25 @@ git clone -q --no-hardlinks "$project" "$work" || exit 1
 [ -n "$base" ] || base=$(git -C "$project" rev-parse HEAD)
 git_w checkout -q -b issue/work "$base" || exit 1
 base=$(git_w rev-parse HEAD)
+[ -z "$ORIGIN" ] || git_w remote set-url origin "$ORIGIN" || exit 1
+for file in $COPY; do
+  mkdir -p "$work/$(dirname "$file")" && cp -p "$project/$file" "$work/$file" ||
+    { echo "run.sh: the profile's file $file cannot be copied from $project" >&2; exit 2; }
+done
 write_grants "$out/work/grants-ro.toml" false
 write_grants "$out/work/grants-rw.toml" true
-cp "$task" "$out/args/task.txt"
 cp "$notes" "$out/args/notes.txt"
 : > "$out/edits.txt"
 : > "$out/commits.txt"
+
+if [ "$gate_only" = true ]; then
+  say "checks only: base $base"
+  status=$(run_command baseline "$GATE")
+  [ "$status" = 0 ] || finish 4 "the project's checks do not pass (exit status $status)"
+  finish 0 "the project's checks pass"
+fi
+
+cp "$task" "$out/args/task.txt"
 say "run starts: base $base, task $(head -n 1 "$task")"
 
 # --- stage 1: understand, show today's behaviour, plan; nothing is changed -----------------

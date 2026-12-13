@@ -600,8 +600,30 @@ feature, which ``EVD_TOOLS_LIVE_RUN`` records; its project needed no package.
    sandbox makes one, with no network and no container engine. The issue
    workflow commits only when the project's checks pass on the final state,
    so on Agconflo itself it could commit a change that had not passed the
-   gate the repository requires; ``STOPGAP_NO_PROFILE_FOR_AGCONFLO`` keeps it
-   from being run there meanwhile.
+   gate the repository requires; a stopgap kept it from being run there
+   until ``EVD_GATE_RUNS_IN_A_TOOL_STEP``.
+
+.. evd:: Agconflo's whole commit hook ran in a tool step of the issue workflow, and refused when it failed or skipped
+   :id: EVD_GATE_RUNS_IN_A_TOOL_STEP
+   :concerns: TOOL_DOCKER, TOOL_DSH, TOOL_UBC, TOOL_NEXTEST
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: run.sh --gate with Agconflo's profile passed the whole hook, 456 tests and every docs gate, in 64 s on this machine and 66 s from dsh; a failing test and a clone without ubc each came to exit 4.
+
+   On this machine the step's engine ran under ``sysbox-runc``; from dsh,
+   through its daemon, privileged with ``--privileged-engine``, the proxy
+   and ``github.com``'s address from dsh's container. The tool image held
+   Docker's command line and ``jq``; the clone, ``tools/ubc`` and
+   ``tools/cargo-nextest`` copied in and its ``origin`` on GitHub; the crate
+   cache was warm. ``ubc check`` found no errors, the Cypher gates and the
+   test runs' check passed, and the engine tests ran inside the step's
+   engine, starting engines of their own there; two older container tests
+   took over 10 s of the 20 s nextest allows.
+
+   The controls: a clone whose one commit made ``classic_store_told`` fail
+   ended "tests failed" and exit 4; a profile copying no ``ubc`` made the
+   hook print "ubc is not installed - skipping the docs gate" and then
+   "pre-commit: ok", and the profile's gate failed it, exit 4.
 
 .. evd:: A locked-down step used a Docker engine beside it that reached only what the step was granted
    :id: EVD_ENGINE_BESIDE_A_STEP_CONFINED

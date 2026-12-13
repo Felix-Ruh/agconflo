@@ -1,0 +1,15 @@
+# How Agconflo itself is built and checked (WORKFLOW_ISSUE): its whole commit hook, failing where it skips a gate.
+# Read by run.sh, which sets profile_dir to this file's folder; the commands run in /work, the project at project.
+IMAGE=$(cat "$profile_dir/../../.local/image-$(docker info --format '{{.ID}}' 2>/dev/null)" 2>/dev/null) \
+  || { echo "profile: no tool image for this Docker daemon yet; run sh workflows/issue/prepare.sh first" >&2; exit 2; }
+BUILD="cd project && cargo build --workspace --all-targets --quiet"
+GATE="cd project && git add -A && { sh .githooks/pre-commit > /tmp/gate.txt 2>&1; s=\$?; cat /tmp/gate.txt; [ \$s = 0 ] && ! grep -qE 'skipping the docs gate|skipping ubc format|skipping the Cypher gates|skipping fmt, clippy and tests|using cargo test instead' /tmp/gate.txt; }"
+NOTES="../../../../README.md"
+CACHE=${AGCONFLO_ISSUE_CACHE:-$HOME/.cache/agconflo-issue}
+STEP_SECONDS=1800
+NETWORK=true
+HOSTS="github.com"
+COPY="tools/ubc tools/cargo-nextest"
+ORIGIN="https://github.com/Felix-Ruh/agconflo.git"
+ENGINE="docker@sha256:4dda1d83098d4c558ba4699e172b396c85b8c1f93e2f7bd8ad58ab266d902b34"
+ENGINE_IMAGES="alpine@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6 python@sha256:cea0e6040540fb2b965b6e7fb5ffa00871e632eef63719f0ea54bca189ce14a6 $ENGINE"
