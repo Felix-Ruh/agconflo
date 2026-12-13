@@ -146,20 +146,33 @@ to answer, and an existing one was taken only where it answered as well
    :id: DEC_ONE_LINE_ENTRY
    :dec_status: accepted
    :decided_on: 2026-12-12
-   :supported_by: EVD_AGENT_FILES_MEASURED, EVD_FRESH_SESSION_RECORDED_A_RULING, EVD_DSH_RUNS_THE_REPOSITORYS_HOOKS
-   :concerns: TOOL_CLAUDE_CODE, TOOL_DSH
-   :statement: Agconflo shall point an agent at its knowledge with one line naming the graph and the queries for the rules of an activity and for recording what is learned.
+   :supported_by: EVD_AGENT_FILES_MEASURED, EVD_FRESH_SESSION_RECORDED_A_RULING, EVD_DSH_RUNS_THE_REPOSITORYS_HOOKS, EVD_DSH_AGENT_EXPLORED_BEFORE_THE_GRAPH, EVD_START_PAGE_FOLLOWED
+   :concerns: TOOL_CLAUDE_CODE, TOOL_DSH, TOOL_GH
+   :statement: Agconflo shall point an agent at its knowledge with one line naming the graph, the repository of its issues and the query for the rules of starting a task.
 
    The maintainer's words of 2026-12-12: "ok then have a single hint to where
    the entry to the docs is". An agent starts with nothing but where it is
    started, so something outside the graph has to say the graph is there;
-   whatever says it holds no knowledge of its own, so it has nothing that can
-   grow.
+   whatever says it holds no knowledge of its own but where the issues are,
+   so it has nothing that can grow.
 
-   It names two queries. The rules of the activity an agent is in, because
-   that is what it needs next; and the rules of recording what it learns,
-   because writing knowledge down outside the graph is the mistake an agent
-   makes without being told otherwise.
+   It names one query, for the rules of starting a task (``ACT_START``): the
+   first page an agent reads, each rule showing with an example query or
+   command how to find one thing a task needs - the rules of an activity, what
+   the graph says about a thing, a development workflow, how to record what
+   is learned. The examples are needs, each asked for and changed on its own,
+   and the line stays one line. And it names the repository of the issues,
+   since a task names an issue by its number and the code's repository
+   numbers its pull requests the same way. The maintainer's words of
+   2026-12-13, asked whether the line should name the issues repository:
+   "yes, also make sure that that first page queried makes it clear to first
+   look at the graph with a few examples, depending on what's necessary".
+   Until then it named the rules of recording and the list of activities,
+   and an agent given an issue explored the files for 18 calls, ran those two
+   queries, and looked for the issue in the code's repository
+   (``EVD_DSH_AGENT_EXPLORED_BEFORE_THE_GRAPH``); given the new line, an agent
+   read the issue from the issues repository first and asked for the start
+   rules fifth (``EVD_START_PAGE_FOLLOWED``).
 
    The same line reaches every agent: printed at the start of a Claude Code
    session by the repository's session-start hook, at the start of a dsh

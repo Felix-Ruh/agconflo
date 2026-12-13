@@ -212,7 +212,7 @@ compacted, speaking with the maintainer, and its shell.
 
 .. rule:: What the session-start hook installed is used, not installed again
    :id: RULE_USE_WHAT_IS_INSTALLED
-   :during: ACT_SETUP
+   :during: ACT_START, ACT_SETUP
    :derived_from: STKH_NOTHING_TO_INSTALL
    :follows: DEC_EVERY_SESSION_PROVISIONED
    :supported_by: EVD_AGENT_RAN_AN_INSTALLER_NEEDLESSLY

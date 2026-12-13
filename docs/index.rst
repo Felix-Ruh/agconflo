@@ -131,6 +131,7 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    evidence/knowledge
    evidence/issue-workflow
    process/activities
+   process/start
    process/tools
    process/record
    process/query-graph
