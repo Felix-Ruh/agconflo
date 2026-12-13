@@ -149,7 +149,7 @@ were taken over.
    :id: DEC_GRAPH_FILES_GUARDED_BY_A_HOOK
    :dec_status: accepted
    :decided_on: 2026-12-13
-   :supported_by: EVD_CHAT_AGENT_SEARCHED_THE_FILES, EVD_CLAUDE_CODE_PRETOOLUSE_REFUSES, EVD_GRAPH_FILES_HOOK_MATCHED_THE_WORD
+   :supported_by: EVD_CHAT_AGENT_SEARCHED_THE_FILES, EVD_CLAUDE_CODE_PRETOOLUSE_REFUSES, EVD_GRAPH_FILES_HOOK_MATCHED_THE_WORD, EVD_GRAPH_FILES_HOOK_SPLIT_A_QUOTED_PATTERN
    :concerns: TOOL_CLAUDE_CODE
    :statement: Agconflo's Claude Code settings shall refuse a shell command or a Grep that searches or reads a document of the requirements graph.
 
@@ -167,8 +167,15 @@ were taken over.
    files, naming the query that answers instead. A path counts by where it
    leads: taken from the call's directory and any ``cd`` before it in the
    command, with ``.`` and ``..`` resolved, so a ``docs`` folder elsewhere
-   is not refused (``EVD_GRAPH_FILES_HOOK_MATCHED_THE_WORD``). Text in single
-   quotes - a pattern, a query - is left out; a path starting with a
+   is not refused (``EVD_GRAPH_FILES_HOOK_MATCHED_THE_WORD``) while the
+   ``docs/`` of any checkout of the repository is - one holding
+   ``docs/ubproject.toml`` and this hook - a clone an agent works in among
+   them. Text in single
+   quotes - a pattern, a query - is left out; text in double quotes is one
+   word, whatever ``;``, ``|``, ``&`` or brackets it holds, but for a ``$( )``
+   in it, which is a command of its own
+   (``EVD_GRAPH_FILES_HOOK_SPLIT_A_QUOTED_PATTERN``); a backslash keeps the
+   character after it from counting; a path starting with a
    variable is refused if it has a ``docs`` folder in it, and from inside
    ``docs/`` every word given to such a program counts as a path, a grep
    pattern too. The Read tool stays allowed: an edit needs the text
