@@ -206,6 +206,42 @@ held, and whether the metamodel takes the types and links that hold it.
    resumed. With neither CLAUDE.md nor AGENTS.md, a session is given no text
    of the project's but what a hook prints (``DEC_ONE_LINE_ENTRY``).
 
+.. evd:: dsh runs the repository's hooks through its bridge and a dispatcher
+   :id: EVD_DSH_RUNS_THE_REPOSITORYS_HOOKS
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :concerns: TOOL_DSH
+   :observation: In dsh 0.2.2-rc.5 on the local model, the session-start hook's line reached the model before its first request, grep of docs/ was refused, and an agent asked about the activities ran the two queries the line names.
+
+   Before: a dsh chat in the repository on 2026-12-13, given "Use the new
+   workflow to fix issue 2", looked into ``docs/`` with ``ls``, ``grep -rn``
+   and the read tool for eight steps and never ran ``ubc``. dsh loads AGENTS.md and
+   CLAUDE.md, and the repository has neither (``DEC_NO_AGENT_FILES``).
+
+   dsh's bridge, ``@deepseek-ai/dsh-hooks-claude-code`` of dsh's version, runs
+   Claude Code command hooks, but reads one hook file for the whole dsh
+   process, names a tool as dsh does (``bash``, ``grep``, ``read``) and takes
+   a hook's context only as JSON ``additionalContext``, where the session-start
+   hook prints plain text. A dispatcher on the development machine, the
+   bridge's one hook file, closes the three for a repository it lists: it
+   reads the session's repository's ``.claude/settings.json``, renames the
+   tools as Claude Code names them and turns plain SessionStart output into
+   ``additionalContext``. dsh waits for the hook before it takes the first
+   prompt: one made to sleep 8 s delayed the prompt, and its line still came
+   first. The line arrives as a message of its own just before the user's
+   first; asked without a tool to quote any project context, the model once
+   answered that there was none, and quoted the line when the question left
+   out the system prompt and the time.
+
+   dsh does not run the hook again after a compaction, where Claude Code
+   does, so the line survives one only if the compaction keeps it: the
+   development machine's compaction plugin carries a hook's context over, and
+   with it the model quoted the line after one. Measured in throwaway dsh
+   containers driven over dsh's web API with Qwen4 35B A3B, each in a fresh
+   clone; the agent's queries ran in one whose origin was the repository on
+   GitHub (``RULE_UBC_TOOL_GETS_A_CLONE``), with github.com resolving
+   (``EVD_UBC_RESOLVES_GITHUB_ITSELF``).
+
 .. evd:: What the README's section on running a workflow held that the graph did not
    :id: EVD_README_USAGE_MEASURED
    :evd_kind: measurement
