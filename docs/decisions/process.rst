@@ -122,7 +122,11 @@ were taken over.
    Docker Hub's anonymous rate limit out of reach, and the issue workflow is
    prepared again only when its image is gone, its cache is gone or what it is
    built from changed - ``Cargo.lock``, the toolchain's pin, its Dockerfile,
-   ``cargo-nextest`` - which a stamp beside the image's id records. A step
+   ``cargo-nextest`` - which a stamp beside the image's id records, both kept
+   per Docker daemon (``WORKFLOW_ISSUE``): sessions on the machine and in dsh
+   work on one checkout through two daemons, and one file for both made each
+   prepare again after the other, and would have a run name an image its
+   daemon lacks. A step
    that fails is named and the next runs, so one missing piece leaves the rest
    in place and the session still starts. The hook may take 15 minutes
    (``timeout`` in ``.claude/settings.json``), room for a first session on a

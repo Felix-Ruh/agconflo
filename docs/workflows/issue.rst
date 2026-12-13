@@ -47,7 +47,12 @@ the local model, its stopgaps, and the flaws its runs have shown.
    Run once per machine, and again when the pinned toolchain or
    ``Cargo.lock`` changes: ``cargo build``, then ``sh
    workflows/issue/prepare.sh``, which builds the tool image and fetches the
-   crates. Then ``sh workflows/issue/run.sh --task TASK.md --project PATH
+   crates; the tool steps have no network. The session-start hook runs it
+   when needed (``DEC_EVERY_SESSION_PROVISIONED``). The crates go to
+   ``$AGCONFLO_ISSUE_CACHE``, or ``~/.cache/agconflo-issue``; the image's id
+   to ``.local/image-<id of the Docker daemon>``, one per daemon, since a
+   checkout can be worked on through two - the machine's and a dsh
+   session's - and each has its own images. Then ``sh workflows/issue/run.sh --task TASK.md --project PATH
    --profile PROFILE.sh --out NEW/FOLDER``. The task is the issue's text, its
    title on the first line. The profile sets ``IMAGE`` (the tool image),
    ``BUILD`` (a quick check after an edit), ``GATE`` (the tests, exit 0 a
