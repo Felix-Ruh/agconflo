@@ -503,7 +503,7 @@ impl<'a, F> Run<'a, F> {
                         unreachable!("a record's exchange is refused: {refusal}");
                     }
                 }
-                // @Activations spent elsewhere counted again in their activation,IMPL_RECORD_ELSEWHERE_REPLAYED,impl,[CREQ_RECORD_HOLDS_ELSEWHERE],[DEC_ONE_BUDGET_FOR_AN_INVOCATION]
+                // @Activations spent elsewhere counted again in their activation,IMPL_RECORD_ELSEWHERE_REPLAYED,impl,[CREQ_RECORD_HOLDS_ELSEWHERE],[DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION]
                 Happened::Elsewhere { activations, place } => {
                     if let Err(refusal) = run.spent_elsewhere(*activations, place) {
                         // An activation is outstanding: it was just reached.
@@ -544,9 +544,16 @@ impl<'a, F> Run<'a, F> {
 /// The activations the record `record` says its run spent, its own and those
 /// reported spent elsewhere - or why it cannot be read as a record. Nothing is
 /// resumed, so the record is not checked against any workflow.
-// @What a record says its run spent read alone,TRACE_RECORD_SPENT_IN,trace,[],[DEC_ONE_BUDGET_FOR_AN_INVOCATION]
+// @What a record says its run spent read alone,TRACE_RECORD_SPENT_IN,trace,[],[DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION]
 pub fn spent_in(record: &str) -> Result<usize, RecordFault> {
     Reading::new(record).read().map(|read| read.spent)
+}
+
+/// The budget the record `record` holds its run to, `None` when it holds none -
+/// or why it cannot be read as a record. Nothing is resumed.
+// @What a record says its run is held to read alone,TRACE_RECORD_BUDGET_IN,trace,[],[DEC_NO_BUDGET_RECORDED, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION]
+pub fn budget_in(record: &str) -> Result<Option<usize>, RecordFault> {
+    Reading::new(record).read().map(|read| read.budget)
 }
 
 /// The role and the tokens of every exchange the record `record` holds both
@@ -713,7 +720,7 @@ fn written_event(event: &Event) -> Table {
             entry["instance"] = value(instance);
             entry["call"] = value(written_call(call));
         }
-        // @Activations spent elsewhere written with their place,IMPL_RECORD_ELSEWHERE,impl,[CREQ_RECORD_HOLDS_ELSEWHERE],[DEC_ONE_BUDGET_FOR_AN_INVOCATION]
+        // @Activations spent elsewhere written with their place,IMPL_RECORD_ELSEWHERE,impl,[CREQ_RECORD_HOLDS_ELSEWHERE],[DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION]
         Event::Elsewhere {
             instance,
             performing,

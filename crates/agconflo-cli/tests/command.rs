@@ -512,6 +512,8 @@ fn answered_in_a_new_process() {
 #[test]
 fn exit_status_per_ending() {
     let scratch = Scratch::new("exit_status_per_ending");
+    // A role without a price holds a run to its manifest's budget.
+    scratch.write("unpriced.toml", "[roles]\nunpriced = \"openai::m\"\n");
     let run = |flow: &str, budget: usize, record: &str| {
         scratch.project(flow, budget);
         scratch
@@ -520,6 +522,8 @@ fn exit_status_per_ending() {
                 "manifest.toml",
                 "--record",
                 record,
+                "--models",
+                "unpriced.toml",
                 "--arg",
                 "first",
                 "brief",

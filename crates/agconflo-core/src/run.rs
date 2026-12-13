@@ -1231,7 +1231,7 @@ impl<'a, F> Run<'a, F> {
     /// activation, and the place it names for them: they count against the
     /// budget from now on, and are recorded with that activation. Refused, with
     /// nothing counted, when no activation is outstanding.
-    // @Activations spent elsewhere counted and kept with their place,IMPL_RUN_SPENT_ELSEWHERE,impl,[CREQ_RUN_COUNTS_ELSEWHERE],[DEC_ONE_BUDGET_FOR_AN_INVOCATION]
+    // @Activations spent elsewhere counted and kept with their place,IMPL_RUN_SPENT_ELSEWHERE,impl,[CREQ_RUN_COUNTS_ELSEWHERE],[DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION]
     pub fn spent_elsewhere(
         &mut self,
         activations: usize,

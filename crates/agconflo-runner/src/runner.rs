@@ -10,7 +10,7 @@ use std::pin::Pin;
 
 use agconflo_core::{
     Activation, Arguments, Context, IdSource, RunEnding, Step, WiringDefect, WorkflowDefinition,
-    spent_in, tokens_in, validate_wiring,
+    budget_in, spent_in, tokens_in, validate_wiring,
 };
 use agconflo_lua::{
     BehaviourFault, CameOut, Elsewhere, Outcome, ScriptFailure, ScriptedRefusal, answer_scripted,
@@ -102,6 +102,9 @@ pub enum Refusal {
         /// Its refusal.
         refusal: Box<ScriptedRefusal>,
     },
+    /// A workflow of the run gives no budget, and the model mapping gives a
+    /// role no price.
+    NoBudget(NoBudget),
 }
 
 impl fmt::Display for Refusal {
@@ -127,6 +130,7 @@ impl fmt::Display for Refusal {
             Self::Invoked { manifest, refusal } => {
                 write!(f, "in the workflow {manifest}: {refusal}")
             }
+            Self::NoBudget(missing) => missing.fmt(f),
         }
     }
 }
@@ -226,6 +230,8 @@ pub enum Finding {
         /// The finding.
         finding: Box<Finding>,
     },
+    /// A workflow gives no budget, and the model mapping gives a role no price.
+    NoBudget(NoBudget),
 }
 
 impl fmt::Display for Finding {
@@ -241,7 +247,28 @@ impl fmt::Display for Finding {
             Self::Invoked { manifest, finding } => {
                 write!(f, "in the workflow {manifest}: {finding}")
             }
+            Self::NoBudget(missing) => missing.fmt(f),
         }
+    }
+}
+
+/// A workflow of a run that gives no budget, where the model mapping gives a
+/// role no price.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NoBudget {
+    /// The workflow's manifest, as it was named.
+    pub manifest: String,
+    /// The first role the mapping gives no price.
+    pub role: String,
+}
+
+impl fmt::Display for NoBudget {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Self { manifest, role } = self;
+        write!(
+            f,
+            "the workflow {manifest} gives no budget, and the model mapping gives the role {role} no price; give the workflow a budget = <activations>, or the role a price"
+        )
     }
 }
 
@@ -260,7 +287,7 @@ pub async fn start(
 }
 
 /// [`start`], performing tool steps in the container `make` makes.
-// @A run started from what was read for it,IMPL_RUNNER_START,impl,[CREQ_RUNNER_STARTS, CREQ_RUNNER_REFUSED_START_TAKES_NOTHING, CREQ_RUNNER_HANDS_BACK_HOW],[DEC_RUNNER_ON_ONE_THREAD]
+// @A run started from what was read for it,IMPL_RUNNER_START,impl,[CREQ_RUNNER_STARTS, CREQ_RUNNER_REFUSED_START_TAKES_NOTHING, CREQ_RUNNER_HANDS_BACK_HOW, CREQ_RUNNER_BUDGET_ONLY_UNPRICED],[DEC_RUNNER_ON_ONE_THREAD, DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT]
 async fn start_in<C: Container>(
     sources: Sources<'_>,
     record: &Path,
@@ -274,13 +301,14 @@ async fn start_in<C: Container>(
     let supplied = supplied(project.definition(), arguments, &mut source)?;
     let mut kept = Kept::new(RecordKeeper::new_run(record).map_err(Refusal::Record)?);
     let behaviours = project.behaviours();
+    let budget = held_to(project, &models);
     let outcome = run_scripted(
         project.definition(),
         &behaviours,
         models.roster(),
         supplied,
         &mut source,
-        project.budget(),
+        budget,
         project.limits(),
         |record| kept.keep(record),
     )
@@ -292,7 +320,7 @@ async fn start_in<C: Container>(
     let level = Level {
         project,
         record,
-        budget: project.budget(),
+        budget,
     };
     let reached = tree
         .settle(level, prepared.as_mut(), &mut kept, outcome, None)
@@ -308,7 +336,7 @@ pub async fn resume(sources: Sources<'_>, record: &Path) -> Result<Stopped, Refu
 }
 
 /// [`resume`], performing tool steps in the container `make` makes.
-// @A run resumed from the record its file holds,IMPL_RUNNER_RESUME,impl,[CREQ_RUNNER_RESUMES, CREQ_RUNNER_HANDS_BACK_HOW],[DEC_RUNNER_ON_ONE_THREAD]
+// @A run resumed from the record its file holds,IMPL_RUNNER_RESUME,impl,[CREQ_RUNNER_RESUMES, CREQ_RUNNER_HANDS_BACK_HOW],[DEC_RUNNER_ON_ONE_THREAD, DEC_NO_BUDGET_RECORDED]
 async fn resume_in<C: Container>(
     sources: Sources<'_>,
     record: &Path,
@@ -338,7 +366,7 @@ async fn resume_in<C: Container>(
     let level = Level {
         project,
         record,
-        budget: project.budget(),
+        budget: budget_in(&text).unwrap_or(None),
     };
     let reached = tree
         .settle(level, prepared.as_mut(), &mut kept, outcome, None)
@@ -367,7 +395,7 @@ pub async fn answer(
 }
 
 /// [`answer`], performing tool steps in the container `make` makes.
-// @A person's text answering the record its file holds,IMPL_RUNNER_ANSWER,impl,[CREQ_RUNNER_ANSWERS, CREQ_RUNNER_ANSWERS_WITH_ROUTE, CREQ_RUNNER_HANDS_BACK_HOW, CREQ_RUNNER_INVOKED_STEP_AWAITED],[DEC_ANSWER_ONCE_BY_THE_KEEPER, DEC_RUNNER_ON_ONE_THREAD, DEC_INVOKED_ENDING_SETTLES_THE_STEP]
+// @A person's text answering the record its file holds,IMPL_RUNNER_ANSWER,impl,[CREQ_RUNNER_ANSWERS, CREQ_RUNNER_ANSWERS_WITH_ROUTE, CREQ_RUNNER_HANDS_BACK_HOW, CREQ_RUNNER_INVOKED_STEP_AWAITED],[DEC_ANSWER_ONCE_BY_THE_KEEPER, DEC_RUNNER_ON_ONE_THREAD, DEC_INVOKED_ENDING_SETTLES_THE_STEP, DEC_NO_BUDGET_RECORDED]
 async fn answer_in<C: Container>(
     sources: Sources<'_>,
     record: &Path,
@@ -390,7 +418,7 @@ async fn answer_in<C: Container>(
     let level = Level {
         project,
         record,
-        budget: project.budget(),
+        budget: budget_in(&held).unwrap_or(None),
     };
 
     // A step inside an invoked run is answered only by the path the run
@@ -444,7 +472,7 @@ pub fn check(sources: Sources<'_>) -> Vec<Finding> {
 }
 
 /// [`check`], asking the container `make` makes whether its image is ready.
-// @What would refuse a run found without running it,IMPL_RUNNER_CHECK,impl,[CREQ_RUNNER_CHECKS, CREQ_RUNNER_CHECKS_TOOLS, CREQ_RUNNER_CHECKS_TOOL_ENVIRONMENT, CREQ_RUNNER_CHECKS_INVOKED, CREQ_RUNNER_CHECKS_DOCKER],[DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN, DEC_ONE_GRANT_FOR_AN_INVOCATION]
+// @What would refuse a run found without running it,IMPL_RUNNER_CHECK,impl,[CREQ_RUNNER_CHECKS, CREQ_RUNNER_CHECKS_TOOLS, CREQ_RUNNER_CHECKS_TOOL_ENVIRONMENT, CREQ_RUNNER_CHECKS_INVOKED, CREQ_RUNNER_CHECKS_DOCKER, CREQ_RUNNER_REFUSES_UNBUDGETED],[DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN, DEC_ONE_GRANT_FOR_AN_INVOCATION]
 fn check_in<C: Container>(
     sources: Sources<'_>,
     make: impl FnOnce(&Grants, &Path) -> C,
@@ -454,12 +482,24 @@ fn check_in<C: Container>(
     if let Err(fault) = &projects {
         findings.push(Finding::Project(fault.clone()));
     }
-    if let Some(models) = sources.models
-        && let Err(fault) = read_models(models, environment)
+    let models = match sources
+        .models
+        .map(|models| read_models(models, environment))
     {
-        findings.push(Finding::Models(fault));
-    }
+        Some(Err(fault)) => {
+            findings.push(Finding::Models(fault));
+            None
+        }
+        read => read.and_then(Result::ok),
+    };
     if let Ok(projects) = projects {
+        if let Some(models) = &models {
+            findings.extend(
+                unbudgeted(&projects, models)
+                    .into_iter()
+                    .map(Finding::NoBudget),
+            );
+        }
         for project in projects.each() {
             let definition = project.definition();
             let within = |finding: Finding| {
@@ -510,7 +550,7 @@ fn check_in<C: Container>(
 /// or the first refusal: reading either, then the wiring or the scripts of a
 /// workflow the run may invoke, which a start of the run's own would not find
 /// until that workflow's step.
-// @Every workflow a run may invoke read and checked before it starts,IMPL_RUNNER_READ,impl,[CREQ_RUNNER_CHECKS_INVOKED],[DEC_INVOKED_NAMED_IN_THE_MANIFEST]
+// @Every workflow a run may invoke read and checked before it starts,IMPL_RUNNER_READ,impl,[CREQ_RUNNER_CHECKS_INVOKED, CREQ_RUNNER_REFUSES_UNBUDGETED],[DEC_INVOKED_NAMED_IN_THE_MANIFEST, DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT]
 fn read(sources: Sources<'_>) -> Result<(Projects, ModelMap), Refusal> {
     let projects = read_projects(sources.manifest).map_err(Refusal::Project)?;
     let models = match sources.models {
@@ -518,6 +558,9 @@ fn read(sources: Sources<'_>) -> Result<(Projects, ModelMap), Refusal> {
         None => ModelMap::none(),
     }
     .map_err(Refusal::Models)?;
+    if let Some(missing) = unbudgeted(&projects, &models).into_iter().next() {
+        return Err(Refusal::NoBudget(missing));
+    }
     for project in projects.each().skip(1) {
         let definition = project.definition();
         let defects = validate_wiring(definition);
@@ -550,6 +593,30 @@ fn counted(models: &ModelMap, record: &str) {
         .filter_map(|(role, tokens): (String, _)| roster.price(&role).map(|price| price.of(tokens)))
         .sum();
     roster.spend(spent);
+}
+
+/// The budget a run of `project` is held to: its manifest's where `models`
+/// gives a role no price, and none where it gives every role one.
+// @A run held to its budget only where a role has no price,IMPL_RUNNER_HELD_TO,impl,[CREQ_RUNNER_BUDGET_ONLY_UNPRICED],[DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT]
+fn held_to(project: &Project, models: &ModelMap) -> Option<usize> {
+    models.unpriced().and(project.budget())
+}
+
+/// Each workflow of `projects` that gives no budget where `models` gives a
+/// role no price, in the order they were read, the run's own first.
+// @A workflow without a budget found where a role has no price,IMPL_RUNNER_UNBUDGETED,impl,[CREQ_RUNNER_REFUSES_UNBUDGETED],[DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT]
+fn unbudgeted(projects: &Projects, models: &ModelMap) -> Vec<NoBudget> {
+    let Some(role) = models.unpriced() else {
+        return Vec::new();
+    };
+    projects
+        .each()
+        .filter(|project| project.budget().is_none())
+        .map(|project| NoBudget {
+            manifest: project.manifest().to_owned(),
+            role: role.to_owned(),
+        })
+        .collect()
 }
 
 /// A variable of this process's environment, when it is set to text.
@@ -765,12 +832,12 @@ struct Tree<'p> {
 }
 
 /// One run of a tree: its project, its record file, and the budget it was
-/// started with.
+/// started with, or `None` for none.
 #[derive(Clone, Copy)]
 struct Level<'p, 'r> {
     project: &'p Project,
     record: &'r Path,
-    budget: usize,
+    budget: Option<usize>,
 }
 
 /// Where a run of a tree stopped: how, the workflow whose step it awaits
@@ -952,7 +1019,7 @@ impl<'p> Tree<'p> {
     /// with `below` when given - from the record kept for this step beside the
     /// run's own, and driven on as [`Tree::settle`] drives a run; then how it
     /// came out.
-    // @A step performed by running the workflow that performs it,IMPL_RUNNER_INVOKE,impl,[CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_RECORD, CREQ_RUNNER_RESUMES_INVOKED, CREQ_RUNNER_HANDS_ON_THE_BUDGET, CREQ_RUNNER_SETTLES_INVOKED_ENDING],[DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER, DEC_TEXT_ACROSS_AN_INVOCATION, DEC_INVOKED_RECORD_BESIDE_ITS_STEP, DEC_ONE_BUDGET_FOR_AN_INVOCATION, DEC_INVOKED_ENDING_SETTLES_THE_STEP]
+    // @A step performed by running the workflow that performs it,IMPL_RUNNER_INVOKE,impl,[CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_RECORD, CREQ_RUNNER_RESUMES_INVOKED, CREQ_RUNNER_HANDS_ON_THE_BUDGET, CREQ_RUNNER_SETTLES_INVOKED_ENDING],[DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER, DEC_TEXT_ACROSS_AN_INVOCATION, DEC_INVOKED_RECORD_BESIDE_ITS_STEP, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_INVOKED_ENDING_SETTLES_THE_STEP]
     fn invoke<'s, C: Container>(
         &'s self,
         level: Level<'p, 's>,
@@ -978,8 +1045,11 @@ impl<'p> Tree<'p> {
                     .map(|name| name.to_string_lossy().into_owned())
                     .unwrap_or_default()
             );
-            let left = level.budget.saturating_sub(activation.number());
-            let budget = project.budget().min(left);
+            let left = level
+                .budget
+                .map(|budget| budget.saturating_sub(activation.number()));
+            let own_smaller = |left: usize| project.budget().is_some_and(|own| own < left);
+            let budget = left.map(|left| project.budget().map_or(left, |own| own.min(left)));
             let mut next = None;
 
             let (mut kept, outcome) = if record.exists() {
@@ -1092,7 +1162,7 @@ impl<'p> Tree<'p> {
                     "the workflow {manifest} could make no further progress; nothing came from {}",
                     waiting.join(", ")
                 )),
-                RunEnding::BudgetExceeded { budget: own } if project.budget() < left => {
+                RunEnding::BudgetExceeded { budget: own } if left.is_some_and(own_smaller) => {
                     Came::Failed(format!(
                         "the workflow {manifest} stopped at its own budget of {own} activations"
                     ))
@@ -1100,7 +1170,7 @@ impl<'p> Tree<'p> {
                 RunEnding::BudgetExceeded { .. } => Came::OverBudget,
             };
             Ok(Performed::Settled {
-                activations: spent_in(&kept.latest).unwrap_or(budget),
+                activations: spent_in(&kept.latest).unwrap_or(budget.unwrap_or(0)),
                 place,
                 came_out,
                 unkept,
@@ -1257,6 +1327,13 @@ fn project(scratch: &Scratch, middle: &str, budget: usize) -> std::path::PathBuf
             "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = {budget}\npersons = [\"review\"]\n\n[scripts]\nbegin = \"begin.lua\"\nask = \"ask.lua\"\nadd = \"add.lua\"\nbroken = \"broken.lua\"\nstop = \"stop.lua\"\n"
         ),
     )
+}
+
+/// A model mapping in `scratch` whose one role has no price, so that a run is
+/// held to its manifest's budget.
+#[cfg(test)]
+fn unpriced(scratch: &Scratch) -> std::path::PathBuf {
+    scratch.write("unpriced.toml", "[roles]\nunpriced = \"openai::m\"\n")
 }
 
 /// A model mapping in `scratch` sending `helping` to `stub`, written as `file`.
@@ -1922,11 +1999,12 @@ fn refused_start_takes_nothing() {
 #[test]
 fn endings_handed_back() {
     let scratch = Scratch::new("endings_handed_back");
+    let mapping = unpriced(&scratch);
     let run = |middle: &str, budget: usize, file: &str| {
         let manifest = project(&scratch, middle, budget);
         let sources = Sources {
             manifest: &manifest,
-            models: None,
+            models: Some(&mapping),
             grants: None,
         };
         runtime().block_on(start(sources, &scratch.path(file), &brief("x")))
@@ -3355,6 +3433,16 @@ fn plain(manifest: &std::path::Path) -> Sources<'_> {
     }
 }
 
+/// The run of `manifest` with the mapping `models` and no grants.
+#[cfg(test)]
+fn mapped<'a>(manifest: &'a std::path::Path, models: &'a std::path::Path) -> Sources<'a> {
+    Sources {
+        manifest,
+        models: Some(models),
+        grants: None,
+    }
+}
+
 /// The value a record's text gives `key` at its top, as written.
 #[cfg(test)]
 fn top_value(record: &str, key: &str) -> String {
@@ -3792,8 +3880,9 @@ fn budget_handed_on() {
     let scratch = Scratch::new("budget_handed_on");
     stage(&scratch, "stage", &["add", "add"], 20, &[], "");
     let manifest = invoking(&scratch, 10, "");
+    let held = unpriced(&scratch);
     let record = scratch.path("run.toml");
-    let stopped = runtime().block_on(start(plain(&manifest), &record, &brief("x")));
+    let stopped = runtime().block_on(start(mapped(&manifest, &held), &record, &brief("x")));
     assert_eq!(completed(stopped), "x+a+a+c+c+c");
     let inner = std::fs::read_to_string(scratch.path("run.toml.invoked/2-second.toml"))
         .expect("the invoked run's record");
@@ -3807,8 +3896,9 @@ fn budget_handed_on() {
     let scratch = Scratch::new("budget_handed_on_own");
     stage(&scratch, "stage", &["add", "add"], 3, &[], "");
     let manifest = invoking(&scratch, 10, "");
+    let held = unpriced(&scratch);
     let stopped = runtime().block_on(start(
-        plain(&manifest),
+        mapped(&manifest, &held),
         &scratch.path("run.toml"),
         &brief("x"),
     ));
@@ -3816,6 +3906,266 @@ fn budget_handed_on() {
     let inner = std::fs::read_to_string(scratch.path("run.toml.invoked/2-second.toml"))
         .expect("the invoked run's record");
     assert_eq!(top_value(&inner, "budget"), "3");
+}
+
+/// A mapping in `scratch` playing `local` by a model priced at nothing.
+#[cfg(test)]
+fn free(scratch: &Scratch) -> std::path::PathBuf {
+    scratch.write(
+        "free.toml",
+        "[roles]\nlocal = { model = \"openai::q\", price = { input = 0, output = 0 } }\n",
+    )
+}
+
+/// Whether the record at `path` holds a budget.
+#[cfg(test)]
+fn holds_a_budget(path: &std::path::Path) -> bool {
+    let text = std::fs::read_to_string(path).expect("a record");
+    text.lines().any(|line| line.starts_with("budget = "))
+}
+
+#[cfg(test)]
+#[test]
+fn priced_run_not_counted() {
+    let scratch = Scratch::new("priced_run_not_counted");
+    // Three activations, under a budget of one.
+    let manifest = project(&scratch, "add", 1);
+    let free = free(&scratch);
+    for (models, file) in [
+        (None, "no-mapping.toml"),
+        (Some(free.as_path()), "free-run.toml"),
+    ] {
+        let sources = Sources {
+            manifest: &manifest,
+            models,
+            grants: None,
+        };
+        let record = scratch.path(file);
+        let stopped = runtime().block_on(start(sources, &record, &brief("x")));
+        assert_eq!(completed(stopped), "x+a+c+c", "{file}");
+        assert!(!holds_a_budget(&record), "{file}");
+    }
+
+    // The control: a role without a price holds the same run to its budget.
+    let held = unpriced(&scratch);
+    let stopped = runtime().block_on(start(
+        mapped(&manifest, &held),
+        &scratch.path("held.toml"),
+        &brief("x"),
+    ));
+    assert!(
+        matches!(
+            stopped,
+            Ok(Stopped {
+                outcome: Outcome::Ended(RunEnding::BudgetExceeded { budget: 1 }),
+                ..
+            })
+        ),
+        "{stopped:?}"
+    );
+
+    // A paid role with a spending limit: past the budget, its call paid for.
+    let manifest = project(&scratch, "ask", 1);
+    let answering = Stub::answering("M");
+    let paid = scratch.write(
+        "paid.toml",
+        format!(
+            "spend = 100\n\n[roles]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\", price = {{ input = 1000000, output = 1000000 }} }}\n",
+            answering.base
+        ),
+    );
+    let record = scratch.path("paid-run.toml");
+    let stopped = runtime().block_on(start(mapped(&manifest, &paid), &record, &brief("x")));
+    assert_eq!(completed(stopped), "M+b+c");
+    assert!(!holds_a_budget(&record));
+}
+
+#[cfg(test)]
+#[test]
+fn unbudgeted_refused() {
+    let scratch = Scratch::new("unbudgeted_refused");
+    let given = project(&scratch, "add", 5);
+    let text = std::fs::read_to_string(&given).expect("the manifest");
+    let manifest = scratch.write("manifest.toml", text.replace("budget = 5\n", ""));
+    let held = unpriced(&scratch);
+    let record = scratch.path("run.toml");
+    let missing = match runtime().block_on(start(mapped(&manifest, &held), &record, &brief("x"))) {
+        Err(Refusal::NoBudget(missing)) => missing,
+        other => panic!("expected a refusal for the missing budget, got {other:?}"),
+    };
+    assert_eq!(
+        missing,
+        NoBudget {
+            manifest: manifest.display().to_string(),
+            role: "unpriced".to_owned(),
+        }
+    );
+    let told = Refusal::NoBudget(missing.clone()).to_string();
+    assert_eq!(
+        told,
+        format!(
+            "the workflow {} gives no budget, and the model mapping gives the role unpriced no price; give the workflow a budget = <activations>, or the role a price",
+            manifest.display()
+        )
+    );
+    assert!(!record.exists(), "nothing taken");
+    let findings = check(mapped(&manifest, &held));
+    assert!(
+        matches!(findings.as_slice(), [Finding::NoBudget(found)] if *found == missing),
+        "{findings:?}"
+    );
+
+    // Priced at nothing, the same manifest needs none.
+    let free = free(&scratch);
+    assert!(check(mapped(&manifest, &free)).is_empty());
+    let stopped = runtime().block_on(start(
+        mapped(&manifest, &free),
+        &scratch.path("free-run.toml"),
+        &brief("x"),
+    ));
+    assert_eq!(completed(stopped), "x+a+c+c");
+
+    // An invoked workflow giving none, where the run's own gives one.
+    let scratch = Scratch::new("unbudgeted_refused_invoked");
+    let inner = stage(&scratch, "stage", &["add", "add"], 20, &[], "");
+    let text = std::fs::read_to_string(&inner).expect("the invoked manifest");
+    scratch.write("stage/manifest.toml", text.replace("budget = 20\n", ""));
+    let manifest = invoking(&scratch, 10, "");
+    let held = unpriced(&scratch);
+    let record = scratch.path("run.toml");
+    match runtime().block_on(start(mapped(&manifest, &held), &record, &brief("x"))) {
+        Err(Refusal::NoBudget(NoBudget {
+            manifest: named,
+            role,
+        })) => {
+            assert!(named.ends_with("stage/manifest.toml"), "{named}");
+            assert_eq!(role, "unpriced");
+        }
+        other => panic!("expected a refusal for the invoked workflow's budget, got {other:?}"),
+    }
+    assert!(!record.exists(), "nothing taken");
+    assert!(
+        matches!(
+            check(mapped(&manifest, &held)).as_slice(),
+            [Finding::NoBudget(_)]
+        ),
+        "check finds it"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn answered_run_hands_on_its_recorded_budget() {
+    // Started under one mapping, answered under the other: the invoked run is
+    // held to a budget exactly when the invoking run's record holds one.
+    for (started, answered, inner_held) in [("unpriced", "free", true), ("free", "unpriced", false)]
+    {
+        let scratch = Scratch::new(&format!(
+            "answered_run_hands_on_its_recorded_budget_{started}"
+        ));
+        stage(&scratch, "stage", &["add"], 20, &[], "");
+        let manifest = invoking(&scratch, 10, "");
+        scratch.write(
+            "flow.toml",
+            "name = \"invoking\"\noutput = \"third\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.mid]\nnode_type = \"review\"\nbindings = { before = \"first\" }\n\n[instances.second]\nnode_type = \"staged\"\nbindings = { first = \"mid\" }\n\n[instances.third]\nnode_type = \"add\"\nbindings = { before = \"second\" }\n",
+        );
+        let held = unpriced(&scratch);
+        let free = free(&scratch);
+        let mapping = |name: &str| {
+            if name == "free" {
+                free.clone()
+            } else {
+                held.clone()
+            }
+        };
+        let record = scratch.path("run.toml");
+        let started_with = mapping(started);
+        let first = runtime().block_on(start(
+            mapped(&manifest, &started_with),
+            &record,
+            &brief("x"),
+        ));
+        assert_eq!(awaiting(first).instance(), "mid");
+        let answered_with = mapping(answered);
+        let done = runtime().block_on(answer(
+            mapped(&manifest, &answered_with),
+            &record,
+            "mid",
+            Some("ok"),
+            None,
+        ));
+        assert_eq!(completed(done), "ok+a+c+c", "started {started}");
+        assert_eq!(
+            holds_a_budget(&scratch.path("run.toml.invoked/3-second.toml")),
+            inner_held,
+            "started {started}, answered {answered}"
+        );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn resumed_run_hands_on_its_recorded_budget() {
+    // Interrupted while a model is asked under one mapping, resumed under the
+    // other: the invoked run is held to a budget exactly when the record is.
+    for (started_free, inner_held) in [(false, true), (true, false)] {
+        let scratch = Scratch::new(&format!(
+            "resumed_run_hands_on_its_recorded_budget_{started_free}"
+        ));
+        stage(&scratch, "stage", &["add"], 20, &[], "");
+        let manifest = invoking(&scratch, 10, "");
+        scratch.write(
+            "flow.toml",
+            "name = \"invoking\"\noutput = \"third\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.mid]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\n\n[instances.second]\nnode_type = \"staged\"\nbindings = { first = \"mid\" }\n\n[instances.third]\nnode_type = \"add\"\nbindings = { before = \"second\" }\n",
+        );
+        let mapping = |file: &str, stub: &Stub, free: bool| {
+            let price = if free {
+                ", price = { input = 0, output = 0 }"
+            } else {
+                ""
+            };
+            scratch.write(
+                file,
+                format!(
+                    "[roles]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\"{price} }}\n",
+                    stub.base
+                ),
+            )
+        };
+        let holding = Stub::holding();
+        let first = mapping("first.toml", &holding, started_free);
+        let record = scratch.path("run.toml");
+        runtime().block_on(interrupted(
+            start(mapped(&manifest, &first), &record, &brief("x")),
+            &holding,
+        ));
+        let answering = Stub::answering("M");
+        let then = mapping("then.toml", &answering, !started_free);
+        let done = runtime().block_on(resume(mapped(&manifest, &then), &record));
+        assert_eq!(completed(done), "M+b+a+c+c", "started free: {started_free}");
+        assert_eq!(
+            holds_a_budget(&scratch.path("run.toml.invoked/3-second.toml")),
+            inner_held,
+            "started free: {started_free}"
+        );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn no_budget_handed_on() {
+    let scratch = Scratch::new("no_budget_handed_on");
+    // Budgets of two, where each run needs three.
+    stage(&scratch, "stage", &["add", "add"], 2, &[], "");
+    let manifest = invoking(&scratch, 2, "");
+    let free = free(&scratch);
+    let record = scratch.path("run.toml");
+    let stopped = runtime().block_on(start(mapped(&manifest, &free), &record, &brief("x")));
+    assert_eq!(completed(stopped), "x+a+a+c+c+c");
+    assert!(!holds_a_budget(&record));
+    assert!(!holds_a_budget(
+        &scratch.path("run.toml.invoked/2-second.toml")
+    ));
 }
 
 #[cfg(test)]
@@ -3837,8 +4187,9 @@ fn recursion_stops_at_budget() {
             "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 12\n\n{SCRIPTS_TABLE}\n[workflows]\nagain = \"manifest.toml\"\n"
         ),
     );
+    let held = unpriced(&scratch);
     let record = scratch.path("run.toml");
-    let stopped = runtime().block_on(start(plain(&manifest), &record, &brief("x")));
+    let stopped = runtime().block_on(start(mapped(&manifest, &held), &record, &brief("x")));
     assert!(
         matches!(
             stopped,
@@ -3907,10 +4258,11 @@ fn invoked_failure_fails_step() {
     )));
     assert!(reason.contains("nothing came from s2"), "{reason}");
 
-    // Its own budget of 1, with two steps.
+    // Its own budget of 1, with two steps, where a role has no price.
     stage(&scratch, "stage", &["add"], 1, &[], "");
+    let held = unpriced(&scratch);
     let record = scratch.path("own.toml");
-    let reason = failed(runtime().block_on(start(plain(&manifest), &record, &brief("x"))));
+    let reason = failed(runtime().block_on(start(mapped(&manifest, &held), &record, &brief("x"))));
     assert!(reason.contains("its own budget of 1"), "{reason}");
     let outer = std::fs::read_to_string(&record).expect("the record");
     assert!(!outer.contains("instance = \"third\""), "{outer}");

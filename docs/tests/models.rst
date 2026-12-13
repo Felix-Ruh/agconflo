@@ -278,6 +278,19 @@ unless they are set where the script runs (``EVD_LUA_HOOK_PER_THREAD``).
 
    Catches: a free role read as unpriced; a limit not held.
 
+.. test_case:: The model map names the first role it gives no price
+   :id: TEST_MODEL_MAP_UNPRICED_ROLE_NAMED
+   :verifies: CREQ_MODEL_MAP_NAMES_UNPRICED_ROLE
+   :test_kind: positive
+   :coverage: full
+
+   A mapping of a free and a paid role names none; with two roles without a
+   price between them, it names the first, ``plain``; with a free role and a
+   decisions role, the decisions role; a mapping of no roles names none.
+
+   Catches: a decisions role passed over; a role priced at nothing taken as
+   unpriced.
+
 .. test_case:: A priced role without a limit or a price that is no amount is refused
    :id: TEST_MODEL_MAP_UNBOUNDED_PRICE_REFUSED
    :verifies: CREQ_MODEL_MAP_REFUSES_UNBOUNDED_PRICE

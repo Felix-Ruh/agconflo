@@ -57,7 +57,7 @@ pub struct Project {
     persons: Vec<String>,
     tools: Vec<Tool>,
     invoked: Vec<Invoked>,
-    budget: usize,
+    budget: Option<usize>,
     limits: Limits,
 }
 
@@ -113,8 +113,8 @@ impl Project {
         self.tools.iter().find(|tool| tool.node_type == node_type)
     }
 
-    /// The run's step budget.
-    pub fn budget(&self) -> usize {
+    /// The run's step budget, or `None` when the manifest gives none.
+    pub fn budget(&self) -> Option<usize> {
         self.budget
     }
 
@@ -943,7 +943,7 @@ struct WrittenTool {
 struct Manifest {
     workflow: String,
     types: Vec<String>,
-    budget: usize,
+    budget: Option<usize>,
     scripts: Vec<(String, String)>,
     modules: Vec<(String, String)>,
     persons: Vec<String>,
@@ -981,11 +981,10 @@ impl Manifest {
         let workflow = toml
             .string(toml.needed(root, top, "workflow")?, &key("workflow"))?
             .to_owned();
-        let budget = toml.whole(
-            toml.needed(root, top, "budget")?,
-            &key("budget"),
-            usize::MAX as u64,
-        )?;
+        let budget = root
+            .get("budget")
+            .map(|item| toml.whole(item, &key("budget"), usize::MAX as u64))
+            .transpose()?;
         let types = match root.get("types") {
             Some(item) => toml.strings(item, &key("types"))?,
             None => Vec::new(),
@@ -1066,7 +1065,7 @@ impl Manifest {
         Ok(Self {
             workflow,
             types,
-            budget: budget as usize,
+            budget: budget.map(|budget| budget as usize),
             scripts,
             modules,
             persons,
@@ -1248,7 +1247,7 @@ fn reads_what_it_names() {
         ]
     );
     assert_eq!(project.persons(), ["review"]);
-    assert_eq!(project.budget(), 7);
+    assert_eq!(project.budget(), Some(7));
     assert_eq!(
         project.limits(),
         Limits {
@@ -1556,19 +1555,18 @@ fn missing_or_mistyped_key_refused() {
     let scratch = Scratch::new("missing_or_mistyped_key_refused");
     let key = |names: &[&str]| names.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>();
 
-    for (text, missing) in [
-        ("budget = 2\n", "workflow"),
-        ("workflow = \"flow.toml\"\n", "budget"),
-    ] {
-        let (place, fault) = manifest_fault(read_manifest(&scratch, text));
-        assert_eq!((place.line, place.column), (1, 1));
-        assert_eq!(
-            fault,
-            KeyFault::Missing {
-                key: key(&[missing])
-            }
-        );
-    }
+    let (place, fault) = manifest_fault(read_manifest(&scratch, "budget = 2\n"));
+    assert_eq!((place.line, place.column), (1, 1));
+    assert_eq!(
+        fault,
+        KeyFault::Missing {
+            key: key(&["workflow"])
+        }
+    );
+
+    // A budget is the manifest's to give or not.
+    let unbudgeted = read_manifest(&scratch, "workflow = \"flow.toml\"\n").expect("reads");
+    assert_eq!(unbudgeted.budget(), None);
 
     for (extra, at, found, line, column) in [
         ("budget = \"5\"\n", &["budget"][..], "a string", 2, 10),

@@ -192,11 +192,13 @@ allocates to them.
    decisions this is built against are named here rather than linked:
 
    - ``DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER``,
-     ``DEC_INVOKED_RECORD_BESIDE_ITS_STEP``, ``DEC_ONE_BUDGET_FOR_AN_INVOCATION``,
+     ``DEC_INVOKED_RECORD_BESIDE_ITS_STEP``,
+     ``DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION``,
      ``DEC_INVOKED_ENDING_SETTLES_THE_STEP``, ``DEC_ONE_GRANT_FOR_AN_INVOCATION``,
      ``DEC_TEXT_ACROSS_AN_INVOCATION``: the runner.
    - ``DEC_INVOKED_NAMED_IN_THE_MANIFEST``, ``DEC_PARAMETER_NAMES_ITS_INSTANCE``:
      the project reader.
-   - ``DEC_ONE_BUDGET_FOR_AN_INVOCATION``: the workflow run and the run record.
+   - ``DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION``: the workflow run and the run
+     record.
    - ``DEC_INVOKED_ENDING_SETTLES_THE_STEP``: the script host and the command
      line.

@@ -710,3 +710,32 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    two in ``components/resume``, two in ``decisions/changes``, one in
    ``evidence/changes``, and seven planted markers in
    ``scripts/comment-rules.sh``.
+
+.. evd:: The impact of a manifest's budget becoming optional
+   :id: EVD_IMPACT_PROJECT_BUDGET_OPTIONAL
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: CREQ_PROJECT_REFUSES_MISSING_KEYS answers to 3 needs, has 4 below it by link and 10 requirements sharing its component, and is named on 3 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_PROJECT_REFUSES_MISSING_KEYS``, on ad3ed3d.
+   Above it: ``FEAT_RUNNER_REFUSES_BEFORE_RUNNING``,
+   ``STKH_RUN_FROM_DOCUMENTS`` and ``STKH_WIRING_CHECKED``. Below: the marker
+   ``IMPL_PROJECT_MANIFEST``, ``TEST_PROJECT_MISSING_OR_MISTYPED_KEY_REFUSED``
+   with its run, and ``USE_MANIFEST``. Beside it: every other requirement
+   allocated to ``COMP_PROJECT_READER``. The lines: the marker in
+   ``project.rs``, ``evidence/knowledge`` and the usage's ``specified_by``.
+
+.. evd:: The impact of an invoked run handed no budget where its invoking run has none
+   :id: EVD_IMPACT_RUNNER_HANDS_ON_NO_BUDGET
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: CREQ_RUNNER_HANDS_ON_THE_BUDGET answers to 3 needs, has 6 below it by link and 28 requirements sharing its component, and is named on 2 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_RUNNER_HANDS_ON_THE_BUDGET``, on ad3ed3d.
+   Above it: ``FEAT_INVOKED_BUDGET_SHARED``, ``STKH_STEP_BUDGET`` and
+   ``STKH_WORKFLOW_AS_NODE``. Below: the marker ``IMPL_RUNNER_INVOKE``,
+   ``TEST_RUNNER_BUDGET_HANDED_ON`` and
+   ``TEST_RUNNER_RECURSION_STOPS_AT_BUDGET`` with their runs, and
+   ``USE_MANIFEST_WORKFLOWS``. Beside it: every other requirement allocated
+   to ``COMP_RUNNER``. The lines: the marker in ``runner.rs`` and the usage's
+   ``specified_by``.

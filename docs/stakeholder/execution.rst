@@ -419,5 +419,6 @@ run one. Several of these constrain each other, or a goal in
 
    It narrows ``STKH_STEP_BUDGET``: a configured budget holds a run only
    where a model has no price. That goal also called the budget the valve
-   for a workflow invoking itself, and on models that cost nothing such a
-   run is stopped by the person, as a step that loops is.
+   for a workflow invoking itself; on models that cost nothing such a run
+   goes on until the person stops it or, measured, until its stack runs out
+   (``EVD_SELF_INVOCATION_WITHOUT_A_BUDGET_OVERFLOWS``).

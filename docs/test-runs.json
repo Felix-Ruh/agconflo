@@ -1245,6 +1245,15 @@
           "title": "agconflo-runner model_map::unnamespaced_refused",
           "type": "test_run"
         },
+        "RUN_MODEL_MAP_UNPRICED_ROLE_NAMED": {
+          "executes": [
+            "TEST_MODEL_MAP_UNPRICED_ROLE_NAMED"
+          ],
+          "id": "RUN_MODEL_MAP_UNPRICED_ROLE_NAMED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner model_map::unpriced_role_named",
+          "type": "test_run"
+        },
         "RUN_MODEL_MAP_UNREADABLE_REFUSED": {
           "executes": [
             "TEST_MODEL_MAP_UNREADABLE_REFUSED"
@@ -1875,6 +1884,15 @@
           "title": "agconflo-runner runner::answered_run_counts_its_spend",
           "type": "test_run"
         },
+        "RUN_RUNNER_ANSWERED_RUN_HANDS_ON_ITS_RECORDED_BUDGET": {
+          "executes": [
+            "TEST_RUNNER_ANSWERED_RUN_HANDS_ON_ITS_RECORDED_BUDGET"
+          ],
+          "id": "RUN_RUNNER_ANSWERED_RUN_HANDS_ON_ITS_RECORDED_BUDGET",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::answered_run_hands_on_its_recorded_budget",
+          "type": "test_run"
+        },
         "RUN_RUNNER_ANSWERS_THE_AWAITED_STEP": {
           "executes": [
             "TEST_RUNNER_ANSWERS_THE_AWAITED_STEP"
@@ -2082,6 +2100,15 @@
           "title": "agconflo-runner runner::model_calls_a_tool",
           "type": "test_run"
         },
+        "RUN_RUNNER_NO_BUDGET_HANDED_ON": {
+          "executes": [
+            "TEST_RUNNER_NO_BUDGET_HANDED_ON"
+          ],
+          "id": "RUN_RUNNER_NO_BUDGET_HANDED_ON",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::no_budget_handed_on",
+          "type": "test_run"
+        },
         "RUN_RUNNER_PERFORMS_INVOKED": {
           "executes": [
             "TEST_RUNNER_PERFORMS_INVOKED"
@@ -2107,6 +2134,15 @@
           "id": "RUN_RUNNER_PERSON_ROUTES",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::person_routes",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_PRICED_RUN_NOT_COUNTED": {
+          "executes": [
+            "TEST_RUNNER_PRICED_RUN_NOT_COUNTED"
+          ],
+          "id": "RUN_RUNNER_PRICED_RUN_NOT_COUNTED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::priced_run_not_counted",
           "type": "test_run"
         },
         "RUN_RUNNER_RECORDED_SPEND_COUNTED": {
@@ -2181,6 +2217,15 @@
           "title": "agconflo-runner runner::resumed_run_counts_its_spend",
           "type": "test_run"
         },
+        "RUN_RUNNER_RESUMED_RUN_HANDS_ON_ITS_RECORDED_BUDGET": {
+          "executes": [
+            "TEST_RUNNER_RESUMED_RUN_HANDS_ON_ITS_RECORDED_BUDGET"
+          ],
+          "id": "RUN_RUNNER_RESUMED_RUN_HANDS_ON_ITS_RECORDED_BUDGET",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::resumed_run_hands_on_its_recorded_budget",
+          "type": "test_run"
+        },
         "RUN_RUNNER_RESUMES_AN_INTERRUPTED_RUN": {
           "executes": [
             "TEST_RUNNER_RESUMES_AN_INTERRUPTED_RUN"
@@ -2242,6 +2287,15 @@
           "id": "RUN_RUNNER_TOOL_TEXT_IS_THE_OUTPUT",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::tool_text_is_the_output",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_UNBUDGETED_REFUSED": {
+          "executes": [
+            "TEST_RUNNER_UNBUDGETED_REFUSED"
+          ],
+          "id": "RUN_RUNNER_UNBUDGETED_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::unbudgeted_refused",
           "type": "test_run"
         },
         "RUN_RUNNER_UNKNOWN_ARGUMENT_REFUSED": {

@@ -41,7 +41,7 @@ grammatical subject of the requirements allocated to it, as the gate in
    :ears_pattern: event
    :statement: When its caller reports activations spent elsewhere for the outstanding activation, Workflow run shall count them against the run's budget and keep them with the place its caller names for them.
 
-   ``DEC_ONE_BUDGET_FOR_AN_INVOCATION``. The place is text the run keeps and
+   ``DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION``. The place is text the run keeps and
    does not read; the runner names the invoked run's record with it. Reported
    with nothing outstanding, it is refused and nothing is counted.
 
@@ -273,12 +273,16 @@ grammatical subject of the requirements allocated to it, as the gate in
    :derived_from: FEAT_INVOKED_BUDGET_SHARED
    :allocated_to: COMP_RUNNER
    :ears_pattern: ubiquitous
-   :statement: Runner shall start an invoked run with the budget its invoking run has left or the invoked manifest's when that is smaller, and report every activation the invoked run spent with the step's answer.
+   :statement: Runner shall start an invoked run with no budget where its invoking run has none and otherwise with what that run has left or the invoked manifest's budget when smaller, and report every activation it spent with the step's answer.
 
-   ``DEC_ONE_BUDGET_FOR_AN_INVOCATION``. What the invoking run has left is its
-   budget less the number of the step, which counts every activation it has
-   spent, the step included. What the invoked run spent includes what its own
-   invoked runs spent, since each was reported to it.
+   ``DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION``. What the invoking run has
+   left is its budget less the number of the step, which counts every
+   activation it has spent, the step included. A resumed or answered run's
+   budget is the one its record holds. What the invoked run spent includes
+   what its own invoked runs spent, since each was reported to it.
+
+   Revised under ``DEC_CHANGE_RUNNER_HANDS_ON_NO_BUDGET``: it had always
+   handed on a budget.
 
    Failure modes:
 
@@ -286,6 +290,10 @@ grammatical subject of the requirements allocated to it, as the gate in
      is stopped by nothing.
    - **The step itself counted twice**, once as the step and once more in
      what is handed on.
+   - **The invoked manifest's budget applied where the run has none.** The
+     count the maintainer ruled out, one level down.
+   - **A resumed run's budget taken from the mapping** rather than its record:
+     its invoked runs held to a budget the run itself is not, or the reverse.
 
 .. comp_req:: How an invoked run ended settles the step that invoked it
    :id: CREQ_RUNNER_SETTLES_INVOKED_ENDING

@@ -8,16 +8,19 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A manifest names a workflow's documents and scripts
    :id: USE_MANIFEST
    :written_in: manifest
-   :specified_by: CREQ_PROJECT_READS_THE_MANIFEST, CREQ_PROJECT_REFUSES_MISSING_KEYS, CREQ_PROJECT_REFUSES_UNKNOWN_KEYS, CREQ_BEHAVIOURS_PERSON_OR_SCRIPT
+   :specified_by: CREQ_PROJECT_READS_THE_MANIFEST, CREQ_PROJECT_REFUSES_MISSING_KEYS, CREQ_PROJECT_REFUSES_UNKNOWN_KEYS, CREQ_BEHAVIOURS_PERSON_OR_SCRIPT, CREQ_RUNNER_BUDGET_ONLY_UNPRICED, CREQ_RUNNER_REFUSES_UNBUDGETED
 
    Each path is relative to the manifest. A node type a person performs is
-   listed under ``persons`` and has no script.
+   listed under ``persons`` and has no script. ``budget`` holds a run only
+   where the model mapping gives a role no price, and is needed then; a run
+   whose models all have a price, or that has no mapping, is held to none
+   (``USE_MODEL_MAPPING``).
 
    .. code-block:: toml
 
       workflow = "flow.toml"
       types = ["types.toml"]
-      budget = 10                 # the most activations a run may make
+      budget = 10                 # the most activations, where a model has no price
       persons = ["review"]
 
       [scripts]
@@ -81,7 +84,9 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
    is named for the instance of the invoked workflow it fills, an instance
    with one parameter nothing binds, of the same type; the node type's
    output is of the type of that workflow's output. ``agconflo check`` names
-   every mismatch.
+   every mismatch. An invoked run is given what the invoking run has left of
+   its budget, or its own manifest's when smaller, and no budget where the
+   invoking run has none.
 
    .. code-block:: toml
 

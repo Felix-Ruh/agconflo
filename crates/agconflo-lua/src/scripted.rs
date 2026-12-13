@@ -164,7 +164,7 @@ pub async fn run_scripted(
     roster: &Roster,
     arguments: Arguments,
     source: &mut IdSource,
-    budget: usize,
+    budget: impl Into<Option<usize>>,
     limits: Limits,
     keep: impl FnMut(String),
 ) -> Result<Outcome, ScriptedRefusal> {
@@ -305,7 +305,7 @@ pub enum CameOut<'a> {
 /// Refused, with nothing reported and no record handed over, unless the
 /// record's run next offers an activation of `instance` by a node type a
 /// person performs, and when text settles a router's step.
-// @A step settled with what was spent elsewhere,IMPL_SCRIPTED_SETTLE,impl,[CREQ_HOST_REPORTS_SPENT_WITH_ANSWER, CREQ_HOST_FAILS_ANSWERED_STEP, CREQ_HOST_ENDS_ANSWERED_OVER_BUDGET],[DEC_INVOKED_ENDING_SETTLES_THE_STEP, DEC_ONE_BUDGET_FOR_AN_INVOCATION]
+// @A step settled with what was spent elsewhere,IMPL_SCRIPTED_SETTLE,impl,[CREQ_HOST_REPORTS_SPENT_WITH_ANSWER, CREQ_HOST_FAILS_ANSWERED_STEP, CREQ_HOST_ENDS_ANSWERED_OVER_BUDGET],[DEC_INVOKED_ENDING_SETTLES_THE_STEP, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION]
 #[allow(clippy::too_many_arguments)]
 pub async fn settle_scripted(
     definition: &WorkflowDefinition,
