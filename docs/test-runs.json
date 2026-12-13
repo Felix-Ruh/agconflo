@@ -462,6 +462,24 @@
           "title": "agconflo-runner grants::bad_folder_refused",
           "type": "test_run"
         },
+        "RUN_GRANTS_DOCKER_READ": {
+          "executes": [
+            "TEST_GRANTS_DOCKER_READ"
+          ],
+          "id": "RUN_GRANTS_DOCKER_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-runner grants::docker_read",
+          "type": "test_run"
+        },
+        "RUN_GRANTS_DOCKER_REFUSED": {
+          "executes": [
+            "TEST_GRANTS_DOCKER_REFUSED"
+          ],
+          "id": "RUN_GRANTS_DOCKER_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner grants::docker_refused",
+          "type": "test_run"
+        },
         "RUN_GRANTS_NARROW_BY_DEFAULT": {
           "executes": [
             "TEST_GRANTS_NARROW_BY_DEFAULT"
@@ -1857,6 +1875,15 @@
           "title": "agconflo-runner runner::check_runs_nothing",
           "type": "test_run"
         },
+        "RUN_RUNNER_DOCKER_NOT_READY_REFUSED": {
+          "executes": [
+            "TEST_RUNNER_DOCKER_NOT_READY_REFUSED"
+          ],
+          "id": "RUN_RUNNER_DOCKER_NOT_READY_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::docker_not_ready_refused",
+          "type": "test_run"
+        },
         "RUN_RUNNER_ENDED_INVOKED_RUN_READ": {
           "executes": [
             "TEST_RUNNER_ENDED_INVOKED_RUN_READ"
@@ -2694,6 +2721,15 @@
           "title": "agconflo-core run::zero_budget_activates_nothing",
           "type": "test_run"
         },
+        "RUN_SANDBOX_CLASSIC_STORE_TOLD": {
+          "executes": [
+            "TEST_SANDBOX_CLASSIC_STORE_TOLD"
+          ],
+          "id": "RUN_SANDBOX_CLASSIC_STORE_TOLD",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::classic_store_told",
+          "type": "test_run"
+        },
         "RUN_SANDBOX_CONFINED_TO_GRANTS": {
           "executes": [
             "TEST_SANDBOX_CONFINED_TO_GRANTS"
@@ -2712,6 +2748,15 @@
           "title": "agconflo-runner sandbox::container_per_name",
           "type": "test_run"
         },
+        "RUN_SANDBOX_DOCKER_READY": {
+          "executes": [
+            "TEST_SANDBOX_DOCKER_READY"
+          ],
+          "id": "RUN_SANDBOX_DOCKER_READY",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::docker_ready",
+          "type": "test_run"
+        },
         "RUN_SANDBOX_EACH_IMAGE_READY": {
           "executes": [
             "TEST_SANDBOX_EACH_IMAGE_READY"
@@ -2721,6 +2766,15 @@
           "title": "agconflo-runner sandbox::each_image_ready",
           "type": "test_run"
         },
+        "RUN_SANDBOX_ENGINES_NAMED_APART": {
+          "executes": [
+            "TEST_SANDBOX_ENGINES_NAMED_APART"
+          ],
+          "id": "RUN_SANDBOX_ENGINES_NAMED_APART",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::engines_named_apart",
+          "type": "test_run"
+        },
         "RUN_SANDBOX_ENGINE_FAILURE_APART": {
           "executes": [
             "TEST_SANDBOX_ENGINE_FAILURE_APART"
@@ -2728,6 +2782,42 @@
           "id": "RUN_SANDBOX_ENGINE_FAILURE_APART",
           "test_outcome": "passed",
           "title": "agconflo-runner sandbox::engine_failure_apart",
+          "type": "test_run"
+        },
+        "RUN_SANDBOX_ENGINE_FAILURE_REPORTED": {
+          "executes": [
+            "TEST_SANDBOX_ENGINE_FAILURE_REPORTED"
+          ],
+          "id": "RUN_SANDBOX_ENGINE_FAILURE_REPORTED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::engine_failure_reported",
+          "type": "test_run"
+        },
+        "RUN_SANDBOX_ENGINE_OFF_THE_BRIDGE": {
+          "executes": [
+            "TEST_SANDBOX_ENGINE_OFF_THE_BRIDGE"
+          ],
+          "id": "RUN_SANDBOX_ENGINE_OFF_THE_BRIDGE",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::engine_off_the_bridge",
+          "type": "test_run"
+        },
+        "RUN_SANDBOX_ENGINE_REMOVED": {
+          "executes": [
+            "TEST_SANDBOX_ENGINE_REMOVED"
+          ],
+          "id": "RUN_SANDBOX_ENGINE_REMOVED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::engine_removed",
+          "type": "test_run"
+        },
+        "RUN_SANDBOX_ENGINE_RUNS_CONTAINERS": {
+          "executes": [
+            "TEST_SANDBOX_ENGINE_RUNS_CONTAINERS"
+          ],
+          "id": "RUN_SANDBOX_ENGINE_RUNS_CONTAINERS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::engine_runs_containers",
           "type": "test_run"
         },
         "RUN_SANDBOX_FULL_TMP_TOLD": {
@@ -2757,6 +2847,24 @@
           "title": "agconflo-runner sandbox::leftovers_removed",
           "type": "test_run"
         },
+        "RUN_SANDBOX_NAMED_ANNOTATES_ONLY_THE_INDEX": {
+          "executes": [
+            "TEST_SANDBOX_NAMED_ANNOTATES_ONLY_THE_INDEX"
+          ],
+          "id": "RUN_SANDBOX_NAMED_ANNOTATES_ONLY_THE_INDEX",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::named_annotates_only_the_index",
+          "type": "test_run"
+        },
+        "RUN_SANDBOX_NAMED_REFUSES_BROKEN_ARCHIVES": {
+          "executes": [
+            "TEST_SANDBOX_NAMED_REFUSES_BROKEN_ARCHIVES"
+          ],
+          "id": "RUN_SANDBOX_NAMED_REFUSES_BROKEN_ARCHIVES",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::named_refuses_broken_archives",
+          "type": "test_run"
+        },
         "RUN_SANDBOX_NOTHING_LEFT_RUNNING": {
           "executes": [
             "TEST_SANDBOX_NOTHING_LEFT_RUNNING"
@@ -2764,6 +2872,15 @@
           "id": "RUN_SANDBOX_NOTHING_LEFT_RUNNING",
           "test_outcome": "passed",
           "title": "agconflo-runner sandbox::nothing_left_running",
+          "type": "test_run"
+        },
+        "RUN_SANDBOX_NO_ENGINE_UNGRANTED": {
+          "executes": [
+            "TEST_SANDBOX_NO_ENGINE_UNGRANTED"
+          ],
+          "id": "RUN_SANDBOX_NO_ENGINE_UNGRANTED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::no_engine_ungranted",
           "type": "test_run"
         },
         "RUN_SANDBOX_OUTPUT_KEEPS_BOTH_ENDS": {

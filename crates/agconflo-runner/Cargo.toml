@@ -13,11 +13,11 @@ readme.workspace = true
 agconflo-core = { path = "../agconflo-core" }
 agconflo-lua = { path = "../agconflo-lua" }
 genai = { workspace = true }
+serde_json = { workspace = true }
 toml_edit = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }
-serde_json = { workspace = true }
 tokio = { workspace = true }
 
 # `unsafe_code = "forbid"` and clippy's `all` group, from the workspace. Without

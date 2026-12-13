@@ -27,7 +27,10 @@ mod text;
 #[cfg(test)]
 mod testing;
 
-pub use grants::{Action, CommandLimits, Folder, FolderFault, Grants, GrantsFault, read_grants};
+pub use grants::{
+    Action, CommandLimits, Docker, DockerFault, Folder, FolderFault, Grants, GrantsFault,
+    read_grants,
+};
 pub use keeper::{KeeperRefusal, RecordKeeper, Unkept};
 pub use model_map::{ModelMap, ModelsFault, read_models};
 pub use performer::{Container, parameters, perform};

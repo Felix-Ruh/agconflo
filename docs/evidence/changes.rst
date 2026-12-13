@@ -654,3 +654,17 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    ``TEST_SCRIPTED_REFUSED_CALL_FAILS_WITH_THE_REFUSAL`` with its run.
    Beside it: every other requirement allocated to ``COMP_SCRIPT_HOST``.
    The line: the marker in ``scripted.rs``.
+
+.. evd:: The impact of a Docker engine's readiness naming the image store
+   :id: EVD_IMPACT_SANDBOX_DOCKER_READY
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: CREQ_SANDBOX_DOCKER_READY answers to 4 needs, has 6 below it by link and 20 requirements sharing its component, and is named on 2 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_SANDBOX_DOCKER_READY``, on the change over
+   7ac8463. Above it: ``FEAT_TOOL_ENVIRONMENT_UNGRANTED_REFUSED`` and its
+   three goals. Below: ``IMPL_SANDBOX_DOCKER_READY``,
+   ``TEST_SANDBOX_DOCKER_READY`` and ``TEST_SANDBOX_CLASSIC_STORE_TOLD`` with
+   their runs, and ``USE_GRANTS_IMAGES_PULLED``. Beside it: every other
+   requirement allocated to ``COMP_SANDBOX``. The lines: the marker in
+   ``sandbox.rs`` and the usage's ``specified_by``.

@@ -16,9 +16,11 @@ what it shares, and the refusal of an environment the person has not granted.
 
 Each requirement was checked by hand against the two questions every body here
 answers: could it be false while its parents hold, and could they hold while it
-is false? Three statements are ``event`` and one ``unwanted``. The last, that a
+is false? Four statements are ``event``, one ``unwanted`` and one
+``ubiquitous``. The fourth, that a
 tool step trusts the authorities the person grants, has an architecture of its
-own, ``ARCH_TOOL_TRUST``, since it came after the first three were allocated.
+own, ``ARCH_TOOL_TRUST``, since it came after the first three were allocated,
+and so have the last two, a tool step's own containers, ``ARCH_TOOL_CONTAINERS``.
 
 .. feat_req:: A tool's step is performed in the environment its manifest names for it
    :id: FEAT_TOOL_WORKS_IN_ITS_ENVIRONMENT
@@ -151,3 +153,56 @@ own, ``ARCH_TOOL_TRUST``, since it came after the first three were allocated.
    be read. The sandbox answers what a container does with it: the file
    mounted read-only in each container, and every step run trusting it
    (``DEC_TRUST_IN_THE_GRANTS``, ``DEC_TRUST_MOUNTED_READ_ONLY``).
+
+.. feat_req:: A tool step can start containers that see what the step sees
+   :id: FEAT_TOOL_RUNS_CONTAINERS
+   :derived_from: STKH_TOOL_RUNS_CONTAINERS
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a person's grants give a run a container engine, Agconflo shall let every tool step of the run start containers that see the step's granted folders and its /tmp at the paths the step sees them.
+
+   The parent's first half, at the level of a step. A container a step starts
+   is handed paths by the step's command, as a test hands a scratch folder to
+   the container it starts; a container that saw other paths, or none of the
+   step's, would start and see nothing the step meant.
+
+   It can be false while the parent holds. A host that lets a step start
+   containers seeing nothing of the step meets the parent in its letter and
+   leaves every test that mounts a folder failing, Agconflo's own among them.
+
+.. feat_req:: A container a tool step starts is kept to the step's grant
+   :id: FEAT_TOOL_CONTAINERS_CONFINED
+   :derived_from: STKH_TOOL_RUNS_CONTAINERS, STKH_TOOLS_CONFINED
+   :ears_pattern: ubiquitous
+   :verification_method: test
+   :statement: Agconflo shall keep a container a tool step starts from changing anything the step's grants do not let the step change and from reaching any network the step is not granted.
+
+   The parent's second half: what the step could not change, a container it
+   starts cannot change either, a folder granted read-only included, and
+   whatever the container asks for - privileges, the root of the machine - it
+   gets from what the step was given and not from the machine.
+
+   It can be false while the parents hold only if a container's reach could
+   exceed the step's while no tool changed anything outside its grant, and it
+   cannot: the container is the step's act. It claims the network as well,
+   since ``FEAT_TOOL_KEPT_TO_ITS_GRANT`` keeps a step off any network not
+   granted and a container started by the step is no way around it.
+
+.. feat_arch:: A tool's containers split between the grants reader, the sandbox and the runner
+   :id: ARCH_TOOL_CONTAINERS
+   :realises: FEAT_TOOL_RUNS_CONTAINERS, FEAT_TOOL_CONTAINERS_CONFINED
+   :uses: COMP_GRANTS_READER, COMP_SANDBOX, COMP_RUNNER
+   :statement: Agconflo shall allocate a tool step's own containers to the grants reader, the sandbox and the runner.
+
+   - The grants reader reads the engine the grants give, the image it is made
+     from, what confines it and the images loaded into it, and refuses one it
+     could not make.
+   - The sandbox makes an engine beside each container it makes, with what
+     the container sees, loads it, has the container's steps reach it, finds
+     before a run whether it can be made, and removes it with the container.
+   - The runner refuses a run, and a check reports, when the sandbox finds the
+     engine cannot be made.
+
+   The decisions it is built against are named here rather than linked:
+   ``DEC_ENGINE_BESIDE_EACH_CONTAINER``, ``DEC_ENGINE_CONFINED_AS_GRANTED``,
+   ``DEC_ENGINE_IMAGES_LOADED`` and ``DEC_ENGINE_SHARES_TMP``.

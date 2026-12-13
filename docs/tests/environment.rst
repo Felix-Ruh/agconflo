@@ -14,7 +14,9 @@ cases live in ``agconflo-runner``'s modules ``grants``, ``project``,
 
 A case about what a container does uses Docker, the image the tests pin by its
 digest, and ``python:3.14-slim`` pinned by its own, both named in
-``evidence/tools``; it fails with a message naming what is missing when any is
+``evidence/tools``, and a case of a Docker engine ``docker:dind`` 29.10.2,
+pinned too, under ``sysbox-runc`` where the engine has it and privileged
+elsewhere; it fails with a message naming what is missing when any is
 (``DEC_TESTS_NEED_DOCKER``). The runner's handling of environments is checked
 against the stand-in for the sandbox, which records the container and the
 image each step was asked in. No case reaches the network or a provider.
@@ -306,3 +308,194 @@ image each step was asked in. No case reaches the network or a provider.
 
    Catches: the file mounted writable; the variable without the mount, or the
    mount in one container only; trust given where none was granted.
+
+.. test_case:: A grants file gives the Docker engine it grants, and none otherwise
+   :id: TEST_GRANTS_DOCKER_READ
+   :verifies: CREQ_GRANTS_READS_DOCKER
+   :test_kind: positive
+   :coverage: full
+
+   A ``docker`` table naming a pinned image, ``sysbox-runc`` and two images to
+   load gives all three, the images in order and not privileged; one written
+   inline with ``privileged = true`` and nothing to load gives that and no
+   runtime; a grants file without the table gives no engine.
+
+   Catches: an engine read where none is granted; the images dropped.
+
+.. test_case:: A Docker engine granted in a way it cannot be made is refused at its key
+   :id: TEST_GRANTS_DOCKER_REFUSED
+   :verifies: CREQ_GRANTS_REFUSES_BAD_DOCKER
+   :test_kind: error_path
+   :coverage: full
+
+   Refused, each where the fault is: a table without ``image``; ``image =
+   "docker:dind"``, at that line; neither a runtime nor privileged, and
+   ``privileged = false`` alone, each at the table's name; the runtimes ``""``,
+   ``-v``, ``sysbox runc`` and ``a,b``, at that line; an image id among the
+   images to load, at that line and naming it; a tagged image to load; and a
+   key the table does not hold, ``network``, named as ``docker.network``.
+
+   Catches: an unconfined engine accepted; a tagged image accepted; an image
+   id loaded under no name.
+
+.. test_case:: A step starts containers through its engine, which see what it sees and no more
+   :id: TEST_SANDBOX_ENGINE_RUNS_CONTAINERS
+   :verifies: CREQ_SANDBOX_ENGINE_BESIDE, CREQ_SANDBOX_ENGINE_LOADED
+   :test_kind: positive
+   :coverage: full
+
+   With Docker and the engine image the tests pin, under ``sysbox-runc``
+   where the engine has it and privileged elsewhere: a step in the engine's
+   image, granted one folder writable and one read-only, prints a
+   ``DOCKER_HOST`` naming its container's engine, and a container it starts
+   with ``--pull never`` from the loaded test image reads a granted file and
+   a file the step wrote in ``/tmp`` and writes a file the host then holds.
+   Writing into the read-only folder fails with "Read-only file system" and
+   leaves nothing on the host. A privileged container mounting ``/`` finds
+   the granted file there and not a file of the scratch directory outside the
+   grants. The engine and the container are each on one network, the run's,
+   and it is internal.
+
+   Catches: the engine on the bridge; a read-only folder writable through
+   it; the container's ``/tmp`` not the engine's; an image loaded without its
+   name.
+
+.. test_case:: Engines are named apart from every container
+   :id: TEST_SANDBOX_ENGINES_NAMED_APART
+   :verifies: CREQ_SANDBOX_ENGINE_BESIDE
+   :test_kind: positive
+   :coverage: partial
+
+   With Docker: steps in the containers ``build``, ``build-engine`` and
+   ``engine`` each reach an engine of their own and find no mark the others
+   left in ``/tmp``, and six containers carry the run's label.
+
+   Catches: an engine named as another container is, and refused for its
+   name (found in review: ``build``'s engine took ``build-engine``'s name).
+
+.. test_case:: Where the network is granted the container reaches it and its engine does not
+   :id: TEST_SANDBOX_ENGINE_OFF_THE_BRIDGE
+   :verifies: CREQ_SANDBOX_ENGINE_BESIDE
+   :test_kind: positive
+   :coverage: partial
+
+   With Docker: under grants of the network and an engine, a step's
+   ``docker version`` answers through the engine, its container is on the
+   bridge and the run's network, and the engine on the run's network alone.
+
+   Catches: the engine on the bridge; a granted network lost to the engine's.
+
+.. test_case:: An engine is removed with its network and volume, and a killed run's before the first
+   :id: TEST_SANDBOX_ENGINE_REMOVED
+   :verifies: CREQ_SANDBOX_ENGINE_REMOVED
+   :test_kind: positive
+   :coverage: full
+
+   With Docker: a network and a volume labelled with the run's record file,
+   as a killed run would leave them, and a network labelled with another
+   run's, exist before the first step. After it, the run's only network and
+   volume are its engine's, beside two containers; once the sandbox is
+   dropped no container, network or volume carries the label, and the other
+   run's network is still there.
+
+   Catches: a network or volume left; a killed run's left; another run's
+   removed.
+
+.. test_case:: An engine that cannot be made, does not start or cannot be loaded is the engine's failure
+   :id: TEST_SANDBOX_ENGINE_FAILURE_REPORTED
+   :verifies: CREQ_SANDBOX_ENGINE_FAILURE
+   :test_kind: error_path
+   :coverage: full
+
+   With Docker, three engines that cannot serve a step: one of an image
+   holding no ``dockerd``, one of the engine image under the plain runtime
+   ``runc``, whose daemon stops for want of privileges, and one asked to load
+   an image that is nowhere. Each step comes to the engine's failure, saying
+   ``dockerd``, "stopped before it answered", and "could not be loaded"
+   naming the image; after each, nothing carries the run's label.
+
+   Catches: a step performed without its engine; a wait without end; a
+   failure without the engine's words; what was made left behind.
+
+.. test_case:: A container gets no engine where the grants give none
+   :id: TEST_SANDBOX_NO_ENGINE_UNGRANTED
+   :verifies: CREQ_SANDBOX_ENGINE_BESIDE
+   :test_kind: positive
+   :coverage: partial
+
+   With Docker: under grants without a ``docker`` table, a step finds
+   ``DOCKER_HOST`` unset, one container carries the run's label, and no
+   network or volume does.
+
+   Catches: an engine made where none was granted.
+
+.. test_case:: A Docker engine's missing runtime and absent images are reported without making anything
+   :id: TEST_SANDBOX_DOCKER_READY
+   :verifies: CREQ_SANDBOX_DOCKER_READY
+   :test_kind: error_path
+   :coverage: full
+
+   With Docker: an engine under ``no-such-runtime`` loading the test image
+   and an image present nowhere is reported for the runtime and that image,
+   in that order; one under ``runc`` loading both pinned images, and a
+   privileged one, report nothing. Against an engine that cannot be reached,
+   one fault is reported, the engine's, though the runtime named is missing
+   too.
+
+   Catches: a missing runtime found at the first step; only the first absent
+   image reported; an unreachable engine reported as lacking a runtime.
+
+.. test_case:: A classic image store is told from the containerd one
+   :id: TEST_SANDBOX_CLASSIC_STORE_TOLD
+   :verifies: CREQ_SANDBOX_DOCKER_READY
+   :test_kind: error_path
+   :coverage: partial
+
+   The driver status ``docker info`` gave for each store in
+   ``EVD_CLASSIC_STORE_SAVES_ANOTHER_DIGEST``: the containerd store's is
+   found to keep digests, the classic store's and an empty one not.
+
+   Catches: a classic image store accepted.
+
+.. test_case:: A saved archive is copied whole but for its index, every manifest named
+   :id: TEST_SANDBOX_NAMED_ANNOTATES_ONLY_THE_INDEX
+   :verifies: CREQ_SANDBOX_ENGINE_LOADED
+   :test_kind: property
+   :coverage: full
+
+   For archives of any number of entries of any content before and after an
+   ``index.json`` of two manifests, the archive copied holds every other
+   entry unchanged and in order, each header's checksum right, and both
+   manifests annotated with the reference, an annotation already there and
+   the digests kept.
+
+   Catches: the archive changed beyond its index; a manifest left unnamed;
+   a size or checksum left stale.
+
+.. test_case:: A saved archive without an index, cut short or with no image index is refused
+   :id: TEST_SANDBOX_NAMED_REFUSES_BROKEN_ARCHIVES
+   :verifies: CREQ_SANDBOX_ENGINE_FAILURE
+   :test_kind: error_path
+   :coverage: partial
+
+   An archive without ``index.json``, one cut inside an entry, one cut
+   inside a header and one whose index is a JSON list are each refused saying
+   which; the same entries whole are copied.
+
+   Catches: a broken archive passed on as loaded.
+
+.. test_case:: A run whose Docker engine cannot be made is refused, and a check reports it
+   :id: TEST_RUNNER_DOCKER_NOT_READY_REFUSED
+   :verifies: CREQ_RUNNER_REFUSES_UNREADY_DOCKER, CREQ_RUNNER_CHECKS_DOCKER
+   :test_kind: error_path
+   :coverage: full
+
+   Against the stand-in for the sandbox, finding the engine's runtime
+   missing: a start is refused for that fault alone and leaves no record
+   file, having asked after the image and then the engine; a check hands
+   back that fault. Under grants without the engine the same stand-in is
+   never asked about one and the run starts; with the engine found makeable,
+   it starts too.
+
+   Catches: a run started whose engine cannot be made; a check that passes
+   for it; an engine asked about where none is granted.

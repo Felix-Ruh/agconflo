@@ -11,7 +11,7 @@
 
 use agconflo_core::Context;
 
-use crate::grants::Action;
+use crate::grants::{Action, Docker};
 use crate::sandbox::{Done, EngineFailure, Environment, NotReady, Sandbox};
 
 /// What a tool step's action is performed in: the sandbox, or a stand-in for
@@ -19,6 +19,8 @@ use crate::sandbox::{Done, EngineFailure, Environment, NotReady, Sandbox};
 pub trait Container {
     /// Nothing, or why `image` cannot be used.
     fn ready(&self, image: &str) -> Result<(), NotReady>;
+    /// Every reason the Docker engine `docker` grants cannot be made.
+    fn ready_docker(&self, docker: &Docker) -> Vec<NotReady>;
     /// The file at `path`, read in `environment`.
     fn read(&mut self, environment: Environment<'_>, path: &str) -> Result<Done, EngineFailure>;
     /// The file at `path`, replaced by `text` in `environment`.
@@ -36,6 +38,10 @@ pub trait Container {
 impl Container for Sandbox {
     fn ready(&self, image: &str) -> Result<(), NotReady> {
         Sandbox::ready_image(self, image)
+    }
+
+    fn ready_docker(&self, docker: &Docker) -> Vec<NotReady> {
+        Sandbox::ready_docker(self, docker)
     }
 
     fn read(&mut self, environment: Environment<'_>, path: &str) -> Result<Done, EngineFailure> {

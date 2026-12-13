@@ -98,8 +98,22 @@ impl Default for CommandLimits {
     }
 }
 
+/// The Docker engine granted beside each container: its image, the runtime it
+/// runs under or whether it runs privileged, and the images loaded into it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Docker {
+    /// The engine's image, pinned.
+    pub image: String,
+    /// The runtime its container runs under, if the grants name one.
+    pub runtime: Option<String>,
+    /// Whether its container runs privileged.
+    pub privileged: bool,
+    /// The images loaded into it, each by a digest, in the order named.
+    pub images: Vec<String>,
+}
+
 /// A grants file read: the image, the folders, whether the network is
-/// granted, the actions allowed and the limits.
+/// granted, the actions allowed, the limits and any Docker engine.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Grants {
     image: String,
@@ -109,6 +123,7 @@ pub struct Grants {
     actions: Vec<Action>,
     trust: Option<PathBuf>,
     limits: CommandLimits,
+    docker: Option<Docker>,
 }
 
 impl Grants {
@@ -156,6 +171,11 @@ impl Grants {
     /// The limits every step's command runs under.
     pub fn limits(&self) -> CommandLimits {
         self.limits
+    }
+
+    /// The Docker engine granted beside each container, if one is.
+    pub fn docker(&self) -> Option<&Docker> {
+        self.docker.as_ref()
     }
 }
 
@@ -225,6 +245,31 @@ pub enum GrantsFault {
         /// Why it cannot be read.
         message: String,
     },
+    /// The Docker engine is granted in a way it cannot be made.
+    Docker {
+        /// Where the fault is.
+        place: Place,
+        /// What it is.
+        fault: DockerFault,
+    },
+}
+
+/// Why a granted Docker engine is refused.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum DockerFault {
+    /// It is given neither a runtime nor `privileged = true`.
+    Unconfined,
+    /// Its runtime is not one plain name.
+    Runtime {
+        /// The runtime, as the file names it.
+        runtime: String,
+    },
+    /// An image to load into it is named by an image id, not a digest.
+    Unnamed {
+        /// The image, as the file names it.
+        image: String,
+    },
 }
 
 impl fmt::Display for GrantsFault {
@@ -262,6 +307,19 @@ impl fmt::Display for GrantsFault {
                 f,
                 "{place}: the trust file {path} cannot be read: {message}"
             ),
+            Self::Docker { place, fault } => match fault {
+                DockerFault::Unconfined => write!(
+                    f,
+                    "{place}: the Docker engine is given neither a runtime, as runtime = \"sysbox-runc\", nor privileged = true, and starts under neither"
+                ),
+                DockerFault::Runtime { runtime } => {
+                    write!(f, "{place}: the runtime {runtime:?} is not one plain name")
+                }
+                DockerFault::Unnamed { image } => write!(
+                    f,
+                    "{place}: the image {image} is loaded into the Docker engine by an image id, which names no image there; name it by a digest, as name@sha256:<64 hexadecimal digits>"
+                ),
+            },
         }
     }
 }
@@ -286,7 +344,7 @@ pub fn read_grants(grants: &Path) -> Result<Grants, GrantsFault> {
         root,
         top,
         &[
-            "image", "images", "network", "actions", "folders", "trust", "limits",
+            "image", "images", "network", "actions", "folders", "trust", "limits", "docker",
         ],
     )
     .map_err(at)?;
@@ -361,6 +419,11 @@ pub fn read_grants(grants: &Path) -> Result<Grants, GrantsFault> {
         }
     }
 
+    let docker = match root.get_key_value("docker") {
+        Some((named, item)) => Some(docker(&toml, item, &key("docker"), named.span())?),
+        None => None,
+    };
+
     Ok(Grants {
         image: image.to_owned(),
         images,
@@ -369,6 +432,87 @@ pub fn read_grants(grants: &Path) -> Result<Grants, GrantsFault> {
         actions,
         trust,
         limits,
+        docker,
+    })
+}
+
+/// The Docker engine `item`, under `key` named at `named`, grants - or refused
+/// where it lacks a pinned image, a plain runtime or `privileged = true`, or
+/// names an image to load by an image id.
+// @A Docker engine read with a pinned image and what confines it,IMPL_GRANTS_DOCKER,impl,[CREQ_GRANTS_READS_DOCKER, CREQ_GRANTS_REFUSES_BAD_DOCKER],[DEC_ENGINE_CONFINED_AS_GRANTED, DEC_ENGINE_IMAGES_LOADED]
+fn docker(
+    toml: &Toml<'_>,
+    item: &toml_edit::Item,
+    key: &[String],
+    named: Option<std::ops::Range<usize>>,
+) -> Result<Docker, GrantsFault> {
+    let at = |(place, fault)| GrantsFault::Grants { place, fault };
+    let table = toml.table(item, key).map_err(at)?;
+    toml.only(table, key, &["image", "runtime", "privileged", "images"])
+        .map_err(at)?;
+    let item = toml.needed(table, key, "image").map_err(at)?;
+    let image = toml.string(item, &path(key, "image")).map_err(at)?;
+    if !pinned(image) {
+        return Err(GrantsFault::Image {
+            place: toml.place(item.span()),
+            image: image.to_owned(),
+        });
+    }
+    let runtime = match table.get("runtime") {
+        Some(item) => {
+            let runtime = toml.string(item, &path(key, "runtime")).map_err(at)?;
+            if runtime.is_empty()
+                || runtime.starts_with('-')
+                || runtime
+                    .chars()
+                    .any(|c| c.is_whitespace() || c.is_control() || c == ',' || c == '=')
+            {
+                return Err(GrantsFault::Docker {
+                    place: toml.place(item.span()),
+                    fault: DockerFault::Runtime {
+                        runtime: runtime.to_owned(),
+                    },
+                });
+            }
+            Some(runtime.to_owned())
+        }
+        None => None,
+    };
+    let privileged = match table.get("privileged") {
+        Some(item) => toml.boolean(item, &path(key, "privileged")).map_err(at)?,
+        None => false,
+    };
+    if runtime.is_none() && !privileged {
+        return Err(GrantsFault::Docker {
+            place: toml.place(named),
+            fault: DockerFault::Unconfined,
+        });
+    }
+    let images = match table.get("images") {
+        Some(item) => {
+            let named = images(toml, item, &path(key, "images"))?;
+            let values = item.as_array().into_iter().flatten();
+            if let Some((image, value)) = named
+                .iter()
+                .zip(values)
+                .find(|(image, _)| image.starts_with("sha256:"))
+            {
+                return Err(GrantsFault::Docker {
+                    place: toml.place(value.span()),
+                    fault: DockerFault::Unnamed {
+                        image: image.clone(),
+                    },
+                });
+            }
+            named
+        }
+        None => Vec::new(),
+    };
+    Ok(Docker {
+        image: image.to_owned(),
+        runtime,
+        privileged,
+        images,
     })
 }
 
@@ -558,7 +702,7 @@ fn at_least_one(
 // Bare functions named after their test cases.
 
 #[cfg(test)]
-use crate::testing::{IMAGE, Scratch};
+use crate::testing::{IMAGE, PYTHON, Scratch};
 
 /// The fault a grants file was refused for, or a panic naming what came
 /// instead.
@@ -1013,5 +1157,121 @@ fn tmp_limit_read() {
             ..
         }) => assert_eq!(key, ["limits", "tmp"]),
         other => panic!("expected a /tmp of 0 refused, got {other:?}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn docker_read() {
+    let scratch = Scratch::new("grants_docker_read");
+    let docker = |table: &str| {
+        read_grants(&scratch.write("grants.toml", format!("image = \"{IMAGE}\"\n{table}")))
+            .map(|grants| grants.docker().cloned())
+    };
+
+    assert_eq!(
+        docker(&format!(
+            "[docker]\nimage = \"{IMAGE}\"\nruntime = \"sysbox-runc\"\nimages = [\"{PYTHON}\", \"{IMAGE}\"]\n"
+        )),
+        Ok(Some(Docker {
+            image: IMAGE.to_owned(),
+            runtime: Some("sysbox-runc".to_owned()),
+            privileged: false,
+            images: vec![PYTHON.to_owned(), IMAGE.to_owned()],
+        }))
+    );
+    assert_eq!(
+        docker(&format!(
+            "docker = {{ image = \"{IMAGE}\", privileged = true }}\n"
+        )),
+        Ok(Some(Docker {
+            image: IMAGE.to_owned(),
+            runtime: None,
+            privileged: true,
+            images: Vec::new(),
+        }))
+    );
+    assert_eq!(docker(""), Ok(None));
+}
+
+#[cfg(test)]
+#[test]
+fn docker_refused() {
+    let scratch = Scratch::new("grants_docker_refused");
+    let table = |rest: &str| format!("image = \"{IMAGE}\"\n\n[docker]\n{rest}");
+    let id = format!("sha256:{}", "c".repeat(64));
+
+    match refused(&scratch, &table("runtime = \"runc\"\n")) {
+        GrantsFault::Grants {
+            fault: KeyFault::Missing { key },
+            ..
+        } => assert_eq!(key, ["docker", "image"]),
+        other => panic!("expected the engine's image missed, got {other:?}"),
+    }
+    match refused(
+        &scratch,
+        &table("image = \"docker:dind\"\nruntime = \"runc\"\n"),
+    ) {
+        GrantsFault::Image { place, image } => {
+            assert_eq!((place.line, image.as_str()), (4, "docker:dind"));
+        }
+        other => panic!("expected a tagged engine image refused, got {other:?}"),
+    }
+    for unconfined in ["", "privileged = false\n"] {
+        match refused(
+            &scratch,
+            &table(&format!("image = \"{IMAGE}\"\n{unconfined}")),
+        ) {
+            GrantsFault::Docker {
+                place,
+                fault: DockerFault::Unconfined,
+            } => assert_eq!((place.line, place.column), (3, 2)),
+            other => panic!("expected an unconfined engine refused, got {other:?}"),
+        }
+    }
+    for runtime in ["", "-v", "sysbox runc", "a,b"] {
+        match refused(
+            &scratch,
+            &table(&format!("image = \"{IMAGE}\"\nruntime = \"{runtime}\"\n")),
+        ) {
+            GrantsFault::Docker {
+                place,
+                fault: DockerFault::Runtime { runtime: named },
+            } => assert_eq!((place.line, named.as_str()), (5, runtime)),
+            other => panic!("expected the runtime {runtime:?} refused, got {other:?}"),
+        }
+    }
+    match refused(
+        &scratch,
+        &table(&format!(
+            "image = \"{IMAGE}\"\nprivileged = true\nimages = [\"{PYTHON}\", \"{id}\"]\n"
+        )),
+    ) {
+        GrantsFault::Docker {
+            place,
+            fault: DockerFault::Unnamed { image },
+        } => assert_eq!((place.line, image), (6, id.clone())),
+        other => panic!("expected an image id to load refused, got {other:?}"),
+    }
+    match refused(
+        &scratch,
+        &table(&format!(
+            "image = \"{IMAGE}\"\nprivileged = true\nimages = [\"python:3\"]\n"
+        )),
+    ) {
+        GrantsFault::Image { image, .. } => assert_eq!(image, "python:3"),
+        other => panic!("expected a tagged image to load refused, got {other:?}"),
+    }
+    match refused(
+        &scratch,
+        &table(&format!(
+            "image = \"{IMAGE}\"\nprivileged = true\nnetwork = true\n"
+        )),
+    ) {
+        GrantsFault::Grants {
+            fault: KeyFault::Unexpected { key },
+            ..
+        } => assert_eq!(key, ["docker", "network"]),
+        other => panic!("expected an unknown key refused, got {other:?}"),
     }
 }

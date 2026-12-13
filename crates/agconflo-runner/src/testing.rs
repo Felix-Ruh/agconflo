@@ -14,6 +14,24 @@ pub(crate) const IMAGE: &str =
 pub(crate) const PYTHON: &str =
     "python@sha256:cea0e6040540fb2b965b6e7fb5ffa00871e632eef63719f0ea54bca189ce14a6";
 
+/// The image the tests' Docker engines are made from, by its digest: Docker's
+/// `docker:dind` of 29.10.2.
+pub(crate) const DIND: &str =
+    "docker@sha256:4dda1d83098d4c558ba4699e172b396c85b8c1f93e2f7bd8ad58ab266d902b34";
+
+/// What confines the tests' Docker engines, as lines of a grants file's
+/// `[docker]` table: `sysbox-runc` where the engine has it, else privileged.
+pub(crate) fn confinement() -> &'static str {
+    let format = "{{range $name, $_ := .Runtimes}}{{$name}}\n{{end}}";
+    let listed = docker(&["info", "--format", format]);
+    let runtimes = String::from_utf8_lossy(&listed.stdout).into_owned();
+    if runtimes.lines().any(|name| name == "sysbox-runc") {
+        "runtime = \"sysbox-runc\"\n"
+    } else {
+        "privileged = true\n"
+    }
+}
+
 /// A directory for one test's files, emptied when it is made and removed when
 /// it is dropped.
 pub(crate) struct Scratch {
@@ -88,16 +106,26 @@ pub(crate) fn docker(args: &[&str]) -> std::process::Output {
 
 /// Every container labelled with the record file `record`, by its full id.
 pub(crate) fn labelled(record: &Path) -> Vec<String> {
+    labelled_by(&["ps", "-aq", "--no-trunc"], record)
+}
+
+/// What `list`, a `docker` command listing ids or names, lists labelled with
+/// the record file `record`, sorted.
+pub(crate) fn labelled_by(list: &[&str], record: &Path) -> Vec<String> {
     let filter = format!(
         "label={}={}",
         crate::sandbox::LABEL,
         crate::sandbox::label(record)
     );
-    let listed = docker(&["ps", "-aq", "--no-trunc", "--filter", &filter]);
-    String::from_utf8_lossy(&listed.stdout)
+    let mut args = list.to_vec();
+    args.extend(["--filter", &filter]);
+    let listed = docker(&args);
+    let mut found: Vec<String> = String::from_utf8_lossy(&listed.stdout)
         .split_whitespace()
         .map(str::to_owned)
-        .collect()
+        .collect();
+    found.sort();
+    found
 }
 
 /// Grants of the test image written to `scratch`: each of `folders` made
@@ -331,6 +359,8 @@ fn read_request(connection: &mut std::net::TcpStream) -> Option<(String, String)
 pub(crate) enum Asked {
     /// Whether the image is ready.
     Ready,
+    /// Whether the Docker engine can be made.
+    ReadyDocker,
     /// A read of this path.
     Read(String),
     /// A write of this text to this path.
@@ -354,6 +384,7 @@ struct Inner {
     answer: Answer,
     ready: Result<(), crate::NotReady>,
     not_ready: Vec<(String, crate::NotReady)>,
+    docker_not_ready: Vec<crate::NotReady>,
     asked: Vec<Asked>,
     environments: Vec<(String, String)>,
     images: Vec<String>,
@@ -369,6 +400,7 @@ impl StandIn {
                 answer: Box::new(answer),
                 ready: Ok(()),
                 not_ready: Vec::new(),
+                docker_not_ready: Vec::new(),
                 asked: Vec::new(),
                 environments: Vec::new(),
                 images: Vec::new(),
@@ -412,6 +444,12 @@ impl StandIn {
         self
     }
 
+    /// The same stand-in, finding the Docker engine not makeable for `why`.
+    pub(crate) fn docker_not_ready(self, why: Vec<crate::NotReady>) -> Self {
+        self.inner.borrow_mut().docker_not_ready = why;
+        self
+    }
+
     /// The container and the image of every step asked for, in order.
     pub(crate) fn environments(&self) -> Vec<(String, String)> {
         self.inner.borrow().environments.clone()
@@ -451,6 +489,12 @@ impl crate::performer::Container for StandIn {
             Some((_, why)) => Err(why.clone()),
             None => inner.ready.clone(),
         }
+    }
+
+    fn ready_docker(&self, _: &crate::Docker) -> Vec<crate::NotReady> {
+        let mut inner = self.inner.borrow_mut();
+        inner.asked.push(Asked::ReadyDocker);
+        inner.docker_not_ready.clone()
     }
 
     fn read(
