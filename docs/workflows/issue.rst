@@ -47,7 +47,8 @@ the local model, its stopgaps, and the flaws its runs have shown.
    Run once per machine, and again when the pinned toolchain or
    ``Cargo.lock`` changes: ``cargo build``, then ``sh
    workflows/issue/prepare.sh``, which builds the tool image and fetches the
-   crates; the tool steps have no network. The session-start hook runs it
+   crates; the tool steps have no network unless the profile grants it. The
+   session-start hook runs it
    when needed (``DEC_EVERY_SESSION_PROVISIONED``). The crates go to
    ``$AGCONFLO_ISSUE_CACHE``, or ``~/.cache/agconflo-issue``; the image's id
    to ``.local/image-<id of the Docker daemon>``, one per daemon, since a
@@ -59,6 +60,18 @@ the local model, its stopgaps, and the flaws its runs have shown.
    pass), ``NOTES`` (a file saying how the project is worked on), and
    optionally ``CACHE`` (granted as ``/work/cache``) and ``STEP_SECONDS``;
    ``BUILD`` and ``GATE`` run in ``/work`` with the project at ``project``.
+   It may also set ``NETWORK=true``, which grants the network through the
+   caller's proxy, if it has one; ``HOSTS``, names the caller resolves and
+   the steps are given; ``COPY``, files of the project its git ignores that
+   the clone needs; ``ORIGIN``, the clone's origin; and ``ENGINE`` with
+   ``ENGINE_IMAGES``, a Docker engine beside each tool container holding
+   those images, under ``sysbox-runc`` where the daemon has it and privileged
+   only where the caller passes ``--privileged-engine``, as in dsh
+   (``DEC_ENGINE_CONFINED_AS_GRANTED``). ``--gate`` runs only the checks on
+   the untouched clone, exiting 0 or 4, and needs no task.
+   ``profiles/agconflo/profile.sh`` is Agconflo's own: its gate is the whole
+   commit hook, failing where the hook would skip a gate
+   (``EVD_GATE_RUNS_IN_A_TOOL_STEP``).
 
    The run folder holds ``journal.txt``, ``report.md``, ``out/`` (each stage
    run's result), ``records/`` (what every step was shown and answered),
@@ -134,14 +147,6 @@ the local model, its stopgaps, and the flaws its runs have shown.
 
    For a model's thinking, tokens and time; ``MODEL_LOG_TARGET`` tells it
    where a stage's calls go. The logger is not part of this repository.
-
-.. stopgap:: No profile for agconflo itself
-   :id: STOPGAP_NO_PROFILE_FOR_AGCONFLO
-   :concerns: WORKFLOW_ISSUE
-   :removed_by: Felix-Ruh/agconflo-issues#7
-
-   The workflow cannot yet work on agconflo, whose commit gate a tool step
-   cannot run.
 
 .. flaw:: The review puts right what the change did not break
    :id: FLAW_REVIEW_FIXES_WHAT_WAS_NOT_BROKEN

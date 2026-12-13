@@ -274,3 +274,27 @@ elsewhere, and none of these changes them.
    pass as theirs; it never leaves the run's clone
    (``RULE_WORKFLOW_RUN_NEVER_PUSHED``). ``RULE_NEVER_OVERRIDE_THE_GIT_IDENTITY``
    is about the repository an agent works in, which a run's clone is not.
+
+.. dec:: The issue workflow's gate on Agconflo is the whole commit hook, failing where it would skip
+   :id: DEC_AGCONFLO_GATE_IS_THE_WHOLE_HOOK
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supported_by: EVD_GATE_RUNS_IN_A_TOOL_STEP, EVD_GATE_NEEDS_A_CONTAINER_ENGINE
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall check Agconflo by running its commit hook on everything the run changed, and count as failed a run of it that skipped a gate for a tool, a grant or a toolchain it lacked.
+
+   A commit the workflow makes must have passed what a commit of the
+   maintainer's passes, and the hook is that, the CI's checks among it. The
+   hook itself skips the documentation gates where ``ubc`` is missing or
+   its grant unavailable, and the Rust ones without cargo, and then says
+   "ok": right for a person committing, whom CI catches, and wrong for a run
+   whose commit nothing else checks (``EVD_GATE_RUNS_IN_A_TOOL_STEP``). The
+   skip its documentation self-test makes when nothing staged concerns it is
+   the hook's own, and is kept.
+
+   Agconflo's profile gives the steps what the hook needs: the network
+   through the caller's proxy, ``github.com``'s address, ``ubc`` and
+   ``nextest`` copied into the clone, an origin on GitHub, and a Docker
+   engine holding the images its tests pin. Running CI's own workflow in the
+   step was the alternative, and it would leave out the change records and
+   comment gates the hook adds.
