@@ -9,13 +9,15 @@ grant.
 .. usage:: A grants file says what a run's tools may reach
    :id: USE_GRANTS
    :written_in: grants
-   :specified_by: CREQ_GRANTS_READS, CREQ_GRANTS_READS_IMAGES, CREQ_GRANTS_READS_TMP_LIMIT, CREQ_GRANTS_READS_TRUST, CREQ_GRANTS_READS_DOCKER, CREQ_GRANTS_REFUSES_TAGGED_IMAGE, CREQ_GRANTS_REFUSES_TAGGED_IMAGES, CREQ_GRANTS_REFUSES_BAD_FOLDER, CREQ_GRANTS_REFUSES_BAD_TRUST, CREQ_GRANTS_REFUSES_BAD_DOCKER, CREQ_COMMAND_READS_GRANTS, CREQ_PERFORMER_REFUSES_PATH, CREQ_SANDBOX_LOCKED_DOWN, CREQ_SANDBOX_TIME_LIMIT, CREQ_SANDBOX_OUTPUT_LIMIT, CREQ_SANDBOX_TMP_LIMIT, CREQ_SANDBOX_TRUSTS_GRANTED, CREQ_SANDBOX_ENGINE_BESIDE, CREQ_SANDBOX_ENGINE_LOADED
+   :specified_by: CREQ_GRANTS_READS, CREQ_GRANTS_READS_IMAGES, CREQ_GRANTS_READS_TMP_LIMIT, CREQ_GRANTS_READS_TRUST, CREQ_GRANTS_READS_DOCKER, CREQ_GRANTS_REFUSES_TAGGED_IMAGE, CREQ_GRANTS_REFUSES_TAGGED_IMAGES, CREQ_GRANTS_REFUSES_BAD_FOLDER, CREQ_GRANTS_REFUSES_BAD_TRUST, CREQ_GRANTS_REFUSES_BAD_DOCKER, CREQ_COMMAND_READS_GRANTS, CREQ_PERFORMER_REFUSES_PATH, CREQ_SANDBOX_LOCKED_DOWN, CREQ_SANDBOX_TIME_LIMIT, CREQ_SANDBOX_OUTPUT_LIMIT, CREQ_SANDBOX_TMP_LIMIT, CREQ_SANDBOX_TRUSTS_GRANTED, CREQ_SANDBOX_ENGINE_BESIDE, CREQ_SANDBOX_ENGINE_LOADED, CREQ_GRANTS_READS_REACH, CREQ_GRANTS_REFUSES_BAD_REACH, CREQ_SANDBOX_STEPS_REACH_AS_GRANTED
    :concerns: TOOL_DOCKER
 
    Given with ``--grants`` to every command, ``check`` included. A folder is
    mounted at ``/work/<name>``; a path a tool is given names the folder and a
    place in it, ``project/src/main.c``, and a command runs in ``/work``.
    ``trust`` names the certificates of a proxy that intercepts TLS.
+   ``proxy`` and ``hosts``, beside ``network = true`` only, say how a step
+   reaches out where the machine's only way is a proxy, as in dsh.
 
    ``[docker]`` gives each container a Docker engine of its own, which its
    steps reach through ``DOCKER_HOST``: it sees the folders and ``/tmp`` as
@@ -32,6 +34,8 @@ grant.
       actions = ["read", "write", "run"]   # none unless named
       network = false                      # the default
       trust = "ca.pem"                     # from this file's directory
+      # proxy = "http://172.30.47.2:3128"  # with network = true, if any
+      # hosts = { "github.com" = "140.82.121.4" }
 
       [folders.project]                    # mounted at /work/project
       path = "../work"                     # from this file's directory

@@ -768,6 +768,28 @@ grant a copy.
    and still cannot run it (``EVD_CLASSIC_STORE_SAVES_ANOTHER_DIGEST``); a
    check refuses such an engine where images are to be loaded.
 
+.. dec:: The proxy and the addresses a tool step reaches out by are the person's to grant
+   :id: DEC_REACH_IN_THE_GRANTS
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supported_by: EVD_UBC_IN_DSH_NEEDS_PROXY_AND_HOST, EVD_UBC_CACHE_DOES_NOT_TRAVEL
+   :statement: Agconflo shall read from a run's grants file a proxy and addresses for names, beside a granted network, and give every tool container of the run the proxy in HTTP_PROXY and HTTPS_PROXY and each address as a host entry.
+
+   Inside dsh a container's only way out is a proxy, and ``ubc``, which
+   resolves ``github.com`` itself (``EVD_UBC_RESOLVES_GITHUB_ITSELF``),
+   needed both the proxy and that name's address to check a project; with
+   either alone it could not (``EVD_UBC_IN_DSH_NEEDS_PROXY_AND_HOST``). A
+   licence cache carried into a fresh clone did not stand in for the network
+   (``EVD_UBC_CACHE_DOES_NOT_TRAVEL``).
+
+   How a machine reaches out is a fact of that machine, like the authorities
+   it trusts (``DEC_TRUST_IN_THE_GRANTS``), so it is the person's to grant.
+   That decision turned away naming the proxy because the proxy measured
+   then was on the host's loopback, out of the bridge's reach; dsh's is on
+   its network, in reach. Baking the proxy into an image was the
+   alternative, and it ties the image to one machine. Neither adds reach: a
+   proxy or hosts without ``network = true`` are refused.
+
 .. dec:: A tool container with a Docker engine shares its /tmp with that engine
    :id: DEC_ENGINE_SHARES_TMP
    :dec_status: accepted

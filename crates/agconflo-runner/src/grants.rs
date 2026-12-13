@@ -20,6 +20,7 @@
 //! ```
 
 use std::fmt;
+use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
 use crate::text::{FileFault, KeyFault, Place, Toml, path, read_text};
@@ -113,13 +114,16 @@ pub struct Docker {
 }
 
 /// A grants file read: the image, the folders, whether the network is
-/// granted, the actions allowed, the limits and any Docker engine.
+/// granted and how it is reached, the actions allowed, the limits and any
+/// Docker engine.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Grants {
     image: String,
     images: Vec<String>,
     folders: Vec<Folder>,
     network: bool,
+    proxy: Option<String>,
+    hosts: Vec<(String, IpAddr)>,
     actions: Vec<Action>,
     trust: Option<PathBuf>,
     limits: CommandLimits,
@@ -150,6 +154,18 @@ impl Grants {
     /// Whether the network is granted.
     pub fn network(&self) -> bool {
         self.network
+    }
+
+    /// The proxy every step reaches the network through, if the file names
+    /// one.
+    pub fn proxy(&self) -> Option<&str> {
+        self.proxy.as_deref()
+    }
+
+    /// Each name every step resolves to the address given it, in the order
+    /// the file names them.
+    pub fn hosts(&self) -> &[(String, IpAddr)] {
+        &self.hosts
     }
 
     /// The actions allowed, each once, in the order the file first names them.
@@ -252,6 +268,41 @@ pub enum GrantsFault {
         /// What it is.
         fault: DockerFault,
     },
+    /// How the network is reached is given in a way it cannot be used.
+    Reach {
+        /// Where the fault is.
+        place: Place,
+        /// What it is.
+        fault: ReachFault,
+    },
+}
+
+/// Why a proxy or a host the grants name is refused.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ReachFault {
+    /// It is named, and the network is not granted.
+    Ungranted {
+        /// The key, `proxy` or `hosts`.
+        key: String,
+    },
+    /// The proxy is not an http or https address.
+    Proxy {
+        /// The proxy, as the file names it.
+        proxy: String,
+    },
+    /// A host's name is not a name a host can have.
+    Name {
+        /// The name, as the file names it.
+        name: String,
+    },
+    /// A host's address is not an IP address.
+    Address {
+        /// The host's name.
+        name: String,
+        /// The address, as the file names it.
+        address: String,
+    },
 }
 
 /// Why a granted Docker engine is refused.
@@ -320,6 +371,23 @@ impl fmt::Display for GrantsFault {
                     "{place}: the image {image} is loaded into the Docker engine by an image id, which names no image there; name it by a digest, as name@sha256:<64 hexadecimal digits>"
                 ),
             },
+            Self::Reach { place, fault } => match fault {
+                ReachFault::Ungranted { key } => write!(
+                    f,
+                    "{place}: {key} says how the network is reached, and the network is not granted; grant it with network = true"
+                ),
+                ReachFault::Proxy { proxy } => write!(
+                    f,
+                    "{place}: the proxy {proxy:?} is not an address as http://host:port or https://host:port"
+                ),
+                ReachFault::Name { name } => {
+                    write!(f, "{place}: {name:?} is not a name a host can have")
+                }
+                ReachFault::Address { name, address } => write!(
+                    f,
+                    "{place}: the host {name} is given {address:?}, which is not an IP address"
+                ),
+            },
         }
     }
 }
@@ -344,7 +412,8 @@ pub fn read_grants(grants: &Path) -> Result<Grants, GrantsFault> {
         root,
         top,
         &[
-            "image", "images", "network", "actions", "folders", "trust", "limits", "docker",
+            "image", "images", "network", "proxy", "hosts", "actions", "folders", "trust",
+            "limits", "docker",
         ],
     )
     .map_err(at)?;
@@ -368,6 +437,7 @@ pub fn read_grants(grants: &Path) -> Result<Grants, GrantsFault> {
         Some(item) => toml.boolean(item, &key("network")).map_err(at)?,
         None => false,
     };
+    let (proxy, hosts) = reach(&toml, network)?;
 
     let mut actions = Vec::new();
     if let Some(item) = root.get("actions") {
@@ -429,12 +499,91 @@ pub fn read_grants(grants: &Path) -> Result<Grants, GrantsFault> {
         images,
         folders,
         network,
+        proxy,
+        hosts,
         actions,
         trust,
         limits,
         docker,
     })
 }
+
+/// The proxy and the hosts `toml` names, none unless it names them - or
+/// refused at the first that is named without `network`, that is not an http
+/// or https address, or that is not a host's name given an IP address.
+// @A proxy and hosts read only beside a granted network,IMPL_GRANTS_REACH,impl,[CREQ_GRANTS_READS_REACH, CREQ_GRANTS_REFUSES_BAD_REACH],[DEC_REACH_IN_THE_GRANTS]
+fn reach(toml: &Toml<'_>, network: bool) -> Result<ReachGrant, GrantsFault> {
+    let root = toml.root();
+    let top: &[String] = &[];
+    let at = |(place, fault)| GrantsFault::Grants { place, fault };
+    let refused = |span, fault| GrantsFault::Reach {
+        place: toml.place(span),
+        fault,
+    };
+    for key in ["proxy", "hosts"] {
+        if let Some((named, _)) = root.get_key_value(key)
+            && !network
+        {
+            let fault = ReachFault::Ungranted {
+                key: key.to_owned(),
+            };
+            return Err(refused(named.span(), fault));
+        }
+    }
+    let proxy = match root.get("proxy") {
+        Some(item) => {
+            let proxy = toml.string(item, &path(top, "proxy")).map_err(at)?;
+            let rest = proxy
+                .strip_prefix("http://")
+                .or_else(|| proxy.strip_prefix("https://"));
+            if rest.is_none_or(|rest| {
+                rest.is_empty()
+                    || rest
+                        .chars()
+                        .any(|c| c.is_whitespace() || c.is_control() || c == ',')
+            }) {
+                let fault = ReachFault::Proxy {
+                    proxy: proxy.to_owned(),
+                };
+                return Err(refused(item.span(), fault));
+            }
+            Some(proxy.to_owned())
+        }
+        None => None,
+    };
+    let mut hosts = Vec::new();
+    if let Some(item) = root.get("hosts") {
+        let under = path(top, "hosts");
+        let table = toml.table(item, &under).map_err(at)?;
+        for (name, item) in table.iter() {
+            let named = table.get_key_value(name).and_then(|(k, _)| k.span());
+            let host_name = !name.is_empty()
+                && !name.starts_with(['-', '.'])
+                && name
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.');
+            if !host_name {
+                let fault = ReachFault::Name {
+                    name: name.to_owned(),
+                };
+                return Err(refused(named, fault));
+            }
+            let written = toml.string(item, &path(&under, name)).map_err(at)?;
+            let address = written.parse::<IpAddr>().map_err(|_| {
+                let fault = ReachFault::Address {
+                    name: name.to_owned(),
+                    address: written.to_owned(),
+                };
+                refused(item.span(), fault)
+            })?;
+            hosts.push((name.to_owned(), address));
+        }
+    }
+    Ok((proxy, hosts))
+}
+
+/// A proxy, if any, and each host's name with its address.
+type ReachGrant = (Option<String>, Vec<(String, IpAddr)>);
 
 /// The Docker engine `item`, under `key` named at `named`, grants - or refused
 /// where it lacks a pinned image, a plain runtime or `privileged = true`, or
@@ -1273,5 +1422,117 @@ fn docker_refused() {
             ..
         } => assert_eq!(key, ["docker", "network"]),
         other => panic!("expected an unknown key refused, got {other:?}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn reach_read() {
+    let scratch = Scratch::new("grants_reach_read");
+    let read = |rest: &str| {
+        read_grants(&scratch.write("grants.toml", format!("image = \"{IMAGE}\"\n{rest}")))
+            .map(|grants| (grants.proxy().map(str::to_owned), grants.hosts().to_vec()))
+    };
+
+    assert_eq!(
+        read(
+            "network = true\nproxy = \"http://172.30.47.2:3128\"\n\n[hosts]\n\"github.com\" = \"140.82.121.4\"\n\"v6.example\" = \"2001:db8::1\"\n"
+        ),
+        Ok((
+            Some("http://172.30.47.2:3128".to_owned()),
+            vec![
+                (
+                    "github.com".to_owned(),
+                    "140.82.121.4".parse().expect("an address")
+                ),
+                (
+                    "v6.example".to_owned(),
+                    "2001:db8::1".parse().expect("an address")
+                ),
+            ]
+        ))
+    );
+    assert_eq!(
+        read("network = true\nproxy = \"https://proxy.example\"\n"),
+        Ok((Some("https://proxy.example".to_owned()), Vec::new()))
+    );
+    assert_eq!(read("network = true\n"), Ok((None, Vec::new())));
+}
+
+#[cfg(test)]
+#[test]
+fn reach_refused() {
+    let scratch = Scratch::new("grants_reach_refused");
+    let image = format!("image = \"{IMAGE}\"\n");
+    let fault = |rest: &str| match refused(&scratch, &format!("{image}{rest}")) {
+        GrantsFault::Reach { place, fault } => (place.line, fault),
+        other => panic!("expected {rest:?} refused for how it reaches, got {other:?}"),
+    };
+
+    for rest in [
+        "proxy = \"http://p:1\"\n",
+        "network = false\nproxy = \"http://p:1\"\n",
+    ] {
+        let line = rest.lines().count() + 1;
+        assert_eq!(
+            fault(rest),
+            (
+                line,
+                ReachFault::Ungranted {
+                    key: "proxy".to_owned()
+                }
+            )
+        );
+    }
+    assert_eq!(
+        fault("[hosts]\n\"github.com\" = \"140.82.121.4\"\n"),
+        (
+            2,
+            ReachFault::Ungranted {
+                key: "hosts".to_owned()
+            }
+        )
+    );
+    for proxy in [
+        "172.30.47.2:3128",
+        "http://",
+        "socks5://p:1",
+        "http://a b:1",
+        "http://a:1,http://b:1",
+    ] {
+        assert_eq!(
+            fault(&format!("network = true\nproxy = \"{proxy}\"\n")),
+            (
+                3,
+                ReachFault::Proxy {
+                    proxy: proxy.to_owned()
+                }
+            )
+        );
+    }
+    for name in ["", "-x", ".x", "a b", "a=b", "a:b"] {
+        assert_eq!(
+            fault(&format!(
+                "network = true\n\n[hosts]\n\"{name}\" = \"192.0.2.1\"\n"
+            )),
+            (
+                5,
+                ReachFault::Name {
+                    name: name.to_owned()
+                }
+            )
+        );
+    }
+    for address in ["github.com", "300.1.1.1", ""] {
+        assert_eq!(
+            fault(&format!("network = true\n\n[hosts]\nx = \"{address}\"\n")),
+            (
+                5,
+                ReachFault::Address {
+                    name: "x".to_owned(),
+                    address: address.to_owned()
+                }
+            )
+        );
     }
 }

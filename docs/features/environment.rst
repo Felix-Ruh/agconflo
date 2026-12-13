@@ -16,11 +16,13 @@ what it shares, and the refusal of an environment the person has not granted.
 
 Each requirement was checked by hand against the two questions every body here
 answers: could it be false while its parents hold, and could they hold while it
-is false? Four statements are ``event``, one ``unwanted`` and one
+is false? Five statements are ``event``, one ``unwanted`` and one
 ``ubiquitous``. The fourth, that a
 tool step trusts the authorities the person grants, has an architecture of its
 own, ``ARCH_TOOL_TRUST``, since it came after the first three were allocated,
-and so have the last two, a tool step's own containers, ``ARCH_TOOL_CONTAINERS``.
+and so have the two after it, a tool step's own containers,
+``ARCH_TOOL_CONTAINERS``, and the last, reaching the network as granted,
+``ARCH_TOOL_REACH``.
 
 .. feat_req:: A tool's step is performed in the environment its manifest names for it
    :id: FEAT_TOOL_WORKS_IN_ITS_ENVIRONMENT
@@ -206,3 +208,31 @@ and so have the last two, a tool step's own containers, ``ARCH_TOOL_CONTAINERS``
    The decisions it is built against are named here rather than linked:
    ``DEC_ENGINE_BESIDE_EACH_CONTAINER``, ``DEC_ENGINE_CONFINED_AS_GRANTED``,
    ``DEC_ENGINE_IMAGES_LOADED`` and ``DEC_ENGINE_SHARES_TMP``.
+
+.. feat_req:: A tool step reaches the network the way the person's grants say
+   :id: FEAT_TOOL_REACHES_AS_GRANTED
+   :derived_from: STKH_TOOL_ENVIRONMENT
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a person's grants name a proxy or addresses for names, Agconflo shall have every tool step of the run reach the network through that proxy and resolve those names to those addresses.
+
+   The parent has the environment a tool runs in come from what the person
+   grants, and on a machine whose only way out is a proxy, or whose names
+   resolve only there, a tool granted the network reaches nothing without
+   them (``EVD_UBC_IN_DSH_NEEDS_PROXY_AND_HOST``).
+
+   It can be false while the parent holds, as
+   ``FEAT_TOOL_TRUSTS_GRANTED_AUTHORITIES`` can: every tool runs where its
+   workflow names, granted a network it cannot use. It claims no more than
+   the parent: a proxy and addresses add no reach of their own, and are the
+   person's to name.
+
+.. feat_arch:: Reaching the network as granted splits between the grants reader and the sandbox
+   :id: ARCH_TOOL_REACH
+   :realises: FEAT_TOOL_REACHES_AS_GRANTED
+   :uses: COMP_GRANTS_READER, COMP_SANDBOX
+   :statement: Agconflo shall allocate reaching the network as granted to the grants reader and the sandbox.
+
+   The grants reader reads the proxy and the hosts, and refuses them without
+   a granted network or written so they cannot be used; the sandbox gives
+   them to each container it makes (``DEC_REACH_IN_THE_GRANTS``).

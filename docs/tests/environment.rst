@@ -445,6 +445,49 @@ image each step was asked in. No case reaches the network or a provider.
    Catches: a missing runtime found at the first step; only the first absent
    image reported; an unreachable engine reported as lacking a runtime.
 
+.. test_case:: A grants file gives the proxy and the hosts it names
+   :id: TEST_GRANTS_REACH_READ
+   :verifies: CREQ_GRANTS_READS_REACH
+   :test_kind: positive
+   :coverage: full
+
+   Beside a granted network, an http proxy and two hosts, one IPv4 and one
+   IPv6, are given as written, in order; an https proxy alone gives no
+   hosts; a network alone gives neither.
+
+   Catches: an address kept as text; the hosts' order lost.
+
+.. test_case:: A proxy or a host that cannot be used refuses the grants at its key
+   :id: TEST_GRANTS_REACH_REFUSED
+   :verifies: CREQ_GRANTS_REFUSES_BAD_REACH
+   :test_kind: error_path
+   :coverage: full
+
+   Refused at its line: a proxy without ``network`` and with it false, and
+   hosts without it; the proxies ``172.30.47.2:3128``, ``http://``,
+   ``socks5://p:1``, one holding a space and two joined by a comma; the
+   host names empty, ``-x``, ``.x``, ``a b``, ``a=b`` and ``a:b``; the
+   addresses ``github.com``, ``300.1.1.1`` and empty.
+
+   Catches: a proxy accepted without the network; a name holding what the
+   engine's argument splits on.
+
+.. test_case:: A step gets the granted proxy and hosts, its engine reached directly
+   :id: TEST_SANDBOX_REACH_GIVEN
+   :verifies: CREQ_SANDBOX_STEPS_REACH_AS_GRANTED
+   :test_kind: positive
+   :coverage: full
+
+   With Docker: under grants of the network, a proxy at a documentation
+   address and two hosts, a step finds the proxy in all four variables, the
+   loopback in both ``NO_PROXY`` variables and the two host entries; with an
+   engine as well, ``NO_PROXY`` names the engine too and ``docker version``
+   answers through it. Under grants of the network alone, no variable is
+   set.
+
+   Catches: one spelling set; the engine left to the proxy; reach given
+   where none was named.
+
 .. test_case:: A classic image store is told from the containerd one
    :id: TEST_SANDBOX_CLASSIC_STORE_TOLD
    :verifies: CREQ_SANDBOX_DOCKER_READY

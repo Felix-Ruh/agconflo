@@ -13,6 +13,7 @@
 
 use std::fmt;
 use std::io::{Read, Write};
+use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant};
@@ -194,6 +195,8 @@ pub struct Sandbox {
     image: String,
     folders: Vec<Folder>,
     network: bool,
+    proxy: Option<String>,
+    hosts: Vec<(String, IpAddr)>,
     trust: Option<PathBuf>,
     limits: CommandLimits,
     docker: Option<Docker>,
@@ -214,6 +217,8 @@ impl Sandbox {
             image: grants.image().to_owned(),
             folders: grants.folders().to_vec(),
             network: grants.network(),
+            proxy: grants.proxy().map(str::to_owned),
+            hosts: grants.hosts().to_vec(),
             trust: grants.trust().map(Path::to_owned),
             limits: grants.limits(),
             docker: grants.docker().cloned(),
@@ -555,6 +560,8 @@ impl Sandbox {
         if let Some(host) = &host {
             args.extend(["-e", host]);
         }
+        let reach = self.reach(engine.as_ref().map(|engine| engine.name.as_str()));
+        args.extend(reach.iter().map(String::as_str));
         // The container's own process, as a user its steps are not.
         if self.user.0 == 0 {
             args.extend(["--user", OWN_USER_BESIDE_ROOT]);
@@ -743,6 +750,30 @@ impl Sandbox {
             return Err(refused(failure(&loaded).message));
         }
         copied.map_err(|error| refused(error.to_string()))
+    }
+
+    /// `docker run`'s arguments giving a container the grants' proxy in the
+    /// variables tools read it from, `engine` among the names reached directly,
+    /// and the grants' hosts.
+    // @The granted proxy and hosts given to every container,IMPL_SANDBOX_REACH,impl,[CREQ_SANDBOX_STEPS_REACH_AS_GRANTED],[DEC_REACH_IN_THE_GRANTS]
+    fn reach(&self, engine: Option<&str>) -> Vec<String> {
+        let mut args = Vec::new();
+        if let Some(proxy) = &self.proxy {
+            let direct = match engine {
+                Some(engine) => format!("localhost,127.0.0.1,{engine}"),
+                None => "localhost,127.0.0.1".to_owned(),
+            };
+            for name in ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"] {
+                args.extend(["-e".to_owned(), format!("{name}={proxy}")]);
+            }
+            for name in ["NO_PROXY", "no_proxy"] {
+                args.extend(["-e".to_owned(), format!("{name}={direct}")]);
+            }
+        }
+        for (name, address) in &self.hosts {
+            args.extend(["--add-host".to_owned(), format!("{name}={address}")]);
+        }
+        args
     }
 
     /// What `docker` run with `args` gave back, or the engine's failure when
@@ -2326,4 +2357,57 @@ fn named_refuses_broken_archives() {
     assert!(refused(unindexed).contains("no image index"));
     let whole = [blob, index, end.to_vec()].concat();
     assert!(named(whole.as_slice(), Vec::new(), IMAGE).is_ok());
+}
+
+#[cfg(test)]
+#[test]
+fn reach_given() {
+    let scratch = Scratch::new("sandbox_reach_given");
+    needs_docker();
+    needs_image(DIND);
+    let reach = "network = true\nproxy = \"http://192.0.2.1:3128\"\n\n[hosts]\n\"github.com\" = \"192.0.2.7\"\n\"v6.example\" = \"2001:db8::1\"\n";
+    let with = |docker: &str| {
+        let text = format!(
+            "image = \"{IMAGE}\"\nimages = [\"{DIND}\"]\nactions = [\"run\"]\n{reach}{docker}"
+        );
+        let grants =
+            crate::grants::read_grants(&scratch.write("grants.toml", text)).expect("the grants");
+        Sandbox::new(&grants, &scratch.path("run.toml"))
+    };
+    let print = "for v in HTTP_PROXY HTTPS_PROXY http_proxy https_proxy NO_PROXY no_proxy; do eval \"echo \\\"$v=\\${$v-unset}\\\"\"; done; grep -E 'github.com|v6.example' /etc/hosts | tr -s ' \\t' ' '";
+    let proxy = "http://192.0.2.1:3128";
+    let expected = |direct: &str| {
+        format!(
+            "HTTP_PROXY={proxy}\nHTTPS_PROXY={proxy}\nhttp_proxy={proxy}\nhttps_proxy={proxy}\nNO_PROXY={direct}\nno_proxy={direct}\n192.0.2.7 github.com\n2001:db8::1 v6.example\n"
+        )
+    };
+
+    let mut plain = with("");
+    let printed = done(plain.run(print));
+    assert_eq!(printed.output, expected("localhost,127.0.0.1"));
+    drop(plain);
+
+    let mut engined = with(&format!("\n[docker]\n{}", engine_table()));
+    let printed = done(engined.run_in(in_dind("build"), print));
+    let engine = format!(
+        "agconflo-engine-{}-build",
+        run_id(&scratch.path("run.toml"))
+    );
+    assert_eq!(
+        printed.output,
+        expected(&format!("localhost,127.0.0.1,{engine}"))
+    );
+    let answered = done(engined.run_in(
+        in_dind("build"),
+        "docker version --format '{{.Server.Version}}' >/dev/null && echo answered",
+    ));
+    assert_eq!(answered.output, "answered\n");
+    drop(engined);
+
+    let mut unreached = sandbox(&scratch, &[], true, CommandLimits::default());
+    let printed = done(unreached.run(print));
+    assert_eq!(
+        printed.output,
+        "HTTP_PROXY=unset\nHTTPS_PROXY=unset\nhttp_proxy=unset\nhttps_proxy=unset\nNO_PROXY=unset\nno_proxy=unset\n"
+    );
 }
