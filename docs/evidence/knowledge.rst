@@ -305,3 +305,23 @@ held, and whether the metamodel takes the types and links that hold it.
    tools it is run for, ``Bash|Grep`` matching either; a Bash call's command
    is ``tool_input.command``. Exiting 0 leaves the call to the usual
    permissions, and another status is a notice that refuses nothing.
+
+.. evd:: The graph-files hook matched the word docs, not the graph's folder
+   :id: EVD_GRAPH_FILES_HOOK_MATCHED_THE_WORD
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :concerns: TOOL_CLAUDE_CODE
+   :observation: At 2e1d005 the graph-files hook refused a search of any path with a docs folder in it, outside the repository too, and let through a read of the graph's documents made from inside docs/, by a cd or by the session's directory.
+
+   A chat agent working in the repository was refused
+   ``grep -rli ... dsh/docs/*.md``, the documentation of an installed tool
+   (Felix-Ruh/agconflo-issues#15). Run over the 37 calls of the self-test
+   that replaced it, by a scratch script placing each version in a folder of
+   its own, the hook got 8 wrong: it refused 5 calls outside the
+   repository's ``docs/`` - a relative path with a folder before ``docs``, a
+   search after ``cd`` elsewhere, an absolute path elsewhere, a Grep there
+   and a Grep for ``rst`` files there - and allowed 3 inside it:
+   ``cd docs && cat index.rst``, and a read and a Grep with the call's
+   ``cwd`` in ``docs/``. Placed in a folder whose path held a blank and an
+   ``&``, it got 10 wrong, since it split a command at that ``&``. It took
+   13 to 22 ms a call, and the hook replacing it 17 to 18.
