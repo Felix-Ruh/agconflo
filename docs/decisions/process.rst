@@ -100,7 +100,7 @@ were taken over.
    :id: DEC_GRAPH_FILES_GUARDED_BY_A_HOOK
    :dec_status: accepted
    :decided_on: 2026-12-13
-   :supported_by: EVD_CHAT_AGENT_SEARCHED_THE_FILES, EVD_CLAUDE_CODE_PRETOOLUSE_REFUSES
+   :supported_by: EVD_CHAT_AGENT_SEARCHED_THE_FILES, EVD_CLAUDE_CODE_PRETOOLUSE_REFUSES, EVD_GRAPH_FILES_HOOK_MATCHED_THE_WORD
    :concerns: TOOL_CLAUDE_CODE
    :statement: Agconflo's Claude Code settings shall refuse a shell command or a Grep that searches or reads a document of the requirements graph.
 
@@ -113,10 +113,16 @@ were taken over.
    ``.claude/hooks/graph-files.sh``, a PreToolUse hook on Bash and Grep
    (``EVD_CLAUDE_CODE_PRETOOLUSE_REFUSES``), refuses a part of a command
    that runs ``grep``, ``sed``, ``awk``, ``cat``, ``head``, ``tail``, a
-   scripting language or the like on a path under ``docs/``, text in single
-   quotes - a pattern, a query - left out, and a Grep
-   whose path is there or whose glob or type is ``rst``, naming the query
-   that answers instead. The Read tool stays allowed: an edit needs the text
+   scripting language or the like on a path in the repository's own
+   ``docs/``, and a Grep searching there or searching above it for ``rst``
+   files, naming the query that answers instead. A path counts by where it
+   leads: taken from the call's directory and any ``cd`` before it in the
+   command, with ``.`` and ``..`` resolved, so a ``docs`` folder elsewhere
+   is not refused (``EVD_GRAPH_FILES_HOOK_MATCHED_THE_WORD``). Text in single
+   quotes - a pattern, a query - is left out; a path starting with a
+   variable is refused if it has a ``docs`` folder in it, and from inside
+   ``docs/`` every word given to such a program counts as a path, a grep
+   pattern too. The Read tool stays allowed: an edit needs the text
    it changes (``RULE_GRAPH_FILES_READ_ONLY_TO_EDIT``), and nothing before
    the call tells a read for an edit from a lookup. A script reading the
    files itself, and a workflow's steps, which run in containers, are not
