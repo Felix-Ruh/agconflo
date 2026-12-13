@@ -105,3 +105,18 @@ what the engine refused, and how the model's server can be set for it.
    on two requests is still 1.5 times as fast as only one request would be".
    The preset ``workflows/issue/models.toml`` names has one slot, since
    nothing sends steps side by side yet (Felix-Ruh/agconflo-issues#11).
+
+.. evd:: A run on Agconflo itself ended in its first stage at the limit of 30 model calls
+   :id: EVD_AGCONFLO_RUN_ENDED_AT_THE_CALL_LIMIT
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :concerns: TOOL_DSH, TOOL_MODEL_SERVER
+   :observation: Started by a dsh agent from the prompt "Use the new workflow to fix issue 2", the run on Agconflo ended after 270 s with "the node files failed: the script exceeded its model call limit", before its checks ran.
+
+   A headless dsh agent with the web profile's hooks, model and sandbox, in
+   the agconflo workspace at ``dfa71f8``, read the issue, asked the start
+   page's queries and the workflow's stopgaps, wrote the issue to a task
+   file and ran ``run.sh`` with no other argument, which dsh made a
+   background job. The understanding stage's ``files`` step, one of its
+   five that read the project with a shell, spent its 30 calls exploring a
+   project far larger than the fixtures the workflow had run on.

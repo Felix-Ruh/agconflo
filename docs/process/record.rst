@@ -290,3 +290,41 @@ thing in a new chat it'd just append it to a file again."
    is about that project: under ``workflows/*/fixtures/``, the one place
    ``scripts/markdown-files.sh`` lets a Markdown file be, beside the README.
    The commit hook and CI run it.
+
+.. rule:: A choice the graph does not record with its evidence is open to change
+   :id: RULE_UNRECORDED_CHOICE_IS_OPEN
+   :during: ACT_PLAN, ACT_IMPLEMENT, ACT_WORKFLOW
+   :derived_from: STKH_KNOWLEDGE_IN_THE_GRAPH
+   :supported_by: EVD_CALL_LIMIT_RECORDED_NOWHERE
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: An agent shall treat a value or choice that no decision of the graph records with its evidence as open to change.
+
+   The maintainer's words of 2026-12-13, asked whether the issue workflow's
+   limit of 30 model calls could go: "like, which decision led to this and
+   what's its evidence. that's exactly the stuff that needs to be recorded in
+   the graph. if it isn't, then there isn't evidence and it can be changed".
+   None did (``EVD_CALL_LIMIT_RECORDED_NOWHERE``), and the limit had ended
+   working steps in two runs. A value in code, a script, a manifest or a profile
+   is held to nothing until a decision gives its reason; one that has a
+   decision changes as ``RULE_DECISION_SUPERSEDED_ON_EVIDENCE`` says.
+
+.. rule:: A value an agent sets is recorded as a decision with its evidence
+   :id: RULE_VALUE_RECORDED_AS_A_DECISION
+   :during: ACT_IMPLEMENT, ACT_WORKFLOW, ACT_RECORD
+   :derived_from: STKH_KNOWLEDGE_IN_THE_GRAPH
+   :refines: RULE_RECORD_BY_KIND
+   :supported_by: EVD_CALL_LIMIT_RECORDED_NOWHERE
+   :ears_pattern: event
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: When it sets a limit or a default or another value held in code or a script or a configuration, An agent shall record it as a decision with the evidence it rests on.
+
+   The other half of ``RULE_UNRECORDED_CHOICE_IS_OPEN``, from the same
+   words: what is not recorded has no evidence. A limit set without one is
+   the case measured: 30 model calls, chosen when the issue workflow was
+   written, reasoned nowhere, and ending its steps since. A value with no
+   evidence yet is recorded as such, so that the next agent knows it is open.

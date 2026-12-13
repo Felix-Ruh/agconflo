@@ -465,3 +465,22 @@ held, and whether the metamodel takes the types and links that hold it.
    checkout's graph, and a quoted pattern merely naming ``docs/`` refused.
    Each of 16 single weakenings of its replacement, run from a folder whose
    path held a blank and an ``&``, failed the cases that cover it.
+
+.. evd:: The issue workflow's limit of 30 model calls was recorded nowhere
+   :id: EVD_CALL_LIMIT_RECORDED_NOWHERE
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: No decision of the graph chose the issue workflow's model_calls = 30, nor evidence supported it; the commit adding it gave no reason, and the only needs naming it record the steps it ended.
+
+   Asked by the maintainer which decision led to the limit and what its
+   evidence was. Queried by the text of decisions, evidence and rules: the
+   engine's limit has its decision, ``DEC_MODEL_CALLS_COUNTED``, resting on
+   a measured runaway against a provider paid per call
+   (``EVD_MODEL_CALLS_UNLIMITED``), and keeps a default of one
+   (``DEC_EVERY_TURN_COUNTED``). The 30 four of the issue workflow's stages
+   raise it to came with the commit adding the workflow, #89, whose message
+   names no model call limit; ``EVD_FIRST_FULL_RUN`` and
+   ``FLAW_CALL_LIMIT_ENDS_WORKING_STEPS`` record the four steps it ended,
+   and ``EVD_AGCONFLO_RUN_ENDED_AT_THE_CALL_LIMIT`` a run it ended in its
+   first stage. The workflow runs on a local model, whose calls cost only
+   time (``DEC_WORKFLOWS_ON_THE_LOCAL_MODEL``).
