@@ -12,11 +12,12 @@
 //! step is told of it through `SSL_CERT_FILE`.
 
 use std::fmt;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
+use std::time::{Duration, Instant};
 
-use crate::grants::{CommandLimits, Folder, Grants};
+use crate::grants::{CommandLimits, Docker, Folder, Grants};
 
 /// The label every container a run makes carries, with the run's record file
 /// as its value.
@@ -34,6 +35,17 @@ const OWN_USER_BESIDE_ROOT: &str = "65534:65534";
 
 /// Where the grants' trust file is mounted in each container.
 const TRUST: &str = "/etc/agconflo/trust.pem";
+
+/// The label every Docker engine carries with its container's name as its
+/// value.
+const ENGINE_LABEL: &str = "agconflo.engine";
+
+/// The time a Docker engine is given to answer once started.
+const ENGINE_WAIT: Duration = Duration::from_secs(120);
+
+/// The annotation of a saved image's index that a loading engine names the
+/// image by.
+const IMAGE_NAME: &str = "io.containerd.image.name";
 
 /// The script each step runs in: the command given as `$3`, with any further
 /// arguments as its own, under `timeout` for `$1` seconds, its output and
@@ -94,6 +106,12 @@ pub enum NotReady {
         /// The image, as the grants name it.
         image: String,
     },
+    /// The engine has no runtime of the name the grants' Docker engine runs
+    /// under.
+    NoRuntime {
+        /// The runtime, as the grants name it.
+        runtime: String,
+    },
     /// The engine could not be asked.
     Engine(EngineFailure),
 }
@@ -111,6 +129,10 @@ impl fmt::Display for NotReady {
             Self::NoTimeout { image } => write!(
                 f,
                 "the image {image} holds no timeout, which every step's command runs under"
+            ),
+            Self::NoRuntime { runtime } => write!(
+                f,
+                "the container engine has no runtime {runtime}, which the grants' Docker engine runs under; docker info lists those it has"
             ),
             Self::Engine(failure) => failure.fmt(f),
         }
@@ -139,6 +161,26 @@ pub struct Environment<'e> {
     pub image: &'e str,
 }
 
+/// What a sandbox made beside its containers, removed after them in the
+/// reverse of the order it was made in.
+#[derive(Debug)]
+enum Beside {
+    /// A Docker engine's container, by its id.
+    Engine(String),
+    /// A network, by its name.
+    Network(String),
+    /// A volume, by its name.
+    Volume(String),
+}
+
+/// A Docker engine beside a container: its container's name, the network it
+/// shares with that container, and the volume that is both their `/tmp`.
+struct Engine {
+    name: String,
+    network: String,
+    volume: String,
+}
+
 /// The containers a run's tool steps are performed in, each made at the first
 /// step asked for in it and all removed when this is dropped.
 #[derive(Debug)]
@@ -148,11 +190,13 @@ pub struct Sandbox {
     network: bool,
     trust: Option<PathBuf>,
     limits: CommandLimits,
+    docker: Option<Docker>,
     label: String,
     run: String,
     user: (u32, u32),
     env: Vec<(String, String)>,
     containers: Vec<(String, String)>,
+    beside: Vec<Beside>,
     cleared: bool,
 }
 
@@ -166,11 +210,13 @@ impl Sandbox {
             network: grants.network(),
             trust: grants.trust().map(Path::to_owned),
             limits: grants.limits(),
+            docker: grants.docker().cloned(),
             label: label(record),
             run: run_id(record),
             user: step_ids(),
             env: Vec::new(),
             containers: Vec::new(),
+            beside: Vec::new(),
             cleared: false,
         }
     }
@@ -218,19 +264,7 @@ impl Sandbox {
     pub fn ready_image(&self, image: &str) -> Result<(), NotReady> {
         let named = image;
         let image = || named.to_owned();
-        let inspected = self
-            .docker(&["image", "inspect", "--format", "{{.Id}}", named], b"")
-            .map_err(NotReady::Engine)?;
-        if !inspected.status.success() {
-            let version = self
-                .docker(&["version", "--format", "{{.Server.Version}}"], b"")
-                .map_err(NotReady::Engine)?;
-            return Err(if version.status.success() {
-                NotReady::Absent { image: image() }
-            } else {
-                NotReady::Engine(failure(&version))
-            });
-        }
+        self.present(named)?;
 
         let probed = self
             .docker(
@@ -262,6 +296,65 @@ impl Sandbox {
             }
             _ => Err(NotReady::Engine(failure(&probed))),
         }
+    }
+
+    /// Nothing, or why `image` cannot be used: absent, or the engine not
+    /// reached. Nothing is pulled or made.
+    fn present(&self, image: &str) -> Result<(), NotReady> {
+        let inspected = self
+            .docker(&["image", "inspect", "--format", "{{.Id}}", image], b"")
+            .map_err(NotReady::Engine)?;
+        if inspected.status.success() {
+            return Ok(());
+        }
+        let version = self
+            .docker(&["version", "--format", "{{.Server.Version}}"], b"")
+            .map_err(NotReady::Engine)?;
+        Err(if version.status.success() {
+            NotReady::Absent {
+                image: image.to_owned(),
+            }
+        } else {
+            NotReady::Engine(failure(&version))
+        })
+    }
+
+    /// Every reason the Docker engine `docker` grants cannot be made: a runtime
+    /// the container engine lacks, then each of its images absent, none asked
+    /// once the engine is out of reach. Nothing is pulled or made.
+    // @A Docker engine found makeable without pulling or making anything,IMPL_SANDBOX_DOCKER_READY,impl,[CREQ_SANDBOX_DOCKER_READY],[DEC_IMAGE_BY_DIGEST_NEVER_PULLED, DEC_ENGINE_CONFINED_AS_GRANTED]
+    pub fn ready_docker(&self, docker: &Docker) -> Vec<NotReady> {
+        let mut faults = Vec::new();
+        if let Some(runtime) = &docker.runtime {
+            let format = "{{range $name, $_ := .Runtimes}}{{$name}}\n{{end}}";
+            match self.docker(&["info", "--format", format], b"") {
+                Err(failure) => return vec![NotReady::Engine(failure)],
+                Ok(listed) if !listed.status.success() => {
+                    return vec![NotReady::Engine(failure(&listed))];
+                }
+                Ok(listed) => {
+                    let known = String::from_utf8_lossy(&listed.stdout)
+                        .lines()
+                        .any(|name| name.trim() == runtime);
+                    if !known {
+                        faults.push(NotReady::NoRuntime {
+                            runtime: runtime.clone(),
+                        });
+                    }
+                }
+            }
+        }
+        for image in std::iter::once(&docker.image).chain(&docker.images) {
+            match self.present(image) {
+                Ok(()) => {}
+                Err(why @ NotReady::Engine(_)) => {
+                    faults.push(why);
+                    break;
+                }
+                Err(why) => faults.push(why),
+            }
+        }
+        faults
     }
 
     /// The file at `path`, relative to `/work`: its text as the command's
@@ -408,10 +501,22 @@ impl Sandbox {
         let label = format!("{LABEL}={}", self.label);
         let named = format!("{CONTAINER_LABEL}={}", environment.container);
         let name = format!("agconflo-{}-{}", self.run, environment.container);
+        let engine = match self.docker.clone() {
+            Some(docker) => Some(self.engine(&name, environment.container, &docker)?),
+            None => None,
+        };
         let tmp = format!("/tmp:mode=1777,size={}", self.limits.tmp);
-        let network = if self.network { "bridge" } else { "none" };
+        let network = match &engine {
+            Some(engine) => engine.network.as_str(),
+            None if self.network => "bridge",
+            None => "none",
+        };
         let mut mounts: Vec<String> = self.folders.iter().map(mount).collect();
         mounts.extend(self.trust.as_deref().map(trusted));
+        mounts.extend(engine.as_ref().map(|engine| tmp_volume(&engine.volume)));
+        let host = engine
+            .as_ref()
+            .map(|engine| format!("DOCKER_HOST=tcp://{}:2375", engine.name));
         let mut args = vec![
             "run",
             "-d",
@@ -423,8 +528,11 @@ impl Sandbox {
             "--network",
             network,
             "--read-only",
-            "--tmpfs",
-            &tmp,
+        ];
+        if engine.is_none() {
+            args.extend(["--tmpfs", &tmp]);
+        }
+        args.extend([
             "--cap-drop",
             "ALL",
             "--security-opt",
@@ -435,7 +543,10 @@ impl Sandbox {
             &named,
             "--workdir",
             "/work",
-        ];
+        ]);
+        if let Some(host) = &host {
+            args.extend(["-e", host]);
+        }
         // The container's own process, as a user its steps are not.
         if self.user.0 == 0 {
             args.extend(["--user", OWN_USER_BESIDE_ROOT]);
@@ -451,24 +562,211 @@ impl Sandbox {
         let id = String::from_utf8_lossy(&made.stdout).trim().to_owned();
         self.containers
             .push((environment.container.to_owned(), id.clone()));
+        if engine.is_some() && self.network {
+            self.done(&["network", "connect", "bridge", &id])?;
+        }
         Ok(id)
     }
 
-    /// Every container carrying the run's label removed.
+    /// The Docker engine beside the container `name` of the name `container`,
+    /// made as `docker` grants, answering and holding its images - or the
+    /// engine's failure, whatever was made left for the drop to remove.
+    // @An engine beside each container on a network of their own and sharing its /tmp,IMPL_SANDBOX_ENGINE,impl,[CREQ_SANDBOX_ENGINE_BESIDE, CREQ_SANDBOX_ENGINE_FAILURE],[DEC_ENGINE_BESIDE_EACH_CONTAINER, DEC_ENGINE_CONFINED_AS_GRANTED, DEC_ENGINE_SHARES_TMP]
+    fn engine(
+        &mut self,
+        name: &str,
+        container: &str,
+        docker: &Docker,
+    ) -> Result<Engine, EngineFailure> {
+        let label = format!("{LABEL}={}", self.label);
+        let network = name.to_owned();
+        self.done(&[
+            "network",
+            "create",
+            "--internal",
+            "--label",
+            &label,
+            &network,
+        ])?;
+        self.beside.push(Beside::Network(network.clone()));
+
+        let volume = format!("{name}-tmp");
+        let options = format!("o=size={},mode=1777", self.limits.tmp);
+        self.done(&[
+            "volume",
+            "create",
+            "--driver",
+            "local",
+            "--opt",
+            "type=tmpfs",
+            "--opt",
+            "device=tmpfs",
+            "--opt",
+            &options,
+            "--label",
+            &label,
+            &volume,
+        ])?;
+        self.beside.push(Beside::Volume(volume.clone()));
+
+        let engine = format!("agconflo-engine-{}-{container}", self.run);
+        let beside = format!("{ENGINE_LABEL}={container}");
+        let mut mounts: Vec<String> = self.folders.iter().map(mount).collect();
+        mounts.push(tmp_volume(&volume));
+        let mut args = vec![
+            "create",
+            "--pull",
+            "never",
+            "--name",
+            &engine,
+            "--network",
+            &network,
+            "--label",
+            &label,
+            "--label",
+            &beside,
+        ];
+        if let Some(runtime) = &docker.runtime {
+            args.extend(["--runtime", runtime]);
+        }
+        if docker.privileged {
+            args.push("--privileged");
+        }
+        for mount in &mounts {
+            args.extend(["--mount", mount]);
+        }
+        args.extend([
+            docker.image.as_str(),
+            "dockerd",
+            "--host=unix:///var/run/docker.sock",
+            "--host=tcp://0.0.0.0:2375",
+            "--tls=false",
+        ]);
+        let made = self.done(&args)?;
+        let id = String::from_utf8_lossy(&made.stdout).trim().to_owned();
+        self.beside.push(Beside::Engine(id.clone()));
+        self.done(&["start", &id])?;
+        self.answering(&id, &engine)?;
+        for image in &docker.images {
+            self.load(&id, &engine, image)?;
+        }
+        Ok(Engine {
+            name: engine,
+            network,
+            volume,
+        })
+    }
+
+    /// Nothing once the engine in the container `id`, named `engine`, answers -
+    /// or the engine's failure, with the end of its log, once its container has
+    /// stopped or the wait for it is over.
+    fn answering(&self, id: &str, engine: &str) -> Result<(), EngineFailure> {
+        let started = Instant::now();
+        loop {
+            let asked = self.docker(&["exec", id, "docker", "info", "--format", "{{.ID}}"], b"")?;
+            if asked.status.success() {
+                return Ok(());
+            }
+            let running = self.running(id);
+            if !running || started.elapsed() > ENGINE_WAIT {
+                let logs = self.docker(&["logs", "--tail", "20", id], b"")?;
+                let said = format!(
+                    "{}{}",
+                    String::from_utf8_lossy(&logs.stdout),
+                    String::from_utf8_lossy(&logs.stderr)
+                );
+                let how = if running {
+                    format!("did not answer within {} s", ENGINE_WAIT.as_secs())
+                } else {
+                    "stopped before it answered".to_owned()
+                };
+                return Err(EngineFailure {
+                    message: format!("the Docker engine {engine} {how}: {}", said.trim()),
+                });
+            }
+            std::thread::sleep(Duration::from_millis(250));
+        }
+    }
+
+    /// `image` loaded from the container engine into the Docker engine in the
+    /// container `id`, named `engine`, under the reference it is named by - or
+    /// the engine's failure naming the image.
+    // @Each image to load saved and loaded under its digest reference,IMPL_SANDBOX_ENGINE_LOAD,impl,[CREQ_SANDBOX_ENGINE_LOADED, CREQ_SANDBOX_ENGINE_FAILURE],[DEC_ENGINE_IMAGES_LOADED]
+    fn load(&self, id: &str, engine: &str, image: &str) -> Result<(), EngineFailure> {
+        let refused = |what: String| EngineFailure {
+            message: format!(
+                "the image {image} could not be loaded into the Docker engine {engine}: {what}"
+            ),
+        };
+        let spawn = |args: &[&str]| {
+            Command::new("docker")
+                .args(args)
+                .envs(self.env.iter().map(|(name, value)| (name, value)))
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .map_err(|error| refused(format!("docker could not be run: {error}")))
+        };
+        let mut save = spawn(&["save", image])?;
+        let mut load = match spawn(&["exec", "-i", id, "docker", "load", "-q"]) {
+            Ok(load) => load,
+            Err(refusal) => {
+                let _ = save.kill();
+                let _ = save.wait();
+                return Err(refusal);
+            }
+        };
+        drop(save.stdin.take());
+        let from = save.stdout.take().expect("a piped standard output");
+        let to = load.stdin.take().expect("a piped standard input");
+        let copied = named(from, to, image);
+        let waited = |child: std::process::Child| {
+            child
+                .wait_with_output()
+                .map_err(|error| refused(format!("docker could not be waited for: {error}")))
+        };
+        let saved = waited(save)?;
+        let loaded = waited(load)?;
+        if !saved.status.success() {
+            return Err(refused(failure(&saved).message));
+        }
+        if !loaded.status.success() {
+            return Err(refused(failure(&loaded).message));
+        }
+        copied.map_err(|error| refused(error.to_string()))
+    }
+
+    /// What `docker` run with `args` gave back, or the engine's failure when
+    /// it could not be run or did not succeed.
+    fn done(&self, args: &[&str]) -> Result<Output, EngineFailure> {
+        let output = self.docker(args, b"")?;
+        if output.status.success() {
+            Ok(output)
+        } else {
+            Err(failure(&output))
+        }
+    }
+
+    /// Every container carrying the run's label removed, then every network
+    /// and volume carrying it.
+    // @Leftover engines networks and volumes removed by the run's label,IMPL_SANDBOX_CLEAR,impl,[CREQ_SANDBOX_REMOVES_LEFTOVERS, CREQ_SANDBOX_ENGINE_REMOVED],[DEC_LEFTOVER_CONTAINERS_REMOVED]
     fn clear(&self) -> Result<(), EngineFailure> {
         let filter = format!("label={LABEL}={}", self.label);
-        let listed = self.docker(&["ps", "-aq", "--no-trunc", "--filter", &filter], b"")?;
-        if !listed.status.success() {
-            return Err(failure(&listed));
-        }
-        let left = String::from_utf8_lossy(&listed.stdout).into_owned();
-        let left: Vec<&str> = left.split_whitespace().collect();
-        if !left.is_empty() {
-            let mut args = vec!["rm", "-f"];
-            args.extend(&left);
-            let removed = self.docker(&args, b"")?;
-            if !removed.status.success() {
-                return Err(failure(&removed));
+        let lists: [&[&str]; 3] = [
+            &["ps", "-aq", "--no-trunc", "--filter", &filter],
+            &["network", "ls", "-q", "--filter", &filter],
+            &["volume", "ls", "-q", "--filter", &filter],
+        ];
+        let removals: [&[&str]; 3] = [&["rm", "-f"], &["network", "rm"], &["volume", "rm", "-f"]];
+        for (list, removal) in lists.into_iter().zip(removals) {
+            let listed = self.done(list)?;
+            let left = String::from_utf8_lossy(&listed.stdout).into_owned();
+            let left: Vec<&str> = left.split_whitespace().collect();
+            if !left.is_empty() {
+                let mut args = removal.to_vec();
+                args.extend(&left);
+                self.done(&args)?;
             }
         }
         Ok(())
@@ -502,15 +800,28 @@ impl Sandbox {
 }
 
 impl Drop for Sandbox {
-    /// Every container made for the run removed. A failure to remove one is
-    /// left for the next call of the same run, which removes it first.
-    // @Every container removed however its call ends,IMPL_SANDBOX_REMOVE,impl,[CREQ_SANDBOX_REMOVED_AT_THE_END],[DEC_ONE_CONTAINER_PER_NAME]
+    /// Every container made for the run removed, then what was made beside
+    /// them. A failure to remove one is left for the next call of the same
+    /// run, which removes it first.
+    // @Every container removed however its call ends,IMPL_SANDBOX_REMOVE,impl,[CREQ_SANDBOX_REMOVED_AT_THE_END, CREQ_SANDBOX_ENGINE_REMOVED],[DEC_ONE_CONTAINER_PER_NAME]
     fn drop(&mut self) {
-        let containers: Vec<String> = self.containers.drain(..).map(|(_, id)| id).collect();
+        let mut containers: Vec<String> = self.containers.drain(..).map(|(_, id)| id).collect();
+        let beside: Vec<Beside> = self.beside.drain(..).rev().collect();
+        containers.extend(beside.iter().filter_map(|made| match made {
+            Beside::Engine(id) => Some(id.clone()),
+            _ => None,
+        }));
         if !containers.is_empty() {
             let mut args = vec!["rm", "-f"];
             args.extend(containers.iter().map(String::as_str));
             let _ = self.docker(&args, b"");
+        }
+        for made in &beside {
+            let _ = match made {
+                Beside::Engine(_) => continue,
+                Beside::Network(name) => self.docker(&["network", "rm", name], b""),
+                Beside::Volume(name) => self.docker(&["volume", "rm", "-f", name], b""),
+            };
         }
     }
 }
@@ -556,6 +867,126 @@ fn mount(folder: &Folder) -> String {
 // @The trust file mounted read-only outside /work,IMPL_SANDBOX_TRUST,impl,[CREQ_SANDBOX_TRUSTS_GRANTED],[DEC_TRUST_MOUNTED_READ_ONLY]
 fn trusted(path: &Path) -> String {
     bind(path, TRUST, false)
+}
+
+/// The volume `volume` as `docker run`'s `--mount` value at `/tmp`.
+fn tmp_volume(volume: &str) -> String {
+    format!("type=volume,source={volume},target=/tmp")
+}
+
+/// The archive `docker save` wrote, copied from `from` to `to` with each
+/// manifest its `index.json` lists annotated as named `image` - or why not:
+/// no `index.json`, one that is no image index, or the archive cut short.
+// @A saved image's index annotated with the reference it is loaded under,IMPL_SANDBOX_NAMED,impl,[CREQ_SANDBOX_ENGINE_LOADED],[DEC_ENGINE_IMAGES_LOADED]
+fn named(mut from: impl Read, mut to: impl Write, image: &str) -> std::io::Result<()> {
+    let refused = |what: &str| std::io::Error::other(format!("the saved archive {what}"));
+    let mut header = [0u8; 512];
+    let mut indexed = false;
+    loop {
+        from.read_exact(&mut header)
+            .map_err(|_| refused("ended before its end"))?;
+        if header.iter().all(|&byte| byte == 0) {
+            if !indexed {
+                return Err(refused("holds no index.json"));
+            }
+            to.write_all(&header)?;
+            std::io::copy(&mut from, &mut to)?;
+            return to.flush();
+        }
+        let size = entry_size(&header).ok_or_else(|| refused("has an entry of no size"))?;
+        let padded = size.div_ceil(512) * 512;
+        let name = entry_name(&header);
+        if matches!(name.as_str(), "index.json" | "./index.json") && matches!(header[156], b'0' | 0)
+        {
+            let mut body = vec![0u8; padded as usize];
+            from.read_exact(&mut body)
+                .map_err(|_| refused("ended inside index.json"))?;
+            body.truncate(size as usize);
+            let text = annotated(&body, image)
+                .ok_or_else(|| refused("has an index.json that is no image index"))?;
+            set_entry_size(&mut header, text.len() as u64);
+            to.write_all(&header)?;
+            to.write_all(&text)?;
+            to.write_all(&vec![
+                0u8;
+                (text.len() as u64).div_ceil(512) as usize * 512
+                    - text.len()
+            ])?;
+            indexed = true;
+        } else {
+            to.write_all(&header)?;
+            let copied = std::io::copy(&mut (&mut from).take(padded), &mut to)?;
+            if copied != padded {
+                return Err(refused("ended inside an entry"));
+            }
+        }
+    }
+}
+
+/// The name of the tar entry whose header is `header`: its ustar prefix, if
+/// any, and its name.
+fn entry_name(header: &[u8; 512]) -> String {
+    let field = |bytes: &[u8]| {
+        let end = bytes
+            .iter()
+            .position(|&byte| byte == 0)
+            .unwrap_or(bytes.len());
+        String::from_utf8_lossy(&bytes[..end]).into_owned()
+    };
+    let name = field(&header[..100]);
+    let prefix = if &header[257..262] == b"ustar" {
+        field(&header[345..500])
+    } else {
+        String::new()
+    };
+    if prefix.is_empty() {
+        name
+    } else {
+        format!("{prefix}/{name}")
+    }
+}
+
+/// The size the tar header `header` gives its entry, in octal or in base 256,
+/// or `None` when it is neither.
+fn entry_size(header: &[u8; 512]) -> Option<u64> {
+    let field = &header[124..136];
+    if field[0] & 0x80 != 0 {
+        return field[1..]
+            .iter()
+            .try_fold(u64::from(field[0] & 0x7f), |size, &byte| {
+                size.checked_mul(256).map(|size| size + u64::from(byte))
+            });
+    }
+    let digits: String = field
+        .iter()
+        .map(|&byte| byte as char)
+        .take_while(|c| *c != '\0')
+        .collect();
+    u64::from_str_radix(digits.trim(), 8).ok()
+}
+
+/// The tar header `header` given `size` as its entry's size, in octal, and its
+/// checksum made again.
+fn set_entry_size(header: &mut [u8; 512], size: u64) {
+    header[124..136].copy_from_slice(format!("{size:011o}\0").as_bytes());
+    header[148..156].copy_from_slice(b"        ");
+    let sum: u32 = header.iter().map(|&byte| u32::from(byte)).sum();
+    header[148..156].copy_from_slice(format!("{sum:06o}\0 ").as_bytes());
+}
+
+/// The image index `body` with every manifest it lists annotated as named
+/// `image`, or `None` when it is no image index.
+fn annotated(body: &[u8], image: &str) -> Option<Vec<u8>> {
+    let mut index: serde_json::Value = serde_json::from_slice(body).ok()?;
+    for manifest in index.get_mut("manifests")?.as_array_mut()? {
+        let manifest = manifest.as_object_mut()?;
+        let annotations = manifest
+            .entry("annotations")
+            .or_insert_with(|| serde_json::json!({}))
+            .as_object_mut()?;
+        annotations.insert(IMAGE_NAME.to_owned(), image.into());
+    }
+    serde_json::to_vec(&index).ok()
 }
 
 /// A bind of `source`, made absolute, at `target` as `docker run`'s `--mount`
@@ -620,9 +1051,10 @@ fn ids_from_status(status: &str) -> Option<(u32, u32)> {
 // Bare functions named after their test cases.
 
 #[cfg(test)]
-use crate::testing::{IMAGE, PYTHON, Scratch, docker, grants, labelled, needs_docker, needs_image};
-#[cfg(test)]
-use std::time::{Duration, Instant};
+use crate::testing::{
+    DIND, IMAGE, PYTHON, Scratch, confinement, docker, grants, labelled, labelled_by, needs_docker,
+    needs_image,
+};
 
 /// A sandbox for a run whose record file is in `scratch`, granted each of
 /// `folders` by name, writable or not, with `limits`.
@@ -1429,4 +1861,445 @@ fn trust_given() {
     assert_eq!(printed.output, "unset\n");
     let id = sandbox.container().expect("a container");
     assert_eq!(mounts(id), [("/work/w".to_owned(), true)]);
+}
+
+/// A sandbox for a run whose record file is in `scratch`, granted each of
+/// `folders`, steps in the engine's image too, and the Docker engine `table`.
+#[cfg(test)]
+fn engined(scratch: &Scratch, folders: &[(&str, bool)], table: &str) -> Sandbox {
+    needs_docker();
+    needs_image(DIND);
+    let mut text = format!(
+        "image = \"{IMAGE}\"\nimages = [\"{DIND}\"]\nactions = [\"read\", \"write\", \"run\"]\n"
+    );
+    for (name, writable) in folders {
+        std::fs::create_dir_all(scratch.path(name)).expect("the folder");
+        text.push_str(&format!(
+            "\n[folders.{name}]\npath = \"{name}\"\nwritable = {writable}\n"
+        ));
+    }
+    text.push_str(&format!("\n[docker]\n{table}"));
+    let grants =
+        crate::grants::read_grants(&scratch.write("grants.toml", text)).expect("the grants");
+    Sandbox::new(&grants, &scratch.path("run.toml"))
+}
+
+/// A `[docker]` table of the tests' engine image, confined as this machine
+/// allows and loaded with the test image.
+#[cfg(test)]
+fn engine_table() -> String {
+    format!(
+        "image = \"{DIND}\"\n{}images = [\"{IMAGE}\"]\n",
+        confinement()
+    )
+}
+
+/// The container named `container` of `DIND`.
+#[cfg(test)]
+fn in_dind(container: &str) -> Environment<'_> {
+    Environment {
+        container,
+        image: DIND,
+    }
+}
+
+/// Every network and every volume labelled with the record file `record`.
+#[cfg(test)]
+fn networks_and_volumes(record: &Path) -> (Vec<String>, Vec<String>) {
+    (
+        labelled_by(&["network", "ls", "-q", "--format", "{{.Name}}"], record),
+        labelled_by(&["volume", "ls", "-q"], record),
+    )
+}
+
+#[cfg(test)]
+#[test]
+fn engine_runs_containers() {
+    let scratch = Scratch::new("sandbox_engine_runs_containers");
+    let mut sandbox = engined(
+        &scratch,
+        &[("project", true), ("notes", false)],
+        &engine_table(),
+    );
+    scratch.write("project/in.txt", "granted\n");
+    scratch.write("notes/n.txt", "kept\n");
+    let secret = scratch.write("secret.txt", "outside\n");
+    let run = run_id(&scratch.path("run.toml"));
+
+    let ran = done(sandbox.run_in(
+        in_dind("build"),
+        &format!(
+            "mkdir -p /tmp/t && echo from-the-step > /tmp/t/f && echo \"$DOCKER_HOST\" && docker run --rm --pull never -v /work/project:/p -v /tmp/t:/t {IMAGE} sh -c 'cat /p/in.txt /t/f; echo made > /p/out.txt'"
+        ),
+    ));
+    assert_eq!(ran.status, 0, "{}", ran.output);
+    assert_eq!(
+        ran.output,
+        format!("tcp://agconflo-engine-{run}-build:2375\ngranted\nfrom-the-step\n")
+    );
+    assert_eq!(
+        std::fs::read_to_string(scratch.path("project/out.txt")).expect("out.txt"),
+        "made\n"
+    );
+
+    let refused = done(sandbox.run_in(
+        in_dind("build"),
+        &format!("docker run --rm --pull never -v /work/notes:/n {IMAGE} sh -c 'echo x > /n/new'"),
+    ));
+    assert_ne!(refused.status, 0, "{}", refused.output);
+    assert!(
+        refused.output.contains("Read-only file system"),
+        "{}",
+        refused.output
+    );
+    assert!(!scratch.path("notes/new").exists());
+
+    let root = done(sandbox.run_in(
+        in_dind("build"),
+        &format!(
+            "docker run --rm --pull never --privileged -v /:/h {IMAGE} sh -c 'cat /h/work/project/in.txt; test -e \"/h{}\" && echo present || echo absent'",
+            secret.display()
+        ),
+    ));
+    assert_eq!(root.output, "granted\nabsent\n", "{}", root.output);
+
+    let network = format!("agconflo-{run}-build");
+    let attached = |container: &str| {
+        let listed = docker(&[
+            "inspect",
+            "--format",
+            "{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}",
+            container,
+        ]);
+        String::from_utf8_lossy(&listed.stdout).trim().to_owned()
+    };
+    assert_eq!(attached(&format!("agconflo-engine-{run}-build")), network);
+    assert_eq!(
+        attached(sandbox.container_named("build").expect("a container")),
+        network
+    );
+    let internal = docker(&["network", "inspect", "--format", "{{.Internal}}", &network]);
+    assert_eq!(String::from_utf8_lossy(&internal.stdout).trim(), "true");
+}
+
+#[cfg(test)]
+#[test]
+fn engines_named_apart() {
+    let scratch = Scratch::new("sandbox_engines_named_apart");
+    let mut sandbox = engined(&scratch, &[], &engine_table());
+    for container in ["build", "build-engine", "engine"] {
+        let ran = done(sandbox.run_in(
+            in_dind(container),
+            "test -e /tmp/mark && echo seen; touch /tmp/mark; docker info --format '{{.ID}}' >/dev/null && echo answered",
+        ));
+        assert_eq!(ran.output, "answered\n", "{container}");
+    }
+    assert_eq!(labelled(&scratch.path("run.toml")).len(), 6);
+}
+
+#[cfg(test)]
+#[test]
+fn engine_off_the_bridge() {
+    let scratch = Scratch::new("sandbox_engine_off_the_bridge");
+    needs_docker();
+    needs_image(DIND);
+    let text = format!(
+        "image = \"{IMAGE}\"\nimages = [\"{DIND}\"]\nnetwork = true\nactions = [\"run\"]\n\n[docker]\n{}",
+        engine_table()
+    );
+    let grants =
+        crate::grants::read_grants(&scratch.write("grants.toml", text)).expect("the grants");
+    let mut sandbox = Sandbox::new(&grants, &scratch.path("run.toml"));
+    let ran = done(sandbox.run_in(
+        in_dind("build"),
+        "docker version --format '{{.Server.Version}}'",
+    ));
+    assert_eq!(ran.status, 0, "{}", ran.output);
+
+    let network = format!("agconflo-{}-build", run_id(&scratch.path("run.toml")));
+    let attached = |container: &str| {
+        let listed = docker(&[
+            "inspect",
+            "--format",
+            "{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}",
+            container,
+        ]);
+        let mut names: Vec<String> = String::from_utf8_lossy(&listed.stdout)
+            .split_whitespace()
+            .map(str::to_owned)
+            .collect();
+        names.sort();
+        names
+    };
+    let container = sandbox
+        .container_named("build")
+        .expect("a container")
+        .to_owned();
+    assert_eq!(attached(&container), [network.clone(), "bridge".to_owned()]);
+    assert_eq!(
+        attached(&format!(
+            "agconflo-engine-{}-build",
+            run_id(&scratch.path("run.toml"))
+        )),
+        [network]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn engine_removed() {
+    let scratch = Scratch::new("sandbox_engine_removed");
+    let record = scratch.path("run.toml");
+    let run = run_id(&record);
+    let ours = format!("{LABEL}={}", label(&record));
+    let theirs = format!("{LABEL}={}", label(&scratch.path("other.toml")));
+    let left = format!("agconflo-left-{run}");
+    let other = format!("agconflo-other-{run}");
+    needs_docker();
+    docker(&["network", "create", "--internal", "--label", &ours, &left]);
+    docker(&["volume", "create", "--label", &ours, &left]);
+    docker(&[
+        "network",
+        "create",
+        "--internal",
+        "--label",
+        &theirs,
+        &other,
+    ]);
+    assert_eq!(
+        networks_and_volumes(&record),
+        (vec![left.clone()], vec![left.clone()])
+    );
+
+    {
+        let mut sandbox = engined(&scratch, &[], &engine_table());
+        done(sandbox.run_in(in_dind("build"), "true"));
+        assert_eq!(
+            networks_and_volumes(&record),
+            (
+                vec![format!("agconflo-{run}-build")],
+                vec![format!("agconflo-{run}-build-tmp")]
+            )
+        );
+        assert_eq!(labelled(&record).len(), 2);
+    }
+    let theirs_left = docker(&["network", "inspect", "--format", "{{.Name}}", &other]);
+    docker(&["network", "rm", &other]);
+    assert_eq!(labelled(&record), Vec::<String>::new());
+    assert_eq!(networks_and_volumes(&record), (Vec::new(), Vec::new()));
+    assert_eq!(String::from_utf8_lossy(&theirs_left.stdout).trim(), other);
+}
+
+#[cfg(test)]
+#[test]
+fn engine_failure_reported() {
+    let scratch = Scratch::new("sandbox_engine_failure_reported");
+    let record = scratch.path("run.toml");
+    let absent = format!("python@sha256:{}", "0".repeat(64));
+    let cases = [
+        (format!("image = \"{IMAGE}\"\n{}", confinement()), "dockerd"),
+        (
+            format!("image = \"{DIND}\"\nruntime = \"runc\"\n"),
+            "stopped before it answered",
+        ),
+        (
+            format!(
+                "{}images = [\"{absent}\"]\n",
+                engine_table().replace(&format!("images = [\"{IMAGE}\"]\n"), "")
+            ),
+            "could not be loaded",
+        ),
+    ];
+    for (table, said) in cases {
+        {
+            let mut sandbox = engined(&scratch, &[("project", true)], &table);
+            match sandbox.run_in(in_dind("build"), "echo ran") {
+                Err(EngineFailure { message }) => {
+                    assert!(message.contains(said), "{table}: {message}");
+                    if said == "could not be loaded" {
+                        assert!(message.contains(&absent), "{message}");
+                    }
+                }
+                Ok(done) => panic!("expected the engine's failure for {table}, got {done:?}"),
+            }
+        }
+        assert_eq!(labelled(&record), Vec::<String>::new(), "{table}");
+        assert_eq!(
+            networks_and_volumes(&record),
+            (Vec::new(), Vec::new()),
+            "{table}"
+        );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn no_engine_ungranted() {
+    let scratch = Scratch::new("sandbox_no_engine_ungranted");
+    let record = scratch.path("run.toml");
+    let mut sandbox = sandbox(&scratch, &[], false, CommandLimits::default());
+    let ran = done(sandbox.run("echo \"${DOCKER_HOST-unset}\""));
+    assert_eq!(ran.output, "unset\n");
+    assert_eq!(labelled(&record).len(), 1);
+    assert_eq!(networks_and_volumes(&record), (Vec::new(), Vec::new()));
+}
+
+#[cfg(test)]
+#[test]
+fn docker_ready() {
+    let scratch = Scratch::new("sandbox_docker_ready");
+    let sandbox = sandbox(&scratch, &[], false, CommandLimits::default());
+    needs_image(DIND);
+    let absent = format!("python@sha256:{}", "0".repeat(64));
+    let engine = |runtime: Option<&str>, images: &[&str]| Docker {
+        image: DIND.to_owned(),
+        runtime: runtime.map(str::to_owned),
+        privileged: runtime.is_none(),
+        images: images.iter().map(|image| (*image).to_owned()).collect(),
+    };
+
+    assert_eq!(
+        sandbox.ready_docker(&engine(Some("no-such-runtime"), &[IMAGE, &absent])),
+        [
+            NotReady::NoRuntime {
+                runtime: "no-such-runtime".to_owned()
+            },
+            NotReady::Absent {
+                image: absent.clone()
+            },
+        ]
+    );
+    assert_eq!(
+        sandbox.ready_docker(&engine(Some("runc"), &[IMAGE, PYTHON])),
+        []
+    );
+    assert_eq!(sandbox.ready_docker(&engine(None, &[IMAGE])), []);
+
+    let unreachable = Sandbox::new(
+        &grants(&scratch, &[], false, CommandLimits::default()),
+        &scratch.path("run.toml"),
+    )
+    .with_env("DOCKER_HOST", "tcp://127.0.0.1:1");
+    let faults = unreachable.ready_docker(&engine(Some("runc"), &[IMAGE, &absent]));
+    assert!(
+        matches!(faults.as_slice(), [NotReady::Engine(_)]),
+        "{faults:?}"
+    );
+}
+
+/// A tar entry of ustar's form: `name`'s header, with the size of `content`
+/// and its checksum, then `content` padded to whole blocks.
+#[cfg(test)]
+fn tar_entry(name: &str, content: &[u8]) -> Vec<u8> {
+    let mut header = [0u8; 512];
+    header[..name.len()].copy_from_slice(name.as_bytes());
+    header[100..108].copy_from_slice(b"0000644\0");
+    header[124..136].copy_from_slice(format!("{:011o}\0", content.len()).as_bytes());
+    header[156] = b'0';
+    header[257..265].copy_from_slice(b"ustar\x0000");
+    header[148..156].copy_from_slice(b"        ");
+    let sum: u32 = header.iter().map(|&byte| u32::from(byte)).sum();
+    header[148..156].copy_from_slice(format!("{sum:06o}\0 ").as_bytes());
+    let mut entry = header.to_vec();
+    entry.extend_from_slice(content);
+    entry.resize(512 + content.len().div_ceil(512) * 512, 0);
+    entry
+}
+
+/// Each entry of the tar archive `archive`, as its name and content, each
+/// header's checksum found right - or a panic naming what is wrong.
+#[cfg(test)]
+fn tar_entries(archive: &[u8]) -> Vec<(String, Vec<u8>)> {
+    let mut entries = Vec::new();
+    let mut at = 0;
+    loop {
+        let header: &[u8; 512] = archive[at..at + 512].try_into().expect("a whole header");
+        if header.iter().all(|&byte| byte == 0) {
+            assert!(
+                archive[at..].iter().all(|&byte| byte == 0),
+                "only zeros after the end"
+            );
+            return entries;
+        }
+        let mut blank = *header;
+        blank[148..156].copy_from_slice(b"        ");
+        let sum: u32 = blank.iter().map(|&byte| u32::from(byte)).sum();
+        let written = String::from_utf8_lossy(&header[148..154]).into_owned();
+        assert_eq!(
+            u32::from_str_radix(&written, 8),
+            Ok(sum),
+            "the checksum of {}",
+            entry_name(header)
+        );
+        let size = entry_size(header).expect("a size") as usize;
+        entries.push((
+            entry_name(header),
+            archive[at + 512..at + 512 + size].to_vec(),
+        ));
+        at += 512 + size.div_ceil(512) * 512;
+    }
+}
+
+#[cfg(test)]
+const INDEX: &str = r#"{"schemaVersion":2,"manifests":[{"mediaType":"application/vnd.oci.image.index.v1+json","digest":"sha256:294b","size":9218},{"digest":"sha256:aaaa","size":1,"annotations":{"kept":"yes"}}]}"#;
+
+#[cfg(test)]
+proptest::proptest! {
+    #[test]
+    fn named_annotates_only_the_index(
+        before in proptest::collection::vec(proptest::collection::vec(proptest::num::u8::ANY, 0..1500), 0..4),
+        after in proptest::collection::vec(proptest::collection::vec(proptest::num::u8::ANY, 0..1500), 0..4),
+    ) {
+        let mut archive = Vec::new();
+        let mut expected = Vec::new();
+        for (n, content) in before.iter().enumerate() {
+            archive.extend(tar_entry(&format!("blobs/sha256/b{n}"), content));
+            expected.push((format!("blobs/sha256/b{n}"), content.clone()));
+        }
+        archive.extend(tar_entry("index.json", INDEX.as_bytes()));
+        for (n, content) in after.iter().enumerate() {
+            archive.extend(tar_entry(&format!("blobs/sha256/a{n}"), content));
+        }
+        archive.extend([0u8; 1024]);
+        let mut out = Vec::new();
+        named(archive.as_slice(), &mut out, IMAGE).expect("the archive named");
+
+        let entries = tar_entries(&out);
+        let index = entries.iter().position(|(name, _)| name == "index.json").expect("index.json");
+        proptest::prop_assert_eq!(&entries[..index], expected.as_slice());
+        for (n, content) in after.iter().enumerate() {
+            proptest::prop_assert_eq!(&entries[index + 1 + n], &(format!("blobs/sha256/a{n}"), content.clone()));
+        }
+        let written: serde_json::Value = serde_json::from_slice(&entries[index].1).expect("JSON");
+        let manifests = written["manifests"].as_array().expect("manifests");
+        proptest::prop_assert_eq!(manifests.len(), 2);
+        for manifest in manifests {
+            proptest::prop_assert_eq!(manifest["annotations"][IMAGE_NAME].as_str(), Some(IMAGE));
+        }
+        proptest::prop_assert_eq!(manifests[1]["annotations"]["kept"].as_str(), Some("yes"));
+        proptest::prop_assert_eq!(manifests[0]["digest"].as_str(), Some("sha256:294b"));
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn named_refuses_broken_archives() {
+    let refused = |archive: Vec<u8>| {
+        named(archive.as_slice(), Vec::new(), IMAGE)
+            .expect_err("the archive refused")
+            .to_string()
+    };
+    let blob = tar_entry("blobs/sha256/b", b"layer");
+    let index = tar_entry("index.json", INDEX.as_bytes());
+    let end = [0u8; 1024];
+
+    let without = [blob.clone(), end.to_vec()].concat();
+    assert!(refused(without).contains("holds no index.json"));
+    let cut = [blob.clone(), index.clone()].concat();
+    assert!(refused(cut[..cut.len() - 300].to_vec()).contains("ended"));
+    assert!(refused(blob[..700].to_vec()).contains("ended"));
+    let unindexed = [tar_entry("index.json", b"[1, 2]"), end.to_vec()].concat();
+    assert!(refused(unindexed).contains("no image index"));
+    let whole = [blob, index, end.to_vec()].concat();
+    assert!(named(whole.as_slice(), Vec::new(), IMAGE).is_ok());
 }

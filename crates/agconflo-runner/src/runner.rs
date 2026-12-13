@@ -435,18 +435,14 @@ async fn answer_in<C: Container>(
 }
 
 /// Every reason a run of the project `sources` names would be refused that
-/// does not depend on its arguments or a record: the project's fault or the
-/// model mapping's, then every wiring defect and every script's fault of each
-/// workflow it may invoke as well as its own, then the grants' absence or fault
-/// and every tool of any of them they do not provide for. Empty when there is
-/// none. Nothing runs, no file is written, and the engine is asked whether the
-/// image is ready and nothing else.
+/// does not depend on its arguments or a record, empty when there is none.
+/// Nothing runs or is written; the engine is asked only what it holds.
 pub fn check(sources: Sources<'_>) -> Vec<Finding> {
     check_in(sources, Sandbox::new)
 }
 
 /// [`check`], asking the container `make` makes whether its image is ready.
-// @What would refuse a run found without running it,IMPL_RUNNER_CHECK,impl,[CREQ_RUNNER_CHECKS, CREQ_RUNNER_CHECKS_TOOLS, CREQ_RUNNER_CHECKS_TOOL_ENVIRONMENT, CREQ_RUNNER_CHECKS_INVOKED],[DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN, DEC_ONE_GRANT_FOR_AN_INVOCATION]
+// @What would refuse a run found without running it,IMPL_RUNNER_CHECK,impl,[CREQ_RUNNER_CHECKS, CREQ_RUNNER_CHECKS_TOOLS, CREQ_RUNNER_CHECKS_TOOL_ENVIRONMENT, CREQ_RUNNER_CHECKS_INVOKED, CREQ_RUNNER_CHECKS_DOCKER],[DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN, DEC_ONE_GRANT_FOR_AN_INVOCATION]
 fn check_in<C: Container>(
     sources: Sources<'_>,
     make: impl FnOnce(&Grants, &Path) -> C,
@@ -609,7 +605,7 @@ struct Prepared<C> {
 /// grants. Refused for the grants' absence when a project names a tool, for
 /// grants that cannot be read, and for every tool they do not provide for; an
 /// engine out of reach refuses only when `unreachable` says it does.
-// @Grants read and the run's tools provided for before anything else,IMPL_RUNNER_PREPARED,impl,[CREQ_RUNNER_REFUSES_WITHOUT_GRANTS, CREQ_RUNNER_REFUSES_UNGRANTED, CREQ_RUNNER_REFUSES_UNGRANTED_IMAGE, CREQ_RUNNER_CHECKS_INVOKED],[DEC_GRANTS_IN_A_FILE_OF_THEIR_OWN, DEC_IMAGE_BY_DIGEST_NEVER_PULLED, DEC_GRANTS_LIST_IMAGES, DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN, DEC_ONE_GRANT_FOR_AN_INVOCATION]
+// @Grants read and the run's tools provided for before anything else,IMPL_RUNNER_PREPARED,impl,[CREQ_RUNNER_REFUSES_WITHOUT_GRANTS, CREQ_RUNNER_REFUSES_UNGRANTED, CREQ_RUNNER_REFUSES_UNGRANTED_IMAGE, CREQ_RUNNER_CHECKS_INVOKED, CREQ_RUNNER_REFUSES_UNREADY_DOCKER],[DEC_GRANTS_IN_A_FILE_OF_THEIR_OWN, DEC_IMAGE_BY_DIGEST_NEVER_PULLED, DEC_GRANTS_LIST_IMAGES, DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN, DEC_ONE_GRANT_FOR_AN_INVOCATION]
 fn prepared<C: Container>(
     sources: Sources<'_>,
     projects: &Projects,
@@ -697,15 +693,29 @@ fn ungranted(projects: &Projects, grants: &Grants, container: &impl Container) -
             }
         }
     }
+    let mut reached = true;
     for image in images {
         match container.ready(image) {
             Ok(()) => {}
             Err(why @ NotReady::Engine(_)) => {
                 faults.push(ToolFault::NotReady(why));
+                reached = false;
                 break;
             }
             Err(why) => faults.push(ToolFault::NotReady(why)),
         }
+    }
+    let tools = projects.each().any(|project| !project.tools().is_empty());
+    if let Some(docker) = grants.docker()
+        && reached
+        && tools
+    {
+        faults.extend(
+            container
+                .ready_docker(docker)
+                .into_iter()
+                .map(ToolFault::NotReady),
+        );
     }
     faults
 }
@@ -2675,6 +2685,74 @@ fn refuses_ungranted_image() {
         "",
     );
     awaiting(start(&manifest, echoing()));
+}
+
+#[cfg(test)]
+#[test]
+fn docker_not_ready_refused() {
+    let scratch = Scratch::new("docker_not_ready_refused");
+    let manifest = tooled(
+        &scratch,
+        TOOL_FLOW,
+        &["review"],
+        &[("fetch", "read"), ("exec", "run")],
+        "",
+    );
+    let record = scratch.path("run.toml");
+    let docker = format!("\n[docker]\nimage = \"{IMAGE}\"\nruntime = \"sysbox-runc\"\n");
+    let with = scratch.write(
+        "with.toml",
+        format!("image = \"{IMAGE}\"\nactions = [\"read\", \"run\"]\n{docker}"),
+    );
+    let without = granting(&scratch, "\"read\", \"run\"");
+    let sources = |grants| Sources {
+        manifest: &manifest,
+        models: None,
+        grants: Some(grants),
+    };
+    let missing = NotReady::NoRuntime {
+        runtime: "sysbox-runc".to_owned(),
+    };
+    let unready = || echoing().docker_not_ready(vec![missing.clone()]);
+
+    let stand_in = unready();
+    let started = runtime().block_on(start_in(sources(&with), &record, &brief("x"), |_, _| {
+        stand_in.clone()
+    }));
+    match started {
+        Err(Refusal::Ungranted(faults)) => {
+            assert_eq!(faults, [ToolFault::NotReady(missing.clone())]);
+        }
+        other => panic!("expected the engine refused, got {other:?}"),
+    }
+    assert!(!record.exists());
+    assert_eq!(stand_in.asked(), [Asked::Ready, Asked::ReadyDocker]);
+
+    let findings = check_in(sources(&with), |_, _| unready());
+    assert!(
+        matches!(
+            findings.as_slice(),
+            [Finding::Tool(ToolFault::NotReady(NotReady::NoRuntime { runtime }))] if runtime == "sysbox-runc"
+        ),
+        "{findings:?}"
+    );
+
+    // Without the grant, the same stand-in is never asked about an engine.
+    let stand_in = unready();
+    awaiting(
+        runtime().block_on(start_in(sources(&without), &record, &brief("x"), |_, _| {
+            stand_in.clone()
+        })),
+    );
+    assert!(!stand_in.asked().contains(&Asked::ReadyDocker));
+    std::fs::remove_file(&record).expect("the record removed");
+
+    // The engine found makeable, the run starts.
+    awaiting(
+        runtime().block_on(start_in(sources(&with), &record, &brief("x"), |_, _| {
+            echoing()
+        })),
+    );
 }
 
 #[cfg(test)]

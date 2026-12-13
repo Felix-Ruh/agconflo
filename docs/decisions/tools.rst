@@ -689,3 +689,88 @@ grant a copy.
    Tools reading another variable - ``GIT_SSL_CAINFO``,
    ``REQUESTS_CA_BUNDLE``, ``NODE_EXTRA_CA_CERTS`` - were not measured and
    are not set.
+
+.. dec:: A tool container's Docker engine is its own, beside it
+   :id: DEC_ENGINE_BESIDE_EACH_CONTAINER
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supported_by: EVD_ENGINE_BESIDE_A_STEP_CONFINED, EVD_ENGINE_PRIVILEGED_IN_A_CONFINED_DAEMON, EVD_ENGINE_SLOWED_WITHOUT_TLS_OFF
+   :statement: Agconflo shall give each tool container whose grants give a container engine a Docker engine of its own, in a container beside it on a network that joins the two alone, which its steps reach through DOCKER_HOST.
+
+   A step stays locked down (``DEC_CONTAINER_LOCKED_DOWN``) and asks another
+   container to start its containers. That engine mounts the granted folders
+   as the step's container does, at the same paths, so a path a step hands to
+   ``docker run`` means there what it means in the step
+   (``EVD_ENGINE_BESIDE_A_STEP_CONFINED``); its network is internal, so
+   neither it nor anything it starts reaches anything else.
+
+   One engine per container, not per run: tools naming different containers
+   see nothing of each other's (``DEC_ONE_CONTAINER_PER_NAME``), and an
+   engine shared between them would hold what each one's containers left and
+   could share the ``/tmp`` of one of them only. It costs an engine's start
+   per container, measured at under two seconds once its daemon is told that
+   it listens without TLS on purpose (``EVD_ENGINE_SLOWED_WITHOUT_TLS_OFF``).
+
+   The machine's own engine, its socket mounted into the step, was the first
+   alternative: whatever reaches it reaches the whole machine, as root, which
+   ``STKH_TOOLS_CONFINED`` refuses. A step performed by the run's caller
+   outside any container was the second: the code a model wrote would run
+   unconfined. An engine inside the step's own container was the third: the
+   step would need root and capabilities, the lock-down given up for every
+   step of the container.
+
+.. dec:: A tool container's Docker engine runs under what the grants say confines it
+   :id: DEC_ENGINE_CONFINED_AS_GRANTED
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supported_by: EVD_ENGINE_BESIDE_A_STEP_CONFINED, EVD_ENGINE_PRIVILEGED_IN_A_CONFINED_DAEMON
+   :statement: Agconflo shall start a tool container's Docker engine under the runtime its grants name or privileged where they say so, refuse grants saying neither, and refuse a run whose runtime the container engine lacks.
+
+   A Docker engine needs privileges to run, and what confines one is a fact
+   of the machine. On an engine with Sysbox's runtime, ``sysbox-runc``, it
+   runs unprivileged and a privileged container it starts sees the engine's
+   root, not the machine's (``EVD_ENGINE_BESIDE_A_STEP_CONFINED``). Where the
+   daemon is itself confined - a system container, as dsh's is - it runs
+   privileged inside that confinement and is kept to it
+   (``EVD_ENGINE_PRIVILEGED_IN_A_CONFINED_DAEMON``).
+
+   Agconflo can check that a runtime exists, and does before the run. It
+   cannot check that a daemon is confined, so ``privileged = true`` is the
+   person's statement that it is; on a machine whose daemon is not, it gives
+   the engine root there, as the grants file's usage says. Detecting either
+   was the alternative, and nothing the daemon reports tells a confined one
+   apart reliably. Privileged by default was the other, root on every machine
+   without Sysbox.
+
+.. dec:: The images a Docker engine needs are loaded into it, never pulled
+   :id: DEC_ENGINE_IMAGES_LOADED
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supported_by: EVD_SAVED_IMAGE_LOSES_ITS_DIGEST_NAME
+   :statement: Agconflo shall load into a tool container's Docker engine each image its grants name for it, saved from the person's own engine under the reference the grants name it by, and give that engine no network.
+
+   Pulling them would need the network, and then everything the engine
+   starts could reach out, though the step was granted no network. Loading
+   them from the person's engine keeps the rule every image follows: named by
+   its digest and never pulled (``DEC_IMAGE_BY_DIGEST_NEVER_PULLED``).
+
+   An image saved by its digest alone is loaded without its name, and an
+   engine asked for it by that digest then tries to pull it
+   (``EVD_SAVED_IMAGE_LOSES_ITS_DIGEST_NAME``). The saved archive's index is
+   annotated with the reference before it is loaded, and the engine names the
+   image by it. An image named by an image id names nothing to load it under,
+   so the grants refuse one.
+
+.. dec:: A tool container with a Docker engine shares its /tmp with that engine
+   :id: DEC_ENGINE_SHARES_TMP
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supported_by: EVD_ENGINE_BESIDE_A_STEP_CONFINED
+   :statement: Agconflo shall give a tool container that has a Docker engine a /tmp in memory, of the size the grants give, that its engine sees at /tmp too.
+
+   What a step's command hands ``docker run`` is often under ``/tmp``, a
+   test's scratch folder among them, and a container's own ``/tmp`` is not
+   anywhere the engine can mount. A volume held in memory, limited to the
+   grants' size, is mounted at ``/tmp`` in both
+   (``EVD_ENGINE_BESIDE_A_STEP_CONFINED``), so ``DEC_TMP_LIMITED_BY_GRANTS``
+   holds as it did. The volume is the container's alone, like its engine.

@@ -9,13 +9,21 @@ grant.
 .. usage:: A grants file says what a run's tools may reach
    :id: USE_GRANTS
    :written_in: grants
-   :specified_by: CREQ_GRANTS_READS, CREQ_GRANTS_READS_IMAGES, CREQ_GRANTS_READS_TMP_LIMIT, CREQ_GRANTS_READS_TRUST, CREQ_GRANTS_REFUSES_TAGGED_IMAGE, CREQ_GRANTS_REFUSES_TAGGED_IMAGES, CREQ_GRANTS_REFUSES_BAD_FOLDER, CREQ_GRANTS_REFUSES_BAD_TRUST, CREQ_COMMAND_READS_GRANTS, CREQ_PERFORMER_REFUSES_PATH, CREQ_SANDBOX_LOCKED_DOWN, CREQ_SANDBOX_TIME_LIMIT, CREQ_SANDBOX_OUTPUT_LIMIT, CREQ_SANDBOX_TMP_LIMIT, CREQ_SANDBOX_TRUSTS_GRANTED
+   :specified_by: CREQ_GRANTS_READS, CREQ_GRANTS_READS_IMAGES, CREQ_GRANTS_READS_TMP_LIMIT, CREQ_GRANTS_READS_TRUST, CREQ_GRANTS_READS_DOCKER, CREQ_GRANTS_REFUSES_TAGGED_IMAGE, CREQ_GRANTS_REFUSES_TAGGED_IMAGES, CREQ_GRANTS_REFUSES_BAD_FOLDER, CREQ_GRANTS_REFUSES_BAD_TRUST, CREQ_GRANTS_REFUSES_BAD_DOCKER, CREQ_COMMAND_READS_GRANTS, CREQ_PERFORMER_REFUSES_PATH, CREQ_SANDBOX_LOCKED_DOWN, CREQ_SANDBOX_TIME_LIMIT, CREQ_SANDBOX_OUTPUT_LIMIT, CREQ_SANDBOX_TMP_LIMIT, CREQ_SANDBOX_TRUSTS_GRANTED, CREQ_SANDBOX_ENGINE_BESIDE, CREQ_SANDBOX_ENGINE_LOADED
    :concerns: TOOL_DOCKER
 
    Given with ``--grants`` to every command, ``check`` included. A folder is
    mounted at ``/work/<name>``; a path a tool is given names the folder and a
    place in it, ``project/src/main.c``, and a command runs in ``/work``.
    ``trust`` names the certificates of a proxy that intercepts TLS.
+
+   ``[docker]`` gives each container a Docker engine of its own, which its
+   steps reach through ``DOCKER_HOST``: it sees the folders and ``/tmp`` as
+   the step does, has no network, and holds the images ``images`` names,
+   loaded from the person's engine. ``runtime`` names what confines it;
+   ``privileged = true`` instead is only for a Docker daemon that is itself
+   confined, as dsh's is, and on any other gives the engine root on the
+   machine.
 
    .. code-block:: toml
 
@@ -34,10 +42,15 @@ grant.
       output = 16384                       # the bytes a step gives back
       tmp = 268435456                      # the bytes /tmp may hold
 
+      [docker]                             # none unless given
+      image = "docker@sha256:4dda1d83098d4c558ba4699e172b396c85b8c1f93e2f7bd8ad58ab266d902b34"
+      runtime = "sysbox-runc"              # or privileged = true
+      images = ["alpine@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6"]
+
 .. usage:: Every image a grants file names is pulled before a run
    :id: USE_GRANTS_IMAGES_PULLED
    :written_in: command
-   :specified_by: CREQ_SANDBOX_IMAGE_READY, CREQ_SANDBOX_EACH_IMAGE_READY, CREQ_RUNNER_REFUSES_UNGRANTED_IMAGE
+   :specified_by: CREQ_SANDBOX_IMAGE_READY, CREQ_SANDBOX_EACH_IMAGE_READY, CREQ_SANDBOX_DOCKER_READY, CREQ_RUNNER_REFUSES_UNGRANTED_IMAGE, CREQ_RUNNER_REFUSES_UNREADY_DOCKER
    :concerns: TOOL_DOCKER
 
    The engine never pulls an image, and a run whose image is absent is

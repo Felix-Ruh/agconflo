@@ -13,8 +13,9 @@ Two requirements of ``components/tools`` are revised in the same change, each
 by its record in ``decisions/changes``: ``CREQ_SANDBOX_STEP_USER`` and
 ``CREQ_RUNNER_REFUSES_UNGRANTED``.
 
-The last three are ``ARCH_TOOL_TRUST``'s, allocated to the grants reader and
-the sandbox.
+The three after them are ``ARCH_TOOL_TRUST``'s, allocated to the grants reader
+and the sandbox, and the last nine ``ARCH_TOOL_CONTAINERS``', allocated to the
+grants reader, the sandbox and the runner.
 
 .. comp_req:: A manifest gives each tool the image and the container its entry names
    :id: CREQ_PROJECT_READS_TOOL_ENVIRONMENT
@@ -294,3 +295,177 @@ the sandbox.
    - **The variable set without the mount**, or the mount made in one
      container of a run and not in another.
    - **A step without trust given one**, where the grants name none.
+
+.. comp_req:: A grants file gives the Docker engine it grants
+   :id: CREQ_GRANTS_READS_DOCKER
+   :derived_from: FEAT_TOOL_RUNS_CONTAINERS, FEAT_TOOL_CONTAINERS_CONFINED
+   :allocated_to: COMP_GRANTS_READER
+   :ears_pattern: event
+   :statement: When a grants file is read, Grants reader shall give the Docker engine it grants, as its image, the runtime it names or whether it is privileged and the images to load into it, and none when it grants none.
+
+   ``DEC_ENGINE_CONFINED_AS_GRANTED``, ``DEC_ENGINE_IMAGES_LOADED``: a
+   ``docker`` table of ``image``, ``runtime``, ``privileged`` and ``images``,
+   the last three optional, written as a table or inline.
+
+   Failure modes:
+
+   - **An engine read where none is granted**, and every run made to start
+     one.
+   - **The images to load dropped**, and a step's ``docker run --pull never``
+     failing in an empty engine.
+
+.. comp_req:: A Docker engine granted in a way it cannot be made is refused at its key
+   :id: CREQ_GRANTS_REFUSES_BAD_DOCKER
+   :derived_from: FEAT_TOOL_CONTAINERS_CONFINED, FEAT_TOOL_GRANTS_UNREADABLE_REFUSED
+   :allocated_to: COMP_GRANTS_READER
+   :ears_pattern: unwanted
+   :statement: If a grants file grants a Docker engine with no pinned image or nothing confining it or a runtime that is no plain name or an image to load named by an image id, then Grants reader shall refuse it at that key.
+
+   A key the table does not hold is refused as any other is
+   (``CREQ_GRANTS_REFUSES_UNREADABLE``). An engine confined by nothing would run either without the privileges a
+   Docker engine needs, failing at the first step, or with privileges nobody
+   granted; the grants say which (``DEC_ENGINE_CONFINED_AS_GRANTED``). An image
+   id names nothing to load an image under (``DEC_ENGINE_IMAGES_LOADED``). A
+   runtime is passed to the engine as an argument, and a name with a space or
+   a comma, or one starting with ``-``, is not one.
+
+   Failure modes:
+
+   - **An unconfined engine accepted**, and found only when it fails to start.
+   - **A tagged engine image accepted**, and another image run by the next
+     run (``DEC_IMAGE_BY_DIGEST_NEVER_PULLED``).
+   - **An image id among the images to load accepted**, and loaded under no
+     name a step can ask for.
+
+.. comp_req:: A container is made with a Docker engine beside it when the grants give one
+   :id: CREQ_SANDBOX_ENGINE_BESIDE
+   :derived_from: FEAT_TOOL_RUNS_CONTAINERS, FEAT_TOOL_CONTAINERS_CONFINED
+   :allocated_to: COMP_SANDBOX
+   :ears_pattern: event
+   :statement: When a container is made for a run whose grants give a Docker engine, Sandbox shall first make it an engine of its own that sees the granted folders and its /tmp as it does, runs as the grants say and reaches nothing else.
+
+   ``DEC_ENGINE_BESIDE_EACH_CONTAINER``, ``DEC_ENGINE_CONFINED_AS_GRANTED``,
+   ``DEC_ENGINE_SHARES_TMP``: the container's steps reach the engine through
+   ``DOCKER_HOST``. It is ``dockerd`` of the grants' image,
+   told it listens without TLS on purpose, named ``agconflo-engine-``, the
+   run's eight digits, ``-`` and its container's name, which no container's
+   name can equal, labelled with the run's record file, on an internal network
+   named after the container, with a volume in memory named after it with
+   ``-tmp``. Where the network is granted, the container is joined to the
+   bridge as well; the engine never is.
+
+   Failure modes:
+
+   - **The engine on the bridge**, and everything a step starts reaching out
+     though no network was granted.
+   - **A folder mounted writable in the engine** that the grants made
+     read-only for the step.
+   - **The container's /tmp not the engine's**, and a test's scratch folder
+     handed to ``docker run`` found empty.
+   - **One engine for every container of a run**, and one tool seeing what
+     another's containers left.
+
+.. comp_req:: A Docker engine holds the images the grants name for it
+   :id: CREQ_SANDBOX_ENGINE_LOADED
+   :derived_from: FEAT_TOOL_RUNS_CONTAINERS
+   :allocated_to: COMP_SANDBOX
+   :ears_pattern: event
+   :statement: When a Docker engine is made, Sandbox shall load into it each image the grants name for it, under the reference the grants name it by, without pulling any.
+
+   ``DEC_ENGINE_IMAGES_LOADED``: each is saved from the container engine the
+   sandbox uses, its archive's index annotated with the reference, and loaded
+   before any step runs.
+
+   Failure modes:
+
+   - **An image loaded without its name** (``EVD_SAVED_IMAGE_LOSES_ITS_DIGEST_NAME``),
+     and a step asking for it by digest failing to pull it.
+   - **The saved archive changed beyond its index**, and the image loaded
+     altered or refused.
+
+.. comp_req:: A Docker engine that cannot be made or loaded is the engine's failure
+   :id: CREQ_SANDBOX_ENGINE_FAILURE
+   :derived_from: FEAT_TOOL_ENGINE_FAILURE_LEAVES_THE_STEP
+   :allocated_to: COMP_SANDBOX
+   :ears_pattern: unwanted
+   :statement: If a Docker engine cannot be made or stops or does not answer within 120 seconds or an image cannot be loaded into it, then Sandbox shall report the engine's failure naming the engine or the image and what was said.
+
+   What ``CREQ_SANDBOX_ENGINE_FAILURE_APART`` holds of a container, for its
+   engine: the step was never performed, so it has no status or output. An
+   engine that stopped is told by its log's last lines.
+
+   Failure modes:
+
+   - **A step performed without its engine**, and its ``docker run`` failing
+     as the step's own error.
+   - **A wait without end** for an engine that stopped at its start.
+   - **A failure without the engine's own words**, leaving its cause unknown.
+
+.. comp_req:: A Docker engine is removed with its network and its /tmp
+   :id: CREQ_SANDBOX_ENGINE_REMOVED
+   :derived_from: FEAT_TOOL_KEPT_TO_ITS_GRANT
+   :allocated_to: COMP_SANDBOX
+   :ears_pattern: event
+   :statement: When the start or resume or answer that made a Docker engine stops, Sandbox shall remove it with its network and volume, and remove every network and volume labelled with a run's record file before its first container.
+
+   What ``CREQ_SANDBOX_REMOVED_AT_THE_END`` and
+   ``CREQ_SANDBOX_REMOVES_LEFTOVERS`` hold of a container, for what is made
+   beside it, whatever made the call stop, and however far the making got; a
+   killed run's engine is a container labelled as the run's, and goes with
+   them.
+
+   Failure modes:
+
+   - **A network or volume left** after every call, and the machine filling
+     with them.
+   - **A killed run's network left**, and the next call refused for its name.
+   - **Another run's network or volume removed.**
+
+.. comp_req:: A Docker engine that cannot be made is reported before the run
+   :id: CREQ_SANDBOX_DOCKER_READY
+   :derived_from: FEAT_TOOL_ENVIRONMENT_UNGRANTED_REFUSED
+   :allocated_to: COMP_SANDBOX
+   :ears_pattern: unwanted
+   :statement: If the grants give a Docker engine whose image or an image to load is not present or whose runtime the container engine lacks, then Sandbox shall report each such fault when asked, without pulling an image or making anything.
+
+   What ``CREQ_SANDBOX_EACH_IMAGE_READY`` holds of a tool's image, for the
+   engine's (``DEC_IMAGE_BY_DIGEST_NEVER_PULLED``,
+   ``DEC_ENGINE_CONFINED_AS_GRANTED``). An engine that cannot be reached is
+   reported once, and nothing more asked.
+
+   Failure modes:
+
+   - **A missing runtime found at the first step**, after every step before
+     it was paid for.
+   - **Only the first absent image reported.**
+
+.. comp_req:: A run whose Docker engine cannot be made is refused
+   :id: CREQ_RUNNER_REFUSES_UNREADY_DOCKER
+   :derived_from: FEAT_TOOL_ENVIRONMENT_UNGRANTED_REFUSED
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If a run naming a tool has grants giving a Docker engine the sandbox reports cannot be made, then Runner shall refuse the run before any node runs naming each fault.
+
+   Found with the tools' images, before the record file is taken, as
+   ``CREQ_RUNNER_REFUSES_UNGRANTED_IMAGE`` finds those. An engine that
+   cannot be reached refuses nothing (``DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN``),
+   and a run naming no tool asks nothing about it.
+
+   Failure modes:
+
+   - **A run started whose first tool step cannot be performed.**
+   - **A run naming no tool refused** for an engine it would never make.
+
+.. comp_req:: A check reports a Docker engine that cannot be made
+   :id: CREQ_RUNNER_CHECKS_DOCKER
+   :derived_from: FEAT_RUNNER_CHECKS_WITHOUT_RUNNING
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When a check is asked for of a manifest naming a tool under grants giving a Docker engine, Runner shall also hand back every fault the sandbox reports of that engine.
+
+   What a run would be refused for is what a check reports, and it is refused
+   for these.
+
+   Failure modes:
+
+   - **A check that passes** for a run then refused for its engine.

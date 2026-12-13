@@ -353,3 +353,25 @@ run one. Several of these constrain each other, or a goal in
    because both can hold without it: tools wrapped in nodes and kept to their
    grant can all run in the one environment the person chose, which is where
    the first slice of tools left them.
+
+.. stkh_req:: A tool can run containers of its own, kept to its grant
+   :id: STKH_TOOL_RUNS_CONTAINERS
+   :stakeholder: user
+   :statement: Agconflo shall let a tool run containers where the person running the workflow grants it, and keep what those containers change within what the tool was granted.
+
+   A project whose build or tests start containers cannot be built or tested
+   by a tool that cannot start one, and a check of such a project run by a
+   tool is only part of the check. A development workflow was shown to need
+   it (``EVD_GATE_NEEDS_A_CONTAINER_ENGINE``), which makes it a goal without
+   asking (``STKH_ENGINE_FROM_WORKFLOW_NEEDS``).
+
+   The second half is what the first must not cost. A container started by a
+   tool is the tool's own act, and what it changes counts as the tool's under
+   ``STKH_TOOLS_CONFINED``; the machine's own container engine reaches the
+   whole machine, so handing it over would meet the first half by breaking
+   that goal.
+
+   It is separate from ``STKH_TOOL_ENVIRONMENT`` because either can hold
+   without the other: a tool can run in the environment its workflow names
+   and still be unable to start a container, and a tool given its own
+   containers could run in one environment for the whole run.

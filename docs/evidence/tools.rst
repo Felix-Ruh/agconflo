@@ -588,3 +588,83 @@ feature, which ``EVD_TOOLS_LIVE_RUN`` records; its project needed no package.
    the first run had written, removed, and the grants without ``trust``: it
    exited 0 too, the model reporting both commands answering "Not determined
    to be an open source project" after "No license provided or found".
+
+.. evd:: A tool step could run only part of Agconflo's commit gate
+   :id: EVD_GATE_NEEDS_A_CONTAINER_ENGINE
+   :concerns: TOOL_DOCKER, TOOL_NEXTEST
+   :evd_kind: measurement
+   :observed_on: 2026-12-12
+   :observation: In the issue workflow's tool image, cargo fmt and clippy passed and the workspace built offline in 20 s, while cargo nextest failed every sandbox test, each starting containers, and the documentation gates could not run.
+
+   Measured for ``Felix-Ruh/agconflo-issues#7``, in a tool container as the
+   sandbox makes one, with no network and no container engine. The issue
+   workflow commits only when the project's checks pass on the final state,
+   so on Agconflo itself it could commit a change that had not passed the
+   gate the repository requires; ``STOPGAP_NO_PROFILE_FOR_AGCONFLO`` keeps it
+   from being run there meanwhile.
+
+.. evd:: A locked-down step used a Docker engine beside it that reached only what the step was granted
+   :id: EVD_ENGINE_BESIDE_A_STEP_CONFINED
+   :concerns: TOOL_DOCKER
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: A locked-down step's docker:dind engine under sysbox-runc on an internal network saw the granted folders and a shared /tmp at the step's paths, kept a read-only folder read-only even to privileged remounts, and nothing more.
+
+   On Linux 7.3 with Docker 29.10.2 and Sysbox CE 0.7.2, in throwaway
+   containers. The step ran as 1000 in the sandbox's lock-down, with
+   ``DOCKER_HOST`` naming the engine; the engine, ``docker:dind`` 29.10.2,
+   mounted the same folders at the same paths and a volume on ``tmpfs`` of 16
+   MiB and mode 1777 at ``/tmp``, which the step mounted too, both on a
+   network created ``--internal``.
+
+   A container the engine started read a granted file and a file the step had
+   written in ``/tmp``, and the step read back what it wrote there. Writing
+   into the folder granted read-only answered "Read-only file system", and so
+   did it from a privileged container after ``mount -o remount,rw``. A
+   privileged container mounting ``/`` listed the engine's files; ``wget`` to
+   a public name found no address, and pulling an image failed to resolve the
+   registry. A file a container wrote as root into the writable folder was
+   root's on the host.
+
+.. evd:: A privileged Docker engine inside a confined daemon was kept to it
+   :id: EVD_ENGINE_PRIVILEGED_IN_A_CONFINED_DAEMON
+   :concerns: TOOL_DOCKER, TOOL_DSH
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: Through dsh's Docker daemon, a Sysbox container without sysbox-runc, a docker:dind engine started privileged answered in 16 s, ran a loaded image, and a privileged container it started saw the engine's root, not the machine's.
+
+   The daemon of ``EVD_DSH_DOCKER_CONFINED``, Docker 29.10.2; the step was
+   ``docker:cli`` locked down as the sandbox locks one, on an internal network
+   with the engine. Its runtimes listed no ``sysbox-runc``, so the engine
+   could not be started under it there. The 16 s were before the engine was
+   told that it listens without TLS on purpose
+   (``EVD_ENGINE_SLOWED_WITHOUT_TLS_OFF``).
+
+.. evd:: An image saved by its digest alone was loaded without its name
+   :id: EVD_SAVED_IMAGE_LOSES_ITS_DIGEST_NAME
+   :concerns: TOOL_DOCKER
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: An image saved by its digest reference was loaded by ID alone, and running that reference with no network failed to reach the registry; with io.containerd.image.name set in the saved index, it was loaded under the reference and ran.
+
+   Saved from Docker 29.10.2 and loaded into ``docker:dind`` 29.10.2 under
+   Sysbox. The archive's ``index.json`` listed one manifest, the image's
+   index, with no annotation naming it. Annotated with the reference in full,
+   ``docker.io/library/alpine@sha256:...``, in a fresh engine, it was named
+   and ran with ``--pull never``; annotated with it as the grants write it,
+   ``alpine@sha256:...``, the engine reported loading it under that
+   reference too. The tests' Python image, 44 MB saved, was saved and loaded
+   in a second each way.
+
+.. evd:: A Docker daemon listening without TLS slowed its own start by 15 s unless told so
+   :id: EVD_ENGINE_SLOWED_WITHOUT_TLS_OFF
+   :concerns: TOOL_DOCKER
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: docker:dind 29.10.2 started with DOCKER_TLS_CERTDIR empty logged "Startup is intentionally being slowed down" and answered after 17 s; started as dockerd --host=tcp://0.0.0.0:2375 --tls=false it answered after 1.7 s.
+
+   Under Sysbox, timed from ``docker run`` to the first ``docker info`` that
+   answered, asked every quarter second. The log named the way out: "You can
+   override this by explicitly specifying '--tls=false'". The engine listens
+   on a network that joins it to one container alone
+   (``DEC_ENGINE_BESIDE_EACH_CONTAINER``).
