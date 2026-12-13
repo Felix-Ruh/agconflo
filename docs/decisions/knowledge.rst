@@ -146,7 +146,8 @@ to answer, and an existing one was taken only where it answered as well
    :id: DEC_ONE_LINE_ENTRY
    :dec_status: accepted
    :decided_on: 2026-12-12
-   :supported_by: EVD_AGENT_FILES_MEASURED, EVD_FRESH_SESSION_RECORDED_A_RULING
+   :supported_by: EVD_AGENT_FILES_MEASURED, EVD_FRESH_SESSION_RECORDED_A_RULING, EVD_DSH_RUNS_THE_REPOSITORYS_HOOKS
+   :concerns: TOOL_CLAUDE_CODE, TOOL_DSH
    :statement: Agconflo shall point an agent at its knowledge with one line naming the graph and the queries for the rules of an activity and for recording what is learned.
 
    The maintainer's words of 2026-12-12: "ok then have a single hint to where
@@ -161,7 +162,9 @@ to answer, and an existing one was taken only where it answered as well
    makes without being told otherwise.
 
    The same line reaches every agent: printed at the start of a Claude Code
-   session by the repository's session-start hook, first in the README for
+   session by the repository's session-start hook, at the start of a dsh
+   session by the same hook, which dsh's hook bridge runs
+   (``EVD_DSH_RUNS_THE_REPOSITORYS_HOOKS``), first in the README for
    anyone who opens the repository, and given to a step of a workflow by its
    workflow. A short instruction file was the alternative: Claude Code loads
    such a file whole into every session, and AGENTS.md and CLAUDE.md both

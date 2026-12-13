@@ -67,6 +67,15 @@ decisions and measurements that name it in ``concerns``
    The agent a maintainer works with in a chat, with its session-start hook,
    its memory and its settings.
 
+.. tool:: DeepSeek Harness (dsh)
+   :id: TOOL_DSH
+
+   The agent a maintainer works with in a chat on the local model, through a
+   web interface. Of the repository's files it would load an AGENTS.md or a
+   CLAUDE.md, which the repository does not keep (``DEC_NO_AGENT_FILES``); the
+   repository's Claude Code hooks reach its sessions through dsh's hook bridge
+   (``EVD_DSH_RUNS_THE_REPOSITORYS_HOOKS``).
+
 .. tool:: The local model server
    :id: TOOL_MODEL_SERVER
 

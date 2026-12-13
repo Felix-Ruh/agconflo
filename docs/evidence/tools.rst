@@ -476,6 +476,25 @@ feature, which ``EVD_TOOLS_LIVE_RUN`` records; its project needed no package.
    The README advises granting a worktree, so a tool that runs ubc has to be
    granted a clone instead.
 
+.. evd:: ubc looks github.com up itself before it goes through a proxy
+   :id: EVD_UBC_RESOLVES_GITHUB_ITSELF
+   :concerns: TOOL_UBC, TOOL_DSH
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: Behind a proxy on a network resolving no outside name, ubc 0.35.0 refused a clone as not open source and sent the proxy nothing; with github.com's address in /etc/hosts it went through the proxy and answered.
+
+   Measured in the dsh runtime image on dsh's internal network, whose only
+   way out is an allowlisting proxy, in fresh clones whose ``origin`` named the
+   repository on GitHub over HTTPS and over SSH alike, the proxy named by its
+   host name and by its address alike. The same clone passed on the bridge
+   network with no proxy. On the host, given the proxy's address in
+   ``HTTPS_PROXY``, ubc connected to the proxy alone after a lookup and
+   answered; the proxy's log showed one ``CONNECT github.com:443`` a passing
+   run. With an address in ``/etc/hosts`` that was not GitHub's, it refused
+   again and sent the proxy nothing. A dsh session in the repository
+   therefore needs github.com resolving to GitHub's address for ``ubc`` to
+   answer.
+
 .. evd:: A single file bind-mounted read-only into a locked-down container stays unchanged and is trusted by ubc
    :id: EVD_TRUST_FILE_MOUNTS_READ_ONLY
    :concerns: TOOL_DOCKER, TOOL_UBC
