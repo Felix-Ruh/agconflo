@@ -14,8 +14,9 @@ by its record in ``decisions/changes``: ``CREQ_SANDBOX_STEP_USER`` and
 ``CREQ_RUNNER_REFUSES_UNGRANTED``.
 
 The three after them are ``ARCH_TOOL_TRUST``'s, allocated to the grants reader
-and the sandbox, and the last nine ``ARCH_TOOL_CONTAINERS``', allocated to the
-grants reader, the sandbox and the runner.
+and the sandbox, the nine after them ``ARCH_TOOL_CONTAINERS``', allocated to
+the grants reader, the sandbox and the runner, and the last three
+``ARCH_TOOL_REACH``'s.
 
 .. comp_req:: A manifest gives each tool the image and the container its entry names
    :id: CREQ_PROJECT_READS_TOOL_ENVIRONMENT
@@ -474,3 +475,57 @@ grants reader, the sandbox and the runner.
    Failure modes:
 
    - **A check that passes** for a run then refused for its engine.
+
+.. comp_req:: A grants file gives the proxy and the hosts it names
+   :id: CREQ_GRANTS_READS_REACH
+   :derived_from: FEAT_TOOL_REACHES_AS_GRANTED
+   :allocated_to: COMP_GRANTS_READER
+   :ears_pattern: event
+   :statement: When a grants file is read, Grants reader shall give the proxy it names and each host's name with the IP address it gives, none unless it names them.
+
+   ``DEC_REACH_IN_THE_GRANTS``: ``proxy``, a string, and ``hosts``, a table
+   of names to addresses, both beside ``network``.
+
+   Failure modes:
+
+   - **A host's address kept as text**, and a malformed one passed to the
+     engine.
+   - **The hosts' order lost**, where two give the same name.
+
+.. comp_req:: A proxy or a host that cannot be used refuses the grants at its key
+   :id: CREQ_GRANTS_REFUSES_BAD_REACH
+   :derived_from: FEAT_TOOL_REACHES_AS_GRANTED, FEAT_TOOL_GRANTS_UNREADABLE_REFUSED
+   :allocated_to: COMP_GRANTS_READER
+   :ears_pattern: unwanted
+   :statement: If a grants file names a proxy or hosts without the network or a proxy that is no http or https address or a host whose name or address is malformed, then Grants reader shall refuse it at that key.
+
+   A proxy without the network would read as reach it does not give. A name
+   holds letters, digits, ``-`` and ``.``, not first; an address is IPv4 or
+   IPv6; a proxy is ``http://`` or ``https://`` and something after it, with
+   no space or comma, as the variables tools read take one address.
+
+   Failure modes:
+
+   - **A proxy accepted without the network**, the person believing a step
+     reaches out that cannot.
+   - **A host name passed to the engine** holding what its argument splits
+     on.
+
+.. comp_req:: A step reaches the network through the granted proxy and resolves the granted hosts
+   :id: CREQ_SANDBOX_STEPS_REACH_AS_GRANTED
+   :derived_from: FEAT_TOOL_REACHES_AS_GRANTED
+   :allocated_to: COMP_SANDBOX
+   :ears_pattern: event
+   :statement: When a container is made under grants naming a proxy or hosts, Sandbox shall give it the proxy in the variables tools read one from, its Docker engine reached directly, and each host's name resolving to its address.
+
+   ``DEC_REACH_IN_THE_GRANTS``: ``HTTP_PROXY``, ``HTTPS_PROXY`` and their
+   lower-case twins; ``NO_PROXY`` and its twin name the loopback and the
+   container's engine, if it has one; each host is a host entry of the
+   container. Nothing is given where the grants name neither.
+
+   Failure modes:
+
+   - **Only one spelling of the variables set**, and a tool reading the
+     other going direct and failing.
+   - **The engine reached through the proxy**, and a step's ``docker``
+     failing wherever a proxy is granted.

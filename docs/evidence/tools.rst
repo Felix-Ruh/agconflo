@@ -674,6 +674,30 @@ feature, which ``EVD_TOOLS_LIVE_RUN`` records; its project needed no package.
    reference and was told "No such image". The same run there also showed
    ``docker info`` against an unreachable daemon exiting 0 with no runtimes.
 
+.. evd:: ubc in a container of dsh's daemon checked a project only given both the proxy and github.com's address
+   :id: EVD_UBC_IN_DSH_NEEDS_PROXY_AND_HOST
+   :concerns: TOOL_UBC, TOOL_DSH, TOOL_DOCKER
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: In a locked-down container on the bridge of dsh's daemon, ubc check found no errors given HTTPS_PROXY and a host entry for github.com, and with either alone answered "Not determined to be an open source project".
+
+   A fresh clone of this repository whose ``origin`` names it on GitHub,
+   its licence cache removed before each run, mounted writable, in the pinned
+   Python image as 1000 with no capabilities and a read-only root. The proxy
+   was dsh's, by its address; ``github.com``'s address was the one dsh's
+   container resolves it to.
+
+.. evd:: A licence cache carried into a fresh clone did not let ubc check without the network
+   :id: EVD_UBC_CACHE_DOES_NOT_TRAVEL
+   :concerns: TOOL_UBC
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: With no network, ubc answered "Not determined to be an open source project" in a fresh clone, and again with the main checkout's docs/.ub_cache copied into it.
+
+   A clone whose ``origin`` names the repository on GitHub, in a container
+   with ``--network none``, as 1000. The cache held two version folders and
+   its tag file; whatever it holds was not found for the clone's path.
+
 .. evd:: A Docker daemon listening without TLS slowed its own start by 15 s unless told so
    :id: EVD_ENGINE_SLOWED_WITHOUT_TLS_OFF
    :concerns: TOOL_DOCKER

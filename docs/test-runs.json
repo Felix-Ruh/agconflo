@@ -498,6 +498,24 @@
           "title": "agconflo-runner grants::paths_from_the_file",
           "type": "test_run"
         },
+        "RUN_GRANTS_REACH_READ": {
+          "executes": [
+            "TEST_GRANTS_REACH_READ"
+          ],
+          "id": "RUN_GRANTS_REACH_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-runner grants::reach_read",
+          "type": "test_run"
+        },
+        "RUN_GRANTS_REACH_REFUSED": {
+          "executes": [
+            "TEST_GRANTS_REACH_REFUSED"
+          ],
+          "id": "RUN_GRANTS_REACH_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner grants::reach_refused",
+          "type": "test_run"
+        },
         "RUN_GRANTS_READS_IMAGES": {
           "executes": [
             "TEST_GRANTS_READS_IMAGES"
@@ -2908,6 +2926,15 @@
           "id": "RUN_SANDBOX_PATHS_AND_TEXT_NOT_SHELL",
           "test_outcome": "passed",
           "title": "agconflo-runner sandbox::paths_and_text_not_shell",
+          "type": "test_run"
+        },
+        "RUN_SANDBOX_REACH_GIVEN": {
+          "executes": [
+            "TEST_SANDBOX_REACH_GIVEN"
+          ],
+          "id": "RUN_SANDBOX_REACH_GIVEN",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::reach_given",
           "type": "test_run"
         },
         "RUN_SANDBOX_REMOVED_AT_THE_END": {
