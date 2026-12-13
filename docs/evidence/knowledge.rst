@@ -242,6 +242,35 @@ held, and whether the metamodel takes the types and links that hold it.
    GitHub (``RULE_UBC_TOOL_GETS_A_CLONE``), with github.com resolving
    (``EVD_UBC_RESOLVES_GITHUB_ITSELF``).
 
+.. evd:: An agent ran an installer for a tool that was installed
+   :id: EVD_AGENT_RAN_AN_INSTALLER_NEEDLESSLY
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :concerns: TOOL_DSH, TOOL_UBC
+   :observation: In a dsh session on the local model, in a clone holding ubc in tools/, the agent's first command was sh scripts/get-ubc.sh, which answered that ubc was installed already.
+
+   The session of ``EVD_DSH_RUNS_THE_REPOSITORYS_HOOKS`` that asked which
+   activities the project defines. The README's line, all it was told,
+   says to query "once ``sh scripts/get-ubc.sh`` has installed ``ubc``", and
+   nothing told the agent that had happened. The step cost little because
+   the script leaves a right binary alone; where one is missing it would have
+   downloaded it from inside the session.
+
+.. evd:: What provisioning a session costs
+   :id: EVD_SESSION_PROVISIONING_MEASURED
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :concerns: TOOL_CLAUDE_CODE, TOOL_DOCKER
+   :observation: With everything installed, the session-start hook of DEC_EVERY_SESSION_PROVISIONED ran in 184 ms on the development machine; preparing the issue workflow from Docker's and cargo's caches added 0.6 s.
+
+   Timed as a session runs it, in a clone at the branch's head, twice in a
+   row: the second run prepared nothing. Each failure path was run too: with
+   ``DOCKER_HOST`` naming a port nothing listens on, the last line named
+   Docker as not installed and the rest as installed; with the stamp beside
+   the image's id changed, the issue workflow was prepared again; started
+   from outside the repository with no ``CLAUDE_PROJECT_DIR``, the hook found
+   the repository from its own place.
+
 .. evd:: What the README's section on running a workflow held that the graph did not
    :id: EVD_README_USAGE_MEASURED
    :evd_kind: measurement

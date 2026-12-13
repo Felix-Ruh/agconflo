@@ -21,7 +21,8 @@ context=$(mktemp -d)
 trap 'rm -rf "$context"' EXIT
 cp "$here/image/Dockerfile" "$context/Dockerfile"
 cp "$root/tools/cargo-nextest" "$context/cargo-nextest"
-docker build -q -t agconflo-issue-tools "$context" >/dev/null
+docker build -q --build-arg HTTP_PROXY --build-arg HTTPS_PROXY --build-arg NO_PROXY \
+    --build-arg http_proxy --build-arg https_proxy --build-arg no_proxy -t agconflo-issue-tools "$context" >/dev/null
 mkdir -p "$here/.local"
 docker image inspect agconflo-issue-tools --format '{{.Id}}' > "$here/.local/image"
 echo "image: $(cat "$here/.local/image")"

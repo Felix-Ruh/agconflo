@@ -495,6 +495,42 @@ feature, which ``EVD_TOOLS_LIVE_RUN`` records; its project needed no package.
    therefore needs github.com resolving to GitHub's address for ``ubc`` to
    answer.
 
+.. evd:: The issue workflow's image builds behind a proxy only when given it
+   :id: EVD_ISSUE_IMAGE_NEEDS_THE_PROXY
+   :concerns: TOOL_DOCKER, WORKFLOW_ISSUE
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: Behind dsh's proxy, the apt-get of the issue workflow's Dockerfile exited 100; given the proxy variables of the environment as build arguments, the image built in 22 s, and with none set they passed nothing.
+
+   ``workflows/issue/prepare.sh`` run in a dsh session's container, whose only
+   way out is the proxy its environment names: a container a build runs gets
+   none of the environment, so ``apt-get update`` reached nothing. A build
+   argument named without a value takes the value of the environment and is
+   left out when the variable is unset; on the development machine, with no
+   proxy set, the image built as before. Every build gives a new image id,
+   the old script's too, since the build attaches its provenance with a time:
+   whether the workflow is prepared cannot be read from the id staying the
+   same.
+
+.. evd:: Docker in a dsh session writes only its /tmp and its caches
+   :id: EVD_DSH_DOCKER_CONFINED
+   :concerns: TOOL_DSH, TOOL_DOCKER
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: Through the Docker daemon dsh's sessions reach, a container could not write the projects' folder, a privileged one saw the daemon's own root, none reached the outside but through the proxy, and the 440 tests passed.
+
+   On the development machine dsh's sessions are given a Docker daemon of
+   their own in a system container, which sees the projects' folder
+   read-only, and dsh's ``/tmp`` and cache folder at the paths dsh sees them
+   at; nothing of the host. A ``touch`` in a mounted projects' folder failed;
+   ``--privileged`` with ``/`` mounted listed the daemon's container, not the
+   host; ``wget`` straight out failed and through the proxy reached only what
+   the proxy allows; a file a container wrote as root into ``/tmp`` came out
+   owned by root, as with a daemon on the host. In a clone under ``/tmp`` the
+   workspace's tests ran against it and passed, and the issue workflow ran on
+   its ``wrap`` fixture through understanding the task, the checks on the
+   untouched code and confirming the defect before it was stopped.
+
 .. evd:: A single file bind-mounted read-only into a locked-down container stays unchanged and is trusted by ubc
    :id: EVD_TRUST_FILE_MOUNTS_READ_ONLY
    :concerns: TOOL_DOCKER, TOOL_UBC

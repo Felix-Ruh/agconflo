@@ -84,7 +84,7 @@ were taken over.
 
 .. dec:: A cloud session is provisioned to run every gate
    :id: DEC_CLOUD_SESSION_PROVISIONED
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-09-26
    :concerns: TOOL_CLAUDE_CODE, TOOL_DOCKER
    :statement: Agconflo's session-start hook shall provision a Claude Code session on the web to run every gate before the session begins.
@@ -95,6 +95,51 @@ were taken over.
    missing piece leaves the rest in place. In every session, local ones
    included, it first prints the README's line pointing at the graph
    (``DEC_ONE_LINE_ENTRY``).
+
+.. dec:: Every session is provisioned before its agent starts
+   :id: DEC_EVERY_SESSION_PROVISIONED
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supersedes: DEC_CLOUD_SESSION_PROVISIONED
+   :supported_by: EVD_AGENT_RAN_AN_INSTALLER_NEEDLESSLY, EVD_SESSION_PROVISIONING_MEASURED
+   :concerns: TOOL_CLAUDE_CODE, TOOL_DSH, TOOL_UBC, TOOL_NEXTEST, TOOL_DOCKER
+   :statement: Agconflo's session-start hook shall install, in every session it starts, whatever an agent needs that is not yet installed, and say on its last line what is installed and what is not.
+
+   Serves ``STKH_NOTHING_TO_INSTALL``. ``.claude/hooks/session-start.sh``,
+   after the README's line pointing at the graph (``DEC_ONE_LINE_ENTRY``),
+   runs in every session - Claude Code here or on the web, dsh through its
+   hook bridge - the README's setup, ``scripts/get-ubc.sh``,
+   ``scripts/get-nextest.sh`` and the commit hook's ``core.hooksPath``; and
+   where Docker answers, it pulls each image the tool tests pin that is not
+   there yet and prepares the issue workflow. On the web it first starts the
+   Docker daemon, waiting up to 30 s, and after everything builds the
+   workspace, so the first test run there does not start cold.
+
+   Each step is skipped when it is done already, so a session where
+   everything is installed starts in about a second
+   (``EVD_SESSION_PROVISIONING_MEASURED``): the installers leave a right
+   binary alone, an image already present is not pulled again, which keeps
+   Docker Hub's anonymous rate limit out of reach, and the issue workflow is
+   prepared again only when its image is gone, its cache is gone or what it is
+   built from changed - ``Cargo.lock``, the toolchain's pin, its Dockerfile,
+   ``cargo-nextest`` - which a stamp beside the image's id records. A step
+   that fails is named and the next runs, so one missing piece leaves the rest
+   in place and the session still starts. The hook may take 15 minutes
+   (``timeout`` in ``.claude/settings.json``), room for a first session on a
+   new machine to pull and build some 1.5 GB of images.
+
+   What the steps print goes to standard error; standard output, which a
+   session takes into its context, holds the README's line and a last line
+   naming what is installed and what could not be, so an agent neither runs
+   an installer for what is there (``EVD_AGENT_RAN_AN_INSTALLER_NEEDLESSLY``)
+   nor counts on what is missing. On the web a resumed session keeps the pid
+   file of a containerd that is gone; when its number now belongs to another
+   process, dockerd waits for that one and gives up, so a pid file naming
+   anything but a containerd is removed before the daemon starts.
+
+   Provisioning the web alone was what this replaces: any other session
+   started with the line and nothing more, and its agent installed what it
+   needed or did without.
 
 .. dec:: A hook refuses a look into the graph's documents
    :id: DEC_GRAPH_FILES_GUARDED_BY_A_HOOK

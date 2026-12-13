@@ -347,3 +347,19 @@ and that nothing about Agconflo is documented anywhere else.
    one old issue has learned that issue. It is separate from
    ``STKH_ENGINE_FROM_WORKFLOW_NEEDS``: that one changes the engine from what a
    workflow lacks, this one the workflow from what its runs got wrong.
+
+.. stkh_req:: An agent finds what it needs installed
+   :id: STKH_NOTHING_TO_INSTALL
+   :stakeholder: maintainer
+   :statement: Agconflo shall have every tool an agent working on it needs installed before the agent's session begins.
+
+   The maintainer's words of 2026-12-13, of a chat agent that ran the
+   installer of ``ubc`` as its first step: "everything should always already
+   be installed, so that the agents don't have to install anything".
+
+   An agent's steps are for the work it was given. One spent on installing is
+   lost to it, can fail where the agent cannot tell why - behind a proxy, with
+   no Docker - and costs a small model the context it has least of. Installed
+   means ready to run: the tools in ``tools/``, the commit hook in force, and
+   where Docker can be reached the images the tests and the development
+   workflows run in.
