@@ -10,7 +10,7 @@ use std::pin::Pin;
 
 use agconflo_core::{
     Activation, Arguments, Context, IdSource, RunEnding, Step, WiringDefect, WorkflowDefinition,
-    spent_in, validate_wiring,
+    spent_in, tokens_in, validate_wiring,
 };
 use agconflo_lua::{
     BehaviourFault, CameOut, Elsewhere, Outcome, ScriptFailure, ScriptedRefusal, answer_scripted,
@@ -318,6 +318,7 @@ async fn resume_in<C: Container>(
     let mut prepared = prepared(sources, &projects, record, make, Unreachable::GoesOn)?;
     let project = projects.root();
     let (keeper, text) = RecordKeeper::resume(record).map_err(Refusal::Record)?;
+    counted(&models, &text);
     let mut kept = Kept::new(keeper);
     let behaviours = project.behaviours();
     let outcome = resume_scripted(
@@ -379,6 +380,7 @@ async fn answer_in<C: Container>(
     let mut prepared = prepared(sources, &projects, record, make, Unreachable::GoesOn)?;
     let project = projects.root();
     let (keeper, held) = RecordKeeper::resume(record).map_err(Refusal::Record)?;
+    counted(&models, &held);
     let mut kept = Kept::new(keeper);
     kept.latest = held.clone();
     let tree = Tree {
@@ -534,6 +536,20 @@ fn read(sources: Sources<'_>) -> Result<(Projects, ModelMap), Refusal> {
         });
     }
     Ok((projects, models))
+}
+
+/// The run's spending counted as what the model calls the record `record`
+/// holds cost at the prices of `models`. A record that cannot be read adds
+/// nothing, and is refused where it is resumed.
+// @What a resumed run spent counted from its record at the mapping's prices,IMPL_RUNNER_COUNTED,impl,[CREQ_RUNNER_COUNTS_RECORDED_SPEND],[DEC_SPEND_LIMIT_PER_RUN, DEC_RECORD_HOLDS_TOKENS]
+fn counted(models: &ModelMap, record: &str) {
+    let roster = models.roster();
+    let spent: f64 = tokens_in(record)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|(role, tokens): (String, _)| roster.price(&role).map(|price| price.of(tokens)))
+        .sum();
+    roster.spend(spent);
 }
 
 /// A variable of this process's environment, when it is set to text.
@@ -1350,6 +1366,190 @@ fn runs_to_completion() {
         other => panic!("expected the existing record refused, got {other:?}"),
     }
     assert_eq!(answering.requests().len(), 1);
+}
+
+#[cfg(test)]
+#[test]
+fn recorded_spend_counted() {
+    let scratch = Scratch::new("recorded_spend_counted");
+    let manifest = project(&scratch, "ask", 5);
+    let answering = Stub::answering("M");
+    // One token each way at a million for a million: two for the one call.
+    let priced = |file: &str, price: &str| {
+        let text = format!(
+            "spend = 100\n\n[roles]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\", price = {{ {price} }} }}\n",
+            answering.base
+        );
+        read_models(&scratch.write(file, text), environment).expect("the mapping reads")
+    };
+    let mapping = scratch.write(
+        "paid.toml",
+        format!(
+            "spend = 100\n\n[roles]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\", price = {{ input = 1000000, output = 1000000 }} }}\n",
+            answering.base
+        ),
+    );
+    let sources = Sources {
+        manifest: &manifest,
+        models: Some(&mapping),
+        grants: None,
+    };
+    let record = scratch.path("run.toml");
+    assert_eq!(
+        completed(runtime().block_on(start(sources, &record, &brief("x")))),
+        "M+b+c"
+    );
+    let text = std::fs::read_to_string(&record).expect("the record");
+
+    let paid = priced("again.toml", "input = 1000000, output = 1000000");
+    counted(&paid, &text);
+    assert_eq!(paid.roster().spent(), 2.0);
+
+    let dearer = priced("dearer.toml", "input = 3000000, output = 0");
+    counted(&dearer, &text);
+    assert_eq!(
+        dearer.roster().spent(),
+        3.0,
+        "at the prices of the mapping given"
+    );
+
+    let free = priced("free.toml", "input = 0, output = 0");
+    counted(&free, &text);
+    assert_eq!(free.roster().spent(), 0.0);
+
+    counted(&paid, "not a record");
+    assert_eq!(
+        paid.roster().spent(),
+        2.0,
+        "an unreadable record adds nothing"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn resumed_run_counts_its_spend() {
+    let scratch = Scratch::new("resumed_run_counts_its_spend");
+    let manifest = project(&scratch, "ask", 10);
+    scratch.write(
+        "flow.toml",
+        "name = \"chain\"\noutput = \"third\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.second]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\n\n[instances.third]\nnode_type = \"ask\"\nbindings = { before = \"second\" }\n",
+    );
+    // One token each way at a million for a million: two for each call.
+    let mapping = |file: &str, stub: &Stub, spend: u32| {
+        scratch.write(
+            file,
+            format!(
+                "spend = {spend}\n\n[roles]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\", price = {{ input = 1000000, output = 1000000 }} }}\n",
+                stub.base
+            ),
+        )
+    };
+    // Interrupted while the second call is held: the record holds the first.
+    let interrupt = |record: &std::path::Path| {
+        let once = Stub::answering_then_holding("M", 1);
+        let mapping = mapping("start.toml", &once, 100);
+        let sources = Sources {
+            manifest: &manifest,
+            models: Some(&mapping),
+            grants: None,
+        };
+        let arguments = brief("x");
+        runtime().block_on(async {
+            tokio::select! {
+                stopped = start(sources, record, &arguments) => panic!("expected the run held, got {stopped:?}"),
+                () = async {
+                    while once.requests().len() < 2 {
+                        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+                    }
+                } => {}
+            }
+        });
+    };
+    let answering = Stub::answering("M");
+    let resumed = |record: &std::path::Path, spend: u32| {
+        let mapping = mapping("resume.toml", &answering, spend);
+        let sources = Sources {
+            manifest: &manifest,
+            models: Some(&mapping),
+            grants: None,
+        };
+        format!("{:?}", runtime().block_on(resume(sources, record)))
+    };
+
+    let spent = scratch.path("spent.toml");
+    interrupt(&spent);
+    let stopped = resumed(&spent, 2);
+    assert!(stopped.contains("SpendLimit"), "{stopped}");
+    assert!(
+        answering.requests().is_empty(),
+        "the record's 2 spent the limit"
+    );
+
+    let room = scratch.path("room.toml");
+    interrupt(&room);
+    let stopped = resumed(&room, 3);
+    assert!(stopped.contains("Completed"), "{stopped}");
+    assert_eq!(answering.requests().len(), 1);
+}
+
+#[cfg(test)]
+#[test]
+fn answered_run_counts_its_spend() {
+    let scratch = Scratch::new("answered_run_counts_its_spend");
+    let manifest = project(&scratch, "ask", 10);
+    scratch.write(
+        "flow.toml",
+        "name = \"chain\"\noutput = \"fourth\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.second]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\n\n[instances.third]\nnode_type = \"review\"\nbindings = { before = \"second\" }\n\n[instances.fourth]\nnode_type = \"ask\"\nbindings = { before = \"third\" }\n",
+    );
+    let answering = Stub::answering("M");
+    // One token each way at a million for a million: two for each call.
+    let mapping = |file: &str, spend: u32| {
+        scratch.write(
+            file,
+            format!(
+                "spend = {spend}\n\n[roles]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\", price = {{ input = 1000000, output = 1000000 }} }}\n",
+                answering.base
+            ),
+        )
+    };
+    let started = |record: &std::path::Path| {
+        let mapping = mapping("start.toml", 100);
+        let sources = Sources {
+            manifest: &manifest,
+            models: Some(&mapping),
+            grants: None,
+        };
+        awaiting(runtime().block_on(start(sources, record, &brief("x"))));
+    };
+    let answered = |record: &std::path::Path, spend: u32| {
+        let mapping = mapping("answer.toml", spend);
+        let sources = Sources {
+            manifest: &manifest,
+            models: Some(&mapping),
+            grants: None,
+        };
+        format!(
+            "{:?}",
+            runtime().block_on(answer(sources, record, "third", Some("fine"), None))
+        )
+    };
+
+    let spent = scratch.path("spent.toml");
+    started(&spent);
+    assert_eq!(answering.requests().len(), 1);
+    let stopped = answered(&spent, 2);
+    assert!(stopped.contains("SpendLimit"), "{stopped}");
+    assert_eq!(
+        answering.requests().len(),
+        1,
+        "the record's 2 spent the limit"
+    );
+
+    let room = scratch.path("room.toml");
+    started(&room);
+    let stopped = answered(&room, 3);
+    assert!(stopped.contains("Completed"), "{stopped}");
+    assert_eq!(answering.requests().len(), 3);
 }
 
 #[cfg(test)]

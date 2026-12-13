@@ -28,7 +28,7 @@ pub struct Limits {
     /// Bytes one activation's Lua state may hold, the state's own included.
     pub memory: usize,
     /// Model calls one activation's script may make.
-    // @Model calls limited per activation,IMPL_HOST_MODEL_CALL_LIMIT_FIELD,impl,[CREQ_HOST_MODEL_CALL_LIMIT],[DEC_MODEL_CALLS_COUNTED]
+    // @Model calls limited per activation,IMPL_HOST_MODEL_CALL_LIMIT_FIELD,impl,[CREQ_HOST_MODEL_CALL_LIMIT],[DEC_CALLS_BOUNDED_BY_PRICE_OR_COUNT]
     pub model_calls: u32,
 }
 
@@ -79,6 +79,15 @@ pub enum ScriptFailure {
     /// The script asked for more model calls than its limit, and the call over
     /// it was not made.
     ModelCallLimit,
+    /// The script asked for a priced model's call once the run had spent its
+    /// spending limit, and the call was not made.
+    SpendLimit,
+    /// A priced model's provider reported no tokens for a call, so what it
+    /// cost is not known.
+    Unpriceable {
+        /// The role the call was made for.
+        role: String,
+    },
     /// A model call failed, and this is how.
     ModelFailed(ModelFailure),
     /// The script returned a context the run refused, and this is the run's
@@ -167,6 +176,13 @@ impl fmt::Display for ScriptFailure {
             Self::InstructionLimit => f.write_str("the script exceeded its instruction limit"),
             Self::MemoryLimit => f.write_str("the script exceeded its memory limit"),
             Self::ModelCallLimit => f.write_str("the script exceeded its model call limit"),
+            Self::SpendLimit => f.write_str(
+                "the run has spent its spending limit, so no further call of a priced model is made",
+            ),
+            Self::Unpriceable { role } => write!(
+                f,
+                "the provider of the model {role} is played by reported no tokens for a call, so what it cost is not known"
+            ),
             Self::ModelFailed(failure) => write!(f, "a model call failed: {failure}"),
             Self::OutputRefused(refusal) => write!(f, "the run refused the output: {refusal}"),
             Self::SourceExhausted(exhausted) => {
@@ -257,6 +273,7 @@ struct Calls {
     /// Requests counted against the limit, answered from the record included.
     made: Cell<u32>,
     over_limit: Cell<bool>,
+    over_spend: Cell<bool>,
     /// How many of the activation's recorded exchanges have been answered from.
     replayed: Cell<usize>,
     failed: RefCell<Option<ScriptFailure>>,
@@ -650,7 +667,7 @@ impl Completing {
 /// holds - once the window and the offer are seen to be the ones recorded, by
 /// type and content. A difference fails the activation before anything is sent.
 /// When they agree the activation goes on with the recorded contexts.
-// @A model's calls performed or refused and the next window composed,IMPL_HOST_YIELD,impl,[CREQ_HOST_OFFERS_DECLARED, CREQ_HOST_PERFORMS_CALLS, CREQ_HOST_NEXT_WINDOW, CREQ_HOST_WINDOW_WITH_REFUSALS, CREQ_HOST_ANSWERS_REFUSAL, CREQ_HOST_REFUSES_MALFORMED_CALL, CREQ_HOST_REPORTS_EXCHANGES, CREQ_HOST_ANSWERS_FROM_RECORD, CREQ_HOST_REFUSAL_FROM_RECORD, CREQ_HOST_REPLAY_DIVERGED, CREQ_HOST_MODEL_CALL_LIMIT],[DEC_EVERY_TURN_COUNTED, DEC_CALL_IS_AN_ACTIVATION, DEC_WINDOW_IS_A_CONTEXT, DEC_REFUSED_CALL_ANSWERED, DEC_UNREFUSED_CALLS_PERFORMED, DEC_CALLS_IN_ORDER, DEC_RECORD_AFTER_EACH_ANSWER, DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD, DEC_RECORD_HOLDS_REFUSED_CALLS]
+// @A model's calls performed or refused and the next window composed,IMPL_HOST_YIELD,impl,[CREQ_HOST_OFFERS_DECLARED, CREQ_HOST_PERFORMS_CALLS, CREQ_HOST_NEXT_WINDOW, CREQ_HOST_WINDOW_WITH_REFUSALS, CREQ_HOST_ANSWERS_REFUSAL, CREQ_HOST_REFUSES_MALFORMED_CALL, CREQ_HOST_REPORTS_EXCHANGES, CREQ_HOST_ANSWERS_FROM_RECORD, CREQ_HOST_REFUSAL_FROM_RECORD, CREQ_HOST_REPLAY_DIVERGED, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_SPEND_LIMIT, CREQ_HOST_UNPRICEABLE_CALL, CREQ_RECORD_HOLDS_TOKENS],[DEC_EVERY_TURN_COUNTED, DEC_CALL_IS_AN_ACTIVATION, DEC_WINDOW_IS_A_CONTEXT, DEC_REFUSED_CALL_ANSWERED, DEC_UNREFUSED_CALLS_PERFORMED, DEC_CALLS_IN_ORDER, DEC_RECORD_AFTER_EACH_ANSWER, DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD, DEC_RECORD_HOLDS_REFUSED_CALLS]
 async fn complete(
     completing: &Completing,
     role: &str,
@@ -664,8 +681,10 @@ async fn complete(
     let mut parts = vec![Part::User(prompt.clone())];
     let mut window = prompt;
 
+    let price = completing.roster.price(role);
+    let paid = price.filter(|price| !price.free());
     loop {
-        if calls.made.get() >= completing.limits.model_calls {
+        if price.is_none() && calls.made.get() >= completing.limits.model_calls {
             calls.over_limit.set(true);
             return Err(LuaError::runtime("model call limit exceeded"));
         }
@@ -698,10 +717,22 @@ async fn complete(
                 recorded.refused().to_vec(),
             )
         } else {
+            if paid.is_some() && completing.roster.spent_up() {
+                calls.over_spend.set(true);
+                return Err(LuaError::runtime("spending limit reached"));
+            }
             let answered = match completing.roster.send(role, &parts, &offered).await {
                 Ok(answered) => answered,
                 Err(failure) => return Err(completing.fail(ScriptFailure::ModelFailed(failure))),
             };
+            if let Some(price) = paid {
+                let Some(tokens) = answered.tokens else {
+                    let role = role.to_owned();
+                    return Err(completing.fail(ScriptFailure::Unpriceable { role }));
+                };
+                completing.roster.spend(price.of(tokens));
+            }
+            let tokens = answered.tokens;
             let checked = checked(&answered.calls, &completing.callees, issuing)?;
             let answer = Context::text(&mut issuing.borrow_mut(), declared.clone(), answered.text)
                 .map_err(LuaError::external)?;
@@ -727,8 +758,12 @@ async fn complete(
                     }
                 }
             }
-            let mut exchange =
-                Exchange::new(window.clone(), answer.clone()).offering(offer.clone());
+            let mut exchange = Exchange::new(window.clone(), answer.clone())
+                .offering(offer.clone())
+                .by(role);
+            if let Some(tokens) = tokens {
+                exchange = exchange.taking(tokens);
+            }
             for call in &made {
                 exchange = exchange.calling(call.clone());
             }
@@ -973,7 +1008,7 @@ async fn decide(
     if !matches!(
         ask(
             &completing.mailbox,
-            Asking::Exchange(Exchange::new(window, answer.clone()))
+            Asking::Exchange(Exchange::new(window, answer.clone()).by(role))
         )
         .await,
         Given::Held
@@ -1163,7 +1198,7 @@ fn limit(thread: &LuaThread, limits: Limits) -> LuaResult<Rc<Cell<bool>>> {
 
 /// What the script's run comes to: the instruction limit, the model call limit
 /// and a host function's failure first, then the error or the values returned.
-// @A limit is a limit and a failed call is a failed call,IMPL_HOST_OUTCOME,impl,[CREQ_HOST_MODEL_FAILURE, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_INSTRUCTION_LIMIT],[NOTE_HOST_FAILURE_ORDER]
+// @A limit is a limit and a failed call is a failed call,IMPL_HOST_OUTCOME,impl,[CREQ_HOST_MODEL_FAILURE, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_SPEND_LIMIT, CREQ_HOST_INSTRUCTION_LIMIT],[NOTE_HOST_FAILURE_ORDER]
 fn outcome(
     returned: LuaResult<LuaMultiValue>,
     over_instructions: &Cell<bool>,
@@ -1174,6 +1209,9 @@ fn outcome(
     }
     if calls.over_limit.get() {
         return Err(ScriptFailure::ModelCallLimit);
+    }
+    if calls.over_spend.get() {
+        return Err(ScriptFailure::SpendLimit);
     }
     if let Some(failed) = calls.failed.borrow_mut().take() {
         return Err(failed);
@@ -2043,6 +2081,107 @@ fn model_call_limit_holds() {
     ));
     assert_eq!(result, "hello ok ok ok");
     assert_eq!(stub.requests().len(), 2 + 6);
+}
+
+/// A script asking the drafting model `times` times, then composing the last
+/// answer after its input.
+#[cfg(test)]
+fn asking_times(times: u32) -> String {
+    format!(
+        "local given, host = ...\nlocal last\nfor i = 1, {times} do last = host.complete('drafting', host.text(host.output, 'q')) end\nreturn host.compose(host.output, {{given.input, last}}, ' ')"
+    )
+}
+
+#[cfg(test)]
+#[test]
+fn free_model_not_counted() {
+    let stub = crate::models::Stub::answering(200, "ok");
+    let free = crate::Price {
+        input: 0.0,
+        output: 0.0,
+    };
+    let behaviours = Behaviours::new()
+        .define("seed", "seed.lua", &asking_times(SMALL.model_calls + 3))
+        .define("step", "step.lua", &asking_times(1));
+    let result = rendered(crate::scripted::run_with_roster(
+        &workflow(CHAIN_TYPES, CHAIN),
+        &behaviours,
+        &drafting(&stub).priced("drafting", free),
+        Some(("first", "hello")),
+    ));
+    assert_eq!(result, "hello ok ok ok");
+    assert_eq!(stub.requests().len(), SMALL.model_calls as usize + 3 + 2);
+}
+
+#[cfg(test)]
+#[test]
+fn spend_limit_holds() {
+    // Each call takes one token each way, at a million for a million: two.
+    let stub = crate::models::Stub::answering(200, "ok");
+    let price = crate::Price {
+        input: 1_000_000.0,
+        output: 1_000_000.0,
+    };
+    let roster = drafting(&stub)
+        .priced("drafting", price)
+        .spending_at_most(5.0);
+    let failure = first_fails_calling(&asking_times(10), &roster);
+    assert_eq!(failure, ScriptFailure::SpendLimit);
+    assert_eq!(
+        stub.requests().len(),
+        3,
+        "spent 0, 2 and 4 before each call"
+    );
+    assert_eq!(roster.spent(), 6.0);
+
+    // A roster that has already spent its limit sends nothing more.
+    let stub = crate::models::Stub::answering(200, "ok");
+    let roster = drafting(&stub)
+        .priced("drafting", price)
+        .spending_at_most(5.0);
+    roster.spend(5.0);
+    assert_eq!(
+        first_fails_calling(&asking_times(1), &roster),
+        ScriptFailure::SpendLimit
+    );
+    assert!(stub.requests().is_empty());
+}
+
+#[cfg(test)]
+#[test]
+fn unpriceable_call_fails() {
+    let body = r#"{"id":"c","object":"chat.completion","created":0,"model":"m","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","content":"ok"}}]}"#;
+    let priced = crate::Price {
+        input: 2.5,
+        output: 10.0,
+    };
+    let stub = crate::models::Stub::sending(body);
+    let roster = drafting(&stub)
+        .priced("drafting", priced)
+        .spending_at_most(1.0);
+    assert_eq!(
+        first_fails_calling(&asking_times(1), &roster),
+        ScriptFailure::Unpriceable {
+            role: "drafting".to_owned()
+        }
+    );
+    assert_eq!(stub.requests().len(), 1);
+
+    // The same answer from a free model is taken.
+    let free = crate::Price {
+        input: 0.0,
+        output: 0.0,
+    };
+    let behaviours = Behaviours::new()
+        .define("seed", "seed.lua", &asking_times(1))
+        .define("step", "step.lua", &asking_times(1));
+    let result = rendered(crate::scripted::run_with_roster(
+        &workflow(CHAIN_TYPES, CHAIN),
+        &behaviours,
+        &drafting(&stub).priced("drafting", free),
+        Some(("first", "hello")),
+    ));
+    assert_eq!(result, "hello ok ok ok");
 }
 
 #[cfg(test)]

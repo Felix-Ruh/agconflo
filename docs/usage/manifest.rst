@@ -29,14 +29,17 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
    :specified_by: CREQ_HOST_INSTRUCTION_LIMIT, CREQ_HOST_MEMORY_LIMIT, CREQ_HOST_MODEL_CALL_LIMIT
 
    Each of the three is optional; left out, it is ten million instructions,
-   64 MiB and one model call.
+   64 MiB and one model call. ``model_calls`` counts the calls to models the
+   mapping gives no price; a priced model is bounded by the mapping's
+   ``spend`` instead, and one priced at nothing not at all
+   (``USE_MODEL_MAPPING``).
 
    .. code-block:: toml
 
       [limits]
       instructions = 10000000
       memory = 67108864           # bytes
-      model_calls = 30
+      model_calls = 30            # of models given no price
 
 .. usage:: A manifest names the modules its scripts share
    :id: USE_MANIFEST_MODULES

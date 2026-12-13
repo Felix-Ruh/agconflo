@@ -117,7 +117,7 @@ not exist yet.
 
 .. dec:: A script's model calls are limited per activation
    :id: DEC_MODEL_CALLS_COUNTED
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-09-23
    :supported_by: EVD_MODEL_CALLS_UNLIMITED
    :statement: Agconflo shall limit the number of model calls one activation's script may make.
@@ -132,6 +132,9 @@ not exist yet.
    limit together bound a run's calls: at most one limit's worth per activation
    the budget allows. A call over the limit fails the activation without being
    made, since a call once made is spent.
+
+   Superseded by ``DEC_CALLS_BOUNDED_BY_PRICE_OR_COUNT``, which keeps the
+   count for a model given no price only.
 
 .. dec:: A prompt is a context and nothing is added to it
    :id: DEC_PROMPT_IS_A_CONTEXT
@@ -181,3 +184,68 @@ not exist yet.
    it for the two formats measured. For any other format it falls back to
    ``genai``'s reading, trimmed or not, and that is the stated limit rather than
    a guess about formats nobody has tried.
+
+.. dec:: A model's calls are bounded by its price where it has one, and counted where not
+   :id: DEC_CALLS_BOUNDED_BY_PRICE_OR_COUNT
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supersedes: DEC_MODEL_CALLS_COUNTED
+   :supported_by: EVD_MODEL_CALLS_UNLIMITED, EVD_CALL_LIMIT_RECORDED_NOWHERE, EVD_AGCONFLO_RUN_ENDED_AT_THE_CALL_LIMIT
+   :statement: Agconflo shall bound a priced model's calls by the run's spending limit, leave a model priced at nothing unbounded, and count per activation the calls of a model given no price.
+
+   The maintainer's words of 2026-12-13: "that limit should be decided by
+   what the calls actually cost, which should be specified per model in
+   agconflo. the local model costs nothing." ``DEC_MODEL_CALLS_COUNTED`` held
+   for a provider paid per call, and its reason still holds where nobody gave
+   a price: a count is the only bound then. Where a price is given, a count
+   bounds spending only as far as calls cost alike, and on a model costing
+   nothing it ended working steps twice for no saving
+   (``EVD_AGCONFLO_RUN_ENDED_AT_THE_CALL_LIMIT``); the count of 30 that did it
+   was chosen nowhere (``EVD_CALL_LIMIT_RECORDED_NOWHERE``).
+
+   Removing the count from the engine was the alternative, and would leave a
+   model nobody priced unbounded.
+
+.. dec:: A model's price is given in the model mapping, per million tokens
+   :id: DEC_PRICES_IN_THE_MAPPING
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supported_by: EVD_CALL_LIMIT_RECORDED_NOWHERE
+   :statement: Agconflo shall read each chat role's price from the model mapping as an amount for a million tokens of request and one for a million of answer, in whatever currency the person keeps.
+
+   The mapping is the person's, as the model is: it says which model plays a
+   role and where its calls go, and what the person pays for them is theirs
+   to say beside it. Providers price by tokens, request and answer apart,
+   per million; a price per call was the alternative, and calls differ a
+   thousandfold. In the manifest was the other, and its author does not know
+   what the person pays. A currency is not named: the price and the limit
+   are in the same one, whichever it is.
+
+.. dec:: A run is held to one spending limit, given in the mapping
+   :id: DEC_SPEND_LIMIT_PER_RUN
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supported_by: EVD_CALL_LIMIT_RECORDED_NOWHERE
+   :statement: Agconflo shall hold a run to the spending limit its model mapping names, counting every priced call of the run's starts, resumes and answers, and refuse a mapping that prices a role above nothing and names none.
+
+   What a person pays is the run's, not a step's: a limit per activation was
+   the alternative, and it would let a run of many steps spend many times
+   what the person meant. A default amount was the other, and it is a sum of
+   money nobody chose, so a paid role without a limit is refused before
+   anything runs. A call answered from the record costs nothing again; what
+   the record's calls cost is counted when the run is taken up. A call is
+   refused once the limit is reached, so a run can overshoot it by one call.
+
+.. dec:: An exchange is recorded with its role and the tokens it took
+   :id: DEC_RECORD_HOLDS_TOKENS
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supported_by: EVD_CALL_LIMIT_RECORDED_NOWHERE
+   :statement: Agconflo shall record with each exchange the role it was made for and the tokens its provider reported, at a record version of its own.
+
+   A resumed run has to count what it already spent, and only the record
+   outlives the process. The tokens are kept rather than the cost: they are
+   what the provider said, and the cost follows from the prices of the
+   mapping given. The version goes to 7, and a record of version 6 is
+   refused as another version, as every earlier change of the record was;
+   reading it as holding no tokens would forget what it spent.

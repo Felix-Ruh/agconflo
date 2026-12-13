@@ -143,7 +143,11 @@ component requirement whose subject is anything else.
    :derived_from: FEAT_MODEL_CALLS_LIMITED
    :allocated_to: COMP_SCRIPT_HOST
    :ears_pattern: unwanted
-   :statement: If a script makes more model calls than its limit, then Script host shall fail that activation as having exceeded its model call limit without making that call.
+   :statement: If a script makes more calls to models given no price than its limit, then Script host shall fail that activation as having exceeded its model call limit without making that call.
+
+   Revised under ``DEC_CHANGE_HOST_MODEL_CALL_LIMIT``: a call to a priced model
+   is bounded by what it costs (``CREQ_HOST_SPEND_LIMIT``), and one to a model
+   priced at nothing is not counted.
 
    Failure modes:
 
@@ -190,3 +194,122 @@ component requirement whose subject is anything else.
      the answer in more than one, and the rest are dropped without a word.
    - **The reasoning included.** A model reporting its reasoning separately has
      not answered with it.
+
+.. comp_req:: A priced call is refused once the run has spent its limit
+   :id: CREQ_HOST_SPEND_LIMIT
+   :derived_from: FEAT_PRICED_CALLS_BOUNDED, FEAT_FREE_CALLS_UNBOUNDED
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: unwanted
+   :statement: If a script asks for a call to a model priced above nothing once the run has spent its spending limit, then Script host shall fail that activation as having spent it without making the call.
+
+   ``DEC_SPEND_LIMIT_PER_RUN``: each call made adds what it cost, its tokens
+   at its role's price, to what the roster holds as spent; a call answered
+   from the record adds nothing, the runner having counted it. A call to a
+   model priced at nothing is neither counted nor costed.
+
+   Failure modes:
+
+   - **The call made and then refused.** Spent money over the limit on every
+     run that reaches it.
+   - **A free model held to the count.** The step ended for no saving.
+   - **Reported as the count.** A caller cannot tell a spent run from a
+     looping script.
+
+.. comp_req:: A priced call whose tokens are not reported fails
+   :id: CREQ_HOST_UNPRICEABLE_CALL
+   :derived_from: FEAT_PRICED_CALLS_BOUNDED
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: unwanted
+   :statement: If a call to a model priced above nothing comes back with no tokens reported, then Script host shall fail that activation naming the call's role.
+
+   What the call cost is not known, so the run cannot be held to its limit;
+   counting it as free would leave it unbounded, and estimating its tokens
+   would present a guess as a cost.
+
+   Failure modes:
+
+   - **Counted as free.** A provider that never reports tokens never stops.
+   - **The role not named.** A caller mapping several cannot tell which to
+     fix.
+
+.. comp_req:: A call's answer comes with the tokens its provider reported
+   :id: CREQ_ROSTER_REPORTS_TOKENS
+   :derived_from: FEAT_PRICED_CALLS_BOUNDED
+   :allocated_to: COMP_MODEL_ROSTER
+   :ears_pattern: event
+   :statement: When a model answers a call, Model roster shall give back the tokens the provider reported for its request and its answer, or none where it reported either not.
+
+   Taken from what ``genai`` reads of the provider's usage. Cached input is
+   counted as input, at its price, which may count more than the provider
+   charges and never less.
+
+   Failure modes:
+
+   - **A missing count read as zero.** A call that cost something counted as
+     free.
+
+.. comp_req:: A mapping gives each role's price and the run's spending limit
+   :id: CREQ_MODEL_MAP_READS_PRICES
+   :derived_from: FEAT_PRICED_CALLS_BOUNDED, FEAT_FREE_CALLS_UNBOUNDED
+   :allocated_to: COMP_MODEL_MAP
+   :ears_pattern: event
+   :statement: When a model mapping is read, Model map shall give the roster each chat role's price and the spending limit the mapping names.
+
+   ``DEC_PRICES_IN_THE_MAPPING``: ``price = { input = .., output = .. }`` on a
+   role's table, for a million tokens each, and ``spend`` beside ``roles``,
+   both in whatever currency the person keeps. A role without a price has
+   none.
+
+   Failure modes:
+
+   - **A free role read as unpriced.** Held to the count it was priced to
+     escape.
+
+.. comp_req:: A priced role without a limit or a price that is no amount is refused
+   :id: CREQ_MODEL_MAP_REFUSES_UNBOUNDED_PRICE
+   :derived_from: FEAT_PRICED_CALLS_BOUNDED, FEAT_RUNNER_REFUSES_BEFORE_RUNNING
+   :allocated_to: COMP_MODEL_MAP
+   :ears_pattern: unwanted
+   :statement: If a model mapping prices a role above nothing and names no spending limit or gives a price or limit that is no amount or prices a decisions role, then Model map shall refuse it at that key.
+
+   ``DEC_SPEND_LIMIT_PER_RUN``: a sum of money nobody chose is not made up. A
+   price is a number from 0, a limit one above 0. A decisions model keeps the
+   count, its calls not reporting tokens through this path.
+
+   Failure modes:
+
+   - **A paid role read with no limit.** Unbounded, the case the goal is for.
+   - **A negative price.** Spending that grows the budget.
+
+.. comp_req:: An exchange's role and tokens are recorded and read back
+   :id: CREQ_RECORD_HOLDS_TOKENS
+   :derived_from: FEAT_PRICED_CALLS_BOUNDED
+   :allocated_to: COMP_RUN_RECORD
+   :ears_pattern: event
+   :statement: When an exchange is recorded, Run record shall hold the role it was made for and the tokens its provider reported, and give both back when the record is read.
+
+   ``DEC_RECORD_HOLDS_TOKENS``: written as ``role`` and ``tokens``, two
+   numbers as text, beside the exchange's contexts, at the record's version
+   7. Either is left out where it is not known.
+
+   Failure modes:
+
+   - **Tokens dropped on reading.** A resumed run counting nothing spent.
+   - **A record of version 6 read as holding none.** Spending forgotten
+     silently; it is refused as another version instead.
+
+.. comp_req:: A resumed or answered run counts what its record says it spent
+   :id: CREQ_RUNNER_COUNTS_RECORDED_SPEND
+   :derived_from: FEAT_PRICED_CALLS_BOUNDED
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When a run is resumed or answered, Runner shall count as spent what the exchanges its record holds cost at the prices of the mapping given.
+
+   The calls of earlier starts, resumes and answers of the same run are its
+   own. A run another one invoked keeps its exchanges in its own record, and
+   those are not counted here.
+
+   Failure modes:
+
+   - **Spending forgotten across a resume.** A run resumed until it has
+     spent many times its limit.

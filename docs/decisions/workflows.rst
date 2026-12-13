@@ -298,3 +298,20 @@ elsewhere, and none of these changes them.
    engine holding the images its tests pin. Running CI's own workflow in the
    step was the alternative, and it would leave out the change records and
    comment gates the hook adds.
+
+.. dec:: The issue workflow's local model is priced at nothing
+   :id: DEC_LOCAL_MODEL_PRICED_AT_NOTHING
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supported_by: EVD_CALL_LIMIT_RECORDED_NOWHERE, EVD_AGCONFLO_RUN_ENDED_AT_THE_CALL_LIMIT
+   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
+   :statement: The issue workflow shall price the model its stages run on at nothing in its model mapping, and set no count of model calls in their manifests.
+
+   The maintainer's words of 2026-12-13: "the local model costs nothing". Its
+   calls are then bounded by nothing (``DEC_CALLS_BOUNDED_BY_PRICE_OR_COUNT``),
+   and a step works as long as its question needs; the counts of 30 and 4 its
+   stages set were chosen nowhere (``EVD_CALL_LIMIT_RECORDED_NOWHERE``) and
+   ended working steps (``EVD_AGCONFLO_RUN_ENDED_AT_THE_CALL_LIMIT``). A step
+   that loops is stopped by the person, who sees the run's journal. The
+   goal-recording workflow runs on a paid provider whose price is not
+   recorded here, and keeps its count until one is.

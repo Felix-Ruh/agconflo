@@ -642,6 +642,15 @@
           "title": "agconflo-lua host::error_carries_its_message",
           "type": "test_run"
         },
+        "RUN_HOST_FREE_MODEL_NOT_COUNTED": {
+          "executes": [
+            "TEST_HOST_FREE_MODEL_NOT_COUNTED"
+          ],
+          "id": "RUN_HOST_FREE_MODEL_NOT_COUNTED",
+          "test_outcome": "passed",
+          "title": "agconflo-lua host::free_model_not_counted",
+          "type": "test_run"
+        },
         "RUN_HOST_INPUTS_BY_PARAMETER_NAME": {
           "executes": [
             "TEST_HOST_INPUTS_BY_PARAMETER_NAME"
@@ -856,6 +865,24 @@
           "id": "RUN_HOST_RUNAWAY_SCRIPT_IS_STOPPED",
           "test_outcome": "passed",
           "title": "agconflo-lua host::runaway_script_is_stopped",
+          "type": "test_run"
+        },
+        "RUN_HOST_SPEND_LIMIT_HOLDS": {
+          "executes": [
+            "TEST_HOST_SPEND_LIMIT_HOLDS"
+          ],
+          "id": "RUN_HOST_SPEND_LIMIT_HOLDS",
+          "test_outcome": "passed",
+          "title": "agconflo-lua host::spend_limit_holds",
+          "type": "test_run"
+        },
+        "RUN_HOST_UNPRICEABLE_CALL_FAILS": {
+          "executes": [
+            "TEST_HOST_UNPRICEABLE_CALL_FAILS"
+          ],
+          "id": "RUN_HOST_UNPRICEABLE_CALL_FAILS",
+          "test_outcome": "passed",
+          "title": "agconflo-lua host::unpriceable_call_fails",
           "type": "test_run"
         },
         "RUN_HOST_UNSUPPLIED_MODULE_FAILS": {
@@ -1182,6 +1209,15 @@
           "title": "agconflo-runner model_map::default_key_never_sent",
           "type": "test_run"
         },
+        "RUN_MODEL_MAP_PRICES_READ": {
+          "executes": [
+            "TEST_MODEL_MAP_PRICES_READ"
+          ],
+          "id": "RUN_MODEL_MAP_PRICES_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-runner model_map::prices_read",
+          "type": "test_run"
+        },
         "RUN_MODEL_MAP_ROLES_REACH_THEIR_MODELS": {
           "executes": [
             "TEST_MODEL_MAP_ROLES_REACH_THEIR_MODELS"
@@ -1189,6 +1225,15 @@
           "id": "RUN_MODEL_MAP_ROLES_REACH_THEIR_MODELS",
           "test_outcome": "passed",
           "title": "agconflo-runner model_map::roles_reach_their_models",
+          "type": "test_run"
+        },
+        "RUN_MODEL_MAP_UNBOUNDED_PRICE_REFUSED": {
+          "executes": [
+            "TEST_MODEL_MAP_UNBOUNDED_PRICE_REFUSED"
+          ],
+          "id": "RUN_MODEL_MAP_UNBOUNDED_PRICE_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner model_map::unbounded_price_refused",
           "type": "test_run"
         },
         "RUN_MODEL_MAP_UNNAMESPACED_REFUSED": {
@@ -1776,6 +1821,15 @@
           "title": "agconflo-core record::start_refusal_carried",
           "type": "test_run"
         },
+        "RUN_RECORD_TOKENS_KEPT": {
+          "executes": [
+            "TEST_RECORD_TOKENS_KEPT"
+          ],
+          "id": "RUN_RECORD_TOKENS_KEPT",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::tokens_kept",
+          "type": "test_run"
+        },
         "RUN_RECORD_UNDECLARED_CALL_REFUSED": {
           "executes": [
             "TEST_RECORD_UNDECLARED_CALL_REFUSED"
@@ -1801,6 +1855,15 @@
           "id": "RUN_RECORD_VERSION_ONE_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-core record::version_one_refused",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_ANSWERED_RUN_COUNTS_ITS_SPEND": {
+          "executes": [
+            "TEST_RUNNER_ANSWERED_RUN_COUNTS_ITS_SPEND"
+          ],
+          "id": "RUN_RUNNER_ANSWERED_RUN_COUNTS_ITS_SPEND",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::answered_run_counts_its_spend",
           "type": "test_run"
         },
         "RUN_RUNNER_ANSWERS_THE_AWAITED_STEP": {
@@ -2037,6 +2100,15 @@
           "title": "agconflo-runner runner::person_routes",
           "type": "test_run"
         },
+        "RUN_RUNNER_RECORDED_SPEND_COUNTED": {
+          "executes": [
+            "TEST_RUNNER_RECORDED_SPEND_COUNTED"
+          ],
+          "id": "RUN_RUNNER_RECORDED_SPEND_COUNTED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::recorded_spend_counted",
+          "type": "test_run"
+        },
         "RUN_RUNNER_RECORDED_TOOL_STEP_NOT_REPEATED": {
           "executes": [
             "TEST_RUNNER_RECORDED_TOOL_STEP_NOT_REPEATED"
@@ -2089,6 +2161,15 @@
           "id": "RUN_RUNNER_REFUSES_WITHOUT_GRANTS",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::refuses_without_grants",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_RESUMED_RUN_COUNTS_ITS_SPEND": {
+          "executes": [
+            "TEST_RUNNER_RESUMED_RUN_COUNTS_ITS_SPEND"
+          ],
+          "id": "RUN_RUNNER_RESUMED_RUN_COUNTS_ITS_SPEND",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::resumed_run_counts_its_spend",
           "type": "test_run"
         },
         "RUN_RUNNER_RESUMES_AN_INTERRUPTED_RUN": {

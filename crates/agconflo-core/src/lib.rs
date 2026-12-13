@@ -33,10 +33,10 @@ pub use id::{ContextId, IdSource, SourceExhausted};
 pub use reader::{
     FaultKind, NodeTypeDocument, ReadFault, WorkflowDocument, read_node_types, read_workflow,
 };
-pub use record::{Divergence, RecordFault, RecordFaultKind, ResumeRefusal, spent_in};
+pub use record::{Divergence, RecordFault, RecordFaultKind, ResumeRefusal, spent_in, tokens_in};
 pub use run::{
     Arguments, Call, CallFault, CallRefusal, Exchange, ExchangeRefusal, NothingOutstanding,
-    OutputRefusal, RefusedCall, Run, RunEnding, SignatureFault, StartRefusal, Step,
+    OutputRefusal, RefusedCall, Run, RunEnding, SignatureFault, StartRefusal, Step, Tokens,
 };
 pub use scheduler::Activation;
 pub use wiring::validate_wiring;
