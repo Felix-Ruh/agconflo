@@ -209,3 +209,43 @@ compacted, speaking with the maintainer, and its shell.
    expensive anyway (since they all have to regain the context from
    scratch)". A subagent left without a model inherits the session's; its
    long work is written to a file as it goes, so a stop loses nothing.
+
+.. rule:: What the session-start hook installed is used, not installed again
+   :id: RULE_USE_WHAT_IS_INSTALLED
+   :during: ACT_SETUP
+   :derived_from: STKH_NOTHING_TO_INSTALL
+   :follows: DEC_EVERY_SESSION_PROVISIONED
+   :supported_by: EVD_AGENT_RAN_AN_INSTALLER_NEEDLESSLY
+   :concerns: TOOL_UBC, TOOL_NEXTEST, TOOL_DOCKER
+   :ears_pattern: event
+   :audience: chat
+   :authority: do
+   :checked: review
+   :statement: When the session-start hook reports a tool installed, An agent working in a chat shall use the tool without running its installer.
+
+   The hook's last line names what it installed and what it could not; the
+   README's line still says how ``ubc`` is installed, for a person setting up
+   a clone. What the hook could not install is the maintainer's to hear about,
+   not the agent's to install. A clone an agent makes for its work is set up
+   as the README says (``RULE_WORK_IN_A_CLONE``): the hook provisions the
+   session's checkout.
+
+.. rule:: In a dsh session, what a container writes goes under /tmp
+   :id: RULE_DSH_CONTAINERS_WRITE_UNDER_TMP
+   :during: ACT_TEST, ACT_WORKFLOW
+   :derived_from: STKH_SELF_HOSTING
+   :supported_by: EVD_DSH_DOCKER_CONFINED
+   :concerns: TOOL_DSH, TOOL_DOCKER
+   :ears_pattern: state
+   :audience: chat
+   :authority: do
+   :checked: review
+   :statement: While working in a dsh session, An agent working in a chat shall give a folder a container is to write, a development workflow's run folder among them, a path under /tmp.
+
+   Docker in a dsh session sees the projects' folder read-only and dsh's
+   ``/tmp`` at the same path (``EVD_DSH_DOCKER_CONFINED``), so no container
+   can write a run folder in the checkout, and one under ``/tmp`` works:
+   ``sh workflows/issue/fixtures/try.sh wrap /tmp/try-wrap``. The tests need
+   nothing: their folders are made under ``/tmp`` already, and what they mount
+   from the checkout they only read; all 440 passed with the build output in
+   the checkout.

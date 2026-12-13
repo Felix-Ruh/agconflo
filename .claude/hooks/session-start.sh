@@ -1,15 +1,6 @@
 #!/bin/sh
-#
-# Start every Claude Code session here with the one line pointing at the
-# requirements graph (DEC_ONE_LINE_ENTRY), and provision a session on the web
-# so every gate runs: the steps of the README's "Setup", the Docker daemon, the
-# images the tool tests pin, and a first build. Off the web it prints the line
-# and stops.
-#
-# Idempotent and non-interactive. Each step reports and moves on when it
-# fails, so one missing piece leaves the others in place and the session still
-# starts; what failed is printed for the session to read. What it prints on
-# standard output is added to the session's context.
+# Start every session here with the README's line pointing at the graph and with what its agent needs
+# installed (DEC_ONE_LINE_ENTRY, DEC_EVERY_SESSION_PROVISIONED). Standard output enters the session's context.
 
 set -u
 
@@ -18,7 +9,7 @@ if ! cd "${CLAUDE_PROJECT_DIR:-$(dirname "$0")/../..}"; then
     exit 0
 fi
 
-# The line is the README's, so there is one copy of it.
+# The README's line, its one copy.
 hint=$(sed -n '/^\*\*Working on Agconflo/{p;q;}' README.md 2>/dev/null)
 if [ -n "$hint" ]; then
     printf '%s\n' "$hint"
@@ -26,34 +17,23 @@ else
     echo 'session-start: the line pointing at the graph is missing from README.md; read README.md'
 fi
 
-if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
-    exit 0
-fi
-
-failed=''
+ready='' failed=''
+# Runs one step with its output on standard error, and adds its name ($1) to what is ready or what failed.
 step() {
     name=$1
     shift
-    if ! "$@"; then
+    if "$@" >&2; then
+        ready="$ready, $name"
+    else
         echo "session-start: $name failed" >&2
-        failed="$failed $name"
-        return 1
+        failed="$failed, $name"
     fi
 }
 
-# The README's three setup steps.
-step ubc sh scripts/get-ubc.sh
-step nextest sh scripts/get-nextest.sh
-step hooks git config core.hooksPath .githooks
-
-# The daemon is not running when a session starts. Detached, so it outlives
-# this script, and waited for, up to 30 s.
+# Starts the Docker daemon of a session on the web, detached, and waits for it up to 30 s.
 start_docker() {
     docker info >/dev/null 2>&1 && return 0
-    command -v dockerd >/dev/null 2>&1 || { echo 'session-start: dockerd not found' >&2; return 1; }
-    # A resumed session keeps the pid file of a containerd that is gone. When
-    # its number now belongs to another process, dockerd waits for that one and
-    # gives up, so a file naming anything but a containerd is removed.
+    command -v dockerd >/dev/null 2>&1 || { echo 'session-start: dockerd not found'; return 1; }
     pidfile=/var/run/docker/containerd/containerd.pid
     if [ -f "$pidfile" ] && [ "$(cat "/proc/$(cat "$pidfile")/comm" 2>/dev/null)" != containerd ]; then
         rm -f "$pidfile"
@@ -65,32 +45,53 @@ start_docker() {
         sleep 1
         i=$((i + 1))
     done
-    echo 'session-start: dockerd did not come up; see /tmp/dockerd.log' >&2
+    echo 'session-start: dockerd did not come up; see /tmp/dockerd.log'
     return 1
 }
 
-# The images the tool tests make their containers from, read from where the
-# tests pin them. An image already present is not pulled again, which keeps
-# Docker Hub's anonymous rate limit out of reach.
+# Pulls each image the tool tests pin, read from where they pin them, that is not here yet.
 pull_images() {
     images=$(grep -o '[a-z][a-z0-9._/-]*@sha256:[0-9a-f]\{64\}' crates/agconflo-runner/src/testing.rs | sort -u)
-    [ -n "$images" ] || { echo 'session-start: no pinned images found in testing.rs' >&2; return 1; }
+    [ -n "$images" ] || { echo 'session-start: no pinned images found in testing.rs'; return 1; }
     for image in $images; do
         docker image inspect "$image" >/dev/null 2>&1 && continue
         docker pull -q "$image" >/dev/null || return 1
     done
 }
 
-if step docker start_docker; then
-    step images pull_images
+# Prepares the issue workflow unless its image and cache are there and its stamp matches what they are built from.
+prepare_issue_workflow() {
+    dir=workflows/issue
+    cache=${AGCONFLO_ISSUE_CACHE:-$HOME/.cache/agconflo-issue}
+    stamp=$(cat Cargo.lock rust-toolchain.toml "$dir/image/Dockerfile" tools/cargo-nextest | sha256sum | cut -c1-64)
+    image=$(cat "$dir/.local/image" 2>/dev/null)
+    if [ "$stamp" = "$(cat "$dir/.local/prepared" 2>/dev/null)" ] && [ -n "$image" ] && [ -d "$cache/cargo" ] &&
+        docker image inspect "$image" >/dev/null 2>&1; then
+        return 0
+    fi
+    sh "$dir/prepare.sh" && printf '%s\n' "$stamp" > "$dir/.local/prepared"
+}
+
+step ubc sh scripts/get-ubc.sh
+step cargo-nextest sh scripts/get-nextest.sh
+step 'the commit hook' git config core.hooksPath .githooks
+if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
+    step 'the Docker daemon' start_docker
+fi
+if docker info >/dev/null 2>&1; then
+    step "the images the tool tests pin" pull_images
+    step "the issue workflow's image and crate cache" prepare_issue_workflow
+else
+    failed="$failed, Docker (no daemon answers: the tool tests and the development workflows cannot run)"
+fi
+if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
+    step 'a first build of the workspace' cargo build -q --workspace --all-targets
 fi
 
-# Build what the gates build, so the first test run does not start cold.
-step build cargo build -q --workspace --all-targets
-
+if [ -n "$ready" ]; then
+    echo "session-start: installed, so nothing needs installing: ${ready#, }."
+fi
 if [ -n "$failed" ]; then
-    echo "session-start: finished with failures:$failed" >&2
-else
-    echo 'session-start: ubc, nextest, the hook, Docker, its images and the build are ready'
+    echo "session-start: not installed: ${failed#, }. Tell the maintainer; sh .claude/hooks/session-start.sh shows why."
 fi
 exit 0
