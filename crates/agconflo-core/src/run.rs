@@ -1662,7 +1662,7 @@ impl<'a, F> Run<'a, F> {
 use std::convert::Infallible;
 
 #[cfg(test)]
-use crate::wiring::{any_definition, well_formed_definition};
+use crate::wiring::well_formed_definition;
 #[cfg(test)]
 use crate::workflow::{context_type, definition, instance, node_type};
 #[cfg(test)]
@@ -2023,26 +2023,27 @@ proptest! {
     /// However a run ends, it never offers more activations than its budget
     /// allows.
     #[test]
-    fn activations_never_exceed_budget(workflow in any_definition(), budget in 0..6usize) {
+    fn activations_never_exceed_budget(workflow in well_formed_definition(), budget in 0..6usize) {
         let mut source = IdSource::new();
-        if let Ok(mut run) = Run::<Infallible>::start(&workflow, Arguments::new(), budget, &mut source) {
-            let mut activations = 0;
-            loop {
-                match run.step() {
-                    Step::Ended(_) => break,
-                    Step::Activate(activation) => {
-                        activations += 1;
-                        prop_assert!(activations <= budget);
-                        match activation.output() {
-                            None => run.routed(Vec::new()),
-                            Some(declared) => run.produced(ctx(&mut source, declared.as_str())),
-                        }
-                        .expect("an activation was offered");
+        let arguments = every_parameter_supplied(&workflow, &mut source);
+        let mut run = Run::<Infallible>::start(&workflow, arguments, budget, &mut source)
+            .expect("a well-formed definition starts");
+        let mut activations = 0;
+        loop {
+            match run.step() {
+                Step::Ended(_) => break,
+                Step::Activate(activation) => {
+                    activations += 1;
+                    prop_assert!(activations <= budget);
+                    match activation.output() {
+                        None => run.routed(Vec::new()),
+                        Some(declared) => run.produced(ctx(&mut source, declared.as_str())),
                     }
+                    .expect("an activation was offered");
                 }
             }
-            prop_assert!(activations <= budget);
         }
+        prop_assert!(activations <= budget);
     }
 
     /// A well-formed definition, every parameter nothing binds supplied and a generous

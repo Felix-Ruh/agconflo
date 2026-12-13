@@ -381,9 +381,10 @@ single requirement to verify.
    :test_kind: property
    :coverage: partial
 
-   For any definition, any arguments and any budget, a run driven to its ending
-   offers no more activations than the budget allows, whichever of the four ways
-   it ends.
+   For any well-formed definition, every parameter nothing binds supplied, and
+   any budget up to five, a run driven to its ending offers no more activations
+   than the budget allows, whichever way it ends. Until 2026-12-13 it drew from
+   definitions with wiring defects, none of which starts, and so checked nothing.
 
 .. test_case:: An instance a run never reaches does not make it stuck
    :id: TEST_RUN_IDLE_INSTANCE_DOES_NOT_MAKE_IT_STUCK
