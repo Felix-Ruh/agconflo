@@ -534,7 +534,10 @@ catches it.
    mapping and with a mapping priced at nothing, its record holding no
    budget; under a mapping giving a role no price, the same run stops at its
    budget of one. A run calling a paid role with a spending limit completes
-   past its budget of one, its record holding none.
+   past its budget of one, its record holding none; with two paid calls of two
+   each on a limit of one, it goes past its budget and is stopped at the
+   second call by its spending limit. A manifest giving no budget, run with
+   no mapping, completes.
 
    Catches: the budget kept for a mapping that prices every role; no budget
    for a run without a mapping; a role without a price treated as free.

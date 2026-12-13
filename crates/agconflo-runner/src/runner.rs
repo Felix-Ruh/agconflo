@@ -3978,6 +3978,47 @@ fn priced_run_not_counted() {
     let stopped = runtime().block_on(start(mapped(&manifest, &paid), &record, &brief("x")));
     assert_eq!(completed(stopped), "M+b+c");
     assert!(!holds_a_budget(&record));
+
+    // Two paid calls, each costing two, on a spending limit of one: the run
+    // goes past its budget of one and is stopped by what it spent.
+    scratch.write(
+        "flow.toml",
+        "name = \"chain\"\noutput = \"third\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.second]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\n\n[instances.third]\nnode_type = \"ask\"\nbindings = { before = \"second\" }\n",
+    );
+    let tight = scratch.write(
+        "tight.toml",
+        format!(
+            "spend = 1\n\n[roles]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\", price = {{ input = 1000000, output = 1000000 }} }}\n",
+            answering.base
+        ),
+    );
+    let stopped = runtime().block_on(start(
+        mapped(&manifest, &tight),
+        &scratch.path("tight-run.toml"),
+        &brief("x"),
+    ));
+    match stopped {
+        Ok(Stopped {
+            outcome:
+                Outcome::Ended(RunEnding::NodeFailed {
+                    instance,
+                    failure: ScriptFailure::SpendLimit,
+                }),
+            ..
+        }) => assert_eq!(instance, "third"),
+        other => panic!("expected the spending limit to stop the run, got {other:?}"),
+    }
+
+    // No mapping and no budget at all: nothing counts the run.
+    let given = project(&scratch, "add", 1);
+    let text = std::fs::read_to_string(&given).expect("the manifest");
+    let manifest = scratch.write("manifest.toml", text.replace("budget = 1\n", ""));
+    let stopped = runtime().block_on(start(
+        plain(&manifest),
+        &scratch.path("bare-run.toml"),
+        &brief("x"),
+    ));
+    assert_eq!(completed(stopped), "x+a+c+c");
 }
 
 #[cfg(test)]
