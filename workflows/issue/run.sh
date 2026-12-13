@@ -1,6 +1,6 @@
 #!/bin/sh
 # Work one task through the stages of this workflow in a clone of the project, or with --gate only its checks.
-# Usage: sh run.sh --task FILE --project DIR --profile FILE --out DIR [--base REV] [--models FILE]
+# Usage: sh run.sh --task FILE --project DIR --profile FILE [--out DIR] [--base REV] [--models FILE]
 #                  [--agconflo BINARY] [--privileged-engine] [--gate]; WORKFLOW_ISSUE says the rest.
 
 set -u
@@ -25,13 +25,14 @@ while [ $# -gt 0 ]; do
   [ $# -ge 2 ] || { echo "run.sh: $1 needs a value" >&2; exit 2; }
   shift 2
 done
-for needed in task project profile out; do
+for needed in task project profile; do
   eval "value=\$$needed"
   [ -n "$value" ] || [ "$needed.$gate_only" = task.true ] || { echo "run.sh: --$needed is required" >&2; exit 2; }
 done
+[ "${AGCONFLO_DAEMON_CONFINED:-}" = true ] && privileged=true
 [ "$gate_only" = true ] || [ -f "$task" ] || { echo "run.sh: no such task file: $task" >&2; exit 2; }
 [ -f "$profile" ] || { echo "run.sh: no such profile: $profile" >&2; exit 2; }
-[ -e "$out" ] && { echo "run.sh: $out exists already; a run gets a folder of its own" >&2; exit 2; }
+[ -n "$out" ] && [ -e "$out" ] && { echo "run.sh: $out exists already; a run gets a folder of its own" >&2; exit 2; }
 git -C "$project" rev-parse --git-dir >/dev/null 2>&1 || { echo "run.sh: $project is not a git repository" >&2; exit 2; }
 
 models=${models:-$here/models.toml}
@@ -71,13 +72,26 @@ if [ -n "$ENGINE" ]; then
   elif [ "$privileged" = true ]; then
     confinement='privileged = true'
   else
-    echo "run.sh: the profile gives tool steps a Docker engine, and this Docker daemon has no sysbox-runc to confine it; where the daemon is itself confined, as dsh's is, say so with --privileged-engine" >&2
+    echo "run.sh: the profile gives tool steps a Docker engine, and this Docker daemon has no sysbox-runc to confine it; where the daemon is itself confined, as dsh's is, say so with --privileged-engine or AGCONFLO_DAEMON_CONFINED=true" >&2
     exit 2
   fi
 fi
 
-mkdir -p "$out"
-out=$(cd "$out" && pwd)
+if [ -n "$out" ]; then
+  mkdir -p "$out" && out=$(cd "$out" && pwd)
+else
+  out=$(mktemp -d "${TMPDIR:-/tmp}/issue-run.XXXXXX")
+fi
+# The tool steps' containers write the run folder, so the Docker daemon must see it as this shell does.
+docker run --rm --pull never --network none --user "$(id -u):$(id -g)" -v "$out:/o" --entrypoint sh "$IMAGE" \
+  -c 'echo seen > /o/.daemon-probe' >/dev/null 2>&1
+if [ "$(cat "$out/.daemon-probe" 2>/dev/null)" != seen ]; then
+  rm -f "$out/.daemon-probe"
+  rmdir "$out" 2>/dev/null
+  echo "run.sh: the Docker daemon cannot write $out as this shell sees it; leave --out out for a new folder under ${TMPDIR:-/tmp}, or name one the daemon shares" >&2
+  exit 2
+fi
+rm -f "$out/.daemon-probe"
 mkdir -p "$out/out" "$out/records" "$out/args" "$out/probes" "$out/work" "$out/model"
 started=$(date +%s)
 
@@ -284,14 +298,14 @@ cp "$notes" "$out/args/notes.txt"
 : > "$out/commits.txt"
 
 if [ "$gate_only" = true ]; then
-  say "checks only: base $base"
+  say "checks only: base $base, in $out"
   status=$(run_command baseline "$GATE")
   [ "$status" = 0 ] || finish 4 "the project's checks do not pass (exit status $status)"
   finish 0 "the project's checks pass"
 fi
 
 cp "$task" "$out/args/task.txt"
-say "run starts: base $base, task $(head -n 1 "$task")"
+say "run starts: base $base, in $out, task $(head -n 1 "$task")"
 
 # --- stage 1: understand, show today's behaviour, plan; nothing is changed -----------------
 
