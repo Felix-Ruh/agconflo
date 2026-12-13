@@ -272,6 +272,19 @@ the local model, its stopgaps, and the flaws its runs have shown.
    ``DEC_LOCAL_MODEL_PRICED_AT_NOTHING``: the workflow's model is priced at
    nothing, and its stages count no calls.
 
+.. flaw:: A stage's budget ends it while its steps still work
+   :id: FLAW_BUDGET_ENDS_WORKING_STAGES
+   :flaw_status: fixed
+   :seen_in: EVD_AGCONFLO_RUN_ENDED_AT_THE_BUDGET
+   :concerns: WORKFLOW_ISSUE
+
+   With its calls no longer counted, the understanding stage on Agconflo was
+   ended by its budget of 120 activations, 112 of them shell calls costing
+   nothing. No decision records the stages' budgets
+   (``EVD_BUDGET_RECORDED_NOWHERE``). Fixed by
+   ``DEC_LOCAL_STAGES_GIVE_NO_BUDGET``: under a mapping pricing its one model
+   at nothing, its stages give no budget and are held to none.
+
 .. flaw:: An edit with a sentence around its block is refused
    :id: FLAW_EDIT_WITH_A_SENTENCE_REFUSED
    :flaw_status: open
