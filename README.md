@@ -21,7 +21,8 @@ How a workflow is written and run is in the graph as well:
   `unzip` and `sha256sum`.
 - **Rust**, via [rustup](https://rustup.rs), with the C compiler its toolchain uses (the MSVC build
   tools on Windows).
-- **Docker**, running, with the three images the tool tests pin:
+- **Docker**, running, on the containerd image store (the default of a new install), with the three images
+  the tool tests pin:
   `docker pull alpine@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6`,
   `docker pull python@sha256:cea0e6040540fb2b965b6e7fb5ffa00871e632eef63719f0ea54bca189ce14a6` and
   `docker pull docker@sha256:4dda1d83098d4c558ba4699e172b396c85b8c1f93e2f7bd8ad58ab266d902b34`.

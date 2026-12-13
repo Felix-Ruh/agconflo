@@ -426,18 +426,23 @@ grants reader, the sandbox and the runner.
    :derived_from: FEAT_TOOL_ENVIRONMENT_UNGRANTED_REFUSED
    :allocated_to: COMP_SANDBOX
    :ears_pattern: unwanted
-   :statement: If the grants give a Docker engine whose image or an image to load is not present or whose runtime the container engine lacks, then Sandbox shall report each such fault when asked, without pulling an image or making anything.
+   :statement: If the grants give a Docker engine whose image or an image to load is absent or whose runtime or image store the container engine lacks, then Sandbox shall report each such fault when asked without pulling or making anything.
 
    What ``CREQ_SANDBOX_EACH_IMAGE_READY`` holds of a tool's image, for the
    engine's (``DEC_IMAGE_BY_DIGEST_NEVER_PULLED``,
-   ``DEC_ENGINE_CONFINED_AS_GRANTED``). An engine that cannot be reached is
-   reported once, and nothing more asked.
+   ``DEC_ENGINE_CONFINED_AS_GRANTED``). The image store is the containerd
+   one where images are to be loaded (``DEC_ENGINE_IMAGES_LOADED``). An
+   engine that cannot be reached is reported once, and nothing more asked.
 
    Failure modes:
 
    - **A missing runtime found at the first step**, after every step before
      it was paid for.
    - **Only the first absent image reported.**
+   - **A classic image store accepted**, and every loaded image missing in
+     the engine.
+   - **An engine out of reach reported as lacking a runtime**, where
+     ``docker info`` answers without its server.
 
 .. comp_req:: A run whose Docker engine cannot be made is refused
    :id: CREQ_RUNNER_REFUSES_UNREADY_DOCKER

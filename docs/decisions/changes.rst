@@ -2036,3 +2036,38 @@ changed.
      ``CREQ_HOST_OUTPUT_REFUSAL_CARRIED`` unaffected: an output the run
      refuses still fails its activation, since no model asked for it.
    - Text: the code marker, changing with the code.
+
+.. dec:: Restated: a Docker engine is not ready on an engine whose image store loses digests
+   :id: DEC_CHANGE_SANDBOX_DOCKER_READY
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supported_by: EVD_IMPACT_SANDBOX_DOCKER_READY, EVD_CLASSIC_STORE_SAVES_ANOTHER_DIGEST
+   :statement: Agconflo's requirements project shall state CREQ_SANDBOX_DOCKER_READY as reporting an image store the container engine lacks because an engine on the classic store cannot hold what its parent asks be present.
+
+   Old: "If the grants give a Docker engine whose image or an image to load
+   is not present or whose runtime the container engine lacks, then Sandbox
+   shall report each such fault when asked, without pulling an image or
+   making anything." New: "If the grants give a Docker engine whose image or
+   an image to load is absent or whose runtime or image store the container
+   engine lacks, then Sandbox shall report each such fault when asked without
+   pulling or making anything."
+
+   Raised by CI, a day after the statement was written and before it was
+   merged. The justification is the second: wrong against its own parent.
+   ``FEAT_TOOL_ENVIRONMENT_UNGRANTED_REFUSED`` refuses before the run an
+   environment that is absent, and on the classic store every image to load
+   is absent from the engine once loaded
+   (``EVD_CLASSIC_STORE_SAVES_ANOTHER_DIGEST``); the old statement let such a
+   run start.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_SANDBOX_DOCKER_READY``):
+
+   - Up: unchanged; the change brings the requirement within its parent.
+   - Down: ``IMPL_SANDBOX_DOCKER_READY`` changes, asking the driver's status
+     beside the runtimes; ``TEST_SANDBOX_CLASSIC_STORE_TOLD`` is added and
+     ``TEST_SANDBOX_DOCKER_READY`` holds as it was;
+     ``USE_GRANTS_IMAGES_PULLED`` unchanged, and the README names the store.
+   - Sideways, the sandbox's 20 other requirements: unaffected;
+     ``CREQ_SANDBOX_ENGINE_LOADED`` holds once the store is the containerd
+     one, which this check now ensures before a run.
+   - Text: the marker, changing with the code; the usage's list unchanged.

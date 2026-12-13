@@ -2721,6 +2721,15 @@
           "title": "agconflo-core run::zero_budget_activates_nothing",
           "type": "test_run"
         },
+        "RUN_SANDBOX_CLASSIC_STORE_TOLD": {
+          "executes": [
+            "TEST_SANDBOX_CLASSIC_STORE_TOLD"
+          ],
+          "id": "RUN_SANDBOX_CLASSIC_STORE_TOLD",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::classic_store_told",
+          "type": "test_run"
+        },
         "RUN_SANDBOX_CONFINED_TO_GRANTS": {
           "executes": [
             "TEST_SANDBOX_CONFINED_TO_GRANTS"

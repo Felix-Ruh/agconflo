@@ -439,10 +439,23 @@ image each step was asked in. No case reaches the network or a provider.
    and an image present nowhere is reported for the runtime and that image,
    in that order; one under ``runc`` loading both pinned images, and a
    privileged one, report nothing. Against an engine that cannot be reached,
-   one fault is reported, the engine's.
+   one fault is reported, the engine's, though the runtime named is missing
+   too.
 
    Catches: a missing runtime found at the first step; only the first absent
-   image reported.
+   image reported; an unreachable engine reported as lacking a runtime.
+
+.. test_case:: A classic image store is told from the containerd one
+   :id: TEST_SANDBOX_CLASSIC_STORE_TOLD
+   :verifies: CREQ_SANDBOX_DOCKER_READY
+   :test_kind: error_path
+   :coverage: partial
+
+   The driver status ``docker info`` gave for each store in
+   ``EVD_CLASSIC_STORE_SAVES_ANOTHER_DIGEST``: the containerd store's is
+   found to keep digests, the classic store's and an empty one not.
+
+   Catches: a classic image store accepted.
 
 .. test_case:: A saved archive is copied whole but for its index, every manifest named
    :id: TEST_SANDBOX_NAMED_ANNOTATES_ONLY_THE_INDEX

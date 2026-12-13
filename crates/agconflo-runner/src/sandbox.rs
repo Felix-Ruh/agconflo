@@ -112,6 +112,9 @@ pub enum NotReady {
         /// The runtime, as the grants name it.
         runtime: String,
     },
+    /// The engine keeps images in Docker's classic store, where an image
+    /// saved loses the digest it was pulled by.
+    ClassicStore,
     /// The engine could not be asked.
     Engine(EngineFailure),
 }
@@ -133,6 +136,9 @@ impl fmt::Display for NotReady {
             Self::NoRuntime { runtime } => write!(
                 f,
                 "the container engine has no runtime {runtime}, which the grants' Docker engine runs under; docker info lists those it has"
+            ),
+            Self::ClassicStore => f.write_str(
+                "the container engine keeps its images in Docker's classic store, which saves an image without the digest it was pulled by, so none can be loaded into the grants' Docker engine under its reference; turn on the containerd image store",
             ),
             Self::Engine(failure) => failure.fmt(f),
         }
@@ -319,30 +325,32 @@ impl Sandbox {
         })
     }
 
-    /// Every reason the Docker engine `docker` grants cannot be made: a runtime
-    /// the container engine lacks, then each of its images absent, none asked
-    /// once the engine is out of reach. Nothing is pulled or made.
-    // @A Docker engine found makeable without pulling or making anything,IMPL_SANDBOX_DOCKER_READY,impl,[CREQ_SANDBOX_DOCKER_READY],[DEC_IMAGE_BY_DIGEST_NEVER_PULLED, DEC_ENGINE_CONFINED_AS_GRANTED]
+    /// Every reason the Docker engine `docker` grants cannot be made: the
+    /// engine out of reach alone, or a runtime it lacks, a store its images
+    /// lose their digests in, and each image absent. Nothing is pulled or made.
+    // @A Docker engine found makeable without pulling or making anything,IMPL_SANDBOX_DOCKER_READY,impl,[CREQ_SANDBOX_DOCKER_READY],[DEC_IMAGE_BY_DIGEST_NEVER_PULLED, DEC_ENGINE_CONFINED_AS_GRANTED, DEC_ENGINE_IMAGES_LOADED]
     pub fn ready_docker(&self, docker: &Docker) -> Vec<NotReady> {
         let mut faults = Vec::new();
-        if let Some(runtime) = &docker.runtime {
-            let format = "{{range $name, $_ := .Runtimes}}{{$name}}\n{{end}}";
-            match self.docker(&["info", "--format", format], b"") {
-                Err(failure) => return vec![NotReady::Engine(failure)],
-                Ok(listed) if !listed.status.success() => {
-                    return vec![NotReady::Engine(failure(&listed))];
-                }
-                Ok(listed) => {
-                    let known = String::from_utf8_lossy(&listed.stdout)
-                        .lines()
-                        .any(|name| name.trim() == runtime);
-                    if !known {
-                        faults.push(NotReady::NoRuntime {
-                            runtime: runtime.clone(),
-                        });
-                    }
-                }
-            }
+        let version = ["version", "--format", "{{.Server.Version}}"];
+        let format = "{{json .DriverStatus}}\n{{range $name, $_ := .Runtimes}}{{$name}}\n{{end}}";
+        let listed = match self
+            .done(&version)
+            .and_then(|_| self.done(&["info", "--format", format]))
+        {
+            Ok(listed) => String::from_utf8_lossy(&listed.stdout).into_owned(),
+            Err(failure) => return vec![NotReady::Engine(failure)],
+        };
+        let mut lines = listed.lines();
+        let store = lines.next().unwrap_or_default();
+        if let Some(runtime) = &docker.runtime
+            && !lines.any(|name| name.trim() == runtime)
+        {
+            faults.push(NotReady::NoRuntime {
+                runtime: runtime.clone(),
+            });
+        }
+        if !docker.images.is_empty() && !keeps_digests(store) {
+            faults.push(NotReady::ClassicStore);
         }
         for image in std::iter::once(&docker.image).chain(&docker.images) {
             match self.present(image) {
@@ -867,6 +875,12 @@ fn mount(folder: &Folder) -> String {
 // @The trust file mounted read-only outside /work,IMPL_SANDBOX_TRUST,impl,[CREQ_SANDBOX_TRUSTS_GRANTED],[DEC_TRUST_MOUNTED_READ_ONLY]
 fn trusted(path: &Path) -> String {
     bind(path, TRUST, false)
+}
+
+/// Whether a container engine whose `docker info` gives `status` as its
+/// driver's status keeps images in the containerd store.
+fn keeps_digests(status: &str) -> bool {
+    status.contains("io.containerd.snapshotter")
 }
 
 /// The volume `volume` as `docker run`'s `--mount` value at `/tmp`.
@@ -2180,11 +2194,21 @@ fn docker_ready() {
         &scratch.path("run.toml"),
     )
     .with_env("DOCKER_HOST", "tcp://127.0.0.1:1");
-    let faults = unreachable.ready_docker(&engine(Some("runc"), &[IMAGE, &absent]));
+    let faults = unreachable.ready_docker(&engine(Some("no-such-runtime"), &[IMAGE, &absent]));
     assert!(
         matches!(faults.as_slice(), [NotReady::Engine(_)]),
         "{faults:?}"
     );
+}
+
+#[cfg(test)]
+#[test]
+fn classic_store_told() {
+    let containerd = r#"[["driver-type","io.containerd.snapshotter.v1"]]"#;
+    let classic = r#"[["Backing Filesystem","btrfs"],["Supports d_type","true"],["Using metacopy","false"],["Native Overlay Diff","true"],["userxattr","true"]]"#;
+    assert!(keeps_digests(containerd));
+    assert!(!keeps_digests(classic));
+    assert!(!keeps_digests(""));
 }
 
 /// A tar entry of ustar's form: `name`'s header, with the size of `content`

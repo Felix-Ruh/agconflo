@@ -83,6 +83,17 @@ jobs:
         if: steps.probe.outputs.empty == 'false'
         run: cargo clippy --workspace --all-targets -- -D warnings
 
+      # Docker's containerd image store, the default of a new install, which the runner needs (DEC_ENGINE_IMAGES_LOADED).
+      - name: Turn on the containerd image store
+        if: steps.probe.outputs.empty == 'false'
+        run: |
+          f=/etc/docker/daemon.json
+          [ -s "$f" ] || echo '{}' | sudo tee "$f" >/dev/null
+          sudo jq '.features["containerd-snapshotter"] = true' "$f" | sudo tee "$f.new" >/dev/null
+          sudo mv "$f.new" "$f"
+          sudo systemctl restart docker
+          docker info --format '{{json .DriverStatus}}' | grep -q io.containerd.snapshotter
+
       # The images the tool tests make their containers from, by the digests
       # crates/agconflo-runner/src/testing.rs pins. A step of its own, since
       # nothing the tests run ever pulls an image (DEC_TESTS_NEED_DOCKER).

@@ -656,6 +656,24 @@ feature, which ``EVD_TOOLS_LIVE_RUN`` records; its project needed no package.
    reference too. The tests' Python image, 44 MB saved, was saved and loaded
    in a second each way.
 
+.. evd:: An image saved from Docker's classic store carried another digest than the one it was pulled by
+   :id: EVD_CLASSIC_STORE_SAVES_ANOTHER_DIGEST
+   :concerns: TOOL_DOCKER
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: Saved from a daemon on the classic store, alpine@sha256:294b... came as a manifest of sha256:d1e0...; annotated with its reference and loaded, an engine said it loaded it under that reference and could not run it.
+
+   First seen in CI, where the engine tests found the loaded image missing;
+   GitHub's runners keep images in the classic store. Reproduced under
+   Sysbox with two ``docker:dind`` 29.10.2 engines, one started with
+   ``--feature containerd-snapshotter=false``, whose ``docker info`` gave the
+   driver ``overlay2`` with no ``driver-type``, where the containerd store
+   gave ``overlayfs`` and ``io.containerd.snapshotter.v1``. The classic one
+   pulled the image by its digest and saved an index listing a single
+   manifest of its own digest; the other ran ``--pull never`` of the
+   reference and was told "No such image". The same run there also showed
+   ``docker info`` against an unreachable daemon exiting 0 with no runtimes.
+
 .. evd:: A Docker daemon listening without TLS slowed its own start by 15 s unless told so
    :id: EVD_ENGINE_SLOWED_WITHOUT_TLS_OFF
    :concerns: TOOL_DOCKER

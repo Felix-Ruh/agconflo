@@ -746,7 +746,7 @@ grant a copy.
    :id: DEC_ENGINE_IMAGES_LOADED
    :dec_status: accepted
    :decided_on: 2026-12-13
-   :supported_by: EVD_SAVED_IMAGE_LOSES_ITS_DIGEST_NAME
+   :supported_by: EVD_SAVED_IMAGE_LOSES_ITS_DIGEST_NAME, EVD_CLASSIC_STORE_SAVES_ANOTHER_DIGEST
    :statement: Agconflo shall load into a tool container's Docker engine each image its grants name for it, saved from the person's own engine under the reference the grants name it by, and give that engine no network.
 
    Pulling them would need the network, and then everything the engine
@@ -760,6 +760,13 @@ grant a copy.
    annotated with the reference before it is loaded, and the engine names the
    image by it. An image named by an image id names nothing to load it under,
    so the grants refuse one.
+
+   It holds only where the person's engine keeps images in the containerd
+   store, the default of a new install of Docker 29. The classic store saves
+   an image under a manifest digest of its own making, not the one it was
+   pulled by, and an engine given that under the pulled reference names it
+   and still cannot run it (``EVD_CLASSIC_STORE_SAVES_ANOTHER_DIGEST``); a
+   check refuses such an engine where images are to be loaded.
 
 .. dec:: A tool container with a Docker engine shares its /tmp with that engine
    :id: DEC_ENGINE_SHARES_TMP
