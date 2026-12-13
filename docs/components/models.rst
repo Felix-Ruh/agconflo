@@ -281,6 +281,24 @@ component requirement whose subject is anything else.
    - **A paid role read with no limit.** Unbounded, the case the goal is for.
    - **A negative price.** Spending that grows the budget.
 
+.. comp_req:: The model map names a role it gives no price
+   :id: CREQ_MODEL_MAP_NAMES_UNPRICED_ROLE
+   :derived_from: FEAT_PRICED_RUN_NOT_COUNTED, FEAT_UNPRICED_RUN_NEEDS_A_BUDGET
+   :allocated_to: COMP_MODEL_MAP
+   :ears_pattern: event
+   :statement: When a model mapping is read, Model map shall give the first role in it that has no price, a decisions role included, or none where every role has one.
+
+   What decides whether a run is held to a budget
+   (``DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT``), and the role a refusal for a
+   missing budget names. A mapping of no roles has none without a price.
+
+   Failure modes:
+
+   - **A decisions role passed over.** It cannot take a price, and a run
+     calling it would be held to no count.
+   - **A role priced at nothing taken as unpriced.** The local model's run
+     held to a count again.
+
 .. comp_req:: An exchange's role and tokens are recorded and read back
    :id: CREQ_RECORD_HOLDS_TOKENS
    :derived_from: FEAT_PRICED_CALLS_BOUNDED

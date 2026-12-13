@@ -315,3 +315,21 @@ elsewhere, and none of these changes them.
    that loops is stopped by the person, who sees the run's journal. The
    goal-recording workflow runs on a paid provider whose price is not
    recorded here, and keeps its count until one is.
+
+.. dec:: The issue workflow's stages give no budget
+   :id: DEC_LOCAL_STAGES_GIVE_NO_BUDGET
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supported_by: EVD_BUDGET_RECORDED_NOWHERE, EVD_AGCONFLO_RUN_ENDED_AT_THE_BUDGET
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall give no budget in its stages' manifests.
+
+   The maintainer's words of 2026-12-13: "the local model is still free and
+   shouldn't be limited in calls". Its one model priced at nothing, a stage
+   is held to no count of steps (``DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT``);
+   the budgets of 120, 80, 40, 20 and 4 were chosen nowhere
+   (``EVD_BUDGET_RECORDED_NOWHERE``) and ended its first stage on Agconflo
+   (``EVD_AGCONFLO_RUN_ENDED_AT_THE_BUDGET``). Run under a mapping that gives
+   a role no price, a stage is refused for the missing budget, naming it,
+   rather than run under a count nobody chose. The goal-recording workflow
+   keeps its 600, its mapping pricing nothing.

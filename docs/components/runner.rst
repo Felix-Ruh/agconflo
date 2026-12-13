@@ -132,13 +132,16 @@ component requirement whose subject is anything else.
    :derived_from: FEAT_RUNNER_REFUSES_BEFORE_RUNNING
    :allocated_to: COMP_PROJECT_READER
    :ears_pattern: unwanted
-   :statement: If a manifest lacks its workflow or its budget or gives a value of the wrong kind, then Project reader shall refuse it at the key at fault.
+   :statement: If a manifest lacks its workflow or gives a value of the wrong kind, then Project reader shall refuse it at the key at fault.
 
-   The workflow and the budget have no default: a run of nothing, or a run
-   under a budget nobody chose, is not what the manifest's author asked for
-   (``STKH_STEP_BUDGET`` stops a run that exceeds its configured budget). A
-   missing key is refused at the manifest's first line, a value of the wrong
-   kind at the value.
+   The workflow has no default: a run of nothing is not what the manifest's
+   author asked for. A missing key is refused at the manifest's first line, a
+   value of the wrong kind at the value. The budget is the manifest's to give
+   or not; whether a run needs one is the runner's to say, from the model
+   mapping (``CREQ_RUNNER_REFUSES_UNBUDGETED``).
+
+   Revised under ``DEC_CHANGE_PROJECT_BUDGET_OPTIONAL``: it had refused a
+   manifest lacking its budget.
 
    Failure modes:
 
@@ -427,6 +430,49 @@ component requirement whose subject is anything else.
    - **The record file taken first**, and the corrected run then refused as
      one given a file that already exists.
    - **A lock left held** by a refusal in the same process.
+
+.. comp_req:: A run is started with its manifest's budget only where a role has no price
+   :id: CREQ_RUNNER_BUDGET_ONLY_UNPRICED
+   :derived_from: FEAT_PRICED_RUN_NOT_COUNTED, FEAT_RUN_BUDGET_STOPS
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: ubiquitous
+   :statement: Runner shall start a run with its manifest's budget where the model mapping gives a role no price, and with no budget where the mapping gives every role a price or names none.
+
+   ``DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT``. A decisions role takes no price,
+   so it is a role without one (``CREQ_MODEL_MAP_NAMES_UNPRICED_ROLE``). A
+   resumed or answered run keeps the budget its record holds
+   (``CREQ_RECORD_RESUMES_WITHOUT_A_BUDGET``).
+
+   Failure modes:
+
+   - **The budget kept for a mapping that prices every role.** The run is
+     stopped at a count of steps that cost nothing, the measured shape
+     (``EVD_AGCONFLO_RUN_ENDED_AT_THE_BUDGET``).
+   - **No budget for a run without a mapping held to one.** A run that calls
+     no model costs nothing, and is held to no count either.
+   - **A role without a price treated as free.** A paid model left unbounded
+     because its price was left out.
+
+.. comp_req:: A workflow without a budget is refused where a role has no price
+   :id: CREQ_RUNNER_REFUSES_UNBUDGETED
+   :derived_from: FEAT_UNPRICED_RUN_NEEDS_A_BUDGET
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If the model mapping gives a role no price and a workflow the run may run gives no budget, then Runner shall refuse the run before any node runs, and report it when checked, naming that workflow's manifest and the role.
+
+   Every workflow the run may invoke is asked, as their wiring is
+   (``CREQ_RUNNER_CHECKS_INVOKED``), so a missing budget is not found only
+   when the step invoking it is reached. Nothing is taken before the refusal
+   (``CREQ_RUNNER_REFUSED_START_TAKES_NOTHING``).
+
+   Failure modes:
+
+   - **A default budget given.** A count nobody chose.
+   - **Run with no budget.** A paid model unbounded by omission.
+   - **Only the run's own workflow asked.** An invoked one's missing budget
+     found hours into a run.
+   - **Found by a run and not by a check.** The person learns of it only by
+     starting the run.
 
 .. comp_req:: How a run stopped is handed back as the scripted run gave it
    :id: CREQ_RUNNER_HANDS_BACK_HOW

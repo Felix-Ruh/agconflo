@@ -40,3 +40,17 @@ development workflow's stage first ran invoked as a node.
    invoking run had left. The invoking record holds each check's spending as
    ``elsewhere = { activations = "18", place = "run.toml.invoked/4-check1.toml" }``
    and its like.
+
+.. evd:: A workflow invoking itself with no budget overflowed the stack
+   :id: EVD_SELF_INVOCATION_WITHOUT_A_BUDGET_OVERFLOWS
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: A workflow whose second step invokes the workflow itself, run with no model mapping and so no budget, aborted after 0.36 s with its thread's stack overflowed, its records nested 47 levels deep.
+
+   ``TEST_RUNNER_RECURSION_STOPS_AT_BUDGET`` as it stood before it was given
+   a role without a price, run alone under nextest in a debug build on the
+   branch adding runs held to no budget. Its steps are scripts that call no
+   model, so each level cost a few milliseconds; a step calling a model
+   takes seconds to minutes, and a person sees the run before it gets so
+   deep. The process ended with ``fatal runtime error: stack overflow``,
+   which no record or exit status of the engine reports.

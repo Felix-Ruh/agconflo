@@ -8,7 +8,7 @@ machine's own, given with ``--models`` (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A model mapping names the model each role is played by
    :id: USE_MODEL_MAPPING
    :written_in: models
-   :specified_by: CREQ_MODEL_MAP_ROLE_TO_MODEL, CREQ_MODEL_MAP_REFUSES_UNNAMESPACED, CREQ_MODEL_MAP_REFUSES_UNSET_VARIABLE, CREQ_MODEL_MAP_REFUSES_UNREADABLE, CREQ_MODEL_MAP_READS_PRICES, CREQ_MODEL_MAP_REFUSES_UNBOUNDED_PRICE, CREQ_HOST_SPEND_LIMIT
+   :specified_by: CREQ_MODEL_MAP_ROLE_TO_MODEL, CREQ_MODEL_MAP_REFUSES_UNNAMESPACED, CREQ_MODEL_MAP_REFUSES_UNSET_VARIABLE, CREQ_MODEL_MAP_REFUSES_UNREADABLE, CREQ_MODEL_MAP_READS_PRICES, CREQ_MODEL_MAP_REFUSES_UNBOUNDED_PRICE, CREQ_HOST_SPEND_LIMIT, CREQ_MODEL_MAP_NAMES_UNPRICED_ROLE
 
    A model is named with its provider, and a key is read only from the
    variable ``key_env`` names. ``RULE_MARKED_CACHE_THROUGH_ITS_ADAPTER``
@@ -17,7 +17,10 @@ machine's own, given with ``--models`` (``DEC_USAGE_IS_A_NEED_TYPE``).
    in one currency of the person's choosing: a model priced at nothing is
    called without a bound, a priced one until the run has spent ``spend``,
    which a priced role needs, and one with no price is counted against the
-   manifest's ``model_calls``.
+   manifest's ``model_calls``. The steps of a run follow the same prices: a
+   mapping that gives every role a price holds a run to no count of steps,
+   and one leaving a role without a price holds it to the manifest's
+   ``budget``.
 
    .. code-block:: toml
 

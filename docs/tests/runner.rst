@@ -138,10 +138,11 @@ catches it.
    :test_kind: error_path
    :coverage: full
 
-   A manifest without ``workflow``, one without ``budget``, and ones with
-   ``budget = "5"``, ``budget = -1``, ``types = "types.toml"`` and a script
-   path given as a number. Each is refused naming the key; a missing one at
-   line 1, column 1, a value of the wrong kind at the value.
+   A manifest without ``workflow``, and ones with ``budget = "5"``,
+   ``budget = -1``, ``types = "types.toml"`` and a script path given as a
+   number. Each is refused naming the key; a missing one at line 1, column 1,
+   a value of the wrong kind at the value. A manifest without ``budget``
+   reads, with none.
 
    Catches: a missing budget given a default; a number written as a string,
    or negative, accepted; a list given as one string read as one path.
@@ -449,7 +450,8 @@ catches it.
    :coverage: full
 
    Runs that complete, await a person, fail at a script raising an error, run
-   out of budget and end quiescent, a router naming nothing, are each handed
+   out of budget, their mapping giving a role no price, and end quiescent, a
+   router naming nothing, are each handed
    back as the ending or the step the scripted run gave, the failure with its
    instance and its message.
    A run that completes while its record file cannot be written is handed back
@@ -514,12 +516,49 @@ catches it.
    :coverage: full
 
    Projects whose runs complete, await a person, are refused, fail at a
-   script, run out of budget, end quiescent after a router names nothing, and
+   script, run out of budget under a mapping giving a role no price, end
+   quiescent after a router names nothing, and
    complete without their record kept exit 0, 3, 4, 5, 6, 7 and 8, all
    different, and a misread command line exits 2. No status is 101.
 
    Catches: two ways sharing a status; a completed run whose record was not
    kept exiting 0; a panic's 101.
+
+.. test_case:: A run whose models all have a price is held to no budget
+   :id: TEST_RUNNER_PRICED_RUN_NOT_COUNTED
+   :verifies: CREQ_RUNNER_BUDGET_ONLY_UNPRICED, FEAT_PRICED_RUN_NOT_COUNTED
+   :test_kind: positive
+   :coverage: full
+
+   A run of three activations under a budget of one completes with no
+   mapping and with a mapping priced at nothing, its record holding no
+   budget; under a mapping giving a role no price, the same run stops at its
+   budget of one. A run calling a paid role with a spending limit completes
+   past its budget of one, its record holding none; with two paid calls of two
+   each on a limit of one, it goes past its budget and is stopped at the
+   second call by its spending limit. A manifest giving no budget, run with
+   no mapping, completes.
+
+   Catches: the budget kept for a mapping that prices every role; no budget
+   for a run without a mapping; a role without a price treated as free.
+
+.. test_case:: A workflow without a budget is refused where a role has no price
+   :id: TEST_RUNNER_UNBUDGETED_REFUSED
+   :verifies: CREQ_RUNNER_REFUSES_UNBUDGETED, FEAT_UNPRICED_RUN_NEEDS_A_BUDGET
+   :test_kind: error_path
+   :coverage: full
+
+   A manifest giving no budget, under a mapping whose one role has no price:
+   the start is refused as missing a budget, naming the manifest and the role
+   in a sentence that says what to give, and the record file is not made; a
+   check finds the same and nothing else. Under a mapping priced at nothing,
+   the check finds nothing and the run completes. An invoked workflow giving
+   no budget, where the run's own gives one, is refused the same before
+   anything runs, naming the invoked manifest, and a check finds it.
+
+   Catches: a default budget given; a run with no budget under an unpriced
+   role; only the run's own workflow asked; found by a run and not by a
+   check.
 
 .. test_case:: A result or an awaited step is all that goes to standard output
    :id: TEST_COMMAND_RESULT_ON_STANDARD_OUTPUT

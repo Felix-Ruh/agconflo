@@ -39,7 +39,7 @@ pub use project::{
     read_project, read_projects,
 };
 pub use runner::{
-    Argument, Finding, Refusal, Sources, Stopped, ToolFault, answer, check, resume, start,
+    Argument, Finding, NoBudget, Refusal, Sources, Stopped, ToolFault, answer, check, resume, start,
 };
 pub use sandbox::{Done, EngineFailure, Environment, NotReady, SHARED, Sandbox};
 pub use text::{FileFault, KeyFault, Place};

@@ -259,6 +259,23 @@ component requirement whose subject is anything else.
    many instances", which also reads as a count of instances, the third failure
    mode above; it now says in its statement what its body always said.
 
+.. comp_req:: A run with no budget is not ended by its count
+   :id: CREQ_RUN_UNCOUNTED_WITHOUT_A_BUDGET
+   :derived_from: FEAT_PRICED_RUN_NOT_COUNTED
+   :allocated_to: COMP_WORKFLOW_RUN
+   :ears_pattern: state
+   :statement: While a run has no budget, Workflow run shall offer its next activation however many activations it has made.
+
+   A run is started with a budget or with none, and whether it has one is
+   its caller's to decide (``DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT``). A budget
+   of nought is a budget (``CREQ_RUN_STOPS_AT_BUDGET``), and none is not.
+
+   Failure modes:
+
+   - **No budget read as nought.** The run ends before its first activation.
+   - **No budget replaced by some largest count.** A run is stopped at a
+     number nobody chose, and its record shows it as its budget.
+
 .. comp_req:: A run that can do nothing more ends and says what was waiting
    :id: CREQ_RUN_ENDS_QUIESCENT
    :derived_from: FEAT_RUN_QUIESCENCE_ENDS

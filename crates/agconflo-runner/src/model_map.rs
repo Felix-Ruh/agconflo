@@ -28,6 +28,7 @@ use genai::{Client, ModelIden, ServiceTarget};
 #[derive(Clone, Debug)]
 pub struct ModelMap {
     roster: Roster,
+    unpriced: Option<String>,
 }
 
 impl ModelMap {
@@ -35,12 +36,20 @@ impl ModelMap {
     pub fn none() -> Result<Self, ModelsFault> {
         Ok(Self {
             roster: Roster::new(client(HashMap::new())?),
+            unpriced: None,
         })
     }
 
     /// The roster the mapping's roles are played through.
     pub fn roster(&self) -> &Roster {
         &self.roster
+    }
+
+    /// The first role, in the mapping's order, given no price - a decisions
+    /// role among them - or `None` when every role has one.
+    // @The first role a mapping gives no price,IMPL_MODEL_MAP_UNPRICED,impl,[CREQ_MODEL_MAP_NAMES_UNPRICED_ROLE],[DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT]
+    pub fn unpriced(&self) -> Option<&str> {
+        self.unpriced.as_deref()
     }
 }
 
@@ -212,7 +221,11 @@ pub fn read_models(
     if let Some(spend) = spend {
         roster = roster.spending_at_most(spend);
     }
-    Ok(ModelMap { roster })
+    let unpriced = roles
+        .iter()
+        .find(|role| role.price.is_none())
+        .map(|role| role.name.clone());
+    Ok(ModelMap { roster, unpriced })
 }
 
 /// One role as the mapping gives it.
@@ -952,6 +965,35 @@ fn bad_decisions_entry_refused() {
         env(&[("K", "k")]),
     )
     .expect("a whole entry reads");
+}
+
+#[cfg(test)]
+#[test]
+fn unpriced_role_named() {
+    let scratch = Scratch::new("unpriced_role_named");
+    let free = "local = { model = \"openai::q\", price = { input = 0, output = 0 } }\n";
+    let paid = "paid = { model = \"openai::g\", price = { input = 2.5, output = 10 } }\n";
+    let priced = mapped(&scratch, &format!("spend = 5\n[roles]\n{free}{paid}")).expect("reads");
+    assert_eq!(priced.unpriced(), None);
+
+    let mixed =
+        format!("spend = 5\n[roles]\n{free}plain = \"openai::m\"\n{paid}late = \"openai::n\"\n");
+    assert_eq!(
+        mapped(&scratch, &mixed).expect("reads").unpriced(),
+        Some("plain")
+    );
+
+    let deciding = read_models(
+        &scratch.write(
+            "models.toml",
+            format!("[roles]\n{free}routing = {{ decisions = \"~d\", endpoint = \"http://x/\", key_env = \"K\" }}\n"),
+        ),
+        env(&[("K", "k")]),
+    )
+    .expect("reads");
+    assert_eq!(deciding.unpriced(), Some("routing"));
+
+    assert_eq!(ModelMap::none().expect("no roles").unpriced(), None);
 }
 
 #[cfg(test)]

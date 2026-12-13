@@ -2125,3 +2125,106 @@ changed.
 
    Verdicts on the impact analysis (``EVD_IMPACT_HOST_MODEL_CALL_LIMIT``):
    as for its parent, and ``components/routing``'s naming of it unchanged.
+
+.. dec:: Restated: a record holds its run's budget where the run has one
+   :id: DEC_CHANGE_RECORD_HOLDS_ANY_BUDGET
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supported_by: EVD_IMPACT_RECORD_HOLDS_ANY_BUDGET
+   :statement: Agconflo's requirements project shall state CREQ_RECORD_HOLDS_THE_RUN as holding any budget its run has because its parent asks for a record of the run and a run can now have none.
+
+   Old: "Run record shall write a run as text holding its budget, the
+   activations it spent, ..." New: "Run record shall write a run as text
+   holding any budget it has, the activations it spent, ...", the rest
+   unchanged.
+
+   Raised by the maintainer's ruling that a run's steps follow what its
+   models cost (``STKH_STEPS_BOUNDED_BY_COST``), under which a run whose
+   models all have a price has no budget (``FEAT_PRICED_RUN_NOT_COUNTED``).
+   The justification is the second: wrong against its own parent.
+   ``FEAT_RUN_RECORDED`` asks for a record of the run, and a record holding a
+   budget for a run that has none records one the run never had
+   (``DEC_NO_BUDGET_RECORDED``).
+
+   Verdicts on the impact analysis (``EVD_IMPACT_RECORD_HOLDS_ANY_BUDGET``):
+
+   - Up: unchanged.
+   - Down: ``IMPL_RECORD_WRITE`` writes the budget only where the run has
+     one, and names the decision; ``IMPL_RECORD_EVENTS`` unchanged;
+     ``TEST_RECORD_HOLDS_THE_RUN`` holds, its run having a budget of 7, and
+     ``TEST_RECORD_NO_BUDGET_RECORDED_AND_RESUMED`` covers a run with none.
+   - Sideways, the 16 requirements of the run record: unaffected but
+     ``CREQ_RECORD_RESUMES_WITHOUT_A_BUDGET``, new beside it.
+     ``CREQ_RECORD_REFUSES_UNREADABLE`` still refuses a field missing; its
+     test now plants ``spent`` missing, since a missing budget is now read.
+   - Text: the lines in ``components/resume`` and in the older change records
+     speak of reports, unchanged; the planted markers are text.
+
+.. dec:: Restated: a manifest may give a budget or not
+   :id: DEC_CHANGE_PROJECT_BUDGET_OPTIONAL
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supported_by: EVD_IMPACT_PROJECT_BUDGET_OPTIONAL
+   :statement: Agconflo's requirements project shall state CREQ_PROJECT_REFUSES_MISSING_KEYS without the budget because its parent refuses what cannot be read and a manifest without a budget can be.
+
+   Old: "If a manifest lacks its workflow or its budget or gives a value of
+   the wrong kind, then Project reader shall refuse it at the key at fault."
+   New: "If a manifest lacks its workflow or gives a value of the wrong
+   kind, then Project reader shall refuse it at the key at fault."
+
+   Raised by the maintainer's ruling that a run's steps follow what its
+   models cost (``STKH_STEPS_BOUNDED_BY_COST``), under which a manifest's
+   budget holds only where a role has no price
+   (``DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT``). The justification is the
+   second: wrong against its own parents. ``FEAT_RUNNER_REFUSES_BEFORE_RUNNING``
+   refuses a document that cannot be read or names what does not exist, and
+   a manifest without a budget is neither; that a run needs one comes from
+   the model mapping, and is the runner's to refuse
+   (``CREQ_RUNNER_REFUSES_UNBUDGETED``).
+
+   Verdicts on the impact analysis (``EVD_IMPACT_PROJECT_BUDGET_OPTIONAL``):
+
+   - Up: unchanged.
+   - Down: ``IMPL_PROJECT_MANIFEST`` reads the budget where it is given;
+     ``TEST_PROJECT_MISSING_OR_MISTYPED_KEY_REFUSED`` no longer plants a
+     missing budget, and reads a manifest without one; ``USE_MANIFEST`` says
+     the budget is optional.
+   - Sideways, the 10 requirements of the project reader:
+     ``CREQ_PROJECT_READS_THE_MANIFEST`` gives the budget a manifest names,
+     and none where it names none, unchanged; the rest unaffected.
+   - Text: ``evidence/knowledge`` records the requirement as it stood on the
+     day measured, unchanged.
+
+.. dec:: Restated: an invoked run is handed no budget where its invoking run has none
+   :id: DEC_CHANGE_RUNNER_HANDS_ON_NO_BUDGET
+   :dec_status: accepted
+   :decided_on: 2026-12-13
+   :supported_by: EVD_IMPACT_RUNNER_HANDS_ON_NO_BUDGET
+   :statement: Agconflo's requirements project shall state CREQ_RUNNER_HANDS_ON_THE_BUDGET as handing on no budget where the invoking run has none because its parent counts against the invoking run's budget and asks for no other.
+
+   Old: "Runner shall start an invoked run with the budget its invoking run
+   has left or the invoked manifest's when that is smaller, and report every
+   activation the invoked run spent with the step's answer." New: "Runner
+   shall start an invoked run with no budget where its invoking run has none
+   and otherwise with what that run has left or the invoked manifest's
+   budget when smaller, and report every activation it spent with the step's
+   answer."
+
+   Raised by the same ruling (``STKH_STEPS_BOUNDED_BY_COST``). The
+   justification is the second: wrong against its own parent once a run can
+   have no budget. ``FEAT_INVOKED_BUDGET_SHARED`` counts an invoked run's
+   activations against the budget of the run that invoked it; where that run
+   has none, handing on the invoked manifest's budget is a bound the parent
+   does not ask for (``DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION``).
+
+   Verdicts on the impact analysis (``EVD_IMPACT_RUNNER_HANDS_ON_NO_BUDGET``):
+
+   - Up: unchanged.
+   - Down: ``IMPL_RUNNER_INVOKE`` hands on none where the run has none, and
+     names the new decision; ``TEST_RUNNER_BUDGET_HANDED_ON`` and
+     ``TEST_RUNNER_RECURSION_STOPS_AT_BUDGET`` hold, their runs given a role
+     without a price; ``USE_MANIFEST_WORKFLOWS`` says what is handed on.
+   - Sideways, the 28 requirements of the runner: unaffected but the two new
+     ones beside it, ``CREQ_RUNNER_BUDGET_ONLY_UNPRICED`` and
+     ``CREQ_RUNNER_REFUSES_UNBUDGETED``.
+   - Text: the marker changes with the code.

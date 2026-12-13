@@ -300,8 +300,9 @@ that catches it, and where one is caught only in part the case says so.
    :test_kind: positive
    :coverage: full
 
-   An invoking run of budget 10 whose second step invokes a workflow of
-   budget 20 and three steps: the invoked record says budget 8, and the
+   Under a mapping giving a role no price, an invoking run of budget 10
+   whose second step invokes a workflow of budget 20 and three steps: the
+   invoked record says budget 8, and the
    invoking record counts the three spent for the step, its spent count 6
    once its third step is done. With the invoked manifest's budget at 3, its
    record says 3.
@@ -314,13 +315,54 @@ that catches it, and where one is caught only in part the case says so.
    :test_kind: error_path
    :coverage: partial
 
-   A workflow whose second step invokes the workflow itself, budget 12: the
-   run ends over its budget, carrying 12. Each run of the tree was given what
+   A workflow whose second step invokes the workflow itself, budget 12, under
+   a mapping giving a role no price: the run ends over its budget, carrying
+   12. Each run of the tree was given what
    the one above had left - 12, 10 and on down to 0 - and no run was started
    past the one given nothing.
 
    Catches: the invoked run given the whole budget, a budget handed on taken
    for the invoked manifest's own.
+
+.. test_case:: An invoked run is handed no budget where its invoking run has none
+   :id: TEST_RUNNER_NO_BUDGET_HANDED_ON
+   :verifies: CREQ_RUNNER_HANDS_ON_THE_BUDGET
+   :test_kind: positive
+   :coverage: full
+
+   Under a mapping priced at nothing, an invoking run and the workflow it
+   invokes, each of budget 2 and each needing three activations: the run
+   completes, and neither record holds a budget.
+
+   Catches: the invoked manifest's budget applied where the run has none.
+
+.. test_case:: An answered run hands on the budget its record holds
+   :id: TEST_RUNNER_ANSWERED_RUN_HANDS_ON_ITS_RECORDED_BUDGET
+   :verifies: CREQ_RUNNER_HANDS_ON_THE_BUDGET
+   :test_kind: positive
+   :coverage: full
+
+   A run awaiting a person before the step that invokes a workflow, started
+   under a mapping giving a role no price and answered under one priced at
+   nothing: the invoked run's record holds a budget. Started under the
+   priced mapping and answered under the other: it holds none.
+
+   Catches: a resumed run's budget taken from the mapping rather than its
+   record.
+
+.. test_case:: A resumed run hands on the budget its record holds
+   :id: TEST_RUNNER_RESUMED_RUN_HANDS_ON_ITS_RECORDED_BUDGET
+   :verifies: CREQ_RUNNER_HANDS_ON_THE_BUDGET
+   :test_kind: positive
+   :coverage: full
+
+   The same as the answered case, the run interrupted while a model is
+   asked before the invoking step and resumed under the other mapping: the
+   invoked run's record holds a budget exactly when the invoking run's
+   record does.
+
+   Catches: a resumed run's budget taken from the mapping rather than its
+   record.
 
 .. test_case:: An invoked run ending without its result fails the step
    :id: TEST_RUNNER_INVOKED_FAILURE_FAILS_STEP
@@ -330,7 +372,8 @@ that catches it, and where one is caught only in part the case says so.
 
    Three invoked workflows, each in its own run: one whose script raises
    an error, one with a node that can never activate, and one of its own
-   budget 1 with two steps. Each ends the invoking run with the invoking
+   budget 1 with two steps, under a mapping giving a role no price. Each
+   ends the invoking run with the invoking
    instance failed, the failure naming the invoked manifest and how its run
    ended: the instance and its error, the instance that never activated, its
    budget of 1. None ends the invoking run as over its budget, and no step
