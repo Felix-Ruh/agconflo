@@ -696,6 +696,26 @@ feature, which ``EVD_TOOLS_LIVE_RUN`` records; its project needed no package.
    reference and was told "No such image". The same run there also showed
    ``docker info`` against an unreachable daemon exiting 0 with no runtimes.
 
+.. evd:: A run folder the Docker daemon could not write failed the run late and unclearly
+   :id: EVD_RUN_FOLDER_UNSHARED_FAILS_LATE
+   :concerns: TOOL_DSH, TOOL_DOCKER
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :observation: From dsh, run.sh --gate with its run folder in the checkout, which dsh's daemon mounts read-only, ran 7 s and ended "the project's checks do not pass (exit status 128)"; with the folder checked first, it was refused at once naming why.
+
+   The maintainer's words of 2026-12-13, of the prompt "Use the new workflow
+   to fix issue 2" typed in dsh: "I always want to run it from the dsh
+   agconflo workspace, that's the point. I don't want to run something
+   extra", and "the prompt I said in the last dsh chat should just work". So
+   nothing a run needs may hang on the agent choosing it right. Measured with ``AGCONFLO_DAEMON_CONFINED=true``
+   in place of ``--privileged-engine``: with no ``--out`` the run folder was
+   made under ``/tmp``, which dsh shares with its daemon, and the checks
+   passed in 30 s; with neither the variable nor the flag, the run was
+   refused naming both. A shell command of a dsh session that outlasts its
+   limit is made a background job, not ended (``promoteOnTimeout`` in
+   ``dsh-tool-bash``), and the ``agconflo`` built on this machine runs in
+   dsh's container, needing glibc 2.39 of its 2.41.
+
 .. evd:: ubc in a container of dsh's daemon checked a project only given both the proxy and github.com's address
    :id: EVD_UBC_IN_DSH_NEEDS_PROXY_AND_HOST
    :concerns: TOOL_UBC, TOOL_DSH, TOOL_DOCKER

@@ -54,7 +54,12 @@ the local model, its stopgaps, and the flaws its runs have shown.
    to ``.local/image-<id of the Docker daemon>``, one per daemon, since a
    checkout can be worked on through two - the machine's and a dsh
    session's - and each has its own images. Then ``sh workflows/issue/run.sh --task TASK.md --project PATH
-   --profile PROFILE.sh --out NEW/FOLDER``. The task is the issue's text, its
+   --profile PROFILE.sh``; ``--out NEW/FOLDER`` names the run folder, by
+   default a new one under ``$TMPDIR`` or ``/tmp`` that the journal's first
+   line names, and one the Docker daemon cannot write as the caller sees it
+   is refused before anything runs (``EVD_RUN_FOLDER_UNSHARED_FAILS_LATE``).
+   A run takes hours; a dsh session's shell makes a command that outlasts its
+   limit a background job. The task is the issue's text, its
    title on the first line. The profile sets ``IMAGE`` (the tool image),
    ``BUILD`` (a quick check after an edit), ``GATE`` (the tests, exit 0 a
    pass), ``NOTES`` (a file saying how the project is worked on), and
@@ -66,7 +71,8 @@ the local model, its stopgaps, and the flaws its runs have shown.
    the clone needs; ``ORIGIN``, the clone's origin; and ``ENGINE`` with
    ``ENGINE_IMAGES``, a Docker engine beside each tool container holding
    those images, under ``sysbox-runc`` where the daemon has it and privileged
-   only where the caller passes ``--privileged-engine``, as in dsh
+   only where the caller passes ``--privileged-engine`` or its environment
+   sets ``AGCONFLO_DAEMON_CONFINED=true``, as dsh's does
    (``DEC_ENGINE_CONFINED_AS_GRANTED``). ``--gate`` runs only the checks on
    the untouched clone, exiting 0 or 4, and needs no task.
    ``profiles/agconflo/profile.sh`` is Agconflo's own: its gate is the whole
