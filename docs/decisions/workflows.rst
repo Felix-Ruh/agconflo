@@ -333,3 +333,30 @@ elsewhere, and none of these changes them.
    a role no price, a stage is refused for the missing budget, naming it,
    rather than run under a count nobody chose. The goal-recording workflow
    keeps its 600, its mapping pricing nothing.
+
+.. dec:: The issue workflow runs on the preset for small steps, then the long preset
+   :id: DEC_ISSUE_WORKFLOW_ON_TWO_PRESETS
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supported_by: EVD_STEP_OUTGREW_ITS_MODEL, EVD_SERVER_SWAPS_BETWEEN_REQUESTS, EVD_STEPS_PRESET_MEASURED
+   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
+   :statement: The issue workflow shall map its role worker to the local server's preset for small steps, holding 65536 tokens, and then to its long preset of the same model, holding 409600, both on one device and priced at nothing.
+
+   Both are presets of the local model llama-server's router serves
+   (``DEC_WORKFLOWS_ON_THE_LOCAL_MODEL``), each a section of its name in the
+   router's presets file, ``~/.config/llama-server/presets.ini``: Qwen4 35B
+   A3B, the Q4 quant with the Q6 quant's table. The preset for small steps,
+   ``Qwen4-35B-A3B-UD-Q4_K_XL-steps``, holds 65536 tokens and predicts three
+   tokens ahead, and generates fastest (``EVD_STEPS_PRESET_MEASURED``); the
+   long preset, ``Qwen4-35B-A3B-UD-Q4_K_XL``, the one dsh's sessions use,
+   holds 409600. The router loads one at a time, so both name the device
+   ``gpu`` (``DEC_SWITCHED_PER_DEVICE``), and the 65536 is the context the
+   server reported refusing a step that outgrew it
+   (``EVD_STEP_OUTGREW_ITS_MODEL``). Agconflo sends neither sampling nor
+   reasoning options, so each preset's sampling applies and the model's own
+   chat template turns thinking on at the effort "high". Both cost nothing
+   (``DEC_LOCAL_MODEL_PRICED_AT_NOTHING``).
+
+   Lost: the long preset alone, under which every step generates at 37.9
+   instead of 62.7 tok/s; and the preset for small steps alone, the run of
+   2026-12-14 that failed.
