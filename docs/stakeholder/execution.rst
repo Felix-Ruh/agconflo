@@ -422,3 +422,53 @@ run one. Several of these constrain each other, or a goal in
    for a workflow invoking itself; on models that cost nothing such a run
    goes on until the person stops it or, measured, until its stack runs out
    (``EVD_SELF_INVOCATION_WITHOUT_A_BUDGET_OVERFLOWS``).
+
+.. stkh_req:: A role is played by models in an order of preference
+   :id: STKH_MODELS_IN_ORDER_OF_PREFERENCE
+   :stakeholder: maintainer
+   :statement: Agconflo shall let the person running a workflow give each role several models in an order of preference, and send each request a step makes to the first of them that can take it.
+
+   The maintainer's words of 2026-12-15, of a plan that gave a role one
+   larger model to fall back on: "should it be a hardcoded "wider" model?
+   Shouldn't it be allowed to just configure all the models you want in
+   that and for each node note a sequence of preferences of models defined
+   in the models json (it already has to define one model; it would then
+   just be a sequence of them, where the first one get prioritized over
+   later ones etc)? (which could also include other factors, like being
+   able to read images, which could be yet another model capability, so
+   it'd then have to fall back to the third model, assuming the first two
+   don't have it; then arbitrary capabilities could be defined per model;
+   context size just being one)"
+
+   What a model can take is the person's to say, as which model plays a
+   role is (``STKH_PROVIDER_CHOICE``): the same weights served with a small
+   context are faster and with a large one hold more
+   (``EVD_STEPS_PRESET_MEASURED``), and only the person knows what their
+   machine or provider serves. The size of a request is the one thing a
+   model can be unable to take today; the goal names others to come.
+
+.. stkh_req:: A step whose request outgrows its model goes on with a larger one
+   :id: STKH_OUTGROWN_STEP_GOES_ON
+   :stakeholder: maintainer
+   :statement: Agconflo shall go on with a later model of a role from the request an earlier one could not hold, and switch between models that cannot be loaded at once only between requests, and back only once no step needs the later one.
+
+   The maintainer's words of 2026-12-14, of a run whose step had outgrown
+   its model's context: "instead of failing the whole flow, it should just
+   fail the latest turn and use the other endpoint; even though that
+   unloads the model for other subagents, so instead it has to get a lock
+   for the large context one, wait until all other subagents also do a
+   toolcall, then those get locked and only that long agent can continue
+   until it's finished. then the short context model gets ,loaded again and
+   the locked other agents can continue". And of 2026-12-15: "Before
+   ejecting the small all agents should pause at tool calls. And the long
+   agent should then not fail, but retry from the last toolcall or *step*",
+   and "when swapping back it just needs to keep track which requests are
+   actually long and only change back once no long requests keep being
+   there."
+
+   A step's window only grows, so a step that outgrew a model needs a larger
+   one for the rest of its work, and redoing what it did is time spent for
+   nothing (``EVD_STEP_OUTGREW_ITS_MODEL``). Two presets of one model on one
+   server are loaded one at a time, and loading one loses the other's cache
+   (``EVD_SERVER_SWAPS_BETWEEN_REQUESTS``), so a switch at every request
+   would cost more than the larger model's slower generation.

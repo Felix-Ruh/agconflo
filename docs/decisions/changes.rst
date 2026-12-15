@@ -2228,3 +2228,46 @@ changed.
      ones beside it, ``CREQ_RUNNER_BUDGET_ONLY_UNPRICED`` and
      ``CREQ_RUNNER_REFUSES_UNBUDGETED``.
    - Text: the marker changes with the code.
+
+.. dec:: Restated: a call goes to a model its role is mapped to
+   :id: DEC_CHANGE_MODEL_BY_ROLE
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supported_by: EVD_IMPACT_MODEL_BY_ROLE
+   :statement: Agconflo's requirements project shall state FEAT_MODEL_BY_ROLE as sending a call to a model its role is mapped to because its parent asks only that the caller chooses and not that a role is played by one model.
+
+   Old: "Agconflo shall send each model call a script makes to the model its
+   caller mapped the call's role to when starting the run." New: "Agconflo
+   shall send each model call a script makes to a model its caller mapped
+   the call's role to when starting the run."
+
+   Raised by the maintainer's ruling that a role is played by models in an
+   order of preference (``STKH_MODELS_IN_ORDER_OF_PREFERENCE``). That is the
+   trigger and not the argument. The justification is the second: wrong
+   against its own parent, by claiming more than it needs.
+   ``STKH_PROVIDER_CHOICE`` lets one workflow run against different
+   providers, so the workflow must not choose the model and the caller
+   must. "The model" said besides that a role is played by one, and the
+   parent holds as well when the caller maps a role to several and each
+   call reaches one of them: the workflow still names no model. How many
+   models play a role is a choice of mechanism, and it belongs in a
+   decision (``RULE_PROPERTY_NOT_MECHANISM``), as ``DEC_CHANGE_MODEL_WINDOW``
+   argued of the window.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_MODEL_BY_ROLE``):
+
+   - Up: unchanged.
+   - Down: ``CREQ_ROSTER_ROLE_TO_MODEL`` changes, in its own record;
+     ``ARCH_MODELS`` unaffected, its allocation the same;
+     ``IMPL_MODELS_ROSTER`` and ``IMPL_MODELS_CALL`` change with the roster;
+     ``TEST_MODELS_ROLES_REACH_THEIR_MODELS`` and
+     ``TEST_SCRIPTED_SAME_WORKFLOW_TWO_PROVIDERS`` hold, a role mapped to one
+     model being mapped to a list of one, and their runs are run again at the
+     head; ``USE_SCRIPT_COMPLETE`` unaffected, a script still naming a role.
+   - Sideways, the 14 other requirements of the model roster: unaffected.
+     ``CREQ_ROSTER_UNMAPPED_ROLE`` still fails a role mapped to nothing, and
+     ``CREQ_ROSTER_PROVIDER_FAILURE`` still carries every failure but the one
+     answer a new requirement beside it tells apart. The four features
+     ``ARCH_MODELS`` also realises: unaffected; a request a later model
+     answered is no failed call under ``FEAT_MODEL_FAILURE_CARRIED``.
+   - Text: none names it.

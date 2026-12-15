@@ -739,3 +739,19 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    ``USE_MANIFEST_WORKFLOWS``. Beside it: every other requirement allocated
    to ``COMP_RUNNER``. The lines: the marker in ``runner.rs`` and the usage's
    ``specified_by``.
+
+.. evd:: The impact of a call going to a model its role is mapped to
+   :id: EVD_IMPACT_MODEL_BY_ROLE
+   :evd_kind: measurement
+   :observed_on: 2026-12-15
+   :observation: FEAT_MODEL_BY_ROLE answers to 1 need, has 9 below it by link, 14 requirements sharing its component and 4 features sharing its architecture, and is named on no line outside its definition.
+
+   ``sh scripts/impact.sh FEAT_MODEL_BY_ROLE``, on 24be51b. Above it:
+   ``STKH_PROVIDER_CHOICE``. Below: ``CREQ_ROSTER_ROLE_TO_MODEL``,
+   ``ARCH_MODELS``, the markers ``IMPL_MODELS_CALL`` and
+   ``IMPL_MODELS_ROSTER``, ``TEST_MODELS_ROLES_REACH_THEIR_MODELS`` and
+   ``TEST_SCRIPTED_SAME_WORKFLOW_TWO_PROVIDERS`` with their runs, and
+   ``USE_SCRIPT_COMPLETE``. Beside it: every other requirement allocated to
+   ``COMP_MODEL_ROSTER``, and ``FEAT_MODEL_ANSWER_IS_A_CONTEXT``,
+   ``FEAT_MODEL_CALLS_LIMITED``, ``FEAT_MODEL_FAILURE_CARRIED`` and
+   ``FEAT_MODEL_WINDOW_IS_THE_PROMPT``, which ``ARCH_MODELS`` realises with it.
