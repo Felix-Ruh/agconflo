@@ -3519,6 +3519,50 @@ fn resumed_long_call_holds_its_model() {
 
 #[cfg(test)]
 #[test]
+fn resumed_without_tokens_passes_what_its_record_passed() {
+    let definition = workflow(YIELD_TYPES, YIELDING);
+    let behaviours = yielding_behaviours("What does it mean?", LOOKUP);
+    // small holds 2 tokens and the stub reports two: the second request goes past it.
+    let stub = Stub::replying(vec![
+        looking_up("call_1", "first"),
+        looking_up("call_2", "second"),
+        Reply::text("done"),
+    ]);
+    let (outcome, records) = run_keeping(
+        &definition,
+        &behaviours,
+        &small_then_large(&stub).holding("small", 2),
+        CALLING,
+    );
+    assert_eq!(rendered(outcome), "done");
+    assert_eq!(models_asked(&stub), ["small", "large", "large"]);
+    let second = records
+        .iter()
+        .find(|record| kinds(record).len() == 6)
+        .expect("a record holding both lookups' outputs");
+    let tokenless = second.replace(", tokens = [\"1\", \"1\"]", "");
+    assert!(!tokenless.contains("tokens ="), "{tokenless}");
+
+    let again = Stub::replying(vec![Reply::text("done again")]);
+    let outcome = block(resume_scripted(
+        &definition,
+        &behaviours,
+        &small_then_large(&again).holding("small", 2),
+        &tokenless,
+        CALLING,
+        |_| {},
+    ))
+    .map(|(outcome, _)| outcome);
+    assert_eq!(rendered(outcome), "done again");
+    assert_eq!(
+        models_asked(&again),
+        ["large"],
+        "the record says large answered, so small is passed over without the tokens"
+    );
+}
+
+#[cfg(test)]
+#[test]
 fn resumed_refusals_counted() {
     let definition = workflow(YIELD_TYPES, YIELDING);
     let behaviours = yielding_behaviours("What does it mean?", LOOKUP);

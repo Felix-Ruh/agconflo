@@ -3810,6 +3810,15 @@
           "title": "agconflo-lua scripted::resumed_step_goes_on_with_its_model",
           "type": "test_run"
         },
+        "RUN_SCRIPTED_RESUMED_WITHOUT_TOKENS_PASSES_WHAT_ITS_RECORD_PASSED": {
+          "executes": [
+            "TEST_SCRIPTED_RESUMED_WITHOUT_TOKENS_PASSES_WHAT_ITS_RECORD_PASSED"
+          ],
+          "id": "RUN_SCRIPTED_RESUMED_WITHOUT_TOKENS_PASSES_WHAT_ITS_RECORD_PASSED",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::resumed_without_tokens_passes_what_its_record_passed",
+          "type": "test_run"
+        },
         "RUN_SCRIPTED_REVIEW_LOOP": {
           "executes": [
             "TEST_SCRIPTED_REVIEW_LOOP"

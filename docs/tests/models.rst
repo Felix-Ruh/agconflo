@@ -674,6 +674,20 @@ unless they are set where the script runs (``EVD_LUA_HOOK_PER_THREAD``).
    Catches: a resumed long call holding nothing until its next request, its
    callee switching the device back.
 
+.. test_case:: A resumed call whose record has no tokens passes what the record passed
+   :id: TEST_SCRIPTED_RESUMED_WITHOUT_TOKENS_PASSES_WHAT_ITS_RECORD_PASSED
+   :verifies: CREQ_HOST_KEEPS_WHAT_IS_KNOWN
+   :test_kind: error_path
+   :coverage: partial
+
+   ``small`` holding 2 tokens answers with a lookup and ``large``, past it
+   by size, with another; resumed from the record of both lookups with every
+   exchange's tokens taken out, the next request goes to ``large``, the
+   model the record names, and not to ``small``.
+
+   Catches: a resumed call that knows its size only from tokens, sent back
+   to a model it went past, when its provider reported none.
+
 .. test_case:: A resumed call counts the refusals its record holds
    :id: TEST_SCRIPTED_RESUMED_REFUSALS_COUNTED
    :verifies: CREQ_HOST_COUNTS_RECORDED_REFUSALS, CREQ_HOST_EXCHANGE_NAMES_THE_OUTGROWN, CREQ_RECORD_HOLDS_THE_OUTGROWN
