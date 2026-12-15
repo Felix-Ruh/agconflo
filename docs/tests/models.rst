@@ -533,3 +533,85 @@ unless they are set where the script runs (``EVD_LUA_HOOK_PER_THREAD``).
 
    Catches: a context of 0 or a fraction read; a decisions model's context
    read and ignored.
+
+.. test_case:: A mapping gives each chat model's device
+   :id: TEST_MODEL_MAP_DEVICES_READ
+   :verifies: CREQ_MODEL_MAP_READS_DEVICES
+   :test_kind: error_path
+   :coverage: full
+
+   Two models on ``gpu`` and one naming none read as such. A device that is
+   a number refused at its key on its line; a decisions model given a device
+   refused at that key.
+
+   Catches: a device that is no name read; a decisions model's device read
+   and ignored.
+
+.. test_case:: A switch waits for the requests running, and new ones wait with it
+   :id: TEST_MODELS_SWITCH_WAITS_FOR_RUNNING_REQUESTS
+   :verifies: CREQ_ROSTER_SWITCHES_BETWEEN_REQUESTS
+   :test_kind: positive
+   :coverage: full
+
+   ``small`` and ``large`` on one device, a request to ``small`` let in: a
+   long call's request for ``large`` waits, and a new request for ``small``
+   waits behind it. Once the first ends, ``large`` is let in and ``small``
+   still waits; once ``large`` ends, ``small``, whose role ``large`` does
+   not play, is let in. A request waiting to switch that is dropped leaves
+   no claim: the next request for ``small`` is let in at once.
+
+   Catches: a switch while a request runs; the serving model let in past a
+   waiting switch; a waiting request that gives up leaving its claim.
+
+.. test_case:: Models on another device or none never wait
+   :id: TEST_MODELS_OTHER_DEVICES_NEVER_WAIT
+   :verifies: CREQ_ROSTER_SWITCHES_BETWEEN_REQUESTS
+   :test_kind: positive
+   :coverage: partial
+
+   With a request running on ``gpu`` and a switch waiting there, a request
+   for a model on ``cpu`` and one for a model naming no device are each let
+   in at once.
+
+   Catches: a gate shared by every model, holding a hosted model back for a
+   local switch.
+
+.. test_case:: A long call's model serves the role's other calls while it lasts
+   :id: TEST_MODELS_LONG_CALL_KEEPS_ITS_MODEL
+   :verifies: CREQ_ROSTER_KEEPS_THE_LONG_MODEL, CREQ_HOST_HOLDS_THE_DEVICE
+   :test_kind: positive
+   :coverage: full
+
+   A long call let in to ``large``: between its requests, another call of
+   the same role preferring ``small`` goes to ``large`` without waiting; a
+   call of a role ``large`` does not play switches to ``small`` at once,
+   nothing running; once the long call ends, the role's request goes to
+   ``small``.
+
+   Catches: back to the first model at the next request; a long call's
+   callee made to wait; held past the call.
+
+.. test_case:: The first model serves again only after the last long call
+   :id: TEST_MODELS_BACK_ONLY_AFTER_THE_LAST_LONG_CALL
+   :verifies: CREQ_ROSTER_KEEPS_THE_LONG_MODEL
+   :test_kind: positive
+   :coverage: full
+
+   Two long calls holding ``large``: once the first ends, a short call still
+   goes to ``large``; once the second ends, to ``small``.
+
+   Catches: back after the first long call ends while a second runs.
+
+.. test_case:: A callee asking a model during a long call goes to the long call's model
+   :id: TEST_SCRIPTED_CALLEE_OF_A_LONG_CALL_USES_ITS_MODEL
+   :verifies: CREQ_HOST_HOLDS_THE_DEVICE, CREQ_ROSTER_KEEPS_THE_LONG_MODEL, FEAT_MODELS_SWITCHED_BETWEEN_REQUESTS
+   :test_kind: positive
+   :coverage: partial
+
+   ``small`` and ``large`` on one device, the asker's call refused by
+   ``small`` and answered by ``large`` with a lookup whose script asks the
+   same role itself: the lookup's request goes to ``large``, the run
+   completes, and the stub saw ``small``, ``large``, ``large``, ``large``.
+
+   Catches: the host passing the gate by; a callee switching the device
+   back under its caller, or waiting for it for ever.

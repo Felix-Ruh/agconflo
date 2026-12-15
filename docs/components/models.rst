@@ -536,3 +536,78 @@ component requirement whose subject is anything else.
      for a request it cannot hold.
    - **A decisions model's context read and ignored.** A setting that does
      nothing.
+
+.. comp_req:: A device switches to another model only between requests
+   :id: CREQ_ROSTER_SWITCHES_BETWEEN_REQUESTS
+   :derived_from: FEAT_MODELS_SWITCHED_BETWEEN_REQUESTS
+   :allocated_to: COMP_MODEL_ROSTER
+   :ears_pattern: optional
+   :statement: Where models name one device, Model roster shall let a request in to one of them only while no request to another of them runs, and hold back new requests to the one serving while a request waits to switch.
+
+   ``DEC_SWITCHED_PER_DEVICE``: a request waits for the ones running to end,
+   and the requests arriving for the model serving wait with it, so a
+   switch is not put off for ever. Models naming no device, or another,
+   never wait for these.
+
+   Failure modes:
+
+   - **A switch while a request runs.** The server swaps away a model
+     mid-answer, or keeps two loaded.
+   - **The serving model let in past a waiting switch.** The switch waits as
+     long as requests keep coming.
+   - **A waiting request that gives up leaving its claim.** Every other
+     model of the device held back for good.
+
+.. comp_req:: A long call's model serves its device until the last long call ends
+   :id: CREQ_ROSTER_KEEPS_THE_LONG_MODEL
+   :derived_from: FEAT_MODELS_SWITCHED_BETWEEN_REQUESTS
+   :allocated_to: COMP_MODEL_ROSTER
+   :ears_pattern: state
+   :statement: While a long call holds a model of a device, Model roster shall send it every request of a role it plays and can take, and let the device's other models serve again only once no long call holds one.
+
+   ``DEC_SWITCHED_PER_DEVICE``. A request it cannot take, of a role it does
+   not play or known too large for it, switches all the same, after the
+   requests running.
+
+   Failure modes:
+
+   - **Back to the first model at the next request.** The two alternate,
+     each switch losing the other's cache.
+   - **Back after the first long call ends.** A second still running is
+     switched away from.
+   - **A long call's callee made to wait.** The callee waits for its caller
+     for ever.
+
+.. comp_req:: A long call holds its model until it ends
+   :id: CREQ_HOST_HOLDS_THE_DEVICE
+   :derived_from: FEAT_MODELS_SWITCHED_BETWEEN_REQUESTS
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When a request of a call goes past a model of its role known too small for it, Script host shall hold the model it goes to on that model's device until the call ends, however it ends.
+
+   What the roster keeps serving by (``CREQ_ROSTER_KEEPS_THE_LONG_MODEL``),
+   held by the call's own knowledge of its size and given back with it.
+
+   Failure modes:
+
+   - **Never held.** Another call's request switches the device back between
+     the long call's requests.
+   - **Held past the call.** The device kept on the slower model for steps
+     that would fit the faster.
+
+.. comp_req:: A mapping gives each chat model's device
+   :id: CREQ_MODEL_MAP_READS_DEVICES
+   :derived_from: FEAT_MODELS_SWITCHED_BETWEEN_REQUESTS, FEAT_RUNNER_REFUSES_BEFORE_RUNNING
+   :allocated_to: COMP_MODEL_MAP
+   :ears_pattern: event
+   :statement: When a model mapping is read, Model map shall give the roster the device a chat model's table names, and refuse the mapping at a device that is not a string or at one a decisions model is given.
+
+   ``device`` on a model's table, optional; models naming the same one are
+   loaded one at a time (``DEC_SWITCHED_PER_DEVICE``).
+
+   Failure modes:
+
+   - **A device read from the endpoint.** Models of one hosted provider
+     held apart for nothing.
+   - **A decisions model's device read and ignored.** A setting that does
+     nothing.

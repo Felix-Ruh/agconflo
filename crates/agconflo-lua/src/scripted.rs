@@ -3476,6 +3476,35 @@ fn known_size_passes_a_small_model() {
 
 #[cfg(test)]
 #[test]
+fn callee_of_a_long_call_uses_its_model() {
+    let definition = workflow(YIELD_TYPES, YIELDING);
+    // The lookup asks the model itself, while the asker's call is long.
+    let asking_lookup = "local given, host = ...\nlocal inner = host.complete('asking', host.text('note', 'inner ' .. given.query:render()))\nreturn host.text(host.output, inner:render())";
+    let stub = Stub::replying(vec![
+        Reply::too_long(70_024, 65_536),
+        looking_up("call_1", "word"),
+        Reply::text("inner answer"),
+        Reply::text("done"),
+    ]);
+    let roster = small_then_large(&stub)
+        .on("small", "gpu")
+        .on("large", "gpu");
+    let (outcome, _) = run_keeping(
+        &definition,
+        &yielding_behaviours("What does it mean?", asking_lookup),
+        &roster,
+        CALLING,
+    );
+    assert_eq!(rendered(outcome), "done");
+    assert_eq!(
+        models_asked(&stub),
+        ["small", "large", "large", "large"],
+        "the callee's request goes to the model the long call holds"
+    );
+}
+
+#[cfg(test)]
+#[test]
 fn next_call_starts_on_the_first_model() {
     let definition = workflow(YIELD_TYPES, YIELDING);
     let script = "local given, host = ...\nlocal one = host.complete('asking', host.text('note', 'first'))\nlocal two = host.complete('asking', host.text('note', 'second'))\nreturn host.compose(host.output, {one, two}, ' ')";

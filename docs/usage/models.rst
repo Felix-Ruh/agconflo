@@ -8,7 +8,7 @@ machine's own, given with ``--models`` (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A model mapping defines models and names the ones each role is played by
    :id: USE_MODEL_MAPPING
    :written_in: models
-   :specified_by: CREQ_MODEL_MAP_ROLE_TO_MODEL, CREQ_MODEL_MAP_REFUSES_UNNAMESPACED, CREQ_MODEL_MAP_REFUSES_UNSET_VARIABLE, CREQ_MODEL_MAP_REFUSES_UNREADABLE, CREQ_MODEL_MAP_READS_PRICES, CREQ_MODEL_MAP_REFUSES_UNBOUNDED_PRICE, CREQ_HOST_SPEND_LIMIT, CREQ_MODEL_MAP_NAMES_UNPRICED_ROLE, CREQ_MODEL_MAP_REFUSES_BAD_ROLE, CREQ_MODEL_MAP_READS_CONTEXTS, CREQ_HOST_MOVES_ON
+   :specified_by: CREQ_MODEL_MAP_ROLE_TO_MODEL, CREQ_MODEL_MAP_REFUSES_UNNAMESPACED, CREQ_MODEL_MAP_REFUSES_UNSET_VARIABLE, CREQ_MODEL_MAP_REFUSES_UNREADABLE, CREQ_MODEL_MAP_READS_PRICES, CREQ_MODEL_MAP_REFUSES_UNBOUNDED_PRICE, CREQ_HOST_SPEND_LIMIT, CREQ_MODEL_MAP_NAMES_UNPRICED_ROLE, CREQ_MODEL_MAP_REFUSES_BAD_ROLE, CREQ_MODEL_MAP_READS_CONTEXTS, CREQ_HOST_MOVES_ON, CREQ_MODEL_MAP_READS_DEVICES
 
    ``models`` defines each model under a name of the person's choosing, and
    ``roles`` gives each role the names of its models, the first preferred.
@@ -25,7 +25,10 @@ machine's own, given with ``--models`` (``DEC_USAGE_IS_A_NEED_TYPE``).
    manifest's ``budget``. ``context`` gives the tokens a model holds: a
    request known to need as many or more goes past it to the next model of
    its role, and a request a model refuses as too long goes on to the next
-   one the same.
+   one the same. Models naming one ``device`` are loaded one at a time, as
+   two presets of one local server are: they are switched only between
+   requests, and kept on the later one while a call that outgrew the
+   earlier goes on.
 
    .. code-block:: toml
 

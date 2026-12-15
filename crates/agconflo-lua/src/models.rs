@@ -24,15 +24,109 @@ pub struct Roster {
     http: std::sync::OnceLock<reqwest::Client>,
     /// What the run has spent and may spend, shared by every clone.
     spending: std::sync::Arc<std::sync::Mutex<Spending>>,
+    /// The devices models are loaded on, shared by every clone.
+    gate: std::sync::Arc<Gate>,
 }
 
 /// One model the caller defined: what kind it is and how it is reached, and
-/// its price and the tokens it holds where the caller gave them.
+/// its price, the tokens it holds and its device where the caller gave them.
 #[derive(Clone, Debug)]
 struct Model {
     kind: Kind,
     price: Option<Price>,
     context: Option<u64>,
+    device: Option<String>,
+}
+
+/// Each device the caller named, its models loaded one at a time, and a wake
+/// for the requests waiting on any of them.
+#[derive(Debug, Default)]
+struct Gate {
+    devices: std::sync::Mutex<HashMap<String, Device>>,
+    changed: tokio::sync::Notify,
+}
+
+/// One device: the model it serves, its requests running, the model a waiting
+/// request would switch it to, and the model each long call on it holds.
+#[derive(Debug, Default)]
+struct Device {
+    serving: Option<String>,
+    running: usize,
+    pending: Option<String>,
+    long: Vec<String>,
+}
+
+impl Gate {
+    fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, Device>> {
+        self.devices
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+}
+
+/// A request's room on its device, given back when the request ends.
+#[derive(Debug)]
+pub(crate) struct Room {
+    gate: std::sync::Arc<Gate>,
+    device: String,
+}
+
+impl Drop for Room {
+    fn drop(&mut self) {
+        if let Some(device) = self.gate.lock().get_mut(&self.device) {
+            device.running = device.running.saturating_sub(1);
+        }
+        self.gate.changed.notify_waiters();
+    }
+}
+
+/// A long call's hold on the model it went on with, given back when the call
+/// ends.
+#[derive(Debug)]
+struct Hold {
+    gate: std::sync::Arc<Gate>,
+    device: String,
+    model: String,
+}
+
+impl Drop for Hold {
+    fn drop(&mut self) {
+        if let Some(device) = self.gate.lock().get_mut(&self.device)
+            && let Some(at) = device.long.iter().position(|held| *held == self.model)
+        {
+            device.long.remove(at);
+        }
+        self.gate.changed.notify_waiters();
+    }
+}
+
+/// A waiting request's claim on its device's next switch, dropped when it is
+/// let in or gives up.
+struct Claim<'g> {
+    gate: &'g Gate,
+    device: &'g str,
+    model: Option<String>,
+}
+
+impl Drop for Claim<'_> {
+    fn drop(&mut self) {
+        let Some(model) = self.model.take() else {
+            return;
+        };
+        if let Some(device) = self.gate.lock().get_mut(self.device)
+            && device.pending.as_ref() == Some(&model)
+        {
+            device.pending = None;
+        }
+        self.gate.changed.notify_waiters();
+    }
+}
+
+/// The model a request is let in to, and its room on that model's device.
+#[derive(Debug)]
+pub(crate) struct Admitted {
+    pub(crate) model: String,
+    _room: Option<Room>,
 }
 
 /// A chat model, by the name the client resolves, or a decisions model.
@@ -100,6 +194,7 @@ impl Roster {
             roles: HashMap::new(),
             http: std::sync::OnceLock::new(),
             spending: std::sync::Arc::default(),
+            gate: std::sync::Arc::default(),
         }
     }
 
@@ -110,6 +205,7 @@ impl Roster {
             kind: Kind::Chat(called.to_owned()),
             price: None,
             context: None,
+            device: None,
         };
         self.models.insert(name.to_owned(), model);
         self
@@ -129,6 +225,7 @@ impl Roster {
             kind: Kind::Decisions(decider),
             price: None,
             context: None,
+            device: None,
         };
         self.models.insert(name.to_owned(), model);
         self
@@ -185,6 +282,14 @@ impl Roster {
         self.models.get(name).and_then(|model| model.context)
     }
 
+    /// The device the model defined as `name` is loaded on, where the caller
+    /// named one.
+    pub fn device(&self, name: &str) -> Option<&str> {
+        self.models
+            .get(name)
+            .and_then(|model| model.device.as_deref())
+    }
+
     /// The same roster, the model `name` holding requests of fewer than
     /// `tokens` tokens; a name no model is defined under is left as it is.
     pub fn holding(mut self, name: &str, tokens: u64) -> Self {
@@ -207,13 +312,109 @@ impl Roster {
             });
         }
         let names = self.roles.get(role).map(Vec::as_slice).unwrap_or_default();
-        Ok(names
-            .iter()
-            .find(|name| {
-                let context = self.models.get(*name).and_then(|model| model.context);
-                !step.refused.contains(*name) && context.is_none_or(|tokens| tokens > step.known)
-            })
-            .cloned())
+        Ok(names.iter().find(|name| self.fits(name, step)).cloned())
+    }
+
+    /// Whether `step` does not know the model defined as `name` too small.
+    fn fits(&self, name: &str, step: &Step) -> bool {
+        let context = self.models.get(name).and_then(|model| model.context);
+        !step.refused.contains(name) && context.is_none_or(|tokens| tokens > step.known)
+    }
+
+    /// The same roster, the model `name` loaded on `device`, one at a time
+    /// with the others there; a name no model is defined under is left as it is.
+    pub fn on(mut self, name: &str, device: &str) -> Self {
+        if let Some(model) = self.models.get_mut(name) {
+            model.device = Some(device.to_owned());
+        }
+        self
+    }
+
+    /// The model `chosen` for `step`'s request for `role`, or the model a long
+    /// call on its device holds where the role plays it and it fits - let in
+    /// once no request to another model of that device runs.
+    // @A request let in on its device between requests to another model,IMPL_MODELS_ADMIT,impl,[CREQ_ROSTER_SWITCHES_BETWEEN_REQUESTS, CREQ_ROSTER_KEEPS_THE_LONG_MODEL],[DEC_SWITCHED_PER_DEVICE]
+    pub(crate) async fn admit(&self, role: &str, chosen: String, step: &mut Step) -> Admitted {
+        let Some(device) = self
+            .models
+            .get(&chosen)
+            .and_then(|model| model.device.clone())
+        else {
+            return Admitted {
+                model: chosen,
+                _room: None,
+            };
+        };
+        let long = self.first(role) != Some(chosen.as_str());
+        let plays = |held: &String| {
+            self.roles
+                .get(role)
+                .is_some_and(|names| names.contains(held))
+        };
+        let mut claim = Claim {
+            gate: &self.gate,
+            device: &device,
+            model: None,
+        };
+        loop {
+            let notified = std::pin::pin!(self.gate.changed.notified());
+            let mut notified = notified;
+            notified.as_mut().enable();
+            let hold = {
+                let mut devices = self.gate.lock();
+                let state = devices.entry(device.clone()).or_default();
+                let target = state
+                    .long
+                    .iter()
+                    .rev()
+                    .find(|held| **held != chosen && plays(held) && self.fits(held, step))
+                    .cloned()
+                    .unwrap_or_else(|| chosen.clone());
+                let let_in = if state.pending.as_ref().is_some_and(|model| *model != target) {
+                    false
+                } else if state.serving.as_ref() == Some(&target) {
+                    true
+                } else if state.running == 0 {
+                    state.serving = Some(target.clone());
+                    state.pending = None;
+                    true
+                } else {
+                    if state.pending.is_none() {
+                        state.pending = Some(target.clone());
+                        claim.model = Some(target.clone());
+                    }
+                    false
+                };
+                if let_in {
+                    state.running += 1;
+                    claim.model = None;
+                    let hold = long.then(|| {
+                        state.long.push(target.clone());
+                        Hold {
+                            gate: self.gate.clone(),
+                            device: device.clone(),
+                            model: target.clone(),
+                        }
+                    });
+                    Some((target, hold))
+                } else {
+                    None
+                }
+            };
+            if let Some((model, hold)) = hold {
+                if let Some(hold) = hold {
+                    step.long = Some(hold);
+                }
+                return Admitted {
+                    model,
+                    _room: Some(Room {
+                        gate: self.gate.clone(),
+                        device: device.clone(),
+                    }),
+                };
+            }
+            notified.await;
+        }
     }
 
     /// Where `role` is mapped to `model` behind others, those others; none
@@ -712,12 +913,13 @@ fn too_long(error: &genai::Error) -> Option<Option<u64>> {
         .then(|| refused["n_prompt_tokens"].as_u64())
 }
 
-/// What one model call knows of the size of its next request, and the models
-/// that refused one of its requests as too long.
-#[derive(Clone, Debug, Default)]
+/// What one model call knows of the size of its next request, the models
+/// that refused one of its requests as too long, and its hold while long.
+#[derive(Debug, Default)]
 pub(crate) struct Step {
     known: u64,
     refused: std::collections::HashSet<String>,
+    long: Option<Hold>,
 }
 
 impl Step {
@@ -2178,4 +2380,178 @@ fn too_long_told_apart() {
             other => panic!("expected {status} {body} carried as the provider's, got {other:?}"),
         }
     }
+}
+
+/// A roster of `small` and `large` on the device `gpu` and `other` on `cpu`:
+/// `asking` plays the first two in order, `solo` the small one alone, and
+/// `elsewhere` the other.
+#[cfg(test)]
+fn on_devices() -> Roster {
+    Roster::new(client_for(&nowhere()))
+        .chat("small", "openai::small")
+        .chat("large", "openai::large")
+        .chat("other", "openai::other")
+        .chat("free", "openai::free")
+        .on("small", "gpu")
+        .on("large", "gpu")
+        .on("other", "cpu")
+        .role("asking", &["small", "large"])
+        .role("solo", &["small"])
+        .role("elsewhere", &["other"])
+        .role("anywhere", &["free"])
+}
+
+/// A step that knows its requests too long for `small`.
+#[cfg(test)]
+fn long_step() -> Step {
+    let mut step = Step::default();
+    step.refused("small", Some(70_024));
+    step
+}
+
+/// `admitting` driven for 50 ms: what it let in, or `None` while it waits.
+#[cfg(test)]
+async fn let_in<F: std::future::Future + Unpin>(admitting: &mut F) -> Option<F::Output> {
+    tokio::time::timeout(std::time::Duration::from_millis(50), admitting)
+        .await
+        .ok()
+}
+
+/// A runtime for the gate's tests, its clock real.
+#[cfg(test)]
+fn gate_runtime() -> tokio::runtime::Runtime {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .build()
+        .expect("a runtime")
+}
+
+#[cfg(test)]
+#[test]
+fn switch_waits_for_running_requests() {
+    gate_runtime().block_on(async {
+        let roster = on_devices();
+        let mut first = Step::default();
+        let small = roster.admit("asking", "small".to_owned(), &mut first).await;
+        assert_eq!(small.model, "small");
+
+        let mut long = long_step();
+        let mut large = Box::pin(roster.admit("asking", "large".to_owned(), &mut long));
+        assert!(let_in(&mut large).await.is_none(), "waits while small runs");
+        let mut later = Step::default();
+        let mut paused = Box::pin(roster.admit("solo", "small".to_owned(), &mut later));
+        assert!(
+            let_in(&mut paused).await.is_none(),
+            "a new request for small waits behind the switch"
+        );
+
+        drop(small);
+        let large = let_in(&mut large).await.expect("let in once small ended");
+        assert_eq!(large.model, "large");
+        assert!(
+            let_in(&mut paused).await.is_none(),
+            "small waits while large runs"
+        );
+        drop(large);
+        let small = let_in(&mut paused).await.expect("let in once large ended");
+        assert_eq!(
+            small.model, "small",
+            "solo cannot take large, so it switches"
+        );
+
+        // A request waiting to switch that gives up leaves no claim behind.
+        let mut quitting = long_step();
+        let mut given_up = Box::pin(roster.admit("asking", "large".to_owned(), &mut quitting));
+        assert!(let_in(&mut given_up).await.is_none());
+        drop(given_up);
+        let mut next = Step::default();
+        let mut after = Box::pin(roster.admit("solo", "small".to_owned(), &mut next));
+        assert_eq!(
+            let_in(&mut after)
+                .await
+                .expect("no switch waits any more")
+                .model,
+            "small"
+        );
+    });
+}
+
+#[cfg(test)]
+#[test]
+fn other_devices_never_wait() {
+    gate_runtime().block_on(async {
+        let roster = on_devices();
+        let mut first = Step::default();
+        let _small = roster.admit("asking", "small".to_owned(), &mut first).await;
+        let mut long = long_step();
+        let mut large = Box::pin(roster.admit("asking", "large".to_owned(), &mut long));
+        assert!(let_in(&mut large).await.is_none());
+
+        let mut elsewhere = Step::default();
+        let mut other = Box::pin(roster.admit("elsewhere", "other".to_owned(), &mut elsewhere));
+        assert_eq!(
+            let_in(&mut other).await.expect("another device").model,
+            "other"
+        );
+        let mut anywhere = Step::default();
+        let mut free = Box::pin(roster.admit("anywhere", "free".to_owned(), &mut anywhere));
+        assert_eq!(let_in(&mut free).await.expect("no device").model, "free");
+    });
+}
+
+#[cfg(test)]
+#[test]
+fn long_call_keeps_its_model() {
+    gate_runtime().block_on(async {
+        let roster = on_devices();
+        let mut long = long_step();
+        let large = roster.admit("asking", "large".to_owned(), &mut long).await;
+        assert_eq!(large.model, "large");
+        drop(large);
+
+        // Between the long call's requests: another call goes to large.
+        let mut short = Step::default();
+        let mut deferred = Box::pin(roster.admit("asking", "small".to_owned(), &mut short));
+        let deferred = let_in(&mut deferred).await.expect("no switch to wait for");
+        assert_eq!(deferred.model, "large");
+        drop(deferred);
+        // One whose role large does not play switches, waiting for nothing.
+        let mut callee = Step::default();
+        let mut switched = Box::pin(roster.admit("solo", "small".to_owned(), &mut callee));
+        let switched = let_in(&mut switched).await.expect("nothing running");
+        assert_eq!(switched.model, "small");
+        drop(switched);
+
+        drop(long);
+        let mut after = Step::default();
+        let back = roster.admit("asking", "small".to_owned(), &mut after).await;
+        assert_eq!(back.model, "small", "the long call ended");
+    });
+}
+
+#[cfg(test)]
+#[test]
+fn back_only_after_the_last_long_call() {
+    gate_runtime().block_on(async {
+        let roster = on_devices();
+        let mut first = long_step();
+        drop(roster.admit("asking", "large".to_owned(), &mut first).await);
+        let mut second = long_step();
+        drop(
+            roster
+                .admit("asking", "large".to_owned(), &mut second)
+                .await,
+        );
+
+        drop(first);
+        let mut short = Step::default();
+        let still = roster.admit("asking", "small".to_owned(), &mut short).await;
+        assert_eq!(still.model, "large", "one long call is left");
+        drop(still);
+
+        drop(second);
+        let mut after = Step::default();
+        let back = roster.admit("asking", "small".to_owned(), &mut after).await;
+        assert_eq!(back.model, "small");
+    });
 }

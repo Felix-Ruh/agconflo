@@ -1029,6 +1029,15 @@
           "title": "agconflo-lua models::answer_kept_as_sent",
           "type": "test_run"
         },
+        "RUN_MODELS_BACK_ONLY_AFTER_THE_LAST_LONG_CALL": {
+          "executes": [
+            "TEST_MODELS_BACK_ONLY_AFTER_THE_LAST_LONG_CALL"
+          ],
+          "id": "RUN_MODELS_BACK_ONLY_AFTER_THE_LAST_LONG_CALL",
+          "test_outcome": "passed",
+          "title": "agconflo-lua models::back_only_after_the_last_long_call",
+          "type": "test_run"
+        },
         "RUN_MODELS_BAD_DECISION_ANSWER_FAILS": {
           "executes": [
             "TEST_MODELS_BAD_DECISION_ANSWER_FAILS"
@@ -1110,6 +1119,15 @@
           "title": "agconflo-lua models::kind_mismatch_fails",
           "type": "test_run"
         },
+        "RUN_MODELS_LONG_CALL_KEEPS_ITS_MODEL": {
+          "executes": [
+            "TEST_MODELS_LONG_CALL_KEEPS_ITS_MODEL"
+          ],
+          "id": "RUN_MODELS_LONG_CALL_KEEPS_ITS_MODEL",
+          "test_outcome": "passed",
+          "title": "agconflo-lua models::long_call_keeps_its_model",
+          "type": "test_run"
+        },
         "RUN_MODELS_OFFER_SENT_AS_TOOLS": {
           "executes": [
             "TEST_MODELS_OFFER_SENT_AS_TOOLS"
@@ -1117,6 +1135,15 @@
           "id": "RUN_MODELS_OFFER_SENT_AS_TOOLS",
           "test_outcome": "passed",
           "title": "agconflo-lua models::offer_sent_as_tools",
+          "type": "test_run"
+        },
+        "RUN_MODELS_OTHER_DEVICES_NEVER_WAIT": {
+          "executes": [
+            "TEST_MODELS_OTHER_DEVICES_NEVER_WAIT"
+          ],
+          "id": "RUN_MODELS_OTHER_DEVICES_NEVER_WAIT",
+          "test_outcome": "passed",
+          "title": "agconflo-lua models::other_devices_never_wait",
           "type": "test_run"
         },
         "RUN_MODELS_PROMPT_SENT_EXACTLY": {
@@ -1153,6 +1180,15 @@
           "id": "RUN_MODELS_ROLES_REACH_THEIR_MODELS",
           "test_outcome": "passed",
           "title": "agconflo-lua models::roles_reach_their_models",
+          "type": "test_run"
+        },
+        "RUN_MODELS_SWITCH_WAITS_FOR_RUNNING_REQUESTS": {
+          "executes": [
+            "TEST_MODELS_SWITCH_WAITS_FOR_RUNNING_REQUESTS"
+          ],
+          "id": "RUN_MODELS_SWITCH_WAITS_FOR_RUNNING_REQUESTS",
+          "test_outcome": "passed",
+          "title": "agconflo-lua models::switch_waits_for_running_requests",
           "type": "test_run"
         },
         "RUN_MODELS_TOO_LONG_TOLD_APART": {
@@ -1243,6 +1279,15 @@
           "id": "RUN_MODEL_MAP_DEFAULT_KEY_NEVER_SENT",
           "test_outcome": "passed",
           "title": "agconflo-runner model_map::default_key_never_sent",
+          "type": "test_run"
+        },
+        "RUN_MODEL_MAP_DEVICES_READ": {
+          "executes": [
+            "TEST_MODEL_MAP_DEVICES_READ"
+          ],
+          "id": "RUN_MODEL_MAP_DEVICES_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-runner model_map::devices_read",
           "type": "test_run"
         },
         "RUN_MODEL_MAP_PRICES_READ": {
@@ -3412,6 +3457,15 @@
           "id": "RUN_SCRIPTED_AWAITING_IS_NOT_QUIESCENT",
           "test_outcome": "passed",
           "title": "agconflo-lua scripted::awaiting_is_not_quiescent",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_CALLEE_OF_A_LONG_CALL_USES_ITS_MODEL": {
+          "executes": [
+            "TEST_SCRIPTED_CALLEE_OF_A_LONG_CALL_USES_ITS_MODEL"
+          ],
+          "id": "RUN_SCRIPTED_CALLEE_OF_A_LONG_CALL_USES_ITS_MODEL",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::callee_of_a_long_call_uses_its_model",
           "type": "test_run"
         },
         "RUN_SCRIPTED_CALLS_PERFORMED_IN_ORDER": {

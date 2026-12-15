@@ -257,6 +257,9 @@ pub fn read_models(
         if let Some(tokens) = model.context {
             roster = roster.holding(&model.name, tokens);
         }
+        if let Some(device) = &model.device {
+            roster = roster.on(&model.name, device);
+        }
     }
     for role in &roles {
         let names: Vec<&str> = role.models.iter().map(String::as_str).collect();
@@ -285,6 +288,7 @@ struct Model {
     kind: Kind,
     price: Option<Price>,
     context: Option<u64>,
+    device: Option<String>,
 }
 
 /// A chat model at its target, or a decisions model at its endpoint with its
@@ -409,6 +413,7 @@ fn model(
                     "key_env",
                     "price",
                     "context",
+                    "device",
                 ],
             )
             .map_err(mapping)?;
@@ -420,13 +425,15 @@ fn model(
                         fault: DecisionsFault::Priced,
                     });
                 }
-                if let Some(context) = entry.get("context") {
-                    return Err(ModelsFault::Mapping {
-                        place: toml.place(context.span()),
-                        fault: KeyFault::Unexpected {
-                            key: path(key, "context"),
-                        },
-                    });
+                for unread in ["context", "device"] {
+                    if let Some(item) = entry.get(unread) {
+                        return Err(ModelsFault::Mapping {
+                            place: toml.place(item.span()),
+                            fault: KeyFault::Unexpected {
+                                key: path(key, unread),
+                            },
+                        });
+                    }
                 }
                 return decider(toml, env, name, key, entry, decisions);
             }
@@ -456,6 +463,16 @@ fn model(
         .and_then(|entry| entry.get("context"))
         .map(|written| context(toml, written, &path(key, "context")))
         .transpose()?;
+    // @A model's device read as its name,IMPL_MODEL_MAP_DEVICE,impl,[CREQ_MODEL_MAP_READS_DEVICES],[DEC_SWITCHED_PER_DEVICE]
+    let device = item
+        .as_table_like()
+        .and_then(|entry| entry.get("device"))
+        .map(|written| {
+            toml.string(written, &path(key, "device"))
+                .map(str::to_owned)
+        })
+        .transpose()
+        .map_err(mapping)?;
 
     let written = toml.string(model, &model_key).map_err(mapping)?;
     let (adapter, model_name) = provider(written).ok_or_else(|| ModelsFault::UnknownProvider {
@@ -489,6 +506,7 @@ fn model(
         }),
         price,
         context,
+        device,
     })
 }
 
@@ -674,6 +692,7 @@ fn decider(
         },
         price: None,
         context: None,
+        device: None,
     })
 }
 
@@ -1479,5 +1498,47 @@ fn contexts_read() {
             ..
         }) => assert_eq!(key, ["models", "jev", "context"]),
         other => panic!("expected a decisions model's context refused, got {other:?}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn devices_read() {
+    let scratch = Scratch::new("devices_read");
+    let map = mapped(
+        &scratch,
+        "[models]\nsteps = { model = \"openai::s\", device = \"gpu\" }\nlong = { model = \"openai::l\", device = \"gpu\" }\nhosted = \"openai::h\"\n[roles]\nworker = [\"steps\", \"long\", \"hosted\"]\n",
+    )
+    .expect("the mapping reads");
+    let roster = map.roster();
+    assert_eq!(
+        [
+            roster.device("steps"),
+            roster.device("long"),
+            roster.device("hosted")
+        ],
+        [Some("gpu"), Some("gpu"), None]
+    );
+
+    match mapped(
+        &scratch,
+        "[models]\nsteps = { model = \"openai::s\", device = 1 }\n[roles]\nworker = [\"steps\"]\n",
+    ) {
+        Err(ModelsFault::Mapping {
+            place,
+            fault: KeyFault::WrongKind { key, .. },
+        }) => {
+            assert_eq!(place.line, 2);
+            assert_eq!(key, ["models", "steps", "device"]);
+        }
+        other => panic!("expected a device that is no name refused, got {other:?}"),
+    }
+    let deciding = "[models]\njev = { decisions = \"~d\", endpoint = \"http://x/\", key_env = \"K\", device = \"gpu\" }\n[roles]\nrouting = [\"jev\"]\n";
+    match read_models(&scratch.write("models.toml", deciding), env(&[("K", "k")])) {
+        Err(ModelsFault::Mapping {
+            fault: KeyFault::Unexpected { key },
+            ..
+        }) => assert_eq!(key, ["models", "jev", "device"]),
+        other => panic!("expected a decisions model's device refused, got {other:?}"),
     }
 }

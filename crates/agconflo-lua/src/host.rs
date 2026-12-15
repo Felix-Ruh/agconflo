@@ -840,7 +840,7 @@ fn counted(completing: &Completing, price: Option<Price>) -> LuaResult<()> {
 /// The answer to `parts` offering `offered` for `role`, from the first model
 /// `step` does not know too small and on through the next after each refusal
 /// for length, each request bounded by its model - or the error ending it.
-// @A request refused for its length sent on to the next model,IMPL_HOST_MOVES_ON,impl,[CREQ_HOST_MOVES_ON, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_SPEND_LIMIT, CREQ_HOST_MODEL_FAILURE],[DEC_MOVE_ON_IN_THE_SAME_CALL, DEC_FIRST_MODEL_NOT_KNOWN_TOO_SMALL, DEC_PRICES_PER_MODEL, DEC_EVERY_TURN_COUNTED]
+// @A request refused for its length sent on to the next model,IMPL_HOST_MOVES_ON,impl,[CREQ_HOST_MOVES_ON, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_SPEND_LIMIT, CREQ_HOST_MODEL_FAILURE, CREQ_HOST_HOLDS_THE_DEVICE],[DEC_MOVE_ON_IN_THE_SAME_CALL, DEC_FIRST_MODEL_NOT_KNOWN_TOO_SMALL, DEC_PRICES_PER_MODEL, DEC_EVERY_TURN_COUNTED, DEC_SWITCHED_PER_DEVICE]
 async fn asked(
     completing: &Completing,
     role: &str,
@@ -862,13 +862,17 @@ async fn asked(
             }
             Err(failure) => return Err(completing.fail(ScriptFailure::ModelFailed(failure))),
         };
+        let admitted = roster.admit(role, model, step).await;
+        let model = admitted.model.clone();
         let price = roster.price(&model);
         counted(completing, price)?;
         if price.is_some_and(|price| !price.free()) && roster.spent_up() {
             completing.calls.over_spend.set(true);
             return Err(LuaError::runtime("spending limit reached"));
         }
-        match roster.send_to(role, &model, parts, offered).await {
+        let sent = roster.send_to(role, &model, parts, offered).await;
+        drop(admitted);
+        match sent {
             Ok(answered) => return Ok(answered),
             Err(ModelFailure::TooLong {
                 role,
