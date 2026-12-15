@@ -556,21 +556,26 @@ pub fn budget_in(record: &str) -> Result<Option<usize>, RecordFault> {
     Reading::new(record).read().map(|read| read.budget)
 }
 
-/// The answering model and the tokens of every exchange the record `record`
-/// holds both of, in the order it writes them - or why it cannot be read.
-// @What a record says its model calls took read alone,IMPL_RECORD_TOKENS_IN,impl,[CREQ_RECORD_HOLDS_TOKENS, CREQ_RECORD_HOLDS_THE_MODEL],[DEC_RECORD_HOLDS_THE_MODEL]
-pub fn tokens_in(record: &str) -> Result<Vec<(String, Tokens)>, RecordFault> {
+/// Every model the exchanges of `record` name, in order: each that refused a
+/// request with no tokens, then the one that answered with its tokens, if any.
+// @What a record says its model calls took read alone,IMPL_RECORD_TOKENS_IN,impl,[CREQ_RECORD_HOLDS_TOKENS, CREQ_RECORD_HOLDS_THE_MODEL, CREQ_RECORD_HOLDS_THE_OUTGROWN],[DEC_RECORD_HOLDS_THE_MODEL, DEC_RECORD_HOLDS_THE_REFUSERS]
+pub fn tokens_in(record: &str) -> Result<Vec<(String, Option<Tokens>)>, RecordFault> {
     let read = Reading::new(record).read()?;
-    Ok(read
-        .events
-        .iter()
-        .filter_map(|event| match &event.what {
-            Happened::Exchange(exchange) => {
-                Some((exchange.model()?.to_owned(), exchange.tokens()?))
+    let mut named = Vec::new();
+    for event in &read.events {
+        if let Happened::Exchange(exchange) = &event.what {
+            named.extend(
+                exchange
+                    .outgrown()
+                    .iter()
+                    .map(|model| (model.clone(), None)),
+            );
+            if let Some(model) = exchange.model() {
+                named.push((model.to_owned(), exchange.tokens()));
             }
-            _ => None,
-        })
-        .collect())
+        }
+    }
+    Ok(named)
 }
 
 /// The first contexts `read` holds, each matched to the binding of
@@ -705,12 +710,17 @@ fn written_event(event: &Event) -> Table {
                 }
                 written.insert("refused", refused.into());
             }
-            // @The role and the model and the tokens of an exchange written beside it,IMPL_RECORD_TOKENS,impl,[CREQ_RECORD_HOLDS_TOKENS, CREQ_RECORD_HOLDS_THE_MODEL],[DEC_RECORD_HOLDS_THE_MODEL]
+            // @The role and the model and the tokens of an exchange written beside it,IMPL_RECORD_TOKENS,impl,[CREQ_RECORD_HOLDS_TOKENS, CREQ_RECORD_HOLDS_THE_MODEL, CREQ_RECORD_HOLDS_THE_OUTGROWN],[DEC_RECORD_HOLDS_THE_MODEL, DEC_RECORD_HOLDS_THE_REFUSERS]
             if let Some(role) = exchange.role() {
                 written.insert("role", role.into());
             }
             if let Some(model) = exchange.model() {
                 written.insert("model", model.into());
+            }
+            if !exchange.outgrown().is_empty() {
+                let outgrown: toml_edit::Array =
+                    exchange.outgrown().iter().map(String::as_str).collect();
+                written.insert("outgrown", outgrown.into());
             }
             if let Some(tokens) = exchange.tokens() {
                 let pair: toml_edit::Array = [tokens.input, tokens.output]
@@ -1026,7 +1036,8 @@ impl<'t> Reading<'t> {
                 fields,
                 &key,
                 &[
-                    "offer", "window", "answer", "calls", "refused", "role", "model", "tokens",
+                    "offer", "window", "answer", "calls", "refused", "role", "model", "outgrown",
+                    "tokens",
                 ],
             )?;
             let window =
@@ -1066,6 +1077,14 @@ impl<'t> Reading<'t> {
             if let Some(model) = fields.get("model") {
                 let model = self.string(model, &["event", at, "exchange", "model"])?;
                 exchange = exchange.answered_by(model);
+            }
+            for (position, item) in self.strings(
+                fields.get("outgrown"),
+                &["event", at, "exchange", "outgrown"],
+            )? {
+                let position = position.to_string();
+                let key = ["event", at, "exchange", "outgrown", position.as_str()];
+                exchange = exchange.outgrowing(self.string(&item, &key)?);
             }
             if let Some(tokens) = fields.get("tokens") {
                 exchange =
@@ -2659,7 +2678,13 @@ fn tokens_kept() {
     assert!(events[1]["exchange"].get("tokens").is_none());
     assert!(events[2]["exchange"].get("role").is_none());
 
-    assert_eq!(tokens_in(&text), Ok(vec![("steps".to_owned(), taken)]));
+    assert_eq!(
+        tokens_in(&text),
+        Ok(vec![
+            ("steps".to_owned(), Some(taken)),
+            ("steps".to_owned(), None)
+        ])
+    );
     let (resumed, _) = Run::<()>::resume(&workflow, &text).expect("the record resumes");
     let kept: Vec<(Option<&str>, Option<Tokens>)> = resumed
         .exchanges()
@@ -2697,6 +2722,7 @@ fn model_kept() {
     };
     let long = Exchange::new(note(&mut source, "prompt"), note(&mut source, "long"))
         .by("worker")
+        .outgrowing("steps")
         .answered_by("long")
         .taking(taken);
     run.exchange(long)
@@ -2711,9 +2737,24 @@ fn model_kept() {
     assert_eq!(events[0]["exchange"]["role"].as_str(), Some("worker"));
     assert_eq!(events[0]["exchange"]["model"].as_str(), Some("long"));
     assert!(events[1]["exchange"].get("model").is_none());
-    assert_eq!(tokens_in(&text), Ok(vec![("long".to_owned(), taken)]));
+    let outgrown: Vec<&str> = events[0]["exchange"]["outgrown"]
+        .as_array()
+        .expect("the models that refused")
+        .iter()
+        .filter_map(|model| model.as_str())
+        .collect();
+    assert_eq!(outgrown, ["steps"]);
+    assert!(events[1]["exchange"].get("outgrown").is_none());
+    assert_eq!(
+        tokens_in(&text),
+        Ok(vec![
+            ("steps".to_owned(), None),
+            ("long".to_owned(), Some(taken))
+        ])
+    );
 
     let (resumed, _) = Run::<()>::resume(&workflow, &text).expect("the record resumes");
+    assert_eq!(resumed.exchanges()[0].outgrown(), ["steps"]);
     let kept: Vec<(Option<&str>, Option<&str>)> = resumed
         .exchanges()
         .iter()
@@ -2727,6 +2768,12 @@ fn model_kept() {
     let numbered = text.replace("model = \"long\"", "model = 2");
     assert!(matches!(
         fault(Run::<()>::resume(&workflow, &numbered)).kind(),
+        RecordFaultKind::WrongType { .. }
+    ));
+    let unlisted = text.replace("outgrown = [\"steps\"]", "outgrown = \"steps\"");
+    assert_ne!(unlisted, text, "the outgrown models are written as a list");
+    assert!(matches!(
+        fault(Run::<()>::resume(&workflow, &unlisted)).kind(),
         RecordFaultKind::WrongType { .. }
     ));
     let older = text.replacen("version = \"9\"", "version = \"8\"", 1);

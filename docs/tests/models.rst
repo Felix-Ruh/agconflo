@@ -260,28 +260,30 @@ unless they are set where the script runs (``EVD_LUA_HOOK_PER_THREAD``).
    A run reporting three exchanges - one with a role, a model and
    120000000000 and 34 tokens, one with a role, a model and none, one with
    neither - writes the first's role and both counts as text, and neither
-   key where it has nothing; ``tokens_in`` gives the first alone, with its
-   model; resumed, the run holds each as it was reported. A record whose
-   tokens hold one number is refused at the key.
+   key where it has nothing; ``tokens_in`` gives the model of the first two,
+   the first's with its tokens and the second's with none; resumed, the run
+   holds each as it was reported. A record whose tokens hold one number is
+   refused at the key.
 
    Catches: tokens dropped on reading; a count too large for TOML's integer.
 
 .. test_case:: An exchange's model is recorded and read back
    :id: TEST_RECORD_MODEL_KEPT
-   :verifies: CREQ_RECORD_HOLDS_THE_MODEL
+   :verifies: CREQ_RECORD_HOLDS_THE_MODEL, CREQ_RECORD_HOLDS_THE_OUTGROWN
    :test_kind: positive
    :coverage: full
 
-   A run reporting an exchange of the role ``worker`` answered by the model
-   ``long`` and one naming no model writes ``model = "long"`` beside the
-   role for the first and no ``model`` for the second; ``tokens_in`` gives
-   ``long`` with the first's tokens and passes over the second; resumed, the
-   run holds both as reported. A model that is not a string is refused as
-   the wrong type, and the record with its version set to 8 as another
-   version.
+   A run reporting an exchange of the role ``worker`` that ``steps`` refused
+   and ``long`` answered, and one naming no model, writes ``model = "long"``
+   and ``outgrown = ["steps"]`` beside the role for the first and neither
+   for the second; ``tokens_in`` gives ``steps`` with no tokens, then
+   ``long`` with the first's, and passes over the second; resumed, the run
+   holds both as reported. A model that is not a string and an ``outgrown``
+   that is not an array are refused as the wrong type, and the record with
+   its version set to 8 as another version.
 
-   Catches: the model dropped on reading; a record of version 8 read as
-   naming no model.
+   Catches: the model or the refusing models dropped on reading; a record
+   of version 8 read as naming no model.
 
 .. test_case:: A mapping gives each model's price and the run's spending limit
    :id: TEST_MODEL_MAP_PRICES_READ
@@ -368,11 +370,13 @@ unless they are set where the script runs (``EVD_LUA_HOOK_PER_THREAD``).
    resume are each refused, saying "the record names the model helping,
    which the model mapping does not define; define it to go on with the
    run"; nothing is sent and the record file is byte for byte as it was.
-   Under the mapping defining ``helping`` again, the answer completes the
-   run.
+   With the exchange's tokens taken out, as a provider reporting none leaves
+   it, the answer is refused the same, naming ``helping``. Under the mapping
+   defining ``helping`` again, the answer completes the run.
 
    Catches: a renamed model's calls counted at nothing; the record written
-   over by a refused run.
+   over by a refused run; a model passed over because its exchange reports
+   no tokens.
 
 .. test_case:: An answered run is held to its limit with what its record spent
    :id: TEST_RUNNER_ANSWERED_RUN_COUNTS_ITS_SPEND
@@ -615,3 +619,83 @@ unless they are set where the script runs (``EVD_LUA_HOOK_PER_THREAD``).
 
    Catches: the host passing the gate by; a callee switching the device
    back under its caller, or waiting for it for ever.
+
+.. test_case:: A waiting request's claim follows its target
+   :id: TEST_MODELS_CLAIM_FOLLOWS_ITS_TARGET
+   :verifies: CREQ_ROSTER_SWITCHES_BETWEEN_REQUESTS
+   :test_kind: error_path
+   :coverage: partial
+
+   ``small``, ``large`` and ``huge`` on one device: a long call holds
+   ``large``, a request to ``huge`` runs, and a short call's request is sent
+   on to ``large``, waits and claims it. Once the long call and ``huge``
+   end, the short call is let in to ``small``, its target now, and a later
+   request to ``huge`` is let in too.
+
+   Catches: a waiting request blocked by its own stale claim, and every other
+   model of the device with it, for good.
+
+.. test_case:: A long call's hold follows it off its device
+   :id: TEST_MODELS_HOLD_FOLLOWS_THE_CALL_OFF_ITS_DEVICE
+   :verifies: CREQ_ROSTER_KEEPS_THE_LONG_MODEL, CREQ_HOST_HOLDS_THE_DEVICE
+   :test_kind: error_path
+   :coverage: partial
+
+   A role of ``small`` and ``large`` on ``gpu`` and ``cloud`` on none: a
+   long call let in to ``large`` that ``large`` then refused goes on to
+   ``cloud``; another call of the role goes to ``small``.
+
+   Catches: a hold kept on a model the long call no longer uses, sending
+   other calls to the slower model.
+
+.. test_case:: A call keeps the held model it chose
+   :id: TEST_MODELS_CHOSEN_HELD_MODEL_KEPT
+   :verifies: CREQ_ROSTER_KEEPS_THE_LONG_MODEL
+   :test_kind: error_path
+   :coverage: partial
+
+   Holds on ``large`` and on ``huge``, ``large`` serving: the call holding
+   ``large`` chooses it again and is let in to ``large``.
+
+   Catches: a call sent away from the held model it chose, serving, to the
+   other held one, switching the device.
+
+.. test_case:: A resumed long call holds its model as it did fresh
+   :id: TEST_SCRIPTED_RESUMED_LONG_CALL_HOLDS_ITS_MODEL
+   :verifies: CREQ_HOST_HOLDS_THE_DEVICE, CREQ_HOST_COUNTS_RECORDED_REFUSALS
+   :test_kind: error_path
+   :coverage: partial
+
+   The run of ``TEST_SCRIPTED_CALLEE_OF_A_LONG_CALL_USES_ITS_MODEL``,
+   resumed from the record holding the asker's first exchange alone: the
+   lookup's request and the asker's next go to ``large``, as they did when
+   the call was made.
+
+   Catches: a resumed long call holding nothing until its next request, its
+   callee switching the device back.
+
+.. test_case:: A resumed call counts the refusals its record holds
+   :id: TEST_SCRIPTED_RESUMED_REFUSALS_COUNTED
+   :verifies: CREQ_HOST_COUNTS_RECORDED_REFUSALS, CREQ_HOST_EXCHANGE_NAMES_THE_OUTGROWN, CREQ_RECORD_HOLDS_THE_OUTGROWN
+   :test_kind: error_path
+   :coverage: full
+
+   Under a limit of two, two unpriced models, the first refusing: the call
+   made fresh stops at the limit before its third request, its first
+   exchange recording ``outgrown = ["small"]``; resumed from the record
+   after that exchange, it stops at the limit the same, sending nothing.
+
+   Catches: refusals not counted on resume, the measured shape
+   (``EVD_RESUMED_CALL_COUNTED_FEWER_REQUESTS``).
+
+.. test_case:: A free model's refusal spares the unpriced limit
+   :id: TEST_SCRIPTED_FREE_REFUSAL_SPARES_THE_UNPRICED_LIMIT
+   :verifies: CREQ_HOST_MODEL_CALL_LIMIT
+   :test_kind: error_path
+   :coverage: partial
+
+   Under a limit of one, a ``small`` priced at nothing refusing and an
+   unpriced ``large``: ``large`` is asked and the run completes.
+
+   Catches: a priced model's request counted against the limit on models
+   given no price, which ends the fallback before it is asked.

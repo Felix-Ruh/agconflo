@@ -665,6 +665,7 @@ pub struct Exchange {
     refused: Vec<RefusedCall>,
     role: Option<String>,
     model: Option<String>,
+    outgrown: Vec<String>,
     tokens: Option<Tokens>,
 }
 
@@ -690,6 +691,7 @@ impl Exchange {
             refused: Vec::new(),
             role: None,
             model: None,
+            outgrown: Vec::new(),
             tokens: None,
         }
     }
@@ -720,6 +722,18 @@ impl Exchange {
     /// The name of the model that answered it, if it is known.
     pub fn model(&self) -> Option<&str> {
         self.model.as_deref()
+    }
+
+    /// The same exchange, its request first refused as too long by the model
+    /// the caller defined as `model`, after any refusing it before.
+    pub fn outgrowing(mut self, model: &str) -> Self {
+        self.outgrown.push(model.to_owned());
+        self
+    }
+
+    /// The models that refused its request as too long, in order.
+    pub fn outgrown(&self) -> &[String] {
+        &self.outgrown
     }
 
     /// The tokens its provider reported, if it reported them.

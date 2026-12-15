@@ -340,6 +340,7 @@ impl Roster {
             .get(&chosen)
             .and_then(|model| model.device.clone())
         else {
+            step.long = None;
             return Admitted {
                 model: chosen,
                 _room: None,
@@ -363,13 +364,22 @@ impl Roster {
             let hold = {
                 let mut devices = self.gate.lock();
                 let state = devices.entry(device.clone()).or_default();
-                let target = state
-                    .long
-                    .iter()
-                    .rev()
-                    .find(|held| **held != chosen && plays(held) && self.fits(held, step))
-                    .cloned()
-                    .unwrap_or_else(|| chosen.clone());
+                let target = if state.long.contains(&chosen) {
+                    chosen.clone()
+                } else {
+                    state
+                        .long
+                        .iter()
+                        .rev()
+                        .find(|held| plays(held) && self.fits(held, step))
+                        .cloned()
+                        .unwrap_or_else(|| chosen.clone())
+                };
+                if let Some(claimed) = claim.model.take_if(|claimed| *claimed != target)
+                    && state.pending.as_ref() == Some(&claimed)
+                {
+                    state.pending = None;
+                }
                 let let_in = if state.pending.as_ref().is_some_and(|model| *model != target) {
                     false
                 } else if state.serving.as_ref() == Some(&target) {
@@ -415,6 +425,37 @@ impl Roster {
             }
             notified.await;
         }
+    }
+
+    /// The step, resumed at a request `model` answered for `role`, holding that
+    /// model on its device where the step is long, as a fresh step would.
+    // @A resumed long call holding its model as it did fresh,IMPL_MODELS_HOLD,impl,[CREQ_HOST_HOLDS_THE_DEVICE],[DEC_SWITCHED_PER_DEVICE]
+    pub(crate) fn hold(&self, role: &str, model: &str, step: &mut Step) {
+        let Some(device) = self
+            .models
+            .get(model)
+            .and_then(|model| model.device.clone())
+        else {
+            step.long = None;
+            return;
+        };
+        let long = self
+            .first(role)
+            .is_some_and(|first| !self.fits(first, step));
+        if !long {
+            return;
+        }
+        self.gate
+            .lock()
+            .entry(device.clone())
+            .or_default()
+            .long
+            .push(model.to_owned());
+        step.long = Some(Hold {
+            gate: self.gate.clone(),
+            device,
+            model: model.to_owned(),
+        });
     }
 
     /// Where `role` is mapped to `model` behind others, those others; none
@@ -2553,5 +2594,110 @@ fn back_only_after_the_last_long_call() {
         let mut after = Step::default();
         let back = roster.admit("asking", "small".to_owned(), &mut after).await;
         assert_eq!(back.model, "small");
+    });
+}
+
+/// A roster of `small`, `large` and `huge`, all on `gpu`: `asking` plays the
+/// first two in order and `big` the third.
+#[cfg(test)]
+fn three_on_one_device() -> Roster {
+    Roster::new(client_for(&nowhere()))
+        .chat("small", "openai::small")
+        .chat("large", "openai::large")
+        .chat("huge", "openai::huge")
+        .on("small", "gpu")
+        .on("large", "gpu")
+        .on("huge", "gpu")
+        .role("asking", &["small", "large"])
+        .role("big", &["huge"])
+}
+
+#[cfg(test)]
+#[test]
+fn claim_follows_its_target() {
+    gate_runtime().block_on(async {
+        let roster = three_on_one_device();
+        let mut long = long_step();
+        drop(roster.admit("asking", "large".to_owned(), &mut long).await);
+        let mut running = Step::default();
+        let huge = roster.admit("big", "huge".to_owned(), &mut running).await;
+        // Sent on to large, the long call's, it waits behind huge and claims large.
+        let mut short = Step::default();
+        let mut waiting = Box::pin(roster.admit("asking", "small".to_owned(), &mut short));
+        assert!(let_in(&mut waiting).await.is_none());
+
+        drop(long);
+        drop(huge);
+        let let_in_at_last = let_in(&mut waiting)
+            .await
+            .expect("let in once the device is idle, its claim following its target");
+        assert_eq!(let_in_at_last.model, "small");
+        drop(let_in_at_last);
+        let mut later = Step::default();
+        let mut huge_again = Box::pin(roster.admit("big", "huge".to_owned(), &mut later));
+        assert!(
+            let_in(&mut huge_again).await.is_some(),
+            "no claim left behind"
+        );
+    });
+}
+
+#[cfg(test)]
+#[test]
+fn hold_follows_the_call_off_its_device() {
+    gate_runtime().block_on(async {
+        let roster = Roster::new(client_for(&nowhere()))
+            .chat("small", "openai::small")
+            .chat("large", "openai::large")
+            .chat("cloud", "openai::cloud")
+            .on("small", "gpu")
+            .on("large", "gpu")
+            .role("asking", &["small", "large", "cloud"]);
+        let mut long = long_step();
+        drop(roster.admit("asking", "large".to_owned(), &mut long).await);
+        long.refused("large", Some(500_000));
+        let cloud = roster.admit("asking", "cloud".to_owned(), &mut long).await;
+        assert_eq!(cloud.model, "cloud");
+        drop(cloud);
+
+        let mut short = Step::default();
+        let other = roster.admit("asking", "small".to_owned(), &mut short).await;
+        assert_eq!(
+            other.model, "small",
+            "the long call left large, so nothing holds it"
+        );
+    });
+}
+
+#[cfg(test)]
+#[test]
+fn chosen_held_model_kept() {
+    gate_runtime().block_on(async {
+        let roster = Roster::new(client_for(&nowhere()))
+            .chat("small", "openai::small")
+            .chat("large", "openai::large")
+            .chat("huge", "openai::huge")
+            .on("small", "gpu")
+            .on("large", "gpu")
+            .on("huge", "gpu")
+            .role("asking", &["small", "large", "huge"])
+            .role("tall", &["small", "huge"])
+            .role("only_large", &["large"]);
+        let mut outer = long_step();
+        drop(roster.admit("asking", "large".to_owned(), &mut outer).await);
+        let mut callee = long_step();
+        drop(roster.admit("tall", "huge".to_owned(), &mut callee).await);
+        let mut alone = Step::default();
+        drop(
+            roster
+                .admit("only_large", "large".to_owned(), &mut alone)
+                .await,
+        );
+
+        let next = roster.admit("asking", "large".to_owned(), &mut outer).await;
+        assert_eq!(
+            next.model, "large",
+            "a call keeps the held model it chose, serving, over another held one"
+        );
     });
 }

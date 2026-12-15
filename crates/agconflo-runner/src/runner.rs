@@ -239,7 +239,7 @@ pub enum Finding {
         /// The finding.
         finding: Box<Finding>,
     },
-    /// A workflow gives no budget, and the model mapping gives a role no price.
+    /// A workflow gives no budget, and the mapping maps a role to an unpriced model.
     NoBudget(NoBudget),
 }
 
@@ -607,21 +607,23 @@ fn counted(models: &ModelMap, record: &str) -> Result<(), Refusal> {
         if !roster.defines(&model) {
             return Err(Refusal::UnknownModel { model });
         }
-        spent += roster.price(&model).map_or(0.0, |price| price.of(tokens));
+        if let (Some(price), Some(tokens)) = (roster.price(&model), tokens) {
+            spent += price.of(tokens);
+        }
     }
     roster.spend(spent);
     Ok(())
 }
 
 /// The budget a run of `project` is held to: its manifest's where `models`
-/// gives a role no price, and none where it gives every role one.
+/// maps a role to a model without a price, and none otherwise.
 // @A run held to its budget only where a role has no price,IMPL_RUNNER_HELD_TO,impl,[CREQ_RUNNER_BUDGET_ONLY_UNPRICED],[DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT]
 fn held_to(project: &Project, models: &ModelMap) -> Option<usize> {
     models.unpriced().and(project.budget())
 }
 
-/// Each workflow of `projects` that gives no budget where `models` gives a
-/// role no price, in the order they were read, the run's own first.
+/// Each workflow of `projects` that gives no budget where `models` maps a role
+/// to a model without a price, in the order they were read, the run's own first.
 // @A workflow without a budget found where a role has no price,IMPL_RUNNER_UNBUDGETED,impl,[CREQ_RUNNER_REFUSES_UNBUDGETED],[DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT]
 fn unbudgeted(projects: &Projects, models: &ModelMap) -> Vec<NoBudget> {
     let Some((role, model)) = models.unpriced() else {
@@ -1723,6 +1725,17 @@ fn unknown_recorded_model_refused() {
         held,
         "the record left as it was"
     );
+
+    // An exchange whose provider reported no tokens names its model all the same.
+    let at = held.find(", tokens = [").expect("the tokens written");
+    let end = at + held[at..].find(']').expect("closed") + 1;
+    let tokenless = format!("{}{}", &held[..at], &held[end..]);
+    assert!(!tokenless.contains("tokens ="), "{tokenless}");
+    std::fs::write(&record, &tokenless).expect("the record written");
+    match runtime().block_on(answer(lacking, &record, "third", Some("fine"), None)) {
+        Err(Refusal::UnknownModel { model }) => assert_eq!(model, "helping"),
+        other => panic!("expected the record's model refused without tokens, got {other:?}"),
+    }
 
     // The mapping defining it again, the same record goes on.
     let stopped = runtime().block_on(answer(defining, &record, "third", Some("fine"), None));

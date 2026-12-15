@@ -3476,6 +3476,112 @@ fn known_size_passes_a_small_model() {
 
 #[cfg(test)]
 #[test]
+fn resumed_long_call_holds_its_model() {
+    let definition = workflow(YIELD_TYPES, YIELDING);
+    let asking_lookup = "local given, host = ...\nlocal inner = host.complete('asking', host.text('note', 'inner ' .. given.query:render()))\nreturn host.text(host.output, inner:render())";
+    let behaviours = yielding_behaviours("What does it mean?", asking_lookup);
+    let on_gpu = |roster: Roster| roster.on("small", "gpu").on("large", "gpu");
+    let stub = Stub::replying(vec![
+        Reply::too_long(70_024, 65_536),
+        looking_up("call_1", "word"),
+        Reply::text("inner answer"),
+        Reply::text("done"),
+    ]);
+    let (outcome, records) = run_keeping(
+        &definition,
+        &behaviours,
+        &on_gpu(small_then_large(&stub)),
+        CALLING,
+    );
+    assert_eq!(rendered(outcome), "done");
+    let at_call = records
+        .iter()
+        .find(|record| kinds(record) == ["exchange"])
+        .expect("a record holding the asker's first exchange alone");
+
+    let again = Stub::replying(vec![Reply::text("inner answer"), Reply::text("done")]);
+    let outcome = block(resume_scripted(
+        &definition,
+        &behaviours,
+        &on_gpu(small_then_large(&again)),
+        at_call,
+        CALLING,
+        |_| {},
+    ))
+    .map(|(outcome, _)| outcome);
+    assert_eq!(rendered(outcome), "done");
+    assert_eq!(
+        models_asked(&again),
+        ["large", "large"],
+        "resumed, the long call holds large for its callee as it did fresh"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn resumed_refusals_counted() {
+    let definition = workflow(YIELD_TYPES, YIELDING);
+    let behaviours = yielding_behaviours("What does it mean?", LOOKUP);
+    let two = Limits {
+        model_calls: 2,
+        ..SMALL
+    };
+    let stub = Stub::replying(vec![
+        Reply::too_long(70_024, 65_536),
+        looking_up("call_1", "word"),
+        Reply::text("done"),
+    ]);
+    let (outcome, records) = run_keeping(&definition, &behaviours, &small_then_large(&stub), two);
+    assert_eq!(failed(outcome).1, ScriptFailure::ModelCallLimit);
+    let after_first = records
+        .iter()
+        .find(|record| kinds(record) == ["exchange"])
+        .expect("a record holding the first exchange");
+    assert!(
+        record_toml(after_first)
+            .to_string()
+            .contains("outgrown = [\"small\"]"),
+        "the exchange records the model that refused its request: {after_first}"
+    );
+
+    let again = Stub::replying(vec![Reply::text("done")]);
+    let resumed = block(resume_scripted(
+        &definition,
+        &behaviours,
+        &small_then_large(&again),
+        after_first,
+        two,
+        |_| {},
+    ))
+    .map(|(outcome, _)| outcome);
+    assert_eq!(failed(resumed).1, ScriptFailure::ModelCallLimit);
+    assert!(
+        models_asked(&again).is_empty(),
+        "resumed, the refused request counts as it did fresh"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn free_refusal_spares_the_unpriced_limit() {
+    let definition = workflow(YIELD_TYPES, YIELDING);
+    let one = Limits {
+        model_calls: 1,
+        ..SMALL
+    };
+    let free = crate::Price {
+        input: 0.0,
+        output: 0.0,
+    };
+    let stub = Stub::replying(vec![Reply::too_long(70_024, 65_536), Reply::text("done")]);
+    let roster = small_then_large(&stub).priced("small", free);
+    let (outcome, _) = run_keeping(&definition, &yielding_behaviours("q", LOOKUP), &roster, one);
+    assert_eq!(rendered(outcome), "done");
+    assert_eq!(models_asked(&stub), ["small", "large"]);
+}
+
+#[cfg(test)]
+#[test]
 fn callee_of_a_long_call_uses_its_model() {
     let definition = workflow(YIELD_TYPES, YIELDING);
     // The lookup asks the model itself, while the asker's call is long.

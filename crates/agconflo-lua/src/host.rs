@@ -669,7 +669,7 @@ impl Completing {
 /// holds - once the window and the offer are seen to be the ones recorded, by
 /// type and content. A difference fails the activation before anything is sent.
 /// When they agree the activation goes on with the recorded contexts.
-// @A model's calls performed or refused and the next window composed,IMPL_HOST_YIELD,impl,[CREQ_HOST_OFFERS_DECLARED, CREQ_HOST_PERFORMS_CALLS, CREQ_HOST_NEXT_WINDOW, CREQ_HOST_WINDOW_WITH_REFUSALS, CREQ_HOST_ANSWERS_REFUSAL, CREQ_HOST_REFUSES_MALFORMED_CALL, CREQ_HOST_REPORTS_EXCHANGES, CREQ_HOST_ANSWERS_FROM_RECORD, CREQ_HOST_REFUSAL_FROM_RECORD, CREQ_HOST_REPLAY_DIVERGED, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_SPEND_LIMIT, CREQ_HOST_UNPRICEABLE_CALL, CREQ_RECORD_HOLDS_TOKENS, CREQ_HOST_EXCHANGE_NAMES_THE_MODEL, CREQ_HOST_KEEPS_WHAT_IS_KNOWN],[DEC_EVERY_TURN_COUNTED, DEC_CALL_IS_AN_ACTIVATION, DEC_WINDOW_IS_A_CONTEXT, DEC_REFUSED_CALL_ANSWERED, DEC_UNREFUSED_CALLS_PERFORMED, DEC_CALLS_IN_ORDER, DEC_RECORD_AFTER_EACH_ANSWER, DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD, DEC_RECORD_HOLDS_REFUSED_CALLS]
+// @A model's calls performed or refused and the next window composed,IMPL_HOST_YIELD,impl,[CREQ_HOST_OFFERS_DECLARED, CREQ_HOST_PERFORMS_CALLS, CREQ_HOST_NEXT_WINDOW, CREQ_HOST_WINDOW_WITH_REFUSALS, CREQ_HOST_ANSWERS_REFUSAL, CREQ_HOST_REFUSES_MALFORMED_CALL, CREQ_HOST_REPORTS_EXCHANGES, CREQ_HOST_ANSWERS_FROM_RECORD, CREQ_HOST_REFUSAL_FROM_RECORD, CREQ_HOST_REPLAY_DIVERGED, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_SPEND_LIMIT, CREQ_HOST_UNPRICEABLE_CALL, CREQ_RECORD_HOLDS_TOKENS, CREQ_HOST_EXCHANGE_NAMES_THE_MODEL, CREQ_HOST_KEEPS_WHAT_IS_KNOWN, CREQ_HOST_EXCHANGE_NAMES_THE_OUTGROWN, CREQ_HOST_COUNTS_RECORDED_REFUSALS, CREQ_HOST_HOLDS_THE_DEVICE],[DEC_EVERY_TURN_COUNTED, DEC_CALL_IS_AN_ACTIVATION, DEC_WINDOW_IS_A_CONTEXT, DEC_REFUSED_CALL_ANSWERED, DEC_UNREFUSED_CALLS_PERFORMED, DEC_CALLS_IN_ORDER, DEC_RECORD_AFTER_EACH_ANSWER, DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD, DEC_RECORD_HOLDS_REFUSED_CALLS]
 async fn complete(
     completing: &Completing,
     role: &str,
@@ -690,6 +690,9 @@ async fn complete(
         let (answer, made, refused) = if let Some(recorded) =
             completing.replay.exchanges.get(cursor)
         {
+            for outgrown in recorded.outgrown() {
+                counted(completing, roster.price(outgrown))?;
+            }
             let model = recorded.model().or_else(|| roster.first(role));
             counted(completing, model.and_then(|model| roster.price(model)))?;
             calls.replayed.set(cursor + 1);
@@ -708,10 +711,14 @@ async fn complete(
                     offer: true,
                 }));
             }
-            if let Some(model) = recorded.model() {
-                step.resumed(roster, role, model);
+            for outgrown in recorded.outgrown() {
+                step.refused(outgrown, None);
             }
             step.answered(recorded.tokens());
+            if let Some(model) = recorded.model() {
+                step.resumed(roster, role, model);
+                roster.hold(role, model, &mut step);
+            }
             window = recorded.window().clone();
             (
                 recorded.answer().clone(),
@@ -719,7 +726,7 @@ async fn complete(
                 recorded.refused().to_vec(),
             )
         } else {
-            let answered = asked(completing, role, &mut step, &parts, &offered).await?;
+            let (answered, outgrown) = asked(completing, role, &mut step, &parts, &offered).await?;
             if let Some(price) = roster.price(&answered.model).filter(|price| !price.free()) {
                 let Some(tokens) = answered.tokens else {
                     let role = role.to_owned();
@@ -758,6 +765,9 @@ async fn complete(
                 .offering(offer.clone())
                 .by(role)
                 .answered_by(&answered.model);
+            for model in &outgrown {
+                exchange = exchange.outgrowing(model);
+            }
             if let Some(tokens) = tokens {
                 exchange = exchange.taking(tokens);
             }
@@ -829,7 +839,10 @@ async fn complete(
 /// `price`, its model's, is none - or the error of one over it, sending nothing.
 fn counted(completing: &Completing, price: Option<Price>) -> LuaResult<()> {
     let calls = &completing.calls;
-    if price.is_none() && calls.made.get() >= completing.limits.model_calls {
+    if price.is_some() {
+        return Ok(());
+    }
+    if calls.made.get() >= completing.limits.model_calls {
         calls.over_limit.set(true);
         return Err(LuaError::runtime("model call limit exceeded"));
     }
@@ -838,8 +851,8 @@ fn counted(completing: &Completing, price: Option<Price>) -> LuaResult<()> {
 }
 
 /// The answer to `parts` offering `offered` for `role`, from the first model
-/// `step` does not know too small and on through the next after each refusal
-/// for length, each request bounded by its model - or the error ending it.
+/// `step` does not know too small and on after each refusal for length, with
+/// the models that refused - or the error ending the activation.
 // @A request refused for its length sent on to the next model,IMPL_HOST_MOVES_ON,impl,[CREQ_HOST_MOVES_ON, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_SPEND_LIMIT, CREQ_HOST_MODEL_FAILURE, CREQ_HOST_HOLDS_THE_DEVICE],[DEC_MOVE_ON_IN_THE_SAME_CALL, DEC_FIRST_MODEL_NOT_KNOWN_TOO_SMALL, DEC_PRICES_PER_MODEL, DEC_EVERY_TURN_COUNTED, DEC_SWITCHED_PER_DEVICE]
 async fn asked(
     completing: &Completing,
@@ -847,9 +860,10 @@ async fn asked(
     step: &mut Step,
     parts: &[Part],
     offered: &[Offered],
-) -> LuaResult<Answered> {
+) -> LuaResult<(Answered, Vec<String>)> {
     let roster = &completing.roster;
     let mut refusal = None;
+    let mut outgrown = Vec::new();
     loop {
         let model = match roster.choose(role, step) {
             Ok(Some(model)) => model,
@@ -873,7 +887,7 @@ async fn asked(
         let sent = roster.send_to(role, &model, parts, offered).await;
         drop(admitted);
         match sent {
-            Ok(answered) => return Ok(answered),
+            Ok(answered) => return Ok((answered, outgrown)),
             Err(ModelFailure::TooLong {
                 role,
                 model,
@@ -881,6 +895,7 @@ async fn asked(
                 message,
             }) => {
                 step.refused(&model, tokens);
+                outgrown.push(model.clone());
                 refusal = Some(ModelFailure::TooLong {
                     role,
                     model,

@@ -1065,6 +1065,24 @@
           "title": "agconflo-lua models::chosen_by_what_is_known",
           "type": "test_run"
         },
+        "RUN_MODELS_CHOSEN_HELD_MODEL_KEPT": {
+          "executes": [
+            "TEST_MODELS_CHOSEN_HELD_MODEL_KEPT"
+          ],
+          "id": "RUN_MODELS_CHOSEN_HELD_MODEL_KEPT",
+          "test_outcome": "passed",
+          "title": "agconflo-lua models::chosen_held_model_kept",
+          "type": "test_run"
+        },
+        "RUN_MODELS_CLAIM_FOLLOWS_ITS_TARGET": {
+          "executes": [
+            "TEST_MODELS_CLAIM_FOLLOWS_ITS_TARGET"
+          ],
+          "id": "RUN_MODELS_CLAIM_FOLLOWS_ITS_TARGET",
+          "test_outcome": "passed",
+          "title": "agconflo-lua models::claim_follows_its_target",
+          "type": "test_run"
+        },
         "RUN_MODELS_CONTINUATION_MARKED_FOR_CACHE": {
           "executes": [
             "TEST_MODELS_CONTINUATION_MARKED_FOR_CACHE"
@@ -1108,6 +1126,15 @@
           "id": "RUN_MODELS_EXPLICIT_OPENAI_MARKS_THE_PROMPT_ONLY",
           "test_outcome": "passed",
           "title": "agconflo-lua models::explicit_openai_marks_the_prompt_only",
+          "type": "test_run"
+        },
+        "RUN_MODELS_HOLD_FOLLOWS_THE_CALL_OFF_ITS_DEVICE": {
+          "executes": [
+            "TEST_MODELS_HOLD_FOLLOWS_THE_CALL_OFF_ITS_DEVICE"
+          ],
+          "id": "RUN_MODELS_HOLD_FOLLOWS_THE_CALL_OFF_ITS_DEVICE",
+          "test_outcome": "passed",
+          "title": "agconflo-lua models::hold_follows_the_call_off_its_device",
           "type": "test_run"
         },
         "RUN_MODELS_KIND_MISMATCH_FAILS": {
@@ -3540,6 +3567,15 @@
           "title": "agconflo-lua scripted::exhausted_source_fails_the_step",
           "type": "test_run"
         },
+        "RUN_SCRIPTED_FREE_REFUSAL_SPARES_THE_UNPRICED_LIMIT": {
+          "executes": [
+            "TEST_SCRIPTED_FREE_REFUSAL_SPARES_THE_UNPRICED_LIMIT"
+          ],
+          "id": "RUN_SCRIPTED_FREE_REFUSAL_SPARES_THE_UNPRICED_LIMIT",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::free_refusal_spares_the_unpriced_limit",
+          "type": "test_run"
+        },
         "RUN_SCRIPTED_INTERRUPTED_CALL_RESUMES": {
           "executes": [
             "TEST_SCRIPTED_INTERRUPTED_CALL_RESUMES"
@@ -3738,6 +3774,15 @@
           "title": "agconflo-lua scripted::replay_that_diverges_fails",
           "type": "test_run"
         },
+        "RUN_SCRIPTED_RESUMED_LONG_CALL_HOLDS_ITS_MODEL": {
+          "executes": [
+            "TEST_SCRIPTED_RESUMED_LONG_CALL_HOLDS_ITS_MODEL"
+          ],
+          "id": "RUN_SCRIPTED_RESUMED_LONG_CALL_HOLDS_ITS_MODEL",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::resumed_long_call_holds_its_model",
+          "type": "test_run"
+        },
         "RUN_SCRIPTED_RESUMED_MID_CALL_ASKS_NOTHING_TWICE": {
           "executes": [
             "TEST_SCRIPTED_RESUMED_MID_CALL_ASKS_NOTHING_TWICE"
@@ -3745,6 +3790,15 @@
           "id": "RUN_SCRIPTED_RESUMED_MID_CALL_ASKS_NOTHING_TWICE",
           "test_outcome": "passed",
           "title": "agconflo-lua scripted::resumed_mid_call_asks_nothing_twice",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_RESUMED_REFUSALS_COUNTED": {
+          "executes": [
+            "TEST_SCRIPTED_RESUMED_REFUSALS_COUNTED"
+          ],
+          "id": "RUN_SCRIPTED_RESUMED_REFUSALS_COUNTED",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::resumed_refusals_counted",
           "type": "test_run"
         },
         "RUN_SCRIPTED_RESUMED_STEP_GOES_ON_WITH_ITS_MODEL": {

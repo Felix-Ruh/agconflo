@@ -537,6 +537,54 @@ component requirement whose subject is anything else.
    - **A decisions model's context read and ignored.** A setting that does
      nothing.
 
+.. comp_req:: An exchange's refusing models are recorded and read back
+   :id: CREQ_RECORD_HOLDS_THE_OUTGROWN
+   :derived_from: FEAT_OUTGROWN_REQUEST_MOVES_ON, FEAT_ANSWERING_MODEL_RECORDED
+   :allocated_to: COMP_RUN_RECORD
+   :ears_pattern: event
+   :statement: When an exchange is recorded, Run record shall hold the names of the models that refused its request as too long, in order, and give them back with every model the record's exchanges name when it is read.
+
+   ``DEC_RECORD_HOLDS_THE_REFUSERS``: written as ``outgrown`` beside
+   ``model``, an array of the mapping's names, left out where no model
+   refused.
+
+   Failure modes:
+
+   - **Dropped on reading.** A resumed call counts fewer requests than it
+     made (``EVD_RESUMED_CALL_COUNTED_FEWER_REQUESTS``).
+   - **Left out of the models named.** A refusing model the mapping no
+     longer defines resumed without a word.
+
+.. comp_req:: An exchange is reported with the models that refused its request
+   :id: CREQ_HOST_EXCHANGE_NAMES_THE_OUTGROWN
+   :derived_from: FEAT_OUTGROWN_REQUEST_MOVES_ON
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When a model answers a request that other models refused as too long, Script host shall report the exchange with the names of those models, in the order they refused.
+
+   Beside the model that answered (``CREQ_HOST_EXCHANGE_NAMES_THE_MODEL``).
+
+   Failure modes:
+
+   - **The refusals left out.** The record says one request was sent where
+     three were.
+
+.. comp_req:: A resumed call counts the requests its record says were refused
+   :id: CREQ_HOST_COUNTS_RECORDED_REFUSALS
+   :derived_from: FEAT_MODEL_CALLS_LIMITED, FEAT_OUTGROWN_REQUEST_MOVES_ON
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When a call is resumed from its record, Script host shall count against the model call limit each request the record says a model given no price refused as too long, as the call counted it when made.
+
+   And passes over each of those models for the rest of the call, as the
+   call did (``CREQ_HOST_KEEPS_WHAT_IS_KNOWN``).
+
+   Failure modes:
+
+   - **Refusals not counted on resume.** A resumed call goes past the limit
+     the call made fresh stopped at, the measured shape
+     (``EVD_RESUMED_CALL_COUNTED_FEWER_REQUESTS``).
+
 .. comp_req:: A device switches to another model only between requests
    :id: CREQ_ROSTER_SWITCHES_BETWEEN_REQUESTS
    :derived_from: FEAT_MODELS_SWITCHED_BETWEEN_REQUESTS

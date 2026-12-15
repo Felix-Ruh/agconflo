@@ -463,3 +463,23 @@ not exist yet.
    Lost: a mark that a later model answered, which says nothing of which
    once a role has three; and the provider's name of the model, which two
    models of the mapping may share and which the mapping prices nowhere.
+
+.. dec:: An exchange is recorded with the models that refused its request
+   :id: DEC_RECORD_HOLDS_THE_REFUSERS
+   :dec_status: accepted
+   :decided_on: 2026-12-16
+   :supported_by: EVD_RESUMED_CALL_COUNTED_FEWER_REQUESTS
+   :statement: Agconflo shall record with each exchange the names of the models that refused its request as too long, in order, at the record's version 9.
+
+   A refusal was a request sent and counted, and a call resumed from its
+   record counted only the requests that were answered, so it had calls
+   left that the call made fresh did not
+   (``EVD_RESUMED_CALL_COUNTED_FEWER_REQUESTS``). Recorded, the refusals are
+   counted again on resume, and the models that refused are passed over as
+   the call made fresh passed them. Version 9 came with this branch and no
+   record of it was kept before, so the version stays.
+
+   Lost: counting no refusal at all, which a call made fresh sends and
+   ``DEC_EVERY_TURN_COUNTED`` counts; and inferring the refusals from the
+   models before the one that answered, which counts a model passed over
+   for its context, unasked, as a request sent.

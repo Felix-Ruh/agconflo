@@ -172,3 +172,14 @@ what the engine refused, and how the model's server can be set for it.
    nothing keeps it from swapping back at the next request for the other
    preset; the tuning notes the presets were set from say that loading
    another model loses the one unloaded's prompt cache.
+
+.. evd:: A resumed call counted fewer requests than the same call made fresh
+   :id: EVD_RESUMED_CALL_COUNTED_FEWER_REQUESTS
+   :evd_kind: measurement
+   :observed_on: 2026-12-16
+   :observation: Limited to two calls on two unpriced models, the first refusing as too long, a call made fresh stopped before its third request; resumed from the record after its first answer, it sent that request and completed.
+
+   Found by a review of this branch's diff, with a test in a copy outside
+   the repository: the refusal was counted when the call was made and not
+   when it was replayed, the record holding only answered requests. Now
+   ``scripted::resumed_refusals_counted``.
