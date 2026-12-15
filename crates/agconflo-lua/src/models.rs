@@ -153,7 +153,7 @@ impl Price {
     }
 
     /// What a call that took `tokens` cost.
-    // @A call's cost from its tokens and its model's price,IMPL_MODELS_PRICE,impl,[CREQ_HOST_SPEND_LIMIT],[DEC_PRICES_IN_THE_MAPPING]
+    // @A call's cost from its tokens and its model's price,IMPL_MODELS_PRICE,impl,[CREQ_HOST_SPEND_LIMIT],[DEC_PRICES_PER_MODEL]
     pub fn of(&self, tokens: Tokens) -> f64 {
         (tokens.input as f64 * self.input + tokens.output as f64 * self.output) / 1_000_000.0
     }
