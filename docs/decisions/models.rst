@@ -208,7 +208,7 @@ not exist yet.
 
 .. dec:: A model's price is given in the model mapping, per million tokens
    :id: DEC_PRICES_IN_THE_MAPPING
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-13
    :supported_by: EVD_CALL_LIMIT_RECORDED_NOWHERE
    :statement: Agconflo shall read each chat role's price from the model mapping as an amount for a million tokens of request and one for a million of answer, in whatever currency the person keeps.
@@ -394,3 +394,51 @@ not exist yet.
    device, which a hosted provider serving many models on one endpoint
    would hold apart for nothing; and a lock shared with other processes on
    the same server, which no other program honours.
+
+.. dec:: A mapping defines models by name, and each role lists the ones it prefers
+   :id: DEC_MODELS_LISTED_BY_ROLE
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supersedes: DEC_DECISIONS_ROLE_IN_THE_MAP
+   :supported_by: EVD_STEP_OUTGREW_ITS_MODEL
+   :statement: Agconflo shall read a model mapping as a table of models, each defined under a name as a chat model or a decisions model, and a table of roles, each an array of those names with the first preferred, a decisions role naming one.
+
+   A chat model is a model named with its provider, or a table of
+   ``model``, ``endpoint``, ``key_env`` and ``price``; a decisions model a
+   table of ``decisions``, ``endpoint`` and ``key_env``, as
+   ``DEC_DECISIONS_ROLE_IN_THE_MAP`` read one from a role's entry. A role is
+   still looked up in one place, the roles table, and a model of either kind
+   in one other, which that decision's objection to a table of decisions
+   models beside the roles does not reach. Defining a model once lets
+   several roles share it, and a role list it beside others. A role naming
+   no model, a name the mapping does not define, or models of both kinds is
+   refused before anything runs; so is a decisions role naming two, since
+   no decisions model's refusal of a long request has been measured.
+
+   Lost: a ``wider`` model in each role's entry, one fallback for one
+   reason, which the maintainer ruled out; preferences on a node of the
+   workflow, which would name models in the workflow, the vendor choice
+   ``DEC_MODELS_BY_ROLE`` keeps out of it; and today's role entry kept beside
+   the lists, two ways to write one thing
+   (``DEC_API_CHANGES_WITHOUT_WARNING`` lets the form change).
+
+.. dec:: A price belongs to a model, and a role's price to the model a request goes to
+   :id: DEC_PRICES_PER_MODEL
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supersedes: DEC_PRICES_IN_THE_MAPPING
+   :supported_by: EVD_STEP_OUTGREW_ITS_MODEL
+   :statement: Agconflo shall read each chat model's price from its table in the model mapping, as an amount for a million tokens of request and one for a million of answer, and bound each request by the price of the model it goes to.
+
+   What ``DEC_PRICES_IN_THE_MAPPING`` said of a role's price holds of a
+   model's: the person's to say, per million tokens, request and answer
+   apart, in one currency of their choosing. A role played by several
+   models has no one price, so where the decisions bounding calls and steps
+   speak of a role without a price (``DEC_CALLS_BOUNDED_BY_PRICE_OR_COUNT``,
+   ``DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT``, ``DEC_SPEND_LIMIT_PER_RUN``),
+   they read as a role mapped to a model without one. A refusal for a
+   missing budget names that role and that model.
+
+   Lost: one price per role, under which a role falling back from a free
+   model to a paid one counts the paid model's calls at nothing, and from a
+   paid one to a free one counts the free one's at a price.

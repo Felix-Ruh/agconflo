@@ -208,17 +208,21 @@ defined in ``components/runner`` with the requirements allocated to them.
    :derived_from: STKH_PROVIDER_CHOICE
    :ears_pattern: event
    :verification_method: test
-   :statement: When a person asks for a run of a workflow from its documents, Agconflo shall take the model each role is played by from a mapping kept apart from those documents.
+   :statement: When a person asks for a run of a workflow from its documents, Agconflo shall take the models each role is played by from a mapping kept apart from those documents.
 
    The parent runs the same workflow against different providers. Hosted from
    documents, the workflow is its documents, and the same documents run
-   against another provider only if which model plays each role is said
+   against another provider only if which models play each role is said
    somewhere else.
 
    It can be false while the parent holds. A host reading each role's model
    from the workflow's own documents runs any workflow against any provider,
    one edit to the documents at a time, and the workflow is then a different
    workflow on every machine it runs on.
+
+   Revised under ``DEC_CHANGE_RUNNER_MODELS_APART``. It had said "the model
+   each role is played by", which also said that a role has one; the parent
+   asks only where they are said.
 
 .. feat_arch:: Running from documents splits into four parts of a runner and a command line
    :id: ARCH_RUNNER
@@ -232,8 +236,8 @@ defined in ``components/runner`` with the requirements allocated to them.
    - The project reader answers what the documents say: the manifest and
      every file it names, read into what a scripted run is started with, or
      refused where the fault is.
-   - The model map answers where each role's calls go: the model mapping read
-     into a roster, or refused.
+   - The model map answers where each role's calls may go: the model mapping
+     read into a roster, or refused.
    - The record keeper answers what the record file holds and who holds it:
      each record replacing the last whole, one run at a time, and a record it
      could not write remembered.

@@ -25,8 +25,9 @@ component requirement whose subject is anything else.
    :crate: agconflo-runner
 
    Reads a model mapping into the roster a scripted run calls models through:
-   for each role, the model, the endpoint when one is given, and the key from
-   the variable named. Or refuses it, at the model or the variable at fault.
+   for each model, where it is reached, the endpoint when one is given, the
+   key from the variable named and its price; for each role, its models in
+   order. Or refuses it, at the model, the role or the variable at fault.
 
    It answers where calls would go and with which key, and sends nothing.
 
@@ -150,26 +151,31 @@ component requirement whose subject is anything else.
      parses to.
    - **A list of node type documents given as one string** read as one path.
 
-.. comp_req:: Each role's calls go to the model, endpoint and key its mapping names
+.. comp_req:: Each role's calls go to the models, endpoints and keys its mapping names
    :id: CREQ_MODEL_MAP_ROLE_TO_MODEL
    :derived_from: FEAT_RUNNER_MODELS_APART
    :allocated_to: COMP_MODEL_MAP
    :ears_pattern: event
-   :statement: When a model mapping is read, Model map shall send each role's calls to the model the mapping names for it, at the endpoint it names when it names one, with the key from the variable it names or an empty one.
+   :statement: When a model mapping is read, Model map shall send each role's calls to the models the mapping names for it, each at the endpoint it names when it names one, with the key from the variable it names or an empty one.
 
    The mapping is the whole account of where a role's calls go and with
-   which key (``DEC_KEYS_ONLY_BY_NAMED_VARIABLE``): a role naming no endpoint
-   goes to its provider's own, and one naming no variable is sent an empty key
-   (``EVD_GENAI_EMPTY_KEY_SENT``), never one of ``genai``'s default variables.
+   which key (``DEC_KEYS_ONLY_BY_NAMED_VARIABLE``): a model naming no
+   endpoint goes to its provider's own, and one naming no variable is sent an
+   empty key (``EVD_GENAI_EMPTY_KEY_SENT``), never one of ``genai``'s default
+   variables. Revised under ``DEC_CHANGE_MODEL_MAP_ROLE_TO_MODEL``: it had
+   sent a role's calls to the one model the mapping names for it.
 
    Failure modes:
 
    - **The namespace taken off before the name is handed over.** ``genai``
      takes it off itself (``EVD_GENAI_NAMESPACE_ROUTES``), and a bare name it
      does not recognise goes to Ollama.
-   - **An endpoint ignored**, or one role's endpoint used for another's calls.
-   - **A default variable's key sent** for a role naming none: a key set for
+   - **An endpoint ignored**, or one model's endpoint used for another's
+     calls.
+   - **A default variable's key sent** for a model naming none: a key set for
      the user is spent by a workflow whose mapping never mentions it.
+   - **A role's later models not reached.** Only its first made a target,
+     and a call moving on reaches whatever ``genai`` guesses.
 
 .. comp_req:: A model named without a provider is refused
    :id: CREQ_MODEL_MAP_REFUSES_UNNAMESPACED
@@ -431,39 +437,43 @@ component requirement whose subject is anything else.
      one given a file that already exists.
    - **A lock left held** by a refusal in the same process.
 
-.. comp_req:: A run is started with its manifest's budget only where a role has no price
+.. comp_req:: A run is started with its manifest's budget only where a role's model has no price
    :id: CREQ_RUNNER_BUDGET_ONLY_UNPRICED
    :derived_from: FEAT_PRICED_RUN_NOT_COUNTED, FEAT_RUN_BUDGET_STOPS
    :allocated_to: COMP_RUNNER
    :ears_pattern: ubiquitous
-   :statement: Runner shall start a run with its manifest's budget where the model mapping gives a role no price, and with no budget where the mapping gives every role a price or names none.
+   :statement: Runner shall start a run with its manifest's budget where the model mapping maps a role to a model without a price, and with no budget where every model its roles name has a price or it names none.
 
-   ``DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT``. A decisions role takes no price,
-   so it is a role without one (``CREQ_MODEL_MAP_NAMES_UNPRICED_ROLE``). A
-   resumed or answered run keeps the budget its record holds
-   (``CREQ_RECORD_RESUMES_WITHOUT_A_BUDGET``).
+   ``DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT``. A decisions model takes no
+   price, so a role it plays is mapped to one without
+   (``CREQ_MODEL_MAP_NAMES_UNPRICED_ROLE``). A resumed or answered run keeps
+   the budget its record holds (``CREQ_RECORD_RESUMES_WITHOUT_A_BUDGET``).
+   Revised under ``DEC_CHANGE_RUNNER_BUDGET_ONLY_UNPRICED``: it had spoken of
+   a role given no price.
 
    Failure modes:
 
-   - **The budget kept for a mapping that prices every role.** The run is
-     stopped at a count of steps that cost nothing, the measured shape
-     (``EVD_AGCONFLO_RUN_ENDED_AT_THE_BUDGET``).
+   - **The budget kept for a mapping whose roles name only priced models.**
+     The run is stopped at a count of steps that cost nothing, the measured
+     shape (``EVD_AGCONFLO_RUN_ENDED_AT_THE_BUDGET``).
    - **No budget for a run without a mapping held to one.** A run that calls
      no model costs nothing, and is held to no count either.
-   - **A role without a price treated as free.** A paid model left unbounded
-     because its price was left out.
+   - **A model without a price treated as free.** A paid model left
+     unbounded because its price was left out.
 
-.. comp_req:: A workflow without a budget is refused where a role has no price
+.. comp_req:: A workflow without a budget is refused where a role's model has no price
    :id: CREQ_RUNNER_REFUSES_UNBUDGETED
    :derived_from: FEAT_UNPRICED_RUN_NEEDS_A_BUDGET
    :allocated_to: COMP_RUNNER
    :ears_pattern: unwanted
-   :statement: If the model mapping gives a role no price and a workflow the run may run gives no budget, then Runner shall refuse the run before any node runs, and report it when checked, naming that workflow's manifest and the role.
+   :statement: If the model mapping maps a role to a model without a price and a workflow the run may run gives no budget, then Runner shall refuse the run before any node runs, and report it when checked, naming the manifest, the role and the model.
 
    Every workflow the run may invoke is asked, as their wiring is
    (``CREQ_RUNNER_CHECKS_INVOKED``), so a missing budget is not found only
    when the step invoking it is reached. Nothing is taken before the refusal
-   (``CREQ_RUNNER_REFUSED_START_TAKES_NOTHING``).
+   (``CREQ_RUNNER_REFUSED_START_TAKES_NOTHING``). Revised under
+   ``DEC_CHANGE_RUNNER_REFUSES_UNBUDGETED``: it had named the role alone,
+   which was its model while a role had one.
 
    Failure modes:
 

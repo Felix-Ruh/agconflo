@@ -12,9 +12,9 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
 
    Each path is relative to the manifest. A node type a person performs is
    listed under ``persons`` and has no script. ``budget`` holds a run only
-   where the model mapping gives a role no price, and is needed then; a run
-   whose models all have a price, or that has no mapping, is held to none
-   (``USE_MODEL_MAPPING``).
+   where the model mapping maps a role to a model without a price, and is
+   needed then; a run whose models all have a price, or that has no
+   mapping, is held to none (``USE_MODEL_MAPPING``).
 
    .. code-block:: toml
 

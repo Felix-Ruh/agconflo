@@ -1191,6 +1191,15 @@
           "title": "agconflo-runner model_map::bad_decisions_entry_refused",
           "type": "test_run"
         },
+        "RUN_MODEL_MAP_BAD_ROLE_REFUSED": {
+          "executes": [
+            "TEST_MODEL_MAP_BAD_ROLE_REFUSED"
+          ],
+          "id": "RUN_MODEL_MAP_BAD_ROLE_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner model_map::bad_role_refused",
+          "type": "test_run"
+        },
         "RUN_MODEL_MAP_DECISIONS_REACH_THEIR_MODEL": {
           "executes": [
             "TEST_MODEL_MAP_DECISIONS_REACH_THEIR_MODEL"

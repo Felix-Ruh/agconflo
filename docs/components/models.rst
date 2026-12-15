@@ -18,12 +18,15 @@ component requirement whose subject is anything else.
    Nothing in it knows about scripts or activations. That is what lets its
    requirements be tested with no script at all, against a stub.
 
-.. comp_req:: A role reaches the model it is mapped to
+.. comp_req:: A role reaches a model it is mapped to
    :id: CREQ_ROSTER_ROLE_TO_MODEL
    :derived_from: FEAT_MODEL_BY_ROLE
    :allocated_to: COMP_MODEL_ROSTER
    :ears_pattern: ubiquitous
-   :statement: Model roster shall send a call for a role to the model that role is mapped to.
+   :statement: Model roster shall send a call for a role to a model that role is mapped to.
+
+   Revised under ``DEC_CHANGE_ROSTER_ROLE_TO_MODEL`` with its parent: it had
+   said "the model", one for each role.
 
    Failure modes:
 
@@ -203,7 +206,7 @@ component requirement whose subject is anything else.
    :statement: If a script asks for a call to a model priced above nothing once the run has spent its spending limit, then Script host shall fail that activation as having spent it without making the call.
 
    ``DEC_SPEND_LIMIT_PER_RUN``: each call made adds what it cost, its tokens
-   at its role's price, to what the roster holds as spent; a call answered
+   at its model's price, to what the roster holds as spent; a call answered
    from the record adds nothing, the runner having counted it. A call to a
    model priced at nothing is neither counted nor costed.
 
@@ -248,56 +251,87 @@ component requirement whose subject is anything else.
    - **A missing count read as zero.** A call that cost something counted as
      free.
 
-.. comp_req:: A mapping gives each role's price and the run's spending limit
+.. comp_req:: A mapping gives each model's price and the run's spending limit
    :id: CREQ_MODEL_MAP_READS_PRICES
    :derived_from: FEAT_PRICED_CALLS_BOUNDED, FEAT_FREE_CALLS_UNBOUNDED
    :allocated_to: COMP_MODEL_MAP
    :ears_pattern: event
-   :statement: When a model mapping is read, Model map shall give the roster each chat role's price and the spending limit the mapping names.
+   :statement: When a model mapping is read, Model map shall give the roster each chat model's price and the spending limit the mapping names.
 
-   ``DEC_PRICES_IN_THE_MAPPING``: ``price = { input = .., output = .. }`` on a
-   role's table, for a million tokens each, and ``spend`` beside ``roles``,
-   both in whatever currency the person keeps. A role without a price has
-   none.
+   ``DEC_PRICES_PER_MODEL``: ``price = { input = .., output = .. }`` on a
+   model's table, for a million tokens each, and ``spend`` beside the tables,
+   both in whatever currency the person keeps. A model without a price has
+   none. Revised under ``DEC_CHANGE_MODEL_MAP_READS_PRICES``: it had given
+   each chat role's price.
 
    Failure modes:
 
-   - **A free role read as unpriced.** Held to the count it was priced to
+   - **A free model read as unpriced.** Held to the count it was priced to
      escape.
+   - **A price read off the role.** A role whose models cost differently
+     counted at one of them.
 
-.. comp_req:: A priced role without a limit or a price that is no amount is refused
+.. comp_req:: A priced model without a limit or a price that is no amount is refused
    :id: CREQ_MODEL_MAP_REFUSES_UNBOUNDED_PRICE
    :derived_from: FEAT_PRICED_CALLS_BOUNDED, FEAT_RUNNER_REFUSES_BEFORE_RUNNING
    :allocated_to: COMP_MODEL_MAP
    :ears_pattern: unwanted
-   :statement: If a model mapping prices a role above nothing and names no spending limit or gives a price or limit that is no amount or prices a decisions role, then Model map shall refuse it at that key.
+   :statement: If a model mapping prices a model above nothing and names no spending limit or gives a price or limit that is no amount or prices a decisions model, then Model map shall refuse it at that key.
 
    ``DEC_SPEND_LIMIT_PER_RUN``: a sum of money nobody chose is not made up. A
    price is a number from 0, a limit one above 0. A decisions model keeps the
-   count, its calls not reporting tokens through this path.
+   count, its calls not reporting tokens through this path. Revised under
+   ``DEC_CHANGE_MODEL_MAP_REFUSES_UNBOUNDED_PRICE``: it had spoken of a role
+   priced, and of a decisions role.
 
    Failure modes:
 
-   - **A paid role read with no limit.** Unbounded, the case the goal is for.
+   - **A paid model read with no limit.** Unbounded, the case the goal is for.
    - **A negative price.** Spending that grows the budget.
 
-.. comp_req:: The model map names a role it gives no price
+.. comp_req:: The model map names a role mapped to a model it gives no price
    :id: CREQ_MODEL_MAP_NAMES_UNPRICED_ROLE
    :derived_from: FEAT_PRICED_RUN_NOT_COUNTED, FEAT_UNPRICED_RUN_NEEDS_A_BUDGET
    :allocated_to: COMP_MODEL_MAP
    :ears_pattern: event
-   :statement: When a model mapping is read, Model map shall give the first role in it that has no price, a decisions role included, or none where every role has one.
+   :statement: When a model mapping is read, Model map shall give the first role in it mapped to a model that has no price, a decisions model included, and that model, or none where no role is.
 
    What decides whether a run is held to a budget
-   (``DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT``), and the role a refusal for a
-   missing budget names. A mapping of no roles has none without a price.
+   (``DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT``), and the role and model a refusal
+   for a missing budget names. A mapping of no roles has none without a
+   price, and a model no role names is never called. Revised under
+   ``DEC_CHANGE_MODEL_MAP_NAMES_UNPRICED_ROLE``: it had named the first role
+   with no price.
 
    Failure modes:
 
-   - **A decisions role passed over.** It cannot take a price, and a run
+   - **A decisions model passed over.** It cannot take a price, and a run
      calling it would be held to no count.
-   - **A role priced at nothing taken as unpriced.** The local model's run
+   - **A model priced at nothing taken as unpriced.** The local model's run
      held to a count again.
+   - **Only a role's first model looked at.** A role falling back to a model
+     with no price holds its run to no count.
+
+.. comp_req:: A role naming no model, an undefined one or models of both kinds is refused
+   :id: CREQ_MODEL_MAP_REFUSES_BAD_ROLE
+   :derived_from: FEAT_FIRST_MODEL_THAT_FITS, FEAT_RUNNER_REFUSES_BEFORE_RUNNING
+   :allocated_to: COMP_MODEL_MAP
+   :ears_pattern: unwanted
+   :statement: If a role of a model mapping names no model or a model the mapping does not define or both chat and decisions models or more than one decisions model, then Model map shall refuse the mapping at that role.
+
+   ``DEC_MODELS_LISTED_BY_ROLE``: a role is an array of the names the
+   ``models`` table defines, the first preferred. A decisions role names one,
+   since no decisions model's answer to a request too long for it has been
+   measured.
+
+   Failure modes:
+
+   - **An undefined name read as a model's.** The role reaches whatever
+     provider ``genai`` guesses from the name.
+   - **An empty role read.** Its first call fails as unmapped, after the run
+     started.
+   - **A chat model listed behind a decisions model.** A decision sent to a
+     chat model, or a chat call to a decisions endpoint, fails at the step.
 
 .. comp_req:: An exchange's role and tokens are recorded and read back
    :id: CREQ_RECORD_HOLDS_TOKENS

@@ -265,44 +265,63 @@ unless they are set where the script runs (``EVD_LUA_HOOK_PER_THREAD``).
 
    Catches: tokens dropped on reading; a count too large for TOML's integer.
 
-.. test_case:: A mapping gives each role's price and the run's spending limit
+.. test_case:: A mapping gives each model's price and the run's spending limit
    :id: TEST_MODEL_MAP_PRICES_READ
    :verifies: CREQ_MODEL_MAP_READS_PRICES
    :test_kind: positive
    :coverage: full
 
-   A mapping with a spending limit of 5 and three roles - unpriced, priced at
-   nothing, priced at 2.5 and 10 - gives no price, the zero price and that
-   price; spending 5 spends the limit. A mapping of a free role alone needs
-   no limit and is never spent.
+   A mapping with a spending limit of 5 and three models - unpriced, priced
+   at nothing, priced at 2.5 and 10 - gives no price, the zero price and
+   that price, each looked up by the model's name; spending 5 spends the
+   limit. A mapping of a free model alone needs no limit and is never spent.
 
-   Catches: a free role read as unpriced; a limit not held.
+   Catches: a free model read as unpriced; a limit not held.
 
-.. test_case:: The model map names the first role it gives no price
+.. test_case:: The model map names the first role mapped to a model it gives no price
    :id: TEST_MODEL_MAP_UNPRICED_ROLE_NAMED
    :verifies: CREQ_MODEL_MAP_NAMES_UNPRICED_ROLE
    :test_kind: positive
    :coverage: full
 
-   A mapping of a free and a paid role names none; with two roles without a
-   price between them, it names the first, ``plain``; with a free role and a
-   decisions role, the decisions role; a mapping of no roles names none.
+   A mapping of a free and a paid model names none; with two models without
+   a price between them, it names the first, ``plain``, with its model; a
+   role falling back from a paid model to an unpriced one is named with the
+   unpriced one, after a role of two priced models; with a free model and a
+   decisions model, the decisions role; a model no role names makes no role
+   unpriced; a mapping of no roles names none.
 
-   Catches: a decisions role passed over; a role priced at nothing taken as
-   unpriced.
+   Catches: a decisions model passed over; a model priced at nothing taken
+   as unpriced; only a role's first model looked at.
 
-.. test_case:: A priced role without a limit or a price that is no amount is refused
+.. test_case:: A priced model without a limit or a price that is no amount is refused
    :id: TEST_MODEL_MAP_UNBOUNDED_PRICE_REFUSED
    :verifies: CREQ_MODEL_MAP_REFUSES_UNBOUNDED_PRICE
    :test_kind: error_path
    :coverage: full
 
-   A role priced at 0 and 0.5 with no ``spend`` is refused at its line,
-   naming it. Refused at their keys: a ``spend`` of 0, of -1 and of text; a
-   price of -1; a price lacking ``output``; a price with a third key. A
-   decisions role given a price is refused as priced.
+   A model priced at 0 and 0.5 with no ``spend`` is refused at its line,
+   naming it. Refused at their keys under ``models``: a ``spend`` of 0, of
+   -1 and of text; a price of -1; a price lacking ``output``; a price with a
+   third key. A decisions model given a price is refused as priced.
 
-   Catches: a paid role with no limit; a negative price.
+   Catches: a paid model with no limit; a negative price.
+
+.. test_case:: A role naming no model, an undefined one or models of both kinds is refused
+   :id: TEST_MODEL_MAP_BAD_ROLE_REFUSED
+   :verifies: CREQ_MODEL_MAP_REFUSES_BAD_ROLE
+   :test_kind: error_path
+   :coverage: full
+
+   Under a mapping of two chat and two decisions models, a role is refused
+   at its place and named: empty, as naming no model; naming a model the
+   mapping does not define, at that name, the message saying which; naming
+   a chat and a decisions model, as both kinds; naming two decisions
+   models, as several. A role of two chat models and a role of one
+   decisions model read, the first giving its first model.
+
+   Catches: an undefined name read as a model's; an empty role read; models
+   of both kinds in one role.
 
 .. test_case:: A resumed run counts what its record says it spent
    :id: TEST_RUNNER_RECORDED_SPEND_COUNTED

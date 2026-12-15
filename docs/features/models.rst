@@ -211,8 +211,8 @@ steps, ``ARCH_STEP_COST``, and the four of a role's models in order,
    :uses: COMP_MODEL_MAP, COMP_MODEL_ROSTER, COMP_SCRIPT_HOST, COMP_RUN_RECORD, COMP_RUNNER
    :statement: Agconflo shall allocate bounding model calls by their cost to the model map, the model roster, the script host, the run record and the runner.
 
-   - The model map reads each role's price and the run's spending limit, and
-     refuses a priced role with no limit.
+   - The model map reads each model's price and the run's spending limit,
+     and refuses a priced model with no limit.
    - The model roster reports each call's tokens, holds the prices, and keeps
      what the run has spent.
    - The script host refuses a priced call once the limit is spent, adds each
@@ -221,9 +221,9 @@ steps, ``ARCH_STEP_COST``, and the four of a role's models in order,
    - The run record keeps each exchange's role and tokens.
    - The runner counts what a resumed or answered run's record says it spent.
 
-   The decisions it is built against: ``DEC_PRICES_IN_THE_MAPPING``,
-   ``DEC_SPEND_LIMIT_PER_RUN``, ``DEC_RECORD_HOLDS_TOKENS`` and
-   ``DEC_CALLS_BOUNDED_BY_PRICE_OR_COUNT``.
+   The decisions it is built against: ``DEC_PRICES_PER_MODEL``, superseding
+   ``DEC_PRICES_IN_THE_MAPPING``, ``DEC_SPEND_LIMIT_PER_RUN``,
+   ``DEC_RECORD_HOLDS_TOKENS`` and ``DEC_CALLS_BOUNDED_BY_PRICE_OR_COUNT``.
 
 .. feat_req:: A run whose models all have a price is held to no count of steps
    :id: FEAT_PRICED_RUN_NOT_COUNTED
@@ -264,11 +264,12 @@ steps, ``ARCH_STEP_COST``, and the four of a role's models in order,
    :uses: COMP_MODEL_MAP, COMP_PROJECT_READER, COMP_RUNNER, COMP_WORKFLOW_RUN, COMP_RUN_RECORD
    :statement: Agconflo shall allocate bounding a run's steps by its models' cost to the model map, the project reader, the runner, the workflow run and the run record.
 
-   - The model map says which role it gives no price, if any.
+   - The model map says which role it maps to a model without a price, and
+     which model, if any.
    - The project reader reads a manifest with a budget or without one.
    - The runner holds a run, and every run it invokes, to their manifests'
-     budgets where the mapping has a role without a price, refuses a manifest
-     giving none then, and holds them to none otherwise.
+     budgets where the mapping maps a role to a model without a price,
+     refuses a manifest giving none then, and holds them to none otherwise.
    - The workflow run, started with no budget, is ended by no count.
    - The run record holds a run's budget where it has one, and none where
      not.
@@ -362,4 +363,5 @@ steps, ``ARCH_STEP_COST``, and the four of a role's models in order,
 
    The decisions it is built against: ``DEC_MOVE_ON_IN_THE_SAME_CALL``,
    ``DEC_FIRST_MODEL_NOT_KNOWN_TOO_SMALL``, ``DEC_CHOSEN_BY_SIZE_ALONE``,
-   ``DEC_TOO_LONG_READ_FROM_THE_ANSWER`` and ``DEC_SWITCHED_PER_DEVICE``.
+   ``DEC_TOO_LONG_READ_FROM_THE_ANSWER``, ``DEC_SWITCHED_PER_DEVICE``,
+   ``DEC_MODELS_LISTED_BY_ROLE`` and ``DEC_PRICES_PER_MODEL``.

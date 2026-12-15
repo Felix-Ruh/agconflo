@@ -11,25 +11,34 @@ use genai::chat::{
     ToolCall, ToolResponse,
 };
 
-/// Which model plays each role, and the clients that reach them.
-///
-/// A role is played by a chat model or by a decisions model. A chat model is
-/// reached through the `genai` client, which is the caller's own: where each
-/// model's requests go and what credentials they carry are decided when it is
-/// built, and the roster reads no credentials itself. Chat models are named as
-/// `genai` names them - `openai::gpt-...`, `claude-...`. A decisions model is
-/// reached at the endpoint and with the key it is mapped with.
-// @A mapping from role to model,IMPL_MODELS_ROSTER,impl,[CREQ_ROSTER_ROLE_TO_MODEL],[DEC_MODELS_BY_ROLE, DEC_DECISIONS_THROUGH_THEIR_ENDPOINT]
+/// The models the caller defined by name, each a chat model reached through
+/// the caller's `genai` client or a decisions model at its endpoint with its
+/// key, and the models each role is mapped to, the first preferred.
+// @Roles mapped to models defined by name,IMPL_MODELS_ROSTER,impl,[CREQ_ROSTER_ROLE_TO_MODEL],[DEC_MODELS_BY_ROLE, DEC_DECISIONS_THROUGH_THEIR_ENDPOINT, DEC_MODELS_LISTED_BY_ROLE]
 #[derive(Clone, Debug)]
 pub struct Roster {
     client: Client,
-    roles: HashMap<String, String>,
+    models: HashMap<String, Model>,
+    roles: HashMap<String, Vec<String>>,
     /// The client decisions are sent through, made at the first decision.
     http: std::sync::OnceLock<reqwest::Client>,
-    decisions: HashMap<String, Decider>,
-    prices: HashMap<String, Price>,
     /// What the run has spent and may spend, shared by every clone.
     spending: std::sync::Arc<std::sync::Mutex<Spending>>,
+}
+
+/// One model the caller defined: what kind it is and how it is reached, and
+/// its price where it has one.
+#[derive(Clone, Debug)]
+struct Model {
+    kind: Kind,
+    price: Option<Price>,
+}
+
+/// A chat model, by the name the client resolves, or a decisions model.
+#[derive(Clone, Debug)]
+enum Kind {
+    Chat(String),
+    Decisions(Decider),
 }
 
 /// What a model's calls cost: an amount for each million tokens read and for
@@ -81,21 +90,74 @@ impl fmt::Debug for Decider {
 }
 
 impl Roster {
-    /// A roster reaching chat models through `client`, with no role mapped yet.
+    /// A roster reaching chat models through `client`, with no model defined
+    /// and no role mapped yet.
     pub fn new(client: Client) -> Self {
         Self {
             client,
+            models: HashMap::new(),
             roles: HashMap::new(),
             http: std::sync::OnceLock::new(),
-            decisions: HashMap::new(),
-            prices: HashMap::new(),
             spending: std::sync::Arc::default(),
         }
     }
 
-    /// The same roster, the chat model `role` is played by priced at `price`.
-    pub fn priced(mut self, role: &str, price: Price) -> Self {
-        self.prices.insert(role.to_owned(), price);
+    /// The same roster, with the chat model `name` defined as the model the
+    /// client reaches as `called`. Defining a name again replaces it.
+    pub fn chat(mut self, name: &str, called: &str) -> Self {
+        let model = Model {
+            kind: Kind::Chat(called.to_owned()),
+            price: None,
+        };
+        self.models.insert(name.to_owned(), model);
+        self
+    }
+
+    /// The same roster, with the decisions model `name` defined as `model`,
+    /// reached at `endpoint` - to which the path `decisions` is joined - with
+    /// `key` as its bearer token. Defining a name again replaces it.
+    // @A decisions model defined at its endpoint with its key,IMPL_MODELS_MAP_DECISIONS,impl,[CREQ_MODEL_MAP_READS_DECISIONS],[DEC_MODELS_LISTED_BY_ROLE]
+    pub fn decisions(mut self, name: &str, model: &str, endpoint: &str, key: &str) -> Self {
+        let decider = Decider {
+            model: model.to_owned(),
+            endpoint: endpoint.to_owned(),
+            key: key.to_owned(),
+        };
+        let model = Model {
+            kind: Kind::Decisions(decider),
+            price: None,
+        };
+        self.models.insert(name.to_owned(), model);
+        self
+    }
+
+    /// The same roster, with `role` played by the models `models` names, the
+    /// first preferred. Mapping a role again replaces what it was mapped to.
+    pub fn role(mut self, role: &str, models: &[&str]) -> Self {
+        let models = models.iter().map(|&model| model.to_owned()).collect();
+        self.roles.insert(role.to_owned(), models);
+        self
+    }
+
+    /// The same roster, with `role` played by the chat model the client
+    /// reaches as `model` alone, defined under that name.
+    pub fn map(self, role: &str, model: &str) -> Self {
+        self.chat(model, model).role(role, &[model])
+    }
+
+    /// The same roster, with `role` played by the decisions model `model`
+    /// alone, defined under that name as [`Roster::decisions`] defines it.
+    pub fn map_decisions(self, role: &str, model: &str, endpoint: &str, key: &str) -> Self {
+        self.decisions(model, model, endpoint, key)
+            .role(role, &[model])
+    }
+
+    /// The same roster, the model `name` priced at `price`; a name no model
+    /// is defined under is left as it is.
+    pub fn priced(mut self, name: &str, price: Price) -> Self {
+        if let Some(model) = self.models.get_mut(name) {
+            model.price = Some(price);
+        }
         self
     }
 
@@ -105,9 +167,15 @@ impl Roster {
         self
     }
 
-    /// The price of the model `role` is played by, if it has one.
-    pub fn price(&self, role: &str) -> Option<Price> {
-        self.prices.get(role).copied()
+    /// The price of the model defined as `name`, if it has one.
+    pub fn price(&self, name: &str) -> Option<Price> {
+        self.models.get(name).and_then(|model| model.price)
+    }
+
+    /// The name of the first model `role` is mapped to, or `None` for a role
+    /// mapped to none.
+    pub fn first(&self, role: &str) -> Option<&str> {
+        self.roles.get(role)?.first().map(String::as_str)
     }
 
     /// What the run has spent on priced models so far.
@@ -132,30 +200,15 @@ impl Roster {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// The same roster, with `role` played by the chat model `model`. Mapping a
-    /// role again replaces what it was mapped to.
-    pub fn map(mut self, role: &str, model: &str) -> Self {
-        self.decisions.remove(role);
-        self.roles.insert(role.to_owned(), model.to_owned());
-        self
-    }
-
-    /// The same roster, with `role` played by the decisions model `model`,
-    /// reached at `endpoint` - to which the path `decisions` is joined - with
-    /// `key` as its bearer token. Mapping a role again replaces what it was
-    /// mapped to.
-    // @A role mapped to a decisions model at its endpoint with its key,IMPL_MODELS_MAP_DECISIONS,impl,[CREQ_MODEL_MAP_READS_DECISIONS],[DEC_DECISIONS_ROLE_IN_THE_MAP]
-    pub fn map_decisions(mut self, role: &str, model: &str, endpoint: &str, key: &str) -> Self {
-        self.roles.remove(role);
-        self.decisions.insert(
-            role.to_owned(),
-            Decider {
-                model: model.to_owned(),
-                endpoint: endpoint.to_owned(),
-                key: key.to_owned(),
-            },
-        );
-        self
+    /// The first model `role` is mapped to, with its name, or the failure of a
+    /// role mapped to none.
+    fn first_of(&self, role: &str) -> Result<(&str, &Model), ModelFailure> {
+        self.first(role)
+            .and_then(|name| self.models.get_key_value(name))
+            .map(|(name, model)| (name.as_str(), model))
+            .ok_or_else(|| ModelFailure::Unmapped {
+                role: role.to_owned(),
+            })
     }
 
     /// Ask the model `role` is mapped to about `prompt`, offering it nothing, and
@@ -194,15 +247,11 @@ impl Roster {
         window: &[Part],
         offer: &[Offered],
     ) -> Result<Answered, ModelFailure> {
-        if self.decisions.contains_key(role) {
+        let (name, model) = self.first_of(role)?;
+        let Kind::Chat(called) = &model.kind else {
             return Err(ModelFailure::KindMismatch {
                 role: role.to_owned(),
                 decisions: true,
-            });
-        }
-        let Some(model) = self.roles.get(role) else {
-            return Err(ModelFailure::Unmapped {
-                role: role.to_owned(),
             });
         };
         let mut request = ChatRequest::default();
@@ -213,7 +262,7 @@ impl Roster {
             request = request.with_tools(offer.iter().map(tool).collect::<Vec<_>>());
         }
         let options = ChatOptions::default().with_capture_raw_body(true);
-        match self.client.exec_chat(model, request, Some(&options)).await {
+        match self.client.exec_chat(called, request, Some(&options)).await {
             Ok(response) => {
                 let tokens = match (
                     response.usage.prompt_tokens,
@@ -235,6 +284,7 @@ impl Roster {
                     text,
                     calls,
                     tokens,
+                    model: name.to_owned(),
                 })
             }
             Err(error) => Err(ModelFailure::Provider {
@@ -263,15 +313,11 @@ impl Roster {
         state: &Context,
         questions: &[Question],
     ) -> Result<Decided, ModelFailure> {
-        if self.roles.contains_key(role) {
+        let (name, model) = self.first_of(role)?;
+        let Kind::Decisions(decider) = &model.kind else {
             return Err(ModelFailure::KindMismatch {
                 role: role.to_owned(),
                 decisions: false,
-            });
-        }
-        let Some(decider) = self.decisions.get(role) else {
-            return Err(ModelFailure::Unmapped {
-                role: role.to_owned(),
             });
         };
         let string = |text: &str| serde_json::Value::String(text.to_owned()).to_string();
@@ -326,6 +372,7 @@ impl Roster {
         Ok(Decided {
             text: answers,
             chosen,
+            model: name.to_owned(),
         })
     }
 }
@@ -340,12 +387,14 @@ pub(crate) struct Question {
     pub(crate) context: Context,
 }
 
-/// What a decisions model answered: the answers as the provider sent them, and
-/// each question's choice, in the order the questions were asked.
+/// What a decisions model answered: the answers as the provider sent them,
+/// each question's choice, in the order the questions were asked, and the name
+/// of the model that answered.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Decided {
     pub(crate) text: String,
     pub(crate) chosen: Vec<Chosen>,
+    pub(crate) model: String,
 }
 
 /// The option chosen for one question, and the model's confidence in it.
@@ -420,12 +469,14 @@ pub(crate) struct Offered {
     pub(crate) parameters: Vec<(Context, bool)>,
 }
 
-/// What a model answered: its text, and each call it made.
+/// What a model answered: its text, each call it made, the tokens its provider
+/// reported, and the name of the model that answered.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Answered {
     pub(crate) text: String,
     pub(crate) calls: Vec<Asked>,
     pub(crate) tokens: Option<Tokens>,
+    pub(crate) model: String,
 }
 
 /// One call a model's answer made, as the provider sent it: its identifier, the

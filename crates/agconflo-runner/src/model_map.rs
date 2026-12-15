@@ -1,18 +1,6 @@
-//! The model map: a model mapping file read into the roster a scripted run
+//! The model map: a model mapping file, defining models by name and mapping
+//! each role to some of them in order, read into the roster a scripted run
 //! calls models through.
-//!
-//! A model mapping is a TOML document with one table, `roles`, giving each
-//! role a model named with its provider, or a table naming the model, the
-//! endpoint its calls go to, and the environment variable its key is in - or a
-//! decisions model, with an endpoint ending in a slash and a key variable,
-//! both required:
-//!
-//! ```toml
-//! [roles]
-//! drafting = "anthropic::claude-sonnet-5"
-//! asking = { model = "openai::qwen3", endpoint = "http://localhost:1234/v1/", key_env = "LM_API_TOKEN" }
-//! routing = { decisions = "~typesafe/jev-latest", endpoint = "https://openrouter.ai/api/alpha/", key_env = "OPEN_ROUTER_API_KEY" }
-//! ```
 
 use std::collections::HashMap;
 use std::fmt;
@@ -28,7 +16,7 @@ use genai::{Client, ModelIden, ServiceTarget};
 #[derive(Clone, Debug)]
 pub struct ModelMap {
     roster: Roster,
-    unpriced: Option<String>,
+    unpriced: Option<(String, String)>,
 }
 
 impl ModelMap {
@@ -45,11 +33,14 @@ impl ModelMap {
         &self.roster
     }
 
-    /// The first role, in the mapping's order, given no price - a decisions
-    /// role among them - or `None` when every role has one.
-    // @The first role a mapping gives no price,IMPL_MODEL_MAP_UNPRICED,impl,[CREQ_MODEL_MAP_NAMES_UNPRICED_ROLE],[DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT]
-    pub fn unpriced(&self) -> Option<&str> {
-        self.unpriced.as_deref()
+    /// The first role, in the mapping's order, mapped to a model given no
+    /// price - a decisions model among them - with that model's name, or
+    /// `None` when there is none.
+    // @The first role mapped to a model given no price,IMPL_MODEL_MAP_UNPRICED,impl,[CREQ_MODEL_MAP_NAMES_UNPRICED_ROLE],[DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT, DEC_PRICES_PER_MODEL]
+    pub fn unpriced(&self) -> Option<(&str, &str)> {
+        self.unpriced
+            .as_ref()
+            .map(|(role, model)| (role.as_str(), model.as_str()))
     }
 }
 
@@ -67,31 +58,31 @@ pub enum ModelsFault {
         /// What is wrong there.
         fault: KeyFault,
     },
-    /// A role's model is not named with the name of one of genai's adapters
-    /// before a double colon, and a name after it.
+    /// A model is not named with the name of one of genai's adapters before a
+    /// double colon, and a name after it.
     UnknownProvider {
         /// Where the model is named.
         place: Place,
-        /// The role.
-        role: String,
+        /// The name the mapping defines the model under.
+        name: String,
         /// The model as the mapping names it.
         model: String,
     },
-    /// A role's entry names a decisions model it cannot be read with.
+    /// A model's entry names a decisions model it cannot be read with.
     Decisions {
         /// Where in the entry.
         place: Place,
-        /// The role.
-        role: String,
+        /// The name the mapping defines the model under.
+        name: String,
         /// What is wrong with it.
         fault: DecisionsFault,
     },
-    /// A role's key is in a variable that is not set.
+    /// A model's key is in a variable that is not set.
     UnsetVariable {
         /// Where the variable is named.
         place: Place,
-        /// The role.
-        role: String,
+        /// The name the mapping defines the model under.
+        name: String,
         /// The variable.
         variable: String,
     },
@@ -100,14 +91,58 @@ pub enum ModelsFault {
         /// genai's account of why.
         message: String,
     },
-    /// A role is priced above nothing and the mapping names no spending
+    /// A model is priced above nothing and the mapping names no spending
     /// limit.
     Unbounded {
         /// Where the price is given.
         place: Place,
+        /// The name the mapping defines the model under.
+        name: String,
+    },
+    /// A role's models cannot play it.
+    Role {
+        /// Where in the role's entry.
+        place: Place,
         /// The role.
         role: String,
+        /// What is wrong with its models.
+        fault: RoleFault,
     },
+}
+
+/// Why a role's models are refused.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum RoleFault {
+    /// The role names no model.
+    NoModel,
+    /// The role names a model the mapping does not define.
+    Undefined {
+        /// The name as the role gives it.
+        model: String,
+    },
+    /// The role names a chat model and a decisions model.
+    BothKinds,
+    /// The role names more than one decisions model.
+    SeveralDecisions,
+}
+
+impl fmt::Display for RoleFault {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NoModel => f.write_str("it names no model"),
+            Self::Undefined { model } => {
+                write!(
+                    f,
+                    "it names {model}, which the models table does not define"
+                )
+            }
+            Self::BothKinds => f.write_str("it names both chat models and decisions models"),
+            Self::SeveralDecisions => {
+                f.write_str("it names several decisions models, and a decisions role takes one")
+            }
+        }
+    }
 }
 
 /// Why a role's decisions entry is refused.
@@ -153,91 +188,104 @@ impl fmt::Display for ModelsFault {
         match self {
             Self::File(fault) => fault.fmt(f),
             Self::Mapping { place, fault } => write!(f, "{place}: {fault}"),
-            Self::UnknownProvider { place, role, model } => write!(
+            Self::UnknownProvider { place, name, model } => write!(
                 f,
-                "{place}: the role {role} names {model}, which does not name a provider as provider::model"
+                "{place}: the model {name} names {model}, which does not name a provider as provider::model"
             ),
-            Self::Decisions { place, role, fault } => {
-                write!(f, "{place}: the role {role}'s entry is refused: {fault}")
+            Self::Decisions { place, name, fault } => {
+                write!(f, "{place}: the model {name}'s entry is refused: {fault}")
             }
             Self::UnsetVariable {
                 place,
-                role,
+                name,
                 variable,
             } => write!(
                 f,
-                "{place}: the key for the role {role} is in {variable}, which is not set"
+                "{place}: the key for the model {name} is in {variable}, which is not set"
             ),
             Self::Client { message } => {
                 write!(f, "no client for the models could be made: {message}")
             }
-            Self::Unbounded { place, role } => write!(
+            Self::Unbounded { place, name } => write!(
                 f,
-                "{place}: the role {role} is priced above nothing and the mapping names no spending limit; give one as spend = <amount> beside roles"
+                "{place}: the model {name} is priced above nothing and the mapping names no spending limit; give one as spend = <amount> beside the tables"
             ),
+            Self::Role { place, role, fault } => {
+                write!(f, "{place}: the role {role} is refused: {fault}")
+            }
         }
     }
 }
 
 impl std::error::Error for ModelsFault {}
 
-/// The model mapping at `path`, with each key variable looked up in `env`, or
-/// the first fault met reading it.
-///
-/// Each role's calls go to its model at the endpoint it names, or its
-/// provider's own, with the key from the variable it names, or an empty key
-/// when it names none.
-// @A mapping read into a roster with every key from a variable it names,IMPL_MODEL_MAP_READ,impl,[CREQ_MODEL_MAP_ROLE_TO_MODEL, CREQ_MODEL_MAP_REFUSES_UNREADABLE],[DEC_MODELS_IN_A_FILE_OF_THEIR_OWN, DEC_KEYS_ONLY_BY_NAMED_VARIABLE, DEC_UNKNOWN_KEYS_REFUSED]
+/// The model mapping at `path`, each key variable looked up in `env` and
+/// each model reached at the endpoint it names or its provider's own, or the
+/// first fault met reading it.
+// @A mapping read into a roster with every key from a variable it names,IMPL_MODEL_MAP_READ,impl,[CREQ_MODEL_MAP_ROLE_TO_MODEL, CREQ_MODEL_MAP_REFUSES_UNREADABLE],[DEC_MODELS_IN_A_FILE_OF_THEIR_OWN, DEC_KEYS_ONLY_BY_NAMED_VARIABLE, DEC_UNKNOWN_KEYS_REFUSED, DEC_MODELS_LISTED_BY_ROLE]
 pub fn read_models(
     path: &Path,
     env: impl Fn(&str) -> Option<String>,
 ) -> Result<ModelMap, ModelsFault> {
     let file = path.display().to_string();
     let text = read_text(path, &file).map_err(ModelsFault::File)?;
-    let (roles, spend) = roles(&file, &text, &env)?;
-    let targets = roles
+    let Mapping {
+        models,
+        roles,
+        spend,
+    } = mapping(&file, &text, &env)?;
+    let targets = models
         .iter()
-        .filter_map(|role| match &role.plays {
-            Plays::Chat(target) => Some((role.called_as(target), target.clone())),
-            Plays::Decisions { .. } => None,
+        .filter_map(|model| match &model.kind {
+            Kind::Chat(target) => Some((model.called_as(target), target.clone())),
+            Kind::Decisions { .. } => None,
         })
         .collect();
-    let mut roster = roles
-        .iter()
-        .fold(Roster::new(client(targets)?), |roster, role| {
-            let roster = match &role.plays {
-                Plays::Chat(target) => roster.map(&role.name, &role.called_as(target)),
-                Plays::Decisions {
-                    model,
-                    endpoint,
-                    key,
-                } => roster.map_decisions(&role.name, model, endpoint, key),
-            };
-            match role.price {
-                Some(price) => roster.priced(&role.name, price),
-                None => roster,
-            }
-        });
+    let mut roster = Roster::new(client(targets)?);
+    for model in &models {
+        roster = match &model.kind {
+            Kind::Chat(target) => roster.chat(&model.name, &model.called_as(target)),
+            Kind::Decisions {
+                model: decider,
+                endpoint,
+                key,
+            } => roster.decisions(&model.name, decider, endpoint, key),
+        };
+        if let Some(price) = model.price {
+            roster = roster.priced(&model.name, price);
+        }
+    }
+    for role in &roles {
+        let names: Vec<&str> = role.models.iter().map(String::as_str).collect();
+        roster = roster.role(&role.name, &names);
+    }
     if let Some(spend) = spend {
         roster = roster.spending_at_most(spend);
     }
-    let unpriced = roles
-        .iter()
-        .find(|role| role.price.is_none())
-        .map(|role| role.name.clone());
+    let unpriced = roles.iter().find_map(|role| {
+        role.models
+            .iter()
+            .find(|name| {
+                models
+                    .iter()
+                    .any(|model| &model.name == *name && model.price.is_none())
+            })
+            .map(|model| (role.name.clone(), model.clone()))
+    });
     Ok(ModelMap { roster, unpriced })
 }
 
-/// One role as the mapping gives it.
-struct Role {
+/// One model as the mapping defines it: its name, what it is and where it is
+/// reached, and its price where it has one.
+struct Model {
     name: String,
-    plays: Plays,
+    kind: Kind,
     price: Option<Price>,
 }
 
-/// What plays a role: a chat model at its target, or a decisions model at its
-/// endpoint with its key.
-enum Plays {
+/// A chat model at its target, or a decisions model at its endpoint with its
+/// key.
+enum Kind {
     Chat(Target),
     Decisions {
         model: String,
@@ -246,16 +294,23 @@ enum Plays {
     },
 }
 
-impl Role {
-    /// The name the roster calls the role's chat model by: the provider's
-    /// namespace and the role, which the client's resolver looks the role's
-    /// target up by.
+impl Model {
+    /// The name the roster calls the chat model by: the provider's namespace
+    /// and the model's name in the mapping, which the client's resolver looks
+    /// its target up by.
     fn called_as(&self, target: &Target) -> String {
         format!("{}::{}", target.adapter.as_lower_str(), self.name)
     }
 }
 
-/// Where one role's calls go: the adapter, the model's name without its
+/// One role as the mapping gives it: its name and its models' names, the
+/// first preferred.
+struct Role {
+    name: String,
+    models: Vec<String>,
+}
+
+/// Where one model's calls go: the adapter, the model's name without its
 /// namespace, the endpoint when the mapping names one, and the key.
 #[derive(Clone)]
 struct Target {
@@ -265,121 +320,211 @@ struct Target {
     key: String,
 }
 
-/// Every role the mapping `text` gives, named `file` in its faults, and the
-/// spending limit it names, if any.
-// @Each model named with its provider and each key variable set,IMPL_MODEL_MAP_ROLES,impl,[CREQ_MODEL_MAP_REFUSES_UNNAMESPACED, CREQ_MODEL_MAP_REFUSES_UNSET_VARIABLE, CREQ_MODEL_MAP_REFUSES_UNREADABLE, CREQ_MODEL_MAP_READS_PRICES, CREQ_MODEL_MAP_REFUSES_UNBOUNDED_PRICE],[DEC_MODELS_NAMED_WITH_THEIR_PROVIDER, DEC_KEYS_ONLY_BY_NAMED_VARIABLE, DEC_PRICES_IN_THE_MAPPING, DEC_SPEND_LIMIT_PER_RUN]
-fn roles(
+/// What a mapping gives: its models, its roles and its spending limit.
+struct Mapping {
+    models: Vec<Model>,
+    roles: Vec<Role>,
+    spend: Option<f64>,
+}
+
+/// Every model and every role the mapping `text` gives, named `file` in its
+/// faults, and the spending limit it names, if any.
+// @Each model named with its provider and each key variable set,IMPL_MODEL_MAP_ROLES,impl,[CREQ_MODEL_MAP_REFUSES_UNNAMESPACED, CREQ_MODEL_MAP_REFUSES_UNSET_VARIABLE, CREQ_MODEL_MAP_REFUSES_UNREADABLE, CREQ_MODEL_MAP_READS_PRICES, CREQ_MODEL_MAP_REFUSES_UNBOUNDED_PRICE],[DEC_MODELS_NAMED_WITH_THEIR_PROVIDER, DEC_KEYS_ONLY_BY_NAMED_VARIABLE, DEC_PRICES_PER_MODEL, DEC_SPEND_LIMIT_PER_RUN, DEC_MODELS_LISTED_BY_ROLE]
+fn mapping(
     file: &str,
     text: &str,
     env: &impl Fn(&str) -> Option<String>,
-) -> Result<(Vec<Role>, Option<f64>), ModelsFault> {
+) -> Result<Mapping, ModelsFault> {
     let mapping = |(place, fault)| ModelsFault::Mapping { place, fault };
     let toml = Toml::parse(file, text).map_err(mapping)?;
     let root = toml.root();
     let top: &[String] = &[];
-    toml.only(root, top, &["roles", "spend"]).map_err(mapping)?;
+    toml.only(root, top, &["models", "roles", "spend"])
+        .map_err(mapping)?;
     let spend = root
         .get("spend")
         .map(|item| amount(&toml, item, &path(top, "spend"), true))
         .transpose()?;
+
+    let under = path(top, "models");
+    let table = toml
+        .table(toml.needed(root, top, "models").map_err(mapping)?, &under)
+        .map_err(mapping)?;
+    let mut models = Vec::new();
+    for (name, item) in table.iter() {
+        models.push(model(&toml, env, name, &path(&under, name), item, spend)?);
+    }
+
     let under = path(top, "roles");
     let table = toml
         .table(toml.needed(root, top, "roles").map_err(mapping)?, &under)
         .map_err(mapping)?;
-
     let mut roles = Vec::new();
     for (name, item) in table.iter() {
-        let key = path(&under, name);
-        let (model, model_key, endpoint, variable) = match item.as_str() {
-            Some(_) => (item, key.clone(), None, None),
-            None => {
-                let role = toml
-                    .table(item, &key)
-                    .map_err(|(place, _)| ModelsFault::Mapping {
-                        place,
-                        fault: KeyFault::WrongKind {
-                            key: key.clone(),
-                            expected: "a model's name or a table",
-                            found: article(item.type_name()),
-                        },
-                    })?;
-                toml.only(
-                    role,
-                    &key,
-                    &["model", "decisions", "endpoint", "key_env", "price"],
-                )
-                .map_err(mapping)?;
-                if let Some(decisions) = role.get("decisions") {
-                    if let Some(price) = role.get("price") {
-                        return Err(ModelsFault::Decisions {
-                            place: toml.place(price.span()),
-                            role: name.to_owned(),
-                            fault: DecisionsFault::Priced,
-                        });
-                    }
-                    roles.push(decider(&toml, env, name, &key, role, decisions)?);
-                    continue;
-                }
-                (
-                    toml.needed(role, &key, "model").map_err(mapping)?,
-                    path(&key, "model"),
-                    role.get("endpoint"),
-                    role.get("key_env"),
-                )
-            }
-        };
-        let price = match item.as_table_like().and_then(|role| role.get("price")) {
-            Some(written) => {
-                let price = price(&toml, written, &path(&key, "price"))?;
-                if !price.free() && spend.is_none() {
-                    return Err(ModelsFault::Unbounded {
-                        place: toml.place(written.span()),
-                        role: name.to_owned(),
+        roles.push(role(&toml, name, &path(&under, name), item, &models)?);
+    }
+    Ok(Mapping {
+        models,
+        roles,
+        spend,
+    })
+}
+
+/// The model `name`, whose entry `item` under `key` names it with its
+/// provider or is a table, read with its price - refused where it is priced
+/// above nothing and `spend` is none - or the fault at the first wrong key.
+fn model(
+    toml: &Toml<'_>,
+    env: &impl Fn(&str) -> Option<String>,
+    name: &str,
+    key: &[String],
+    item: &toml_edit::Item,
+    spend: Option<f64>,
+) -> Result<Model, ModelsFault> {
+    let mapping = |(place, fault)| ModelsFault::Mapping { place, fault };
+    let (model, model_key, endpoint, variable) = match item.as_str() {
+        Some(_) => (item, key.to_vec(), None, None),
+        None => {
+            let entry = toml
+                .table(item, key)
+                .map_err(|(place, _)| ModelsFault::Mapping {
+                    place,
+                    fault: KeyFault::WrongKind {
+                        key: key.to_vec(),
+                        expected: "a model's name or a table",
+                        found: article(item.type_name()),
+                    },
+                })?;
+            toml.only(
+                entry,
+                key,
+                &["model", "decisions", "endpoint", "key_env", "price"],
+            )
+            .map_err(mapping)?;
+            if let Some(decisions) = entry.get("decisions") {
+                if let Some(price) = entry.get("price") {
+                    return Err(ModelsFault::Decisions {
+                        place: toml.place(price.span()),
+                        name: name.to_owned(),
+                        fault: DecisionsFault::Priced,
                     });
                 }
-                Some(price)
+                return decider(toml, env, name, key, entry, decisions);
             }
-            None => None,
-        };
-
-        let written = toml.string(model, &model_key).map_err(mapping)?;
-        let (adapter, model_name) =
-            provider(written).ok_or_else(|| ModelsFault::UnknownProvider {
-                place: toml.place(model.span()),
-                role: name.to_owned(),
-                model: written.to_owned(),
-            })?;
-        let endpoint = endpoint
-            .map(|item| {
-                toml.string(item, &path(&key, "endpoint"))
-                    .map(str::to_owned)
-            })
-            .transpose()
-            .map_err(mapping)?;
-        let key_value = match variable {
-            None => String::new(),
-            Some(item) => {
-                let variable = toml.string(item, &path(&key, "key_env")).map_err(mapping)?;
-                env(variable).ok_or_else(|| ModelsFault::UnsetVariable {
-                    place: toml.place(item.span()),
-                    role: name.to_owned(),
-                    variable: variable.to_owned(),
-                })?
+            (
+                toml.needed(entry, key, "model").map_err(mapping)?,
+                path(key, "model"),
+                entry.get("endpoint"),
+                entry.get("key_env"),
+            )
+        }
+    };
+    let price = match item.as_table_like().and_then(|entry| entry.get("price")) {
+        Some(written) => {
+            let price = price(toml, written, &path(key, "price"))?;
+            if !price.free() && spend.is_none() {
+                return Err(ModelsFault::Unbounded {
+                    place: toml.place(written.span()),
+                    name: name.to_owned(),
+                });
             }
-        };
+            Some(price)
+        }
+        None => None,
+    };
 
-        roles.push(Role {
-            name: name.to_owned(),
-            plays: Plays::Chat(Target {
-                adapter,
-                model: model_name.to_owned(),
-                endpoint,
-                key: key_value,
-            }),
-            price,
-        });
+    let written = toml.string(model, &model_key).map_err(mapping)?;
+    let (adapter, model_name) = provider(written).ok_or_else(|| ModelsFault::UnknownProvider {
+        place: toml.place(model.span()),
+        name: name.to_owned(),
+        model: written.to_owned(),
+    })?;
+    let endpoint = endpoint
+        .map(|item| toml.string(item, &path(key, "endpoint")).map(str::to_owned))
+        .transpose()
+        .map_err(mapping)?;
+    let key_value = match variable {
+        None => String::new(),
+        Some(item) => {
+            let variable = toml.string(item, &path(key, "key_env")).map_err(mapping)?;
+            env(variable).ok_or_else(|| ModelsFault::UnsetVariable {
+                place: toml.place(item.span()),
+                name: name.to_owned(),
+                variable: variable.to_owned(),
+            })?
+        }
+    };
+
+    Ok(Model {
+        name: name.to_owned(),
+        kind: Kind::Chat(Target {
+            adapter,
+            model: model_name.to_owned(),
+            endpoint,
+            key: key_value,
+        }),
+        price,
+    })
+}
+
+/// The role `name`, whose entry `item` under `key` names its models in order:
+/// each defined among `models`, all of one kind and one alone for decisions -
+/// or the fault at the entry, or at the name at fault.
+// @A role's models named in order and each defined,IMPL_MODEL_MAP_ROLE_MODELS,impl,[CREQ_MODEL_MAP_REFUSES_BAD_ROLE],[DEC_MODELS_LISTED_BY_ROLE]
+fn role(
+    toml: &Toml<'_>,
+    name: &str,
+    key: &[String],
+    item: &toml_edit::Item,
+    models: &[Model],
+) -> Result<Role, ModelsFault> {
+    let refused = |span, fault| ModelsFault::Role {
+        place: toml.place(span),
+        role: name.to_owned(),
+        fault,
+    };
+    let wrong = |span, found| ModelsFault::Mapping {
+        place: toml.place(span),
+        fault: KeyFault::WrongKind {
+            key: key.to_vec(),
+            expected: "an array of model names",
+            found,
+        },
+    };
+    let array = item
+        .as_array()
+        .ok_or_else(|| wrong(item.span(), article(item.type_name())))?;
+    if array.is_empty() {
+        return Err(refused(item.span(), RoleFault::NoModel));
     }
-    Ok((roles, spend))
+    let mut named = Vec::new();
+    let mut deciding = 0;
+    for value in array.iter() {
+        let Some(model) = value.as_str() else {
+            let found = format!("an array holding {}", article(value.type_name()));
+            return Err(wrong(value.span(), found));
+        };
+        let Some(defined) = models.iter().find(|defined| defined.name == model) else {
+            let fault = RoleFault::Undefined {
+                model: model.to_owned(),
+            };
+            return Err(refused(value.span(), fault));
+        };
+        if matches!(defined.kind, Kind::Decisions { .. }) {
+            deciding += 1;
+        }
+        named.push(model.to_owned());
+    }
+    if deciding > 0 && deciding < named.len() {
+        return Err(refused(item.span(), RoleFault::BothKinds));
+    }
+    if deciding > 1 {
+        return Err(refused(item.span(), RoleFault::SeveralDecisions));
+    }
+    Ok(Role {
+        name: name.to_owned(),
+        models: named,
+    })
 }
 
 /// The price `item`, under `key`, gives: a table of `input` and `output`, each
@@ -429,31 +574,31 @@ fn amount(
     }
 }
 
-/// The role `name`, whose entry `role` under `key` names the decisions model
-/// `decisions`: read with its endpoint and the key from the variable it names,
-/// or refused at the entry.
-// @A decisions entry read whole or refused at the entry,IMPL_MODEL_MAP_DECISIONS,impl,[CREQ_MODEL_MAP_READS_DECISIONS, CREQ_MODEL_MAP_REFUSES_BAD_DECISIONS_ENTRY, CREQ_MODEL_MAP_REFUSES_UNSET_VARIABLE],[DEC_DECISIONS_ROLE_IN_THE_MAP, DEC_KEYS_ONLY_BY_NAMED_VARIABLE]
+/// The model `name`, whose entry `entry` under `key` names the decisions
+/// model `decisions`: read with its endpoint and the key from the variable it
+/// names, or refused at the entry.
+// @A decisions entry read whole or refused at the entry,IMPL_MODEL_MAP_DECISIONS,impl,[CREQ_MODEL_MAP_READS_DECISIONS, CREQ_MODEL_MAP_REFUSES_BAD_DECISIONS_ENTRY, CREQ_MODEL_MAP_REFUSES_UNSET_VARIABLE],[DEC_MODELS_LISTED_BY_ROLE, DEC_KEYS_ONLY_BY_NAMED_VARIABLE]
 fn decider(
     toml: &Toml<'_>,
     env: &impl Fn(&str) -> Option<String>,
     name: &str,
     key: &[String],
-    role: &dyn toml_edit::TableLike,
+    entry: &dyn toml_edit::TableLike,
     decisions: &toml_edit::Item,
-) -> Result<Role, ModelsFault> {
+) -> Result<Model, ModelsFault> {
     let mapping = |(place, fault)| ModelsFault::Mapping { place, fault };
     let refused = |item: &toml_edit::Item, fault| ModelsFault::Decisions {
         place: toml.place(item.span()),
-        role: name.to_owned(),
+        name: name.to_owned(),
         fault,
     };
     let model = toml
         .string(decisions, &path(key, "decisions"))
         .map_err(mapping)?;
-    if role.get("model").is_some() {
+    if entry.get("model").is_some() {
         return Err(refused(decisions, DecisionsFault::BothKinds));
     }
-    let Some(endpoint_item) = role.get("endpoint") else {
+    let Some(endpoint_item) = entry.get("endpoint") else {
         return Err(refused(decisions, DecisionsFault::NoEndpoint));
     };
     let endpoint = toml
@@ -467,7 +612,7 @@ fn decider(
             },
         ));
     }
-    let Some(variable_item) = role.get("key_env") else {
+    let Some(variable_item) = entry.get("key_env") else {
         return Err(refused(decisions, DecisionsFault::NoKeyVariable));
     };
     let variable = toml
@@ -475,12 +620,12 @@ fn decider(
         .map_err(mapping)?;
     let key_value = env(variable).ok_or_else(|| ModelsFault::UnsetVariable {
         place: toml.place(variable_item.span()),
-        role: name.to_owned(),
+        name: name.to_owned(),
         variable: variable.to_owned(),
     })?;
-    Ok(Role {
+    Ok(Model {
         name: name.to_owned(),
-        plays: Plays::Decisions {
+        kind: Kind::Decisions {
             model: model.to_owned(),
             endpoint: endpoint.to_owned(),
             key: key_value,
@@ -624,6 +769,18 @@ fn mapped(scratch: &Scratch, text: &str) -> Result<ModelMap, ModelsFault> {
     read_models(&scratch.write("models.toml", text), env(&[]))
 }
 
+/// A mapping defining the models `entries` gives, one `name = model` a line,
+/// and mapping a role of each name to its model alone.
+#[cfg(test)]
+fn each_its_own(entries: &str) -> String {
+    let roles: String = entries
+        .lines()
+        .filter_map(|line| line.split_once(" = "))
+        .map(|(name, _)| format!("{name} = [\"{name}\"]\n"))
+        .collect();
+    format!("[models]\n{entries}[roles]\n{roles}")
+}
+
 #[cfg(test)]
 #[test]
 fn roles_reach_their_models() {
@@ -633,8 +790,11 @@ fn roles_reach_their_models() {
     let mapping = scratch.write(
         "models.toml",
         format!(
-            "[roles]\nfirst = {{ model = \"openai::alpha\", endpoint = \"{}\", key_env = \"FIRST_KEY\" }}\nsecond = {{ model = \"anthropic::beta\", endpoint = \"{}\" }}\nthird = {{ model = \"openai::gamma\", endpoint = \"{}\", key_env = \"THIRD_KEY\" }}\n",
-            first.base, second.base, second.base
+            "{}both = [\"third\", \"first\"]\n",
+            each_its_own(&format!(
+                "first = {{ model = \"openai::alpha\", endpoint = \"{}\", key_env = \"FIRST_KEY\" }}\nsecond = {{ model = \"anthropic::beta\", endpoint = \"{}\" }}\nthird = {{ model = \"openai::gamma\", endpoint = \"{}\", key_env = \"THIRD_KEY\" }}\n",
+                first.base, second.base, second.base
+            ))
         ),
     );
 
@@ -644,7 +804,10 @@ fn roles_reach_their_models() {
     )
     .expect("the mapping reads");
 
-    assert_eq!(asked(&map, &["first", "second", "third"]), "one|two|two");
+    assert_eq!(
+        asked(&map, &["first", "second", "third", "both"]),
+        "one|two|two|two"
+    );
     assert_eq!(
         first.requests(),
         [sent("/v1/chat/completions", "alpha", Some(2), None)]
@@ -653,6 +816,7 @@ fn roles_reach_their_models() {
         second.requests(),
         [
             sent("/v1/messages", "beta", None, Some(0)),
+            sent("/v1/chat/completions", "gamma", Some(5), None),
             sent("/v1/chat/completions", "gamma", Some(5), None),
         ]
     );
@@ -685,10 +849,10 @@ fn default_key_never_sent() {
     let scratch = Scratch::new("default_key_never_sent");
     let map = mapped(
         &scratch,
-        &format!(
-            "[roles]\nwriting = {{ model = \"anthropic::claude-probe\", endpoint = \"{0}\" }}\nasking = {{ model = \"openai::gpt-probe\", endpoint = \"{0}\" }}\n",
+        &each_its_own(&format!(
+            "writing = {{ model = \"anthropic::claude-probe\", endpoint = \"{0}\" }}\nasking = {{ model = \"openai::gpt-probe\", endpoint = \"{0}\" }}\n",
             stub.base
-        ),
+        )),
     )
     .expect("the mapping reads");
 
@@ -715,14 +879,14 @@ fn unnamespaced_refused() {
         "::probe",
         "openai::",
     ] {
-        match mapped(&scratch, &format!("[roles]\nwriting = \"{model}\"\n")) {
+        match mapped(&scratch, &each_its_own(&format!("writing = \"{model}\"\n"))) {
             Err(ModelsFault::UnknownProvider {
                 place,
-                role,
+                name,
                 model: named,
             }) => {
                 assert_eq!((place.line, place.column), (2, 11));
-                assert_eq!(role, "writing");
+                assert_eq!(name, "writing");
                 assert_eq!(named, model);
             }
             other => panic!("expected {model} refused, got {other:?}"),
@@ -731,16 +895,16 @@ fn unnamespaced_refused() {
 
     mapped(
         &scratch,
-        "[roles]\nwriting = \"anthropic::claude-sonnet\"\n",
+        &each_its_own("writing = \"anthropic::claude-sonnet\"\n"),
     )
     .expect("a model with its provider reads");
 
     match mapped(
         &scratch,
-        "[roles]\nfirst = \"openai::alpha\"\nlast = \"cluade-probe\"\n",
+        &each_its_own("first = \"openai::alpha\"\nlast = \"cluade-probe\"\n"),
     ) {
-        Err(ModelsFault::UnknownProvider { role, .. }) => assert_eq!(role, "last"),
-        other => panic!("expected the last role refused, got {other:?}"),
+        Err(ModelsFault::UnknownProvider { name, .. }) => assert_eq!(name, "last"),
+        other => panic!("expected the last model refused, got {other:?}"),
     }
 }
 
@@ -749,10 +913,10 @@ fn unnamespaced_refused() {
 fn unset_variable_refused() {
     let stub = Stub::answering("a");
     let scratch = Scratch::new("unset_variable_refused");
-    let text = format!(
-        "[roles]\nasking = {{ model = \"openai::alpha\", endpoint = \"{}\", key_env = \"NOT_SET_KEY\" }}\n",
+    let text = each_its_own(&format!(
+        "asking = {{ model = \"openai::alpha\", endpoint = \"{}\", key_env = \"NOT_SET_KEY\" }}\n",
         stub.base
-    );
+    ));
     let mapping = scratch.write("models.toml", &text);
     let column = text
         .lines()
@@ -765,11 +929,11 @@ fn unset_variable_refused() {
     match read_models(&mapping, env(&[])) {
         Err(ModelsFault::UnsetVariable {
             place,
-            role,
+            name,
             variable,
         }) => {
             assert_eq!((place.line, place.column), (2, column));
-            assert_eq!(role, "asking");
+            assert_eq!(name, "asking");
             assert_eq!(variable, "NOT_SET_KEY");
         }
         other => panic!("expected the variable refused, got {other:?}"),
@@ -809,12 +973,21 @@ fn unreadable_refused() {
         (
             (1, 1),
             KeyFault::Missing {
+                key: key(&["models"])
+            }
+        )
+    );
+    assert_eq!(
+        refused("[models]\n"),
+        (
+            (1, 1),
+            KeyFault::Missing {
                 key: key(&["roles"])
             }
         )
     );
     assert_eq!(
-        refused("timeout = 5\n[roles]\n"),
+        refused("timeout = 5\n[models]\n[roles]\n"),
         (
             (1, 1),
             KeyFault::Unexpected {
@@ -822,27 +995,46 @@ fn unreadable_refused() {
             }
         )
     );
-    let role = "asking = { model = \"openai::a\", key_evn = \"X\" }";
-    let column = role.find("key_evn").expect("the key") + 1;
+    let model = "asking = { model = \"openai::a\", key_evn = \"X\" }";
+    let column = model.find("key_evn").expect("the key") + 1;
     assert_eq!(
-        refused(&format!("[roles]\n{role}\n")),
+        refused(&each_its_own(&format!("{model}\n"))),
         (
             (2, column),
             KeyFault::Unexpected {
-                key: key(&["roles", "asking", "key_evn"])
+                key: key(&["models", "asking", "key_evn"])
             }
         )
     );
     for (value, found) in [("5", "an integer"), ("[\"openai::a\"]", "an array")] {
-        let (at, fault) = refused(&format!("[roles]\nasking = {value}\n"));
+        let (at, fault) = refused(&each_its_own(&format!("asking = {value}\n")));
         assert_eq!(at, (2, 10));
         assert_eq!(
             fault,
             KeyFault::WrongKind {
-                key: key(&["roles", "asking"]),
+                key: key(&["models", "asking"]),
                 expected: "a model's name or a table",
                 found: found.to_owned(),
             }
+        );
+    }
+    for (value, at, found) in [
+        ("\"m\"", 10, "a string"),
+        ("{ m = 1 }", 10, "an inline table"),
+        ("[\"m\", 5]", 16, "an array holding an integer"),
+    ] {
+        let text = format!("[models]\nm = \"openai::a\"\n[roles]\nasking = {value}\n");
+        assert_eq!(
+            refused(&text),
+            (
+                (4, at),
+                KeyFault::WrongKind {
+                    key: key(&["roles", "asking"]),
+                    expected: "an array of model names",
+                    found: found.to_owned(),
+                }
+            ),
+            "{value}"
         );
     }
 
@@ -898,7 +1090,7 @@ fn decisions_reach_their_model() {
     let mapping = scratch.write(
         "models.toml",
         format!(
-            "[roles]\nasking = {{ model = \"openai::alpha\", endpoint = \"{}\", key_env = \"CHAT_KEY\" }}\nrouting = {{ decisions = \"~typesafe/jev-latest\", endpoint = \"{}\", key_env = \"ROUTE_KEY\" }}\n",
+            "[models]\nalpha = {{ model = \"openai::alpha\", endpoint = \"{}\", key_env = \"CHAT_KEY\" }}\njev = {{ decisions = \"~typesafe/jev-latest\", endpoint = \"{}\", key_env = \"ROUTE_KEY\" }}\n[roles]\nasking = [\"alpha\"]\nrouting = [\"jev\"]\n",
             chat.base, decider.base
         ),
     );
@@ -925,11 +1117,11 @@ fn decisions_reach_their_model() {
 fn bad_decisions_entry_refused() {
     let scratch = Scratch::new("bad_decisions_entry_refused");
     let refused = |entry: &str| {
-        let text = format!("[roles]\nrouting = {{ {entry} }}\n");
+        let text = each_its_own(&format!("routing = {{ {entry} }}\n"));
         match read_models(&scratch.write("models.toml", &text), env(&[("K", "k")])) {
-            Err(ModelsFault::Decisions { place, role, fault }) => {
+            Err(ModelsFault::Decisions { place, name, fault }) => {
                 assert_eq!(place.line, 2, "{entry}");
-                assert_eq!(role, "routing");
+                assert_eq!(name, "routing");
                 fault
             }
             other => panic!("expected {entry} refused, got {other:?}"),
@@ -960,7 +1152,9 @@ fn bad_decisions_entry_refused() {
     read_models(
         &scratch.write(
             "models.toml",
-            "[roles]\nrouting = { decisions = \"~d\", endpoint = \"http://x/\", key_env = \"K\" }\n",
+            each_its_own(
+                "routing = { decisions = \"~d\", endpoint = \"http://x/\", key_env = \"K\" }\n",
+            ),
         ),
         env(&[("K", "k")]),
     )
@@ -973,25 +1167,46 @@ fn unpriced_role_named() {
     let scratch = Scratch::new("unpriced_role_named");
     let free = "local = { model = \"openai::q\", price = { input = 0, output = 0 } }\n";
     let paid = "paid = { model = \"openai::g\", price = { input = 2.5, output = 10 } }\n";
-    let priced = mapped(&scratch, &format!("spend = 5\n[roles]\n{free}{paid}")).expect("reads");
+    let priced = mapped(
+        &scratch,
+        &format!("spend = 5\n{}", each_its_own(&format!("{free}{paid}"))),
+    )
+    .expect("reads");
     assert_eq!(priced.unpriced(), None);
 
-    let mixed =
-        format!("spend = 5\n[roles]\n{free}plain = \"openai::m\"\n{paid}late = \"openai::n\"\n");
+    let mixed = format!(
+        "spend = 5\n{}",
+        each_its_own(&format!(
+            "{free}plain = \"openai::m\"\n{paid}late = \"openai::n\"\n"
+        ))
+    );
     assert_eq!(
         mapped(&scratch, &mixed).expect("reads").unpriced(),
-        Some("plain")
+        Some(("plain", "plain"))
+    );
+
+    let listed = format!(
+        "spend = 5\n[models]\n{free}{paid}plain = \"openai::m\"\n[roles]\npriced = [\"local\", \"paid\"]\nfalling = [\"paid\", \"plain\"]\n"
+    );
+    assert_eq!(
+        mapped(&scratch, &listed).expect("reads").unpriced(),
+        Some(("falling", "plain"))
     );
 
     let deciding = read_models(
         &scratch.write(
             "models.toml",
-            format!("[roles]\n{free}routing = {{ decisions = \"~d\", endpoint = \"http://x/\", key_env = \"K\" }}\n"),
+            each_its_own(&format!(
+                "{free}routing = {{ decisions = \"~d\", endpoint = \"http://x/\", key_env = \"K\" }}\n"
+            )),
         ),
         env(&[("K", "k")]),
     )
     .expect("reads");
-    assert_eq!(deciding.unpriced(), Some("routing"));
+    assert_eq!(deciding.unpriced(), Some(("routing", "routing")));
+
+    let unused = format!("[models]\n{free}plain = \"openai::m\"\n[roles]\nasking = [\"local\"]\n");
+    assert_eq!(mapped(&scratch, &unused).expect("reads").unpriced(), None);
 
     assert_eq!(ModelMap::none().expect("no roles").unpriced(), None);
 }
@@ -1002,7 +1217,12 @@ fn prices_read() {
     let scratch = Scratch::new("prices_read");
     let map = mapped(
         &scratch,
-        "spend = 5\n\n[roles]\nplain = \"openai::m\"\nlocal = { model = \"openai::q\", price = { input = 0, output = 0 } }\npaid = { model = \"openai::g\", price = { input = 2.5, output = 10 } }\n",
+        &format!(
+            "spend = 5\n\n{}",
+            each_its_own(
+                "plain = \"openai::m\"\nlocal = { model = \"openai::q\", price = { input = 0, output = 0 } }\npaid = { model = \"openai::g\", price = { input = 2.5, output = 10 } }\n"
+            )
+        ),
     )
     .expect("the mapping reads");
     let roster = map.roster();
@@ -1027,7 +1247,7 @@ fn prices_read() {
 
     let free_alone = mapped(
         &scratch,
-        "[roles]\nlocal = { model = \"openai::q\", price = { input = 0, output = 0 } }\n",
+        &each_its_own("local = { model = \"openai::q\", price = { input = 0, output = 0 } }\n"),
     )
     .expect("a free model needs no spending limit");
     free_alone.roster().spend(1e9);
@@ -1040,31 +1260,41 @@ fn unbounded_price_refused() {
     let scratch = Scratch::new("unbounded_price_refused");
     match mapped(
         &scratch,
-        "[roles]\npaid = { model = \"openai::g\", price = { input = 0, output = 0.5 } }\n",
+        &each_its_own("paid = { model = \"openai::g\", price = { input = 0, output = 0.5 } }\n"),
     ) {
-        Err(ModelsFault::Unbounded { place, role }) => {
-            assert_eq!((place.line, role.as_str()), (2, "paid"));
+        Err(ModelsFault::Unbounded { place, name }) => {
+            assert_eq!((place.line, name.as_str()), (2, "paid"));
         }
-        other => panic!("expected the paid role refused, got {other:?}"),
+        other => panic!("expected the paid model refused, got {other:?}"),
     }
+    let one = |spend: &str, model: &str| format!("{spend}\n{}", each_its_own(model));
     for (text, key) in [
-        ("spend = 0\n[roles]\nr = \"openai::m\"\n", vec!["spend"]),
-        ("spend = -1\n[roles]\nr = \"openai::m\"\n", vec!["spend"]),
-        ("spend = \"5\"\n[roles]\nr = \"openai::m\"\n", vec!["spend"]),
+        (one("spend = 0", "r = \"openai::m\"\n"), vec!["spend"]),
+        (one("spend = -1", "r = \"openai::m\"\n"), vec!["spend"]),
+        (one("spend = \"5\"", "r = \"openai::m\"\n"), vec!["spend"]),
         (
-            "spend = 1\n[roles]\nr = { model = \"openai::m\", price = { input = -1, output = 0 } }\n",
-            vec!["roles", "r", "price", "input"],
+            one(
+                "spend = 1",
+                "r = { model = \"openai::m\", price = { input = -1, output = 0 } }\n",
+            ),
+            vec!["models", "r", "price", "input"],
         ),
         (
-            "spend = 1\n[roles]\nr = { model = \"openai::m\", price = { input = 1 } }\n",
-            vec!["roles", "r", "price", "output"],
+            one(
+                "spend = 1",
+                "r = { model = \"openai::m\", price = { input = 1 } }\n",
+            ),
+            vec!["models", "r", "price", "output"],
         ),
         (
-            "spend = 1\n[roles]\nr = { model = \"openai::m\", price = { input = 1, output = 1, cached = 1 } }\n",
-            vec!["roles", "r", "price", "cached"],
+            one(
+                "spend = 1",
+                "r = { model = \"openai::m\", price = { input = 1, output = 1, cached = 1 } }\n",
+            ),
+            vec!["models", "r", "price", "cached"],
         ),
     ] {
-        let fault = mapped(&scratch, text).expect_err(text);
+        let fault = mapped(&scratch, &text).expect_err(&text);
         let named = match &fault {
             ModelsFault::Mapping {
                 fault:
@@ -1079,12 +1309,78 @@ fn unbounded_price_refused() {
     }
     match mapped(
         &scratch,
-        "spend = 1\n[roles]\nd = { decisions = \"x\", endpoint = \"http://e/\", key_env = \"K\", price = { input = 1, output = 1 } }\n",
+        &one(
+            "spend = 1",
+            "d = { decisions = \"x\", endpoint = \"http://e/\", key_env = \"K\", price = { input = 1, output = 1 } }\n",
+        ),
     ) {
         Err(ModelsFault::Decisions {
             fault: DecisionsFault::Priced,
             ..
         }) => {}
-        other => panic!("expected a priced decisions role refused, got {other:?}"),
+        other => panic!("expected a priced decisions model refused, got {other:?}"),
     }
+}
+
+#[cfg(test)]
+#[test]
+fn bad_role_refused() {
+    let scratch = Scratch::new("bad_role_refused");
+    let models = "[models]\nchat = \"openai::m\"\nother = \"openai::n\"\njev = { decisions = \"~d\", endpoint = \"http://x/\", key_env = \"K\" }\nveto = { decisions = \"~v\", endpoint = \"http://x/\", key_env = \"K\" }\n[roles]\n";
+    let refused = |role: &str| {
+        let text = format!("{models}asking = {role}\n");
+        match read_models(&scratch.write("models.toml", &text), env(&[("K", "k")])) {
+            Err(ModelsFault::Role {
+                place,
+                role: named,
+                fault,
+            }) => {
+                assert_eq!(place.line, 7, "{role}");
+                assert_eq!(named, "asking");
+                (place.column, fault)
+            }
+            other => panic!("expected {role} refused, got {other:?}"),
+        }
+    };
+
+    assert_eq!(refused("[]"), (10, RoleFault::NoModel));
+    assert_eq!(
+        refused("[\"chat\", \"absent\"]"),
+        (
+            19,
+            RoleFault::Undefined {
+                model: "absent".to_owned()
+            }
+        )
+    );
+    assert_eq!(refused("[\"chat\", \"jev\"]"), (10, RoleFault::BothKinds));
+    assert_eq!(
+        refused("[\"jev\", \"veto\"]"),
+        (10, RoleFault::SeveralDecisions)
+    );
+
+    let fault = mapped(
+        &scratch,
+        "[models]\nm = \"openai::m\"\n[roles]\nasking = [\"n\"]\n",
+    )
+    .expect_err("an undefined model is refused");
+    assert_eq!(
+        fault.to_string(),
+        format!(
+            "{}:4:11: the role asking is refused: it names n, which the models table does not define",
+            scratch.path("models.toml").display()
+        )
+    );
+
+    let map = read_models(
+        &scratch.write(
+            "models.toml",
+            format!("{models}asking = [\"other\", \"chat\"]\nrouting = [\"jev\"]\n"),
+        ),
+        env(&[("K", "k")]),
+    )
+    .expect("roles of one kind read");
+    assert_eq!(map.roster().first("asking"), Some("other"));
+    assert_eq!(map.roster().first("routing"), Some("jev"));
+    assert_eq!(map.roster().first("absent"), None);
 }

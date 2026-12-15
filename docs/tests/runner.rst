@@ -542,15 +542,16 @@ catches it.
    Catches: the budget kept for a mapping that prices every role; no budget
    for a run without a mapping; a role without a price treated as free.
 
-.. test_case:: A workflow without a budget is refused where a role has no price
+.. test_case:: A workflow without a budget is refused where a role's model has no price
    :id: TEST_RUNNER_UNBUDGETED_REFUSED
    :verifies: CREQ_RUNNER_REFUSES_UNBUDGETED, FEAT_UNPRICED_RUN_NEEDS_A_BUDGET
    :test_kind: error_path
    :coverage: full
 
-   A manifest giving no budget, under a mapping whose one role has no price:
-   the start is refused as missing a budget, naming the manifest and the role
-   in a sentence that says what to give, and the record file is not made; a
+   A manifest giving no budget, under a mapping whose one role's model has
+   no price: the start is refused as missing a budget, naming the manifest,
+   the role and the model in a sentence that says what to give, and the
+   record file is not made; a
    check finds the same and nothing else. Under a mapping priced at nothing,
    the check finds nothing and the run completes. An invoked workflow giving
    no budget, where the run's own gives one, is refused the same before

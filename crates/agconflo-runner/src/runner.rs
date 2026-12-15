@@ -258,16 +258,22 @@ impl fmt::Display for Finding {
 pub struct NoBudget {
     /// The workflow's manifest, as it was named.
     pub manifest: String,
-    /// The first role the mapping gives no price.
+    /// The first role the mapping maps to a model given no price.
     pub role: String,
+    /// That model, as the mapping names it.
+    pub model: String,
 }
 
 impl fmt::Display for NoBudget {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let Self { manifest, role } = self;
+        let Self {
+            manifest,
+            role,
+            model,
+        } = self;
         write!(
             f,
-            "the workflow {manifest} gives no budget, and the model mapping gives the role {role} no price; give the workflow a budget = <activations>, or the role a price"
+            "the workflow {manifest} gives no budget, and the model mapping maps the role {role} to the model {model}, which has no price; give the workflow a budget = <activations>, or the model a price"
         )
     }
 }
@@ -590,7 +596,10 @@ fn counted(models: &ModelMap, record: &str) {
     let spent: f64 = tokens_in(record)
         .unwrap_or_default()
         .into_iter()
-        .filter_map(|(role, tokens): (String, _)| roster.price(&role).map(|price| price.of(tokens)))
+        .filter_map(|(role, tokens): (String, _)| {
+            let price = roster.first(&role).and_then(|model| roster.price(model));
+            price.map(|price| price.of(tokens))
+        })
         .sum();
     roster.spend(spent);
 }
@@ -606,7 +615,7 @@ fn held_to(project: &Project, models: &ModelMap) -> Option<usize> {
 /// role no price, in the order they were read, the run's own first.
 // @A workflow without a budget found where a role has no price,IMPL_RUNNER_UNBUDGETED,impl,[CREQ_RUNNER_REFUSES_UNBUDGETED],[DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT]
 fn unbudgeted(projects: &Projects, models: &ModelMap) -> Vec<NoBudget> {
-    let Some(role) = models.unpriced() else {
+    let Some((role, model)) = models.unpriced() else {
         return Vec::new();
     };
     projects
@@ -615,6 +624,7 @@ fn unbudgeted(projects: &Projects, models: &ModelMap) -> Vec<NoBudget> {
         .map(|project| NoBudget {
             manifest: project.manifest().to_owned(),
             role: role.to_owned(),
+            model: model.to_owned(),
         })
         .collect()
 }
@@ -1333,7 +1343,10 @@ fn project(scratch: &Scratch, middle: &str, budget: usize) -> std::path::PathBuf
 /// held to its manifest's budget.
 #[cfg(test)]
 fn unpriced(scratch: &Scratch) -> std::path::PathBuf {
-    scratch.write("unpriced.toml", "[roles]\nunpriced = \"openai::m\"\n")
+    scratch.write(
+        "unpriced.toml",
+        "[models]\nunpriced = \"openai::m\"\n[roles]\nunpriced = [\"unpriced\"]\n",
+    )
 }
 
 /// A model mapping in `scratch` sending `helping` to `stub`, written as `file`.
@@ -1342,7 +1355,7 @@ fn models(scratch: &Scratch, file: &str, stub: &Stub) -> std::path::PathBuf {
     scratch.write(
         file,
         format!(
-            "[roles]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\" }}\n",
+            "[models]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\" }}\n[roles]\nhelping = [\"helping\"]\n",
             stub.base
         ),
     )
@@ -1454,7 +1467,7 @@ fn recorded_spend_counted() {
     // One token each way at a million for a million: two for the one call.
     let priced = |file: &str, price: &str| {
         let text = format!(
-            "spend = 100\n\n[roles]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\", price = {{ {price} }} }}\n",
+            "spend = 100\n\n[models]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\", price = {{ {price} }} }}\n[roles]\nhelping = [\"helping\"]\n",
             answering.base
         );
         read_models(&scratch.write(file, text), environment).expect("the mapping reads")
@@ -1462,7 +1475,7 @@ fn recorded_spend_counted() {
     let mapping = scratch.write(
         "paid.toml",
         format!(
-            "spend = 100\n\n[roles]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\", price = {{ input = 1000000, output = 1000000 }} }}\n",
+            "spend = 100\n\n[models]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\", price = {{ input = 1000000, output = 1000000 }} }}\n[roles]\nhelping = [\"helping\"]\n",
             answering.base
         ),
     );
@@ -1516,7 +1529,7 @@ fn resumed_run_counts_its_spend() {
         scratch.write(
             file,
             format!(
-                "spend = {spend}\n\n[roles]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\", price = {{ input = 1000000, output = 1000000 }} }}\n",
+                "spend = {spend}\n\n[models]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\", price = {{ input = 1000000, output = 1000000 }} }}\n[roles]\nhelping = [\"helping\"]\n",
                 stub.base
             ),
         )
@@ -1584,7 +1597,7 @@ fn answered_run_counts_its_spend() {
         scratch.write(
             file,
             format!(
-                "spend = {spend}\n\n[roles]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\", price = {{ input = 1000000, output = 1000000 }} }}\n",
+                "spend = {spend}\n\n[models]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\", price = {{ input = 1000000, output = 1000000 }} }}\n[roles]\nhelping = [\"helping\"]\n",
                 answering.base
             ),
         )
@@ -1937,7 +1950,7 @@ fn check_runs_nothing() {
 
     let unset = scratch.write(
         "models.toml",
-        "[roles]\nhelping = { model = \"openai::helper\", key_env = \"AGCONFLO_TEST_NEVER_SET_KEY\" }\n",
+        "[models]\nhelping = { model = \"openai::helper\", key_env = \"AGCONFLO_TEST_NEVER_SET_KEY\" }\n[roles]\nhelping = [\"helping\"]\n",
     );
     let findings = check(Sources {
         manifest: &manifest,
@@ -3913,7 +3926,7 @@ fn budget_handed_on() {
 fn free(scratch: &Scratch) -> std::path::PathBuf {
     scratch.write(
         "free.toml",
-        "[roles]\nlocal = { model = \"openai::q\", price = { input = 0, output = 0 } }\n",
+        "[models]\nlocal = { model = \"openai::q\", price = { input = 0, output = 0 } }\n[roles]\nlocal = [\"local\"]\n",
     )
 }
 
@@ -3970,7 +3983,7 @@ fn priced_run_not_counted() {
     let paid = scratch.write(
         "paid.toml",
         format!(
-            "spend = 100\n\n[roles]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\", price = {{ input = 1000000, output = 1000000 }} }}\n",
+            "spend = 100\n\n[models]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\", price = {{ input = 1000000, output = 1000000 }} }}\n[roles]\nhelping = [\"helping\"]\n",
             answering.base
         ),
     );
@@ -3988,7 +4001,7 @@ fn priced_run_not_counted() {
     let tight = scratch.write(
         "tight.toml",
         format!(
-            "spend = 1\n\n[roles]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\", price = {{ input = 1000000, output = 1000000 }} }}\n",
+            "spend = 1\n\n[models]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\", price = {{ input = 1000000, output = 1000000 }} }}\n[roles]\nhelping = [\"helping\"]\n",
             answering.base
         ),
     );
@@ -4039,13 +4052,14 @@ fn unbudgeted_refused() {
         NoBudget {
             manifest: manifest.display().to_string(),
             role: "unpriced".to_owned(),
+            model: "unpriced".to_owned(),
         }
     );
     let told = Refusal::NoBudget(missing.clone()).to_string();
     assert_eq!(
         told,
         format!(
-            "the workflow {} gives no budget, and the model mapping gives the role unpriced no price; give the workflow a budget = <activations>, or the role a price",
+            "the workflow {} gives no budget, and the model mapping maps the role unpriced to the model unpriced, which has no price; give the workflow a budget = <activations>, or the model a price",
             manifest.display()
         )
     );
@@ -4078,9 +4092,10 @@ fn unbudgeted_refused() {
         Err(Refusal::NoBudget(NoBudget {
             manifest: named,
             role,
+            model,
         })) => {
             assert!(named.ends_with("stage/manifest.toml"), "{named}");
-            assert_eq!(role, "unpriced");
+            assert_eq!((role.as_str(), model.as_str()), ("unpriced", "unpriced"));
         }
         other => panic!("expected a refusal for the invoked workflow's budget, got {other:?}"),
     }
@@ -4168,7 +4183,7 @@ fn resumed_run_hands_on_its_recorded_budget() {
             scratch.write(
                 file,
                 format!(
-                    "[roles]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\"{price} }}\n",
+                    "[models]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\"{price} }}\n[roles]\nhelping = [\"helping\"]\n",
                     stub.base
                 ),
             )

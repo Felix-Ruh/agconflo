@@ -681,7 +681,8 @@ async fn complete(
     let mut parts = vec![Part::User(prompt.clone())];
     let mut window = prompt;
 
-    let price = completing.roster.price(role);
+    let roster = &completing.roster;
+    let price = roster.first(role).and_then(|model| roster.price(model));
     let paid = price.filter(|price| !price.free());
     loop {
         if price.is_none() && calls.made.get() >= completing.limits.model_calls {
@@ -2106,7 +2107,7 @@ fn free_model_not_counted() {
     let result = rendered(crate::scripted::run_with_roster(
         &workflow(CHAIN_TYPES, CHAIN),
         &behaviours,
-        &drafting(&stub).priced("drafting", free),
+        &drafting(&stub).priced("openai::m", free),
         Some(("first", "hello")),
     ));
     assert_eq!(result, "hello ok ok ok");
@@ -2123,7 +2124,7 @@ fn spend_limit_holds() {
         output: 1_000_000.0,
     };
     let roster = drafting(&stub)
-        .priced("drafting", price)
+        .priced("openai::m", price)
         .spending_at_most(5.0);
     let failure = first_fails_calling(&asking_times(10), &roster);
     assert_eq!(failure, ScriptFailure::SpendLimit);
@@ -2137,7 +2138,7 @@ fn spend_limit_holds() {
     // A roster that has already spent its limit sends nothing more.
     let stub = crate::models::Stub::answering(200, "ok");
     let roster = drafting(&stub)
-        .priced("drafting", price)
+        .priced("openai::m", price)
         .spending_at_most(5.0);
     roster.spend(5.0);
     assert_eq!(
@@ -2157,7 +2158,7 @@ fn unpriceable_call_fails() {
     };
     let stub = crate::models::Stub::sending(body);
     let roster = drafting(&stub)
-        .priced("drafting", priced)
+        .priced("openai::m", priced)
         .spending_at_most(1.0);
     assert_eq!(
         first_fails_calling(&asking_times(1), &roster),
@@ -2178,7 +2179,7 @@ fn unpriceable_call_fails() {
     let result = rendered(crate::scripted::run_with_roster(
         &workflow(CHAIN_TYPES, CHAIN),
         &behaviours,
-        &drafting(&stub).priced("drafting", free),
+        &drafting(&stub).priced("openai::m", free),
         Some(("first", "hello")),
     ));
     assert_eq!(result, "hello ok ok ok");
