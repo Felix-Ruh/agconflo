@@ -172,6 +172,11 @@ impl Roster {
         self.models.get(name).and_then(|model| model.price)
     }
 
+    /// Whether a model is defined as `name`.
+    pub fn defines(&self, name: &str) -> bool {
+        self.models.contains_key(name)
+    }
+
     /// The name of the first model `role` is mapped to, or `None` for a role
     /// mapped to none.
     pub fn first(&self, role: &str) -> Option<&str> {
@@ -240,7 +245,7 @@ impl Roster {
     /// back in the order it made them, unjudged.
     ///
     /// A role mapped to nothing fails before anything is sent.
-    // @One role one model and every part as it is,IMPL_MODELS_CALL,impl,[CREQ_ROSTER_ROLE_TO_MODEL, CREQ_ROSTER_CONTEXTS_WHOLE, CREQ_ROSTER_UNMAPPED_ROLE, CREQ_ROSTER_PROVIDER_FAILURE, CREQ_ROSTER_ANSWER_AS_SENT, CREQ_ROSTER_REPORTS_TOKENS],[DEC_WINDOW_IS_A_CONTEXT, DEC_ANSWER_AS_SENT, DEC_MODELS_BY_ROLE]
+    // @One role one model and every part as it is,IMPL_MODELS_CALL,impl,[CREQ_ROSTER_ROLE_TO_MODEL, CREQ_ROSTER_CONTEXTS_WHOLE, CREQ_ROSTER_UNMAPPED_ROLE, CREQ_ROSTER_PROVIDER_FAILURE, CREQ_ROSTER_ANSWER_AS_SENT, CREQ_ROSTER_REPORTS_TOKENS, CREQ_ROSTER_SAYS_WHICH_MODEL],[DEC_WINDOW_IS_A_CONTEXT, DEC_ANSWER_AS_SENT, DEC_MODELS_BY_ROLE, DEC_RECORD_HOLDS_THE_MODEL]
     pub(crate) async fn send(
         &self,
         role: &str,
@@ -306,7 +311,7 @@ impl Roster {
     /// whole under its name - nothing else. A role mapped to a chat model, or to
     /// nothing, fails before anything is sent; so does an answer that lacks a
     /// question asked or chooses an option that was not.
-    // @A decision sent to its endpoint as its contexts,IMPL_MODELS_DECIDE,impl,[CREQ_ROSTER_SENDS_DECISION, CREQ_ROSTER_REFUSES_KIND_MISMATCH, CREQ_ROSTER_UNMAPPED_ROLE, CREQ_ROSTER_PROVIDER_FAILURE],[DEC_DECISIONS_THROUGH_THEIR_ENDPOINT, DEC_QUESTIONS_ARE_CONTEXTS]
+    // @A decision sent to its endpoint as its contexts,IMPL_MODELS_DECIDE,impl,[CREQ_ROSTER_SENDS_DECISION, CREQ_ROSTER_REFUSES_KIND_MISMATCH, CREQ_ROSTER_UNMAPPED_ROLE, CREQ_ROSTER_PROVIDER_FAILURE, CREQ_ROSTER_SAYS_WHICH_MODEL],[DEC_DECISIONS_THROUGH_THEIR_ENDPOINT, DEC_QUESTIONS_ARE_CONTEXTS]
     pub(crate) async fn decide(
         &self,
         role: &str,

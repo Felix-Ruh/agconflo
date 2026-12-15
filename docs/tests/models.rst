@@ -257,13 +257,31 @@ unless they are set where the script runs (``EVD_LUA_HOOK_PER_THREAD``).
    :test_kind: positive
    :coverage: full
 
-   A run reporting three exchanges - one with a role and 120000000000 and 34
-   tokens, one with a role and none, one with neither - writes the first's
-   role and both counts as text, and neither key where it has nothing;
-   ``tokens_in`` gives the first alone; resumed, the run holds each as it was
-   reported. A record whose tokens hold one number is refused at the key.
+   A run reporting three exchanges - one with a role, a model and
+   120000000000 and 34 tokens, one with a role, a model and none, one with
+   neither - writes the first's role and both counts as text, and neither
+   key where it has nothing; ``tokens_in`` gives the first alone, with its
+   model; resumed, the run holds each as it was reported. A record whose
+   tokens hold one number is refused at the key.
 
    Catches: tokens dropped on reading; a count too large for TOML's integer.
+
+.. test_case:: An exchange's model is recorded and read back
+   :id: TEST_RECORD_MODEL_KEPT
+   :verifies: CREQ_RECORD_HOLDS_THE_MODEL
+   :test_kind: positive
+   :coverage: full
+
+   A run reporting an exchange of the role ``worker`` answered by the model
+   ``long`` and one naming no model writes ``model = "long"`` beside the
+   role for the first and no ``model`` for the second; ``tokens_in`` gives
+   ``long`` with the first's tokens and passes over the second; resumed, the
+   run holds both as reported. A model that is not a string is refused as
+   the wrong type, and the record with its version set to 8 as another
+   version.
+
+   Catches: the model dropped on reading; a record of version 8 read as
+   naming no model.
 
 .. test_case:: A mapping gives each model's price and the run's spending limit
    :id: TEST_MODEL_MAP_PRICES_READ
@@ -325,17 +343,36 @@ unless they are set where the script runs (``EVD_LUA_HOOK_PER_THREAD``).
 
 .. test_case:: A resumed run counts what its record says it spent
    :id: TEST_RUNNER_RECORDED_SPEND_COUNTED
-   :verifies: CREQ_RUNNER_COUNTS_RECORDED_SPEND, CREQ_RECORD_HOLDS_TOKENS
+   :verifies: CREQ_RUNNER_COUNTS_RECORDED_SPEND, CREQ_RECORD_HOLDS_TOKENS, CREQ_HOST_EXCHANGE_NAMES_THE_MODEL, CREQ_ROSTER_SAYS_WHICH_MODEL
    :test_kind: positive
    :coverage: full
 
    A run that called a priced model once through the runner, one token each
    way: counted at a million for a million its record has spent 2, at three
-   million for a million of request 3, and at nothing 0; a text that is no
-   record adds nothing.
+   million for a million of request 3, and at nothing 0; under a mapping
+   whose role now prefers a free model before the one that answered, 2, at
+   the answering model's price; a text that is no record adds nothing.
 
    Catches: spending forgotten across a resume; the prices of the start used
-   where the mapping given says otherwise.
+   where the mapping given says otherwise; a call counted at the price of
+   the role's first model rather than the one that answered.
+
+.. test_case:: A record naming a model the mapping does not define is refused
+   :id: TEST_RUNNER_UNKNOWN_RECORDED_MODEL_REFUSED
+   :verifies: CREQ_RUNNER_REFUSES_UNKNOWN_RECORDED_MODEL
+   :test_kind: error_path
+   :coverage: full
+
+   A run that called a priced model ``helping`` and awaits a person: under a
+   mapping whose role names the same model as ``renamed``, the answer and a
+   resume are each refused, saying "the record names the model helping,
+   which the model mapping does not define; define it to go on with the
+   run"; nothing is sent and the record file is byte for byte as it was.
+   Under the mapping defining ``helping`` again, the answer completes the
+   run.
+
+   Catches: a renamed model's calls counted at nothing; the record written
+   over by a refused run.
 
 .. test_case:: An answered run is held to its limit with what its record spent
    :id: TEST_RUNNER_ANSWERED_RUN_COUNTS_ITS_SPEND

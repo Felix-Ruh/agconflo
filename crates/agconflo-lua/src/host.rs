@@ -667,7 +667,7 @@ impl Completing {
 /// holds - once the window and the offer are seen to be the ones recorded, by
 /// type and content. A difference fails the activation before anything is sent.
 /// When they agree the activation goes on with the recorded contexts.
-// @A model's calls performed or refused and the next window composed,IMPL_HOST_YIELD,impl,[CREQ_HOST_OFFERS_DECLARED, CREQ_HOST_PERFORMS_CALLS, CREQ_HOST_NEXT_WINDOW, CREQ_HOST_WINDOW_WITH_REFUSALS, CREQ_HOST_ANSWERS_REFUSAL, CREQ_HOST_REFUSES_MALFORMED_CALL, CREQ_HOST_REPORTS_EXCHANGES, CREQ_HOST_ANSWERS_FROM_RECORD, CREQ_HOST_REFUSAL_FROM_RECORD, CREQ_HOST_REPLAY_DIVERGED, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_SPEND_LIMIT, CREQ_HOST_UNPRICEABLE_CALL, CREQ_RECORD_HOLDS_TOKENS],[DEC_EVERY_TURN_COUNTED, DEC_CALL_IS_AN_ACTIVATION, DEC_WINDOW_IS_A_CONTEXT, DEC_REFUSED_CALL_ANSWERED, DEC_UNREFUSED_CALLS_PERFORMED, DEC_CALLS_IN_ORDER, DEC_RECORD_AFTER_EACH_ANSWER, DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD, DEC_RECORD_HOLDS_REFUSED_CALLS]
+// @A model's calls performed or refused and the next window composed,IMPL_HOST_YIELD,impl,[CREQ_HOST_OFFERS_DECLARED, CREQ_HOST_PERFORMS_CALLS, CREQ_HOST_NEXT_WINDOW, CREQ_HOST_WINDOW_WITH_REFUSALS, CREQ_HOST_ANSWERS_REFUSAL, CREQ_HOST_REFUSES_MALFORMED_CALL, CREQ_HOST_REPORTS_EXCHANGES, CREQ_HOST_ANSWERS_FROM_RECORD, CREQ_HOST_REFUSAL_FROM_RECORD, CREQ_HOST_REPLAY_DIVERGED, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_SPEND_LIMIT, CREQ_HOST_UNPRICEABLE_CALL, CREQ_RECORD_HOLDS_TOKENS, CREQ_HOST_EXCHANGE_NAMES_THE_MODEL],[DEC_EVERY_TURN_COUNTED, DEC_CALL_IS_AN_ACTIVATION, DEC_WINDOW_IS_A_CONTEXT, DEC_REFUSED_CALL_ANSWERED, DEC_UNREFUSED_CALLS_PERFORMED, DEC_CALLS_IN_ORDER, DEC_RECORD_AFTER_EACH_ANSWER, DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD, DEC_RECORD_HOLDS_REFUSED_CALLS]
 async fn complete(
     completing: &Completing,
     role: &str,
@@ -761,7 +761,8 @@ async fn complete(
             }
             let mut exchange = Exchange::new(window.clone(), answer.clone())
                 .offering(offer.clone())
-                .by(role);
+                .by(role)
+                .answered_by(&answered.model);
             if let Some(tokens) = tokens {
                 exchange = exchange.taking(tokens);
             }
@@ -925,7 +926,7 @@ fn asked_questions(table: &LuaTable) -> LuaResult<Vec<Written>> {
 /// counted all the same, once the window is seen to be the one recorded and the
 /// recorded offer empty; a difference fails the activation before anything is
 /// sent.
-// @A decision asked as a model call and recorded as an exchange,IMPL_HOST_DECIDE,impl,[CREQ_HOST_GIVES_CHOICE, CREQ_HOST_REFUSES_CHOICE_WITH_CALLS, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_REPORTS_EXCHANGES, CREQ_HOST_ANSWERS_FROM_RECORD, CREQ_HOST_REPLAY_DIVERGED, CREQ_HOST_MODEL_FAILURE],[DEC_DECISION_IS_A_MODEL_CALL, DEC_QUESTIONS_ARE_CONTEXTS, DEC_DECIDING_WITHOUT_CALLS, DEC_DECIDE_GIVES_ANSWER_AND_CHOICES]
+// @A decision asked as a model call and recorded as an exchange,IMPL_HOST_DECIDE,impl,[CREQ_HOST_GIVES_CHOICE, CREQ_HOST_REFUSES_CHOICE_WITH_CALLS, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_REPORTS_EXCHANGES, CREQ_HOST_ANSWERS_FROM_RECORD, CREQ_HOST_REPLAY_DIVERGED, CREQ_HOST_MODEL_FAILURE, CREQ_HOST_EXCHANGE_NAMES_THE_MODEL],[DEC_DECISION_IS_A_MODEL_CALL, DEC_QUESTIONS_ARE_CONTEXTS, DEC_DECIDING_WITHOUT_CALLS, DEC_DECIDE_GIVES_ANSWER_AND_CHOICES]
 async fn decide(
     completing: &Completing,
     role: &str,
@@ -1009,7 +1010,11 @@ async fn decide(
     if !matches!(
         ask(
             &completing.mailbox,
-            Asking::Exchange(Exchange::new(window, answer.clone()).by(role))
+            Asking::Exchange(
+                Exchange::new(window, answer.clone())
+                    .by(role)
+                    .answered_by(&decided.model)
+            )
         )
         .await,
         Given::Held

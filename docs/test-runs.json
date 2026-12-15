@@ -1776,6 +1776,15 @@
           "title": "agconflo-core record::identifiers_only_with_a_source",
           "type": "test_run"
         },
+        "RUN_RECORD_MODEL_KEPT": {
+          "executes": [
+            "TEST_RECORD_MODEL_KEPT"
+          ],
+          "id": "RUN_RECORD_MODEL_KEPT",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::model_kept",
+          "type": "test_run"
+        },
         "RUN_RECORD_NO_BUDGET_RECORDED_AND_RESUMED": {
           "executes": [
             "TEST_RECORD_NO_BUDGET_RECORDED_AND_RESUMED"
@@ -2314,6 +2323,15 @@
           "id": "RUN_RUNNER_UNKNOWN_ARGUMENT_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::unknown_argument_refused",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_UNKNOWN_RECORDED_MODEL_REFUSED": {
+          "executes": [
+            "TEST_RUNNER_UNKNOWN_RECORDED_MODEL_REFUSED"
+          ],
+          "id": "RUN_RUNNER_UNKNOWN_RECORDED_MODEL_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::unknown_recorded_model_refused",
           "type": "test_run"
         },
         "RUN_RUNNER_UNREACHABLE_ENGINE_NOT_REFUSED": {

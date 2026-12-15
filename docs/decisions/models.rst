@@ -238,7 +238,7 @@ not exist yet.
 
 .. dec:: An exchange is recorded with its role and the tokens it took
    :id: DEC_RECORD_HOLDS_TOKENS
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-13
    :supported_by: EVD_CALL_LIMIT_RECORDED_NOWHERE
    :statement: Agconflo shall record with each exchange the role it was made for and the tokens its provider reported, at a record version of its own.
@@ -442,3 +442,24 @@ not exist yet.
    Lost: one price per role, under which a role falling back from a free
    model to a paid one counts the paid model's calls at nothing, and from a
    paid one to a free one counts the free one's at a price.
+
+.. dec:: An exchange is recorded with the model that answered it
+   :id: DEC_RECORD_HOLDS_THE_MODEL
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supersedes: DEC_RECORD_HOLDS_TOKENS
+   :supported_by: EVD_STEP_OUTGREW_ITS_MODEL
+   :statement: Agconflo shall record with each exchange the role it was made for, the name the mapping gives the model that answered it and the tokens its provider reported, at a record version of its own.
+
+   What ``DEC_RECORD_HOLDS_TOKENS`` kept, and the model beside it: with a
+   role played by several models the role no longer says which one wrote an
+   answer, and a resumed run counts each exchange at the price of the model
+   that answered it, as the mapping given prices that model. The name is
+   the mapping's, as the role is, and not the provider's, so a resumed run
+   finds the price where the mapping gives it. The version goes to 9, and a
+   record of version 8 is refused as another version, as every earlier
+   change of the record was.
+
+   Lost: a mark that a later model answered, which says nothing of which
+   once a role has three; and the provider's name of the model, which two
+   models of the mapping may share and which the mapping prices nowhere.

@@ -342,7 +342,9 @@ component requirement whose subject is anything else.
 
    ``DEC_RECORD_HOLDS_TOKENS``: written as ``role`` and ``tokens``, two
    numbers as text, beside the exchange's contexts, at the record's version
-   7. Either is left out where it is not known.
+   7. Either is left out where it is not known. The model that answered is
+   written beside them since ``DEC_RECORD_HOLDS_THE_MODEL``
+   (``CREQ_RECORD_HOLDS_THE_MODEL``).
 
    Failure modes:
 
@@ -359,9 +361,81 @@ component requirement whose subject is anything else.
 
    The calls of earlier starts, resumes and answers of the same run are its
    own. A run another one invoked keeps its exchanges in its own record, and
-   those are not counted here.
+   those are not counted here. Each exchange is counted at the price the
+   mapping given gives the model it names (``DEC_RECORD_HOLDS_THE_MODEL``).
 
    Failure modes:
 
    - **Spending forgotten across a resume.** A run resumed until it has
      spent many times its limit.
+   - **Counted at the role's first model.** A call a later, dearer model
+     answered counted at the cheaper one's price.
+
+.. comp_req:: A record naming a model the mapping does not define is refused
+   :id: CREQ_RUNNER_REFUSES_UNKNOWN_RECORDED_MODEL
+   :derived_from: FEAT_ANSWERING_MODEL_RECORDED, FEAT_PRICED_CALLS_BOUNDED
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If the record of a run resumed or answered names a model that the mapping given does not define, then Runner shall refuse the run before any node runs, naming that model and leaving the record as it was.
+
+   What the record's calls cost follows from the price the mapping gives
+   the model each names (``DEC_RECORD_HOLDS_THE_MODEL``), and a model the
+   mapping does not define has none to give. A mapping defining it again
+   lets the same record go on.
+
+   Failure modes:
+
+   - **Counted at nothing.** A dearer model renamed between start and resume
+     spends the limit again.
+   - **The record written over.** The run the person meant to go on with is
+     lost to a mapping's typo.
+
+.. comp_req:: A model's answer says which model gave it
+   :id: CREQ_ROSTER_SAYS_WHICH_MODEL
+   :derived_from: FEAT_ANSWERING_MODEL_RECORDED
+   :allocated_to: COMP_MODEL_ROSTER
+   :ears_pattern: event
+   :statement: When a model answers a call or a decision, Model roster shall give back with the answer the name the caller defined that model under.
+
+   The caller's name and not the provider's (``DEC_RECORD_HOLDS_THE_MODEL``):
+   two models of a mapping may reach one provider's model, priced apart.
+
+   Failure modes:
+
+   - **The provider's name given back.** Two of the caller's models reached
+     as one name are told apart by nothing.
+   - **The role's first model named whatever answered.** A record that says
+     the wrong model wrote an answer.
+
+.. comp_req:: An exchange is reported with the model that answered it
+   :id: CREQ_HOST_EXCHANGE_NAMES_THE_MODEL
+   :derived_from: FEAT_ANSWERING_MODEL_RECORDED
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When a model answers a call or a decision a script asked for, Script host shall report the exchange with the name of the model that answered it.
+
+   Beside the role, as ``CREQ_HOST_REPORTS_EXCHANGES`` reports the exchange
+   itself.
+
+   Failure modes:
+
+   - **The model left out of a decision's exchange.** A decision's answer
+     with no model to say where it came from.
+
+.. comp_req:: An exchange's model is recorded and read back
+   :id: CREQ_RECORD_HOLDS_THE_MODEL
+   :derived_from: FEAT_ANSWERING_MODEL_RECORDED
+   :allocated_to: COMP_RUN_RECORD
+   :ears_pattern: event
+   :statement: When an exchange is recorded, Run record shall hold the name of the model that answered it, give it back when the record is read, and give each exchange's model with its tokens.
+
+   ``DEC_RECORD_HOLDS_THE_MODEL``: written as ``model`` beside ``role``, at
+   the record's version 9, and left out where it is not known. A record of
+   version 8 is refused as another version.
+
+   Failure modes:
+
+   - **The model dropped on reading.** A resumed run counting a dearer
+     model's calls at no price.
+   - **A record of version 8 read as naming no model.** Every exchange of a
+     run resumed across the change counted at nothing.

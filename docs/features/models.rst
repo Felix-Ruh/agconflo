@@ -218,12 +218,13 @@ steps, ``ARCH_STEP_COST``, and the four of a role's models in order,
    - The script host refuses a priced call once the limit is spent, adds each
      call's cost, fails a priced call whose tokens are unknown, and counts
      only unpriced calls.
-   - The run record keeps each exchange's role and tokens.
+   - The run record keeps each exchange's role, model and tokens.
    - The runner counts what a resumed or answered run's record says it spent.
 
    The decisions it is built against: ``DEC_PRICES_PER_MODEL``, superseding
    ``DEC_PRICES_IN_THE_MAPPING``, ``DEC_SPEND_LIMIT_PER_RUN``,
-   ``DEC_RECORD_HOLDS_TOKENS`` and ``DEC_CALLS_BOUNDED_BY_PRICE_OR_COUNT``.
+   ``DEC_RECORD_HOLDS_THE_MODEL``, superseding ``DEC_RECORD_HOLDS_TOKENS``,
+   and ``DEC_CALLS_BOUNDED_BY_PRICE_OR_COUNT``.
 
 .. feat_req:: A run whose models all have a price is held to no count of steps
    :id: FEAT_PRICED_RUN_NOT_COUNTED
@@ -364,4 +365,5 @@ steps, ``ARCH_STEP_COST``, and the four of a role's models in order,
    The decisions it is built against: ``DEC_MOVE_ON_IN_THE_SAME_CALL``,
    ``DEC_FIRST_MODEL_NOT_KNOWN_TOO_SMALL``, ``DEC_CHOSEN_BY_SIZE_ALONE``,
    ``DEC_TOO_LONG_READ_FROM_THE_ANSWER``, ``DEC_SWITCHED_PER_DEVICE``,
-   ``DEC_MODELS_LISTED_BY_ROLE`` and ``DEC_PRICES_PER_MODEL``.
+   ``DEC_MODELS_LISTED_BY_ROLE``, ``DEC_PRICES_PER_MODEL`` and
+   ``DEC_RECORD_HOLDS_THE_MODEL``.

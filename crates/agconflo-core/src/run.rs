@@ -664,6 +664,7 @@ pub struct Exchange {
     calls: Vec<Call>,
     refused: Vec<RefusedCall>,
     role: Option<String>,
+    model: Option<String>,
     tokens: Option<Tokens>,
 }
 
@@ -688,6 +689,7 @@ impl Exchange {
             calls: Vec::new(),
             refused: Vec::new(),
             role: None,
+            model: None,
             tokens: None,
         }
     }
@@ -695,6 +697,12 @@ impl Exchange {
     /// The same exchange, made with the model `role` is played by.
     pub fn by(mut self, role: &str) -> Self {
         self.role = Some(role.to_owned());
+        self
+    }
+
+    /// The same exchange, answered by the model the caller defined as `model`.
+    pub fn answered_by(mut self, model: &str) -> Self {
+        self.model = Some(model.to_owned());
         self
     }
 
@@ -707,6 +715,11 @@ impl Exchange {
     /// The role whose model the exchange was made with, if it is known.
     pub fn role(&self) -> Option<&str> {
         self.role.as_deref()
+    }
+
+    /// The name of the model that answered it, if it is known.
+    pub fn model(&self) -> Option<&str> {
+        self.model.as_deref()
     }
 
     /// The tokens its provider reported, if it reported them.

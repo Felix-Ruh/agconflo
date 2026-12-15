@@ -2885,6 +2885,10 @@ fn decision_replayed() {
         .iter()
         .find(|record| kinds(record) == ["exchange"])
         .expect("a record holding the decision");
+    assert!(
+        record.contains("role = \"routing\", model = \"~stub/decider\""),
+        "the decision names the model that made it: {record}"
+    );
     let resumed = |instructions: &str| {
         let unasked = Stub::replying(Vec::new());
         let outcome = block(resume_scripted(

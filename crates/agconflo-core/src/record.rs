@@ -26,8 +26,8 @@ use crate::run::{
 use crate::workflow::WorkflowDefinition;
 
 /// The version of the record this module writes, and the only one it reads.
-// @Records at version 8,TRACE_RECORD_VERSION,trace,[],[DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_TOKENS, DEC_NO_BUDGET_RECORDED]
-const VERSION: &str = "8";
+// @Records at version 9,TRACE_RECORD_VERSION,trace,[],[DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_THE_MODEL, DEC_NO_BUDGET_RECORDED]
+const VERSION: &str = "9";
 
 /// What a record says of a source that has issued every identifier it has.
 const EXHAUSTED: &str = "exhausted";
@@ -556,16 +556,18 @@ pub fn budget_in(record: &str) -> Result<Option<usize>, RecordFault> {
     Reading::new(record).read().map(|read| read.budget)
 }
 
-/// The role and the tokens of every exchange the record `record` holds both
-/// of, in the order it writes them - or why it cannot be read as a record.
-// @What a record says its model calls took read alone,IMPL_RECORD_TOKENS_IN,impl,[CREQ_RECORD_HOLDS_TOKENS],[DEC_RECORD_HOLDS_TOKENS]
+/// The answering model and the tokens of every exchange the record `record`
+/// holds both of, in the order it writes them - or why it cannot be read.
+// @What a record says its model calls took read alone,IMPL_RECORD_TOKENS_IN,impl,[CREQ_RECORD_HOLDS_TOKENS, CREQ_RECORD_HOLDS_THE_MODEL],[DEC_RECORD_HOLDS_THE_MODEL]
 pub fn tokens_in(record: &str) -> Result<Vec<(String, Tokens)>, RecordFault> {
     let read = Reading::new(record).read()?;
     Ok(read
         .events
         .iter()
         .filter_map(|event| match &event.what {
-            Happened::Exchange(exchange) => Some((exchange.role()?.to_owned(), exchange.tokens()?)),
+            Happened::Exchange(exchange) => {
+                Some((exchange.model()?.to_owned(), exchange.tokens()?))
+            }
             _ => None,
         })
         .collect())
@@ -703,9 +705,12 @@ fn written_event(event: &Event) -> Table {
                 }
                 written.insert("refused", refused.into());
             }
-            // @The role and the tokens of an exchange written beside it,IMPL_RECORD_TOKENS,impl,[CREQ_RECORD_HOLDS_TOKENS],[DEC_RECORD_HOLDS_TOKENS]
+            // @The role and the model and the tokens of an exchange written beside it,IMPL_RECORD_TOKENS,impl,[CREQ_RECORD_HOLDS_TOKENS, CREQ_RECORD_HOLDS_THE_MODEL],[DEC_RECORD_HOLDS_THE_MODEL]
             if let Some(role) = exchange.role() {
                 written.insert("role", role.into());
+            }
+            if let Some(model) = exchange.model() {
+                written.insert("model", model.into());
             }
             if let Some(tokens) = exchange.tokens() {
                 let pair: toml_edit::Array = [tokens.input, tokens.output]
@@ -1021,7 +1026,7 @@ impl<'t> Reading<'t> {
                 fields,
                 &key,
                 &[
-                    "offer", "window", "answer", "calls", "refused", "role", "tokens",
+                    "offer", "window", "answer", "calls", "refused", "role", "model", "tokens",
                 ],
             )?;
             let window =
@@ -1057,6 +1062,10 @@ impl<'t> Reading<'t> {
             }
             if let Some(role) = fields.get("role") {
                 exchange = exchange.by(self.string(role, &["event", at, "exchange", "role"])?);
+            }
+            if let Some(model) = fields.get("model") {
+                let model = self.string(model, &["event", at, "exchange", "model"])?;
+                exchange = exchange.answered_by(model);
             }
             if let Some(tokens) = fields.get("tokens") {
                 exchange =
@@ -1424,7 +1433,7 @@ impl<'t> Reading<'t> {
 
     /// The tokens `item`, under `key`, gives as two numbers, those read and
     /// those written.
-    // @The tokens of an exchange read back as two numbers,IMPL_RECORD_READS_TOKENS,impl,[CREQ_RECORD_HOLDS_TOKENS],[DEC_RECORD_HOLDS_TOKENS]
+    // @The tokens of an exchange read back as two numbers,IMPL_RECORD_READS_TOKENS,impl,[CREQ_RECORD_HOLDS_TOKENS],[DEC_RECORD_HOLDS_THE_MODEL]
     fn tokens(&self, item: &Item, key: &[&str]) -> Result<Tokens, RecordFault> {
         let counts = self.strings(Some(item), key)?;
         let mut numbers = Vec::new();
@@ -1701,7 +1710,7 @@ fn holds_the_run() {
     // the text holds and not what a reader makes of it.
     let text = run.record(&source);
     let record: DocumentMut = text.parse().expect("a record is TOML");
-    assert_eq!(record["version"].as_str(), Some("8"));
+    assert_eq!(record["version"].as_str(), Some("9"));
     assert_eq!(record["budget"].as_str(), Some("7"));
     // Two outputs and one activation outstanding.
     assert_eq!(record["spent"].as_str(), Some("3"));
@@ -2458,9 +2467,9 @@ fn unreadable_refused() {
     assert_eq!(not_toml.line(), 2);
 
     assert_eq!(
-        damaged("version = \"8\"", "version = \"9\"").kind(),
+        damaged("version = \"9\"", "version = \"10\"").kind(),
         &RecordFaultKind::Version {
-            found: "9".to_owned()
+            found: "10".to_owned()
         }
     );
     assert_eq!(
@@ -2623,9 +2632,12 @@ fn tokens_kept() {
     };
     let first = Exchange::new(note(&mut source, "prompt"), note(&mut source, "first"))
         .by("worker")
+        .answered_by("steps")
         .taking(taken);
     run.exchange(first).expect("a priced exchange");
-    let second = Exchange::new(note(&mut source, "again"), note(&mut source, "second")).by("judge");
+    let second = Exchange::new(note(&mut source, "again"), note(&mut source, "second"))
+        .by("judge")
+        .answered_by("steps");
     run.exchange(second).expect("an exchange with no tokens");
     run.exchange(Exchange::new(
         note(&mut source, "bare"),
@@ -2647,7 +2659,7 @@ fn tokens_kept() {
     assert!(events[1]["exchange"].get("tokens").is_none());
     assert!(events[2]["exchange"].get("role").is_none());
 
-    assert_eq!(tokens_in(&text), Ok(vec![("worker".to_owned(), taken)]));
+    assert_eq!(tokens_in(&text), Ok(vec![("steps".to_owned(), taken)]));
     let (resumed, _) = Run::<()>::resume(&workflow, &text).expect("the record resumes");
     let kept: Vec<(Option<&str>, Option<Tokens>)> = resumed
         .exchanges()
@@ -2667,6 +2679,60 @@ fn tokens_kept() {
     assert!(matches!(
         fault(Run::<()>::resume(&workflow, &one)).kind(),
         RecordFaultKind::WrongType { .. }
+    ));
+}
+
+#[cfg(test)]
+#[test]
+fn model_kept() {
+    let workflow = asking(1);
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(&workflow, Arguments::new(), 10, &mut source).expect("sound");
+    let Step::Activate(_) = run.step() else {
+        panic!("the asker is offered")
+    };
+    let taken = Tokens {
+        input: 70_024,
+        output: 12,
+    };
+    let long = Exchange::new(note(&mut source, "prompt"), note(&mut source, "long"))
+        .by("worker")
+        .answered_by("long")
+        .taking(taken);
+    run.exchange(long)
+        .expect("an exchange the second model answered");
+    let unnamed = Exchange::new(note(&mut source, "again"), note(&mut source, "unnamed"))
+        .by("worker")
+        .taking(taken);
+    run.exchange(unnamed).expect("an exchange naming no model");
+
+    let text = run.record(&source);
+    let events = events_of(&text);
+    assert_eq!(events[0]["exchange"]["role"].as_str(), Some("worker"));
+    assert_eq!(events[0]["exchange"]["model"].as_str(), Some("long"));
+    assert!(events[1]["exchange"].get("model").is_none());
+    assert_eq!(tokens_in(&text), Ok(vec![("long".to_owned(), taken)]));
+
+    let (resumed, _) = Run::<()>::resume(&workflow, &text).expect("the record resumes");
+    let kept: Vec<(Option<&str>, Option<&str>)> = resumed
+        .exchanges()
+        .iter()
+        .map(|exchange| (exchange.role(), exchange.model()))
+        .collect();
+    assert_eq!(
+        kept,
+        [(Some("worker"), Some("long")), (Some("worker"), None)]
+    );
+
+    let numbered = text.replace("model = \"long\"", "model = 2");
+    assert!(matches!(
+        fault(Run::<()>::resume(&workflow, &numbered)).kind(),
+        RecordFaultKind::WrongType { .. }
+    ));
+    let older = text.replacen("version = \"9\"", "version = \"8\"", 1);
+    assert!(matches!(
+        fault(Run::<()>::resume(&workflow, &older)).kind(),
+        RecordFaultKind::Version { .. }
     ));
 }
 
@@ -2714,7 +2780,7 @@ fn holds_exchanges() {
 
     let text = run.record(&source);
     let record: DocumentMut = text.parse().expect("a record is TOML");
-    assert_eq!(record["version"].as_str(), Some("8"));
+    assert_eq!(record["version"].as_str(), Some("9"));
     let events = events_of(&text);
     let kinds: Vec<&str> = events
         .iter()
@@ -3015,12 +3081,12 @@ proptest! {
         let (again, source_again) = Run::<()>::resume(&workflow, &record).expect("resumes");
         prop_assert_eq!(again.record(&source_again), record.clone(), "written again byte for byte");
 
-        prop_assert!(record.contains("version = \"8\""), "the record says its version");
-        let older = record.replacen("version = \"8\"", "version = \"7\"", 1);
+        prop_assert!(record.contains("version = \"9\""), "the record says its version");
+        let older = record.replacen("version = \"9\"", "version = \"8\"", 1);
         let refused = fault(Run::<()>::resume(&workflow, &older));
         prop_assert_eq!(
             refused.kind(),
-            &RecordFaultKind::Version { found: "7".to_owned() }
+            &RecordFaultKind::Version { found: "8".to_owned() }
         );
     }
 }
@@ -3056,7 +3122,7 @@ fn spent_elsewhere(workflow: &WorkflowDefinition) -> (String, String, IdSource) 
 fn elsewhere_replayed() {
     let workflow = chain(3);
     let (during, after, _) = spent_elsewhere(&workflow);
-    assert!(after.contains("version = \"8\""));
+    assert!(after.contains("version = \"9\""));
     assert!(
         after.contains("run.toml.invoked/1-n0 here.toml"),
         "the place is written: {after}"
@@ -3167,11 +3233,11 @@ fn elsewhere_out_of_place_refused() {
     }
 
     // An earlier version is refused.
-    let older = after.replacen("version = \"8\"", "version = \"7\"", 1);
+    let older = after.replacen("version = \"9\"", "version = \"8\"", 1);
     assert_eq!(
         fault(Run::<()>::resume(&workflow, &older)).kind(),
         &RecordFaultKind::Version {
-            found: "7".to_owned()
+            found: "8".to_owned()
         }
     );
 }
