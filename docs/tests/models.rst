@@ -400,3 +400,136 @@ unless they are set where the script runs (``EVD_LUA_HOOK_PER_THREAD``).
    second such run resumed under a limit of 3 completes with one request.
 
    Catches: the record's spending forgotten when the run is resumed.
+
+.. test_case:: A request goes to the first model of its role not known too small for it
+   :id: TEST_MODELS_CHOSEN_BY_WHAT_IS_KNOWN
+   :verifies: CREQ_ROSTER_FIRST_THAT_FITS
+   :test_kind: positive
+   :coverage: full
+
+   A role of a model holding 65536 tokens, one giving no context and one
+   holding 409600: chosen with nothing known, the first; once an answer
+   reports 65536 tokens, the second, and a role of the two sized ones the
+   third; once the second refused, the third; once the third refused a
+   request of 500000, none, 500000 known. A step resumed at the third
+   chooses it. A role mapped to none fails as unmapped.
+
+   Catches: always the first model; a model holding exactly what is known
+   chosen; a model with no context passed over unasked.
+
+.. test_case:: An answer that a request is too long is told apart from other failures
+   :id: TEST_MODELS_TOO_LONG_TOLD_APART
+   :verifies: CREQ_ROSTER_TELLS_TOO_LONG
+   :test_kind: error_path
+   :coverage: full
+
+   llama.cpp's refusal of a 70024-token request fails as too long, carrying
+   the role, the model, 70024 and the message; the same type without a
+   token count, as too long with none. A 400 of another type, a 500 of that
+   type and a 400 that is not JSON each fail as the provider's, with their
+   status.
+
+   Catches: any 400 taken as too long; the reported size dropped.
+
+.. test_case:: A request refused as too long goes on to the next model
+   :id: TEST_SCRIPTED_TOO_LONG_MOVES_ON
+   :verifies: CREQ_HOST_MOVES_ON, FEAT_OUTGROWN_REQUEST_MOVES_ON
+   :test_kind: positive
+   :coverage: full
+
+   A role of ``small`` then ``large``, the first refusing as too long: the
+   same request, byte for byte but for the model's name, goes to ``large``,
+   which calls a lookup; the next request goes to ``large`` too, the run
+   completes, and both exchanges name ``large``.
+
+   Catches: the refusal ending the activation; a different request sent on.
+
+.. test_case:: A call keeps what it knows and passes a model known too small
+   :id: TEST_SCRIPTED_KNOWN_SIZE_PASSES_A_SMALL_MODEL
+   :verifies: CREQ_HOST_KEEPS_WHAT_IS_KNOWN, FEAT_FIRST_MODEL_THAT_FITS
+   :test_kind: positive
+   :coverage: partial
+
+   ``small`` holding 2 tokens answers with a lookup, its usage reporting two;
+   the call's next request goes to ``large`` without ``small`` being asked.
+
+   Catches: what the answer said forgotten between requests.
+
+.. test_case:: The next call of an activation starts on the first model
+   :id: TEST_SCRIPTED_NEXT_CALL_STARTS_ON_THE_FIRST_MODEL
+   :verifies: CREQ_HOST_KEEPS_WHAT_IS_KNOWN, FEAT_FIRST_MODEL_THAT_FITS
+   :test_kind: positive
+   :coverage: partial
+
+   A script making two calls, the first refused by ``small`` and answered by
+   ``large``: the second call's request goes to ``small`` again.
+
+   Catches: what one call knows kept past it.
+
+.. test_case:: A refusal that is not for length is not sent on
+   :id: TEST_SCRIPTED_OTHER_REFUSAL_NOT_SENT_ON
+   :verifies: CREQ_ROSTER_TELLS_TOO_LONG, CREQ_HOST_MOVES_ON
+   :test_kind: error_path
+   :coverage: partial
+
+   ``small`` answering 400 with an ``invalid_request_error``: the activation
+   fails with the provider's failure for the role, status 400, and ``large``
+   is never asked.
+
+   Catches: a malformed request run twice and its failure blamed on the
+   wrong model.
+
+.. test_case:: A request too long for every model fails with the last refusal
+   :id: TEST_SCRIPTED_TOO_LONG_FOR_EVERY_MODEL_FAILS
+   :verifies: CREQ_HOST_MOVES_ON, FEAT_OUTGROWN_REQUEST_MOVES_ON
+   :test_kind: error_path
+   :coverage: full
+
+   Both models refusing: the activation fails as too long for ``large``,
+   carrying 420000 tokens, its message saying so, after two requests. A role
+   of one model refusing fails as too long for it after one. Both holding 2
+   tokens, the first answer reporting two: the next request is sent to
+   neither, and the activation fails as outgrown at 2 tokens.
+
+   Catches: the roster looping between models; a role of one model failing
+   with an error that says nothing of length; a request sent to a model
+   known too small for it.
+
+.. test_case:: A paid model behind a free one is bounded by its price
+   :id: TEST_SCRIPTED_PAID_MODEL_BEHIND_A_FREE_ONE_BOUNDED
+   :verifies: CREQ_HOST_MOVES_ON, CREQ_HOST_SPEND_LIMIT, FEAT_PRICED_CALLS_BOUNDED
+   :test_kind: error_path
+   :coverage: partial
+
+   A free ``small`` refusing and a paid ``large`` costing two a call, under a
+   limit of 2: ``large`` answers with a lookup and the run has spent 2, the
+   refusal nothing; the next request, bound for ``large``, fails as the
+   spending limit before it is sent.
+
+   Catches: a paid fallback behind a free model left unbounded; a refusal
+   counted as spent.
+
+.. test_case:: A resumed call goes on with the model its record names
+   :id: TEST_SCRIPTED_RESUMED_STEP_GOES_ON_WITH_ITS_MODEL
+   :verifies: CREQ_HOST_KEEPS_WHAT_IS_KNOWN
+   :test_kind: positive
+   :coverage: partial
+
+   A run whose first request ``small`` refused and ``large`` answered with a
+   lookup, resumed from the record holding the lookup's output: its next
+   request goes to ``large``, ``small`` not asked.
+
+   Catches: a resumed step refused by the first model again, and swapping.
+
+.. test_case:: A mapping gives each chat model's context
+   :id: TEST_MODEL_MAP_CONTEXTS_READ
+   :verifies: CREQ_MODEL_MAP_READS_CONTEXTS
+   :test_kind: error_path
+   :coverage: full
+
+   Contexts of 65536 and 409600 and none read as such. A context of 0, -1,
+   1.5 and text each refused at its key on its line; a decisions model given
+   a context refused at that key.
+
+   Catches: a context of 0 or a fraction read; a decisions model's context
+   read and ignored.

@@ -3388,3 +3388,268 @@ fn answered_over_budget_ends_run() {
         "no record, so a resume settles the step again rather than counting it twice: {after:?}"
     );
 }
+
+// --- a role's models in order -------------------------------------------------
+
+/// A roster sending the role `asking` to `small`, then `large`, both at `stub`.
+#[cfg(test)]
+fn small_then_large(stub: &Stub) -> Roster {
+    Roster::new(client_for(&stub.base))
+        .chat("small", "openai::small")
+        .chat("large", "openai::large")
+        .role("asking", &["small", "large"])
+}
+
+/// The model each request `stub` received was sent to, in order.
+#[cfg(test)]
+fn models_asked(stub: &Stub) -> Vec<String> {
+    stub.requests()
+        .iter()
+        .map(|(_, body)| body["model"].as_str().unwrap_or("").to_owned())
+        .collect()
+}
+
+/// The model each exchange of `record` names, in order.
+#[cfg(test)]
+fn models_recorded(record: &str) -> Vec<String> {
+    record_events(record)
+        .into_iter()
+        .filter(|(kind, _)| kind == "exchange")
+        .map(|(_, event)| {
+            let exchange = event["exchange"].as_inline_table().expect("an exchange");
+            exchange
+                .get("model")
+                .and_then(|model| model.as_str())
+                .unwrap_or("")
+                .to_owned()
+        })
+        .collect()
+}
+
+#[cfg(test)]
+#[test]
+fn too_long_moves_on() {
+    let definition = workflow(YIELD_TYPES, YIELDING);
+    let stub = Stub::replying(vec![
+        Reply::too_long(70_024, 65_536),
+        looking_up("call_1", "word"),
+        Reply::text("done"),
+    ]);
+    let (outcome, records) = run_keeping(
+        &definition,
+        &yielding_behaviours("What does it mean?", LOOKUP),
+        &small_then_large(&stub),
+        CALLING,
+    );
+    assert_eq!(rendered(outcome), "done");
+    assert_eq!(models_asked(&stub), ["small", "large", "large"]);
+    let bodies = stub.raw_bodies();
+    assert_eq!(
+        bodies[0].replace("\"model\":\"small\"", "\"model\":\"large\""),
+        bodies[1],
+        "the same request, byte for byte, to the next model"
+    );
+    let last = records.last().expect("a record");
+    assert_eq!(models_recorded(last), ["large", "large"]);
+}
+
+#[cfg(test)]
+#[test]
+fn known_size_passes_a_small_model() {
+    let definition = workflow(YIELD_TYPES, YIELDING);
+    // The stub reports one token each way, so the next request holds two and more.
+    let stub = Stub::replying(vec![looking_up("call_1", "word"), Reply::text("done")]);
+    let roster = small_then_large(&stub).holding("small", 2);
+    let (outcome, _) = run_keeping(
+        &definition,
+        &yielding_behaviours("What does it mean?", LOOKUP),
+        &roster,
+        CALLING,
+    );
+    assert_eq!(rendered(outcome), "done");
+    assert_eq!(
+        models_asked(&stub),
+        ["small", "large"],
+        "the second request goes past the small model unasked"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn next_call_starts_on_the_first_model() {
+    let definition = workflow(YIELD_TYPES, YIELDING);
+    let script = "local given, host = ...\nlocal one = host.complete('asking', host.text('note', 'first'))\nlocal two = host.complete('asking', host.text('note', 'second'))\nreturn host.compose(host.output, {one, two}, ' ')";
+    let stub = Stub::replying(vec![
+        Reply::too_long(70_024, 65_536),
+        Reply::text("one"),
+        Reply::text("two"),
+    ]);
+    let (outcome, _) = run_keeping(
+        &definition,
+        &Behaviours::new()
+            .define("ask", "ask.lua", script)
+            .define("lookup", "lookup.lua", LOOKUP),
+        &small_then_large(&stub),
+        CALLING,
+    );
+    assert_eq!(rendered(outcome), "one two");
+    assert_eq!(models_asked(&stub), ["small", "large", "small"]);
+}
+
+#[cfg(test)]
+#[test]
+fn other_refusal_not_sent_on() {
+    let definition = workflow(YIELD_TYPES, YIELDING);
+    let stub = Stub::replying(vec![Reply::refusal(
+        400,
+        r#"{"error":{"code":400,"message":"bad request","type":"invalid_request_error"}}"#,
+    )]);
+    let (outcome, _) = run_keeping(
+        &definition,
+        &yielding_behaviours("q", LOOKUP),
+        &small_then_large(&stub),
+        CALLING,
+    );
+    let (_, failure) = failed(outcome);
+    let ScriptFailure::ModelFailed(crate::ModelFailure::Provider { role, status, .. }) = failure
+    else {
+        panic!("expected the provider's failure, got {failure:?}")
+    };
+    assert_eq!((role.as_str(), status), ("asking", Some(400)));
+    assert_eq!(models_asked(&stub), ["small"]);
+}
+
+#[cfg(test)]
+#[test]
+fn too_long_for_every_model_fails() {
+    let definition = workflow(YIELD_TYPES, YIELDING);
+    let stub = Stub::replying(vec![
+        Reply::too_long(70_024, 65_536),
+        Reply::too_long(420_000, 409_600),
+    ]);
+    let (outcome, _) = run_keeping(
+        &definition,
+        &yielding_behaviours("q", LOOKUP),
+        &small_then_large(&stub),
+        CALLING,
+    );
+    let (_, failure) = failed(outcome);
+    let ScriptFailure::ModelFailed(crate::ModelFailure::TooLong { model, tokens, .. }) = &failure
+    else {
+        panic!("expected the last model's refusal, got {failure:?}")
+    };
+    assert_eq!((model.as_str(), *tokens), ("large", Some(420_000)));
+    assert_eq!(models_asked(&stub), ["small", "large"]);
+    assert!(
+        failure
+            .to_string()
+            .contains("holds no request of 420000 tokens"),
+        "{failure}"
+    );
+
+    let alone = Stub::replying(vec![Reply::too_long(70_024, 65_536)]);
+    let (outcome, _) = run_keeping(
+        &definition,
+        &yielding_behaviours("q", LOOKUP),
+        &roster_at(&alone, "openai::m"),
+        CALLING,
+    );
+    let (_, failure) = failed(outcome);
+    let ScriptFailure::ModelFailed(crate::ModelFailure::TooLong { model, .. }) = &failure else {
+        panic!("expected the one model's refusal, got {failure:?}")
+    };
+    assert_eq!(model, "openai::m");
+    assert_eq!(alone.requests().len(), 1);
+
+    // Both too small for what the first answer said: the next request is not sent.
+    let small = Stub::replying(vec![looking_up("call_1", "word"), Reply::text("never")]);
+    let roster = small_then_large(&small)
+        .holding("small", 2)
+        .holding("large", 2);
+    let (outcome, _) = run_keeping(
+        &definition,
+        &yielding_behaviours("q", LOOKUP),
+        &roster,
+        CALLING,
+    );
+    let (_, failure) = failed(outcome);
+    assert_eq!(
+        failure,
+        ScriptFailure::ModelFailed(crate::ModelFailure::Outgrown {
+            role: "asking".to_owned(),
+            tokens: 2
+        })
+    );
+    assert_eq!(models_asked(&small), ["small"]);
+    assert!(
+        failure.to_string().contains(
+            "no model the role asking is mapped to holds a request of more than 2 tokens"
+        ),
+        "{failure}"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn paid_model_behind_a_free_one_bounded() {
+    let definition = workflow(YIELD_TYPES, YIELDING);
+    let free = crate::Price {
+        input: 0.0,
+        output: 0.0,
+    };
+    // One token each way at a million for a million: two for each call.
+    let paid = crate::Price {
+        input: 1_000_000.0,
+        output: 1_000_000.0,
+    };
+    let stub = Stub::replying(vec![
+        Reply::too_long(70_024, 65_536),
+        looking_up("call_1", "word"),
+        Reply::text("never asked"),
+    ]);
+    let roster = small_then_large(&stub)
+        .priced("small", free)
+        .priced("large", paid)
+        .spending_at_most(2.0);
+    let (outcome, _) = run_keeping(
+        &definition,
+        &yielding_behaviours("q", LOOKUP),
+        &roster,
+        CALLING,
+    );
+    assert_eq!(failed(outcome).1, ScriptFailure::SpendLimit);
+    assert_eq!(models_asked(&stub), ["small", "large"]);
+    assert_eq!(roster.spent(), 2.0, "the free refusal cost nothing");
+}
+
+#[cfg(test)]
+#[test]
+fn resumed_step_goes_on_with_its_model() {
+    let definition = workflow(YIELD_TYPES, YIELDING);
+    let behaviours = yielding_behaviours("What does it mean?", LOOKUP);
+    let stub = Stub::replying(vec![
+        Reply::too_long(70_024, 65_536),
+        looking_up("call_1", "word"),
+        Reply::text("done"),
+    ]);
+    let (outcome, records) =
+        run_keeping(&definition, &behaviours, &small_then_large(&stub), CALLING);
+    assert_eq!(rendered(outcome), "done");
+    let looked_up = records
+        .iter()
+        .find(|record| kinds(record) == ["exchange", "call", "output"])
+        .expect("a record holding the lookup's output");
+
+    let again = Stub::replying(vec![Reply::text("done again")]);
+    let outcome = block(resume_scripted(
+        &definition,
+        &behaviours,
+        &small_then_large(&again),
+        looked_up,
+        CALLING,
+        |_| {},
+    ))
+    .map(|(outcome, _)| outcome);
+    assert_eq!(rendered(outcome), "done again");
+    assert_eq!(models_asked(&again), ["large"]);
+}

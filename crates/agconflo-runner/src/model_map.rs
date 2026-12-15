@@ -254,6 +254,9 @@ pub fn read_models(
         if let Some(price) = model.price {
             roster = roster.priced(&model.name, price);
         }
+        if let Some(tokens) = model.context {
+            roster = roster.holding(&model.name, tokens);
+        }
     }
     for role in &roles {
         let names: Vec<&str> = role.models.iter().map(String::as_str).collect();
@@ -281,6 +284,7 @@ struct Model {
     name: String,
     kind: Kind,
     price: Option<Price>,
+    context: Option<u64>,
 }
 
 /// A chat model at its target, or a decisions model at its endpoint with its
@@ -398,7 +402,14 @@ fn model(
             toml.only(
                 entry,
                 key,
-                &["model", "decisions", "endpoint", "key_env", "price"],
+                &[
+                    "model",
+                    "decisions",
+                    "endpoint",
+                    "key_env",
+                    "price",
+                    "context",
+                ],
             )
             .map_err(mapping)?;
             if let Some(decisions) = entry.get("decisions") {
@@ -407,6 +418,14 @@ fn model(
                         place: toml.place(price.span()),
                         name: name.to_owned(),
                         fault: DecisionsFault::Priced,
+                    });
+                }
+                if let Some(context) = entry.get("context") {
+                    return Err(ModelsFault::Mapping {
+                        place: toml.place(context.span()),
+                        fault: KeyFault::Unexpected {
+                            key: path(key, "context"),
+                        },
                     });
                 }
                 return decider(toml, env, name, key, entry, decisions);
@@ -432,6 +451,11 @@ fn model(
         }
         None => None,
     };
+    let context = item
+        .as_table_like()
+        .and_then(|entry| entry.get("context"))
+        .map(|written| context(toml, written, &path(key, "context")))
+        .transpose()?;
 
     let written = toml.string(model, &model_key).map_err(mapping)?;
     let (adapter, model_name) = provider(written).ok_or_else(|| ModelsFault::UnknownProvider {
@@ -464,7 +488,25 @@ fn model(
             key: key_value,
         }),
         price,
+        context,
     })
+}
+
+/// The context `item`, under `key`, gives: a whole number of tokens above 0 -
+/// or the fault naming what it is instead.
+// @A model's context read as its tokens,IMPL_MODEL_MAP_CONTEXT,impl,[CREQ_MODEL_MAP_READS_CONTEXTS],[DEC_FIRST_MODEL_NOT_KNOWN_TOO_SMALL]
+fn context(toml: &Toml<'_>, item: &toml_edit::Item, key: &[String]) -> Result<u64, ModelsFault> {
+    match item.as_integer() {
+        Some(tokens) if tokens > 0 => Ok(tokens as u64),
+        _ => Err(ModelsFault::Mapping {
+            place: toml.place(item.span()),
+            fault: KeyFault::WrongKind {
+                key: key.to_vec(),
+                expected: "a whole number of tokens above 0",
+                found: item.to_string().trim().to_owned(),
+            },
+        }),
+    }
 }
 
 /// The role `name`, whose entry `item` under `key` names its models in order:
@@ -631,6 +673,7 @@ fn decider(
             key: key_value,
         },
         price: None,
+        context: None,
     })
 }
 
@@ -1383,4 +1426,58 @@ fn bad_role_refused() {
     assert_eq!(map.roster().first("asking"), Some("other"));
     assert_eq!(map.roster().first("routing"), Some("jev"));
     assert_eq!(map.roster().first("absent"), None);
+}
+
+#[cfg(test)]
+#[test]
+fn contexts_read() {
+    let scratch = Scratch::new("contexts_read");
+    let map = mapped(
+        &scratch,
+        "[models]\nsteps = { model = \"openai::s\", context = 65536 }\nlong = { model = \"openai::l\", context = 409600 }\nopen = \"openai::o\"\n[roles]\nworker = [\"steps\", \"long\", \"open\"]\n",
+    )
+    .expect("the mapping reads");
+    let roster = map.roster();
+    assert_eq!(
+        [
+            roster.context("steps"),
+            roster.context("long"),
+            roster.context("open")
+        ],
+        [Some(65_536), Some(409_600), None]
+    );
+
+    for (value, found) in [
+        ("0", "0"),
+        ("-1", "-1"),
+        ("1.5", "1.5"),
+        ("\"64k\"", "\"64k\""),
+    ] {
+        let text = format!(
+            "[models]\nsteps = {{ model = \"openai::s\", context = {value} }}\n[roles]\nworker = [\"steps\"]\n"
+        );
+        match mapped(&scratch, &text) {
+            Err(ModelsFault::Mapping {
+                place,
+                fault:
+                    KeyFault::WrongKind {
+                        key, found: got, ..
+                    },
+            }) => {
+                assert_eq!(place.line, 2, "{value}");
+                assert_eq!(key, ["models", "steps", "context"], "{value}");
+                assert_eq!(got, found, "{value}");
+            }
+            other => panic!("expected the context {value} refused, got {other:?}"),
+        }
+    }
+
+    let deciding = "[models]\njev = { decisions = \"~d\", endpoint = \"http://x/\", key_env = \"K\", context = 5 }\n[roles]\nrouting = [\"jev\"]\n";
+    match read_models(&scratch.write("models.toml", deciding), env(&[("K", "k")])) {
+        Err(ModelsFault::Mapping {
+            fault: KeyFault::Unexpected { key },
+            ..
+        }) => assert_eq!(key, ["models", "jev", "context"]),
+        other => panic!("expected a decisions model's context refused, got {other:?}"),
+    }
 }

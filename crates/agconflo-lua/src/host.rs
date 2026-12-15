@@ -15,7 +15,9 @@ use agconflo_core::{
 use mlua::prelude::*;
 
 use crate::behaviours::{Module, Script};
-use crate::models::{Asked, Chosen, ModelFailure, Offered, Part, Question, Roster, chosen};
+use crate::models::{
+    Answered, Asked, Chosen, ModelFailure, Offered, Part, Price, Question, Roster, Step, chosen,
+};
 
 /// What one activation's script may spend: instructions executed, bytes
 /// allocated and model calls made. Each activation has its own.
@@ -667,7 +669,7 @@ impl Completing {
 /// holds - once the window and the offer are seen to be the ones recorded, by
 /// type and content. A difference fails the activation before anything is sent.
 /// When they agree the activation goes on with the recorded contexts.
-// @A model's calls performed or refused and the next window composed,IMPL_HOST_YIELD,impl,[CREQ_HOST_OFFERS_DECLARED, CREQ_HOST_PERFORMS_CALLS, CREQ_HOST_NEXT_WINDOW, CREQ_HOST_WINDOW_WITH_REFUSALS, CREQ_HOST_ANSWERS_REFUSAL, CREQ_HOST_REFUSES_MALFORMED_CALL, CREQ_HOST_REPORTS_EXCHANGES, CREQ_HOST_ANSWERS_FROM_RECORD, CREQ_HOST_REFUSAL_FROM_RECORD, CREQ_HOST_REPLAY_DIVERGED, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_SPEND_LIMIT, CREQ_HOST_UNPRICEABLE_CALL, CREQ_RECORD_HOLDS_TOKENS, CREQ_HOST_EXCHANGE_NAMES_THE_MODEL],[DEC_EVERY_TURN_COUNTED, DEC_CALL_IS_AN_ACTIVATION, DEC_WINDOW_IS_A_CONTEXT, DEC_REFUSED_CALL_ANSWERED, DEC_UNREFUSED_CALLS_PERFORMED, DEC_CALLS_IN_ORDER, DEC_RECORD_AFTER_EACH_ANSWER, DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD, DEC_RECORD_HOLDS_REFUSED_CALLS]
+// @A model's calls performed or refused and the next window composed,IMPL_HOST_YIELD,impl,[CREQ_HOST_OFFERS_DECLARED, CREQ_HOST_PERFORMS_CALLS, CREQ_HOST_NEXT_WINDOW, CREQ_HOST_WINDOW_WITH_REFUSALS, CREQ_HOST_ANSWERS_REFUSAL, CREQ_HOST_REFUSES_MALFORMED_CALL, CREQ_HOST_REPORTS_EXCHANGES, CREQ_HOST_ANSWERS_FROM_RECORD, CREQ_HOST_REFUSAL_FROM_RECORD, CREQ_HOST_REPLAY_DIVERGED, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_SPEND_LIMIT, CREQ_HOST_UNPRICEABLE_CALL, CREQ_RECORD_HOLDS_TOKENS, CREQ_HOST_EXCHANGE_NAMES_THE_MODEL, CREQ_HOST_KEEPS_WHAT_IS_KNOWN],[DEC_EVERY_TURN_COUNTED, DEC_CALL_IS_AN_ACTIVATION, DEC_WINDOW_IS_A_CONTEXT, DEC_REFUSED_CALL_ANSWERED, DEC_UNREFUSED_CALLS_PERFORMED, DEC_CALLS_IN_ORDER, DEC_RECORD_AFTER_EACH_ANSWER, DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD, DEC_RECORD_HOLDS_REFUSED_CALLS]
 async fn complete(
     completing: &Completing,
     role: &str,
@@ -682,19 +684,14 @@ async fn complete(
     let mut window = prompt;
 
     let roster = &completing.roster;
-    let price = roster.first(role).and_then(|model| roster.price(model));
-    let paid = price.filter(|price| !price.free());
+    let mut step = Step::default();
     loop {
-        if price.is_none() && calls.made.get() >= completing.limits.model_calls {
-            calls.over_limit.set(true);
-            return Err(LuaError::runtime("model call limit exceeded"));
-        }
-        calls.made.set(calls.made.get() + 1);
-
         let cursor = calls.replayed.get();
         let (answer, made, refused) = if let Some(recorded) =
             completing.replay.exchanges.get(cursor)
         {
+            let model = recorded.model().or_else(|| roster.first(role));
+            counted(completing, model.and_then(|model| roster.price(model)))?;
             calls.replayed.set(cursor + 1);
             if !same(recorded.window(), &window) {
                 return Err(completing.fail(ScriptFailure::Diverged {
@@ -711,6 +708,10 @@ async fn complete(
                     offer: true,
                 }));
             }
+            if let Some(model) = recorded.model() {
+                step.resumed(roster, role, model);
+            }
+            step.answered(recorded.tokens());
             window = recorded.window().clone();
             (
                 recorded.answer().clone(),
@@ -718,21 +719,15 @@ async fn complete(
                 recorded.refused().to_vec(),
             )
         } else {
-            if paid.is_some() && completing.roster.spent_up() {
-                calls.over_spend.set(true);
-                return Err(LuaError::runtime("spending limit reached"));
-            }
-            let answered = match completing.roster.send(role, &parts, &offered).await {
-                Ok(answered) => answered,
-                Err(failure) => return Err(completing.fail(ScriptFailure::ModelFailed(failure))),
-            };
-            if let Some(price) = paid {
+            let answered = asked(completing, role, &mut step, &parts, &offered).await?;
+            if let Some(price) = roster.price(&answered.model).filter(|price| !price.free()) {
                 let Some(tokens) = answered.tokens else {
                     let role = role.to_owned();
                     return Err(completing.fail(ScriptFailure::Unpriceable { role }));
                 };
-                completing.roster.spend(price.of(tokens));
+                roster.spend(price.of(tokens));
             }
+            step.answered(answered.tokens);
             let tokens = answered.tokens;
             let checked = checked(&answered.calls, &completing.callees, issuing)?;
             let answer = Context::text(&mut issuing.borrow_mut(), declared.clone(), answered.text)
@@ -827,6 +822,70 @@ async fn complete(
             parts.push(Part::Result { call, output });
         }
         window = next;
+    }
+}
+
+/// One request counted against the activation's model call limit where
+/// `price`, its model's, is none - or the error of one over it, sending nothing.
+fn counted(completing: &Completing, price: Option<Price>) -> LuaResult<()> {
+    let calls = &completing.calls;
+    if price.is_none() && calls.made.get() >= completing.limits.model_calls {
+        calls.over_limit.set(true);
+        return Err(LuaError::runtime("model call limit exceeded"));
+    }
+    calls.made.set(calls.made.get() + 1);
+    Ok(())
+}
+
+/// The answer to `parts` offering `offered` for `role`, from the first model
+/// `step` does not know too small and on through the next after each refusal
+/// for length, each request bounded by its model - or the error ending it.
+// @A request refused for its length sent on to the next model,IMPL_HOST_MOVES_ON,impl,[CREQ_HOST_MOVES_ON, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_SPEND_LIMIT, CREQ_HOST_MODEL_FAILURE],[DEC_MOVE_ON_IN_THE_SAME_CALL, DEC_FIRST_MODEL_NOT_KNOWN_TOO_SMALL, DEC_PRICES_PER_MODEL, DEC_EVERY_TURN_COUNTED]
+async fn asked(
+    completing: &Completing,
+    role: &str,
+    step: &mut Step,
+    parts: &[Part],
+    offered: &[Offered],
+) -> LuaResult<Answered> {
+    let roster = &completing.roster;
+    let mut refusal = None;
+    loop {
+        let model = match roster.choose(role, step) {
+            Ok(Some(model)) => model,
+            Ok(None) => {
+                let failure = refusal.unwrap_or_else(|| ModelFailure::Outgrown {
+                    role: role.to_owned(),
+                    tokens: step.known(),
+                });
+                return Err(completing.fail(ScriptFailure::ModelFailed(failure)));
+            }
+            Err(failure) => return Err(completing.fail(ScriptFailure::ModelFailed(failure))),
+        };
+        let price = roster.price(&model);
+        counted(completing, price)?;
+        if price.is_some_and(|price| !price.free()) && roster.spent_up() {
+            completing.calls.over_spend.set(true);
+            return Err(LuaError::runtime("spending limit reached"));
+        }
+        match roster.send_to(role, &model, parts, offered).await {
+            Ok(answered) => return Ok(answered),
+            Err(ModelFailure::TooLong {
+                role,
+                model,
+                tokens,
+                message,
+            }) => {
+                step.refused(&model, tokens);
+                refusal = Some(ModelFailure::TooLong {
+                    role,
+                    model,
+                    tokens,
+                    message,
+                });
+            }
+            Err(failure) => return Err(completing.fail(ScriptFailure::ModelFailed(failure))),
+        }
     }
 }
 

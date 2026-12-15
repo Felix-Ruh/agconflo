@@ -439,3 +439,100 @@ component requirement whose subject is anything else.
      model's calls at no price.
    - **A record of version 8 read as naming no model.** Every exchange of a
      run resumed across the change counted at nothing.
+
+.. comp_req:: A request goes to the first model of its role not known too small for it
+   :id: CREQ_ROSTER_FIRST_THAT_FITS
+   :derived_from: FEAT_FIRST_MODEL_THAT_FITS
+   :allocated_to: COMP_MODEL_ROSTER
+   :ears_pattern: ubiquitous
+   :statement: Model roster shall choose for each request of a call the first model of its role that has not refused a request of that call and whose context, where it has one, is larger than what the call knows of the request's size.
+
+   ``DEC_FIRST_MODEL_NOT_KNOWN_TOO_SMALL``. Where none is left, the roster
+   says so and chooses none; a role mapped to no model or to a decisions
+   model fails as it would be sent.
+
+   Failure modes:
+
+   - **Always the first model.** Each turn of a long step refused before it
+     reaches the model that can take it.
+   - **A model holding exactly what is known chosen.** The next request,
+     which holds that and more, refused.
+   - **A model with no context passed over unasked.** A role whose models
+     give no size never reaches its first.
+
+.. comp_req:: An answer that a request is too long is told apart
+   :id: CREQ_ROSTER_TELLS_TOO_LONG
+   :derived_from: FEAT_OUTGROWN_REQUEST_MOVES_ON
+   :allocated_to: COMP_MODEL_ROSTER
+   :ears_pattern: unwanted
+   :statement: If a chat model answers a request with the status 400 and an error of the type exceed_context_size_error, then Model roster shall fail it as too long, carrying the role, the model, the tokens the answer reports and the answer.
+
+   ``DEC_TOO_LONG_READ_FROM_THE_ANSWER``. Every other failure stays the
+   provider's (``CREQ_ROSTER_PROVIDER_FAILURE``), a 400 of another type and
+   another status with that type among them.
+
+   Failure modes:
+
+   - **Any 400 taken as too long.** A malformed request sent again, its
+     failure reported against another model.
+   - **The reported size dropped.** A model whose context the answer just
+     ruled out asked again.
+
+.. comp_req:: A request refused as too long goes on to the next model
+   :id: CREQ_HOST_MOVES_ON
+   :derived_from: FEAT_OUTGROWN_REQUEST_MOVES_ON
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: unwanted
+   :statement: If a model refuses a request of a call as too long, then Script host shall send the same request to the model the roster chooses next, and fail the activation carrying that refusal only where none is left.
+
+   ``DEC_MOVE_ON_IN_THE_SAME_CALL``: within the same ``host.complete``, the
+   window and the offer byte for byte, each request counted and bounded by
+   the model it goes to (``DEC_PRICES_PER_MODEL``, ``DEC_EVERY_TURN_COUNTED``).
+   A call that knows its request too large for every model before any
+   refusal fails as outgrown.
+
+   Failure modes:
+
+   - **The refusal ending the activation.** The step fails where a later
+     model would have answered, the measured shape
+     (``EVD_STEP_OUTGREW_ITS_MODEL``).
+   - **A different request sent on.** The step redoes or loses what it did.
+   - **The next model's price ignored.** A paid model behind a free one
+     called past the spending limit.
+
+.. comp_req:: A call keeps what it knows of its requests' size
+   :id: CREQ_HOST_KEEPS_WHAT_IS_KNOWN
+   :derived_from: FEAT_FIRST_MODEL_THAT_FITS, FEAT_OUTGROWN_REQUEST_MOVES_ON
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When a request of a call is answered or refused as too long, Script host shall keep for the rest of that call the tokens reported and the models that refused, and pass over, resumed, the models before the one its record names.
+
+   What the roster chooses by (``CREQ_ROSTER_FIRST_THAT_FITS``). A request
+   holds the last one and its answer, so an answer's tokens are what the
+   next request holds at least.
+
+   Failure modes:
+
+   - **Forgotten between requests.** Each turn of a long step refused by the
+     first model again, and on one server swapping twice.
+   - **Kept past the call.** The next call of the activation, which may
+     fit, sent past the small model.
+   - **Not taken from the record.** A resumed step's first request refused
+     before it reaches the model the record says answered.
+
+.. comp_req:: A mapping gives each chat model's context
+   :id: CREQ_MODEL_MAP_READS_CONTEXTS
+   :derived_from: FEAT_FIRST_MODEL_THAT_FITS, FEAT_RUNNER_REFUSES_BEFORE_RUNNING
+   :allocated_to: COMP_MODEL_MAP
+   :ears_pattern: event
+   :statement: When a model mapping is read, Model map shall give the roster the context a chat model's table gives as a whole number of tokens above 0, and refuse the mapping at any other context or at one a decisions model is given.
+
+   ``context`` on a model's table, optional; a model without one is tried
+   until it refuses (``DEC_FIRST_MODEL_NOT_KNOWN_TOO_SMALL``).
+
+   Failure modes:
+
+   - **A context of 0 or a fraction read.** A model never chosen, or chosen
+     for a request it cannot hold.
+   - **A decisions model's context read and ignored.** A setting that does
+     nothing.

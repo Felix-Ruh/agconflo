@@ -8,7 +8,7 @@ machine's own, given with ``--models`` (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A model mapping defines models and names the ones each role is played by
    :id: USE_MODEL_MAPPING
    :written_in: models
-   :specified_by: CREQ_MODEL_MAP_ROLE_TO_MODEL, CREQ_MODEL_MAP_REFUSES_UNNAMESPACED, CREQ_MODEL_MAP_REFUSES_UNSET_VARIABLE, CREQ_MODEL_MAP_REFUSES_UNREADABLE, CREQ_MODEL_MAP_READS_PRICES, CREQ_MODEL_MAP_REFUSES_UNBOUNDED_PRICE, CREQ_HOST_SPEND_LIMIT, CREQ_MODEL_MAP_NAMES_UNPRICED_ROLE, CREQ_MODEL_MAP_REFUSES_BAD_ROLE
+   :specified_by: CREQ_MODEL_MAP_ROLE_TO_MODEL, CREQ_MODEL_MAP_REFUSES_UNNAMESPACED, CREQ_MODEL_MAP_REFUSES_UNSET_VARIABLE, CREQ_MODEL_MAP_REFUSES_UNREADABLE, CREQ_MODEL_MAP_READS_PRICES, CREQ_MODEL_MAP_REFUSES_UNBOUNDED_PRICE, CREQ_HOST_SPEND_LIMIT, CREQ_MODEL_MAP_NAMES_UNPRICED_ROLE, CREQ_MODEL_MAP_REFUSES_BAD_ROLE, CREQ_MODEL_MAP_READS_CONTEXTS, CREQ_HOST_MOVES_ON
 
    ``models`` defines each model under a name of the person's choosing, and
    ``roles`` gives each role the names of its models, the first preferred.
@@ -22,14 +22,17 @@ machine's own, given with ``--models`` (``DEC_USAGE_IS_A_NEED_TYPE``).
    manifest's ``model_calls``. The steps of a run follow the same prices: a
    mapping whose roles name only priced models holds a run to no count of
    steps, and one with a role naming a model without a price holds it to the
-   manifest's ``budget``.
+   manifest's ``budget``. ``context`` gives the tokens a model holds: a
+   request known to need as many or more goes past it to the next model of
+   its role, and a request a model refuses as too long goes on to the next
+   one the same.
 
    .. code-block:: toml
 
       spend = 5.0                 # the prices below are examples, not any provider's
       [models]
       sonnet = { model = "anthropic::claude-sonnet-5", price = { input = 3.0, output = 15.0 } }
-      qwen = { model = "openai::qwen3.8-27b-ridge", endpoint = "http://localhost:1234/v1/", key_env = "LM_API_TOKEN", price = { input = 0, output = 0 } }
+      qwen = { model = "openai::qwen3.8-27b-ridge", endpoint = "http://localhost:1234/v1/", key_env = "LM_API_TOKEN", price = { input = 0, output = 0 }, context = 65536 }
       mini = "openai::gpt-5-mini"
 
       [roles]

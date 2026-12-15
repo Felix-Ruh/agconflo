@@ -27,11 +27,12 @@ pub struct Roster {
 }
 
 /// One model the caller defined: what kind it is and how it is reached, and
-/// its price where it has one.
+/// its price and the tokens it holds where the caller gave them.
 #[derive(Clone, Debug)]
 struct Model {
     kind: Kind,
     price: Option<Price>,
+    context: Option<u64>,
 }
 
 /// A chat model, by the name the client resolves, or a decisions model.
@@ -108,6 +109,7 @@ impl Roster {
         let model = Model {
             kind: Kind::Chat(called.to_owned()),
             price: None,
+            context: None,
         };
         self.models.insert(name.to_owned(), model);
         self
@@ -126,6 +128,7 @@ impl Roster {
         let model = Model {
             kind: Kind::Decisions(decider),
             price: None,
+            context: None,
         };
         self.models.insert(name.to_owned(), model);
         self
@@ -177,6 +180,52 @@ impl Roster {
         self.models.contains_key(name)
     }
 
+    /// The tokens the model defined as `name` holds, where the caller said.
+    pub fn context(&self, name: &str) -> Option<u64> {
+        self.models.get(name).and_then(|model| model.context)
+    }
+
+    /// The same roster, the model `name` holding requests of fewer than
+    /// `tokens` tokens; a name no model is defined under is left as it is.
+    pub fn holding(mut self, name: &str, tokens: u64) -> Self {
+        if let Some(model) = self.models.get_mut(name) {
+            model.context = Some(tokens);
+        }
+        self
+    }
+
+    /// The model the next request of `step` for `role` goes to: the first the
+    /// role is mapped to that `step` does not know too small - `None` where
+    /// none is left - or the failure of a role mapped to none or to decisions.
+    // @The first model of a role not known too small,IMPL_MODELS_CHOOSE,impl,[CREQ_ROSTER_FIRST_THAT_FITS],[DEC_FIRST_MODEL_NOT_KNOWN_TOO_SMALL, DEC_CHOSEN_BY_SIZE_ALONE]
+    pub(crate) fn choose(&self, role: &str, step: &Step) -> Result<Option<String>, ModelFailure> {
+        let (_, first) = self.first_of(role)?;
+        if matches!(first.kind, Kind::Decisions(_)) {
+            return Err(ModelFailure::KindMismatch {
+                role: role.to_owned(),
+                decisions: true,
+            });
+        }
+        let names = self.roles.get(role).map(Vec::as_slice).unwrap_or_default();
+        Ok(names
+            .iter()
+            .find(|name| {
+                let context = self.models.get(*name).and_then(|model| model.context);
+                !step.refused.contains(*name) && context.is_none_or(|tokens| tokens > step.known)
+            })
+            .cloned())
+    }
+
+    /// Where `role` is mapped to `model` behind others, those others; none
+    /// otherwise.
+    fn before(&self, role: &str, model: &str) -> &[String] {
+        let names = self.roles.get(role).map(Vec::as_slice).unwrap_or_default();
+        names
+            .iter()
+            .position(|name| name == model)
+            .map_or(&[], |at| &names[..at])
+    }
+
     /// The name of the first model `role` is mapped to, or `None` for a role
     /// mapped to none.
     pub fn first(&self, role: &str) -> Option<&str> {
@@ -225,34 +274,34 @@ impl Roster {
             .map(|answered| answered.text)
     }
 
-    /// Send the model `role` is mapped to `window`, offering it `offer`, and
-    /// return what it answered: its text, and every call it made.
-    ///
-    /// Each part goes as the message it is, and no text goes that is not the
-    /// rendering of one of the window's or the offer's contexts, whole and byte
-    /// for byte: no system prompt, no instructions, nothing trimmed. A window of
-    /// one user part is one user message holding its rendering. With nothing
-    /// offered, no tools are sent.
-    ///
-    /// With something offered, the window's last message and the one before
-    /// its last answer are marked for the provider's cache, where the
-    /// provider's format has a place for a mark; with nothing offered, no
-    /// message is marked.
-    ///
-    /// The answer's text is the text the provider sent, which excludes any
-    /// reasoning the model reports separately, and is empty when the response
-    /// holds none - as it does beside a call in OpenAI's format. Its calls come
-    /// back in the order it made them, unjudged.
-    ///
-    /// A role mapped to nothing fails before anything is sent.
-    // @One role one model and every part as it is,IMPL_MODELS_CALL,impl,[CREQ_ROSTER_ROLE_TO_MODEL, CREQ_ROSTER_CONTEXTS_WHOLE, CREQ_ROSTER_UNMAPPED_ROLE, CREQ_ROSTER_PROVIDER_FAILURE, CREQ_ROSTER_ANSWER_AS_SENT, CREQ_ROSTER_REPORTS_TOKENS, CREQ_ROSTER_SAYS_WHICH_MODEL],[DEC_WINDOW_IS_A_CONTEXT, DEC_ANSWER_AS_SENT, DEC_MODELS_BY_ROLE, DEC_RECORD_HOLDS_THE_MODEL]
+    /// [`Roster::send_to`] the first model `role` is mapped to.
+    #[cfg(test)]
     pub(crate) async fn send(
         &self,
         role: &str,
         window: &[Part],
         offer: &[Offered],
     ) -> Result<Answered, ModelFailure> {
-        let (name, model) = self.first_of(role)?;
+        let model = self.first(role).unwrap_or_default().to_owned();
+        self.send_to(role, &model, window, offer).await
+    }
+
+    /// Send the model defined as `model`, for `role`, the parts of `window` as
+    /// their messages and `offer` as tools, and return what it answered - or
+    /// the failure: the provider's, or that it holds no request so long.
+    // @One model and every part as it is,IMPL_MODELS_CALL,impl,[CREQ_ROSTER_ROLE_TO_MODEL, CREQ_ROSTER_CONTEXTS_WHOLE, CREQ_ROSTER_UNMAPPED_ROLE, CREQ_ROSTER_PROVIDER_FAILURE, CREQ_ROSTER_ANSWER_AS_SENT, CREQ_ROSTER_REPORTS_TOKENS, CREQ_ROSTER_SAYS_WHICH_MODEL, CREQ_ROSTER_TELLS_TOO_LONG],[DEC_WINDOW_IS_A_CONTEXT, DEC_ANSWER_AS_SENT, DEC_MODELS_BY_ROLE, DEC_RECORD_HOLDS_THE_MODEL, DEC_TOO_LONG_READ_FROM_THE_ANSWER]
+    pub(crate) async fn send_to(
+        &self,
+        role: &str,
+        model: &str,
+        window: &[Part],
+        offer: &[Offered],
+    ) -> Result<Answered, ModelFailure> {
+        let Some((name, model)) = self.models.get_key_value(model) else {
+            return Err(ModelFailure::Unmapped {
+                role: role.to_owned(),
+            });
+        };
         let Kind::Chat(called) = &model.kind else {
             return Err(ModelFailure::KindMismatch {
                 role: role.to_owned(),
@@ -292,10 +341,18 @@ impl Roster {
                     model: name.to_owned(),
                 })
             }
-            Err(error) => Err(ModelFailure::Provider {
-                role: role.to_owned(),
-                status: error.status().map(|status| status.as_u16()),
-                message: error.to_string(),
+            Err(error) => Err(match too_long(&error) {
+                Some(tokens) => ModelFailure::TooLong {
+                    role: role.to_owned(),
+                    model: name.to_owned(),
+                    tokens,
+                    message: error.to_string(),
+                },
+                None => ModelFailure::Provider {
+                    role: role.to_owned(),
+                    status: error.status().map(|status| status.as_u16()),
+                    message: error.to_string(),
+                },
             }),
         }
     }
@@ -635,6 +692,62 @@ fn answer_as_sent(raw: &serde_json::Value) -> Option<String> {
     (!texts.is_empty()).then(|| texts.concat())
 }
 
+/// Where `error` is a model's answer that a request is too long for it, the
+/// request's tokens as the answer reports them, if it does; `None` otherwise.
+// @A request too long told by its answer's error type,IMPL_MODELS_TOO_LONG,impl,[CREQ_ROSTER_TELLS_TOO_LONG],[DEC_TOO_LONG_READ_FROM_THE_ANSWER]
+fn too_long(error: &genai::Error) -> Option<Option<u64>> {
+    use genai::webc::Error as Web;
+    let (status, body) = match error {
+        genai::Error::WebModelCall { webc_error, .. }
+        | genai::Error::WebAdapterCall { webc_error, .. } => match webc_error {
+            Web::ResponseFailedStatus { status, body, .. } => (*status, body),
+            _ => return None,
+        },
+        genai::Error::HttpError { status, body, .. } => (*status, body),
+        _ => return None,
+    };
+    let answer: serde_json::Value = serde_json::from_str(body).ok()?;
+    let refused = &answer["error"];
+    (status.as_u16() == 400 && refused["type"] == "exceed_context_size_error")
+        .then(|| refused["n_prompt_tokens"].as_u64())
+}
+
+/// What one model call knows of the size of its next request, and the models
+/// that refused one of its requests as too long.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Step {
+    known: u64,
+    refused: std::collections::HashSet<String>,
+}
+
+impl Step {
+    /// The step, its last request and its answer having taken `tokens`.
+    pub(crate) fn answered(&mut self, tokens: Option<Tokens>) {
+        if let Some(tokens) = tokens {
+            self.known = self.known.max(tokens.input + tokens.output);
+        }
+    }
+
+    /// The step, the model `model` having refused its request of `tokens`
+    /// tokens, where the refusal said, as too long.
+    pub(crate) fn refused(&mut self, model: &str, tokens: Option<u64>) {
+        self.refused.insert(model.to_owned());
+        self.known = self.known.max(tokens.unwrap_or(0));
+    }
+
+    /// The step, resumed at a request `roster`'s `model` answered for `role`,
+    /// every model before it in the role's order passed over.
+    pub(crate) fn resumed(&mut self, roster: &Roster, role: &str, model: &str) {
+        self.refused
+            .extend(roster.before(role, model).iter().cloned());
+    }
+
+    /// What is known of the size of the step's next request, in tokens.
+    pub(crate) fn known(&self) -> u64 {
+        self.known
+    }
+}
+
 /// Why a model call failed.
 // @A model call's failure as values,IMPL_MODELS_FAILURE,impl,[CREQ_ROSTER_PROVIDER_FAILURE, CREQ_ROSTER_UNMAPPED_ROLE],[DEC_FAILURES_NON_EXHAUSTIVE]
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -674,6 +787,24 @@ pub enum ModelFailure {
         /// answered it.
         message: String,
     },
+    /// The model answered that the request is too long for it.
+    TooLong {
+        /// The role the script called.
+        role: String,
+        /// The name the caller defined the model under.
+        model: String,
+        /// The request's tokens, where the answer said.
+        tokens: Option<u64>,
+        /// The answer as `genai` reports it.
+        message: String,
+    },
+    /// No model the role is mapped to is left that could take the request.
+    Outgrown {
+        /// The role the script called.
+        role: String,
+        /// What is known of the request's size, in tokens.
+        tokens: u64,
+    },
 }
 
 impl fmt::Display for ModelFailure {
@@ -708,6 +839,28 @@ impl fmt::Display for ModelFailure {
                 status: None,
                 message,
             } => write!(f, "the model for {role} could not be reached: {message}"),
+            Self::TooLong {
+                role,
+                model,
+                tokens: Some(tokens),
+                message,
+            } => write!(
+                f,
+                "the model {model} for {role} holds no request of {tokens} tokens: {message}"
+            ),
+            Self::TooLong {
+                role,
+                model,
+                tokens: None,
+                message,
+            } => write!(
+                f,
+                "the model {model} for {role} holds no request so long: {message}"
+            ),
+            Self::Outgrown { role, tokens } => write!(
+                f,
+                "no model the role {role} is mapped to holds a request of more than {tokens} tokens"
+            ),
         }
     }
 }
@@ -802,7 +955,10 @@ impl Stub {
                 }
                 drop(log);
                 let reply = if repeat { &replies[0] } else { &replies[index] };
+                let status = reply.refused.as_ref().map_or(status, |(status, _)| *status);
                 let reply = if let Some(body) = &refusal {
+                    body.clone()
+                } else if let Some((_, body)) = &reply.refused {
                     body.clone()
                 } else if status != 200 {
                     serde_json::json!({"error": {"message": "the stub refused", "type": "stub"}})
@@ -844,6 +1000,7 @@ pub(crate) struct Reply {
     text: String,
     calls: Vec<(String, String, String)>,
     answers: String,
+    refused: Option<(u16, String)>,
 }
 
 #[cfg(test)]
@@ -854,7 +1011,25 @@ impl Reply {
             text: text.to_owned(),
             calls: Vec::new(),
             answers: "{}".to_owned(),
+            refused: None,
         }
+    }
+
+    /// A refusal with `status` and `body`, as it is.
+    pub(crate) fn refusal(status: u16, body: &str) -> Self {
+        Self {
+            refused: Some((status, body.to_owned())),
+            ..Self::text("")
+        }
+    }
+
+    /// llama.cpp's refusal of a request of `tokens` tokens by a model holding
+    /// `context`, as the local server sends it.
+    pub(crate) fn too_long(tokens: u64, context: u64) -> Self {
+        let body = format!(
+            "{{\"error\":{{\"code\":400,\"message\":\"request ({tokens} tokens) exceeds the available context size ({context} tokens), try increasing it\",\"type\":\"exceed_context_size_error\",\"n_prompt_tokens\":{tokens},\"n_ctx\":{context}}}}}"
+        );
+        Self::refusal(400, &body)
     }
 
     /// A decisions reply whose `answers` are `answers`, JSON text as the
@@ -1899,5 +2074,108 @@ fn refused_call_sent_as_made() {
             [("call_1".to_owned(), refusal.to_owned())],
             "{body}"
         );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn chosen_by_what_is_known() {
+    let roster = Roster::new(client_for(&nowhere()))
+        .chat("small", "openai::small")
+        .chat("open", "openai::open")
+        .chat("large", "openai::large")
+        .holding("small", 65_536)
+        .holding("large", 409_600)
+        .role("asking", &["small", "open", "large"])
+        .role("sized", &["small", "large"]);
+    let chosen = |role: &str, step: &Step| roster.choose(role, step).expect("a chat role");
+
+    let mut step = Step::default();
+    assert_eq!(chosen("asking", &step).as_deref(), Some("small"));
+    step.answered(Some(Tokens {
+        input: 65_000,
+        output: 536,
+    }));
+    assert_eq!(
+        chosen("asking", &step).as_deref(),
+        Some("open"),
+        "a model holding no more than what is known is passed over"
+    );
+    assert_eq!(chosen("sized", &step).as_deref(), Some("large"));
+    step.refused("open", None);
+    assert_eq!(
+        chosen("asking", &step).as_deref(),
+        Some("large"),
+        "a model giving no context is passed over once it refused"
+    );
+    step.refused("large", Some(500_000));
+    assert_eq!(chosen("asking", &step), None);
+    assert_eq!(step.known(), 500_000);
+
+    let mut resumed = Step::default();
+    resumed.resumed(&roster, "asking", "large");
+    assert_eq!(chosen("asking", &resumed).as_deref(), Some("large"));
+    assert_eq!(
+        Roster::new(client_for(&nowhere())).choose("absent", &Step::default()),
+        Err(ModelFailure::Unmapped {
+            role: "absent".to_owned()
+        })
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn too_long_told_apart() {
+    let prompt = note(&mut IdSource::new(), "note", "question");
+    let window = [Part::User(prompt)];
+    let sent = |stub: &Stub| {
+        let roster = Roster::new(client_for(&stub.base)).map("asking", "openai::m");
+        block(roster.send_to("asking", "openai::m", &window, &[]))
+    };
+
+    let refused = Stub::replying(vec![Reply::too_long(70_024, 65_536)]);
+    match sent(&refused) {
+        Err(ModelFailure::TooLong {
+            role,
+            model,
+            tokens,
+            message,
+        }) => {
+            assert_eq!(
+                (role.as_str(), model.as_str(), tokens),
+                ("asking", "openai::m", Some(70_024))
+            );
+            assert!(
+                message.contains("exceeds the available context size"),
+                "{message}"
+            );
+        }
+        other => panic!("expected the refusal told as too long, got {other:?}"),
+    }
+
+    let unsized_refusal =
+        r#"{"error":{"code":400,"message":"too long","type":"exceed_context_size_error"}}"#;
+    let sizeless = Stub::replying(vec![Reply::refusal(400, unsized_refusal)]);
+    assert!(matches!(
+        sent(&sizeless),
+        Err(ModelFailure::TooLong { tokens: None, .. })
+    ));
+
+    for (status, body) in [
+        (
+            400,
+            r#"{"error":{"code":400,"message":"bad","type":"invalid_request_error"}}"#,
+        ),
+        (
+            500,
+            r#"{"error":{"code":500,"message":"too long","type":"exceed_context_size_error"}}"#,
+        ),
+        (400, "not JSON"),
+    ] {
+        let other = Stub::replying(vec![Reply::refusal(status, body)]);
+        match sent(&other) {
+            Err(ModelFailure::Provider { status: got, .. }) => assert_eq!(got, Some(status)),
+            other => panic!("expected {status} {body} carried as the provider's, got {other:?}"),
+        }
     }
 }
