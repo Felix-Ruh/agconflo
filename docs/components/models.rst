@@ -659,3 +659,27 @@ component requirement whose subject is anything else.
      held apart for nothing.
    - **A decisions model's device read and ignored.** A setting that does
      nothing.
+
+.. comp_req:: An exchange's reasoning and time are recorded and read back
+   :id: CREQ_RECORD_HOLDS_REASONING_AND_TIME
+   :derived_from: FEAT_CALL_REASONING_AND_TIME_RECORDED
+   :allocated_to: COMP_RUN_RECORD
+   :ears_pattern: event
+   :statement: When an exchange is recorded, Run record shall hold the reasoning and the time it was reported with, and give both back as they were when the record is read.
+
+   ``DEC_RECORD_HOLDS_REASONING_AND_TIME``: written as ``reasoning`` and
+   ``milliseconds`` in the exchange's entry, at the record's version 10.
+
+   Failure modes:
+
+   - **Dropped on reading.** The record written after a resume has lost
+     what the one before it held.
+   - **The text changed by the format.** A reasoning with a carriage
+     return, a control character or three quotes read back as another.
+   - **An empty reasoning read as none, or none as an empty one.** What the
+     provider sent and what it did not told apart no longer.
+   - **A record of version 9 read as holding none.** A record of another
+     version resumed as this one, where it is refused as every earlier
+     change of the record had it.
+   - **A time not written as a record writes a number read all the same.**
+     A damaged record resumed with a time nobody measured.

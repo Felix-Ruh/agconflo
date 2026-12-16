@@ -713,3 +713,46 @@ unless they are set where the script runs (``EVD_LUA_HOOK_PER_THREAD``).
 
    Catches: a priced model's request counted against the limit on models
    given no price, which ends the fallback before it is asked.
+
+.. test_case:: An exchange's reasoning and time are recorded and read back
+   :id: TEST_RECORD_REASONING_AND_TIME_KEPT
+   :verifies: CREQ_RECORD_HOLDS_REASONING_AND_TIME
+   :test_kind: positive
+   :coverage: partial
+
+   Three exchanges: one with a reasoning of several lines and a time, one
+   timed at nothing with no reasoning, one with neither. The record writes
+   ``reasoning`` and ``milliseconds`` where they were given, the reasoning
+   as its lines, and nothing where they were not; resumed, each exchange
+   gives back what it was given, and the record written again is the same
+   text.
+
+   Catches: dropped on reading; none read as an empty reasoning.
+
+.. test_case:: Any reasoning and any time come back as written
+   :id: TEST_RECORD_REASONING_KEPT_EXACTLY
+   :verifies: CREQ_RECORD_HOLDS_REASONING_AND_TIME
+   :test_kind: property
+   :coverage: partial
+
+   Generated reasonings, made of awkward texts around one another, and any
+   time a 64-bit number holds: each comes back from the resumed record as it
+   was, and the record written again is the same text.
+
+   Catches: the text changed by the format; an empty reasoning read as
+   none.
+
+.. test_case:: A damaged reasoning or time is refused where it is written
+   :id: TEST_RECORD_MALFORMED_REASONING_AND_TIME_REFUSED
+   :verifies: CREQ_RECORD_HOLDS_REASONING_AND_TIME, CREQ_RECORD_REFUSES_UNREADABLE
+   :test_kind: error_path
+   :coverage: partial
+
+   A time written ``1.5``, ``01``, ``-3``, past 64 bits or empty is refused
+   as no number at its line and column; one written as a TOML integer, and a
+   reasoning written as a number or an array, as of the wrong type; a key
+   beside them no record holds as unexpected; and a record of the version
+   before as of another version. The undamaged record resumes.
+
+   Catches: a time not written as a record writes a number read all the
+   same; a record of version 9 read as holding none.

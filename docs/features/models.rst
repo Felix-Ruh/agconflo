@@ -20,14 +20,16 @@ Three statements are ``ubiquitous`` - which model answers, what it is shown and
 what comes back are true of every call - and two ``unwanted``; of the two
 added for what calls cost, one of each, and of the two added for what steps
 cost, one of each. Of the four added for a role played by models in order, two
-are ``ubiquitous``, one ``unwanted`` and one ``optional``.
+are ``ubiquitous``, one ``unwanted`` and one ``optional``. The one added for a
+call's reasoning and time is ``ubiquitous``.
 
 The feature's architecture follows them. It realises those five requirements
 and names the components they are divided between, which are defined in
 ``components/models``. The two bounding calls by what they cost have an
 architecture of their own, ``ARCH_MODEL_COST``, and so have the two bounding
-steps, ``ARCH_STEP_COST``, and the four of a role's models in order,
-``ARCH_MODEL_PREFERENCES``.
+steps, ``ARCH_STEP_COST``, the four of a role's models in order,
+``ARCH_MODEL_PREFERENCES``, and the one of a call's reasoning and time,
+``ARCH_CALL_REASONING_AND_TIME``.
 
 .. feat_req:: A script's call goes to the model its caller chose for the role
    :id: FEAT_MODEL_BY_ROLE
@@ -367,3 +369,33 @@ steps, ``ARCH_STEP_COST``, and the four of a role's models in order,
    ``DEC_TOO_LONG_READ_FROM_THE_ANSWER``, ``DEC_SWITCHED_PER_DEVICE``,
    ``DEC_MODELS_LISTED_BY_ROLE``, ``DEC_PRICES_PER_MODEL``,
    ``DEC_RECORD_HOLDS_THE_MODEL`` and ``DEC_RECORD_HOLDS_THE_REFUSERS``.
+
+.. feat_req:: Each model call's reasoning and time are recorded
+   :id: FEAT_CALL_REASONING_AND_TIME_RECORDED
+   :derived_from: STKH_MODEL_CALLS_READ_BACK
+   :ears_pattern: ubiquitous
+   :verification_method: test
+   :statement: Agconflo shall record with each model call's answer the reasoning its provider sent beside it and how long the call took.
+
+   The parent's reasoning and time. Its tokens are recorded with each
+   answer already, for what a run spends (``CREQ_RECORD_HOLDS_TOKENS``), and
+   this asks nothing more of them. Recorded is where a reviewer reads a run
+   afterwards, and what a resumed run carries on.
+
+   It can be false while the parent holds: a run whose reasoning and times
+   are logged outside the engine, by whatever stands between it and the
+   provider, and found again by matching the log to the record by hand.
+
+.. feat_arch:: A call's reasoning and time split across the roster, the host and the record
+   :id: ARCH_CALL_REASONING_AND_TIME
+   :realises: FEAT_CALL_REASONING_AND_TIME_RECORDED
+   :uses: COMP_MODEL_ROSTER, COMP_SCRIPT_HOST, COMP_RUN_RECORD
+   :statement: Agconflo shall allocate recording a model call's reasoning and time to the model roster, the script host and the run record.
+
+   - The model roster gives back with each answer the reasoning its
+     provider sent beside it, and how long the request that was answered
+     took.
+   - The script host reports both with the exchange.
+   - The run record keeps them and gives them back.
+
+   The decisions it is built against: ``DEC_RECORD_HOLDS_REASONING_AND_TIME``.

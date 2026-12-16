@@ -156,3 +156,37 @@ interface, with a token held outside the repository.
    ``coroutine.yield`` into its poller at that moment, so removing the global
    once the host functions exist takes it from scripts without taking it from
    ``mlua``: every model case passed with it removed.
+
+The rest were taken on 2026-12-17 for a model call's reasoning and time,
+against the local model server (``TOOL_MODEL_SERVER``) and with
+``agconflo-core`` at ``c026ca7`` and after it.
+
+.. evd:: The local server sent a model's reasoning, and no record kept it
+   :id: EVD_REASONING_IN_NO_RECORD
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: TOOL_MODEL_SERVER
+   :observation: On c026ca7 a run of the issue workflow's three-step message stage on the local model wrote a record holding each exchange's tokens and no line with the word reasoning, while the server sends reasoning_content beside each answer.
+
+   One request to the server, asking whether 91 is prime, came back with
+   ``"content": "NO"`` and ``"reasoning_content": "91 = 7 × 13. Not prime."``
+   in ``choices[0].message``, and with ``usage`` holding ``prompt_tokens``
+   43, ``completion_tokens`` 16 and ``total_tokens`` 59, but no count of
+   reasoning tokens. The stage's record named for each exchange ``answer``,
+   ``calls``, ``model``, ``offer``, ``role``, ``tokens`` and ``window``,
+   tokens 403 and 362, 322 and 285, 408 and 754, and ``grep -c -i
+   reasoning`` on it gave 0. The same stage run with the reasoning recorded
+   held 500 to 1,419 characters of it for each exchange, and the same
+   request tokens, 403, 322 and 408.
+
+.. evd:: A record holding long reasoning was written and read in milliseconds
+   :id: EVD_RECORD_WITH_REASONING_MEASURED
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: A debug build of agconflo-core wrote a record of 100 exchanges, each with 24,000 characters of reasoning, as 2.4 MB in 35 ms and resumed it in 129 ms; without the reasoning the record was 25 KB, written in 3 ms.
+
+   Thirty exchanges of 24,000 characters made 0.73 MB, written in 11 ms and
+   resumed in 39 ms, and thirty of 90,000 made 2.7 MB, in 33 ms and 136 ms.
+   Each record written again after its resume was the same text. A record
+   is written whole after every answer, and the local model's calls take
+   seconds to minutes (``EVD_GENAI_REAL_LOCAL_MODEL``).

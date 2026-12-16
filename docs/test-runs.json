@@ -1875,6 +1875,15 @@
           "title": "agconflo-core record::identifiers_only_with_a_source",
           "type": "test_run"
         },
+        "RUN_RECORD_MALFORMED_REASONING_AND_TIME_REFUSED": {
+          "executes": [
+            "TEST_RECORD_MALFORMED_REASONING_AND_TIME_REFUSED"
+          ],
+          "id": "RUN_RECORD_MALFORMED_REASONING_AND_TIME_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::malformed_reasoning_and_time_refused",
+          "type": "test_run"
+        },
         "RUN_RECORD_MODEL_KEPT": {
           "executes": [
             "TEST_RECORD_MODEL_KEPT"
@@ -1900,6 +1909,24 @@
           "id": "RUN_RECORD_OUTSTANDING_NOT_CHARGED_AGAIN",
           "test_outcome": "passed",
           "title": "agconflo-core record::outstanding_not_charged_again",
+          "type": "test_run"
+        },
+        "RUN_RECORD_REASONING_AND_TIME_KEPT": {
+          "executes": [
+            "TEST_RECORD_REASONING_AND_TIME_KEPT"
+          ],
+          "id": "RUN_RECORD_REASONING_AND_TIME_KEPT",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::reasoning_and_time_kept",
+          "type": "test_run"
+        },
+        "RUN_RECORD_REASONING_KEPT_EXACTLY": {
+          "executes": [
+            "TEST_RECORD_REASONING_KEPT_EXACTLY"
+          ],
+          "id": "RUN_RECORD_REASONING_KEPT_EXACTLY",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::reasoning_kept_exactly",
           "type": "test_run"
         },
         "RUN_RECORD_REFUSED_CALLS_KEPT": {

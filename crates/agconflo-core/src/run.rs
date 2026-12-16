@@ -655,7 +655,7 @@ impl RefusedCall {
 /// window a model call was made with, the answer, the calls the answer made,
 /// each whole - the provider's identifier, the node type and the contexts it was
 /// made with - and the calls of it that were refused.
-// @An exchange of contexts,TRACE_RUN_EXCHANGE_VALUE,trace,[],[DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS]
+// @An exchange of contexts,TRACE_RUN_EXCHANGE_VALUE,trace,[],[DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_HOLDS_REASONING_AND_TIME]
 #[derive(Clone, Debug)]
 pub struct Exchange {
     offer: Vec<Context>,
@@ -667,6 +667,8 @@ pub struct Exchange {
     model: Option<String>,
     outgrown: Vec<String>,
     tokens: Option<Tokens>,
+    reasoning: Option<String>,
+    milliseconds: Option<u64>,
 }
 
 /// The tokens a provider reported a model call took: those it read, and those
@@ -693,6 +695,8 @@ impl Exchange {
             model: None,
             outgrown: Vec::new(),
             tokens: None,
+            reasoning: None,
+            milliseconds: None,
         }
     }
 
@@ -739,6 +743,30 @@ impl Exchange {
     /// The tokens its provider reported, if it reported them.
     pub fn tokens(&self) -> Option<Tokens> {
         self.tokens
+    }
+
+    /// The same exchange, its provider having sent `reasoning` beside the answer.
+    pub fn thinking(mut self, reasoning: &str) -> Self {
+        self.reasoning = Some(reasoning.to_owned());
+        self
+    }
+
+    /// The reasoning its provider sent beside the answer, if it sent any.
+    pub fn reasoning(&self) -> Option<&str> {
+        self.reasoning.as_deref()
+    }
+
+    /// The same exchange, the request that was answered having taken
+    /// `milliseconds`.
+    pub fn lasting(mut self, milliseconds: u64) -> Self {
+        self.milliseconds = Some(milliseconds);
+        self
+    }
+
+    /// How long the request that was answered took, in milliseconds, if it is
+    /// known.
+    pub fn milliseconds(&self) -> Option<u64> {
+        self.milliseconds
     }
 
     /// The same exchange, its answer also making `refused`, which was refused.

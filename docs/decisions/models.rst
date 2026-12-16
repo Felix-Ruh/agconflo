@@ -483,3 +483,34 @@ not exist yet.
    ``DEC_EVERY_TURN_COUNTED`` counts; and inferring the refusals from the
    models before the one that answered, which counts a model passed over
    for its context, unasked, as a request sent.
+
+.. dec:: An exchange is recorded with the reasoning beside its answer and the time it took
+   :id: DEC_RECORD_HOLDS_REASONING_AND_TIME
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_REASONING_IN_NO_RECORD, EVD_RECORD_WITH_REASONING_MEASURED
+   :statement: Agconflo shall record with each exchange the reasoning its provider sent beside the answer and the milliseconds its answered request took, as a text and a number in the exchange's entry, at a record version of its own.
+
+   The local server sends a model's reasoning beside its answer, and no
+   record kept it (``EVD_REASONING_IN_NO_RECORD``). It is not a context: no
+   step is given it, so it takes no identifier from the run's source and
+   joins no window. It is written as ``reasoning`` in the exchange's entry,
+   a text of several lines written as its lines, and the time as
+   ``milliseconds``, a decimal string as every number of a record is.
+   Either is left out where it is not known, as the role, the model and the
+   tokens are; a reasoning the provider sent empty is kept empty. Written
+   whole after every answer, a record holding long reasoning stays a matter
+   of milliseconds to write and read (``EVD_RECORD_WITH_REASONING_MEASURED``).
+
+   The version goes to 10, and a record of version 9 is refused as another
+   version, as every earlier change of the record was, though read as
+   holding none it would say nothing false: an older engine given a new
+   record then names the version, and not a key it does not know. Of the
+   branches of one round changing the record, merged one by one, each takes
+   the next version.
+
+   Lost: a context of its own for the reasoning, an identifier for bytes no
+   step is given, held by the run as if wired; the reasoning beside the
+   exchange on the event rather than in it, the exchange then in two places
+   for no gain in reading; and a file of its own beside the record, matched
+   to it by hand, which is what a logger in front of the model server gave.
