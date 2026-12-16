@@ -20,6 +20,18 @@ is said on the binding that carries it.
    instance's other inputs are read from the pass the list was made on, as any
    input made on passes enclosing an instance's own is.
 
+.. feat_req:: A binding taken part by part where it cannot be is rejected
+   :id: FEAT_EACH_WIRING_CHECKED
+   :derived_from: STKH_EACH_ITEM, STKH_WIRING_CHECKED
+   :ears_pattern: unwanted
+   :verification_method: test
+   :statement: If an instance takes more than one input part by part or takes part by part what is not a node's output or is a router's instance taking an input part by part, then Agconflo shall reject that workflow.
+
+   ``DEC_EACH_ONCE_OF_A_NODE_OUTPUT``. Each of these, left to run, does
+   something nobody wrote: a second input taken part by part is given whole
+   (``EVD_TWO_EACH_SILENTLY_WRONG``), a first context is a text with no part,
+   and a router running once per part would take a branch per part.
+
 .. feat_arch:: Running a step for each item is answered by the scheduler and composed by the caller
    :id: ARCH_EACH_ITEM
    :realises: FEAT_EACH_PART_ON_A_PASS
@@ -46,3 +58,15 @@ is said on the binding that carries it.
    ``DEC_EACH_PART_ON_A_PASS`` the scheduler; ``DEC_GATHERING_COMPOSED_BY_THE_CALLER``,
    ``DEC_GATHERING_UNCOUNTED`` and ``DEC_NO_GATHERING_WITHOUT_PROGRESS`` the run,
    the script host and the runner; ``DEC_RECORD_HOLDS_GATHERINGS`` the record.
+
+.. feat_arch:: A binding taken part by part where it cannot be is found by the wiring validator
+   :id: ARCH_EACH_WIRING_CHECKED
+   :realises: FEAT_EACH_WIRING_CHECKED
+   :uses: COMP_WIRING_VALIDATOR, COMP_WIRING_DEFECT
+   :statement: Agconflo shall allocate rejecting a binding taken part by part where it cannot be to the wiring validator and the wiring defect.
+
+   The validator finds it with the definition's other defects
+   (``DEC_EACH_ONCE_OF_A_NODE_OUTPUT``), and the defect carries the instance,
+   and the parameter where one binding is at fault, as values. A run of the
+   workflow is refused as for any wiring defect, and ``agconflo check`` names
+   it.

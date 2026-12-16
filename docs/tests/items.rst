@@ -36,3 +36,22 @@ checked.
 
    Catches: ``each`` dropped on the way back, which reads back as a step run
    once with the whole list.
+
+.. test_case:: A binding taken part by part where it cannot be is a defect
+   :id: TEST_WIRING_EACH_CHECKED
+   :verifies: CREQ_VALIDATOR_EACH_ONCE, CREQ_VALIDATOR_EACH_OF_AN_OUTPUT
+   :test_kind: error_path
+   :coverage: full
+
+   One definition holding every misplaced ``each``: an instance taking two
+   inputs part by part, one taking a router's input so, one whose binding
+   declares a first context, and a router's instance taking its input so.
+   Every one is reported at once in the definition's order, the first as one
+   defect naming both inputs and no parameter, the others each naming its
+   instance and parameter, with the messages a person reads. The control: one
+   binding of a node's output taken part by part beside another taken whole
+   reports nothing.
+
+   Catches: a second input taken part by part passed; one defect per input;
+   a first context, a router's input or a router's instance taken part by
+   part passed.

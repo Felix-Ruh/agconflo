@@ -24,3 +24,25 @@ decisions evidence or logic can settle.
    instance both taken part by part - and further from the edge whose behaviour
    changes. On the node type, it lost because a type declaring a list could only
    be used per item, where running per item is how one instance is wired.
+
+.. dec:: One input of an instance is taken part by part, and only a node's output
+   :id: DEC_EACH_ONCE_OF_A_NODE_OUTPUT
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_TWO_EACH_SILENTLY_WRONG
+   :statement: Agconflo shall let an instance that does not route take at most one input part by part, and that one only from another node's output bound with no input and no first context.
+
+   One list drives an instance's runs. Two taken part by part would need their
+   parts paired, the lists of equal length or the shorter one's end decided, or
+   every part of one run with every part of the other; no workflow has needed
+   either, and left unchecked the second is given whole
+   (``EVD_TWO_EACH_SILENTLY_WRONG``).
+
+   A list is checked as one when the node making it reports it
+   (``DEC_EACH_TAKES_PARTS_OF_ITS_TYPE``). A router's input passed on and a
+   declared first context never are: the first is a text, which has no part,
+   and the second may be an argument of the run. Following a router's input
+   back to the node that made it, and checking arguments at the start, was the
+   alternative: more to build, for a list a node in between can hand on. A
+   router's instance run once per part would take a branch per part, where a
+   run goes one way.

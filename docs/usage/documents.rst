@@ -106,7 +106,7 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: An instance runs once for each part of what a binding carries
    :id: USE_EACH
    :written_in: workflow
-   :specified_by: CREQ_READER_READS_EACH
+   :specified_by: CREQ_READER_READS_EACH, CREQ_VALIDATOR_EACH_ONCE, CREQ_VALIDATOR_EACH_OF_AN_OUTPUT
 
    ``each = true`` beside ``from`` runs the instance once for each part of
    that node's output, each run given one part for the parameter; whatever

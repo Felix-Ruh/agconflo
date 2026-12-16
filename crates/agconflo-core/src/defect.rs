@@ -175,6 +175,23 @@ pub enum WiringDefect {
         /// The node type called, as it was written.
         router: String,
     },
+    /// An instance takes more than one input part by part.
+    // @Two inputs taken part by part as a defect,TRACE_DEFECT_EACH_TWICE,trace,[],[DEC_EACH_ONCE_OF_A_NODE_OUTPUT]
+    EachTwice {
+        /// The instance.
+        instance: String,
+        /// The parameters it takes part by part, in the order it binds them.
+        parameters: Vec<String>,
+    },
+    /// A binding takes part by part a router's input or what declares a first
+    /// context, or its instance is a router's.
+    // @An input taken part by part where it cannot be as a defect,TRACE_DEFECT_EACH_UNFIT,trace,[],[DEC_EACH_ONCE_OF_A_NODE_OUTPUT]
+    EachUnfit {
+        /// The instance consuming the binding.
+        instance: String,
+        /// The parameter it fills.
+        parameter: String,
+    },
 }
 
 impl WiringDefect {
@@ -196,7 +213,9 @@ impl WiringDefect {
             | Self::BranchNamesUnentered { instance, .. }
             | Self::RepeatedBranch { instance, .. }
             | Self::RouterOutputTaken { instance, .. }
-            | Self::RouterCalled { instance, .. } => Some(instance),
+            | Self::RouterCalled { instance, .. }
+            | Self::EachTwice { instance, .. }
+            | Self::EachUnfit { instance, .. } => Some(instance),
             Self::CycleUnstarted { instances } => instances.first().map(String::as_str),
             Self::Unpaired(unpaired) => Some(&unpaired.instance),
             Self::SignatureOutputs { .. }
@@ -214,8 +233,11 @@ impl WiringDefect {
             | Self::RepeatedBinding { parameter, .. }
             | Self::ContextTypeDisagreement { parameter, .. }
             | Self::UnroutedInput { parameter, .. }
-            | Self::RouterOutputTaken { parameter, .. } => Some(parameter),
-            Self::RouterDesignated { .. } | Self::RouterCalled { .. } => None,
+            | Self::RouterOutputTaken { parameter, .. }
+            | Self::EachUnfit { parameter, .. } => Some(parameter),
+            Self::RouterDesignated { .. } | Self::RouterCalled { .. } | Self::EachTwice { .. } => {
+                None
+            }
             Self::UnresolvedNodeType { .. }
             | Self::RepeatedInstance { .. }
             | Self::SignatureOutputs { .. }
@@ -382,6 +404,27 @@ impl fmt::Display for WiringDefect {
                 f,
                 "the node '{instance}' may call '{router}', a router, which makes nothing to give back"
             ),
+            Self::EachTwice {
+                instance,
+                parameters,
+            } => {
+                let named: Vec<String> = parameters
+                    .iter()
+                    .map(|parameter| format!("'{parameter}'"))
+                    .collect();
+                write!(
+                    f,
+                    "the node '{instance}' takes {} part by part, where at most one input of a node can be: the node runs once for each of its parts",
+                    named.join(" and ")
+                )
+            }
+            Self::EachUnfit {
+                instance,
+                parameter,
+            } => write!(
+                f,
+                "'{parameter}' of the node '{instance}' is taken part by part, and only a node's output, bound with no input and no first context into a node that does not route, can be"
+            ),
         }
     }
 }
@@ -414,8 +457,11 @@ proptest! {
                 | WiringDefect::RepeatedBinding { .. }
                 | WiringDefect::ContextTypeDisagreement { .. }
                 | WiringDefect::UnroutedInput { .. }
-                | WiringDefect::RouterOutputTaken { .. } => {}
-                WiringDefect::RouterDesignated { .. } | WiringDefect::RouterCalled { .. } => continue,
+                | WiringDefect::RouterOutputTaken { .. }
+                | WiringDefect::EachUnfit { .. } => {}
+                WiringDefect::RouterDesignated { .. }
+                | WiringDefect::RouterCalled { .. }
+                | WiringDefect::EachTwice { .. } => continue,
                 WiringDefect::UnresolvedNodeType { .. }
                 | WiringDefect::RepeatedInstance { .. }
                 | WiringDefect::SignatureOutputs { .. }

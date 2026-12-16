@@ -37,6 +37,7 @@ pub fn validate_wiring(definition: &WorkflowDefinition) -> Vec<WiringDefect> {
         check_instance(instance, &declarations, &instances, &shared, &mut defects);
         check_calls(instance, &declarations, &mut defects);
         check_branches(instance, definition, &declarations, &mut defects);
+        check_each(instance, &declarations, &mut defects);
     }
     check_signature(definition, &mut defects);
     check_output_resolves(definition, &instances, &mut defects);
@@ -435,6 +436,35 @@ fn check_branches(
             }),
             None => sets.push((&branch.name, looked_at)),
         }
+    }
+}
+
+/// The bindings `instance` takes part by part: each beside an input or a first context, or on a
+/// router's instance, a defect, and more than one a defect naming them all. A node type that does
+/// not resolve is not asked whether it routes.
+// @Bindings taken part by part checked where they stand,IMPL_WIRING_EACH,impl,[CREQ_VALIDATOR_EACH_ONCE, CREQ_VALIDATOR_EACH_OF_AN_OUTPUT],[DEC_EACH_ONCE_OF_A_NODE_OUTPUT]
+fn check_each(
+    instance: &NodeInstance,
+    declarations: &HashMap<&str, &NodeType>,
+    defects: &mut Vec<WiringDefect>,
+) {
+    let routes = declarations
+        .get(instance.node_type.as_str())
+        .is_some_and(|declared| declared.routes());
+    let each: Vec<&Binding> = instance.bindings.iter().filter(|b| b.each).collect();
+    for binding in &each {
+        if routes || binding.input.is_some() || binding.first.is_some() {
+            defects.push(WiringDefect::EachUnfit {
+                instance: instance.name.clone(),
+                parameter: binding.parameter.clone(),
+            });
+        }
+    }
+    if each.len() > 1 {
+        defects.push(WiringDefect::EachTwice {
+            instance: instance.name.clone(),
+            parameters: each.iter().map(|b| b.parameter.clone()).collect(),
+        });
     }
 }
 
@@ -1837,6 +1867,91 @@ fn router_gives_only_inputs() {
         types,
         instances(instance("a", "take", &[]).taking("input", "r", "draft")),
         &["a"],
+    );
+    assert_eq!(validate_wiring(&sound), Vec::new());
+}
+
+#[test]
+fn each_checked() {
+    let types = vec![
+        node_type("source", &[], "note"),
+        node_type("route", &[("draft", "note")], "note").routing(),
+        node_type("take", &[("input", "note")], "note"),
+        node_type("pair", &[("left", "note"), ("right", "note")], "note"),
+    ];
+    let unfit = |instance: &str, parameter: &str| WiringDefect::EachUnfit {
+        instance: instance.to_owned(),
+        parameter: parameter.to_owned(),
+    };
+
+    // Each place a binding cannot be taken part by part, every one reported
+    // at once and in the definition's order: two on one instance, beside a
+    // router's input, beside a first context, and on a router's instance.
+    let misplaced = definition(
+        types.clone(),
+        vec![
+            instance("s", "source", &[]),
+            instance("r", "route", &[("draft", "s")]).branching(&[("on", &["routed"])]),
+            instance("both", "pair", &[("left", "s"), ("right", "s")])
+                .each("left")
+                .each("right"),
+            instance("routed", "take", &[])
+                .taking("input", "r", "draft")
+                .each("input"),
+            instance("looped", "take", &[("input", "looped")])
+                .first("input", "")
+                .each("input"),
+            instance("router", "route", &[("draft", "s")]).each("draft"),
+        ],
+        &["both"],
+    );
+    let defects = validate_wiring(&misplaced);
+    assert_eq!(
+        defects,
+        vec![
+            WiringDefect::EachTwice {
+                instance: "both".to_owned(),
+                parameters: vec!["left".to_owned(), "right".to_owned()],
+            },
+            unfit("routed", "input"),
+            unfit("looped", "input"),
+            unfit("router", "draft"),
+        ]
+    );
+    let places: Vec<(Option<&str>, Option<&str>)> = defects
+        .iter()
+        .map(|defect| (defect.instance(), defect.parameter()))
+        .collect();
+    assert_eq!(
+        places,
+        [
+            (Some("both"), None),
+            (Some("routed"), Some("input")),
+            (Some("looped"), Some("input")),
+            (Some("router"), Some("draft")),
+        ]
+    );
+    assert_eq!(
+        defects[0].to_string(),
+        "the node 'both' takes 'left' and 'right' part by part, where at most one input of a node can be: the node runs once for each of its parts"
+    );
+    assert!(
+        defects[1]
+            .to_string()
+            .starts_with("'input' of the node 'routed' is taken part by part"),
+        "{}",
+        defects[1]
+    );
+
+    // The control: one binding of a node's output taken part by part, beside
+    // another taken whole.
+    let sound = definition(
+        types,
+        vec![
+            instance("s", "source", &[]),
+            instance("one", "pair", &[("left", "s"), ("right", "s")]).each("left"),
+        ],
+        &["one"],
     );
     assert_eq!(validate_wiring(&sound), Vec::new());
 }

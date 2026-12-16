@@ -4188,6 +4188,15 @@
           "title": "agconflo-core wiring::degenerate_declarations_pass",
           "type": "test_run"
         },
+        "RUN_WIRING_EACH_CHECKED": {
+          "executes": [
+            "TEST_WIRING_EACH_CHECKED"
+          ],
+          "id": "RUN_WIRING_EACH_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::each_checked",
+          "type": "test_run"
+        },
         "RUN_WIRING_EMPTY_DEFINITION_IS_REFUSED_FOR_ITS_SIGNATURE": {
           "executes": [
             "TEST_WIRING_EMPTY_DEFINITION_IS_REFUSED_FOR_ITS_SIGNATURE"

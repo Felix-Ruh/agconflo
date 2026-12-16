@@ -20,3 +20,16 @@ Measurements behind ``STKH_EACH_ITEM`` and the decisions of
    with ``agconflo run`` and no model mapping, the record's ``spent`` read
    after each. The loop runs its body before its router first asks, so a list
    with no item gave a result for an item that does not exist.
+
+.. evd:: A second input taken part by part was given whole, and nothing reported it
+   :id: EVD_TWO_EACH_SILENTLY_WRONG
+   :evd_kind: prototype
+   :observed_on: 2026-12-17
+   :observation: On a prototype that ran an instance once per part of its first binding taken part by part, an instance taking two inputs so was checked clean and given the second list whole on every run.
+
+   The prototype was rolled back; it read ``each``, ran the instance once per
+   part of the first binding declaring it, and checked nothing about where
+   ``each`` stood. An instance of two parameters, both taken part by part from
+   two lists of two and three items: ``agconflo check`` reported nothing that
+   would refuse a run, and the run made two activations, each given one part
+   of the first list and all three parts of the second.
