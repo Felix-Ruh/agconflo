@@ -398,4 +398,5 @@ steps, ``ARCH_STEP_COST``, the four of a role's models in order,
    - The script host reports both with the exchange.
    - The run record keeps them and gives them back.
 
-   The decisions it is built against: ``DEC_RECORD_HOLDS_REASONING_AND_TIME``.
+   The decisions it is built against: ``DEC_RECORD_HOLDS_REASONING_AND_TIME``,
+   ``DEC_REASONING_AS_SENT`` and ``DEC_CALL_TIMED_BY_THE_ENGINE``.

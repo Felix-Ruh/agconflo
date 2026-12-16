@@ -756,3 +756,91 @@ unless they are set where the script runs (``EVD_LUA_HOOK_PER_THREAD``).
 
    Catches: a time not written as a record writes a number read all the
    same; a record of version 9 read as holding none.
+
+.. test_case:: A reasoning keeps the whitespace the provider sent
+   :id: TEST_MODELS_REASONING_KEPT_AS_SENT
+   :verifies: CREQ_ROSTER_REPORTS_REASONING
+   :test_kind: error_path
+   :coverage: partial
+
+   A reasoning with whitespace at both ends and an empty line, sent in
+   OpenAI's format and in Anthropic's, comes back whole beside the answer,
+   which is the answer alone. A body holding both ``reasoning`` and
+   ``reasoning_content`` gives the first.
+
+   Catches: trimmed; taken into the answer; the second key read first.
+
+.. test_case:: A reasoning sent empty is told from none sent
+   :id: TEST_MODELS_REASONING_ABSENT_TOLD_FROM_EMPTY
+   :verifies: CREQ_ROSTER_REPORTS_REASONING
+   :test_kind: error_path
+   :coverage: partial
+
+   In both formats, an answer sent with no reasoning gives none and one sent
+   with an empty reasoning gives an empty one.
+
+   Catches: an empty reasoning given back as none, or none as an empty one.
+
+.. test_case:: A request's time is how long its answer took
+   :id: TEST_MODELS_REQUEST_TIMED
+   :verifies: CREQ_ROSTER_TIMES_THE_REQUEST
+   :test_kind: positive
+   :coverage: full
+
+   A stub answering 200 ms after each request: a call in either format and
+   a decision each come back with at least 200 and under 60,000
+   milliseconds.
+
+   Catches: not timed, or in another unit; a decision left untimed.
+
+.. test_case:: Each exchange of a run is recorded with its reasoning and time
+   :id: TEST_SCRIPTED_REASONING_AND_TIME_RECORDED
+   :verifies: CREQ_HOST_EXCHANGE_HOLDS_REASONING_AND_TIME, CREQ_ROSTER_REPORTS_REASONING, FEAT_CALL_REASONING_AND_TIME_RECORDED
+   :test_kind: positive
+   :coverage: partial
+
+   A run whose model looks a codeword up and then answers, in either
+   format, each answer sent with a reasoning: its record holds both
+   reasonings as sent, the first exchange timed at least at the 50 ms its
+   answer was held back, the second timed too, and the answer context the
+   answer alone. A decision's exchange holds its time and no reasoning.
+
+   Catches: left off the exchange; a decision's time left off; taken into
+   the answer.
+
+.. test_case:: A model is never sent a reasoning
+   :id: TEST_SCRIPTED_REASONING_NEVER_SENT
+   :verifies: CREQ_ROSTER_REPORTS_REASONING, FEAT_MODEL_WINDOW_IS_THE_PROMPT
+   :test_kind: positive
+   :coverage: partial
+
+   The same run against a stub answering with reasonings and one answering
+   without: in either format the requests are the same bytes, none holds a
+   word of a reasoning, and the run resumed after its first exchange sends
+   the request the run made fresh.
+
+   Catches: sent back in a later request, fresh or resumed.
+
+.. test_case:: A resumed run keeps its record's reasoning and time
+   :id: TEST_SCRIPTED_RESUMED_RUN_KEEPS_REASONING_AND_TIME
+   :verifies: CREQ_HOST_EXCHANGE_HOLDS_REASONING_AND_TIME, CREQ_RECORD_HOLDS_REASONING_AND_TIME, FEAT_CALL_REASONING_AND_TIME_RECORDED
+   :test_kind: positive
+   :coverage: partial
+
+   Resumed from the record holding its first exchange alone, the run's last
+   record holds that exchange's reasoning and time as they were recorded,
+   and the next exchange's own.
+
+   Catches: a replayed exchange timed again; dropped on reading.
+
+.. test_case:: A request refused as too long is not timed into the exchange
+   :id: TEST_SCRIPTED_REFUSED_REQUEST_NOT_TIMED
+   :verifies: CREQ_HOST_EXCHANGE_HOLDS_REASONING_AND_TIME
+   :test_kind: error_path
+   :coverage: partial
+
+   ``small`` refuses the request as too long after a second and ``large``
+   answers at once: the exchange names ``large`` and is timed under a
+   second.
+
+   Catches: the refused requests counted in.

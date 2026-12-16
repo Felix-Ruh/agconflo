@@ -190,3 +190,48 @@ against the local model server (``TOOL_MODEL_SERVER``) and with
    Each record written again after its resume was the same text. A record
    is written whole after every answer, and the local model's calls take
    seconds to minutes (``EVD_GENAI_REAL_LOCAL_MODEL``).
+
+.. evd:: genai trimmed a reasoning in OpenAI's format and kept Anthropic's whole
+   :id: EVD_GENAI_TRIMS_REASONING
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: TOOL_GENAI
+   :observation: genai 0.7.0-beta.24 gave a stubbed reasoning with its leading and trailing whitespace removed through its OpenAI adapter and whole through its Anthropic adapter, while the response body it captured held it whole in both.
+
+   The stub sent ``"\n  spaced thought  \n"`` as ``reasoning_content`` in
+   OpenAI's format and as a thinking block in Anthropic's.
+   ``reasoning_content`` of ``genai``'s response was ``"spaced thought"``
+   for the first and the whole text for the second; read from the captured
+   body, the whole text for both. A reasoning sent empty came back as an
+   empty one both ways. The OpenAI adapter's source trims what it reads
+   under ``reasoning`` or else ``reasoning_content``, as it trims an answer
+   (``EVD_GENAI_OPENAI_TRIMS``).
+
+.. evd:: A call's time from the engine held more than the server's own timings
+   :id: EVD_CALL_TIME_PAST_THE_SERVER_TIMINGS
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: TOOL_MODEL_SERVER
+   :observation: One request to the local server took 10.8 s from sending to its answer, of which the server's own timings gave 594.7 ms to reading the prompt and 293.3 ms to writing the answer, 0.89 s in all.
+
+   Sent with ``curl`` to the preset for small steps, with a short prompt.
+   The answer's ``timings`` object, a field of llama.cpp's that ``genai``
+   does not read, held ``prompt_ms`` and ``predicted_ms`` and nothing for
+   the rest. The server loads one preset at a time
+   (``EVD_SERVER_SWAPS_BETWEEN_REQUESTS``), and which one was loaded before
+   the request was not recorded.
+
+.. evd:: A live run's record held each call's reasoning, tokens and time
+   :id: EVD_RECORD_HOLDS_REASONING_LIVE
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: TOOL_MODEL_SERVER
+   :observation: The issue workflow's message stage run on the local model wrote a record of version 10 whose three exchanges each held tokens, a time of 18463, 4985 and 2482 ms, and 1252, 797 and 262 characters of reasoning.
+
+   The same three requests as in ``EVD_REASONING_IN_NO_RECORD``, with the
+   same request tokens, 403, 322 and 408. Resumed with ``agconflo resume``
+   against a mapping pointing at a port nothing listens on, the run asked
+   no model, ended as it had, and replaced its record with the same text
+   byte for byte. A record of version 9 given to the same command was
+   refused, ``version '9', where this reads version 10``, and left as it
+   was.

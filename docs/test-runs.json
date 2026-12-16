@@ -1191,6 +1191,24 @@
           "title": "agconflo-lua models::provider_failure_carried",
           "type": "test_run"
         },
+        "RUN_MODELS_REASONING_ABSENT_TOLD_FROM_EMPTY": {
+          "executes": [
+            "TEST_MODELS_REASONING_ABSENT_TOLD_FROM_EMPTY"
+          ],
+          "id": "RUN_MODELS_REASONING_ABSENT_TOLD_FROM_EMPTY",
+          "test_outcome": "passed",
+          "title": "agconflo-lua models::reasoning_absent_told_from_empty",
+          "type": "test_run"
+        },
+        "RUN_MODELS_REASONING_KEPT_AS_SENT": {
+          "executes": [
+            "TEST_MODELS_REASONING_KEPT_AS_SENT"
+          ],
+          "id": "RUN_MODELS_REASONING_KEPT_AS_SENT",
+          "test_outcome": "passed",
+          "title": "agconflo-lua models::reasoning_kept_as_sent",
+          "type": "test_run"
+        },
         "RUN_MODELS_REFUSED_CALL_SENT_AS_MADE": {
           "executes": [
             "TEST_MODELS_REFUSED_CALL_SENT_AS_MADE"
@@ -1198,6 +1216,15 @@
           "id": "RUN_MODELS_REFUSED_CALL_SENT_AS_MADE",
           "test_outcome": "passed",
           "title": "agconflo-lua models::refused_call_sent_as_made",
+          "type": "test_run"
+        },
+        "RUN_MODELS_REQUEST_TIMED": {
+          "executes": [
+            "TEST_MODELS_REQUEST_TIMED"
+          ],
+          "id": "RUN_MODELS_REQUEST_TIMED",
+          "test_outcome": "passed",
+          "title": "agconflo-lua models::request_timed",
           "type": "test_run"
         },
         "RUN_MODELS_ROLES_REACH_THEIR_MODELS": {
@@ -3738,6 +3765,24 @@
           "title": "agconflo-lua scripted::person_text_becomes_output",
           "type": "test_run"
         },
+        "RUN_SCRIPTED_REASONING_AND_TIME_RECORDED": {
+          "executes": [
+            "TEST_SCRIPTED_REASONING_AND_TIME_RECORDED"
+          ],
+          "id": "RUN_SCRIPTED_REASONING_AND_TIME_RECORDED",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::reasoning_and_time_recorded",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_REASONING_NEVER_SENT": {
+          "executes": [
+            "TEST_SCRIPTED_REASONING_NEVER_SENT"
+          ],
+          "id": "RUN_SCRIPTED_REASONING_NEVER_SENT",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::reasoning_never_sent",
+          "type": "test_run"
+        },
         "RUN_SCRIPTED_RECORDS_HANDED_OVER": {
           "executes": [
             "TEST_SCRIPTED_RECORDS_HANDED_OVER"
@@ -3792,6 +3837,15 @@
           "title": "agconflo-lua scripted::refused_call_answered",
           "type": "test_run"
         },
+        "RUN_SCRIPTED_REFUSED_REQUEST_NOT_TIMED": {
+          "executes": [
+            "TEST_SCRIPTED_REFUSED_REQUEST_NOT_TIMED"
+          ],
+          "id": "RUN_SCRIPTED_REFUSED_REQUEST_NOT_TIMED",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::refused_request_not_timed",
+          "type": "test_run"
+        },
         "RUN_SCRIPTED_REPLAY_THAT_DIVERGES_FAILS": {
           "executes": [
             "TEST_SCRIPTED_REPLAY_THAT_DIVERGES_FAILS"
@@ -3826,6 +3880,15 @@
           "id": "RUN_SCRIPTED_RESUMED_REFUSALS_COUNTED",
           "test_outcome": "passed",
           "title": "agconflo-lua scripted::resumed_refusals_counted",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_RESUMED_RUN_KEEPS_REASONING_AND_TIME": {
+          "executes": [
+            "TEST_SCRIPTED_RESUMED_RUN_KEEPS_REASONING_AND_TIME"
+          ],
+          "id": "RUN_SCRIPTED_RESUMED_RUN_KEEPS_REASONING_AND_TIME",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::resumed_run_keeps_reasoning_and_time",
           "type": "test_run"
         },
         "RUN_SCRIPTED_RESUMED_STEP_GOES_ON_WITH_ITS_MODEL": {

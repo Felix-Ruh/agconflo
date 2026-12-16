@@ -683,3 +683,63 @@ component requirement whose subject is anything else.
      change of the record had it.
    - **A time not written as a record writes a number read all the same.**
      A damaged record resumed with a time nobody measured.
+
+.. comp_req:: A call's answer comes with the reasoning its provider sent beside it
+   :id: CREQ_ROSTER_REPORTS_REASONING
+   :derived_from: FEAT_CALL_REASONING_AND_TIME_RECORDED
+   :allocated_to: COMP_MODEL_ROSTER
+   :ears_pattern: event
+   :statement: When a chat model answers a call, Model roster shall give back the reasoning its provider sent beside the answer, as sent for OpenAI's response format, and none where it sent none.
+
+   ``DEC_REASONING_AS_SENT``. For any other format it is ``genai``'s
+   reading, the stated limit ``DEC_ANSWER_AS_SENT`` keeps for answers.
+
+   Failure modes:
+
+   - **Trimmed.** The record holds another text than the provider sent
+     (``EVD_GENAI_TRIMS_REASONING``).
+   - **Taken as the answer, or into it.** A step is given what the model
+     thought, which no step is to be given.
+   - **Sent back in a later request.** A model shown its reasoning again,
+     where its call is made with the contexts alone
+     (``FEAT_MODEL_WINDOW_IS_THE_PROMPT``).
+   - **An empty reasoning given back as none, or none as an empty one.**
+     What the provider sent and what it did not told apart no longer.
+   - **The second key read first.** A server sending both gives the one
+     ``genai`` would not.
+
+.. comp_req:: A call's answer comes with how long its request took
+   :id: CREQ_ROSTER_TIMES_THE_REQUEST
+   :derived_from: FEAT_CALL_REASONING_AND_TIME_RECORDED
+   :allocated_to: COMP_MODEL_ROSTER
+   :ears_pattern: event
+   :statement: When a model answers a call or a decision, Model roster shall give back how long the request it answered took, in whole milliseconds.
+
+   ``DEC_CALL_TIMED_BY_THE_ENGINE``.
+
+   Failure modes:
+
+   - **Not timed, or in another unit.** A time of 0 for a request of
+     seconds, or a thousand times what it took.
+   - **A decision left untimed.** An exchange without its time.
+
+.. comp_req:: An exchange is reported with its reasoning and its time
+   :id: CREQ_HOST_EXCHANGE_HOLDS_REASONING_AND_TIME
+   :derived_from: FEAT_CALL_REASONING_AND_TIME_RECORDED
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When a model answers a call or a decision a script asked for, Script host shall report the exchange with the reasoning and the time the roster gave back with the answer.
+
+   Beside the model that answered (``CREQ_HOST_EXCHANGE_NAMES_THE_MODEL``).
+   A request refused as too long is timed by nothing
+   (``DEC_CALL_TIMED_BY_THE_ENGINE``).
+
+   Failure modes:
+
+   - **Left off the exchange.** The record keeps nothing the roster gave
+     back.
+   - **A decision's time left off.** A decision's exchange without its time.
+   - **The refused requests counted in.** An exchange answered by a later
+     model given the time its refusals took as well.
+   - **A replayed exchange timed again.** A resumed run's record holding
+     another time than the call took.

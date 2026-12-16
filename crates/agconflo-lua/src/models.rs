@@ -531,7 +531,7 @@ impl Roster {
     /// Send the model defined as `model`, for `role`, the parts of `window` as
     /// their messages and `offer` as tools, and return what it answered - or
     /// the failure: the provider's, or that it holds no request so long.
-    // @One model and every part as it is,IMPL_MODELS_CALL,impl,[CREQ_ROSTER_ROLE_TO_MODEL, CREQ_ROSTER_CONTEXTS_WHOLE, CREQ_ROSTER_UNMAPPED_ROLE, CREQ_ROSTER_PROVIDER_FAILURE, CREQ_ROSTER_ANSWER_AS_SENT, CREQ_ROSTER_REPORTS_TOKENS, CREQ_ROSTER_SAYS_WHICH_MODEL, CREQ_ROSTER_TELLS_TOO_LONG],[DEC_WINDOW_IS_A_CONTEXT, DEC_ANSWER_AS_SENT, DEC_MODELS_BY_ROLE, DEC_RECORD_HOLDS_THE_MODEL, DEC_TOO_LONG_READ_FROM_THE_ANSWER]
+    // @One model and every part as it is,IMPL_MODELS_CALL,impl,[CREQ_ROSTER_ROLE_TO_MODEL, CREQ_ROSTER_CONTEXTS_WHOLE, CREQ_ROSTER_UNMAPPED_ROLE, CREQ_ROSTER_PROVIDER_FAILURE, CREQ_ROSTER_ANSWER_AS_SENT, CREQ_ROSTER_REPORTS_TOKENS, CREQ_ROSTER_SAYS_WHICH_MODEL, CREQ_ROSTER_TELLS_TOO_LONG, CREQ_ROSTER_REPORTS_REASONING, CREQ_ROSTER_TIMES_THE_REQUEST],[DEC_WINDOW_IS_A_CONTEXT, DEC_ANSWER_AS_SENT, DEC_MODELS_BY_ROLE, DEC_RECORD_HOLDS_THE_MODEL, DEC_TOO_LONG_READ_FROM_THE_ANSWER, DEC_REASONING_AS_SENT, DEC_CALL_TIMED_BY_THE_ENGINE]
     pub(crate) async fn send_to(
         &self,
         role: &str,
@@ -558,7 +558,10 @@ impl Roster {
             request = request.with_tools(offer.iter().map(tool).collect::<Vec<_>>());
         }
         let options = ChatOptions::default().with_capture_raw_body(true);
-        match self.client.exec_chat(called, request, Some(&options)).await {
+        let sent = std::time::Instant::now();
+        let result = self.client.exec_chat(called, request, Some(&options)).await;
+        let milliseconds = elapsed_milliseconds(sent);
+        match result {
             Ok(response) => {
                 let tokens = match (
                     response.usage.prompt_tokens,
@@ -571,6 +574,10 @@ impl Roster {
                     _ => None,
                 };
                 let calls = returned_calls(&response.tool_calls());
+                let reasoning = match response.captured_raw_body.as_ref() {
+                    Some(raw) if raw["choices"][0]["message"].is_object() => reasoning_as_sent(raw),
+                    _ => response.reasoning_content.clone(),
+                };
                 let text = response
                     .captured_raw_body
                     .as_ref()
@@ -581,6 +588,8 @@ impl Roster {
                     calls,
                     tokens,
                     model: name.to_owned(),
+                    reasoning,
+                    milliseconds,
                 })
             }
             Err(error) => Err(match too_long(&error) {
@@ -610,7 +619,7 @@ impl Roster {
     /// whole under its name - nothing else. A role mapped to a chat model, or to
     /// nothing, fails before anything is sent; so does an answer that lacks a
     /// question asked or chooses an option that was not.
-    // @A decision sent to its endpoint as its contexts,IMPL_MODELS_DECIDE,impl,[CREQ_ROSTER_SENDS_DECISION, CREQ_ROSTER_REFUSES_KIND_MISMATCH, CREQ_ROSTER_UNMAPPED_ROLE, CREQ_ROSTER_PROVIDER_FAILURE, CREQ_ROSTER_SAYS_WHICH_MODEL],[DEC_DECISIONS_THROUGH_THEIR_ENDPOINT, DEC_QUESTIONS_ARE_CONTEXTS]
+    // @A decision sent to its endpoint as its contexts,IMPL_MODELS_DECIDE,impl,[CREQ_ROSTER_SENDS_DECISION, CREQ_ROSTER_REFUSES_KIND_MISMATCH, CREQ_ROSTER_UNMAPPED_ROLE, CREQ_ROSTER_PROVIDER_FAILURE, CREQ_ROSTER_SAYS_WHICH_MODEL, CREQ_ROSTER_TIMES_THE_REQUEST],[DEC_DECISIONS_THROUGH_THEIR_ENDPOINT, DEC_QUESTIONS_ARE_CONTEXTS, DEC_CALL_TIMED_BY_THE_ENGINE]
     pub(crate) async fn decide(
         &self,
         role: &str,
@@ -645,6 +654,7 @@ impl Roster {
             status,
             message,
         };
+        let sent = std::time::Instant::now();
         let response = self
             .http
             .get_or_init(reqwest::Client::new)
@@ -660,6 +670,7 @@ impl Roster {
             .text()
             .await
             .map_err(|error| failed(Some(status.as_u16()), error.to_string()))?;
+        let milliseconds = elapsed_milliseconds(sent);
         if !status.is_success() {
             return Err(failed(Some(status.as_u16()), text));
         }
@@ -677,6 +688,7 @@ impl Roster {
             text: answers,
             chosen,
             model: name.to_owned(),
+            milliseconds,
         })
     }
 }
@@ -691,14 +703,15 @@ pub(crate) struct Question {
     pub(crate) context: Context,
 }
 
-/// What a decisions model answered: the answers as the provider sent them,
-/// each question's choice, in the order the questions were asked, and the name
-/// of the model that answered.
+/// What a decisions model answered: the answers as the provider sent them, each
+/// question's choice in the order the questions were asked, the name of the
+/// model that answered, and how long its request took, in milliseconds.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Decided {
     pub(crate) text: String,
     pub(crate) chosen: Vec<Chosen>,
     pub(crate) model: String,
+    pub(crate) milliseconds: u64,
 }
 
 /// The option chosen for one question, and the model's confidence in it.
@@ -774,13 +787,16 @@ pub(crate) struct Offered {
 }
 
 /// What a model answered: its text, each call it made, the tokens its provider
-/// reported, and the name of the model that answered.
+/// reported, the name of the model that answered, the reasoning its provider
+/// sent beside the answer, and how long the request took, in milliseconds.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Answered {
     pub(crate) text: String,
     pub(crate) calls: Vec<Asked>,
     pub(crate) tokens: Option<Tokens>,
     pub(crate) model: String,
+    pub(crate) reasoning: Option<String>,
+    pub(crate) milliseconds: u64,
 }
 
 /// One call a model's answer made, as the provider sent it: its identifier, the
@@ -932,6 +948,23 @@ fn answer_as_sent(raw: &serde_json::Value) -> Option<String> {
         .filter_map(|block| block["text"].as_str())
         .collect();
     (!texts.is_empty()).then(|| texts.concat())
+}
+
+/// The reasoning an OpenAI-format response sent beside its answer, read from
+/// the response body: under `reasoning`, else under `reasoning_content`; `None`
+/// where it sent neither.
+// @The reasoning as the provider sent it,IMPL_MODELS_REASONING_AS_SENT,impl,[CREQ_ROSTER_REPORTS_REASONING],[DEC_REASONING_AS_SENT]
+fn reasoning_as_sent(raw: &serde_json::Value) -> Option<String> {
+    let message = &raw["choices"][0]["message"];
+    message["reasoning"]
+        .as_str()
+        .or_else(|| message["reasoning_content"].as_str())
+        .map(str::to_owned)
+}
+
+/// The whole milliseconds since `sent`, or the most a `u64` holds.
+fn elapsed_milliseconds(sent: std::time::Instant) -> u64 {
+    u64::try_from(sent.elapsed().as_millis()).unwrap_or(u64::MAX)
 }
 
 /// Where `error` is a model's answer that a request is too long for it, the
@@ -1198,6 +1231,7 @@ impl Stub {
                 }
                 drop(log);
                 let reply = if repeat { &replies[0] } else { &replies[index] };
+                std::thread::sleep(reply.delay);
                 let status = reply.refused.as_ref().map_or(status, |(status, _)| *status);
                 let reply = if let Some(body) = &refusal {
                     body.clone()
@@ -1244,6 +1278,8 @@ pub(crate) struct Reply {
     calls: Vec<(String, String, String)>,
     answers: String,
     refused: Option<(u16, String)>,
+    reasoning: Option<String>,
+    delay: std::time::Duration,
 }
 
 #[cfg(test)]
@@ -1255,7 +1291,22 @@ impl Reply {
             calls: Vec::new(),
             answers: "{}".to_owned(),
             refused: None,
+            reasoning: None,
+            delay: std::time::Duration::ZERO,
         }
+    }
+
+    /// The same reply, sending `reasoning` beside the answer: as llama.cpp's
+    /// `reasoning_content` in OpenAI's format, as a thinking block in Anthropic's.
+    pub(crate) fn thinking(mut self, reasoning: &str) -> Self {
+        self.reasoning = Some(reasoning.to_owned());
+        self
+    }
+
+    /// The same reply, sent `milliseconds` after its request was read.
+    pub(crate) fn after(mut self, milliseconds: u64) -> Self {
+        self.delay = std::time::Duration::from_millis(milliseconds);
+        self
     }
 
     /// A refusal with `status` and `body`, as it is.
@@ -1302,10 +1353,13 @@ impl Reply {
     }
 
     /// The reply in OpenAI's chat-completions format: the text as `content`, or
-    /// null beside calls when it is empty, and each call's arguments as the
-    /// string it was written as.
+    /// null beside calls when it is empty, any reasoning as `reasoning_content`,
+    /// and each call's arguments as the string it was written as.
     fn openai(&self) -> serde_json::Value {
         let mut message = serde_json::json!({"role": "assistant", "content": self.text});
+        if let Some(reasoning) = &self.reasoning {
+            message["reasoning_content"] = reasoning.as_str().into();
+        }
         if !self.calls.is_empty() {
             if self.text.is_empty() {
                 message["content"] = serde_json::Value::Null;
@@ -1331,11 +1385,16 @@ impl Reply {
         })
     }
 
-    /// The reply in Anthropic's messages format: the text as a text block when
-    /// there is any or no call, and each call as a `tool_use` block whose input
-    /// is its arguments parsed - or, when they are not JSON, the text itself.
+    /// The reply in Anthropic's messages format: any reasoning as a thinking block,
+    /// the text as a text block when there is any or no call, and each call as a
+    /// `tool_use` block of its arguments parsed - or, not JSON, the text itself.
     fn anthropic(&self) -> serde_json::Value {
         let mut content = Vec::new();
+        if let Some(reasoning) = &self.reasoning {
+            content.push(
+                serde_json::json!({"type": "thinking", "thinking": reasoning, "signature": "s"}),
+            );
+        }
         if !self.text.is_empty() || self.calls.is_empty() {
             content.push(serde_json::json!({"type": "text", "text": self.text}));
         }
@@ -1605,6 +1664,97 @@ fn answer_kept_as_sent() {
             "{role}"
         );
     }
+}
+
+#[cfg(test)]
+#[test]
+fn reasoning_kept_as_sent() {
+    // Whitespace at both ends, which `genai`'s OpenAI adapter trims.
+    let thought = "\n  I should check both ends.\n\n  ";
+    let stub = Stub::replying(vec![
+        Reply::text("YES").thinking(thought),
+        Reply::text("YES").thinking(thought),
+    ]);
+    let roster = Roster::new(client_for(&stub.base))
+        .map("openai", "openai::m")
+        .map("anthropic", "anthropic::m");
+    let window = [Part::User(note(&mut IdSource::new(), "note", "question"))];
+    for role in ["openai", "anthropic"] {
+        let answered = block(roster.send(role, &window, &[])).expect("answered");
+        assert_eq!(answered.reasoning.as_deref(), Some(thought), "{role}");
+        assert_eq!(
+            answered.text, "YES",
+            "{role}: the reasoning is no part of the answer"
+        );
+    }
+
+    // A server sending it under `reasoning` too: that one, as genai reads them.
+    let both = r#"{"id":"c","object":"chat.completion","created":0,"model":"stub","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","content":"YES","reasoning":" first ","reasoning_content":"second"}}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}"#;
+    let stub = Stub::sending(both);
+    let roster = Roster::new(client_for(&stub.base)).map("openai", "openai::m");
+    let answered = block(roster.send("openai", &window, &[])).expect("answered");
+    assert_eq!(answered.reasoning.as_deref(), Some(" first "));
+}
+
+#[cfg(test)]
+#[test]
+fn reasoning_absent_told_from_empty() {
+    let stub = Stub::replying(vec![
+        Reply::text("YES"),
+        Reply::text("YES").thinking(""),
+        Reply::text("YES"),
+        Reply::text("YES").thinking(""),
+    ]);
+    let roster = Roster::new(client_for(&stub.base))
+        .map("openai", "openai::m")
+        .map("anthropic", "anthropic::m");
+    let window = [Part::User(note(&mut IdSource::new(), "note", "question"))];
+    for (role, sent) in [
+        ("openai", None),
+        ("openai", Some("")),
+        ("anthropic", None),
+        ("anthropic", Some("")),
+    ] {
+        let answered = block(roster.send(role, &window, &[])).expect("answered");
+        assert_eq!(answered.reasoning.as_deref(), sent, "{role}");
+        assert_eq!(answered.text, "YES", "{role}");
+    }
+    assert_eq!(stub.requests().len(), 4, "each case sent");
+}
+
+#[cfg(test)]
+#[test]
+fn request_timed() {
+    let stub = Stub::replying(vec![
+        Reply::text("slow").after(200),
+        Reply::text("slow").after(200),
+        Reply::decision(r#"{"verdict":{"type":"choice","choice":"revise","confidence":1}}"#)
+            .after(200),
+    ]);
+    let roster = Roster::new(client_for(&stub.base))
+        .map("openai", "openai::m")
+        .map("anthropic", "anthropic::m");
+    let mut source = IdSource::new();
+    let window = [Part::User(note(&mut source, "note", "question"))];
+    for role in ["openai", "anthropic"] {
+        let answered = block(roster.send(role, &window, &[])).expect("answered");
+        assert!(
+            (200..60_000).contains(&answered.milliseconds),
+            "{role}: {} ms for an answer sent after 200",
+            answered.milliseconds
+        );
+    }
+
+    let state = note(&mut source, "note", "a review");
+    let written =
+        r#"{"type":"choice","instructions":"Revise?","criteria":{"accept":"no","revise":"yes"}}"#;
+    let verdict = question(&mut source, "verdict", written, &["accept", "revise"]);
+    let decided = block(deciding_at(&stub).decide("routing", &state, &[verdict])).expect("decided");
+    assert!(
+        (200..60_000).contains(&decided.milliseconds),
+        "a decision: {} ms for an answer sent after 200",
+        decided.milliseconds
+    );
 }
 
 // --- windows, offers and calls ---------------------------------------------------
