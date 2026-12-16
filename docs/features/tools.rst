@@ -186,8 +186,7 @@ host, which the seven left alone.
      removed before.
    - The tool performer answers what a tool's step comes to: the step's
      inputs read by the action's parameters, a path refused or passed on, the
-     sandbox asked, and the result made into the text the step is answered
-     with.
+     sandbox asked, and the result made into what the step is answered with.
    - The project reader reads the manifest's tools, beside its scripts and
      persons.
    - The runner answers the steps the tool performer performs, stops at those

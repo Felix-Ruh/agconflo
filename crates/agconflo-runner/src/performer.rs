@@ -1,13 +1,6 @@
-//! The tool performer: one tool step performed in a container, and the text
-//! the step is answered with.
-//!
-//! `read` takes `path` and answers with the file's text; `write` takes `path`
-//! and `text`, replaces the file with the text, and answers with a line naming
-//! the file and its bytes; `run` takes `command` and answers with a line giving
-//! its exit status, then its output. A path is a granted folder's name and a
-//! place inside it, and one that is absolute or names a parent folder is
-//! refused. Whatever goes wrong with the action is the answer's text; only the
-//! container engine's own failure is not.
+//! The tool performer: one tool step performed in a container, and what it is answered
+//! with - a file's text, a line naming a write, a command's status line and output apart,
+//! or text saying what went wrong; the container engine's own failure is no answer.
 
 use agconflo_core::Context;
 use agconflo_lua::Supplied;

@@ -39,8 +39,8 @@ component requirement whose subject is anything else.
 
    Performs one tool step: reads the step's inputs by the parameters its
    action takes, refuses a path the action may not be given, asks the sandbox
-   for what the action does, and makes the text the step is answered with -
-   the file read, the write done, the command's status and output, or what
+   for what the action does, and says what the step is answered with - the
+   file read, the write done, the command's status and output apart, or what
    went wrong.
 
    It knows the three actions and asks the sandbox for everything else, so
@@ -173,8 +173,8 @@ component requirement whose subject is anything else.
    names inside its granted folder when they are missing, replaces the file
    with the text exactly, and gives a line naming the file and its bytes;
    ``run`` takes ``command`` and gives a line with its exit status, then its
-   output. Each input is the rendering of the context given for that
-   parameter.
+   output, the two apart (``CREQ_PERFORMER_GIVES_STATUS_APART``). Each input
+   is the rendering of the context given for that parameter.
 
    Failure modes:
 
@@ -214,8 +214,8 @@ component requirement whose subject is anything else.
    ``DEC_TOOL_FAILURE_IS_OUTPUT``: the model that asked can mend a misspelt
    path, and cannot mend a run that ended. A command exiting other than 0 is
    not a failure of the step at all: its status is the first line of what
-   ``run`` gives back. A step lacking an input asks the sandbox for nothing,
-   and its text says which input.
+   ``run`` gives back, and a part of its own. A step lacking an input asks the
+   sandbox for nothing, and its text says which input.
 
    Failure modes:
 
