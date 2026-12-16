@@ -2574,3 +2574,8 @@ changed.
      four naming text speak of a person's text, an argument's and an
      invoked run's result.
    - Text: the marker in ``runner.rs`` unchanged.
+
+   Recorded a commit ahead of the statement it changes, and carried through
+   with it: ``CREQ_RUNNER_PERFORMS_TOOLS`` now reads "with what it gave",
+   ``TEST_RUNNER_PERFORMS_TOOL_STEPS`` passed with its assertions untouched,
+   and two cases of the new behaviour verify it beside that one.

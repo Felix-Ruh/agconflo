@@ -433,11 +433,16 @@ component requirement whose subject is anything else.
    :derived_from: FEAT_TOOL_PERFORMED, FEAT_TOOL_INTERRUPTED_PERFORMED_AGAIN
    :allocated_to: COMP_RUNNER
    :ears_pattern: event
-   :statement: When the scripted run awaits a step of a node type the manifest names as a tool, Runner shall have the tool performer perform it and answer the step with the text it gave, keeping each record.
+   :statement: When the scripted run awaits a step of a node type the manifest names as a tool, Runner shall have the tool performer perform it and answer the step with what it gave, keeping each record.
 
    ``DEC_TOOL_PERFORMED_BY_THE_RUNNER``. So whether the run was started,
    resumed or answered: a resumed run awaiting a tool step performs it. A
-   step a person performs is handed back as before.
+   step a person performs is handed back as before. What the tool performer
+   gave is one text, or for a run step texts composed
+   (``DEC_TOOL_ANSWER_MADE_BY_THE_HOST``).
+
+   Revised by ``DEC_CHANGE_RUNNER_PERFORMS_TOOLS``, which read "the text it
+   gave" as fixing a form its parent leaves to decisions.
 
    Failure modes:
 
@@ -580,3 +585,26 @@ component requirement whose subject is anything else.
      reported.** One answer takes several identifiers, so the source can run
      out part way; the step fails carrying that.
    - **Texts composed taken for a router's step**, which makes no context.
+
+.. comp_req:: A run step's exit status and output are given back apart
+   :id: CREQ_PERFORMER_GIVES_STATUS_APART
+   :derived_from: FEAT_TOOL_STATUS_APART
+   :allocated_to: COMP_TOOL_PERFORMER
+   :ears_pattern: event
+   :statement: When a run step's command has run, Tool performer shall give back its exit status and its output as texts composed apart, rendered as a line giving the status followed by the output.
+
+   ``DEC_RUN_STATUS_A_PART``: the status line, the words ``exit status`` and
+   the status, and the output. The rendering is the one text
+   ``CREQ_PERFORMER_PERFORMS_THE_ACTION`` gives, so what is shown of the
+   step stays as it was; the status comes from what the sandbox hands back
+   apart from the output (``DEC_COMMAND_WRAPPED``), and no cut of the output
+   reaches it. A run step whose command did not run is answered with text
+   alone (``CREQ_PERFORMER_FAILURE_AS_TEXT``).
+
+   Failure modes:
+
+   - **The status only inside a text**, where every reader parses a line.
+   - **A rendering that changed**, and every model calling the tool shown
+     something new.
+   - **Parts for a command that did not run**: a status nobody's command
+     gave.

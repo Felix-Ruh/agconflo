@@ -300,6 +300,15 @@
           "title": "agconflo-cli::command resumed_after_a_kill",
           "type": "test_run"
         },
+        "RUN_COMMAND_SCRIPT_READS_EXIT_STATUS": {
+          "executes": [
+            "TEST_COMMAND_SCRIPT_READS_EXIT_STATUS"
+          ],
+          "id": "RUN_COMMAND_SCRIPT_READS_EXIT_STATUS",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command script_reads_exit_status",
+          "type": "test_run"
+        },
         "RUN_COMMAND_TOOL_KEPT_TO_ITS_GRANT": {
           "executes": [
             "TEST_COMMAND_TOOL_KEPT_TO_ITS_GRANT"
@@ -1416,6 +1425,15 @@
           "title": "agconflo-runner performer::path_refused",
           "type": "test_run"
         },
+        "RUN_PERFORMER_RUN_STATUS_APART": {
+          "executes": [
+            "TEST_PERFORMER_RUN_STATUS_APART"
+          ],
+          "id": "RUN_PERFORMER_RUN_STATUS_APART",
+          "test_outcome": "passed",
+          "title": "agconflo-runner performer::run_status_apart",
+          "type": "test_run"
+        },
         "RUN_PERFORMER_TEXT_KEPT_EXACTLY": {
           "executes": [
             "TEST_PERFORMER_TEXT_KEPT_EXACTLY"
@@ -2154,6 +2172,15 @@
           "title": "agconflo-runner runner::environment_shared_end_to_end",
           "type": "test_run"
         },
+        "RUN_RUNNER_HAND_ANSWERED_RUN_HAS_NO_STATUS": {
+          "executes": [
+            "TEST_RUNNER_HAND_ANSWERED_RUN_HAS_NO_STATUS"
+          ],
+          "id": "RUN_RUNNER_HAND_ANSWERED_RUN_HAS_NO_STATUS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::hand_answered_run_has_no_status",
+          "type": "test_run"
+        },
         "RUN_RUNNER_INVOKED_FAILURE_FAILS_STEP": {
           "executes": [
             "TEST_RUNNER_INVOKED_FAILURE_FAILS_STEP"
@@ -2215,6 +2242,24 @@
           "id": "RUN_RUNNER_MODEL_CALLS_A_TOOL",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::model_calls_a_tool",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_MODEL_SEES_REPLAYED_RUN_AS_BEFORE": {
+          "executes": [
+            "TEST_RUNNER_MODEL_SEES_REPLAYED_RUN_AS_BEFORE"
+          ],
+          "id": "RUN_RUNNER_MODEL_SEES_REPLAYED_RUN_AS_BEFORE",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::model_sees_replayed_run_as_before",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_MODEL_SEES_RUN_AS_BEFORE": {
+          "executes": [
+            "TEST_RUNNER_MODEL_SEES_RUN_AS_BEFORE"
+          ],
+          "id": "RUN_RUNNER_MODEL_SEES_RUN_AS_BEFORE",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::model_sees_run_as_before",
           "type": "test_run"
         },
         "RUN_RUNNER_NO_BUDGET_HANDED_ON": {
@@ -2368,6 +2413,15 @@
           "id": "RUN_RUNNER_RUNS_TO_COMPLETION",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::runs_to_completion",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_SCRIPT_READS_STATUS_APART": {
+          "executes": [
+            "TEST_RUNNER_SCRIPT_READS_STATUS_APART"
+          ],
+          "id": "RUN_RUNNER_SCRIPT_READS_STATUS_APART",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::script_reads_status_apart",
           "type": "test_run"
         },
         "RUN_RUNNER_STEPS_IN_THEIR_ENVIRONMENT": {
