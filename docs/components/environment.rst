@@ -108,20 +108,22 @@ the grants reader, the sandbox and the runner, and the last three
 
    - **An absent size read as none**, and ``/tmp`` left without a limit.
 
-.. comp_req:: A step is performed in the one container of its name, made from its image
+.. comp_req:: A step is performed in the one container of its name and run, made from its image
    :id: CREQ_SANDBOX_CONTAINER_PER_NAME
    :derived_from: FEAT_TOOL_WORKS_IN_ITS_ENVIRONMENT, FEAT_TOOL_ENVIRONMENT_SHARED_BY_NAME
    :allocated_to: COMP_SANDBOX
    :ears_pattern: event
-   :statement: When a step is asked for in a container name and image, Sandbox shall perform it in the one container of that name it has made, making it from that image at the first such step.
+   :statement: When a step is asked for in a container name and image for a run, Sandbox shall perform it in the one container of that name it has made for that run, making it from that image at the first such step.
 
-   ``DEC_ONE_CONTAINER_PER_NAME``: every container is locked down as
-   ``CREQ_SANDBOX_LOCKED_DOWN`` says, labelled with the run's record file and
-   with its name, and named ``agconflo-``, eight hexadecimal digits of a hash
-   of the record file's path, ``-`` and its name. Everything carrying the
-   run's label is removed before the first is made, as
+   ``DEC_ONE_CONTAINER_PER_NAME``, ``DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN``:
+   every container is locked down as ``CREQ_SANDBOX_LOCKED_DOWN`` says,
+   labelled with the record file of the run the sandbox was made for and with
+   its name, and named ``agconflo-``, eight hexadecimal digits of a hash of
+   the path of its own run's record file, ``-`` and its name. Everything
+   carrying the label is removed before the first is made, as
    ``CREQ_SANDBOX_REMOVES_LEFTOVERS`` says, and every container made is
    removed at the end, as ``CREQ_SANDBOX_REMOVED_AT_THE_END`` says of one.
+   Changed by ``DEC_CHANGE_SANDBOX_CONTAINER_PER_NAME``.
 
    Failure modes:
 
@@ -130,6 +132,30 @@ the grants reader, the sandbox and the runner, and the last three
    - **A container made at every step**, and nothing shared at all.
    - **A killed run's container of the same name left**, and the new one
      refused for its name (``EVD_CONTAINER_NAME_IN_USE``).
+   - **A container of the name made for another run used**, and a step run
+     in the image and among the leftovers of a workflow that is not its own
+     (``EVD_INVOKED_TOOL_RAN_IN_ITS_INVOKERS_IMAGE``).
+
+.. comp_req:: A run's containers are removed when it is released, and no other run's
+   :id: CREQ_SANDBOX_RELEASES_A_RUN
+   :derived_from: FEAT_TOOL_ENVIRONMENT_SHARED_BY_NAME
+   :allocated_to: COMP_SANDBOX
+   :ears_pattern: event
+   :statement: When a run is released, Sandbox shall remove every container, Docker engine, network and volume it made for that run and keep those it made for any other.
+
+   ``DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN``: the runner releases an
+   invoked run when it returns, so what its tools left is kept from every
+   later step, and a run invoked many times in one call does not keep a
+   container for each time. What the sandbox could not remove is left for the
+   next call of the run, which removes it first
+   (``CREQ_SANDBOX_REMOVES_LEFTOVERS``).
+
+   Failure modes:
+
+   - **The invoking run's container removed** mid-run, and its next step
+     made a new one without what the last left.
+   - **An engine, network or volume of the released run left**, the machine
+     filling with them as a loop invokes a workflow again and again.
 
 .. comp_req:: A step has a home folder it can write
    :id: CREQ_SANDBOX_STEP_HOME
@@ -213,6 +239,40 @@ the grants reader, the sandbox and the runner, and the last three
 
    - **Every step in the grants' image**, a tool's own ignored.
    - **A call's step in its caller's environment** rather than its tool's.
+
+.. comp_req:: A tool step is performed in a container of its own run
+   :id: CREQ_RUNNER_STEPS_IN_THEIR_RUNS_CONTAINERS
+   :derived_from: FEAT_TOOL_ENVIRONMENT_SHARED_BY_NAME
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When a tool step is performed, Runner shall have the sandbox perform it in a container of the run whose step it is.
+
+   ``DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN``: the run is named to the
+   sandbox by its record file, the invoked run's own for a step of a workflow
+   a step invokes, and a model's call is its caller's run's.
+
+   Failure modes:
+
+   - **An invoked run's step in its invoker's container** of the same name,
+     its image and its leftovers (``EVD_INVOKED_TOOL_RAN_IN_ITS_INVOKERS_IMAGE``).
+   - **The run asked for named for every step**, and nothing apart.
+
+.. comp_req:: An invoked run's containers are released when it returns
+   :id: CREQ_RUNNER_RELEASES_INVOKED
+   :derived_from: FEAT_TOOL_ENVIRONMENT_SHARED_BY_NAME
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When an invoked run returns to the step that invoked it, Runner shall have the sandbox release that run.
+
+   ``DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN``: whether it ended or stopped
+   awaiting a step; a stopped one ends the call, which removes everything in
+   any case.
+
+   Failure modes:
+
+   - **No release**, and every invoked run's containers kept until the call
+     stops.
+   - **The invoking run released**, and its next step's container made anew.
 
 .. comp_req:: A tool asking for an image its grants do not allow or the sandbox does not find is refused
    :id: CREQ_RUNNER_REFUSES_UNGRANTED_IMAGE

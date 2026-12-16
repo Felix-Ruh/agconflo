@@ -32,6 +32,8 @@ pub trait Container {
     ) -> Result<Done, EngineFailure>;
     /// `command`, run in `environment`.
     fn run(&mut self, environment: Environment<'_>, command: &str) -> Result<Done, EngineFailure>;
+    /// Everything made for the run whose record file is `run` removed.
+    fn release(&mut self, run: &std::path::Path);
 }
 
 // @The sandbox as what a step is performed in,TRACE_PERFORMER_SANDBOX,trace,[],[DEC_TESTS_NEED_DOCKER]
@@ -59,6 +61,10 @@ impl Container for Sandbox {
 
     fn run(&mut self, environment: Environment<'_>, command: &str) -> Result<Done, EngineFailure> {
         Sandbox::run_in(self, environment, command)
+    }
+
+    fn release(&mut self, run: &std::path::Path) {
+        Sandbox::release(self, run);
     }
 }
 
@@ -153,16 +159,18 @@ use crate::grants::CommandLimits;
 #[cfg(test)]
 use crate::testing::{Asked, IMAGE, Scratch, StandIn, grants, needs_docker};
 
-/// The shared container, of the tests' image.
+/// The shared container, of the tests' image, of the run whose record file is
+/// `record`.
 #[cfg(test)]
-const HERE: Environment<'static> = Environment {
-    container: crate::sandbox::SHARED,
-    image: IMAGE,
-};
+fn here(record: &std::path::Path) -> Environment<'_> {
+    Environment::new(crate::sandbox::SHARED, IMAGE, record)
+}
 #[cfg(test)]
 use agconflo_core::{ContextType, IdSource};
 #[cfg(test)]
 use proptest::prelude::*;
+#[cfg(test)]
+use std::path::Path;
 
 /// Inputs by parameter, each a note of its text, in the order given.
 #[cfg(test)]
@@ -194,11 +202,12 @@ fn sandbox(scratch: &Scratch, folders: &[(&str, bool)]) -> Sandbox {
 fn actions_performed() {
     let scratch = Scratch::new("performer_actions_performed");
     let mut sandbox = sandbox(&scratch, &[("work", true)]);
+    let record = scratch.path("run.toml");
 
     // Declared text first, path second: taken by name, not by position.
     let written = perform(
         Action::Write,
-        HERE,
+        here(&record),
         &inputs(&[("text", "one\ntwo\n"), ("path", "work/new/dir/a.txt")]),
         &mut sandbox,
     );
@@ -213,7 +222,7 @@ fn actions_performed() {
 
     let read = perform(
         Action::Read,
-        HERE,
+        here(&record),
         &inputs(&[("path", "work/new/dir/a.txt")]),
         &mut sandbox,
     );
@@ -221,7 +230,7 @@ fn actions_performed() {
 
     let ran = perform(
         Action::Run,
-        HERE,
+        here(&record),
         &inputs(&[("command", "ls work/new/dir; exit 3")]),
         &mut sandbox,
     );
@@ -249,6 +258,7 @@ fn any_text() -> impl Strategy<Value = String> {
 fn text_kept_exactly() {
     let scratch = Scratch::new("performer_text_kept_exactly");
     let sandbox = std::cell::RefCell::new(sandbox(&scratch, &[("work", true)]));
+    let record = scratch.path("run.toml");
     let mut runner =
         proptest::test_runner::TestRunner::new(proptest::test_runner::Config::with_cases(8));
 
@@ -256,7 +266,7 @@ fn text_kept_exactly() {
         let mut sandbox = sandbox.borrow_mut();
         perform(
             Action::Write,
-            HERE,
+            here(&record),
             &inputs(&[("path", "work/t.txt"), ("text", &text)]),
             &mut *sandbox,
         )
@@ -267,7 +277,7 @@ fn text_kept_exactly() {
         );
         let read = perform(
             Action::Read,
-            HERE,
+            here(&record),
             &inputs(&[("path", "work/t.txt")]),
             &mut *sandbox,
         )
@@ -297,7 +307,7 @@ fn path_refused() {
             let mut stand_in = StandIn::answering("x");
             let answer = perform(
                 action,
-                HERE,
+                here(Path::new("run.toml")),
                 &inputs(&[("path", path), ("text", "t")]),
                 &mut stand_in,
             )
@@ -313,7 +323,7 @@ fn path_refused() {
             let mut stand_in = StandIn::answering("x");
             perform(
                 action,
-                HERE,
+                here(Path::new("run.toml")),
                 &inputs(&[("path", path), ("text", "t")]),
                 &mut stand_in,
             )
@@ -332,10 +342,11 @@ fn path_refused() {
 fn failure_answered_as_text() {
     let scratch = Scratch::new("performer_failure_answered_as_text");
     let mut sandbox = sandbox(&scratch, &[("kept", false)]);
+    let record = scratch.path("run.toml");
 
     let read = perform(
         Action::Read,
-        HERE,
+        here(&record),
         &inputs(&[("path", "kept/nowhere.txt")]),
         &mut sandbox,
     )
@@ -351,7 +362,7 @@ fn failure_answered_as_text() {
 
     let write = perform(
         Action::Write,
-        HERE,
+        here(&record),
         &inputs(&[("path", "kept/a.txt"), ("text", "t")]),
         &mut sandbox,
     )
@@ -362,7 +373,13 @@ fn failure_answered_as_text() {
     );
 
     let mut stand_in = StandIn::answering("x");
-    let unbound = perform(Action::Read, HERE, &inputs(&[]), &mut stand_in).expect("an answer");
+    let unbound = perform(
+        Action::Read,
+        here(Path::new("run.toml")),
+        &inputs(&[]),
+        &mut stand_in,
+    )
+    .expect("an answer");
     assert_eq!(
         unbound,
         "the read step was not given its path, so nothing was done"
@@ -370,7 +387,7 @@ fn failure_answered_as_text() {
     for (action, parameter) in [(Action::Read, "path"), (Action::Run, "command")] {
         let nul = perform(
             action,
-            HERE,
+            here(Path::new("run.toml")),
             &inputs(&[(parameter, "a\u{0}b")]),
             &mut stand_in,
         )
@@ -389,7 +406,12 @@ fn engine_failure_passed() {
     ] {
         let mut stand_in = StandIn::failing("the engine is gone");
         assert_eq!(
-            perform(action, HERE, &inputs(&given), &mut stand_in),
+            perform(
+                action,
+                here(Path::new("run.toml")),
+                &inputs(&given),
+                &mut stand_in
+            ),
             Err(EngineFailure {
                 message: "the engine is gone".to_owned()
             })

@@ -47,18 +47,24 @@ and so have the two after it, a tool step's own containers,
    home is are decisions (``DEC_TOOL_NAMES_ITS_ENVIRONMENT``,
    ``DEC_STEP_HOME_IN_TMP``).
 
-.. feat_req:: Tools naming one environment share what they leave in it within a call
+.. feat_req:: Tools of one run naming one environment share what they leave in it within a call
    :id: FEAT_TOOL_ENVIRONMENT_SHARED_BY_NAME
    :derived_from: STKH_TOOL_ENVIRONMENT
    :ears_pattern: event
    :verification_method: test
-   :statement: When steps of tools naming the same environment are performed within one start or resume or answer, Agconflo shall let each see what the others left outside the granted folders, and keep it from every tool naming another environment.
+   :statement: When steps of tools naming one environment are performed for one run within one start or resume or answer, Agconflo shall let each see what the others left outside the granted folders and keep it from tools of another environment or run.
 
    The parent's second reason: a build and the tests of what it built share
    what the build left, and a third tool sees none of it, even in the same
    image. What lies inside a granted folder every tool of the run sees, by
    its grant; what is shared by name is everything else a step leaves behind
    it in its environment.
+
+   It holds within one run. The parent has a workflow name the environments
+   of its own tools, because it knows what they do; a workflow another one
+   invokes runs as a run of its own, and the names its tools use were never
+   agreed with its invoker's, so what one of them left is kept from the other.
+   Changed by ``DEC_CHANGE_TOOL_ENVIRONMENT_SHARED_BY_NAME``.
 
    It holds within one start, resume or answer, and says so. An environment
    kept between them would be one nothing could tell was still in use
@@ -101,11 +107,12 @@ and so have the two after it, a tool step's own containers,
      names, and refuses an entry naming them wrongly.
    - The grants reader reads the images the grants allow beside their image,
      and the size ``/tmp`` is given.
-   - The sandbox makes one container for each name a call's tools use, each
-     from its tool's image, gives every step a home folder it can write, keeps
-     ``/tmp`` to its size and says when a step filled it, and finds each image
-     ready.
-   - The runner performs each step in its tool's container and image, and
+   - The sandbox makes one container for each name each run's tools use in a
+     call, each from its tool's image, gives every step a home folder it can
+     write, keeps ``/tmp`` to its size and says when a step filled it, finds
+     each image ready, and removes a run's containers when told the run ended.
+   - The runner performs each step in its tool's container and image for the
+     step's own run, tells the sandbox when an invoked run returns, and
      refuses a tool whose image the grants do not allow or the sandbox does not
      find.
 
@@ -119,9 +126,10 @@ and so have the two after it, a tool step's own containers,
    - ``DEC_GRANTS_LIST_IMAGES``, ``DEC_TMP_LIMITED_BY_GRANTS``: the grants
      reader.
    - ``DEC_ONE_CONTAINER_PER_NAME``, ``DEC_STEP_HOME_IN_TMP``,
-     ``DEC_TMP_LIMITED_BY_GRANTS``, ``DEC_STEP_USER_NEVER_ROOT``: the sandbox.
-   - ``DEC_GRANTS_LIST_IMAGES``, ``DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN``: the
-     runner.
+     ``DEC_TMP_LIMITED_BY_GRANTS``, ``DEC_STEP_USER_NEVER_ROOT``,
+     ``DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN``: the sandbox.
+   - ``DEC_GRANTS_LIST_IMAGES``, ``DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN``,
+     ``DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN``: the runner.
 
 .. feat_req:: A tool step trusts the certificate authorities the person grants
    :id: FEAT_TOOL_TRUSTS_GRANTED_AUTHORITIES

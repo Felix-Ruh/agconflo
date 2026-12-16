@@ -103,6 +103,26 @@ image each step was asked in. No case reaches the network or a provider.
    Catches: every step in one container, a container made at every step, a
    killed run's container of the same name left.
 
+.. test_case:: Two runs' containers of one name are apart and released apart
+   :id: TEST_SANDBOX_RUNS_RELEASED_APART
+   :verifies: CREQ_SANDBOX_CONTAINER_PER_NAME, CREQ_SANDBOX_RELEASES_A_RUN
+   :test_kind: positive
+   :coverage: full
+
+   With Docker, one sandbox asked for the container ``tools`` of the run it
+   was made for and of an invoked run's record file: a file the first writes
+   in ``/tmp`` the second does not see, and the two are named apart, each by
+   its own run's eight digits. Released, the invoked run's container is gone
+   and the other still answers with its file; asked again, the invoked run's
+   is made anew, empty. Then two runs' containers ``build`` with a Docker
+   engine each, both alive at once and both answering; released, the invoked
+   run's container, engine, network and volume are gone and the other's
+   remain and answer. Dropping the sandbox removes the rest.
+
+   Catches: a container of the name made for another run used, the invoking
+   run's container removed, an engine, network or volume of the released run
+   left, two runs' engines of one name refused for their names.
+
 .. test_case:: The wrapper keeps its statuses, limits and cleanup in the Python image
    :id: TEST_SANDBOX_WRAPPER_IN_ANOTHER_IMAGE
    :verifies: CREQ_SANDBOX_CONTAINER_PER_NAME
@@ -252,6 +272,23 @@ image each step was asked in. No case reaches the network or a provider.
    pinned image. ``make`` writes a file in ``/tmp``; ``use`` reads it; ``peek``
    finds none. Once the run awaits its person, no container carries its
    label.
+
+.. test_case:: An invoked workflow's tool runs in its own environment, apart from its invoker's of the same name
+   :id: TEST_RUNNER_INVOKED_TOOL_IN_ITS_OWN_ENVIRONMENT
+   :verifies: FEAT_TOOL_ENVIRONMENT_SHARED_BY_NAME, FEAT_TOOL_WORKS_IN_ITS_ENVIRONMENT, CREQ_RUNNER_STEPS_IN_THEIR_RUNS_CONTAINERS
+   :test_kind: positive
+   :coverage: partial
+
+   With Docker, the shape of ``EVD_INVOKED_TOOL_RAN_IN_ITS_INVOKERS_IMAGE``:
+   a workflow whose tool names the container ``c`` in the pinned image
+   writes a file in ``/tmp``, then a step another workflow performs whose one
+   tool names ``c`` with the Python image reads that file and runs
+   ``python3``. It finds no file and prints 42, and once the run completes no
+   container carries its label. Against the sandbox finding containers by
+   name alone it finds the file and no ``python3``.
+
+   Catches: an invoked run's step in its invoker's container of the same
+   name, its image and its leftovers (Felix-Ruh/agconflo-issues#31).
 
 .. test_case:: A tool's environment the grants do not allow is refused before the run
    :id: TEST_COMMAND_ENVIRONMENT_UNGRANTED_REFUSED

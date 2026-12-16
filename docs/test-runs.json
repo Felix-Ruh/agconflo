@@ -2190,6 +2190,15 @@
           "title": "agconflo-runner runner::invoked_text_kept_exactly",
           "type": "test_run"
         },
+        "RUN_RUNNER_INVOKED_TOOL_IN_ITS_OWN_ENVIRONMENT": {
+          "executes": [
+            "TEST_RUNNER_INVOKED_TOOL_IN_ITS_OWN_ENVIRONMENT"
+          ],
+          "id": "RUN_RUNNER_INVOKED_TOOL_IN_ITS_OWN_ENVIRONMENT",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::invoked_tool_in_its_own_environment",
+          "type": "test_run"
+        },
         "RUN_RUNNER_INVOKED_TOOL_STEPS": {
           "executes": [
             "TEST_RUNNER_INVOKED_TOOL_STEPS"
@@ -3241,6 +3250,15 @@
           "id": "RUN_SANDBOX_ROOT_STEP_CLEANED_UP",
           "test_outcome": "passed",
           "title": "agconflo-runner sandbox::root_step_cleaned_up",
+          "type": "test_run"
+        },
+        "RUN_SANDBOX_RUNS_RELEASED_APART": {
+          "executes": [
+            "TEST_SANDBOX_RUNS_RELEASED_APART"
+          ],
+          "id": "RUN_SANDBOX_RUNS_RELEASED_APART",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::runs_released_apart",
           "type": "test_run"
         },
         "RUN_SANDBOX_STEP_HOME": {

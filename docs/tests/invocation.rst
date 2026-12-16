@@ -400,21 +400,23 @@ that catches it, and where one is caught only in part the case says so.
    Catches: a step named by its own instance alone, an answer not reaching
    the invoking step, a file written without the invoking record held.
 
-.. test_case:: An invoked run's tool steps are performed in the invoking run's containers
+.. test_case:: An invoked run's tool steps are performed as the invoking run's are, for their own run
    :id: TEST_RUNNER_INVOKED_TOOL_STEPS
-   :verifies: CREQ_RUNNER_INVOKED_TOOLS
+   :verifies: CREQ_RUNNER_INVOKED_TOOLS, CREQ_RUNNER_STEPS_IN_THEIR_RUNS_CONTAINERS, CREQ_RUNNER_RELEASES_INVOKED
    :test_kind: positive
    :coverage: full
 
    An invoked workflow with two tool steps naming the container the invoking
-   workflow's tool names: the stand-in is asked for all three in one
-   container, in order, and the run completes. When the stand-in fails the
-   invoked run's second tool step as an engine failure, the run stops
-   awaiting that step by its path, with the failure; resumed, it is performed
-   and the run completes.
+   workflow's tool names: the stand-in is asked for all three by that
+   container's name, in order, and the run completes. The invoking run's step
+   is asked for its own record file and the invoked run's two for the invoked
+   run's, in ``run.toml.invoked``, and that run alone is released, once.
+   When the stand-in fails the invoked run's second tool step as an engine
+   failure, the run stops awaiting that step by its path, with the failure;
+   resumed, it is performed and the run completes.
 
-   Catches: a tool step of an invoked run handed back to the person, a fresh
-   container for the invoked run.
+   Catches: a tool step of an invoked run handed back to the person, the run
+   asked for named for every step, no release, the invoking run released.
 
 .. test_case:: A check and a start find every invoked workflow's faults
    :id: TEST_RUNNER_CHECK_REPORTS_INVOKED

@@ -752,3 +752,20 @@ feature, which ``EVD_TOOLS_LIVE_RUN`` records; its project needed no package.
    override this by explicitly specifying '--tls=false'". The engine listens
    on a network that joins it to one container alone
    (``DEC_ENGINE_BESIDE_EACH_CONTAINER``).
+
+.. evd:: A Docker engine holding the issue workflow's three images took 6.4 s to make
+   :id: EVD_ENGINE_COST_PER_CONTAINER
+   :concerns: TOOL_DOCKER
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: An engine beside a container as the sandbox makes one, under Sysbox, answered after 1.9 s and held alpine, python and docker:dind after 0.25 s, 1.6 s and 2.6 s more: 6.4 s in all.
+
+   A shell script doing what the sandbox does for a container whose grants
+   give an engine: an internal network, a volume in memory for ``/tmp``, the
+   pinned ``docker:dind`` 29.10.2 created under ``sysbox-runc`` as
+   ``dockerd --host=unix:///var/run/docker.sock --host=tcp://0.0.0.0:2375
+   --tls=false``, started, asked ``docker info`` every quarter second, then
+   each image of the issue workflow's profile for Agconflo saved and loaded
+   into it in turn: alpine (14 MB), python (176 MB) and docker:dind
+   (442 MB). Run once, on 4 cores of a machine shared with other work. Every
+   container, network and volume it made was removed after.

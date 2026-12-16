@@ -393,6 +393,8 @@ struct Inner {
     docker_not_ready: Vec<crate::NotReady>,
     asked: Vec<Asked>,
     environments: Vec<(String, String)>,
+    runs: Vec<PathBuf>,
+    released: Vec<PathBuf>,
     images: Vec<String>,
 }
 
@@ -409,6 +411,8 @@ impl StandIn {
                 docker_not_ready: Vec::new(),
                 asked: Vec::new(),
                 environments: Vec::new(),
+                runs: Vec::new(),
+                released: Vec::new(),
                 images: Vec::new(),
             })),
         }
@@ -461,6 +465,16 @@ impl StandIn {
         self.inner.borrow().environments.clone()
     }
 
+    /// The record file of the run of every step asked for, in order.
+    pub(crate) fn runs(&self) -> Vec<PathBuf> {
+        self.inner.borrow().runs.clone()
+    }
+
+    /// The record file of every run whose containers were released, in order.
+    pub(crate) fn released(&self) -> Vec<PathBuf> {
+        self.inner.borrow().released.clone()
+    }
+
     /// Every image asked about, in order.
     pub(crate) fn images(&self) -> Vec<String> {
         self.inner.borrow().images.clone()
@@ -482,6 +496,7 @@ impl StandIn {
             environment.container.to_owned(),
             environment.image.to_owned(),
         ));
+        inner.runs.push(environment.run.to_owned());
         (inner.answer)(&asked)
     }
 }
@@ -526,5 +541,9 @@ impl crate::performer::Container for StandIn {
         command: &str,
     ) -> Result<crate::Done, crate::EngineFailure> {
         self.step(environment, Asked::Run(command.to_owned()))
+    }
+
+    fn release(&mut self, run: &Path) {
+        self.inner.borrow_mut().released.push(run.to_owned());
     }
 }
