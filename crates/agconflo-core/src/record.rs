@@ -1663,6 +1663,19 @@ fn fault(resumed: Result<(Run<'_, ()>, IdSource), ResumeRefusal>) -> RecordFault
     }
 }
 
+/// The version `offset` away from the one this module writes, as text.
+#[cfg(test)]
+fn version_from(offset: i64) -> String {
+    let version: i64 = VERSION.parse().expect("the version is a number");
+    (version + offset).to_string()
+}
+
+/// The line saying a record is of `version`, as a record writes it.
+#[cfg(test)]
+fn version_line(version: &str) -> String {
+    format!("version = \"{version}\"")
+}
+
 #[cfg(test)]
 #[test]
 fn no_budget_recorded_and_resumed() {
@@ -1729,7 +1742,7 @@ fn holds_the_run() {
     // the text holds and not what a reader makes of it.
     let text = run.record(&source);
     let record: DocumentMut = text.parse().expect("a record is TOML");
-    assert_eq!(record["version"].as_str(), Some("9"));
+    assert_eq!(record["version"].as_str(), Some(VERSION));
     assert_eq!(record["budget"].as_str(), Some("7"));
     // Two outputs and one activation outstanding.
     assert_eq!(record["spent"].as_str(), Some("3"));
@@ -2486,9 +2499,9 @@ fn unreadable_refused() {
     assert_eq!(not_toml.line(), 2);
 
     assert_eq!(
-        damaged("version = \"9\"", "version = \"10\"").kind(),
+        damaged(&version_line(VERSION), &version_line(&version_from(1))).kind(),
         &RecordFaultKind::Version {
-            found: "10".to_owned()
+            found: version_from(1)
         }
     );
     assert_eq!(
@@ -2776,7 +2789,7 @@ fn model_kept() {
         fault(Run::<()>::resume(&workflow, &unlisted)).kind(),
         RecordFaultKind::WrongType { .. }
     ));
-    let older = text.replacen("version = \"9\"", "version = \"8\"", 1);
+    let older = text.replacen(&version_line(VERSION), &version_line(&version_from(-1)), 1);
     assert!(matches!(
         fault(Run::<()>::resume(&workflow, &older)).kind(),
         RecordFaultKind::Version { .. }
@@ -2827,7 +2840,7 @@ fn holds_exchanges() {
 
     let text = run.record(&source);
     let record: DocumentMut = text.parse().expect("a record is TOML");
-    assert_eq!(record["version"].as_str(), Some("9"));
+    assert_eq!(record["version"].as_str(), Some(VERSION));
     let events = events_of(&text);
     let kinds: Vec<&str> = events
         .iter()
@@ -3128,12 +3141,12 @@ proptest! {
         let (again, source_again) = Run::<()>::resume(&workflow, &record).expect("resumes");
         prop_assert_eq!(again.record(&source_again), record.clone(), "written again byte for byte");
 
-        prop_assert!(record.contains("version = \"9\""), "the record says its version");
-        let older = record.replacen("version = \"9\"", "version = \"8\"", 1);
+        prop_assert!(record.contains(&version_line(VERSION)), "the record says its version");
+        let older = record.replacen(&version_line(VERSION), &version_line(&version_from(-1)), 1);
         let refused = fault(Run::<()>::resume(&workflow, &older));
         prop_assert_eq!(
             refused.kind(),
-            &RecordFaultKind::Version { found: "8".to_owned() }
+            &RecordFaultKind::Version { found: version_from(-1) }
         );
     }
 }
@@ -3169,7 +3182,7 @@ fn spent_elsewhere(workflow: &WorkflowDefinition) -> (String, String, IdSource) 
 fn elsewhere_replayed() {
     let workflow = chain(3);
     let (during, after, _) = spent_elsewhere(&workflow);
-    assert!(after.contains("version = \"9\""));
+    assert!(after.contains(&version_line(VERSION)));
     assert!(
         after.contains("run.toml.invoked/1-n0 here.toml"),
         "the place is written: {after}"
@@ -3280,11 +3293,11 @@ fn elsewhere_out_of_place_refused() {
     }
 
     // An earlier version is refused.
-    let older = after.replacen("version = \"9\"", "version = \"8\"", 1);
+    let older = after.replacen(&version_line(VERSION), &version_line(&version_from(-1)), 1);
     assert_eq!(
         fault(Run::<()>::resume(&workflow, &older)).kind(),
         &RecordFaultKind::Version {
-            found: "8".to_owned()
+            found: version_from(-1)
         }
     );
 }
