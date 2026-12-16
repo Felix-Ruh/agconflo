@@ -108,8 +108,10 @@ the local model, its stopgaps, and the flaws its runs have shown.
    The workflow belongs in one graph: its lists split into steps, its choices
    as branches, its git work and checks as tool steps. ``run.sh`` chains seven
    workflows, each a straight chain with at most one loop. A workflow invoked
-   as a node of another is built (Felix-Ruh/agconflo-issues#1); a loop inside a
-   loop, and a loop working on what an earlier one made, are not.
+   as a node of another is built (Felix-Ruh/agconflo-issues#1), and loops
+   compose through it: a loop inside a loop and a loop after a loop are each a
+   workflow of its own invoked as a node
+   (``EVD_LOOPS_COMPOSED_BY_INVOCATION``). The workflow is not yet written so.
 
 .. stopgap:: One run for each item of a list
    :id: STOPGAP_ONE_RUN_PER_ITEM

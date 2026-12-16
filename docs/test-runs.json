@@ -2208,6 +2208,15 @@
           "title": "agconflo-runner runner::environment_shared_end_to_end",
           "type": "test_run"
         },
+        "RUN_RUNNER_FAILURE_INSIDE_NESTED_LOOPS_FAILS_THE_RUN": {
+          "executes": [
+            "TEST_RUNNER_FAILURE_INSIDE_NESTED_LOOPS_FAILS_THE_RUN"
+          ],
+          "id": "RUN_RUNNER_FAILURE_INSIDE_NESTED_LOOPS_FAILS_THE_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::failure_inside_nested_loops_fails_the_run",
+          "type": "test_run"
+        },
         "RUN_RUNNER_INVOKED_FAILURE_FAILS_STEP": {
           "executes": [
             "TEST_RUNNER_INVOKED_FAILURE_FAILS_STEP"
@@ -2251,6 +2260,15 @@
           "id": "RUN_RUNNER_INVOKED_TOOL_STEPS",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::invoked_tool_steps",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_LOOPS_NEST_AND_FOLLOW_BY_INVOCATION": {
+          "executes": [
+            "TEST_RUNNER_LOOPS_NEST_AND_FOLLOW_BY_INVOCATION"
+          ],
+          "id": "RUN_RUNNER_LOOPS_NEST_AND_FOLLOW_BY_INVOCATION",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::loops_nest_and_follow_by_invocation",
           "type": "test_run"
         },
         "RUN_RUNNER_MODEL_CALLS_AN_INVOKED_WORKFLOW": {
@@ -2377,6 +2395,15 @@
           "id": "RUN_RUNNER_REFUSES_WITHOUT_GRANTS",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::refuses_without_grants",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_RESUMED_INSIDE_NESTED_LOOPS": {
+          "executes": [
+            "TEST_RUNNER_RESUMED_INSIDE_NESTED_LOOPS"
+          ],
+          "id": "RUN_RUNNER_RESUMED_INSIDE_NESTED_LOOPS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::resumed_inside_nested_loops",
           "type": "test_run"
         },
         "RUN_RUNNER_RESUMED_RUN_COUNTS_ITS_SPEND": {
@@ -4114,6 +4141,15 @@
           "id": "RUN_WIRING_LEGAL_SIGNATURES_PASS",
           "test_outcome": "passed",
           "title": "agconflo-core wiring::legal_signatures_pass",
+          "type": "test_run"
+        },
+        "RUN_WIRING_LOOPS_COMPOSED_IN_ONE_GRAPH_REPORTED": {
+          "executes": [
+            "TEST_WIRING_LOOPS_COMPOSED_IN_ONE_GRAPH_REPORTED"
+          ],
+          "id": "RUN_WIRING_LOOPS_COMPOSED_IN_ONE_GRAPH_REPORTED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::loops_composed_in_one_graph_reported",
           "type": "test_run"
         },
         "RUN_WIRING_MALFORMED_DEFINITION_STILL_REPORTS": {

@@ -430,6 +430,57 @@ that catches it, and where one is caught only in part the case says so.
    Catches: only the invoking workflow checked, a tool of an invoked workflow
    left out.
 
+.. test_case:: Loops nest in and follow one another through invoked workflows
+   :id: TEST_RUNNER_LOOPS_NEST_AND_FOLLOW_BY_INVOCATION
+   :verifies: CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_RECORD, FEAT_INVOKED_PERFORMED
+   :test_kind: positive
+   :coverage: partial
+
+   A workflow invoking a loop over the lines of a list, then the same loop
+   over what the first one made; for each line the loop invokes a workflow
+   making two attempts at it in a loop of its own. The run completes with each
+   line of the second list attempted twice. Each line's invocation is recorded
+   under its own activation's number, 4 and 14 inside each loop, which are 2
+   and 26 in the run; the record for the line a holds a and not b; the run's
+   record counts 23 spent for each loop and 49 in all.
+
+   Catches: an invocation inside a loop recorded where a later pass finds it
+   and is answered with an earlier line's result, a loop's spending not
+   charged pass by pass.
+
+.. test_case:: A run stopped inside nested loops resumes and is answered by path
+   :id: TEST_RUNNER_RESUMED_INSIDE_NESTED_LOOPS
+   :verifies: CREQ_RUNNER_RESUMES_INVOKED, CREQ_RUNNER_INVOKED_STEP_AWAITED, FEAT_INVOKED_RESUMED, FEAT_INVOKED_PERSON_STEP
+   :test_kind: positive
+   :coverage: partial
+
+   The same workflows with each attempt a person's step. The run stops four
+   times, at ``first/each/attempt`` for the lines a and b and at
+   ``second/each/attempt`` for the two lines the first loop made, each time
+   given its own line. Before each answer a resume stops at the same path and
+   leaves every record file, at every depth, as it was. Each answer names the
+   line it was given, and the run completes with the answers in their order.
+
+   Catches: an invoked run inside a loop started again on resume, a recorded
+   step performed again, an answer reaching another pass than the awaited one.
+
+.. test_case:: A failure inside nested loops ends the run, and a resume ends it alike
+   :id: TEST_RUNNER_FAILURE_INSIDE_NESTED_LOOPS_FAILS_THE_RUN
+   :verifies: CREQ_RUNNER_SETTLES_INVOKED_ENDING, FEAT_INVOKED_FAILURE_FAILS_STEP
+   :test_kind: error_path
+   :coverage: partial
+
+   The same workflows, the attempt's script raising an error at the second
+   attempt at the line b of the first loop. The run ends with its step
+   ``first`` failed, the failure naming each invoked manifest and node on the
+   way down and the script's error. The records of the invocations for a and
+   for b are kept, the first loop gathered a's result alone, and the second
+   loop was never started. Resumed, the run ends with the same failure and no
+   record file changes.
+
+   Catches: a failure two levels down handed on as a line's result, the next
+   loop started after it, a pass's records written again on resume.
+
 .. test_case:: The command prints a step inside an invoked run by its path and answers it so
    :id: TEST_COMMAND_INVOKED_STEP_ANSWERED_BY_PATH
    :verifies: CREQ_COMMAND_NAMES_INVOKED_STEP, FEAT_INVOKED_PERSON_STEP

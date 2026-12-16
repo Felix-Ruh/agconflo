@@ -93,7 +93,9 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    An edge going back repeats part of a workflow. ``first`` beside ``from``
    is the text read on the first pass, of the parameter's type; ``--arg``
    gives no parameter a binding holds. A loop no router ends is stopped by
-   the budget.
+   the budget. A loop inside another, or after one, is a workflow of its own
+   invoked as a node (``USE_MANIFEST_WORKFLOWS``); in one graph it is a wiring
+   defect.
 
    .. code-block:: toml
 
