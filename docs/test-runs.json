@@ -1668,6 +1668,15 @@
           "title": "agconflo-core reader::calls_read_in_order",
           "type": "test_run"
         },
+        "RUN_READER_EACH_READ": {
+          "executes": [
+            "TEST_READER_EACH_READ"
+          ],
+          "id": "RUN_READER_EACH_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::each_read",
+          "type": "test_run"
+        },
         "RUN_READER_EMPTY_CONTEXT_TYPE_IS_A_FAULT": {
           "executes": [
             "TEST_READER_EMPTY_CONTEXT_TYPE_IS_A_FAULT"
@@ -4420,6 +4429,15 @@
           "id": "RUN_WRITER_CALLS_READ_BACK",
           "test_outcome": "passed",
           "title": "agconflo-core writer::calls_read_back",
+          "type": "test_run"
+        },
+        "RUN_WRITER_EACH_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_EACH_WRITTEN"
+          ],
+          "id": "RUN_WRITER_EACH_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::each_written",
           "type": "test_run"
         },
         "RUN_WRITER_EVERY_CHANGE_READS_BACK": {

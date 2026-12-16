@@ -238,8 +238,9 @@ passes enclosing them is read from the pass the activation belongs to.
 
    ``DEC_FIRST_CONTEXT_DECLARED``: ``first`` is a table holding ``text``, a
    string, and nothing else, in a binding table beside ``from`` and, for a
-   router's input, ``input``. A binding table declaring no ``first`` still
-   needs its ``input`` (``CREQ_READER_READS_ROUTED_INPUT``). A value of
+   router's input, ``input``. A binding table declaring neither ``first`` nor
+   ``each`` still needs its ``input`` (``CREQ_READER_READS_ROUTED_INPUT``,
+   ``CREQ_READER_READS_EACH``). A value of
    another kind is refused where it is written
    (``CREQ_READER_FAULT_LOCATED``).
 
