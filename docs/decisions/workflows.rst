@@ -360,3 +360,45 @@ elsewhere, and none of these changes them.
    Lost: the long preset alone, under which every step generates at 37.9
    instead of 62.7 tok/s; and the preset for small steps alone, the run of
    2026-12-14 that failed.
+
+.. dec:: The edit stage takes an edit as applied when the command applying it exits 0
+   :id: DEC_EDIT_APPLIED_BY_ITS_STATUS
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_EXIT_STATUS_READ_FROM_TEXT, EVD_EDIT_STAGE_READS_PARTS
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow's edit stage shall take an edit as applied when the command applying it exits 0, in deciding whether to run its check and in recording the attempt.
+
+   The command ``lib/edit.lua`` writes exits 0 exactly when it prints
+   ``applied:`` and 3 when it refuses, and an exit status is code's to read
+   (``RULE_FIX_CODE_BEFORE_A_MODEL``), now a part of its own
+   (``DEC_RUN_STATUS_A_PART``). ``verify_command.lua`` and ``attempts.lua``
+   decide it together: one deciding by the status and the other by the text
+   would run a check on an edit counted as not applied, or the reverse.
+
+   Lost: the output's text beginning ``applied:``, which is text matched where
+   a status says it, and which anything printed before that line, standard
+   error being merged into the output, would read as not applied.
+
+   Chosen in the review of the plan for Felix-Ruh/agconflo-issues#8.
+
+.. dec:: The issue workflow's driver reads its checks' exit status out of text until the workflow is one run
+   :id: DEC_DRIVER_STATUS_LEFT_TO_ONE_RUN
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_EXIT_STATUS_READ_FROM_TEXT
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow's driver shall read the exit status of the checks it runs out of the run stage's printed result until its checks are steps of one run.
+
+   A process hands a shell text, so ``run.sh`` reads whatever the run stage
+   prints as text; a command's status as a part reaches the stages' scripts,
+   not the shell. Its reading goes with ``run_command`` when the workflow is
+   rewritten as one run (``STOPGAP_STAGES_CHAINED_BY_A_SCRIPT``), its checks
+   then tool steps whose status a script reads from its parts.
+
+   Lost: the run stage printing the status alone, a code step taking the
+   part. ``run.sh`` would still read text from a file, and the commit
+   message's line naming the last line of the final gate's output would lose
+   that line, or the gate - Agconflo's whole commit hook - would run twice.
+
+   Chosen in the review of the plan for Felix-Ruh/agconflo-issues#8.

@@ -137,9 +137,12 @@ the local model, its stopgaps, and the flaws its runs have shown.
 .. stopgap:: Exit statuses read out of text
    :id: STOPGAP_EXIT_STATUS_FROM_TEXT
    :concerns: WORKFLOW_ISSUE
-   :removed_by: Felix-Ruh/agconflo-issues#8
+   :removed_by: Felix-Ruh/agconflo-issues#4
 
-   The scripts and ``run.sh`` read ``exit status N`` out of a step's output.
+   ``run.sh`` reads ``exit status N`` out of the run stage's printed result,
+   for the baseline, each revert proof and the final gate
+   (``DEC_DRIVER_STATUS_LEFT_TO_ONE_RUN``). The stages' scripts read a
+   command's status from its parts.
 
 .. stopgap:: Steps run one after another
    :id: STOPGAP_STEPS_ONE_AFTER_ANOTHER

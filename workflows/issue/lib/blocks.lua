@@ -38,13 +38,14 @@ function M.read(text)
   return records
 end
 
--- What a tool step that ran a command gave back: its exit status and its output.
-function M.ran(text)
-  local status, output = text:match("^exit status (%d+)\n?(.*)$")
-  if not status then
-    return nil, text
+-- What a tool step that ran a command gave back, read from its parts (USE_SCRIPT_EXIT_STATUS):
+-- its exit status and its output, or no status and its text where no command ran.
+function M.ran(given)
+  local line, output = table.unpack(given:parts())
+  if not output then
+    return nil, given:render()
   end
-  return tonumber(status), output
+  return tonumber(line:parts()[2]:render()), output:render()
 end
 
 -- A text cut to its start and its end.

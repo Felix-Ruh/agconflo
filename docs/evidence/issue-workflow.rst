@@ -208,3 +208,22 @@ what the engine refused, and how the model's server can be set for it.
    nothing. Past the output's limit its first and last halves were kept,
    ``seq 1 200`` at 100 bytes giving the numbers up to 20 and from 189 on,
    and the status line, joined in front after the cut, was whole.
+
+.. evd:: The edit stage reading a command's status from its parts came out as before and sent the same requests
+   :id: EVD_EDIT_STAGE_READS_PARTS
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: WORKFLOW_ISSUE, TOOL_DOCKER
+   :observation: Against a stub model, the edit stage gave the same three results on c026ca7 and with its scripts reading a status's parts, and the stub was sent the same messages; c026ca7 with the new scripts took an applied edit as not applied.
+
+   The stub answered every request from a file, outside the repository: an
+   edit that applies, then one whose text to find is in no file. Each run
+   worked on a copy of ``fixtures/rotate`` in the workflow's own tool image,
+   two seconds a run. The three cases: the edit applied and its check passed
+   (``STATUS: done``, 1 request); refused three times (``STATUS: failed``, 3
+   requests); applied with a check exiting 1, then refused twice, its text
+   gone (``STATUS: failed``, 3). Results compared with ``cmp``, requests as
+   parsed JSON. The records grew from 6604, 19106 and 18524 bytes to 7022,
+   20345 and 19768. The control - the new scripts on c026ca7, where a run
+   step's output has no parts - changed ``rotate.sh`` and still reported
+   ``STATUS: failed``, the scripts having found no status.
