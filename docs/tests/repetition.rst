@@ -142,6 +142,27 @@ from.
 
    Catches: the instance found only when a run starts.
 
+.. test_case:: Loops nested in, following or beside one another in one graph are defects
+   :id: TEST_WIRING_LOOPS_COMPOSED_IN_ONE_GRAPH_REPORTED
+   :verifies: CREQ_VALIDATOR_REPORTS_UNPAIRED, FEAT_PASSES_PAIRED_BEFORE_RUN
+   :test_kind: error_path
+   :coverage: partial
+
+   Three graphs of two loops each, every loop declaring its first contexts. A
+   loop making two attempts at each line a loop over a list picks: one defect,
+   the attempt, its line on the outer loop's passes and its attempts so far on
+   the inner loop's, in the words an author reads. A loop over what a first
+   loop gathered, read when that loop is done: only instances of the second
+   loop are reported, among them its first, its list on the first router's
+   'done' passes and its results on the second loop's own. Two loops over one
+   list, their results joined: one defect, the join, each input on its own
+   router's 'done' passes. The controls: the loop over the list alone, and the
+   attempts at a line given once, carry no defect.
+
+   Catches: a change to how passes enclose one another that runs any of the
+   three with the contexts of two passes paired, or leaves it waiting for
+   ever, rather than refusing it before anything runs.
+
 .. test_case:: A run of a workflow with a cycle nothing starts is refused
    :id: TEST_RUN_CYCLE_UNSTARTED_REFUSED
    :verifies: CREQ_RUN_REFUSES_DEFECTS, FEAT_PASSES_PAIRED_BEFORE_RUN

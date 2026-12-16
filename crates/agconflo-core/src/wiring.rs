@@ -1231,6 +1231,164 @@ fn unpaired_reported() {
     assert_eq!(validate_wiring(&together), Vec::new());
 }
 
+/// Every instance `workflow` reports as unpaired, with each input's
+/// parameter and passes, or a panic naming any other defect.
+#[cfg(test)]
+fn unpaired_in(workflow: &WorkflowDefinition) -> Vec<crate::Unpaired> {
+    validate_wiring(workflow)
+        .into_iter()
+        .map(|defect| match defect {
+            WiringDefect::Unpaired(unpaired) => unpaired,
+            other => panic!("expected only inputs sharing no pass, got {other}"),
+        })
+        .collect()
+}
+
+#[test]
+fn loops_composed_in_one_graph_reported() {
+    let types = vec![
+        node_type("list", &[], "note"),
+        node_type("pick", &[("list", "note"), ("sofar", "note")], "note"),
+        node_type("attempt", &[("item", "note"), ("tried", "note")], "note"),
+        node_type("imore", &[("tried", "note")], "note").routing(),
+        node_type("result", &[("tried", "note")], "note"),
+        node_type("gather", &[("sofar", "note"), ("result", "note")], "note"),
+        node_type("omore", &[("list", "note"), ("sofar", "note")], "note").routing(),
+        node_type("out", &[("sofar", "note")], "note"),
+    ];
+    // A loop over the lines of a list: the next line, the results so far, and
+    // the router going round while a line is left; `done` after it.
+    let list_loop = |done: &[&str]| {
+        vec![
+            instance("list", "list", &[]),
+            instance("pick", "pick", &[("list", "list")])
+                .taking("sofar", "omore", "sofar")
+                .first("sofar", ""),
+            instance("gather", "gather", &[("result", "pick")])
+                .taking("sofar", "omore", "sofar")
+                .first("sofar", ""),
+            instance("omore", "omore", &[("list", "list"), ("sofar", "gather")])
+                .branching(&[("again", &["pick", "gather"]), ("done", done)]),
+        ]
+    };
+    // Two attempts at what `item` names, its router first among them.
+    let attempts = |item: &str| {
+        vec![
+            instance("imore", "imore", &[("tried", "attempt")])
+                .branching(&[("again", &["attempt"]), ("done", &["result"])]),
+            instance("attempt", "attempt", &[("item", item)])
+                .taking("tried", "imore", "tried")
+                .first("tried", ""),
+            instance("result", "result", &[]).taking("tried", "imore", "tried"),
+        ]
+    };
+
+    // A loop inside a loop: the attempts at each picked line.
+    let mut nested = list_loop(&["out"]);
+    nested.extend(attempts("pick"));
+    nested[2] = instance("gather", "gather", &[("result", "result")])
+        .taking("sofar", "omore", "sofar")
+        .first("sofar", "");
+    nested.push(instance("out", "out", &[]).taking("sofar", "omore", "sofar"));
+    let report = validate_wiring(&definition(types.clone(), nested, &["out"]));
+    assert_eq!(report.len(), 1, "{report:?}");
+    assert_eq!(
+        report[0].to_string(),
+        "the inputs of 'attempt' come on passes no one of which encloses the others, so no \
+         activation of it could be given one pass's contexts: 'item' on a first context \
+         declared, then the passes on which 'omore' takes 'again', 'tried' on a first context \
+         declared, then the passes on which 'imore' takes 'again'"
+    );
+
+    // A loop over what an earlier loop made, read when that loop is done.
+    let mut after = list_loop(&["bpick", "bmore"]);
+    after.extend([
+        instance("bpick", "pick", &[])
+            .taking("list", "omore", "sofar")
+            .taking("sofar", "bmore", "sofar")
+            .first("sofar", ""),
+        instance("bgather", "gather", &[("result", "bpick")])
+            .taking("sofar", "bmore", "sofar")
+            .first("sofar", ""),
+        instance("bmore", "omore", &[("sofar", "bgather")])
+            .taking("list", "omore", "sofar")
+            .branching(&[("again", &["bpick", "bgather"]), ("done", &["out"])]),
+        instance("out", "out", &[]).taking("sofar", "bmore", "sofar"),
+    ]);
+    let found = unpaired_in(&definition(types.clone(), after, &["out"]));
+    assert!(
+        found
+            .iter()
+            .all(|unpaired| ["bpick", "bgather", "bmore"].contains(&unpaired.instance.as_str())),
+        "{found:?}"
+    );
+    let bpick = found
+        .iter()
+        .find(|unpaired| unpaired.instance == "bpick")
+        .unwrap_or_else(|| panic!("the second loop's first instance reported: {found:?}"));
+    assert_eq!(
+        bpick.inputs,
+        [
+            (
+                "list".to_owned(),
+                "the passes on which 'omore' takes 'done'".to_owned()
+            ),
+            (
+                "sofar".to_owned(),
+                "a first context declared, then the passes on which 'bmore' takes 'again'"
+                    .to_owned()
+            ),
+        ]
+    );
+
+    // Two loops over one list beside each other, their results joined.
+    let mut beside = list_loop(&["both"]);
+    beside.extend([
+        instance("bpick", "pick", &[("list", "list")])
+            .taking("sofar", "bmore", "sofar")
+            .first("sofar", ""),
+        instance("bgather", "gather", &[("result", "bpick")])
+            .taking("sofar", "bmore", "sofar")
+            .first("sofar", ""),
+        instance("bmore", "omore", &[("list", "list"), ("sofar", "bgather")])
+            .branching(&[("again", &["bpick", "bgather"]), ("done", &["both"])]),
+        instance("both", "gather", &[])
+            .taking("sofar", "omore", "sofar")
+            .taking("result", "bmore", "sofar"),
+    ]);
+    let found = unpaired_in(&definition(types.clone(), beside, &["both"]));
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].instance, "both");
+    assert_eq!(
+        found[0].inputs,
+        [
+            (
+                "sofar".to_owned(),
+                "the passes on which 'omore' takes 'done'".to_owned()
+            ),
+            (
+                "result".to_owned(),
+                "the passes on which 'bmore' takes 'done'".to_owned()
+            ),
+        ]
+    );
+
+    // The controls: each loop alone, the list loop and the attempts at a
+    // line given once, carries no defect.
+    let mut alone = list_loop(&["out"]);
+    alone.push(instance("out", "out", &[]).taking("sofar", "omore", "sofar"));
+    assert_eq!(
+        validate_wiring(&definition(types.clone(), alone, &["out"])),
+        Vec::new()
+    );
+    let mut once = vec![instance("list", "list", &[])];
+    once.extend(attempts("list"));
+    assert_eq!(
+        validate_wiring(&definition(types, once, &["result"])),
+        Vec::new()
+    );
+}
+
 #[test]
 fn self_binding_and_shared_types_pass() {
     // A binding from an instance to itself declaring its first context: a
