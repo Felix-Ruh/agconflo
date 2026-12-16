@@ -90,7 +90,10 @@ the local model, its stopgaps, and the flaws its runs have shown.
    unsigned and without the project's hooks (``DEC_WORKFLOW_RUN_COMMITS_UNSIGNED``),
    and never pushed (``RULE_WORKFLOW_RUN_NEVER_PUSHED``).
 
-   ``models.toml`` names the model (``DEC_WORKFLOWS_ON_THE_LOCAL_MODEL``).
+   ``models.toml`` names the models, the local server's preset for small
+   steps and then its long preset (``DEC_WORKFLOWS_ON_THE_LOCAL_MODEL``,
+   ``DEC_ISSUE_WORKFLOW_ON_TWO_PRESETS``): a step whose request outgrows the
+   first goes on with the second.
    ``fixtures/`` holds small projects with a task each, for trying a change:
    ``sh workflows/issue/fixtures/try.sh FIXTURE NEW/FOLDER`` makes the
    fixture a repository in ``NEW/FOLDER/source`` and runs the workflow on it

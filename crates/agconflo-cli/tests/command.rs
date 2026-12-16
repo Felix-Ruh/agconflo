@@ -90,7 +90,7 @@ impl Scratch {
         self.write(
             file,
             format!(
-                "[roles]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\" }}\ncounting = {{ model = \"openai::counter\", endpoint = \"{}\" }}\n",
+                "[models]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\" }}\ncounting = {{ model = \"openai::counter\", endpoint = \"{}\" }}\n[roles]\nhelping = [\"helping\"]\ncounting = [\"counting\"]\n",
                 helping.base, counting.base
             ),
         );
@@ -513,7 +513,10 @@ fn answered_in_a_new_process() {
 fn exit_status_per_ending() {
     let scratch = Scratch::new("exit_status_per_ending");
     // A role without a price holds a run to its manifest's budget.
-    scratch.write("unpriced.toml", "[roles]\nunpriced = \"openai::m\"\n");
+    scratch.write(
+        "unpriced.toml",
+        "[models]\nunpriced = \"openai::m\"\n[roles]\nunpriced = [\"unpriced\"]\n",
+    );
     let run = |flow: &str, budget: usize, record: &str| {
         scratch.project(flow, budget);
         scratch

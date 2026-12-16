@@ -11,25 +11,129 @@ use genai::chat::{
     ToolCall, ToolResponse,
 };
 
-/// Which model plays each role, and the clients that reach them.
-///
-/// A role is played by a chat model or by a decisions model. A chat model is
-/// reached through the `genai` client, which is the caller's own: where each
-/// model's requests go and what credentials they carry are decided when it is
-/// built, and the roster reads no credentials itself. Chat models are named as
-/// `genai` names them - `openai::gpt-...`, `claude-...`. A decisions model is
-/// reached at the endpoint and with the key it is mapped with.
-// @A mapping from role to model,IMPL_MODELS_ROSTER,impl,[CREQ_ROSTER_ROLE_TO_MODEL],[DEC_MODELS_BY_ROLE, DEC_DECISIONS_THROUGH_THEIR_ENDPOINT]
+/// The models the caller defined by name, each a chat model reached through
+/// the caller's `genai` client or a decisions model at its endpoint with its
+/// key, and the models each role is mapped to, the first preferred.
+// @Roles mapped to models defined by name,IMPL_MODELS_ROSTER,impl,[CREQ_ROSTER_ROLE_TO_MODEL],[DEC_MODELS_BY_ROLE, DEC_DECISIONS_THROUGH_THEIR_ENDPOINT, DEC_MODELS_LISTED_BY_ROLE]
 #[derive(Clone, Debug)]
 pub struct Roster {
     client: Client,
-    roles: HashMap<String, String>,
+    models: HashMap<String, Model>,
+    roles: HashMap<String, Vec<String>>,
     /// The client decisions are sent through, made at the first decision.
     http: std::sync::OnceLock<reqwest::Client>,
-    decisions: HashMap<String, Decider>,
-    prices: HashMap<String, Price>,
     /// What the run has spent and may spend, shared by every clone.
     spending: std::sync::Arc<std::sync::Mutex<Spending>>,
+    /// The devices models are loaded on, shared by every clone.
+    gate: std::sync::Arc<Gate>,
+}
+
+/// One model the caller defined: what kind it is and how it is reached, and
+/// its price, the tokens it holds and its device where the caller gave them.
+#[derive(Clone, Debug)]
+struct Model {
+    kind: Kind,
+    price: Option<Price>,
+    context: Option<u64>,
+    device: Option<String>,
+}
+
+/// Each device the caller named, its models loaded one at a time, and a wake
+/// for the requests waiting on any of them.
+#[derive(Debug, Default)]
+struct Gate {
+    devices: std::sync::Mutex<HashMap<String, Device>>,
+    changed: tokio::sync::Notify,
+}
+
+/// One device: the model it serves, its requests running, the model a waiting
+/// request would switch it to, and the model each long call on it holds.
+#[derive(Debug, Default)]
+struct Device {
+    serving: Option<String>,
+    running: usize,
+    pending: Option<String>,
+    long: Vec<String>,
+}
+
+impl Gate {
+    fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, Device>> {
+        self.devices
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+}
+
+/// A request's room on its device, given back when the request ends.
+#[derive(Debug)]
+pub(crate) struct Room {
+    gate: std::sync::Arc<Gate>,
+    device: String,
+}
+
+impl Drop for Room {
+    fn drop(&mut self) {
+        if let Some(device) = self.gate.lock().get_mut(&self.device) {
+            device.running = device.running.saturating_sub(1);
+        }
+        self.gate.changed.notify_waiters();
+    }
+}
+
+/// A long call's hold on the model it went on with, given back when the call
+/// ends.
+#[derive(Debug)]
+struct Hold {
+    gate: std::sync::Arc<Gate>,
+    device: String,
+    model: String,
+}
+
+impl Drop for Hold {
+    fn drop(&mut self) {
+        if let Some(device) = self.gate.lock().get_mut(&self.device)
+            && let Some(at) = device.long.iter().position(|held| *held == self.model)
+        {
+            device.long.remove(at);
+        }
+        self.gate.changed.notify_waiters();
+    }
+}
+
+/// A waiting request's claim on its device's next switch, dropped when it is
+/// let in or gives up.
+struct Claim<'g> {
+    gate: &'g Gate,
+    device: &'g str,
+    model: Option<String>,
+}
+
+impl Drop for Claim<'_> {
+    fn drop(&mut self) {
+        let Some(model) = self.model.take() else {
+            return;
+        };
+        if let Some(device) = self.gate.lock().get_mut(self.device)
+            && device.pending.as_ref() == Some(&model)
+        {
+            device.pending = None;
+        }
+        self.gate.changed.notify_waiters();
+    }
+}
+
+/// The model a request is let in to, and its room on that model's device.
+#[derive(Debug)]
+pub(crate) struct Admitted {
+    pub(crate) model: String,
+    _room: Option<Room>,
+}
+
+/// A chat model, by the name the client resolves, or a decisions model.
+#[derive(Clone, Debug)]
+enum Kind {
+    Chat(String),
+    Decisions(Decider),
 }
 
 /// What a model's calls cost: an amount for each million tokens read and for
@@ -49,7 +153,7 @@ impl Price {
     }
 
     /// What a call that took `tokens` cost.
-    // @A call's cost from its tokens and its model's price,IMPL_MODELS_PRICE,impl,[CREQ_HOST_SPEND_LIMIT],[DEC_PRICES_IN_THE_MAPPING]
+    // @A call's cost from its tokens and its model's price,IMPL_MODELS_PRICE,impl,[CREQ_HOST_SPEND_LIMIT],[DEC_PRICES_PER_MODEL]
     pub fn of(&self, tokens: Tokens) -> f64 {
         (tokens.input as f64 * self.input + tokens.output as f64 * self.output) / 1_000_000.0
     }
@@ -81,21 +185,79 @@ impl fmt::Debug for Decider {
 }
 
 impl Roster {
-    /// A roster reaching chat models through `client`, with no role mapped yet.
+    /// A roster reaching chat models through `client`, with no model defined
+    /// and no role mapped yet.
     pub fn new(client: Client) -> Self {
         Self {
             client,
+            models: HashMap::new(),
             roles: HashMap::new(),
             http: std::sync::OnceLock::new(),
-            decisions: HashMap::new(),
-            prices: HashMap::new(),
             spending: std::sync::Arc::default(),
+            gate: std::sync::Arc::default(),
         }
     }
 
-    /// The same roster, the chat model `role` is played by priced at `price`.
-    pub fn priced(mut self, role: &str, price: Price) -> Self {
-        self.prices.insert(role.to_owned(), price);
+    /// The same roster, with the chat model `name` defined as the model the
+    /// client reaches as `called`. Defining a name again replaces it.
+    pub fn chat(mut self, name: &str, called: &str) -> Self {
+        let model = Model {
+            kind: Kind::Chat(called.to_owned()),
+            price: None,
+            context: None,
+            device: None,
+        };
+        self.models.insert(name.to_owned(), model);
+        self
+    }
+
+    /// The same roster, with the decisions model `name` defined as `model`,
+    /// reached at `endpoint` - to which the path `decisions` is joined - with
+    /// `key` as its bearer token. Defining a name again replaces it.
+    // @A decisions model defined at its endpoint with its key,IMPL_MODELS_MAP_DECISIONS,impl,[CREQ_MODEL_MAP_READS_DECISIONS],[DEC_MODELS_LISTED_BY_ROLE]
+    pub fn decisions(mut self, name: &str, model: &str, endpoint: &str, key: &str) -> Self {
+        let decider = Decider {
+            model: model.to_owned(),
+            endpoint: endpoint.to_owned(),
+            key: key.to_owned(),
+        };
+        let model = Model {
+            kind: Kind::Decisions(decider),
+            price: None,
+            context: None,
+            device: None,
+        };
+        self.models.insert(name.to_owned(), model);
+        self
+    }
+
+    /// The same roster, with `role` played by the models `models` names, the
+    /// first preferred. Mapping a role again replaces what it was mapped to.
+    pub fn role(mut self, role: &str, models: &[&str]) -> Self {
+        let models = models.iter().map(|&model| model.to_owned()).collect();
+        self.roles.insert(role.to_owned(), models);
+        self
+    }
+
+    /// The same roster, with `role` played by the chat model the client
+    /// reaches as `model` alone, defined under that name.
+    pub fn map(self, role: &str, model: &str) -> Self {
+        self.chat(model, model).role(role, &[model])
+    }
+
+    /// The same roster, with `role` played by the decisions model `model`
+    /// alone, defined under that name as [`Roster::decisions`] defines it.
+    pub fn map_decisions(self, role: &str, model: &str, endpoint: &str, key: &str) -> Self {
+        self.decisions(model, model, endpoint, key)
+            .role(role, &[model])
+    }
+
+    /// The same roster, the model `name` priced at `price`; a name no model
+    /// is defined under is left as it is.
+    pub fn priced(mut self, name: &str, price: Price) -> Self {
+        if let Some(model) = self.models.get_mut(name) {
+            model.price = Some(price);
+        }
         self
     }
 
@@ -105,9 +267,211 @@ impl Roster {
         self
     }
 
-    /// The price of the model `role` is played by, if it has one.
-    pub fn price(&self, role: &str) -> Option<Price> {
-        self.prices.get(role).copied()
+    /// The price of the model defined as `name`, if it has one.
+    pub fn price(&self, name: &str) -> Option<Price> {
+        self.models.get(name).and_then(|model| model.price)
+    }
+
+    /// Whether a model is defined as `name`.
+    pub fn defines(&self, name: &str) -> bool {
+        self.models.contains_key(name)
+    }
+
+    /// The tokens the model defined as `name` holds, where the caller said.
+    pub fn context(&self, name: &str) -> Option<u64> {
+        self.models.get(name).and_then(|model| model.context)
+    }
+
+    /// The device the model defined as `name` is loaded on, where the caller
+    /// named one.
+    pub fn device(&self, name: &str) -> Option<&str> {
+        self.models
+            .get(name)
+            .and_then(|model| model.device.as_deref())
+    }
+
+    /// The same roster, the model `name` holding requests of fewer than
+    /// `tokens` tokens; a name no model is defined under is left as it is.
+    pub fn holding(mut self, name: &str, tokens: u64) -> Self {
+        if let Some(model) = self.models.get_mut(name) {
+            model.context = Some(tokens);
+        }
+        self
+    }
+
+    /// The model the next request of `step` for `role` goes to: the first the
+    /// role is mapped to that `step` does not know too small - `None` where
+    /// none is left - or the failure of a role mapped to none or to decisions.
+    // @The first model of a role not known too small,IMPL_MODELS_CHOOSE,impl,[CREQ_ROSTER_FIRST_THAT_FITS],[DEC_FIRST_MODEL_NOT_KNOWN_TOO_SMALL, DEC_CHOSEN_BY_SIZE_ALONE]
+    pub(crate) fn choose(&self, role: &str, step: &Step) -> Result<Option<String>, ModelFailure> {
+        let (_, first) = self.first_of(role)?;
+        if matches!(first.kind, Kind::Decisions(_)) {
+            return Err(ModelFailure::KindMismatch {
+                role: role.to_owned(),
+                decisions: true,
+            });
+        }
+        let names = self.roles.get(role).map(Vec::as_slice).unwrap_or_default();
+        Ok(names.iter().find(|name| self.fits(name, step)).cloned())
+    }
+
+    /// Whether `step` does not know the model defined as `name` too small.
+    fn fits(&self, name: &str, step: &Step) -> bool {
+        let context = self.models.get(name).and_then(|model| model.context);
+        !step.refused.contains(name) && context.is_none_or(|tokens| tokens > step.known)
+    }
+
+    /// The same roster, the model `name` loaded on `device`, one at a time
+    /// with the others there; a name no model is defined under is left as it is.
+    pub fn on(mut self, name: &str, device: &str) -> Self {
+        if let Some(model) = self.models.get_mut(name) {
+            model.device = Some(device.to_owned());
+        }
+        self
+    }
+
+    /// The model `chosen` for `step`'s request for `role`, or the model a long
+    /// call on its device holds where the role plays it and it fits - let in
+    /// once no request to another model of that device runs.
+    // @A request let in on its device between requests to another model,IMPL_MODELS_ADMIT,impl,[CREQ_ROSTER_SWITCHES_BETWEEN_REQUESTS, CREQ_ROSTER_KEEPS_THE_LONG_MODEL],[DEC_SWITCHED_PER_DEVICE]
+    pub(crate) async fn admit(&self, role: &str, chosen: String, step: &mut Step) -> Admitted {
+        let Some(device) = self
+            .models
+            .get(&chosen)
+            .and_then(|model| model.device.clone())
+        else {
+            step.long = None;
+            return Admitted {
+                model: chosen,
+                _room: None,
+            };
+        };
+        let long = self.first(role) != Some(chosen.as_str());
+        let plays = |held: &String| {
+            self.roles
+                .get(role)
+                .is_some_and(|names| names.contains(held))
+        };
+        let mut claim = Claim {
+            gate: &self.gate,
+            device: &device,
+            model: None,
+        };
+        loop {
+            let notified = std::pin::pin!(self.gate.changed.notified());
+            let mut notified = notified;
+            notified.as_mut().enable();
+            let hold = {
+                let mut devices = self.gate.lock();
+                let state = devices.entry(device.clone()).or_default();
+                let target = if state.long.contains(&chosen) {
+                    chosen.clone()
+                } else {
+                    state
+                        .long
+                        .iter()
+                        .rev()
+                        .find(|held| plays(held) && self.fits(held, step))
+                        .cloned()
+                        .unwrap_or_else(|| chosen.clone())
+                };
+                if let Some(claimed) = claim.model.take_if(|claimed| *claimed != target)
+                    && state.pending.as_ref() == Some(&claimed)
+                {
+                    state.pending = None;
+                }
+                let let_in = if state.pending.as_ref().is_some_and(|model| *model != target) {
+                    false
+                } else if state.serving.as_ref() == Some(&target) {
+                    true
+                } else if state.running == 0 {
+                    state.serving = Some(target.clone());
+                    state.pending = None;
+                    true
+                } else {
+                    if state.pending.is_none() {
+                        state.pending = Some(target.clone());
+                        claim.model = Some(target.clone());
+                    }
+                    false
+                };
+                if let_in {
+                    state.running += 1;
+                    claim.model = None;
+                    let hold = long.then(|| {
+                        state.long.push(target.clone());
+                        Hold {
+                            gate: self.gate.clone(),
+                            device: device.clone(),
+                            model: target.clone(),
+                        }
+                    });
+                    Some((target, hold))
+                } else {
+                    None
+                }
+            };
+            if let Some((model, hold)) = hold {
+                if let Some(hold) = hold {
+                    step.long = Some(hold);
+                }
+                return Admitted {
+                    model,
+                    _room: Some(Room {
+                        gate: self.gate.clone(),
+                        device: device.clone(),
+                    }),
+                };
+            }
+            notified.await;
+        }
+    }
+
+    /// The step, resumed at a request `model` answered for `role`, holding that
+    /// model on its device where the step is long, as a fresh step would.
+    // @A resumed long call holding its model as it did fresh,IMPL_MODELS_HOLD,impl,[CREQ_HOST_HOLDS_THE_DEVICE],[DEC_SWITCHED_PER_DEVICE]
+    pub(crate) fn hold(&self, role: &str, model: &str, step: &mut Step) {
+        let Some(device) = self
+            .models
+            .get(model)
+            .and_then(|model| model.device.clone())
+        else {
+            step.long = None;
+            return;
+        };
+        let long = self
+            .first(role)
+            .is_some_and(|first| !self.fits(first, step));
+        if !long {
+            return;
+        }
+        self.gate
+            .lock()
+            .entry(device.clone())
+            .or_default()
+            .long
+            .push(model.to_owned());
+        step.long = Some(Hold {
+            gate: self.gate.clone(),
+            device,
+            model: model.to_owned(),
+        });
+    }
+
+    /// Where `role` is mapped to `model` behind others, those others; none
+    /// otherwise.
+    fn before(&self, role: &str, model: &str) -> &[String] {
+        let names = self.roles.get(role).map(Vec::as_slice).unwrap_or_default();
+        names
+            .iter()
+            .position(|name| name == model)
+            .map_or(&[], |at| &names[..at])
+    }
+
+    /// The name of the first model `role` is mapped to, or `None` for a role
+    /// mapped to none.
+    pub fn first(&self, role: &str) -> Option<&str> {
+        self.roles.get(role)?.first().map(String::as_str)
     }
 
     /// What the run has spent on priced models so far.
@@ -132,30 +496,15 @@ impl Roster {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// The same roster, with `role` played by the chat model `model`. Mapping a
-    /// role again replaces what it was mapped to.
-    pub fn map(mut self, role: &str, model: &str) -> Self {
-        self.decisions.remove(role);
-        self.roles.insert(role.to_owned(), model.to_owned());
-        self
-    }
-
-    /// The same roster, with `role` played by the decisions model `model`,
-    /// reached at `endpoint` - to which the path `decisions` is joined - with
-    /// `key` as its bearer token. Mapping a role again replaces what it was
-    /// mapped to.
-    // @A role mapped to a decisions model at its endpoint with its key,IMPL_MODELS_MAP_DECISIONS,impl,[CREQ_MODEL_MAP_READS_DECISIONS],[DEC_DECISIONS_ROLE_IN_THE_MAP]
-    pub fn map_decisions(mut self, role: &str, model: &str, endpoint: &str, key: &str) -> Self {
-        self.roles.remove(role);
-        self.decisions.insert(
-            role.to_owned(),
-            Decider {
-                model: model.to_owned(),
-                endpoint: endpoint.to_owned(),
-                key: key.to_owned(),
-            },
-        );
-        self
+    /// The first model `role` is mapped to, with its name, or the failure of a
+    /// role mapped to none.
+    fn first_of(&self, role: &str) -> Result<(&str, &Model), ModelFailure> {
+        self.first(role)
+            .and_then(|name| self.models.get_key_value(name))
+            .map(|(name, model)| (name.as_str(), model))
+            .ok_or_else(|| ModelFailure::Unmapped {
+                role: role.to_owned(),
+            })
     }
 
     /// Ask the model `role` is mapped to about `prompt`, offering it nothing, and
@@ -167,42 +516,38 @@ impl Roster {
             .map(|answered| answered.text)
     }
 
-    /// Send the model `role` is mapped to `window`, offering it `offer`, and
-    /// return what it answered: its text, and every call it made.
-    ///
-    /// Each part goes as the message it is, and no text goes that is not the
-    /// rendering of one of the window's or the offer's contexts, whole and byte
-    /// for byte: no system prompt, no instructions, nothing trimmed. A window of
-    /// one user part is one user message holding its rendering. With nothing
-    /// offered, no tools are sent.
-    ///
-    /// With something offered, the window's last message and the one before
-    /// its last answer are marked for the provider's cache, where the
-    /// provider's format has a place for a mark; with nothing offered, no
-    /// message is marked.
-    ///
-    /// The answer's text is the text the provider sent, which excludes any
-    /// reasoning the model reports separately, and is empty when the response
-    /// holds none - as it does beside a call in OpenAI's format. Its calls come
-    /// back in the order it made them, unjudged.
-    ///
-    /// A role mapped to nothing fails before anything is sent.
-    // @One role one model and every part as it is,IMPL_MODELS_CALL,impl,[CREQ_ROSTER_ROLE_TO_MODEL, CREQ_ROSTER_CONTEXTS_WHOLE, CREQ_ROSTER_UNMAPPED_ROLE, CREQ_ROSTER_PROVIDER_FAILURE, CREQ_ROSTER_ANSWER_AS_SENT, CREQ_ROSTER_REPORTS_TOKENS],[DEC_WINDOW_IS_A_CONTEXT, DEC_ANSWER_AS_SENT, DEC_MODELS_BY_ROLE]
+    /// [`Roster::send_to`] the first model `role` is mapped to.
+    #[cfg(test)]
     pub(crate) async fn send(
         &self,
         role: &str,
         window: &[Part],
         offer: &[Offered],
     ) -> Result<Answered, ModelFailure> {
-        if self.decisions.contains_key(role) {
+        let model = self.first(role).unwrap_or_default().to_owned();
+        self.send_to(role, &model, window, offer).await
+    }
+
+    /// Send the model defined as `model`, for `role`, the parts of `window` as
+    /// their messages and `offer` as tools, and return what it answered - or
+    /// the failure: the provider's, or that it holds no request so long.
+    // @One model and every part as it is,IMPL_MODELS_CALL,impl,[CREQ_ROSTER_ROLE_TO_MODEL, CREQ_ROSTER_CONTEXTS_WHOLE, CREQ_ROSTER_UNMAPPED_ROLE, CREQ_ROSTER_PROVIDER_FAILURE, CREQ_ROSTER_ANSWER_AS_SENT, CREQ_ROSTER_REPORTS_TOKENS, CREQ_ROSTER_SAYS_WHICH_MODEL, CREQ_ROSTER_TELLS_TOO_LONG],[DEC_WINDOW_IS_A_CONTEXT, DEC_ANSWER_AS_SENT, DEC_MODELS_BY_ROLE, DEC_RECORD_HOLDS_THE_MODEL, DEC_TOO_LONG_READ_FROM_THE_ANSWER]
+    pub(crate) async fn send_to(
+        &self,
+        role: &str,
+        model: &str,
+        window: &[Part],
+        offer: &[Offered],
+    ) -> Result<Answered, ModelFailure> {
+        let Some((name, model)) = self.models.get_key_value(model) else {
+            return Err(ModelFailure::Unmapped {
+                role: role.to_owned(),
+            });
+        };
+        let Kind::Chat(called) = &model.kind else {
             return Err(ModelFailure::KindMismatch {
                 role: role.to_owned(),
                 decisions: true,
-            });
-        }
-        let Some(model) = self.roles.get(role) else {
-            return Err(ModelFailure::Unmapped {
-                role: role.to_owned(),
             });
         };
         let mut request = ChatRequest::default();
@@ -213,7 +558,7 @@ impl Roster {
             request = request.with_tools(offer.iter().map(tool).collect::<Vec<_>>());
         }
         let options = ChatOptions::default().with_capture_raw_body(true);
-        match self.client.exec_chat(model, request, Some(&options)).await {
+        match self.client.exec_chat(called, request, Some(&options)).await {
             Ok(response) => {
                 let tokens = match (
                     response.usage.prompt_tokens,
@@ -235,12 +580,21 @@ impl Roster {
                     text,
                     calls,
                     tokens,
+                    model: name.to_owned(),
                 })
             }
-            Err(error) => Err(ModelFailure::Provider {
-                role: role.to_owned(),
-                status: error.status().map(|status| status.as_u16()),
-                message: error.to_string(),
+            Err(error) => Err(match too_long(&error) {
+                Some(tokens) => ModelFailure::TooLong {
+                    role: role.to_owned(),
+                    model: name.to_owned(),
+                    tokens,
+                    message: error.to_string(),
+                },
+                None => ModelFailure::Provider {
+                    role: role.to_owned(),
+                    status: error.status().map(|status| status.as_u16()),
+                    message: error.to_string(),
+                },
             }),
         }
     }
@@ -256,22 +610,18 @@ impl Roster {
     /// whole under its name - nothing else. A role mapped to a chat model, or to
     /// nothing, fails before anything is sent; so does an answer that lacks a
     /// question asked or chooses an option that was not.
-    // @A decision sent to its endpoint as its contexts,IMPL_MODELS_DECIDE,impl,[CREQ_ROSTER_SENDS_DECISION, CREQ_ROSTER_REFUSES_KIND_MISMATCH, CREQ_ROSTER_UNMAPPED_ROLE, CREQ_ROSTER_PROVIDER_FAILURE],[DEC_DECISIONS_THROUGH_THEIR_ENDPOINT, DEC_QUESTIONS_ARE_CONTEXTS]
+    // @A decision sent to its endpoint as its contexts,IMPL_MODELS_DECIDE,impl,[CREQ_ROSTER_SENDS_DECISION, CREQ_ROSTER_REFUSES_KIND_MISMATCH, CREQ_ROSTER_UNMAPPED_ROLE, CREQ_ROSTER_PROVIDER_FAILURE, CREQ_ROSTER_SAYS_WHICH_MODEL],[DEC_DECISIONS_THROUGH_THEIR_ENDPOINT, DEC_QUESTIONS_ARE_CONTEXTS]
     pub(crate) async fn decide(
         &self,
         role: &str,
         state: &Context,
         questions: &[Question],
     ) -> Result<Decided, ModelFailure> {
-        if self.roles.contains_key(role) {
+        let (name, model) = self.first_of(role)?;
+        let Kind::Decisions(decider) = &model.kind else {
             return Err(ModelFailure::KindMismatch {
                 role: role.to_owned(),
                 decisions: false,
-            });
-        }
-        let Some(decider) = self.decisions.get(role) else {
-            return Err(ModelFailure::Unmapped {
-                role: role.to_owned(),
             });
         };
         let string = |text: &str| serde_json::Value::String(text.to_owned()).to_string();
@@ -326,6 +676,7 @@ impl Roster {
         Ok(Decided {
             text: answers,
             chosen,
+            model: name.to_owned(),
         })
     }
 }
@@ -340,12 +691,14 @@ pub(crate) struct Question {
     pub(crate) context: Context,
 }
 
-/// What a decisions model answered: the answers as the provider sent them, and
-/// each question's choice, in the order the questions were asked.
+/// What a decisions model answered: the answers as the provider sent them,
+/// each question's choice, in the order the questions were asked, and the name
+/// of the model that answered.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Decided {
     pub(crate) text: String,
     pub(crate) chosen: Vec<Chosen>,
+    pub(crate) model: String,
 }
 
 /// The option chosen for one question, and the model's confidence in it.
@@ -420,12 +773,14 @@ pub(crate) struct Offered {
     pub(crate) parameters: Vec<(Context, bool)>,
 }
 
-/// What a model answered: its text, and each call it made.
+/// What a model answered: its text, each call it made, the tokens its provider
+/// reported, and the name of the model that answered.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Answered {
     pub(crate) text: String,
     pub(crate) calls: Vec<Asked>,
     pub(crate) tokens: Option<Tokens>,
+    pub(crate) model: String,
 }
 
 /// One call a model's answer made, as the provider sent it: its identifier, the
@@ -579,6 +934,63 @@ fn answer_as_sent(raw: &serde_json::Value) -> Option<String> {
     (!texts.is_empty()).then(|| texts.concat())
 }
 
+/// Where `error` is a model's answer that a request is too long for it, the
+/// request's tokens as the answer reports them, if it does; `None` otherwise.
+// @A request too long told by its answer's error type,IMPL_MODELS_TOO_LONG,impl,[CREQ_ROSTER_TELLS_TOO_LONG],[DEC_TOO_LONG_READ_FROM_THE_ANSWER]
+fn too_long(error: &genai::Error) -> Option<Option<u64>> {
+    use genai::webc::Error as Web;
+    let (status, body) = match error {
+        genai::Error::WebModelCall { webc_error, .. }
+        | genai::Error::WebAdapterCall { webc_error, .. } => match webc_error {
+            Web::ResponseFailedStatus { status, body, .. } => (*status, body),
+            _ => return None,
+        },
+        genai::Error::HttpError { status, body, .. } => (*status, body),
+        _ => return None,
+    };
+    let answer: serde_json::Value = serde_json::from_str(body).ok()?;
+    let refused = &answer["error"];
+    (status.as_u16() == 400 && refused["type"] == "exceed_context_size_error")
+        .then(|| refused["n_prompt_tokens"].as_u64())
+}
+
+/// What one model call knows of the size of its next request, the models
+/// that refused one of its requests as too long, and its hold while long.
+#[derive(Debug, Default)]
+pub(crate) struct Step {
+    known: u64,
+    refused: std::collections::HashSet<String>,
+    long: Option<Hold>,
+}
+
+impl Step {
+    /// The step, its last request and its answer having taken `tokens`.
+    pub(crate) fn answered(&mut self, tokens: Option<Tokens>) {
+        if let Some(tokens) = tokens {
+            self.known = self.known.max(tokens.input + tokens.output);
+        }
+    }
+
+    /// The step, the model `model` having refused its request of `tokens`
+    /// tokens, where the refusal said, as too long.
+    pub(crate) fn refused(&mut self, model: &str, tokens: Option<u64>) {
+        self.refused.insert(model.to_owned());
+        self.known = self.known.max(tokens.unwrap_or(0));
+    }
+
+    /// The step, resumed at a request `roster`'s `model` answered for `role`,
+    /// every model before it in the role's order passed over.
+    pub(crate) fn resumed(&mut self, roster: &Roster, role: &str, model: &str) {
+        self.refused
+            .extend(roster.before(role, model).iter().cloned());
+    }
+
+    /// What is known of the size of the step's next request, in tokens.
+    pub(crate) fn known(&self) -> u64 {
+        self.known
+    }
+}
+
 /// Why a model call failed.
 // @A model call's failure as values,IMPL_MODELS_FAILURE,impl,[CREQ_ROSTER_PROVIDER_FAILURE, CREQ_ROSTER_UNMAPPED_ROLE],[DEC_FAILURES_NON_EXHAUSTIVE]
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -618,6 +1030,24 @@ pub enum ModelFailure {
         /// answered it.
         message: String,
     },
+    /// The model answered that the request is too long for it.
+    TooLong {
+        /// The role the script called.
+        role: String,
+        /// The name the caller defined the model under.
+        model: String,
+        /// The request's tokens, where the answer said.
+        tokens: Option<u64>,
+        /// The answer as `genai` reports it.
+        message: String,
+    },
+    /// No model the role is mapped to is left that could take the request.
+    Outgrown {
+        /// The role the script called.
+        role: String,
+        /// What is known of the request's size, in tokens.
+        tokens: u64,
+    },
 }
 
 impl fmt::Display for ModelFailure {
@@ -652,6 +1082,28 @@ impl fmt::Display for ModelFailure {
                 status: None,
                 message,
             } => write!(f, "the model for {role} could not be reached: {message}"),
+            Self::TooLong {
+                role,
+                model,
+                tokens: Some(tokens),
+                message,
+            } => write!(
+                f,
+                "the model {model} for {role} holds no request of {tokens} tokens: {message}"
+            ),
+            Self::TooLong {
+                role,
+                model,
+                tokens: None,
+                message,
+            } => write!(
+                f,
+                "the model {model} for {role} holds no request so long: {message}"
+            ),
+            Self::Outgrown { role, tokens } => write!(
+                f,
+                "no model the role {role} is mapped to holds a request of more than {tokens} tokens"
+            ),
         }
     }
 }
@@ -746,7 +1198,10 @@ impl Stub {
                 }
                 drop(log);
                 let reply = if repeat { &replies[0] } else { &replies[index] };
+                let status = reply.refused.as_ref().map_or(status, |(status, _)| *status);
                 let reply = if let Some(body) = &refusal {
+                    body.clone()
+                } else if let Some((_, body)) = &reply.refused {
                     body.clone()
                 } else if status != 200 {
                     serde_json::json!({"error": {"message": "the stub refused", "type": "stub"}})
@@ -788,6 +1243,7 @@ pub(crate) struct Reply {
     text: String,
     calls: Vec<(String, String, String)>,
     answers: String,
+    refused: Option<(u16, String)>,
 }
 
 #[cfg(test)]
@@ -798,7 +1254,25 @@ impl Reply {
             text: text.to_owned(),
             calls: Vec::new(),
             answers: "{}".to_owned(),
+            refused: None,
         }
+    }
+
+    /// A refusal with `status` and `body`, as it is.
+    pub(crate) fn refusal(status: u16, body: &str) -> Self {
+        Self {
+            refused: Some((status, body.to_owned())),
+            ..Self::text("")
+        }
+    }
+
+    /// llama.cpp's refusal of a request of `tokens` tokens by a model holding
+    /// `context`, as the local server sends it.
+    pub(crate) fn too_long(tokens: u64, context: u64) -> Self {
+        let body = format!(
+            "{{\"error\":{{\"code\":400,\"message\":\"request ({tokens} tokens) exceeds the available context size ({context} tokens), try increasing it\",\"type\":\"exceed_context_size_error\",\"n_prompt_tokens\":{tokens},\"n_ctx\":{context}}}}}"
+        );
+        Self::refusal(400, &body)
     }
 
     /// A decisions reply whose `answers` are `answers`, JSON text as the
@@ -1844,4 +2318,386 @@ fn refused_call_sent_as_made() {
             "{body}"
         );
     }
+}
+
+#[cfg(test)]
+#[test]
+fn chosen_by_what_is_known() {
+    let roster = Roster::new(client_for(&nowhere()))
+        .chat("small", "openai::small")
+        .chat("open", "openai::open")
+        .chat("large", "openai::large")
+        .holding("small", 65_536)
+        .holding("large", 409_600)
+        .role("asking", &["small", "open", "large"])
+        .role("sized", &["small", "large"]);
+    let chosen = |role: &str, step: &Step| roster.choose(role, step).expect("a chat role");
+
+    let mut step = Step::default();
+    assert_eq!(chosen("asking", &step).as_deref(), Some("small"));
+    step.answered(Some(Tokens {
+        input: 65_000,
+        output: 536,
+    }));
+    assert_eq!(
+        chosen("asking", &step).as_deref(),
+        Some("open"),
+        "a model holding no more than what is known is passed over"
+    );
+    assert_eq!(chosen("sized", &step).as_deref(), Some("large"));
+    step.refused("open", None);
+    assert_eq!(
+        chosen("asking", &step).as_deref(),
+        Some("large"),
+        "a model giving no context is passed over once it refused"
+    );
+    step.refused("large", Some(500_000));
+    assert_eq!(chosen("asking", &step), None);
+    assert_eq!(step.known(), 500_000);
+
+    let mut resumed = Step::default();
+    resumed.resumed(&roster, "asking", "large");
+    assert_eq!(chosen("asking", &resumed).as_deref(), Some("large"));
+    assert_eq!(
+        Roster::new(client_for(&nowhere())).choose("absent", &Step::default()),
+        Err(ModelFailure::Unmapped {
+            role: "absent".to_owned()
+        })
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn too_long_told_apart() {
+    let prompt = note(&mut IdSource::new(), "note", "question");
+    let window = [Part::User(prompt)];
+    let sent = |stub: &Stub| {
+        let roster = Roster::new(client_for(&stub.base)).map("asking", "openai::m");
+        block(roster.send_to("asking", "openai::m", &window, &[]))
+    };
+
+    let refused = Stub::replying(vec![Reply::too_long(70_024, 65_536)]);
+    match sent(&refused) {
+        Err(ModelFailure::TooLong {
+            role,
+            model,
+            tokens,
+            message,
+        }) => {
+            assert_eq!(
+                (role.as_str(), model.as_str(), tokens),
+                ("asking", "openai::m", Some(70_024))
+            );
+            assert!(
+                message.contains("exceeds the available context size"),
+                "{message}"
+            );
+        }
+        other => panic!("expected the refusal told as too long, got {other:?}"),
+    }
+
+    let unsized_refusal =
+        r#"{"error":{"code":400,"message":"too long","type":"exceed_context_size_error"}}"#;
+    let sizeless = Stub::replying(vec![Reply::refusal(400, unsized_refusal)]);
+    assert!(matches!(
+        sent(&sizeless),
+        Err(ModelFailure::TooLong { tokens: None, .. })
+    ));
+
+    for (status, body) in [
+        (
+            400,
+            r#"{"error":{"code":400,"message":"bad","type":"invalid_request_error"}}"#,
+        ),
+        (
+            500,
+            r#"{"error":{"code":500,"message":"too long","type":"exceed_context_size_error"}}"#,
+        ),
+        (400, "not JSON"),
+    ] {
+        let other = Stub::replying(vec![Reply::refusal(status, body)]);
+        match sent(&other) {
+            Err(ModelFailure::Provider { status: got, .. }) => assert_eq!(got, Some(status)),
+            other => panic!("expected {status} {body} carried as the provider's, got {other:?}"),
+        }
+    }
+}
+
+/// A roster of `small` and `large` on the device `gpu` and `other` on `cpu`:
+/// `asking` plays the first two in order, `solo` the small one alone, and
+/// `elsewhere` the other.
+#[cfg(test)]
+fn on_devices() -> Roster {
+    Roster::new(client_for(&nowhere()))
+        .chat("small", "openai::small")
+        .chat("large", "openai::large")
+        .chat("other", "openai::other")
+        .chat("free", "openai::free")
+        .on("small", "gpu")
+        .on("large", "gpu")
+        .on("other", "cpu")
+        .role("asking", &["small", "large"])
+        .role("solo", &["small"])
+        .role("elsewhere", &["other"])
+        .role("anywhere", &["free"])
+}
+
+/// A step that knows its requests too long for `small`.
+#[cfg(test)]
+fn long_step() -> Step {
+    let mut step = Step::default();
+    step.refused("small", Some(70_024));
+    step
+}
+
+/// `admitting` driven for 50 ms: what it let in, or `None` while it waits.
+#[cfg(test)]
+async fn let_in<F: std::future::Future + Unpin>(admitting: &mut F) -> Option<F::Output> {
+    tokio::time::timeout(std::time::Duration::from_millis(50), admitting)
+        .await
+        .ok()
+}
+
+/// A runtime for the gate's tests, its clock real.
+#[cfg(test)]
+fn gate_runtime() -> tokio::runtime::Runtime {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .build()
+        .expect("a runtime")
+}
+
+#[cfg(test)]
+#[test]
+fn switch_waits_for_running_requests() {
+    gate_runtime().block_on(async {
+        let roster = on_devices();
+        let mut first = Step::default();
+        let small = roster.admit("asking", "small".to_owned(), &mut first).await;
+        assert_eq!(small.model, "small");
+
+        let mut long = long_step();
+        let mut large = Box::pin(roster.admit("asking", "large".to_owned(), &mut long));
+        assert!(let_in(&mut large).await.is_none(), "waits while small runs");
+        let mut later = Step::default();
+        let mut paused = Box::pin(roster.admit("solo", "small".to_owned(), &mut later));
+        assert!(
+            let_in(&mut paused).await.is_none(),
+            "a new request for small waits behind the switch"
+        );
+
+        drop(small);
+        let large = let_in(&mut large).await.expect("let in once small ended");
+        assert_eq!(large.model, "large");
+        assert!(
+            let_in(&mut paused).await.is_none(),
+            "small waits while large runs"
+        );
+        drop(large);
+        let small = let_in(&mut paused).await.expect("let in once large ended");
+        assert_eq!(
+            small.model, "small",
+            "solo cannot take large, so it switches"
+        );
+
+        // A request waiting to switch that gives up leaves no claim behind.
+        let mut quitting = long_step();
+        let mut given_up = Box::pin(roster.admit("asking", "large".to_owned(), &mut quitting));
+        assert!(let_in(&mut given_up).await.is_none());
+        drop(given_up);
+        let mut next = Step::default();
+        let mut after = Box::pin(roster.admit("solo", "small".to_owned(), &mut next));
+        assert_eq!(
+            let_in(&mut after)
+                .await
+                .expect("no switch waits any more")
+                .model,
+            "small"
+        );
+    });
+}
+
+#[cfg(test)]
+#[test]
+fn other_devices_never_wait() {
+    gate_runtime().block_on(async {
+        let roster = on_devices();
+        let mut first = Step::default();
+        let _small = roster.admit("asking", "small".to_owned(), &mut first).await;
+        let mut long = long_step();
+        let mut large = Box::pin(roster.admit("asking", "large".to_owned(), &mut long));
+        assert!(let_in(&mut large).await.is_none());
+
+        let mut elsewhere = Step::default();
+        let mut other = Box::pin(roster.admit("elsewhere", "other".to_owned(), &mut elsewhere));
+        assert_eq!(
+            let_in(&mut other).await.expect("another device").model,
+            "other"
+        );
+        let mut anywhere = Step::default();
+        let mut free = Box::pin(roster.admit("anywhere", "free".to_owned(), &mut anywhere));
+        assert_eq!(let_in(&mut free).await.expect("no device").model, "free");
+    });
+}
+
+#[cfg(test)]
+#[test]
+fn long_call_keeps_its_model() {
+    gate_runtime().block_on(async {
+        let roster = on_devices();
+        let mut long = long_step();
+        let large = roster.admit("asking", "large".to_owned(), &mut long).await;
+        assert_eq!(large.model, "large");
+        drop(large);
+
+        // Between the long call's requests: another call goes to large.
+        let mut short = Step::default();
+        let mut deferred = Box::pin(roster.admit("asking", "small".to_owned(), &mut short));
+        let deferred = let_in(&mut deferred).await.expect("no switch to wait for");
+        assert_eq!(deferred.model, "large");
+        drop(deferred);
+        // One whose role large does not play switches, waiting for nothing.
+        let mut callee = Step::default();
+        let mut switched = Box::pin(roster.admit("solo", "small".to_owned(), &mut callee));
+        let switched = let_in(&mut switched).await.expect("nothing running");
+        assert_eq!(switched.model, "small");
+        drop(switched);
+
+        drop(long);
+        let mut after = Step::default();
+        let back = roster.admit("asking", "small".to_owned(), &mut after).await;
+        assert_eq!(back.model, "small", "the long call ended");
+    });
+}
+
+#[cfg(test)]
+#[test]
+fn back_only_after_the_last_long_call() {
+    gate_runtime().block_on(async {
+        let roster = on_devices();
+        let mut first = long_step();
+        drop(roster.admit("asking", "large".to_owned(), &mut first).await);
+        let mut second = long_step();
+        drop(
+            roster
+                .admit("asking", "large".to_owned(), &mut second)
+                .await,
+        );
+
+        drop(first);
+        let mut short = Step::default();
+        let still = roster.admit("asking", "small".to_owned(), &mut short).await;
+        assert_eq!(still.model, "large", "one long call is left");
+        drop(still);
+
+        drop(second);
+        let mut after = Step::default();
+        let back = roster.admit("asking", "small".to_owned(), &mut after).await;
+        assert_eq!(back.model, "small");
+    });
+}
+
+/// A roster of `small`, `large` and `huge`, all on `gpu`: `asking` plays the
+/// first two in order and `big` the third.
+#[cfg(test)]
+fn three_on_one_device() -> Roster {
+    Roster::new(client_for(&nowhere()))
+        .chat("small", "openai::small")
+        .chat("large", "openai::large")
+        .chat("huge", "openai::huge")
+        .on("small", "gpu")
+        .on("large", "gpu")
+        .on("huge", "gpu")
+        .role("asking", &["small", "large"])
+        .role("big", &["huge"])
+}
+
+#[cfg(test)]
+#[test]
+fn claim_follows_its_target() {
+    gate_runtime().block_on(async {
+        let roster = three_on_one_device();
+        let mut long = long_step();
+        drop(roster.admit("asking", "large".to_owned(), &mut long).await);
+        let mut running = Step::default();
+        let huge = roster.admit("big", "huge".to_owned(), &mut running).await;
+        // Sent on to large, the long call's, it waits behind huge and claims large.
+        let mut short = Step::default();
+        let mut waiting = Box::pin(roster.admit("asking", "small".to_owned(), &mut short));
+        assert!(let_in(&mut waiting).await.is_none());
+
+        drop(long);
+        drop(huge);
+        let let_in_at_last = let_in(&mut waiting)
+            .await
+            .expect("let in once the device is idle, its claim following its target");
+        assert_eq!(let_in_at_last.model, "small");
+        drop(let_in_at_last);
+        let mut later = Step::default();
+        let mut huge_again = Box::pin(roster.admit("big", "huge".to_owned(), &mut later));
+        assert!(
+            let_in(&mut huge_again).await.is_some(),
+            "no claim left behind"
+        );
+    });
+}
+
+#[cfg(test)]
+#[test]
+fn hold_follows_the_call_off_its_device() {
+    gate_runtime().block_on(async {
+        let roster = Roster::new(client_for(&nowhere()))
+            .chat("small", "openai::small")
+            .chat("large", "openai::large")
+            .chat("cloud", "openai::cloud")
+            .on("small", "gpu")
+            .on("large", "gpu")
+            .role("asking", &["small", "large", "cloud"]);
+        let mut long = long_step();
+        drop(roster.admit("asking", "large".to_owned(), &mut long).await);
+        long.refused("large", Some(500_000));
+        let cloud = roster.admit("asking", "cloud".to_owned(), &mut long).await;
+        assert_eq!(cloud.model, "cloud");
+        drop(cloud);
+
+        let mut short = Step::default();
+        let other = roster.admit("asking", "small".to_owned(), &mut short).await;
+        assert_eq!(
+            other.model, "small",
+            "the long call left large, so nothing holds it"
+        );
+    });
+}
+
+#[cfg(test)]
+#[test]
+fn chosen_held_model_kept() {
+    gate_runtime().block_on(async {
+        let roster = Roster::new(client_for(&nowhere()))
+            .chat("small", "openai::small")
+            .chat("large", "openai::large")
+            .chat("huge", "openai::huge")
+            .on("small", "gpu")
+            .on("large", "gpu")
+            .on("huge", "gpu")
+            .role("asking", &["small", "large", "huge"])
+            .role("tall", &["small", "huge"])
+            .role("only_large", &["large"]);
+        let mut outer = long_step();
+        drop(roster.admit("asking", "large".to_owned(), &mut outer).await);
+        let mut callee = long_step();
+        drop(roster.admit("tall", "huge".to_owned(), &mut callee).await);
+        let mut alone = Step::default();
+        drop(
+            roster
+                .admit("only_large", "large".to_owned(), &mut alone)
+                .await,
+        );
+
+        let next = roster.admit("asking", "large".to_owned(), &mut outer).await;
+        assert_eq!(
+            next.model, "large",
+            "a call keeps the held model it chose, serving, over another held one"
+        );
+    });
 }

@@ -135,3 +135,51 @@ what the engine refused, and how the model's server can be set for it.
    ``users`` had made 4 when the budget ran out. Since #115 the model's
    calls were bounded by nothing, and a shell call costs nothing either:
    every activation the budget counted was free.
+
+.. evd:: A run on Agconflo itself failed when a step outgrew its model's context
+   :id: EVD_STEP_OUTGREW_ITS_MODEL
+   :evd_kind: measurement
+   :observed_on: 2026-12-14
+   :concerns: TOOL_DSH, TOOL_MODEL_SERVER
+   :observation: Started by a dsh agent on issue 2 at 24be51b, the understanding stage failed after 582 s in its users step, the server refusing a request of 66242 tokens as exceeding its context of 65536.
+
+   The server answered 400, its error of the type
+   ``exceed_context_size_error`` with ``n_prompt_tokens`` 66242 and
+   ``n_ctx`` 65536. Read from the run's journal, the stage's error and its
+   record as the dsh agent quoted them; the run folder was gone by the next
+   day, dsh emptying its ``/tmp``. The ``users`` step's window grew from 823
+   tokens at its first request to 66242, one shell call's output after
+   another, and the preset for small steps ``workflows/issue/models.toml``
+   names holds 65536. No stage after the first ran. The preset's sibling on
+   the same server, the same weights with 409600 tokens of context, was not
+   mapped to anything.
+
+.. evd:: The local model server swaps presets only between their requests
+   :id: EVD_SERVER_SWAPS_BETWEEN_REQUESTS
+   :evd_kind: measurement
+   :observed_on: 2026-12-15
+   :concerns: TOOL_MODEL_SERVER
+   :observation: A request for the 409600-token preset sent while one for the 65536-token preset streamed waited for it to finish, about 4 s, then about 6 s for the swap; a 70024-token request to the smaller preset was refused at once with 400.
+
+   The second request was sent 2 s into the first, which finished all 600
+   of its tokens. Measured with a script outside the repository against the
+   router the development machine serves (``--models-max 1``, one preset on
+   the GPU at a time), nothing loaded when it began and unloaded again
+   after. The refusal's error was of the type
+   ``exceed_context_size_error``, with ``n_prompt_tokens`` 70024 and
+   ``n_ctx`` 65536, the same shape as the run's
+   (``EVD_STEP_OUTGREW_ITS_MODEL``). The router cuts no request off, and
+   nothing keeps it from swapping back at the next request for the other
+   preset; the tuning notes the presets were set from say that loading
+   another model loses the one unloaded's prompt cache.
+
+.. evd:: A resumed call counted fewer requests than the same call made fresh
+   :id: EVD_RESUMED_CALL_COUNTED_FEWER_REQUESTS
+   :evd_kind: measurement
+   :observed_on: 2026-12-16
+   :observation: Limited to two calls on two unpriced models, the first refusing as too long, a call made fresh stopped before its third request; resumed from the record after its first answer, it sent that request and completed.
+
+   Found by a review of this branch's diff, with a test in a copy outside
+   the repository: the refusal was counted when the call was made and not
+   when it was replayed, the record holding only answered requests. Now
+   ``scripted::resumed_refusals_counted``.

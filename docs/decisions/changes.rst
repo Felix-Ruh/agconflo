@@ -2228,3 +2228,317 @@ changed.
      ones beside it, ``CREQ_RUNNER_BUDGET_ONLY_UNPRICED`` and
      ``CREQ_RUNNER_REFUSES_UNBUDGETED``.
    - Text: the marker changes with the code.
+
+.. dec:: Restated: a call goes to a model its role is mapped to
+   :id: DEC_CHANGE_MODEL_BY_ROLE
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supported_by: EVD_IMPACT_MODEL_BY_ROLE
+   :statement: Agconflo's requirements project shall state FEAT_MODEL_BY_ROLE as sending a call to a model its role is mapped to because its parent asks only that the caller chooses and not that a role is played by one model.
+
+   Old: "Agconflo shall send each model call a script makes to the model its
+   caller mapped the call's role to when starting the run." New: "Agconflo
+   shall send each model call a script makes to a model its caller mapped
+   the call's role to when starting the run."
+
+   Raised by the maintainer's ruling that a role is played by models in an
+   order of preference (``STKH_MODELS_IN_ORDER_OF_PREFERENCE``). That is the
+   trigger and not the argument. The justification is the second: wrong
+   against its own parent, by claiming more than it needs.
+   ``STKH_PROVIDER_CHOICE`` lets one workflow run against different
+   providers, so the workflow must not choose the model and the caller
+   must. "The model" said besides that a role is played by one, and the
+   parent holds as well when the caller maps a role to several and each
+   call reaches one of them: the workflow still names no model. How many
+   models play a role is a choice of mechanism, and it belongs in a
+   decision (``RULE_PROPERTY_NOT_MECHANISM``), as ``DEC_CHANGE_MODEL_WINDOW``
+   argued of the window.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_MODEL_BY_ROLE``):
+
+   - Up: unchanged.
+   - Down: ``CREQ_ROSTER_ROLE_TO_MODEL`` changes, in its own record;
+     ``ARCH_MODELS`` unaffected, its allocation the same;
+     ``IMPL_MODELS_ROSTER`` and ``IMPL_MODELS_CALL`` change with the roster;
+     ``TEST_MODELS_ROLES_REACH_THEIR_MODELS`` and
+     ``TEST_SCRIPTED_SAME_WORKFLOW_TWO_PROVIDERS`` hold, a role mapped to one
+     model being mapped to a list of one, and their runs are run again at the
+     head; ``USE_SCRIPT_COMPLETE`` unaffected, a script still naming a role.
+   - Sideways, the 14 other requirements of the model roster: unaffected.
+     ``CREQ_ROSTER_UNMAPPED_ROLE`` still fails a role mapped to nothing, and
+     ``CREQ_ROSTER_PROVIDER_FAILURE`` still carries every failure but the one
+     answer a new requirement beside it tells apart. The four features
+     ``ARCH_MODELS`` also realises: unaffected; a request a later model
+     answered is no failed call under ``FEAT_MODEL_FAILURE_CARRIED``.
+   - Text: none names it.
+
+.. dec:: Restated: a run takes the models each role is played by from its mapping
+   :id: DEC_CHANGE_RUNNER_MODELS_APART
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supported_by: EVD_IMPACT_RUNNER_MODELS_APART
+   :statement: Agconflo's requirements project shall state FEAT_RUNNER_MODELS_APART as taking the models each role is played by because its parent asks only that they are said apart from the workflow.
+
+   Old: "Agconflo shall take the model each role is played by from a mapping
+   kept apart from those documents." New: "Agconflo shall take the models
+   each role is played by from a mapping kept apart from those documents",
+   the rest unchanged.
+
+   Raised by the maintainer's ruling that a role is played by models in an
+   order of preference (``STKH_MODELS_IN_ORDER_OF_PREFERENCE``). The
+   justification is the second: wrong against its own parent, by claiming
+   more than it needs, as ``DEC_CHANGE_MODEL_BY_ROLE`` argued of
+   ``FEAT_MODEL_BY_ROLE``. ``STKH_PROVIDER_CHOICE`` runs one workflow
+   against different providers, which needs the models said somewhere the
+   workflow is not; how many play a role it does not ask.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_RUNNER_MODELS_APART``):
+
+   - Up: unchanged.
+   - Down: ``CREQ_MODEL_MAP_ROLE_TO_MODEL`` changes, in its own record;
+     ``ARCH_RUNNER`` unaffected, the model map still answering where a
+     role's calls may go; ``IMPL_MODEL_MAP_READ`` reads every model and each
+     role's list; ``TEST_MODEL_MAP_ROLES_REACH_THEIR_MODELS`` holds, and now
+     maps a role to two models; ``TEST_MODEL_MAP_DEFAULT_KEY_NEVER_SENT``
+     holds; their runs are run again at the head; ``USE_MODEL_MAPPING`` shows
+     the new form.
+   - Sideways, the 8 requirements of the model map: three change in their
+     own records (``CREQ_MODEL_MAP_READS_PRICES``,
+     ``CREQ_MODEL_MAP_REFUSES_UNBOUNDED_PRICE`` and
+     ``CREQ_MODEL_MAP_NAMES_UNPRICED_ROLE``), on the price moving to the
+     model; the rest unaffected, their faults found at a model's table where
+     they were at a role's. The 10 features ``ARCH_RUNNER`` also realises:
+     unaffected.
+   - Text: none names it.
+
+.. dec:: Restated: a role's calls go to the models its mapping names
+   :id: DEC_CHANGE_MODEL_MAP_ROLE_TO_MODEL
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supported_by: EVD_IMPACT_MODEL_MAP_ROLE_TO_MODEL
+   :statement: Agconflo's requirements project shall state CREQ_MODEL_MAP_ROLE_TO_MODEL as sending a role's calls to the models its mapping names because its parent now takes the models each role is played by.
+
+   Old: "When a model mapping is read, Model map shall send each role's
+   calls to the model the mapping names for it, at the endpoint it names
+   when it names one, with the key from the variable it names or an empty
+   one." New: "... to the models the mapping names for it, each at the
+   endpoint it names when it names one, ...", the rest unchanged.
+
+   Raised by the same ruling. The justification is the first: its parent
+   changed (``DEC_CHANGE_RUNNER_MODELS_APART``).
+
+   Verdicts on the impact analysis (``EVD_IMPACT_MODEL_MAP_ROLE_TO_MODEL``):
+
+   - Up: ``FEAT_RUNNER_MODELS_APART`` changed in its own record;
+     ``STKH_PROVIDER_CHOICE`` unchanged.
+   - Down: ``IMPL_MODEL_MAP_READ`` makes a target of every chat model, named
+     by its name in the mapping, and names ``DEC_MODELS_LISTED_BY_ROLE``;
+     ``TEST_MODEL_MAP_ROLES_REACH_THEIR_MODELS`` and
+     ``TEST_MODEL_MAP_DEFAULT_KEY_NEVER_SENT`` hold, the first now with a
+     role of two models reaching its first; their runs are run again at the
+     head; ``USE_MODEL_MAPPING`` shows the new form.
+   - Sideways, the 8 other requirements of the model map: as under
+     ``DEC_CHANGE_RUNNER_MODELS_APART``; and
+     ``CREQ_MODEL_MAP_REFUSES_BAD_ROLE``, new beside it.
+   - Text: the marker changes with the code; the usage's ``specified_by``
+     unchanged.
+
+.. dec:: Restated: a role reaches a model it is mapped to
+   :id: DEC_CHANGE_ROSTER_ROLE_TO_MODEL
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supported_by: EVD_IMPACT_ROSTER_ROLE_TO_MODEL
+   :statement: Agconflo's requirements project shall state CREQ_ROSTER_ROLE_TO_MODEL as sending a call to a model its role is mapped to because its parent now sends each call to a model the caller mapped its role to.
+
+   Old: "Model roster shall send a call for a role to the model that role is
+   mapped to." New: "Model roster shall send a call for a role to a model
+   that role is mapped to."
+
+   Raised by the same ruling. The justification is the first: its parent
+   changed (``DEC_CHANGE_MODEL_BY_ROLE``), and this is the parent's sentence
+   said of the roster.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_ROSTER_ROLE_TO_MODEL``):
+
+   - Up: ``FEAT_MODEL_BY_ROLE`` changed in its own record;
+     ``STKH_PROVIDER_CHOICE`` unchanged.
+   - Down: ``IMPL_MODELS_ROSTER`` holds models by name and each role's
+     list, and names ``DEC_MODELS_LISTED_BY_ROLE``; ``IMPL_MODELS_CALL``
+     sends to the role's first model and says which answered;
+     ``TEST_MODELS_ROLES_REACH_THEIR_MODELS`` holds, each of its roles mapped
+     to one model, and its run is run again at the head;
+     ``USE_SCRIPT_COMPLETE`` unaffected, a script still naming a role.
+   - Sideways, the 14 other requirements of the model roster: unaffected.
+     ``CREQ_ROSTER_UNMAPPED_ROLE`` fails a role mapped to none, as before;
+     ``CREQ_ROSTER_REFUSES_KIND_MISMATCH`` judges a role by its model's kind,
+     a role of both kinds being refused by the map
+     (``CREQ_MODEL_MAP_REFUSES_BAD_ROLE``).
+   - Text: the two markers change with the code; ``components/routing``
+     names it in a list, unchanged; ``evidence/toolchain`` quotes a probe's
+     marker as it was, unchanged; the usage's ``specified_by`` unchanged;
+     the lines of ``DEC_CHANGE_MODEL_BY_ROLE`` and its evidence name it as
+     the requirement this record changes.
+
+.. dec:: Restated: a mapping gives each chat model's price
+   :id: DEC_CHANGE_MODEL_MAP_READS_PRICES
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supported_by: EVD_IMPACT_MODEL_MAP_READS_PRICES
+   :statement: Agconflo's requirements project shall state CREQ_MODEL_MAP_READS_PRICES as giving each chat model's price because its parents bound the calls of a model by that model's price.
+
+   Old: "When a model mapping is read, Model map shall give the roster each
+   chat role's price and the spending limit the mapping names." New: "...
+   each chat model's price ...", the rest unchanged.
+
+   Raised by the same ruling, under which a role may be played by models
+   priced differently. The justification is the second: wrong against its
+   own parents. ``FEAT_PRICED_CALLS_BOUNDED`` makes no call to "a model
+   priced above nothing" once the limit is spent, and
+   ``FEAT_FREE_CALLS_UNBOUNDED`` leaves unbounded "the calls of a model its
+   person prices at nothing": both price a model. A role's price said the
+   same while a role had one model, and says nothing of which model a call
+   reached once it has several (``DEC_PRICES_PER_MODEL``).
+
+   Verdicts on the impact analysis (``EVD_IMPACT_MODEL_MAP_READS_PRICES``):
+
+   - Up: unchanged.
+   - Down: ``IMPL_MODEL_MAP_ROLES`` reads the price from a model's table,
+     and names ``DEC_PRICES_PER_MODEL``; ``TEST_MODEL_MAP_PRICES_READ``
+     holds, looking each price up by the model's name, and its run is run
+     again at the head; ``USE_MODEL_MAPPING`` prices models.
+   - Sideways: as under ``DEC_CHANGE_RUNNER_MODELS_APART``.
+   - Text: the marker changes with the code; the usage's ``specified_by``
+     unchanged.
+
+.. dec:: Restated: a priced model without a limit is refused
+   :id: DEC_CHANGE_MODEL_MAP_REFUSES_UNBOUNDED_PRICE
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supported_by: EVD_IMPACT_MODEL_MAP_REFUSES_UNBOUNDED_PRICE
+   :statement: Agconflo's requirements project shall state CREQ_MODEL_MAP_REFUSES_UNBOUNDED_PRICE of a model priced above nothing and a decisions model priced because its parent bounds a priced model's calls.
+
+   Old: "If a model mapping prices a role above nothing and names no
+   spending limit or gives a price or limit that is no amount or prices a
+   decisions role, then Model map shall refuse it at that key." New: "If a
+   model mapping prices a model above nothing ... or prices a decisions
+   model, then ...", the rest unchanged.
+
+   Raised by the same ruling. The justification is the second, on the same
+   ground as ``DEC_CHANGE_MODEL_MAP_READS_PRICES``:
+   ``FEAT_PRICED_CALLS_BOUNDED`` prices a model, and a price is now given on
+   a model's table, so the refusal is of the model priced;
+   ``FEAT_RUNNER_REFUSES_BEFORE_RUNNING`` refuses it before anything runs,
+   as before.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_MODEL_MAP_REFUSES_UNBOUNDED_PRICE``):
+
+   - Up: unchanged.
+   - Down: ``IMPL_MODEL_MAP_ROLES`` refuses a priced model, naming it;
+     ``TEST_MODEL_MAP_UNBOUNDED_PRICE_REFUSED`` holds, its keys now under
+     ``models``, and its run is run again at the head; ``USE_MODEL_MAPPING``
+     says a priced model needs ``spend``.
+   - Sideways: as under ``DEC_CHANGE_RUNNER_MODELS_APART``.
+   - Text: the marker changes with the code; the usage's ``specified_by``
+     unchanged.
+
+.. dec:: Restated: the model map names a role mapped to a model without a price
+   :id: DEC_CHANGE_MODEL_MAP_NAMES_UNPRICED_ROLE
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supported_by: EVD_IMPACT_MODEL_MAP_NAMES_UNPRICED_ROLE
+   :statement: Agconflo's requirements project shall state CREQ_MODEL_MAP_NAMES_UNPRICED_ROLE as naming the first role mapped to a model without a price, and that model, because its parents ask whether a run can call such a model and which.
+
+   Old: "When a model mapping is read, Model map shall give the first role
+   in it that has no price, a decisions role included, or none where every
+   role has one." New: "When a model mapping is read, Model map shall give
+   the first role in it mapped to a model that has no price, a decisions
+   model included, and that model, or none where no role is."
+
+   Raised by the same ruling. The justification is the second: wrong
+   against its own parents. ``FEAT_PRICED_RUN_NOT_COUNTED`` holds to no
+   budget "a run that can call no model without a price", and
+   ``FEAT_UNPRICED_RUN_NEEDS_A_BUDGET`` refuses one that can and says "which
+   model". A role whose first model has a price and whose second has none
+   can call a model without a price, and a role names no model.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_MODEL_MAP_NAMES_UNPRICED_ROLE``):
+
+   - Up: unchanged.
+   - Down: ``IMPL_MODEL_MAP_UNPRICED`` gives the role and its model, and
+     names ``DEC_PRICES_PER_MODEL``; ``TEST_MODEL_MAP_UNPRICED_ROLE_NAMED``
+     holds, and now also finds a role falling back to an unpriced model and
+     passes over a model no role names; its run is run again at the head;
+     ``USE_MODEL_MAPPING`` says so.
+   - Sideways: as under ``DEC_CHANGE_RUNNER_MODELS_APART``.
+   - Text: the marker changes with the code; ``components/runner`` names it
+     in ``CREQ_RUNNER_BUDGET_ONLY_UNPRICED``, revised in its own record; the
+     usage's ``specified_by`` unchanged.
+
+.. dec:: Restated: a run is held to its budget where a role's model has no price
+   :id: DEC_CHANGE_RUNNER_BUDGET_ONLY_UNPRICED
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supported_by: EVD_IMPACT_RUNNER_BUDGET_ONLY_UNPRICED
+   :statement: Agconflo's requirements project shall state CREQ_RUNNER_BUDGET_ONLY_UNPRICED of a role mapped to a model without a price because its parent holds to no budget a run that can call no model without a price.
+
+   Old: "Runner shall start a run with its manifest's budget where the model
+   mapping gives a role no price, and with no budget where the mapping gives
+   every role a price or names none." New: "Runner shall start a run with
+   its manifest's budget where the model mapping maps a role to a model
+   without a price, and with no budget where every model its roles name has
+   a price or it names none."
+
+   Raised by the same ruling. The justification is the second, on the same
+   ground as ``DEC_CHANGE_MODEL_MAP_NAMES_UNPRICED_ROLE``:
+   ``FEAT_PRICED_RUN_NOT_COUNTED`` speaks of the models a run can call, and
+   a role has no price of its own once it has several models.
+   ``FEAT_RUN_BUDGET_STOPS`` is unaffected.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_RUNNER_BUDGET_ONLY_UNPRICED``):
+
+   - Up: unchanged.
+   - Down: ``IMPL_RUNNER_HELD_TO`` and ``IMPL_RUNNER_START`` unchanged, the
+     map deciding which role that is; ``TEST_RUNNER_PRICED_RUN_NOT_COUNTED``
+     holds, its mapping moved to the new form, and its run is run again at
+     the head; ``USE_MANIFEST`` unaffected.
+   - Sideways, the 30 requirements of the runner: unaffected but
+     ``CREQ_RUNNER_REFUSES_UNBUDGETED``, revised in its own record.
+   - Text: the markers unchanged; the record of #116 names it as new,
+     unchanged; the usage's ``specified_by`` unchanged.
+
+.. dec:: Restated: a workflow without a budget is refused naming the role and its model
+   :id: DEC_CHANGE_RUNNER_REFUSES_UNBUDGETED
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supported_by: EVD_IMPACT_RUNNER_REFUSES_UNBUDGETED
+   :statement: Agconflo's requirements project shall state CREQ_RUNNER_REFUSES_UNBUDGETED of a role mapped to a model without a price, naming the role and the model, because its parent says which model.
+
+   Old: "If the model mapping gives a role no price and a workflow the run
+   may run gives no budget, then Runner shall refuse the run before any node
+   runs, and report it when checked, naming that workflow's manifest and the
+   role." New: "If the model mapping maps a role to a model without a price
+   and a workflow ... naming the manifest, the role and the model."
+
+   Raised by the same ruling. The justification is the second: wrong
+   against its own parent. ``FEAT_UNPRICED_RUN_NEEDS_A_BUDGET`` refuses the
+   run and says "which workflow and which model"; the role named the model
+   while a role had one, and names several once it has more.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_RUNNER_REFUSES_UNBUDGETED``):
+
+   - Up: unchanged.
+   - Down: ``IMPL_RUNNER_UNBUDGETED`` names the role and its model, the
+     refusal saying "maps the role R to the model M, which has no price";
+     ``IMPL_RUNNER_CHECK`` and ``IMPL_RUNNER_READ`` unchanged;
+     ``TEST_RUNNER_UNBUDGETED_REFUSED`` holds, asserting the role, the model
+     and the new sentence, and its run is run again at the head;
+     ``USE_MANIFEST`` unaffected.
+   - Sideways, the 30 requirements of the runner: unaffected but
+     ``CREQ_RUNNER_BUDGET_ONLY_UNPRICED``, revised in its own record.
+   - Text: the markers unchanged; ``components/runner`` names it from
+     ``CREQ_PROJECT_REFUSES_MISSING_KEYS``, unchanged; the record of #116
+     names it twice as it then was, unchanged; the usage's ``specified_by``
+     unchanged.

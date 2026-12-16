@@ -76,12 +76,13 @@ the reader's in ``reader``, the writer's in ``writer``, the validator's in
 
 .. test_case:: A resumed decision is answered from its record, and a changed one diverges
    :id: TEST_SCRIPTED_DECISION_REPLAYED
-   :verifies: CREQ_HOST_REPLAY_DIVERGED
+   :verifies: CREQ_HOST_REPLAY_DIVERGED, CREQ_HOST_EXCHANGE_NAMES_THE_MODEL, CREQ_ROSTER_SAYS_WHICH_MODEL
    :test_kind: error_path
    :coverage: partial
 
-   A run whose router decided, recorded and resumed: the decision is answered
-   from the record and the stub receives nothing. Resumed with a script whose
+   A run whose router decided, recorded and resumed: the decision's exchange
+   names its role and the decisions model, and it is answered from the
+   record and the stub receives nothing. Resumed with a script whose
    question's instructions differ by one word, it fails as diverged before any
    request.
 

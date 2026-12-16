@@ -15,7 +15,9 @@ use agconflo_core::{
 use mlua::prelude::*;
 
 use crate::behaviours::{Module, Script};
-use crate::models::{Asked, Chosen, ModelFailure, Offered, Part, Question, Roster, chosen};
+use crate::models::{
+    Answered, Asked, Chosen, ModelFailure, Offered, Part, Price, Question, Roster, Step, chosen,
+};
 
 /// What one activation's script may spend: instructions executed, bytes
 /// allocated and model calls made. Each activation has its own.
@@ -667,7 +669,7 @@ impl Completing {
 /// holds - once the window and the offer are seen to be the ones recorded, by
 /// type and content. A difference fails the activation before anything is sent.
 /// When they agree the activation goes on with the recorded contexts.
-// @A model's calls performed or refused and the next window composed,IMPL_HOST_YIELD,impl,[CREQ_HOST_OFFERS_DECLARED, CREQ_HOST_PERFORMS_CALLS, CREQ_HOST_NEXT_WINDOW, CREQ_HOST_WINDOW_WITH_REFUSALS, CREQ_HOST_ANSWERS_REFUSAL, CREQ_HOST_REFUSES_MALFORMED_CALL, CREQ_HOST_REPORTS_EXCHANGES, CREQ_HOST_ANSWERS_FROM_RECORD, CREQ_HOST_REFUSAL_FROM_RECORD, CREQ_HOST_REPLAY_DIVERGED, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_SPEND_LIMIT, CREQ_HOST_UNPRICEABLE_CALL, CREQ_RECORD_HOLDS_TOKENS],[DEC_EVERY_TURN_COUNTED, DEC_CALL_IS_AN_ACTIVATION, DEC_WINDOW_IS_A_CONTEXT, DEC_REFUSED_CALL_ANSWERED, DEC_UNREFUSED_CALLS_PERFORMED, DEC_CALLS_IN_ORDER, DEC_RECORD_AFTER_EACH_ANSWER, DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD, DEC_RECORD_HOLDS_REFUSED_CALLS]
+// @A model's calls performed or refused and the next window composed,IMPL_HOST_YIELD,impl,[CREQ_HOST_OFFERS_DECLARED, CREQ_HOST_PERFORMS_CALLS, CREQ_HOST_NEXT_WINDOW, CREQ_HOST_WINDOW_WITH_REFUSALS, CREQ_HOST_ANSWERS_REFUSAL, CREQ_HOST_REFUSES_MALFORMED_CALL, CREQ_HOST_REPORTS_EXCHANGES, CREQ_HOST_ANSWERS_FROM_RECORD, CREQ_HOST_REFUSAL_FROM_RECORD, CREQ_HOST_REPLAY_DIVERGED, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_SPEND_LIMIT, CREQ_HOST_UNPRICEABLE_CALL, CREQ_RECORD_HOLDS_TOKENS, CREQ_HOST_EXCHANGE_NAMES_THE_MODEL, CREQ_HOST_KEEPS_WHAT_IS_KNOWN, CREQ_HOST_EXCHANGE_NAMES_THE_OUTGROWN, CREQ_HOST_COUNTS_RECORDED_REFUSALS, CREQ_HOST_HOLDS_THE_DEVICE],[DEC_EVERY_TURN_COUNTED, DEC_CALL_IS_AN_ACTIVATION, DEC_WINDOW_IS_A_CONTEXT, DEC_REFUSED_CALL_ANSWERED, DEC_UNREFUSED_CALLS_PERFORMED, DEC_CALLS_IN_ORDER, DEC_RECORD_AFTER_EACH_ANSWER, DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD, DEC_RECORD_HOLDS_REFUSED_CALLS]
 async fn complete(
     completing: &Completing,
     role: &str,
@@ -681,19 +683,18 @@ async fn complete(
     let mut parts = vec![Part::User(prompt.clone())];
     let mut window = prompt;
 
-    let price = completing.roster.price(role);
-    let paid = price.filter(|price| !price.free());
+    let roster = &completing.roster;
+    let mut step = Step::default();
     loop {
-        if price.is_none() && calls.made.get() >= completing.limits.model_calls {
-            calls.over_limit.set(true);
-            return Err(LuaError::runtime("model call limit exceeded"));
-        }
-        calls.made.set(calls.made.get() + 1);
-
         let cursor = calls.replayed.get();
         let (answer, made, refused) = if let Some(recorded) =
             completing.replay.exchanges.get(cursor)
         {
+            for outgrown in recorded.outgrown() {
+                counted(completing, roster.price(outgrown))?;
+            }
+            let model = recorded.model().or_else(|| roster.first(role));
+            counted(completing, model.and_then(|model| roster.price(model)))?;
             calls.replayed.set(cursor + 1);
             if !same(recorded.window(), &window) {
                 return Err(completing.fail(ScriptFailure::Diverged {
@@ -710,6 +711,14 @@ async fn complete(
                     offer: true,
                 }));
             }
+            for outgrown in recorded.outgrown() {
+                step.refused(outgrown, None);
+            }
+            step.answered(recorded.tokens());
+            if let Some(model) = recorded.model() {
+                step.resumed(roster, role, model);
+                roster.hold(role, model, &mut step);
+            }
             window = recorded.window().clone();
             (
                 recorded.answer().clone(),
@@ -717,21 +726,15 @@ async fn complete(
                 recorded.refused().to_vec(),
             )
         } else {
-            if paid.is_some() && completing.roster.spent_up() {
-                calls.over_spend.set(true);
-                return Err(LuaError::runtime("spending limit reached"));
-            }
-            let answered = match completing.roster.send(role, &parts, &offered).await {
-                Ok(answered) => answered,
-                Err(failure) => return Err(completing.fail(ScriptFailure::ModelFailed(failure))),
-            };
-            if let Some(price) = paid {
+            let (answered, outgrown) = asked(completing, role, &mut step, &parts, &offered).await?;
+            if let Some(price) = roster.price(&answered.model).filter(|price| !price.free()) {
                 let Some(tokens) = answered.tokens else {
                     let role = role.to_owned();
                     return Err(completing.fail(ScriptFailure::Unpriceable { role }));
                 };
-                completing.roster.spend(price.of(tokens));
+                roster.spend(price.of(tokens));
             }
+            step.answered(answered.tokens);
             let tokens = answered.tokens;
             let checked = checked(&answered.calls, &completing.callees, issuing)?;
             let answer = Context::text(&mut issuing.borrow_mut(), declared.clone(), answered.text)
@@ -760,7 +763,11 @@ async fn complete(
             }
             let mut exchange = Exchange::new(window.clone(), answer.clone())
                 .offering(offer.clone())
-                .by(role);
+                .by(role)
+                .answered_by(&answered.model);
+            for model in &outgrown {
+                exchange = exchange.outgrowing(model);
+            }
             if let Some(tokens) = tokens {
                 exchange = exchange.taking(tokens);
             }
@@ -825,6 +832,79 @@ async fn complete(
             parts.push(Part::Result { call, output });
         }
         window = next;
+    }
+}
+
+/// One request counted against the activation's model call limit where
+/// `price`, its model's, is none - or the error of one over it, sending nothing.
+fn counted(completing: &Completing, price: Option<Price>) -> LuaResult<()> {
+    let calls = &completing.calls;
+    if price.is_some() {
+        return Ok(());
+    }
+    if calls.made.get() >= completing.limits.model_calls {
+        calls.over_limit.set(true);
+        return Err(LuaError::runtime("model call limit exceeded"));
+    }
+    calls.made.set(calls.made.get() + 1);
+    Ok(())
+}
+
+/// The answer to `parts` offering `offered` for `role`, from the first model
+/// `step` does not know too small and on after each refusal for length, with
+/// the models that refused - or the error ending the activation.
+// @A request refused for its length sent on to the next model,IMPL_HOST_MOVES_ON,impl,[CREQ_HOST_MOVES_ON, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_SPEND_LIMIT, CREQ_HOST_MODEL_FAILURE, CREQ_HOST_HOLDS_THE_DEVICE],[DEC_MOVE_ON_IN_THE_SAME_CALL, DEC_FIRST_MODEL_NOT_KNOWN_TOO_SMALL, DEC_PRICES_PER_MODEL, DEC_EVERY_TURN_COUNTED, DEC_SWITCHED_PER_DEVICE]
+async fn asked(
+    completing: &Completing,
+    role: &str,
+    step: &mut Step,
+    parts: &[Part],
+    offered: &[Offered],
+) -> LuaResult<(Answered, Vec<String>)> {
+    let roster = &completing.roster;
+    let mut refusal = None;
+    let mut outgrown = Vec::new();
+    loop {
+        let model = match roster.choose(role, step) {
+            Ok(Some(model)) => model,
+            Ok(None) => {
+                let failure = refusal.unwrap_or_else(|| ModelFailure::Outgrown {
+                    role: role.to_owned(),
+                    tokens: step.known(),
+                });
+                return Err(completing.fail(ScriptFailure::ModelFailed(failure)));
+            }
+            Err(failure) => return Err(completing.fail(ScriptFailure::ModelFailed(failure))),
+        };
+        let admitted = roster.admit(role, model, step).await;
+        let model = admitted.model.clone();
+        let price = roster.price(&model);
+        counted(completing, price)?;
+        if price.is_some_and(|price| !price.free()) && roster.spent_up() {
+            completing.calls.over_spend.set(true);
+            return Err(LuaError::runtime("spending limit reached"));
+        }
+        let sent = roster.send_to(role, &model, parts, offered).await;
+        drop(admitted);
+        match sent {
+            Ok(answered) => return Ok((answered, outgrown)),
+            Err(ModelFailure::TooLong {
+                role,
+                model,
+                tokens,
+                message,
+            }) => {
+                step.refused(&model, tokens);
+                outgrown.push(model.clone());
+                refusal = Some(ModelFailure::TooLong {
+                    role,
+                    model,
+                    tokens,
+                    message,
+                });
+            }
+            Err(failure) => return Err(completing.fail(ScriptFailure::ModelFailed(failure))),
+        }
     }
 }
 
@@ -924,7 +1004,7 @@ fn asked_questions(table: &LuaTable) -> LuaResult<Vec<Written>> {
 /// counted all the same, once the window is seen to be the one recorded and the
 /// recorded offer empty; a difference fails the activation before anything is
 /// sent.
-// @A decision asked as a model call and recorded as an exchange,IMPL_HOST_DECIDE,impl,[CREQ_HOST_GIVES_CHOICE, CREQ_HOST_REFUSES_CHOICE_WITH_CALLS, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_REPORTS_EXCHANGES, CREQ_HOST_ANSWERS_FROM_RECORD, CREQ_HOST_REPLAY_DIVERGED, CREQ_HOST_MODEL_FAILURE],[DEC_DECISION_IS_A_MODEL_CALL, DEC_QUESTIONS_ARE_CONTEXTS, DEC_DECIDING_WITHOUT_CALLS, DEC_DECIDE_GIVES_ANSWER_AND_CHOICES]
+// @A decision asked as a model call and recorded as an exchange,IMPL_HOST_DECIDE,impl,[CREQ_HOST_GIVES_CHOICE, CREQ_HOST_REFUSES_CHOICE_WITH_CALLS, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_REPORTS_EXCHANGES, CREQ_HOST_ANSWERS_FROM_RECORD, CREQ_HOST_REPLAY_DIVERGED, CREQ_HOST_MODEL_FAILURE, CREQ_HOST_EXCHANGE_NAMES_THE_MODEL],[DEC_DECISION_IS_A_MODEL_CALL, DEC_QUESTIONS_ARE_CONTEXTS, DEC_DECIDING_WITHOUT_CALLS, DEC_DECIDE_GIVES_ANSWER_AND_CHOICES]
 async fn decide(
     completing: &Completing,
     role: &str,
@@ -1008,7 +1088,11 @@ async fn decide(
     if !matches!(
         ask(
             &completing.mailbox,
-            Asking::Exchange(Exchange::new(window, answer.clone()).by(role))
+            Asking::Exchange(
+                Exchange::new(window, answer.clone())
+                    .by(role)
+                    .answered_by(&decided.model)
+            )
         )
         .await,
         Given::Held
@@ -2106,7 +2190,7 @@ fn free_model_not_counted() {
     let result = rendered(crate::scripted::run_with_roster(
         &workflow(CHAIN_TYPES, CHAIN),
         &behaviours,
-        &drafting(&stub).priced("drafting", free),
+        &drafting(&stub).priced("openai::m", free),
         Some(("first", "hello")),
     ));
     assert_eq!(result, "hello ok ok ok");
@@ -2123,7 +2207,7 @@ fn spend_limit_holds() {
         output: 1_000_000.0,
     };
     let roster = drafting(&stub)
-        .priced("drafting", price)
+        .priced("openai::m", price)
         .spending_at_most(5.0);
     let failure = first_fails_calling(&asking_times(10), &roster);
     assert_eq!(failure, ScriptFailure::SpendLimit);
@@ -2137,7 +2221,7 @@ fn spend_limit_holds() {
     // A roster that has already spent its limit sends nothing more.
     let stub = crate::models::Stub::answering(200, "ok");
     let roster = drafting(&stub)
-        .priced("drafting", price)
+        .priced("openai::m", price)
         .spending_at_most(5.0);
     roster.spend(5.0);
     assert_eq!(
@@ -2157,7 +2241,7 @@ fn unpriceable_call_fails() {
     };
     let stub = crate::models::Stub::sending(body);
     let roster = drafting(&stub)
-        .priced("drafting", priced)
+        .priced("openai::m", priced)
         .spending_at_most(1.0);
     assert_eq!(
         first_fails_calling(&asking_times(1), &roster),
@@ -2178,7 +2262,7 @@ fn unpriceable_call_fails() {
     let result = rendered(crate::scripted::run_with_roster(
         &workflow(CHAIN_TYPES, CHAIN),
         &behaviours,
-        &drafting(&stub).priced("drafting", free),
+        &drafting(&stub).priced("openai::m", free),
         Some(("first", "hello")),
     ));
     assert_eq!(result, "hello ok ok ok");

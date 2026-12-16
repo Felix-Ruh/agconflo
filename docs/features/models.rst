@@ -19,20 +19,22 @@ could this be false while its parent is true? The body of each says how.
 Three statements are ``ubiquitous`` - which model answers, what it is shown and
 what comes back are true of every call - and two ``unwanted``; of the two
 added for what calls cost, one of each, and of the two added for what steps
-cost, one of each.
+cost, one of each. Of the four added for a role played by models in order, two
+are ``ubiquitous``, one ``unwanted`` and one ``optional``.
 
 The feature's architecture follows them. It realises those five requirements
 and names the components they are divided between, which are defined in
 ``components/models``. The two bounding calls by what they cost have an
 architecture of their own, ``ARCH_MODEL_COST``, and so have the two bounding
-steps, ``ARCH_STEP_COST``.
+steps, ``ARCH_STEP_COST``, and the four of a role's models in order,
+``ARCH_MODEL_PREFERENCES``.
 
 .. feat_req:: A script's call goes to the model its caller chose for the role
    :id: FEAT_MODEL_BY_ROLE
    :derived_from: STKH_PROVIDER_CHOICE
    :ears_pattern: ubiquitous
    :verification_method: test
-   :statement: Agconflo shall send each model call a script makes to the model its caller mapped the call's role to when starting the run.
+   :statement: Agconflo shall send each model call a script makes to a model its caller mapped the call's role to when starting the run.
 
    The parent asks that one workflow run against different providers. A script
    is part of the workflow, so what a script names cannot be a provider's model
@@ -47,6 +49,10 @@ steps, ``ARCH_STEP_COST``.
 
    The test is the parent's claim made concrete: the same workflow and the same
    scripts, run twice with two mappings, reach two providers' formats.
+
+   Revised under ``DEC_CHANGE_MODEL_BY_ROLE``. It had said "the model", which
+   also said that a role is mapped to one; the parent asks only that the
+   caller, and not the workflow, chooses.
 
 .. feat_req:: A model is shown exactly the contexts its call is made with
    :id: FEAT_MODEL_WINDOW_IS_THE_PROMPT
@@ -205,19 +211,20 @@ steps, ``ARCH_STEP_COST``.
    :uses: COMP_MODEL_MAP, COMP_MODEL_ROSTER, COMP_SCRIPT_HOST, COMP_RUN_RECORD, COMP_RUNNER
    :statement: Agconflo shall allocate bounding model calls by their cost to the model map, the model roster, the script host, the run record and the runner.
 
-   - The model map reads each role's price and the run's spending limit, and
-     refuses a priced role with no limit.
+   - The model map reads each model's price and the run's spending limit,
+     and refuses a priced model with no limit.
    - The model roster reports each call's tokens, holds the prices, and keeps
      what the run has spent.
    - The script host refuses a priced call once the limit is spent, adds each
      call's cost, fails a priced call whose tokens are unknown, and counts
      only unpriced calls.
-   - The run record keeps each exchange's role and tokens.
+   - The run record keeps each exchange's role, model and tokens.
    - The runner counts what a resumed or answered run's record says it spent.
 
-   The decisions it is built against: ``DEC_PRICES_IN_THE_MAPPING``,
-   ``DEC_SPEND_LIMIT_PER_RUN``, ``DEC_RECORD_HOLDS_TOKENS`` and
-   ``DEC_CALLS_BOUNDED_BY_PRICE_OR_COUNT``.
+   The decisions it is built against: ``DEC_PRICES_PER_MODEL``, superseding
+   ``DEC_PRICES_IN_THE_MAPPING``, ``DEC_SPEND_LIMIT_PER_RUN``,
+   ``DEC_RECORD_HOLDS_THE_MODEL``, superseding ``DEC_RECORD_HOLDS_TOKENS``,
+   and ``DEC_CALLS_BOUNDED_BY_PRICE_OR_COUNT``.
 
 .. feat_req:: A run whose models all have a price is held to no count of steps
    :id: FEAT_PRICED_RUN_NOT_COUNTED
@@ -258,14 +265,105 @@ steps, ``ARCH_STEP_COST``.
    :uses: COMP_MODEL_MAP, COMP_PROJECT_READER, COMP_RUNNER, COMP_WORKFLOW_RUN, COMP_RUN_RECORD
    :statement: Agconflo shall allocate bounding a run's steps by its models' cost to the model map, the project reader, the runner, the workflow run and the run record.
 
-   - The model map says which role it gives no price, if any.
+   - The model map says which role it maps to a model without a price, and
+     which model, if any.
    - The project reader reads a manifest with a budget or without one.
    - The runner holds a run, and every run it invokes, to their manifests'
-     budgets where the mapping has a role without a price, refuses a manifest
-     giving none then, and holds them to none otherwise.
+     budgets where the mapping maps a role to a model without a price,
+     refuses a manifest giving none then, and holds them to none otherwise.
    - The workflow run, started with no budget, is ended by no count.
    - The run record holds a run's budget where it has one, and none where
      not.
 
    The decisions it is built against: ``DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT``,
    ``DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION`` and ``DEC_NO_BUDGET_RECORDED``.
+
+.. feat_req:: A request goes to the first of its role's models that can take it
+   :id: FEAT_FIRST_MODEL_THAT_FITS
+   :derived_from: STKH_MODELS_IN_ORDER_OF_PREFERENCE
+   :ears_pattern: ubiquitous
+   :verification_method: test
+   :statement: Agconflo shall send each request a model call makes to the first model its role is mapped to that is not known to be unable to take it.
+
+   The parent's order of preference, applied to every request rather than
+   to every call: a call whose model answers by asking for tools sends one
+   request after another, each holding the last, and the first may fit
+   where a later one does not.
+
+   It can be false while the parent's first half holds: a role given
+   several models whose requests all go to the first, the others read and
+   never reached; or each request tried on every model in turn, which takes
+   each one the first that can, and pays every earlier model's refusal at
+   each request.
+
+.. feat_req:: A request too long for its model goes to the next one
+   :id: FEAT_OUTGROWN_REQUEST_MOVES_ON
+   :derived_from: STKH_OUTGROWN_STEP_GOES_ON, STKH_MODELS_IN_ORDER_OF_PREFERENCE
+   :ears_pattern: unwanted
+   :verification_method: test
+   :statement: If a model answers that a request is too long for it, then Agconflo shall send that request to the next model its role is mapped to that can take it, and fail the activation carrying that answer only where none can.
+
+   The same request goes on: the window and the offer the first model was
+   sent, so the step loses nothing it did and repeats nothing. Its later
+   requests go to that model or a later one, since a step's window only
+   grows.
+
+   It can be false while ``STKH_MODELS_IN_ORDER_OF_PREFERENCE`` holds: a
+   role whose models are chosen in order before a request is sent, and a
+   request refused for its length that fails its step all the same.
+
+.. feat_req:: Models that cannot be loaded at once are switched between their requests
+   :id: FEAT_MODELS_SWITCHED_BETWEEN_REQUESTS
+   :derived_from: STKH_OUTGROWN_STEP_GOES_ON
+   :ears_pattern: optional
+   :verification_method: test
+   :statement: Where models cannot be loaded at once, Agconflo shall switch between them only while none of their requests runs, and keep the later one for each request it can take for a role it plays while a step that outgrew the earlier one goes on.
+
+   The parent's second half. A request that would switch waits for the
+   ones running to end, and others wait with it; while a long step goes on,
+   another step whose role the later model plays too uses it rather than
+   switch back, and the earlier model returns once no long step is left.
+
+   It can be false while the parent's first half holds: a step that went on
+   with the later model and the next request of another step switching
+   back, and the two alternating at every request.
+
+.. feat_req:: Each answer says which model gave it
+   :id: FEAT_ANSWERING_MODEL_RECORDED
+   :derived_from: STKH_PROVENANCE, STKH_MODELS_IN_ORDER_OF_PREFERENCE
+   :ears_pattern: ubiquitous
+   :verification_method: test
+   :statement: Agconflo shall record with each model call's answer which model gave it.
+
+   With a role played by several models the role no longer says which one
+   wrote an answer, and an answer's bytes came from that model
+   (``STKH_PROVENANCE``). What a resumed run spent follows from it too, at
+   that model's price.
+
+   It can be false while ``STKH_MODELS_IN_ORDER_OF_PREFERENCE`` holds: a
+   run whose requests each went to the right model, and a record that keeps
+   only the role.
+
+.. feat_arch:: A role's models in order split across the mapping, the roster, the host, the record and the runner
+   :id: ARCH_MODEL_PREFERENCES
+   :realises: FEAT_FIRST_MODEL_THAT_FITS, FEAT_OUTGROWN_REQUEST_MOVES_ON, FEAT_MODELS_SWITCHED_BETWEEN_REQUESTS, FEAT_ANSWERING_MODEL_RECORDED
+   :uses: COMP_MODEL_MAP, COMP_MODEL_ROSTER, COMP_SCRIPT_HOST, COMP_RUN_RECORD, COMP_RUNNER
+   :statement: Agconflo shall allocate playing a role by models in order to the model map, the model roster, the script host, the run record and the runner.
+
+   - The model map reads each model with its price, its size and its
+     device, and each role's models in order.
+   - The model roster chooses the model of a request from what is known of
+     its size, tells an answer that a request is too long from other
+     failures, and switches each device's models between requests.
+   - The script host keeps what is known of its step's size, sends a
+     request refused for its length on, bounds each request by the model it
+     goes to, and names that model with each exchange.
+   - The run record keeps each exchange's model.
+   - The runner counts what a resumed run spent at each exchange's model's
+     price.
+
+   The decisions it is built against: ``DEC_MOVE_ON_IN_THE_SAME_CALL``,
+   ``DEC_FIRST_MODEL_NOT_KNOWN_TOO_SMALL``, ``DEC_CHOSEN_BY_SIZE_ALONE``,
+   ``DEC_TOO_LONG_READ_FROM_THE_ANSWER``, ``DEC_SWITCHED_PER_DEVICE``,
+   ``DEC_MODELS_LISTED_BY_ROLE``, ``DEC_PRICES_PER_MODEL``,
+   ``DEC_RECORD_HOLDS_THE_MODEL`` and ``DEC_RECORD_HOLDS_THE_REFUSERS``.

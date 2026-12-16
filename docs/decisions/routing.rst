@@ -107,7 +107,7 @@ before a run starts.
 
 .. dec:: A role's entry names a decisions model with its endpoint and key
    :id: DEC_DECISIONS_ROLE_IN_THE_MAP
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-09-26
    :supported_by: EVD_DECISIONS_MODEL_SHAPE
    :statement: Agconflo shall read a decisions model from a role's entry in the model mapping naming it under decisions, with an endpoint ending in a slash and a key variable, both required.

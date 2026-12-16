@@ -208,7 +208,7 @@ not exist yet.
 
 .. dec:: A model's price is given in the model mapping, per million tokens
    :id: DEC_PRICES_IN_THE_MAPPING
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-13
    :supported_by: EVD_CALL_LIMIT_RECORDED_NOWHERE
    :statement: Agconflo shall read each chat role's price from the model mapping as an amount for a million tokens of request and one for a million of answer, in whatever currency the person keeps.
@@ -238,7 +238,7 @@ not exist yet.
 
 .. dec:: An exchange is recorded with its role and the tokens it took
    :id: DEC_RECORD_HOLDS_TOKENS
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-13
    :supported_by: EVD_CALL_LIMIT_RECORDED_NOWHERE
    :statement: Agconflo shall record with each exchange the role it was made for and the tokens its provider reported, at a record version of its own.
@@ -289,3 +289,197 @@ not exist yet.
    refused as another version, as every earlier change of the record was.
    Writing the largest count the engine can hold was the alternative: a
    record showing a budget of 18446744073709551615 that nobody set.
+
+.. dec:: A request refused for its length goes on within the call that made it
+   :id: DEC_MOVE_ON_IN_THE_SAME_CALL
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supported_by: EVD_STEP_OUTGREW_ITS_MODEL
+   :statement: Agconflo shall send a request a model refused for its length to the next model of its role within the model call that made it, with the same window and offer, the script host choosing the model again and bounding the request by it.
+
+   The request that did not fit is the one made right after the step's last
+   tool call, so sending it on loses nothing and repeats nothing: the
+   maintainer's "retry from the last toolcall" with no retry left to make.
+   The refused request counts as one more request sent, as
+   ``DEC_EVERY_TURN_COUNTED`` counts every request.
+
+   Lost: failing the step and redoing it from its record, as a resume does,
+   which reaches the same request through more parts and records a failure
+   that was none; and moving on inside the model roster, as the plan first
+   had it, where the next model may be priced and the bounds on a request
+   are the script host's, since they are an activation's.
+
+.. dec:: A request goes to the first model of its role not known too small for it
+   :id: DEC_FIRST_MODEL_NOT_KNOWN_TOO_SMALL
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supported_by: EVD_STEP_OUTGREW_ITS_MODEL, EVD_SERVER_SWAPS_BETWEEN_REQUESTS
+   :statement: Agconflo shall send a request to the first model of its role whose context, where the mapping gives one, is larger than what is known of the request's size and which has not refused a request of the same call for its length.
+
+   What is known of a request's size: the tokens a refusal reports, and,
+   within one call, the tokens of its last request and that request's
+   answer, which the next request holds and more. A model the mapping gives
+   no context is tried, and passed over for the rest of the call once it
+   refused. A new call starts from the first model again.
+
+   Lost: always the first model, moving on only when it refuses, under
+   which every turn of a long step is refused first and, on one server,
+   swaps presets twice, each swap losing the cache
+   (``EVD_SERVER_SWAPS_BETWEEN_REQUESTS``); and an estimate of a request's
+   tokens, which needs a tokenizer per model and still overflows on a near
+   miss.
+
+.. dec:: A role's models are chosen by size alone until a request can need more
+   :id: DEC_CHOSEN_BY_SIZE_ALONE
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supported_by: EVD_STEP_OUTGREW_ITS_MODEL
+   :statement: Agconflo shall choose among a role's models by what is known of a request's size alone, and give a model no other capability, until a request can need one.
+
+   ``STKH_MODELS_IN_ORDER_OF_PREFERENCE`` names reading images as a
+   capability to come. A context is text, so no request can hold an image,
+   and a need no request can have would be read, kept and never met. Where
+   a need is stated is for the first workflow that has one to settle: read
+   off the window, as an image would be, or named by the step.
+
+   Lost: building capabilities now, the needs named by a script at its
+   call, which nothing but a test could use and which guesses where a need
+   belongs before any workflow has one.
+
+.. dec:: An answer says a request is too long by llama.cpp's error type
+   :id: DEC_TOO_LONG_READ_FROM_THE_ANSWER
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supported_by: EVD_STEP_OUTGREW_ITS_MODEL, EVD_SERVER_SWAPS_BETWEEN_REQUESTS
+   :statement: Agconflo shall take a chat model's answer as saying a request is too long only where it has the status 400 and a body whose error type is exceed_context_size_error, and read the request's size from that error's n_prompt_tokens.
+
+   The shape measured twice on the local model server, once in a run and
+   once on purpose. Every other failure stays a failure, as
+   ``CREQ_ROSTER_PROVIDER_FAILURE`` has it.
+
+   Lost: any 400, under which a malformed request is sent again and its
+   failure reported against another model; and the shapes OpenAI's and
+   Anthropic's documentation give, which no run here can measure without a
+   key (``RULE_NO_PROVIDER_KEY_FROM_THE_ENVIRONMENT``), so a request too
+   long for one of them still fails its step.
+
+.. dec:: Models that cannot be loaded at once share a device the mapping names
+   :id: DEC_SWITCHED_PER_DEVICE
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supported_by: EVD_SERVER_SWAPS_BETWEEN_REQUESTS, EVD_STEPS_PRESET_MEASURED
+   :statement: Agconflo shall switch between the models naming one device only while none of their requests runs, keep the model a long step goes on with while any long step needs it, and send it every request whose role it plays and can take meanwhile.
+
+   A step is long from its first request that goes past a model known too
+   small for it until its call ends. A request for a model of the device
+   other than the one serving waits for the requests to that one to end,
+   and requests for that one arriving meanwhile wait with it: the
+   maintainer's "pause at tool calls", since a step makes its next request
+   only after its tool calls. While a long step goes on, a request whose
+   role lists its model, not known too small for it, goes there rather than
+   switch back; the earlier model serves again once the last long step has
+   ended. A request the long step's model cannot take switches all the
+   same, after the requests running: with steps run one after another, its
+   only other requests are those of the long step's own callees, and one
+   waiting for its caller would never end.
+
+   Lost: other steps waiting until the long steps end, the maintainer's
+   first words, under which a callee of a long step waits for its own
+   caller forever, while the total speed is the same, the server having one
+   slot and the maintainer ranking total speed first
+   (``EVD_STEPS_PRESET_MEASURED``); going back after each long step whatever
+   else is long, which alternates as soon as two overlap; staying on the
+   larger model for the rest of the run, at 37.9 instead of 62.7 tok/s for
+   every later step to save one swap; models on one endpoint taken as one
+   device, which a hosted provider serving many models on one endpoint
+   would hold apart for nothing; and a lock shared with other processes on
+   the same server, which no other program honours.
+
+.. dec:: A mapping defines models by name, and each role lists the ones it prefers
+   :id: DEC_MODELS_LISTED_BY_ROLE
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supersedes: DEC_DECISIONS_ROLE_IN_THE_MAP
+   :supported_by: EVD_STEP_OUTGREW_ITS_MODEL
+   :statement: Agconflo shall read a model mapping as a table of models, each defined under a name as a chat model or a decisions model, and a table of roles, each an array of those names with the first preferred, a decisions role naming one.
+
+   A chat model is a model named with its provider, or a table of
+   ``model``, ``endpoint``, ``key_env`` and ``price``; a decisions model a
+   table of ``decisions``, ``endpoint`` and ``key_env``, as
+   ``DEC_DECISIONS_ROLE_IN_THE_MAP`` read one from a role's entry. A role is
+   still looked up in one place, the roles table, and a model of either kind
+   in one other, which that decision's objection to a table of decisions
+   models beside the roles does not reach. Defining a model once lets
+   several roles share it, and a role list it beside others. A role naming
+   no model, a name the mapping does not define, or models of both kinds is
+   refused before anything runs; so is a decisions role naming two, since
+   no decisions model's refusal of a long request has been measured.
+
+   Lost: a ``wider`` model in each role's entry, one fallback for one
+   reason, which the maintainer ruled out; preferences on a node of the
+   workflow, which would name models in the workflow, the vendor choice
+   ``DEC_MODELS_BY_ROLE`` keeps out of it; and today's role entry kept beside
+   the lists, two ways to write one thing
+   (``DEC_API_CHANGES_WITHOUT_WARNING`` lets the form change).
+
+.. dec:: A price belongs to a model, and a role's price to the model a request goes to
+   :id: DEC_PRICES_PER_MODEL
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supersedes: DEC_PRICES_IN_THE_MAPPING
+   :supported_by: EVD_STEP_OUTGREW_ITS_MODEL
+   :statement: Agconflo shall read each chat model's price from its table in the model mapping, as an amount for a million tokens of request and one for a million of answer, and bound each request by the price of the model it goes to.
+
+   What ``DEC_PRICES_IN_THE_MAPPING`` said of a role's price holds of a
+   model's: the person's to say, per million tokens, request and answer
+   apart, in one currency of their choosing. A role played by several
+   models has no one price, so where the decisions bounding calls and steps
+   speak of a role without a price (``DEC_CALLS_BOUNDED_BY_PRICE_OR_COUNT``,
+   ``DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT``, ``DEC_SPEND_LIMIT_PER_RUN``),
+   they read as a role mapped to a model without one. A refusal for a
+   missing budget names that role and that model.
+
+   Lost: one price per role, under which a role falling back from a free
+   model to a paid one counts the paid model's calls at nothing, and from a
+   paid one to a free one counts the free one's at a price.
+
+.. dec:: An exchange is recorded with the model that answered it
+   :id: DEC_RECORD_HOLDS_THE_MODEL
+   :dec_status: accepted
+   :decided_on: 2026-12-15
+   :supersedes: DEC_RECORD_HOLDS_TOKENS
+   :supported_by: EVD_STEP_OUTGREW_ITS_MODEL
+   :statement: Agconflo shall record with each exchange the role it was made for, the name the mapping gives the model that answered it and the tokens its provider reported, at a record version of its own.
+
+   What ``DEC_RECORD_HOLDS_TOKENS`` kept, and the model beside it: with a
+   role played by several models the role no longer says which one wrote an
+   answer, and a resumed run counts each exchange at the price of the model
+   that answered it, as the mapping given prices that model. The name is
+   the mapping's, as the role is, and not the provider's, so a resumed run
+   finds the price where the mapping gives it. The version goes to 9, and a
+   record of version 8 is refused as another version, as every earlier
+   change of the record was.
+
+   Lost: a mark that a later model answered, which says nothing of which
+   once a role has three; and the provider's name of the model, which two
+   models of the mapping may share and which the mapping prices nowhere.
+
+.. dec:: An exchange is recorded with the models that refused its request
+   :id: DEC_RECORD_HOLDS_THE_REFUSERS
+   :dec_status: accepted
+   :decided_on: 2026-12-16
+   :supported_by: EVD_RESUMED_CALL_COUNTED_FEWER_REQUESTS
+   :statement: Agconflo shall record with each exchange the names of the models that refused its request as too long, in order, at the record's version 9.
+
+   A refusal was a request sent and counted, and a call resumed from its
+   record counted only the requests that were answered, so it had calls
+   left that the call made fresh did not
+   (``EVD_RESUMED_CALL_COUNTED_FEWER_REQUESTS``). Recorded, the refusals are
+   counted again on resume, and the models that refused are passed over as
+   the call made fresh passed them. Version 9 came with this branch and no
+   record of it was kept before, so the version stays.
+
+   Lost: counting no refusal at all, which a call made fresh sends and
+   ``DEC_EVERY_TURN_COUNTED`` counts; and inferring the refusals from the
+   models before the one that answered, which counts a model passed over
+   for its context, unasked, as a request sent.

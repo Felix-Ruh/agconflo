@@ -68,7 +68,8 @@ closes the file.
    The decisions it is built against are named here rather than linked:
    ``DEC_DECISION_IS_A_MODEL_CALL``, ``DEC_QUESTIONS_ARE_CONTEXTS``,
    ``DEC_CHOICE_QUESTIONS_ONLY``, ``DEC_DECIDING_WITHOUT_CALLS``,
-   ``DEC_DECIDE_GIVES_ANSWER_AND_CHOICES``, ``DEC_DECISIONS_ROLE_IN_THE_MAP``,
+   ``DEC_DECIDE_GIVES_ANSWER_AND_CHOICES``, ``DEC_MODELS_LISTED_BY_ROLE``
+   (superseding ``DEC_DECISIONS_ROLE_IN_THE_MAP``),
    ``DEC_DECISIONS_THROUGH_THEIR_ENDPOINT`` and ``DEC_DECISION_ANSWER_CHECKED``.
 
 .. feat_req:: A router's contexts go along the edges into the instances it names

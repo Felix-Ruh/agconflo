@@ -142,9 +142,11 @@ asked for.
    :ears_pattern: event
    :statement: When a model mapping names a decisions model for a role, Model map shall send the role's decisions to that model at the endpoint the entry names, with the key from the variable it names.
 
-   ``DEC_DECISIONS_ROLE_IN_THE_MAP``: a role's entry names ``decisions`` where
-   a chat model's names ``model``, in the same table, so a role is looked up
-   in one place whatever kind it is.
+   ``DEC_MODELS_LISTED_BY_ROLE``, superseding
+   ``DEC_DECISIONS_ROLE_IN_THE_MAP``: a model's table names ``decisions``
+   where a chat model's names ``model``, in the same table of models, and a
+   role names it as it names a chat model, so a role is looked up in one
+   place whatever kind it is.
 
    Failure modes:
 
@@ -159,9 +161,10 @@ asked for.
    :ears_pattern: unwanted
    :statement: If a model mapping's entry names both a model and a decisions model or names a decisions model without a key variable or without an endpoint ending in a slash, then Model map shall refuse the mapping at that entry.
 
-   ``DEC_DECISIONS_ROLE_IN_THE_MAP``. A decisions model has no default
-   endpoint, and a URL joined to an endpoint without its last slash loses the
-   endpoint's last segment.
+   ``DEC_MODELS_LISTED_BY_ROLE``, superseding
+   ``DEC_DECISIONS_ROLE_IN_THE_MAP``: the entry is a model's in the table of
+   models. A decisions model has no default endpoint, and a URL joined to an
+   endpoint without its last slash loses the endpoint's last segment.
 
    Failure modes:
 

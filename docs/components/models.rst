@@ -18,12 +18,15 @@ component requirement whose subject is anything else.
    Nothing in it knows about scripts or activations. That is what lets its
    requirements be tested with no script at all, against a stub.
 
-.. comp_req:: A role reaches the model it is mapped to
+.. comp_req:: A role reaches a model it is mapped to
    :id: CREQ_ROSTER_ROLE_TO_MODEL
    :derived_from: FEAT_MODEL_BY_ROLE
    :allocated_to: COMP_MODEL_ROSTER
    :ears_pattern: ubiquitous
-   :statement: Model roster shall send a call for a role to the model that role is mapped to.
+   :statement: Model roster shall send a call for a role to a model that role is mapped to.
+
+   Revised under ``DEC_CHANGE_ROSTER_ROLE_TO_MODEL`` with its parent: it had
+   said "the model", one for each role.
 
    Failure modes:
 
@@ -203,7 +206,7 @@ component requirement whose subject is anything else.
    :statement: If a script asks for a call to a model priced above nothing once the run has spent its spending limit, then Script host shall fail that activation as having spent it without making the call.
 
    ``DEC_SPEND_LIMIT_PER_RUN``: each call made adds what it cost, its tokens
-   at its role's price, to what the roster holds as spent; a call answered
+   at its model's price, to what the roster holds as spent; a call answered
    from the record adds nothing, the runner having counted it. A call to a
    model priced at nothing is neither counted nor costed.
 
@@ -248,56 +251,87 @@ component requirement whose subject is anything else.
    - **A missing count read as zero.** A call that cost something counted as
      free.
 
-.. comp_req:: A mapping gives each role's price and the run's spending limit
+.. comp_req:: A mapping gives each model's price and the run's spending limit
    :id: CREQ_MODEL_MAP_READS_PRICES
    :derived_from: FEAT_PRICED_CALLS_BOUNDED, FEAT_FREE_CALLS_UNBOUNDED
    :allocated_to: COMP_MODEL_MAP
    :ears_pattern: event
-   :statement: When a model mapping is read, Model map shall give the roster each chat role's price and the spending limit the mapping names.
+   :statement: When a model mapping is read, Model map shall give the roster each chat model's price and the spending limit the mapping names.
 
-   ``DEC_PRICES_IN_THE_MAPPING``: ``price = { input = .., output = .. }`` on a
-   role's table, for a million tokens each, and ``spend`` beside ``roles``,
-   both in whatever currency the person keeps. A role without a price has
-   none.
+   ``DEC_PRICES_PER_MODEL``: ``price = { input = .., output = .. }`` on a
+   model's table, for a million tokens each, and ``spend`` beside the tables,
+   both in whatever currency the person keeps. A model without a price has
+   none. Revised under ``DEC_CHANGE_MODEL_MAP_READS_PRICES``: it had given
+   each chat role's price.
 
    Failure modes:
 
-   - **A free role read as unpriced.** Held to the count it was priced to
+   - **A free model read as unpriced.** Held to the count it was priced to
      escape.
+   - **A price read off the role.** A role whose models cost differently
+     counted at one of them.
 
-.. comp_req:: A priced role without a limit or a price that is no amount is refused
+.. comp_req:: A priced model without a limit or a price that is no amount is refused
    :id: CREQ_MODEL_MAP_REFUSES_UNBOUNDED_PRICE
    :derived_from: FEAT_PRICED_CALLS_BOUNDED, FEAT_RUNNER_REFUSES_BEFORE_RUNNING
    :allocated_to: COMP_MODEL_MAP
    :ears_pattern: unwanted
-   :statement: If a model mapping prices a role above nothing and names no spending limit or gives a price or limit that is no amount or prices a decisions role, then Model map shall refuse it at that key.
+   :statement: If a model mapping prices a model above nothing and names no spending limit or gives a price or limit that is no amount or prices a decisions model, then Model map shall refuse it at that key.
 
    ``DEC_SPEND_LIMIT_PER_RUN``: a sum of money nobody chose is not made up. A
    price is a number from 0, a limit one above 0. A decisions model keeps the
-   count, its calls not reporting tokens through this path.
+   count, its calls not reporting tokens through this path. Revised under
+   ``DEC_CHANGE_MODEL_MAP_REFUSES_UNBOUNDED_PRICE``: it had spoken of a role
+   priced, and of a decisions role.
 
    Failure modes:
 
-   - **A paid role read with no limit.** Unbounded, the case the goal is for.
+   - **A paid model read with no limit.** Unbounded, the case the goal is for.
    - **A negative price.** Spending that grows the budget.
 
-.. comp_req:: The model map names a role it gives no price
+.. comp_req:: The model map names a role mapped to a model it gives no price
    :id: CREQ_MODEL_MAP_NAMES_UNPRICED_ROLE
    :derived_from: FEAT_PRICED_RUN_NOT_COUNTED, FEAT_UNPRICED_RUN_NEEDS_A_BUDGET
    :allocated_to: COMP_MODEL_MAP
    :ears_pattern: event
-   :statement: When a model mapping is read, Model map shall give the first role in it that has no price, a decisions role included, or none where every role has one.
+   :statement: When a model mapping is read, Model map shall give the first role in it mapped to a model that has no price, a decisions model included, and that model, or none where no role is.
 
    What decides whether a run is held to a budget
-   (``DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT``), and the role a refusal for a
-   missing budget names. A mapping of no roles has none without a price.
+   (``DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT``), and the role and model a refusal
+   for a missing budget names. A mapping of no roles has none without a
+   price, and a model no role names is never called. Revised under
+   ``DEC_CHANGE_MODEL_MAP_NAMES_UNPRICED_ROLE``: it had named the first role
+   with no price.
 
    Failure modes:
 
-   - **A decisions role passed over.** It cannot take a price, and a run
+   - **A decisions model passed over.** It cannot take a price, and a run
      calling it would be held to no count.
-   - **A role priced at nothing taken as unpriced.** The local model's run
+   - **A model priced at nothing taken as unpriced.** The local model's run
      held to a count again.
+   - **Only a role's first model looked at.** A role falling back to a model
+     with no price holds its run to no count.
+
+.. comp_req:: A role naming no model, an undefined one or models of both kinds is refused
+   :id: CREQ_MODEL_MAP_REFUSES_BAD_ROLE
+   :derived_from: FEAT_FIRST_MODEL_THAT_FITS, FEAT_RUNNER_REFUSES_BEFORE_RUNNING
+   :allocated_to: COMP_MODEL_MAP
+   :ears_pattern: unwanted
+   :statement: If a role of a model mapping names no model or a model the mapping does not define or both chat and decisions models or more than one decisions model, then Model map shall refuse the mapping at that role.
+
+   ``DEC_MODELS_LISTED_BY_ROLE``: a role is an array of the names the
+   ``models`` table defines, the first preferred. A decisions role names one,
+   since no decisions model's answer to a request too long for it has been
+   measured.
+
+   Failure modes:
+
+   - **An undefined name read as a model's.** The role reaches whatever
+     provider ``genai`` guesses from the name.
+   - **An empty role read.** Its first call fails as unmapped, after the run
+     started.
+   - **A chat model listed behind a decisions model.** A decision sent to a
+     chat model, or a chat call to a decisions endpoint, fails at the step.
 
 .. comp_req:: An exchange's role and tokens are recorded and read back
    :id: CREQ_RECORD_HOLDS_TOKENS
@@ -308,7 +342,9 @@ component requirement whose subject is anything else.
 
    ``DEC_RECORD_HOLDS_TOKENS``: written as ``role`` and ``tokens``, two
    numbers as text, beside the exchange's contexts, at the record's version
-   7. Either is left out where it is not known.
+   7. Either is left out where it is not known. The model that answered is
+   written beside them since ``DEC_RECORD_HOLDS_THE_MODEL``
+   (``CREQ_RECORD_HOLDS_THE_MODEL``).
 
    Failure modes:
 
@@ -325,9 +361,301 @@ component requirement whose subject is anything else.
 
    The calls of earlier starts, resumes and answers of the same run are its
    own. A run another one invoked keeps its exchanges in its own record, and
-   those are not counted here.
+   those are not counted here. Each exchange is counted at the price the
+   mapping given gives the model it names (``DEC_RECORD_HOLDS_THE_MODEL``).
 
    Failure modes:
 
    - **Spending forgotten across a resume.** A run resumed until it has
      spent many times its limit.
+   - **Counted at the role's first model.** A call a later, dearer model
+     answered counted at the cheaper one's price.
+
+.. comp_req:: A record naming a model the mapping does not define is refused
+   :id: CREQ_RUNNER_REFUSES_UNKNOWN_RECORDED_MODEL
+   :derived_from: FEAT_ANSWERING_MODEL_RECORDED, FEAT_PRICED_CALLS_BOUNDED
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If the record of a run resumed or answered names a model that the mapping given does not define, then Runner shall refuse the run before any node runs, naming that model and leaving the record as it was.
+
+   What the record's calls cost follows from the price the mapping gives
+   the model each names (``DEC_RECORD_HOLDS_THE_MODEL``), and a model the
+   mapping does not define has none to give. A mapping defining it again
+   lets the same record go on.
+
+   Failure modes:
+
+   - **Counted at nothing.** A dearer model renamed between start and resume
+     spends the limit again.
+   - **The record written over.** The run the person meant to go on with is
+     lost to a mapping's typo.
+
+.. comp_req:: A model's answer says which model gave it
+   :id: CREQ_ROSTER_SAYS_WHICH_MODEL
+   :derived_from: FEAT_ANSWERING_MODEL_RECORDED
+   :allocated_to: COMP_MODEL_ROSTER
+   :ears_pattern: event
+   :statement: When a model answers a call or a decision, Model roster shall give back with the answer the name the caller defined that model under.
+
+   The caller's name and not the provider's (``DEC_RECORD_HOLDS_THE_MODEL``):
+   two models of a mapping may reach one provider's model, priced apart.
+
+   Failure modes:
+
+   - **The provider's name given back.** Two of the caller's models reached
+     as one name are told apart by nothing.
+   - **The role's first model named whatever answered.** A record that says
+     the wrong model wrote an answer.
+
+.. comp_req:: An exchange is reported with the model that answered it
+   :id: CREQ_HOST_EXCHANGE_NAMES_THE_MODEL
+   :derived_from: FEAT_ANSWERING_MODEL_RECORDED
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When a model answers a call or a decision a script asked for, Script host shall report the exchange with the name of the model that answered it.
+
+   Beside the role, as ``CREQ_HOST_REPORTS_EXCHANGES`` reports the exchange
+   itself.
+
+   Failure modes:
+
+   - **The model left out of a decision's exchange.** A decision's answer
+     with no model to say where it came from.
+
+.. comp_req:: An exchange's model is recorded and read back
+   :id: CREQ_RECORD_HOLDS_THE_MODEL
+   :derived_from: FEAT_ANSWERING_MODEL_RECORDED
+   :allocated_to: COMP_RUN_RECORD
+   :ears_pattern: event
+   :statement: When an exchange is recorded, Run record shall hold the name of the model that answered it, give it back when the record is read, and give each exchange's model with its tokens.
+
+   ``DEC_RECORD_HOLDS_THE_MODEL``: written as ``model`` beside ``role``, at
+   the record's version 9, and left out where it is not known. A record of
+   version 8 is refused as another version.
+
+   Failure modes:
+
+   - **The model dropped on reading.** A resumed run counting a dearer
+     model's calls at no price.
+   - **A record of version 8 read as naming no model.** Every exchange of a
+     run resumed across the change counted at nothing.
+
+.. comp_req:: A request goes to the first model of its role not known too small for it
+   :id: CREQ_ROSTER_FIRST_THAT_FITS
+   :derived_from: FEAT_FIRST_MODEL_THAT_FITS
+   :allocated_to: COMP_MODEL_ROSTER
+   :ears_pattern: ubiquitous
+   :statement: Model roster shall choose for each request of a call the first model of its role that has not refused a request of that call and whose context, where it has one, is larger than what the call knows of the request's size.
+
+   ``DEC_FIRST_MODEL_NOT_KNOWN_TOO_SMALL``. Where none is left, the roster
+   says so and chooses none; a role mapped to no model or to a decisions
+   model fails as it would be sent.
+
+   Failure modes:
+
+   - **Always the first model.** Each turn of a long step refused before it
+     reaches the model that can take it.
+   - **A model holding exactly what is known chosen.** The next request,
+     which holds that and more, refused.
+   - **A model with no context passed over unasked.** A role whose models
+     give no size never reaches its first.
+
+.. comp_req:: An answer that a request is too long is told apart
+   :id: CREQ_ROSTER_TELLS_TOO_LONG
+   :derived_from: FEAT_OUTGROWN_REQUEST_MOVES_ON
+   :allocated_to: COMP_MODEL_ROSTER
+   :ears_pattern: unwanted
+   :statement: If a chat model answers a request with the status 400 and an error of the type exceed_context_size_error, then Model roster shall fail it as too long, carrying the role, the model, the tokens the answer reports and the answer.
+
+   ``DEC_TOO_LONG_READ_FROM_THE_ANSWER``. Every other failure stays the
+   provider's (``CREQ_ROSTER_PROVIDER_FAILURE``), a 400 of another type and
+   another status with that type among them.
+
+   Failure modes:
+
+   - **Any 400 taken as too long.** A malformed request sent again, its
+     failure reported against another model.
+   - **The reported size dropped.** A model whose context the answer just
+     ruled out asked again.
+
+.. comp_req:: A request refused as too long goes on to the next model
+   :id: CREQ_HOST_MOVES_ON
+   :derived_from: FEAT_OUTGROWN_REQUEST_MOVES_ON
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: unwanted
+   :statement: If a model refuses a request of a call as too long, then Script host shall send the same request to the model the roster chooses next, and fail the activation carrying that refusal only where none is left.
+
+   ``DEC_MOVE_ON_IN_THE_SAME_CALL``: within the same ``host.complete``, the
+   window and the offer byte for byte, each request counted and bounded by
+   the model it goes to (``DEC_PRICES_PER_MODEL``, ``DEC_EVERY_TURN_COUNTED``).
+   A call that knows its request too large for every model before any
+   refusal fails as outgrown.
+
+   Failure modes:
+
+   - **The refusal ending the activation.** The step fails where a later
+     model would have answered, the measured shape
+     (``EVD_STEP_OUTGREW_ITS_MODEL``).
+   - **A different request sent on.** The step redoes or loses what it did.
+   - **The next model's price ignored.** A paid model behind a free one
+     called past the spending limit.
+
+.. comp_req:: A call keeps what it knows of its requests' size
+   :id: CREQ_HOST_KEEPS_WHAT_IS_KNOWN
+   :derived_from: FEAT_FIRST_MODEL_THAT_FITS, FEAT_OUTGROWN_REQUEST_MOVES_ON
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When a request of a call is answered or refused as too long, Script host shall keep for the rest of that call the tokens reported and the models that refused, and pass over, resumed, the models before the one its record names.
+
+   What the roster chooses by (``CREQ_ROSTER_FIRST_THAT_FITS``). A request
+   holds the last one and its answer, so an answer's tokens are what the
+   next request holds at least.
+
+   Failure modes:
+
+   - **Forgotten between requests.** Each turn of a long step refused by the
+     first model again, and on one server swapping twice.
+   - **Kept past the call.** The next call of the activation, which may
+     fit, sent past the small model.
+   - **Not taken from the record.** A resumed step's first request refused
+     before it reaches the model the record says answered.
+
+.. comp_req:: A mapping gives each chat model's context
+   :id: CREQ_MODEL_MAP_READS_CONTEXTS
+   :derived_from: FEAT_FIRST_MODEL_THAT_FITS, FEAT_RUNNER_REFUSES_BEFORE_RUNNING
+   :allocated_to: COMP_MODEL_MAP
+   :ears_pattern: event
+   :statement: When a model mapping is read, Model map shall give the roster the context a chat model's table gives as a whole number of tokens above 0, and refuse the mapping at any other context or at one a decisions model is given.
+
+   ``context`` on a model's table, optional; a model without one is tried
+   until it refuses (``DEC_FIRST_MODEL_NOT_KNOWN_TOO_SMALL``).
+
+   Failure modes:
+
+   - **A context of 0 or a fraction read.** A model never chosen, or chosen
+     for a request it cannot hold.
+   - **A decisions model's context read and ignored.** A setting that does
+     nothing.
+
+.. comp_req:: An exchange's refusing models are recorded and read back
+   :id: CREQ_RECORD_HOLDS_THE_OUTGROWN
+   :derived_from: FEAT_OUTGROWN_REQUEST_MOVES_ON, FEAT_ANSWERING_MODEL_RECORDED
+   :allocated_to: COMP_RUN_RECORD
+   :ears_pattern: event
+   :statement: When an exchange is recorded, Run record shall hold the names of the models that refused its request as too long, in order, and give them back with every model the record's exchanges name when it is read.
+
+   ``DEC_RECORD_HOLDS_THE_REFUSERS``: written as ``outgrown`` beside
+   ``model``, an array of the mapping's names, left out where no model
+   refused.
+
+   Failure modes:
+
+   - **Dropped on reading.** A resumed call counts fewer requests than it
+     made (``EVD_RESUMED_CALL_COUNTED_FEWER_REQUESTS``).
+   - **Left out of the models named.** A refusing model the mapping no
+     longer defines resumed without a word.
+
+.. comp_req:: An exchange is reported with the models that refused its request
+   :id: CREQ_HOST_EXCHANGE_NAMES_THE_OUTGROWN
+   :derived_from: FEAT_OUTGROWN_REQUEST_MOVES_ON
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When a model answers a request that other models refused as too long, Script host shall report the exchange with the names of those models, in the order they refused.
+
+   Beside the model that answered (``CREQ_HOST_EXCHANGE_NAMES_THE_MODEL``).
+
+   Failure modes:
+
+   - **The refusals left out.** The record says one request was sent where
+     three were.
+
+.. comp_req:: A resumed call counts the requests its record says were refused
+   :id: CREQ_HOST_COUNTS_RECORDED_REFUSALS
+   :derived_from: FEAT_MODEL_CALLS_LIMITED, FEAT_OUTGROWN_REQUEST_MOVES_ON
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When a call is resumed from its record, Script host shall count against the model call limit each request the record says a model given no price refused as too long, as the call counted it when made.
+
+   And passes over each of those models for the rest of the call, as the
+   call did (``CREQ_HOST_KEEPS_WHAT_IS_KNOWN``).
+
+   Failure modes:
+
+   - **Refusals not counted on resume.** A resumed call goes past the limit
+     the call made fresh stopped at, the measured shape
+     (``EVD_RESUMED_CALL_COUNTED_FEWER_REQUESTS``).
+
+.. comp_req:: A device switches to another model only between requests
+   :id: CREQ_ROSTER_SWITCHES_BETWEEN_REQUESTS
+   :derived_from: FEAT_MODELS_SWITCHED_BETWEEN_REQUESTS
+   :allocated_to: COMP_MODEL_ROSTER
+   :ears_pattern: optional
+   :statement: Where models name one device, Model roster shall let a request in to one of them only while no request to another of them runs, and hold back new requests to the one serving while a request waits to switch.
+
+   ``DEC_SWITCHED_PER_DEVICE``: a request waits for the ones running to end,
+   and the requests arriving for the model serving wait with it, so a
+   switch is not put off for ever. Models naming no device, or another,
+   never wait for these.
+
+   Failure modes:
+
+   - **A switch while a request runs.** The server swaps away a model
+     mid-answer, or keeps two loaded.
+   - **The serving model let in past a waiting switch.** The switch waits as
+     long as requests keep coming.
+   - **A waiting request that gives up leaving its claim.** Every other
+     model of the device held back for good.
+
+.. comp_req:: A long call's model serves its device until the last long call ends
+   :id: CREQ_ROSTER_KEEPS_THE_LONG_MODEL
+   :derived_from: FEAT_MODELS_SWITCHED_BETWEEN_REQUESTS
+   :allocated_to: COMP_MODEL_ROSTER
+   :ears_pattern: state
+   :statement: While a long call holds a model of a device, Model roster shall send it every request of a role it plays and can take, and let the device's other models serve again only once no long call holds one.
+
+   ``DEC_SWITCHED_PER_DEVICE``. A request it cannot take, of a role it does
+   not play or known too large for it, switches all the same, after the
+   requests running.
+
+   Failure modes:
+
+   - **Back to the first model at the next request.** The two alternate,
+     each switch losing the other's cache.
+   - **Back after the first long call ends.** A second still running is
+     switched away from.
+   - **A long call's callee made to wait.** The callee waits for its caller
+     for ever.
+
+.. comp_req:: A long call holds its model until it ends
+   :id: CREQ_HOST_HOLDS_THE_DEVICE
+   :derived_from: FEAT_MODELS_SWITCHED_BETWEEN_REQUESTS
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When a request of a call goes past a model of its role known too small for it, Script host shall hold the model it goes to on that model's device until the call ends, however it ends.
+
+   What the roster keeps serving by (``CREQ_ROSTER_KEEPS_THE_LONG_MODEL``),
+   held by the call's own knowledge of its size and given back with it.
+
+   Failure modes:
+
+   - **Never held.** Another call's request switches the device back between
+     the long call's requests.
+   - **Held past the call.** The device kept on the slower model for steps
+     that would fit the faster.
+
+.. comp_req:: A mapping gives each chat model's device
+   :id: CREQ_MODEL_MAP_READS_DEVICES
+   :derived_from: FEAT_MODELS_SWITCHED_BETWEEN_REQUESTS, FEAT_RUNNER_REFUSES_BEFORE_RUNNING
+   :allocated_to: COMP_MODEL_MAP
+   :ears_pattern: event
+   :statement: When a model mapping is read, Model map shall give the roster the device a chat model's table names, and refuse the mapping at a device that is not a string or at one a decisions model is given.
+
+   ``device`` on a model's table, optional; models naming the same one are
+   loaded one at a time (``DEC_SWITCHED_PER_DEVICE``).
+
+   Failure modes:
+
+   - **A device read from the endpoint.** Models of one hosted provider
+     held apart for nothing.
+   - **A decisions model's device read and ignored.** A setting that does
+     nothing.

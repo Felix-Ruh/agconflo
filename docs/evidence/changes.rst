@@ -739,3 +739,139 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    ``USE_MANIFEST_WORKFLOWS``. Beside it: every other requirement allocated
    to ``COMP_RUNNER``. The lines: the marker in ``runner.rs`` and the usage's
    ``specified_by``.
+
+.. evd:: The impact of a call going to a model its role is mapped to
+   :id: EVD_IMPACT_MODEL_BY_ROLE
+   :evd_kind: measurement
+   :observed_on: 2026-12-15
+   :observation: FEAT_MODEL_BY_ROLE answers to 1 need, has 9 below it by link, 14 requirements sharing its component and 4 features sharing its architecture, and is named on no line outside its definition.
+
+   ``sh scripts/impact.sh FEAT_MODEL_BY_ROLE``, on 24be51b. Above it:
+   ``STKH_PROVIDER_CHOICE``. Below: ``CREQ_ROSTER_ROLE_TO_MODEL``,
+   ``ARCH_MODELS``, the markers ``IMPL_MODELS_CALL`` and
+   ``IMPL_MODELS_ROSTER``, ``TEST_MODELS_ROLES_REACH_THEIR_MODELS`` and
+   ``TEST_SCRIPTED_SAME_WORKFLOW_TWO_PROVIDERS`` with their runs, and
+   ``USE_SCRIPT_COMPLETE``. Beside it: every other requirement allocated to
+   ``COMP_MODEL_ROSTER``, and ``FEAT_MODEL_ANSWER_IS_A_CONTEXT``,
+   ``FEAT_MODEL_CALLS_LIMITED``, ``FEAT_MODEL_FAILURE_CARRIED`` and
+   ``FEAT_MODEL_WINDOW_IS_THE_PROMPT``, which ``ARCH_MODELS`` realises with it.
+
+.. evd:: The impact of a run taking the models each role is played by
+   :id: EVD_IMPACT_RUNNER_MODELS_APART
+   :evd_kind: measurement
+   :observed_on: 2026-12-15
+   :observation: FEAT_RUNNER_MODELS_APART answers to 1 need, has 8 below it by link, 8 requirements sharing its component and 10 features sharing its architecture, and is named on no line outside its definition.
+
+   ``sh scripts/impact.sh FEAT_RUNNER_MODELS_APART``, on 523f997. Above it:
+   ``STKH_PROVIDER_CHOICE``. Below: ``CREQ_MODEL_MAP_ROLE_TO_MODEL``,
+   ``ARCH_RUNNER``, the marker ``IMPL_MODEL_MAP_READ``,
+   ``TEST_MODEL_MAP_DEFAULT_KEY_NEVER_SENT`` and
+   ``TEST_MODEL_MAP_ROLES_REACH_THEIR_MODELS`` with their runs, and
+   ``USE_MODEL_MAPPING``. Beside it: every other requirement allocated to
+   ``COMP_MODEL_MAP``, and the ten other features ``ARCH_RUNNER`` realises.
+
+.. evd:: The impact of a role's calls going to the models its mapping names
+   :id: EVD_IMPACT_MODEL_MAP_ROLE_TO_MODEL
+   :evd_kind: measurement
+   :observed_on: 2026-12-15
+   :observation: CREQ_MODEL_MAP_ROLE_TO_MODEL answers to 2 needs, has 6 below it by link and 8 requirements sharing its component, and is named on 2 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_MODEL_MAP_ROLE_TO_MODEL``, on 523f997. Above
+   it: ``FEAT_RUNNER_MODELS_APART`` and ``STKH_PROVIDER_CHOICE``. Below: the
+   marker ``IMPL_MODEL_MAP_READ``, ``TEST_MODEL_MAP_DEFAULT_KEY_NEVER_SENT``
+   and ``TEST_MODEL_MAP_ROLES_REACH_THEIR_MODELS`` with their runs, and
+   ``USE_MODEL_MAPPING``. Beside it: every other requirement allocated to
+   ``COMP_MODEL_MAP``. The lines: the marker in ``model_map.rs`` and the
+   usage's ``specified_by``.
+
+.. evd:: The impact of a role reaching a model it is mapped to
+   :id: EVD_IMPACT_ROSTER_ROLE_TO_MODEL
+   :evd_kind: measurement
+   :observed_on: 2026-12-15
+   :observation: CREQ_ROSTER_ROLE_TO_MODEL answers to 2 needs, has 5 below it by link and 14 requirements sharing its component, and is named on 7 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_ROSTER_ROLE_TO_MODEL``, on 523f997. Above it:
+   ``FEAT_MODEL_BY_ROLE`` and ``STKH_PROVIDER_CHOICE``. Below: the markers
+   ``IMPL_MODELS_CALL`` and ``IMPL_MODELS_ROSTER``,
+   ``TEST_MODELS_ROLES_REACH_THEIR_MODELS`` with its run, and
+   ``USE_SCRIPT_COMPLETE``. Beside it: every other requirement allocated to
+   ``COMP_MODEL_ROSTER``. The lines: the two markers in ``models.rs``,
+   ``components/routing``, ``evidence/toolchain``, the usage's
+   ``specified_by``, and the record and evidence of
+   ``DEC_CHANGE_MODEL_BY_ROLE``.
+
+.. evd:: The impact of a mapping giving each chat model's price
+   :id: EVD_IMPACT_MODEL_MAP_READS_PRICES
+   :evd_kind: measurement
+   :observed_on: 2026-12-15
+   :observation: CREQ_MODEL_MAP_READS_PRICES answers to 4 needs, has 4 below it by link and 8 requirements sharing its component, and is named on 2 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_MODEL_MAP_READS_PRICES``, on 523f997. Above
+   it: ``FEAT_FREE_CALLS_UNBOUNDED``, ``FEAT_PRICED_CALLS_BOUNDED``,
+   ``STKH_CALLS_BOUNDED_BY_COST`` and ``STKH_STEP_BUDGET``. Below: the
+   marker ``IMPL_MODEL_MAP_ROLES``, ``TEST_MODEL_MAP_PRICES_READ`` with its
+   run, and ``USE_MODEL_MAPPING``. Beside it: every other requirement
+   allocated to ``COMP_MODEL_MAP``. The lines: the marker in
+   ``model_map.rs`` and the usage's ``specified_by``.
+
+.. evd:: The impact of a priced model without a limit being refused
+   :id: EVD_IMPACT_MODEL_MAP_REFUSES_UNBOUNDED_PRICE
+   :evd_kind: measurement
+   :observed_on: 2026-12-15
+   :observation: CREQ_MODEL_MAP_REFUSES_UNBOUNDED_PRICE answers to 6 needs, has 4 below it by link and 8 requirements sharing its component, and is named on 2 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_MODEL_MAP_REFUSES_UNBOUNDED_PRICE``, on
+   523f997. Above it: ``FEAT_PRICED_CALLS_BOUNDED``,
+   ``FEAT_RUNNER_REFUSES_BEFORE_RUNNING``, ``STKH_CALLS_BOUNDED_BY_COST``,
+   ``STKH_RUN_FROM_DOCUMENTS``, ``STKH_STEP_BUDGET`` and
+   ``STKH_WIRING_CHECKED``. Below: the marker ``IMPL_MODEL_MAP_ROLES``,
+   ``TEST_MODEL_MAP_UNBOUNDED_PRICE_REFUSED`` with its run, and
+   ``USE_MODEL_MAPPING``. Beside it: every other requirement allocated to
+   ``COMP_MODEL_MAP``. The lines: the marker in ``model_map.rs`` and the
+   usage's ``specified_by``.
+
+.. evd:: The impact of the model map naming a role mapped to a model without a price
+   :id: EVD_IMPACT_MODEL_MAP_NAMES_UNPRICED_ROLE
+   :evd_kind: measurement
+   :observed_on: 2026-12-15
+   :observation: CREQ_MODEL_MAP_NAMES_UNPRICED_ROLE answers to 4 needs, has 4 below it by link and 8 requirements sharing its component, and is named on 3 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_MODEL_MAP_NAMES_UNPRICED_ROLE``, on 523f997.
+   Above it: ``FEAT_PRICED_RUN_NOT_COUNTED``,
+   ``FEAT_UNPRICED_RUN_NEEDS_A_BUDGET``, ``STKH_STEPS_BOUNDED_BY_COST`` and
+   ``STKH_STEP_BUDGET``. Below: the marker ``IMPL_MODEL_MAP_UNPRICED``,
+   ``TEST_MODEL_MAP_UNPRICED_ROLE_NAMED`` with its run, and
+   ``USE_MODEL_MAPPING``. Beside it: every other requirement allocated to
+   ``COMP_MODEL_MAP``. The lines: the marker in ``model_map.rs``,
+   ``components/runner`` and the usage's ``specified_by``.
+
+.. evd:: The impact of a run held to its budget where a role's model has no price
+   :id: EVD_IMPACT_RUNNER_BUDGET_ONLY_UNPRICED
+   :evd_kind: measurement
+   :observed_on: 2026-12-15
+   :observation: CREQ_RUNNER_BUDGET_ONLY_UNPRICED answers to 4 needs, has 5 below it by link and 30 requirements sharing its component, and is named on 4 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_RUNNER_BUDGET_ONLY_UNPRICED``, on 523f997.
+   Above it: ``FEAT_PRICED_RUN_NOT_COUNTED``, ``FEAT_RUN_BUDGET_STOPS``,
+   ``STKH_STEPS_BOUNDED_BY_COST`` and ``STKH_STEP_BUDGET``. Below: the
+   markers ``IMPL_RUNNER_HELD_TO`` and ``IMPL_RUNNER_START``,
+   ``TEST_RUNNER_PRICED_RUN_NOT_COUNTED`` with its run, and
+   ``USE_MANIFEST``. Beside it: every other requirement allocated to
+   ``COMP_RUNNER``. The lines: the two markers in ``runner.rs``, the record
+   of #116 and the usage's ``specified_by``.
+
+.. evd:: The impact of a workflow without a budget refused naming the role and its model
+   :id: EVD_IMPACT_RUNNER_REFUSES_UNBUDGETED
+   :evd_kind: measurement
+   :observed_on: 2026-12-15
+   :observation: CREQ_RUNNER_REFUSES_UNBUDGETED answers to 3 needs, has 6 below it by link and 30 requirements sharing its component, and is named on 7 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_RUNNER_REFUSES_UNBUDGETED``, on 523f997.
+   Above it: ``FEAT_UNPRICED_RUN_NEEDS_A_BUDGET``,
+   ``STKH_STEPS_BOUNDED_BY_COST`` and ``STKH_STEP_BUDGET``. Below: the
+   markers ``IMPL_RUNNER_CHECK``, ``IMPL_RUNNER_READ`` and
+   ``IMPL_RUNNER_UNBUDGETED``, ``TEST_RUNNER_UNBUDGETED_REFUSED`` with its
+   run, and ``USE_MANIFEST``. Beside it: every other requirement allocated
+   to ``COMP_RUNNER``. The lines: the three markers in ``runner.rs``,
+   ``components/runner``, two in the record of #116, and the usage's
+   ``specified_by``.
