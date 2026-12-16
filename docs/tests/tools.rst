@@ -9,7 +9,8 @@ runner.
 
 A case's id is the path of the Rust test that implements it, uppercased. The
 cases live in ``agconflo-runner``'s modules ``grants``, ``project``,
-``performer``, ``sandbox`` and ``runner``, and in ``agconflo-cli``'s
+``performer``, ``sandbox`` and ``runner``, in ``agconflo-lua``'s module
+``scripted`` for the script host's part, and in ``agconflo-cli``'s
 integration test file ``command``, which runs the real binary.
 
 A case about what a container does uses Docker and the image the tests pin by
@@ -581,3 +582,48 @@ catches it, and where one is caught only in part the case says so.
    beside them not granted. The read-only and the ungranted folders are
    unchanged, the writable one is empty, and the run completes with the step's
    status in its result.
+
+.. test_case:: Texts composed for the awaited step become its output and read back the same
+   :id: TEST_SCRIPTED_COMPOSED_ANSWER_BECOMES_OUTPUT
+   :verifies: CREQ_HOST_TAKES_TEXTS_COMPOSED
+   :test_kind: property
+   :coverage: partial
+
+   In ``agconflo-lua``: for any texts composed up to three deep, every text
+   and separator of any characters, a person's step of a reviewed draft
+   answered with them. The run completes; the step's output has their shape,
+   each text exactly and every context of the step's declared type, and
+   renders as the texts joined; a run resumed from the record after the
+   answer completes with the same shape.
+
+   Catches: the shape flattened, a text changed on the way, a context from a
+   fresh source (the run would refuse it and the step fail). Revert proof:
+   the texts joined into one text, rendering the same, fail it.
+
+.. test_case:: Texts composed are refused for a router's step and for a step not awaited
+   :id: TEST_SCRIPTED_COMPOSED_ANSWER_REFUSED
+   :verifies: CREQ_HOST_TAKES_TEXTS_COMPOSED
+   :test_kind: error_path
+   :coverage: partial
+
+   In ``agconflo-lua``: texts composed for a router's step a person performs
+   are refused as text for a router, for an instance whose step the run does
+   not await as not awaited, naming the step it does offer, and for a run
+   that has ended as not awaited with none offered. Each refusal runs no
+   script - the closing one fails if it runs - and hands over no record.
+
+   Catches: texts composed taken for a router's step.
+
+.. test_case:: Texts composed with too few identifiers left fail the step
+   :id: TEST_SCRIPTED_COMPOSED_ANSWER_EXHAUSTED_SOURCE
+   :verifies: CREQ_HOST_TAKES_TEXTS_COMPOSED
+   :test_kind: error_path
+   :coverage: partial
+
+   In ``agconflo-lua``: a record whose source has two identifiers left,
+   answered with the five contexts a run step's output takes. The step fails
+   with the source exhausted, no output is reported and no record handed
+   over; the same answer to the record as it was completes.
+
+   Catches: an exhausted source met with a panic, or a half-made output
+   reported.

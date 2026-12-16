@@ -3513,6 +3513,33 @@
           "title": "agconflo-lua scripted::changed_script_changes_the_result",
           "type": "test_run"
         },
+        "RUN_SCRIPTED_COMPOSED_ANSWER_BECOMES_OUTPUT": {
+          "executes": [
+            "TEST_SCRIPTED_COMPOSED_ANSWER_BECOMES_OUTPUT"
+          ],
+          "id": "RUN_SCRIPTED_COMPOSED_ANSWER_BECOMES_OUTPUT",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::composed_answer_becomes_output",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_COMPOSED_ANSWER_EXHAUSTED_SOURCE": {
+          "executes": [
+            "TEST_SCRIPTED_COMPOSED_ANSWER_EXHAUSTED_SOURCE"
+          ],
+          "id": "RUN_SCRIPTED_COMPOSED_ANSWER_EXHAUSTED_SOURCE",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::composed_answer_exhausted_source",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_COMPOSED_ANSWER_REFUSED": {
+          "executes": [
+            "TEST_SCRIPTED_COMPOSED_ANSWER_REFUSED"
+          ],
+          "id": "RUN_SCRIPTED_COMPOSED_ANSWER_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::composed_answer_refused",
+          "type": "test_run"
+        },
         "RUN_SCRIPTED_CONTINUATION_BEGINS_WITH_THE_TURN_BEFORE": {
           "executes": [
             "TEST_SCRIPTED_CONTINUATION_BEGINS_WITH_THE_TURN_BEFORE"

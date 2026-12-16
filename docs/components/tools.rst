@@ -553,3 +553,30 @@ component requirement whose subject is anything else.
    - **A status of its own**, a way of stopping the runner does not have.
    - **The failure on standard output**, where a script reading the awaited
      step reads it as the step.
+
+.. comp_req:: Texts composed for the awaited step become its output
+   :id: CREQ_HOST_TAKES_TEXTS_COMPOSED
+   :derived_from: FEAT_TOOL_STATUS_APART
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When texts composed are supplied for the awaited step of a node type declaring an output, Script host shall report as its output a context of their shape holding each text exactly, of its declared type and from the resumed source.
+
+   ``DEC_TOOL_ANSWER_MADE_BY_THE_HOST``: the caller describes the output and
+   the host makes it, as it makes a person's text into one
+   (``CREQ_HOST_TAKES_PERSON_TEXT``), every context of it, parts included,
+   of the step's declared type and issued by the source resumed with the
+   record; the run then goes on as after any output. Texts composed for a
+   router's step, or for a step the run does not await, are refused as a
+   person's text is, with nothing run and no record handed over.
+
+   Failure modes:
+
+   - **A context from a fresh source.** Its identifiers are ones the run
+     holds, and the run refuses it (``CREQ_RUN_REFUSES_HELD_IDENTIFIER``).
+   - **The shape flattened**: the texts joined into one, rendered the same
+     and with no part a script can take.
+   - **A text changed on the way**, trimmed or its line endings converted.
+   - **An exhausted source met with a panic, or a half-made output
+     reported.** One answer takes several identifiers, so the source can run
+     out part way; the step fails carrying that.
+   - **Texts composed taken for a router's step**, which makes no context.
