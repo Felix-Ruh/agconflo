@@ -394,6 +394,7 @@ struct Inner {
     asked: Vec<Asked>,
     environments: Vec<(String, String)>,
     runs: Vec<PathBuf>,
+    views: Vec<std::collections::BTreeMap<String, crate::View>>,
     released: Vec<PathBuf>,
     images: Vec<String>,
 }
@@ -412,6 +413,7 @@ impl StandIn {
                 asked: Vec::new(),
                 environments: Vec::new(),
                 runs: Vec::new(),
+                views: Vec::new(),
                 released: Vec::new(),
                 images: Vec::new(),
             })),
@@ -470,6 +472,12 @@ impl StandIn {
         self.inner.borrow().runs.clone()
     }
 
+    /// How the container of every step asked for sees the folders its tool
+    /// names, in order.
+    pub(crate) fn views(&self) -> Vec<std::collections::BTreeMap<String, crate::View>> {
+        self.inner.borrow().views.clone()
+    }
+
     /// The record file of every run whose containers were released, in order.
     pub(crate) fn released(&self) -> Vec<PathBuf> {
         self.inner.borrow().released.clone()
@@ -497,6 +505,7 @@ impl StandIn {
             environment.image.to_owned(),
         ));
         inner.runs.push(environment.run.to_owned());
+        inner.views.push(environment.folders.clone());
         (inner.answer)(&asked)
     }
 }

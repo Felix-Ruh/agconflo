@@ -16,7 +16,9 @@ by its record in ``decisions/changes``: ``CREQ_SANDBOX_STEP_USER`` and
 The three after them are ``ARCH_TOOL_TRUST``'s, allocated to the grants reader
 and the sandbox, the nine after them ``ARCH_TOOL_CONTAINERS``', allocated to
 the grants reader, the sandbox and the runner, and the last three
-``ARCH_TOOL_REACH``'s.
+``ARCH_TOOL_REACH``'s. Those of a folder seen otherwise than granted are
+``ARCH_TOOL_FOLDERS``', each beside the requirement of its component that it
+narrows.
 
 .. comp_req:: A manifest gives each tool the image and the container its entry names
    :id: CREQ_PROJECT_READS_TOOL_ENVIRONMENT
@@ -61,6 +63,42 @@ the grants reader, the sandbox and the runner, and the last three
      engine's failure at the first step.
    - **Two images in one container accepted**, and the second tool run in
      the first one's image.
+
+.. comp_req:: A manifest gives each tool the views of the granted folders its entry names
+   :id: CREQ_PROJECT_READS_TOOL_FOLDERS
+   :derived_from: FEAT_TOOL_FOLDER_KEPT_READ_ONLY
+   :allocated_to: COMP_PROJECT_READER
+   :ears_pattern: event
+   :statement: When a manifest is read, Project reader shall give for each tool every folder its entry names with the view it names, and none where it names none.
+
+   ``DEC_TOOL_NAMES_ITS_FOLDERS``: ``folders`` beside ``action``, ``image``
+   and ``container``, a table of a folder's name to ``"read-only"``. Whether
+   the grants grant the folder is not the project reader's to know.
+
+   Failure modes:
+
+   - **The views dropped**, and a tool meant to read writing what it was
+     granted.
+   - **A tool naming none given a view**, and a manifest written before
+     this feature meaning something else.
+
+.. comp_req:: A view there is none of, or two views in one container, are refused at that tool
+   :id: CREQ_PROJECT_REFUSES_FOLDER_FAULTS
+   :derived_from: FEAT_TOOL_ENVIRONMENT_UNGRANTED_REFUSED
+   :allocated_to: COMP_PROJECT_READER
+   :ears_pattern: unwanted
+   :statement: If a manifest gives a tool's folder a view there is none of or gives two tools one container but different views of the granted folders, then Project reader shall refuse the manifest at that tool.
+
+   ``DEC_TOOL_NAMES_ITS_FOLDERS``: a container is made seeing the folders one
+   way, as it has one image, and a tool naming no container shares the one
+   named ``tools`` with every other naming none. A view is compared exactly
+   as written: ``"read_only"`` is no view.
+
+   Failure modes:
+
+   - **A misspelt view read as none**, and the tool given the grant's write.
+   - **Two views in one container accepted**, and the second tool run
+     seeing the folders as the first one's container does.
 
 .. comp_req:: A grants file gives the images it allows beside its image
    :id: CREQ_GRANTS_READS_IMAGES
@@ -156,6 +194,22 @@ the grants reader, the sandbox and the runner, and the last three
      made a new one without what the last left.
    - **An engine, network or volume of the released run left**, the machine
      filling with them as a loop invokes a workflow again and again.
+
+.. comp_req:: A folder a step's tool names read-only is mounted read-only
+   :id: CREQ_SANDBOX_FOLDER_READ_ONLY
+   :derived_from: FEAT_TOOL_FOLDER_KEPT_READ_ONLY
+   :allocated_to: COMP_SANDBOX
+   :ears_pattern: event
+   :statement: When a container is made for a step whose tool names a granted folder read-only, Sandbox shall mount that folder read-only in it and in its Docker engine.
+
+   ``DEC_TOOL_NAMES_ITS_FOLDERS``: at ``/work`` under the folder's name, as
+   every granted folder is; the grants' other folders as they grant them.
+
+   Failure modes:
+
+   - **The folder mounted writable as granted**, and the step changing it.
+   - **The folder read-only in the container and writable in its engine**,
+     and a container the step starts changing it.
 
 .. comp_req:: A step has a home folder it can write
    :id: CREQ_SANDBOX_STEP_HOME
@@ -273,6 +327,38 @@ the grants reader, the sandbox and the runner, and the last three
    - **No release**, and every invoked run's containers kept until the call
      stops.
    - **The invoking run released**, and its next step's container made anew.
+
+.. comp_req:: A tool step is performed seeing the granted folders as its tool names them
+   :id: CREQ_RUNNER_STEPS_IN_THEIR_FOLDERS
+   :derived_from: FEAT_TOOL_FOLDER_KEPT_READ_ONLY
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When a tool step is performed, Runner shall have the sandbox perform it seeing each granted folder as its tool names it.
+
+   ``DEC_TOOL_NAMES_ITS_FOLDERS``. A step a model's call makes is its called
+   tool's, so it sees the folders as that tool names them.
+
+   Failure modes:
+
+   - **The views read and not handed on**, every step seeing the folders as
+     granted.
+
+.. comp_req:: A tool naming a folder its grants do not grant is refused
+   :id: CREQ_RUNNER_REFUSES_UNGRANTED_FOLDER
+   :derived_from: FEAT_TOOL_ENVIRONMENT_UNGRANTED_REFUSED
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If a tool a run's manifests name names a folder its grants do not grant, then Runner shall refuse the run before any node runs and report it when checked, naming the tool and the folder.
+
+   ``DEC_TOOL_NAMES_ITS_FOLDERS``, found before the record file is taken, with
+   the other faults ``CREQ_RUNNER_REFUSES_UNGRANTED`` finds, in an invoked
+   workflow as in the run's own.
+
+   Failure modes:
+
+   - **A view of a folder nobody granted ignored**, and the tool's workflow
+     believing it kept the tool from a folder that was never there.
+   - **Only the first such tool named.**
 
 .. comp_req:: A tool asking for an image its grants do not allow or the sandbox does not find is refused
    :id: CREQ_RUNNER_REFUSES_UNGRANTED_IMAGE

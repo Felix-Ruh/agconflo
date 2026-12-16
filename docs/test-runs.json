@@ -1533,6 +1533,15 @@
           "title": "agconflo-runner project::reads_tool_environment",
           "type": "test_run"
         },
+        "RUN_PROJECT_READS_TOOL_FOLDERS": {
+          "executes": [
+            "TEST_PROJECT_READS_TOOL_FOLDERS"
+          ],
+          "id": "RUN_PROJECT_READS_TOOL_FOLDERS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::reads_tool_folders",
+          "type": "test_run"
+        },
         "RUN_PROJECT_READS_WHAT_IT_NAMES": {
           "executes": [
             "TEST_PROJECT_READS_WHAT_IT_NAMES"
@@ -1567,6 +1576,15 @@
           "id": "RUN_PROJECT_TOOL_FAULTS_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-runner project::tool_faults_refused",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_TOOL_FOLDER_FAULTS_REFUSED": {
+          "executes": [
+            "TEST_PROJECT_TOOL_FOLDER_FAULTS_REFUSED"
+          ],
+          "id": "RUN_PROJECT_TOOL_FOLDER_FAULTS_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::tool_folder_faults_refused",
           "type": "test_run"
         },
         "RUN_PROJECT_UNDECODABLE_FILE_REFUSED": {
@@ -2316,6 +2334,15 @@
           "title": "agconflo-runner runner::refuses_ungranted",
           "type": "test_run"
         },
+        "RUN_RUNNER_REFUSES_UNGRANTED_FOLDER": {
+          "executes": [
+            "TEST_RUNNER_REFUSES_UNGRANTED_FOLDER"
+          ],
+          "id": "RUN_RUNNER_REFUSES_UNGRANTED_FOLDER",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::refuses_ungranted_folder",
+          "type": "test_run"
+        },
         "RUN_RUNNER_REFUSES_UNGRANTED_IMAGE": {
           "executes": [
             "TEST_RUNNER_REFUSES_UNGRANTED_IMAGE"
@@ -2388,6 +2415,15 @@
           "title": "agconflo-runner runner::steps_in_their_environment",
           "type": "test_run"
         },
+        "RUN_RUNNER_STEPS_IN_THEIR_FOLDERS": {
+          "executes": [
+            "TEST_RUNNER_STEPS_IN_THEIR_FOLDERS"
+          ],
+          "id": "RUN_RUNNER_STEPS_IN_THEIR_FOLDERS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::steps_in_their_folders",
+          "type": "test_run"
+        },
         "RUN_RUNNER_TOOL_STEPS_COUNT_AGAINST_BUDGET": {
           "executes": [
             "TEST_RUNNER_TOOL_STEPS_COUNT_AGAINST_BUDGET"
@@ -2449,6 +2485,15 @@
           "id": "RUN_RUNNER_UNREACHABLE_ENGINE_NOT_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::unreachable_engine_not_refused",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_VIEWS_END_TO_END": {
+          "executes": [
+            "TEST_RUNNER_VIEWS_END_TO_END"
+          ],
+          "id": "RUN_RUNNER_VIEWS_END_TO_END",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::views_end_to_end",
           "type": "test_run"
         },
         "RUN_RUN_ACCEPTED_OUTPUTS_ARE_ALL_NEW": {
@@ -3232,6 +3277,15 @@
           "id": "RUN_SANDBOX_REACH_GIVEN",
           "test_outcome": "passed",
           "title": "agconflo-runner sandbox::reach_given",
+          "type": "test_run"
+        },
+        "RUN_SANDBOX_READ_ONLY_VIEW": {
+          "executes": [
+            "TEST_SANDBOX_READ_ONLY_VIEW"
+          ],
+          "id": "RUN_SANDBOX_READ_ONLY_VIEW",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::read_only_view",
           "type": "test_run"
         },
         "RUN_SANDBOX_REMOVED_AT_THE_END": {

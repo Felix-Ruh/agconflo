@@ -4,25 +4,28 @@ A tool in the environment its workflow names
 
 A tool performed in the environment the workflow's manifest names for it,
 from what the person's grants allow, beside the other tools naming the same
-one and apart from the rest. Every requirement here derives from
-``STKH_TOOL_ENVIRONMENT``, some from others beside it, and each is written
-against the decisions in ``decisions/tools``.
+one and apart from the rest. Most requirements here derive from
+``STKH_TOOL_ENVIRONMENT``, the others from the goals they name, and each is
+written against the decisions in ``decisions/tools``.
 
 What a tool may touch is not decided here: it is ``features/tools``', and its
 requirements hold for a tool in any environment unchanged. Nor is how an
 environment is made - an image, a container shared by name, a home folder -
 which those decisions say. What is added is where a tool's step is performed,
 what it shares, and the refusal of an environment the person has not granted.
+The last requirement, of a folder a tool may only read, narrows from the
+workflow's side what a tool may touch, as ``STKH_TOOL_GIVEN_LESS_THAN_GRANTED``
+asks.
 
 Each requirement was checked by hand against the two questions every body here
 answers: could it be false while its parents hold, and could they hold while it
-is false? Five statements are ``event``, one ``unwanted`` and one
+is false? Six statements are ``event``, one ``unwanted`` and one
 ``ubiquitous``. The fourth, that a
 tool step trusts the authorities the person grants, has an architecture of its
 own, ``ARCH_TOOL_TRUST``, since it came after the first three were allocated,
-and so have the two after it, a tool step's own containers,
-``ARCH_TOOL_CONTAINERS``, and the last, reaching the network as granted,
-``ARCH_TOOL_REACH``.
+and so have those after it: a tool step's own containers,
+``ARCH_TOOL_CONTAINERS``, reaching the network as granted,
+``ARCH_TOOL_REACH``, and the last, ``ARCH_TOOL_FOLDERS``.
 
 .. feat_req:: A tool's step is performed in the environment its manifest names for it
    :id: FEAT_TOOL_WORKS_IN_ITS_ENVIRONMENT
@@ -244,3 +247,36 @@ and so have the two after it, a tool step's own containers,
    The grants reader reads the proxy and the hosts, and refuses them without
    a granted network or written so they cannot be used; the sandbox gives
    them to each container it makes (``DEC_REACH_IN_THE_GRANTS``).
+
+.. feat_req:: A tool's step cannot change a folder its workflow names read-only for it
+   :id: FEAT_TOOL_FOLDER_KEPT_READ_ONLY
+   :derived_from: STKH_TOOL_GIVEN_LESS_THAN_GRANTED
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a tool's step is performed, Agconflo shall keep it from changing a granted folder its workflow names read-only for that tool.
+
+   The parent's first half at the level of a step: the folder the person
+   granted for changing stays changeable by the run's other tools, and this
+   tool's step cannot change it, whatever its command does.
+
+   It can be false while the parent holds: a host that lets the workflow say
+   so and tells the tool's model not to write there, without keeping the
+   step from it, lets a workflow keep a tool from changing the folder in the
+   letter of the parent and in no other way.
+
+.. feat_arch:: How a tool sees the granted folders is read by the project reader, checked by the runner and made by the sandbox
+   :id: ARCH_TOOL_FOLDERS
+   :realises: FEAT_TOOL_FOLDER_KEPT_READ_ONLY
+   :uses: COMP_PROJECT_READER, COMP_SANDBOX, COMP_RUNNER
+   :statement: Agconflo shall allocate giving a tool less of a granted folder than the grants give to the project reader, the sandbox and the runner.
+
+   - The project reader reads the folders each tool's entry names with their
+     views, and refuses a view there is none of or two in one container.
+   - The runner refuses a tool naming a folder the grants do not grant, and
+     hands the sandbox each step's views.
+   - The sandbox makes each container seeing each granted folder as its
+     tool names it, in it and in its Docker engine.
+
+   The grants reader is not among them: the grants are read as before, and
+   are the most any view may give. It is built against
+   ``DEC_TOOL_NAMES_ITS_FOLDERS``.

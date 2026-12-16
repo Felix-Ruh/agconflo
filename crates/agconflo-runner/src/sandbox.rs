@@ -2,6 +2,7 @@
 //! through the `docker` command, one for each container name each run uses, made
 //! at its first step, locked down as granted, and removed with its run or the sandbox.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::io::{Read, Write};
 use std::net::IpAddr;
@@ -9,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
-use crate::grants::{CommandLimits, Docker, Folder, Grants};
+use crate::grants::{CommandLimits, Docker, Folder, Grants, View};
 
 /// The label every container a run makes carries, with the run's record file
 /// as its value.
@@ -150,7 +151,8 @@ pub struct Done {
 }
 
 /// Where a step is performed: the container it runs in, by name, the image
-/// that container is made from, and the run it is performed for.
+/// that container is made from, the run it is performed for, and how that
+/// container sees the granted folders its tool names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Environment<'e> {
     /// The container's name.
@@ -159,16 +161,28 @@ pub struct Environment<'e> {
     pub image: &'e str,
     /// The record file of the run the step belongs to, whose containers it uses.
     pub run: &'e Path,
+    /// Each granted folder seen otherwise than granted, by its name.
+    pub folders: &'e BTreeMap<String, View>,
 }
 
+/// No folder seen otherwise than granted.
+static AS_GRANTED: BTreeMap<String, View> = BTreeMap::new();
+
 impl<'e> Environment<'e> {
-    /// The container `container`, of `image`, of the run whose record file is `run`.
+    /// The container `container`, of `image`, of the run whose record file is
+    /// `run`, seeing every granted folder as granted.
     pub fn new(container: &'e str, image: &'e str, run: &'e Path) -> Self {
         Self {
             container,
             image,
             run,
+            folders: &AS_GRANTED,
         }
+    }
+
+    /// The same environment, seeing each folder `folders` names as it says.
+    pub fn seeing(self, folders: &'e BTreeMap<String, View>) -> Self {
+        Self { folders, ..self }
     }
 }
 
@@ -529,7 +543,7 @@ impl Sandbox {
         let named = format!("{CONTAINER_LABEL}={}", environment.container);
         let name = format!("agconflo-{run}-{}", environment.container);
         let engine = match self.docker.clone() {
-            Some(docker) => Some(self.engine(&name, &run, environment.container, &docker)?),
+            Some(docker) => Some(self.engine(&name, &run, environment, &docker)?),
             None => None,
         };
         let tmp = format!("/tmp:mode=1777,size={}", self.limits.tmp);
@@ -538,7 +552,7 @@ impl Sandbox {
             None if self.network => "bridge",
             None => "none",
         };
-        let mut mounts: Vec<String> = self.folders.iter().map(mount).collect();
+        let mut mounts = self.mounts(environment.folders);
         mounts.extend(self.trust.as_deref().map(trusted));
         mounts.extend(engine.as_ref().map(|engine| tmp_volume(&engine.volume)));
         let host = engine
@@ -600,17 +614,18 @@ impl Sandbox {
         Ok(id)
     }
 
-    /// The Docker engine beside the container `name` of the name `container`
-    /// and the run of the id `run`, made as `docker` grants, answering and holding
-    /// its images - or the engine's failure, whatever was made left for the drop.
-    // @An engine beside each container on a network of their own and sharing its /tmp,IMPL_SANDBOX_ENGINE,impl,[CREQ_SANDBOX_ENGINE_BESIDE, CREQ_SANDBOX_ENGINE_FAILURE],[DEC_ENGINE_BESIDE_EACH_CONTAINER, DEC_ENGINE_CONFINED_AS_GRANTED, DEC_ENGINE_SHARES_TMP]
+    /// The Docker engine beside the container `name` of `environment`, of the
+    /// run of the id `run`, made as `docker` grants, answering and holding its
+    /// images - or the engine's failure, whatever was made left for the drop.
+    // @An engine beside each container on a network of their own and sharing its /tmp,IMPL_SANDBOX_ENGINE,impl,[CREQ_SANDBOX_ENGINE_BESIDE, CREQ_SANDBOX_ENGINE_FAILURE, CREQ_SANDBOX_FOLDER_READ_ONLY],[DEC_ENGINE_BESIDE_EACH_CONTAINER, DEC_ENGINE_CONFINED_AS_GRANTED, DEC_ENGINE_SHARES_TMP]
     fn engine(
         &mut self,
         name: &str,
         run: &str,
-        container: &str,
+        environment: Environment<'_>,
         docker: &Docker,
     ) -> Result<Engine, EngineFailure> {
+        let container = environment.container;
         let label = format!("{LABEL}={}", self.label);
         let network = name.to_owned();
         self.done(&[
@@ -646,7 +661,7 @@ impl Sandbox {
 
         let engine = format!("agconflo-engine-{run}-{container}");
         let beside = format!("{ENGINE_LABEL}={container}");
-        let mut mounts: Vec<String> = self.folders.iter().map(mount).collect();
+        let mut mounts = self.mounts(environment.folders);
         mounts.push(tmp_volume(&volume));
         let mut args = vec![
             "create",
@@ -858,6 +873,15 @@ impl Sandbox {
         Ok(output)
     }
 
+    /// Each granted folder as `docker run`'s `--mount` value, seen as
+    /// `folders` names it or else as granted.
+    fn mounts(&self, folders: &BTreeMap<String, View>) -> Vec<String> {
+        self.folders
+            .iter()
+            .map(|folder| mount(folder, folders.get(&folder.name).copied()))
+            .collect()
+    }
+
     /// Every container made for the run whose record file is `run` removed,
     /// then what was made beside them; what was made for another run is kept.
     // @A run's containers removed when it ends and no other run's,IMPL_SANDBOX_RELEASE,impl,[CREQ_SANDBOX_RELEASES_A_RUN],[DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN]
@@ -931,13 +955,11 @@ fn shared<'e>(image: &'e str, run: &'e Path) -> Environment<'e> {
 }
 
 /// `folder` as `docker run`'s `--mount` value: its absolute path bound at
-/// `/work` under its name, read-only unless it is writable.
-fn mount(folder: &Folder) -> String {
-    bind(
-        &folder.path,
-        &format!("/work/{}", folder.name),
-        folder.writable,
-    )
+/// `/work` under its name, read-only unless it is writable and `view` is none.
+// @A granted folder mounted read-only where its tool names it so,IMPL_SANDBOX_MOUNT,impl,[CREQ_SANDBOX_FOLDER_READ_ONLY],[DEC_TOOL_NAMES_ITS_FOLDERS, DEC_GRANTS_NARROW_BY_DEFAULT]
+fn mount(folder: &Folder, view: Option<View>) -> String {
+    let writable = folder.writable && view != Some(View::ReadOnly);
+    bind(&folder.path, &format!("/work/{}", folder.name), writable)
 }
 
 /// The trust file at `path` as `docker run`'s `--mount` value: bound
@@ -1731,6 +1753,58 @@ fn container_per_name() {
     assert!(sandbox.container_named("b").is_some());
     drop(sandbox);
     assert_eq!(names(&scratch), Vec::<String>::new());
+}
+
+#[cfg(test)]
+#[test]
+fn read_only_view() {
+    let scratch = Scratch::new("sandbox_read_only_view");
+    let mut sandbox = sandbox(&scratch, &[("w", true)], false, CommandLimits::default());
+    scratch.write("w/seed.txt", "seed\n");
+    let record = scratch.path("run.toml");
+    let views = BTreeMap::from([("w".to_owned(), View::ReadOnly)]);
+    let look = Environment::new("look", IMAGE, &record).seeing(&views);
+    let make = Environment::new("make", IMAGE, &record);
+
+    let refused = done(sandbox.run_in(look, "cat w/seed.txt && echo x > w/look.txt"));
+    assert_ne!(refused.status, 0, "{}", refused.output);
+    assert!(
+        refused.output.starts_with("seed\n") && refused.output.contains("Read-only file system"),
+        "{}",
+        refused.output
+    );
+    let made = done(sandbox.run_in(make, "echo made > w/made.txt"));
+    assert_eq!(made.status, 0, "{}", made.output);
+    assert!(!scratch.path("w/look.txt").exists());
+    assert_eq!(
+        std::fs::read_to_string(scratch.path("w/made.txt")).expect("made.txt"),
+        "made\n"
+    );
+    let id = |name: &str| {
+        sandbox
+            .container_named(name)
+            .expect("a container")
+            .to_owned()
+    };
+    assert_eq!(mounts(&id("look")), [("/work/w".to_owned(), false)]);
+    assert_eq!(mounts(&id("make")), [("/work/w".to_owned(), true)]);
+    drop(sandbox);
+
+    // A container the read-only container's engine starts sees it read-only.
+    let scratch = Scratch::new("sandbox_read_only_view_engine");
+    let mut engined = engined(&scratch, &[("w", true)], &engine_table());
+    let record = scratch.path("run.toml");
+    let refused = done(engined.run_in(
+        in_dind(&record, "look").seeing(&views),
+        &format!("docker run --rm --pull never -v /work/w:/w {IMAGE} sh -c 'echo x > /w/new'"),
+    ));
+    assert_ne!(refused.status, 0, "{}", refused.output);
+    assert!(
+        refused.output.contains("Read-only file system"),
+        "{}",
+        refused.output
+    );
+    assert!(!scratch.path("w/new").exists());
 }
 
 #[cfg(test)]

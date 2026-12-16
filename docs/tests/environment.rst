@@ -290,6 +290,94 @@ image each step was asked in. No case reaches the network or a provider.
    Catches: an invoked run's step in its invoker's container of the same
    name, its image and its leftovers (Felix-Ruh/agconflo-issues#31).
 
+.. test_case:: One run holds a tool that cannot change a granted folder and one that can
+   :id: TEST_RUNNER_VIEWS_END_TO_END
+   :verifies: FEAT_TOOL_FOLDER_KEPT_READ_ONLY
+   :test_kind: positive
+   :coverage: full
+
+   With Docker: a folder granted writable, a tool ``look`` naming it
+   read-only and a tool ``make`` naming nothing, in one run. ``look`` reads
+   the seed file and its write is refused, "Read-only file system"; ``make``
+   writes its file. On the host ``made.txt`` is there, ``look.txt`` is not,
+   and the seed is unchanged. Against c026ca7 the manifest is refused; with
+   the mount or the runner's views reverted, ``look.txt`` is written.
+
+   Catches: the views read and not handed on, the folder mounted writable as
+   granted.
+
+.. test_case:: A manifest gives each tool the views of the folders its entry names
+   :id: TEST_PROJECT_READS_TOOL_FOLDERS
+   :verifies: CREQ_PROJECT_READS_TOOL_FOLDERS
+   :test_kind: positive
+   :coverage: full
+
+   A tool naming two folders read-only gives both; a tool written as a
+   string, and one with an empty ``folders``, give none.
+
+   Catches: the views dropped, a tool naming none given a view.
+
+.. test_case:: A view there is none of, or two views in one container, are refused at the tool
+   :id: TEST_PROJECT_TOOL_FOLDER_FAULTS_REFUSED
+   :verifies: CREQ_PROJECT_REFUSES_FOLDER_FAULTS
+   :test_kind: error_path
+   :coverage: full
+
+   The views ``read_only``, ``rw``, ``write``, ``READ-ONLY`` and the empty
+   one are each refused naming the tool, the folder and the view, at the
+   tool's line; ``folders`` given a number, a string, a table holding a
+   number and one holding a list are refused as the wrong kind under
+   ``tools.exec.folders``. Two tools of one container, one naming a view
+   and one none, are refused at the second, and so are two naming different
+   folders read-only, and one naming a view and no container beside a tool
+   naming neither, the two then sharing ``tools``. Two tools of one container
+   naming the same view are read - the control.
+
+   Catches: a misspelt view read as none, two views in one container
+   accepted.
+
+.. test_case:: Each step's container sees the folders as its tool names them
+   :id: TEST_RUNNER_STEPS_IN_THEIR_FOLDERS
+   :verifies: CREQ_RUNNER_STEPS_IN_THEIR_FOLDERS
+   :test_kind: positive
+   :coverage: full
+
+   With the stand-in: a tool naming a folder read-only in the container
+   ``look`` and one naming nothing. The first step is asked for with that
+   view and the second with none.
+
+   Catches: the views read and not handed on.
+
+.. test_case:: A tool naming a folder the grants do not grant refuses the run
+   :id: TEST_RUNNER_REFUSES_UNGRANTED_FOLDER
+   :verifies: CREQ_RUNNER_REFUSES_UNGRANTED_FOLDER
+   :test_kind: error_path
+   :coverage: full
+
+   Two tools naming folders the grants lack, one beside a folder they grant:
+   the start is refused naming each tool and folder, "the tool fetch names
+   the folder notes, which the grants do not grant", with no step asked
+   for, no record file and no lock taken; a check reports the same two. A
+   read-only view of a folder granted read-only starts - the control.
+
+   Catches: a view of a folder nobody granted ignored, only the first such
+   tool named.
+
+.. test_case:: A folder a container's tool names read-only is read-only there and in its engine
+   :id: TEST_SANDBOX_READ_ONLY_VIEW
+   :verifies: CREQ_SANDBOX_FOLDER_READ_ONLY
+   :test_kind: positive
+   :coverage: full
+
+   With Docker, a folder granted writable: in the container ``look``, whose
+   tool names it read-only, the seed file reads and a write fails, "Read-only
+   file system"; in ``make`` a write succeeds; their mounts list the folder
+   read-only and writable. With a Docker engine, a container the read-only
+   container's engine starts cannot write the folder either.
+
+   Catches: the folder mounted writable as granted, the folder read-only in
+   the container and writable in its engine.
+
 .. test_case:: A tool's environment the grants do not allow is refused before the run
    :id: TEST_COMMAND_ENVIRONMENT_UNGRANTED_REFUSED
    :verifies: FEAT_TOOL_ENVIRONMENT_UNGRANTED_REFUSED

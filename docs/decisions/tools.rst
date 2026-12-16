@@ -463,6 +463,35 @@ grant a copy.
    alternative, and would change what a grants file lacking one means - a
    refusal today - to save one line.
 
+.. dec:: A tool's manifest entry names how it sees a granted folder, the grants being the most it may have
+   :id: DEC_TOOL_NAMES_ITS_FOLDERS
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_FIRST_FULL_RUN
+   :statement: Agconflo shall let a manifest name beside a tool's action the granted folders the tool sees otherwise than granted, and perform it seeing each as named and every other as granted.
+
+   ``STKH_TOOL_GIVEN_LESS_THAN_GRANTED`` has the workflow give a tool less,
+   and the manifest is where it already names what each tool is and runs in
+   (``DEC_TOOL_NAMES_ITS_ENVIRONMENT``). A tool's entry takes ``folders``, a
+   table of a granted folder's name to its view: ``"read-only"`` mounts it
+   read-only for that tool's container, and its Docker engine, whatever the
+   grants allow. A view is part of the container's environment, as the image
+   is: two tools naming one container name one view of each folder, and a
+   manifest that does otherwise is refused when it is read. A folder the
+   grants do not grant refuses the run before it starts, as an image they do
+   not list does (``DEC_GRANTS_LIST_IMAGES``); a view never gives a tool more
+   than the grants.
+
+   The grants naming node types or containers and their views was the
+   alternative the issue offered: it ties a grants file to one workflow's
+   names, the reason the maintainer chose the manifest for images. The
+   workflow document naming a view per instance was the second: the core's
+   documents know no tools (``DEC_TOOLS_NAMED_IN_THE_MANIFEST``). A view
+   given to an invoked workflow by the manifest invoking it was the third: a
+   run nobody invokes could not use it, and a single reading tool would need
+   a workflow around it. A ``"write"`` view, refusing a run whose grants do
+   not let that tool write, was left out: no workflow has needed it.
+
 .. dec:: A run's tool steps are performed in one container for each name, each time the run is asked for
    :id: DEC_ONE_CONTAINER_PER_NAME
    :dec_status: accepted
