@@ -183,3 +183,28 @@ what the engine refused, and how the model's server can be set for it.
    the repository: the refusal was counted when the call was made and not
    when it was replayed, the record holding only answered requests. Now
    ``scripted::resumed_refusals_counted``.
+
+.. evd:: The issue workflow read every exit status it decided by out of text
+   :id: EVD_EXIT_STATUS_READ_FROM_TEXT
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: WORKFLOW_ISSUE
+   :observation: On c026ca7 a run step's output was one text, 'exit status 3' and a line end before the output; blocks.lua's ran matched it for the edit stage, and run.sh took it with sed for the baseline, each revert proof and the final gate.
+
+   Read in the workflow's files and measured with a probe workflow, a run
+   step and a script printing its output's parts, which found none:
+   ``echo hello; exit 3`` gave the one text ``exit status 3``, a line end,
+   ``hello`` and a line end. ``lib/blocks.lua``'s ``ran`` matched
+   ``^exit status (%d+)``, and ``run.sh``'s ``run_command`` took
+   ``sed -n '1s/^exit status //p'`` of the run stage's printed result. Five
+   branches stood on a command's result. Whether an edit's check passed was
+   the one script branch on the status (``stages/edit/attempts.lua``).
+   Whether an edit was applied was decided from the output's text
+   ``applied: `` in ``verify_command.lua`` and ``attempts.lua``, though the
+   command applying it exits 0 exactly when it prints that line. Whether the
+   checks pass before and after the change, and whether they fail with a
+   change taken out, were the driver's, one ``sed`` for the three. The check
+   stage's three readers hand the output whole to a model and branch on
+   nothing. Past the output's limit its first and last halves were kept,
+   ``seq 1 200`` at 100 bytes giving the numbers up to 20 and from 189 on,
+   and the status line, joined in front after the cut, was whole.
