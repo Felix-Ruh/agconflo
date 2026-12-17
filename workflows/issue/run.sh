@@ -41,7 +41,7 @@ agconflo=${agconflo:-$here/../../target/debug/agconflo}
 
 # The profile says how this project is built and checked; WORKFLOW_ISSUE names what it sets.
 IMAGE="" BUILD="" GATE="" NOTES="" CACHE="" STEP_SECONDS=600
-NETWORK=false HOSTS="" COPY="" ORIGIN="" ENGINE="" ENGINE_IMAGES=""
+NETWORK=false HOSTS="" COPY="" ORIGIN="" ENGINE="" ENGINE_IMAGES="" GRAPH=""
 profile_dir=$(cd "$(dirname "$profile")" && pwd)
 # shellcheck disable=SC1090
 . "$profile"
@@ -155,7 +155,7 @@ stage() {
     s_left=$((s_left - 2))
   done
   s_from=$(date +%s)
-  "$agconflo" run "$here/stages/$s_name/manifest.toml" --record "$out/records/$s_label.toml" \
+  "$agconflo" run "$wf/stages/$s_name/manifest.toml" --record "$out/records/$s_label.toml" \
     --models "$models" --grants "$s_grants" "$@" > "$out/out/$s_label.txt" 2> "$out/out/$s_label.err"
   s_code=$?
   say "stage $s_name as $s_label: exit $s_code after $(($(date +%s) - s_from)) s"
@@ -277,6 +277,14 @@ for file in $COPY; do
 done
 grants=$out/work/grants.toml
 write_grants "$grants"
+
+# The stages as this run runs them, with the profile's graph node (DEC_ISSUE_WORKFLOW_GRAPH_NODE), checked first.
+wf=$out/workflow
+sh "$here/compose.sh" "$wf" "$GRAPH" || { echo "run.sh: the stages could not be composed for this profile" >&2; exit 2; }
+for checked in understand run check plan edit suspect message; do
+  "$agconflo" check "$wf/stages/$checked/manifest.toml" --grants "$grants" > "$out/out/check-$checked.txt" 2>&1 ||
+    { echo "run.sh: the $checked stage would be refused: $(cat "$out/out/check-$checked.txt")" >&2; exit 2; }
+done
 cp "$notes" "$out/args/notes.txt"
 : > "$out/edits.txt"
 : > "$out/commits.txt"

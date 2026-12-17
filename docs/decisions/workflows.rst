@@ -157,12 +157,56 @@ elsewhere, and none of these changes them.
    attempts too. The experiment's answer is still a command, run once by
    itself on the check's copy: an experiment has to run code.
 
+   A profile naming a graph adds a fourth node to all nine
+   (``DEC_ISSUE_WORKFLOW_GRAPH_NODE``).
+
    Lost: a node for git's history, when 32 of the 68 calls that used git
    came from edits that are given the whole change as a diff
    (``EVD_SHELL_CALLS_COUNTED``); a node that applies a candidate edit to a
    copy and builds it, which is the edit's wired attempts again inside the
    step; and offering the nodes to every step, which invites looking where
    a step's question needs only what it is shown.
+
+.. dec:: The issue workflow's looking steps may query a graph where the profile names a command for it
+   :id: DEC_ISSUE_WORKFLOW_GRAPH_NODE
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_UBC_QUERY_WITHOUT_ITS_CACHE, EVD_GRAPH_NODE_ON_AGCONFLO
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall offer its looking steps a node running a Cypher query by the command its profile names under GRAPH, and offer it nowhere when the profile names none.
+
+   The maintainer asked for it in so many words: "a node that gets the
+   cypher and returns the info for example would bee good"
+   (``STKH_TOOL_COMMAND_FIXED``). Most projects the workflow is run on have
+   no requirements graph, and a node that can only answer that it has none
+   still costs a request each time a model tries it, so the profile says
+   whether there is one.
+
+   ``run.sh`` runs every stage from a copy in the run folder, ``workflow/``,
+   made by ``compose.sh``. Where ``GRAPH`` is set, the copy gains ``graph``
+   in the calls of each looking step, its node type from ``lib/graph.toml``,
+   its name in the prompts' list, and in each looking stage's manifest a
+   tool running the command with the query as ``$1``, in a container of its
+   own that sees the project read-only. Every composed stage is checked
+   with ``agconflo check`` before anything runs, and a command holding a
+   line end is refused.
+
+   Agconflo's profile names ``cd project && tools/ubc query cypher
+   --project docs --strict --no-cache "$1"``. ``--no-cache`` because the
+   project is read-only and ubc would otherwise begin each answer with a
+   warning about its cache (``EVD_UBC_QUERY_WITHOUT_ITS_CACHE``). The query
+   needs the network the profile already grants, for ubc's licence
+   (``EVD_UBC_CACHE_DOES_NOT_TRAVEL``), and the origin the profile sets
+   (``EVD_UBC_NO_GRANT_FOR_A_LOCAL_ORIGIN``). On Agconflo the understanding
+   stage put 8 queries to it, each answered, and still read the graph's
+   documents as files 32 times (``EVD_GRAPH_NODE_ON_AGCONFLO``).
+
+   Lost: the node in every stage, answering that there is no graph; stage
+   documents of their own for each profile, copies that drift apart; and a
+   wired step putting one query to the graph before a stage looks, chosen
+   before the model has read anything. ``run.sh`` refusing a profile that
+   names a graph without the network was planned and not built: that need
+   is ubc's, and another profile's command may need none.
 
 .. dec:: A step inside a loop checks its own answer and asks again
    :id: DEC_RETRY_INSIDE_A_LOOPED_STEP

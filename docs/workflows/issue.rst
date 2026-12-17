@@ -44,9 +44,13 @@ the local model, its stopgaps, and the flaws its runs have shown.
    the final state, which must pass; and ``message`` (3), after which the
    clone's commits become one whose message ends with what the run measured.
    A step looking at the project may call ``read``, ``search`` and ``list``,
-   commands the stage's manifest fixes, and no step is offered a shell
-   (``DEC_ISSUE_WORKFLOW_LOOKING_NODES``); an experiment's command and the
-   checks run as wired steps. How a stage's tools see the project is its
+   commands the stage's manifest fixes, and ``graph`` where the profile
+   names a graph; no step is offered a shell
+   (``DEC_ISSUE_WORKFLOW_LOOKING_NODES``, ``DEC_ISSUE_WORKFLOW_GRAPH_NODE``),
+   and an experiment's command and the checks run as wired steps. Each stage
+   runs from the run folder's copy, ``workflow/``, which ``compose.sh``
+   makes for the profile and ``agconflo check`` checks before anything
+   runs. How a stage's tools see the project is its
    manifest's (``DEC_TOOL_NAMES_ITS_FOLDERS``), under one grants file making
    it writable: ``understand`` and ``plan`` read it, ``check`` and the
    checks' runs work on a copy their run throws away, and ``edit`` changes
@@ -81,13 +85,18 @@ the local model, its stopgaps, and the flaws its runs have shown.
    those images, under ``sysbox-runc`` where the daemon has it and privileged
    only where the caller passes ``--privileged-engine`` or its environment
    sets ``AGCONFLO_DAEMON_CONFINED=true``, as dsh's does
-   (``DEC_ENGINE_CONFINED_AS_GRANTED``). ``--gate`` runs only the checks on
+   (``DEC_ENGINE_CONFINED_AS_GRANTED``); and ``GRAPH``, a command run in
+   ``/work`` that answers the Cypher query given as ``$1`` from the
+   project's requirements graph (``DEC_ISSUE_WORKFLOW_GRAPH_NODE``); a
+   stage that cannot be composed or checked for the profile ends the run
+   with status 2 before anything runs. ``--gate`` runs only the checks on
    the untouched clone, exiting 0 or 4, and needs no task.
    ``profiles/agconflo/profile.sh`` is Agconflo's own: its gate is the whole
    commit hook, failing where the hook would skip a gate
    (``EVD_GATE_RUNS_IN_A_TOOL_STEP``).
 
-   The run folder holds ``journal.txt``, ``report.md``, ``out/`` (each stage
+   The run folder holds ``journal.txt``, ``report.md``, ``workflow/`` (the
+   stages as the run ran them), ``out/`` (each stage
    run's result), ``records/`` (what every step was shown, thought and
    answered, with each call's tokens and time),
    ``edits.txt``, ``review.txt``, ``proof.txt``, ``message.txt`` and

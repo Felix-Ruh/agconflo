@@ -13,3 +13,4 @@ COPY="tools/ubc tools/cargo-nextest"
 ORIGIN="https://github.com/Felix-Ruh/agconflo.git"
 ENGINE="docker@sha256:4dda1d83098d4c558ba4699e172b396c85b8c1f93e2f7bd8ad58ab266d902b34"
 ENGINE_IMAGES="alpine@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6 python@sha256:cea0e6040540fb2b965b6e7fb5ffa00871e632eef63719f0ea54bca189ce14a6 $ENGINE"
+GRAPH='cd project && tools/ubc query cypher --project docs --strict --no-cache "$1"'

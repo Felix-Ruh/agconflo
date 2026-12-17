@@ -455,3 +455,37 @@ what the engine refused, and how the model's server can be set for it.
    and planning stages made 12 calls. 121 of the 211 reading calls numbered
    the lines (``cat -n``, ``nl``) or took a part of the file (``sed -n``
    with a range, ``head``, ``tail``).
+
+.. evd:: In the issue workflow's image ubc answered a query of a read-only clone in about half a second with --no-cache
+   :id: EVD_UBC_QUERY_WITHOUT_ITS_CACHE
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: WORKFLOW_ISSUE, TOOL_UBC
+   :observation: In the issue workflow's image with the network, ubc query cypher on a read-only clone took 0.95 s and 0.50 s with --no-cache, the container's start included; without it, 0.50 s after a line saying it could not use the project cache.
+
+   Each a ``docker run`` of the image as the person's user with ``HOME`` in
+   ``/tmp``, the clone mounted read-only at ``/work/project`` with
+   ``tools/ubc`` copied in and its origin set to the GitHub URL
+   (``EVD_UBC_NO_GRANT_FOR_A_LOCAL_ORIGIN``), counting the decisions. Each
+   answered the same 380. The warning names the cache folder under
+   ``docs/.ub_cache`` that a read-only project cannot hold. Without the
+   network, the same query on the checkout answered that it needs an active
+   licence, as ``EVD_UBC_CACHE_DOES_NOT_TRAVEL`` found.
+
+.. evd:: Offered the graph on Agconflo the understanding stage queried it and still read the graph's documents
+   :id: EVD_GRAPH_NODE_ON_AGCONFLO
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: WORKFLOW_ISSUE, TOOL_UBC, TOOL_MODEL_SERVER
+   :observation: Given Felix-Ruh/agconflo-issues#41 and the graph node, the understand stage on Agconflo ran in 6 min with 117 requests; its model put 8 queries to the graph, each answered, and read 109 files, 32 of them under docs/.
+
+   The stage alone, on Strata, composed by ``compose.sh`` with Agconflo's
+   ``GRAPH`` and run from a clone with the profile's copied files, origin
+   and network, its notes the project's README. Besides the 8 queries and
+   109 reads it made 51 searches and 4 lists, and no call was refused. Six
+   of the queries came from ``files``, which asked for the project's rules
+   and the needs about spending and invoked runs, one from ``tests`` and
+   one from ``docs``, which then read the graph's documents as files 32
+   times; ``how`` and ``users`` put none. The
+   stage exited 0 with a sheet naming the decisions the change touches by
+   file and line.

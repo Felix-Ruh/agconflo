@@ -223,6 +223,8 @@ M.tools = {
     .. "matches, as path:line:text, where folder is . for the whole project",
   list = "list (folder): the files in a folder of the project and in every folder within it, "
     .. "where folder is . for the whole project",
+  graph = "graph (query): the rows a Cypher query returns from the project's requirements graph, "
+    .. "which holds what the project requires, decides and has measured",
 }
 
 -- The paragraph naming `tools`, a list of names, one a line, and saying that no other exists.
