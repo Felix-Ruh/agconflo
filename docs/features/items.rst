@@ -171,3 +171,19 @@ is said on the binding that carries it.
    ``DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING`` the reader and writer;
    ``DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE`` the validator and the run;
    ``DEC_FAILED_ITEM_RECORDED`` the record.
+
+.. feat_arch:: Which failures are an item's is the script host's to tell and the runner's to carry
+   :id: ARCH_EACH_FAILED_ITEM_TOLD
+   :realises: FEAT_EACH_FAILED_ITEM_KEPT
+   :uses: COMP_SCRIPT_HOST, COMP_RUNNER
+   :statement: Agconflo shall allocate telling an item's own failure from the whole run's to the script host and the runner.
+
+   - The script host reports a failure of an item's activation that is not
+     the whole run's to the run as the item's, and hands over a record after
+     it.
+   - The runner settles a step whose invoked run ended with the whole run's
+     failure as failed for the run.
+
+   ``DEC_ITEM_FAILURE_IS_ITS_OWN`` both. An architecture of its own rather
+   than more for ``ARCH_EACH_FAILED_ITEM`` to realise, as these came in a
+   later commit of the same work.

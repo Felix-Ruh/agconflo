@@ -940,11 +940,12 @@ enum Performed<'p> {
     Stopped(Reached<'p>),
 }
 
-/// How an invoked run came out, owned: its result's text, a failure, or the
-/// budget handed on to it run out.
+/// How an invoked run came out, owned: its result's text, a failure, one that is the whole run's,
+/// or the budget handed on to it run out.
 enum Came {
     Text(String),
     Failed(String),
+    FailedForTheRun(String),
     OverBudget,
 }
 
@@ -1043,6 +1044,7 @@ impl<'p> Tree<'p> {
                 let came_out = match &came {
                     Came::Text(text) => CameOut::Text(text),
                     Came::Failed(reason) => CameOut::Failed(reason),
+                    Came::FailedForTheRun(reason) => CameOut::FailedForTheRun(reason),
                     Came::OverBudget => CameOut::OverBudget,
                 };
                 let held = kept.latest.clone();
@@ -1209,11 +1211,20 @@ impl<'p> Tree<'p> {
                 }
             };
             let manifest = &invoked.manifest;
+            let failed = matches!(ending, RunEnding::NodeFailed { .. });
             let came_out = match ending {
                 RunEnding::Completed(result) => Came::Text(result.render().into_owned()),
-                RunEnding::NodeFailed { instance, failure } => Came::Failed(format!(
-                    "the workflow {manifest} ended with the node {instance} failed: {failure}"
-                )),
+                // @An invoked run's failure that is the whole run's settled as the run's,IMPL_RUNNER_RUNS_FAILURE_CROSSES,impl,[CREQ_RUNNER_RUNS_FAILURE_CROSSES],[DEC_ITEM_FAILURE_IS_ITS_OWN]
+                RunEnding::NodeFailed { instance, failure } => {
+                    let reason = format!(
+                        "the workflow {manifest} ended with the node {instance} failed: {failure}"
+                    );
+                    if failure.is_the_runs() {
+                        Came::FailedForTheRun(reason)
+                    } else {
+                        Came::Failed(reason)
+                    }
+                }
                 RunEnding::Quiescent { waiting } => Came::Failed(format!(
                     "the workflow {manifest} could make no further progress; nothing came from {}",
                     waiting.join(", ")
@@ -1225,13 +1236,50 @@ impl<'p> Tree<'p> {
                 }
                 RunEnding::BudgetExceeded { .. } => Came::OverBudget,
             };
+            // A run ended any other way handed over a record after all it spent.
+            let ended = Level {
+                project,
+                record: &record,
+                budget,
+            };
+            let spent = if failed {
+                self.spent_by(ended, &kept.latest)
+            } else {
+                spent_in(&kept.latest).ok()
+            };
             Ok(Performed::Settled {
-                activations: spent_in(&kept.latest).unwrap_or(budget.unwrap_or(0)),
+                activations: spent.unwrap_or(budget.unwrap_or(0)),
                 place,
                 came_out,
                 unkept,
             })
         })
+    }
+
+    /// The activations the run of `level`, whose latest record is `record`, spent as a resume
+    /// would count them: the record's, or where an activation was in progress when it stopped,
+    /// that activation's number and what a workflow performing it spent, found so in its record.
+    // @What a stopped run spent counted as a resume would,IMPL_RUNNER_SPENT_BY,impl,[CREQ_RUNNER_HANDS_ON_THE_BUDGET],[DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION]
+    fn spent_by(&self, level: Level<'_, '_>, record: &str) -> Option<usize> {
+        let Ok(Outcome::Awaiting(activation)) = awaited_step(level.project.definition(), record)
+        else {
+            return spent_in(record).ok();
+        };
+        let mut spent = activation.number();
+        if let Some(invoked) = level.project.invoking(activation.node_type()) {
+            let file = format!("{}-{}.toml", activation.number(), activation.instance());
+            let inner = invoked_folder(level.record).join(file);
+            if let Ok(text) = std::fs::read_to_string(&inner) {
+                let project = self.projects.of(invoked);
+                let below = Level {
+                    project,
+                    record: &inner,
+                    budget: project.budget(),
+                };
+                spent += self.spent_by(below, &text).unwrap_or(0);
+            }
+        }
+        Some(spent)
     }
 }
 
@@ -4987,6 +5035,96 @@ fn invoked_failure_fails_step() {
     assert!(reason.contains("its own budget of 1"), "{reason}");
     let outer = std::fs::read_to_string(&record).expect("the record");
     assert!(!outer.contains("instance = \"third\""), "{outer}");
+}
+
+/// The invoking workflow of [`invoking`] with its brief split into lines, `second` taking them
+/// part by part and keeping a failed one as a `lost`. Returns the manifest.
+#[cfg(test)]
+fn invoking_each(scratch: &Scratch, budget: usize) -> std::path::PathBuf {
+    let manifest = invoking(scratch, budget, "");
+    scratch.write(
+        "types.toml",
+        format!(
+            "{TYPES}{STAGED}\n[types.split]\nrequired = {{ brief = \"note\" }}\noutput = \"note\"\n"
+        ),
+    );
+    scratch.write(
+        "split.lua",
+        "local given, host = ...\nlocal parts = {}\nfor line in given.brief:render():gmatch('[^\\n]+') do parts[#parts + 1] = host.text(host.output, line) end\nreturn host.compose(host.output, parts, '\\n')\n",
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"invoking\"\noutput = \"third\"\n\n[instances.first]\nnode_type = \"split\"\n\n[instances.second]\nnode_type = \"staged\"\nbindings = { first = { from = \"first\", each = true, failed = \"lost\" } }\n\n[instances.third]\nnode_type = \"add\"\nbindings = { before = \"second\" }\n",
+    );
+    let text = std::fs::read_to_string(&manifest).expect("the manifest");
+    scratch.write(
+        "manifest.toml",
+        text.replace(
+            "begin = \"begin.lua\"",
+            "begin = \"begin.lua\"\nsplit = \"split.lua\"",
+        ),
+    )
+}
+
+#[cfg(test)]
+#[test]
+fn item_failures_of_invocations() {
+    let scratch = Scratch::new("item_failures_of_invocations");
+
+    // Every item's invoked run fails at its second step: each failure is its item's, the run goes
+    // on to the end, and each invocation's two activations are counted, the failing one among them.
+    stage(&scratch, "stage", &["broken"], 20, &[], "");
+    let manifest = invoking_each(&scratch, 30);
+    let held = unpriced(&scratch);
+    let record = scratch.path("broken.toml");
+    let stopped = runtime()
+        .block_on(start(mapped(&manifest, &held), &record, &brief("a\nb")))
+        .expect("the run starts");
+    let Outcome::Ended(RunEnding::Completed(result)) = &stopped.outcome else {
+        panic!("the run completes: {:?}", stopped.outcome)
+    };
+    let text = result.render();
+    assert_eq!(text.matches("node s1 failed").count(), 2, "{text}");
+    assert!(text.ends_with("+c"), "third ran on: {text}");
+    let outer = std::fs::read_to_string(&record).expect("the record");
+    assert_eq!(outer.matches("activations = \"2\"").count(), 2, "{outer}");
+    assert_eq!(outer.matches("\nfailed = ").count(), 2, "{outer}");
+    assert_eq!(
+        top_value(&outer, "spent"),
+        "8",
+        "split, two items of 3, third"
+    );
+
+    // The spending limit spent inside the second item's invoked run is the run's: the run ends,
+    // although the binding keeps failed items.
+    stage(&scratch, "stage", &["ask"], 20, &[], "");
+    let answering = Stub::answering("M");
+    // One token each way at a million for a million: two for each call.
+    let limited = scratch.write(
+        "limited.toml",
+        format!(
+            "spend = 2\n\n[models]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\", price = {{ input = 1000000, output = 1000000 }} }}\n[roles]\nhelping = [\"helping\"]\n",
+            answering.base
+        ),
+    );
+    let record = scratch.path("limited.toml.record");
+    let stopped = runtime()
+        .block_on(start(mapped(&manifest, &limited), &record, &brief("a\nb")))
+        .expect("the run starts");
+    match &stopped.outcome {
+        Outcome::Ended(RunEnding::NodeFailed {
+            instance,
+            failure: failure @ ScriptFailure::ReportedForTheRun { reason },
+        }) => {
+            assert_eq!(instance, "second");
+            assert!(failure.is_the_runs());
+            assert!(reason.contains("spent its spending limit"), "{reason}");
+        }
+        other => panic!("the run ends with the run's failure: {other:?}"),
+    }
+    assert_eq!(answering.requests().len(), 1, "the first item's call alone");
+    let outer = std::fs::read_to_string(&record).expect("the record");
+    assert!(!outer.contains("\nfailed = "), "{outer}");
 }
 
 #[cfg(test)]

@@ -467,3 +467,89 @@ checked.
 
    Catches: a resume going on past what the workflow would now end on; a
    failure taken for an item it was not.
+
+.. test_case:: A script's error for one item is kept in its place, and ends the run where nothing keeps it
+   :id: TEST_SCRIPTED_ITEM_FAILURE_SCRIPTED
+   :verifies: CREQ_HOST_TAKES_ITEM_FAILURE
+   :test_kind: positive
+   :coverage: partial
+
+   Three lines, the item's script raising an error for the second, the
+   binding keeping failed items: the run completes, the step reading the list
+   given the first result, the error as the script host says it, and the
+   third result; the last record holds one failure and five activations, and
+   a record holding the failure is handed over before the third item gives
+   its output. A script returning an output of another type for the second
+   item is kept the same way, the run's refusal in its place. The same run
+   with a binding keeping nothing ends at the second item with the script's
+   error, as before.
+
+   Catches: a script's error or a refused output taken as the run's; the next
+   item never worked; the failure held unrecorded while the next item runs; a
+   binding keeping nothing changed by this.
+
+.. test_case:: A step performed elsewhere failing is its item's, unless reported as the run's
+   :id: TEST_SCRIPTED_ITEM_FAILURE_SETTLED_ELSEWHERE
+   :verifies: CREQ_HOST_TAKES_ITEM_FAILURE, CREQ_HOST_FAILS_ANSWERED_STEP
+   :test_kind: error_path
+   :coverage: full
+
+   The items performed elsewhere, each settled with three activations spent.
+   The second settled as failed: the run goes on to the third, and the record
+   handed over holds the failure and both items' spending; the third settled,
+   the run completes with the failure's reason in the second place. The
+   second settled as failed for the run: the run ends with that failure,
+   reported as the run's, and no record is handed over.
+
+   Catches: an invoked workflow failing as an item still ending the run; its
+   spending lost; a failure reported as the run's swallowed by the list.
+
+.. test_case:: Which failures are the whole run's is told apart from an activation's own
+   :id: TEST_SCRIPTED_RUNS_FAILURES_TOLD_APART
+   :verifies: CREQ_HOST_TAKES_ITEM_FAILURE
+   :test_kind: error_path
+   :coverage: full
+
+   Every kind of failure a script's activation ends with, each asked whether
+   it is the run's: the spending limit, an unpriceable call, identifiers run
+   out, an exchange refused, a resume diverged and a failure reported for the
+   run are; an error raised, the missing route, a return of another shape,
+   each limit of the activation's own, an output refused and a failure
+   reported elsewhere are not. A failure reported for the run says its reason
+   as given.
+
+   Catches: the spending limit taken as an item's and failing every item
+   after it; a script's own error taken as the run's, ending a list the
+   workflow kept going.
+
+.. test_case:: Invoked runs failing as items are kept and counted, and the spending limit inside one ends the run
+   :id: TEST_RUNNER_ITEM_FAILURES_OF_INVOCATIONS
+   :verifies: CREQ_RUNNER_RUNS_FAILURE_CROSSES, CREQ_RUNNER_HANDS_ON_THE_BUDGET
+   :test_kind: error_path
+   :coverage: full
+
+   Two items, each performed by an invoked workflow failing at its second
+   step: both failures are kept, the run completes, and each invocation is
+   counted with its two activations, the failing one among them, eight in
+   all. The same items under a spending limit that the first item's model
+   call spends: the second item's invoked run fails on the limit, and the run
+   ends naming the step, with the failure reported as the run's; no failure
+   is recorded and the model is asked once.
+
+   Catches: a failed invocation's failing activation left uncounted; the
+   spending limit inside an item swallowed by a binding keeping failures.
+
+.. test_case:: A list whose second item fails inside invoked workflows goes on through agconflo run
+   :id: TEST_COMMAND_FAILED_ITEMS_RUN_END_TO_END
+   :verifies: FEAT_EACH_FAILED_ITEM_KEPT
+   :test_kind: positive
+   :coverage: full
+
+   Three lines, each checked by an invoked workflow whose script fails for the
+   second, the binding keeping failed items as ``unchecked``: the run exits 0
+   and writes the first verdict, the second item's failure under its type,
+   and the third verdict; eight activations, one failure recorded, a record
+   for the third item's invocation; resumed once finished, the same, the
+   record unchanged. Invoked from a workflow of one step, the failure comes
+   through both and eleven activations are counted. Without ``failed``, the
+   run ends at the second item with exit status 5 and no third invocation.

@@ -145,3 +145,18 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       [instances.check]
       node_type = "check"
       bindings = { claim = { from = "split", each = true }, about = "task" }
+
+   ``failed`` beside ``each = true`` keeps an item whose run fails as that
+   item's result, and the runs go on: in the item's place stands a text of the
+   type ``failed`` names, saying the failure, which a script reading the list
+   tells apart by ``part:type()``. A failure of the whole run - its spending
+   limit, a resume that no longer matches its record - still ends it, and so
+   does any failure where ``failed`` is not written. The type is not the one
+   the node gives back, and a list holding failures is read whole, not taken
+   part by part again.
+
+   .. code-block:: toml
+
+      [instances.check]
+      node_type = "check"
+      bindings = { claim = { from = "split", each = true, failed = "unchecked" }, about = "task" }

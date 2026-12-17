@@ -225,3 +225,28 @@ decisions evidence or logic can settle.
    counted once. The call is named so that a resume reaches the activation
    that failed beneath it before taking the failure. A reader of version 11
    would not know the event, so the version moves to 12.
+
+.. dec:: An item's failure is every failure of its activation but the whole run's
+   :id: DEC_ITEM_FAILURE_IS_ITS_OWN
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_ITEM_FAILURE_KEPT_BUILT
+   :statement: Agconflo shall take as an item's failure every failure of its activation but the run's spending limit, a priced call of unknown cost, identifiers run out, an exchange or a resume its record cannot hold, and those reported as the run's.
+
+   Approved with ``DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING``. The item's own:
+   its script's error, its limits of instructions, memory and model calls, its
+   output refused, a model call failing, a call it made failing, and a step
+   performed elsewhere failing - an invoked workflow failing, stuck, or
+   stopped at its own budget (``DEC_INVOKED_ENDING_SETTLES_THE_STEP``). The
+   run's: what would fail every item after it as well, or what says the run
+   and its record no longer agree. The budget, the run's or the one handed
+   on, ends the run before any of this is asked.
+
+   Every failure the item's was the alternative, and lost: the spending limit
+   is shared by every run of a tree, and taken as an item's it fails each item
+   after the first, each costing a step, before a step outside the list ends
+   the run anyway. Only an invoked workflow's failure was the other: a model
+   step failing inside an item, with no workflow invoked, would end the run.
+   A failure inside an invoked run crosses as a text
+   (``DEC_TEXT_ACROSS_AN_INVOCATION``), so whether it is the run's crosses
+   beside it.

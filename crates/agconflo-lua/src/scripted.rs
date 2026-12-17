@@ -334,6 +334,8 @@ pub enum CameOut<'a> {
     Text(&'a str),
     /// It failed, for this reason.
     Failed(&'a str),
+    /// It failed for a reason that is the whole run's, such as its spending limit.
+    FailedForTheRun(&'a str),
     /// The budget handed on for it ran out.
     OverBudget,
 }
@@ -446,7 +448,11 @@ async fn drive(
     if let Some(answer) = answer {
         match answered(&mut run, definition, behaviours, &lent, answer)? {
             Answered::Reported => {}
-            Answered::Failed(failure) => return Ok(Outcome::Ended(fail(run, failure))),
+            Answered::Failed(failure) => {
+                if !taken_as_the_items(&mut run, &failure, &lent.source) {
+                    return Ok(Outcome::Ended(fail(run, failure)));
+                }
+            }
             Answered::OverBudget => match run.over_budget() {
                 Ok(ending) => return Ok(Outcome::Ended(ending)),
                 Err(NothingOutstanding) => {
@@ -494,15 +500,18 @@ async fn drive(
                     Performed::Stopped(_) => unreachable!("matched as an output or a route"),
                 };
                 if let Err(refusal) = reported {
-                    return Ok(Outcome::Ended(fail(
-                        run,
-                        ScriptFailure::OutputRefused(refusal),
-                    )));
+                    let failure = ScriptFailure::OutputRefused(refusal);
+                    if !taken_as_the_items(&mut run, &failure, &env.source) {
+                        return Ok(Outcome::Ended(fail(run, failure)));
+                    }
                 }
                 (env.keep)(run.record(&env.source.borrow()));
             }
             Performed::Stopped(Stop::Failed(failure)) => {
-                return Ok(Outcome::Ended(fail(run, failure)));
+                if !taken_as_the_items(&mut run, &failure, &env.source) {
+                    return Ok(Outcome::Ended(fail(run, failure)));
+                }
+                (env.keep)(run.record(&env.source.borrow()));
             }
             Performed::Stopped(Stop::Awaiting(step)) => return Ok(Outcome::Awaiting(step)),
             Performed::Stopped(Stop::Ended(ending)) => return Ok(Outcome::Ended(ending)),
@@ -807,6 +816,11 @@ fn answered(
                         reason: reason.to_owned(),
                     }));
                 }
+                CameOut::FailedForTheRun(reason) => {
+                    return Ok(Answered::Failed(ScriptFailure::ReportedForTheRun {
+                        reason: reason.to_owned(),
+                    }));
+                }
                 CameOut::OverBudget => return Ok(Answered::OverBudget),
                 CameOut::Text(text) => match produce(run, &Supplied::Text(text.to_owned())) {
                     Err(failure) => return Ok(Answered::Failed(failure)),
@@ -882,6 +896,21 @@ fn gathered(
         }),
         Err(refusal) => unreachable!("the run just handed over this gathering: {refusal}"),
     }
+}
+
+/// Whether `failure`, the outstanding activation's, was taken as the failure of the item it was
+/// given: one of its own and not the run's, of an item whose binding names a failed type, made
+/// from `source`. `false`, the run as it was.
+// @An item's own failure reported to the run as the item's,IMPL_SCRIPTED_ITEM_FAILURE,impl,[CREQ_HOST_TAKES_ITEM_FAILURE],[DEC_ITEM_FAILURE_IS_ITS_OWN]
+fn taken_as_the_items(
+    run: &mut Run<'_, ScriptFailure>,
+    failure: &ScriptFailure,
+    source: &RefCell<IdSource>,
+) -> bool {
+    !failure.is_the_runs()
+        && run
+            .fail_item(&failure.to_string(), &mut source.borrow_mut())
+            .is_ok()
 }
 
 /// End `run` with `failure` for the activation it has outstanding. A refused
@@ -4548,5 +4577,279 @@ fn gathering_with_an_exhausted_source_fails() {
     assert!(
         after.iter().all(|record| !record.contains("gathered = ")),
         "no gathering is recorded"
+    );
+}
+
+// --- an item's failure taken as its result -------------------------------------
+
+/// [`EACH`] with `work`'s binding keeping a failed part as a `lost`.
+#[cfg(test)]
+const EACH_FAILING: &str = "\
+name = \"each\"
+output = \"review\"
+
+[instances.split]
+node_type = \"split\"
+
+[instances.work]
+node_type = \"work\"
+bindings = { item = { from = \"split\", each = true, failed = \"lost\" } }
+
+[instances.review]
+node_type = \"review\"
+bindings = { all = \"work\" }
+";
+
+/// `split` and `review` by script, and `work` by a script raising an error for the item `b`, or
+/// by a person.
+#[cfg(test)]
+fn failing_behaviours(person: bool) -> Behaviours {
+    let behaviours = Behaviours::new()
+        .define(
+            "split",
+            "split.lua",
+            "local given, host = ...\nlocal parts = {}\nfor line in given.input:render():gmatch('[^\\n]+') do parts[#parts + 1] = host.text(host.output, line) end\nreturn host.compose(host.output, parts, '\\n')",
+        )
+        .define(
+            "review",
+            "review.lua",
+            "local given, host = ...\nreturn host.compose(host.output, {given.all}, '')",
+        );
+    if person {
+        behaviours.person("work")
+    } else {
+        behaviours.define(
+            "work",
+            "work.lua",
+            "local given, host = ...\nif given.item:render() == 'b' then error('no usable answer') end\nreturn host.text(host.output, 'done: ' .. given.item:render())",
+        )
+    }
+}
+
+/// `flow` run from the lines `a`, `b` and `c` with [`failing_behaviours`] until it stops, with
+/// every record it handed over.
+#[cfg(test)]
+fn failing_until_it_stops(
+    flow: &str,
+    person: bool,
+) -> (Result<Outcome, ScriptedRefusal>, Vec<String>) {
+    let definition = workflow(EACH_TYPES, flow);
+    let mut source = IdSource::new();
+    let argument = note(&mut source, "note", "a\nb\nc");
+    let mut records = Vec::new();
+    let outcome = block(run_scripted(
+        &definition,
+        &failing_behaviours(person),
+        &offline(),
+        Arguments::new().supply("split", "input", argument),
+        &mut source,
+        None,
+        SMALL,
+        |record| records.push(record),
+    ));
+    (outcome, records)
+}
+
+#[cfg(test)]
+#[test]
+fn item_failure_scripted() {
+    // The script's error for b is that item's: c is worked, and review is given the failure in
+    // b's place, recorded as a failure.
+    let (outcome, records) = failing_until_it_stops(EACH_FAILING, false);
+    let result = rendered(outcome);
+    let lines: Vec<&str> = result.split('\n').collect();
+    assert_eq!(lines[0], "done: a");
+    assert!(
+        lines[1].starts_with("the script raised an error: ")
+            && lines[1].contains("no usable answer"),
+        "{result}"
+    );
+    assert_eq!(lines.last(), Some(&"done: c"), "{result}");
+    let last = records.last().expect("records were handed over");
+    assert_eq!(last.matches("\nfailed = ").count(), 1, "{last}");
+    assert!(
+        last.contains("spent = \"5\""),
+        "split, three parts, review: {last}"
+    );
+
+    // A record is handed over as soon as the failure is taken, before c gives its output.
+    let at = records
+        .iter()
+        .position(|record| record.contains("\nfailed = "))
+        .expect("a record holds the failure");
+    let outputs = |record: &str| record.matches("\noutput = ").count();
+    assert_eq!(
+        outputs(&records[at]),
+        outputs(&records[at - 1]),
+        "{}",
+        records[at]
+    );
+
+    // A script's output the run refuses, of another type, is that item's failure as well.
+    let definition = workflow(EACH_TYPES, EACH_FAILING);
+    let behaviours = Behaviours::new()
+        .define(
+            "split",
+            "split.lua",
+            "local given, host = ...\nlocal parts = {}\nfor line in given.input:render():gmatch('[^\\n]+') do parts[#parts + 1] = host.text(host.output, line) end\nreturn host.compose(host.output, parts, '\\n')",
+        )
+        .define(
+            "review",
+            "review.lua",
+            "local given, host = ...\nreturn host.compose(host.output, {given.all}, '')",
+        )
+        .define(
+            "work",
+            "work.lua",
+            "local given, host = ...\nif given.item:render() == 'b' then return host.text('other', 'x') end\nreturn host.text(host.output, 'done: ' .. given.item:render())",
+        );
+    let mut source = IdSource::new();
+    let argument = note(&mut source, "note", "a\nb\nc");
+    let result = rendered(block(run_scripted(
+        &definition,
+        &behaviours,
+        &offline(),
+        Arguments::new().supply("split", "input", argument),
+        &mut source,
+        None,
+        SMALL,
+        |_| {},
+    )));
+    let lines: Vec<&str> = result.split('\n').collect();
+    assert!(
+        lines[1].starts_with("the run refused the output: "),
+        "{result}"
+    );
+    assert_eq!(lines[2], "done: c", "{result}");
+
+    // Where the binding keeps no failed part, the same error ends the run at b, as it did.
+    let (outcome, _) = failing_until_it_stops(EACH, false);
+    let (instance, failure) = failed(outcome);
+    assert_eq!(instance, "work");
+    assert!(
+        matches!(&failure, ScriptFailure::Raised { message } if message.contains("no usable answer")),
+        "{failure:?}"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn item_failure_settled_elsewhere() {
+    let definition = workflow(EACH_TYPES, EACH_FAILING);
+    let behaviours = failing_behaviours(true);
+    let (outcome, records) = failing_until_it_stops(EACH_FAILING, true);
+    let Ok(Outcome::Awaiting(first)) = outcome else {
+        panic!("the run awaits work: {outcome:?}")
+    };
+    assert_eq!(first.instance(), "work");
+    let settle = |record: &str, came_out: CameOut<'_>| {
+        let mut kept = Vec::new();
+        let outcome = block(settle_scripted(
+            &definition,
+            &behaviours,
+            &offline(),
+            record,
+            "work",
+            Elsewhere {
+                activations: 3,
+                place: "elsewhere",
+                came_out,
+            },
+            SMALL,
+            |record| kept.push(record),
+        ))
+        .map(|(outcome, _)| outcome);
+        (outcome, kept)
+    };
+    let latest = records.last().expect("a record").clone();
+    let (outcome, kept) = settle(&latest, CameOut::Text("done: a"));
+    assert!(matches!(outcome, Ok(Outcome::Awaiting(_))), "{outcome:?}");
+    let after_a = kept.last().expect("a record").clone();
+
+    // Failed for a reason of the item's own: the run goes on to c, the failure and what was spent
+    // for it recorded, and is not offered b again.
+    let (outcome, kept) = settle(&after_a, CameOut::Failed("it broke"));
+    let Ok(Outcome::Awaiting(third)) = outcome else {
+        panic!("the run goes on to c: {outcome:?}")
+    };
+    assert_eq!(third.inputs()[0].1.render(), "c");
+    let after_b = kept.last().expect("a record");
+    assert_eq!(after_b.matches("\nfailed = ").count(), 1, "{after_b}");
+    assert_eq!(
+        after_b.matches("activations = \"3\"").count(),
+        2,
+        "{after_b}"
+    );
+    let (outcome, _) = settle(after_b, CameOut::Text("done: c"));
+    assert_eq!(rendered(outcome), "done: a\nit broke\ndone: c");
+
+    // Failed for a reason that is the run's: the run ends with it, and no record is handed over.
+    let (outcome, kept) = settle(
+        &after_a,
+        CameOut::FailedForTheRun("the run spent its limit"),
+    );
+    let (instance, failure) = failed(outcome);
+    assert_eq!(instance, "work");
+    assert_eq!(
+        failure,
+        ScriptFailure::ReportedForTheRun {
+            reason: "the run spent its limit".to_owned()
+        }
+    );
+    assert!(kept.is_empty(), "{kept:?}");
+}
+
+#[cfg(test)]
+#[test]
+fn runs_failures_told_apart() {
+    let runs = [
+        ScriptFailure::SpendLimit,
+        ScriptFailure::Unpriceable {
+            role: "r".to_owned(),
+        },
+        ScriptFailure::SourceExhausted(SourceExhausted),
+        ScriptFailure::ExchangeRefused(agconflo_core::ExchangeRefusal::NothingOutstanding),
+        ScriptFailure::Diverged {
+            exchange: 0,
+            offer: false,
+        },
+        ScriptFailure::ReportedForTheRun {
+            reason: "x".to_owned(),
+        },
+    ];
+    let own = [
+        ScriptFailure::Raised {
+            message: "x".to_owned(),
+        },
+        ScriptFailure::NoRoute,
+        ScriptFailure::NotOneContext {
+            found: "nothing".to_owned(),
+        },
+        ScriptFailure::RouterReturned {
+            found: "a context".to_owned(),
+        },
+        ScriptFailure::InstructionLimit,
+        ScriptFailure::MemoryLimit,
+        ScriptFailure::ModelCallLimit,
+        ScriptFailure::OutputRefused(OutputRefusal::NothingOutstanding),
+        ScriptFailure::Reported {
+            reason: "x".to_owned(),
+        },
+    ];
+    for failure in &runs {
+        assert!(failure.is_the_runs(), "{failure:?} is the run's");
+    }
+    for failure in &own {
+        assert!(
+            !failure.is_the_runs(),
+            "{failure:?} is the activation's own"
+        );
+    }
+    assert_eq!(
+        ScriptFailure::ReportedForTheRun {
+            reason: "the reason".to_owned()
+        }
+        .to_string(),
+        "the reason"
     );
 }

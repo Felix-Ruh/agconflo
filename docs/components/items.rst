@@ -349,3 +349,45 @@ one of its bindings carries (``ARCH_EACH_ITEM``).
      going on past what would now end the run.
    - **Not counted**, and a record refused as spending disagreeing with what
      it holds.
+
+.. comp_req:: The script host reports an item's own failure to the run as the item's
+   :id: CREQ_HOST_TAKES_ITEM_FAILURE
+   :allocated_to: COMP_SCRIPT_HOST
+   :derived_from: FEAT_EACH_FAILED_ITEM_KEPT
+   :ears_pattern: event
+   :statement: When an activation for a part fails with a failure that is not the whole run's, Script host shall report it to the run as the item's failure, saying it as the failure is said, and go on where the run takes it.
+
+   ``DEC_ITEM_FAILURE_IS_ITS_OWN``. The failures that are the whole run's -
+   its spending limit, a priced call whose cost is not known, identifiers run
+   out, an exchange the run refuses, a resume that diverged, and a step
+   performed elsewhere reported failed for the run - end the run as any
+   failure does, and so does a failure the run does not take as an item's
+   (``CREQ_RUN_ENDS_ON_FAILURE``). A record is handed over after a failure
+   taken, holding it and what was spent elsewhere for it.
+
+   Failure modes:
+
+   - **Every failure taken as the item's**, and the spending limit failing
+     each item after the first instead of stopping the run.
+   - **A failure performed elsewhere passed over**, and an invoked workflow
+     failing as an item still ending the run.
+   - **No record after the failure**, and a resume working the item again.
+
+.. comp_req:: An invoked run's failure that is the whole run's settles its step as the run's
+   :id: CREQ_RUNNER_RUNS_FAILURE_CROSSES
+   :allocated_to: COMP_RUNNER
+   :derived_from: FEAT_EACH_FAILED_ITEM_KEPT
+   :ears_pattern: event
+   :statement: When an invoked run ends with a node's failure that is the whole run's, Runner shall settle the step that invoked it as failed for the run, saying how the invoked run ended.
+
+   ``DEC_ITEM_FAILURE_IS_ITS_OWN``: the spending limit is shared by every run
+   of a tree, so one met inside an item's invoked workflow is not that item's
+   alone. Any other way an invoked run ends without its result, its own
+   budget included, settles the step as failed
+   (``DEC_INVOKED_ENDING_SETTLES_THE_STEP``), which a binding keeping failed
+   items may take as the item's.
+
+   Failure modes:
+
+   - **Settled as an ordinary failure**, and a binding keeping failed items
+     swallowing the spending limit item after item.

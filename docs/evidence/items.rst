@@ -112,3 +112,28 @@ Measurements behind ``STKH_EACH_ITEM`` and the decisions of
    The same binding with ``failed = "unchecked"`` added was refused, "is not a
    key this table holds". Measured first on ``c026ca7`` with a deeper nesting
    (Felix-Ruh/agconflo-issues#33), which ended alike.
+
+.. evd:: Built, the failed item was kept in its place and the list went on, every activation counted
+   :id: EVD_ITEM_FAILURE_KEPT_BUILT
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: With failed = "unchecked", the probe of EVD_ITEM_FAILURE_ENDS_THE_LIST exited 0, the second item's failure between the first and third results; 8 activations counted, 11 with the item's workflow invoked from another.
+
+   The probe of ``EVD_ITEM_FAILURE_ENDS_THE_LIST`` run with ``agconflo run``
+   built from Felix-Ruh/agconflo-issues#33's work. The result read
+   ``verdict: refuted a``, then ``unchecked:`` and the failure, "the workflow
+   check/manifest.toml ended with the node look failed: the script raised an
+   error", then ``verdict: refuted c``. The record held one ``failed`` event,
+   the invoked runs' records were ``2-check``, ``4-check`` and ``6-check``, and
+   a resume of the finished record gave the same and changed it in nothing.
+   The same binding without ``failed`` still ended at the second item with
+   exit status 5.
+
+   Measured first, before the runner counted it, the failed item's invoked
+   run reported 0 activations, its one activation lost: an invoked run's
+   spending was read from its last record, which a failing run hands over
+   before its failing activation. Counted since as a resume would count it
+   (``CREQ_RUNNER_HANDS_ON_THE_BUDGET``): 8, the list, three items of two and
+   the step reading them. With each item's workflow invoked from a workflow
+   of one step, 11, the failed item counting 2 though both of its runs'
+   records say 0.

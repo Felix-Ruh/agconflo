@@ -971,3 +971,18 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    ``decisions/changes.rst``; ``DEC_REFUSED_OUTPUT_OUTSTANDING``'s body in
    ``decisions/run.rst``; and the introduction of ``tests/run.rst``, on its
    failure modes.
+
+.. evd:: The impact of a step answered as failed not ending the run where its item's binding takes it
+   :id: EVD_IMPACT_HOST_FAILS_ANSWERED_STEP
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: CREQ_HOST_FAILS_ANSWERED_STEP answers to 3 needs, has 3 below it by link and 55 requirements sharing its component, and is named on 1 line outside its definition.
+
+   ``sh scripts/impact.sh CREQ_HOST_FAILS_ANSWERED_STEP``, on the work of
+   Felix-Ruh/agconflo-issues#33 with its second commit's needs written. Above
+   it: ``FEAT_INVOKED_FAILURE_FAILS_STEP``, ``STKH_TYPED_FAILURE`` and
+   ``STKH_WORKFLOW_AS_NODE``. Below: the marker ``IMPL_SCRIPTED_SETTLE`` and
+   ``TEST_SCRIPTED_ANSWERED_FAILURE_ENDS_RUN`` with its run. Beside it: every
+   requirement allocated to ``COMP_SCRIPT_HOST``,
+   ``CREQ_HOST_TAKES_ITEM_FAILURE`` among them. The line: the marker in
+   ``scripted.rs``.

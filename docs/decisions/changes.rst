@@ -2792,3 +2792,43 @@ changed.
      reported for" and the citation in ``DEC_REFUSED_OUTPUT_OUTSTANDING`` of
      the caller's own failure type hold, both still in the statement; the
      introduction of ``tests/run.rst`` unchanged.
+
+.. dec:: Restated: a step answered as failed, its item's own failure taken, does not end the run
+   :id: DEC_CHANGE_HOST_FAILS_ANSWERED_STEP
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_IMPACT_HOST_FAILS_ANSWERED_STEP
+   :statement: Agconflo's requirements project shall state CREQ_HOST_FAILS_ANSWERED_STEP as ending the run unless the failure is the item's own and its binding takes it because ending the run is a mechanism its parents do not ask for.
+
+   Old: "When the awaited step is answered as failed, Script host shall end
+   the run with that step's instance failed carrying the reason its caller
+   gave." New: "When the awaited step is answered as failed, Script host
+   shall end the run with that step's instance failed carrying the reason its
+   caller gave, unless the failure is the item's own and the binding taking
+   that item takes it."
+
+   Raised by Felix-Ruh/agconflo-issues#33, as context. The justification is
+   the second: wrong against its own parents, by claiming more than they
+   need, as ``DEC_CHANGE_RUN_FAILURE_CARRIED`` argues of the run.
+   ``FEAT_INVOKED_FAILURE_FAILS_STEP`` asks that the step fail and say how the
+   invoked run ended, and it still does: the step's failure is what is
+   reported. ``STKH_TYPED_FAILURE`` asks that the failure be reported, and
+   ``STKH_WORKFLOW_AS_NODE`` that a workflow be performed as a node; neither
+   asks that the invoking run end. Its failure modes stand for every failure
+   that ends the run: a record handed over after one would count its spending
+   twice on resume, where the step is performed again. An item's failure
+   taken is the exception the new statement names, and there a record is
+   handed over, since the item is never performed again.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_HOST_FAILS_ANSWERED_STEP``):
+
+   - Up, its three parents: unchanged.
+   - Down: ``IMPL_SCRIPTED_SETTLE`` unchanged, the failure answered as before
+     and taken or not where the run is driven;
+     ``TEST_SCRIPTED_ANSWERED_FAILURE_ENDS_RUN`` holds, no binding in it
+     keeping failed items, and its run is run again.
+   - Sideways, the script host's requirements: unaffected but
+     ``CREQ_HOST_TAKES_ITEM_FAILURE``, new beside it;
+     ``CREQ_HOST_ENDS_ANSWERED_OVER_BUDGET`` unaffected, the budget handed on
+     ending the run whatever a binding keeps.
+   - Text: the marker in ``scripted.rs`` unchanged.
