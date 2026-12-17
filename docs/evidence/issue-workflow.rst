@@ -227,3 +227,59 @@ what the engine refused, and how the model's server can be set for it.
    20345 and 19768. The control - the new scripts on c026ca7, where a run
    step's output has no parts - changed ``rotate.sh`` and still reported
    ``STATUS: failed``, the scripts having found no status.
+
+.. evd:: Strata generated step-sized requests at more than twice the speed of the preset for small steps, its whole context as fast as a short one
+   :id: EVD_STRATA_STEPS_MEASURED
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: TOOL_MODEL_SERVER
+   :observation: Requests of about 3,000 tokens generating 1,024 while thinking got 155 to 160 tok/s from Strata at 409600 tokens of context, 158 to 164 from it at 65536, and 66 from llama-server's preset for small steps.
+
+   Measured back to back on the development machine with a script outside
+   the repository, the PC otherwise idle: Qwen4 35B A3B, the Q4 quant with
+   the Q6 quant's table, the same files under both engines, no prompt
+   reused, Qwen's sampling for thinking, three requests a figure and the
+   median taken, generation timed by the client from the first token to the
+   last. Strata at 409600 was started twice, first and last (160, then 155);
+   at 65536 five times, with one to four slots (158 to 164). Generated
+   tokens per second of wall time, prompt reading included: 140 to 143,
+   142 to 148, and 51.5. On the older test of an 8,000-token prompt and 384
+   tokens generated: 166 and 168 tok/s, 164 to 176, and 75. Strata reads a
+   prompt at 5,500 to 6,100 tok/s either way, llama-server's preset at 670.
+   The spread between two starts of one configuration is as wide as the gap
+   between the two contexts: with 16,384 cells of the window in graphics
+   memory at either size and the rest in pinned memory, a smaller context
+   frees no room for the model's experts.
+
+.. evd:: Several slots of Strata added a third of one request's speed at most, and two slots at the whole context nothing
+   :id: EVD_STRATA_SLOTS_MEASURED
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: TOOL_MODEL_SERVER
+   :observation: Four step-sized requests at once gave 218 tok/s in total on four slots of 65536 tokens against 161 for one, two at once 157 to 196 on two or four slots, and two at once on two slots of 409600 gave 151 against 149 alone.
+
+   The requests and the measuring of ``EVD_STRATA_STEPS_MEASURED``, sent at
+   the same moment, two rounds a figure, the total the sum of each
+   request's speed. Batched slots draft no tokens unless told to; told to,
+   two requests rose from 157 to 185 tok/s on four slots and 196 on two,
+   four stayed at 219. A lone request was as fast with four slots as with
+   one. Each slot holds a whole window: four of 65536 took 1.3 GiB of
+   graphics memory from the experts and 0.64 GiB of pinned memory each, two
+   of 409600 kept 3,704 experts in graphics memory instead of 4,591, read
+   prompts at 4,459 tok/s instead of about 5,700, and Strata's process held
+   45 GB of the machine's 62 GB of memory. Four slots of 409600 were not
+   started, for the memory they would pin.
+
+.. evd:: The issue workflow's message stage ran on Strata in 4.5 s and kept every call's reasoning, tokens and time
+   :id: EVD_STAGE_ON_STRATA
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
+   :observation: With models.toml naming Strata, the message stage's three model steps completed in 4.5 s, its calls taking 855, 2503 and 1047 ms; from a stopped Strata the run took 40.5 s, its first call 36.0 s.
+
+   The inputs of ``EVD_RECORD_HOLDS_REASONING_LIVE``'s run, whose three
+   calls on the preset for small steps took 18.5, 5.0 and 2.5 s. The same
+   prompt tokens were counted, 403, 322 and 408, and the record kept each
+   call's reasoning beside its answer. The first call of the first run
+   waited while the machine started Strata and loaded the model; no request
+   timed out.

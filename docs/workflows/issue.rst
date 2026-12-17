@@ -91,10 +91,11 @@ the local model, its stopgaps, and the flaws its runs have shown.
    unsigned and without the project's hooks (``DEC_WORKFLOW_RUN_COMMITS_UNSIGNED``),
    and never pushed (``RULE_WORKFLOW_RUN_NEVER_PUSHED``).
 
-   ``models.toml`` names the models, the local server's preset for small
-   steps and then its long preset (``DEC_WORKFLOWS_ON_THE_LOCAL_MODEL``,
-   ``DEC_ISSUE_WORKFLOW_ON_TWO_PRESETS``): a step whose request outgrows the
-   first goes on with the second.
+   ``models.toml`` names the one model, the local model as Strata serves it
+   at ``127.0.0.1:9932`` with its whole context
+   (``DEC_WORKFLOWS_ON_THE_LOCAL_MODEL``, ``DEC_ISSUE_WORKFLOW_ON_STRATA``).
+   The machine starts Strata on the first request, which then waits up to a
+   minute, and stops it after ten idle minutes.
    ``fixtures/`` holds small projects with a task each, for trying a change:
    ``sh workflows/issue/fixtures/try.sh FIXTURE NEW/FOLDER`` makes the
    fixture a repository in ``NEW/FOLDER/source`` and runs the workflow on it

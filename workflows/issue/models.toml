@@ -1,8 +1,7 @@
-# The models the stages' one role, `worker`, is played by (DEC_ISSUE_WORKFLOW_ON_TWO_PRESETS).
+# The model the stages' one role, `worker`, is played by (DEC_ISSUE_WORKFLOW_ON_STRATA).
 [models]
 # Priced at nothing, so its calls are not bounded (DEC_LOCAL_MODEL_PRICED_AT_NOTHING).
-steps = { model = "openai::Qwen4-35B-A3B-UD-Q4_K_XL-steps", endpoint = "http://127.0.0.1:9931/v1/", price = { input = 0, output = 0 }, context = 65536, device = "gpu" }
-long = { model = "openai::Qwen4-35B-A3B-UD-Q4_K_XL", endpoint = "http://127.0.0.1:9931/v1/", price = { input = 0, output = 0 }, context = 409600, device = "gpu" }
+local = { model = "openai::Qwen4-35B-A3B-UD-Q4_K_XL", endpoint = "http://127.0.0.1:9932/v1/", price = { input = 0, output = 0 }, context = 409600, device = "gpu" }
 
 [roles]
-worker = ["steps", "long"]
+worker = ["local"]

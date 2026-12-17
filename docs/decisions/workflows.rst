@@ -248,8 +248,8 @@ elsewhere, and none of these changes them.
 
    The maintainer's words of 2026-12-12: "For the local model see the ~
    memories, I want to use the Q4 version with the Q6 table, as configured for
-   dsh." The model the development machine serves, with the preset for small
-   steps ``workflows/issue/models.toml`` names (``EVD_STEPS_PRESET_MEASURED``).
+   dsh." The model the development machine serves, as
+   ``workflows/issue/models.toml`` names it (``DEC_ISSUE_WORKFLOW_ON_STRATA``).
 
    What ``DEC_WORKFLOWS_ON_A_WEAK_MODEL`` held still holds: a workflow is there
    to make a small model do what it could not do in one call, so its worth is
@@ -336,7 +336,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: The issue workflow runs on the preset for small steps, then the long preset
    :id: DEC_ISSUE_WORKFLOW_ON_TWO_PRESETS
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-15
    :supported_by: EVD_STEP_OUTGREW_ITS_MODEL, EVD_SERVER_SWAPS_BETWEEN_REQUESTS, EVD_STEPS_PRESET_MEASURED
    :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
@@ -360,6 +360,50 @@ elsewhere, and none of these changes them.
    Lost: the long preset alone, under which every step generates at 37.9
    instead of 62.7 tok/s; and the preset for small steps alone, the run of
    2026-12-14 that failed.
+
+   Superseded by ``DEC_ISSUE_WORKFLOW_ON_STRATA``: the same model served by
+   another engine generates more than twice as fast at its full context.
+
+.. dec:: The issue workflow runs on the local model as Strata serves it, at its whole context
+   :id: DEC_ISSUE_WORKFLOW_ON_STRATA
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supersedes: DEC_ISSUE_WORKFLOW_ON_TWO_PRESETS
+   :supported_by: EVD_STRATA_STEPS_MEASURED, EVD_STRATA_SLOTS_MEASURED, EVD_STAGE_ON_STRATA
+   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
+   :statement: The issue workflow shall map its role worker to one model, the local model as Strata serves it on the development machine with 409600 tokens of context, one request at a time, on one device and priced at nothing.
+
+   The maintainer's words of 2026-12-17: "you should also change the
+   endpoints to strasa or how it was called"; "also add a config there for
+   the short context and measure it. though if it isn't that much faster, we
+   might want to remove the short context one"; and "you also need to
+   compare the steps preset to the normal strata one. if it isn't
+   substanstially faster just use the normal one and reduce the
+   compmplexity with that".
+
+   The same weights and table as before (``DEC_WORKFLOWS_ON_THE_LOCAL_MODEL``),
+   served by Strata, which the machine starts on the first connection to
+   ``127.0.0.1:9932`` and stops after ten idle minutes. On step-sized
+   requests it generates at 155 to 160 tok/s where the preset for small
+   steps of llama-server's router gave 66 (``EVD_STRATA_STEPS_MEASURED``),
+   and the issue workflow's message stage took 4.5 s instead of about 26 s
+   (``EVD_STAGE_ON_STRATA``). A start of Strata at 65536 tokens was 2 to
+   5 % faster than its start at 409600, within what one start varies
+   between runs, so there is one model and no step outgrows it before
+   409600 tokens. Agconflo sends neither sampling nor reasoning options;
+   Strata gives a request naming none Qwen's sampling for thinking, and the
+   model's chat template thinks.
+
+   One request at a time, as the server is started: the issue workflow
+   sends no two steps at once (Felix-Ruh/agconflo-issues#11). Measured for
+   when it does (``EVD_STRATA_SLOTS_MEASURED``): four slots of 65536 tokens
+   gave four requests 1.35 times the generation of one alone, two slots
+   1.2 times, and two slots of 409600 nothing, while pinning a second
+   window's memory.
+
+   Lost: Strata at 65536 tokens beside it for small steps, a second start of
+   33 to 70 s whenever a request outgrew it, for a few per cent; and
+   llama-server's two presets, at less than half the speed.
 
 .. dec:: The edit stage takes an edit as applied when the command applying it exits 0
    :id: DEC_EDIT_APPLIED_BY_ITS_STATUS
