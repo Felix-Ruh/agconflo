@@ -447,3 +447,31 @@ elsewhere, and none of these changes them.
    that line, or the gate - Agconflo's whole commit hook - would run twice.
 
    Chosen in the review of the plan for Felix-Ruh/agconflo-issues#8.
+
+.. dec:: The issue workflow's model ends an answer at 131,072 tokens
+   :id: DEC_ISSUE_WORKFLOW_CEILING
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_LONGEST_CALL_ON_STRATA, EVD_A_STEP_THOUGHT_TEN_MINUTES, EVD_STRATA_CUTS_AT_MAX_TOKENS
+   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
+   :statement: The issue workflow shall give the model its stages run on a ceiling of 131072 tokens in its model mapping.
+
+   A guard against a call that never ends, set far above what any step
+   needs (``RULE_NO_CAP_ON_THINKING``): at least three times the longest
+   request measured, 29,572 tokens in a whole run on Strata
+   (``EVD_LONGEST_CALL_ON_STRATA``), and the next power of two above that.
+   At the 167 tokens a second that run's longest requests were written at,
+   a call reaching it has run for about 13 minutes. Strata counts the
+   thinking in (``EVD_STRATA_CUTS_AT_MAX_TOKENS``), and it answered requests
+   giving 409,600 and 500,000, its whole context and more, beside a short
+   prompt, so a ceiling refuses no request for the room it leaves the
+   prompt.
+
+   Lost: 65,536, the plan's number of 2026-12-17 and the limit the chat
+   front end on this machine sets, three times the longest request
+   measured until then (``EVD_A_STEP_THOUGHT_TEN_MINUTES``) but only 2.2
+   times the one measured since; and no ceiling, under which a call that
+   never ends holds the run until someone kills it.
+
+   Chosen in the plan for Felix-Ruh/agconflo-issues#10, its number measured
+   again before it was set, as the plan asked.
