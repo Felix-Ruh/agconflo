@@ -454,8 +454,35 @@ asked for.
    - **Only the first such fault reported**, where the validator reports
      every defect at once (``CREQ_RUN_REFUSAL_NAMES_EVERY_DEFECT``).
 
-The requirements ``ARCH_BRANCHES_MEET`` allocates follow, the run scheduler
-defined in ``components/run``.
+The requirements ``ARCH_BRANCHES_MEET`` allocates follow, the topology reader
+defined in ``components/topology`` and the run scheduler in ``components/run``.
+
+.. comp_req:: A binding written with either names each source it lists
+   :id: CREQ_READER_READS_EITHER
+   :derived_from: FEAT_BINDING_TAKES_WHICHEVER
+   :allocated_to: COMP_TOPOLOGY_READER
+   :ears_pattern: event
+   :statement: When a binding is written as a table holding either, Topology reader shall read each entry of its array, an instance's name or a table of from and input, as a source of that binding, in order.
+
+   ``DEC_ALTERNATIVES_IN_ONE_BINDING``: ``either`` stands alone in its table,
+   and each entry is written as a binding naming that source alone would be,
+   a router's input as a table of ``from`` and ``input``, both needed. A key
+   beside ``either``, ``each`` and ``first`` among them, fewer than two
+   entries, an entry neither a name nor such a table, and a table lacking one
+   of the two are refused where they are written
+   (``CREQ_READER_FAULT_LOCATED``). Whether the sources are alternatives is
+   the wiring validator's to say (``CREQ_READER_NAMES_UNRESOLVED``).
+
+   Failure modes:
+
+   - **A source read past**, and the node given nothing on that branch's
+     passes.
+   - **The sources read out of order**, and the document written back, and
+     every defect naming them, listing them otherwise than written.
+   - **A key beside either read past**, and a first context or parts the
+     binding seemed to declare silently dropped.
+   - **One entry accepted**, and a binding naming one source written in a
+     second way that means the same.
 
 .. comp_req:: A node is given the context of the one source made on its pass
    :id: CREQ_SCHEDULER_GIVES_WHICHEVER

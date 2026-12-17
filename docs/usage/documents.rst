@@ -85,6 +85,27 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       node_type = "finish"
       bindings = { draft = { from = "router", input = "draft" } }
 
+.. usage:: An instance after alternative branches reads whichever ran
+   :id: USE_EITHER_INPUT
+   :written_in: workflow
+   :specified_by: CREQ_READER_READS_EITHER, CREQ_SCHEDULER_GIVES_WHICHEVER, CREQ_VALIDATOR_REPORTS_SHARED_SOURCES
+
+   ``either`` lists a source on each branch, each written as a binding naming
+   it alone would be: a name, or a router and its input. On each pass the
+   instance is given the one made. They must be alternatives: no two made on
+   one pass, all under one router, and every branch beneath it that names an
+   instance making one; ``either`` stands alone in its table.
+
+   .. code-block:: toml
+
+      [instances.checker]
+      node_type = "check"
+      bindings = { change = { from = "router", input = "change" } }
+
+      [instances.record]
+      node_type = "record"
+      bindings = { outcome = { either = ["checker", { from = "router", input = "change" }] } }
+
 .. usage:: A binding going back round a loop declares its first context
    :id: USE_LOOP_FIRST
    :written_in: workflow

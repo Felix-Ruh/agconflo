@@ -41,10 +41,10 @@ pub fn write_workflow(
     Ok(())
 }
 
-/// Every shape `definition` holds that a workflow document cannot express,
-/// each named once: two instances under one name, a parameter bound twice, and
-/// more than one output.
-// @Every unwritable shape named before anything is edited,IMPL_WRITER_REFUSE,impl,[CREQ_WRITER_UNWRITABLE_REFUSED],[DEC_NAMES_AS_KEYS, DEC_ONE_OUTPUT_KEY]
+/// Every shape `definition` holds that a workflow document cannot express, each named once: two
+/// instances under one name, a parameter bound twice, a first context or parts beside alternatives,
+/// and more than one output.
+// @Every unwritable shape named before anything is edited,IMPL_WRITER_REFUSE,impl,[CREQ_WRITER_UNWRITABLE_REFUSED],[DEC_NAMES_AS_KEYS, DEC_ONE_OUTPUT_KEY, DEC_ALTERNATIVES_IN_ONE_BINDING]
 fn unwritable_shapes(definition: &WorkflowDefinition) -> Vec<UnwritableShape> {
     let mut shapes = Vec::new();
 
@@ -65,6 +65,12 @@ fn unwritable_shapes(definition: &WorkflowDefinition) -> Vec<UnwritableShape> {
             if !bound.insert(binding.parameter.as_str()) && twice.insert(binding.parameter.as_str())
             {
                 shapes.push(UnwritableShape::RepeatedBinding {
+                    instance: instance.name.clone(),
+                    parameter: binding.parameter.clone(),
+                });
+            }
+            if !binding.alternatives.is_empty() && (binding.first.is_some() || binding.each) {
+                shapes.push(UnwritableShape::BesideAlternatives {
                     instance: instance.name.clone(),
                     parameter: binding.parameter.clone(),
                 });
@@ -209,11 +215,28 @@ fn write_bindings(written: &mut dyn TableLike, bindings: &[Binding]) {
     }
 }
 
-/// What a binding is written as: the name of the instance whose output it carries, or a table of
-/// that instance, the input of it it carries when it takes one, the text of its first context when
-/// it declares one, and `each = true` when it is taken part by part.
-// @A binding written as a name or as a table of from and input,IMPL_WRITER_ROUTED_INPUT,impl,[CREQ_WRITER_WRITES],[DEC_ROUTED_INPUT_BOUND_BY_TABLE, DEC_FIRST_CONTEXT_DECLARED, DEC_EACH_DECLARED_ON_THE_BINDING]
+/// What a binding is written as: the name of the instance whose output it carries, a table of it,
+/// the input taken, the first context's text and `each = true`, as it has them, or for one naming
+/// several sources a table holding `either`, each source written as a binding naming it alone.
+// @A binding written as a name or as a table of from and input,IMPL_WRITER_ROUTED_INPUT,impl,[CREQ_WRITER_WRITES],[DEC_ROUTED_INPUT_BOUND_BY_TABLE, DEC_FIRST_CONTEXT_DECLARED, DEC_EACH_DECLARED_ON_THE_BINDING, DEC_ALTERNATIVES_IN_ONE_BINDING]
 fn bound(binding: &Binding) -> Value {
+    if !binding.alternatives.is_empty() {
+        let mut either = Array::new();
+        for (source, input) in binding.sources() {
+            match input {
+                None => either.push(source),
+                Some(input) => {
+                    let mut table = InlineTable::new();
+                    table.insert("from", Value::from(source));
+                    table.insert("input", Value::from(input));
+                    either.push(Value::InlineTable(table));
+                }
+            }
+        }
+        let mut table = InlineTable::new();
+        table.insert("either", Value::Array(either));
+        return Value::InlineTable(table);
+    }
     if binding.input.is_none() && binding.first.is_none() && !binding.each {
         return Value::from(binding.source.as_str());
     }
@@ -377,6 +400,14 @@ pub enum UnwritableShape {
         /// The parameter bound more than once.
         parameter: String,
     },
+    /// A binding naming several sources also declares a first context or is
+    /// taken part by part, where a document writes `either` alone.
+    BesideAlternatives {
+        /// The instance binding it.
+        instance: String,
+        /// The parameter it fills.
+        parameter: String,
+    },
     /// The definition designates more than one output.
     SeveralOutputs {
         /// Every instance it designates, in its order.
@@ -409,6 +440,13 @@ impl fmt::Display for UnwritableShape {
             } => write!(
                 f,
                 "'{parameter}' of '{instance}' is bound more than once, where a document binds it once"
+            ),
+            Self::BesideAlternatives {
+                instance,
+                parameter,
+            } => write!(
+                f,
+                "'{parameter}' of '{instance}' names several sources and also declares a first context or is taken part by part, where a document writes either alone"
             ),
             Self::SeveralOutputs { designated } => write!(
                 f,
@@ -860,7 +898,7 @@ bindings = { input = \"a\" }
         read_workflow("w.toml", text, &catalogue()).expect("it reads");
     let before = document.to_string();
 
-    // All three shapes at once, and a change made before them.
+    // Every shape at once, and a change made before them.
     definition.name = "renamed".to_owned();
     definition.instances.push(instance("a", "sink", &[]));
     definition.instances[1].bindings.push(Binding {
@@ -871,6 +909,23 @@ bindings = { input = \"a\" }
         each: false,
         alternatives: Vec::new(),
     });
+    let beside = |parameter: &str, first: Option<&str>, each: bool| Binding {
+        parameter: parameter.to_owned(),
+        source: "a".to_owned(),
+        input: None,
+        first: first.map(str::to_owned),
+        each,
+        alternatives: vec![crate::Source {
+            instance: "b".to_owned(),
+            input: None,
+        }],
+    };
+    definition.instances[1]
+        .bindings
+        .push(beside("hint", Some(""), false));
+    definition.instances[1]
+        .bindings
+        .push(beside("more", None, true));
     definition.designated_outputs = vec!["a".to_owned(), "b".to_owned()];
 
     let refused = write_workflow(&mut document, &definition).expect_err("it is refused");
@@ -883,6 +938,14 @@ bindings = { input = \"a\" }
             UnwritableShape::RepeatedBinding {
                 instance: "b".to_owned(),
                 parameter: "input".to_owned(),
+            },
+            UnwritableShape::BesideAlternatives {
+                instance: "b".to_owned(),
+                parameter: "hint".to_owned(),
+            },
+            UnwritableShape::BesideAlternatives {
+                instance: "b".to_owned(),
+                parameter: "more".to_owned(),
             },
             UnwritableShape::SeveralOutputs {
                 designated: vec!["a".to_owned(), "b".to_owned()],
@@ -1039,6 +1102,80 @@ bindings = { input = { from = 's', each = true } }   # one at a time
     );
     assert!(
         written.contains("bindings = { input = { from = \"s\", each = true } }"),
+        "{written}"
+    );
+    assert_eq!(read_back(&document, &catalogue), definition);
+}
+
+#[test]
+fn either_written() {
+    let catalogue = TypeCatalogue::gather(vec![node_type_document(
+        "types.toml",
+        vec![
+            node_type("sink", &[("input", "note")], "note"),
+            node_type("source", &[], "note"),
+            node_type("route", &[("draft", "note")], "note").routing(),
+        ],
+    )])
+    .expect("three distinct types gather");
+    let text = "\
+name = \"w\"
+output = \"j\"
+
+[instances.s]
+node_type = \"source\"
+
+[instances.r]
+node_type = \"route\"
+bindings = { draft = \"s\" }
+branches = { yes = [\"y\"], no = [\"j\"] }
+
+[instances.y]
+node_type = \"sink\"
+bindings = { input = { from = \"r\", input = \"draft\" } }
+
+[instances.j]
+node_type = \"sink\"
+bindings = { input = { either = ['y', { from = 'r', input = 'draft' }] } }   # whichever ran
+";
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+    assert_eq!(definition.instances[3].bindings[0].alternatives.len(), 1);
+
+    // Written back unchanged, the binding is left as written, quotes and
+    // comment and all.
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert_eq!(document.to_string(), text);
+
+    // A source changed, and a new binding naming two: each written whole as
+    // `either`, comment kept, the router's input as a table, and read back.
+    definition.instances[3].bindings[0].alternatives[0] = crate::Source {
+        instance: "s".to_owned(),
+        input: None,
+    };
+    definition
+        .instances
+        .push(instance("k", "sink", &[]).either("input", &[("r", Some("draft")), ("y", None)]));
+    write_workflow(&mut document, &definition).expect("it writes");
+    let written = document.to_string();
+    assert!(
+        written.contains("bindings = { input = { either = [\"y\", \"s\"] } }   # whichever ran"),
+        "{written}"
+    );
+    assert!(
+        written.contains(
+            "bindings = { input = { either = [{ from = \"r\", input = \"draft\" }, \"y\"] } }"
+        ),
+        "{written}"
+    );
+    assert_eq!(read_back(&document, &catalogue), definition);
+
+    // Down to one source, the binding goes back to the name alone.
+    definition.instances[3].bindings[0].alternatives.clear();
+    write_workflow(&mut document, &definition).expect("it writes");
+    let written = document.to_string();
+    assert!(
+        written.contains("bindings = { input = \"y\" }   # whichever ran"),
         "{written}"
     );
     assert_eq!(read_back(&document, &catalogue), definition);

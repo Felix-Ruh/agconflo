@@ -508,3 +508,50 @@ too. Every failure mode listed in
    outstanding resumes to the same activations with the same inputs and the
    same end. The record with the second tally's input changed to the first's
    is refused as diverging at the tally.
+
+.. test_case:: A binding written with either names its sources in order
+   :id: TEST_READER_EITHER_READ
+   :verifies: CREQ_READER_READS_EITHER, CREQ_READER_FAULT_LOCATED
+   :test_kind: error_path
+   :coverage: full
+
+   Two names around a router's input, in an inline table and in a table of
+   its own: three sources read in order, the first as the binding's own, no
+   first context and not taken part by part. Refused, each at its line and
+   column and naming its key: ``each`` beside ``either``, ``from`` beside it,
+   one entry, none, a string where the array goes, a number among the
+   entries, an entry table lacking ``input``, one holding ``each``, and one
+   whose ``from`` is a number; the message of one entry read as a sentence.
+
+   Catches: a source read past; ``each`` or ``first`` beside ``either``
+   dropped; a binding of one source written a second way.
+
+.. test_case:: A binding naming several sources is written as either, and read back
+   :id: TEST_WRITER_EITHER_WRITTEN
+   :verifies: CREQ_WRITER_WRITES
+   :test_kind: positive
+   :coverage: partial
+
+   A document whose binding names a node and a router's input under
+   ``either`` is written back unchanged byte for byte, comment and quotes and
+   all. A source changed, and a new instance naming a router's input and a
+   node, are each written as ``either``, the binding whole with its comment
+   kept, the router's input as a table; down to one source, the binding goes
+   back to the name alone. Each time the document reads back as the
+   definition.
+
+   Catches: alternatives dropped on the way back, which reads back as a node
+   given one branch's context only.
+
+.. test_case:: Branches meeting run end to end through agconflo
+   :id: TEST_COMMAND_BRANCHES_MEET_END_TO_END
+   :verifies: FEAT_BINDING_TAKES_WHICHEVER, FEAT_ALTERNATIVES_CHECKED
+   :test_kind: positive
+   :coverage: full
+
+   A router fixing a draft or not, and a result reading the fix or the
+   router's input under ``either``: ``agconflo check`` passes it, a run on
+   each branch gives the result what that branch made, and the record of
+   each resumes to the same result. With both sources on one branch, the
+   check and a run both refuse it with exit status 4, naming the binding and
+   each source's passes, and the run leaves no record.

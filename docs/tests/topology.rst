@@ -398,11 +398,13 @@ together.
    :test_kind: error_path
    :coverage: partial
 
-   A definition holding two instances under one name, a parameter bound twice and
-   two designated outputs is refused, the refusal names all three shapes, and the
-   document it was to be written into is afterwards the same text byte for byte.
+   A definition holding two instances under one name, a parameter bound twice,
+   a binding naming several sources beside a first context and another beside
+   parts, and two designated outputs is refused, the refusal names every shape,
+   and the document it was to be written into is afterwards the same text byte
+   for byte.
 
-   All three at once, because a writer naming the first it meets and stopping
+   All at once, because a writer naming the first it meets and stopping
    passes a case holding one. And the document is compared afterwards because a
    refusal that comes halfway through an edit leaves a document nobody asked for.
 

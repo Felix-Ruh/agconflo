@@ -147,3 +147,9 @@ alternative branches meeting again (``STKH_BRANCHES_MEET``).
    sources on one branch, one on the run's one pass and two loops side by
    side. The three shapes of loop the engine refuses for want of a restart
    gave word for word the refusals they gave before.
+
+   Measured again on the build, once ``either`` was read, through
+   ``agconflo check``, ``run`` and ``resume``: the same verdict for every
+   shape, in the defect's final wording; the same result on each of the four
+   ways out and in each of the three sequences; each record resumed
+   unchanged.
