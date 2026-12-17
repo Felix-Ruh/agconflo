@@ -126,7 +126,7 @@ elsewhere, and none of these changes them.
    :id: DEC_ISSUE_WORKFLOW_LOOKING_NODES
    :dec_status: accepted
    :decided_on: 2026-12-17
-   :supported_by: EVD_SHELL_CALLS_COUNTED
+   :supported_by: EVD_SHELL_CALLS_COUNTED, EVD_NARROW_NODES_ON_A_FIXTURE
    :concerns: WORKFLOW_ISSUE
    :statement: The issue workflow shall offer each step that looks at the project read, search and list, each a command its stage's manifest fixes, name them in the step's first asking, and offer no step a shell.
 
@@ -155,7 +155,11 @@ elsewhere, and none of these changes them.
    No step tries things out any more. An edit learns from its attempts,
    each applied, built and checked by wired steps; an experiment from its
    attempts too. The experiment's answer is still a command, run once by
-   itself on the check's copy: an experiment has to run code.
+   itself on the check's copy: an experiment has to run code. Measured on a
+   fixture, a whole run then committed in 71 min where it had taken 81, all
+   its fixes made, while its checks took 31 attempts where 17 had taken one
+   each and 2 of 16 settled nothing (``EVD_NARROW_NODES_ON_A_FIXTURE``). The
+   experiment trying its command first is Felix-Ruh/agconflo-issues#43.
 
    A profile naming a graph adds a fourth node to all nine
    (``DEC_ISSUE_WORKFLOW_GRAPH_NODE``).
