@@ -743,3 +743,76 @@ component requirement whose subject is anything else.
      model given the time its refusals took as well.
    - **A replayed exchange timed again.** A resumed run's record holding
      another time than the call took.
+
+.. comp_req:: A mapping gives each chat model's ceiling
+   :id: CREQ_MODEL_MAP_READS_CEILINGS
+   :derived_from: FEAT_MODEL_CALL_CEILING, FEAT_RUNNER_REFUSES_BEFORE_RUNNING
+   :allocated_to: COMP_MODEL_MAP
+   :ears_pattern: event
+   :statement: When a model mapping is read, Model map shall give the roster the max_tokens a chat model's table gives as a whole number from 1 to 4294967295, and refuse the mapping at any other or at one a decisions model is given.
+
+   ``max_tokens`` on a model's table, optional; a model without one is sent
+   none (``DEC_CEILING_ON_THE_MODEL``).
+
+   Failure modes:
+
+   - **A ceiling of 0, a fraction or one past what a request can name
+     read.** A model no call of which can answer, or a ceiling cut down to
+     another number than the person wrote.
+   - **A decisions model's ceiling read and ignored.** A setting that does
+     nothing.
+
+.. comp_req:: A request is sent with its model's ceiling
+   :id: CREQ_ROSTER_SENDS_THE_CEILING
+   :derived_from: FEAT_MODEL_CALL_CEILING
+   :allocated_to: COMP_MODEL_ROSTER
+   :ears_pattern: ubiquitous
+   :statement: Model roster shall send each request to a chat model with that model's ceiling as the most tokens its answer may take, and with none where the model has none.
+
+   As ``max_tokens``, in OpenAI's format and in Anthropic's
+   (``DEC_CEILING_ON_THE_MODEL``).
+
+   Failure modes:
+
+   - **Not sent.** The model writes on past the ceiling the person set.
+   - **Sent for a model without one.** A model given a limit nobody set.
+   - **Another model's ceiling sent.** A role of several models bounded by
+     the wrong one.
+
+.. comp_req:: An answer stopped at its model's ceiling fails the call
+   :id: CREQ_ROSTER_TELLS_CEILING_REACHED
+   :derived_from: FEAT_MODEL_CALL_CEILING
+   :allocated_to: COMP_MODEL_ROSTER
+   :ears_pattern: unwanted
+   :statement: If a chat model with a ceiling answers a request with an answer stopped at its token limit, then Model roster shall fail the call carrying the role, the model, the ceiling and the tokens its provider reported.
+
+   ``DEC_CEILING_REACHED_FAILS``. An answer stopped at a limit of the
+   provider's own, from a model without a ceiling, is handed on as before.
+
+   Failure modes:
+
+   - **The cut answer handed on.** A step reads the first tokens of what
+     the model was thinking as its answer.
+   - **An answer ending under the ceiling failed.** A whole answer thrown
+     away.
+   - **The model without a ceiling failed.** A run that worked before
+     fails now.
+   - **A stop under the ceiling said to be at it.** A person raises a
+     ceiling that was never reached, where another limit stopped the
+     answer.
+
+.. comp_req:: A call failed at its ceiling is counted before the activation fails
+   :id: CREQ_HOST_COUNTS_A_CUT_CALL
+   :derived_from: FEAT_MODEL_CALL_CEILING, FEAT_PRICED_CALLS_BOUNDED
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: unwanted
+   :statement: If a model call fails at its model's ceiling, then Script host shall count the tokens the call took toward the run's spending at that model's price before it fails the activation.
+
+   The provider charged for what it wrote before it stopped. Where it
+   reported no tokens, nothing is counted, and the activation fails all the
+   same.
+
+   Failure modes:
+
+   - **Not counted.** A run whose calls stop at their ceiling spends past
+     its limit without the limit seeing it.

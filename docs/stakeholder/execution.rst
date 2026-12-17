@@ -598,3 +598,22 @@ run one. Several of these constrain each other, or a goal in
    the other: provenance traces the bytes a node was given, and a model's
    reasoning is given to no node; a run could keep every reasoning and still
    lose where an input came from.
+
+.. stkh_req:: A model call that never ends is ended at a ceiling the person sets
+   :id: STKH_CALL_CEILING
+   :stakeholder: user
+   :statement: Agconflo shall let the person running a workflow set for each model the most tokens one of its answers may take, and end a call that reaches it saying which ceiling it reached.
+
+   A call that never comes back holds its run until someone kills it, and
+   nothing in a run bounds one call: a step asked for four lines thought for
+   588 s and 21,974 tokens before it answered, sent with no request option
+   at all (``EVD_A_STEP_THOUGHT_TEN_MINUTES``). The issue workflow was shown
+   to need it, which makes it a goal without asking
+   (``STKH_ENGINE_FROM_WORKFLOW_NEEDS``). In the maintainer's narrowing of
+   2026-12-12 it is a guard set far above what any step needs, and never a
+   way to make a step think less (``RULE_NO_CAP_ON_THINKING``).
+
+   It is separate from ``STKH_CALLS_BOUNDED_BY_COST`` because either can
+   hold without the other: the calls of a model that costs nothing are left
+   unbounded by cost, and a run bounded by what it spends can still wait for
+   ever on one call that is not charged until it ends.

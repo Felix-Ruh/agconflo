@@ -881,7 +881,7 @@ fn counted(completing: &Completing, price: Option<Price>) -> LuaResult<()> {
 /// The answer to `parts` offering `offered` for `role`, from the first model
 /// `step` does not know too small and on after each refusal for length, with
 /// the models that refused - or the error ending the activation.
-// @A request refused for its length sent on to the next model,IMPL_HOST_MOVES_ON,impl,[CREQ_HOST_MOVES_ON, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_SPEND_LIMIT, CREQ_HOST_MODEL_FAILURE, CREQ_HOST_HOLDS_THE_DEVICE],[DEC_MOVE_ON_IN_THE_SAME_CALL, DEC_FIRST_MODEL_NOT_KNOWN_TOO_SMALL, DEC_PRICES_PER_MODEL, DEC_EVERY_TURN_COUNTED, DEC_SWITCHED_PER_DEVICE]
+// @A request refused for its length sent on to the next model,IMPL_HOST_MOVES_ON,impl,[CREQ_HOST_MOVES_ON, CREQ_HOST_MODEL_CALL_LIMIT, CREQ_HOST_SPEND_LIMIT, CREQ_HOST_MODEL_FAILURE, CREQ_HOST_HOLDS_THE_DEVICE, CREQ_HOST_COUNTS_A_CUT_CALL],[DEC_MOVE_ON_IN_THE_SAME_CALL, DEC_FIRST_MODEL_NOT_KNOWN_TOO_SMALL, DEC_PRICES_PER_MODEL, DEC_EVERY_TURN_COUNTED, DEC_SWITCHED_PER_DEVICE]
 async fn asked(
     completing: &Completing,
     role: &str,
@@ -931,7 +931,19 @@ async fn asked(
                     message,
                 });
             }
-            Err(failure) => return Err(completing.fail(ScriptFailure::ModelFailed(failure))),
+            Err(failure) => {
+                if let (
+                    ModelFailure::Ceiling {
+                        tokens: Some(tokens),
+                        ..
+                    },
+                    Some(price),
+                ) = (&failure, price)
+                {
+                    roster.spend(price.of(*tokens));
+                }
+                return Err(completing.fail(ScriptFailure::ModelFailed(failure)));
+            }
         }
     }
 }
@@ -2295,6 +2307,33 @@ fn unpriceable_call_fails() {
         Some(("first", "hello")),
     ));
     assert_eq!(result, "hello ok ok ok");
+}
+
+#[cfg(test)]
+#[test]
+fn cut_call_counted_then_failed() {
+    // The cut call takes one token each way, at a million for a million: two.
+    let stub = crate::models::Stub::replying(vec![crate::models::Reply::text("half").cut()]);
+    let price = crate::Price {
+        input: 1_000_000.0,
+        output: 1_000_000.0,
+    };
+    let roster = drafting(&stub)
+        .priced("openai::m", price)
+        .capped("openai::m", 64)
+        .spending_at_most(5.0);
+    match first_fails_calling(&asking_times(3), &roster) {
+        ScriptFailure::ModelFailed(crate::ModelFailure::Ceiling { model, ceiling, .. }) => {
+            assert_eq!((model.as_str(), ceiling), ("openai::m", 64));
+        }
+        other => panic!("a call cut at its ceiling fails as such, not {other:?}"),
+    }
+    assert_eq!(
+        roster.spent(),
+        2.0,
+        "the cut call is counted before the step fails"
+    );
+    assert_eq!(stub.requests().len(), 1, "nothing is asked after it");
 }
 
 #[cfg(test)]

@@ -333,3 +333,19 @@ what the engine refused, and how the model's server can be set for it.
    a profile is the person's to set (``DEC_GRANTS_NARROW_BY_DEFAULT``), so a
    sentence about the network is false for one profile or the other. Not
    measured: whether a step went wrong for it (Felix-Ruh/agconflo-issues#32).
+
+.. evd:: A whole run on Strata wrote at most 29,572 tokens in one request
+   :id: EVD_LONGEST_CALL_ON_STRATA
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
+   :observation: The issue workflow on the wrap fixture made 731 model requests on Strata in 80 min; the longest wrote 29,572 tokens in 177 s, a review step of the suspect stage, the next two 27,452 and 23,232.
+
+   Run with ``fixtures/try.sh wrap`` from ``main`` at f14c5cc. Its stages
+   from the fifth check of a suspicion on ran on the next commit's binary,
+   which sends the same requests for a mapping without ``max_tokens``. The
+   six longest requests were all in the suspect stage, whose questions are
+   asked over the whole change, at about 167 tokens a second. On the
+   earlier server the longest request measured was 21,974 tokens
+   (``EVD_A_STEP_THOUGHT_TEN_MINUTES``). The run ended committed, with 2 of
+   its changes caught by no test.

@@ -555,3 +555,60 @@ not exist yet.
    wait for the device and each refusal, so the number no longer says how
    long the model took; and a fraction of a second, which the record's
    numbers, written as digits, do not hold.
+
+.. dec:: A model's ceiling is written on its table in the mapping, and unset by default
+   :id: DEC_CEILING_ON_THE_MODEL
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_A_STEP_THOUGHT_TEN_MINUTES, EVD_STRATA_CUTS_AT_MAX_TOKENS
+   :statement: Agconflo shall read a chat model's ceiling from max_tokens on its table in the model mapping, a whole number from 1 to 4294967295, send it with each request to that model, and send none for a model given none.
+
+   How long a model may write is the model's and the machine's, like its
+   ``context`` and its ``device``, and a role is a list of models tried in
+   turn, each of which may need its own. One option, the most tokens an
+   answer may take with its thinking: nothing measured asks for another,
+   and the mapping refuses keys it does not read, so one can be added on its
+   own evidence. The largest number is ``genai``'s, which takes the ceiling
+   as a 32-bit count and writes it into the request as the provider names
+   it: ``max_tokens``, or ``max_completion_tokens`` for OpenAI's models
+   that refuse the first. Unset, a request carries none, as every request did
+   before, since a ceiling is a guard set far above what a step needs
+   (``RULE_NO_CAP_ON_THINKING``). A decisions model's endpoint takes no such
+   option, and its entry is refused one. The local server honours the
+   ceiling with the thinking counted in (``EVD_STRATA_CUTS_AT_MAX_TOKENS``).
+
+   Lost: a ceiling per role, which would have to turn a role's list into a
+   table for one option; a reasoning effort or budget, which the
+   maintainer's objection of 2026-12-12 rules out and nothing measured
+   asks for; and a default ceiling, a number nobody chose that would end
+   the longest calls of a working step (``EVD_A_STEP_THOUGHT_TEN_MINUTES``).
+
+.. dec:: A call whose answer stopped at its ceiling fails, its tokens counted first
+   :id: DEC_CEILING_REACHED_FAILS
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_STRATA_CUTS_AT_MAX_TOKENS
+   :statement: Agconflo shall fail a model call whose answer stopped at its model's ceiling with a failure naming the model and the ceiling, its tokens counted toward the run's spending first.
+
+   An answer cut at its ceiling is at best its own beginning: of the 64
+   tokens the local server wrote under a ceiling of 64, 58 and then 48 were
+   thinking, and the answer was the first 8 lines of 200
+   (``EVD_STRATA_CUTS_AT_MAX_TOKENS``). Handed on, it is read as if whole,
+   or refused for its form and asked again, which thinks as long again. A
+   failure of its own says which bound was reached (``STKH_TYPED_FAILURE``).
+   The provider charged for what was written, so the spending counts it;
+   the call leaves no exchange, so a resumed run does not count it again
+   where an item's failure was kept (Felix-Ruh/agconflo-issues#41).
+   The stop is read from ``genai``'s stop reason, which reads OpenAI's
+   ``length`` and Anthropic's ``max_tokens`` alike. An answer stopped by a
+   limit of the provider's own, for a model given no ceiling, is handed on
+   as before. One stopped under its ceiling, by another limit such as the
+   model's context running out, fails the same, and its failure says it
+   stopped under the ceiling, so that nobody raises a ceiling that was not
+   reached.
+
+   Lost: the cut answer handed to the script, the start of an answer read
+   as if it were all of it; the cut answer handed on marked as cut, a new
+   answer for the script host to give for one guard; and every answer
+   stopped at a limit failed, ceiling or not, which fails runs that worked
+   before for a limit nobody set.

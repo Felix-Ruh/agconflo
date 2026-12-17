@@ -29,13 +29,15 @@ pub struct Roster {
 }
 
 /// One model the caller defined: what kind it is and how it is reached, and
-/// its price, the tokens it holds and its device where the caller gave them.
+/// its price, the tokens it holds, its device and the most tokens one of its
+/// answers may take, where the caller gave them.
 #[derive(Clone, Debug)]
 struct Model {
     kind: Kind,
     price: Option<Price>,
     context: Option<u64>,
     device: Option<String>,
+    ceiling: Option<u32>,
 }
 
 /// Each device the caller named, its models loaded one at a time, and a wake
@@ -206,6 +208,7 @@ impl Roster {
             price: None,
             context: None,
             device: None,
+            ceiling: None,
         };
         self.models.insert(name.to_owned(), model);
         self
@@ -226,6 +229,7 @@ impl Roster {
             price: None,
             context: None,
             device: None,
+            ceiling: None,
         };
         self.models.insert(name.to_owned(), model);
         self
@@ -319,6 +323,21 @@ impl Roster {
     fn fits(&self, name: &str, step: &Step) -> bool {
         let context = self.models.get(name).and_then(|model| model.context);
         !step.refused.contains(name) && context.is_none_or(|tokens| tokens > step.known)
+    }
+
+    /// The same roster, each answer of the model `name` taking at most
+    /// `tokens` tokens; a name no model is defined under is left as it is.
+    pub fn capped(mut self, name: &str, tokens: u32) -> Self {
+        if let Some(model) = self.models.get_mut(name) {
+            model.ceiling = Some(tokens);
+        }
+        self
+    }
+
+    /// The most tokens an answer of the model defined as `name` may take,
+    /// where the caller said.
+    pub fn ceiling(&self, name: &str) -> Option<u32> {
+        self.models.get(name).and_then(|model| model.ceiling)
     }
 
     /// The same roster, the model `name` loaded on `device`, one at a time
@@ -531,7 +550,7 @@ impl Roster {
     /// Send the model defined as `model`, for `role`, the parts of `window` as
     /// their messages and `offer` as tools, and return what it answered - or
     /// the failure: the provider's, or that it holds no request so long.
-    // @One model and every part as it is,IMPL_MODELS_CALL,impl,[CREQ_ROSTER_ROLE_TO_MODEL, CREQ_ROSTER_CONTEXTS_WHOLE, CREQ_ROSTER_UNMAPPED_ROLE, CREQ_ROSTER_PROVIDER_FAILURE, CREQ_ROSTER_ANSWER_AS_SENT, CREQ_ROSTER_REPORTS_TOKENS, CREQ_ROSTER_SAYS_WHICH_MODEL, CREQ_ROSTER_TELLS_TOO_LONG, CREQ_ROSTER_REPORTS_REASONING, CREQ_ROSTER_TIMES_THE_REQUEST],[DEC_WINDOW_IS_A_CONTEXT, DEC_ANSWER_AS_SENT, DEC_MODELS_BY_ROLE, DEC_RECORD_HOLDS_THE_MODEL, DEC_TOO_LONG_READ_FROM_THE_ANSWER, DEC_REASONING_AS_SENT, DEC_CALL_TIMED_BY_THE_ENGINE]
+    // @One model and every part as it is,IMPL_MODELS_CALL,impl,[CREQ_ROSTER_ROLE_TO_MODEL, CREQ_ROSTER_CONTEXTS_WHOLE, CREQ_ROSTER_UNMAPPED_ROLE, CREQ_ROSTER_PROVIDER_FAILURE, CREQ_ROSTER_ANSWER_AS_SENT, CREQ_ROSTER_REPORTS_TOKENS, CREQ_ROSTER_SAYS_WHICH_MODEL, CREQ_ROSTER_TELLS_TOO_LONG, CREQ_ROSTER_REPORTS_REASONING, CREQ_ROSTER_TIMES_THE_REQUEST, CREQ_ROSTER_SENDS_THE_CEILING],[DEC_WINDOW_IS_A_CONTEXT, DEC_ANSWER_AS_SENT, DEC_MODELS_BY_ROLE, DEC_RECORD_HOLDS_THE_MODEL, DEC_TOO_LONG_READ_FROM_THE_ANSWER, DEC_REASONING_AS_SENT, DEC_CALL_TIMED_BY_THE_ENGINE, DEC_CEILING_ON_THE_MODEL]
     pub(crate) async fn send_to(
         &self,
         role: &str,
@@ -557,7 +576,10 @@ impl Roster {
         if !offer.is_empty() {
             request = request.with_tools(offer.iter().map(tool).collect::<Vec<_>>());
         }
-        let options = ChatOptions::default().with_capture_raw_body(true);
+        let mut options = ChatOptions::default().with_capture_raw_body(true);
+        if let Some(ceiling) = model.ceiling {
+            options = options.with_max_tokens(ceiling);
+        }
         let sent = std::time::Instant::now();
         let result = self.client.exec_chat(called, request, Some(&options)).await;
         let milliseconds = elapsed_milliseconds(sent);
@@ -573,6 +595,14 @@ impl Roster {
                         .map(|(input, output)| Tokens { input, output }),
                     _ => None,
                 };
+                if let Some(ceiling) = cut(&response, model.ceiling) {
+                    return Err(ModelFailure::Ceiling {
+                        role: role.to_owned(),
+                        model: name.to_owned(),
+                        ceiling,
+                        tokens,
+                    });
+                }
                 let calls = returned_calls(&response.tool_calls());
                 let reasoning = match response.captured_raw_body.as_ref() {
                     Some(raw) if raw["choices"][0]["message"].is_object() => reasoning_as_sent(raw),
@@ -967,6 +997,14 @@ fn elapsed_milliseconds(sent: std::time::Instant) -> u64 {
     u64::try_from(sent.elapsed().as_millis()).unwrap_or(u64::MAX)
 }
 
+/// Where `ceiling` is set and `response` stopped at the most tokens it may
+/// take, that ceiling; `None` otherwise, and for a model without a ceiling.
+// @An answer stopped at its model's ceiling told apart,IMPL_MODELS_CEILING,impl,[CREQ_ROSTER_TELLS_CEILING_REACHED],[DEC_CEILING_REACHED_FAILS]
+fn cut(response: &genai::chat::ChatResponse, ceiling: Option<u32>) -> Option<u32> {
+    use genai::chat::StopReason;
+    ceiling.filter(|_| matches!(response.stop_reason, Some(StopReason::MaxTokens(_))))
+}
+
 /// Where `error` is a model's answer that a request is too long for it, the
 /// request's tokens as the answer reports them, if it does; `None` otherwise.
 // @A request too long told by its answer's error type,IMPL_MODELS_TOO_LONG,impl,[CREQ_ROSTER_TELLS_TOO_LONG],[DEC_TOO_LONG_READ_FROM_THE_ANSWER]
@@ -1081,6 +1119,18 @@ pub enum ModelFailure {
         /// What is known of the request's size, in tokens.
         tokens: u64,
     },
+    /// The model stopped its answer at the most tokens an answer of it may
+    /// take, and the answer was not used.
+    Ceiling {
+        /// The role the script called.
+        role: String,
+        /// The name the caller defined the model under.
+        model: String,
+        /// The most tokens an answer of the model may take.
+        ceiling: u32,
+        /// The tokens the call took, where its provider reported them.
+        tokens: Option<Tokens>,
+    },
 }
 
 impl fmt::Display for ModelFailure {
@@ -1136,6 +1186,25 @@ impl fmt::Display for ModelFailure {
             Self::Outgrown { role, tokens } => write!(
                 f,
                 "no model the role {role} is mapped to holds a request of more than {tokens} tokens"
+            ),
+            Self::Ceiling {
+                role,
+                model,
+                ceiling,
+                tokens: Some(tokens),
+            } if tokens.output < u64::from(*ceiling) => write!(
+                f,
+                "the model {model} for {role} stopped at a limit after {} tokens, under its ceiling of {ceiling}, before it finished its answer",
+                tokens.output
+            ),
+            Self::Ceiling {
+                role,
+                model,
+                ceiling,
+                ..
+            } => write!(
+                f,
+                "the model {model} for {role} reached its ceiling of {ceiling} tokens before it finished its answer"
             ),
         }
     }
@@ -1280,6 +1349,7 @@ pub(crate) struct Reply {
     refused: Option<(u16, String)>,
     reasoning: Option<String>,
     delay: std::time::Duration,
+    cut: bool,
 }
 
 #[cfg(test)]
@@ -1293,7 +1363,15 @@ impl Reply {
             refused: None,
             reasoning: None,
             delay: std::time::Duration::ZERO,
+            cut: false,
         }
+    }
+
+    /// The same reply, stopped at the most tokens its request allowed: `length`
+    /// in OpenAI's format, `max_tokens` in Anthropic's.
+    pub(crate) fn cut(mut self) -> Self {
+        self.cut = true;
+        self
     }
 
     /// The same reply, sending `reasoning` beside the answer: as llama.cpp's
@@ -1373,7 +1451,9 @@ impl Reply {
                 })
                 .collect();
         }
-        let finish = if self.calls.is_empty() {
+        let finish = if self.cut {
+            "length"
+        } else if self.calls.is_empty() {
             "stop"
         } else {
             "tool_calls"
@@ -1405,7 +1485,9 @@ impl Reply {
                 serde_json::json!({"type": "tool_use", "id": id, "name": name, "input": input}),
             );
         }
-        let stop = if self.calls.is_empty() {
+        let stop = if self.cut {
+            "max_tokens"
+        } else if self.calls.is_empty() {
             "end_turn"
         } else {
             "tool_use"
@@ -2850,4 +2932,120 @@ fn chosen_held_model_kept() {
             "a call keeps the held model it chose, serving, over another held one"
         );
     });
+}
+
+#[cfg(test)]
+#[test]
+fn ceiling_sent_as_max_tokens() {
+    let stub = Stub::answering(200, "answered");
+    let roster = Roster::new(client_for(&stub.base))
+        .chat("capped", "openai::capped")
+        .chat("claude", "anthropic::claude")
+        .chat("open", "openai::open")
+        .capped("capped", 512)
+        .capped("claude", 2048)
+        .role("short", &["capped"])
+        .role("review", &["claude"])
+        .role("free", &["open"]);
+    let prompt = note(&mut IdSource::new(), "note", "question");
+
+    for role in ["short", "review", "free"] {
+        assert_eq!(block(roster.call(role, &prompt)), Ok("answered".to_owned()));
+    }
+    let sent: Vec<Option<u64>> = stub
+        .requests()
+        .iter()
+        .map(|(_, body)| body["max_tokens"].as_u64())
+        .collect();
+    assert_eq!(sent, [Some(512), Some(2048), None]);
+    let open = &stub.requests()[2].1;
+    assert!(open.get("max_completion_tokens").is_none(), "{open}");
+}
+
+#[cfg(test)]
+#[test]
+fn answer_at_its_ceiling_fails() {
+    let prompt = note(&mut IdSource::new(), "note", "question");
+    for model in ["openai::m", "anthropic::m"] {
+        let stub = Stub::replying(vec![
+            Reply::text("half an ans").cut(),
+            Reply::text("half an ans").cut(),
+            Reply::text("whole"),
+        ]);
+        let capped = Roster::new(client_for(&stub.base))
+            .chat("m", model)
+            .capped("m", 64)
+            .role("asking", &["m"]);
+        let failure = block(capped.call("asking", &prompt)).expect_err("cut at its ceiling");
+        assert_eq!(
+            failure,
+            ModelFailure::Ceiling {
+                role: "asking".to_owned(),
+                model: "m".to_owned(),
+                ceiling: 64,
+                tokens: Some(Tokens {
+                    input: 1,
+                    output: 1
+                }),
+            },
+            "{model}"
+        );
+        assert_eq!(
+            failure.to_string(),
+            "the model m for asking stopped at a limit after 1 tokens, under its ceiling of 64, before it finished its answer",
+            "{model}: stopped under its ceiling, by another limit"
+        );
+
+        let uncapped = Roster::new(client_for(&stub.base)).map("asking", model);
+        assert_eq!(
+            block(uncapped.call("asking", &prompt)),
+            Ok("half an ans".to_owned()),
+            "{model}: a model without a ceiling hands on what it was sent, as before"
+        );
+        assert_eq!(
+            block(capped.call("asking", &prompt)),
+            Ok("whole".to_owned()),
+            "{model}: an answer ending under its ceiling is used"
+        );
+    }
+
+    let stub = Stub::replying(vec![
+        Reply::text("")
+            .call("c1", "lookup", "{\"query\": \"x\"}")
+            .cut(),
+    ]);
+    let capped = Roster::new(client_for(&stub.base))
+        .chat("m", "openai::m")
+        .capped("m", 64)
+        .role("asking", &["m"]);
+    let mut source = IdSource::new();
+    let offered = lookup_offered(&mut source, "looks a word up");
+    let window = [Part::User(note(&mut source, "note", "question"))];
+    assert!(
+        matches!(
+            block(capped.send("asking", &window, &[offered])),
+            Err(ModelFailure::Ceiling { .. })
+        ),
+        "a call cut while it was being written is no call"
+    );
+
+    let reached = |tokens| ModelFailure::Ceiling {
+        role: "asking".to_owned(),
+        model: "m".to_owned(),
+        ceiling: 64,
+        tokens,
+    };
+    for tokens in [
+        Some(Tokens {
+            input: 9,
+            output: 64,
+        }),
+        None,
+    ] {
+        assert_eq!(
+            reached(tokens).to_string(),
+            "the model m for asking reached its ceiling of 64 tokens before it finished its answer",
+            "{tokens:?}"
+        );
+    }
 }

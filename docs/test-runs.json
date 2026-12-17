@@ -633,6 +633,15 @@
           "title": "agconflo-lua host::bad_questions_refused",
           "type": "test_run"
         },
+        "RUN_HOST_CUT_CALL_COUNTED_THEN_FAILED": {
+          "executes": [
+            "TEST_HOST_CUT_CALL_COUNTED_THEN_FAILED"
+          ],
+          "id": "RUN_HOST_CUT_CALL_COUNTED_THEN_FAILED",
+          "test_outcome": "passed",
+          "title": "agconflo-lua host::cut_call_counted_then_failed",
+          "type": "test_run"
+        },
         "RUN_HOST_DECISIONS_COUNTED": {
           "executes": [
             "TEST_HOST_DECISIONS_COUNTED"
@@ -1056,6 +1065,15 @@
           "title": "agconflo-core lineage::reaches_each_once",
           "type": "test_run"
         },
+        "RUN_MODELS_ANSWER_AT_ITS_CEILING_FAILS": {
+          "executes": [
+            "TEST_MODELS_ANSWER_AT_ITS_CEILING_FAILS"
+          ],
+          "id": "RUN_MODELS_ANSWER_AT_ITS_CEILING_FAILS",
+          "test_outcome": "passed",
+          "title": "agconflo-lua models::answer_at_its_ceiling_fails",
+          "type": "test_run"
+        },
         "RUN_MODELS_ANSWER_KEPT_AS_SENT": {
           "executes": [
             "TEST_MODELS_ANSWER_KEPT_AS_SENT"
@@ -1090,6 +1108,15 @@
           "id": "RUN_MODELS_CALLS_RETURNED_AS_SENT",
           "test_outcome": "passed",
           "title": "agconflo-lua models::calls_returned_as_sent",
+          "type": "test_run"
+        },
+        "RUN_MODELS_CEILING_SENT_AS_MAX_TOKENS": {
+          "executes": [
+            "TEST_MODELS_CEILING_SENT_AS_MAX_TOKENS"
+          ],
+          "id": "RUN_MODELS_CEILING_SENT_AS_MAX_TOKENS",
+          "test_outcome": "passed",
+          "title": "agconflo-lua models::ceiling_sent_as_max_tokens",
           "type": "test_run"
         },
         "RUN_MODELS_CHOSEN_BY_WHAT_IS_KNOWN": {
@@ -1342,6 +1369,15 @@
           "id": "RUN_MODEL_MAP_BAD_ROLE_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-runner model_map::bad_role_refused",
+          "type": "test_run"
+        },
+        "RUN_MODEL_MAP_CEILINGS_READ": {
+          "executes": [
+            "TEST_MODEL_MAP_CEILINGS_READ"
+          ],
+          "id": "RUN_MODEL_MAP_CEILINGS_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-runner model_map::ceilings_read",
           "type": "test_run"
         },
         "RUN_MODEL_MAP_CONTEXTS_READ": {

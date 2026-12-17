@@ -260,6 +260,9 @@ pub fn read_models(
         if let Some(device) = &model.device {
             roster = roster.on(&model.name, device);
         }
+        if let Some(tokens) = model.ceiling {
+            roster = roster.capped(&model.name, tokens);
+        }
     }
     for role in &roles {
         let names: Vec<&str> = role.models.iter().map(String::as_str).collect();
@@ -282,13 +285,14 @@ pub fn read_models(
 }
 
 /// One model as the mapping defines it: its name, what it is and where it is
-/// reached, and its price where it has one.
+/// reached, and its price, context, device and ceiling where it has them.
 struct Model {
     name: String,
     kind: Kind,
     price: Option<Price>,
     context: Option<u64>,
     device: Option<String>,
+    ceiling: Option<u32>,
 }
 
 /// A chat model at its target, or a decisions model at its endpoint with its
@@ -414,6 +418,7 @@ fn model(
                     "price",
                     "context",
                     "device",
+                    "max_tokens",
                 ],
             )
             .map_err(mapping)?;
@@ -425,7 +430,7 @@ fn model(
                         fault: DecisionsFault::Priced,
                     });
                 }
-                for unread in ["context", "device"] {
+                for unread in ["context", "device", "max_tokens"] {
                     if let Some(item) = entry.get(unread) {
                         return Err(ModelsFault::Mapping {
                             place: toml.place(item.span()),
@@ -473,6 +478,11 @@ fn model(
         })
         .transpose()
         .map_err(mapping)?;
+    let ceiling = item
+        .as_table_like()
+        .and_then(|entry| entry.get("max_tokens"))
+        .map(|written| ceiling(toml, written, &path(key, "max_tokens")))
+        .transpose()?;
 
     let written = toml.string(model, &model_key).map_err(mapping)?;
     let (adapter, model_name) = provider(written).ok_or_else(|| ModelsFault::UnknownProvider {
@@ -507,7 +517,25 @@ fn model(
         price,
         context,
         device,
+        ceiling,
     })
+}
+
+/// The ceiling `item`, under `key`, gives: a whole number of tokens from 1 to
+/// the most a request can name - or the fault naming what it is instead.
+// @A model's ceiling read as its tokens,IMPL_MODEL_MAP_CEILING,impl,[CREQ_MODEL_MAP_READS_CEILINGS],[DEC_CEILING_ON_THE_MODEL]
+fn ceiling(toml: &Toml<'_>, item: &toml_edit::Item, key: &[String]) -> Result<u32, ModelsFault> {
+    match item.as_integer().map(u32::try_from) {
+        Some(Ok(tokens)) if tokens > 0 => Ok(tokens),
+        _ => Err(ModelsFault::Mapping {
+            place: toml.place(item.span()),
+            fault: KeyFault::WrongKind {
+                key: key.to_vec(),
+                expected: "a whole number of tokens from 1 to 4294967295",
+                found: item.to_string().trim().to_owned(),
+            },
+        }),
+    }
 }
 
 /// The context `item`, under `key`, gives: a whole number of tokens above 0 -
@@ -693,6 +721,7 @@ fn decider(
         price: None,
         context: None,
         device: None,
+        ceiling: None,
     })
 }
 
@@ -1498,6 +1527,61 @@ fn contexts_read() {
             ..
         }) => assert_eq!(key, ["models", "jev", "context"]),
         other => panic!("expected a decisions model's context refused, got {other:?}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn ceilings_read() {
+    let scratch = Scratch::new("ceilings_read");
+    let map = mapped(
+        &scratch,
+        "[models]\nlocal = { model = \"openai::l\", max_tokens = 65536 }\nwide = { model = \"openai::w\", max_tokens = 4294967295 }\nopen = \"openai::o\"\n[roles]\nworker = [\"local\", \"wide\", \"open\"]\n",
+    )
+    .expect("the mapping reads");
+    let roster = map.roster();
+    assert_eq!(
+        [
+            roster.ceiling("local"),
+            roster.ceiling("wide"),
+            roster.ceiling("open")
+        ],
+        [Some(65_536), Some(u32::MAX), None]
+    );
+
+    for (value, found) in [
+        ("0", "0"),
+        ("-1", "-1"),
+        ("4294967297", "4294967297"),
+        ("1.5", "1.5"),
+        ("\"64k\"", "\"64k\""),
+    ] {
+        let text = format!(
+            "[models]\nlocal = {{ model = \"openai::l\", max_tokens = {value} }}\n[roles]\nworker = [\"local\"]\n"
+        );
+        match mapped(&scratch, &text) {
+            Err(ModelsFault::Mapping {
+                place,
+                fault:
+                    KeyFault::WrongKind {
+                        key, found: got, ..
+                    },
+            }) => {
+                assert_eq!(place.line, 2, "{value}");
+                assert_eq!(key, ["models", "local", "max_tokens"], "{value}");
+                assert_eq!(got, found, "{value}");
+            }
+            other => panic!("expected the ceiling {value} refused, got {other:?}"),
+        }
+    }
+
+    let deciding = "[models]\njev = { decisions = \"~d\", endpoint = \"http://x/\", key_env = \"K\", max_tokens = 5 }\n[roles]\nrouting = [\"jev\"]\n";
+    match read_models(&scratch.write("models.toml", deciding), env(&[("K", "k")])) {
+        Err(ModelsFault::Mapping {
+            fault: KeyFault::Unexpected { key },
+            ..
+        }) => assert_eq!(key, ["models", "jev", "max_tokens"]),
+        other => panic!("expected a decisions model's ceiling refused, got {other:?}"),
     }
 }
 
