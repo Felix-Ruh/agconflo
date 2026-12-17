@@ -1,10 +1,6 @@
 local given, host = ...
 local ask = require('ask')
 
-if given.usable:render() ~= "yes" then
-  return host.text(host.output, "unclear")
-end
-
 return ask.step(host, {
   form = "choice",
   options = {

@@ -22,16 +22,24 @@ output = "note"
 required = { claim = "note", command = "note", output = "note" }
 output = "note"
 
+[types.ran]
+required = { usable = "note", output = "note" }
+routes = true
+
 [types.shows]
-required = { claim = "note", command = "note", expect = "note", output = "note", usable = "note" }
+required = { claim = "note", command = "note", expect = "note", output = "note" }
 output = "note"
 
 [types.observed]
-required = { claim = "note", command = "note", output = "note", usable = "note" }
+required = { claim = "note", command = "note", output = "note" }
 output = "note"
 
 [types.tally]
 required = { tried = "note", command = "note", expect = "note", output = "note", usable = "note", shows = "note", observed = "note" }
+output = "note"
+
+[types.broke]
+required = { tried = "note", command = "note", expect = "note", output = "note", usable = "note" }
 output = "note"
 
 [types.more]

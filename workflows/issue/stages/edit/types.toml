@@ -19,9 +19,9 @@ output = "edit"
 required = { edit = "edit" }
 output = "note"
 
-[types.verify_command]
+[types.checking]
 required = { verify = "note", applied = "note" }
-output = "note"
+routes = true
 
 [types.tally]
 required = { tried = "note", edit = "edit", applied = "note", verified = "note" }

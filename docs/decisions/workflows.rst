@@ -416,9 +416,10 @@ elsewhere, and none of these changes them.
    The command ``lib/edit.lua`` writes exits 0 exactly when it prints
    ``applied:`` and 3 when it refuses, and an exit status is code's to read
    (``RULE_FIX_CODE_BEFORE_A_MODEL``), now a part of its own
-   (``DEC_RUN_STATUS_A_PART``). ``verify_command.lua`` and ``attempts.lua``
-   decide it together: one deciding by the status and the other by the text
-   would run a check on an edit counted as not applied, or the reverse.
+   (``DEC_RUN_STATUS_A_PART``). ``checking.lua``, the router sending an
+   applied edit to its check, and ``attempts.lua`` decide it together: one
+   deciding by the status and the other by the text would run a check on an
+   edit counted as not applied, or the reverse.
 
    Lost: the output's text beginning ``applied:``, which is text matched where
    a status says it, and which anything printed before that line, standard

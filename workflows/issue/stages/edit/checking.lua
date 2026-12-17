@@ -2,6 +2,7 @@
 local given, host = ...
 local blocks = require('blocks')
 if blocks.ran(given.applied) == 0 then
-  return host.compose(host.output, { given.verify }, "")
+  host.route({ "verified" })
+else
+  host.route({ "tally" })
 end
-return host.text(host.output, "true")

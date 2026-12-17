@@ -8,7 +8,7 @@ node_type = "given"
 [instances.about]
 node_type = "given"
 
-# one attempt: an experiment, what it should show, the run, and three readings of the result
+# one attempt: an experiment, what it should show, the run, and whether it ran
 [instances.experiment]
 node_type = "experiment"
 calls = ["sh"]
@@ -26,23 +26,33 @@ bindings = { command = "experiment" }
 node_type = "usable"
 bindings = { claim = "claim", command = "experiment", output = "run" }
 
+# the output read only where the command carried out its experiment
+[instances.ran]
+node_type = "ran"
+bindings = { usable = "usable", output = "run" }
+branches = { yes = ["shows", "observed"], no = ["broke"] }
+
 [instances.shows]
 node_type = "shows"
-bindings = { claim = "claim", command = "experiment", expect = "expect", output = "run", usable = "usable" }
+bindings = { claim = "claim", command = "experiment", expect = "expect", output = { from = "ran", input = "output" } }
 
 [instances.observed]
 node_type = "observed"
-bindings = { claim = "claim", command = "experiment", output = "run", usable = "usable" }
+bindings = { claim = "claim", command = "experiment", output = { from = "ran", input = "output" } }
 
 [instances.tally]
 node_type = "tally"
 bindings = { tried = { from = "more", input = "tried", first = { text = "" } }, command = "experiment", expect = "expect", output = "run", usable = "usable", shows = "shows", observed = "observed" }
 
+[instances.broke]
+node_type = "broke"
+bindings = { tried = { from = "more", input = "tried", first = { text = "" } }, command = "experiment", expect = "expect", output = { from = "ran", input = "output" }, usable = { from = "ran", input = "usable" } }
+
 # another attempt while the last one settled nothing and fewer than three were made
 [instances.more]
 node_type = "more"
-bindings = { tried = "tally" }
-branches = { again = ["experiment", "tally"], done = ["result"] }
+bindings = { tried = { either = ["tally", "broke"] } }
+branches = { again = ["experiment", "tally", "broke"], done = ["result"] }
 
 [instances.result]
 node_type = "result"
