@@ -19,7 +19,9 @@ it repeats part of itself only by walking those edges again, and a node type
 declares no optional parameter. The one after them follows from the last of
 those: a node type document still declaring optional parameters is refused
 rather than read without them. The next was the maintainer's too: a list is
-handled item by item inside one node.
+handled item by item inside one node; it was superseded on 2026-12-17, when a
+workflow was shown to need a step run once for each item
+(``DEC_EACH_PART_ON_A_PASS``).
 
 None of those rests on a measurement, and none carries evidence. They are
 judgements about a model, and the honest record of a judgement is its reasoning
@@ -312,7 +314,7 @@ first context it starts from.
 
 .. dec:: A list is handled item by item inside one node
    :id: DEC_LIST_HANDLED_IN_ONE_NODE
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-09-26
    :statement: Agconflo shall have a node handle each item of a list it is given within its own activation, with no edge that walks a list's items as passes of their own.
 
@@ -331,6 +333,10 @@ first context it starts from.
    pairing each gathered item with the list it came from. It is left until an
    item needs a route of its own. What it costs now is that one activation
    spends the call limit for every item.
+
+   Superseded by ``DEC_EACH_PART_ON_A_PASS``: a workflow was shown to need a
+   step run once for each item, and the passes it walks need one new key on a
+   binding, not two kinds of edge.
 
 .. dec:: A cycle is started by a first context its workflow declares
    :id: DEC_CYCLE_STARTED_BY_A_FIRST

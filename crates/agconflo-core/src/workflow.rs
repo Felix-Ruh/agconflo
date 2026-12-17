@@ -84,6 +84,10 @@ pub struct Binding {
     /// any it carries, when it declares one.
     // @A binding's first context declared as a text,TRACE_WORKFLOW_FIRST,trace,[],[DEC_FIRST_CONTEXT_DECLARED]
     pub first: Option<String>,
+    /// Whether the binding gives its instance what it carries one part at a
+    /// time, the instance running once for each part.
+    // @A binding taking what it carries part by part,TRACE_WORKFLOW_EACH,trace,[],[DEC_EACH_DECLARED_ON_THE_BINDING]
+    pub each: bool,
 }
 
 /// One branch a router's instance declares: its name, and the instances a
@@ -210,6 +214,7 @@ pub(crate) fn instance(name: &str, node_type: &str, bindings: &[(&str, &str)]) -
                 source: source.to_owned(),
                 input: None,
                 first: None,
+                each: false,
             })
             .collect(),
         calls: Vec::new(),
@@ -227,6 +232,7 @@ impl NodeInstance {
             source: router.to_owned(),
             input: Some(input.to_owned()),
             first: None,
+            each: false,
         });
         self
     }
@@ -240,6 +246,18 @@ impl NodeInstance {
             .find(|binding| binding.parameter == parameter)
             .expect("a first context is declared on a binding the instance has");
         binding.first = Some(text.to_owned());
+        self
+    }
+
+    /// The same instance, its binding of `parameter` taking what it carries part
+    /// by part. Panics when nothing binds `parameter`.
+    pub(crate) fn each(mut self, parameter: &str) -> Self {
+        let binding = self
+            .bindings
+            .iter_mut()
+            .find(|binding| binding.parameter == parameter)
+            .expect("a binding the instance has takes its parts");
+        binding.each = true;
         self
     }
 

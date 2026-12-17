@@ -117,7 +117,7 @@ pub enum FaultKind {
         key: Vec<String>,
     },
     /// A table holds a key the reader has no place for, where it reads every
-    /// key of that table: a binding's table holds `from` and `input` alone.
+    /// key of that table: a binding's table holds `from`, `input`, `first` and `each` alone.
     UnknownKey {
         /// The key, from the top of the document down.
         key: Vec<String>,
@@ -582,11 +582,9 @@ impl<'t> Reading<'t> {
         })
     }
 
-    /// One binding, written under `key` as `parameter = source`: a string
-    /// naming the instance whose output it carries, or a table of `from`, that
-    /// instance, then `input`, the input of it the binding carries, and
-    /// `first`, the first context it gives, and nothing else. `from` is needed,
-    /// and so is `input` in a table declaring no `first`.
+    /// One binding, written under `key` as `parameter = source`: the instance's name, or a table of
+    /// `from` and any of `input`, the router's input carried, `first`, the first context, and `each`,
+    /// whether it is taken part by part. `input` is needed where neither of the other two is written.
     // @A binding read as an output or a router's input,IMPL_READER_ROUTED_INPUT,impl,[CREQ_READER_READS_ROUTED_INPUT],[DEC_ROUTED_INPUT_BOUND_BY_TABLE]
     fn binding(&self, parameter: &str, source: &Item, key: &[&str]) -> Result<Binding, ReadFault> {
         let at = [key, &[parameter]].concat();
@@ -596,14 +594,19 @@ impl<'t> Reading<'t> {
                 source: source.to_owned(),
                 input: None,
                 first: None,
+                each: false,
             });
         }
         let Some(table) = source.as_table_like() else {
             return Err(self.wrong_type(source.span(), &at, "string or table", source.type_name()));
         };
-        self.only(table, &at, &["from", "input", "first"])?;
+        self.only(table, &at, &["from", "input", "first", "each"])?;
         let from = self.needed(source, table, &at, "from")?;
-        let input = if table.contains_key("input") || !table.contains_key("first") {
+        // @Whether a binding is taken part by part read from it,IMPL_READER_EACH,impl,[CREQ_READER_READS_EACH],[DEC_EACH_DECLARED_ON_THE_BINDING]
+        let each = self.flag(table, &at, "each")?;
+        let input = if table.contains_key("input")
+            || !(table.contains_key("first") || table.contains_key("each"))
+        {
             let input = self.needed(source, table, &at, "input")?;
             Some(
                 self.string(input, &[&at[..], &["input"]].concat())?
@@ -619,6 +622,7 @@ impl<'t> Reading<'t> {
                 .to_owned(),
             input,
             first: self.first(table, &at)?,
+            each,
         })
     }
 
@@ -904,6 +908,7 @@ impl Written {
                             input: None,
                             source: source.clone(),
                             first: None,
+                            each: false,
                         })
                         .collect(),
                     calls: written.calls.clone(),
@@ -1929,6 +1934,94 @@ fn first_read() {
             59,
             FaultKind::UnknownKey {
                 key: at(&["first", "file"])
+            }
+        )
+    );
+}
+
+#[test]
+fn each_read() {
+    let key = |parts: &[&str]| {
+        parts
+            .iter()
+            .map(|&part| part.to_owned())
+            .collect::<Vec<_>>()
+    };
+    let read = |text: &str| read_workflow("w.toml", text, &catalogue());
+
+    // Taken part by part, with no input; on a router's input; said false; and
+    // a binding by name alone: each read as written.
+    let text = "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\nbindings = { input = { from = \"split\", each = true }, hint = { from = \"router\", input = \"draft\", each = true }, more = { from = \"other\", each = false }, plain = \"writer\" }\n";
+    let (definition, _) = read(text).expect("it reads");
+    let bindings: Vec<(&str, &str, Option<&str>, bool)> = definition.instances[0]
+        .bindings
+        .iter()
+        .map(|b| {
+            (
+                b.parameter.as_str(),
+                b.source.as_str(),
+                b.input.as_deref(),
+                b.each,
+            )
+        })
+        .collect();
+    assert_eq!(
+        bindings,
+        [
+            ("input", "split", None, true),
+            ("hint", "router", Some("draft"), true),
+            ("more", "other", None, false),
+            ("plain", "writer", None, false),
+        ]
+    );
+    let tables = "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\n\n[instances.next.bindings.input]\nfrom = \"split\"\neach = true\n";
+    let (definition, _) = read(tables).expect("it reads");
+    assert!(definition.instances[0].bindings[0].each);
+    assert_eq!(definition.instances[0].bindings[0].input, None);
+    // Beside a first context the reader reads both; whether they may stand
+    // together is the validator's to say.
+    let (definition, _) = read(
+        "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\nbindings = { input = { from = \"next\", first = { text = \"\" }, each = true } }\n",
+    )
+    .expect("it reads");
+    let binding = &definition.instances[0].bindings[0];
+    assert_eq!(
+        (
+            binding.input.as_deref(),
+            binding.first.as_deref(),
+            binding.each
+        ),
+        (None, Some(""), true)
+    );
+
+    // `each` other than a boolean is refused where it is written, and a table
+    // with neither `each` nor `first` still needs its input.
+    let refused = |bindings: &str| {
+        let fault = read(&format!(
+            "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\nbindings = {bindings}\n"
+        ))
+        .expect_err("refused");
+        (fault.line(), fault.column(), fault.kind().clone())
+    };
+    assert_eq!(
+        refused("{ input = { from = \"split\", each = \"yes\" } }"),
+        (
+            5,
+            47,
+            FaultKind::WrongType {
+                key: key(&["instances", "next", "bindings", "input", "each"]),
+                expected: "boolean",
+                found: "string"
+            }
+        )
+    );
+    assert_eq!(
+        refused("{ input = { from = \"split\" } }"),
+        (
+            5,
+            22,
+            FaultKind::MissingKey {
+                key: key(&["instances", "next", "bindings", "input", "input"])
             }
         )
     );

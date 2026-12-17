@@ -1,0 +1,222 @@
+===============================================
+Components of running a step once for each item
+===============================================
+
+What each component does so that an instance runs once for each part of what
+one of its bindings carries (``ARCH_EACH_ITEM``).
+
+.. comp_req:: A binding's each is read as whether it is taken part by part
+   :id: CREQ_READER_READS_EACH
+   :allocated_to: COMP_TOPOLOGY_READER
+   :derived_from: FEAT_EACH_PART_ON_A_PASS
+   :ears_pattern: event
+   :statement: When a binding is written as a table holding each, Topology reader shall read its boolean as whether the binding takes what it carries part by part, and need no input of that table.
+
+   ``DEC_EACH_DECLARED_ON_THE_BINDING``: ``each`` stands in a binding table
+   beside ``from`` and, where they are written, ``input`` and ``first``. A
+   binding written as a name, or a table without ``each``, is not taken part by
+   part. A value of another kind is refused where it is written
+   (``CREQ_READER_FAULT_LOCATED``). Whether ``each`` may stand where it is
+   written is the wiring validator's to say, not the reader's
+   (``CREQ_READER_NAMES_UNRESOLVED``).
+
+   Failure modes:
+
+   - **The key read past**, and a binding meant to be taken part by part read
+     as taking the whole list once.
+   - **A table holding each still made to name an input**, and the one way of
+     writing it refused.
+   - **A value other than a boolean read as false**, and a mistake in it found
+     only as a step run once.
+
+.. comp_req:: An instance taking more than one input part by part is a defect
+   :id: CREQ_VALIDATOR_EACH_ONCE
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :derived_from: FEAT_EACH_WIRING_CHECKED
+   :ears_pattern: unwanted
+   :statement: If an instance takes more than one of its inputs part by part, then Wiring validator shall report one defect naming that instance and those inputs.
+
+   ``DEC_EACH_ONCE_OF_A_NODE_OUTPUT``: one list drives the runs of an
+   instance; pairing the parts of two, or running every part of one with every
+   part of the other, is nothing a workflow has needed. Reported with the
+   instance's other defects, once however many inputs it takes so.
+
+   Failure modes:
+
+   - **Passed**, and the second input given whole to every run
+     (``EVD_TWO_EACH_SILENTLY_WRONG``).
+   - **Reported once for each input**, and one fault named several times.
+
+.. comp_req:: A binding taken part by part that is no node's output is a defect
+   :id: CREQ_VALIDATOR_EACH_OF_AN_OUTPUT
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :derived_from: FEAT_EACH_WIRING_CHECKED
+   :ears_pattern: unwanted
+   :statement: If a binding taken part by part takes a router's input or declares its first context or its instance's node type routes, then Wiring validator shall report a defect naming that binding.
+
+   ``DEC_EACH_ONCE_OF_A_NODE_OUTPUT``: a list is checked as one when the node
+   making it reports it (``DEC_EACH_TAKES_PARTS_OF_ITS_TYPE``), which a router's
+   input passed on and a declared first context never are; and a router run
+   once per part would take a branch per part, where a run goes one way. A
+   node type that does not resolve is not asked whether it routes.
+
+   Failure modes:
+
+   - **A first context taken part by part passed**: a text has no part, so the
+     first pass runs nothing and gives an empty list.
+   - **A router's input taken part by part passed**: a list that was never
+     checked, an argument among them, given to the runs part by part.
+   - **A router's instance passed**, and its routes counted as passes of a
+     list.
+
+.. comp_req:: Each part of a list taken part by part is given on a pass of its own
+   :id: CREQ_SCHEDULER_GIVES_EACH_PART
+   :allocated_to: COMP_RUN_SCHEDULER
+   :derived_from: FEAT_EACH_PART_ON_A_PASS
+   :ears_pattern: event
+   :statement: When an instance takes an input part by part and every input it reads holds a context on a pass, Run scheduler shall give that instance part k of that input on nested pass k and nothing on a pass whose input has no part.
+
+   ``DEC_EACH_PART_ON_A_PASS``: the nested passes are the instance's alone,
+   inside the pass the list was made on, from which its other inputs are read
+   as any enclosing pass's are. An instance whose every input but the list is
+   not yet there waits for them, the list made or not.
+
+   Failure modes:
+
+   - **The whole list given**, and the instance run once.
+   - **A part given twice, or two parts on one pass**, and an item worked twice
+     or one item's run shown another's.
+   - **An activation for a list with no part**, given nothing for its
+     parameter.
+
+.. comp_req:: The run hands its caller the gathering of the parts' outputs and takes what it composes
+   :id: CREQ_RUN_GATHERS
+   :allocated_to: COMP_WORKFLOW_RUN
+   :derived_from: FEAT_EACH_RESULTS_COMPOSED
+   :ears_pattern: event
+   :statement: When every part an instance takes part by part on a pass has its output, Workflow run shall hand its caller that gathering before any activation, unless a call is pending, and take what it composes as that output.
+
+   ``DEC_GATHERING_COMPOSED_BY_THE_CALLER``: the run asks for the gathering,
+   and the caller composes from its own source of identifiers, under the type
+   the instance's node type declares, the outputs joined by the list's
+   separator (``DEC_GATHERED_WITH_THE_LIST_SEPARATOR``). Asked to gather with
+   nothing due, the run refuses; asked with a source that has nothing left to
+   issue, it refuses and the gathering stays due.
+
+   Failure modes:
+
+   - **The outputs composed out of the parts' order**, and the results matched
+     to the wrong items.
+   - **A gathering left after an activation**, and a reader of the instance
+     offered before it, or never.
+   - **A gathering taken with nothing due**, and an output made up.
+
+.. comp_req:: A gathering spends no step of the budget and takes no number
+   :id: CREQ_RUN_GATHERING_UNCOUNTED
+   :allocated_to: COMP_WORKFLOW_RUN
+   :derived_from: FEAT_EACH_RESULTS_COMPOSED
+   :ears_pattern: event
+   :statement: When a gathering is made, Workflow run shall count it against no budget and give it no activation's number, and hand it over before a run whose budget is spent ends.
+
+   ``DEC_GATHERING_UNCOUNTED``: it is no activation; nothing is performed.
+
+   Failure modes:
+
+   - **A gathering counted**, and a list with no part spending a step, and
+     every activation number after it, an invoked run's record names among
+     them, moved.
+   - **The budget checked before the gathering**, and a run whose budget
+     covered exactly its last part ending over budget with nothing left to do.
+
+.. comp_req:: An instance is not gathered again until something has been made since
+   :id: CREQ_RUN_NO_GATHERING_WITHOUT_PROGRESS
+   :allocated_to: COMP_WORKFLOW_RUN
+   :derived_from: FEAT_EACH_RESULTS_COMPOSED, FEAT_RUN_QUIESCENCE_ENDS
+   :ears_pattern: event
+   :statement: When an instance has been gathered, Workflow run shall not hand its caller a gathering of that instance again until an activation's output or route has been taken since.
+
+   ``DEC_NO_GATHERING_WITHOUT_PROGRESS``: a cycle on which every instance takes
+   an empty list part by part would otherwise be gathered for ever, never
+   counted and never quiescent (``EVD_GATHERING_CYCLE_SPINS``).
+
+   Failure modes:
+
+   - **Gathered on every step**, and a run that never ends and never reaches
+     its designated output.
+   - **Never gathered twice in a run**, and a loop over a list on each of its
+     passes given only the first pass's results.
+
+.. comp_req:: An output taken part by part that is no list of the parameter's type is refused
+   :id: CREQ_RUN_REFUSES_NOT_A_LIST
+   :allocated_to: COMP_WORKFLOW_RUN
+   :derived_from: FEAT_EACH_NOT_A_LIST_REFUSED
+   :ears_pattern: unwanted
+   :statement: If an output an instance takes part by part is not a composition or holds a part of another type than its parameter, then Workflow run shall refuse the output, naming its maker, reader and part, and leave the activation outstanding.
+
+   ``DEC_EACH_TAKES_PARTS_OF_ITS_TYPE``. The output of an instance that itself
+   takes an input part by part is a part of its gathering, and is not checked
+   as a list; its gathering is a composition of parts of the type its readers
+   take.
+
+   Failure modes:
+
+   - **A text taken**, and no activation and an empty result
+     (``EVD_TEXT_TAKEN_PART_BY_PART_GIVES_NOTHING``).
+   - **A part of another type taken**, and a parameter given a context of a
+     type it does not declare.
+   - **A part's output checked as a list**, and two lists in sequence refused
+     at the first part.
+
+.. comp_req:: A record holds each gathering and gives it back on resume
+   :id: CREQ_RECORD_HOLDS_GATHERINGS
+   :allocated_to: COMP_RUN_RECORD
+   :derived_from: FEAT_EACH_RESULTS_COMPOSED
+   :ears_pattern: event
+   :statement: When a run's record is written, Run record shall write each gathering, its instance and its composition, in order, and on resume take it where the run would compose those very parts and refuse it elsewhere, naming it.
+
+   ``DEC_RECORD_HOLDS_GATHERINGS``: an event ``gathered`` naming the
+   composition, which the record holds as it holds any context, at version 11.
+   A resumed source cannot issue a recorded identifier again, so the recorded
+   composition is taken, not composed anew.
+
+   Failure modes:
+
+   - **The gathering composed again on resume**, and the result given another
+     identifier than the record's.
+   - **A gathering taken whose parts are another order or another type**, and
+     a resumed run on results it never made.
+   - **A record cut after its last part and before its gathering refused**,
+     where the gathering is what is left to do.
+
+.. comp_req:: The script host makes a gathering due with its run's source
+   :id: CREQ_HOST_GATHERS
+   :allocated_to: COMP_SCRIPT_HOST
+   :derived_from: FEAT_EACH_RESULTS_COMPOSED
+   :ears_pattern: event
+   :statement: When the run it drives hands it a gathering, Script host shall compose it from its run's source before taking any answer, and fail that instance when the source has nothing left to issue.
+
+   ``DEC_GATHERING_COMPOSED_BY_THE_CALLER``. A record kept after the last part
+   and before its gathering awaits nothing but the gathering, so an answer
+   given to it waits for the gathering to be made.
+
+   Failure modes:
+
+   - **An answer refused** because the step it answers is offered only after a
+     gathering not yet made.
+   - **An exhausted source passed over**, and a run that stops with nothing
+     outstanding and nothing said.
+
+.. comp_req:: The runner makes the gatherings due before it names the step a record awaits
+   :id: CREQ_RUNNER_GATHERS_BEFORE_THE_AWAITED
+   :allocated_to: COMP_RUNNER
+   :derived_from: FEAT_EACH_RESULTS_COMPOSED
+   :ears_pattern: event
+   :statement: When the runner looks for the step a record awaits, Runner shall make the gatherings due with the resumed source first, and fail the instance when the source has nothing left to issue.
+
+   As ``CREQ_HOST_GATHERS`` does for a run's own steps, for a step awaited
+   inside a workflow the run invokes, found by its path.
+
+   Failure modes:
+
+   - **A step inside named as not awaited**, and an answer by path refused
+     although the person was asked for it.

@@ -209,12 +209,12 @@ fn write_bindings(written: &mut dyn TableLike, bindings: &[Binding]) {
     }
 }
 
-/// What a binding is written as: the name of the instance whose output it
-/// carries, or a table of that instance, the input of it it carries when it
-/// takes one, and the text of its first context when it declares one.
-// @A binding written as a name or as a table of from and input,IMPL_WRITER_ROUTED_INPUT,impl,[CREQ_WRITER_WRITES],[DEC_ROUTED_INPUT_BOUND_BY_TABLE, DEC_FIRST_CONTEXT_DECLARED]
+/// What a binding is written as: the name of the instance whose output it carries, or a table of
+/// that instance, the input of it it carries when it takes one, the text of its first context when
+/// it declares one, and `each = true` when it is taken part by part.
+// @A binding written as a name or as a table of from and input,IMPL_WRITER_ROUTED_INPUT,impl,[CREQ_WRITER_WRITES],[DEC_ROUTED_INPUT_BOUND_BY_TABLE, DEC_FIRST_CONTEXT_DECLARED, DEC_EACH_DECLARED_ON_THE_BINDING]
 fn bound(binding: &Binding) -> Value {
-    if binding.input.is_none() && binding.first.is_none() {
+    if binding.input.is_none() && binding.first.is_none() && !binding.each {
         return Value::from(binding.source.as_str());
     }
     let mut table = InlineTable::new();
@@ -226,6 +226,9 @@ fn bound(binding: &Binding) -> Value {
         let mut first = InlineTable::new();
         first.insert("text", Value::from(text.as_str()));
         table.insert("first", Value::InlineTable(first));
+    }
+    if binding.each {
+        table.insert("each", Value::from(true));
     }
     Value::InlineTable(table)
 }
@@ -556,6 +559,7 @@ fn apply(definition: &mut WorkflowDefinition, change: &Change) {
                         source: wired_to(wire / 2),
                         input: None,
                         first: None,
+                        each: false,
                     });
                 }
                 definition.instances.insert(wire % (count + 1), added);
@@ -578,6 +582,7 @@ fn apply(definition: &mut WorkflowDefinition, change: &Change) {
                     source: wired_to(source),
                     input: None,
                     first: None,
+                    each: false,
                 });
             }
         }
@@ -861,6 +866,7 @@ bindings = { input = \"a\" }
         source: "b".to_owned(),
         input: None,
         first: None,
+        each: false,
     });
     definition.designated_outputs = vec!["a".to_owned(), "b".to_owned()];
 
@@ -981,6 +987,55 @@ bindings = { input = { from = \"r\", input = \"draft\", first = { text = '' } },
     assert!(
         written
             .contains("hint = { from = \"r\", first = { text = \"\"\"\ngoal 1\npass 1\"\"\" } }"),
+        "{written}"
+    );
+    assert_eq!(read_back(&document, &catalogue), definition);
+}
+
+#[test]
+fn each_written() {
+    let catalogue = TypeCatalogue::gather(vec![node_type_document(
+        "types.toml",
+        vec![
+            node_type("sink", &[("input", "note")], "note"),
+            node_type("source", &[], "note"),
+        ],
+    )])
+    .expect("two distinct types gather");
+    let text = "\
+name = \"w\"
+output = \"b\"
+
+[instances.s]
+node_type = \"source\"
+
+[instances.b]
+node_type = \"sink\"
+bindings = { input = { from = 's', each = true } }   # one at a time
+";
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+    assert!(definition.instances[1].bindings[0].each);
+
+    // Written back unchanged, the binding is left as written, quotes and
+    // comment and all.
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert_eq!(document.to_string(), text);
+
+    // The binding no longer taken part by part goes back to the name alone,
+    // and a new one taking its parts is written as a table: each read back.
+    definition.instances[1].bindings[0].each = false;
+    definition
+        .instances
+        .push(instance("c", "sink", &[("input", "s")]).each("input"));
+    write_workflow(&mut document, &definition).expect("it writes");
+    let written = document.to_string();
+    assert!(
+        written.contains("bindings = { input = \"s\" }"),
+        "{written}"
+    );
+    assert!(
+        written.contains("bindings = { input = { from = \"s\", each = true } }"),
         "{written}"
     );
     assert_eq!(read_back(&document, &catalogue), definition);

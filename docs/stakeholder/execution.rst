@@ -75,6 +75,30 @@ run one. Several of these constrain each other, or a goal in
    one, or composition silently destroys the guarantee it was added to serve; and
    recursion becomes possible, for which the step budget below is the valve.
 
+.. stkh_req:: A step runs once for each item of a list
+   :id: STKH_EACH_ITEM
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow run a step once for each item of a list an earlier step made, giving each run its own item and none of the others, and give the results back as one list in the items' order.
+
+   The maintainer's words, quoted in Felix-Ruh/agconflo-issues#2 of
+   2026-12-12, of the suspicions a review lists: the list is made in one node,
+   "and then the list should get split and each hypothesis in the review
+   process should get its own follow up and run async and theoretically maybe
+   even parallel to the other hypotheses without even knowing about the
+   others".
+
+   Without it a list is gone through by a loop the workflow's author builds:
+   a step picking the next item, a step gathering the results and a router
+   comparing counts, several activations for every item and one for an empty
+   list (``EVD_EACH_HAND_LOOP_REMEASURED``), or one node going through the
+   whole list in its own code, where the workflow no longer shows a step per
+   item.
+
+   Each run knowing nothing of the others is what makes running them side by
+   side possible; whether they are is ``STOPGAP_STEPS_ONE_AFTER_ANOTHER``'s
+   issue, not this goal. Items that depend on one another, each working on
+   what the one before left, are a repetition (``STKH_REPETITION``), not this.
+
 .. stkh_req:: A run starts from contexts given for any node
    :id: STKH_RUN_FROM_ANY_PARAMETER
    :stakeholder: user

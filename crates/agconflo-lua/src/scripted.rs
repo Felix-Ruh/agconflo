@@ -7,9 +7,9 @@ use std::fmt;
 use std::rc::Rc;
 
 use agconflo_core::{
-    Activation, Arguments, Context, ContextType, IdSource, NodeType, NothingOutstanding,
-    OutputRefusal, ResumeRefusal, Run, RunEnding, SourceExhausted, StartRefusal, Step,
-    WorkflowDefinition,
+    Activation, Arguments, Context, ContextType, GatherRefusal, IdSource, NodeType,
+    NothingOutstanding, OutputRefusal, ResumeRefusal, Run, RunEnding, SourceExhausted,
+    StartRefusal, Step, WorkflowDefinition,
 };
 
 use crate::behaviours::{BehaviourFault, Behaviours};
@@ -411,6 +411,9 @@ enum Answered {
     Failed(ScriptFailure),
     /// The budget handed on for it ran out.
     OverBudget,
+    /// A gathering made before the step was looked for could not be, and the
+    /// run ended so.
+    Ended(RunEnding<ScriptFailure>),
 }
 
 /// Perform `run`'s activations until it ends or reaches a step a person
@@ -450,6 +453,7 @@ async fn drive(
                     unreachable!("the step just answered is outstanding until it is reported")
                 }
             },
+            Answered::Ended(ending) => return Ok(Outcome::Ended(ending)),
         }
     }
 
@@ -468,6 +472,13 @@ async fn drive(
         let activation = match run.step() {
             Step::Ended(ending) => return Ok(Outcome::Ended(ending)),
             Step::Activate(activation) => activation,
+            Step::Gather(instance) => {
+                if let Err(ending) = gathered(&mut run, instance, &env.source) {
+                    return Ok(Outcome::Ended(ending));
+                }
+                (env.keep)(run.record(&env.source.borrow()));
+                continue;
+            }
         };
 
         // @A person's step handed to the caller with nothing run for it,IMPL_SCRIPTED_PERSON_STEP,impl,[CREQ_HOST_HANDS_OVER_PERSON_STEP]
@@ -647,6 +658,7 @@ async fn serve(
             let called = match run.step() {
                 Step::Ended(ending) => return stopping(Stop::Ended(ending)),
                 Step::Activate(called) => called,
+                Step::Gather(_) => unreachable!("a call accepted is offered before any gathering"),
             };
             if env.behaviours.performed_by_person(called.node_type()) {
                 // Handed over with a record holding the call, which is what the
@@ -719,9 +731,16 @@ fn answered(
         answered: instance.to_owned(),
         offered: offered.map(str::to_owned),
     };
-    let activation = match run.step() {
-        Step::Ended(_) => return Err(refused(None)),
-        Step::Activate(activation) => activation,
+    let activation = loop {
+        match run.step() {
+            Step::Ended(_) => return Err(refused(None)),
+            Step::Activate(activation) => break activation,
+            Step::Gather(gathering) => {
+                if let Err(ending) = gathered(run, gathering, &lent.source) {
+                    return Ok(Answered::Ended(ending));
+                }
+            }
+        }
     };
     if activation.instance() != instance || !behaviours.performed_by_person(activation.node_type())
     {
@@ -844,6 +863,24 @@ impl<'a> Lent<'a> {
 impl Drop for Lent<'_> {
     fn drop(&mut self) {
         *self.home = std::mem::take(&mut *self.source.borrow_mut());
+    }
+}
+
+/// The gathering of `instance` the run handed over, composed from `source` and taken - or the
+/// run's ending with that instance failed, when the source has nothing left to issue.
+// @A gathering composed from the run's source when the run hands it over,IMPL_SCRIPTED_GATHERED,impl,[CREQ_HOST_GATHERS],[DEC_GATHERING_COMPOSED_BY_THE_CALLER]
+fn gathered(
+    run: &mut Run<'_, ScriptFailure>,
+    instance: String,
+    source: &RefCell<IdSource>,
+) -> Result<(), RunEnding<ScriptFailure>> {
+    match run.gather(&mut source.borrow_mut()) {
+        Ok(()) => Ok(()),
+        Err(GatherRefusal::SourceExhausted) => Err(RunEnding::NodeFailed {
+            instance,
+            failure: ScriptFailure::SourceExhausted(SourceExhausted),
+        }),
+        Err(refusal) => unreachable!("the run just handed over this gathering: {refusal}"),
     }
 }
 
@@ -4331,5 +4368,185 @@ fn refused_request_not_timed() {
     assert!(
         time < 1_000,
         "{time} ms: the refused request's 1000 ms counted in"
+    );
+}
+
+// --- an instance run once for each part ----------------------------------------
+
+/// `split` making a list of the lines it is given, `work` taking it part by
+/// part, and `review`, designated, reading what `work` gives back.
+#[cfg(test)]
+const EACH_TYPES: &str = "\
+[types.split]
+required = { input = \"note\" }
+output = \"item\"
+
+[types.work]
+required = { item = \"item\" }
+output = \"note\"
+
+[types.review]
+required = { all = \"note\" }
+output = \"note\"
+";
+
+#[cfg(test)]
+const EACH: &str = "\
+name = \"each\"
+output = \"review\"
+
+[instances.split]
+node_type = \"split\"
+
+[instances.work]
+node_type = \"work\"
+bindings = { item = { from = \"split\", each = true } }
+
+[instances.review]
+node_type = \"review\"
+bindings = { all = \"work\" }
+";
+
+/// `split` and `work` by script, `review` by `review`'s behaviour: a script
+/// passing on what it is given, or a person.
+#[cfg(test)]
+fn each_behaviours(person: bool) -> Behaviours {
+    let behaviours = Behaviours::new()
+        .define(
+            "split",
+            "split.lua",
+            "local given, host = ...\nlocal parts = {}\nfor line in given.input:render():gmatch('[^\\n]+') do parts[#parts + 1] = host.text(host.output, line) end\nreturn host.compose(host.output, parts, '\\n')",
+        )
+        .define(
+            "work",
+            "work.lua",
+            "local given, host = ...\nreturn host.text(host.output, 'done: ' .. given.item:render())",
+        );
+    if person {
+        behaviours.person("review")
+    } else {
+        behaviours.define(
+            "review",
+            "review.lua",
+            "local given, host = ...\nreturn host.compose(host.output, {given.all}, '')",
+        )
+    }
+}
+
+/// [`EACH`] run from `lines` until it stops, with every record it handed over.
+#[cfg(test)]
+fn each_until_it_stops(
+    lines: &str,
+    person: bool,
+) -> (Result<Outcome, ScriptedRefusal>, Vec<String>) {
+    let definition = workflow(EACH_TYPES, EACH);
+    let mut source = IdSource::new();
+    let argument = note(&mut source, "note", lines);
+    let mut records = Vec::new();
+    let outcome = block(run_scripted(
+        &definition,
+        &each_behaviours(person),
+        &offline(),
+        Arguments::new().supply("split", "input", argument),
+        &mut source,
+        None,
+        SMALL,
+        |record| records.push(record),
+    ));
+    (outcome, records)
+}
+
+#[cfg(test)]
+#[test]
+fn each_part_scripted() {
+    let (outcome, records) = each_until_it_stops("a\nb\nc", false);
+    assert_eq!(rendered(outcome), "done: a\ndone: b\ndone: c");
+    let last = records.last().expect("records were handed over");
+    assert!(last.contains("gathered = "), "{last}");
+    assert!(
+        last.contains("spent = \"5\""),
+        "split, three parts, review: {last}"
+    );
+
+    // No line, no part: work never runs, and review is given an empty list.
+    let (outcome, records) = each_until_it_stops("", false);
+    assert_eq!(rendered(outcome), "");
+    let last = records.last().expect("records were handed over");
+    assert!(last.contains("spent = \"2\""), "split and review: {last}");
+    assert!(!last.contains("instance = \"work\"\noutput"), "{last}");
+}
+
+/// The last record `records` holds before the gathering of `work`.
+#[cfg(test)]
+fn before_the_gathering(records: &[String]) -> &str {
+    records
+        .iter()
+        .rev()
+        .find(|record| !record.contains("gathered = "))
+        .expect("a record before the gathering")
+}
+
+#[cfg(test)]
+#[test]
+fn gathering_made_before_the_answer() {
+    let (outcome, records) = each_until_it_stops("a\nb", true);
+    let Ok(Outcome::Awaiting(awaited)) = outcome else {
+        panic!("the run awaits the person: {outcome:?}")
+    };
+    assert_eq!(awaited.instance(), "review");
+
+    // A record taken after the last part and before its gathering: the
+    // person's answer for review is taken once the gathering is made.
+    let before = before_the_gathering(&records);
+    assert!(before.contains("output = "), "{before}");
+    let definition = workflow(EACH_TYPES, EACH);
+    let mut after = Vec::new();
+    let answered = block(answer_scripted(
+        &definition,
+        &each_behaviours(true),
+        &offline(),
+        before,
+        "review",
+        Some("looks right"),
+        None,
+        SMALL,
+        |record| after.push(record),
+    ))
+    .map(|(outcome, _)| outcome);
+    assert_eq!(rendered(answered), "looks right");
+    assert!(after[0].contains("gathered = "), "{}", after[0]);
+}
+
+#[cfg(test)]
+#[test]
+fn gathering_with_an_exhausted_source_fails() {
+    let (_, records) = each_until_it_stops("a\nb", false);
+    let before = before_the_gathering(&records);
+    let position = before
+        .lines()
+        .find(|line| line.starts_with("source = "))
+        .expect("a record carries its source");
+    let exhausted = before.replace(position, "source = \"exhausted\"");
+
+    let definition = workflow(EACH_TYPES, EACH);
+    let mut after = Vec::new();
+    let resumed = block(resume_scripted(
+        &definition,
+        &each_behaviours(false),
+        &offline(),
+        &exhausted,
+        SMALL,
+        |record| after.push(record),
+    ))
+    .map(|(outcome, _)| outcome);
+    let (instance, failure) = failed(resumed);
+    assert_eq!(instance, "work");
+    assert_eq!(
+        failure,
+        ScriptFailure::SourceExhausted(agconflo_core::SourceExhausted)
+    );
+    assert!(
+        after.iter().all(|record| !record.contains("gathered = ")),
+        "no gathering is recorded"
     );
 }

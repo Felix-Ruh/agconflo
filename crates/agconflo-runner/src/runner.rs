@@ -1276,11 +1276,22 @@ impl Tree<'_> {
 /// The step the run `record` is a record of awaits, found without running
 /// anything, as the scripted run would hand it back.
 fn awaited_step(definition: &WorkflowDefinition, record: &str) -> Result<Outcome, ScriptedRefusal> {
-    let (mut run, _) = agconflo_core::Run::<ScriptFailure>::resume(definition, record)
+    let (mut run, mut source) = agconflo_core::Run::<ScriptFailure>::resume(definition, record)
         .map_err(ScriptedRefusal::Resume)?;
-    match run.step() {
-        Step::Activate(activation) => Ok(Outcome::Awaiting(activation)),
-        Step::Ended(ending) => Ok(Outcome::Ended(ending)),
+    loop {
+        match run.step() {
+            Step::Activate(activation) => return Ok(Outcome::Awaiting(activation)),
+            Step::Ended(ending) => return Ok(Outcome::Ended(ending)),
+            // @The gatherings due made before the awaited step is named,IMPL_RUNNER_GATHERS_FIRST,impl,[CREQ_RUNNER_GATHERS_BEFORE_THE_AWAITED],[DEC_GATHERING_COMPOSED_BY_THE_CALLER]
+            Step::Gather(instance) => {
+                if run.gather(&mut source).is_err() {
+                    return Ok(Outcome::Ended(RunEnding::NodeFailed {
+                        instance,
+                        failure: ScriptFailure::SourceExhausted(agconflo_core::SourceExhausted),
+                    }));
+                }
+            }
+        }
     }
 }
 
@@ -5573,4 +5584,196 @@ fn failure_inside_nested_loops_fails_the_run() {
     let (again, why) = failed(runtime().block_on(resume(plain(&manifest), &record)));
     assert_eq!((again.as_str(), why.as_str()), ("first", reason.as_str()));
     assert_eq!(records_of(&record), held);
+}
+
+/// A workflow whose `work` takes `split`'s list of lines part by part, each part performed by
+/// the workflow in `stage/`: `got` making a note of its item, then `ok`, a person's step.
+#[cfg(test)]
+fn each_invoking(scratch: &Scratch) -> std::path::PathBuf {
+    scratch.write(
+        "stage/types.toml",
+        "[types.got]\nrequired = { text = \"item\" }\noutput = \"note\"\n\n[types.ok]\nrequired = { before = \"note\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        "stage/got.lua",
+        "local given, host = ...\nreturn host.text(host.output, 'got ' .. given.text:render())\n",
+    );
+    scratch.write(
+        "stage/flow.toml",
+        "name = \"stage\"\noutput = \"ok\"\n\n[instances.got]\nnode_type = \"got\"\n\n[instances.ok]\nnode_type = \"ok\"\nbindings = { before = \"got\" }\n",
+    );
+    scratch.write(
+        "stage/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 10\npersons = [\"ok\"]\n\n[scripts]\ngot = \"got.lua\"\n",
+    );
+    scratch.write(
+        "types.toml",
+        "[types.split]\nrequired = { input = \"note\" }\noutput = \"item\"\n\n[types.staged]\nrequired = { got = \"item\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        "split.lua",
+        "local given, host = ...\nlocal parts = {}\nfor line in given.input:render():gmatch('[^\\n]+') do parts[#parts + 1] = host.text(host.output, line) end\nreturn host.compose(host.output, parts, '\\n')\n",
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"each\"\noutput = \"work\"\n\n[instances.split]\nnode_type = \"split\"\n\n[instances.work]\nnode_type = \"staged\"\nbindings = { got = { from = \"split\", each = true } }\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 30\n\n[scripts]\nsplit = \"split.lua\"\n\n[workflows]\nstaged = \"stage/manifest.toml\"\n",
+    )
+}
+
+/// The record files in `folder`, sorted.
+#[cfg(test)]
+fn records_in(folder: &std::path::Path) -> Vec<String> {
+    let mut files: Vec<String> = std::fs::read_dir(folder)
+        .expect("the folder")
+        .map(|entry| {
+            entry
+                .expect("an entry")
+                .file_name()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .filter(|name| name.ends_with(".toml"))
+        .collect();
+    files.sort();
+    files
+}
+
+#[cfg(test)]
+#[test]
+fn each_part_invoked_apart() {
+    let scratch = Scratch::new("each_part_invoked_apart");
+    let manifest = each_invoking(&scratch);
+    let record = scratch.path("run.toml");
+    let folder = scratch.path("run.toml.invoked");
+    let lines = [Argument {
+        instance: "split".to_owned(),
+        parameter: "input".to_owned(),
+        text: "a\nb".to_owned(),
+    }];
+
+    // The first part's run awaits its person, under the first part's number.
+    let (path, step) =
+        awaiting_inside(runtime().block_on(start(plain(&manifest), &record, &lines)));
+    assert_eq!(
+        (path.as_slice(), step.instance()),
+        (&["work".to_owned()][..], "ok")
+    );
+    assert_eq!(records_in(&folder), ["2-work.toml"]);
+
+    // Answered, the second part runs in a record of its own, given its part
+    // alone; resumed while it waits, nothing is performed again.
+    let (path, step) = awaiting_inside(runtime().block_on(answer(
+        plain(&manifest),
+        &record,
+        "work/ok",
+        Some("fine a"),
+        None,
+    )));
+    assert_eq!(
+        (path.as_slice(), step.instance()),
+        (&["work".to_owned()][..], "ok")
+    );
+    let files = records_in(&folder);
+    assert_eq!(files.len(), 2, "{files:?}");
+    assert_eq!(files[0], "2-work.toml");
+    let second = std::fs::read_to_string(folder.join(&files[1])).expect("the second part's run");
+    assert!(
+        second.contains("text = \"b\"") && !second.contains("text = \"a\""),
+        "{second}"
+    );
+    let kept: Vec<String> = files
+        .iter()
+        .map(|file| std::fs::read_to_string(folder.join(file)).expect("a record"))
+        .collect();
+    let (path, _) = awaiting_inside(runtime().block_on(resume(plain(&manifest), &record)));
+    assert_eq!(path, ["work"]);
+    let again: Vec<String> = files
+        .iter()
+        .map(|file| std::fs::read_to_string(folder.join(file)).expect("a record"))
+        .collect();
+    assert_eq!(again, kept, "nothing performed again");
+
+    // Answered too, the run gives back both answers in the parts' order,
+    // joined as the list was.
+    let done = runtime().block_on(answer(
+        plain(&manifest),
+        &record,
+        "work/ok",
+        Some("fine b"),
+        None,
+    ));
+    assert_eq!(completed(done), "fine a\nfine b");
+    let outer = std::fs::read_to_string(&record).expect("the record");
+    assert!(outer.contains("gathered = "), "{outer}");
+}
+
+#[cfg(test)]
+#[test]
+fn awaited_inside_after_a_gathering_not_yet_made() {
+    let scratch = Scratch::new("awaited_inside_after_a_gathering_not_yet_made");
+    each_invoking(&scratch);
+    // `work` by script now, and `second`, designated, performed by `stage/`,
+    // given what `work` gives back.
+    scratch.write(
+        "types.toml",
+        "[types.split]\nrequired = { input = \"note\" }\noutput = \"item\"\n\n[types.work]\nrequired = { item = \"item\" }\noutput = \"item\"\n\n[types.staged]\nrequired = { got = \"item\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        "work.lua",
+        "local given, host = ...\nreturn host.text(host.output, 'done ' .. given.item:render())\n",
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"each\"\noutput = \"second\"\n\n[instances.split]\nnode_type = \"split\"\n\n[instances.work]\nnode_type = \"work\"\nbindings = { item = { from = \"split\", each = true } }\n\n[instances.second]\nnode_type = \"staged\"\nbindings = { got = \"work\" }\n",
+    );
+    let manifest = scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 30\n\n[scripts]\nsplit = \"split.lua\"\nwork = \"work.lua\"\n\n[workflows]\nstaged = \"stage/manifest.toml\"\n",
+    );
+    let record = scratch.path("run.toml");
+    let lines = [Argument {
+        instance: "split".to_owned(),
+        parameter: "input".to_owned(),
+        text: "a\nb".to_owned(),
+    }];
+    let (path, _) = awaiting_inside(runtime().block_on(start(plain(&manifest), &record, &lines)));
+    assert_eq!(path, ["second"]);
+
+    // The record as a run stopped after the last part and before its
+    // gathering left it: the gathering and its composition taken out.
+    let text = std::fs::read_to_string(&record).expect("the record");
+    let mut document: toml_edit::DocumentMut = text.parse().expect("TOML");
+    let events = document["event"]
+        .as_array_of_tables_mut()
+        .expect("the events");
+    let at = events
+        .iter()
+        .position(|event| event.contains_key("gathered"))
+        .expect("a gathering is recorded");
+    let id = events
+        .get(at)
+        .and_then(|event| event["gathered"].as_str())
+        .expect("its composition")
+        .to_owned();
+    events.remove(at);
+    document["context"]
+        .as_table_mut()
+        .expect("the contexts")
+        .remove(&id);
+    std::fs::write(&record, document.to_string()).expect("the record rewritten");
+
+    // Answered by its path, the step inside is found once the gathering is
+    // made, and the run completes with what the person gave.
+    let answered = runtime().block_on(answer(
+        plain(&manifest),
+        &record,
+        "second/ok",
+        Some("seen both"),
+        None,
+    ));
+    assert_eq!(completed(answered), "seen both");
 }

@@ -102,3 +102,25 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       [instances.drafter]
       node_type = "draft"
       bindings = { brief = "brief", previous = { from = "router", input = "draft", first = { text = "" } } }
+
+.. usage:: An instance runs once for each part of what a binding carries
+   :id: USE_EACH
+   :written_in: workflow
+   :specified_by: CREQ_READER_READS_EACH, CREQ_VALIDATOR_EACH_ONCE, CREQ_VALIDATOR_EACH_OF_AN_OUTPUT, CREQ_SCHEDULER_GIVES_EACH_PART, CREQ_RUN_GATHERS, CREQ_RUN_REFUSES_NOT_A_LIST
+
+   ``each = true`` beside ``from`` runs the instance once for each part of
+   that node's output, each run given one part for the parameter; whatever
+   reads the instance is given their outputs composed in the parts' order. The
+   list is a composition its maker's script returns, ``host.compose(type,
+   parts, separator)``, its parts of the parameter's type; a list with no part
+   runs nothing. A run once for each item that has a router or a loop inside is
+   a workflow the node type names (``USE_MANIFEST_WORKFLOWS``).
+
+   .. code-block:: toml
+
+      [instances.split]
+      node_type = "split"
+
+      [instances.check]
+      node_type = "check"
+      bindings = { claim = { from = "split", each = true }, about = "task" }

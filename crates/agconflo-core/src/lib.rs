@@ -37,8 +37,9 @@ pub use record::{
     Divergence, RecordFault, RecordFaultKind, ResumeRefusal, budget_in, spent_in, tokens_in,
 };
 pub use run::{
-    Arguments, Call, CallFault, CallRefusal, Exchange, ExchangeRefusal, NothingOutstanding,
-    OutputRefusal, RefusedCall, Run, RunEnding, SignatureFault, StartRefusal, Step, Tokens,
+    Arguments, Call, CallFault, CallRefusal, Exchange, ExchangeRefusal, GatherRefusal,
+    NothingOutstanding, OutputRefusal, RefusedCall, Run, RunEnding, SignatureFault, StartRefusal,
+    Step, Tokens,
 };
 pub use scheduler::Activation;
 pub use wiring::validate_wiring;
