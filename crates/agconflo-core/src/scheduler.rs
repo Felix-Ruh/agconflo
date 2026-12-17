@@ -2,7 +2,7 @@
 //! and what has been produced so far, which instance may activate next and what
 //! that activation carries - the same answer however a run reached them.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::clock::{Clock, Clocks};
 use crate::run::Arguments;
@@ -27,6 +27,28 @@ pub(crate) struct Passes {
     /// among the branches its instance declares, or none where it named
     /// nothing.
     routes: HashMap<String, Vec<Option<usize>>>,
+    /// Each instance that has a binding taken part by part, and the parameter
+    /// that binding fills.
+    each: HashMap<String, String>,
+    /// For each of those, the outputs of the parts of its pass under way, in
+    /// the parts' order.
+    items: HashMap<String, Vec<Context>>,
+    /// Every instance an activation of its own was accepted for.
+    activated: HashSet<String>,
+    /// The instances gathered since an activation's output or route was last
+    /// accepted.
+    gathered_since: HashSet<String>,
+}
+
+/// The outputs of every part of one pass of an instance taken part by part,
+/// due to be composed: the instance, those outputs in the parts' order, the
+/// separator of the list they came from, and the type the instance declares.
+#[derive(Clone, Debug)]
+pub(crate) struct Gathering {
+    pub(crate) instance: String,
+    pub(crate) parts: Vec<Context>,
+    pub(crate) separator: String,
+    pub(crate) output: ContextType,
 }
 
 impl Passes {
@@ -37,21 +59,49 @@ impl Passes {
         definition: &WorkflowDefinition,
         firsts: HashMap<(String, String), Context>,
     ) -> Self {
+        let each = definition
+            .instances
+            .iter()
+            .filter_map(|instance| {
+                let binding = instance.bindings.iter().find(|binding| binding.each)?;
+                Some((instance.name.clone(), binding.parameter.clone()))
+            })
+            .collect();
         Self {
             clocks: Clocks::new(definition),
             firsts,
+            each,
             ..Self::default()
         }
     }
 
     /// Record that `activation`, an instance's own, produced `output` as its
-    /// instance's next pass.
-    // @An output held as its instance's next pass,IMPL_RUN_WALKS_EVERY_EDGE,impl,[CREQ_RUN_WALKS_EVERY_EDGE],[DEC_PASS_CLOCKS, DEC_ONE_GRAPH]
+    /// instance's next pass - or, for an instance taken part by part, as the
+    /// output of its pass's next part.
+    // @An output held as its instance's next pass,IMPL_RUN_WALKS_EVERY_EDGE,impl,[CREQ_RUN_WALKS_EVERY_EDGE],[DEC_PASS_CLOCKS, DEC_ONE_GRAPH, DEC_EACH_PART_ON_A_PASS]
     pub(crate) fn produced(&mut self, activation: &Activation, output: &Context) {
-        self.outputs
-            .entry(activation.instance.clone())
+        self.activated.insert(activation.instance.clone());
+        self.gathered_since.clear();
+        let made = if self.each.contains_key(&activation.instance) {
+            &mut self.items
+        } else {
+            &mut self.outputs
+        };
+        made.entry(activation.instance.clone())
             .or_default()
             .push(output.clone());
+    }
+
+    /// Record `composed`, the outputs of every part of a pass of `instance`,
+    /// as its instance's next pass.
+    // @The composition of a pass's parts held as its instance's next pass,IMPL_SCHEDULER_GATHERED,impl,[CREQ_RUN_GATHERS],[DEC_EACH_PART_ON_A_PASS, DEC_NO_GATHERING_WITHOUT_PROGRESS]
+    pub(crate) fn gathered(&mut self, instance: &str, composed: &Context) {
+        self.items.remove(instance);
+        self.gathered_since.insert(instance.to_owned());
+        self.outputs
+            .entry(instance.to_owned())
+            .or_default()
+            .push(composed.clone());
     }
 
     /// Record that `activation`, a router's own, took `branch` as its
@@ -60,6 +110,8 @@ impl Passes {
     // @A router's inputs held with the branch it took as its next pass,IMPL_RUN_ROUTER_PASS,impl,[CREQ_RUN_WALKS_ROUTED],[DEC_PASS_CLOCKS, DEC_ROUTER_PASSES_ON_ITS_INPUTS]
     pub(crate) fn routed(&mut self, activation: &Activation, branch: Option<usize>) {
         let instance = activation.instance.clone();
+        self.activated.insert(instance.clone());
+        self.gathered_since.clear();
         self.given
             .entry(instance.clone())
             .or_default()
@@ -74,7 +126,7 @@ impl Passes {
 
     /// Whether `instance` has had an activation of its own accepted.
     pub(crate) fn has_run(&self, instance: &str) -> bool {
-        self.runs(instance) > 0
+        self.activated.contains(instance)
     }
 
     /// How many passes `instance` has run: its outputs, or for a router, which
@@ -291,6 +343,13 @@ pub(crate) fn activation_for(
         inputs.push((parameter.name.clone(), context.clone()));
     }
 
+    // @The part of the next part's pass given for a binding taken part by part,IMPL_SCHEDULER_EACH_PART,impl,[CREQ_SCHEDULER_GIVES_EACH_PART],[DEC_EACH_PART_ON_A_PASS]
+    if let Some(each) = passes.each.get(&instance.name) {
+        let done = passes.items.get(&instance.name).map_or(0, Vec::len);
+        let (_, given) = inputs.iter_mut().find(|(parameter, _)| parameter == each)?;
+        *given = given.parts().get(done)?.clone();
+    }
+
     Some(Activation {
         instance: instance.name.clone(),
         node_type: declared.name.clone(),
@@ -298,6 +357,65 @@ pub(crate) fn activation_for(
         inputs,
         output: declared.output().cloned(),
         number: 0,
+    })
+}
+
+/// The first gathering due, in the definition's order: an instance taken part by part whose
+/// list of its next pass is there and has an output for each part, and that has not been gathered
+/// since an activation's output or route was last accepted. `None` when no gathering is due.
+// @A gathering due once every part has its output,IMPL_SCHEDULER_GATHERING_DUE,impl,[CREQ_RUN_GATHERS, CREQ_RUN_NO_GATHERING_WITHOUT_PROGRESS],[DEC_EACH_PART_ON_A_PASS, DEC_GATHERED_WITH_THE_LIST_SEPARATOR, DEC_NO_GATHERING_WITHOUT_PROGRESS]
+pub(crate) fn next_gathering(
+    definition: &WorkflowDefinition,
+    arguments: &Arguments,
+    passes: &Passes,
+) -> Option<Gathering> {
+    if passes.each.is_empty() {
+        return None;
+    }
+    definition.instances.iter().find_map(|instance| {
+        let each = passes.each.get(&instance.name)?;
+        if passes.gathered_since.contains(&instance.name) {
+            return None;
+        }
+        let declared = definition
+            .node_types
+            .iter()
+            .find(|declared| declared.name == instance.node_type)?;
+        let pass = passes.runs(&instance.name);
+        match passes.clocks.of(&instance.name) {
+            Clock::Never => return None,
+            Clock::Once if pass > 0 => return None,
+            _ => {}
+        }
+        let mut list = None;
+        for parameter in &declared.required {
+            let context = match instance
+                .bindings
+                .iter()
+                .find(|b| b.parameter == parameter.name)
+            {
+                Some(binding) => passes.input(instance, binding, pass)?,
+                None => arguments.context_for(&instance.name, &parameter.name)?,
+            };
+            if parameter.name == *each {
+                list = Some(context);
+            }
+        }
+        let list = list?;
+        let parts = passes
+            .items
+            .get(&instance.name)
+            .cloned()
+            .unwrap_or_default();
+        if parts.len() < list.parts().len() {
+            return None;
+        }
+        Some(Gathering {
+            instance: instance.name.clone(),
+            parts,
+            separator: list.separator().unwrap_or_default().to_owned(),
+            output: declared.output()?.clone(),
+        })
     })
 }
 

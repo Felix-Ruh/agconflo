@@ -173,9 +173,9 @@ one may change, and the procedure a change follows.
    :checked: review
    :statement: When a workflow is shown to need what a decision says no workflow needs, An agent shall supersede that decision with a new one.
 
-   ``DEC_LIST_HANDLED_IN_ONE_NODE`` is one such: a step run once for each item
-   of a list was shown to be needed, and the decision gives way when that is
-   built (Felix-Ruh/agconflo-issues#2).
+   ``DEC_LIST_HANDLED_IN_ONE_NODE`` was one such: a step run once for each item
+   of a list was shown to be needed (Felix-Ruh/agconflo-issues#2), and the
+   decision gave way to ``DEC_EACH_PART_ON_A_PASS`` when that was built.
 
 .. rule:: No feature requirement about the requirements' metadata
    :id: RULE_NO_METADATA_FEATURE_REQUIREMENT

@@ -33,3 +33,62 @@ Measurements behind ``STKH_EACH_ITEM`` and the decisions of
    two lists of two and three items: ``agconflo check`` reported nothing that
    would refuse a run, and the run made two activations, each given one part
    of the first list and all three parts of the second.
+
+.. evd:: A list taken part by part cost one activation an item, none for an empty list, and resumed between items and before its gathering
+   :id: EVD_EACH_PART_PROTOTYPE
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: A model-free run of an instance taken part by part spent n+1 activations for n items (1, 2 and 4 for none, one and three), one gathering each; parts by an invoked workflow, loops of lists and lists in sequence completed.
+
+   Measured with ``agconflo run`` built from this work, no model mapping: a
+   step splitting the run's text into its lines, a step taking them part by
+   part, the record's ``spent`` and ``gathered`` read after each run. The
+   list with no line gave an empty result and no activation of the step
+   taking it. Each of three parts performed by an invoked workflow ran in a
+   record of its own, ``2-work``, ``4-work`` and ``6-work``, 8 activations in
+   all; a loop making a longer list on each of three passes and going
+   through it completed with 13 activations and 3 gatherings; three items
+   worked and their three results worked again spent 7. A record of the
+   three-item run cut after its second part resumed to the same result with
+   one activation and the gathering; cut after its third part and before the
+   gathering, it resumed with the gathering alone; with the gathering's parts
+   written in reverse order it was refused, "the run gathers the outputs of
+   its parts otherwise there", and left unchanged. Measured first on a
+   prototype, rolled back, which gave the same counts.
+
+.. evd:: A text taken part by part gave no activation and an empty result, silently
+   :id: EVD_TEXT_TAKEN_PART_BY_PART_GIVES_NOTHING
+   :evd_kind: prototype
+   :observed_on: 2026-12-17
+   :observation: On a prototype without a check of what is taken part by part, a step's text of two lines taken part by part gave no activation and an empty result, the run completing; with the check, the run stops at the step that made the text, naming it.
+
+   A text has no part, so a list of no item was what the prototype saw. The
+   check built since refuses the output when its maker reports it: "split was
+   reported producing a text, which work takes part by part for item and
+   which has no part: a list is a composition of its items".
+
+.. evd:: A cycle of gatherings alone went round for ever
+   :id: EVD_GATHERING_CYCLE_SPINS
+   :evd_kind: prototype
+   :observed_on: 2026-12-17
+   :observation: On a prototype gathering whenever an instance's parts all had outputs, an instance taking an empty list part by part beside its own last result made 1263 gatherings in 10 s; with the rule built since, the run completed.
+
+   On the prototype the designated output was never reached. The workflow: a step making a list, empty; an instance taking it part by
+   part beside its own last result, so that nothing on that cycle is ever
+   activated; and the designated output, made by an activation of its own.
+   Stopped by ``timeout`` after 10 s, the record grown with each gathering.
+   Built since with ``DEC_NO_GATHERING_WITHOUT_PROGRESS``: two activations,
+   one gathering, completed.
+
+.. evd:: A list made inside an invoked workflow arrives as a text without its parts
+   :id: EVD_PARTS_LOST_ACROSS_AN_INVOCATION
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: A node given a list of two lines made by an invoked workflow found 0 parts in it, and the same list made in its own run 2.
+
+   ``DEC_TEXT_ACROSS_AN_INVOCATION`` hands an invoked run's result back as a
+   text, so a list made inside one is no list outside it. Taking such a
+   result part by part is then refused as a text is; a step splitting it at
+   the boundary makes the list. The decision itself names a workflow shown to
+   need the parts of an invoked result as what would reopen it, and one
+   splitting step is not that.

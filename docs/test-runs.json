@@ -1902,6 +1902,24 @@
           "title": "agconflo-core record::firsts_recorded",
           "type": "test_run"
         },
+        "RUN_RECORD_GATHERING_OTHERWISE_REFUSED": {
+          "executes": [
+            "TEST_RECORD_GATHERING_OTHERWISE_REFUSED"
+          ],
+          "id": "RUN_RECORD_GATHERING_OTHERWISE_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::gathering_otherwise_refused",
+          "type": "test_run"
+        },
+        "RUN_RECORD_GATHERING_RECORDED_AND_RESUMED": {
+          "executes": [
+            "TEST_RECORD_GATHERING_RECORDED_AND_RESUMED"
+          ],
+          "id": "RUN_RECORD_GATHERING_RECORDED_AND_RESUMED",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::gathering_recorded_and_resumed",
+          "type": "test_run"
+        },
         "RUN_RECORD_HOLDS_EXCHANGES": {
           "executes": [
             "TEST_RECORD_HOLDS_EXCHANGES"
@@ -2127,6 +2145,15 @@
           "title": "agconflo-runner runner::argument_for_any_instance_taken",
           "type": "test_run"
         },
+        "RUN_RUNNER_AWAITED_INSIDE_AFTER_A_GATHERING_NOT_YET_MADE": {
+          "executes": [
+            "TEST_RUNNER_AWAITED_INSIDE_AFTER_A_GATHERING_NOT_YET_MADE"
+          ],
+          "id": "RUN_RUNNER_AWAITED_INSIDE_AFTER_A_GATHERING_NOT_YET_MADE",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::awaited_inside_after_a_gathering_not_yet_made",
+          "type": "test_run"
+        },
         "RUN_RUNNER_BUDGET_HANDED_ON": {
           "executes": [
             "TEST_RUNNER_BUDGET_HANDED_ON"
@@ -2188,6 +2215,15 @@
           "id": "RUN_RUNNER_DOCKER_NOT_READY_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::docker_not_ready_refused",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_EACH_PART_INVOKED_APART": {
+          "executes": [
+            "TEST_RUNNER_EACH_PART_INVOKED_APART"
+          ],
+          "id": "RUN_RUNNER_EACH_PART_INVOKED_APART",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::each_part_invoked_apart",
           "type": "test_run"
         },
         "RUN_RUNNER_ENDED_INVOKED_RUN_READ": {
@@ -2784,6 +2820,24 @@
           "title": "agconflo-core run::designated_undeclared_output_is_refused",
           "type": "test_run"
         },
+        "RUN_RUN_EACH_PART_ACTIVATES_ONCE": {
+          "executes": [
+            "TEST_RUN_EACH_PART_ACTIVATES_ONCE"
+          ],
+          "id": "RUN_RUN_EACH_PART_ACTIVATES_ONCE",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::each_part_activates_once",
+          "type": "test_run"
+        },
+        "RUN_RUN_EACH_RUNS_ONCE_PER_PART": {
+          "executes": [
+            "TEST_RUN_EACH_RUNS_ONCE_PER_PART"
+          ],
+          "id": "RUN_RUN_EACH_RUNS_ONCE_PER_PART",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::each_runs_once_per_part",
+          "type": "test_run"
+        },
         "RUN_RUN_ELSEWHERE_COUNTED": {
           "executes": [
             "TEST_RUN_ELSEWHERE_COUNTED"
@@ -2800,6 +2854,15 @@
           "id": "RUN_RUN_ELSEWHERE_WITHOUT_ACTIVATION_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-core run::elsewhere_without_activation_refused",
+          "type": "test_run"
+        },
+        "RUN_RUN_EMPTY_LIST_GATHERS_WITHOUT_ACTIVATION": {
+          "executes": [
+            "TEST_RUN_EMPTY_LIST_GATHERS_WITHOUT_ACTIVATION"
+          ],
+          "id": "RUN_RUN_EMPTY_LIST_GATHERS_WITHOUT_ACTIVATION",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::empty_list_gathers_without_activation",
           "type": "test_run"
         },
         "RUN_RUN_EXCHANGES_HELD_WITH_THEIR_ACTIVATION": {
@@ -2856,6 +2919,33 @@
           "title": "agconflo-core run::first_shares_no_identifier",
           "type": "test_run"
         },
+        "RUN_RUN_GATHERING_ALONE_DOES_NOT_GO_ROUND": {
+          "executes": [
+            "TEST_RUN_GATHERING_ALONE_DOES_NOT_GO_ROUND"
+          ],
+          "id": "RUN_RUN_GATHERING_ALONE_DOES_NOT_GO_ROUND",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::gathering_alone_does_not_go_round",
+          "type": "test_run"
+        },
+        "RUN_RUN_GATHERING_SPENDS_NO_BUDGET": {
+          "executes": [
+            "TEST_RUN_GATHERING_SPENDS_NO_BUDGET"
+          ],
+          "id": "RUN_RUN_GATHERING_SPENDS_NO_BUDGET",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::gathering_spends_no_budget",
+          "type": "test_run"
+        },
+        "RUN_RUN_GATHER_REFUSED_WHEN_NOTHING_IS_DUE": {
+          "executes": [
+            "TEST_RUN_GATHER_REFUSED_WHEN_NOTHING_IS_DUE"
+          ],
+          "id": "RUN_RUN_GATHER_REFUSED_WHEN_NOTHING_IS_DUE",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::gather_refused_when_nothing_is_due",
+          "type": "test_run"
+        },
         "RUN_RUN_IDLE_INSTANCE_DOES_NOT_MAKE_IT_STUCK": {
           "executes": [
             "TEST_RUN_IDLE_INSTANCE_DOES_NOT_MAKE_IT_STUCK"
@@ -2883,6 +2973,15 @@
           "title": "agconflo-core run::last_permitted_activation_completes",
           "type": "test_run"
         },
+        "RUN_RUN_LISTS_IN_SEQUENCE": {
+          "executes": [
+            "TEST_RUN_LISTS_IN_SEQUENCE"
+          ],
+          "id": "RUN_RUN_LISTS_IN_SEQUENCE",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::lists_in_sequence",
+          "type": "test_run"
+        },
         "RUN_RUN_LOOP_STATE_PASSED_BACK_BY_A_ROUTER": {
           "executes": [
             "TEST_RUN_LOOP_STATE_PASSED_BACK_BY_A_ROUTER"
@@ -2899,6 +2998,15 @@
           "id": "RUN_RUN_MISSING_ARGUMENT_IS_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-core run::missing_argument_is_refused",
+          "type": "test_run"
+        },
+        "RUN_RUN_NOT_A_LIST_REFUSED": {
+          "executes": [
+            "TEST_RUN_NOT_A_LIST_REFUSED"
+          ],
+          "id": "RUN_RUN_NOT_A_LIST_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::not_a_list_refused",
           "type": "test_run"
         },
         "RUN_RUN_NO_BUDGET_COMPLETES_AS_A_BUDGET_DOES": {
@@ -3025,6 +3133,15 @@
           "id": "RUN_RUN_PASSES_IGNORE_INSTANCE_ORDER",
           "test_outcome": "passed",
           "title": "agconflo-core run::passes_ignore_instance_order",
+          "type": "test_run"
+        },
+        "RUN_RUN_QUIESCENCE_NAMES_AN_INSTANCE_GATHERED_WITHOUT_ACTIVATING": {
+          "executes": [
+            "TEST_RUN_QUIESCENCE_NAMES_AN_INSTANCE_GATHERED_WITHOUT_ACTIVATING"
+          ],
+          "id": "RUN_RUN_QUIESCENCE_NAMES_AN_INSTANCE_GATHERED_WITHOUT_ACTIVATING",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::quiescence_names_an_instance_gathered_without_activating",
           "type": "test_run"
         },
         "RUN_RUN_QUIESCENT_NAMES_ONLY_UNPRODUCED": {
@@ -3720,6 +3837,15 @@
           "title": "agconflo-lua scripted::each_fault_answered",
           "type": "test_run"
         },
+        "RUN_SCRIPTED_EACH_PART_SCRIPTED": {
+          "executes": [
+            "TEST_SCRIPTED_EACH_PART_SCRIPTED"
+          ],
+          "id": "RUN_SCRIPTED_EACH_PART_SCRIPTED",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::each_part_scripted",
+          "type": "test_run"
+        },
         "RUN_SCRIPTED_EXCHANGES_REPORTED_BEFORE_CALLS": {
           "executes": [
             "TEST_SCRIPTED_EXCHANGES_REPORTED_BEFORE_CALLS"
@@ -3745,6 +3871,24 @@
           "id": "RUN_SCRIPTED_FREE_REFUSAL_SPARES_THE_UNPRICED_LIMIT",
           "test_outcome": "passed",
           "title": "agconflo-lua scripted::free_refusal_spares_the_unpriced_limit",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_GATHERING_MADE_BEFORE_THE_ANSWER": {
+          "executes": [
+            "TEST_SCRIPTED_GATHERING_MADE_BEFORE_THE_ANSWER"
+          ],
+          "id": "RUN_SCRIPTED_GATHERING_MADE_BEFORE_THE_ANSWER",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::gathering_made_before_the_answer",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_GATHERING_WITH_AN_EXHAUSTED_SOURCE_FAILS": {
+          "executes": [
+            "TEST_SCRIPTED_GATHERING_WITH_AN_EXHAUSTED_SOURCE_FAILS"
+          ],
+          "id": "RUN_SCRIPTED_GATHERING_WITH_AN_EXHAUSTED_SOURCE_FAILS",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::gathering_with_an_exhausted_source_fails",
           "type": "test_run"
         },
         "RUN_SCRIPTED_INTERRUPTED_CALL_RESUMES": {
