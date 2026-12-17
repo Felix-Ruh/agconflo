@@ -349,3 +349,56 @@ what the engine refused, and how the model's server can be set for it.
    earlier server the longest request measured was 21,974 tokens
    (``EVD_A_STEP_THOUGHT_TEN_MINUTES``). The run ended committed, with 2 of
    its changes caught by no test.
+
+.. evd:: A step refused for its answer's length looked at the project again on each retry
+   :id: EVD_RETRY_LOOKED_AGAIN_ON_ISSUE_2
+   :evd_kind: measurement
+   :observed_on: 2026-12-13
+   :concerns: WORKFLOW_ISSUE
+   :observation: On issue 2 the understand stage's how step made 37 shell calls for an answer of 1614 characters, refused as over 700, then 17 for 894, refused again, then 4 for 631: 54 of its 58 calls went into answers refused for their length.
+
+   ``lib/ask.lua`` asked again with the whole first prompt, its instruction
+   to look with the tool included, and the first 600 characters of the
+   refused answer, as a request of its own holding none of the step's calls.
+   The 58 calls were half of what ended the stage at its budget, on the
+   earlier server (Felix-Ruh/agconflo-issues#23).
+
+.. evd:: A whole run made 214 of its 731 requests on retries, 155 of them shell calls
+   :id: EVD_RETRY_LOOKED_AGAIN_ON_A_FIXTURE
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
+   :observation: In the run of EVD_LONGEST_CALL_ON_STRATA, 214 of the 731 model requests were asked again after a refused answer and made 155 shell calls; one edit step made 30 such requests with 28 calls.
+
+   Counted in the run's records: a request is a retry where its prompt holds
+   the section ``lib/ask.lua`` adds to say the last answer could not be used.
+   The plan stage's ``changes`` step gave an item of 547 characters (limit
+   400), looked again with 2 calls and gave one of 457, refused again, and
+   looked once more. An edit of 1,350 characters, its block after three
+   sentences, was refused for its layout; the retry showed its first 600
+   characters, the sentences without the block, and the model read the file
+   again before it answered.
+
+.. evd:: Asked to say its refused answer again, a step looked at the project in 3 of 22 retries
+   :id: EVD_RESTATE_RETRY_ON_STRATA
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
+   :observation: Refused answers of EVD_RETRY_LOOKED_AGAIN_ON_A_FIXTURE sent again on Strata: the retry of today looked at the project 8 of 8 times; one asking to say the same again looked 3 of 22 times and gave a usable answer 16 times.
+
+   Each request held the step's first prompt with the shell offered, and
+   was sent once per try, its calls counted and not performed. The retry
+   asking to say the same again left out the instruction to look, held the
+   whole refused answer and the fault with its length measured, and ended
+   "Say the same again in the form asked for. It holds what is needed, so do
+   not look at the project again." Over two refused lists of the plan
+   stage, 16 tries, it looked once in 3 and was refused again in 3; over a
+   refused edit, 6 tries, it gave the edit in its layout 6 times, its FIND
+   lines standing once in the file each time. The retry of today looked in
+   all 5 and all 3. Two refused answers were calls written out as text, 2
+   of the run's 110 requests until then (Felix-Ruh/agconflo-issues#40):
+   told not to look, the plan step answered from its facts 5 of 5 and the
+   edit step looked anyway 3 of 5. The earlier server, probed on
+   2026-12-13 with the refused answer of ``EVD_RETRY_LOOKED_AGAIN_ON_ISSUE_2``,
+   looked again 3 of 3 under the retry of today and 0 of 13 when asked to
+   say the same again (Felix-Ruh/agconflo-issues#23).
