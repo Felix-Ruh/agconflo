@@ -139,3 +139,23 @@ development workflow's stage first ran invoked as a node.
    find a table that is there. Workflows are invoked only in the tests'
    scratch manifests and in experiments outside the repository
    (``EVD_INVOKED_STAGE_ON_THE_LOCAL_MODEL``).
+
+.. evd:: A run ended by a failure two workflows down kept no failure and none of the failed item's spending in any record
+   :id: EVD_FAILED_RUN_RECORDS_REMEASURED
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: The second of three items failing two invoked workflows down ended the run with exit status 5; the top record said spent 4 and held no failure, the failed item's two records said 0, and a resume ended alike, changing no record.
+
+   Felix-Ruh/agconflo-issues#29's measurement taken again, built from the
+   work of Felix-Ruh/agconflo-issues#33: the probe of
+   ``EVD_ITEM_FAILURE_ENDS_THE_LIST`` with each item's workflow invoked from
+   a workflow of one step, its binding keeping no failed item. The top record
+   counted the list, the first item and the two activations its workflows
+   spent, and named nothing of the second: neither the failure nor its two
+   activations, which the failed item's own records, ``5-check`` and the one
+   inside it, did not hold either, each run having handed over its record
+   before the activation it failed on. The record alone does not tell this
+   run from one interrupted at that step. What a resume would count is found
+   by replaying the records as the runner now does for a failed item
+   (``CREQ_RUNNER_HANDS_ON_THE_BUDGET``); no record is read for what a run
+   cost.

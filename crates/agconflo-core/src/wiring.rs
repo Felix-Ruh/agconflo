@@ -38,6 +38,7 @@ pub fn validate_wiring(definition: &WorkflowDefinition) -> Vec<WiringDefect> {
         check_calls(instance, &declarations, &mut defects);
         check_branches(instance, definition, &declarations, &mut defects);
         check_each(instance, &declarations, &mut defects);
+        check_failed(instance, &declarations, &instances, &mut defects);
     }
     check_signature(definition, &mut defects);
     check_output_resolves(definition, &instances, &mut defects);
@@ -469,6 +470,47 @@ fn check_each(
             instance: instance.name.clone(),
             parameters: each.iter().map(|b| b.parameter.clone()).collect(),
         });
+    }
+}
+
+/// The bindings of `instance` saying what a failed part is: one taking nothing part by part, or
+/// naming the type its node type gives back, a defect; and one taking part by part the list of an
+/// instance whose binding takes failed parts, a defect. A source that does not resolve is left.
+// @Failed parts declared only where they can be told apart,IMPL_WIRING_FAILED,impl,[CREQ_VALIDATOR_FAILED_TOLD_APART, CREQ_VALIDATOR_EACH_NOT_OF_FAILED],[DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE]
+fn check_failed(
+    instance: &NodeInstance,
+    declarations: &HashMap<&str, &NodeType>,
+    instances: &HashMap<&str, &NodeInstance>,
+    defects: &mut Vec<WiringDefect>,
+) {
+    let output = declarations
+        .get(instance.node_type.as_str())
+        .and_then(|declared| declared.output());
+    for binding in &instance.bindings {
+        if let Some(failed) = &binding.failed
+            && (!binding.each || output == Some(failed))
+        {
+            defects.push(WiringDefect::FailedUnfit {
+                instance: instance.name.clone(),
+                parameter: binding.parameter.clone(),
+            });
+        }
+        let takes_failures = |source: &NodeInstance| {
+            source
+                .bindings
+                .iter()
+                .any(|own| own.each && own.failed.is_some())
+        };
+        if binding.each
+            && let Some(source) = instances.get(binding.source.as_str())
+            && takes_failures(source)
+        {
+            defects.push(WiringDefect::EachOfFailed {
+                instance: instance.name.clone(),
+                parameter: binding.parameter.clone(),
+                source: binding.source.clone(),
+            });
+        }
     }
 }
 
@@ -2319,6 +2361,89 @@ fn each_checked() {
             instance("one", "pair", &[("left", "s"), ("right", "s")]).each("left"),
         ],
         &["one"],
+    );
+    assert_eq!(validate_wiring(&sound), Vec::new());
+}
+
+#[test]
+fn failed_checked() {
+    let types = vec![
+        node_type("source", &[], "note"),
+        node_type("take", &[("input", "note")], "note"),
+        node_type("pair", &[("left", "note"), ("right", "note")], "note"),
+    ];
+    let unfit = |instance: &str, parameter: &str| WiringDefect::FailedUnfit {
+        instance: instance.to_owned(),
+        parameter: parameter.to_owned(),
+    };
+
+    // Each place a failed part cannot be said, all reported in the definition's order: a binding
+    // taking nothing part by part, one naming its node's own output type, and a list of an
+    // instance taking failed parts taken part by part again - beside a binding taking it whole.
+    let misplaced = definition(
+        types.clone(),
+        vec![
+            instance("s", "source", &[]),
+            instance("whole", "take", &[("input", "s")]).failing("input", "lost"),
+            instance("same", "take", &[("input", "s")])
+                .each("input")
+                .failing("input", "note"),
+            instance("checks", "take", &[("input", "s")])
+                .each("input")
+                .failing("input", "lost"),
+            instance("again", "take", &[("input", "checks")]).each("input"),
+            instance("read", "take", &[("input", "checks")]),
+        ],
+        &["read"],
+    );
+    let defects = validate_wiring(&misplaced);
+    assert_eq!(
+        defects,
+        vec![
+            unfit("whole", "input"),
+            unfit("same", "input"),
+            WiringDefect::EachOfFailed {
+                instance: "again".to_owned(),
+                parameter: "input".to_owned(),
+                source: "checks".to_owned(),
+            },
+        ]
+    );
+    let places: Vec<(Option<&str>, Option<&str>)> = defects
+        .iter()
+        .map(|defect| (defect.instance(), defect.parameter()))
+        .collect();
+    assert_eq!(
+        places,
+        [
+            (Some("whole"), Some("input")),
+            (Some("same"), Some("input")),
+            (Some("again"), Some("input")),
+        ]
+    );
+    assert_eq!(
+        defects[1].to_string(),
+        "'input' of the node 'same' says what a failed part is, and only a binding taken part by part can, naming a type other than the one its node gives back, so that a failed part is told apart from the others"
+    );
+    assert_eq!(
+        defects[2].to_string(),
+        "'input' of the node 'again' takes part by part what 'checks' gives back, whose failed parts are of another type than its others, so its parts cannot be taken one at a time"
+    );
+
+    // The control: a list whose failed parts are told apart, read whole, and a list of an
+    // instance that takes no failed parts taken part by part again.
+    let sound = definition(
+        types,
+        vec![
+            instance("s", "source", &[]),
+            instance("checks", "pair", &[("left", "s"), ("right", "s")])
+                .each("left")
+                .failing("left", "lost"),
+            instance("read", "take", &[("input", "checks")]),
+            instance("plain", "take", &[("input", "s")]).each("input"),
+            instance("again", "take", &[("input", "plain")]).each("input"),
+        ],
+        &["read"],
     );
     assert_eq!(validate_wiring(&sound), Vec::new());
 }

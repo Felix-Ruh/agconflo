@@ -163,3 +163,90 @@ decisions evidence or logic can settle.
    the events'. An index is for when items run side by side and their outputs
    arrive out of order (Felix-Ruh/agconflo-issues#11). A reader of version 10
    would not know the event, so the version moves, as it moved for routes.
+
+.. dec:: An item's failure is its result only where the binding taking the list says so
+   :id: DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_ITEM_FAILURE_ENDS_THE_LIST
+   :statement: Agconflo shall take an item's failure as that item's result only where the binding taking the list part by part names, as failed, the type of a failed part.
+
+   Planned in Felix-Ruh/agconflo-issues#33 and approved by the maintainer on
+   2026-12-17: "note the gaps for later. then proceed with the plan as you
+   proposed". Written ``item = { from = "split", each = true, failed =
+   "unchecked" }``: where the list is taken is where its items are told
+   apart, and one binding of an instance takes parts
+   (``DEC_EACH_ONCE_OF_A_NODE_OUTPUT``).
+
+   Said where a workflow is invoked was the alternative, and lost twice: the
+   step's output would be a failure where its readers take the type its node
+   type declares, and a script failing inside an item, with no workflow
+   invoked, would not be covered. A failure branch on any step, meeting the
+   step's readers again through ``either`` (``DEC_ALTERNATIVES_IN_ONE_BINDING``),
+   was the other: it makes a failing instance a router in the clock, as large
+   a change again as the one that brought ``either``, for a need only lists
+   have shown; it can still come beside this one, as a repetition's pass may
+   need it (Felix-Ruh/agconflo-issues#39).
+
+.. dec:: A failed item is given back as a text of its own type in its part's place
+   :id: DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_ITEM_FAILURE_ENDS_THE_LIST
+   :statement: Agconflo shall hold a failed item as a text of the type its binding names, saying the failure, as that part's output, and refuse that type where it is the output's own and a list holding such parts taken part by part again.
+
+   Approved with ``DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING``. Held as the
+   part's output, it is gathered in its place, so the list given back holds
+   every item's outcome in order and ``FEAT_EACH_RESULTS_COMPOSED`` stays
+   true as written. A script reading the list tells a failure from an output
+   by its type, which it reads today (``context:type()``); a composition may
+   hold parts of any type (``CREQ_VALUE_DECLARED_TYPE``).
+
+   The failure's text under the output's own type lost: a later step takes it
+   for a result, the reason ``FEAT_INVOKED_FAILURE_FAILS_STEP`` fails a step
+   rather than answering it with the failure. A mark on every context lost: a
+   field in the value, the record and the scripts' view for what a type
+   already says. A node turning the failure into the part's output lost: an
+   activation and its wiring for what the step reading the list does anyway.
+   Two parts' types in one list is why such a list is not taken part by part
+   again: no parameter is of both.
+
+.. dec:: An item's failure is an event of the record, taken back on resume
+   :id: DEC_FAILED_ITEM_RECORDED
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_ITEM_FAILURE_ENDS_THE_LIST
+   :statement: Agconflo shall record an item's failure as an event naming its instance, its inputs, the failure and the call it was performing, take it back on resume without offering the item again, and write it at a record version of its own.
+
+   Approved with ``DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING``. Left out, a
+   resumed run would work the failed item again and spend again; and what the
+   item spent elsewhere, an invoked workflow's activations, is already an
+   event before it (``DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION``), so it is
+   counted once. The call is named so that a resume reaches the activation
+   that failed beneath it before taking the failure. A reader of version 11
+   would not know the event, so the version moves to 12.
+
+.. dec:: An item's failure is every failure of its activation but the whole run's
+   :id: DEC_ITEM_FAILURE_IS_ITS_OWN
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_ITEM_FAILURE_KEPT_BUILT
+   :statement: Agconflo shall take as an item's failure every failure of its activation but the run's spending limit, a priced call of unknown cost, identifiers run out, an exchange or a resume its record cannot hold, and those reported as the run's.
+
+   Approved with ``DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING``. The item's own:
+   its script's error, its limits of instructions, memory and model calls, its
+   output refused, a model call failing, a call it made failing, and a step
+   performed elsewhere failing - an invoked workflow failing, stuck, or
+   stopped at its own budget (``DEC_INVOKED_ENDING_SETTLES_THE_STEP``). The
+   run's: what would fail every item after it as well, or what says the run
+   and its record no longer agree. The budget, the run's or the one handed
+   on, ends the run before any of this is asked.
+
+   Every failure the item's was the alternative, and lost: the spending limit
+   is shared by every run of a tree, and taken as an item's it fails each item
+   after the first, each costing a step, before a step outside the list ends
+   the run anyway. Only an invoked workflow's failure was the other: a model
+   step failing inside an item, with no workflow invoked, would end the run.
+   A failure inside an invoked run crosses as a text
+   (``DEC_TEXT_ACROSS_AN_INVOCATION``), so whether it is the run's crosses
+   beside it.

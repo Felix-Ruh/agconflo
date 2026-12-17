@@ -117,7 +117,11 @@ grammatical subject of the requirements allocated to it, as the gate in
    :derived_from: FEAT_INVOKED_FAILURE_FAILS_STEP
    :allocated_to: COMP_SCRIPT_HOST
    :ears_pattern: event
-   :statement: When the awaited step is answered as failed, Script host shall end the run with that step's instance failed carrying the reason its caller gave.
+   :statement: When the awaited step is answered as failed, Script host shall end the run with that step's instance failed carrying the reason its caller gave, unless the failure is the item's own and the binding taking that item takes it.
+
+   Restated by ``DEC_CHANGE_HOST_FAILS_ANSWERED_STEP``: such a failure is
+   reported to the run as the item's (``CREQ_HOST_TAKES_ITEM_FAILURE``), and
+   a record is handed over after it, holding it and what was spent for it.
 
    The first answer to a step that is not an output: until now a person and
    a tool always answered with one. The failure is a script failure of its
@@ -294,6 +298,12 @@ grammatical subject of the requirements allocated to it, as the gate in
      count the maintainer ruled out, one level down.
    - **A resumed run's budget taken from the mapping** rather than its record:
      its invoked runs held to a budget the run itself is not, or the reverse.
+   - **A failed invoked run's spending read from its last record alone**,
+     which a run hands over before the activation it fails on, and that
+     activation, with what any run it was invoking spent, never counted
+     (``EVD_ITEM_FAILURE_KEPT_BUILT``). Counted since as a resume would count
+     it: the activation it stopped in, and what a workflow performing that
+     spent, found so in its record.
 
 .. comp_req:: How an invoked run ended settles the step that invoked it
    :id: CREQ_RUNNER_SETTLES_INVOKED_ENDING

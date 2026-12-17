@@ -88,6 +88,10 @@ pub struct Binding {
     /// time, the instance running once for each part.
     // @A binding taking what it carries part by part,TRACE_WORKFLOW_EACH,trace,[],[DEC_EACH_DECLARED_ON_THE_BINDING]
     pub each: bool,
+    /// The type a part whose activation failed is given as in what the instance gives back, when
+    /// the binding takes its parts and an item's failure is that item's result; `None` otherwise.
+    // @A binding taking an item's failure as its result,TRACE_WORKFLOW_FAILED,trace,[],[DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING]
+    pub failed: Option<ContextType>,
     /// The sources after the first, `source` and `input`, when the binding names
     /// several and carries whichever of them was made on a pass; empty otherwise.
     // @A binding naming alternative sources,TRACE_WORKFLOW_ALTERNATIVES,trace,[],[DEC_ALTERNATIVES_IN_ONE_BINDING]
@@ -255,6 +259,7 @@ pub(crate) fn instance(name: &str, node_type: &str, bindings: &[(&str, &str)]) -
                 input: None,
                 first: None,
                 each: false,
+                failed: None,
                 alternatives: Vec::new(),
             })
             .collect(),
@@ -274,6 +279,7 @@ impl NodeInstance {
             input: Some(input.to_owned()),
             first: None,
             each: false,
+            failed: None,
             alternatives: Vec::new(),
         });
         self
@@ -303,6 +309,18 @@ impl NodeInstance {
         self
     }
 
+    /// The same instance, its binding of `parameter` taking a failed part as a part of
+    /// `failed`. Panics when nothing binds `parameter`.
+    pub(crate) fn failing(mut self, parameter: &str, failed: &str) -> Self {
+        let binding = self
+            .bindings
+            .iter_mut()
+            .find(|binding| binding.parameter == parameter)
+            .expect("a binding the instance has takes its failed parts");
+        binding.failed = Some(context_type(failed));
+        self
+    }
+
     /// The same instance, also binding `parameter` to `sources`, each an instance
     /// and the input of it taken, if any, as alternatives. Panics on none.
     pub(crate) fn either(mut self, parameter: &str, sources: &[(&str, Option<&str>)]) -> Self {
@@ -317,6 +335,7 @@ impl NodeInstance {
             input: first.input,
             first: None,
             each: false,
+            failed: None,
             alternatives: sources.collect(),
         });
         self
