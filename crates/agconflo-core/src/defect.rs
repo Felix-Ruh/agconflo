@@ -196,6 +196,26 @@ pub enum WiringDefect {
         /// The parameter it fills.
         parameter: String,
     },
+    /// A binding says what a failed part is where it takes nothing part by part, or names the
+    /// type its instance's node type gives back, which a failed part cannot be told apart from.
+    // @A failed part declared where it cannot be as a defect,TRACE_DEFECT_FAILED_UNFIT,trace,[],[DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE]
+    FailedUnfit {
+        /// The instance consuming the binding.
+        instance: String,
+        /// The parameter it fills.
+        parameter: String,
+    },
+    /// A binding takes part by part what an instance gives back whose own binding takes its failed
+    /// parts, whose parts are then not all of one type.
+    // @A list whose items may have failed taken part by part as a defect,TRACE_DEFECT_EACH_OF_FAILED,trace,[],[DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE]
+    EachOfFailed {
+        /// The instance consuming the binding.
+        instance: String,
+        /// The parameter it fills.
+        parameter: String,
+        /// The instance whose list it takes.
+        source: String,
+    },
 }
 
 impl WiringDefect {
@@ -219,7 +239,9 @@ impl WiringDefect {
             | Self::RouterOutputTaken { instance, .. }
             | Self::RouterCalled { instance, .. }
             | Self::EachTwice { instance, .. }
-            | Self::EachUnfit { instance, .. } => Some(instance),
+            | Self::EachUnfit { instance, .. }
+            | Self::FailedUnfit { instance, .. }
+            | Self::EachOfFailed { instance, .. } => Some(instance),
             Self::CycleUnstarted { instances } => instances.first().map(String::as_str),
             Self::Unpaired(unpaired) => Some(&unpaired.instance),
             Self::UnsoundAlternatives(unsound) => Some(&unsound.instance),
@@ -239,7 +261,9 @@ impl WiringDefect {
             | Self::ContextTypeDisagreement { parameter, .. }
             | Self::UnroutedInput { parameter, .. }
             | Self::RouterOutputTaken { parameter, .. }
-            | Self::EachUnfit { parameter, .. } => Some(parameter),
+            | Self::EachUnfit { parameter, .. }
+            | Self::FailedUnfit { parameter, .. }
+            | Self::EachOfFailed { parameter, .. } => Some(parameter),
             Self::UnsoundAlternatives(unsound) => Some(&unsound.parameter),
             Self::RouterDesignated { .. } | Self::RouterCalled { .. } | Self::EachTwice { .. } => {
                 None
@@ -432,6 +456,21 @@ impl fmt::Display for WiringDefect {
                 f,
                 "'{parameter}' of the node '{instance}' is taken part by part, and only a node's output, bound with no input and no first context into a node that does not route, can be"
             ),
+            Self::FailedUnfit {
+                instance,
+                parameter,
+            } => write!(
+                f,
+                "'{parameter}' of the node '{instance}' says what a failed part is, and only a binding taken part by part can, naming a type other than the one its node gives back, so that a failed part is told apart from the others"
+            ),
+            Self::EachOfFailed {
+                instance,
+                parameter,
+                source,
+            } => write!(
+                f,
+                "'{parameter}' of the node '{instance}' takes part by part what '{source}' gives back, whose failed parts are of another type than its others, so its parts cannot be taken one at a time"
+            ),
         }
     }
 }
@@ -466,6 +505,8 @@ proptest! {
                 | WiringDefect::UnroutedInput { .. }
                 | WiringDefect::RouterOutputTaken { .. }
                 | WiringDefect::EachUnfit { .. }
+                | WiringDefect::FailedUnfit { .. }
+                | WiringDefect::EachOfFailed { .. }
                 | WiringDefect::UnsoundAlternatives(_) => {}
                 WiringDefect::RouterDesignated { .. }
                 | WiringDefect::RouterCalled { .. }

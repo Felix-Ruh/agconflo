@@ -1501,3 +1501,126 @@ fn branches_meet_end_to_end() {
     assert!(err.contains(unsound), "{err}");
     assert!(!scratch.path("shared.toml").exists(), "no record is left");
 }
+
+/// A run whose items are checked one by one by an invoked workflow failing for the item `b`:
+/// `split` makes a list of its lines, `show` writes each result with its type, and `look`, in the
+/// workflow `check`, raises an error for `b` and answers the others. `mid` runs `check` in a step.
+const FAILED_ITEM_FILES: [(&str, &str); 12] = [
+    (
+        "types.toml",
+        "[types.split]\nrequired = { text = \"item\" }\noutput = \"item\"\n\n[types.check]\nrequired = { look = \"item\" }\noutput = \"verdict\"\n\n[types.show]\nrequired = { verdicts = \"verdict\" }\noutput = \"verdict\"\n",
+    ),
+    (
+        "split.lua",
+        "local given, host = ...\nlocal parts = {}\nfor line in given.text:render():gmatch(\"[^\\n]+\") do\n  parts[#parts + 1] = host.text(host.output, line)\nend\nreturn host.compose(host.output, parts, \"\\n\")\n",
+    ),
+    (
+        "show.lua",
+        "local given, host = ...\nlocal lines = {}\nfor _, part in ipairs(given.verdicts:parts()) do\n  lines[#lines + 1] = part:type() .. \": \" .. part:render():match(\"[^\\n]*\")\nend\nreturn host.text(host.output, table.concat(lines, \"\\n\"))\n",
+    ),
+    (
+        "check/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 10\n\n[scripts]\nlook = \"look.lua\"\n",
+    ),
+    (
+        "check/types.toml",
+        "[types.look]\nrequired = { item = \"item\" }\noutput = \"verdict\"\n",
+    ),
+    (
+        "check/flow.toml",
+        "name = \"check\"\noutput = \"look\"\n\n[instances.look]\nnode_type = \"look\"\n",
+    ),
+    (
+        "check/look.lua",
+        "local given, host = ...\nlocal item = given.item:render()\nif item == \"b\" then\n  error(\"no usable answer after 3 tries\")\nend\nreturn host.text(host.output, \"refuted \" .. item)\n",
+    ),
+    (
+        "mid/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 10\n\n[workflows]\ndeep = \"../check/manifest.toml\"\n",
+    ),
+    (
+        "mid/types.toml",
+        "[types.deep]\nrequired = { look = \"item\" }\noutput = \"verdict\"\n",
+    ),
+    (
+        "mid/flow.toml",
+        "name = \"mid\"\noutput = \"look\"\n\n[instances.look]\nnode_type = \"deep\"\n",
+    ),
+    (
+        "kept.toml",
+        "name = \"probe\"\noutput = \"show\"\n\n[instances.split]\nnode_type = \"split\"\n\n[instances.check]\nnode_type = \"check\"\nbindings = { look = { from = \"split\", each = true, failed = \"unchecked\" } }\n\n[instances.show]\nnode_type = \"show\"\nbindings = { verdicts = \"check\" }\n",
+    ),
+    (
+        "ended.toml",
+        "name = \"probe\"\noutput = \"show\"\n\n[instances.split]\nnode_type = \"split\"\n\n[instances.check]\nnode_type = \"check\"\nbindings = { look = { from = \"split\", each = true } }\n\n[instances.show]\nnode_type = \"show\"\nbindings = { verdicts = \"check\" }\n",
+    ),
+];
+
+#[test]
+fn failed_items_run_end_to_end() {
+    let scratch = Scratch::new("failed_items_run_end_to_end");
+    for (file, text) in FAILED_ITEM_FILES {
+        scratch.write(file, text);
+    }
+    let manifest = |name: &str, flow: &str, check: &str| {
+        scratch.write(
+            name,
+            format!("workflow = \"{flow}\"\ntypes = [\"types.toml\"]\nbudget = 40\n\n[scripts]\nsplit = \"split.lua\"\nshow = \"show.lua\"\n\n[workflows]\ncheck = \"{check}\"\n"),
+        );
+    };
+    manifest("kept-manifest.toml", "kept.toml", "check/manifest.toml");
+    manifest("nested-manifest.toml", "kept.toml", "mid/manifest.toml");
+    manifest("ended-manifest.toml", "ended.toml", "check/manifest.toml");
+    let run = |manifest: &str, record: &str| {
+        scratch.ran(&[
+            "run", manifest, "--record", record, "--arg", "split", "text", "a\nb\nc",
+        ])
+    };
+    let record = |file: &str| std::fs::read_to_string(scratch.path(file)).expect("the record");
+    let expected = "verdict: refuted a\nunchecked: the workflow check/manifest.toml ended with the node look failed: the script raised an error: runtime error: look.lua:4: no usable answer after 3 tries\nverdict: refuted c";
+
+    // Kept: b's failure in its place, c checked, and each invocation's activation counted.
+    let (status, out, err) = run("kept-manifest.toml", "kept.toml.record");
+    assert_eq!((status, out.as_str()), (0, expected), "{err}");
+    let kept = record("kept.toml.record");
+    assert_eq!(top(&kept, "spent"), "8", "split, three items of 2, show");
+    assert_eq!(kept.matches("\nfailed = ").count(), 1, "{kept}");
+    assert_eq!(kept.matches("activations = \"1\"").count(), 3, "{kept}");
+    assert!(
+        scratch
+            .path("kept.toml.record.invoked/6-check.toml")
+            .exists()
+    );
+
+    // Resumed once finished, it ends the same and works nothing again.
+    let (status, out, err) = scratch.ran(&[
+        "resume",
+        "kept-manifest.toml",
+        "--record",
+        "kept.toml.record",
+    ]);
+    assert_eq!((status, out.as_str()), (0, expected), "{err}");
+    assert_eq!(record("kept.toml.record"), kept);
+
+    // Two workflows down: the failure surfaces through both, and the failed item counts the
+    // activation of each.
+    let (status, out, err) = run("nested-manifest.toml", "nested.toml");
+    assert_eq!(status, 0, "{err}");
+    assert!(
+        out.contains("unchecked: the workflow mid/manifest.toml ended with the node look failed"),
+        "{out}"
+    );
+    let nested = record("nested.toml");
+    assert_eq!(top(&nested, "spent"), "11", "split, three items of 3, show");
+    assert_eq!(nested.matches("activations = \"2\"").count(), 3, "{nested}");
+
+    // The control: where the binding keeps no failed item, b ends the run as before.
+    let (status, out, err) = run("ended-manifest.toml", "ended.toml.record");
+    assert_eq!((status, out.as_str()), (5, ""));
+    assert!(err.contains("the node check failed"), "{err}");
+    assert!(
+        !scratch
+            .path("ended.toml.record.invoked/6-check.toml")
+            .exists()
+    );
+}

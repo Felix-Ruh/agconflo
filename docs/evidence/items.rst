@@ -92,3 +92,48 @@ Measurements behind ``STKH_EACH_ITEM`` and the decisions of
    the boundary makes the list. The decision itself names a workflow shown to
    need the parts of an invoked result as what would reopen it, and one
    splitting step is not that.
+
+.. evd:: The second of three items failing inside an invoked workflow ended the list and the run
+   :id: EVD_ITEM_FAILURE_ENDS_THE_LIST
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: On 8219f23, a list of three items each checked by an invoked workflow whose script fails on the second ended the run with exit status 5 at that item; the third item was never worked, and a resume ended the same way.
+
+   Model-free, with ``agconflo run`` built at ``8219f23``: a step splitting
+   the run's text ``a``, ``b``, ``c`` into a list, a step taking it part by
+   part performed by an invoked workflow of one script raising "no usable
+   answer after 3 tries" for ``b`` and answering the others, and a step
+   reading the results. The run printed the failure, "the node check failed:
+   the workflow check/manifest.toml ended with the node look failed: the
+   script raised an error", and stopped; the invoked runs' records were
+   ``2-check`` and ``4-check``, none for ``c``; the top record said ``spent =
+   "3"``: the list, the first item and what its invoked run spent, nothing of
+   the second item's. ``agconflo resume`` ended alike and changed no record.
+   The same binding with ``failed = "unchecked"`` added was refused, "is not a
+   key this table holds". Measured first on ``c026ca7`` with a deeper nesting
+   (Felix-Ruh/agconflo-issues#33), which ended alike.
+
+.. evd:: Built, the failed item was kept in its place and the list went on, every activation counted
+   :id: EVD_ITEM_FAILURE_KEPT_BUILT
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: With failed = "unchecked", the probe of EVD_ITEM_FAILURE_ENDS_THE_LIST exited 0, the second item's failure between the first and third results; 8 activations counted, 11 with the item's workflow invoked from another.
+
+   The probe of ``EVD_ITEM_FAILURE_ENDS_THE_LIST`` run with ``agconflo run``
+   built from Felix-Ruh/agconflo-issues#33's work. The result read
+   ``verdict: refuted a``, then ``unchecked:`` and the failure, "the workflow
+   check/manifest.toml ended with the node look failed: the script raised an
+   error", then ``verdict: refuted c``. The record held one ``failed`` event,
+   the invoked runs' records were ``2-check``, ``4-check`` and ``6-check``, and
+   a resume of the finished record gave the same and changed it in nothing.
+   The same binding without ``failed`` still ended at the second item with
+   exit status 5.
+
+   Measured first, before the runner counted it, the failed item's invoked
+   run reported 0 activations, its one activation lost: an invoked run's
+   spending was read from its last record, which a failing run hands over
+   before its failing activation. Counted since as a resume would count it
+   (``CREQ_RUNNER_HANDS_ON_THE_BUDGET``): 8, the list, three items of two and
+   the step reading them. With each item's workflow invoked from a workflow
+   of one step, 11, the failed item counting 2 though both of its runs'
+   records say 0.

@@ -1109,14 +1109,45 @@ impl fmt::Display for GatherRefusal {
 
 impl std::error::Error for GatherRefusal {}
 
+/// Why [`Run::fail_item`] took no failure. The run is as it was.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ItemRefusal {
+    /// No activation was outstanding.
+    NothingOutstanding,
+    /// The activation was given no item whose failure its instance takes: its instance takes
+    /// nothing part by part, or its binding taking parts does not say what a failed part is.
+    NotAnItem {
+        /// The instance of the activation.
+        instance: String,
+    },
+    /// The identifier source lent had issued every identifier it has.
+    SourceExhausted,
+}
+
+impl fmt::Display for ItemRefusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NothingOutstanding => NothingOutstanding.fmt(f),
+            Self::NotAnItem { instance } => write!(
+                f,
+                "the activation of '{instance}' was given no item whose failure its binding takes"
+            ),
+            Self::SourceExhausted => SourceExhausted.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for ItemRefusal {}
+
 /// A run's state as its record writes it: everything it was started with and
 /// everything it has accepted since, and nothing that can be derived from those.
 // @A run's state as its record writes it,TRACE_RUN_RECORDED,trace,[],[DEC_RECORD_HOLDS_EXCHANGES]
 pub(crate) struct Recorded<'r> {
     /// The budget the run is held to, or `None` for none.
     pub(crate) budget: Option<usize>,
-    /// The activations it has spent: its outputs and routes, and one more for each
-    /// activation outstanding or waiting on a call.
+    /// The activations it has spent: its outputs, routes and items' failures, and one more for
+    /// each activation outstanding or waiting on a call.
     pub(crate) spent: usize,
     /// What it was started with.
     pub(crate) arguments: &'r Arguments,
@@ -1158,6 +1189,13 @@ pub(crate) enum Event {
     /// The outputs of every part of a pass of `instance`, composed as its
     /// output for that pass.
     Gathered { instance: String, output: Context },
+    /// The failure of the item `activation` was given, taken as that part's output, and the call
+    /// whose activation was outstanding beneath it when it failed, if one was.
+    Failed {
+        activation: Activation,
+        performing: Option<String>,
+        failure: Context,
+    },
     /// Activations the caller spent elsewhere for the activation for
     /// `instance` performing `call`, or its own when `call` is `None`, and the
     /// place the caller named for them.
@@ -1351,6 +1389,99 @@ impl<'a, F> Run<'a, F> {
             instance: outstanding.activation.instance().to_owned(),
             failure,
         })
+    }
+
+    /// Take `reason` as the failure of the item the outstanding activation was given, or the one a
+    /// call's activation is outstanding beneath: a text of the type its binding taking parts names,
+    /// from `source`, held as that part's output. Refused, the run as it was.
+    // @An item's failure taken as its part's output,IMPL_RUN_FAIL_ITEM,impl,[CREQ_RUN_TAKES_ITEM_FAILURE],[DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE, DEC_FAILED_ITEM_RECORDED]
+    pub fn fail_item(&mut self, reason: &str, source: &mut IdSource) -> Result<(), ItemRefusal> {
+        let failed = self.failed_type()?;
+        let failure =
+            Context::text(source, failed, reason).map_err(|_| ItemRefusal::SourceExhausted)?;
+        self.take_failure(failure);
+        Ok(())
+    }
+
+    /// The type the binding taking parts of the outstanding item's instance gives a failed part,
+    /// or why there is no item whose failure that binding takes.
+    fn failed_type(&self) -> Result<ContextType, ItemRefusal> {
+        let item = self.item().ok_or(ItemRefusal::NothingOutstanding)?;
+        let instance = item.activation.instance();
+        self.definition
+            .instances
+            .iter()
+            .find(|node| node.name == instance)
+            .and_then(|node| node.bindings.iter().find(|binding| binding.each))
+            .and_then(|binding| binding.failed.clone())
+            .ok_or_else(|| ItemRefusal::NotAnItem {
+                instance: instance.to_owned(),
+            })
+    }
+
+    /// The instance's own activation in progress: the outstanding one, or the one beneath the
+    /// call whose activation is outstanding.
+    fn item(&self) -> Option<&InProgress> {
+        let outstanding = self.outstanding.as_ref()?;
+        if outstanding.activation.call().is_some() {
+            self.suspended.as_ref()
+        } else {
+            Some(outstanding)
+        }
+    }
+
+    /// The activation [`Run::fail_item`] would take a failure for, if one is in progress.
+    pub(crate) fn item_activation(&self) -> Option<&Activation> {
+        self.item().map(|item| &item.activation)
+    }
+
+    /// `failure` taken as the output of the item in progress: what it and a call beneath it
+    /// brought in held, the call dropped, and the failure logged with the call it was performing.
+    fn take_failure(&mut self, failure: Context) {
+        let Some(outstanding) = self.outstanding.take() else {
+            unreachable!("an item is in progress");
+        };
+        let (item, call) = if outstanding.activation.call().is_some() {
+            let Some(item) = self.suspended.take() else {
+                unreachable!("a call's activation is outstanding above its caller");
+            };
+            (item, Some(outstanding))
+        } else {
+            (outstanding, None)
+        };
+        let performing = call.as_ref().and_then(|call| call.activation.call.clone());
+        if let Some(call) = call {
+            self.held.extend(call.contexts);
+            self.settled_exchanges.push(call.exchanges);
+        }
+        self.held.extend(item.contexts);
+        self.held.insert(failure.id(), failure.clone());
+        self.passes.produced(&item.activation, &failure);
+        self.log.push(Event::Failed {
+            activation: item.activation,
+            performing,
+            failure,
+        });
+        self.settled_exchanges.push(item.exchanges);
+        self.called = None;
+    }
+
+    /// Take `recorded` as the failure of the item in progress, when it is what
+    /// [`Run::fail_item`] would make: a text of the type its binding names, under an identifier
+    /// the run does not hold. `false`, nothing taken.
+    pub(crate) fn refailed(&mut self, recorded: &Context) -> bool {
+        let same = self
+            .failed_type()
+            .is_ok_and(|failed| recorded.declared_type() == &failed)
+            && recorded.separator().is_none()
+            && !self
+                .known()
+                .iter()
+                .any(|held| held.contains_key(&recorded.id()));
+        if same {
+            self.take_failure(recorded.clone());
+        }
+        same
     }
 
     /// Compose, from `source`, the outputs of every part of the pass the gathering due is of, in
@@ -1821,13 +1952,14 @@ impl<'a, F> Run<'a, F> {
         if caller.call().is_some() {
             return None;
         }
-        // Back through the log as far as the instance's previous output of its
-        // own, which ended its previous activation.
+        // Back through the log as far as the instance's previous output, route or
+        // failure of its own, which ended its previous activation.
         self.log
             .iter()
             .rev()
             .take_while(|event| {
                 !matches!(event, Event::Output { activation, .. } | Event::Routed { activation, .. }
+                    | Event::Failed { activation, .. }
                     if activation.instance() == caller.instance() && activation.call().is_none())
             })
             .find_map(|event| match event {
@@ -5578,4 +5710,293 @@ fn quiescence_names_an_instance_gathered_without_activating() {
         panic!("the run is stuck: {ending:?}")
     };
     assert_eq!(waiting, ["work", "d"]);
+}
+
+// --- an item's failure taken as its result -------------------------------------
+
+/// [`each_workflow`] with `work`'s binding taking a failed part as a `lost`, and `work` declaring
+/// a call to `probe`.
+#[cfg(test)]
+fn failing_workflow() -> WorkflowDefinition {
+    let mut workflow = each_workflow();
+    workflow
+        .node_types
+        .push(node_type("probe", &[("query", "note")], "note"));
+    let work = workflow.instances.remove(2);
+    workflow
+        .instances
+        .insert(2, work.failing("item", "lost").with_calls(&["probe"]));
+    workflow
+}
+
+#[cfg(test)]
+#[test]
+fn item_failure_kept_in_its_place() {
+    let workflow = failing_workflow();
+    let mut source = IdSource::new();
+    let made = list(&mut source, 3, " | ");
+    let mut made = Some(made);
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), None, &mut source).expect("sound");
+    let (mut outputs, mut after, mut parts_given) = (Vec::new(), None, 0);
+    let ending = loop {
+        match run.step() {
+            Step::Ended(ending) => break ending,
+            Step::Gather(_) => run.gather(&mut source).expect("due"),
+            Step::Activate(activation) => match activation.instance() {
+                "split" => run.produced(made.take().expect("once")).expect("a list"),
+                // The second part fails; the others give their outputs.
+                "work" if parts_given == 1 => {
+                    parts_given += 1;
+                    run.fail_item("it broke", &mut source)
+                        .expect("work's binding takes its failures");
+                }
+                "work" => {
+                    parts_given += 1;
+                    let output = ctx(&mut source, "done");
+                    outputs.push(output.clone());
+                    run.produced(output).expect("declared");
+                }
+                "after" => {
+                    after = Some(activation.inputs()[0].1.clone());
+                    run.produced(ctx(&mut source, "done")).expect("declared");
+                }
+                _ => run.produced(ctx(&mut source, "note")).expect("declared"),
+            },
+        }
+    };
+
+    // The run goes on to the third part and completes; the failed part's activation counts.
+    assert!(matches!(ending, RunEnding::Completed(_)), "{ending:?}");
+    assert_eq!(parts_given, 3);
+    assert_eq!(run.recorded().spent, 6);
+
+    // What `work` gives back holds the failure second, a text of its own type, beside the two
+    // outputs in their places.
+    let composed = after.expect("after ran");
+    let parts = composed.parts();
+    assert_eq!(parts.len(), 3);
+    assert!(parts[0].is(&outputs[0]) && parts[2].is(&outputs[1]));
+    assert_eq!(parts[1].declared_type().as_str(), "lost");
+    assert_eq!(parts[1].render(), "it broke");
+    assert_eq!(parts[1].separator(), None);
+
+    // The log holds the failure with the item it was given, and no output for it.
+    let failed: Vec<(String, String)> = run
+        .log
+        .iter()
+        .filter_map(|event| match event {
+            Event::Failed {
+                activation,
+                performing: None,
+                failure,
+            } => Some((
+                activation.inputs()[0].1.render().into_owned(),
+                failure.render().into_owned(),
+            )),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(failed, [("item 1".to_owned(), "it broke".to_owned())]);
+    assert!(
+        !run.log
+            .iter()
+            .any(|event| matches!(event, Event::Output { activation, output }
+            if activation.instance() == "work" && output.declared_type().as_str() == "lost")),
+        "the failure is no output"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn failed_item_call_not_the_next_parts() {
+    let workflow = failing_workflow();
+    let mut source = IdSource::new();
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), None, &mut source).expect("sound");
+    let made = list(&mut source, 2, ", ");
+    let mut made = Some(made);
+    loop {
+        match run.step() {
+            Step::Activate(activation) if activation.instance() == "work" => break,
+            Step::Activate(activation) if activation.instance() == "split" => {
+                run.produced(made.take().expect("once")).expect("a list");
+            }
+            Step::Activate(_) => run.produced(ctx(&mut source, "note")).expect("declared"),
+            other => panic!("work is reached first: {other:?}"),
+        }
+    }
+
+    // The first part's call is answered, and then the part fails.
+    let query = ctx(&mut source, "note");
+    run.call(Call::new("call_1", "probe").input("query", query))
+        .expect("work declares the call");
+    let Step::Activate(_) = run.step() else {
+        panic!("the call is offered")
+    };
+    run.produced(ctx(&mut source, "note"))
+        .expect("the call's output");
+    assert!(run.called("call_1").is_some(), "the first part's own call");
+    run.fail_item("it broke", &mut source).expect("an item");
+
+    // The second part, asking for a call of the same name, is given none of the first part's.
+    let Step::Activate(second) = run.step() else {
+        panic!("the second part is offered")
+    };
+    assert_eq!(second.inputs()[0].1.render(), "item 1");
+    assert!(
+        run.called("call_1").is_none(),
+        "a call a failed part made is not the next part's"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn item_failure_settles_its_call() {
+    let workflow = failing_workflow();
+    let mut source = IdSource::new();
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), None, &mut source).expect("sound");
+    let made = list(&mut source, 2, ", ");
+    let mut made = Some(made);
+    let first = loop {
+        match run.step() {
+            Step::Activate(activation) if activation.instance() == "work" => break activation,
+            Step::Activate(activation) if activation.instance() == "split" => {
+                run.produced(made.take().expect("once")).expect("a list");
+            }
+            Step::Activate(_) => run.produced(ctx(&mut source, "note")).expect("declared"),
+            other => panic!("work is reached first: {other:?}"),
+        }
+    };
+
+    // The first part calls `probe`, and the call's activation fails: the part fails with it.
+    let query = ctx(&mut source, "note");
+    run.call(Call::new("call_1", "probe").input("query", query))
+        .expect("work declares the call");
+    let Step::Activate(called) = run.step() else {
+        panic!("the call is offered")
+    };
+    assert_eq!(called.call(), Some("call_1"));
+    run.fail_item("the probe broke", &mut source)
+        .expect("the call's failure is the item's");
+
+    // Nothing of the part or its call is outstanding: the second part comes next, numbered on.
+    let Step::Activate(second) = run.step() else {
+        panic!("the second part is offered")
+    };
+    assert_eq!(second.instance(), "work");
+    assert_eq!(second.call(), None);
+    assert_eq!(second.inputs()[0].1.render(), "item 1");
+    assert_eq!(second.number(), first.number() + 2);
+    assert!(run.called.is_none() && run.suspended.is_none());
+    let Some(Event::Failed {
+        activation,
+        performing,
+        failure,
+    }) = run.log.last()
+    else {
+        panic!("the failure is logged last")
+    };
+    assert_eq!(activation.number(), first.number());
+    assert_eq!(performing.as_deref(), Some("call_1"));
+    assert_eq!(failure.render(), "the probe broke");
+}
+
+#[cfg(test)]
+#[test]
+fn item_failure_refused_where_no_item_takes_it() {
+    let mut source = IdSource::new();
+
+    // Nothing outstanding yet.
+    let failing = failing_workflow();
+    let mut run =
+        Run::<Infallible>::start(&failing, Arguments::new(), None, &mut source).expect("sound");
+    assert_eq!(
+        run.fail_item("x", &mut source),
+        Err(ItemRefusal::NothingOutstanding)
+    );
+
+    // An activation of an instance taking nothing part by part: refused, and the run as it was,
+    // still failing as a run does.
+    let Step::Activate(split) = run.step() else {
+        panic!("split is offered")
+    };
+    assert_eq!(
+        run.fail_item("x", &mut source),
+        Err(ItemRefusal::NotAnItem {
+            instance: "split".to_owned()
+        })
+    );
+    let Step::Activate(again) = run.step() else {
+        panic!("split is offered again")
+    };
+    assert_eq!(
+        (again.instance(), again.number()),
+        (split.instance(), split.number())
+    );
+
+    // A part whose binding says nothing of a failed part: refused, and the run as it was.
+    let plain = each_workflow();
+    let mut run = Run::<()>::start(&plain, Arguments::new(), None, &mut source).expect("sound");
+    let made = list(&mut source, 2, ", ");
+    let mut made = Some(made);
+    let work = loop {
+        match run.step() {
+            Step::Activate(activation) if activation.instance() == "work" => break activation,
+            Step::Activate(activation) if activation.instance() == "split" => {
+                run.produced(made.take().expect("once")).expect("a list");
+            }
+            Step::Activate(_) => run.produced(ctx(&mut source, "note")).expect("declared"),
+            other => panic!("work is reached: {other:?}"),
+        }
+    };
+    let held = run.held.len();
+    assert_eq!(
+        run.fail_item("x", &mut source),
+        Err(ItemRefusal::NotAnItem {
+            instance: "work".to_owned()
+        })
+    );
+    assert_eq!(run.held.len(), held, "nothing is held of it");
+    let Step::Activate(same) = run.step() else {
+        panic!("the part is offered again")
+    };
+    assert_eq!(same.number(), work.number());
+    match run.fail(()) {
+        Ok(RunEnding::NodeFailed { instance, .. }) => assert_eq!(instance, "work"),
+        other => panic!("a failure no binding takes ends the run: {other:?}"),
+    }
+
+    // A source with nothing left to issue: refused, the part still outstanding.
+    let mut run =
+        Run::<Infallible>::start(&failing, Arguments::new(), None, &mut source).expect("sound");
+    let made = list(&mut source, 1, "");
+    let mut made = Some(made);
+    loop {
+        match run.step() {
+            Step::Activate(activation) if activation.instance() == "work" => break,
+            Step::Activate(activation) if activation.instance() == "split" => {
+                run.produced(made.take().expect("once")).expect("a list");
+            }
+            Step::Activate(_) => run.produced(ctx(&mut source, "note")).expect("declared"),
+            other => panic!("work is reached: {other:?}"),
+        }
+    }
+    let mut spent = IdSource::resumed_at(None);
+    assert_eq!(
+        run.fail_item("x", &mut spent),
+        Err(ItemRefusal::SourceExhausted)
+    );
+    assert!(
+        run.outstanding()
+            .is_some_and(|part| part.instance() == "work")
+    );
+    assert_eq!(
+        ItemRefusal::NotAnItem {
+            instance: "work".to_owned()
+        }
+        .to_string(),
+        "the activation of 'work' was given no item whose failure its binding takes"
+    );
 }

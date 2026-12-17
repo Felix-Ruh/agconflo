@@ -99,6 +99,28 @@ run one. Several of these constrain each other, or a goal in
    issue, not this goal. Items that depend on one another, each working on
    what the one before left, are a repetition (``STKH_REPETITION``), not this.
 
+.. stkh_req:: One item's failure can be that item's result
+   :id: STKH_ITEM_FAILURE_KEPT
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow say that the failure of the step run for one item of a list is that item's result, the other items still worked and the failed ones told apart in the list given back.
+
+   A list gone through over hours meets an item whose step cannot be done:
+   a model whose answers stay unusable after its retries, an experiment
+   that cannot be set up. The item's failure says something about that item
+   and nothing about the others, so the list goes on and the failure is
+   kept where the item was, to be reported as such. Met first in the review
+   of a change, where each suspected defect is checked by an experiment of
+   its own and one that cannot be checked is reported as untested
+   (Felix-Ruh/agconflo-issues#33); measured on the engine as it was
+   (``EVD_ITEM_FAILURE_ENDS_THE_LIST``).
+
+   Said by the workflow, item by item no business of the engine's: a failure
+   not declared so still ends the run (``STKH_TYPED_FAILURE``), and a step
+   written never to fail, returning its failure as an ordinary result, is
+   what this saves a workflow from, since a later step takes such a result
+   for real. A repetition's pass failing is not this goal
+   (Felix-Ruh/agconflo-issues#39).
+
 .. stkh_req:: A run starts from contexts given for any node
    :id: STKH_RUN_FROM_ANY_PARAMETER
    :stakeholder: user

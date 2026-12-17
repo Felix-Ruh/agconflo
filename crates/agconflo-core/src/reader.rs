@@ -117,7 +117,8 @@ pub enum FaultKind {
         key: Vec<String>,
     },
     /// A table holds a key the reader has no place for, where it reads every key of that
-    /// table: a binding's table holds `from`, `input`, `first` and `each`, or `either` alone.
+    /// table: a binding's table holds `from`, `input`, `first`, `each` and `failed`, or `either`
+    /// alone.
     UnknownKey {
         /// The key, from the top of the document down.
         key: Vec<String>,
@@ -125,6 +126,12 @@ pub enum FaultKind {
     /// A binding's `either` names fewer than two sources, where a binding naming
     /// one is written as that source. The place is the array.
     FewerThanTwoSources {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
+    /// A binding says what a failed part is without taking its source part by part, so it has no
+    /// parts. The place is the key `failed`.
+    FailedWithoutEach {
         /// The key, from the top of the document down.
         key: Vec<String>,
     },
@@ -182,6 +189,11 @@ impl fmt::Display for FaultKind {
             Self::FewerThanTwoSources { key } => write!(
                 f,
                 "'{}' names fewer than two sources, and a binding naming one is written as that source, without either",
+                key.join(".")
+            ),
+            Self::FailedWithoutEach { key } => write!(
+                f,
+                "'{}' says what a failed part is, and only a binding taking its source part by part, with each = true, has parts",
                 key.join(".")
             ),
             Self::EntryMarked { key } => write!(
@@ -594,8 +606,8 @@ impl<'t> Reading<'t> {
     }
 
     /// One binding, written under `key` as `parameter = source`: the instance's name, a table of
-    /// `from` and any of `input`, `first` and `each` (`input` needed where neither other is), or a
-    /// table holding `either` alone.
+    /// `from` and any of `input`, `first`, `each` and `failed` (`input` needed where neither `first`
+    /// nor `each` is), or a table holding `either` alone.
     // @A binding read as an output or a router's input,IMPL_READER_ROUTED_INPUT,impl,[CREQ_READER_READS_ROUTED_INPUT],[DEC_ROUTED_INPUT_BOUND_BY_TABLE]
     fn binding(&self, parameter: &str, source: &Item, key: &[&str]) -> Result<Binding, ReadFault> {
         let at = [key, &[parameter]].concat();
@@ -606,6 +618,7 @@ impl<'t> Reading<'t> {
                 input: None,
                 first: None,
                 each: false,
+                failed: None,
                 alternatives: Vec::new(),
             });
         }
@@ -615,10 +628,11 @@ impl<'t> Reading<'t> {
         if let Some(either) = table.get("either") {
             return self.alternatives(parameter, table, either, &at);
         }
-        self.only(table, &at, &["from", "input", "first", "each"])?;
+        self.only(table, &at, &["from", "input", "first", "each", "failed"])?;
         let from = self.needed(source, table, &at, "from")?;
         // @Whether a binding is taken part by part read from it,IMPL_READER_EACH,impl,[CREQ_READER_READS_EACH],[DEC_EACH_DECLARED_ON_THE_BINDING]
         let each = self.flag(table, &at, "each")?;
+        let failed = self.failed(table, &at, each)?;
         let input = if table.contains_key("input")
             || !(table.contains_key("first") || table.contains_key("each"))
         {
@@ -638,8 +652,31 @@ impl<'t> Reading<'t> {
             input,
             first: self.first(table, &at)?,
             each,
+            failed,
             alternatives: Vec::new(),
         })
+    }
+
+    /// The type of a failed part the binding written as `binding` under `key` declares, its
+    /// `failed`, or `None` when it declares none; refused at the key unless the binding is `each`.
+    // @What a failed part is read from the binding taking the parts,IMPL_READER_FAILED,impl,[CREQ_READER_READS_FAILED],[DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING]
+    fn failed(
+        &self,
+        binding: &dyn TableLike,
+        key: &[&str],
+        each: bool,
+    ) -> Result<Option<ContextType>, ReadFault> {
+        let Some((written, failed)) = binding.get_key_value("failed") else {
+            return Ok(None);
+        };
+        let at = [key, &["failed"]].concat();
+        if !each {
+            return Err(self.fault(
+                written.span(),
+                FaultKind::FailedWithoutEach { key: path(&at) },
+            ));
+        }
+        self.context_type(failed, &at).map(Some)
     }
 
     /// A binding naming several sources, written under `key` as a table holding `either` alone, an
@@ -673,6 +710,7 @@ impl<'t> Reading<'t> {
             input: first.input.clone(),
             first: None,
             each: false,
+            failed: None,
             alternatives: rest.to_vec(),
         })
     }
@@ -987,6 +1025,7 @@ impl Written {
                             source: source.clone(),
                             first: None,
                             each: false,
+                            failed: None,
                             alternatives: Vec::new(),
                         })
                         .collect(),
@@ -2103,6 +2142,90 @@ fn each_read() {
                 key: key(&["instances", "next", "bindings", "input", "input"])
             }
         )
+    );
+}
+
+#[test]
+fn failed_read() {
+    let key = |parts: &[&str]| {
+        parts
+            .iter()
+            .map(|&part| part.to_owned())
+            .collect::<Vec<_>>()
+    };
+    let document = |bindings: &str| {
+        format!("name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\nbindings = {bindings}\n")
+    };
+    let read = |bindings: &str| read_workflow("w.toml", &document(bindings), &catalogue());
+
+    // Beside each, as an inline table and as a table of its own; a binding taken part by part
+    // without it says nothing of a failed part.
+    let (definition, _) =
+        read("{ input = { from = \"split\", each = true, failed = \"lost\" }, more = { from = \"other\", each = true } }")
+            .expect("it reads");
+    let failed: Vec<Option<&str>> = definition.instances[0]
+        .bindings
+        .iter()
+        .map(|binding| binding.failed.as_ref().map(ContextType::as_str))
+        .collect();
+    assert_eq!(failed, [Some("lost"), None]);
+    let tables = "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\n\n[instances.next.bindings.input]\nfrom = \"split\"\neach = true\nfailed = \"lost\"\n";
+    let (definition, _) = read_workflow("w.toml", tables, &catalogue()).expect("it reads");
+    assert_eq!(
+        definition.instances[0].bindings[0]
+            .failed
+            .as_ref()
+            .map(ContextType::as_str),
+        Some("lost")
+    );
+
+    // Refused at the key without each, said false or left out, before an input is asked for;
+    // and a name that is no context type refused where it is written.
+    let refused = |bindings: &str| {
+        let fault = read(bindings).expect_err("refused");
+        (fault.line(), fault.column(), fault.kind().clone())
+    };
+    let at = |bindings: &str, needle: &str| 12 + bindings.find(needle).expect("written");
+    let without = key(&["instances", "next", "bindings", "input", "failed"]);
+    for bindings in [
+        "{ input = { from = \"split\", failed = \"lost\" } }",
+        "{ input = { from = \"split\", each = false, failed = \"lost\" } }",
+        "{ input = { from = \"router\", input = \"draft\", failed = \"lost\" } }",
+    ] {
+        assert_eq!(
+            refused(bindings),
+            (
+                5,
+                at(bindings, "failed"),
+                FaultKind::FailedWithoutEach {
+                    key: without.clone()
+                }
+            ),
+            "{bindings}"
+        );
+    }
+    let bindings = "{ input = { from = \"split\", each = true, failed = \"\" } }";
+    let (line, column, kind) = refused(bindings);
+    assert_eq!((line, column), (5, at(bindings, "\"\" }")));
+    assert!(
+        matches!(&kind, FaultKind::InvalidContextType { key, .. } if *key == without),
+        "{kind:?}"
+    );
+    let bindings = "{ input = { from = \"split\", each = true, failed = 3 } }";
+    assert_eq!(
+        refused(bindings).2,
+        FaultKind::WrongType {
+            key: without.clone(),
+            expected: "string",
+            found: "integer"
+        }
+    );
+    assert_eq!(
+        FaultKind::FailedWithoutEach {
+            key: without.clone()
+        }
+        .to_string(),
+        "'instances.next.bindings.input.failed' says what a failed part is, and only a binding taking its source part by part, with each = true, has parts"
     );
 }
 
