@@ -26,8 +26,8 @@ use crate::run::{
 use crate::workflow::WorkflowDefinition;
 
 /// The version of the record this module writes, and the only one it reads.
-// @Records at version 9,TRACE_RECORD_VERSION,trace,[],[DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_THE_MODEL, DEC_NO_BUDGET_RECORDED]
-const VERSION: &str = "9";
+// @Records at version 10,TRACE_RECORD_VERSION,trace,[],[DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_THE_MODEL, DEC_NO_BUDGET_RECORDED, DEC_RECORD_HOLDS_REASONING_AND_TIME]
+const VERSION: &str = "10";
 
 /// What a record says of a source that has issued every identifier it has.
 const EXHAUSTED: &str = "exhausted";
@@ -729,6 +729,13 @@ fn written_event(event: &Event) -> Table {
                     .collect();
                 written.insert("tokens", pair.into());
             }
+            // @The time and the reasoning of an exchange written beside it,IMPL_RECORD_REASONING,impl,[CREQ_RECORD_HOLDS_REASONING_AND_TIME],[DEC_RECORD_HOLDS_REASONING_AND_TIME]
+            if let Some(milliseconds) = exchange.milliseconds() {
+                written.insert("milliseconds", milliseconds.to_string().into());
+            }
+            if let Some(reasoning) = exchange.reasoning() {
+                written.insert("reasoning", reasoning.into());
+            }
             entry["exchange"] = value(written);
         }
         Event::Call { instance, call } => {
@@ -1036,8 +1043,17 @@ impl<'t> Reading<'t> {
                 fields,
                 &key,
                 &[
-                    "offer", "window", "answer", "calls", "refused", "role", "model", "outgrown",
+                    "offer",
+                    "window",
+                    "answer",
+                    "calls",
+                    "refused",
+                    "role",
+                    "model",
+                    "outgrown",
                     "tokens",
+                    "milliseconds",
+                    "reasoning",
                 ],
             )?;
             let window =
@@ -1089,6 +1105,15 @@ impl<'t> Reading<'t> {
             if let Some(tokens) = fields.get("tokens") {
                 exchange =
                     exchange.taking(self.tokens(tokens, &["event", at, "exchange", "tokens"])?);
+            }
+            // @The time and the reasoning of an exchange read back as written,IMPL_RECORD_READS_REASONING,impl,[CREQ_RECORD_HOLDS_REASONING_AND_TIME],[DEC_RECORD_HOLDS_REASONING_AND_TIME]
+            if let Some(milliseconds) = fields.get("milliseconds") {
+                let key = ["event", at, "exchange", "milliseconds"];
+                exchange = exchange.lasting(self.number(milliseconds, &key)?);
+            }
+            if let Some(reasoning) = fields.get("reasoning") {
+                let key = ["event", at, "exchange", "reasoning"];
+                exchange = exchange.thinking(self.string(reasoning, &key)?);
             }
             Happened::Exchange(exchange)
         } else if let Some(written) = event.get("call") {
@@ -1663,6 +1688,19 @@ fn fault(resumed: Result<(Run<'_, ()>, IdSource), ResumeRefusal>) -> RecordFault
     }
 }
 
+/// The version `offset` away from the one this module writes, as text.
+#[cfg(test)]
+fn version_from(offset: i64) -> String {
+    let version: i64 = VERSION.parse().expect("the version is a number");
+    (version + offset).to_string()
+}
+
+/// The line saying a record is of `version`, as a record writes it.
+#[cfg(test)]
+fn version_line(version: &str) -> String {
+    format!("version = \"{version}\"")
+}
+
 #[cfg(test)]
 #[test]
 fn no_budget_recorded_and_resumed() {
@@ -1729,7 +1767,7 @@ fn holds_the_run() {
     // the text holds and not what a reader makes of it.
     let text = run.record(&source);
     let record: DocumentMut = text.parse().expect("a record is TOML");
-    assert_eq!(record["version"].as_str(), Some("9"));
+    assert_eq!(record["version"].as_str(), Some(VERSION));
     assert_eq!(record["budget"].as_str(), Some("7"));
     // Two outputs and one activation outstanding.
     assert_eq!(record["spent"].as_str(), Some("3"));
@@ -2486,9 +2524,9 @@ fn unreadable_refused() {
     assert_eq!(not_toml.line(), 2);
 
     assert_eq!(
-        damaged("version = \"9\"", "version = \"10\"").kind(),
+        damaged(&version_line(VERSION), &version_line(&version_from(1))).kind(),
         &RecordFaultKind::Version {
-            found: "10".to_owned()
+            found: version_from(1)
         }
     );
     assert_eq!(
@@ -2776,7 +2814,7 @@ fn model_kept() {
         fault(Run::<()>::resume(&workflow, &unlisted)).kind(),
         RecordFaultKind::WrongType { .. }
     ));
-    let older = text.replacen("version = \"9\"", "version = \"8\"", 1);
+    let older = text.replacen(&version_line(VERSION), &version_line(&version_from(-1)), 1);
     assert!(matches!(
         fault(Run::<()>::resume(&workflow, &older)).kind(),
         RecordFaultKind::Version { .. }
@@ -2827,7 +2865,7 @@ fn holds_exchanges() {
 
     let text = run.record(&source);
     let record: DocumentMut = text.parse().expect("a record is TOML");
-    assert_eq!(record["version"].as_str(), Some("9"));
+    assert_eq!(record["version"].as_str(), Some(VERSION));
     let events = events_of(&text);
     let kinds: Vec<&str> = events
         .iter()
@@ -3128,12 +3166,12 @@ proptest! {
         let (again, source_again) = Run::<()>::resume(&workflow, &record).expect("resumes");
         prop_assert_eq!(again.record(&source_again), record.clone(), "written again byte for byte");
 
-        prop_assert!(record.contains("version = \"9\""), "the record says its version");
-        let older = record.replacen("version = \"9\"", "version = \"8\"", 1);
+        prop_assert!(record.contains(&version_line(VERSION)), "the record says its version");
+        let older = record.replacen(&version_line(VERSION), &version_line(&version_from(-1)), 1);
         let refused = fault(Run::<()>::resume(&workflow, &older));
         prop_assert_eq!(
             refused.kind(),
-            &RecordFaultKind::Version { found: "8".to_owned() }
+            &RecordFaultKind::Version { found: version_from(-1) }
         );
     }
 }
@@ -3169,7 +3207,7 @@ fn spent_elsewhere(workflow: &WorkflowDefinition) -> (String, String, IdSource) 
 fn elsewhere_replayed() {
     let workflow = chain(3);
     let (during, after, _) = spent_elsewhere(&workflow);
-    assert!(after.contains("version = \"9\""));
+    assert!(after.contains(&version_line(VERSION)));
     assert!(
         after.contains("run.toml.invoked/1-n0 here.toml"),
         "the place is written: {after}"
@@ -3280,11 +3318,190 @@ fn elsewhere_out_of_place_refused() {
     }
 
     // An earlier version is refused.
-    let older = after.replacen("version = \"9\"", "version = \"8\"", 1);
+    let older = after.replacen(&version_line(VERSION), &version_line(&version_from(-1)), 1);
     assert_eq!(
         fault(Run::<()>::resume(&workflow, &older)).kind(),
         &RecordFaultKind::Version {
-            found: "8".to_owned()
+            found: version_from(-1)
         }
     );
+}
+
+/// A run of `asking(1)` whose asker made one exchange, reasoning `reasoning`
+/// and taking `milliseconds`, written down, with the workflow it is a run of.
+#[cfg(test)]
+fn reasoned(reasoning: &str, milliseconds: u64) -> (WorkflowDefinition, String) {
+    let workflow = asking(1);
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(&workflow, Arguments::new(), 10, &mut source).expect("sound");
+    let Step::Activate(_) = run.step() else {
+        panic!("the asker is offered")
+    };
+    let exchange = Exchange::new(note(&mut source, "prompt"), note(&mut source, "YES"))
+        .lasting(milliseconds)
+        .thinking(reasoning);
+    run.exchange(exchange).expect("held");
+    let text = run.record(&source);
+    (workflow, text)
+}
+
+#[cfg(test)]
+#[test]
+fn reasoning_and_time_kept() {
+    let workflow = asking(1);
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(&workflow, Arguments::new(), 10, &mut source).expect("sound");
+    let Step::Activate(_) = run.step() else {
+        panic!("the asker is offered")
+    };
+    let thought = "First, what is asked.\n\nThen \"why\", argued both ways.\n";
+    let timed = Exchange::new(note(&mut source, "prompt"), note(&mut source, "YES"))
+        .by("worker")
+        .answered_by("steps")
+        .taking(Tokens {
+            input: 403,
+            output: 308,
+        })
+        .lasting(5_495)
+        .thinking(thought);
+    run.exchange(timed).expect("an exchange reasoned and timed");
+    let quick = Exchange::new(note(&mut source, "again"), note(&mut source, "NO")).lasting(0);
+    run.exchange(quick).expect("an exchange timed at nothing");
+    let bare = Exchange::new(note(&mut source, "bare"), note(&mut source, "maybe"));
+    run.exchange(bare).expect("an exchange with neither");
+
+    let text = run.record(&source);
+    let events = events_of(&text);
+    let first = &events[0]["exchange"];
+    assert_eq!(first["reasoning"].as_str(), Some(thought));
+    assert_eq!(first["milliseconds"].as_str(), Some("5495"));
+    assert_eq!(first["tokens"][0].as_str(), Some("403"), "tokens stay");
+    assert!(
+        text.contains("First, what is asked.\n\nThen"),
+        "the reasoning written as its lines: {text}"
+    );
+    assert_eq!(events[1]["exchange"]["milliseconds"].as_str(), Some("0"));
+    assert!(events[1]["exchange"].get("reasoning").is_none());
+    assert!(events[2]["exchange"].get("milliseconds").is_none());
+    assert!(events[2]["exchange"].get("reasoning").is_none());
+
+    let (resumed, again) = Run::<()>::resume(&workflow, &text).expect("the record resumes");
+    let kept: Vec<(Option<&str>, Option<u64>)> = resumed
+        .exchanges()
+        .iter()
+        .map(|exchange| (exchange.reasoning(), exchange.milliseconds()))
+        .collect();
+    assert_eq!(
+        kept,
+        [(Some(thought), Some(5_495)), (None, Some(0)), (None, None)]
+    );
+    assert_eq!(resumed.record(&again), text, "written again byte for byte");
+}
+
+#[cfg(test)]
+#[test]
+fn malformed_reasoning_and_time_refused() {
+    let (workflow, text) = reasoned("Because.", 1_500);
+    assert!(
+        Run::<()>::resume(&workflow, &text).is_ok(),
+        "the control resumes"
+    );
+    let damaged = |from: &str, to: &str| {
+        assert!(text.contains(from), "{from:?} is in the record");
+        let changed = text.replacen(from, to, 1);
+        let refused = fault(Run::<()>::resume(&workflow, &changed));
+        (refused, changed)
+    };
+    let key = |last: &str| owned(&["event", "0", "exchange", last]);
+    let place = |text: &str, needle: &str| {
+        let (line, written) = text
+            .lines()
+            .enumerate()
+            .find(|(_, line)| line.contains(needle))
+            .expect("present");
+        let before = &written[..written.find(needle).expect("present")];
+        (
+            line + 1,
+            before.chars().count() + needle.chars().count() + 1,
+        )
+    };
+
+    for found in ["1.5", "01", "-3", "18446744073709551616", ""] {
+        let (refused, changed) = damaged(
+            "milliseconds = \"1500\"",
+            &format!("milliseconds = \"{found}\""),
+        );
+        assert_eq!(
+            refused.kind(),
+            &RecordFaultKind::NotANumber {
+                key: key("milliseconds"),
+                found: found.to_owned()
+            }
+        );
+        assert_eq!(
+            (refused.line(), refused.column()),
+            place(&changed, "milliseconds = "),
+            "{refused}"
+        );
+    }
+    let (refused, _) = damaged("milliseconds = \"1500\"", "milliseconds = 1500");
+    assert_eq!(
+        refused.kind(),
+        &RecordFaultKind::WrongType {
+            key: key("milliseconds"),
+            expected: "string",
+            found: "integer"
+        }
+    );
+    for (written, found) in [("5", "integer"), ("[\"a\"]", "array")] {
+        let (refused, _) = damaged(
+            "reasoning = \"Because.\"",
+            &format!("reasoning = {written}"),
+        );
+        assert_eq!(
+            refused.kind(),
+            &RecordFaultKind::WrongType {
+                key: key("reasoning"),
+                expected: "string",
+                found
+            }
+        );
+    }
+    let (refused, _) = damaged(
+        "reasoning = \"Because.\"",
+        "reasoning = \"Because.\", thinking = \"Because.\"",
+    );
+    assert_eq!(
+        refused.kind(),
+        &RecordFaultKind::UnexpectedKey {
+            key: key("thinking")
+        }
+    );
+    let (refused, _) = damaged(&version_line(VERSION), &version_line(&version_from(-1)));
+    assert_eq!(
+        refused.kind(),
+        &RecordFaultKind::Version {
+            found: version_from(-1)
+        }
+    );
+}
+
+#[cfg(test)]
+proptest! {
+    /// Any reasoning and any time come back from a record exactly as they
+    /// were written.
+    #[test]
+    fn reasoning_kept_exactly(
+        reasoning in awkward_text(),
+        around in awkward_text(),
+        milliseconds in any::<u64>(),
+    ) {
+        let reasoning = format!("{around}{reasoning}{around}");
+        let (workflow, text) = reasoned(&reasoning, milliseconds);
+        let (resumed, again) = Run::<()>::resume(&workflow, &text).expect("resumes");
+        let exchange = &resumed.exchanges()[0];
+        prop_assert_eq!(exchange.reasoning(), Some(reasoning.as_str()));
+        prop_assert_eq!(exchange.milliseconds(), Some(milliseconds));
+        prop_assert_eq!(resumed.record(&again), text, "written again byte for byte");
+    }
 }

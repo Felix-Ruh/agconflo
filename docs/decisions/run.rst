@@ -714,7 +714,7 @@ to leave every one of them open.
    :dec_status: accepted
    :decided_on: 2026-10-04
    :supersedes: DEC_PAIRING_CHECKED_AT_START
-   :supported_by: EVD_PASSES_MISPAIRED_ACROSS_A_BRANCH, EVD_LOOP_FIRST_CONTEXT_UNCHECKED
+   :supported_by: EVD_PASSES_MISPAIRED_ACROSS_A_BRANCH, EVD_LOOP_FIRST_CONTEXT_UNCHECKED, EVD_LOOPS_COMPOSED_BY_INVOCATION
    :statement: Agconflo shall report a node instance whose inputs share no pass as a defect of its workflow's wiring, naming the instance and the passes each of its inputs comes on.
 
    What ``DEC_PAIRING_CHECKED_AT_START`` decided stands, and moves where it
@@ -737,3 +737,9 @@ to leave every one of them open.
    one graph. Invoking the inner loop as a workflow of its own, once per outer
    pass, starts it from its declared first context each time
    (``STKH_WORKFLOW_AS_NODE``).
+
+   A loop working on what an earlier loop made, and two loops whose results
+   are joined, read passes no one of which encloses the other alike, and are
+   met the same way, each loop a workflow of its own. Each shape runs so, and
+   the issue workflow written so, its lists' loops holding a loop for each
+   item, passes a check (``EVD_LOOPS_COMPOSED_BY_INVOCATION``).

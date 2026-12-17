@@ -491,3 +491,20 @@ run one. Several of these constrain each other, or a goal in
    without the other: a tool reached through a node can give its status
    back inside its text, and a command run by no node could still give its
    status apart.
+
+.. stkh_req:: A run's model calls can be read back afterwards
+   :id: STKH_MODEL_CALLS_READ_BACK
+   :stakeholder: user
+   :statement: Agconflo shall let whoever reviews a run after it ran read, for each model call the run made, what the model reasoned before it answered, how many tokens the call took and how long it took.
+
+   A step asked for one word may think for thousands of tokens before it
+   answers, and when the word is wrong, the reason is in the thinking. A
+   development workflow was shown to need it: a wrong verdict's reasoning
+   could be read only in the files of a logger put between the engine and
+   the model server, matched to the run by hand (``EVD_FIRST_FULL_RUN``),
+   which makes it a goal without asking (``STKH_ENGINE_FROM_WORKFLOW_NEEDS``).
+
+   It is separate from ``STKH_PROVENANCE`` because either can hold without
+   the other: provenance traces the bytes a node was given, and a model's
+   reasoning is given to no node; a run could keep every reasoning and still
+   lose where an input came from.

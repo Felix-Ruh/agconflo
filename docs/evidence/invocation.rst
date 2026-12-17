@@ -41,6 +41,57 @@ development workflow's stage first ran invoked as a node.
    ``elsewhere = { activations = "18", place = "run.toml.invoked/4-check1.toml" }``
    and its like.
 
+.. evd:: Loops nest in, follow and sit beside one another through invoked workflows, and not in one graph
+   :id: EVD_LOOPS_COMPOSED_BY_INVOCATION
+   :concerns: WORKFLOW_ISSUE
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: Without a model, a loop inside a loop, a loop over an earlier loop's result and two loops joined were each refused in one graph, and each ran to completion with every loop a workflow of its own invoked as a node, three levels deep.
+
+   Measured for Felix-Ruh/agconflo-issues#4, which asked whether invoking a
+   workflow is enough for its two shapes or loops must nest in one graph.
+   Workflows of scripts only, each loop going over the lines of a list with a
+   router and a binding back declaring its first context, run with
+   ``agconflo check`` and ``agconflo run`` built from c026ca7.
+
+   In one graph each shape is refused, check and run alike exiting 4 with no
+   record written: the loop inside a loop as "the inputs of 'attempt' come on
+   passes no one of which encloses the others ...: 'item' on a first context
+   declared, then the passes on which 'omore' takes 'again', 'tried' on a first
+   context declared, then the passes on which 'imore' takes 'again'"; the loop
+   over what an earlier loop gathered with three such defects, the first
+   "'list' on the passes on which 'omore' takes 'done', 'sofar' on a first
+   context declared, then the passes on which 'bmore' takes 'again'", both as
+   on 52264f8 (``EVD_ONE_LOOP_PER_RUN``); and two loops over one list
+   joined as "'sofar' on the passes on which 'omore' takes 'done', 'result' on
+   the passes on which 'bmore' takes 'done'".
+
+   With each loop a workflow of its own, each completes with exit status 0. A
+   loop over three lines invoking for each a workflow with a loop of two
+   attempts spent 32, each invocation 6 and recorded under its own number.
+   Three such loops one after another, each over the one before's result,
+   held nine loops in one run, three levels deep: spent 70 in 0.08 s. Two
+   invoked loops joined spent 48; two in sequence inside one loop's body ran
+   alike. With the innermost step a person's, the run stopped six times, at
+   ``first/each/attempt`` and on, a resume before each answer changing no
+   record file, and completed answered by path. An attempt failing on the
+   second line ended the run with exit status 5, the failure naming each
+   invoked manifest on the way down, the later loops never started. With its
+   router first, a loop over an empty list cost 3 activations and invoked
+   nothing; with its router last it invoked its body once on an empty line.
+
+   The issue workflow written as one run - its stages invoked as they are,
+   one loop workflow for its edits, tests and fixes, one for its checks and one
+   for its revert proofs, git and its checks as tool steps - passed ``agconflo
+   check`` with the workflow's model mapping and a grants file, and two faults
+   planted in it were reported. That sketch was checked, never run, and is
+   kept outside the repository for the workflow's rewrite.
+
+   The shapes are held by ``TEST_RUNNER_LOOPS_NEST_AND_FOLLOW_BY_INVOCATION``,
+   ``TEST_RUNNER_RESUMED_INSIDE_NESTED_LOOPS``,
+   ``TEST_RUNNER_FAILURE_INSIDE_NESTED_LOOPS_FAILS_THE_RUN`` and
+   ``TEST_WIRING_LOOPS_COMPOSED_IN_ONE_GRAPH_REPORTED``.
+
 .. evd:: A workflow invoking itself with no budget overflowed the stack
    :id: EVD_SELF_INVOCATION_WITHOUT_A_BUDGET_OVERFLOWS
    :evd_kind: measurement
