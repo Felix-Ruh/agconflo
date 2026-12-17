@@ -294,12 +294,14 @@ anything else.
    :ears_pattern: unwanted
    :statement: If a definition holds a shape no workflow document can express, then Topology writer shall refuse to write it naming every such shape it holds.
 
-   The shapes are five: two instances sharing a name, a parameter bound twice on
+   The shapes are six: two instances sharing a name, a parameter bound twice on
    one instance, a binding naming several sources that also declares a first
    context or is taken part by part, a binding naming a type for a failed part
-   that is not taken part by part, and more than one designated output
-   (``DEC_NAMES_AS_KEYS``, ``DEC_ALTERNATIVES_IN_ONE_BINDING``,
-   ``DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING``, ``DEC_ONE_OUTPUT_KEY``). Every one of them it holds is named, for the reason the
+   that is not taken part by part, a binding taking a failure beside an input,
+   a first context, parts or a failed part's type, and more than one designated
+   output (``DEC_NAMES_AS_KEYS``, ``DEC_ALTERNATIVES_IN_ONE_BINDING``,
+   ``DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING``,
+   ``DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE``, ``DEC_ONE_OUTPUT_KEY``). Every one of them it holds is named, for the reason the
    validator reports every defect: fixing one to learn of the next is a round trip.
 
    Failure modes:

@@ -1115,8 +1115,8 @@ impl std::error::Error for GatherRefusal {}
 pub enum ItemRefusal {
     /// No activation was outstanding.
     NothingOutstanding,
-    /// The activation was given no item whose failure its instance takes: its instance takes
-    /// nothing part by part, or its binding taking parts does not say what a failed part is.
+    /// Nothing takes the activation's failure: it was given no item whose binding says what a
+    /// failed part is, and its instance declares no failure of its pass.
     NotAnItem {
         /// The instance of the activation.
         instance: String,
@@ -1131,7 +1131,7 @@ impl fmt::Display for ItemRefusal {
             Self::NothingOutstanding => NothingOutstanding.fmt(f),
             Self::NotAnItem { instance } => write!(
                 f,
-                "the activation of '{instance}' was given no item whose failure its binding takes"
+                "the activation of '{instance}' was given no item whose failure its binding takes, and its instance declares no failure of its own"
             ),
             Self::SourceExhausted => SourceExhausted.fmt(f),
         }
@@ -1146,7 +1146,7 @@ impl std::error::Error for ItemRefusal {}
 pub(crate) struct Recorded<'r> {
     /// The budget the run is held to, or `None` for none.
     pub(crate) budget: Option<usize>,
-    /// The activations it has spent: its outputs, routes and items' failures, and one more for
+    /// The activations it has spent: its outputs, routes and failures taken, and one more for
     /// each activation outstanding or waiting on a call.
     pub(crate) spent: usize,
     /// What it was started with.
@@ -1189,8 +1189,8 @@ pub(crate) enum Event {
     /// The outputs of every part of a pass of `instance`, composed as its
     /// output for that pass.
     Gathered { instance: String, output: Context },
-    /// The failure of the item `activation` was given, taken as that part's output, and the call
-    /// whose activation was outstanding beneath it when it failed, if one was.
+    /// The failure of `activation`, taken as the output of the part it was given or as its pass's
+    /// result, and the call whose activation was outstanding beneath it when it failed, if one was.
     Failed {
         activation: Activation,
         performing: Option<String>,
@@ -1391,29 +1391,36 @@ impl<'a, F> Run<'a, F> {
         })
     }
 
-    /// Take `reason` as the failure of the item the outstanding activation was given, or the one a
-    /// call's activation is outstanding beneath: a text of the type its binding taking parts names,
-    /// from `source`, held as that part's output. Refused, the run as it was.
-    // @An item's failure taken as its part's output,IMPL_RUN_FAIL_ITEM,impl,[CREQ_RUN_TAKES_ITEM_FAILURE],[DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE, DEC_FAILED_ITEM_RECORDED]
+    /// Take `reason` as the failure of the outstanding activation, or the one beneath a call's: a
+    /// text from `source` of the type its binding taking parts or else its instance declares, held
+    /// as its part's output or as its pass's result. Refused, the run as it was.
+    // @A failure taken as its part's output or its pass's result,IMPL_RUN_FAIL_ITEM,impl,[CREQ_RUN_TAKES_ITEM_FAILURE, CREQ_RUN_TAKES_PASS_FAILURE],[DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE, DEC_FAILED_ITEM_RECORDED, DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE, DEC_PASS_FAILURE_RECORDED]
     pub fn fail_item(&mut self, reason: &str, source: &mut IdSource) -> Result<(), ItemRefusal> {
-        let failed = self.failed_type()?;
+        let (failed, pass) = self.failed_type()?;
         let failure =
             Context::text(source, failed, reason).map_err(|_| ItemRefusal::SourceExhausted)?;
-        self.take_failure(failure);
+        self.take_failure(failure, pass);
         Ok(())
     }
 
-    /// The type the binding taking parts of the outstanding item's instance gives a failed part,
-    /// or why there is no item whose failure that binding takes.
-    fn failed_type(&self) -> Result<ContextType, ItemRefusal> {
+    /// The type the activation in progress fails as, and whether that is its pass's failure: the
+    /// type its instance's binding taking parts gives a failed part, or else the one its instance
+    /// declares for its passes. Or why nothing takes its failure.
+    fn failed_type(&self) -> Result<(ContextType, bool), ItemRefusal> {
         let item = self.item().ok_or(ItemRefusal::NothingOutstanding)?;
         let instance = item.activation.instance();
-        self.definition
+        let node = self
+            .definition
             .instances
             .iter()
-            .find(|node| node.name == instance)
+            .find(|node| node.name == instance);
+        let of_part = node
             .and_then(|node| node.bindings.iter().find(|binding| binding.each))
-            .and_then(|binding| binding.failed.clone())
+            .and_then(|binding| binding.failed.clone());
+        let of_pass = node.and_then(|node| node.failed.clone());
+        of_part
+            .map(|failed| (failed, false))
+            .or_else(|| of_pass.map(|failed| (failed, true)))
             .ok_or_else(|| ItemRefusal::NotAnItem {
                 instance: instance.to_owned(),
             })
@@ -1435,9 +1442,9 @@ impl<'a, F> Run<'a, F> {
         self.item().map(|item| &item.activation)
     }
 
-    /// `failure` taken as the output of the item in progress: what it and a call beneath it
-    /// brought in held, the call dropped, and the failure logged with the call it was performing.
-    fn take_failure(&mut self, failure: Context) {
+    /// `failure` taken as the output of the item in progress, or as its pass's result when `pass`:
+    /// what it and a call beneath it brought in held, the call dropped, and the failure logged.
+    fn take_failure(&mut self, failure: Context, pass: bool) {
         let Some(outstanding) = self.outstanding.take() else {
             unreachable!("an item is in progress");
         };
@@ -1456,7 +1463,11 @@ impl<'a, F> Run<'a, F> {
         }
         self.held.extend(item.contexts);
         self.held.insert(failure.id(), failure.clone());
-        self.passes.produced(&item.activation, &failure);
+        if pass {
+            self.passes.failed(&item.activation, &failure);
+        } else {
+            self.passes.produced(&item.activation, &failure);
+        }
         self.log.push(Event::Failed {
             activation: item.activation,
             performing,
@@ -1466,20 +1477,21 @@ impl<'a, F> Run<'a, F> {
         self.called = None;
     }
 
-    /// Take `recorded` as the failure of the item in progress, when it is what
-    /// [`Run::fail_item`] would make: a text of the type its binding names, under an identifier
-    /// the run does not hold. `false`, nothing taken.
+    /// Take `recorded` as the failure of the activation in progress, when it is what
+    /// [`Run::fail_item`] would make: a text of the type it fails as, under an identifier the run
+    /// does not hold. `false`, nothing taken.
     pub(crate) fn refailed(&mut self, recorded: &Context) -> bool {
-        let same = self
-            .failed_type()
-            .is_ok_and(|failed| recorded.declared_type() == &failed)
+        let Ok((failed, pass)) = self.failed_type() else {
+            return false;
+        };
+        let same = recorded.declared_type() == &failed
             && recorded.separator().is_none()
             && !self
                 .known()
                 .iter()
                 .any(|held| held.contains_key(&recorded.id()));
         if same {
-            self.take_failure(recorded.clone());
+            self.take_failure(recorded.clone(), pass);
         }
         same
     }
@@ -5997,6 +6009,338 @@ fn item_failure_refused_where_no_item_takes_it() {
             instance: "work".to_owned()
         }
         .to_string(),
-        "the activation of 'work' was given no item whose failure its binding takes"
+        "the activation of 'work' was given no item whose failure its binding takes, and its instance declares no failure of its own"
     );
+}
+
+#[cfg(test)]
+#[test]
+fn pass_failure_declared_unfailed_runs_as_before() {
+    let mut source = IdSource::new();
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Verdict", &[("goal", "note"), ("previous", "note")], "note"),
+        node_type("Judge", &[("goal", "note"), ("state", "note")], "note").routing(),
+        node_type("Take", &[("input", "note")], "note"),
+        node_type("Mend", &[("input", "lost")], "note"),
+    ];
+    // The loop of loop_state_passed_back_by_a_router, `verdict` declaring its failure: the
+    // judge takes its output or its failure, whichever came, and `mend` its failure alone.
+    let instances = vec![
+        instance("g", "Src", &[]),
+        instance("verdict", "Verdict", &[("goal", "g")])
+            .taking("previous", "judge", "state")
+            .first("previous", "start")
+            .failed_as("lost"),
+        instance("judge", "Judge", &[("goal", "g")])
+            .taking_failures("state", &[("verdict", false), ("verdict", true)])
+            .branching(&[("again", &["verdict"]), ("done", &["out"])]),
+        instance("out", "Take", &[]).taking("input", "judge", "goal"),
+        instance("mend", "Mend", &[]).taking_failures("input", &[("verdict", true)]),
+    ];
+    let workflow = definition(types, instances, &["out"]);
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+
+    let mut run = Run::<Infallible>::start(&workflow, Arguments::new(), 20, &mut source)
+        .expect("a loop its first context starts");
+    let goal = ctx(&mut source, "note");
+    assert_eq!(offered(&mut run).instance(), "g");
+    run.produced(goal.clone()).expect("the goal");
+
+    let mut made: Vec<Context> = Vec::new();
+    for pass in 0..3 {
+        let judging = offered(&mut run);
+        assert_eq!(judging.instance(), "verdict");
+        let previous = &judging.inputs()[1].1;
+        match pass {
+            0 => assert_eq!(previous.render(), "start"),
+            _ => assert!(previous.is(&made[pass - 1])),
+        }
+        let state = ctx(&mut source, "note");
+        made.push(state.clone());
+        run.produced(state).expect("the state");
+
+        let routing = offered(&mut run);
+        assert_eq!(routing.instance(), "judge", "pass {pass}");
+        assert!(routing.inputs()[1].1.is(&made[pass]));
+        let route = if pass < 2 { "verdict" } else { "out" };
+        run.routed(vec![route.to_owned()]).expect("a branch");
+    }
+    let last = offered(&mut run);
+    assert_eq!(last.instance(), "out", "mend is never offered");
+    run.produced(ctx(&mut source, "note")).expect("the result");
+    assert!(matches!(run.step(), Step::Ended(RunEnding::Completed(_))));
+}
+
+/// A loop whose `verdict` declares its failure: `judge` takes its output or its failure and goes
+/// round until "pass 3", `seen` reads its output alone, `mend` its failure alone, and `out` the
+/// state `judge` passes on. `verdict` may call `probe`.
+#[cfg(test)]
+pub(crate) fn failing_loop() -> WorkflowDefinition {
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Verdict", &[("goal", "note"), ("previous", "note")], "note"),
+        node_type("Judge", &[("goal", "note"), ("state", "note")], "note").routing(),
+        node_type("Take", &[("input", "note")], "note"),
+        node_type("Mend", &[("input", "lost")], "note"),
+        node_type("probe", &[("query", "note")], "note"),
+    ];
+    let instances = vec![
+        instance("g", "Src", &[]),
+        instance("verdict", "Verdict", &[("goal", "g")])
+            .taking("previous", "judge", "state")
+            .first("previous", "start")
+            .failed_as("lost")
+            .with_calls(&["probe"]),
+        instance("seen", "Take", &[("input", "verdict")]),
+        instance("mend", "Mend", &[]).taking_failures("input", &[("verdict", true)]),
+        instance("judge", "Judge", &[("goal", "g")])
+            .taking_failures("state", &[("verdict", false), ("verdict", true)])
+            .branching(&[("again", &["verdict"]), ("done", &["out"])]),
+        instance("out", "Take", &[]).taking("input", "judge", "state"),
+    ];
+    definition(types, instances, &["out"])
+}
+
+/// The pass a state of [`failing_loop`] is the result of: "pass 1" and its failure "pass 2
+/// broke" give 1 and 2, the first context 0.
+#[cfg(test)]
+fn pass_said(state: &Context) -> usize {
+    state
+        .render()
+        .split_whitespace()
+        .nth(1)
+        .and_then(|number| number.parse().ok())
+        .unwrap_or(0)
+}
+
+/// Drive a run of [`failing_loop`] to its ending, `verdict` failing on its second pass, handing
+/// `keep` a record after each report: the ending, and each activation offered with its inputs.
+#[cfg(test)]
+pub(crate) fn drive_failing_loop<F: fmt::Debug>(
+    run: &mut Run<'_, F>,
+    source: &mut IdSource,
+    keep: &mut dyn FnMut(String),
+) -> (RunEnding<F>, Vec<(String, Vec<Context>)>) {
+    let note = |source: &mut IdSource, text: &str| {
+        Context::text(source, context_type("note"), text).expect("a fresh source issues")
+    };
+    let mut offered = Vec::new();
+    let ending = loop {
+        let activation = match run.step() {
+            Step::Ended(ending) => break ending,
+            Step::Gather(instance) => unreachable!("nothing here gathers, and {instance} does"),
+            Step::Activate(activation) => activation,
+        };
+        let given: Vec<Context> = activation
+            .inputs()
+            .iter()
+            .map(|(_, given)| given.clone())
+            .collect();
+        offered.push((activation.instance().to_owned(), given.clone()));
+        match activation.instance() {
+            "verdict" => match pass_said(&given[1]) + 1 {
+                2 => run
+                    .fail_item("pass 2 broke", source)
+                    .expect("verdict declares its failure"),
+                pass => run
+                    .produced(note(source, &format!("pass {pass}")))
+                    .expect("declared"),
+            },
+            "judge" => {
+                let next = if pass_said(&given[1]) < 3 {
+                    "verdict"
+                } else {
+                    "out"
+                };
+                run.routed(vec![next.to_owned()]).expect("a branch");
+            }
+            "out" => run
+                .produced(note(source, &given[0].render()))
+                .expect("declared"),
+            other => run.produced(note(source, other)).expect("declared"),
+        }
+        keep(run.record(source));
+    };
+    (ending, offered)
+}
+
+#[cfg(test)]
+#[test]
+fn pass_failure_taken_as_the_pass_result() {
+    let workflow = failing_loop();
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let mut source = IdSource::new();
+    let mut run = Run::<Infallible>::start(&workflow, Arguments::new(), 20, &mut source)
+        .expect("a loop its first context starts");
+    let (ending, offered) = drive_failing_loop(&mut run, &mut source, &mut |_| {});
+
+    // The loop goes on past the failed pass to the third, and completes with what it made there.
+    match &ending {
+        RunEnding::Completed(result) => assert_eq!(result.render(), "pass 3"),
+        other => panic!("the run completes: {other:?}"),
+    }
+    let order: Vec<&str> = offered
+        .iter()
+        .map(|(instance, _)| instance.as_str())
+        .collect();
+    assert_eq!(
+        order,
+        [
+            "g", "verdict", "seen", "judge", "verdict", "mend", "judge", "verdict", "seen",
+            "judge", "out"
+        ]
+    );
+    assert_eq!(run.recorded().spent, 11, "the failed pass stays counted");
+
+    // The failure is a text of its declared type, logged once as verdict's own.
+    let failures: Vec<&Context> = run
+        .log
+        .iter()
+        .filter_map(|event| match event {
+            Event::Failed {
+                activation,
+                performing: None,
+                failure,
+            } if activation.instance() == "verdict" => Some(failure),
+            _ => None,
+        })
+        .collect();
+    let [failure] = failures[..] else {
+        panic!("one failure is logged: {failures:?}")
+    };
+    assert_eq!(
+        (failure.declared_type().as_str(), failure.render().as_ref()),
+        ("lost", "pass 2 broke")
+    );
+
+    // Each reader is given what it binds of each of verdict's passes: the judge both, the failure
+    // on the failed pass; seen the outputs alone, on passes 1 and 3; mend the failure alone.
+    let given = |name: &str, at: usize| -> Vec<Context> {
+        offered
+            .iter()
+            .filter(|(instance, _)| instance == name)
+            .map(|(_, given)| given[at].clone())
+            .collect()
+    };
+    let said = |contexts: &[Context]| -> Vec<String> {
+        contexts
+            .iter()
+            .map(|context| context.render().into_owned())
+            .collect()
+    };
+    let judged = given("judge", 1);
+    assert_eq!(said(&judged), ["pass 1", "pass 2 broke", "pass 3"]);
+    assert!(judged[1].is(failure), "the failure itself, on its own pass");
+    assert_eq!(said(&given("seen", 0)), ["pass 1", "pass 3"]);
+    let mended = given("mend", 0);
+    assert!(mended.len() == 1 && mended[0].is(failure), "{mended:?}");
+    let previous = given("verdict", 1);
+    assert_eq!(said(&previous), ["start", "pass 1", "pass 2 broke"]);
+    assert!(previous[2].is(failure), "the judge passes the failure on");
+}
+
+#[cfg(test)]
+#[test]
+fn pass_failure_settles_its_call() {
+    let workflow = failing_loop();
+    let mut source = IdSource::new();
+    let mut run = Run::<Infallible>::start(&workflow, Arguments::new(), 20, &mut source)
+        .expect("a loop its first context starts");
+    assert_eq!(offered(&mut run).instance(), "g");
+    run.produced(ctx(&mut source, "note")).expect("the goal");
+    let first = offered(&mut run);
+    assert_eq!(first.instance(), "verdict");
+
+    // The first pass's call is answered; a second call's activation then fails, and the pass with it.
+    let query = ctx(&mut source, "note");
+    run.call(Call::new("call_1", "probe").input("query", query.clone()))
+        .expect("verdict declares the call");
+    assert_eq!(offered(&mut run).call(), Some("call_1"));
+    run.produced(ctx(&mut source, "note"))
+        .expect("the call's output");
+    run.call(Call::new("call_2", "probe").input("query", query))
+        .expect("verdict declares the call");
+    assert_eq!(offered(&mut run).call(), Some("call_2"));
+    run.fail_item("the probe broke", &mut source)
+        .expect("the call's failure is the pass's");
+    let Some(Event::Failed {
+        activation,
+        performing,
+        failure,
+    }) = run.log.last()
+    else {
+        panic!("the failure is logged last")
+    };
+    assert_eq!(activation.number(), first.number());
+    assert_eq!(performing.as_deref(), Some("call_2"));
+    assert_eq!(failure.declared_type().as_str(), "lost");
+    assert!(run.called.is_none() && run.suspended.is_none());
+
+    // Nothing of the pass is outstanding: mend and the judge take its failure, and verdict's next
+    // pass, asking for a call of the same name, is given none of the failed pass's.
+    let mending = offered(&mut run);
+    assert_eq!(mending.instance(), "mend");
+    run.produced(ctx(&mut source, "note")).expect("declared");
+    let judging = offered(&mut run);
+    assert_eq!(judging.instance(), "judge");
+    assert_eq!(judging.inputs()[1].1.render(), "the probe broke");
+    run.routed(vec!["verdict".to_owned()]).expect("a branch");
+    let next = offered(&mut run);
+    assert_eq!(
+        (next.instance(), next.number()),
+        ("verdict", first.number() + 5)
+    );
+    assert!(
+        run.called("call_1").is_none(),
+        "a call a failed pass made is not the next pass's"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn pass_failure_in_a_plain_cycle_goes_on() {
+    // `a` reads what `b` made on the pass before, and `b` either of a's output and its failure:
+    // a cycle no router is on, `out` never reached before the budget.
+    let types = vec![
+        node_type("A", &[("previous", "note")], "note"),
+        node_type("B", &[("state", "note")], "note"),
+        node_type("Take", &[("input", "note")], "note"),
+    ];
+    let instances = vec![
+        instance("a", "A", &[("previous", "b")])
+            .first("previous", "start")
+            .failed_as("lost"),
+        instance("b", "B", &[]).taking_failures("state", &[("a", false), ("a", true)]),
+        instance("out", "Take", &[("input", "b")]),
+    ];
+    let workflow = definition(types, instances, &["out"]);
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let mut source = IdSource::new();
+    let mut run = Run::<Infallible>::start(&workflow, Arguments::new(), 6, &mut source)
+        .expect("a cycle its first context starts");
+    let mut given = Vec::new();
+    let ending = loop {
+        match run.step() {
+            Step::Ended(ending) => break ending,
+            Step::Activate(activation) if activation.instance() == "a" && given.len() == 2 => {
+                run.fail_item("a broke", &mut source)
+                    .expect("a declares it");
+            }
+            Step::Activate(activation) => {
+                given.push(activation.inputs()[0].1.render().into_owned());
+                let made = Context::text(&mut source, context_type("note"), "made")
+                    .expect("a fresh source issues");
+                run.produced(made).expect("declared");
+            }
+            Step::Gather(instance) => unreachable!("nothing gathers, and {instance} does"),
+        }
+    };
+
+    // The cycle goes on past a's failed second pass, b given the failure on it, until the budget.
+    assert!(
+        matches!(ending, RunEnding::BudgetExceeded { budget: 6 }),
+        "{ending:?}"
+    );
+    assert_eq!(given, ["start", "made", "a broke", "made", "made"]);
 }

@@ -617,3 +617,21 @@ run one. Several of these constrain each other, or a goal in
    hold without the other: the calls of a model that costs nothing are left
    unbounded by cost, and a run bounded by what it spends can still wait for
    ever on one call that is not charged until it ends.
+
+.. stkh_req:: A step's failure can be the result of its pass, and the work goes on
+   :id: STKH_PASS_FAILURE_KEPT
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow say that the failure of one of its steps is the result of that step's pass, the failure told apart from what the step makes, and go on from it.
+
+   A repetition whose passes each work on what the one before left, such as
+   a series of edits each made on the code the last one committed, meets a
+   pass whose step cannot be done. The issue workflow's driver goes on from
+   such an edit, noting it failed (Felix-Ruh/agconflo-issues#39), which makes
+   it a goal without asking (``STKH_ENGINE_FROM_WORKFLOW_NEEDS``); measured
+   on the engine as it was (``EVD_PASS_FAILURE_ENDS_THE_LOOP``). A failure
+   not declared so still ends the run (``STKH_TYPED_FAILURE``).
+
+   It is separate from ``STKH_ITEM_FAILURE_KEPT`` because either can hold
+   without the other: the items of a list are independent and given back as
+   one list, while a pass's failure is read by the steps after it, and a
+   list's items could be kept failed while a loop's pass still ends its run.

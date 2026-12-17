@@ -313,7 +313,7 @@ component requirement whose subject is anything else.
    :derived_from: FEAT_RUN_FAILURE_CARRIED
    :allocated_to: COMP_WORKFLOW_RUN
    :ears_pattern: unwanted
-   :statement: If an activation is reported as failed, then Workflow run shall end that run carrying the reported failure and the instance it was reported for, unless it is reported as the failure of an item whose binding takes it.
+   :statement: If an activation is reported as failed, then Workflow run shall end that run carrying the reported failure and the instance it was reported for, unless it is reported as the failure of an item its binding takes or of a step declaring it.
 
    Restated by ``DEC_CHANGE_RUN_ENDS_ON_FAILURE``: an item's failure its
    binding takes is held as the part's output (``CREQ_RUN_TAKES_ITEM_FAILURE``).

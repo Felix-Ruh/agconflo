@@ -449,7 +449,7 @@ async fn drive(
         match answered(&mut run, definition, behaviours, &lent, answer)? {
             Answered::Reported => {}
             Answered::Failed(failure) => {
-                if !taken_as_the_items(&mut run, &failure, &lent.source) {
+                if !taken_as_declared(&mut run, &failure, &lent.source) {
                     return Ok(Outcome::Ended(fail(run, failure)));
                 }
             }
@@ -501,14 +501,14 @@ async fn drive(
                 };
                 if let Err(refusal) = reported {
                     let failure = ScriptFailure::OutputRefused(refusal);
-                    if !taken_as_the_items(&mut run, &failure, &env.source) {
+                    if !taken_as_declared(&mut run, &failure, &env.source) {
                         return Ok(Outcome::Ended(fail(run, failure)));
                     }
                 }
                 (env.keep)(run.record(&env.source.borrow()));
             }
             Performed::Stopped(Stop::Failed(failure)) => {
-                if !taken_as_the_items(&mut run, &failure, &env.source) {
+                if !taken_as_declared(&mut run, &failure, &env.source) {
                     return Ok(Outcome::Ended(fail(run, failure)));
                 }
                 (env.keep)(run.record(&env.source.borrow()));
@@ -898,11 +898,11 @@ fn gathered(
     }
 }
 
-/// Whether `failure`, the outstanding activation's, was taken as the failure of the item it was
-/// given: one of its own and not the run's, of an item whose binding names a failed type, made
-/// from `source`. `false`, the run as it was.
-// @An item's own failure reported to the run as the item's,IMPL_SCRIPTED_ITEM_FAILURE,impl,[CREQ_HOST_TAKES_ITEM_FAILURE],[DEC_ITEM_FAILURE_IS_ITS_OWN]
-fn taken_as_the_items(
+/// Whether `failure`, the outstanding activation's, was taken where the workflow declares it: one
+/// of its own and not the run's, as the failure of its item or of its instance's pass, made from
+/// `source`. `false`, the run as it was.
+// @An activation's own failure reported to the run where it is declared,IMPL_SCRIPTED_ITEM_FAILURE,impl,[CREQ_HOST_TAKES_ITEM_FAILURE, CREQ_HOST_TAKES_PASS_FAILURE],[DEC_ITEM_FAILURE_IS_ITS_OWN, DEC_PASS_FAILURE_IS_ITS_OWN]
+fn taken_as_declared(
     run: &mut Run<'_, ScriptFailure>,
     failure: &ScriptFailure,
     source: &RefCell<IdSource>,
@@ -4852,4 +4852,214 @@ fn runs_failures_told_apart() {
         .to_string(),
         "the reason"
     );
+}
+
+// --- a pass's failure taken as its result --------------------------------------
+
+/// The node types of [`LOOP_FAILING`].
+#[cfg(test)]
+const FAILING_LOOP_TYPES: &str = "\
+[types.begin]
+required = { brief = \"note\" }
+output = \"note\"
+
+[types.work]
+required = { goal = \"note\", previous = \"note\" }
+output = \"note\"
+
+[types.judge]
+required = { goal = \"note\", state = \"note\" }
+routes = true
+
+[types.take]
+required = { input = \"note\" }
+output = \"note\"
+";
+
+/// A loop: `work` reads the state `judge` passes back, the first an empty text, and `judge` goes
+/// round on it until the third pass. `work` declares its failure, and `judge` takes either.
+#[cfg(test)]
+const LOOP_FAILING: &str = "\
+name = \"loop\"
+output = \"out\"
+
+[instances.g]
+node_type = \"begin\"
+
+[instances.work]
+node_type = \"work\"
+failed = \"lost\"
+bindings = { goal = \"g\", previous = { from = \"judge\", input = \"state\", first = { text = \"\" } } }
+
+[instances.judge]
+node_type = \"judge\"
+bindings = { goal = \"g\", state = { either = [\"work\", { failure = \"work\" }] } }
+branches = { again = [\"work\"], done = [\"out\"] }
+
+[instances.out]
+node_type = \"take\"
+bindings = { input = { from = \"judge\", input = \"state\" } }
+";
+
+/// The scripts of [`LOOP_FAILING`], `work`'s raising an error on its second pass, or `work` by a
+/// person.
+#[cfg(test)]
+fn failing_loop_behaviours(person: bool) -> Behaviours {
+    let behaviours = Behaviours::new()
+        .define(
+            "begin",
+            "begin.lua",
+            "local given, host = ...\nreturn host.text(host.output, given.brief:render())",
+        )
+        .define(
+            "judge",
+            "judge.lua",
+            "local given, host = ...\nlocal n = tonumber(given.state:render():match('pass (%d+)')) or 0\nif n < 3 then host.route({ 'work' }) else host.route({ 'out' }) end",
+        )
+        .define(
+            "take",
+            "take.lua",
+            "local given, host = ...\nreturn host.text(host.output, given.input:render())",
+        );
+    if person {
+        behaviours.person("work")
+    } else {
+        behaviours.define(
+            "work",
+            "work.lua",
+            "local given, host = ...\nlocal n = (tonumber(given.previous:render():match('pass (%d+)')) or 0) + 1\nif n == 2 then error('pass 2 breaks') end\nreturn host.text(host.output, 'pass ' .. n)",
+        )
+    }
+}
+
+/// `flow` run with [`failing_loop_behaviours`] until it stops, with every record it handed over.
+#[cfg(test)]
+fn looping_until_it_stops(
+    flow: &str,
+    person: bool,
+) -> (Result<Outcome, ScriptedRefusal>, Vec<String>) {
+    let definition = workflow(FAILING_LOOP_TYPES, flow);
+    let mut source = IdSource::new();
+    let brief = note(&mut source, "note", "the brief");
+    let mut records = Vec::new();
+    let outcome = block(run_scripted(
+        &definition,
+        &failing_loop_behaviours(person),
+        &offline(),
+        Arguments::new().supply("g", "brief", brief),
+        &mut source,
+        40,
+        SMALL,
+        |record| records.push(record),
+    ));
+    (outcome, records)
+}
+
+#[cfg(test)]
+#[test]
+fn pass_failure_scripted() {
+    // The script's error on the second pass is that pass's result: the judge is given it, goes
+    // round, and the third pass makes the result. The failure is recorded once, as it is taken.
+    let (outcome, records) = looping_until_it_stops(LOOP_FAILING, false);
+    assert_eq!(rendered(outcome), "pass 3");
+    let last = records.last().expect("records were handed over");
+    assert_eq!(last.matches("\nfailed = ").count(), 1, "{last}");
+    let at = records
+        .iter()
+        .position(|record| record.contains("\nfailed = "))
+        .expect("a record holds the failure");
+    let outputs = |record: &str| record.matches("\noutput = ").count();
+    assert_eq!(
+        outputs(&records[at]),
+        outputs(&records[at - 1]),
+        "{}",
+        records[at]
+    );
+
+    // Where `work` declares no failure, the same error ends the run on the second pass, as it did.
+    let undeclared = LOOP_FAILING.replace("failed = \"lost\"\n", "").replace(
+        "state = { either = [\"work\", { failure = \"work\" }] }",
+        "state = \"work\"",
+    );
+    let (outcome, _) = looping_until_it_stops(&undeclared, false);
+    let (instance, failure) = failed(outcome);
+    assert_eq!(instance, "work");
+    assert!(
+        matches!(&failure, ScriptFailure::Raised { message } if message.contains("pass 2 breaks")),
+        "{failure:?}"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn pass_failure_settled_elsewhere() {
+    let definition = workflow(FAILING_LOOP_TYPES, LOOP_FAILING);
+    let behaviours = failing_loop_behaviours(true);
+    let (outcome, records) = looping_until_it_stops(LOOP_FAILING, true);
+    let Ok(Outcome::Awaiting(first)) = outcome else {
+        panic!("the run awaits work: {outcome:?}")
+    };
+    assert_eq!(first.instance(), "work");
+    let settle = |record: &str, came_out: CameOut<'_>| {
+        let mut kept = Vec::new();
+        let outcome = block(settle_scripted(
+            &definition,
+            &behaviours,
+            &offline(),
+            record,
+            "work",
+            Elsewhere {
+                activations: 3,
+                place: "elsewhere",
+                came_out,
+            },
+            SMALL,
+            |record| kept.push(record),
+        ))
+        .map(|(outcome, _)| outcome);
+        (outcome, kept)
+    };
+    let latest = records.last().expect("a record").clone();
+    let (outcome, kept) = settle(&latest, CameOut::Text("pass 1"));
+    assert!(matches!(outcome, Ok(Outcome::Awaiting(_))), "{outcome:?}");
+    let after_one = kept.last().expect("a record").clone();
+
+    // Failed for a reason of the pass's own: the judge goes round on it, the failure and what was
+    // spent for it recorded, and work's next pass is given the failure the judge passes on.
+    let (outcome, kept) = settle(&after_one, CameOut::Failed("it broke"));
+    let Ok(Outcome::Awaiting(third)) = outcome else {
+        panic!("the run goes on to the third pass: {outcome:?}")
+    };
+    let previous = &third.inputs()[1].1;
+    assert_eq!(
+        (
+            previous.declared_type().as_str(),
+            previous.render().as_ref()
+        ),
+        ("lost", "it broke")
+    );
+    let after_two = kept.last().expect("a record");
+    assert_eq!(after_two.matches("\nfailed = ").count(), 1, "{after_two}");
+    assert_eq!(
+        after_two.matches("activations = \"3\"").count(),
+        2,
+        "{after_two}"
+    );
+    let (outcome, _) = settle(after_two, CameOut::Text("pass 3"));
+    assert_eq!(rendered(outcome), "pass 3");
+
+    // Failed for a reason that is the run's: the run ends with it, and no record is handed over.
+    let (outcome, kept) = settle(
+        &after_one,
+        CameOut::FailedForTheRun("the run spent its limit"),
+    );
+    let (instance, failure) = failed(outcome);
+    assert_eq!(instance, "work");
+    assert_eq!(
+        failure,
+        ScriptFailure::ReportedForTheRun {
+            reason: "the run spent its limit".to_owned()
+        }
+    );
+    assert!(kept.is_empty(), "{kept:?}");
 }

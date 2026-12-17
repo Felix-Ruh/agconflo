@@ -986,3 +986,59 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    requirement allocated to ``COMP_SCRIPT_HOST``,
    ``CREQ_HOST_TAKES_ITEM_FAILURE`` among them. The line: the marker in
    ``scripted.rs``.
+
+.. evd:: The impact of a failure a step declares not ending the run
+   :id: EVD_IMPACT_RUN_FAILURE_CARRIED_PASS
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: FEAT_RUN_FAILURE_CARRIED answers to 1 need, has 7 below it by link, 34 requirements sharing its component and 9 feature requirements sharing its architecture, and is named on 5 lines outside its definition.
+
+   ``sh scripts/impact.sh FEAT_RUN_FAILURE_CARRIED``, on 6ad1bf7 with the
+   needs of Felix-Ruh/agconflo-issues#39's second commit written. Above it:
+   ``STKH_TYPED_FAILURE``. Below: ``CREQ_RUN_ENDS_ON_FAILURE``, ``ARCH_RUN``,
+   the marker ``IMPL_RUN_FAILED``, ``TEST_RUN_FAILED_ACTIVATION_ENDS_THE_RUN``
+   and ``TEST_RUN_FAILURE_WITH_NO_ACTIVATION_IS_REFUSED`` with their runs.
+   Beside it: every requirement allocated to ``COMP_WORKFLOW_RUN``,
+   ``CREQ_RUN_TAKES_PASS_FAILURE`` among them, and the nine other feature
+   requirements ``ARCH_RUN`` realises. The lines: ``DEC_CHANGE_RUN_FAILURE_CARRIED``
+   and ``DEC_CHANGE_RUN_ENDS_ON_FAILURE`` in ``decisions/changes.rst``, and
+   the two impact analyses of Felix-Ruh/agconflo-issues#33 in
+   ``evidence/changes.rst``.
+
+.. evd:: The impact of a failure a step declares not ending the run, in the run
+   :id: EVD_IMPACT_RUN_ENDS_ON_FAILURE_PASS
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: CREQ_RUN_ENDS_ON_FAILURE answers to 2 needs, has 5 below it by link and 34 requirements sharing its component, and is named on 11 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_RUN_ENDS_ON_FAILURE``, on 6ad1bf7 with the
+   needs of Felix-Ruh/agconflo-issues#39's second commit written. Above it:
+   ``FEAT_RUN_FAILURE_CARRIED`` and ``STKH_TYPED_FAILURE``. Below: the marker
+   ``IMPL_RUN_FAILED``, ``TEST_RUN_FAILED_ACTIVATION_ENDS_THE_RUN`` and
+   ``TEST_RUN_FAILURE_WITH_NO_ACTIVATION_IS_REFUSED`` with their runs. Beside
+   it: every other requirement allocated to ``COMP_WORKFLOW_RUN``. The lines:
+   the marker in ``run.rs``; ``CREQ_RUN_TAKES_ITEM_FAILURE``'s and
+   ``CREQ_HOST_TAKES_ITEM_FAILURE``'s bodies in ``components/items.rst``;
+   three lines of the change records in ``decisions/changes.rst``;
+   ``DEC_REFUSED_OUTPUT_OUTSTANDING``'s body in ``decisions/run.rst``; three
+   lines of the impact analyses in ``evidence/changes.rst``; and the
+   introduction of ``tests/run.rst``.
+
+.. evd:: The impact of a step answered as failed not ending the run where its instance declares the failure
+   :id: EVD_IMPACT_HOST_FAILS_ANSWERED_STEP_PASS
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: CREQ_HOST_FAILS_ANSWERED_STEP answers to 3 needs, has 5 below it by link and 57 requirements sharing its component, and is named on 5 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_HOST_FAILS_ANSWERED_STEP``, on 6ad1bf7 with
+   the needs of Felix-Ruh/agconflo-issues#39's second commit written. Above
+   it: ``FEAT_INVOKED_FAILURE_FAILS_STEP``, ``STKH_TYPED_FAILURE`` and
+   ``STKH_WORKFLOW_AS_NODE``. Below: the marker ``IMPL_SCRIPTED_SETTLE``,
+   ``TEST_SCRIPTED_ANSWERED_FAILURE_ENDS_RUN`` and
+   ``TEST_SCRIPTED_ITEM_FAILURE_SETTLED_ELSEWHERE`` with their runs. Beside
+   it: every requirement allocated to ``COMP_SCRIPT_HOST``,
+   ``CREQ_HOST_TAKES_PASS_FAILURE`` among them. The lines: the marker in
+   ``scripted.rs``; ``DEC_CHANGE_HOST_FAILS_ANSWERED_STEP`` in
+   ``decisions/changes.rst``; ``DEC_RUN_ENDING_FAILURE_UNRECORDED`` in
+   ``decisions/invocation.rst``; and two lines of its impact analysis in
+   ``evidence/changes.rst``.

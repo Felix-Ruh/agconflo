@@ -92,6 +92,10 @@ pub struct Binding {
     /// the binding takes its parts and an item's failure is that item's result; `None` otherwise.
     // @A binding taking an item's failure as its result,TRACE_WORKFLOW_FAILED,trace,[],[DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING]
     pub failed: Option<ContextType>,
+    /// Whether the binding carries `source`'s failure, on the passes it failed, rather than
+    /// its output.
+    // @A binding taking an instance's failure,TRACE_WORKFLOW_FAILURE_SOURCE,trace,[],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE]
+    pub failure: bool,
     /// The sources after the first, `source` and `input`, when the binding names
     /// several and carries whichever of them was made on a pass; empty otherwise.
     // @A binding naming alternative sources,TRACE_WORKFLOW_ALTERNATIVES,trace,[],[DEC_ALTERNATIVES_IN_ONE_BINDING]
@@ -99,7 +103,7 @@ pub struct Binding {
 }
 
 /// One source a binding names among several: an instance whose output it carries,
-/// or whose input when `input` names one.
+/// or whose input when `input` names one, or whose failure when `failure` is set.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Source {
     /// The instance.
@@ -107,18 +111,22 @@ pub struct Source {
     /// The input of that instance it carries, when it takes one of a router's
     /// inputs rather than the instance's output.
     pub input: Option<String>,
+    /// Whether it carries the instance's failure rather than its output.
+    pub failure: bool,
 }
 
 impl Binding {
-    /// Every source the binding names, each an instance and the input of it
-    /// taken, if any: `source` and `input` first, then the alternatives in order.
-    pub fn sources(&self) -> Vec<(&str, Option<&str>)> {
-        std::iter::once((self.source.as_str(), self.input.as_deref()))
-            .chain(
-                self.alternatives.iter().map(|alternative| {
-                    (alternative.instance.as_str(), alternative.input.as_deref())
-                }),
-            )
+    /// Every source the binding names, each an instance, the input of it taken, if any, and
+    /// whether its failure is taken: `source` first, then the alternatives in order.
+    pub fn sources(&self) -> Vec<(&str, Option<&str>, bool)> {
+        std::iter::once((self.source.as_str(), self.input.as_deref(), self.failure))
+            .chain(self.alternatives.iter().map(|alternative| {
+                (
+                    alternative.instance.as_str(),
+                    alternative.input.as_deref(),
+                    alternative.failure,
+                )
+            }))
             .collect()
     }
 }
@@ -151,6 +159,10 @@ pub struct NodeInstance {
     /// The branches a router's instance declares, in the order the workflow
     /// lists them, or none.
     pub branches: Vec<Branch>,
+    /// The type of this instance's failure when a failure of its activation is the result of
+    /// its pass, handed to the bindings taking it; `None` when a failure ends the run.
+    // @An instance's failure as its pass's result,TRACE_WORKFLOW_INSTANCE_FAILED,trace,[],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE]
+    pub failed: Option<ContextType>,
 }
 
 impl NodeInstance {
@@ -158,9 +170,12 @@ impl NodeInstance {
     /// edge from `source` enters it.
     // @An edge from any source a binding names,TRACE_WORKFLOW_READS_FROM,trace,[],[DEC_ALTERNATIVES_IN_ONE_BINDING]
     pub fn reads_from(&self, source: &str) -> bool {
-        self.bindings
-            .iter()
-            .any(|binding| binding.sources().iter().any(|(named, _)| *named == source))
+        self.bindings.iter().any(|binding| {
+            binding
+                .sources()
+                .iter()
+                .any(|(named, _, _)| *named == source)
+        })
     }
 }
 
@@ -260,11 +275,13 @@ pub(crate) fn instance(name: &str, node_type: &str, bindings: &[(&str, &str)]) -
                 first: None,
                 each: false,
                 failed: None,
+                failure: false,
                 alternatives: Vec::new(),
             })
             .collect(),
         calls: Vec::new(),
         branches: Vec::new(),
+        failed: None,
     }
 }
 
@@ -280,6 +297,7 @@ impl NodeInstance {
             first: None,
             each: false,
             failed: None,
+            failure: false,
             alternatives: Vec::new(),
         });
         self
@@ -327,6 +345,7 @@ impl NodeInstance {
         let mut sources = sources.iter().map(|&(instance, input)| Source {
             instance: instance.to_owned(),
             input: input.map(str::to_owned),
+            failure: false,
         });
         let first = sources.next().expect("a binding names at least one source");
         self.bindings.push(Binding {
@@ -336,6 +355,35 @@ impl NodeInstance {
             first: None,
             each: false,
             failed: None,
+            failure: false,
+            alternatives: sources.collect(),
+        });
+        self
+    }
+
+    /// The same instance, a failure of its activation the result of its pass, of `failed`.
+    pub(crate) fn failed_as(mut self, failed: &str) -> Self {
+        self.failed = Some(context_type(failed));
+        self
+    }
+
+    /// The same instance, also binding `parameter` to `sources`, each an instance and whether
+    /// its failure rather than its output is taken, several as alternatives. Panics on none.
+    pub(crate) fn taking_failures(mut self, parameter: &str, sources: &[(&str, bool)]) -> Self {
+        let mut sources = sources.iter().map(|&(instance, failure)| Source {
+            instance: instance.to_owned(),
+            input: None,
+            failure,
+        });
+        let first = sources.next().expect("a binding names at least one source");
+        self.bindings.push(Binding {
+            parameter: parameter.to_owned(),
+            source: first.instance,
+            input: None,
+            first: None,
+            each: false,
+            failed: None,
+            failure: first.failure,
             alternatives: sources.collect(),
         });
         self

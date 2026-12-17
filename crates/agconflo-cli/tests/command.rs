@@ -1624,3 +1624,124 @@ fn failed_items_run_end_to_end() {
             .exists()
     );
 }
+
+/// A loop whose `work` fails on its second pass, `judge` going round until the third: `kept.toml`
+/// declares the failure and `judge` takes either, `ended.toml` neither. `step` performs `work` as
+/// a workflow of its own, each parameter passed on by an instance of its name.
+const FAILED_PASS_FILES: [(&str, &str); 13] = [
+    (
+        "types.toml",
+        "[types.begin]\nrequired = { brief = \"note\" }\noutput = \"note\"\n\n[types.work]\nrequired = { goal = \"note\", previous = \"note\" }\noutput = \"note\"\n\n[types.judge]\nrequired = { goal = \"note\", state = \"note\" }\nroutes = true\n\n[types.take]\nrequired = { input = \"note\" }\noutput = \"note\"\n",
+    ),
+    (
+        "begin.lua",
+        "local given, host = ...\nreturn host.text(host.output, given.brief:render())\n",
+    ),
+    (
+        "work.lua",
+        "local given, host = ...\nlocal n = (tonumber(given.previous:render():match(\"pass (%d+)\")) or 0) + 1\nif n == 2 then error(\"pass 2 breaks\") end\nreturn host.text(host.output, \"pass \" .. n)\n",
+    ),
+    (
+        "judge.lua",
+        "local given, host = ...\nlocal n = tonumber(given.state:render():match(\"pass (%d+)\")) or 0\nif n < 3 then host.route({ \"work\" }) else host.route({ \"out\" }) end\n",
+    ),
+    (
+        "take.lua",
+        "local given, host = ...\nreturn host.text(host.output, given.input:render())\n",
+    ),
+    (
+        "kept.toml",
+        "name = \"probe\"\noutput = \"out\"\n\n[instances.g]\nnode_type = \"begin\"\n\n[instances.work]\nnode_type = \"work\"\nfailed = \"lost\"\nbindings = { goal = \"g\", previous = { from = \"judge\", input = \"state\", first = { text = \"\" } } }\n\n[instances.judge]\nnode_type = \"judge\"\nbindings = { goal = \"g\", state = { either = [\"work\", { failure = \"work\" }] } }\nbranches = { again = [\"work\"], done = [\"out\"] }\n\n[instances.out]\nnode_type = \"take\"\nbindings = { input = { from = \"judge\", input = \"state\" } }\n",
+    ),
+    (
+        "ended.toml",
+        "name = \"probe\"\noutput = \"out\"\n\n[instances.g]\nnode_type = \"begin\"\n\n[instances.work]\nnode_type = \"work\"\nbindings = { goal = \"g\", previous = { from = \"judge\", input = \"state\", first = { text = \"\" } } }\n\n[instances.judge]\nnode_type = \"judge\"\nbindings = { goal = \"g\", state = \"work\" }\nbranches = { again = [\"work\"], done = [\"out\"] }\n\n[instances.out]\nnode_type = \"take\"\nbindings = { input = { from = \"judge\", input = \"state\" } }\n",
+    ),
+    (
+        "step/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 10\n\n[scripts]\npass = \"pass.lua\"\nw = \"../work.lua\"\n",
+    ),
+    (
+        "step/pass.lua",
+        "local given, host = ...\nreturn host.text(host.output, given.text:render())\n",
+    ),
+    (
+        "step/types.toml",
+        "[types.pass]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.w]\nrequired = { goal = \"note\", previous = \"note\" }\noutput = \"note\"\n",
+    ),
+    (
+        "step/flow.toml",
+        "name = \"step\"\noutput = \"w\"\n\n[instances.goal]\nnode_type = \"pass\"\n\n[instances.previous]\nnode_type = \"pass\"\n\n[instances.w]\nnode_type = \"w\"\nbindings = { goal = \"goal\", previous = \"previous\" }\n",
+    ),
+    (
+        "kept-manifest.toml",
+        "workflow = \"kept.toml\"\ntypes = [\"types.toml\"]\nbudget = 40\n\n[scripts]\nbegin = \"begin.lua\"\nwork = \"work.lua\"\njudge = \"judge.lua\"\ntake = \"take.lua\"\n",
+    ),
+    (
+        "invoked-manifest.toml",
+        "workflow = \"kept.toml\"\ntypes = [\"types.toml\"]\nbudget = 40\n\n[scripts]\nbegin = \"begin.lua\"\njudge = \"judge.lua\"\ntake = \"take.lua\"\n\n[workflows]\nwork = \"step/manifest.toml\"\n",
+    ),
+];
+
+#[test]
+fn failed_pass_run_end_to_end() {
+    let scratch = Scratch::new("failed_pass_run_end_to_end");
+    for (file, text) in FAILED_PASS_FILES {
+        scratch.write(file, text);
+    }
+    scratch.write(
+        "ended-manifest.toml",
+        "workflow = \"ended.toml\"\ntypes = [\"types.toml\"]\nbudget = 40\n\n[scripts]\nbegin = \"begin.lua\"\nwork = \"work.lua\"\njudge = \"judge.lua\"\ntake = \"take.lua\"\n",
+    );
+    let run = |manifest: &str, record: &str| {
+        scratch.ran(&[
+            "run", manifest, "--record", record, "--arg", "g", "brief", "go",
+        ])
+    };
+    let record = |file: &str| std::fs::read_to_string(scratch.path(file)).expect("the record");
+
+    // Kept: the second pass's failure goes to the judge, which goes round, and the third pass
+    // makes the result.
+    let (status, out, err) = run("kept-manifest.toml", "kept.toml.record");
+    assert_eq!((status, out.as_str()), (0, "pass 3"), "{err}");
+    let kept = record("kept.toml.record");
+    assert_eq!(
+        top(&kept, "spent"),
+        "8",
+        "g, three passes of work and judge, out"
+    );
+    assert_eq!(kept.matches("\nfailed = ").count(), 1, "{kept}");
+
+    // Resumed once finished, it ends the same and works nothing again.
+    let (status, out, err) = scratch.ran(&[
+        "resume",
+        "kept-manifest.toml",
+        "--record",
+        "kept.toml.record",
+    ]);
+    assert_eq!((status, out.as_str()), (0, "pass 3"), "{err}");
+    assert_eq!(record("kept.toml.record"), kept);
+
+    // Performed by a workflow of its own: its run's failure is the pass's, and each invocation's
+    // activation is counted.
+    let (status, out, err) = run("invoked-manifest.toml", "invoked.toml.record");
+    assert_eq!((status, out.as_str()), (0, "pass 3"), "{err}");
+    let invoked = record("invoked.toml.record");
+    assert_eq!(
+        top(&invoked, "spent"),
+        "17",
+        "g, three passes of 4 and judge, out"
+    );
+    assert_eq!(invoked.matches("\nfailed = ").count(), 1, "{invoked}");
+    assert_eq!(
+        invoked.matches("activations = \"3\"").count(),
+        3,
+        "{invoked}"
+    );
+
+    // The control: where nothing declares the failure, it ends the run on the second pass.
+    let (status, out, err) = run("ended-manifest.toml", "ended.toml.record");
+    assert_eq!((status, out.as_str()), (5, ""));
+    assert!(err.contains("the node work failed"), "{err}");
+    assert!(err.contains("pass 2 breaks"), "{err}");
+}

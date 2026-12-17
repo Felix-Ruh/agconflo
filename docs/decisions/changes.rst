@@ -2832,3 +2832,116 @@ changed.
      ``CREQ_HOST_ENDS_ANSWERED_OVER_BUDGET`` unaffected, the budget handed on
      ending the run whatever a binding keeps.
    - Text: the marker in ``scripted.rs`` unchanged.
+
+.. dec:: Restated: a failure a step declares does not end the run either
+   :id: DEC_CHANGE_RUN_FAILURE_CARRIED_PASS
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_IMPACT_RUN_FAILURE_CARRIED_PASS
+   :statement: Agconflo's requirements project shall state FEAT_RUN_FAILURE_CARRIED as ending the run unless the failure is reported as that of an item whose binding takes it or of a step declaring it because the parent asks for neither ending.
+
+   Old: "If the caller reports an activation as failed, then Agconflo shall
+   end that run carrying the failure reported for it, unless the caller
+   reports it as the failure of an item whose binding takes it." New: "If
+   the caller reports an activation as failed, then Agconflo shall end that
+   run carrying the failure reported for it, unless the caller reports it as
+   the failure of an item whose binding takes it or of a step declaring it."
+
+   Raised by Felix-Ruh/agconflo-issues#39, a loop going on past a pass's
+   failure, which is context and not the argument. The justification is the
+   second, as ``DEC_CHANGE_RUN_FAILURE_CARRIED`` argued for an item's
+   failure: ``STKH_TYPED_FAILURE`` asks that the failure be reported, and
+   nothing of what becomes of the run. A pass's failure held as a value of
+   the type its step declares, where the pass's output would stand, given to
+   the steps taking it and written in the record, is reported which it was.
+   The new statement keeps everything the parent asks and the requirement's
+   own failure modes for every failure nothing declares.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_RUN_FAILURE_CARRIED_PASS``):
+
+   - Up, ``STKH_TYPED_FAILURE``: the justification; unchanged.
+   - Down: ``CREQ_RUN_ENDS_ON_FAILURE`` changes in its own record;
+     ``ARCH_RUN`` unaffected, the pass's failure being
+     ``ARCH_PASS_FAILURE_TOLD``'s to allocate; ``IMPL_RUN_FAILED`` unchanged;
+     ``TEST_RUN_FAILED_ACTIVATION_ENDS_THE_RUN`` and
+     ``TEST_RUN_FAILURE_WITH_NO_ACTIVATION_IS_REFUSED`` hold, no instance in
+     them declaring a failure, and their runs are run again.
+   - Sideways, the 34 requirements of the workflow run: unaffected but
+     ``CREQ_RUN_TAKES_PASS_FAILURE``, new beside it. The nine features
+     ``ARCH_RUN`` also realises: unaffected; a failed pass's activation stays
+     counted against the budget.
+   - Text: the five lines naming it are the earlier change record and its
+     evidence, which quote the statement as it was then.
+
+.. dec:: Restated: the run is not ended by a failure its step declares
+   :id: DEC_CHANGE_RUN_ENDS_ON_FAILURE_PASS
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_IMPACT_RUN_ENDS_ON_FAILURE_PASS
+   :statement: Agconflo's requirements project shall state CREQ_RUN_ENDS_ON_FAILURE as ending the run unless the failure is reported as that of an item whose binding takes it or of a step declaring it because its parent now says so.
+
+   Old: "If an activation is reported as failed, then Workflow run shall end
+   that run carrying the reported failure and the instance it was reported
+   for, unless it is reported as the failure of an item whose binding takes
+   it." New: "If an activation is reported as failed, then Workflow run
+   shall end that run carrying the reported failure and the instance it was
+   reported for, unless it is reported as the failure of an item its binding
+   takes or of a step declaring it."
+
+   The justification is the first: its parent, ``FEAT_RUN_FAILURE_CARRIED``,
+   changed (``DEC_CHANGE_RUN_FAILURE_CARRIED_PASS``), and this is the
+   parent's sentence said of the run, "whose binding takes it" shortened to
+   "its binding takes" to keep the statement within its length. Its four
+   failure modes stand for every failure nothing declares.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_RUN_ENDS_ON_FAILURE_PASS``):
+
+   - Up: changed above; ``STKH_TYPED_FAILURE`` unchanged.
+   - Down: ``IMPL_RUN_FAILED`` unchanged; the two test cases hold as for
+     the parent, and their runs are run again.
+   - Sideways, the 34 requirements of the workflow run: as for the parent.
+   - Text: the marker in ``run.rs`` unchanged; ``CREQ_RUN_TAKES_ITEM_FAILURE``
+     and ``CREQ_HOST_TAKES_ITEM_FAILURE`` name it as the way a failure
+     nothing takes leaves, which holds; the quotes in the earlier change
+     records and their evidence, of the statement as it was; the citation
+     in ``DEC_REFUSED_OUTPUT_OUTSTANDING`` and the introduction of
+     ``tests/run.rst``, both on words the statement keeps.
+
+.. dec:: Restated: a step answered as failed, a failure its instance declares, does not end the run
+   :id: DEC_CHANGE_HOST_FAILS_ANSWERED_STEP_PASS
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_IMPACT_HOST_FAILS_ANSWERED_STEP_PASS
+   :statement: Agconflo's requirements project shall state CREQ_HOST_FAILS_ANSWERED_STEP as ending the run unless the failure is its own and its item's binding or its instance takes it because its parents ask for neither ending.
+
+   Old: "When the awaited step is answered as failed, Script host shall end
+   the run with that step's instance failed carrying the reason its caller
+   gave, unless the failure is the item's own and the binding taking that
+   item takes it." New: "When the awaited step is answered as failed,
+   Script host shall end the run with that step's instance failed carrying
+   the reason its caller gave, unless the failure is its own and its item's
+   binding or its instance takes it."
+
+   Raised by Felix-Ruh/agconflo-issues#39, as context. The justification is
+   the second, as ``DEC_CHANGE_HOST_FAILS_ANSWERED_STEP`` argued for an
+   item's failure: ``FEAT_INVOKED_FAILURE_FAILS_STEP`` asks that the step
+   fail and say how the invoked run ended, which it still does, and neither
+   ``STKH_TYPED_FAILURE`` nor ``STKH_WORKFLOW_AS_NODE`` asks that the
+   invoking run end. A pass's failure taken is the second exception, and a
+   record is handed over after it, since the pass is never performed again.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_HOST_FAILS_ANSWERED_STEP_PASS``):
+
+   - Up, its three parents: unchanged.
+   - Down: ``IMPL_SCRIPTED_SETTLE`` unchanged;
+     ``TEST_SCRIPTED_ANSWERED_FAILURE_ENDS_RUN`` and
+     ``TEST_SCRIPTED_ITEM_FAILURE_SETTLED_ELSEWHERE`` hold, no instance in
+     them declaring a failure, and their runs are run again.
+   - Sideways, the script host's requirements: unaffected but
+     ``CREQ_HOST_TAKES_PASS_FAILURE``, new beside it;
+     ``CREQ_HOST_ENDS_ANSWERED_OVER_BUDGET`` unaffected, the budget handed on
+     ending the run whatever a step declares.
+   - Text: the marker in ``scripted.rs`` unchanged; the earlier change record
+     and its evidence quote the statement as it was;
+     ``DEC_RUN_ENDING_FAILURE_UNRECORDED`` names its failure mode, which
+     holds, and now says a pass's failure taken is recorded as an item's is.

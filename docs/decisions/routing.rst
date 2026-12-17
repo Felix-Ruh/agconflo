@@ -351,3 +351,105 @@ development workflow, lets alternative branches meet again in one binding.
      definition.** Every reader of a binding would be checked by the
      compiler, at the price of renaming a field two other changes of the
      same round read; ``alternatives`` beside them is what was built.
+
+.. dec:: A step's failure is declared on its instance and taken as a source of its own
+   :id: DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_PASS_FAILURE_ENDS_THE_LOOP
+   :statement: Agconflo shall take a step's failure as its pass's result only where its instance names its type as failed, give it to bindings naming it as failure, and refuse it where it cannot be told apart or nothing takes it.
+
+   A pass's failure is not one reader's: several steps may read it, the
+   loop's state among them, so it is said once, on the step that fails, as
+   ``failed = "<type>"``, and taken with ``{ failure = "<instance>" }``,
+   alone or in ``either`` beside the step's output
+   (``DEC_ALTERNATIVES_IN_ONE_BINDING``). Refused: a failure of the type the
+   step gives back, which could not be told apart; one on a router, which
+   makes nothing it could stand in for; one on a step taking a list part by
+   part, whose binding says it (``DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING``);
+   one on the workflow's output, whose result is what it made; and one no
+   binding takes, which would end its pass unseen.
+
+   Lost: declaring it on a reader's binding, as an item's is, which says it
+   once for each reader; a handler instance the failing step names, one
+   reader only and still in need of ``either`` to meet the normal path; and
+   declaring it where a workflow is invoked, which leaves out a script step
+   failing its tries. Chosen in the plan for Felix-Ruh/agconflo-issues#39,
+   approved on 2026-12-17.
+
+.. dec:: A step declaring its failure is a router of two branches to what reads it
+   :id: DEC_PASS_FAILURE_A_BRANCH
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_PASS_FAILURE_LOOP_GOES_ON
+   :statement: Agconflo shall put what reads a step declaring its failure on that step's passes that made its output, or that failed, or both for an either naming both, as a router's branches are, the step's own passes following from its inputs.
+
+   A reader counts its own passes in order, so a reader of the output
+   skipping a failed pass would wait for ever on it and hold up every later
+   one; and pairing a reader's passes with its other inputs is what the
+   pass clocks do (``DEC_PASS_CLOCKS``). As the two branches of a router,
+   a reader of the output has no pass where the step failed, its later
+   passes stay paired through the enclosing ones, and an output and a
+   failure in one ``either`` are alternatives by the rule already kept for
+   routers, nested under them as well; checking that every branch makes a
+   source counts both of the step's.
+
+   Lost: skipping a failed pass for readers of the output, which stalls
+   them; giving them the failure, a type they are not declared for; and a
+   rule of its own for a failure in ``either``, which would not combine with
+   a router's branches the rewrite needs (Felix-Ruh/agconflo-issues#2).
+
+.. dec:: A failure beside an output in one binding comes as the type it is declared
+   :id: DEC_FAILURE_TOLD_APART_BY_TYPE
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :statement: Agconflo shall give a binding naming a step's failure beside other kinds of source the failure as the type it is declared, its parameter's type that of the other sources, and check a failure taken alone against its parameter's type.
+
+   A reader of either is given one context a pass, and a failure of the
+   output's own type is refused so that it can be told apart, so the two
+   cannot share the parameter's type; the script tells them apart by the
+   context's type. The run checks no binding's type when it activates a
+   step, so nothing else changes; a failure taken alone is typed as every
+   source is (``CREQ_VALIDATOR_TYPES_AGREE``).
+
+   Lost: one type for both, which says by nothing that the step failed; and
+   a parameter declared for the failure's type beside the output, which
+   gives the ordinary pass a type it is not.
+
+.. dec:: A pass's own failures are those an item's would be
+   :id: DEC_PASS_FAILURE_IS_ITS_OWN
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :statement: Agconflo shall take as a pass's failure every failure of its activation that it takes as an item's, and end the run on those it ends it on as the run's.
+
+   The failures are told apart once, in ``DEC_ITEM_FAILURE_IS_ITS_OWN``,
+   and for the same reason: the spending limit is shared by every run of a
+   tree and would fail each pass after the first, and a resume that
+   disagrees with its record says the run, not the pass, has gone wrong. A
+   budget handed on and run out ends the run before either is asked.
+   Chosen in the plan for Felix-Ruh/agconflo-issues#39, approved on
+   2026-12-17.
+
+   Lost: a budget run out inside the pass taken as the pass's, which would
+   stop the run's budget bounding the run.
+
+.. dec:: A pass's failure is recorded as an item's is, at version 13
+   :id: DEC_PASS_FAILURE_RECORDED
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_OLDER_ENGINE_ON_A_PASS_FAILURE
+   :statement: Agconflo shall record a pass's failure as the event an item's failure is recorded as, take it back on resume without performing the pass again, and write it at record version 13.
+
+   The event already names the instance, the inputs, the failure and the
+   call it was performing (``DEC_FAILED_ITEM_RECORDED``), which is all a
+   resume needs to reach the pass that failed and take it there; what the
+   pass spent elsewhere is an event before it, counted once. The engine
+   before refuses a workflow declaring the failure; given the workflow
+   without it, it read such a record, labelled version 12, as a divergence
+   naming an item, so the version moves to 13 and an older engine says
+   the record is of another version. Records of version 12, which this
+   engine no longer resumes, were the cost named in the plan for
+   Felix-Ruh/agconflo-issues#39, approved on 2026-12-17.
+
+   Lost: no new version, an older engine then misreporting the record; an
+   event of its own, which says again what the item's event says.

@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::clock::Clocks;
-use crate::defect::WiringDefect;
+use crate::defect::{PassFailureFault, WiringDefect};
 use crate::workflow::{Binding, NodeInstance, NodeType, Parameter, WorkflowDefinition};
 
 /// Every wiring defect `definition` carries, and nothing at all for one that
@@ -39,6 +39,7 @@ pub fn validate_wiring(definition: &WorkflowDefinition) -> Vec<WiringDefect> {
         check_branches(instance, definition, &declarations, &mut defects);
         check_each(instance, &declarations, &mut defects);
         check_failed(instance, &declarations, &instances, &mut defects);
+        check_pass_failure(instance, definition, &declarations, &mut defects);
     }
     check_signature(definition, &mut defects);
     check_output_resolves(definition, &instances, &mut defects);
@@ -147,7 +148,7 @@ fn check_bindings(
         if bound_more_than_once(instance, binding, &bound_twice, defects) {
             continue;
         }
-        for (named, input) in binding.sources() {
+        for (named, input, failure) in binding.sources() {
             let Some(source) = instances.get(named) else {
                 defects.push(WiringDefect::UnresolvedInstance {
                     instance: instance.name.clone(),
@@ -163,6 +164,9 @@ fn check_bindings(
                 continue;
             };
             match input {
+                None if failure => {
+                    check_failure_taken(instance, parameter, binding, source, defects);
+                }
                 None => {
                     check_binding_type(instance, parameter, binding, source, declarations, defects);
                 }
@@ -253,6 +257,36 @@ fn check_binding_type(
             parameter: binding.parameter.clone(),
             expected: parameter.context_type.clone(),
             produced: output.clone(),
+        });
+    }
+}
+
+/// The failure of `source` that `binding` takes is one `source` declares, and where the binding
+/// names no other kind of source, of the type of the parameter it fills - or the defect saying not.
+// @A failure taken of the type its instance declares,IMPL_WIRING_FAILURE_TAKEN,impl,[CREQ_VALIDATOR_PASS_FAILURE_TAKEN],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE, DEC_FAILURE_TOLD_APART_BY_TYPE]
+fn check_failure_taken(
+    instance: &NodeInstance,
+    parameter: &Parameter,
+    binding: &Binding,
+    source: &NodeInstance,
+    defects: &mut Vec<WiringDefect>,
+) {
+    let Some(failed) = &source.failed else {
+        defects.push(WiringDefect::FailureUndeclared {
+            instance: instance.name.clone(),
+            parameter: binding.parameter.clone(),
+            source: source.name.clone(),
+        });
+        return;
+    };
+    // Beside an output, a failure comes as its own type, which tells it apart.
+    let beside_output = binding.sources().iter().any(|&(_, _, failure)| !failure);
+    if !beside_output && *failed != parameter.context_type {
+        defects.push(WiringDefect::ContextTypeDisagreement {
+            instance: instance.name.clone(),
+            parameter: binding.parameter.clone(),
+            expected: parameter.context_type.clone(),
+            produced: failed.clone(),
         });
     }
 }
@@ -514,6 +548,52 @@ fn check_failed(
     }
 }
 
+/// An instance whose failure is its pass's result declares it where a failure can be told apart
+/// and taken, and some binding takes it - or the defect saying which is not so.
+// @An instance's failure declared where it can be its pass's result and taken,IMPL_WIRING_PASS_FAILURE,impl,[CREQ_VALIDATOR_PASS_FAILURE_FITS, CREQ_VALIDATOR_PASS_FAILURE_TAKEN],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE]
+fn check_pass_failure(
+    instance: &NodeInstance,
+    definition: &WorkflowDefinition,
+    declarations: &HashMap<&str, &NodeType>,
+    defects: &mut Vec<WiringDefect>,
+) {
+    let Some(failed) = &instance.failed else {
+        return;
+    };
+    let declared = declarations.get(instance.node_type.as_str());
+    let fault = if declared.is_some_and(|declared| declared.routes()) {
+        Some(PassFailureFault::Router)
+    } else if declared.and_then(|declared| declared.output()) == Some(failed) {
+        Some(PassFailureFault::LikeItsOutput)
+    } else if instance.bindings.iter().any(|binding| binding.each) {
+        Some(PassFailureFault::PartByPart)
+    } else if definition.designated_outputs.contains(&instance.name) {
+        Some(PassFailureFault::Output)
+    } else {
+        None
+    };
+    if let Some(fault) = fault {
+        defects.push(WiringDefect::PassFailureUnfit {
+            instance: instance.name.clone(),
+            fault,
+        });
+        return;
+    }
+    let taken = definition.instances.iter().any(|reader| {
+        reader.bindings.iter().any(|binding| {
+            binding
+                .sources()
+                .iter()
+                .any(|&(source, _, failure)| failure && source == instance.name)
+        })
+    });
+    if !taken {
+        defects.push(WiringDefect::PassFailureUntaken {
+            instance: instance.name.clone(),
+        });
+    }
+}
+
 /// Whether `name` matches `^[a-zA-Z0-9_-]{1,64}$`.
 pub(crate) fn portable(name: &str) -> bool {
     (1..=64).contains(&name.len())
@@ -566,7 +646,7 @@ fn check_cycles_started(definition: &WorkflowDefinition, defects: &mut Vec<Wirin
         while let Some(at) = pending.pop() {
             for consumer in &definition.instances {
                 if consumer.bindings.iter().any(|binding| {
-                    binding.first.is_none() && binding.sources().iter().any(|(s, _)| *s == at)
+                    binding.first.is_none() && binding.sources().iter().any(|(s, _, _)| *s == at)
                 }) && reached.insert(consumer.name.as_str())
                 {
                     pending.push(consumer.name.as_str());
@@ -2670,4 +2750,139 @@ proptest! {
             .any(|defect| matches!(defect, WiringDefect::UnportableCallName { .. }));
         prop_assert_eq!(reported, !accepted, "{:?}: {:?}", name, report);
     }
+}
+
+#[cfg(test)]
+#[test]
+fn pass_failure_checked() {
+    let types = vec![
+        node_type("source", &[], "note"),
+        node_type("work", &[("input", "note")], "note"),
+        node_type("mend", &[("input", "lost")], "note"),
+        node_type("choose", &[("input", "note")], "note").routing(),
+    ];
+    let unfit = |instance: &str, fault| WiringDefect::PassFailureUnfit {
+        instance: instance.to_owned(),
+        fault,
+    };
+
+    // Sound: a failure taken alone, of its own type, and beside the output as its own type.
+    let sound = definition(
+        types.clone(),
+        vec![
+            instance("s", "source", &[]),
+            instance("w", "work", &[("input", "s")]).failed_as("lost"),
+            instance("m", "mend", &[]).taking_failures("input", &[("w", true)]),
+            instance("b", "work", &[]).taking_failures("input", &[("w", false), ("w", true)]),
+            instance("out", "work", &[("input", "b")]),
+        ],
+        &["out"],
+    );
+    assert_eq!(validate_wiring(&sound), vec![]);
+
+    // Every place a failure cannot be its pass's result, and every way of taking it wrongly.
+    let wrong = definition(
+        types,
+        vec![
+            instance("s", "source", &[]),
+            instance("same", "work", &[("input", "s")]).failed_as("note"),
+            instance("r", "choose", &[("input", "s")])
+                .failed_as("lost")
+                .branching(&[("on", &["taker"])]),
+            instance("taker", "work", &[]).taking("input", "r", "input"),
+            instance("parts", "work", &[("input", "s")])
+                .each("input")
+                .failed_as("lost"),
+            instance("alone", "work", &[("input", "s")]).failed_as("lost"),
+            instance("w", "work", &[("input", "s")]).failed_as("lost"),
+            instance("plain", "work", &[]).taking_failures("input", &[("w", true)]),
+            instance("none", "work", &[]).taking_failures("input", &[("s", true)]),
+            instance("out", "work", &[("input", "s")]).failed_as("lost"),
+        ],
+        &["out"],
+    );
+    let defects = validate_wiring(&wrong);
+    let expected = vec![
+        unfit("same", PassFailureFault::LikeItsOutput),
+        unfit("r", PassFailureFault::Router),
+        unfit("parts", PassFailureFault::PartByPart),
+        WiringDefect::PassFailureUntaken {
+            instance: "alone".to_owned(),
+        },
+        WiringDefect::ContextTypeDisagreement {
+            instance: "plain".to_owned(),
+            parameter: "input".to_owned(),
+            expected: crate::workflow::context_type("note"),
+            produced: crate::workflow::context_type("lost"),
+        },
+        WiringDefect::FailureUndeclared {
+            instance: "none".to_owned(),
+            parameter: "input".to_owned(),
+            source: "s".to_owned(),
+        },
+        unfit("out", PassFailureFault::Output),
+    ];
+    for defect in &expected {
+        assert!(defects.contains(defect), "{defect:?} not in {defects:?}");
+    }
+    assert_eq!(defects.len(), expected.len(), "{defects:?}");
+
+    let said: Vec<String> = defects.iter().map(ToString::to_string).collect();
+    assert!(said.contains(&"the node 'same' says what its failure is with failed, and names the type it gives back, so that a failure could not be told apart from what it made".to_owned()), "{said:?}");
+    assert!(said.contains(&"the node 'alone' says its failure is the result of its pass, and no binding takes it with failure = \"alone\", so a failed pass would stop there unseen".to_owned()), "{said:?}");
+    assert!(said.contains(&"'input' of the node 'none' takes the failure of 's', which does not say what its failure is with failed = \"<type>\"".to_owned()), "{said:?}");
+}
+
+#[cfg(test)]
+#[test]
+fn pass_failure_alternatives_covered() {
+    let types = vec![
+        node_type("source", &[], "note"),
+        node_type("work", &[("input", "note")], "note"),
+        node_type("choose", &[("input", "note")], "note").routing(),
+    ];
+    let wired = |sources: &[(&str, bool)]| {
+        definition(
+            types.clone(),
+            vec![
+                instance("s", "source", &[]),
+                instance("r", "choose", &[("input", "s")])
+                    .branching(&[("a", &["y"]), ("b", &["x"])]),
+                instance("y", "work", &[]).taking("input", "r", "input"),
+                instance("x", "work", &[])
+                    .taking("input", "r", "input")
+                    .failed_as("lost"),
+                instance("j", "work", &[]).taking_failures("input", sources),
+            ],
+            &["j"],
+        )
+    };
+
+    // The failure of an instance on one of a router's branches, beside the other branch's
+    // output, leaves the passes on which it made its output to no source.
+    let defects = validate_wiring(&wired(&[("x", true), ("y", false)]));
+    let [WiringDefect::UnsoundAlternatives(unsound)] = defects.as_slice() else {
+        panic!("expected the alternatives refused, got {defects:?}");
+    };
+    assert_eq!(
+        unsound.fault,
+        crate::clock::AlternativesFault::BranchWithoutSource {
+            router: "x".to_owned(),
+            branch: "output".to_owned(),
+        }
+    );
+    assert!(
+        unsound.sources.contains(&(
+            "the failure of 'x'".to_owned(),
+            "the passes on which 'x' failed".to_owned()
+        )),
+        "{:?}",
+        unsound.sources
+    );
+
+    // Its output and its failure both named, every pass makes one of them.
+    assert_eq!(
+        validate_wiring(&wired(&[("x", true), ("x", false), ("y", false)])),
+        vec![]
+    );
 }

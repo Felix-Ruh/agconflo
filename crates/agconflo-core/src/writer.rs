@@ -81,6 +81,23 @@ fn unwritable_shapes(definition: &WorkflowDefinition) -> Vec<UnwritableShape> {
                     parameter: binding.parameter.clone(),
                 });
             }
+            // @A failure taken beside what a document cannot write with it refused,IMPL_WRITER_BESIDE_FAILURE,impl,[CREQ_WRITER_UNWRITABLE_REFUSED],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE]
+            let beside = binding.failure
+                && (binding.input.is_some()
+                    || binding.first.is_some()
+                    || binding.each
+                    || binding.failed.is_some());
+            if beside
+                || binding
+                    .alternatives
+                    .iter()
+                    .any(|source| source.failure && source.input.is_some())
+            {
+                shapes.push(UnwritableShape::BesideFailure {
+                    instance: instance.name.clone(),
+                    parameter: binding.parameter.clone(),
+                });
+            }
         }
     }
 
@@ -137,6 +154,13 @@ fn write_instance(written: &mut dyn TableLike, instance: &NodeInstance) {
     write_bindings(written, &instance.bindings);
     write_calls(written, &instance.calls);
     write_branches(written, &instance.branches);
+    // @An instance's failure type written as failed,IMPL_WRITER_INSTANCE_FAILED,impl,[CREQ_WRITER_WRITES],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE]
+    match &instance.failed {
+        Some(failed) => set_value(written, "failed", Value::from(failed.as_str())),
+        None => {
+            written.remove("failed");
+        }
+    }
 }
 
 /// The branches of one instance made to be exactly `branches`: ones naming the
@@ -228,8 +252,9 @@ fn write_bindings(written: &mut dyn TableLike, bindings: &[Binding]) {
 fn bound(binding: &Binding) -> Value {
     if !binding.alternatives.is_empty() {
         let mut either = Array::new();
-        for (source, input) in binding.sources() {
+        for (source, input, failure) in binding.sources() {
             match input {
+                None if failure => either.push(Value::InlineTable(failure_of(source))),
                 None => either.push(source),
                 Some(input) => {
                     let mut table = InlineTable::new();
@@ -242,6 +267,10 @@ fn bound(binding: &Binding) -> Value {
         let mut table = InlineTable::new();
         table.insert("either", Value::Array(either));
         return Value::InlineTable(table);
+    }
+    // @A binding taking an instance's failure written as failure,IMPL_WRITER_FAILURE_SOURCE,impl,[CREQ_WRITER_WRITES],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE]
+    if binding.failure {
+        return Value::InlineTable(failure_of(&binding.source));
     }
     if binding.input.is_none() && binding.first.is_none() && !binding.each {
         return Value::from(binding.source.as_str());
@@ -264,6 +293,13 @@ fn bound(binding: &Binding) -> Value {
         table.insert("failed", Value::from(failed.as_str()));
     }
     Value::InlineTable(table)
+}
+
+/// A source taking the failure of `instance`, as a table holding `failure` alone.
+fn failure_of(instance: &str) -> InlineTable {
+    let mut table = InlineTable::new();
+    table.insert("failure", Value::from(instance));
+    table
 }
 
 /// Every key of `table` not in `kept` removed, with whatever it holds.
@@ -341,6 +377,9 @@ fn new_instance(instance: &NodeInstance) -> Item {
             "branches",
             Item::Value(Value::InlineTable(branch_table(&instance.branches))),
         );
+    }
+    if let Some(failed) = &instance.failed {
+        table.insert("failed", Item::Value(Value::from(failed.as_str())));
     }
     Item::Table(table)
 }
@@ -426,6 +465,14 @@ pub enum UnwritableShape {
         /// The parameter it fills.
         parameter: String,
     },
+    /// A binding takes an instance's failure with an input, a first context, `each` or `failed`,
+    /// where a document writes `failure` alone.
+    BesideFailure {
+        /// The instance binding it.
+        instance: String,
+        /// The parameter it fills.
+        parameter: String,
+    },
     /// The definition designates more than one output.
     SeveralOutputs {
         /// Every instance it designates, in its order.
@@ -472,6 +519,13 @@ impl fmt::Display for UnwritableShape {
             } => write!(
                 f,
                 "'{parameter}' of '{instance}' says what a failed part is without being taken part by part, where a document writes failed only beside each = true"
+            ),
+            Self::BesideFailure {
+                instance,
+                parameter,
+            } => write!(
+                f,
+                "'{parameter}' of '{instance}' takes a failure with something more, where a document writes failure alone"
             ),
             Self::SeveralOutputs { designated } => write!(
                 f,
@@ -624,6 +678,7 @@ fn apply(definition: &mut WorkflowDefinition, change: &Change) {
                         first: None,
                         each: false,
                         failed: None,
+                        failure: false,
                         alternatives: Vec::new(),
                     });
                 }
@@ -649,6 +704,7 @@ fn apply(definition: &mut WorkflowDefinition, change: &Change) {
                     first: None,
                     each: false,
                     failed: None,
+                    failure: false,
                     alternatives: Vec::new(),
                 });
             }
@@ -935,6 +991,7 @@ bindings = { input = \"a\" }
         first: None,
         each: false,
         failed: None,
+        failure: false,
         alternatives: Vec::new(),
     });
     let beside = |parameter: &str, first: Option<&str>, each: bool| Binding {
@@ -944,9 +1001,11 @@ bindings = { input = \"a\" }
         first: first.map(str::to_owned),
         each,
         failed: None,
+        failure: false,
         alternatives: vec![crate::Source {
             instance: "b".to_owned(),
             input: None,
+            failure: false,
         }],
     };
     definition.instances[1]
@@ -962,6 +1021,17 @@ bindings = { input = \"a\" }
         first: None,
         each: false,
         failed: Some(crate::workflow::context_type("unchecked")),
+        failure: false,
+        alternatives: Vec::new(),
+    });
+    definition.instances[1].bindings.push(Binding {
+        parameter: "broken".to_owned(),
+        source: "a".to_owned(),
+        input: Some("routed".to_owned()),
+        first: None,
+        each: false,
+        failed: None,
+        failure: true,
         alternatives: Vec::new(),
     });
     definition.designated_outputs = vec!["a".to_owned(), "b".to_owned()];
@@ -988,6 +1058,10 @@ bindings = { input = \"a\" }
             UnwritableShape::FailedWithoutEach {
                 instance: "b".to_owned(),
                 parameter: "lost".to_owned(),
+            },
+            UnwritableShape::BesideFailure {
+                instance: "b".to_owned(),
+                parameter: "broken".to_owned(),
             },
             UnwritableShape::SeveralOutputs {
                 designated: vec!["a".to_owned(), "b".to_owned()],
@@ -1194,6 +1268,7 @@ bindings = { input = { either = ['y', { from = 'r', input = 'draft' }] } }   # w
     definition.instances[3].bindings[0].alternatives[0] = crate::Source {
         instance: "s".to_owned(),
         input: None,
+        failure: false,
     };
     definition
         .instances
@@ -1494,4 +1569,56 @@ proptest! {
         };
         prop_assert_eq!(calls(&read), calls(&definition), "{}", document);
     }
+}
+
+#[cfg(test)]
+#[test]
+fn pass_failure_written() {
+    let catalogue = TypeCatalogue::gather(vec![node_type_document(
+        "types.toml",
+        vec![
+            node_type("sink", &[("input", "note")], "note"),
+            node_type("source", &[], "note"),
+        ],
+    )])
+    .expect("two distinct types gather");
+    let text = "\
+name = \"w\"
+output = \"j\"
+
+[instances.s]
+node_type = \"source\"
+failed = 'lost'   # its failure
+
+[instances.j]
+node_type = \"sink\"
+bindings = { input = { either = ['s', { failure = 's' }] } }
+";
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+
+    // Written back unchanged, left as written, quotes and comments and all.
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert_eq!(document.to_string(), text);
+
+    // The type changed, a new instance taking the failure alone: each written, and read back.
+    definition.instances[0].failed = Some(crate::workflow::context_type("broken"));
+    definition
+        .instances
+        .push(instance("m", "sink", &[]).taking_failures("input", &[("s", true)]));
+    write_workflow(&mut document, &definition).expect("it writes");
+    let written = document.to_string();
+    assert!(written.contains("failed = \"broken\""), "{written}");
+    assert!(
+        written.contains("bindings = { input = { failure = \"s\" } }"),
+        "{written}"
+    );
+    assert_eq!(read_back(&document, &catalogue), definition);
+
+    // Taken out, the key goes.
+    definition.instances[0].failed = None;
+    write_workflow(&mut document, &definition).expect("it writes");
+    let written = document.to_string();
+    assert!(!written.contains("failed"), "{written}");
+    assert_eq!(read_back(&document, &catalogue), definition);
 }
