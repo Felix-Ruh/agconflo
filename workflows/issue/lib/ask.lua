@@ -215,17 +215,46 @@ function M.count(hay, needle)
   end
 end
 
--- Ask one question: `spec` names the form, the question, the facts ({ heading, context } in order)
--- and `look`, added to the question the first time only (DEC_RETRY_RESTATES_THE_ANSWER). Returns
--- the answer as code read it, or fails after `tries` unusable ones (DEC_ISSUE_WORKFLOW_FIVE_TRIES).
+-- Each tool a step may offer, as its prompt names it (DEC_ISSUE_WORKFLOW_LOOKING_NODES).
+M.tools = {
+  read = "read (path, lines): a file of the project with its lines numbered, where lines is "
+    .. "FIRST-LAST, such as 40-80, or empty for the whole file",
+  search = "search (pattern, folder): each line of the project's files that a regular expression "
+    .. "matches, as path:line:text, where folder is . for the whole project",
+  list = "list (folder): the files in a folder of the project and in every folder within it, "
+    .. "where folder is . for the whole project",
+  graph = "graph (query): the rows a Cypher query returns from the project's requirements graph, "
+    .. "which holds what the project requires, decides and has measured",
+}
+
+-- The paragraph naming `tools`, a list of names, one a line, and saying that no other exists.
+function M.offer(tools)
+  local named = {}
+  for _, name in ipairs(tools) do
+    named[#named + 1] = M.tools[name] or error("no such tool: " .. tostring(name))
+  end
+  return "\n\nYou may look at the project with these tools, and no other tool exists:\n- "
+    .. table.concat(named, "\n- ")
+end
+
+local NO_TOOLS = "This step offers no tools: answer from what is shown here. "
+
+-- Ask one question: `spec` names the form, the question, the facts ({ heading, context } in order),
+-- `tools` and `look`, both added to the question the first time only (DEC_RETRY_RESTATES_THE_ANSWER).
+-- Returns the answer as code read it, or fails after `tries` unusable ones (DEC_ISSUE_WORKFLOW_FIVE_TRIES).
 function M.ask(host, spec)
   local form = M.forms[spec.form]
   if not form then
     error("no such form: " .. tostring(spec.form))
   end
   local kind = spec.kind or "note"
+  local look = spec.look
+  if spec.tools then
+    look = M.offer(spec.tools) .. (spec.look and ("\n" .. trim(spec.look)) or "")
+  end
+  local opening = OPENING .. (spec.tools and "" or NO_TOOLS)
   local function prompt(question)
-    local parts = { host.text(kind, OPENING .. form.say(spec)) }
+    local parts = { host.text(kind, opening .. form.say(spec)) }
     for _, fact in ipairs(spec.facts or {}) do
       parts[#parts + 1] = host.text(kind, "## " .. fact[1])
       parts[#parts + 1] = fact[2]
@@ -234,9 +263,9 @@ function M.ask(host, spec)
     parts[#parts + 1] = host.text(kind, question)
     return host.compose(kind, parts, "\n\n")
   end
-  local asking = prompt(spec.question .. (spec.look or ""))
-  local again = spec.look and prompt(spec.question) or asking
-  local keep = spec.look and "It holds what is needed, so do not look at the project again."
+  local asking = prompt(spec.question .. (look or ""))
+  local again = look and prompt(spec.question) or asking
+  local keep = look and "It holds what is needed, so do not look at the project again."
     or "It holds what is needed."
   local tries = spec.tries or 5
   local why = "no answer"

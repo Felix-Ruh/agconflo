@@ -1018,6 +1018,62 @@ fn tool_kept_to_its_grant() {
     );
 }
 
+#[test]
+fn fixed_command_end_to_end() {
+    needs_docker();
+    let scratch = Scratch::new("fixed_command_end_to_end");
+    let tools = |arguments: &str| {
+        format!(
+            "exec = {{ action = \"run\", command = 'printf \"[%s]\" \"$1\"', arguments = [{arguments}] }}\n"
+        )
+    };
+    let folder = "\n[folders.w]\npath = \"w\"\nwritable = true\n";
+    let given = "x\"; touch w/injected; $(touch w/substituted) `touch w/ticked` -n";
+    let run = |scratch: &Scratch| {
+        scratch.ran(&[
+            "run",
+            "manifest.toml",
+            "--record",
+            "run.toml",
+            "--grants",
+            "grants.toml",
+            "--arg",
+            "first",
+            "brief",
+            given,
+        ])
+    };
+
+    scratch.tool_project(RUN_BRIEF, &tools("\"command\""), "\"run\"", folder);
+    scratch.write("w/.keep", "");
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--grants", "grants.toml"]);
+    assert_eq!((status, out.as_str()), (0, ""), "{err}");
+    let (status, out, err) = run(&scratch);
+    assert_eq!(
+        (status, out),
+        (0, format!("exit status 0\n[{given}]")),
+        "{err}"
+    );
+    for made in ["injected", "substituted", "ticked"] {
+        assert!(!scratch.path(&format!("w/{made}")).exists(), "{made}");
+    }
+
+    // A parameter its node type lacks: the check names it, and the run is refused.
+    scratch.tool_project(RUN_BRIEF, &tools("\"path\""), "\"run\"", folder);
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--grants", "grants.toml"]);
+    assert_ne!(status, 0, "{out}{err}");
+    let told = format!("{out}{err}");
+    assert!(
+        told.contains("declares no parameter path") && told.contains("names no argument command"),
+        "{told}"
+    );
+    std::fs::remove_file(scratch.path("run.toml")).expect("the first run's record");
+    let (status, out, err) = run(&scratch);
+    assert_eq!((status, out.as_str()), (4, ""), "{err}");
+    assert!(err.contains("names no argument command"), "{err}");
+    assert!(!scratch.path("run.toml").exists());
+}
+
 /// A second image by its digest, present on a machine running these tests.
 const PYTHON: &str =
     "python@sha256:cea0e6040540fb2b965b6e7fb5ffa00871e632eef63719f0ea54bca189ce14a6";

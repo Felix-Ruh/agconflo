@@ -437,3 +437,89 @@ what the engine refused, and how the model's server can be set for it.
    requests on retries, nor any call in them. Two runs of a sampled model,
    not a controlled comparison: the retries and the calls on them both
    fell.
+
+.. evd:: Offered a shell the model mostly read, listed and searched, and tried things out in its edits and experiments
+   :id: EVD_SHELL_CALLS_COUNTED
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: WORKFLOW_ISSUE
+   :observation: Of the model's 327 shell calls in the run of EVD_RESTATING_RETRY_ON_A_FIXTURE, 211 read a file, 93 listed files, 57 searched, 115 wrote a file and 97 built or tested; 205 were in edits and 110 in check experiments.
+
+   Counted in that run's 46 records from the first line of each call's
+   command, a call counting under each kind it held: ``cat``, ``sed``,
+   ``nl`` and ``awk`` as reading, ``ls`` and ``find`` as listing, ``rg``
+   and ``grep`` as searching, a redirection or ``printf``, ``mkdir``,
+   ``cp`` and the like as writing, ``cargo`` and ``rustc`` as building or
+   testing. 68 calls used git, 32 of them in the edits fixing a review's
+   finding, which are given the whole change as a diff. The understanding
+   and planning stages made 12 calls. 121 of the 211 reading calls numbered
+   the lines (``cat -n``, ``nl``) or took a part of the file (``sed -n``
+   with a range, ``head``, ``tail``).
+
+.. evd:: In the issue workflow's image ubc answered a query of a read-only clone in about half a second with --no-cache
+   :id: EVD_UBC_QUERY_WITHOUT_ITS_CACHE
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: WORKFLOW_ISSUE, TOOL_UBC
+   :observation: In the issue workflow's image with the network, ubc query cypher on a read-only clone took 0.95 s and 0.50 s with --no-cache, the container's start included; without it, 0.50 s after a line saying it could not use the project cache.
+
+   Each a ``docker run`` of the image as the person's user with ``HOME`` in
+   ``/tmp``, the clone mounted read-only at ``/work/project`` with
+   ``tools/ubc`` copied in and its origin set to the GitHub URL
+   (``EVD_UBC_NO_GRANT_FOR_A_LOCAL_ORIGIN``), counting the decisions. Each
+   answered the same 380. The warning names the cache folder under
+   ``docs/.ub_cache`` that a read-only project cannot hold. Without the
+   network, the same query on the checkout answered that it needs an active
+   licence, as ``EVD_UBC_CACHE_DOES_NOT_TRAVEL`` found.
+
+.. evd:: Offered the graph on Agconflo the understanding stage queried it and still read the graph's documents
+   :id: EVD_GRAPH_NODE_ON_AGCONFLO
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: WORKFLOW_ISSUE, TOOL_UBC, TOOL_MODEL_SERVER
+   :observation: Given Felix-Ruh/agconflo-issues#41 and the graph node, the understand stage on Agconflo ran in 6 min with 117 requests; its model put 8 queries to the graph, each answered, and read 109 files, 32 of them under docs/.
+
+   The stage alone, on Strata, composed by ``compose.sh`` with Agconflo's
+   ``GRAPH`` and run from a clone with the profile's copied files, origin
+   and network, its notes the project's README. Besides the 8 queries and
+   109 reads it made 51 searches and 4 lists, and no call was refused. Six
+   of the queries came from ``files``, which asked for the project's rules
+   and the needs about spending and invoked runs, one from ``tests`` and
+   one from ``docs``, which then read the graph's documents as files 32
+   times; ``how`` and ``users`` put none. The
+   stage exited 0 with a sheet naming the decisions the change touches by
+   file and line.
+
+.. evd:: With read, search and list in place of a shell a whole run committed sooner, and its checks took more attempts
+   :id: EVD_NARROW_NODES_ON_A_FIXTURE
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
+   :observation: On the wrap fixture with read, search and list in place of a shell, a run committed in 71 min with 459 requests and 236 calls, 3 more refused for their arguments; its 16 checks took 31 attempts, 2 settling nothing, where 17 took 17.
+
+   Run with ``fixtures/try.sh wrap`` on Strata from 39fe772, the commit
+   giving the looking steps their nodes, and compared with the run of
+   ``EVD_RESTATING_RETRY_ON_A_FIXTURE``: 81 min, 517 requests, 327 shell
+   calls and none refused, 17 checks each settled by its first attempt. The
+   calls were 156 to ``read``, 74 to ``list`` and 6 to ``search``. Of the
+   three refused, two left out ``read``'s ``lines`` and one gave it
+   ``list``'s ``folder``; each was answered with its fault and its step went
+   on. All five fixes were made, where before three of five were and two
+   changed nothing; the fixes and their tests took 12 attempts over 10
+   edits, where before 13 over 8. 13 tests were added and one left
+   unchanged.
+
+   Of the 16 checks, 8 confirmed their suspicion, 6 refuted it and 2
+   settled nothing. One experiment wrote a Rust probe as a one-line
+   command whose braces did not close, and it failed to compile in each of
+   its three attempts, where a step offered the shell could have run it
+   first. The other ran, and its three attempts settled nothing as its
+   steps read them. Retries rose to 84 of the requests, from 58: those of
+   the check's short steps rose with their attempts (``expect`` 28,
+   ``shows`` 17, ``observed`` 9, ``experiment`` 9), mostly "not one of the
+   words offered", while the edit's fell from 24 to 12. With one fix taken
+   out the tests still passed; that fix was to the tests' coverage.
+
+   The composed stages of ``DEC_ISSUE_WORKFLOW_GRAPH_NODE`` were not in
+   this run; for a profile naming no graph they are the repository's byte
+   for byte. Two runs of a sampled model, not a controlled comparison.

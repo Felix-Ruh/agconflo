@@ -84,6 +84,27 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
       look = { action = "run", container = "reading", folders = { project = "read-only" } }
       try = { action = "run", container = "trying", folders = { project = "copy" } }
 
+.. usage:: A manifest fixes the command a run tool runs
+   :id: USE_MANIFEST_TOOL_COMMAND
+   :written_in: manifest
+   :specified_by: CREQ_PROJECT_READS_FIXED_COMMAND, CREQ_PROJECT_REFUSES_FIXED_COMMAND, CREQ_RUNNER_REFUSES_UNPASSED_PARAMETER, CREQ_PERFORMER_RUNS_FIXED_COMMAND, CREQ_SANDBOX_ARGUMENTS_APART
+   :concerns: TOOL_DOCKER
+
+   A ``run`` tool given ``command`` runs that command and no other, by ``sh
+   -c`` in ``/work``. It is handed the inputs of the parameters
+   ``arguments`` names as ``$1``, ``$2`` and on, in that order, each an
+   argument of its own and never shell; quote each as ``"$1"``. Every
+   parameter of the node type is named there, and the node type needs no
+   ``command``. A model offered the tool fills in those parameters and
+   nothing else, and the step is answered as any run step is: the exit
+   status, then what was printed. ``agconflo check`` names a parameter
+   left out.
+
+   .. code-block:: toml
+
+      [tools]
+      search = { action = "run", command = 'cd project && rg -n -e "$1" -- "$2"', arguments = ["pattern", "folder"] }
+
 .. usage:: A manifest names the node types other workflows perform
    :id: USE_MANIFEST_WORKFLOWS
    :written_in: manifest

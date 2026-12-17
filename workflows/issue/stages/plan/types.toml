@@ -6,11 +6,6 @@
 required = { text = "note" }
 output = "note"
 
-[types.sh]
-description = "Run one shell command with `sh -c` in the folder /work and get back its exit status and what it printed. The project is the folder /work/project and cannot be written to. Output past a limit keeps its start and its end."
-required = { command = "note" }
-output = "note"
-
 [types.approach]
 required = { task = "note", facts = "note", shown = "note" }
 output = "approach"

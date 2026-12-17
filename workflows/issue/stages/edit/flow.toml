@@ -14,7 +14,7 @@ node_type = "given"
 # one attempt: the edit, its application by code, and the check
 [instances.edit]
 node_type = "edit"
-calls = ["sh"]
+calls = ["read", "search", "list"]
 bindings = { change = "change", about = "about", tried = { from = "more", input = "tried", first = { text = "" } } }
 
 [instances.apply_command]

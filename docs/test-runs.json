@@ -246,6 +246,15 @@
           "title": "agconflo-cli::command failure_on_standard_error",
           "type": "test_run"
         },
+        "RUN_COMMAND_FIXED_COMMAND_END_TO_END": {
+          "executes": [
+            "TEST_COMMAND_FIXED_COMMAND_END_TO_END"
+          ],
+          "id": "RUN_COMMAND_FIXED_COMMAND_END_TO_END",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command fixed_command_end_to_end",
+          "type": "test_run"
+        },
         "RUN_COMMAND_GRANTS_HANDED_ON": {
           "executes": [
             "TEST_COMMAND_GRANTS_HANDED_ON"
@@ -1524,6 +1533,24 @@
           "title": "agconflo-runner performer::failure_answered_as_text",
           "type": "test_run"
         },
+        "RUN_PERFORMER_FIXED_COMMAND_FAILURE_ANSWERED_AS_TEXT": {
+          "executes": [
+            "TEST_PERFORMER_FIXED_COMMAND_FAILURE_ANSWERED_AS_TEXT"
+          ],
+          "id": "RUN_PERFORMER_FIXED_COMMAND_FAILURE_ANSWERED_AS_TEXT",
+          "test_outcome": "passed",
+          "title": "agconflo-runner performer::fixed_command_failure_answered_as_text",
+          "type": "test_run"
+        },
+        "RUN_PERFORMER_FIXED_COMMAND_PERFORMED": {
+          "executes": [
+            "TEST_PERFORMER_FIXED_COMMAND_PERFORMED"
+          ],
+          "id": "RUN_PERFORMER_FIXED_COMMAND_PERFORMED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner performer::fixed_command_performed",
+          "type": "test_run"
+        },
         "RUN_PERFORMER_PATH_REFUSED": {
           "executes": [
             "TEST_PERFORMER_PATH_REFUSED"
@@ -1567,6 +1594,15 @@
           "id": "RUN_PROJECT_FAULTS_CARRY_THEIR_PLACE",
           "test_outcome": "passed",
           "title": "agconflo-runner project::faults_carry_their_place",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_FIXED_COMMAND_FAULTS_REFUSED": {
+          "executes": [
+            "TEST_PROJECT_FIXED_COMMAND_FAULTS_REFUSED"
+          ],
+          "id": "RUN_PROJECT_FIXED_COMMAND_FAULTS_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::fixed_command_faults_refused",
           "type": "test_run"
         },
         "RUN_PROJECT_INVOKED_UNREADABLE_REFUSED": {
@@ -1630,6 +1666,15 @@
           "id": "RUN_PROJECT_PATHS_FROM_THE_MANIFEST",
           "test_outcome": "passed",
           "title": "agconflo-runner project::paths_from_the_manifest",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_READS_FIXED_COMMAND": {
+          "executes": [
+            "TEST_PROJECT_READS_FIXED_COMMAND"
+          ],
+          "id": "RUN_PROJECT_READS_FIXED_COMMAND",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::reads_fixed_command",
           "type": "test_run"
         },
         "RUN_PROJECT_READS_MODULES": {
@@ -2451,6 +2496,15 @@
           "title": "agconflo-runner runner::failure_inside_nested_loops_fails_the_run",
           "type": "test_run"
         },
+        "RUN_RUNNER_FIXED_TOOL_PARAMETERS_REFUSED": {
+          "executes": [
+            "TEST_RUNNER_FIXED_TOOL_PARAMETERS_REFUSED"
+          ],
+          "id": "RUN_RUNNER_FIXED_TOOL_PARAMETERS_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::fixed_tool_parameters_refused",
+          "type": "test_run"
+        },
         "RUN_RUNNER_HAND_ANSWERED_RUN_HAS_NO_STATUS": {
           "executes": [
             "TEST_RUNNER_HAND_ANSWERED_RUN_HAS_NO_STATUS"
@@ -2539,6 +2593,15 @@
           "id": "RUN_RUNNER_MODEL_CALLS_AN_INVOKED_WORKFLOW",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::model_calls_an_invoked_workflow",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_MODEL_CALLS_A_FIXED_TOOL": {
+          "executes": [
+            "TEST_RUNNER_MODEL_CALLS_A_FIXED_TOOL"
+          ],
+          "id": "RUN_RUNNER_MODEL_CALLS_A_FIXED_TOOL",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::model_calls_a_fixed_tool",
           "type": "test_run"
         },
         "RUN_RUNNER_MODEL_CALLS_A_TOOL": {

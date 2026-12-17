@@ -466,6 +466,36 @@ run one. Several of these constrain each other, or a goal in
    each in the environment its workflow names, may change everything that
    grant allows.
 
+.. stkh_req:: A model is offered a tool that runs only the command its workflow fixes
+   :id: STKH_TOOL_COMMAND_FIXED
+   :stakeholder: maintainer
+   :statement: Agconflo shall let a workflow offer a model a tool that runs only a command the workflow fixes, handed what the model fills in as that command's arguments.
+
+   The maintainer's words of 2026-12-17, of the issue workflow offering its
+   model a shell: "yes no pure shell. it can still request the additional
+   context when it is running (though that too must get tracked; like, it
+   has to get it from some other node. that was one of the requirements.
+   even if that node is just an entry node giving the context directly from
+   the system, effectively asllowing tool calls to get wrapped)", and "yes,
+   I want it narrower. else it always reads the files with cat or other
+   commands instead of cypher. a node that gets the cypher and returns the
+   info for example would bee good etc." (Felix-Ruh/agconflo-issues#42).
+
+   A tool that runs whatever command it is handed gives the model all a
+   shell can do. So offered, the issue workflow's model read files with
+   commands such as ``cat`` in 211 of its 327 shell calls on a fixture, and,
+   by the maintainer's account, does so where a query of the project's
+   requirements graph would answer.
+   Fixed to one command, what the model fills in is that command's data and
+   never shell: what the tool does is the workflow's to say, and when it is
+   called and with what is the model's.
+
+   It is separate from ``STKH_TOOLS_AS_NODES`` because either can hold
+   without the other: a tool wrapped in a node may still run any command it
+   is handed, and a fixed command could be run by no node. It is separate
+   from ``STKH_TOOL_GIVEN_LESS_THAN_GRANTED``, which narrows what a tool may
+   change, where this narrows what it runs.
+
 .. stkh_req:: A model's calls are bounded by what they cost
    :id: STKH_CALLS_BOUNDED_BY_COST
    :stakeholder: maintainer

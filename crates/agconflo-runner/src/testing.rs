@@ -373,6 +373,8 @@ pub(crate) enum Asked {
     Write(String, String),
     /// A run of this command.
     Run(String),
+    /// A run of this fixed command with these arguments.
+    Fixed(String, Vec<String>),
 }
 
 /// What a stand-in answers a step it is asked for with.
@@ -550,6 +552,18 @@ impl crate::performer::Container for StandIn {
         command: &str,
     ) -> Result<crate::Done, crate::EngineFailure> {
         self.step(environment, Asked::Run(command.to_owned()))
+    }
+
+    fn run_fixed(
+        &mut self,
+        environment: crate::Environment<'_>,
+        command: &str,
+        arguments: &[String],
+    ) -> Result<crate::Done, crate::EngineFailure> {
+        self.step(
+            environment,
+            Asked::Fixed(command.to_owned(), arguments.to_vec()),
+        )
     }
 
     fn release(&mut self, run: &Path) {

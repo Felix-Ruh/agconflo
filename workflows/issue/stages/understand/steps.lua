@@ -2,9 +2,9 @@
 -- it makes, which is its own.
 local given, host = ...
 local ask = require('ask')
+local offered = require('offered')
 
-local LOOK = " Look with the tool before you answer (`cd project && ls`, `rg -n WORD`, `cat -n FILE`); "
-  .. "name nothing you have not opened and seen."
+local LOOK = " Look before you answer, and name nothing you have not opened and seen."
 
 local steps = {}
 
@@ -44,6 +44,7 @@ function steps.files()
     question = "Which files hold the code that produces the behaviour the task is about? Only "
       .. "the files where that behaviour is decided, not every file that mentions it, and no "
       .. "tests.",
+    tools = offered,
     look = LOOK,
   }
 end
@@ -55,6 +56,7 @@ function steps.how()
     facts = { { "The task", given.task }, { "The files that hold the code", given.files } },
     question = "How does the code produce, today, the behaviour the task describes? Name the "
       .. "file, the function and the line that decide it, and say what they do.",
+    tools = offered,
     look = LOOK,
   }
 end
@@ -88,6 +90,7 @@ function steps.users()
     },
     question = "Which other places in the project call, read or depend on the code that will "
       .. "have to change, so that a change could alter what they do? Search for its names.",
+    tools = offered,
     look = LOOK,
   }
 end
@@ -107,6 +110,7 @@ function steps.tests()
     question = "Which existing tests exercise the behaviour the task is about, or the code "
       .. "right around it? These are the tests a change could break, and the place new tests "
       .. "will go beside.",
+    tools = offered,
     look = LOOK,
   }
 end
@@ -124,6 +128,7 @@ function steps.docs()
     },
     question = "Which documents, comments, usage messages or examples in the project describe "
       .. "the behaviour the task is about, so that they have to be kept true when it changes?",
+    tools = offered,
     look = LOOK,
   }
 end

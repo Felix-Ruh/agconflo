@@ -17,7 +17,7 @@ node_type = "given"
 
 [instances.approach]
 node_type = "approach"
-calls = ["sh"]
+calls = ["read", "search", "list"]
 bindings = { task = "task", facts = "facts", shown = "shown" }
 
 [instances.rejected]
@@ -26,7 +26,7 @@ bindings = { task = "task", facts = "facts", approach = "approach" }
 
 [instances.changes]
 node_type = "changes"
-calls = ["sh"]
+calls = ["read", "search", "list"]
 bindings = { task = "task", facts = "facts", approach = "approach" }
 
 [instances.positive]

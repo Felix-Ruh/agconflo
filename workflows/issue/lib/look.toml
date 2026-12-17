@@ -1,0 +1,17 @@
+# The nodes a step may call to look at the project, each a command its stage's manifest fixes
+# (DEC_ISSUE_WORKFLOW_LOOKING_NODES).
+
+[types.read]
+description = "Read one file of the project with its lines numbered. path: the file's path from the project's folder, such as src/lib.rs. lines: the lines to show as FIRST-LAST, such as 40-80, or empty for the whole file, whose middle is cut when it is long."
+required = { path = "note", lines = "note" }
+output = "note"
+
+[types.search]
+description = "Search the project's files for a regular expression, as ripgrep reads it, and get back each matching line as path:line:text. pattern: the expression. folder: the folder or file to search, from the project's folder, or . for the whole project."
+required = { pattern = "note", folder = "note" }
+output = "note"
+
+[types.list]
+description = "List the files in a folder of the project and in every folder within it, one path a line, from the project's folder. folder: the folder, such as src, or . for the whole project, which is cut when it is long."
+required = { folder = "note" }
+output = "note"

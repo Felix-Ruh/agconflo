@@ -6,6 +6,7 @@ use agconflo_core::Context;
 use agconflo_lua::Supplied;
 
 use crate::grants::{Action, Docker};
+use crate::project::Fixed;
 use crate::sandbox::{Done, EngineFailure, Environment, NotReady, Sandbox};
 
 /// What a tool step's action is performed in: the sandbox, or a stand-in for
@@ -26,6 +27,13 @@ pub trait Container {
     ) -> Result<Done, EngineFailure>;
     /// `command`, run in `environment`.
     fn run(&mut self, environment: Environment<'_>, command: &str) -> Result<Done, EngineFailure>;
+    /// `command`, run in `environment` with `arguments` as its `$1` onwards.
+    fn run_fixed(
+        &mut self,
+        environment: Environment<'_>,
+        command: &str,
+        arguments: &[String],
+    ) -> Result<Done, EngineFailure>;
     /// Everything made for the run whose record file is `run` removed.
     fn release(&mut self, run: &std::path::Path);
 }
@@ -55,6 +63,15 @@ impl Container for Sandbox {
 
     fn run(&mut self, environment: Environment<'_>, command: &str) -> Result<Done, EngineFailure> {
         Sandbox::run_in(self, environment, command)
+    }
+
+    fn run_fixed(
+        &mut self,
+        environment: Environment<'_>,
+        command: &str,
+        arguments: &[String],
+    ) -> Result<Done, EngineFailure> {
+        Sandbox::run_fixed_in(self, environment, command, arguments)
     }
 
     fn release(&mut self, run: &std::path::Path) {
@@ -129,6 +146,35 @@ pub fn perform(
             ran(status, output)
         }
     })
+}
+
+/// What a step of the run tool fixing `fixed` given `inputs` by parameter is answered
+/// with, performed in `container` in `environment`, or the engine's failure; a step
+/// lacking an input it names, or given one holding a NUL character, runs nothing.
+// @A fixed command run with its inputs as its arguments,IMPL_PERFORMER_FIXED,impl,[CREQ_PERFORMER_RUNS_FIXED_COMMAND, CREQ_PERFORMER_FAILURE_AS_TEXT],[DEC_RUN_COMMAND_FIXED_BY_THE_MANIFEST, DEC_ARGUMENTS_NAMED_IN_ORDER, DEC_TOOL_FAILURE_IS_OUTPUT]
+pub fn perform_fixed(
+    fixed: &Fixed,
+    environment: Environment<'_>,
+    inputs: &[(String, Context)],
+    container: &mut impl Container,
+) -> Result<Supplied, EngineFailure> {
+    let mut given = Vec::new();
+    for parameter in &fixed.arguments {
+        let Some((_, context)) = inputs.iter().find(|(name, _)| name == parameter) else {
+            return Ok(Supplied::Text(format!(
+                "the run step was not given its {parameter}, so nothing was done"
+            )));
+        };
+        let text = context.render().into_owned();
+        if text.contains('\0') {
+            return Ok(Supplied::Text(format!(
+                "the {parameter} {text:?} holds a NUL character, which no argument can, so nothing was done"
+            )));
+        }
+        given.push(text);
+    }
+    let Done { status, output } = container.run_fixed(environment, &fixed.command, &given)?;
+    Ok(ran(status, output))
 }
 
 /// A command's answer: its status line, the words and `status`, and its `output`.
@@ -471,6 +517,133 @@ fn failure_answered_as_text() {
         "the run step was not given its command, so nothing was done"
     );
     assert_eq!(stand_in.asked(), []);
+}
+
+/// A fixed command handed `arguments`, `$1` first.
+#[cfg(test)]
+fn fixed(command: &str, arguments: &[&str]) -> Fixed {
+    Fixed {
+        command: command.to_owned(),
+        arguments: arguments.iter().map(|name| (*name).to_owned()).collect(),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn fixed_command_performed() {
+    let scratch = Scratch::new("performer_fixed_command_performed");
+    let mut sandbox = sandbox(&scratch, &[("work", true)]);
+    let record = scratch.path("run.toml");
+
+    // Given folder first: handed over in the order the entry names them.
+    let shown = fixed(r#"printf '[%s]\n' "$@"; exit 4"#, &["pattern", "folder"]);
+    let hostile = "x\"; echo INJECTED; $(echo SUB) `echo TICK` -e";
+    let ran = perform_fixed(
+        &shown,
+        here(&record),
+        &inputs(&[("folder", "-n"), ("pattern", hostile)]),
+        &mut sandbox,
+    );
+    let line = Supplied::Composed {
+        parts: vec![text("exit status"), text("4")],
+        separator: " ".to_owned(),
+    };
+    let expected = Supplied::Composed {
+        parts: vec![line, text(&format!("[{hostile}]\n[-n]\n"))],
+        separator: "\n".to_owned(),
+    };
+    assert_eq!(ran, Ok(expected));
+
+    // Any text, quotes and line endings included, arrives as it was given.
+    let echoed = fixed(r#"printf '%s' "$1""#, &["value"]);
+    let sandbox = std::cell::RefCell::new(sandbox);
+    let mut runner =
+        proptest::test_runner::TestRunner::new(proptest::test_runner::Config::with_cases(8));
+    let kept = runner.run(&any_text(), |value| {
+        let ran = perform_fixed(
+            &echoed,
+            here(&record),
+            &inputs(&[("value", &value)]),
+            &mut *sandbox.borrow_mut(),
+        )
+        .expect("the command ran");
+        let Supplied::Composed { parts, .. } = &ran else {
+            return Err(TestCaseError::fail(format!("not composed: {ran:?}")));
+        };
+        prop_assert_eq!(&parts[1], &text(&value));
+        Ok(())
+    });
+    if let Err(failure) = kept {
+        panic!("{failure}");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn fixed_command_failure_answered_as_text() {
+    let grep = fixed(r#"rg -e "$1" -- "$2""#, &["pattern", "folder"]);
+
+    let mut stand_in = StandIn::answering("x");
+    let unbound = the_text(perform_fixed(
+        &grep,
+        here(Path::new("run.toml")),
+        &inputs(&[("pattern", "a")]),
+        &mut stand_in,
+    ));
+    assert_eq!(
+        unbound,
+        "the run step was not given its folder, so nothing was done"
+    );
+    let nul = the_text(perform_fixed(
+        &grep,
+        here(Path::new("run.toml")),
+        &inputs(&[("pattern", "a"), ("folder", "a\u{0}b")]),
+        &mut stand_in,
+    ));
+    assert_eq!(
+        nul,
+        "the folder \"a\\0b\" holds a NUL character, which no argument can, so nothing was done"
+    );
+    assert_eq!(stand_in.asked(), []);
+
+    // A composed input is handed over as its whole rendering.
+    let mut source = IdSource::new();
+    let note = ContextType::new("note").expect("a type");
+    let parts = [
+        Context::text(&mut source, note.clone(), "exit status 0").expect("a part"),
+        Context::text(&mut source, note.clone(), "src").expect("a part"),
+    ];
+    let composed = Context::compose(&mut source, note, &parts, "\n").expect("a composition");
+    let mut given = inputs(&[("pattern", "a")]);
+    given.push(("folder".to_owned(), composed));
+    perform_fixed(&grep, here(Path::new("run.toml")), &given, &mut stand_in).expect("an answer");
+    assert_eq!(
+        stand_in.asked(),
+        [Asked::Fixed(
+            grep.command.clone(),
+            vec!["a".to_owned(), "exit status 0\nsrc".to_owned()]
+        )]
+    );
+
+    let mut failing = StandIn::failing("the engine is gone");
+    assert_eq!(
+        perform_fixed(
+            &grep,
+            here(Path::new("run.toml")),
+            &inputs(&[("pattern", "a"), ("folder", ".")]),
+            &mut failing
+        ),
+        Err(EngineFailure {
+            message: "the engine is gone".to_owned()
+        })
+    );
+    assert_eq!(
+        failing.asked(),
+        [Asked::Fixed(
+            grep.command.clone(),
+            vec!["a".to_owned(), ".".to_owned()]
+        )]
+    );
 }
 
 #[cfg(test)]

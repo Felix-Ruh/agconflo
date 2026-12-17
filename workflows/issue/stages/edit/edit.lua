@@ -1,6 +1,7 @@
 local given, host = ...
 local ask = require('ask')
 local attempts = require('attempts')
+local offered = require('offered')
 
 local facts = {
   { "The change to make", given.change },
@@ -16,11 +17,10 @@ end
 return ask.step(host, {
   form = "edit",
   facts = facts,
-  question = "Write the one edit that makes this change, and only this change. Use the tool only "
-    .. "to read and to try things out in throwaway files named `probe_*`: do not change the "
-    .. "project's files with it, your answer is the change. Write code the way the file around it "
+  question = "Write the one edit that makes this change, and only this change: your answer is "
+    .. "the change, and nothing else changes the project. Write code the way the file around it "
     .. "is written. A comment says what the code does, not what was changed or why.",
-  look = " Before you answer, read the file with the tool (for example `cd project && cat -n "
-    .. "FILE`, or `sed -n '10,40p' FILE` for a part of it), so that the lines you FIND are copied "
+  tools = offered,
+  look = " Before you answer, read the file with read, so that the lines you FIND are copied "
     .. "from the file as it stands now.",
 })
