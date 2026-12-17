@@ -831,3 +831,23 @@ feature, which ``EVD_TOOLS_LIVE_RUN`` records; its project needed no package.
    the sandbox does for a container whose grants give an engine, with the
    copy made by the copier of ``EVD_COPY_BY_A_ROOT_COPIER`` first. Run once;
    every container, network and volume it made was removed after.
+
+.. evd:: Values handed to a fixed command as arguments reached it unchanged and ran nothing of their own
+   :id: EVD_FIXED_COMMAND_VALUES_LITERAL
+   :concerns: TOOL_DOCKER
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: Through agconflo run, a command fixed as printf "[%s]" "$1" and handed x"; touch w/injected; $(touch w/substituted) `touch w/ticked` -n printed it unchanged and made no file; eight texts of quotes, $ and line endings came back exact.
+
+   Taken on the development machine by the tests ``fixed_command_end_to_end``
+   of ``agconflo-cli`` and ``fixed_command_performed`` of
+   ``agconflo-runner``, in the image the tests pin and the container the
+   sandbox makes. The second also handed eight texts of the kind ``any_text``
+   makes (CRLF and CR line endings, UTF-8, quotes, ``$``, backticks) to
+   ``printf '%s' "$1"``, and each came back byte for byte.
+
+   Before the engine had it, the drafted ``read``, ``search`` and ``list``
+   commands of Felix-Ruh/agconflo-issues#42 were run the same way in the
+   issue workflow's image on a read-only clone. They took ``x"; echo
+   INJECTED; "`` as a path (``no such file``), and ``$(echo INJECTED)``
+   and ``--files`` as patterns that matched nothing; none of them ran.

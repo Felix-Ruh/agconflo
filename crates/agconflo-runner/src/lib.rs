@@ -33,9 +33,9 @@ pub use grants::{
 };
 pub use keeper::{KeeperRefusal, RecordKeeper, Unkept};
 pub use model_map::{ModelMap, ModelsFault, read_models};
-pub use performer::{Container, parameters, perform};
+pub use performer::{Container, parameters, perform, perform_fixed};
 pub use project::{
-    Invoked, Mismatch, Mismatched, Module, Project, ProjectFault, Projects, Script, Tool,
+    Fixed, Invoked, Mismatch, Mismatched, Module, Project, ProjectFault, Projects, Script, Tool,
     read_project, read_projects,
 };
 pub use runner::{

@@ -20,7 +20,7 @@ use agconflo_lua::{
 use crate::grants::{Action, Grants, GrantsFault, View, read_grants};
 use crate::keeper::{KeeperRefusal, RecordKeeper, Unkept};
 use crate::model_map::{ModelMap, ModelsFault, read_models};
-use crate::performer::{Container, parameters, perform};
+use crate::performer::{Container, parameters, perform, perform_fixed};
 use crate::project::{Invoked, Project, ProjectFault, Projects, read_projects};
 use crate::sandbox::{EngineFailure, Environment, NotReady, Sandbox};
 
@@ -167,7 +167,15 @@ pub enum ToolFault {
         /// Its action.
         action: Action,
         /// The parameter it lacks.
-        parameter: &'static str,
+        parameter: String,
+    },
+    /// The tool fixes its command and hands it no input of a parameter its
+    /// node type declares.
+    Unpassed {
+        /// The tool's node type.
+        node_type: String,
+        /// The parameter it leaves out.
+        parameter: String,
     },
     /// The tool names an image the grants do not list.
     ImageNotGranted {
@@ -215,6 +223,13 @@ impl fmt::Display for ToolFault {
             } => write!(
                 f,
                 "the tool {node_type} would {action}, and its node type declares no parameter {parameter}"
+            ),
+            Self::Unpassed {
+                node_type,
+                parameter,
+            } => write!(
+                f,
+                "the tool {node_type} fixes its command and names no argument {parameter}, which its node type declares, so what is given for it would be dropped"
             ),
             Self::ImageNotGranted { node_type, image } => write!(
                 f,
@@ -731,7 +746,7 @@ struct Prepared<C> {
 /// grants. Refused for the grants' absence when a project names a tool, for
 /// grants that cannot be read, and for every tool they do not provide for; an
 /// engine out of reach refuses only when `unreachable` says it does.
-// @Grants read and the run's tools provided for before anything else,IMPL_RUNNER_PREPARED,impl,[CREQ_RUNNER_REFUSES_WITHOUT_GRANTS, CREQ_RUNNER_REFUSES_UNGRANTED, CREQ_RUNNER_REFUSES_UNGRANTED_IMAGE, CREQ_RUNNER_CHECKS_INVOKED, CREQ_RUNNER_REFUSES_UNREADY_DOCKER, CREQ_RUNNER_REFUSES_UNGRANTED_FOLDER, CREQ_RUNNER_REFUSES_UNGRANTED_COPY],[DEC_GRANTS_IN_A_FILE_OF_THEIR_OWN, DEC_IMAGE_BY_DIGEST_NEVER_PULLED, DEC_GRANTS_LIST_IMAGES, DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN, DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN, DEC_TOOL_NAMES_ITS_FOLDERS]
+// @Grants read and the run's tools provided for before anything else,IMPL_RUNNER_PREPARED,impl,[CREQ_RUNNER_REFUSES_WITHOUT_GRANTS, CREQ_RUNNER_REFUSES_UNGRANTED, CREQ_RUNNER_REFUSES_UNGRANTED_IMAGE, CREQ_RUNNER_CHECKS_INVOKED, CREQ_RUNNER_REFUSES_UNREADY_DOCKER, CREQ_RUNNER_REFUSES_UNGRANTED_FOLDER, CREQ_RUNNER_REFUSES_UNGRANTED_COPY, CREQ_RUNNER_REFUSES_UNPASSED_PARAMETER],[DEC_GRANTS_IN_A_FILE_OF_THEIR_OWN, DEC_IMAGE_BY_DIGEST_NEVER_PULLED, DEC_GRANTS_LIST_IMAGES, DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN, DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN, DEC_TOOL_NAMES_ITS_FOLDERS, DEC_ARGUMENTS_NAMED_IN_ORDER]
 fn prepared<C: Container>(
     sources: Sources<'_>,
     projects: &Projects,
@@ -789,7 +804,11 @@ fn ungranted(projects: &Projects, grants: &Grants, container: &impl Container) -
                 .node_types
                 .iter()
                 .find(|node_type| node_type.name == tool.node_type);
-            for parameter in parameters(tool.action) {
+            let takes: Vec<&str> = match &tool.fixed {
+                Some(fixed) => fixed.arguments.iter().map(String::as_str).collect(),
+                None => parameters(tool.action).to_vec(),
+            };
+            for parameter in &takes {
                 let has = declared.is_none_or(|node_type| {
                     node_type
                         .required
@@ -800,8 +819,18 @@ fn ungranted(projects: &Projects, grants: &Grants, container: &impl Container) -
                     faults.push(within(ToolFault::MissingParameter {
                         node_type: tool.node_type.clone(),
                         action: tool.action,
-                        parameter,
+                        parameter: (*parameter).to_owned(),
                     }));
+                }
+            }
+            if let (Some(_), Some(node_type)) = (&tool.fixed, declared) {
+                for parameter in &node_type.required {
+                    if !takes.contains(&parameter.name.as_str()) {
+                        faults.push(within(ToolFault::Unpassed {
+                            node_type: tool.node_type.clone(),
+                            parameter: parameter.name.clone(),
+                        }));
+                    }
                 }
             }
             for (folder, view) in &tool.folders {
@@ -992,15 +1021,20 @@ impl<'p> Tree<'p> {
                         level.record,
                     )
                     .seeing(&tool.folders);
-                    let supplied =
-                        match perform(tool.action, environment, activation.inputs(), container) {
-                            Ok(supplied) => supplied,
-                            Err(failure) => {
-                                let mut reached = Reached::here(level, outcome);
-                                reached.engine = Some(failure);
-                                break reached;
-                            }
-                        };
+                    let performed = match &tool.fixed {
+                        Some(fixed) => {
+                            perform_fixed(fixed, environment, activation.inputs(), container)
+                        }
+                        None => perform(tool.action, environment, activation.inputs(), container),
+                    };
+                    let supplied = match performed {
+                        Ok(supplied) => supplied,
+                        Err(failure) => {
+                            let mut reached = Reached::here(level, outcome);
+                            reached.engine = Some(failure);
+                            break reached;
+                        }
+                    };
                     let held = kept.latest.clone();
                     outcome = supply_scripted(
                         project.definition(),
@@ -2683,6 +2717,155 @@ fn model_calls_a_tool() {
     );
 }
 
+/// A `fetch` tool whose command its entry fixes, handed the path as `$1`.
+#[cfg(test)]
+const FIXED_FETCH: &str =
+    "{ action = \"run\", command = 'cat -n -- \"$1\"', arguments = [\"path\"] }";
+
+#[cfg(test)]
+#[test]
+fn model_calls_a_fixed_tool() {
+    let scratch = Scratch::new("model_calls_a_fixed_tool");
+    let manifest = tooled(
+        &scratch,
+        &asking_flow(1),
+        &["review"],
+        &[("fetch", FIXED_FETCH)],
+        "\n[limits]\nmodel_calls = 8\n",
+    );
+    let stub = Stub::replying(vec![
+        fetching("c1", "notes/$(echo INJECTED) -n"),
+        ("It says one.".to_owned(), Vec::new()),
+    ]);
+    let models = models(&scratch, "models.toml", &stub);
+    let start = |grants: &std::path::Path, stand_in: StandIn| {
+        runtime().block_on(start_in(
+            Sources {
+                manifest: &manifest,
+                models: Some(&models),
+                grants: Some(grants),
+            },
+            &scratch.path("run.toml"),
+            &brief("x"),
+            |_, _| stand_in,
+        ))
+    };
+
+    // A fixed command runs a command, so a grant of reading alone refuses it.
+    let reading = granting(&scratch, "\"read\"");
+    match start(&reading, echoing()) {
+        Err(Refusal::Ungranted(faults)) => assert_eq!(
+            faults,
+            [ToolFault::NotGranted {
+                node_type: "fetch".to_owned(),
+                action: Action::Run,
+            }]
+        ),
+        other => panic!("expected the fixed tool refused, got {other:?}"),
+    }
+
+    let running = granting(&scratch, "\"run\"");
+    let stand_in = echoing();
+    assert_eq!(
+        completed(start(&running, stand_in.clone())),
+        "It says one.+b"
+    );
+    assert_eq!(
+        steps(&stand_in),
+        [Asked::Fixed(
+            "cat -n -- \"$1\"".to_owned(),
+            vec!["notes/$(echo INJECTED) -n".to_owned()]
+        )]
+    );
+    let bodies = stub.bodies();
+    assert_eq!(bodies.len(), 2);
+    assert!(bodies[1].contains("exit status 0"), "{}", bodies[1]);
+}
+
+#[cfg(test)]
+#[test]
+fn fixed_tool_parameters_refused() {
+    let scratch = Scratch::new("fixed_tool_parameters_refused");
+    let grants = granting(&scratch, "\"read\", \"run\"");
+    let record = scratch.path("run.toml");
+    let fixed = |arguments: &str| {
+        tooled(
+            &scratch,
+            TOOL_FLOW,
+            &["review"],
+            &[
+                ("fetch", "read"),
+                (
+                    "exec",
+                    &format!("{{ action = \"run\", command = 'true', arguments = [{arguments}] }}"),
+                ),
+            ],
+            "",
+        )
+    };
+    let findings = |manifest: &std::path::Path| -> Vec<ToolFault> {
+        check_in(
+            Sources {
+                manifest,
+                models: None,
+                grants: Some(&grants),
+            },
+            |_, _| echoing(),
+        )
+        .into_iter()
+        .map(|finding| match finding {
+            Finding::Tool(fault) => fault,
+            other => panic!("expected a tool's fault, got {other:?}"),
+        })
+        .collect()
+    };
+
+    // exec declares `command`: an entry naming `path` names a parameter it lacks
+    // and leaves its own out, and the run is refused before anything is taken.
+    let wrong = fixed("\"path\"");
+    let expected = [
+        ToolFault::MissingParameter {
+            node_type: "exec".to_owned(),
+            action: Action::Run,
+            parameter: "path".to_owned(),
+        },
+        ToolFault::Unpassed {
+            node_type: "exec".to_owned(),
+            parameter: "command".to_owned(),
+        },
+    ];
+    assert_eq!(findings(&wrong), expected);
+    assert_eq!(
+        expected[1].to_string(),
+        "the tool exec fixes its command and names no argument command, which its node type declares, so what is given for it would be dropped"
+    );
+    match runtime().block_on(start_in(
+        Sources {
+            manifest: &wrong,
+            models: None,
+            grants: Some(&grants),
+        },
+        &record,
+        &brief("x"),
+        |_, _| echoing(),
+    )) {
+        Err(Refusal::Ungranted(faults)) => assert_eq!(faults, expected),
+        other => panic!("expected the run refused for its tools, got {other:?}"),
+    }
+    assert!(!record.exists() && !scratch.path("run.toml.lock").exists());
+
+    // No argument at all leaves `command` out alone.
+    assert_eq!(
+        findings(&fixed("")),
+        [ToolFault::Unpassed {
+            node_type: "exec".to_owned(),
+            parameter: "command".to_owned(),
+        }]
+    );
+    // Each fault removed, nothing is found.
+    assert_eq!(findings(&fixed("\"command\"")), []);
+}
+
 /// A run step's reader: its status and its output, or that it has no parts.
 #[cfg(test)]
 const STATUS_READ: &str = "local given, host = ...\nlocal parts = given.ran:parts()\nif #parts == 0 then\n  return host.text(host.output, 'no parts|' .. given.ran:render())\nend\nlocal line, printed = table.unpack(parts)\nreturn host.text(host.output, line:parts()[2]:render() .. '|' .. printed:render())\n";
@@ -3035,7 +3218,7 @@ fn refuses_ungranted() {
         [ToolFault::MissingParameter {
             node_type: "bare".to_owned(),
             action: Action::Read,
-            parameter: "path",
+            parameter: "path".to_owned(),
         }]
     );
     assert!(!taken());

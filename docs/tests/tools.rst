@@ -718,3 +718,117 @@ catches it, and where one is caught only in part the case says so.
    and ``hi``.
 
    Catches: the status only inside a text, where a person meets it.
+
+.. test_case:: A tool entry's command and named parameters are read as written
+   :id: TEST_PROJECT_READS_FIXED_COMMAND
+   :verifies: CREQ_PROJECT_READS_FIXED_COMMAND
+   :test_kind: positive
+   :coverage: full
+
+   A manifest whose ``read`` tool names no command, whose ``save`` fixes
+   `` true `` with no arguments, and whose ``exec`` fixes a command naming
+   ``path`` and then ``command``. ``fetch`` fixes nothing; ``save`` fixes
+   `` true ``, its spaces kept, with no argument; ``exec`` fixes its command
+   as written with ``path`` first, and is a run tool.
+
+   Catches: the arguments sorted or read as a set (``command`` sorts
+   first); the command trimmed. A command unescaped twice is caught only for
+   the quotes the case's command holds.
+
+.. test_case:: A command for a read or write tool and arguments without a command are refused
+   :id: TEST_PROJECT_FIXED_COMMAND_FAULTS_REFUSED
+   :verifies: CREQ_PROJECT_REFUSES_FIXED_COMMAND
+   :test_kind: error_path
+   :coverage: full
+
+   A ``read`` tool fixing a command with arguments, and a ``write`` tool
+   fixing one, are each refused at the command's value, naming the tool and
+   its action in a sentence that says only a run tool runs a command. A run
+   tool naming arguments and no command is refused at the arguments,
+   naming the tool. Arguments that are not a list, a command that is not a
+   string, and a misspelt key are each refused as a manifest fault. With
+   each fault removed the manifest reads.
+
+   Catches: a read tool's command run; arguments without a command
+   ignored.
+
+.. test_case:: A fixed command is handed its named inputs in order and none of them is shell
+   :id: TEST_PERFORMER_FIXED_COMMAND_PERFORMED
+   :verifies: CREQ_PERFORMER_RUNS_FIXED_COMMAND, CREQ_SANDBOX_ARGUMENTS_APART
+   :test_kind: property
+   :coverage: full
+
+   With Docker: ``printf '[%s]\n' "$@"; exit 4`` fixed with ``pattern`` and
+   then ``folder``, the step given ``folder`` first as ``-n`` and
+   ``pattern`` as a text holding a quote, a semicolon, ``$(...)``,
+   backticks and ``-e``. The answer is the status line with ``4``, then the
+   pattern and ``-n`` in brackets, in that order. Then eight texts of the
+   kind ``any_text`` makes, each handed to ``printf '%s' "$1"``, come back
+   as given.
+
+   Catches: the inputs taken in the order the step holds them; a value
+   spliced into the command's text; the arguments taken by the wrapper.
+
+.. test_case:: A fixed command's step lacking an input or given a NUL runs nothing and says so
+   :id: TEST_PERFORMER_FIXED_COMMAND_FAILURE_ANSWERED_AS_TEXT
+   :verifies: CREQ_PERFORMER_RUNS_FIXED_COMMAND, CREQ_PERFORMER_FAILURE_AS_TEXT
+   :test_kind: error_path
+   :coverage: full
+
+   Against a stand-in: a step given only ``pattern`` of ``pattern`` and
+   ``folder`` is answered "the run step was not given its folder, so
+   nothing was done", and one whose ``folder`` holds a NUL is answered with
+   that, naming the folder; neither asks the stand-in for anything. A
+   ``folder`` composed of two parts is handed over as its whole rendering.
+   The engine's failure is passed on as such, after one step asked for.
+
+   Catches: a NUL character passed on; an input held as its first part
+   only.
+
+.. test_case:: A model's call of a fixed tool runs the fixed command with its value
+   :id: TEST_RUNNER_MODEL_CALLS_A_FIXED_TOOL
+   :verifies: FEAT_TOOL_COMMAND_FIXED, CREQ_PERFORMER_RUNS_FIXED_COMMAND
+   :test_kind: positive
+   :coverage: partial
+
+   A model stub on the loopback interface calls ``fetch``, whose command
+   is fixed with ``path``, with ``notes/$(echo INJECTED) -n``, then
+   answers. Granted ``read`` alone, the run is refused for ``fetch``, which
+   would run. Granted ``run``, the run completes with the answer; the
+   stand-in was asked for the fixed command with that value as its one
+   argument, and the stub's second request holds the step's status line.
+
+   Catches: a fixed tool granted as the read its node type resembles; the
+   model's value taken as the command.
+
+.. test_case:: A fixed tool naming a parameter its node type lacks or leaving one out is refused
+   :id: TEST_RUNNER_FIXED_TOOL_PARAMETERS_REFUSED
+   :verifies: CREQ_RUNNER_REFUSES_UNPASSED_PARAMETER, CREQ_RUNNER_REFUSES_UNGRANTED, CREQ_RUNNER_CHECKS_TOOLS
+   :test_kind: error_path
+   :coverage: full
+
+   ``exec``, whose node type declares ``command``, fixes a command naming
+   ``path``: a check finds both the parameter it lacks and the one it
+   leaves out, in one list, the second told in a sentence naming the tool
+   and the parameter. A run is refused with the same two before the record
+   file is taken. Naming nothing leaves ``command`` out alone, and naming
+   ``command`` is found to be right.
+
+   Catches: the parameter dropped at the step; only the first fault named.
+
+.. test_case:: A fixed command runs through the command line with a value that is never shell
+   :id: TEST_COMMAND_FIXED_COMMAND_END_TO_END
+   :verifies: FEAT_TOOL_COMMAND_FIXED, FEAT_TOOL_COMMAND_FIXED_REFUSED
+   :test_kind: positive
+   :coverage: partial
+
+   With Docker: ``agconflo check`` of a workflow whose ``run`` step fixes
+   ``printf "[%s]" "$1"`` finds nothing, and ``agconflo run`` with a brief
+   holding a quote, ``touch`` in ``$(...)`` and in backticks and ``-n``
+   exits 0 and prints the status line and the brief in brackets, with none
+   of the three files made in the writable folder. Naming ``path`` instead,
+   ``check`` says the node type declares no parameter ``path`` and names no
+   argument ``command``, and ``run`` exits 4 having made no record.
+
+   Catches: a value spliced into the command's text, where a person meets
+   it.

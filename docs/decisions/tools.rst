@@ -9,9 +9,9 @@ it can change is kept to what the person running the workflow granted, as
 node types are tools and a person says what they may do, what confines them,
 and what a person is told when a tool could not be performed.
 
-Thirty rest on measurements recorded in ``evidence/tools`` and beside it.
+Thirty-two rest on measurements recorded in ``evidence/tools`` and beside it.
 The other nine are judgements between the alternatives each names. Four of
-the thirty-nine are superseded by later ones, and say so.
+the forty-one are superseded by later ones, and say so.
 
 What they do not settle is named here. Nothing below decides a tool reached
 through MCP, a tool of any kind but the three actions, grants that differ from
@@ -273,7 +273,9 @@ grant a copy.
    (``EVD_STATUS_APART_FROM_DOCKER_FAILURE``), which
    ``DEC_ENGINE_FAILURE_LEAVES_THE_STEP`` treats as a step not performed. The
    output is written to a file in ``/tmp`` first, so what a command printed
-   before it was ended is kept.
+   before it was ended is kept. A command that removes that file leaves the
+   wrapper's complaints about it on standard error before the status, and
+   those lines are added to the output.
 
 .. dec:: A step's output past its limit keeps its start and its end
    :id: DEC_OUTPUT_KEEPS_BOTH_ENDS
@@ -944,3 +946,64 @@ grant a copy.
    (``DEC_ENGINE_FAILURE_LEAVES_THE_STEP``). Its volume is named after its
    container and the folder's place in the grants, not its name, which may
    hold characters Docker refuses in a volume's.
+
+.. dec:: A run tool's manifest entry may fix its command and name the parameters it is handed
+   :id: DEC_RUN_COMMAND_FIXED_BY_THE_MANIFEST
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_SHELL_CALLS_COUNTED, EVD_FIXED_COMMAND_VALUES_LITERAL, EVD_CONTAINER_START_COST
+   :statement: Agconflo shall let a run tool's manifest entry fix its command under command and name under arguments the parameters whose inputs it is handed, which the tool then takes in place of command.
+
+   It narrows ``DEC_THREE_TOOL_ACTIONS`` for run: a run tool takes its
+   command from the parameter of that name unless its entry fixes one, and
+   then takes the parameters the entry names. The grant is still ``run``,
+   since a fixed command does whatever its author wrote; what is narrowed is
+   the model's part, not the person's (``STKH_TOOL_COMMAND_FIXED``).
+
+   Made for Felix-Ruh/agconflo-issues#42. The issue workflow's reading
+   steps need a file with its lines numbered or a part of it, a search, a
+   list of files and a query of a requirements graph, each a command whose
+   values a model gives. 121 of the 211 calls its model made to read a file
+   numbered the lines or took a part (``EVD_SHELL_CALLS_COUNTED``).
+
+   Lost:
+
+   - **The read action**, which gives a file's text whole, with no line
+     numbers and no range.
+   - **An invoked workflow wrapping each narrow tool**, its script quoting
+     the value into a run step's command: the escape
+     ``DEC_PATHS_AS_ARGUMENTS`` refuses. An invoked run's tool also sees
+     the folders as its own manifest names them
+     (``DEC_TOOL_NAMES_ITS_FOLDERS``), so a read from a stage working on a
+     copy would read the folder instead. And each call would be a run, a
+     record file and a container made and removed, over 650 ms of the
+     engine's alone (``EVD_CONTAINER_START_COST``).
+   - **A fourth action**: ``CREQ_PROJECT_REFUSES_TOOL_FAULTS`` names the
+     three, and the grants would need a name for what is still running a
+     command.
+   - **The command in the node type's document**: the core's documents know
+     no tools (``DEC_TOOLS_NAMED_IN_THE_MANIFEST``).
+
+.. dec:: A fixed command is handed each named input as an argument in the named order, every parameter named
+   :id: DEC_ARGUMENTS_NAMED_IN_ORDER
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_FIXED_COMMAND_VALUES_LITERAL
+   :statement: Agconflo shall hand a fixed command the rendering of each input its entry names as a positional argument of its own, the first named as $1, and refuse an entry that leaves out a parameter of the tool's node type.
+
+   Positional arguments of ``sh -c``, as a read's path is handed over
+   (``DEC_PATHS_AS_ARGUMENTS``), are never read as shell, whatever they hold
+   (``EVD_FIXED_COMMAND_VALUES_LITERAL``). Named in a list, their order is
+   written where the command that reads ``$1`` and ``$2`` is.
+
+   Every parameter is named because a node type declares only parameters it
+   cannot run without, and a model is offered each to fill in
+   (``DEC_TOOLS_OFFERED_AS_CONTEXTS``): one left out would be filled in on
+   every call and dropped.
+
+   Lost: environment variables by parameter name, which a parameter named
+   ``IFS`` or ``PATH`` would turn on the shell itself; the node type's
+   declaration order, kept in another document, the failure mode
+   ``CREQ_PERFORMER_PERFORMS_THE_ACTION`` names for an input taken by
+   position; and an empty argument for a parameter left out, of no use
+   while every parameter is required.

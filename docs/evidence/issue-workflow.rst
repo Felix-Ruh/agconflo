@@ -437,3 +437,21 @@ what the engine refused, and how the model's server can be set for it.
    requests on retries, nor any call in them. Two runs of a sampled model,
    not a controlled comparison: the retries and the calls on them both
    fell.
+
+.. evd:: Offered a shell the model mostly read, listed and searched, and tried things out in its edits and experiments
+   :id: EVD_SHELL_CALLS_COUNTED
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: WORKFLOW_ISSUE
+   :observation: Of the model's 327 shell calls in the run of EVD_RESTATING_RETRY_ON_A_FIXTURE, 211 read a file, 93 listed files, 57 searched, 115 wrote a file and 97 built or tested; 205 were in edits and 110 in check experiments.
+
+   Counted in that run's 46 records from the first line of each call's
+   command, a call counting under each kind it held: ``cat``, ``sed``,
+   ``nl`` and ``awk`` as reading, ``ls`` and ``find`` as listing, ``rg``
+   and ``grep`` as searching, a redirection or ``printf``, ``mkdir``,
+   ``cp`` and the like as writing, ``cargo`` and ``rustc`` as building or
+   testing. 68 calls used git, 32 of them in the edits fixing a review's
+   finding, which are given the whole change as a diff. The understanding
+   and planning stages made 12 calls. 121 of the 211 reading calls numbered
+   the lines (``cat -n``, ``nl``) or took a part of the file (``sed -n``
+   with a range, ``head``, ``tail``).

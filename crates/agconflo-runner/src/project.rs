@@ -327,14 +327,17 @@ impl fmt::Display for Mismatched {
     }
 }
 
-/// One tool: the node type it performs, its action, the image it names, the
-/// container it runs in, and how it sees each granted folder it names.
+/// One tool: the node type it performs, its action, the command it fixes if
+/// any, the image it names, the container it runs in, and how it sees each
+/// granted folder it names.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Tool {
     /// The node type it performs.
     pub node_type: String,
     /// What it does.
     pub action: Action,
+    /// The command it runs in place of one given, or `None`.
+    pub fixed: Option<Fixed>,
     /// The image it names, or `None` for the grants' image.
     pub image: Option<String>,
     /// The container it runs in, shared with every tool naming the same.
@@ -342,6 +345,16 @@ pub struct Tool {
     /// Each granted folder it names by its name, with how it sees it; one it
     /// does not name it sees as granted.
     pub folders: BTreeMap<String, View>,
+}
+
+/// A run tool's command as its manifest entry fixes it, and the parameters
+/// whose inputs it is handed as its arguments, in order.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Fixed {
+    /// The command, as `sh -c` runs it.
+    pub command: String,
+    /// The parameters it is handed, `$1` first.
+    pub arguments: Vec<String>,
 }
 
 /// The container a tool naming none runs in.
@@ -441,6 +454,22 @@ pub enum ProjectFault {
         /// The view, as the manifest names it.
         view: String,
     },
+    /// The manifest fixes a command for a tool whose action is not run.
+    CommandNotRun {
+        /// Where the command is written.
+        place: Place,
+        /// The tool's node type.
+        node_type: String,
+        /// Its action.
+        action: Action,
+    },
+    /// The manifest names a tool's arguments and fixes no command for them.
+    ArgumentsWithoutCommand {
+        /// Where the arguments are written.
+        place: Place,
+        /// The tool's node type.
+        node_type: String,
+    },
     /// The manifest gives two tools one container and different views of the
     /// granted folders.
     TwoViews {
@@ -525,6 +554,18 @@ impl fmt::Display for ProjectFault {
             } => write!(
                 f,
                 "{place}: the tool {node_type} gives the folder {folder} the view {view:?}, which is none; the views a tool may give a granted folder are \"read-only\" and \"copy\""
+            ),
+            Self::CommandNotRun {
+                place,
+                node_type,
+                action,
+            } => write!(
+                f,
+                "{place}: the tool {node_type} fixes a command but would {action}; only a run tool runs a command"
+            ),
+            Self::ArgumentsWithoutCommand { place, node_type } => write!(
+                f,
+                "{place}: the tool {node_type} names arguments but fixes no command to hand them to"
             ),
             Self::TwoViews {
                 place,
@@ -847,7 +888,7 @@ fn read_one(manifest: &Path, named: &str) -> Result<Project, ProjectFault> {
 
 /// Each tool the manifest names, or the first refused: a node type named as
 /// performed by more than one of a script, a person and a tool, then a tool
-/// naming an action there is none of.
+/// naming an action there is none of or fixing a command it cannot have.
 // @Each node type performed one way and each tool by an action,IMPL_PROJECT_TOOLS,impl,[CREQ_PROJECT_READS_TOOLS, CREQ_PROJECT_REFUSES_TOOL_FAULTS],[DEC_TOOLS_NAMED_IN_THE_MANIFEST, DEC_THREE_TOOL_ACTIONS]
 fn tools(manifest: &Manifest) -> Result<Vec<Tool>, ProjectFault> {
     let mut performed: Vec<(&str, &'static str)> = Vec::new();
@@ -900,6 +941,7 @@ fn tools(manifest: &Manifest) -> Result<Vec<Tool>, ProjectFault> {
                 node_type: written.node_type.clone(),
                 action: written.action.clone(),
             })?;
+            let fixed = fixed(written, action)?;
             let mut folders = BTreeMap::new();
             for (folder, view, place) in &written.folders {
                 let named = View::named(view).ok_or_else(|| ProjectFault::View {
@@ -913,6 +955,7 @@ fn tools(manifest: &Manifest) -> Result<Vec<Tool>, ProjectFault> {
             Ok(Tool {
                 node_type: written.node_type.clone(),
                 action,
+                fixed,
                 image: written.image.as_ref().map(|(image, _)| image.clone()),
                 container: written
                     .container
@@ -925,6 +968,31 @@ fn tools(manifest: &Manifest) -> Result<Vec<Tool>, ProjectFault> {
         .collect::<Result<Vec<_>, ProjectFault>>()?;
     environments(manifest, &tools)?;
     Ok(tools)
+}
+
+/// The command `written` fixes for a tool of `action` with its arguments, none,
+/// or why not: a command for another action than run, or arguments without one.
+// @A run tool's command fixed with its arguments named,IMPL_PROJECT_FIXED,impl,[CREQ_PROJECT_READS_FIXED_COMMAND, CREQ_PROJECT_REFUSES_FIXED_COMMAND],[DEC_RUN_COMMAND_FIXED_BY_THE_MANIFEST, DEC_ARGUMENTS_NAMED_IN_ORDER]
+fn fixed(written: &WrittenTool, action: Action) -> Result<Option<Fixed>, ProjectFault> {
+    match (&written.command, &written.arguments) {
+        (Some((_, place)), _) if action != Action::Run => Err(ProjectFault::CommandNotRun {
+            place: place.clone(),
+            node_type: written.node_type.clone(),
+            action,
+        }),
+        (Some((command, _)), arguments) => Ok(Some(Fixed {
+            command: command.clone(),
+            arguments: arguments
+                .as_ref()
+                .map(|(names, _)| names.clone())
+                .unwrap_or_default(),
+        })),
+        (None, Some((_, place))) => Err(ProjectFault::ArgumentsWithoutCommand {
+            place: place.clone(),
+            node_type: written.node_type.clone(),
+        }),
+        (None, None) => Ok(None),
+    }
 }
 
 /// Nothing, or the first tool whose environment the manifest names wrongly:
@@ -997,6 +1065,8 @@ struct WrittenTool {
     node_type: String,
     named: Place,
     action: String,
+    command: Option<(String, Place)>,
+    arguments: Option<(Vec<String>, Place)>,
     image: Option<(String, Place)>,
     container: Option<(String, Place)>,
     folders: Vec<(String, String, Place)>,
@@ -1143,7 +1213,8 @@ impl Manifest {
 }
 
 /// The tool `node_type`, whose entry of `table` is `item`: its action as a
-/// string, or a table of its action, image, container and folders.
+/// string, or a table of its action, command, arguments, image, container and
+/// folders.
 fn written_tool(
     toml: &Toml<'_>,
     table: &dyn toml_edit::TableLike,
@@ -1157,6 +1228,8 @@ fn written_tool(
             node_type: node_type.to_owned(),
             named,
             action: action.to_owned(),
+            command: None,
+            arguments: None,
             image: None,
             container: None,
             folders: Vec::new(),
@@ -1172,10 +1245,28 @@ fn written_tool(
             },
         )
     })?;
-    toml.only(entry, &key, &["action", "image", "container", "folders"])?;
+    toml.only(
+        entry,
+        &key,
+        &[
+            "action",
+            "command",
+            "arguments",
+            "image",
+            "container",
+            "folders",
+        ],
+    )?;
     let action = toml
         .string(toml.needed(entry, &key, "action")?, &path(&key, "action"))?
         .to_owned();
+    let arguments = entry
+        .get("arguments")
+        .map(|item| {
+            let names = toml.strings(item, &path(&key, "arguments"))?;
+            Ok((names, toml.place(item.span())))
+        })
+        .transpose()?;
     let mut folders = Vec::new();
     if let Some(item) = entry.get("folders") {
         let under = path(&key, "folders");
@@ -1198,6 +1289,8 @@ fn written_tool(
         node_type: node_type.to_owned(),
         named,
         action,
+        command: optional("command")?,
+        arguments,
         image: optional("image")?,
         container: optional("container")?,
         folders,
@@ -1718,6 +1811,7 @@ fn reads_tools() {
     let tool = |node_type: &str, action| Tool {
         node_type: node_type.to_owned(),
         action,
+        fixed: None,
         image: None,
         container: SHARED_CONTAINER.to_owned(),
         folders: BTreeMap::new(),
@@ -1818,6 +1912,158 @@ fn tool_faults_refused() {
 
     // Each fault removed, the same manifest reads.
     read_project(&with_tools(&scratch, tools, "")).expect("the project reads");
+}
+
+#[cfg(test)]
+#[test]
+fn reads_fixed_command() {
+    let scratch = Scratch::new("reads_fixed_command");
+    let manifest = with_tools(
+        &scratch,
+        "fetch = \"read\"\nsave = { action = \"run\", command = ' true ' }\nexec = { action = \"run\", command = 'rg -e \"$2\" -- \"$1\"', arguments = [\"path\", \"command\"] }\n",
+        "",
+    );
+
+    let project = read_project(&manifest).expect("the project reads");
+
+    let fixed = |node_type: &str| project.tool(node_type).and_then(|tool| tool.fixed.clone());
+    assert_eq!(fixed("fetch"), None);
+    // The command as written, its spaces kept.
+    assert_eq!(
+        fixed("save"),
+        Some(Fixed {
+            command: " true ".to_owned(),
+            arguments: Vec::new(),
+        })
+    );
+    // The arguments as the entry orders them, not sorted.
+    assert_eq!(
+        fixed("exec"),
+        Some(Fixed {
+            command: "rg -e \"$2\" -- \"$1\"".to_owned(),
+            arguments: vec!["path".to_owned(), "command".to_owned()],
+        })
+    );
+    assert_eq!(
+        project.tool("exec").map(|tool| tool.action),
+        Some(Action::Run)
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn fixed_command_faults_refused() {
+    let scratch = Scratch::new("fixed_command_faults_refused");
+    let at = |manifest: &std::path::Path, place: &Place, text: &str| {
+        let written = std::fs::read_to_string(manifest).expect("the manifest");
+        let line = written
+            .lines()
+            .position(|line| line.starts_with(text))
+            .expect("the line");
+        assert_eq!(place.line, line + 1, "{place:?}");
+        let column = written
+            .lines()
+            .nth(line)
+            .expect("the line")
+            .find("command")
+            .or_else(|| {
+                written
+                    .lines()
+                    .nth(line)
+                    .and_then(|line| line.find("arguments"))
+            });
+        column.expect("a key")
+    };
+
+    for (entry, action) in [
+        (
+            "fetch = { action = \"read\", command = 'cat -- \"$1\"', arguments = [\"path\"] }",
+            Action::Read,
+        ),
+        (
+            "fetch = { action = \"write\", command = 'true' }",
+            Action::Write,
+        ),
+    ] {
+        let manifest = with_tools(
+            &scratch,
+            &format!("{entry}\nsave = \"write\"\nexec = \"run\"\n"),
+            "",
+        );
+        match read_project(&manifest) {
+            Err(ProjectFault::CommandNotRun {
+                place,
+                node_type,
+                action: named,
+            }) => {
+                assert_eq!((node_type.as_str(), named), ("fetch", action));
+                let key = at(&manifest, &place, "fetch =");
+                assert!(
+                    place.column > key + 1,
+                    "the place is the command's value: {place:?}"
+                );
+                assert_eq!(
+                    ProjectFault::CommandNotRun {
+                        place: place.clone(),
+                        node_type,
+                        action
+                    }
+                    .to_string(),
+                    format!(
+                        "{place}: the tool fetch fixes a command but would {action}; only a run tool runs a command"
+                    )
+                );
+            }
+            other => panic!("expected the command refused on a {action} tool, got {other:?}"),
+        }
+    }
+
+    let manifest = with_tools(
+        &scratch,
+        "fetch = \"read\"\nsave = \"write\"\nexec = { action = \"run\", arguments = [\"command\"] }\n",
+        "",
+    );
+    match read_project(&manifest) {
+        Err(ProjectFault::ArgumentsWithoutCommand { place, node_type }) => {
+            assert_eq!(node_type, "exec");
+            at(&manifest, &place, "exec =");
+            assert_eq!(
+                ProjectFault::ArgumentsWithoutCommand {
+                    place: place.clone(),
+                    node_type
+                }
+                .to_string(),
+                format!(
+                    "{place}: the tool exec names arguments but fixes no command to hand them to"
+                )
+            );
+        }
+        other => panic!("expected the arguments refused, got {other:?}"),
+    }
+
+    for entry in [
+        "exec = { action = \"run\", command = 'true', arguments = \"command\" }",
+        "exec = { action = \"run\", command = 3 }",
+        "exec = { action = \"run\", command = 'true', argument = [\"command\"] }",
+    ] {
+        let manifest = with_tools(
+            &scratch,
+            &format!("fetch = \"read\"\nsave = \"write\"\n{entry}\n"),
+            "",
+        );
+        assert!(
+            matches!(read_project(&manifest), Err(ProjectFault::Manifest { .. })),
+            "{entry}"
+        );
+    }
+
+    // Each fault removed, the same manifest reads.
+    read_project(&with_tools(
+        &scratch,
+        "fetch = \"read\"\nsave = \"write\"\nexec = { action = \"run\", command = 'true', arguments = [\"command\"] }\n",
+        "",
+    ))
+    .expect("the project reads");
 }
 
 #[cfg(test)]

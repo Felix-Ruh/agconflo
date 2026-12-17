@@ -426,7 +426,7 @@ impl Sandbox {
         environment: Environment<'_>,
         path: &str,
     ) -> Result<Done, EngineFailure> {
-        self.step(environment, READ, Some(path), b"")
+        self.step(environment, READ, &[path], b"")
     }
 
     /// [`Sandbox::write`], in `environment`.
@@ -436,7 +436,7 @@ impl Sandbox {
         path: &str,
         text: &str,
     ) -> Result<Done, EngineFailure> {
-        self.step(environment, WRITE, Some(path), text.as_bytes())
+        self.step(environment, WRITE, &[path], text.as_bytes())
     }
 
     /// [`Sandbox::run`], in `environment`.
@@ -445,26 +445,31 @@ impl Sandbox {
         environment: Environment<'_>,
         command: &str,
     ) -> Result<Done, EngineFailure> {
-        self.step(environment, command, None, b"")
+        self.step(environment, command, &[], b"")
     }
 
-    /// `script` run in the container of `environment`, as its home `/tmp`,
-    /// with `argument` as its `$1` and `input` on its standard input: its
-    /// status and output, or the engine's failure.
-    ///
-    /// The status is the last line the wrapper writes to standard error; any
-    /// line before it, which the wrapper writes only when the command removed
-    /// what it writes the output to, is added to the output. A step whose
-    /// wrapper ended without a status is the step's own doing while its
-    /// container still runs: whatever the step's user left is killed, and the
-    /// step comes to `docker exec`'s status and what was printed. Otherwise it
-    /// is the engine's failure.
+    /// `command` run by `sh` in `/work` in `environment`, with `arguments` as
+    /// its `$1` onwards, each passed apart and never as part of its text.
+    // @A fixed command's arguments passed apart from its text,IMPL_SANDBOX_ARGUMENTS,impl,[CREQ_SANDBOX_ARGUMENTS_APART],[DEC_ARGUMENTS_NAMED_IN_ORDER, DEC_PATHS_AS_ARGUMENTS]
+    pub fn run_fixed_in(
+        &mut self,
+        environment: Environment<'_>,
+        command: &str,
+        arguments: &[String],
+    ) -> Result<Done, EngineFailure> {
+        let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
+        self.step(environment, command, &arguments, b"")
+    }
+
+    /// `script` run in the container of `environment`, as its home `/tmp`, with `arguments` as
+    /// its `$1` onwards and `input` on its standard input: its status and output, or the
+    /// engine's failure, told apart as the decisions its marker names say.
     // @A path as an argument and text as input to the wrapped command,IMPL_SANDBOX_STEP,impl,[CREQ_SANDBOX_PATHS_AS_ARGUMENTS, CREQ_SANDBOX_STEP_USER, CREQ_SANDBOX_TIME_LIMIT, CREQ_SANDBOX_NOTHING_LEFT_RUNNING, CREQ_SANDBOX_OUTPUT_LIMIT, CREQ_SANDBOX_ENGINE_FAILURE_APART, CREQ_SANDBOX_STEP_HOME, CREQ_SANDBOX_TELLS_FULL_TMP, CREQ_SANDBOX_TRUSTS_GRANTED],[DEC_PATHS_AS_ARGUMENTS, DEC_COMMAND_WRAPPED, DEC_STEP_USER_ROOT_INCLUDED, DEC_ENGINE_THROUGH_ITS_COMMAND, DEC_KILLED_WRAPPER_TOLD_BY_ITS_CONTAINER, DEC_STEP_HOME_IN_TMP, DEC_TRUST_MOUNTED_READ_ONLY]
     fn step(
         &mut self,
         environment: Environment<'_>,
         script: &str,
-        argument: Option<&str>,
+        arguments: &[&str],
         input: &[u8],
     ) -> Result<Done, EngineFailure> {
         let container = self.made(environment)?;
@@ -479,7 +484,7 @@ impl Sandbox {
         args.extend([
             "-w", "/work", &container, "sh", "-c", WRAPPER, "wrapper", &seconds, &output, script,
         ]);
-        args.extend(argument);
+        args.extend(arguments);
         let done = self.docker(&args, input)?;
 
         let mut output = String::from_utf8_lossy(&done.stdout).into_owned();

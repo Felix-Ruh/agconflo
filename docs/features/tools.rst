@@ -36,7 +36,9 @@ six.
 
 A command's exit status given apart (``FEAT_TOOL_STATUS_APART``) came later
 and follows with an architecture of its own; it reaches into the script
-host, which the seven left alone.
+host, which the seven left alone. A command the manifest fixes
+(``FEAT_TOOL_COMMAND_FIXED``) came after it, with an architecture of its
+own too.
 
 .. feat_req:: A tool's step is performed and the run goes on with its result
    :id: FEAT_TOOL_PERFORMED
@@ -252,3 +254,65 @@ host, which the seven left alone.
    tools; the tool performer knows the parts and makes no context. The
    decisions this is built against are named here rather than linked:
    ``DEC_RUN_STATUS_A_PART`` and ``DEC_TOOL_ANSWER_MADE_BY_THE_HOST``.
+
+.. feat_req:: A tool's fixed command is run with what its step is given as arguments
+   :id: FEAT_TOOL_COMMAND_FIXED
+   :derived_from: STKH_TOOL_COMMAND_FIXED
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a tool's step is performed whose manifest fixes its command, Agconflo shall run that command with the inputs of the parameters the manifest names, in that order, as its arguments and never as part of its text.
+
+   The parent at the level of a step: the command is the workflow's, written
+   in its manifest, and what a model fills in reaches it as data.
+
+   It can be false while the parent holds. A host that splices each input
+   into the fixed command's text runs only the workflow's command in the
+   letter of the parent, while an input holding a quote and a semicolon runs
+   as shell of the model's.
+
+   A fixed command is a ``run`` tool's: it is granted as any command is, and
+   answered as any run step is (``FEAT_TOOL_STATUS_APART``). How its
+   parameters are named and ordered is a decision
+   (``DEC_ARGUMENTS_NAMED_IN_ORDER``).
+
+.. feat_req:: A fixed command its tool cannot be given refuses the run before it starts
+   :id: FEAT_TOOL_COMMAND_FIXED_REFUSED
+   :derived_from: STKH_WIRING_CHECKED, STKH_TOOL_COMMAND_FIXED
+   :ears_pattern: unwanted
+   :verification_method: test
+   :statement: If a manifest fixes the command of a tool whose action is not run or names a tool's arguments and no command or leaves out a parameter of the tool's node type, then Agconflo shall refuse the run before any node runs naming the tool and why.
+
+   Each is a tool that cannot be performed as written. A path given to a
+   read or write would be run as shell, arguments with no command go
+   nowhere, and a parameter left out is filled in by a model and dropped.
+   ``STKH_WIRING_CHECKED`` refuses such a run before anything runs.
+
+   An argument naming a parameter the node type does not declare is the
+   parameter its action takes missing, which ``FEAT_TOOL_UNGRANTED_REFUSED``
+   already refuses.
+
+   It can be false while both parents hold. A host that drops the left-out
+   parameter's input at the step performs only the workflow's command and
+   checks the wiring, while every call of the tool loses what the model put
+   in it.
+
+.. feat_arch:: A fixed command splits between the project reader, the runner, the tool performer and the sandbox
+   :id: ARCH_TOOL_COMMAND_FIXED
+   :realises: FEAT_TOOL_COMMAND_FIXED, FEAT_TOOL_COMMAND_FIXED_REFUSED
+   :uses: COMP_PROJECT_READER, COMP_RUNNER, COMP_TOOL_PERFORMER, COMP_SANDBOX
+   :statement: Agconflo shall allocate running a tool's fixed command to the project reader, the runner, the tool performer and the sandbox.
+
+   - The project reader reads the command and the parameters named for it
+     with the tool, and refuses a command it cannot have.
+   - The runner checks the named parameters against the node type with
+     every other fault of the run's tools, before it starts.
+   - The tool performer takes the named inputs in order and has the
+     command run.
+   - The sandbox passes each value to the container as an argument of its
+     own, as it passes a path.
+
+   The core and ``agconflo-lua`` are not among them: a fixed tool's step is
+   handed to the runner and answered as any run step's. The decisions this
+   is built against are named here rather than linked:
+   ``DEC_RUN_COMMAND_FIXED_BY_THE_MANIFEST`` and
+   ``DEC_ARGUMENTS_NAMED_IN_ORDER``.

@@ -608,3 +608,103 @@ component requirement whose subject is anything else.
      something new.
    - **Parts for a command that did not run**: a status nobody's command
      gave.
+
+.. comp_req:: A tool entry's command and the parameters named for it are read with the tool
+   :id: CREQ_PROJECT_READS_FIXED_COMMAND
+   :derived_from: FEAT_TOOL_COMMAND_FIXED
+   :allocated_to: COMP_PROJECT_READER
+   :ears_pattern: event
+   :statement: When a manifest's tool entry names a command, Project reader shall give that command with the tool and the parameter names its arguments key lists, in their order, or none.
+
+   ``DEC_RUN_COMMAND_FIXED_BY_THE_MANIFEST``: ``command`` beside ``action``
+   in the entry's table, and ``arguments`` a list of parameter names
+   (``DEC_ARGUMENTS_NAMED_IN_ORDER``). A tool without ``command`` reads as
+   before, fixing nothing.
+
+   Failure modes:
+
+   - **The arguments sorted** or read as a set: ``$1`` becomes whichever
+     name sorts first.
+   - **The command trimmed or unescaped twice**, and a quote the author
+     wrote lost.
+
+.. comp_req:: A command no tool can have is refused where it is written
+   :id: CREQ_PROJECT_REFUSES_FIXED_COMMAND
+   :derived_from: FEAT_TOOL_COMMAND_FIXED_REFUSED
+   :allocated_to: COMP_PROJECT_READER
+   :ears_pattern: unwanted
+   :statement: If a manifest's tool entry names a command for a read or write action or names arguments and no command, then Project reader shall refuse the manifest at that key naming the tool.
+
+   A read or write takes its path from its parameter and runs no command the
+   manifest could fix (``DEC_THREE_TOOL_ACTIONS``), and arguments with no
+   command have nothing to be handed to. Both are known from the manifest
+   alone, so both are refused when it is read, at the key, as an unknown
+   action is (``CREQ_PROJECT_REFUSES_TOOL_FAULTS``).
+
+   Failure modes:
+
+   - **A read tool's command run**, and the path a model gives becoming
+     shell.
+   - **Arguments without a command ignored**, and the author never told
+     that the tool runs what a model hands it.
+
+.. comp_req:: A fixed command leaving out a parameter of its node type is refused before the run
+   :id: CREQ_RUNNER_REFUSES_UNPASSED_PARAMETER
+   :derived_from: FEAT_TOOL_COMMAND_FIXED_REFUSED
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If a tool's manifest entry fixes its command and names no argument for a parameter its node type declares, then Runner shall refuse the run before any node runs naming the tool and the parameter.
+
+   Found with every other fault of the run's tools, before the record file
+   is taken, and reported by a check (``CREQ_RUNNER_CHECKS_TOOLS``). An
+   argument naming a parameter the node type does not declare is a
+   parameter the action takes and lacks
+   (``CREQ_RUNNER_REFUSES_UNGRANTED``); a fixed tool's node type needs no
+   ``command``.
+
+   Failure modes:
+
+   - **The parameter dropped at the step**: a model fills it in on every
+     call and the command never sees it.
+   - **Only the first fault named**, the person fixing the manifest one run
+     at a time.
+
+.. comp_req:: A fixed command is run with its step's named inputs as arguments
+   :id: CREQ_PERFORMER_RUNS_FIXED_COMMAND
+   :derived_from: FEAT_TOOL_COMMAND_FIXED
+   :allocated_to: COMP_TOOL_PERFORMER
+   :ears_pattern: event
+   :statement: When a step of a tool whose command is fixed is handed to it, Tool performer shall have that command run with the rendering of each named parameter's input as an argument in the order named and give back its exit status and output apart.
+
+   ``DEC_ARGUMENTS_NAMED_IN_ORDER``: the first name is ``$1``. The answer is
+   a run step's (``CREQ_PERFORMER_GIVES_STATUS_APART``). A step lacking an
+   input it names, or given one holding a NUL character, runs nothing and
+   is answered with text saying so (``CREQ_PERFORMER_FAILURE_AS_TEXT``).
+
+   Failure modes:
+
+   - **The inputs taken in the order the step holds them** rather than the
+     order named.
+   - **An input held as its first part only**, where a composed input
+     renders as its whole text.
+   - **A NUL character passed on**, which no argument can hold, and the
+     engine's refusal taken for the step's failure.
+
+.. comp_req:: A command's arguments are passed apart from its text
+   :id: CREQ_SANDBOX_ARGUMENTS_APART
+   :derived_from: FEAT_TOOL_COMMAND_FIXED
+   :allocated_to: COMP_SANDBOX
+   :ears_pattern: event
+   :statement: When a command is handed to it with arguments, Sandbox shall pass each argument to the container as a separate argument of the command and never as part of its text.
+
+   As a read's or a write's path is (``CREQ_SANDBOX_PATHS_AS_ARGUMENTS``,
+   ``DEC_PATHS_AS_ARGUMENTS``): positional arguments of ``sh -c``, after the
+   wrapper's own, so that a value holding a quote, a ``$`` or a backtick is
+   never read as shell (``EVD_FIXED_COMMAND_VALUES_LITERAL``).
+
+   Failure modes:
+
+   - **A value spliced into the command's text**, and a model's quote and
+     semicolon running a command of its own.
+   - **The arguments taken by the wrapper**, and the command handed the
+     wrapper's limits as ``$1``.
