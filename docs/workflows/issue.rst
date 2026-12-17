@@ -325,7 +325,7 @@ the local model, its stopgaps, and the flaws its runs have shown.
 
 .. flaw:: A step refused for its answer's form does its work again
    :id: FLAW_RETRY_DOES_THE_WORK_AGAIN
-   :flaw_status: open
+   :flaw_status: fixed
    :seen_in: EVD_RETRY_LOOKED_AGAIN_ON_ISSUE_2, EVD_RETRY_LOOKED_AGAIN_ON_A_FIXTURE
    :concerns: WORKFLOW_ISSUE
 
@@ -334,7 +334,9 @@ the local model, its stopgaps, and the flaws its runs have shown.
    task: it looks at the project again, works the answer out again, and
    often writes it too long again. The work it had done is thrown away for
    the answer's length or layout, and an answer cut at 600 characters can
-   lose the very part that was to be kept.
+   lose the very part that was to be kept. Fixed by asking it to say the
+   same again, shown the whole answer, without its instruction to look
+   (``DEC_RETRY_RESTATES_THE_ANSWER``).
 
 .. dec:: The first flaw to fix is the review putting right what was not broken
    :id: DEC_FIRST_TARGET_OF_THE_ISSUE_WORKFLOW

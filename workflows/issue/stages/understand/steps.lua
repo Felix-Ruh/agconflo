@@ -43,7 +43,8 @@ function steps.files()
     },
     question = "Which files hold the code that produces the behaviour the task is about? Only "
       .. "the files where that behaviour is decided, not every file that mentions it, and no "
-      .. "tests." .. LOOK,
+      .. "tests.",
+    look = LOOK,
   }
 end
 
@@ -53,7 +54,8 @@ function steps.how()
     limit = 700,
     facts = { { "The task", given.task }, { "The files that hold the code", given.files } },
     question = "How does the code produce, today, the behaviour the task describes? Name the "
-      .. "file, the function and the line that decide it, and say what they do." .. LOOK,
+      .. "file, the function and the line that decide it, and say what they do.",
+    look = LOOK,
   }
 end
 
@@ -85,7 +87,8 @@ function steps.users()
       { "The files that hold the code", given.files },
     },
     question = "Which other places in the project call, read or depend on the code that will "
-      .. "have to change, so that a change could alter what they do? Search for its names." .. LOOK,
+      .. "have to change, so that a change could alter what they do? Search for its names.",
+    look = LOOK,
   }
 end
 
@@ -103,7 +106,8 @@ function steps.tests()
     },
     question = "Which existing tests exercise the behaviour the task is about, or the code "
       .. "right around it? These are the tests a change could break, and the place new tests "
-      .. "will go beside." .. LOOK,
+      .. "will go beside.",
+    look = LOOK,
   }
 end
 
@@ -119,7 +123,8 @@ function steps.docs()
       { "The files that hold the code", given.files },
     },
     question = "Which documents, comments, usage messages or examples in the project describe "
-      .. "the behaviour the task is about, so that they have to be kept true when it changes?" .. LOOK,
+      .. "the behaviour the task is about, so that they have to be kept true when it changes?",
+    look = LOOK,
   }
 end
 

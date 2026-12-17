@@ -402,3 +402,20 @@ what the engine refused, and how the model's server can be set for it.
    2026-12-13 with the refused answer of ``EVD_RETRY_LOOKED_AGAIN_ON_ISSUE_2``,
    looked again 3 of 3 under the retry of today and 0 of 13 when asked to
    say the same again (Felix-Ruh/agconflo-issues#23).
+
+.. evd:: Against a stub model the retry held the whole refused answer and asked nothing of the tool
+   :id: EVD_RETRY_RESTATE_CHECKED
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: WORKFLOW_ISSUE
+   :observation: Run on lib/ask.lua against a stub model, a tool step's retry was one request holding its whole refused answer and the fault "an item was 650 characters long, longer than 400", without its look sentence or the earlier call.
+
+   One-step workflows through ``agconflo run``, the stub answering each
+   request with a scripted reply and keeping its body. A step without
+   ``look`` sent its first request byte for byte as the ``lib/ask.lua`` of
+   ``main`` at 6cd633f did, and failed after five unusable answers with
+   ``no usable answer after 5 tries`` and the last fault; its retry ended
+   "It holds what is needed." with nothing of looking. A refused edit of
+   more than 600 characters was shown again whole, its block included. The
+   same 20 checks run on the ``lib/ask.lua`` of ``main`` failed 10, the
+   whole answer among them.
