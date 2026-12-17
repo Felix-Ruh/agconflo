@@ -2543,6 +2543,143 @@ changed.
      names it twice as it then was, unchanged; the usage's ``specified_by``
      unchanged.
 
+.. dec:: Revised: tools share an environment by name within one run, not across an invocation
+   :id: DEC_CHANGE_TOOL_ENVIRONMENT_SHARED_BY_NAME
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_IMPACT_TOOL_ENVIRONMENT_SHARED_BY_NAME
+   :statement: Agconflo's requirements project shall state FEAT_TOOL_ENVIRONMENT_SHARED_BY_NAME of the tools of one run because its parent has a workflow name the environments of its own tools.
+
+   Old: "When steps of tools naming the same environment are performed within
+   one start or resume or answer, Agconflo shall let each see what the
+   others left outside the granted folders, and keep it from every tool
+   naming another environment." New: "When steps of tools naming one
+   environment are performed for one run within one start or resume or
+   answer, Agconflo shall let each see what the others left outside the
+   granted folders and keep it from tools of another environment or run."
+
+   Raised by Felix-Ruh/agconflo-issues#6, whose throwaway copies are made
+   for each run, with Felix-Ruh/agconflo-issues#31 as context. The
+   justification is the second: wrong against its own parent.
+   ``STKH_TOOL_ENVIRONMENT`` lets a workflow name the environment each of its
+   tools runs in, because "it knows what its tools do", and its reason for
+   sharing is a build and the tests of what it built, which that workflow
+   names together. A workflow invoked as a node is a run of its own whose
+   names its invoker never agreed to, and every tool naming no container
+   shares the default one, so the old statement had two workflows share
+   whatever their tools left by the accident of a name, neither able to keep
+   a tool of its own from the other's. The parent holds while the old
+   statement is false; the new one asks nothing the parent does not, and
+   reads the same had no copy ever been proposed.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_TOOL_ENVIRONMENT_SHARED_BY_NAME``):
+
+   - Up, ``STKH_TOOL_ENVIRONMENT``: the justification; unchanged.
+   - Down: ``CREQ_SANDBOX_CONTAINER_PER_NAME`` changes in its own record;
+     ``CREQ_PROJECT_READS_TOOL_ENVIRONMENT`` and
+     ``CREQ_RUNNER_STEPS_IN_THEIR_ENVIRONMENT`` unaffected, being about
+     names and images; ``ARCH_TOOL_ENVIRONMENT``'s body names a run's
+     containers and the release; ``IMPL_SANDBOX_MAKE`` finds a container by
+     its run and name, ``IMPL_RUNNER_TOOLS`` names the step's run,
+     ``IMPL_PROJECT_TOOL_ENVIRONMENT`` unchanged;
+     ``TEST_RUNNER_ENVIRONMENT_SHARED_END_TO_END``,
+     ``TEST_PROJECT_READS_TOOL_ENVIRONMENT``,
+     ``TEST_RUNNER_STEPS_IN_THEIR_ENVIRONMENT`` and
+     ``TEST_SANDBOX_WRAPPER_IN_ANOTHER_IMAGE`` hold within one run and are
+     run again, ``TEST_SANDBOX_CONTAINER_PER_NAME`` as its own record says;
+     ``USE_MANIFEST_TOOLS`` unaffected. New below it:
+     ``CREQ_RUNNER_STEPS_IN_THEIR_RUNS_CONTAINERS``,
+     ``CREQ_RUNNER_RELEASES_INVOKED`` and ``CREQ_SANDBOX_RELEASES_A_RUN``, with
+     ``TEST_RUNNER_INVOKED_TOOL_IN_ITS_OWN_ENVIRONMENT`` and
+     ``TEST_SANDBOX_RUNS_RELEASED_APART``.
+   - Sideways, the 62 requirements of the four components below it:
+     unaffected but ``CREQ_RUNNER_INVOKED_TOOLS``, revised in its own
+     record. ``FEAT_TOOL_WORKS_IN_ITS_ENVIRONMENT`` and
+     ``FEAT_TOOL_ENVIRONMENT_UNGRANTED_REFUSED``, sharing its architecture:
+     unaffected; two tools of different runs asking for one name
+     differently no longer share it, so nothing there is left to refuse.
+   - Text: no line names it.
+
+.. dec:: Revised: an invoked run's tools under the same grants and model map, its containers left to the environment's requirements
+   :id: DEC_CHANGE_RUNNER_INVOKED_TOOLS
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_IMPACT_RUNNER_INVOKED_TOOLS
+   :statement: Agconflo's requirements project shall state CREQ_RUNNER_INVOKED_TOOLS without naming the containers an invoked run's tools use because its parent asks nothing of them.
+
+   Old: "Runner shall perform the tool steps and invocations of an invoked
+   run as it performs its invoking run's, in the same containers under the
+   same grants and with the same model map." New: "Runner shall perform the
+   tool steps and invocations of an invoked run as it performs its invoking
+   run's, under the same grants and with the same model map."
+
+   Raised by ``DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN``, which supersedes
+   the decision the old clause carried out. The justification is the second:
+   wrong against its own parent, by claiming more than it needs.
+   ``FEAT_INVOKED_PERFORMED`` asks that a step a workflow performs be
+   performed by running that workflow and continued with its result, and
+   says how arguments are filled and what crosses are decisions; it holds
+   whichever containers an invoked run's tools use. The clause was the
+   mechanism of its day written into the statement, the surplus a later
+   feature collides with. Where a step is performed is now said by
+   ``CREQ_RUNNER_STEPS_IN_THEIR_RUNS_CONTAINERS``, derived from the
+   environment's feature, where it belongs.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_RUNNER_INVOKED_TOOLS``):
+
+   - Up, ``FEAT_INVOKED_PERFORMED`` and ``STKH_WORKFLOW_AS_NODE``: the
+     justification; unchanged.
+   - Down: ``IMPL_RUNNER_TOOLS`` performs as before for the same grants and
+     map, naming the step's run; ``TEST_RUNNER_INVOKED_TOOL_STEPS`` changes,
+     asserting the step's run and the release where it asserted one
+     container, its run run again; ``USE_MANIFEST_WORKFLOWS`` unaffected,
+     saying nothing of containers.
+   - Sideways, the 31 requirements of the runner: unaffected, none naming an
+     invoked run's containers.
+   - Text: the marker in ``runner.rs`` names it, unchanged; the usage's
+     ``specified_by`` unchanged.
+
+.. dec:: Revised: a step is performed in the container of its name made for its run
+   :id: DEC_CHANGE_SANDBOX_CONTAINER_PER_NAME
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_IMPACT_SANDBOX_CONTAINER_PER_NAME
+   :statement: Agconflo's requirements project shall state CREQ_SANDBOX_CONTAINER_PER_NAME of the container of a name made for the step's run because its parent shares an environment within one run.
+
+   Old: "When a step is asked for in a container name and image, Sandbox
+   shall perform it in the one container of that name it has made, making it
+   from that image at the first such step." New: "When a step is asked for
+   in a container name and image for a run, Sandbox shall perform it in the
+   one container of that name it has made for that run, making it from that
+   image at the first such step."
+
+   Raised by the revision of its parent in
+   ``DEC_CHANGE_TOOL_ENVIRONMENT_SHARED_BY_NAME``. The justification is the
+   first: its parent changed. ``FEAT_TOOL_WORKS_IN_ITS_ENVIRONMENT``, its
+   other parent, holds as it did and is now met where it was not: an invoked
+   tool naming another image ran in its invoker's
+   (``EVD_INVOKED_TOOL_RAN_IN_ITS_INVOKERS_IMAGE``).
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_SANDBOX_CONTAINER_PER_NAME``):
+
+   - Up: the parent's record; ``STKH_TOOL_ENVIRONMENT`` unchanged.
+   - Down: ``IMPL_SANDBOX_MAKE`` finds and names a container by its run and
+     name; ``TEST_SANDBOX_CONTAINER_PER_NAME`` and
+     ``TEST_SANDBOX_WRAPPER_IN_ANOTHER_IMAGE`` hold for one run, given the
+     run in their environments, and are run again;
+     ``TEST_SANDBOX_RUNS_RELEASED_APART`` is new for two runs;
+     ``USE_MANIFEST_TOOLS`` unaffected.
+   - Sideways, the 21 other requirements of the sandbox: unaffected but
+     ``CREQ_SANDBOX_ENGINE_BESIDE``, whose engine is named by the run's
+     eight digits, now the container's own run's, which its body already
+     reads as, and ``CREQ_SANDBOX_REMOVED_AT_THE_END`` and
+     ``CREQ_SANDBOX_ENGINE_REMOVED``, which hold: what a released run had is
+     gone before the call stops. ``CREQ_SANDBOX_RELEASES_A_RUN`` is new.
+   - Text: the marker in ``sandbox.rs`` names it, its title now naming the
+     run; the usage's ``specified_by`` unchanged.
+
 .. dec:: Restated: a tool's step is answered with what the tool performer gave
    :id: DEC_CHANGE_RUNNER_PERFORMS_TOOLS
    :dec_status: accepted

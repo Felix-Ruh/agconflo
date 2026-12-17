@@ -177,7 +177,7 @@ budget as the valve against recursion.
    :supported_by: EVD_AGCONFLO_RUN_ENDED_AT_THE_BUDGET
    :statement: Agconflo shall start an invoked run with no budget where its invoking run has none, and otherwise with what that run has left or its own manifest's budget when smaller, counting what it spent against the invoking run's.
 
-   One model mapping serves the whole tree (``DEC_ONE_GRANT_FOR_AN_INVOCATION``),
+   One model mapping serves the whole tree (``DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN``),
    and whether a run is held to a budget follows from the mapping alone
    (``DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT``), so the tree is held to one or to
    none as a whole. Where it is held, everything
@@ -216,7 +216,7 @@ budget as the valve against recursion.
 
 .. dec:: One set of grants and one model mapping serve every workflow a run invokes
    :id: DEC_ONE_GRANT_FOR_AN_INVOCATION
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-12
    :statement: Agconflo shall perform the tools of every workflow a run invokes within the grants and the containers of the run a person asked for, and call their models through that run's model mapping.
 
@@ -232,3 +232,62 @@ budget as the valve against recursion.
    machine's and the person's, not the workflow's (``DEC_GRANTS_IN_A_FILE_OF_THEIR_OWN``),
    so a workflow invoked from another would ask a second time for what the
    person already gave.
+
+   Superseded by ``DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN``, which keeps its
+   grants and its model mapping and gives an invoked run containers of its own.
+
+.. dec:: An invoked run's tools run in containers of its own, under the grants and the model mapping of the run asked for
+   :id: DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supersedes: DEC_ONE_GRANT_FOR_AN_INVOCATION
+   :supported_by: EVD_INVOKED_TOOL_RAN_IN_ITS_INVOKERS_IMAGE, EVD_NO_MANIFEST_INVOKES_A_WORKFLOW, EVD_ENGINE_COST_PER_CONTAINER
+   :statement: Agconflo shall perform the tools of every workflow a run invokes within the grants of the run a person asked for and in containers of the invoked run's own, and call their models through that run's model mapping.
+
+   The grants and the model mapping are those of the run asked for, as
+   ``DEC_ONE_GRANT_FOR_AN_INVOCATION`` decided and for its reasons: the
+   person granting is the one asking for the run
+   (``FEAT_TOOL_GRANTED_BY_THE_PERSON``), an invoked workflow's tools are
+   checked against those grants before anything runs, and grants or a model
+   mapping per manifest would have a workflow invoked from another ask a
+   second time for what the person already gave.
+
+   The containers are each run's own: the run asked for and each run a step
+   invokes have one container per name their tools use
+   (``DEC_ONE_CONTAINER_PER_NAME``), and an invoked run's are removed when it
+   returns to the step that invoked it. The grounds:
+
+   - Sharing by name ran an invoked workflow's tool in its invoker's
+     container and image, the one its own manifest named never made, and no
+     check saw it (``EVD_INVOKED_TOOL_RAN_IN_ITS_INVOKERS_IMAGE``).
+   - ``STKH_TOOL_ENVIRONMENT`` has a workflow name the environment of its own
+     tools because it knows what they do, and every tool naming no container
+     shares the default one: two workflows that never agreed on a name shared
+     a container as soon as one invoked the other.
+   - The superseded decision weighed grants and model mappings per manifest
+     and nothing about containers, and rested on no evidence.
+   - No manifest in the repository invokes a workflow
+     (``EVD_NO_MANIFEST_INVOKES_A_WORKFLOW``), so nothing relied on the
+     sharing; what crosses an invocation is otherwise its parameters and its
+     one output (``DEC_TEXT_ACROSS_AN_INVOCATION``).
+   - Several experiments a workflow invokes, each working on a throwaway copy
+     of a folder, must not disturb each other
+     (Felix-Ruh/agconflo-issues#6), which one copy shared by name through a
+     whole call would break.
+
+   It costs a container start for each invoked run that has a tool step,
+   and the start of its Docker engine where the grants give one: 6.4 s for
+   the issue workflow's profile on Agconflo (``EVD_ENGINE_COST_PER_CONTAINER``),
+   which that workflow pays today for each stage, every stage being a run of
+   its own.
+
+   Sharing only where the name, the image and what the tool sees of the
+   folders all agree, with containers per run only for copies, was the first
+   alternative: it keeps the letter of the sharing and fixes the defect, at
+   the price of two lifetimes and more code. Refusing a container name used
+   two ways anywhere in a tree was the second: it refuses invoking any
+   reusable workflow whose default container its invoker uses differently,
+   against ``STKH_WORKFLOW_AS_NODE``. Keeping the sharing by name was the
+   third, and leaves the defect. Chosen on this evidence on 2026-12-17; it
+   changes a behaviour decided on purpose on 2026-12-12, which the maintainer
+   is told of before it is merged.

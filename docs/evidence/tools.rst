@@ -753,6 +753,23 @@ feature, which ``EVD_TOOLS_LIVE_RUN`` records; its project needed no package.
    on a network that joins it to one container alone
    (``DEC_ENGINE_BESIDE_EACH_CONTAINER``).
 
+.. evd:: A Docker engine holding the issue workflow's three images took 6.4 s to make
+   :id: EVD_ENGINE_COST_PER_CONTAINER
+   :concerns: TOOL_DOCKER
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: An engine beside a container as the sandbox makes one, under Sysbox, answered after 1.9 s and held alpine, python and docker:dind after 0.25 s, 1.6 s and 2.6 s more: 6.4 s in all.
+
+   A shell script doing what the sandbox does for a container whose grants
+   give an engine: an internal network, a volume in memory for ``/tmp``, the
+   pinned ``docker:dind`` 29.10.2 created under ``sysbox-runc`` as
+   ``dockerd --host=unix:///var/run/docker.sock --host=tcp://0.0.0.0:2375
+   --tls=false``, started, asked ``docker info`` every quarter second, then
+   each image of the issue workflow's profile for Agconflo saved and loaded
+   into it in turn: alpine (14 MB), python (176 MB) and docker:dind
+   (442 MB). Run once, on 4 cores of a machine shared with other work. Every
+   container, network and volume it made was removed after.
+
 .. evd:: A run step's output composed of its status line and its output renders as the one text did
    :id: EVD_RUN_PARTS_RENDER_AS_BEFORE
    :concerns: TOOL_DOCKER, TOOL_NEXTEST
@@ -777,3 +794,40 @@ feature, which ``EVD_TOOLS_LIVE_RUN`` records; its project needed no package.
    With the composition taken out again, a script reading the status line's
    parts failed with "attempt to index a nil value (local 'line')", and the
    test of the stub's message still passed.
+
+.. evd:: A root copier with three capabilities copied a clone into a volume exactly in 342 ms
+   :id: EVD_COPY_BY_A_ROOT_COPIER
+   :concerns: TOOL_DOCKER
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: A root copier with only CHOWN, DAC_OVERRIDE and FOWNER, no network and the folder read-only copied a 119 MB clone into a volume in 342 ms, owners, modes and links kept; a copier as the person skipped an unreadable file.
+
+   The copier was a container of the pinned alpine running ``cp -a /from/.
+   /to/`` into an empty volume. The copy kept a mode-000 file unreadable to
+   the step and the copy's root owned by the person. A copier as the person
+   after a root chown took 552 to 858 ms and skipped the unreadable file;
+   ``docker cp -a`` took 181 ms but left the copy's root owned by root, where
+   the step could not add a file.
+
+   On the development machine, Docker's root on btrfs on one disk and the
+   clone on btrfs on another, so the volume is a real copy, not a reflink.
+   The same copier in the pinned python image, GNU cp where alpine's is
+   busybox's, gave the same copy. The clone held 536 entries, most of the
+   bytes the two tool binaries a profile copies into it. Copying the folder
+   itself into ``/work`` was refused by Docker on a read-only root. The
+   step then wrote a file at the copy's root in each case but ``docker
+   cp``'s ("touch: project/probe_x: Permission denied").
+
+.. evd:: A container a step's Docker engine started read and wrote the step's copy and the folder stayed as it was
+   :id: EVD_COPY_SEEN_BY_THE_ENGINE
+   :concerns: TOOL_DOCKER
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: A container a step's Docker engine started under Sysbox read and wrote the step's copy volume, its file owned by 0:0 as the step saw it; the folder was unchanged, and removing the volume removed all of it.
+
+   The copy volume was mounted at ``/work/project`` in the step's container
+   and in its engine; the container the engine started was given it with
+   ``-v /work/project:/p`` and wrote ``inner.txt``. A shell script did what
+   the sandbox does for a container whose grants give an engine, with the
+   copy made by the copier of ``EVD_COPY_BY_A_ROOT_COPIER`` first. Run once;
+   every container, network and volume it made was removed after.

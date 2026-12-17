@@ -43,6 +43,10 @@ the local model, its stopgaps, and the flaws its runs have shown.
    change taken out alone with the checks run, which must fail; the checks on
    the final state, which must pass; and ``message`` (3), after which the
    clone's commits become one whose message ends with what the run measured.
+   How a stage's shell sees the project is its manifest's
+   (``DEC_TOOL_NAMES_ITS_FOLDERS``), under one grants file making it
+   writable: ``understand`` and ``plan`` read it, ``check`` and the checks'
+   runs work on a copy their run throws away, and ``edit`` changes it.
 
    Run once per machine, and again when the pinned toolchain or
    ``Cargo.lock`` changes: ``cargo build``, then ``sh
@@ -129,14 +133,6 @@ the local model, its stopgaps, and the flaws its runs have shown.
 
    Where the graph should branch, ``shows.lua`` answers "unclear" without
    asking when the command broke down.
-
-.. stopgap:: Throwaway copies made by the script
-   :id: STOPGAP_THROWAWAY_COPIES_BY_THE_SCRIPT
-   :concerns: WORKFLOW_ISSUE
-   :removed_by: Felix-Ruh/agconflo-issues#6
-
-   ``run.sh`` copies the project for each check and throws the copy away, and
-   keeps a grants file of its own for the stages that only read.
 
 .. stopgap:: Exit statuses read out of text
    :id: STOPGAP_EXIT_STATUS_FROM_TEXT

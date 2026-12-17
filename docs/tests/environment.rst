@@ -103,6 +103,26 @@ image each step was asked in. No case reaches the network or a provider.
    Catches: every step in one container, a container made at every step, a
    killed run's container of the same name left.
 
+.. test_case:: Two runs' containers of one name are apart and released apart
+   :id: TEST_SANDBOX_RUNS_RELEASED_APART
+   :verifies: CREQ_SANDBOX_CONTAINER_PER_NAME, CREQ_SANDBOX_RELEASES_A_RUN
+   :test_kind: positive
+   :coverage: full
+
+   With Docker, one sandbox asked for the container ``tools`` of the run it
+   was made for and of an invoked run's record file: a file the first writes
+   in ``/tmp`` the second does not see, and the two are named apart, each by
+   its own run's eight digits. Released, the invoked run's container is gone
+   and the other still answers with its file; asked again, the invoked run's
+   is made anew, empty. Then two runs' containers ``build`` with a Docker
+   engine each, both alive at once and both answering; released, the invoked
+   run's container, engine, network and volume are gone and the other's
+   remain and answer. Dropping the sandbox removes the rest.
+
+   Catches: a container of the name made for another run used, the invoking
+   run's container removed, an engine, network or volume of the released run
+   left, two runs' engines of one name refused for their names.
+
 .. test_case:: The wrapper keeps its statuses, limits and cleanup in the Python image
    :id: TEST_SANDBOX_WRAPPER_IN_ANOTHER_IMAGE
    :verifies: CREQ_SANDBOX_CONTAINER_PER_NAME
@@ -252,6 +272,161 @@ image each step was asked in. No case reaches the network or a provider.
    pinned image. ``make`` writes a file in ``/tmp``; ``use`` reads it; ``peek``
    finds none. Once the run awaits its person, no container carries its
    label.
+
+.. test_case:: An invoked workflow's tool runs in its own environment, apart from its invoker's of the same name
+   :id: TEST_RUNNER_INVOKED_TOOL_IN_ITS_OWN_ENVIRONMENT
+   :verifies: FEAT_TOOL_ENVIRONMENT_SHARED_BY_NAME, FEAT_TOOL_WORKS_IN_ITS_ENVIRONMENT, CREQ_RUNNER_STEPS_IN_THEIR_RUNS_CONTAINERS
+   :test_kind: positive
+   :coverage: partial
+
+   With Docker, the shape of ``EVD_INVOKED_TOOL_RAN_IN_ITS_INVOKERS_IMAGE``:
+   a workflow whose tool names the container ``c`` in the pinned image
+   writes a file in ``/tmp``, then a step another workflow performs whose one
+   tool names ``c`` with the Python image reads that file and runs
+   ``python3``. It finds no file and prints 42, and once the run completes no
+   container carries its label. Against the sandbox finding containers by
+   name alone it finds the file and no ``python3``.
+
+   Catches: an invoked run's step in its invoker's container of the same
+   name, its image and its leftovers (Felix-Ruh/agconflo-issues#31).
+
+.. test_case:: One run holds a tool that cannot change a granted folder and one that can
+   :id: TEST_RUNNER_VIEWS_END_TO_END
+   :verifies: FEAT_TOOL_FOLDER_KEPT_READ_ONLY, FEAT_TOOL_FOLDER_COPIED
+   :test_kind: positive
+   :coverage: full
+
+   With Docker: a folder granted writable, a tool ``look`` naming it
+   read-only and a tool ``make`` naming nothing, in one run. ``look`` reads
+   the seed file and its write is refused, "Read-only file system"; ``make``
+   writes its file. A third tool, ``try``, naming a copy of it, writes a file
+   and appends to the seed in its copy and reads both back. On the host
+   ``made.txt`` is there, ``look.txt`` and ``try.txt`` are not, and the seed
+   is unchanged. Against c026ca7 the manifest is refused; with the mount or
+   the runner's views reverted, ``look.txt`` is written, and with the copy
+   mounted as granted, ``try.txt`` is.
+
+   Catches: the views read and not handed on, the folder mounted writable as
+   granted, a copy that is the folder.
+
+.. test_case:: A manifest gives each tool the views of the folders its entry names
+   :id: TEST_PROJECT_READS_TOOL_FOLDERS
+   :verifies: CREQ_PROJECT_READS_TOOL_FOLDERS
+   :test_kind: positive
+   :coverage: full
+
+   A tool naming two folders read-only gives both; a tool written as a
+   string, and one with an empty ``folders``, give none. A tool naming a
+   copy of one folder and the other read-only gives both views.
+
+   Catches: the views dropped, a tool naming none given a view.
+
+.. test_case:: A view there is none of, or two views in one container, are refused at the tool
+   :id: TEST_PROJECT_TOOL_FOLDER_FAULTS_REFUSED
+   :verifies: CREQ_PROJECT_REFUSES_FOLDER_FAULTS
+   :test_kind: error_path
+   :coverage: full
+
+   The views ``read_only``, ``rw``, ``write``, ``READ-ONLY`` and the empty
+   one are each refused naming the tool, the folder and the view, at the
+   tool's line; ``folders`` given a number, a string, a table holding a
+   number and one holding a list are refused as the wrong kind under
+   ``tools.exec.folders``. Two tools of one container, one naming a view
+   and one none, are refused at the second, and so are two naming different
+   folders read-only, and one naming a view and no container beside a tool
+   naming neither, the two then sharing ``tools``. Two tools of one container
+   naming the same view are read - the control.
+
+   Catches: a misspelt view read as none, two views in one container
+   accepted.
+
+.. test_case:: Each step's container sees the folders as its tool names them
+   :id: TEST_RUNNER_STEPS_IN_THEIR_FOLDERS
+   :verifies: CREQ_RUNNER_STEPS_IN_THEIR_FOLDERS
+   :test_kind: positive
+   :coverage: full
+
+   With the stand-in: a tool naming a folder read-only in the container
+   ``look`` and one naming nothing. The first step is asked for with that
+   view and the second with none.
+
+   Catches: the views read and not handed on.
+
+.. test_case:: A tool naming a folder the grants do not grant refuses the run
+   :id: TEST_RUNNER_REFUSES_UNGRANTED_FOLDER
+   :verifies: CREQ_RUNNER_REFUSES_UNGRANTED_FOLDER, CREQ_RUNNER_REFUSES_UNGRANTED_COPY
+   :test_kind: error_path
+   :coverage: full
+
+   Two tools naming folders the grants lack, one beside a folder they grant:
+   the start is refused naming each tool and folder, "the tool fetch names
+   the folder notes, which the grants do not grant", with no step asked
+   for, no record file and no lock taken; a check reports the same two. A
+   copy of the folder they grant read-only is refused with them, "the tool
+   exec works on a copy of the folder project, which the grants do not make
+   writable", and reported by the check too. A read-only view of a folder
+   granted read-only starts, and so does a copy of one granted writable -
+   the controls.
+
+   Catches: a view of a folder nobody granted ignored, only the first such
+   tool named, a copy of a read-only grant made.
+
+.. test_case:: A folder a container's tool names read-only is read-only there and in its engine
+   :id: TEST_SANDBOX_READ_ONLY_VIEW
+   :verifies: CREQ_SANDBOX_FOLDER_READ_ONLY
+   :test_kind: positive
+   :coverage: full
+
+   With Docker, a folder granted writable: in the container ``look``, whose
+   tool names it read-only, the seed file reads and a write fails, "Read-only
+   file system"; in ``make`` a write succeeds; their mounts list the folder
+   read-only and writable. With a Docker engine, a container the read-only
+   container's engine starts cannot write the folder either.
+
+   Catches: the folder mounted writable as granted, the folder read-only in
+   the container and writable in its engine.
+
+.. test_case:: A folder a container's tool names a copy of is a copy of its run's own there and in its engine
+   :id: TEST_SANDBOX_COPY_VIEW
+   :verifies: CREQ_SANDBOX_FOLDER_COPY, CREQ_SANDBOX_COPIER_CONFINED
+   :test_kind: positive
+   :coverage: partial
+
+   With Docker, a folder granted writable holding a seed file, a file in a
+   subfolder, an executable, a file of mode 000 and a link; a killed run's
+   copy volume of the same name holding a stale file. In the container
+   ``try``, whose tool names a copy: the files read, the link is a link, the
+   mode-000 file stays unreadable, the stale file is gone, and the folder's,
+   the executable's and the unreadable file's owners and modes are the
+   host's; the step writes a file, appends to the seed and deletes the
+   subfolder's file. The next step of the run finds its changes; a step of
+   another run in a container of the same name finds a fresh copy. On the
+   host nothing changed. The copy is the only mount, writable; both runs'
+   copies are labelled with the run, the other run's release removes its
+   copy alone, and the drop removes the rest. With a Docker engine, a
+   container the engine starts reads the copy and writes into it, and the
+   folder stays as it was.
+
+   Partial for the copier's confinement: what it keeps (owners, modes, an
+   unreadable file) is seen; its network and root are not.
+
+   Catches: the folder mounted as granted; one copy for every run; owners
+   or modes lost; a copy left after its run; a killed run's copy reused;
+   the copy in the container and the folder in its engine.
+
+.. test_case:: A copy that cannot be made is the engine's failure, with nothing left
+   :id: TEST_SANDBOX_COPY_FAILURE_REPORTED
+   :verifies: CREQ_SANDBOX_COPY_FAILURE
+   :test_kind: error_path
+   :coverage: full
+
+   With Docker, the pinned alpine with ``/bin/cp`` removed as the tool's
+   image and a copy of a writable folder: the step is not performed and the
+   engine's failure begins "the folder w could not be copied: " and names
+   ``cp``; no container, network or volume labelled with the run is left,
+   and the folder is unchanged.
+
+   Catches: the step performed on an empty copy, a half-made volume left.
 
 .. test_case:: A tool's environment the grants do not allow is refused before the run
    :id: TEST_COMMAND_ENVIRONMENT_UNGRANTED_REFUSED

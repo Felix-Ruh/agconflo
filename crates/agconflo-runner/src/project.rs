@@ -42,7 +42,7 @@ use agconflo_core::{
 };
 use agconflo_lua::{Behaviours, Limits};
 
-use crate::grants::{Action, pinned};
+use crate::grants::{Action, View, pinned};
 use crate::text::{FileFault, KeyFault, Place, Toml, path, read_text};
 
 /// Everything a manifest names, read: the workflow with every node type its
@@ -327,8 +327,8 @@ impl fmt::Display for Mismatched {
     }
 }
 
-/// One tool: the node type it performs, its action, the image it names and
-/// the container it runs in.
+/// One tool: the node type it performs, its action, the image it names, the
+/// container it runs in, and how it sees each granted folder it names.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Tool {
     /// The node type it performs.
@@ -339,6 +339,9 @@ pub struct Tool {
     pub image: Option<String>,
     /// The container it runs in, shared with every tool naming the same.
     pub container: String,
+    /// Each granted folder it names by its name, with how it sees it; one it
+    /// does not name it sees as granted.
+    pub folders: BTreeMap<String, View>,
 }
 
 /// The container a tool naming none runs in.
@@ -427,6 +430,29 @@ pub enum ProjectFault {
         /// The container they share.
         container: String,
     },
+    /// The manifest gives a tool's folder a view there is none of.
+    View {
+        /// Where the view is named.
+        place: Place,
+        /// The tool's node type.
+        node_type: String,
+        /// The folder.
+        folder: String,
+        /// The view, as the manifest names it.
+        view: String,
+    },
+    /// The manifest gives two tools one container and different views of the
+    /// granted folders.
+    TwoViews {
+        /// Where the second tool's node type is named.
+        place: Place,
+        /// The second tool's node type.
+        node_type: String,
+        /// The first tool's node type.
+        first: String,
+        /// The container they share.
+        container: String,
+    },
     /// The manifest names one node type as performed in two ways.
     PerformedTwice {
         /// Where the node type is named the second way.
@@ -490,6 +516,24 @@ impl fmt::Display for ProjectFault {
             } => write!(
                 f,
                 "{place}: the tool {node_type} runs in the container {container} with another image than the tool {first}; a container has one image, so name a container of its own for it"
+            ),
+            Self::View {
+                place,
+                node_type,
+                folder,
+                view,
+            } => write!(
+                f,
+                "{place}: the tool {node_type} gives the folder {folder} the view {view:?}, which is none; the views a tool may give a granted folder are \"read-only\" and \"copy\""
+            ),
+            Self::TwoViews {
+                place,
+                node_type,
+                first,
+                container,
+            } => write!(
+                f,
+                "{place}: the tool {node_type} runs in the container {container} seeing the granted folders otherwise than the tool {first}; a container sees them one way, so name a container of its own for it"
             ),
             Self::PerformedTwice {
                 place,
@@ -856,6 +900,16 @@ fn tools(manifest: &Manifest) -> Result<Vec<Tool>, ProjectFault> {
                 node_type: written.node_type.clone(),
                 action: written.action.clone(),
             })?;
+            let mut folders = BTreeMap::new();
+            for (folder, view, place) in &written.folders {
+                let named = View::named(view).ok_or_else(|| ProjectFault::View {
+                    place: place.clone(),
+                    node_type: written.node_type.clone(),
+                    folder: folder.clone(),
+                    view: view.clone(),
+                })?;
+                folders.insert(folder.clone(), named);
+            }
             Ok(Tool {
                 node_type: written.node_type.clone(),
                 action,
@@ -865,6 +919,7 @@ fn tools(manifest: &Manifest) -> Result<Vec<Tool>, ProjectFault> {
                     .as_ref()
                     .map_or(SHARED_CONTAINER, |(container, _)| container)
                     .to_owned(),
+                folders,
             })
         })
         .collect::<Result<Vec<_>, ProjectFault>>()?;
@@ -874,10 +929,10 @@ fn tools(manifest: &Manifest) -> Result<Vec<Tool>, ProjectFault> {
 
 /// Nothing, or the first tool whose environment the manifest names wrongly:
 /// an image not pinned, a container name malformed, or a container another
-/// tool gave another image, compared as written.
-// @Each tool's image pinned and container well named and one image to a container,IMPL_PROJECT_TOOL_ENVIRONMENT,impl,[CREQ_PROJECT_READS_TOOL_ENVIRONMENT, CREQ_PROJECT_REFUSES_ENVIRONMENT_FAULTS],[DEC_TOOL_NAMES_ITS_ENVIRONMENT, DEC_ONE_CONTAINER_PER_NAME, DEC_IMAGE_BY_DIGEST_NEVER_PULLED]
+/// tool gave another image, compared as written, or other views.
+// @Each tool's image pinned and container well named and one image and one view to a container,IMPL_PROJECT_TOOL_ENVIRONMENT,impl,[CREQ_PROJECT_READS_TOOL_ENVIRONMENT, CREQ_PROJECT_REFUSES_ENVIRONMENT_FAULTS, CREQ_PROJECT_READS_TOOL_FOLDERS, CREQ_PROJECT_REFUSES_FOLDER_FAULTS],[DEC_TOOL_NAMES_ITS_ENVIRONMENT, DEC_ONE_CONTAINER_PER_NAME, DEC_IMAGE_BY_DIGEST_NEVER_PULLED, DEC_TOOL_NAMES_ITS_FOLDERS]
 fn environments(manifest: &Manifest, tools: &[Tool]) -> Result<(), ProjectFault> {
-    let mut containers: Vec<(&str, Option<&str>, &str)> = Vec::new();
+    let mut containers: Vec<&Tool> = Vec::new();
     for (written, tool) in manifest.tools.iter().zip(tools) {
         if let Some((image, place)) = &written.image
             && !pinned(image)
@@ -897,21 +952,28 @@ fn environments(manifest: &Manifest, tools: &[Tool]) -> Result<(), ProjectFault>
                 container: container.clone(),
             });
         }
-        let image = tool.image.as_deref();
         match containers
             .iter()
-            .find(|(container, _, _)| *container == tool.container)
+            .find(|first| first.container == tool.container)
         {
-            Some((_, first_image, first)) if *first_image != image => {
+            Some(first) if first.image != tool.image => {
                 return Err(ProjectFault::TwoImages {
                     place: written.named.clone(),
                     node_type: tool.node_type.clone(),
-                    first: (*first).to_owned(),
+                    first: first.node_type.clone(),
+                    container: tool.container.clone(),
+                });
+            }
+            Some(first) if first.folders != tool.folders => {
+                return Err(ProjectFault::TwoViews {
+                    place: written.named.clone(),
+                    node_type: tool.node_type.clone(),
+                    first: first.node_type.clone(),
                     container: tool.container.clone(),
                 });
             }
             Some(_) => {}
-            None => containers.push((&tool.container, image, &tool.node_type)),
+            None => containers.push(tool),
         }
     }
     Ok(())
@@ -929,13 +991,15 @@ fn well_named(container: &str) -> bool {
 }
 
 /// A tool as a manifest writes it: its node type and where it is named, its
-/// action, and the image and container it names with where each is named.
+/// action, the image and container it names with where each is named, and
+/// each folder it names with its view and where that is named.
 struct WrittenTool {
     node_type: String,
     named: Place,
     action: String,
     image: Option<(String, Place)>,
     container: Option<(String, Place)>,
+    folders: Vec<(String, String, Place)>,
 }
 
 /// A manifest's values, with its paths as it writes them, and where it names
@@ -1079,7 +1143,7 @@ impl Manifest {
 }
 
 /// The tool `node_type`, whose entry of `table` is `item`: its action as a
-/// string, or a table of its action, image and container.
+/// string, or a table of its action, image, container and folders.
 fn written_tool(
     toml: &Toml<'_>,
     table: &dyn toml_edit::TableLike,
@@ -1095,6 +1159,7 @@ fn written_tool(
             action: action.to_owned(),
             image: None,
             container: None,
+            folders: Vec::new(),
         });
     }
     let entry = toml.table(item, &key).map_err(|(place, _)| {
@@ -1107,10 +1172,19 @@ fn written_tool(
             },
         )
     })?;
-    toml.only(entry, &key, &["action", "image", "container"])?;
+    toml.only(entry, &key, &["action", "image", "container", "folders"])?;
     let action = toml
         .string(toml.needed(entry, &key, "action")?, &path(&key, "action"))?
         .to_owned();
+    let mut folders = Vec::new();
+    if let Some(item) = entry.get("folders") {
+        let under = path(&key, "folders");
+        let views = toml.table(item, &under)?;
+        for (folder, item) in views.iter() {
+            let view = toml.string(item, &path(&under, folder))?;
+            folders.push((folder.to_owned(), view.to_owned(), toml.place(item.span())));
+        }
+    }
     let optional = |name: &str| -> Result<Option<(String, Place)>, (Place, KeyFault)> {
         entry
             .get(name)
@@ -1126,6 +1200,7 @@ fn written_tool(
         action,
         image: optional("image")?,
         container: optional("container")?,
+        folders,
     })
 }
 
@@ -1645,6 +1720,7 @@ fn reads_tools() {
         action,
         image: None,
         container: SHARED_CONTAINER.to_owned(),
+        folders: BTreeMap::new(),
     };
     assert_eq!(
         project.tools(),
@@ -1880,6 +1956,148 @@ fn environment_faults_refused() {
         &format!("{{ action = \"run\", container = \"build\", image = \"{python}\" }}"),
     )
     .expect("one image in one container is read");
+}
+
+#[cfg(test)]
+#[test]
+fn reads_tool_folders() {
+    let scratch = Scratch::new("reads_tool_folders");
+    let manifest = with_tools(
+        &scratch,
+        "fetch = { action = \"read\", container = \"look\", folders = { project = \"read-only\", notes = \"read-only\" } }\nsave = \"write\"\nexec = { action = \"run\", folders = {} }\n",
+        "",
+    );
+
+    let project = read_project(&manifest).expect("the project reads");
+
+    let views = |node_type: &str| project.tool(node_type).map(|tool| tool.folders.clone());
+    assert_eq!(
+        views("fetch"),
+        Some(BTreeMap::from([
+            ("notes".to_owned(), View::ReadOnly),
+            ("project".to_owned(), View::ReadOnly),
+        ]))
+    );
+    assert_eq!(views("save"), Some(BTreeMap::new()));
+    assert_eq!(views("exec"), Some(BTreeMap::new()));
+
+    let manifest = with_tools(
+        &scratch,
+        "fetch = \"read\"\nsave = \"write\"\nexec = { action = \"run\", container = \"try\", folders = { project = \"copy\", notes = \"read-only\" } }\n",
+        "",
+    );
+    let project = read_project(&manifest).expect("the project reads");
+    assert_eq!(
+        project.tool("exec").map(|tool| tool.folders.clone()),
+        Some(BTreeMap::from([
+            ("notes".to_owned(), View::ReadOnly),
+            ("project".to_owned(), View::Copy),
+        ]))
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn tool_folder_faults_refused() {
+    let scratch = Scratch::new("tool_folder_faults_refused");
+    let line = |text: &str| {
+        std::fs::read_to_string(scratch.path("manifest.toml"))
+            .expect("the manifest")
+            .lines()
+            .position(|line| line.starts_with(text))
+            .expect("the line")
+            + 1
+    };
+    let read = |fetch: &str, exec: &str| {
+        let manifest = with_tools(
+            &scratch,
+            &format!("fetch = {fetch}\nsave = \"write\"\nexec = {exec}\n"),
+            "",
+        );
+        read_project(&manifest)
+    };
+
+    for view in ["read_only", "rw", "write", "READ-ONLY", ""] {
+        match read(
+            "\"read\"",
+            &format!(
+                "{{ action = \"run\", container = \"x\", folders = {{ project = \"{view}\" }} }}"
+            ),
+        ) {
+            Err(ProjectFault::View {
+                place,
+                node_type,
+                folder,
+                view: named,
+            }) => {
+                assert_eq!(
+                    (node_type.as_str(), folder.as_str(), named.as_str()),
+                    ("exec", "project", view)
+                );
+                assert_eq!(place.line, line("exec ="));
+            }
+            other => panic!("expected the view {view:?} refused, got {other:?}"),
+        }
+    }
+    for folders in [
+        "1",
+        "\"read-only\"",
+        "{ project = 1 }",
+        "{ project = [\"read-only\"] }",
+    ] {
+        match read(
+            "\"read\"",
+            &format!("{{ action = \"run\", container = \"x\", folders = {folders} }}"),
+        ) {
+            Err(ProjectFault::Manifest {
+                place,
+                fault: KeyFault::WrongKind { key, .. },
+            }) => {
+                assert_eq!(key[..3], ["tools", "exec", "folders"], "{folders}");
+                assert_eq!(place.line, line("exec ="));
+            }
+            other => panic!("expected the folders {folders} refused, got {other:?}"),
+        }
+    }
+    for (fetch, exec, second) in [
+        (
+            "{ action = \"read\", container = \"build\" }",
+            "{ action = \"run\", container = \"build\", folders = { project = \"read-only\" } }",
+            "exec",
+        ),
+        // A view and no container, beside save naming neither: both in the
+        // shared container.
+        (
+            "{ action = \"read\", folders = { project = \"read-only\" } }",
+            "{ action = \"run\", container = \"x\" }",
+            "save",
+        ),
+        (
+            "{ action = \"read\", container = \"build\", folders = { project = \"read-only\" } }",
+            "{ action = \"run\", container = \"build\", folders = { notes = \"read-only\" } }",
+            "exec",
+        ),
+    ] {
+        match read(fetch, exec) {
+            Err(ProjectFault::TwoViews {
+                place,
+                node_type,
+                first,
+                ..
+            }) => {
+                assert_eq!((node_type.as_str(), first.as_str()), (second, "fetch"));
+                assert_eq!(place.line, line(&format!("{second} =")));
+            }
+            other => panic!("expected {fetch} and {exec} refused, got {other:?}"),
+        }
+    }
+
+    // The control: two tools of one container giving one view.
+    read(
+        "{ action = \"read\", container = \"build\", folders = { project = \"read-only\" } }",
+        "{ action = \"run\", container = \"build\", folders = { project = \"read-only\" } }",
+    )
+    .expect("one view in one container is read");
 }
 
 // --- workflows performing node types -------------------------------------------

@@ -400,6 +400,31 @@ run one. Several of these constrain each other, or a goal in
    and still be unable to start a container, and a tool given its own
    containers could run in one environment for the whole run.
 
+.. stkh_req:: A workflow gives a tool less than the person granted
+   :id: STKH_TOOL_GIVEN_LESS_THAN_GRANTED
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow keep a tool from changing a folder the person granted for changing, or have the tool's changes to it seen by no other run and gone when its run ends.
+
+   A workflow that reads before it acts, and tries things out before it
+   changes anything, holds steps that must not change the work, steps that
+   must, and experiments whose files must not reach it and must not disturb
+   each other. The person grants a folder for the run, once; which of its
+   steps may change it is the workflow's to know. A development workflow was
+   shown to need it (Felix-Ruh/agconflo-issues#6): its reading steps and its
+   experiments were kept apart from the change only by a shell script that
+   wrote a second grants file and copied the project for every check, and a
+   step told to change nothing left files that reached the commit
+   (``EVD_FIRST_FULL_RUN``). That makes it a goal without asking
+   (``STKH_ENGINE_FROM_WORKFLOW_NEEDS``).
+
+   It gives a tool less, never more: what the person granted stays the most
+   any tool of the run may change (``STKH_TOOLS_CONFINED``).
+
+   It is separate from ``STKH_TOOLS_CONFINED`` and ``STKH_TOOL_ENVIRONMENT``
+   because both can hold without it: every tool of a run kept to one grant,
+   each in the environment its workflow names, may change everything that
+   grant allows.
+
 .. stkh_req:: A model's calls are bounded by what they cost
    :id: STKH_CALLS_BOUNDED_BY_COST
    :stakeholder: maintainer

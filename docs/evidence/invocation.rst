@@ -105,3 +105,37 @@ development workflow's stage first ran invoked as a node.
    takes seconds to minutes, and a person sees the run before it gets so
    deep. The process ended with ``fatal runtime error: stack overflow``,
    which no record or exit status of the engine reports.
+
+.. evd:: An invoked workflow's tool ran in its invoker's container and image
+   :id: EVD_INVOKED_TOOL_RAN_IN_ITS_INVOKERS_IMAGE
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: COMP_SANDBOX
+   :observation: A tool of an invoked workflow naming the container c with the python image ran in the alpine container its invoker's tool had made under the name c, and agconflo check found nothing.
+
+   Run with ``agconflo run`` built from ``c026ca7``: a workflow whose tool
+   names ``{ action = "run", container = "c" }`` in the grants' alpine image
+   runs ``head -n 1 /etc/os-release``, then a step another workflow performs,
+   whose one tool names ``{ action = "run", image = <python by digest>,
+   container = "c" }`` and runs ``python3 -c "print(6 * 7)" || echo no python
+   here``. The grants list both images. ``agconflo check`` answered "nothing
+   found that would refuse a run"; the run answered ``NAME="Alpine Linux"``,
+   ``sh: line 0: python3: not found`` and ``no python here``, exit status 0.
+   The invoked workflow run alone with the same grants answered
+   ``PRETTY_NAME="Debian GNU/Linux 13 (trixie)"`` and ``42``. The sandbox
+   found its containers by name alone, so the invoked tool's step went to
+   the first container of that name made in the call. Filed as
+   Felix-Ruh/agconflo-issues#31.
+
+.. evd:: No manifest in the repository invokes a workflow
+   :id: EVD_NO_MANIFEST_INVOKES_A_WORKFLOW
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: Of the 8 files named manifest.toml that git tracks at c026ca7 none holds a workflows table, while 6 hold a tools table.
+
+   ``git ls-files '*manifest.toml' | xargs grep -l '^\[workflows\]'`` listed
+   none, and the same over every tracked ``.toml`` file none; the tools
+   table, asked the same way, was found in 6 of the 8, so the search does
+   find a table that is there. Workflows are invoked only in the tests'
+   scratch manifests and in experiments outside the repository
+   (``EVD_INVOKED_STAGE_ON_THE_LOCAL_MODEL``).

@@ -339,18 +339,20 @@ grammatical subject of the requirements allocated to it, as the gate in
    :derived_from: FEAT_INVOKED_PERFORMED
    :allocated_to: COMP_RUNNER
    :ears_pattern: ubiquitous
-   :statement: Runner shall perform the tool steps and invocations of an invoked run as it performs its invoking run's, in the same containers under the same grants and with the same model map.
+   :statement: Runner shall perform the tool steps and invocations of an invoked run as it performs its invoking run's, under the same grants and with the same model map.
 
-   ``DEC_ONE_GRANT_FOR_AN_INVOCATION``. So a run invoking a workflow that
-   invokes another is performed level by level, each settling the step above
-   it.
+   ``DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN``. So a run invoking a workflow
+   that invokes another is performed level by level, each settling the step
+   above it. Which containers an invoked run's tools use is
+   ``CREQ_RUNNER_STEPS_IN_THEIR_RUNS_CONTAINERS``'s to say. Changed by
+   ``DEC_CHANGE_RUNNER_INVOKED_TOOLS``.
 
    Failure modes:
 
    - **A tool step of an invoked run handed back to the person** as if no tool
      performed it.
-   - **A fresh container for the invoked run**, so a tool of the same
-     container name does not see what the invoking run's left.
+   - **Other grants or another model map for the invoked run**, so the person
+     is asked a second time, or its tools reach what the run's were not given.
 
 .. comp_req:: Every workflow a run may invoke is checked before anything runs
    :id: CREQ_RUNNER_CHECKS_INVOKED

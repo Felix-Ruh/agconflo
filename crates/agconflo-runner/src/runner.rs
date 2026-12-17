@@ -17,7 +17,7 @@ use agconflo_lua::{
     resume_scripted, run_scripted, settle_scripted, supply_scripted,
 };
 
-use crate::grants::{Action, Grants, GrantsFault, read_grants};
+use crate::grants::{Action, Grants, GrantsFault, View, read_grants};
 use crate::keeper::{KeeperRefusal, RecordKeeper, Unkept};
 use crate::model_map::{ModelMap, ModelsFault, read_models};
 use crate::performer::{Container, parameters, perform};
@@ -176,6 +176,20 @@ pub enum ToolFault {
         /// The image it names.
         image: String,
     },
+    /// The tool names a folder the grants do not grant.
+    FolderNotGranted {
+        /// The tool's node type.
+        node_type: String,
+        /// The folder it names.
+        folder: String,
+    },
+    /// The tool works on a copy of a folder the grants do not make writable.
+    CopyNotGranted {
+        /// The tool's node type.
+        node_type: String,
+        /// The folder it names.
+        folder: String,
+    },
     /// An image the run's tools run in cannot be used.
     NotReady(NotReady),
     /// A tool of a workflow the run may invoke, and why.
@@ -205,6 +219,14 @@ impl fmt::Display for ToolFault {
             Self::ImageNotGranted { node_type, image } => write!(
                 f,
                 "the tool {node_type} names the image {image}, which the grants do not list"
+            ),
+            Self::FolderNotGranted { node_type, folder } => write!(
+                f,
+                "the tool {node_type} names the folder {folder}, which the grants do not grant"
+            ),
+            Self::CopyNotGranted { node_type, folder } => write!(
+                f,
+                "the tool {node_type} works on a copy of the folder {folder}, which the grants do not make writable"
             ),
             Self::NotReady(why) => why.fmt(f),
             Self::Invoked { manifest, fault } => {
@@ -487,7 +509,7 @@ pub fn check(sources: Sources<'_>) -> Vec<Finding> {
 }
 
 /// [`check`], asking the container `make` makes whether its image is ready.
-// @What would refuse a run found without running it,IMPL_RUNNER_CHECK,impl,[CREQ_RUNNER_CHECKS, CREQ_RUNNER_CHECKS_TOOLS, CREQ_RUNNER_CHECKS_TOOL_ENVIRONMENT, CREQ_RUNNER_CHECKS_INVOKED, CREQ_RUNNER_CHECKS_DOCKER, CREQ_RUNNER_REFUSES_UNBUDGETED],[DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN, DEC_ONE_GRANT_FOR_AN_INVOCATION]
+// @What would refuse a run found without running it,IMPL_RUNNER_CHECK,impl,[CREQ_RUNNER_CHECKS, CREQ_RUNNER_CHECKS_TOOLS, CREQ_RUNNER_CHECKS_TOOL_ENVIRONMENT, CREQ_RUNNER_CHECKS_INVOKED, CREQ_RUNNER_CHECKS_DOCKER, CREQ_RUNNER_REFUSES_UNBUDGETED],[DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN, DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN]
 fn check_in<C: Container>(
     sources: Sources<'_>,
     make: impl FnOnce(&Grants, &Path) -> C,
@@ -709,7 +731,7 @@ struct Prepared<C> {
 /// grants. Refused for the grants' absence when a project names a tool, for
 /// grants that cannot be read, and for every tool they do not provide for; an
 /// engine out of reach refuses only when `unreachable` says it does.
-// @Grants read and the run's tools provided for before anything else,IMPL_RUNNER_PREPARED,impl,[CREQ_RUNNER_REFUSES_WITHOUT_GRANTS, CREQ_RUNNER_REFUSES_UNGRANTED, CREQ_RUNNER_REFUSES_UNGRANTED_IMAGE, CREQ_RUNNER_CHECKS_INVOKED, CREQ_RUNNER_REFUSES_UNREADY_DOCKER],[DEC_GRANTS_IN_A_FILE_OF_THEIR_OWN, DEC_IMAGE_BY_DIGEST_NEVER_PULLED, DEC_GRANTS_LIST_IMAGES, DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN, DEC_ONE_GRANT_FOR_AN_INVOCATION]
+// @Grants read and the run's tools provided for before anything else,IMPL_RUNNER_PREPARED,impl,[CREQ_RUNNER_REFUSES_WITHOUT_GRANTS, CREQ_RUNNER_REFUSES_UNGRANTED, CREQ_RUNNER_REFUSES_UNGRANTED_IMAGE, CREQ_RUNNER_CHECKS_INVOKED, CREQ_RUNNER_REFUSES_UNREADY_DOCKER, CREQ_RUNNER_REFUSES_UNGRANTED_FOLDER, CREQ_RUNNER_REFUSES_UNGRANTED_COPY],[DEC_GRANTS_IN_A_FILE_OF_THEIR_OWN, DEC_IMAGE_BY_DIGEST_NEVER_PULLED, DEC_GRANTS_LIST_IMAGES, DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN, DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN, DEC_TOOL_NAMES_ITS_FOLDERS]
 fn prepared<C: Container>(
     sources: Sources<'_>,
     projects: &Projects,
@@ -738,13 +760,9 @@ fn prepared<C: Container>(
     }
 }
 
-/// Every reason `grants` do not provide for the tools of `projects`: each tool
-/// whose action they do not allow, each parameter a tool's node type does not
-/// declare that its action takes, each tool naming an image they do not list,
-/// each named within the workflow it belongs to when that is not the run's
-/// own; and each image the tools run in not ready in `container`, asked once
-/// per image and no more once the engine is out of reach. Nothing is asked of
-/// `container` when no project names a tool.
+/// Every reason `grants` do not provide for the tools of `projects`, each named
+/// within its workflow when that is not the run's own: an action, a parameter, a
+/// folder or an image not provided for, and each image not ready in `container`.
 fn ungranted(projects: &Projects, grants: &Grants, container: &impl Container) -> Vec<ToolFault> {
     let mut faults = Vec::new();
     let mut images: Vec<&str> = Vec::new();
@@ -784,6 +802,21 @@ fn ungranted(projects: &Projects, grants: &Grants, container: &impl Container) -
                         action: tool.action,
                         parameter,
                     }));
+                }
+            }
+            for (folder, view) in &tool.folders {
+                let node_type = tool.node_type.clone();
+                let folder = folder.clone();
+                match grants
+                    .folders()
+                    .iter()
+                    .find(|granted| granted.name == folder)
+                {
+                    None => faults.push(within(ToolFault::FolderNotGranted { node_type, folder })),
+                    Some(granted) if *view == View::Copy && !granted.writable => {
+                        faults.push(within(ToolFault::CopyNotGranted { node_type, folder }));
+                    }
+                    Some(_) => {}
                 }
             }
             let image = tool.image.as_deref().unwrap_or(grants.image());
@@ -926,7 +959,7 @@ impl<'p> Tree<'p> {
     /// awaits. A tool step the engine failed to perform is handed back as
     /// awaited, with the engine's failure, and so is a step awaited inside an
     /// invoked run, named by its path.
-    // @Each awaited tool or workflow step performed and the run continued from it,IMPL_RUNNER_TOOLS,impl,[CREQ_RUNNER_PERFORMS_TOOLS, CREQ_RUNNER_ENGINE_FAILURE_STOPS, CREQ_RUNNER_STEPS_IN_THEIR_ENVIRONMENT, CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_TOOLS, CREQ_RUNNER_INVOKED_STEP_AWAITED],[DEC_TOOL_PERFORMED_BY_THE_RUNNER, DEC_ENGINE_FAILURE_LEAVES_THE_STEP, DEC_ONE_CONTAINER_PER_NAME, DEC_TOOL_NAMES_ITS_ENVIRONMENT, DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER, DEC_ONE_GRANT_FOR_AN_INVOCATION]
+    // @Each awaited tool or workflow step performed and the run continued from it,IMPL_RUNNER_TOOLS,impl,[CREQ_RUNNER_PERFORMS_TOOLS, CREQ_RUNNER_ENGINE_FAILURE_STOPS, CREQ_RUNNER_STEPS_IN_THEIR_ENVIRONMENT, CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_TOOLS, CREQ_RUNNER_INVOKED_STEP_AWAITED, CREQ_RUNNER_STEPS_IN_THEIR_RUNS_CONTAINERS, CREQ_RUNNER_STEPS_IN_THEIR_FOLDERS],[DEC_TOOL_PERFORMED_BY_THE_RUNNER, DEC_ENGINE_FAILURE_LEAVES_THE_STEP, DEC_ONE_CONTAINER_PER_NAME, DEC_TOOL_NAMES_ITS_ENVIRONMENT, DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER, DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN]
     fn settle<'s, C: Container>(
         &'s self,
         level: Level<'p, 's>,
@@ -952,10 +985,12 @@ impl<'p> Tree<'p> {
                     let Some(Prepared { container, image }) = prepared.as_deref_mut() else {
                         break Reached::here(level, outcome);
                     };
-                    let environment = Environment {
-                        container: &tool.container,
-                        image: tool.image.as_deref().unwrap_or(image.as_str()),
-                    };
+                    let environment = Environment::new(
+                        &tool.container,
+                        tool.image.as_deref().unwrap_or(image.as_str()),
+                        level.record,
+                    )
+                    .seeing(&tool.folders);
                     let supplied =
                         match perform(tool.action, environment, activation.inputs(), container) {
                             Ok(supplied) => supplied,
@@ -1033,19 +1068,16 @@ impl<'p> Tree<'p> {
         })
     }
 
-    /// The step `activation` of the run of `level`, which the workflow
-    /// `invoked` names performs: that workflow's run started with the text of
-    /// each input as the argument its parameter fills, or resumed - answered
-    /// with `below` when given - from the record kept for this step beside the
-    /// run's own, and driven on as [`Tree::settle`] drives a run; then how it
-    /// came out.
-    // @A step performed by running the workflow that performs it,IMPL_RUNNER_INVOKE,impl,[CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_RECORD, CREQ_RUNNER_RESUMES_INVOKED, CREQ_RUNNER_HANDS_ON_THE_BUDGET, CREQ_RUNNER_SETTLES_INVOKED_ENDING],[DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER, DEC_TEXT_ACROSS_AN_INVOCATION, DEC_INVOKED_RECORD_BESIDE_ITS_STEP, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_INVOKED_ENDING_SETTLES_THE_STEP]
+    /// How the step `activation` of the run of `level` came out, performed by
+    /// starting or resuming - answered with `below` when given - the run of the
+    /// workflow `invoked` and driving it as [`Tree::settle`] does, then releasing it.
+    // @A step performed by running the workflow that performs it,IMPL_RUNNER_INVOKE,impl,[CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_RECORD, CREQ_RUNNER_RESUMES_INVOKED, CREQ_RUNNER_HANDS_ON_THE_BUDGET, CREQ_RUNNER_SETTLES_INVOKED_ENDING, CREQ_RUNNER_RELEASES_INVOKED],[DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER, DEC_TEXT_ACROSS_AN_INVOCATION, DEC_INVOKED_RECORD_BESIDE_ITS_STEP, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_INVOKED_ENDING_SETTLES_THE_STEP, DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN]
     fn invoke<'s, C: Container>(
         &'s self,
         level: Level<'p, 's>,
         activation: &'s Activation,
         invoked: &'p Invoked,
-        prepared: Option<&'s mut Prepared<C>>,
+        mut prepared: Option<&'s mut Prepared<C>>,
         below: Option<Below<'s>>,
     ) -> Driven<'s, Result<Performed<'p>, Refusal>>
     where
@@ -1159,8 +1191,12 @@ impl<'p> Tree<'p> {
                 budget,
             };
             let reached = self
-                .settle(inner, prepared, &mut kept, outcome, next)
-                .await?;
+                .settle(inner, prepared.as_deref_mut(), &mut kept, outcome, next)
+                .await;
+            if let Some(prepared) = prepared {
+                prepared.container.release(&record);
+            }
+            let reached = reached?;
             let unkept = kept.keeper.release().or(reached.unkept);
             let ending = match reached.outcome {
                 Ok(Outcome::Ended(ending)) => ending,
@@ -3313,6 +3349,192 @@ fn refuses_ungranted_image() {
 
 #[cfg(test)]
 #[test]
+fn steps_in_their_folders() {
+    let scratch = Scratch::new("steps_in_their_folders");
+    std::fs::create_dir_all(scratch.path("project")).expect("the folder");
+    let grants = scratch.write(
+        "grants.toml",
+        format!(
+            "image = \"{IMAGE}\"\nactions = [\"read\", \"run\"]\n\n[folders.project]\npath = \"project\"\nwritable = true\n"
+        ),
+    );
+    let manifest = tooled(
+        &scratch,
+        TOOL_FLOW,
+        &["review"],
+        &[
+            (
+                "fetch",
+                "{ action = \"read\", container = \"look\", folders = { project = \"read-only\" } }",
+            ),
+            ("exec", "run"),
+        ],
+        "",
+    );
+    let stand_in = echoing();
+    awaiting(runtime().block_on(start_in(
+        Sources {
+            manifest: &manifest,
+            models: None,
+            grants: Some(&grants),
+        },
+        &scratch.path("run.toml"),
+        &brief("x"),
+        |_, _| stand_in.clone(),
+    )));
+    assert_eq!(
+        stand_in.views(),
+        [
+            std::collections::BTreeMap::from([("project".to_owned(), crate::View::ReadOnly)]),
+            std::collections::BTreeMap::new(),
+        ]
+    );
+    assert_eq!(
+        stand_in.environments(),
+        [
+            ("look".to_owned(), IMAGE.to_owned()),
+            ("tools".to_owned(), IMAGE.to_owned())
+        ]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn refuses_ungranted_folder() {
+    let scratch = Scratch::new("refuses_ungranted_folder");
+    std::fs::create_dir_all(scratch.path("project")).expect("the folder");
+    let grants = scratch.write(
+        "grants.toml",
+        format!(
+            "image = \"{IMAGE}\"\nactions = [\"read\", \"run\"]\n\n[folders.project]\npath = \"project\"\n"
+        ),
+    );
+    let record = scratch.path("run.toml");
+    let sources = |manifest| Sources {
+        manifest,
+        models: None,
+        grants: Some(&grants),
+    };
+    let manifest = tooled(
+        &scratch,
+        TOOL_FLOW,
+        &["review"],
+        &[
+            (
+                "fetch",
+                "{ action = \"read\", container = \"look\", folders = { notes = \"read-only\", project = \"read-only\" } }",
+            ),
+            (
+                "exec",
+                "{ action = \"run\", container = \"other\", folders = { cache = \"read-only\", project = \"copy\" } }",
+            ),
+        ],
+        "",
+    );
+    let expected = [
+        ToolFault::FolderNotGranted {
+            node_type: "fetch".to_owned(),
+            folder: "notes".to_owned(),
+        },
+        ToolFault::FolderNotGranted {
+            node_type: "exec".to_owned(),
+            folder: "cache".to_owned(),
+        },
+        ToolFault::CopyNotGranted {
+            node_type: "exec".to_owned(),
+            folder: "project".to_owned(),
+        },
+    ];
+
+    let stand_in = echoing();
+    match runtime().block_on(start_in(
+        sources(&manifest),
+        &record,
+        &brief("x"),
+        |_, _| stand_in.clone(),
+    )) {
+        Err(Refusal::Ungranted(faults)) => {
+            assert_eq!(faults, expected);
+            assert_eq!(
+                faults[0].to_string(),
+                "the tool fetch names the folder notes, which the grants do not grant"
+            );
+            assert_eq!(
+                faults[2].to_string(),
+                "the tool exec works on a copy of the folder project, which the grants do not make writable"
+            );
+        }
+        other => panic!("expected the folders refused, got {other:?}"),
+    }
+    assert_eq!(steps(&stand_in), []);
+    assert!(!record.exists());
+    assert!(!scratch.path("run.toml.lock").exists());
+
+    let findings = check_in(sources(&manifest), |_, _| echoing());
+    let tools: Vec<&ToolFault> = findings
+        .iter()
+        .filter_map(|finding| match finding {
+            Finding::Tool(fault) => Some(fault),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(tools, expected.iter().collect::<Vec<_>>());
+
+    // The control: a read-only view of a folder granted read-only.
+    let manifest = tooled(
+        &scratch,
+        TOOL_FLOW,
+        &["review"],
+        &[
+            (
+                "fetch",
+                "{ action = \"read\", container = \"look\", folders = { project = \"read-only\" } }",
+            ),
+            ("exec", "run"),
+        ],
+        "",
+    );
+    awaiting(runtime().block_on(start_in(
+        sources(&manifest),
+        &record,
+        &brief("x"),
+        |_, _| echoing(),
+    )));
+
+    // The control: a copy of a folder granted writable.
+    let writable = scratch.write(
+        "writable.toml",
+        format!(
+            "image = \"{IMAGE}\"\nactions = [\"read\", \"run\"]\n\n[folders.project]\npath = \"project\"\nwritable = true\n"
+        ),
+    );
+    let manifest = tooled(
+        &scratch,
+        TOOL_FLOW,
+        &["review"],
+        &[
+            ("fetch", "read"),
+            (
+                "exec",
+                "{ action = \"run\", container = \"try\", folders = { project = \"copy\" } }",
+            ),
+        ],
+        "",
+    );
+    awaiting(runtime().block_on(start_in(
+        Sources {
+            manifest: &manifest,
+            models: None,
+            grants: Some(&writable),
+        },
+        &scratch.path("copied.toml"),
+        &brief("x"),
+        |_, _| echoing(),
+    )));
+}
+
+#[cfg(test)]
+#[test]
 fn docker_not_ready_refused() {
     let scratch = Scratch::new("docker_not_ready_refused");
     let manifest = tooled(
@@ -3640,6 +3862,70 @@ fn environment_shared_end_to_end() {
     assert_eq!(
         input(&awaited, "before"),
         "exit status 0\nmade\n|exit status 0\nnone\n"
+    );
+    assert_eq!(labelled(&record), Vec::<String>::new());
+}
+
+#[cfg(test)]
+#[test]
+fn views_end_to_end() {
+    needs_docker();
+    let scratch = Scratch::new("views_end_to_end");
+    scratch.write("w/seed.txt", "seed\n");
+    let (manifest, grants) = stepping(
+        &scratch,
+        &[
+            (
+                "look",
+                "{ action = \"run\", container = \"look\", folders = { w = \"read-only\" } }",
+                "cat w/seed.txt; echo look > w/look.txt || echo refused",
+            ),
+            ("make", "\"run\"", "echo made > w/made.txt && echo made"),
+            (
+                "try",
+                "{ action = \"run\", container = \"try\", folders = { w = \"copy\" } }",
+                "echo tried > w/try.txt && echo more >> w/seed.txt && cat w/seed.txt w/try.txt",
+            ),
+        ],
+        "\n[instances.both]\nnode_type = \"pair\"\nbindings = { a = \"look_done\", b = \"make_done\" }\n\n[instances.all]\nnode_type = \"pair\"\nbindings = { a = \"both\", b = \"try_done\" }\n",
+        "all",
+        &format!(
+            "image = \"{IMAGE}\"\nactions = [\"run\"]\n\n[folders.w]\npath = \"w\"\nwritable = true\n"
+        ),
+    );
+    let record = scratch.path("run.toml");
+
+    let result = completed(runtime().block_on(start(
+        Sources {
+            manifest: &manifest,
+            models: None,
+            grants: Some(&grants),
+        },
+        &record,
+        &brief("x"),
+    )));
+
+    let parts: Vec<&str> = result.split('|').collect();
+    let [look, make, tried] = parts[..] else {
+        panic!("expected three outputs, got {result}");
+    };
+    assert!(
+        look.starts_with("exit status 0\nseed\n")
+            && look.contains("Read-only file system")
+            && look.ends_with("refused\n"),
+        "{look}"
+    );
+    assert_eq!(make, "exit status 0\nmade\n");
+    assert_eq!(tried, "exit status 0\nseed\nmore\ntried\n");
+    assert!(!scratch.path("w/look.txt").exists());
+    assert!(!scratch.path("w/try.txt").exists());
+    assert_eq!(
+        std::fs::read_to_string(scratch.path("w/made.txt")).expect("made.txt"),
+        "made\n"
+    );
+    assert_eq!(
+        std::fs::read_to_string(scratch.path("w/seed.txt")).expect("seed.txt"),
+        "seed\n"
     );
     assert_eq!(labelled(&record), Vec::<String>::new());
 }
@@ -4711,7 +4997,17 @@ fn invoked_tool_steps() {
         .into_iter()
         .map(|(container, _)| container)
         .collect();
-    assert_eq!(containers, ["tools", "tools", "tools"], "one container");
+    assert_eq!(containers, ["tools", "tools", "tools"], "one name");
+    // The invoked run's two steps in containers of its own run, released once
+    // it returned, and the run's own step in the run's.
+    let runs = stand_in.runs();
+    assert_eq!(runs[0], scratch.path("run.toml"));
+    assert_eq!(runs[1], runs[2]);
+    assert_eq!(
+        runs[1].parent(),
+        Some(scratch.path("run.toml.invoked").as_path())
+    );
+    assert_eq!(stand_in.released(), [runs[1].clone()]);
 
     // The engine failing the invoked run's second tool step: the run awaits
     // that step by its path, and a resume performs it.
@@ -4747,6 +5043,76 @@ fn invoked_tool_steps() {
     let resumed = runtime().block_on(resume_in(sources, &record, |_, _| stand_in.clone()));
     assert!(completed(resumed).ends_with("+c"));
     assert_eq!(steps(&stand_in).len(), 1, "only the step left is performed");
+}
+
+#[cfg(test)]
+#[test]
+fn invoked_tool_in_its_own_environment() {
+    needs_docker();
+    needs_image(PYTHON);
+    let scratch = Scratch::new("invoked_tool_in_its_own_environment");
+    let note = |name: &str, parameter: &str| {
+        format!("[types.{name}]\nrequired = {{ {parameter} = \"note\" }}\noutput = \"note\"\n\n")
+    };
+    scratch.write(
+        "types.toml",
+        format!(
+            "{}{}{}",
+            note("given", "text"),
+            note("outer", "command"),
+            note("staged", "cmd")
+        ),
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"outer\"\noutput = \"inner\"\n\n[instances.command]\nnode_type = \"given\"\n\n[instances.outer]\nnode_type = \"outer\"\nbindings = { command = \"command\" }\n\n[instances.inner]\nnode_type = \"staged\"\nbindings = { cmd = \"outer\" }\n",
+    );
+    scratch.write(
+        "given.lua",
+        "local given, host = ...\nreturn host.text(host.output, given.text:render())\n",
+    );
+    let manifest = scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\ngiven = \"given.lua\"\n\n[tools]\nouter = { action = \"run\", container = \"c\" }\n\n[workflows]\nstaged = \"stage/manifest.toml\"\n",
+    );
+    scratch.write(
+        "stage/types.toml",
+        format!("{}{}", note("fixed", "x"), note("inner", "command")),
+    );
+    scratch.write(
+        "stage/flow.toml",
+        "name = \"stage\"\noutput = \"inner\"\n\n[instances.cmd]\nnode_type = \"fixed\"\n\n[instances.inner]\nnode_type = \"inner\"\nbindings = { command = \"cmd\" }\n",
+    );
+    scratch.write(
+        "stage/fixed.lua",
+        "local given, host = ...\nreturn host.text(host.output, \"cat /tmp/outer 2>/dev/null || echo unseen; python3 -c 'print(6 * 7)' || echo no python\")\n",
+    );
+    scratch.write(
+        "stage/manifest.toml",
+        format!(
+            "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\nfixed = \"fixed.lua\"\n\n[tools]\ninner = {{ action = \"run\", image = \"{PYTHON}\", container = \"c\" }}\n"
+        ),
+    );
+    let grants = scratch.write(
+        "grants.toml",
+        format!("image = \"{IMAGE}\"\nimages = [\"{PYTHON}\"]\nactions = [\"run\"]\n"),
+    );
+    let record = scratch.path("run.toml");
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: Some(&grants),
+    };
+    let brief = [Argument {
+        instance: "command".to_owned(),
+        parameter: "text".to_owned(),
+        text: "echo left > /tmp/outer".to_owned(),
+    }];
+
+    let result = completed(runtime().block_on(start(sources, &record, &brief)));
+
+    assert_eq!(result, "exit status 0\nunseen\n42\n");
+    assert_eq!(labelled(&record), Vec::<String>::new());
 }
 
 #[cfg(test)]

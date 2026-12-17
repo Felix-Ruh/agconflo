@@ -4,25 +4,29 @@ A tool in the environment its workflow names
 
 A tool performed in the environment the workflow's manifest names for it,
 from what the person's grants allow, beside the other tools naming the same
-one and apart from the rest. Every requirement here derives from
-``STKH_TOOL_ENVIRONMENT``, some from others beside it, and each is written
-against the decisions in ``decisions/tools``.
+one and apart from the rest. Most requirements here derive from
+``STKH_TOOL_ENVIRONMENT``, the others from the goals they name, and each is
+written against the decisions in ``decisions/tools``.
 
 What a tool may touch is not decided here: it is ``features/tools``', and its
 requirements hold for a tool in any environment unchanged. Nor is how an
 environment is made - an image, a container shared by name, a home folder -
 which those decisions say. What is added is where a tool's step is performed,
 what it shares, and the refusal of an environment the person has not granted.
+The last two requirements, of a folder a tool may only read and of a copy it
+may change, narrow from the workflow's side what a tool may touch, as
+``STKH_TOOL_GIVEN_LESS_THAN_GRANTED`` asks.
 
 Each requirement was checked by hand against the two questions every body here
 answers: could it be false while its parents hold, and could they hold while it
-is false? Five statements are ``event``, one ``unwanted`` and one
+is false? Seven statements are ``event``, one ``unwanted`` and one
 ``ubiquitous``. The fourth, that a
 tool step trusts the authorities the person grants, has an architecture of its
 own, ``ARCH_TOOL_TRUST``, since it came after the first three were allocated,
-and so have the two after it, a tool step's own containers,
-``ARCH_TOOL_CONTAINERS``, and the last, reaching the network as granted,
-``ARCH_TOOL_REACH``.
+and so have those after it: a tool step's own containers,
+``ARCH_TOOL_CONTAINERS``, reaching the network as granted,
+``ARCH_TOOL_REACH``, a folder kept read-only, ``ARCH_TOOL_FOLDERS``, and the
+last, ``ARCH_TOOL_FOLDER_COPIES``.
 
 .. feat_req:: A tool's step is performed in the environment its manifest names for it
    :id: FEAT_TOOL_WORKS_IN_ITS_ENVIRONMENT
@@ -47,18 +51,24 @@ and so have the two after it, a tool step's own containers,
    home is are decisions (``DEC_TOOL_NAMES_ITS_ENVIRONMENT``,
    ``DEC_STEP_HOME_IN_TMP``).
 
-.. feat_req:: Tools naming one environment share what they leave in it within a call
+.. feat_req:: Tools of one run naming one environment share what they leave in it within a call
    :id: FEAT_TOOL_ENVIRONMENT_SHARED_BY_NAME
    :derived_from: STKH_TOOL_ENVIRONMENT
    :ears_pattern: event
    :verification_method: test
-   :statement: When steps of tools naming the same environment are performed within one start or resume or answer, Agconflo shall let each see what the others left outside the granted folders, and keep it from every tool naming another environment.
+   :statement: When steps of tools naming one environment are performed for one run within one start or resume or answer, Agconflo shall let each see what the others left outside the granted folders and keep it from tools of another environment or run.
 
    The parent's second reason: a build and the tests of what it built share
    what the build left, and a third tool sees none of it, even in the same
    image. What lies inside a granted folder every tool of the run sees, by
    its grant; what is shared by name is everything else a step leaves behind
    it in its environment.
+
+   It holds within one run. The parent has a workflow name the environments
+   of its own tools, because it knows what they do; a workflow another one
+   invokes runs as a run of its own, and the names its tools use were never
+   agreed with its invoker's, so what one of them left is kept from the other.
+   Changed by ``DEC_CHANGE_TOOL_ENVIRONMENT_SHARED_BY_NAME``.
 
    It holds within one start, resume or answer, and says so. An environment
    kept between them would be one nothing could tell was still in use
@@ -101,11 +111,12 @@ and so have the two after it, a tool step's own containers,
      names, and refuses an entry naming them wrongly.
    - The grants reader reads the images the grants allow beside their image,
      and the size ``/tmp`` is given.
-   - The sandbox makes one container for each name a call's tools use, each
-     from its tool's image, gives every step a home folder it can write, keeps
-     ``/tmp`` to its size and says when a step filled it, and finds each image
-     ready.
-   - The runner performs each step in its tool's container and image, and
+   - The sandbox makes one container for each name each run's tools use in a
+     call, each from its tool's image, gives every step a home folder it can
+     write, keeps ``/tmp`` to its size and says when a step filled it, finds
+     each image ready, and removes a run's containers when told the run ended.
+   - The runner performs each step in its tool's container and image for the
+     step's own run, tells the sandbox when an invoked run returns, and
      refuses a tool whose image the grants do not allow or the sandbox does not
      find.
 
@@ -119,9 +130,10 @@ and so have the two after it, a tool step's own containers,
    - ``DEC_GRANTS_LIST_IMAGES``, ``DEC_TMP_LIMITED_BY_GRANTS``: the grants
      reader.
    - ``DEC_ONE_CONTAINER_PER_NAME``, ``DEC_STEP_HOME_IN_TMP``,
-     ``DEC_TMP_LIMITED_BY_GRANTS``, ``DEC_STEP_USER_NEVER_ROOT``: the sandbox.
-   - ``DEC_GRANTS_LIST_IMAGES``, ``DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN``: the
-     runner.
+     ``DEC_TMP_LIMITED_BY_GRANTS``, ``DEC_STEP_USER_NEVER_ROOT``,
+     ``DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN``: the sandbox.
+   - ``DEC_GRANTS_LIST_IMAGES``, ``DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN``,
+     ``DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN``: the runner.
 
 .. feat_req:: A tool step trusts the certificate authorities the person grants
    :id: FEAT_TOOL_TRUSTS_GRANTED_AUTHORITIES
@@ -236,3 +248,76 @@ and so have the two after it, a tool step's own containers,
    The grants reader reads the proxy and the hosts, and refuses them without
    a granted network or written so they cannot be used; the sandbox gives
    them to each container it makes (``DEC_REACH_IN_THE_GRANTS``).
+
+.. feat_req:: A tool's step cannot change a folder its workflow names read-only for it
+   :id: FEAT_TOOL_FOLDER_KEPT_READ_ONLY
+   :derived_from: STKH_TOOL_GIVEN_LESS_THAN_GRANTED
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a tool's step is performed, Agconflo shall keep it from changing a granted folder its workflow names read-only for that tool.
+
+   The parent's first half at the level of a step: the folder the person
+   granted for changing stays changeable by the run's other tools, and this
+   tool's step cannot change it, whatever its command does.
+
+   It can be false while the parent holds: a host that lets the workflow say
+   so and tells the tool's model not to write there, without keeping the
+   step from it, lets a workflow keep a tool from changing the folder in the
+   letter of the parent and in no other way.
+
+.. feat_arch:: How a tool sees the granted folders is read by the project reader, checked by the runner and made by the sandbox
+   :id: ARCH_TOOL_FOLDERS
+   :realises: FEAT_TOOL_FOLDER_KEPT_READ_ONLY
+   :uses: COMP_PROJECT_READER, COMP_SANDBOX, COMP_RUNNER
+   :statement: Agconflo shall allocate giving a tool less of a granted folder than the grants give to the project reader, the sandbox and the runner.
+
+   - The project reader reads the folders each tool's entry names with their
+     views, and refuses a view there is none of or two in one container.
+   - The runner refuses a tool naming a folder the grants do not grant, and
+     hands the sandbox each step's views.
+   - The sandbox makes each container seeing each granted folder as its
+     tool names it, in it and in its Docker engine.
+
+   The grants reader is not among them: the grants are read as before, and
+   are the most any view may give. It is built against
+   ``DEC_TOOL_NAMES_ITS_FOLDERS``.
+
+.. feat_req:: A tool's step can work on a copy of a folder that no other run sees and that goes with its run
+   :id: FEAT_TOOL_FOLDER_COPIED
+   :derived_from: STKH_TOOL_GIVEN_LESS_THAN_GRANTED
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a tool's step is performed whose workflow names a copy of a granted folder for that tool, Agconflo shall have the step work on a copy of that folder that no other run sees and that goes with its run, and leave the folder unchanged.
+
+   The parent's second half at the level of a step: a step that tries
+   something out changes what it likes, and neither the change under review
+   nor another run's experiment sees it.
+
+   It can be false while the parent holds: a host that copies the folder for
+   the whole call, one copy shared by every run, keeps the person's folder
+   unchanged and the copy gone at the end, as the parent asks of a run's own
+   changes only in a call of one run, and lets two invoked checks of one call
+   see each other's probes.
+
+   The copy is the folder when the run first asked a step of that tool's
+   container: a change another tool of the run makes afterwards is not in it,
+   and a fresh copy is a run of its own.
+
+.. feat_arch:: A copy of a granted folder is read by the project reader, checked by the runner and made by the sandbox
+   :id: ARCH_TOOL_FOLDER_COPIES
+   :realises: FEAT_TOOL_FOLDER_COPIED
+   :uses: COMP_PROJECT_READER, COMP_SANDBOX, COMP_RUNNER
+   :statement: Agconflo shall allocate giving a tool a copy of a granted folder to the project reader, the sandbox and the runner.
+
+   - The project reader reads ``"copy"`` as a view, as it reads
+     ``"read-only"``.
+   - The runner refuses a copy of a folder the grants do not make writable,
+     and hands the sandbox each step's views and its run.
+   - The sandbox makes the copy when it makes the container of that tool's
+     run, mounts it in the container and its Docker engine where the folder
+     would be, and removes it with the run's other containers.
+
+   It has an architecture of its own rather than being added to
+   ``ARCH_TOOL_FOLDERS`` because it came in a later commit of the same work.
+   It is built against ``DEC_TOOL_NAMES_ITS_FOLDERS`` and
+   ``DEC_COPY_IN_A_VOLUME``.

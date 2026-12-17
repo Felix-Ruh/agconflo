@@ -18,4 +18,4 @@ ask = "../../lib/ask.lua"
 blocks = "../../lib/blocks.lua"
 
 [tools]
-sh = "run"
+sh = { action = "run", folders = { project = "read-only" } }

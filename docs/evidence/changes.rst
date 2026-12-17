@@ -876,6 +876,56 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    ``components/runner``, two in the record of #116, and the usage's
    ``specified_by``.
 
+.. evd:: The impact of sharing an environment by name within one run
+   :id: EVD_IMPACT_TOOL_ENVIRONMENT_SHARED_BY_NAME
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: FEAT_TOOL_ENVIRONMENT_SHARED_BY_NAME answers to 1 need, has 18 below it by link, 62 requirements sharing its components and 2 features sharing its architecture, and is named on no line outside its definition.
+
+   ``sh scripts/impact.sh FEAT_TOOL_ENVIRONMENT_SHARED_BY_NAME``, on c026ca7.
+   Above it: ``STKH_TOOL_ENVIRONMENT``. Below: ``CREQ_PROJECT_READS_TOOL_ENVIRONMENT``,
+   ``CREQ_RUNNER_STEPS_IN_THEIR_ENVIRONMENT``, ``CREQ_SANDBOX_CONTAINER_PER_NAME``,
+   ``ARCH_TOOL_ENVIRONMENT``, the markers ``IMPL_PROJECT_TOOL_ENVIRONMENT``,
+   ``IMPL_RUNNER_TOOLS`` and ``IMPL_SANDBOX_MAKE``,
+   ``TEST_PROJECT_READS_TOOL_ENVIRONMENT``,
+   ``TEST_RUNNER_ENVIRONMENT_SHARED_END_TO_END``,
+   ``TEST_RUNNER_STEPS_IN_THEIR_ENVIRONMENT``,
+   ``TEST_SANDBOX_CONTAINER_PER_NAME`` and
+   ``TEST_SANDBOX_WRAPPER_IN_ANOTHER_IMAGE`` with their runs, and
+   ``USE_MANIFEST_TOOLS``. Beside it: every requirement allocated to the
+   project reader, the runner and the sandbox, and
+   ``FEAT_TOOL_ENVIRONMENT_UNGRANTED_REFUSED`` and
+   ``FEAT_TOOL_WORKS_IN_ITS_ENVIRONMENT`` through ``ARCH_TOOL_ENVIRONMENT``.
+
+.. evd:: The impact of leaving an invoked run's containers out of the runner's invocation requirement
+   :id: EVD_IMPACT_RUNNER_INVOKED_TOOLS
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: CREQ_RUNNER_INVOKED_TOOLS answers to 2 needs, has 4 below it by link and 31 requirements sharing its component, and is named on 2 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_RUNNER_INVOKED_TOOLS``, on c026ca7. Above it:
+   ``FEAT_INVOKED_PERFORMED`` and ``STKH_WORKFLOW_AS_NODE``. Below: the
+   marker ``IMPL_RUNNER_TOOLS``, ``TEST_RUNNER_INVOKED_TOOL_STEPS`` with its
+   run, and ``USE_MANIFEST_WORKFLOWS``. Beside it: every other requirement
+   allocated to ``COMP_RUNNER``. The lines: the marker in ``runner.rs`` and
+   the usage's ``specified_by``.
+
+.. evd:: The impact of a step performed in the container of its name made for its run
+   :id: EVD_IMPACT_SANDBOX_CONTAINER_PER_NAME
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: CREQ_SANDBOX_CONTAINER_PER_NAME answers to 3 needs, has 6 below it by link and 21 requirements sharing its component, and is named on 2 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_SANDBOX_CONTAINER_PER_NAME``, on c026ca7.
+   Above it: ``FEAT_TOOL_ENVIRONMENT_SHARED_BY_NAME``,
+   ``FEAT_TOOL_WORKS_IN_ITS_ENVIRONMENT`` and ``STKH_TOOL_ENVIRONMENT``.
+   Below: the marker ``IMPL_SANDBOX_MAKE``,
+   ``TEST_SANDBOX_CONTAINER_PER_NAME`` and
+   ``TEST_SANDBOX_WRAPPER_IN_ANOTHER_IMAGE`` with their runs, and
+   ``USE_MANIFEST_TOOLS``. Beside it: every other requirement allocated to
+   ``COMP_SANDBOX``. The lines: the marker in ``sandbox.rs`` and the usage's
+   ``specified_by``.
+
 .. evd:: The impact of a tool's step answered with what the tool performer gave
    :id: EVD_IMPACT_RUNNER_PERFORMS_TOOLS
    :evd_kind: measurement

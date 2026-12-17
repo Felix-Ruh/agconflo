@@ -1,16 +1,8 @@
 //! The sandbox: the containers a run's tool steps are performed in, reached
-//! through the `docker` command.
-//!
-//! One container is made for each container name at the first step asked for
-//! in it, from that step's image, locked down, with each granted folder mounted
-//! under `/work` by its name and a `/tmp` of the grants' size, labelled with
-//! the run's record file and named after the run and itself. Each step runs in
-//! its container through `docker exec` with no capabilities, as a user other
-//! than the one the container's own process runs as, with `/tmp` as its home,
-//! and every container is removed when the sandbox is dropped. When the grants
-//! name a trust file, it is mounted read-only in each container, and every
-//! step is told of it through `SSL_CERT_FILE`.
+//! through the `docker` command, one for each container name each run uses, made
+//! at its first step, locked down as granted, and removed with its run or the sandbox.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::io::{Read, Write};
 use std::net::IpAddr;
@@ -18,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
-use crate::grants::{CommandLimits, Docker, Folder, Grants};
+use crate::grants::{CommandLimits, Docker, Folder, Grants, View};
 
 /// The label every container a run makes carries, with the run's record file
 /// as its value.
@@ -158,14 +150,40 @@ pub struct Done {
     pub output: String,
 }
 
-/// Where a step is performed: the container it runs in, by name, and the image
-/// that container is made from.
+/// Where a step is performed: the container it runs in, by name, the image
+/// that container is made from, the run it is performed for, and how that
+/// container sees the granted folders its tool names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Environment<'e> {
     /// The container's name.
     pub container: &'e str,
     /// The image it is made from.
     pub image: &'e str,
+    /// The record file of the run the step belongs to, whose containers it uses.
+    pub run: &'e Path,
+    /// Each granted folder seen otherwise than granted, by its name.
+    pub folders: &'e BTreeMap<String, View>,
+}
+
+/// No folder seen otherwise than granted.
+static AS_GRANTED: BTreeMap<String, View> = BTreeMap::new();
+
+impl<'e> Environment<'e> {
+    /// The container `container`, of `image`, of the run whose record file is
+    /// `run`, seeing every granted folder as granted.
+    pub fn new(container: &'e str, image: &'e str, run: &'e Path) -> Self {
+        Self {
+            container,
+            image,
+            run,
+            folders: &AS_GRANTED,
+        }
+    }
+
+    /// The same environment, seeing each folder `folders` names as it says.
+    pub fn seeing(self, folders: &'e BTreeMap<String, View>) -> Self {
+        Self { folders, ..self }
+    }
 }
 
 /// What a sandbox made beside its containers, removed after them in the
@@ -188,6 +206,15 @@ struct Engine {
     volume: String,
 }
 
+/// One container a sandbox made: the id of the run it was made for, its name,
+/// and its id.
+#[derive(Debug)]
+struct Made {
+    run: String,
+    name: String,
+    id: String,
+}
+
 /// The containers a run's tool steps are performed in, each made at the first
 /// step asked for in it and all removed when this is dropped.
 #[derive(Debug)]
@@ -201,11 +228,11 @@ pub struct Sandbox {
     limits: CommandLimits,
     docker: Option<Docker>,
     label: String,
-    run: String,
+    record: PathBuf,
     user: (u32, u32),
     env: Vec<(String, String)>,
-    containers: Vec<(String, String)>,
-    beside: Vec<Beside>,
+    containers: Vec<Made>,
+    beside: Vec<(String, Beside)>,
     cleared: bool,
 }
 
@@ -223,7 +250,7 @@ impl Sandbox {
             limits: grants.limits(),
             docker: grants.docker().cloned(),
             label: label(record),
-            run: run_id(record),
+            record: record.to_owned(),
             user: step_ids(),
             env: Vec::new(),
             containers: Vec::new(),
@@ -249,16 +276,16 @@ impl Sandbox {
     /// The first container made for the run, if one has been.
     #[cfg(test)]
     pub(crate) fn container(&self) -> Option<&str> {
-        self.containers.first().map(|(_, id)| id.as_str())
+        self.containers.first().map(|made| made.id.as_str())
     }
 
-    /// The container of the name `container`, if one has been made.
+    /// The first container of the name `container` made, if one has been.
     #[cfg(test)]
     pub(crate) fn container_named(&self, container: &str) -> Option<&str> {
         self.containers
             .iter()
-            .find(|(name, _)| name == container)
-            .map(|(_, id)| id.as_str())
+            .find(|made| made.name == container)
+            .map(|made| made.id.as_str())
     }
 
     /// Nothing, or why the grants' image cannot be used, as [`Sandbox::ready_image`]
@@ -374,23 +401,23 @@ impl Sandbox {
     /// output, or what `cat` said and its status - in the shared container,
     /// of the grants' image.
     pub fn read(&mut self, path: &str) -> Result<Done, EngineFailure> {
-        let image = self.image.clone();
-        self.read_in(shared(&image), path)
+        let (image, record) = (self.image.clone(), self.record.clone());
+        self.read_in(shared(&image, &record), path)
     }
 
     /// The file at `path`, relative to `/work`, replaced by `text` exactly,
     /// with the folders it lies in made first - in the shared container, of
     /// the grants' image.
     pub fn write(&mut self, path: &str, text: &str) -> Result<Done, EngineFailure> {
-        let image = self.image.clone();
-        self.write_in(shared(&image), path, text)
+        let (image, record) = (self.image.clone(), self.record.clone());
+        self.write_in(shared(&image, &record), path, text)
     }
 
     /// `command` run by `sh` in `/work` - in the shared container, of the
     /// grants' image.
     pub fn run(&mut self, command: &str) -> Result<Done, EngineFailure> {
-        let image = self.image.clone();
-        self.run_in(shared(&image), command)
+        let (image, record) = (self.image.clone(), self.record.clone());
+        self.run_in(shared(&image, &record), command)
     }
 
     /// [`Sandbox::read`], in `environment`.
@@ -494,17 +521,18 @@ impl Sandbox {
         })
     }
 
-    /// The container of `environment`'s name, made from its image first if
-    /// it has not been, with every container a killed run left under the same
-    /// label removed before the first is made.
-    // @Leftovers removed before each named container is made locked down,IMPL_SANDBOX_MAKE,impl,[CREQ_SANDBOX_LOCKED_DOWN, CREQ_SANDBOX_REMOVES_LEFTOVERS, CREQ_SANDBOX_CONTAINER_PER_NAME, CREQ_SANDBOX_TMP_LIMIT],[DEC_CONTAINER_OWN_USER_APART, DEC_GRANTS_NARROW_BY_DEFAULT, DEC_LEFTOVER_CONTAINERS_REMOVED, DEC_ONE_CONTAINER_PER_NAME, DEC_PATHS_IN_GRANTED_FOLDERS, DEC_TMP_LIMITED_BY_GRANTS]
+    /// The container of `environment`'s run and name, made from its image first
+    /// if it has not been, with every container a killed run left under the
+    /// same label removed before the first is made.
+    // @Leftovers removed before each named container of a run is made locked down,IMPL_SANDBOX_MAKE,impl,[CREQ_SANDBOX_LOCKED_DOWN, CREQ_SANDBOX_REMOVES_LEFTOVERS, CREQ_SANDBOX_CONTAINER_PER_NAME, CREQ_SANDBOX_TMP_LIMIT],[DEC_CONTAINER_OWN_USER_APART, DEC_GRANTS_NARROW_BY_DEFAULT, DEC_LEFTOVER_CONTAINERS_REMOVED, DEC_ONE_CONTAINER_PER_NAME, DEC_PATHS_IN_GRANTED_FOLDERS, DEC_TMP_LIMITED_BY_GRANTS, DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN]
     fn made(&mut self, environment: Environment<'_>) -> Result<String, EngineFailure> {
-        if let Some((_, id)) = self
+        let run = run_id(environment.run);
+        if let Some(made) = self
             .containers
             .iter()
-            .find(|(name, _)| name == environment.container)
+            .find(|made| made.run == run && made.name == environment.container)
         {
-            return Ok(id.clone());
+            return Ok(made.id.clone());
         }
         if !self.cleared {
             self.clear()?;
@@ -513,9 +541,12 @@ impl Sandbox {
 
         let label = format!("{LABEL}={}", self.label);
         let named = format!("{CONTAINER_LABEL}={}", environment.container);
-        let name = format!("agconflo-{}-{}", self.run, environment.container);
+        let name = format!("agconflo-{run}-{}", environment.container);
+        let folders = self.folder_mounts(&name, &run, environment)?;
         let engine = match self.docker.clone() {
-            Some(docker) => Some(self.engine(&name, environment.container, &docker)?),
+            Some(docker) => {
+                Some(self.engine(&name, &run, environment.container, &docker, &folders)?)
+            }
             None => None,
         };
         let tmp = format!("/tmp:mode=1777,size={}", self.limits.tmp);
@@ -524,7 +555,7 @@ impl Sandbox {
             None if self.network => "bridge",
             None => "none",
         };
-        let mut mounts: Vec<String> = self.folders.iter().map(mount).collect();
+        let mut mounts = folders;
         mounts.extend(self.trust.as_deref().map(trusted));
         mounts.extend(engine.as_ref().map(|engine| tmp_volume(&engine.volume)));
         let host = engine
@@ -575,23 +606,28 @@ impl Sandbox {
             return Err(failure(&made));
         }
         let id = String::from_utf8_lossy(&made.stdout).trim().to_owned();
-        self.containers
-            .push((environment.container.to_owned(), id.clone()));
+        self.containers.push(Made {
+            run,
+            name: environment.container.to_owned(),
+            id: id.clone(),
+        });
         if engine.is_some() && self.network {
             self.done(&["network", "connect", "bridge", &id])?;
         }
         Ok(id)
     }
 
-    /// The Docker engine beside the container `name` of the name `container`,
-    /// made as `docker` grants, answering and holding its images - or the
-    /// engine's failure, whatever was made left for the drop to remove.
-    // @An engine beside each container on a network of their own and sharing its /tmp,IMPL_SANDBOX_ENGINE,impl,[CREQ_SANDBOX_ENGINE_BESIDE, CREQ_SANDBOX_ENGINE_FAILURE],[DEC_ENGINE_BESIDE_EACH_CONTAINER, DEC_ENGINE_CONFINED_AS_GRANTED, DEC_ENGINE_SHARES_TMP]
+    /// The engine beside the container `name` (`container` in its manifest) of
+    /// the run `run`, made as `docker` grants with `folders` mounted, answering
+    /// and holding its images - or the engine's failure, the rest left for the drop.
+    // @An engine beside each container on a network of their own and sharing its /tmp,IMPL_SANDBOX_ENGINE,impl,[CREQ_SANDBOX_ENGINE_BESIDE, CREQ_SANDBOX_ENGINE_FAILURE, CREQ_SANDBOX_FOLDER_READ_ONLY, CREQ_SANDBOX_FOLDER_COPY],[DEC_ENGINE_BESIDE_EACH_CONTAINER, DEC_ENGINE_CONFINED_AS_GRANTED, DEC_ENGINE_SHARES_TMP]
     fn engine(
         &mut self,
         name: &str,
+        run: &str,
         container: &str,
         docker: &Docker,
+        folders: &[String],
     ) -> Result<Engine, EngineFailure> {
         let label = format!("{LABEL}={}", self.label);
         let network = name.to_owned();
@@ -603,7 +639,8 @@ impl Sandbox {
             &label,
             &network,
         ])?;
-        self.beside.push(Beside::Network(network.clone()));
+        self.beside
+            .push((run.to_owned(), Beside::Network(network.clone())));
 
         let volume = format!("{name}-tmp");
         let options = format!("o=size={},mode=1777", self.limits.tmp);
@@ -622,11 +659,12 @@ impl Sandbox {
             &label,
             &volume,
         ])?;
-        self.beside.push(Beside::Volume(volume.clone()));
+        self.beside
+            .push((run.to_owned(), Beside::Volume(volume.clone())));
 
-        let engine = format!("agconflo-engine-{}-{container}", self.run);
+        let engine = format!("agconflo-engine-{run}-{container}");
         let beside = format!("{ENGINE_LABEL}={container}");
-        let mut mounts: Vec<String> = self.folders.iter().map(mount).collect();
+        let mut mounts = folders.to_vec();
         mounts.push(tmp_volume(&volume));
         let mut args = vec![
             "create",
@@ -659,7 +697,8 @@ impl Sandbox {
         ]);
         let made = self.done(&args)?;
         let id = String::from_utf8_lossy(&made.stdout).trim().to_owned();
-        self.beside.push(Beside::Engine(id.clone()));
+        self.beside
+            .push((run.to_owned(), Beside::Engine(id.clone())));
         self.done(&["start", &id])?;
         self.answering(&id, &engine)?;
         for image in &docker.images {
@@ -836,16 +875,121 @@ impl Sandbox {
         let _ = writer.join();
         Ok(output)
     }
-}
 
-impl Drop for Sandbox {
-    /// Every container made for the run removed, then what was made beside
-    /// them. A failure to remove one is left for the next call of the same
-    /// run, which removes it first.
-    // @Every container removed however its call ends,IMPL_SANDBOX_REMOVE,impl,[CREQ_SANDBOX_REMOVED_AT_THE_END, CREQ_SANDBOX_ENGINE_REMOVED],[DEC_ONE_CONTAINER_PER_NAME]
-    fn drop(&mut self) {
-        let mut containers: Vec<String> = self.containers.drain(..).map(|(_, id)| id).collect();
-        let beside: Vec<Beside> = self.beside.drain(..).rev().collect();
+    /// Each granted folder as a `--mount` value for the container `name` of the
+    /// run `run`: bound as granted or read-only, or a copy made now, as its tool
+    /// names it - or the engine's failure, no copy left for the failed folder.
+    fn folder_mounts(
+        &mut self,
+        name: &str,
+        run: &str,
+        environment: Environment<'_>,
+    ) -> Result<Vec<String>, EngineFailure> {
+        let mut mounts = Vec::new();
+        for (place, folder) in self.folders.clone().iter().enumerate() {
+            let view = environment.folders.get(&folder.name).copied();
+            if view == Some(View::Copy) {
+                let volume = format!("{name}-copy-{place}");
+                self.copy(folder, &volume, run, environment.image)?;
+                mounts.push(volume_at(&volume, &format!("/work/{}", folder.name)));
+            } else {
+                mounts.push(mount(folder, view));
+            }
+        }
+        Ok(mounts)
+    }
+
+    /// `folder` copied into the new volume `volume`, kept with the run `run`, by
+    /// a confined one-shot root container of `image` - or the engine's failure
+    /// naming the folder and what the copier said, the volume removed.
+    // @A granted folder copied into a volume of its run by a one-shot root copier,IMPL_SANDBOX_COPY,impl,[CREQ_SANDBOX_FOLDER_COPY, CREQ_SANDBOX_COPY_FAILURE, CREQ_SANDBOX_COPIER_CONFINED],[DEC_COPY_IN_A_VOLUME]
+    fn copy(
+        &mut self,
+        folder: &Folder,
+        volume: &str,
+        run: &str,
+        image: &str,
+    ) -> Result<(), EngineFailure> {
+        let refused = |said: String| EngineFailure {
+            message: format!("the folder {} could not be copied: {said}", folder.name),
+        };
+        let label = format!("{LABEL}={}", self.label);
+        self.done(&["volume", "create", "--label", &label, volume])
+            .map_err(|failure| refused(failure.message))?;
+        let from = bind(&folder.path, "/from", false);
+        let to = volume_at(volume, "/to");
+        let copied = self.docker(
+            &[
+                "run",
+                "--rm",
+                "--pull",
+                "never",
+                "--network",
+                "none",
+                "--read-only",
+                "--user",
+                "0:0",
+                "--cap-drop",
+                "ALL",
+                "--cap-add",
+                "CHOWN",
+                "--cap-add",
+                "DAC_OVERRIDE",
+                "--cap-add",
+                "FOWNER",
+                "--security-opt",
+                "no-new-privileges",
+                "--label",
+                &label,
+                "--mount",
+                &from,
+                "--mount",
+                &to,
+                "--entrypoint",
+                "cp",
+                image,
+                "-a",
+                "/from/.",
+                "/to/",
+            ],
+            b"",
+        );
+        match copied {
+            Ok(output) if output.status.success() => {
+                self.beside
+                    .push((run.to_owned(), Beside::Volume(volume.to_owned())));
+                Ok(())
+            }
+            copied => {
+                let _ = self.docker(&["volume", "rm", "-f", volume], b"");
+                Err(refused(match copied {
+                    Ok(output) => failure(&output).message,
+                    Err(failure) => failure.message,
+                }))
+            }
+        }
+    }
+
+    /// Every container made for the run whose record file is `run` removed,
+    /// then what was made beside them; what was made for another run is kept.
+    // @A run's containers removed when it ends and no other run's,IMPL_SANDBOX_RELEASE,impl,[CREQ_SANDBOX_RELEASES_A_RUN],[DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN]
+    pub fn release(&mut self, run: &Path) {
+        let run = run_id(run);
+        self.remove(|made| made == run);
+    }
+
+    /// Every container made for a run `which` picks by its id removed, then
+    /// what was made beside them, in the reverse of the order it was made in.
+    /// A failure to remove one is left for the next call of the same run.
+    fn remove(&mut self, which: impl Fn(&str) -> bool) {
+        let (gone, kept): (Vec<Made>, Vec<Made>) =
+            self.containers.drain(..).partition(|made| which(&made.run));
+        self.containers = kept;
+        let (beside, kept): (Vec<_>, Vec<_>) =
+            self.beside.drain(..).partition(|(run, _)| which(run));
+        self.beside = kept;
+        let beside: Vec<Beside> = beside.into_iter().rev().map(|(_, made)| made).collect();
+        let mut containers: Vec<String> = gone.into_iter().map(|made| made.id).collect();
         containers.extend(beside.iter().filter_map(|made| match made {
             Beside::Engine(id) => Some(id.clone()),
             _ => None,
@@ -862,6 +1006,16 @@ impl Drop for Sandbox {
                 Beside::Volume(name) => self.docker(&["volume", "rm", "-f", name], b""),
             };
         }
+    }
+}
+
+impl Drop for Sandbox {
+    /// Every container made for any run removed, then what was made beside
+    /// them. A failure to remove one is left for the next call of the same
+    /// run, which removes it first.
+    // @Every container removed however its call ends,IMPL_SANDBOX_REMOVE,impl,[CREQ_SANDBOX_REMOVED_AT_THE_END, CREQ_SANDBOX_ENGINE_REMOVED],[DEC_ONE_CONTAINER_PER_NAME]
+    fn drop(&mut self) {
+        self.remove(|_| true);
     }
 }
 
@@ -883,22 +1037,17 @@ fn run_id(record: &Path) -> String {
     format!("{hash:08x}")
 }
 
-/// The shared container, of `image`.
-fn shared(image: &str) -> Environment<'_> {
-    Environment {
-        container: SHARED,
-        image,
-    }
+/// The shared container, of `image`, of the run whose record file is `run`.
+fn shared<'e>(image: &'e str, run: &'e Path) -> Environment<'e> {
+    Environment::new(SHARED, image, run)
 }
 
 /// `folder` as `docker run`'s `--mount` value: its absolute path bound at
-/// `/work` under its name, read-only unless it is writable.
-fn mount(folder: &Folder) -> String {
-    bind(
-        &folder.path,
-        &format!("/work/{}", folder.name),
-        folder.writable,
-    )
+/// `/work` under its name, read-only unless it is writable and `view` is none.
+// @A granted folder mounted read-only where its tool names it so,IMPL_SANDBOX_MOUNT,impl,[CREQ_SANDBOX_FOLDER_READ_ONLY],[DEC_TOOL_NAMES_ITS_FOLDERS, DEC_GRANTS_NARROW_BY_DEFAULT]
+fn mount(folder: &Folder, view: Option<View>) -> String {
+    let writable = folder.writable && view != Some(View::ReadOnly);
+    bind(&folder.path, &format!("/work/{}", folder.name), writable)
 }
 
 /// The trust file at `path` as `docker run`'s `--mount` value: bound
@@ -917,6 +1066,15 @@ fn keeps_digests(status: &str) -> bool {
 /// The volume `volume` as `docker run`'s `--mount` value at `/tmp`.
 fn tmp_volume(volume: &str) -> String {
     format!("type=volume,source={volume},target=/tmp")
+}
+
+/// The volume `volume` as `docker run`'s `--mount` value at `target`, the
+/// target quoted with a comma in it kept, as [`bind`] quotes it.
+fn volume_at(volume: &str, target: &str) -> String {
+    format!(
+        "type=volume,source={volume},\"target={}\"",
+        target.replace('"', "\"\"")
+    )
 }
 
 /// The archive `docker save` wrote, copied from `from` to `to` with each
@@ -1654,15 +1812,9 @@ fn container_per_name() {
     let scratch = Scratch::new("sandbox_container_per_name");
     needs_image(PYTHON);
     let mut sandbox = sandbox(&scratch, &[], false, CommandLimits::default());
-    let a = Environment {
-        container: "a",
-        image: IMAGE,
-    };
-    let b = Environment {
-        container: "b",
-        image: PYTHON,
-    };
     let record = scratch.path("run.toml");
+    let a = Environment::new("a", IMAGE, &record);
+    let b = Environment::new("b", PYTHON, &record);
     let prefix = format!("agconflo-{}-", run_id(&record));
     assert_eq!(prefix.len(), "agconflo-".len() + 8 + 1);
 
@@ -1702,6 +1854,279 @@ fn container_per_name() {
 
 #[cfg(test)]
 #[test]
+fn read_only_view() {
+    let scratch = Scratch::new("sandbox_read_only_view");
+    let mut sandbox = sandbox(&scratch, &[("w", true)], false, CommandLimits::default());
+    scratch.write("w/seed.txt", "seed\n");
+    let record = scratch.path("run.toml");
+    let views = BTreeMap::from([("w".to_owned(), View::ReadOnly)]);
+    let look = Environment::new("look", IMAGE, &record).seeing(&views);
+    let make = Environment::new("make", IMAGE, &record);
+
+    let refused = done(sandbox.run_in(look, "cat w/seed.txt && echo x > w/look.txt"));
+    assert_ne!(refused.status, 0, "{}", refused.output);
+    assert!(
+        refused.output.starts_with("seed\n") && refused.output.contains("Read-only file system"),
+        "{}",
+        refused.output
+    );
+    let made = done(sandbox.run_in(make, "echo made > w/made.txt"));
+    assert_eq!(made.status, 0, "{}", made.output);
+    assert!(!scratch.path("w/look.txt").exists());
+    assert_eq!(
+        std::fs::read_to_string(scratch.path("w/made.txt")).expect("made.txt"),
+        "made\n"
+    );
+    let id = |name: &str| {
+        sandbox
+            .container_named(name)
+            .expect("a container")
+            .to_owned()
+    };
+    assert_eq!(mounts(&id("look")), [("/work/w".to_owned(), false)]);
+    assert_eq!(mounts(&id("make")), [("/work/w".to_owned(), true)]);
+    drop(sandbox);
+
+    // A container the read-only container's engine starts sees it read-only.
+    let scratch = Scratch::new("sandbox_read_only_view_engine");
+    let mut engined = engined(&scratch, &[("w", true)], &engine_table());
+    let record = scratch.path("run.toml");
+    let refused = done(engined.run_in(
+        in_dind(&record, "look").seeing(&views),
+        &format!("docker run --rm --pull never -v /work/w:/w {IMAGE} sh -c 'echo x > /w/new'"),
+    ));
+    assert_ne!(refused.status, 0, "{}", refused.output);
+    assert!(
+        refused.output.contains("Read-only file system"),
+        "{}",
+        refused.output
+    );
+    assert!(!scratch.path("w/new").exists());
+}
+
+/// The owner, group and mode of `path` as `stat -c '%u:%g %a'` prints them,
+/// not following a link.
+#[cfg(all(test, unix))]
+fn owned(path: &Path) -> String {
+    use std::os::unix::fs::MetadataExt;
+    let meta = std::fs::symlink_metadata(path).expect("the file's metadata");
+    format!("{}:{} {:o}", meta.uid(), meta.gid(), meta.mode() & 0o7777)
+}
+
+#[cfg(all(test, unix))]
+#[test]
+fn copy_view() {
+    use std::os::unix::fs::PermissionsExt;
+    let scratch = Scratch::new("sandbox_copy_view");
+    let mut sandbox = sandbox(&scratch, &[("w", true)], false, CommandLimits::default());
+    scratch.write("w/seed.txt", "seed\n");
+    scratch.write("w/sub/inner.txt", "inner\n");
+    let script = scratch.write("w/script.sh", "echo run\n");
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o750)).expect("a mode");
+    let secret = scratch.write("w/secret.txt", "secret\n");
+    std::fs::set_permissions(&secret, std::fs::Permissions::from_mode(0o000)).expect("a mode");
+    std::os::unix::fs::symlink("seed.txt", scratch.path("w/link")).expect("a link");
+    let record = scratch.path("run.toml");
+    let other = scratch.path("run.toml.invoked/2-inner.toml");
+    let views = BTreeMap::from([("w".to_owned(), View::Copy)]);
+    let own = Environment::new("try", IMAGE, &record).seeing(&views);
+    let its = Environment::new("try", IMAGE, &other).seeing(&views);
+    let copy = |record: &Path| format!("agconflo-{}-try-copy-0", run_id(record));
+
+    // A killed run's copy, holding the name and a file of its own.
+    let ours = format!("{LABEL}={}", label(&record));
+    let left = docker(&["volume", "create", "--label", &ours, &copy(&record)]);
+    assert!(left.status.success(), "{left:?}");
+    let stale = format!("type=volume,source={},target=/v", copy(&record));
+    let filled = docker(&[
+        "run",
+        "--rm",
+        "--pull",
+        "never",
+        "--mount",
+        &stale,
+        IMAGE,
+        "sh",
+        "-c",
+        "echo stale > /v/stale.txt",
+    ]);
+    assert!(filled.status.success(), "{filled:?}");
+
+    let tried = done(sandbox.run_in(
+        own,
+        "cat w/seed.txt w/sub/inner.txt w/link; [ -L w/link ] && echo linked; \
+         cat w/secret.txt 2>&1 | grep -c denied; ls w/stale.txt 2>/dev/null || echo fresh; \
+         stat -c '%u:%g %a' w w/script.sh w/secret.txt; \
+         echo try > w/try.txt && echo more >> w/seed.txt && rm w/sub/inner.txt && echo wrote",
+    ));
+    let expected = format!(
+        "seed\ninner\nseed\nlinked\n1\nfresh\n{}\n{}\n{}\nwrote\n",
+        owned(&scratch.path("w")),
+        owned(&script),
+        owned(&secret)
+    );
+    assert_eq!(
+        (tried.status, tried.output.as_str()),
+        (0, expected.as_str())
+    );
+    // The run's next step sees what the last one left; another run's copy does not.
+    let again = done(sandbox.run_in(own, "cat w/try.txt w/seed.txt"));
+    assert_eq!(again.output, "try\nseed\nmore\n");
+    let apart = done(sandbox.run_in(
+        its,
+        "cat w/try.txt 2>/dev/null || echo none; cat w/seed.txt",
+    ));
+    assert_eq!(apart.output, "none\nseed\n");
+
+    // The folder itself is as it was.
+    assert!(!scratch.path("w/try.txt").exists());
+    assert_eq!(
+        std::fs::read_to_string(scratch.path("w/seed.txt")).expect("seed.txt"),
+        "seed\n"
+    );
+    assert!(scratch.path("w/sub/inner.txt").exists());
+    let id = sandbox
+        .container_named("try")
+        .expect("a container")
+        .to_owned();
+    assert_eq!(mounts(&id), [("/work/w".to_owned(), true)]);
+
+    let mut both = vec![copy(&record), copy(&other)];
+    both.sort();
+    assert_eq!(networks_and_volumes(&record).1, both);
+    sandbox.release(&other);
+    assert_eq!(networks_and_volumes(&record).1, [copy(&record)]);
+    drop(sandbox);
+    assert_eq!(networks_and_volumes(&record), (Vec::new(), Vec::new()));
+    std::fs::set_permissions(&secret, std::fs::Permissions::from_mode(0o600)).expect("a mode");
+
+    // A container the copy's container's engine starts sees the copy, not the folder.
+    let scratch = Scratch::new("sandbox_copy_view_engine");
+    let mut engined = engined(&scratch, &[("w", true)], &engine_table());
+    scratch.write("w/seed.txt", "seed\n");
+    let record = scratch.path("run.toml");
+    let ran = done(engined.run_in(
+        in_dind(&record, "try").seeing(&views),
+        &format!(
+            "docker run --rm --pull never -v /work/w:/w {IMAGE} sh -c 'cat /w/seed.txt && echo inner > /w/inner.txt' && cat w/inner.txt"
+        ),
+    ));
+    assert_eq!((ran.status, ran.output.as_str()), (0, "seed\ninner\n"));
+    assert!(!scratch.path("w/inner.txt").exists());
+}
+
+#[cfg(test)]
+#[test]
+fn copy_failure_reported() {
+    let scratch = Scratch::new("sandbox_copy_failure_reported");
+    let mut sandbox = sandbox(&scratch, &[("w", true)], false, CommandLimits::default());
+    scratch.write("w/seed.txt", "seed\n");
+    let record = scratch.path("run.toml");
+
+    // The pinned image with cp removed.
+    let made = docker(&[
+        "create",
+        "--pull",
+        "never",
+        "--network",
+        "none",
+        "--entrypoint",
+        "rm",
+        IMAGE,
+        "/bin/cp",
+    ]);
+    let container = String::from_utf8_lossy(&made.stdout).trim().to_owned();
+    docker(&["start", "-a", &container]);
+    let committed = docker(&["commit", &container]);
+    docker(&["rm", "-f", &container]);
+    let uncopying = String::from_utf8_lossy(&committed.stdout).trim().to_owned();
+
+    let views = BTreeMap::from([("w".to_owned(), View::Copy)]);
+    let failed = sandbox.run_in(
+        Environment::new("try", &uncopying, &record).seeing(&views),
+        "echo never > w/never.txt",
+    );
+    let left = (labelled(&record), networks_and_volumes(&record));
+    drop(sandbox);
+    docker(&["image", "rm", "-f", &uncopying]);
+
+    let failure = failed.expect_err("the copy fails");
+    assert!(
+        failure
+            .message
+            .starts_with("the folder w could not be copied: ")
+            && failure.message.contains("cp"),
+        "{failure}"
+    );
+    assert_eq!(left, (Vec::new(), (Vec::new(), Vec::new())));
+    assert!(!scratch.path("w/never.txt").exists());
+    assert_eq!(
+        std::fs::read_to_string(scratch.path("w/seed.txt")).expect("seed.txt"),
+        "seed\n"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn runs_released_apart() {
+    let scratch = Scratch::new("sandbox_runs_released_apart");
+    let mut sandbox = sandbox(&scratch, &[], false, CommandLimits::default());
+    let record = scratch.path("run.toml");
+    let other = scratch.path("run.toml.invoked/2-inner.toml");
+    let (own, its) = (
+        Environment::new(SHARED, IMAGE, &record),
+        Environment::new(SHARED, IMAGE, &other),
+    );
+
+    done(sandbox.run_in(own, "echo one > /tmp/mark"));
+    let apart = done(sandbox.run_in(its, "cat /tmp/mark 2>/dev/null || echo none"));
+    assert_eq!(apart.output, "none\n");
+    let named = |record: &Path| format!("agconflo-{}-{SHARED}", run_id(record));
+    let mut both = vec![named(&record), named(&other)];
+    both.sort();
+    assert_eq!(names(&scratch), both);
+
+    sandbox.release(&other);
+    assert_eq!(names(&scratch), [named(&record)]);
+    assert_eq!(done(sandbox.run_in(own, "cat /tmp/mark")).output, "one\n");
+    let again = done(sandbox.run_in(its, "cat /tmp/mark 2>/dev/null || echo none"));
+    assert_eq!(again.output, "none\n");
+    drop(sandbox);
+    assert_eq!(names(&scratch), Vec::<String>::new());
+
+    // Two runs' engines of one container name alive at once, and one released.
+    let scratch = Scratch::new("sandbox_runs_released_apart_engines");
+    let table = format!("image = \"{DIND}\"\n{}", confinement());
+    let mut engined = engined(&scratch, &[], &table);
+    let record = scratch.path("run.toml");
+    let other = scratch.path("run.toml.invoked/2-inner.toml");
+    for run in [&record, &other] {
+        let ran = done(engined.run_in(
+            in_dind(run, "build"),
+            "docker info --format '{{.ID}}' >/dev/null && echo answered",
+        ));
+        assert_eq!(ran.output, "answered\n");
+    }
+    assert_eq!(labelled(&record).len(), 4);
+    engined.release(&other);
+    let kept = format!("agconflo-{}-build", run_id(&record));
+    assert_eq!(
+        networks_and_volumes(&record),
+        (vec![kept.clone()], vec![format!("{kept}-tmp")])
+    );
+    assert_eq!(labelled(&record).len(), 2);
+    let ran = done(engined.run_in(
+        in_dind(&record, "build"),
+        "docker info --format '{{.ID}}' >/dev/null && echo answered",
+    ));
+    assert_eq!(ran.output, "answered\n");
+    drop(engined);
+    assert_eq!(labelled(&record), Vec::<String>::new());
+    assert_eq!(networks_and_volumes(&record), (Vec::new(), Vec::new()));
+}
+
+#[cfg(test)]
+#[test]
 fn wrapper_in_another_image() {
     let scratch = Scratch::new("sandbox_wrapper_in_another_image");
     needs_image(PYTHON);
@@ -1711,10 +2136,8 @@ fn wrapper_in_another_image() {
         ..CommandLimits::default()
     };
     let mut sandbox = sandbox(&scratch, &[], false, limits);
-    let python = Environment {
-        container: "py",
-        image: PYTHON,
-    };
+    let record = scratch.path("run.toml");
+    let python = Environment::new("py", PYTHON, &record);
 
     let three = done(sandbox.run_in(python, "echo out; echo err >&2; exit 3"));
     assert_eq!((three.status, three.output.as_str()), (3, "out\nerr\n"));
@@ -1765,15 +2188,10 @@ fn step_home() {
     let scratch = Scratch::new("sandbox_step_home");
     needs_image(PYTHON);
     let mut sandbox = sandbox(&scratch, &[], false, CommandLimits::default());
+    let record = scratch.path("run.toml");
     for environment in [
-        Environment {
-            container: "a",
-            image: IMAGE,
-        },
-        Environment {
-            container: "py",
-            image: PYTHON,
-        },
+        Environment::new("a", IMAGE, &record),
+        Environment::new("py", PYTHON, &record),
     ] {
         let made = done(sandbox.run_in(environment, "cd ~ && touch here && pwd"));
         assert_eq!((made.status, made.output.as_str()), (0, "/tmp\n"));
@@ -1869,14 +2287,12 @@ fn trust_given() {
         ),
     ))
     .expect("the grants");
-    let mut trusted = Sandbox::new(&granted, &scratch.path("run.toml"));
+    let record = scratch.path("run.toml");
+    let mut trusted = Sandbox::new(&granted, &record);
 
     let print = "printf '%s\\n' \"$SSL_CERT_FILE\" && cat -- \"$SSL_CERT_FILE\"";
     for container in [SHARED, "other"] {
-        let environment = Environment {
-            container,
-            image: IMAGE,
-        };
+        let environment = Environment::new(container, IMAGE, &record);
         let printed = done(trusted.run_in(environment, print));
         assert_eq!(printed.status, 0, "{}", printed.output);
         let (path, content) = printed.output.split_once('\n').expect("a path");
@@ -1939,13 +2355,11 @@ fn engine_table() -> String {
     )
 }
 
-/// The container named `container` of `DIND`.
+/// The container named `container` of `DIND`, of the run whose record file is
+/// `record`.
 #[cfg(test)]
-fn in_dind(container: &str) -> Environment<'_> {
-    Environment {
-        container,
-        image: DIND,
-    }
+fn in_dind<'e>(record: &'e Path, container: &'e str) -> Environment<'e> {
+    Environment::new(container, DIND, record)
 }
 
 /// Every network and every volume labelled with the record file `record`.
@@ -1969,10 +2383,11 @@ fn engine_runs_containers() {
     scratch.write("project/in.txt", "granted\n");
     scratch.write("notes/n.txt", "kept\n");
     let secret = scratch.write("secret.txt", "outside\n");
-    let run = run_id(&scratch.path("run.toml"));
+    let record = scratch.path("run.toml");
+    let run = run_id(&record);
 
     let ran = done(sandbox.run_in(
-        in_dind("build"),
+        in_dind(&record, "build"),
         &format!(
             "mkdir -p /tmp/t && echo from-the-step > /tmp/t/f && echo \"$DOCKER_HOST\" && docker run --rm --pull never -v /work/project:/p -v /tmp/t:/t {IMAGE} sh -c 'cat /p/in.txt /t/f; echo made > /p/out.txt'"
         ),
@@ -1988,7 +2403,7 @@ fn engine_runs_containers() {
     );
 
     let refused = done(sandbox.run_in(
-        in_dind("build"),
+        in_dind(&record, "build"),
         &format!("docker run --rm --pull never -v /work/notes:/n {IMAGE} sh -c 'echo x > /n/new'"),
     ));
     assert_ne!(refused.status, 0, "{}", refused.output);
@@ -2000,7 +2415,7 @@ fn engine_runs_containers() {
     assert!(!scratch.path("notes/new").exists());
 
     let root = done(sandbox.run_in(
-        in_dind("build"),
+        in_dind(&record, "build"),
         &format!(
             "docker run --rm --pull never --privileged -v /:/h {IMAGE} sh -c 'cat /h/work/project/in.txt; test -e \"/h{}\" && echo present || echo absent'",
             secret.display()
@@ -2032,9 +2447,10 @@ fn engine_runs_containers() {
 fn engines_named_apart() {
     let scratch = Scratch::new("sandbox_engines_named_apart");
     let mut sandbox = engined(&scratch, &[], &engine_table());
+    let record = scratch.path("run.toml");
     for container in ["build", "build-engine", "engine"] {
         let ran = done(sandbox.run_in(
-            in_dind(container),
+            in_dind(&record, container),
             "test -e /tmp/mark && echo seen; touch /tmp/mark; docker info --format '{{.ID}}' >/dev/null && echo answered",
         ));
         assert_eq!(ran.output, "answered\n", "{container}");
@@ -2054,9 +2470,10 @@ fn engine_off_the_bridge() {
     );
     let grants =
         crate::grants::read_grants(&scratch.write("grants.toml", text)).expect("the grants");
-    let mut sandbox = Sandbox::new(&grants, &scratch.path("run.toml"));
+    let record = scratch.path("run.toml");
+    let mut sandbox = Sandbox::new(&grants, &record);
     let ran = done(sandbox.run_in(
-        in_dind("build"),
+        in_dind(&record, "build"),
         "docker version --format '{{.Server.Version}}'",
     ));
     assert_eq!(ran.status, 0, "{}", ran.output);
@@ -2118,7 +2535,7 @@ fn engine_removed() {
 
     {
         let mut sandbox = engined(&scratch, &[], &engine_table());
-        done(sandbox.run_in(in_dind("build"), "true"));
+        done(sandbox.run_in(in_dind(&record, "build"), "true"));
         assert_eq!(
             networks_and_volumes(&record),
             (
@@ -2158,7 +2575,7 @@ fn engine_failure_reported() {
     for (table, said) in cases {
         {
             let mut sandbox = engined(&scratch, &[("project", true)], &table);
-            match sandbox.run_in(in_dind("build"), "echo ran") {
+            match sandbox.run_in(in_dind(&record, "build"), "echo ran") {
                 Err(EngineFailure { message }) => {
                     assert!(message.contains(said), "{table}: {message}");
                     if said == "could not be loaded" {
@@ -2388,7 +2805,8 @@ fn reach_given() {
     drop(plain);
 
     let mut engined = with(&format!("\n[docker]\n{}", engine_table()));
-    let printed = done(engined.run_in(in_dind("build"), print));
+    let record = scratch.path("run.toml");
+    let printed = done(engined.run_in(in_dind(&record, "build"), print));
     let engine = format!(
         "agconflo-engine-{}-build",
         run_id(&scratch.path("run.toml"))
@@ -2398,7 +2816,7 @@ fn reach_given() {
         expected(&format!("localhost,127.0.0.1,{engine}"))
     );
     let answered = done(engined.run_in(
-        in_dind("build"),
+        in_dind(&record, "build"),
         "docker version --format '{{.Server.Version}}' >/dev/null && echo answered",
     ));
     assert_eq!(answered.output, "answered\n");

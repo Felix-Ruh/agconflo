@@ -63,6 +63,41 @@ impl fmt::Display for Action {
     }
 }
 
+/// How a tool sees a granted folder when its manifest entry says otherwise
+/// than the grant: read-only, or as a throwaway copy.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum View {
+    /// Read-only, whatever the grant.
+    ReadOnly,
+    /// A writable copy of a folder granted writable, the folder left as it is.
+    Copy,
+}
+
+impl View {
+    /// The view a manifest names `name`, or `None`.
+    pub fn named(name: &str) -> Option<Self> {
+        match name {
+            "read-only" => Some(Self::ReadOnly),
+            "copy" => Some(Self::Copy),
+            _ => None,
+        }
+    }
+
+    /// The view's name, as a manifest writes it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::ReadOnly => "read-only",
+            Self::Copy => "copy",
+        }
+    }
+}
+
+impl fmt::Display for View {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
 /// One granted folder: the name it is mounted under, its path, and whether a
 /// tool may write to it.
 #[derive(Clone, Debug, PartialEq, Eq)]
