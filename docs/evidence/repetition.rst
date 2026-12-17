@@ -221,3 +221,18 @@ workflow give. The last was taken live once that was decided and built, at
    The last wrote no record. The workflow declaring neither is the one
    ``EVD_LOOP_FIRST_CONTEXT_UNCHECKED`` checked at ``6d84dcf``, where the
    check found nothing.
+
+.. evd:: A loop's second pass failing ended the run, its third never run
+   :id: EVD_PASS_FAILURE_ENDS_THE_LOOP
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: On main at 039177a, a loop of three passes whose work step fails on its second ended agconflo run with exit 5 and "pass 2 breaks", its record holding 3 events; failed = and failure = were refused as keys the tables do not hold.
+
+   A probe workflow without a model: ``work`` reads the state its router
+   ``judge`` passes back, a first context starting it, and fails with
+   ``error("pass 2 breaks")`` on the second pass; ``judge`` goes round until
+   the third. The record held the brief's step, ``work``'s first pass and
+   the router's. The same workflow declaring ``failed = "lost"`` on ``work``
+   and taking ``{ failure = "work" }`` in ``either`` was refused by
+   ``agconflo check``, exit 4, at the ``failure`` key
+   (Felix-Ruh/agconflo-issues#39).

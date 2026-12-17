@@ -322,3 +322,85 @@ from.
 
    Catches: a first context lost or added on the way out; a binding
    reformatted though nothing in it changed.
+
+.. test_case:: An instance's failure type and a failure source are read, and wrong ones refused
+   :id: TEST_READER_PASS_FAILURE_READ
+   :verifies: CREQ_READER_READS_PASS_FAILURE
+   :test_kind: error_path
+   :coverage: full
+
+   An instance with ``failed = "lost"``, a binding ``{ failure = "w" }`` and
+   one ``{ either = ["w", { failure = "w" }] }`` read as such. Refused at
+   their key: ``failed = 3``, ``failure = 3``, ``failure`` beside ``from``,
+   and ``failure`` beside ``input`` in ``either``.
+
+   Catches: a failure source read as the instance's output; a key beside
+   failure read past.
+
+.. test_case:: An instance's failure type and a failure source are written back
+   :id: TEST_WRITER_PASS_FAILURE_WRITTEN
+   :verifies: CREQ_WRITER_WRITES
+   :test_kind: positive
+   :coverage: full
+
+   A document declaring ``failed`` with a comment and an ``either`` taking
+   the failure, written back unchanged, is the same text; the type changed
+   and a binding taking the failure alone added, each is written and reads
+   back; the type taken out, its key goes.
+
+   Catches: the key or the source lost on the way out, or kept once gone.
+
+.. test_case:: A failure declared where it cannot be a pass's result, or taken wrongly, is reported
+   :id: TEST_WIRING_PASS_FAILURE_CHECKED
+   :verifies: CREQ_VALIDATOR_PASS_FAILURE_FITS, CREQ_VALIDATOR_PASS_FAILURE_TAKEN
+   :test_kind: error_path
+   :coverage: full
+
+   A sound workflow, the failure taken alone and beside the output, reports
+   nothing. Reported, each once: a failure of the output's type, on a router,
+   on a step taking a list part by part, on the output, taken by nothing,
+   taken alone as another type, and taken from an instance declaring none;
+   three messages read as sentences.
+
+   Catches: each acceptance the requirements name.
+
+.. test_case:: A failure in either covers both of its step's branches
+   :id: TEST_WIRING_PASS_FAILURE_ALTERNATIVES_COVERED
+   :verifies: CREQ_SCHEDULER_GIVES_PASS_FAILURE, CREQ_VALIDATOR_REPORTS_SHARED_SOURCES
+   :test_kind: error_path
+   :coverage: full
+
+   A step on one branch of a router declaring its failure, its failure taken
+   beside the other branch's output: refused, the step's branch of its
+   output making no source, the failure described as made on the passes it
+   failed. With its output named too, nothing is reported.
+
+   Catches: a reader of the alternatives left without a source on the passes
+   the step made its output, waiting for ever.
+
+.. test_case:: A loop whose step declares its failure and never fails runs as before
+   :id: TEST_RUN_PASS_FAILURE_DECLARED_UNFAILED_RUNS_AS_BEFORE
+   :verifies: CREQ_SCHEDULER_GIVES_PASS_FAILURE
+   :test_kind: positive
+   :coverage: partial
+
+   The loop of ``TEST_RUN_LOOP_STATE_PASSED_BACK_BY_A_ROUTER``, its step
+   declaring a failure another step takes: each of three passes is given the
+   state of the one before and its router the step's output, the run
+   completes, and the step taking the failure is never offered.
+
+   Catches: a pass counted twice; the readers of the output given no pass.
+
+.. test_case:: A step declaring its failure on a cycle no router is on is still a branch to what reads it
+   :id: TEST_CLOCK_FAILING_STEP_IN_A_PLAIN_CYCLE_IS_A_BRANCH
+   :verifies: CREQ_SCHEDULER_GIVES_PASS_FAILURE
+   :test_kind: error_path
+   :coverage: partial
+
+   ``x`` declares its failure, ``y`` reads its output and ``x`` reads ``y``
+   back, a first context starting the cycle, and ``m`` takes ``x``'s
+   failure: ``y`` runs on the passes ``x`` made its output, ``m`` on those it
+   failed, and nothing is unpaired.
+
+   Catches: the cycle's own passes given to ``y``, and with them ``x``'s
+   failure on a pass it failed.

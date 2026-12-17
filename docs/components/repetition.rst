@@ -254,3 +254,78 @@ passes enclosing them is read from the pass the activation belongs to.
      only as a loop that never starts.
    - **The input left optional for every binding table**, and a binding
      meant to take a router's input read as taking its output.
+
+.. comp_req:: An instance's failure type and a source taking a failure are read
+   :id: CREQ_READER_READS_PASS_FAILURE
+   :derived_from: FEAT_PASS_FAILURE_WIRING_CHECKED
+   :allocated_to: COMP_TOPOLOGY_READER
+   :ears_pattern: event
+   :statement: When an instance holds failed or a binding or a source of its either is written as a table holding failure, Topology reader shall read the context type failed names and the instance failure names, refusing a table holding more.
+
+   ``DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE``. A value of another kind
+   is refused where it is written (``CREQ_READER_FAULT_LOCATED``).
+
+   Failure modes:
+
+   - **A failure source read as the instance's output**, and a step given
+     what the failing one made on a pass it failed on.
+   - **A key beside failure read past**, and a source meant to take a
+     router's input read as taking a failure.
+
+.. comp_req:: A failure is declared only where it can be its pass's result
+   :id: CREQ_VALIDATOR_PASS_FAILURE_FITS
+   :derived_from: FEAT_PASS_FAILURE_WIRING_CHECKED
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :ears_pattern: unwanted
+   :statement: If an instance declaring its failure gives back that type or is a router or takes a list part by part or is the workflow's output, then Wiring validator shall report a defect naming the instance and which it is.
+
+   ``DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE``,
+   ``DEC_FAILURE_TOLD_APART_BY_TYPE``.
+
+   Failure modes:
+
+   - **A failure of the output's type accepted**, and a reader unable to
+     tell what failed from what was made.
+   - **A router's failure accepted**, its two branches and its declared
+     ones counted as one set.
+   - **A list step's failure accepted twice**, on the instance and on its
+     binding, the two free to disagree.
+   - **The output's failure accepted**, and a run's result a failure.
+
+.. comp_req:: A declared failure is taken, and a failure taken is declared
+   :id: CREQ_VALIDATOR_PASS_FAILURE_TAKEN
+   :derived_from: FEAT_PASS_FAILURE_WIRING_CHECKED
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :ears_pattern: unwanted
+   :statement: If no binding takes an instance's declared failure or a binding takes a failure its instance does not declare or one alone of another type than its parameter, then Wiring validator shall report a defect naming them.
+
+   Beside the instance's output in ``either``, a failure is given as the
+   type it is declared (``DEC_FAILURE_TOLD_APART_BY_TYPE``).
+
+   Failure modes:
+
+   - **A failure no binding takes accepted**, and a failed pass ending the
+     run as quiescent, nothing saying which step failed.
+   - **An undeclared failure taken**, and a binding that waits for ever.
+   - **A failure taken alone as another type**, and a parameter given a
+     type it is not declared for.
+
+.. comp_req:: The passes of what reads a step declaring its failure are its output's or its failure's
+   :id: CREQ_SCHEDULER_GIVES_PASS_FAILURE
+   :derived_from: FEAT_PASS_FAILURE_WIRING_CHECKED
+   :allocated_to: COMP_RUN_SCHEDULER
+   :ears_pattern: event
+   :statement: When an instance declaring its failure made its output or failed on a pass, Run scheduler shall give that pass's output to the bindings taking its output and its failure to those taking its failure, each on that pass alone.
+
+   ``DEC_PASS_FAILURE_A_BRANCH``: such an instance is a router of two
+   branches for the passes of what reads it, so a reader of its output has
+   no pass where it failed and its other passes stay paired.
+
+   Failure modes:
+
+   - **A reader of the output given a pass it failed on**, and that reader
+     waiting for ever, its later passes held up behind it.
+   - **The failure given on another pass's clock**, paired with another
+     pass's contexts.
+   - **A pass counted twice**, once as made and once as taken, and every
+     later pass of the step one off.

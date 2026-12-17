@@ -6000,3 +6000,62 @@ fn item_failure_refused_where_no_item_takes_it() {
         "the activation of 'work' was given no item whose failure its binding takes"
     );
 }
+
+#[cfg(test)]
+#[test]
+fn pass_failure_declared_unfailed_runs_as_before() {
+    let mut source = IdSource::new();
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Verdict", &[("goal", "note"), ("previous", "note")], "note"),
+        node_type("Judge", &[("goal", "note"), ("state", "note")], "note").routing(),
+        node_type("Take", &[("input", "note")], "note"),
+        node_type("Mend", &[("input", "lost")], "note"),
+    ];
+    // The loop of loop_state_passed_back_by_a_router, `verdict` declaring its failure: the
+    // judge takes its output or its failure, whichever came, and `mend` its failure alone.
+    let instances = vec![
+        instance("g", "Src", &[]),
+        instance("verdict", "Verdict", &[("goal", "g")])
+            .taking("previous", "judge", "state")
+            .first("previous", "start")
+            .failed_as("lost"),
+        instance("judge", "Judge", &[("goal", "g")])
+            .taking_failures("state", &[("verdict", false), ("verdict", true)])
+            .branching(&[("again", &["verdict"]), ("done", &["out"])]),
+        instance("out", "Take", &[]).taking("input", "judge", "goal"),
+        instance("mend", "Mend", &[]).taking_failures("input", &[("verdict", true)]),
+    ];
+    let workflow = definition(types, instances, &["out"]);
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+
+    let mut run = Run::<Infallible>::start(&workflow, Arguments::new(), 20, &mut source)
+        .expect("a loop its first context starts");
+    let goal = ctx(&mut source, "note");
+    assert_eq!(offered(&mut run).instance(), "g");
+    run.produced(goal.clone()).expect("the goal");
+
+    let mut made: Vec<Context> = Vec::new();
+    for pass in 0..3 {
+        let judging = offered(&mut run);
+        assert_eq!(judging.instance(), "verdict");
+        let previous = &judging.inputs()[1].1;
+        match pass {
+            0 => assert_eq!(previous.render(), "start"),
+            _ => assert!(previous.is(&made[pass - 1])),
+        }
+        let state = ctx(&mut source, "note");
+        made.push(state.clone());
+        run.produced(state).expect("the state");
+
+        let routing = offered(&mut run);
+        assert_eq!(routing.instance(), "judge", "pass {pass}");
+        assert!(routing.inputs()[1].1.is(&made[pass]));
+        let route = if pass < 2 { "verdict" } else { "out" };
+        run.routed(vec![route.to_owned()]).expect("a branch");
+    }
+    let last = offered(&mut run);
+    assert_eq!(last.instance(), "out", "mend is never offered");
+    run.produced(ctx(&mut source, "note")).expect("the result");
+    assert!(matches!(run.step(), Step::Ended(RunEnding::Completed(_))));
+}

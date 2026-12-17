@@ -33,6 +33,9 @@ pub(crate) struct Passes {
     /// For each of those, the outputs of the parts of its pass under way, in
     /// the parts' order.
     items: HashMap<String, Vec<Context>>,
+    /// Every instance declaring its failure, whose passes each take the branch of its output
+    /// or of its failure.
+    failing: HashSet<String>,
     /// Every instance an activation of its own was accepted for.
     activated: HashSet<String>,
     /// The instances gathered since an activation's output or route was last
@@ -67,10 +70,17 @@ impl Passes {
                 Some((instance.name.clone(), binding.parameter.clone()))
             })
             .collect();
+        let failing = definition
+            .instances
+            .iter()
+            .filter(|instance| instance.failed.is_some())
+            .map(|instance| instance.name.clone())
+            .collect();
         Self {
             clocks: Clocks::new(definition),
             firsts,
             each,
+            failing,
             ..Self::default()
         }
     }
@@ -90,6 +100,12 @@ impl Passes {
         made.entry(activation.instance.clone())
             .or_default()
             .push(output.clone());
+        if self.failing.contains(&activation.instance) {
+            self.routes
+                .entry(activation.instance.clone())
+                .or_default()
+                .push(Some(0));
+        }
     }
 
     /// Record `composed`, the outputs of every part of a pass of `instance`,
@@ -129,11 +145,13 @@ impl Passes {
         self.activated.contains(instance)
     }
 
-    /// How many passes `instance` has run: its outputs, or for a router, which
-    /// makes none, the branches it took.
+    /// How many passes `instance` has run: its outputs, or for a router, which makes none, the
+    /// branches it took; for an instance declaring its failure, which holds both, either.
     fn runs(&self, instance: &str) -> usize {
-        self.outputs.get(instance).map_or(0, Vec::len)
-            + self.routes.get(instance).map_or(0, Vec::len)
+        self.outputs
+            .get(instance)
+            .map_or(0, Vec::len)
+            .max(self.routes.get(instance).map_or(0, Vec::len))
     }
 
     /// The pass of `router` on which it took one of `branches` for the time
@@ -231,14 +249,16 @@ impl Passes {
             if paths[first].len() == depth + 1 {
                 // Sources are exclusive, so the one whose path ends here is alone.
                 return match sources[first] {
-                    (source, Some(input)) if source == router => self
+                    (source, Some(input), _) if source == router => self
                         .given
                         .get(router)?
                         .get(pass)?
                         .iter()
                         .find(|(parameter, _)| parameter == input)
                         .map(|(_, given)| given),
-                    (source, _) => self.made(source, self.counted(router, on, pass)),
+                    // An instance declaring its failure: what it made or failed with on that pass.
+                    (source, None, _) if source == router => self.made(source, pass),
+                    (source, _, _) => self.made(source, self.counted(router, on, pass)),
                 };
             }
             pass = self.counted(router, on, pass);

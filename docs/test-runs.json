@@ -147,6 +147,15 @@
           "title": "agconflo-core catalogue::repeated_name_names_every_document",
           "type": "test_run"
         },
+        "RUN_CLOCK_FAILING_STEP_IN_A_PLAIN_CYCLE_IS_A_BRANCH": {
+          "executes": [
+            "TEST_CLOCK_FAILING_STEP_IN_A_PLAIN_CYCLE_IS_A_BRANCH"
+          ],
+          "id": "RUN_CLOCK_FAILING_STEP_IN_A_PLAIN_CYCLE_IS_A_BRANCH",
+          "test_outcome": "passed",
+          "title": "agconflo-core clock::failing_step_in_a_plain_cycle_is_a_branch",
+          "type": "test_run"
+        },
         "RUN_COMMAND_ANSWERED_IN_A_NEW_PROCESS": {
           "executes": [
             "TEST_COMMAND_ANSWERED_IN_A_NEW_PROCESS"
@@ -1866,6 +1875,15 @@
           "title": "agconflo-core reader::parameter_order_is_kept",
           "type": "test_run"
         },
+        "RUN_READER_PASS_FAILURE_READ": {
+          "executes": [
+            "TEST_READER_PASS_FAILURE_READ"
+          ],
+          "id": "RUN_READER_PASS_FAILURE_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::pass_failure_read",
+          "type": "test_run"
+        },
         "RUN_READER_READING_RESOLVES_NOTHING": {
           "executes": [
             "TEST_READER_READING_RESOLVES_NOTHING"
@@ -3360,6 +3378,15 @@
           "title": "agconflo-core run::passes_ignore_instance_order",
           "type": "test_run"
         },
+        "RUN_RUN_PASS_FAILURE_DECLARED_UNFAILED_RUNS_AS_BEFORE": {
+          "executes": [
+            "TEST_RUN_PASS_FAILURE_DECLARED_UNFAILED_RUNS_AS_BEFORE"
+          ],
+          "id": "RUN_RUN_PASS_FAILURE_DECLARED_UNFAILED_RUNS_AS_BEFORE",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::pass_failure_declared_unfailed_runs_as_before",
+          "type": "test_run"
+        },
         "RUN_RUN_QUIESCENCE_NAMES_AN_INSTANCE_GATHERED_WITHOUT_ACTIVATING": {
           "executes": [
             "TEST_RUN_QUIESCENCE_NAMES_AN_INSTANCE_GATHERED_WITHOUT_ACTIVATING"
@@ -4809,6 +4836,24 @@
           "title": "agconflo-core wiring::parameter_bound_twice_is_reported",
           "type": "test_run"
         },
+        "RUN_WIRING_PASS_FAILURE_ALTERNATIVES_COVERED": {
+          "executes": [
+            "TEST_WIRING_PASS_FAILURE_ALTERNATIVES_COVERED"
+          ],
+          "id": "RUN_WIRING_PASS_FAILURE_ALTERNATIVES_COVERED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::pass_failure_alternatives_covered",
+          "type": "test_run"
+        },
+        "RUN_WIRING_PASS_FAILURE_CHECKED": {
+          "executes": [
+            "TEST_WIRING_PASS_FAILURE_CHECKED"
+          ],
+          "id": "RUN_WIRING_PASS_FAILURE_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::pass_failure_checked",
+          "type": "test_run"
+        },
         "RUN_WIRING_RESOLVING_OUTPUTS_PASS": {
           "executes": [
             "TEST_WIRING_RESOLVING_OUTPUTS_PASS"
@@ -4996,6 +5041,15 @@
           "id": "RUN_WRITER_FIRST_WRITTEN",
           "test_outcome": "passed",
           "title": "agconflo-core writer::first_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_PASS_FAILURE_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_PASS_FAILURE_WRITTEN"
+          ],
+          "id": "RUN_WRITER_PASS_FAILURE_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::pass_failure_written",
           "type": "test_run"
         },
         "RUN_WRITER_REMOVALS_LEAVE_NOTHING_BEHIND": {

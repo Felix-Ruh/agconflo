@@ -400,8 +400,9 @@ together.
 
    A definition holding two instances under one name, a parameter bound twice,
    a binding naming several sources beside a first context and another beside
-   parts, a binding naming a type for a failed part without parts, and two
-   designated outputs is refused, the refusal names every shape,
+   parts, a binding naming a type for a failed part without parts, a binding
+   taking a failure beside a router's input, and two designated outputs is
+   refused, the refusal names every shape,
    and the document it was to be written into is afterwards the same text byte
    for byte.
 

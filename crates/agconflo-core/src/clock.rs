@@ -253,10 +253,11 @@ impl<'d> Work<'d> {
             .instances
             .iter()
             .filter(|instance| {
-                definition
-                    .node_types
-                    .iter()
-                    .any(|declared| declared.name == instance.node_type && declared.routes())
+                instance.failed.is_some()
+                    || definition
+                        .node_types
+                        .iter()
+                        .any(|declared| declared.name == instance.node_type && declared.routes())
             })
             .map(|instance| instance.name.as_str())
             .collect();
@@ -376,7 +377,7 @@ impl<'d> Work<'d> {
             // first context among them.
             return clock.clone();
         }
-        let inner = self.source_clock(instance, source);
+        let inner = self.source_clock(instance, source, binding.failure);
         if binding.first.is_some() {
             Clock::Given(Box::new(inner))
         } else {
@@ -384,12 +385,19 @@ impl<'d> Work<'d> {
         }
     }
 
-    /// The passes on which `source`, named by a binding of `instance`, makes
-    /// what the binding carries: a router's, those on which it takes a branch
-    /// naming `instance`; any other instance's, its own; none for no instance.
-    fn source_clock(&mut self, instance: &NodeInstance, source: &str) -> Clock {
-        if self.instance(source).is_none() {
+    /// The passes on which `source`, named by a binding of `instance`, makes what it carries: a
+    /// router's taking a branch naming `instance`; one declaring its failure, those it made its
+    /// output on, or failed on where `failure`; any other's own; none for no instance.
+    // @An instance declaring its failure a router of two branches,IMPL_CLOCK_FAILURE_BRANCHES,impl,[CREQ_SCHEDULER_GIVES_PASS_FAILURE],[DEC_PASS_FAILURE_A_BRANCH]
+    fn source_clock(&mut self, instance: &NodeInstance, source: &str, failure: bool) -> Clock {
+        let Some(named) = self.instance(source) else {
             return Clock::Never;
+        };
+        if named.failed.is_some() {
+            return Clock::Branch {
+                router: source.to_owned(),
+                branches: vec![usize::from(failure)],
+            };
         }
         if self.routers.contains(source) {
             let branches = self.instance(source).map_or_else(Vec::new, |router| {
@@ -419,12 +427,13 @@ impl<'d> Work<'d> {
         self.unsound.remove(&key);
         let mut named = Vec::new();
         let mut clocks = Vec::new();
-        for (source, input) in binding.sources() {
+        for (source, input, failure) in binding.sources() {
             named.push(match input {
                 Some(input) => format!("the input '{input}' of '{source}'"),
+                None if failure => format!("the failure of '{source}'"),
                 None => format!("'{source}'"),
             });
-            clocks.push(self.source_clock(instance, source));
+            clocks.push(self.source_clock(instance, source, failure));
         }
         if clocks.contains(&Clock::Never) {
             return Clock::Never;
@@ -521,10 +530,16 @@ impl<'d> Work<'d> {
                 .collect();
             if under.is_empty() {
                 let router = paths[0][depth].0.clone();
-                let name = self
-                    .instance(&router)
-                    .and_then(|declared| declared.branches.get(branch))
-                    .map_or_else(String::new, |declared| declared.name.clone());
+                let name = match self.instance(&router) {
+                    Some(declared) if declared.failed.is_some() => {
+                        ["output", "failure"][branch.min(1)].to_owned()
+                    }
+                    Some(declared) => declared
+                        .branches
+                        .get(branch)
+                        .map_or_else(String::new, |declared| declared.name.clone()),
+                    None => String::new(),
+                };
                 return Some((router, name));
             }
             if under.iter().any(|path| path.len() == depth + 1) {
@@ -532,6 +547,9 @@ impl<'d> Work<'d> {
             }
             let next = &under[0][depth + 1].0;
             let every: Vec<usize> = self.instance(next).map_or_else(Vec::new, |router| {
+                if router.failed.is_some() {
+                    return vec![0, 1];
+                }
                 router
                     .branches
                     .iter()
@@ -824,6 +842,17 @@ impl<'d> Work<'d> {
                 format!("a first context declared, then {}", self.describe(inner))
             }
             Clock::Cycle(first) => format!("the passes of the cycle through '{first}'"),
+            Clock::Branch { router, branches }
+                if self
+                    .instance(router)
+                    .is_some_and(|declared| declared.failed.is_some()) =>
+            {
+                match branches.as_slice() {
+                    [0] => format!("the passes on which '{router}' made its output"),
+                    [1] => format!("the passes on which '{router}' failed"),
+                    _ => format!("every pass of '{router}'"),
+                }
+            }
             Clock::Branch { router, branches } => {
                 let named: Vec<String> = self.instance(router).map_or_else(Vec::new, |router| {
                     branches
@@ -839,4 +868,38 @@ impl<'d> Work<'d> {
             }
         }
     }
+}
+
+#[cfg(test)]
+#[test]
+fn failing_step_in_a_plain_cycle_is_a_branch() {
+    use crate::workflow::{definition, instance, node_type};
+    // A cycle no router is on: `x` declares its failure, `y` reads its output and `x` reads
+    // `y` back, its first context starting the cycle; `m` takes `x`'s failure.
+    let workflow = definition(
+        vec![
+            node_type("work", &[("input", "note")], "note"),
+            node_type("mend", &[("input", "lost")], "note"),
+        ],
+        vec![
+            instance("x", "work", &[("input", "y")])
+                .first("input", "")
+                .failed_as("lost"),
+            instance("y", "work", &[("input", "x")]),
+            instance("m", "mend", &[]).taking_failures("input", &[("x", true)]),
+        ],
+        &["y"],
+    );
+    let clocks = Clocks::new(&workflow);
+    let branch = |branches: Vec<usize>| Clock::Branch {
+        router: "x".to_owned(),
+        branches,
+    };
+    assert_eq!(clocks.of("y"), &branch(vec![0]), "y reads x's output alone");
+    assert_eq!(
+        clocks.of("m"),
+        &branch(vec![1]),
+        "m reads x's failure alone"
+    );
+    assert!(clocks.unpaired().is_empty());
 }

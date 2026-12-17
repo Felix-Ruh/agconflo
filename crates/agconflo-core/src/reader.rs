@@ -402,12 +402,18 @@ impl<'t> Reading<'t> {
             }
         }
 
+        // @An instance's failure type read from it,IMPL_READER_INSTANCE_FAILED,impl,[CREQ_READER_READS_PASS_FAILURE],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE]
+        let failed = table
+            .get("failed")
+            .map(|item| self.context_type(item, &[&key[..], &["failed"]].concat()))
+            .transpose()?;
         Ok(NodeInstance {
             name: name.to_owned(),
             node_type,
             bindings,
             calls: self.calls(table, &key)?,
             branches: self.branches(table, &key)?,
+            failed,
         })
     }
 
@@ -607,7 +613,7 @@ impl<'t> Reading<'t> {
 
     /// One binding, written under `key` as `parameter = source`: the instance's name, a table of
     /// `from` and any of `input`, `first`, `each` and `failed` (`input` needed where neither `first`
-    /// nor `each` is), or a table holding `either` alone.
+    /// nor `each` is), or a table holding `either` alone or `failure` alone.
     // @A binding read as an output or a router's input,IMPL_READER_ROUTED_INPUT,impl,[CREQ_READER_READS_ROUTED_INPUT],[DEC_ROUTED_INPUT_BOUND_BY_TABLE]
     fn binding(&self, parameter: &str, source: &Item, key: &[&str]) -> Result<Binding, ReadFault> {
         let at = [key, &[parameter]].concat();
@@ -619,6 +625,7 @@ impl<'t> Reading<'t> {
                 first: None,
                 each: false,
                 failed: None,
+                failure: false,
                 alternatives: Vec::new(),
             });
         }
@@ -627,6 +634,22 @@ impl<'t> Reading<'t> {
         };
         if let Some(either) = table.get("either") {
             return self.alternatives(parameter, table, either, &at);
+        }
+        // @A binding taking an instance's failure read from failure,IMPL_READER_FAILURE_SOURCE,impl,[CREQ_READER_READS_PASS_FAILURE],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE]
+        if let Some(failure) = table.get("failure") {
+            self.only(table, &at, &["failure"])?;
+            return Ok(Binding {
+                parameter: parameter.to_owned(),
+                source: self
+                    .string(failure, &[&at[..], &["failure"]].concat())?
+                    .to_owned(),
+                input: None,
+                first: None,
+                each: false,
+                failed: None,
+                failure: true,
+                alternatives: Vec::new(),
+            });
         }
         self.only(table, &at, &["from", "input", "first", "each", "failed"])?;
         let from = self.needed(source, table, &at, "from")?;
@@ -653,6 +676,7 @@ impl<'t> Reading<'t> {
             first: self.first(table, &at)?,
             each,
             failed,
+            failure: false,
             alternatives: Vec::new(),
         })
     }
@@ -711,23 +735,36 @@ impl<'t> Reading<'t> {
             first: None,
             each: false,
             failed: None,
+            failure: first.failure,
             alternatives: rest.to_vec(),
         })
     }
 
-    /// One source of a binding's `either`, written under `key`: an instance's name, or a table of
-    /// `from` and `input`, the router and the input of it carried, both needed.
+    /// One source of a binding's `either`, written under `key`: an instance's name, a table of
+    /// `from` and `input`, the router and the input of it carried, both needed, or a table holding
+    /// `failure` alone, the instance whose failure is carried.
     fn source(&self, entry: &Value, key: &[&str]) -> Result<Source, ReadFault> {
         if let Some(name) = entry.as_str() {
             return Ok(Source {
                 instance: name.to_owned(),
                 input: None,
+                failure: false,
             });
         }
         let Some(table) = entry.as_inline_table() else {
             return Err(self.wrong_type(entry.span(), key, "string or table", entry.type_name()));
         };
         let table: &dyn TableLike = table;
+        if let Some(failure) = table.get("failure") {
+            self.only(table, key, &["failure"])?;
+            return Ok(Source {
+                instance: self
+                    .string(failure, &[key, &["failure"]].concat())?
+                    .to_owned(),
+                input: None,
+                failure: true,
+            });
+        }
         self.only(table, key, &["from", "input"])?;
         let named = |name: &str| -> Result<String, ReadFault> {
             let at = [key, &[name]].concat();
@@ -739,6 +776,7 @@ impl<'t> Reading<'t> {
         Ok(Source {
             instance: named("from")?,
             input: Some(named("input")?),
+            failure: false,
         })
     }
 
@@ -1026,11 +1064,13 @@ impl Written {
                             first: None,
                             each: false,
                             failed: None,
+                            failure: false,
                             alternatives: Vec::new(),
                         })
                         .collect(),
                     calls: written.calls.clone(),
                     branches: Vec::new(),
+                    failed: None,
                 })
                 .collect(),
             designated_outputs: self.output.iter().cloned().collect(),
@@ -2242,7 +2282,7 @@ fn either_read() {
         binding
             .sources()
             .into_iter()
-            .map(|(source, input)| (source.to_owned(), input.map(str::to_owned)))
+            .map(|(source, input, _)| (source.to_owned(), input.map(str::to_owned)))
             .collect()
     };
 
@@ -2537,4 +2577,67 @@ fn malformed_calls_located() {
     // A call to a node type nobody declares is not a fault in the text.
     let text = "name = \"w\"\n[instances.a]\nnode_type = \"source\"\ncalls = [\"nowhere\"]\n";
     assert!(read_workflow("calls.toml", text, &catalogue()).is_ok());
+}
+
+#[test]
+fn pass_failure_read() {
+    let key = |parts: &[&str]| {
+        parts
+            .iter()
+            .map(|&part| part.to_owned())
+            .collect::<Vec<_>>()
+    };
+    let read = |text: &str| read_workflow("w.toml", text, &catalogue());
+    let text = "name = \"w\"\n\n[instances.w]\nnode_type = \"sink\"\nfailed = \"lost\"\n\n[instances.m]\nnode_type = \"sink\"\nbindings = { input = { failure = \"w\" } }\n\n[instances.b]\nnode_type = \"sink\"\nbindings = { input = { either = [\"w\", { failure = \"w\" }] } }\n";
+    let (definition, _) = read(text).expect("it reads");
+    let failed: Vec<Option<&str>> = definition
+        .instances
+        .iter()
+        .map(|instance| instance.failed.as_ref().map(ContextType::as_str))
+        .collect();
+    assert_eq!(failed, [Some("lost"), None, None]);
+    let taken = &definition.instances[1].bindings[0];
+    assert_eq!((taken.source.as_str(), taken.failure), ("w", true));
+    assert!(taken.alternatives.is_empty() && taken.input.is_none());
+    assert_eq!(
+        definition.instances[2].bindings[0].sources(),
+        [("w", None, false), ("w", None, true)]
+    );
+
+    // Each wrong shape refused at its key.
+    let refused = |text: &str| read(text).expect_err("refused").kind().clone();
+    let instance =
+        |extra: &str| format!("name = \"w\"\n\n[instances.w]\nnode_type = \"sink\"\n{extra}\n");
+    assert_eq!(
+        refused(&instance("failed = 3")),
+        FaultKind::WrongType {
+            key: key(&["instances", "w", "failed"]),
+            expected: "string",
+            found: "integer"
+        }
+    );
+    assert_eq!(
+        refused(&instance("bindings = { input = { failure = 3 } }")),
+        FaultKind::WrongType {
+            key: key(&["instances", "w", "bindings", "input", "failure"]),
+            expected: "string",
+            found: "integer"
+        }
+    );
+    assert_eq!(
+        refused(&instance(
+            "bindings = { input = { failure = \"x\", from = \"y\" } }"
+        )),
+        FaultKind::UnknownKey {
+            key: key(&["instances", "w", "bindings", "input", "from"]),
+        }
+    );
+    assert_eq!(
+        refused(&instance(
+            "bindings = { input = { either = [\"x\", { failure = \"y\", input = \"z\" }] } }"
+        )),
+        FaultKind::UnknownKey {
+            key: key(&["instances", "w", "bindings", "input", "either", "input"]),
+        }
+    );
 }

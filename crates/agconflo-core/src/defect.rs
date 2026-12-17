@@ -216,6 +216,44 @@ pub enum WiringDefect {
         /// The instance whose list it takes.
         source: String,
     },
+    /// An instance says what its failure is where its failure cannot be its pass's result.
+    // @An instance's failure declared where it cannot be its pass's result as a defect,TRACE_DEFECT_PASS_FAILURE_UNFIT,trace,[],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE]
+    PassFailureUnfit {
+        /// The instance.
+        instance: String,
+        /// Why it cannot be.
+        fault: PassFailureFault,
+    },
+    /// An instance's failure is its pass's result, and no binding takes it.
+    // @An instance's failure that no binding takes as a defect,TRACE_DEFECT_PASS_FAILURE_UNTAKEN,trace,[],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE]
+    PassFailureUntaken {
+        /// The instance.
+        instance: String,
+    },
+    /// A binding takes the failure of an instance that does not say what its failure is.
+    // @A failure taken from an instance declaring none as a defect,TRACE_DEFECT_FAILURE_UNDECLARED,trace,[],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE]
+    FailureUndeclared {
+        /// The instance consuming the binding.
+        instance: String,
+        /// The parameter it fills.
+        parameter: String,
+        /// The instance whose failure it takes.
+        source: String,
+    },
+}
+
+/// Why an instance's failure cannot be its pass's result.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum PassFailureFault {
+    /// Its failure is of the type its node gives back, and could not be told apart.
+    LikeItsOutput,
+    /// It is a router, which makes nothing a failure could stand in for.
+    Router,
+    /// It takes a list part by part, whose binding says what an item's failure is.
+    PartByPart,
+    /// It is the workflow's output, whose failure fails the run.
+    Output,
 }
 
 impl WiringDefect {
@@ -241,7 +279,10 @@ impl WiringDefect {
             | Self::EachTwice { instance, .. }
             | Self::EachUnfit { instance, .. }
             | Self::FailedUnfit { instance, .. }
-            | Self::EachOfFailed { instance, .. } => Some(instance),
+            | Self::EachOfFailed { instance, .. }
+            | Self::PassFailureUnfit { instance, .. }
+            | Self::PassFailureUntaken { instance }
+            | Self::FailureUndeclared { instance, .. } => Some(instance),
             Self::CycleUnstarted { instances } => instances.first().map(String::as_str),
             Self::Unpaired(unpaired) => Some(&unpaired.instance),
             Self::UnsoundAlternatives(unsound) => Some(&unsound.instance),
@@ -263,7 +304,8 @@ impl WiringDefect {
             | Self::RouterOutputTaken { parameter, .. }
             | Self::EachUnfit { parameter, .. }
             | Self::FailedUnfit { parameter, .. }
-            | Self::EachOfFailed { parameter, .. } => Some(parameter),
+            | Self::EachOfFailed { parameter, .. }
+            | Self::FailureUndeclared { parameter, .. } => Some(parameter),
             Self::UnsoundAlternatives(unsound) => Some(&unsound.parameter),
             Self::RouterDesignated { .. } | Self::RouterCalled { .. } | Self::EachTwice { .. } => {
                 None
@@ -279,6 +321,8 @@ impl WiringDefect {
             | Self::BranchNamesUnentered { .. }
             | Self::RepeatedBranch { .. }
             | Self::CycleUnstarted { .. }
+            | Self::PassFailureUnfit { .. }
+            | Self::PassFailureUntaken { .. }
             | Self::Unpaired(_) => None,
         }
     }
@@ -471,6 +515,38 @@ impl fmt::Display for WiringDefect {
                 f,
                 "'{parameter}' of the node '{instance}' takes part by part what '{source}' gives back, whose failed parts are of another type than its others, so its parts cannot be taken one at a time"
             ),
+            Self::PassFailureUnfit { instance, fault } => {
+                let why = match fault {
+                    PassFailureFault::LikeItsOutput => {
+                        "names the type it gives back, so that a failure could not be told apart from what it made"
+                    }
+                    PassFailureFault::Router => {
+                        "is a router, which passes its inputs on and makes nothing a failure could stand in for"
+                    }
+                    PassFailureFault::PartByPart => {
+                        "takes a list part by part, and an item's failure is said on the binding taking the parts, with failed beside each"
+                    }
+                    PassFailureFault::Output => {
+                        "is the workflow's output, and a run's result is what it made, so a failure there fails the run"
+                    }
+                };
+                write!(
+                    f,
+                    "the node '{instance}' says what its failure is with failed, and {why}"
+                )
+            }
+            Self::PassFailureUntaken { instance } => write!(
+                f,
+                "the node '{instance}' says its failure is the result of its pass, and no binding takes it with failure = \"{instance}\", so a failed pass would stop there unseen"
+            ),
+            Self::FailureUndeclared {
+                instance,
+                parameter,
+                source,
+            } => write!(
+                f,
+                "'{parameter}' of the node '{instance}' takes the failure of '{source}', which does not say what its failure is with failed = \"<type>\""
+            ),
         }
     }
 }
@@ -507,6 +583,7 @@ proptest! {
                 | WiringDefect::EachUnfit { .. }
                 | WiringDefect::FailedUnfit { .. }
                 | WiringDefect::EachOfFailed { .. }
+                | WiringDefect::FailureUndeclared { .. }
                 | WiringDefect::UnsoundAlternatives(_) => {}
                 WiringDefect::RouterDesignated { .. }
                 | WiringDefect::RouterCalled { .. }
@@ -522,6 +599,8 @@ proptest! {
                 | WiringDefect::BranchNamesUnentered { .. }
                 | WiringDefect::RepeatedBranch { .. }
                 | WiringDefect::CycleUnstarted { .. }
+                | WiringDefect::PassFailureUnfit { .. }
+                | WiringDefect::PassFailureUntaken { .. }
                 | WiringDefect::Unpaired(_) => continue,
             }
 
