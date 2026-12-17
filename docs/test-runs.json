@@ -2046,6 +2046,15 @@
           "title": "agconflo-core record::resumed_run_ends_alike",
           "type": "test_run"
         },
+        "RUN_RECORD_RESUMES_ALTERNATIVES": {
+          "executes": [
+            "TEST_RECORD_RESUMES_ALTERNATIVES"
+          ],
+          "id": "RUN_RECORD_RESUMES_ALTERNATIVES",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::resumes_alternatives",
+          "type": "test_run"
+        },
         "RUN_RECORD_RESUMES_MID_REPETITION": {
           "executes": [
             "TEST_RECORD_RESUMES_MID_REPETITION"
@@ -2721,6 +2730,15 @@
           "title": "agconflo-core run::activations_with_calls_never_exceed_budget",
           "type": "test_run"
         },
+        "RUN_RUN_ALTERNATIVE_TAKEN_PART_BY_PART_GIVES_ITS_GATHERING": {
+          "executes": [
+            "TEST_RUN_ALTERNATIVE_TAKEN_PART_BY_PART_GIVES_ITS_GATHERING"
+          ],
+          "id": "RUN_RUN_ALTERNATIVE_TAKEN_PART_BY_PART_GIVES_ITS_GATHERING",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::alternative_taken_part_by_part_gives_its_gathering",
+          "type": "test_run"
+        },
         "RUN_RUN_ARGUMENTS_SHARING_AN_IDENTIFIER_ARE_REFUSED": {
           "executes": [
             "TEST_RUN_ARGUMENTS_SHARING_AN_IDENTIFIER_ARE_REFUSED"
@@ -3270,6 +3288,15 @@
           "title": "agconflo-core run::result_is_the_designated_context",
           "type": "test_run"
         },
+        "RUN_RUN_ROUTED_INTO_AN_ALTERNATIVE": {
+          "executes": [
+            "TEST_RUN_ROUTED_INTO_AN_ALTERNATIVE"
+          ],
+          "id": "RUN_RUN_ROUTED_INTO_AN_ALTERNATIVE",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::routed_into_an_alternative",
+          "type": "test_run"
+        },
         "RUN_RUN_ROUTED_WALKS_CHOSEN": {
           "executes": [
             "TEST_RUN_ROUTED_WALKS_CHOSEN"
@@ -3675,6 +3702,15 @@
           "title": "agconflo-core scheduler::activation_is_exactly_its_bindings",
           "type": "test_run"
         },
+        "RUN_SCHEDULER_ALTERNATIVES_PAIRED": {
+          "executes": [
+            "TEST_SCHEDULER_ALTERNATIVES_PAIRED"
+          ],
+          "id": "RUN_SCHEDULER_ALTERNATIVES_PAIRED",
+          "test_outcome": "passed",
+          "title": "agconflo-core scheduler::alternatives_paired",
+          "type": "test_run"
+        },
         "RUN_SCHEDULER_EACH_PARAMETER_GETS_ITS_OWN": {
           "executes": [
             "TEST_SCHEDULER_EACH_PARAMETER_GETS_ITS_OWN"
@@ -3682,6 +3718,15 @@
           "id": "RUN_SCHEDULER_EACH_PARAMETER_GETS_ITS_OWN",
           "test_outcome": "passed",
           "title": "agconflo-core scheduler::each_parameter_gets_its_own",
+          "type": "test_run"
+        },
+        "RUN_SCHEDULER_ENDINGS_MEET": {
+          "executes": [
+            "TEST_SCHEDULER_ENDINGS_MEET"
+          ],
+          "id": "RUN_SCHEDULER_ENDINGS_MEET",
+          "test_outcome": "passed",
+          "title": "agconflo-core scheduler::endings_meet",
           "type": "test_run"
         },
         "RUN_SCHEDULER_EVERY_INPUT_IS_AWAITED": {
@@ -3790,6 +3835,15 @@
           "id": "RUN_SCHEDULER_UNRESOLVED_SOURCE_NEVER_READY",
           "test_outcome": "passed",
           "title": "agconflo-core scheduler::unresolved_source_never_ready",
+          "type": "test_run"
+        },
+        "RUN_SCHEDULER_WHICHEVER_GIVEN": {
+          "executes": [
+            "TEST_SCHEDULER_WHICHEVER_GIVEN"
+          ],
+          "id": "RUN_SCHEDULER_WHICHEVER_GIVEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core scheduler::whichever_given",
           "type": "test_run"
         },
         "RUN_SCRIPTED_ANSWERED_FAILURE_ENDS_RUN": {
@@ -4368,6 +4422,33 @@
           "title": "agconflo-core wiring::all_four_classes_reported",
           "type": "test_run"
         },
+        "RUN_WIRING_ALTERNATIVES_ARE_EDGES": {
+          "executes": [
+            "TEST_WIRING_ALTERNATIVES_ARE_EDGES"
+          ],
+          "id": "RUN_WIRING_ALTERNATIVES_ARE_EDGES",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::alternatives_are_edges",
+          "type": "test_run"
+        },
+        "RUN_WIRING_ALTERNATIVES_TAKEN_PART_BY_PART_UNFIT": {
+          "executes": [
+            "TEST_WIRING_ALTERNATIVES_TAKEN_PART_BY_PART_UNFIT"
+          ],
+          "id": "RUN_WIRING_ALTERNATIVES_TAKEN_PART_BY_PART_UNFIT",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::alternatives_taken_part_by_part_unfit",
+          "type": "test_run"
+        },
+        "RUN_WIRING_ALTERNATIVE_SOURCES_CHECKED": {
+          "executes": [
+            "TEST_WIRING_ALTERNATIVE_SOURCES_CHECKED"
+          ],
+          "id": "RUN_WIRING_ALTERNATIVE_SOURCES_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::alternative_sources_checked",
+          "type": "test_run"
+        },
         "RUN_WIRING_BINDING_TO_MISSING_INSTANCE_IS_REPORTED": {
           "executes": [
             "TEST_WIRING_BINDING_TO_MISSING_INSTANCE_IS_REPORTED"
@@ -4654,6 +4735,15 @@
           "id": "RUN_WIRING_UNPORTABLE_CALL_NAME_IS_REPORTED",
           "test_outcome": "passed",
           "title": "agconflo-core wiring::unportable_call_name_is_reported",
+          "type": "test_run"
+        },
+        "RUN_WIRING_UNSOUND_ALTERNATIVES_REPORTED": {
+          "executes": [
+            "TEST_WIRING_UNSOUND_ALTERNATIVES_REPORTED"
+          ],
+          "id": "RUN_WIRING_UNSOUND_ALTERNATIVES_REPORTED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::unsound_alternatives_reported",
           "type": "test_run"
         },
         "RUN_WIRING_WELL_FORMED_DEFINITIONS_PASS": {

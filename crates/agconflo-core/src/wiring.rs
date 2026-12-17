@@ -118,10 +118,9 @@ fn check_instance(
     );
 }
 
-/// Every binding fills a parameter its instance's type declares, and names an
-/// instance the definition carries: one defect per binding, both ends looked at
-/// whatever the other is. A parameter is looked at once, at its first binding,
-/// and a source several instances share has its type left uncompared.
+/// Every binding fills a parameter its instance's type declares, and each source it names is an
+/// instance the definition carries: a defect for each, both ends looked at whatever the other is,
+/// a parameter at its first binding only, and a source several instances share never compared.
 // @Every binding's source resolved,IMPL_WIRING_BINDING_SOURCE,impl,[CREQ_VALIDATOR_BINDING_RESOLVES]
 fn check_bindings(
     instance: &NodeInstance,
@@ -147,19 +146,22 @@ fn check_bindings(
         if bound_more_than_once(instance, binding, &bound_twice, defects) {
             continue;
         }
-        let Some(source) = instances.get(binding.source.as_str()) else {
-            defects.push(WiringDefect::UnresolvedInstance {
-                instance: instance.name.clone(),
-                parameter: binding.parameter.clone(),
-                unresolved: binding.source.clone(),
-            });
-            continue;
-        };
-        if shared.contains(binding.source.as_str()) {
-            continue;
-        }
-        if let Some(parameter) = parameter {
-            match &binding.input {
+        for (named, input) in binding.sources() {
+            let Some(source) = instances.get(named) else {
+                defects.push(WiringDefect::UnresolvedInstance {
+                    instance: instance.name.clone(),
+                    parameter: binding.parameter.clone(),
+                    unresolved: named.to_owned(),
+                });
+                continue;
+            };
+            if shared.contains(named) {
+                continue;
+            }
+            let Some(parameter) = parameter else {
+                continue;
+            };
+            match input {
                 None => {
                     check_binding_type(instance, parameter, binding, source, declarations, defects);
                 }
@@ -397,9 +399,7 @@ fn check_branches(
 
     let mut entered: Vec<&str> = Vec::new();
     for consumer in &definition.instances {
-        if consumer.bindings.iter().any(|b| b.source == instance.name)
-            && !entered.contains(&consumer.name.as_str())
-        {
+        if consumer.reads_from(&instance.name) && !entered.contains(&consumer.name.as_str()) {
             entered.push(&consumer.name);
         }
     }
@@ -439,10 +439,10 @@ fn check_branches(
     }
 }
 
-/// The bindings `instance` takes part by part: each beside an input or a first context, or on a
-/// router's instance, a defect, and more than one a defect naming them all. A node type that does
-/// not resolve is not asked whether it routes.
-// @Bindings taken part by part checked where they stand,IMPL_WIRING_EACH,impl,[CREQ_VALIDATOR_EACH_ONCE, CREQ_VALIDATOR_EACH_OF_AN_OUTPUT],[DEC_EACH_ONCE_OF_A_NODE_OUTPUT]
+/// The bindings `instance` takes part by part: each beside an input, a first context or
+/// alternatives, or on a router's instance, a defect, and more than one a defect naming them all.
+/// A node type that does not resolve is not asked whether it routes.
+// @Bindings taken part by part checked where they stand,IMPL_WIRING_EACH,impl,[CREQ_VALIDATOR_EACH_ONCE, CREQ_VALIDATOR_EACH_OF_AN_OUTPUT, CREQ_VALIDATOR_EACH_NOT_OF_ALTERNATIVES],[DEC_EACH_ONCE_OF_A_NODE_OUTPUT]
 fn check_each(
     instance: &NodeInstance,
     declarations: &HashMap<&str, &NodeType>,
@@ -453,7 +453,11 @@ fn check_each(
         .is_some_and(|declared| declared.routes());
     let each: Vec<&Binding> = instance.bindings.iter().filter(|b| b.each).collect();
     for binding in &each {
-        if routes || binding.input.is_some() || binding.first.is_some() {
+        if routes
+            || binding.input.is_some()
+            || binding.first.is_some()
+            || !binding.alternatives.is_empty()
+        {
             defects.push(WiringDefect::EachUnfit {
                 instance: instance.name.clone(),
                 parameter: binding.parameter.clone(),
@@ -519,11 +523,9 @@ fn check_cycles_started(definition: &WorkflowDefinition, defects: &mut Vec<Wirin
         let mut pending = vec![from];
         while let Some(at) = pending.pop() {
             for consumer in &definition.instances {
-                if consumer
-                    .bindings
-                    .iter()
-                    .any(|binding| binding.first.is_none() && binding.source == at)
-                    && reached.insert(consumer.name.as_str())
+                if consumer.bindings.iter().any(|binding| {
+                    binding.first.is_none() && binding.sources().iter().any(|(s, _)| *s == at)
+                }) && reached.insert(consumer.name.as_str())
                 {
                     pending.push(consumer.name.as_str());
                 }
@@ -553,11 +555,16 @@ fn check_cycles_started(definition: &WorkflowDefinition, defects: &mut Vec<Wirin
 }
 
 /// Every instance of `definition` whose inputs share no pass, in the
-/// definition's order, with the passes each of its inputs comes on.
-// @Inputs sharing no pass found by the validator,IMPL_WIRING_PAIRED,impl,[CREQ_VALIDATOR_REPORTS_UNPAIRED],[DEC_PAIRING_IS_WIRING]
+/// definition's order, with the passes each of its inputs comes on; then every
+/// binding whose sources are not alternatives, in that order too.
+// @Inputs sharing no pass found by the validator,IMPL_WIRING_PAIRED,impl,[CREQ_VALIDATOR_REPORTS_UNPAIRED, CREQ_VALIDATOR_REPORTS_SHARED_SOURCES],[DEC_UNPAIRED_IS_WIRING, DEC_ALTERNATIVES_IN_ONE_BINDING]
 fn check_pairing(definition: &WorkflowDefinition, defects: &mut Vec<WiringDefect>) {
-    for unpaired in Clocks::new(definition).unpaired() {
+    let clocks = Clocks::new(definition);
+    for unpaired in clocks.unpaired() {
         defects.push(WiringDefect::Unpaired(unpaired.clone()));
+    }
+    for unsound in clocks.unsound() {
+        defects.push(WiringDefect::UnsoundAlternatives(unsound.clone()));
     }
 }
 
@@ -1417,6 +1424,366 @@ fn loops_composed_in_one_graph_reported() {
         validate_wiring(&definition(types, once, &["result"])),
         Vec::new()
     );
+}
+
+#[cfg(test)]
+use crate::clock::{AlternativesFault, UnsoundAlternatives};
+
+/// A router `r` given `b`'s output, declaring `branches`, `y` and `n` each
+/// taking its input, then whatever `more` adds; `j` is designated.
+#[cfg(test)]
+fn meeting(branches: &[(&str, &[&str])], more: Vec<NodeInstance>) -> WorkflowDefinition {
+    let types = vec![
+        node_type("source", &[], "note"),
+        node_type("pass", &[("input", "note")], "note"),
+        node_type("other", &[("input", "note")], "diff"),
+        node_type("route", &[("draft", "note")], "note").routing(),
+    ];
+    let mut instances = vec![
+        instance("b", "source", &[]),
+        instance("r", "route", &[("draft", "b")]).branching(branches),
+        instance("y", "pass", &[]).taking("input", "r", "draft"),
+        instance("n", "pass", &[]).taking("input", "r", "draft"),
+    ];
+    instances.extend(more);
+    definition(types, instances, &["j"])
+}
+
+/// The node `j` reading `sources` as alternatives for `input`.
+#[cfg(test)]
+fn joined(sources: &[(&str, Option<&str>)]) -> NodeInstance {
+    instance("j", "pass", &[]).either("input", sources)
+}
+
+/// The defect of `j`'s `input` naming `sources`, each with its passes, as
+/// alternatives that are not, for `fault`.
+#[cfg(test)]
+fn unsound(sources: &[(&str, &str)], fault: AlternativesFault) -> WiringDefect {
+    WiringDefect::UnsoundAlternatives(UnsoundAlternatives {
+        instance: "j".to_owned(),
+        parameter: "input".to_owned(),
+        sources: sources
+            .iter()
+            .map(|&(source, passes)| (source.to_owned(), passes.to_owned()))
+            .collect(),
+        fault,
+    })
+}
+
+#[test]
+fn unsound_alternatives_reported() {
+    let on =
+        |router: &str, branch: &str| format!("the passes on which '{router}' takes '{branch}'");
+    let yes = on("r", "yes");
+    // The control: one source on each branch of one router.
+    let sound = meeting(
+        &[("yes", &["y"]), ("no", &["n"])],
+        vec![joined(&[("y", None), ("n", None)])],
+    );
+    assert_eq!(validate_wiring(&sound), Vec::new());
+
+    // Two sources one branch names.
+    let shared = meeting(
+        &[("yes", &["y", "n"])],
+        vec![joined(&[("y", None), ("n", None)])],
+    );
+    let report = validate_wiring(&shared);
+    assert_eq!(
+        report,
+        [unsound(
+            &[("'y'", &yes), ("'n'", &yes)],
+            AlternativesFault::SharedPass
+        )]
+    );
+    assert_eq!(report[0].instance(), Some("j"));
+    assert_eq!(report[0].parameter(), Some("input"));
+
+    // The same source twice.
+    let twice = meeting(
+        &[("yes", &["y"]), ("no", &["n"])],
+        vec![joined(&[("y", None), ("y", None)])],
+    );
+    assert_eq!(
+        validate_wiring(&twice),
+        [unsound(
+            &[("'y'", &yes), ("'y'", &yes)],
+            AlternativesFault::SharedPass
+        )]
+    );
+
+    // A source made on the run's one pass, which encloses every branch.
+    let once = meeting(
+        &[("yes", &["y"]), ("no", &["n"])],
+        vec![joined(&[("y", None), ("b", None)])],
+    );
+    assert_eq!(
+        validate_wiring(&once),
+        [unsound(
+            &[("'y'", &yes), ("'b'", "the run's one pass")],
+            AlternativesFault::NoCommonRouter
+        )]
+    );
+
+    // Sources under two routers side by side.
+    let beside = meeting(
+        &[("yes", &["y"]), ("no", &["n"])],
+        vec![
+            instance("r2", "route", &[("draft", "b")]).branching(&[("only", &["w"])]),
+            instance("w", "pass", &[]).taking("input", "r2", "draft"),
+            joined(&[("y", None), ("w", None)]),
+        ],
+    );
+    assert_eq!(
+        validate_wiring(&beside),
+        [unsound(
+            &[("'y'", &yes), ("'w'", &on("r2", "only"))],
+            AlternativesFault::NoCommonRouter
+        )]
+    );
+
+    // A router inside a branch, its sources beside one on that same branch.
+    let inner = |branches: &[(&str, &[&str])],
+                 outer: &[(&str, &[&str])],
+                 sources: &[(&str, Option<&str>)]| {
+        meeting(
+            outer,
+            vec![
+                instance("r2", "route", &[])
+                    .taking("draft", "r", "draft")
+                    .branching(branches),
+                instance("w", "pass", &[]).taking("input", "r2", "draft"),
+                instance("v", "pass", &[]).taking("input", "r2", "draft"),
+                joined(sources),
+            ],
+        )
+    };
+    let beneath = inner(
+        &[("a", &["w"]), ("c", &["v"])],
+        &[("yes", &["y", "r2"]), ("no", &["n"])],
+        &[("y", None), ("w", None)],
+    );
+    assert_eq!(
+        validate_wiring(&beneath),
+        [unsound(
+            &[("'y'", &yes), ("'w'", &on("r2", "a"))],
+            AlternativesFault::SharedPass
+        )]
+    );
+
+    // A branch of the router inside that makes none of them.
+    let gap = inner(
+        &[("a", &["w"]), ("c", &["v"])],
+        &[("yes", &["y"]), ("no", &["r2", "n"])],
+        &[("y", None), ("w", None)],
+    );
+    let report = validate_wiring(&gap);
+    assert_eq!(
+        report,
+        [unsound(
+            &[("'y'", &yes), ("'w'", &on("r2", "a"))],
+            AlternativesFault::BranchWithoutSource {
+                router: "r2".to_owned(),
+                branch: "c".to_owned(),
+            }
+        )]
+    );
+    assert_eq!(
+        report[0].to_string(),
+        "'input' of the node 'j' is given whichever of its sources was made on a pass, and the branch 'c' of the router 'r2' makes none of them: 'y' on the passes on which 'r' takes 'yes', 'w' on the passes on which 'r2' takes 'a'"
+    );
+    // The controls: that branch's source named too, or the branch naming no
+    // instance, which no route can take.
+    let covered = inner(
+        &[("a", &["w"]), ("c", &["v"])],
+        &[("yes", &["y"]), ("no", &["r2", "n"])],
+        &[("y", None), ("w", None), ("v", None)],
+    );
+    assert_eq!(validate_wiring(&covered), Vec::new());
+    let empty = meeting(
+        &[("yes", &["y"]), ("no", &["r2", "n"])],
+        vec![
+            instance("r2", "route", &[])
+                .taking("draft", "r", "draft")
+                .branching(&[("a", &["w"]), ("none", &[])]),
+            instance("w", "pass", &[]).taking("input", "r2", "draft"),
+            joined(&[("y", None), ("w", None)]),
+        ],
+    );
+    assert_eq!(validate_wiring(&empty), Vec::new());
+
+    // A router's input taken on the branch naming the node itself.
+    let routed = meeting(
+        &[("yes", &["y"]), ("no", &["n", "j"])],
+        vec![joined(&[("y", None), ("r", Some("draft"))])],
+    );
+    assert_eq!(validate_wiring(&routed), Vec::new());
+
+    // A source on a loop's passes: on every one of them, whichever branch the
+    // router takes.
+    let looping = meeting(
+        &[("yes", &["y"]), ("no", &["n"])],
+        vec![
+            instance("x", "pass", &[("input", "x")]).first("input", ""),
+            joined(&[("y", None), ("x", None)]),
+        ],
+    );
+    assert_eq!(
+        validate_wiring(&looping),
+        [unsound(
+            &[
+                ("'y'", &yes),
+                ("'x'", "the passes of the cycle through 'x'")
+            ],
+            AlternativesFault::NoCommonRouter
+        )]
+    );
+    // The node itself on the loop its source is on.
+    let around = meeting(
+        &[("yes", &["y"]), ("no", &["n"])],
+        vec![
+            instance("x", "pass", &[("input", "j")]).first("input", ""),
+            joined(&[("x", None), ("y", None)]),
+        ],
+    );
+    let report = validate_wiring(&around);
+    assert!(
+        matches!(
+            report.as_slice(),
+            [WiringDefect::UnsoundAlternatives(UnsoundAlternatives {
+                fault: AlternativesFault::NoCommonRouter,
+                ..
+            })]
+        ),
+        "{report:?}"
+    );
+
+    // A first context declared beside alternatives, which a document cannot
+    // write: reported rather than dropped.
+    let mut first = sound.clone();
+    first.instances[4] = first.instances[4].clone().first("input", "");
+    assert_eq!(
+        validate_wiring(&first),
+        [unsound(
+            &[("'y'", &yes), ("'n'", &on("r", "no"))],
+            AlternativesFault::FirstDeclared
+        )]
+    );
+
+    // A source no pass reaches: the cycle is reported, and nothing about the
+    // alternatives.
+    let stalled = meeting(
+        &[("yes", &["y"]), ("no", &["n"])],
+        vec![
+            instance("x", "pass", &[("input", "x")]),
+            joined(&[("y", None), ("x", None)]),
+        ],
+    );
+    assert_eq!(
+        validate_wiring(&stalled),
+        [WiringDefect::CycleUnstarted {
+            instances: vec!["x".to_owned()]
+        }]
+    );
+}
+
+#[test]
+fn alternative_sources_checked() {
+    // Each source is checked as a binding naming it alone would be, and the
+    // alternatives are not asked of a definition with a wire broken.
+    let ghost = meeting(
+        &[("yes", &["y"]), ("no", &["n"])],
+        vec![joined(&[("y", None), ("ghost", None)])],
+    );
+    assert_eq!(validate_wiring(&ghost), [unresolved("j", "input", "ghost")]);
+
+    let crossed = meeting(
+        &[("yes", &["y"]), ("no", &["o", "n"])],
+        vec![
+            instance("o", "other", &[]).taking("input", "r", "draft"),
+            joined(&[("y", None), ("o", None)]),
+        ],
+    );
+    assert_eq!(
+        validate_wiring(&crossed),
+        [disagreement("j", "input", "note", "diff")]
+    );
+
+    let output = meeting(
+        &[("yes", &["y"]), ("no", &["n", "j"])],
+        vec![joined(&[("y", None), ("r", None)])],
+    );
+    assert_eq!(
+        validate_wiring(&output),
+        [WiringDefect::RouterOutputTaken {
+            instance: "j".to_owned(),
+            parameter: "input".to_owned(),
+            router: "r".to_owned(),
+        }]
+    );
+
+    let undeclared = meeting(
+        &[("yes", &["y"]), ("no", &["n", "j"])],
+        vec![joined(&[("y", None), ("r", Some("nosuch"))])],
+    );
+    assert_eq!(
+        validate_wiring(&undeclared),
+        [unrouted("j", "input", "r", "nosuch")]
+    );
+}
+
+#[test]
+fn alternatives_are_edges() {
+    // An edge out of the router that only a later source makes: its branches
+    // must name the node.
+    let unnamed = meeting(
+        &[("yes", &["y"]), ("no", &["n"])],
+        vec![joined(&[("y", None), ("r", Some("draft"))])],
+    );
+    assert_eq!(
+        validate_wiring(&unnamed),
+        [WiringDefect::InstanceInNoBranch {
+            instance: "r".to_owned(),
+            entered: "j".to_owned(),
+        }]
+    );
+
+    // A cycle only a later source closes, no binding on it declaring a first
+    // context.
+    let cycle = meeting(
+        &[("yes", &["y"]), ("no", &["n"])],
+        vec![
+            joined(&[("y", None), ("x", None)]),
+            instance("x", "pass", &[("input", "j")]),
+        ],
+    );
+    assert_eq!(
+        validate_wiring(&cycle),
+        [WiringDefect::CycleUnstarted {
+            instances: vec!["j".to_owned(), "x".to_owned()]
+        }]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn alternatives_taken_part_by_part_unfit() {
+    // Sound alternatives, one on each branch, taken part by part: whichever was
+    // made is no node's own output to go through, and the binding is unfit.
+    let branches: &[(&str, &[&str])] = &[("yes", &["y"]), ("no", &["n"])];
+    let each = meeting(
+        branches,
+        vec![joined(&[("y", None), ("n", None)]).each("input")],
+    );
+    assert_eq!(
+        validate_wiring(&each),
+        [WiringDefect::EachUnfit {
+            instance: "j".to_owned(),
+            parameter: "input".to_owned(),
+        }]
+    );
+    // The control: the same alternatives taken whole.
+    let whole = meeting(branches, vec![joined(&[("y", None), ("n", None)])]);
+    assert_eq!(validate_wiring(&whole), Vec::new());
 }
 
 #[test]

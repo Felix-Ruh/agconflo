@@ -3,7 +3,7 @@
 use std::fmt;
 
 use crate::ContextType;
-use crate::clock::Unpaired;
+use crate::clock::{Unpaired, UnsoundAlternatives};
 
 /// One thing wrong with one workflow definition, carrying the place it
 /// concerns as values - a node instance and a parameter, an instance alone, or
@@ -148,8 +148,12 @@ pub enum WiringDefect {
     },
     /// An instance whose inputs come on passes no one of which encloses the
     /// rest, with each input's passes.
-    // @Inputs that share no pass as a defect,TRACE_DEFECT_UNPAIRED,trace,[],[DEC_PAIRING_IS_WIRING]
+    // @Inputs that share no pass as a defect,TRACE_DEFECT_UNPAIRED,trace,[],[DEC_UNPAIRED_IS_WIRING]
     Unpaired(Unpaired),
+    /// A binding naming several sources that could be made two on one pass,
+    /// or none on a pass it is read on, with each source's passes.
+    // @Sources that are not alternatives as a defect,TRACE_DEFECT_UNSOUND_ALTERNATIVES,trace,[],[DEC_ALTERNATIVES_IN_ONE_BINDING]
+    UnsoundAlternatives(UnsoundAlternatives),
     /// A binding takes the output of a router, which makes none.
     // @Taking from a router what it does not make as defects,TRACE_DEFECT_ROUTER_OUTPUT,trace,[],[DEC_ROUTER_PASSES_ON_ITS_INPUTS]
     RouterOutputTaken {
@@ -218,6 +222,7 @@ impl WiringDefect {
             | Self::EachUnfit { instance, .. } => Some(instance),
             Self::CycleUnstarted { instances } => instances.first().map(String::as_str),
             Self::Unpaired(unpaired) => Some(&unpaired.instance),
+            Self::UnsoundAlternatives(unsound) => Some(&unsound.instance),
             Self::SignatureOutputs { .. }
             | Self::UnresolvedOutput { .. }
             | Self::RouterDesignated { .. } => None,
@@ -235,6 +240,7 @@ impl WiringDefect {
             | Self::UnroutedInput { parameter, .. }
             | Self::RouterOutputTaken { parameter, .. }
             | Self::EachUnfit { parameter, .. } => Some(parameter),
+            Self::UnsoundAlternatives(unsound) => Some(&unsound.parameter),
             Self::RouterDesignated { .. } | Self::RouterCalled { .. } | Self::EachTwice { .. } => {
                 None
             }
@@ -388,6 +394,7 @@ impl fmt::Display for WiringDefect {
                 }
             },
             Self::Unpaired(unpaired) => unpaired.fmt(f),
+            Self::UnsoundAlternatives(unsound) => unsound.fmt(f),
             Self::RouterOutputTaken {
                 instance,
                 parameter,
@@ -458,7 +465,8 @@ proptest! {
                 | WiringDefect::ContextTypeDisagreement { .. }
                 | WiringDefect::UnroutedInput { .. }
                 | WiringDefect::RouterOutputTaken { .. }
-                | WiringDefect::EachUnfit { .. } => {}
+                | WiringDefect::EachUnfit { .. }
+                | WiringDefect::UnsoundAlternatives(_) => {}
                 WiringDefect::RouterDesignated { .. }
                 | WiringDefect::RouterCalled { .. }
                 | WiringDefect::EachTwice { .. } => continue,

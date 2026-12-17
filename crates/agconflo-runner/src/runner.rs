@@ -1329,12 +1329,7 @@ fn routes_from(definition: &WorkflowDefinition, activation: &Activation) -> Opti
         definition
             .instances
             .iter()
-            .filter(|consumer| {
-                consumer
-                    .bindings
-                    .iter()
-                    .any(|binding| binding.source == activation.instance())
-            })
+            .filter(|consumer| consumer.reads_from(activation.instance()))
             .map(|consumer| consumer.name.clone())
             .collect()
     })

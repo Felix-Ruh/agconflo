@@ -453,3 +453,58 @@ asked for.
      back.
    - **Only the first such fault reported**, where the validator reports
      every defect at once (``CREQ_RUN_REFUSAL_NAMES_EVERY_DEFECT``).
+
+The requirements ``ARCH_BRANCHES_MEET`` allocates follow, the run scheduler
+defined in ``components/run``.
+
+.. comp_req:: A node is given the context of the one source made on its pass
+   :id: CREQ_SCHEDULER_GIVES_WHICHEVER
+   :derived_from: FEAT_BINDING_TAKES_WHICHEVER
+   :allocated_to: COMP_RUN_SCHEDULER
+   :ears_pattern: event
+   :statement: When a binding names several sources, Run scheduler shall give its instance on each pass the context of the source made on that pass, and none on a pass on which none was made.
+
+   ``DEC_ALTERNATIVES_IN_ONE_BINDING``. Which source was made on a pass is
+   read from the routes the run took, down every router the sources lie
+   under, and the source's own pass is counted among its router's passes on
+   its branches, as an enclosing pass is (``CREQ_SCHEDULER_READS_ENCLOSING_PASS``).
+
+   Failure modes:
+
+   - **A source's context of another pass given**, counted by the binding's
+     passes rather than by its own: plausible, and wrong after the first
+     branch taken out of turn.
+   - **A pass of an inner router counted as the outer one's**, and the
+     wrong attempt's context given beneath a second choice.
+   - **Something given on a pass the router went nowhere**, where the node
+     is to wait as every branch's node does.
+
+.. comp_req:: Sources of one binding that are not alternatives are a defect
+   :id: CREQ_VALIDATOR_REPORTS_SHARED_SOURCES
+   :derived_from: FEAT_ALTERNATIVES_CHECKED
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :ears_pattern: unwanted
+   :statement: If two sources a binding names could be made on one pass or are not under one router or a branch of a router above them would make none of them, then Wiring validator shall report a defect naming that binding and the passes of its sources.
+
+   ``DEC_ALTERNATIVES_IN_ONE_BINDING``. Asked, as whether inputs share a
+   pass is, of a definition carrying no other defect
+   (``CREQ_VALIDATOR_REPORTS_UNPAIRED``); each source is first checked as a
+   binding naming it alone would be. A branch naming no instance needs no
+   source: a route to it goes nowhere. A first context declared beside the
+   sources is reported the same way, as a fault of its own: a binding naming
+   several declares none, and a document cannot write one there, the reader
+   refusing any key beside ``either``.
+
+   Failure modes:
+
+   - **A first context beside the sources passed**, which no document could
+     have written and no rule says what it starts.
+   - **Two sources one branch makes passed**, and the node given one of two
+     contexts by no rule.
+   - **A source made on every pass passed beside one on a branch**, the
+     same fault one level up.
+   - **Sources under two routers side by side passed**, when both can run.
+   - **A branch beneath making none of them passed**, and the node waiting
+     for ever on that branch's passes.
+   - **The defect reported without the binding or the passes**, and the
+     author left to find which source is at fault.

@@ -31,6 +31,22 @@ what the engine refused, and how the model's server can be set for it.
    in Felix-Ruh/agconflo-issues (#3, #4) under
    ``STKH_ENGINE_FROM_WORKFLOW_NEEDS``.
 
+.. evd:: Steps that skip themselves still run, and a tool step runs a command that does nothing
+   :id: EVD_STEPS_SKIP_THEMSELVES
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: On a stub model the check stage whose experiments all broke down took 27 activations, 6 of them steps skipping themselves, and the edit stage whose edits were all refused ran its check step 3 times on the command true.
+
+   Model-free, on c026ca7: a loopback stub answering the stages' questions by
+   their text, the tool steps in the issue workflow's image. In the check
+   stage ``shows.lua`` and ``observed.lua`` answer "unclear" and "the command
+   broke down" themselves when ``usable`` says no; in the edit stage
+   ``verify_command.lua`` hands the check step ``true`` when the edit was not
+   applied. Where each should run is a choice the graph does not show:
+   ``agconflo check`` refused a node reading two alternative branches with
+   "the inputs of 'record' come on passes no one of which encloses the
+   others", for want of a way for branches to meet again.
+
 .. evd:: Each item of a list in its own run, without the engine's help
    :id: EVD_PER_ITEM_WITHOUT_THE_ENGINE
    :evd_kind: prototype

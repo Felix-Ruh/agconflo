@@ -560,6 +560,7 @@ fn apply(definition: &mut WorkflowDefinition, change: &Change) {
                         input: None,
                         first: None,
                         each: false,
+                        alternatives: Vec::new(),
                     });
                 }
                 definition.instances.insert(wire % (count + 1), added);
@@ -583,6 +584,7 @@ fn apply(definition: &mut WorkflowDefinition, change: &Change) {
                     input: None,
                     first: None,
                     each: false,
+                    alternatives: Vec::new(),
                 });
             }
         }
@@ -867,6 +869,7 @@ bindings = { input = \"a\" }
         input: None,
         first: None,
         each: false,
+        alternatives: Vec::new(),
     });
     definition.designated_outputs = vec!["a".to_owned(), "b".to_owned()];
 

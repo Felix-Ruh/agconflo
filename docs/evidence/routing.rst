@@ -12,8 +12,9 @@ OpenRouter's decisions endpoint, ``/api/alpha/decisions``, with the model
 ``~typesafe/jev-latest``, through a key the maintainer allowed for testing, from
 a cloud development container through its proxy, on 2026-09-26. "Alpha" is
 OpenRouter's word for the endpoint, and it may change shape; each finding
-below is of the day it was taken. The last was taken after, through what was
-specified and built on the others.
+below is of the day it was taken. The last but one was taken after, through
+what was specified and built on the others; the last, on 2026-12-17, is of
+alternative branches meeting again (``STKH_BRANCHES_MEET``).
 
 .. evd:: A decisions model answers only on its own endpoint, in a shape of named questions
    :id: EVD_DECISIONS_MODEL_SHAPE
@@ -119,3 +120,30 @@ specified and built on the others.
    answered 401" and the endpoint's body, "User not found.". The request went
    through ``reqwest`` and the container's proxy, which
    ``EVD_REQWEST_THROUGH_GENAI`` had left unmeasured.
+
+.. evd:: Branches meeting in one binding carry the issue workflow's choices and its early endings
+   :id: EVD_BRANCHES_MEET_PROTOTYPE
+   :evd_kind: prototype
+   :observed_on: 2026-12-17
+   :observation: Two throwaway builds of a binding naming alternatives ran the issue workflow's check and edit stages with branches to the same results as today; only the one taking routers inside branches accepted early endings and a nested only-if.
+
+   Both passed all 193 core tests unchanged. On c026ca7, model-free, on a
+   stub model on the loopback interface, the scripts and documents kept outside the
+   repository. The check stage with a router after ``usable`` and a record
+   step for a broken attempt took 24 activations where three broken attempts
+   took 27, 12 where one settled attempt took 11, and 28 where a mixed run
+   took 27, the ``tried`` given to ``result`` identical each time; the edit
+   stage with its check on the applied branch only took 24 activations for
+   25 and ran its check step twice for three times. A record of each resumed
+   to the same inputs.
+
+   With sources on one router's branches only, ``agconflo check`` refused a
+   report reading three routers' ``stop`` branches nested in one another's
+   ``go`` and a tally reading a test inside a fix inside a check. With paths
+   down nested routers both were accepted; the four ways out of the first
+   gave each its own context, and three uneven sequences of the second,
+   among them "yes-no yes-yes no no yes-yes", the right one on every pass. A
+   nested router with a branch giving no source was refused, and so were two
+   sources on one branch, one on the run's one pass and two loops side by
+   side. The three shapes of loop the engine refuses for want of a restart
+   gave word for word the refusals they gave before.

@@ -2314,6 +2314,137 @@ fn routes_kept() {
     );
 }
 
+/// A loop whose router `gate` sends each pass to `y` or straight to `tally`,
+/// which reads `y`'s output or the router's input, then `more` goes round again.
+#[cfg(test)]
+fn gated_loop() -> WorkflowDefinition {
+    definition(
+        vec![
+            node_type("Take", &[("seed", "note")], "note"),
+            node_type("Route", &[("x", "note")], "note").routing(),
+        ],
+        vec![
+            instance("d", "Take", &[])
+                .taking("seed", "more", "x")
+                .first("seed", "start"),
+            instance("gate", "Route", &[("x", "d")])
+                .branching(&[("yes", &["y"]), ("no", &["tally"])]),
+            instance("y", "Take", &[]).taking("seed", "gate", "x"),
+            instance("tally", "Take", &[]).either("seed", &[("y", None), ("gate", Some("x"))]),
+            instance("more", "Route", &[("x", "tally")])
+                .branching(&[("again", &["d"]), ("done", &["out"])]),
+            instance("out", "Take", &[]).taking("seed", "more", "x"),
+        ],
+        &["out"],
+    )
+}
+
+/// One activation as it was offered: the instance and its inputs by identifier.
+#[cfg(test)]
+type Offered = (String, Vec<(String, ContextId)>);
+
+/// Drive `run` to its ending, routing each router's activation as `route` says and
+/// answering every other with [`answer`]; `each` is handed a record before every
+/// step and while an activation is outstanding. Returns what was offered, and the end.
+#[cfg(test)]
+fn drive_routed(
+    run: &mut Run<'_, ()>,
+    source: &mut IdSource,
+    route: &mut dyn FnMut(&crate::Activation) -> Vec<String>,
+    each: &mut dyn FnMut(String, usize),
+) -> (Vec<Offered>, String) {
+    let mut seen = Vec::new();
+    loop {
+        each(run.record(source), seen.len());
+        match run.step() {
+            Step::Ended(end) => return (seen, ending(&end)),
+            Step::Gather(instance) => {
+                unreachable!("no binding here is taken part by part, and {instance} gathers")
+            }
+            Step::Activate(activation) => {
+                each(run.record(source), seen.len());
+                let inputs = activation
+                    .inputs()
+                    .iter()
+                    .map(|(parameter, context)| (parameter.clone(), context.id()))
+                    .collect();
+                seen.push((activation.instance().to_owned(), inputs));
+                if activation.output().is_none() {
+                    run.routed(route(&activation)).expect("a declared branch");
+                } else {
+                    let output = answer(source, &activation);
+                    run.produced(output)
+                        .expect("an answer of the declared type");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn resumes_alternatives() {
+    // Three passes, the second straight to the tally: every record taken on the
+    // way resumes to the same activations with the same inputs, and the same end.
+    let workflow = gated_loop();
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(&workflow, Arguments::new(), 40, &mut source).expect("sound");
+    let mut routes: HashMap<usize, Vec<String>> = HashMap::new();
+    let (mut gates, mut mores) = (0, 0);
+    let mut decide = |activation: &crate::Activation| {
+        let route = if activation.instance() == "gate" {
+            gates += 1;
+            if gates == 2 { "tally" } else { "y" }
+        } else {
+            mores += 1;
+            if mores < 3 { "d" } else { "out" }
+        };
+        routes.insert(activation.number(), vec![route.to_owned()]);
+        vec![route.to_owned()]
+    };
+    let mut records = Vec::new();
+    let (seen, ended) = drive_routed(&mut run, &mut source, &mut decide, &mut |record, done| {
+        records.push((record, done));
+    });
+    assert!(ended.starts_with("completed"), "{ended}");
+    let tallies: Vec<&(String, Vec<(String, ContextId)>)> = seen
+        .iter()
+        .filter(|(instance, _)| instance == "tally")
+        .collect();
+    assert_eq!(tallies.len(), 3);
+    for (record, done) in &records {
+        let (mut resumed, mut again) = Run::<()>::resume(&workflow, record)
+            .unwrap_or_else(|refusal| panic!("{refusal}\n{record}"));
+        let (rest, resumed_end) = drive_routed(
+            &mut resumed,
+            &mut again,
+            &mut |activation| routes[&activation.number()].clone(),
+            &mut |_, _| {},
+        );
+        assert_eq!(&rest[..], &seen[*done..], "after {done} activations");
+        assert_eq!(resumed_end, ended);
+    }
+
+    // The second tally's input changed to the first's in the record: refused as
+    // diverging at that activation.
+    let (record, _) = records.last().expect("records were taken");
+    let second = tallies[1].1[0].1.value();
+    let first = tallies[0].1[0].1.value();
+    let edited = record.replacen(
+        &format!("inputs = {{ seed = \"{second}\" }}"),
+        &format!("inputs = {{ seed = \"{first}\" }}"),
+        1,
+    );
+    assert_ne!(&edited, record, "the edit landed");
+    match Run::<()>::resume(&workflow, &edited) {
+        Err(ResumeRefusal::Diverged {
+            instance,
+            divergence: Divergence::InputsDiffer { .. },
+            ..
+        }) => assert_eq!(instance, "tally"),
+        other => panic!("expected the tally's inputs to differ, got {other:?}"),
+    }
+}
+
 /// One instance reading its own output, declaring `first` as its first
 /// context, then a router reading it whose one branch goes on to the output.
 /// The instance is ready on every pass and comes first, so the router is

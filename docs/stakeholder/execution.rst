@@ -172,6 +172,25 @@ run one. Several of these constrain each other, or a goal in
    instances of a branch not taken from instances that cannot proceed, and
    the two requirements have to agree about that.
 
+.. stkh_req:: Alternative branches meet again
+   :id: STKH_BRANCHES_MEET
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow go on from alternative branches in one node, given what the branch its run took made.
+
+   "Check it if the edit was applied, skip the check if not, then record the
+   attempt either way": the two ways part at a choice and the work goes on in
+   one place. Without this the step after them cannot be written once, so a
+   step that should be on one branch runs every time and skips itself in its
+   own code, where the graph does not show the choice and a skipped step
+   still costs an activation (``EVD_STEPS_SKIP_THEMSELVES``). A development
+   workflow was shown to need it, which is the goal's warrant
+   (``STKH_ENGINE_FROM_WORKFLOW_NEEDS``).
+
+   It leans on ``STKH_ROUTING``, which parts the ways, and is separate from
+   it because branches that never meet are useful on their own. It names no
+   mechanism: how a node is given what the branch taken made, and how it is
+   known that no two branches made it on one pass, are decisions' to say.
+
 .. stkh_req:: A workflow repeats part of itself
    :id: STKH_REPETITION
    :stakeholder: user

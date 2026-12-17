@@ -595,6 +595,7 @@ impl<'t> Reading<'t> {
                 input: None,
                 first: None,
                 each: false,
+                alternatives: Vec::new(),
             });
         }
         let Some(table) = source.as_table_like() else {
@@ -623,6 +624,7 @@ impl<'t> Reading<'t> {
             input,
             first: self.first(table, &at)?,
             each,
+            alternatives: Vec::new(),
         })
     }
 
@@ -909,6 +911,7 @@ impl Written {
                             source: source.clone(),
                             first: None,
                             each: false,
+                            alternatives: Vec::new(),
                         })
                         .collect(),
                     calls: written.calls.clone(),

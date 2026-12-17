@@ -38,7 +38,8 @@ standing.
 The last two, taken the same day on measurements of those three, supersede the
 decision that a run gives a wired parameter its first context, and where the
 pairing is checked: a binding's first context is declared in the workflow, so
-a node whose inputs share no pass is a defect of the wiring.
+a node whose inputs share no pass is a defect of the wiring. The last of all,
+taken on 2026-12-17, restates that one once a binding may name alternatives.
 
 What this slice does not settle is as load-bearing as what it does, so it is
 named here rather than left to be inferred. Nothing below decides whether node
@@ -640,7 +641,7 @@ to leave every one of them open.
    would leave a document saying something its run does not do.
 
    An input from passes a node's own enclose - a brief a person edits on some
-   passes, read on every one - is refused by ``DEC_PAIRING_IS_WIRING``.
+   passes, read on every one - is refused by ``DEC_UNPAIRED_IS_WIRING``.
    Holding the latest context made on an earlier pass, Lustre's ``current``,
    declared on the binding that reads it, is how that would be met. No
    workflow needs it yet, so it is not built.
@@ -711,7 +712,7 @@ to leave every one of them open.
 
 .. dec:: A node whose inputs share no pass is a defect of the wiring
    :id: DEC_PAIRING_IS_WIRING
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-10-04
    :supersedes: DEC_PAIRING_CHECKED_AT_START
    :supported_by: EVD_PASSES_MISPAIRED_ACROSS_A_BRANCH, EVD_LOOP_FIRST_CONTEXT_UNCHECKED, EVD_LOOPS_COMPOSED_BY_INVOCATION
@@ -737,6 +738,41 @@ to leave every one of them open.
    one graph. Invoking the inner loop as a workflow of its own, once per outer
    pass, starts it from its declared first context each time
    (``STKH_WORKFLOW_AS_NODE``).
+
+   A loop working on what an earlier loop made, and two loops whose results
+   are joined, read passes no one of which encloses the other alike, and are
+   met the same way, each loop a workflow of its own. Each shape runs so, and
+   the issue workflow written so, its lists' loops holding a loop for each
+   item, passes a check (``EVD_LOOPS_COMPOSED_BY_INVOCATION``).
+
+.. dec:: A node whose inputs share no pass is a defect of the wiring, alternatives apart
+   :id: DEC_UNPAIRED_IS_WIRING
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supersedes: DEC_PAIRING_IS_WIRING
+   :supported_by: EVD_PASSES_MISPAIRED_ACROSS_A_BRANCH, EVD_LOOP_FIRST_CONTEXT_UNCHECKED, EVD_STEPS_SKIP_THEMSELVES, EVD_LOOPS_COMPOSED_BY_INVOCATION
+   :statement: Agconflo shall report a node instance whose inputs share no pass as a defect of its workflow's wiring, naming the instance and the passes each of its inputs comes on.
+
+   What ``DEC_PAIRING_IS_WIRING`` decided stands but for one sentence. Every
+   instance's passes follow from the definition alone, so a node whose inputs
+   share none is a defect the wiring validator finds, ``agconflo check``
+   names, and a run refuses before any node runs.
+
+   A node joining two branches of one router through two bindings runs on
+   the passes on which the router takes a branch naming both, and is a defect
+   where no branch does. "There is no construct merging them" no longer
+   holds: a development workflow was shown to need one
+   (``EVD_STEPS_SKIP_THEMSELVES``), so a node to be given whichever of them
+   ran names both as the sources of one binding, which carries contexts on
+   the passes of either (``DEC_ALTERNATIVES_IN_ONE_BINDING``).
+
+   A loop inside another, started again on each outer pass, shares no pass
+   with the outer loop either, and is a defect alike: a constant declared as
+   its first context has no outer pass to start again on. Starting a loop
+   again on every pass of another is Scade's ``restart``, a construct of its
+   own that no workflow needs inside one graph. Invoking the inner loop as a
+   workflow of its own, once per outer pass, starts it from its declared
+   first context each time (``STKH_WORKFLOW_AS_NODE``).
 
    A loop working on what an earlier loop made, and two loops whose results
    are joined, read passes no one of which encloses the other alike, and are

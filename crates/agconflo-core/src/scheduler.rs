@@ -169,12 +169,7 @@ impl Passes {
                     {
                         // The same router's passes on a set of branches this
                         // one is part of: counted among them.
-                        return Some(
-                            self.routes[router][..taken]
-                                .iter()
-                                .filter(|took| took.is_some_and(|b| more.contains(&b)))
-                                .count(),
-                        );
+                        return Some(self.counted(router, more, taken));
                     }
                     at = self.clocks.of(router).clone();
                     pass = taken;
@@ -188,15 +183,81 @@ impl Passes {
         }
     }
 
-    /// The context `binding` gives `instance` on its pass `pass`, or `None`
-    /// while it has none: the context made on the same pass of what the binding
-    /// carries, or on the pass enclosing it - and where the binding declares
-    /// its first context, that on pass 0 and what it carries after.
+    /// How many of `router`'s passes before its pass `before` took one of
+    /// `branches`.
+    fn counted(&self, router: &str, branches: &[usize], before: usize) -> usize {
+        self.routes.get(router).map_or(0, |routes| {
+            routes[..before.min(routes.len())]
+                .iter()
+                .filter(|took| took.is_some_and(|branch| branches.contains(&branch)))
+                .count()
+        })
+    }
+
+    /// The output `instance` made on its pass `pass`, once it has.
+    fn made(&self, instance: &str, pass: usize) -> Option<&Context> {
+        self.outputs.get(instance)?.get(pass)
+    }
+
+    /// The context a binding of `instance` naming several sources gives on pass
+    /// `carried` of its own passes, `edge`: that of the one source made, found
+    /// by following the routes down its routers; `None` while one is not taken.
+    // @The one source made found down its routers,IMPL_SCHEDULER_WHICHEVER,impl,[CREQ_SCHEDULER_GIVES_WHICHEVER],[DEC_ALTERNATIVES_IN_ONE_BINDING]
+    fn alternative(
+        &self,
+        instance: &NodeInstance,
+        binding: &Binding,
+        edge: &Clock,
+        carried: usize,
+    ) -> Option<&Context> {
+        let Clock::Branch { router, branches } = edge else {
+            return None;
+        };
+        let sources = binding.sources();
+        let paths = self.clocks.paths(&instance.name, &binding.parameter);
+        let mut router = router.as_str();
+        let mut pass = self.taking(router, branches, carried)?;
+        let mut candidates: Vec<usize> = (0..paths.len()).collect();
+        let mut depth = 0;
+        loop {
+            let took = (*self.routes.get(router)?.get(pass)?)?;
+            candidates.retain(|&at| {
+                paths[at]
+                    .get(depth)
+                    .is_some_and(|(_, on)| on.contains(&took))
+            });
+            let &first = candidates.first()?;
+            let on = &paths[first][depth].1;
+            if paths[first].len() == depth + 1 {
+                // Sources are exclusive, so the one whose path ends here is alone.
+                return match sources[first] {
+                    (source, Some(input)) if source == router => self
+                        .given
+                        .get(router)?
+                        .get(pass)?
+                        .iter()
+                        .find(|(parameter, _)| parameter == input)
+                        .map(|(_, given)| given),
+                    (source, _) => self.made(source, self.counted(router, on, pass)),
+                };
+            }
+            pass = self.counted(router, on, pass);
+            router = &paths[first][depth + 1].0;
+            depth += 1;
+        }
+    }
+
+    /// The context `binding` gives `instance` on its pass `pass`, or `None` while it has none:
+    /// the one made on that pass of what it carries, or on the pass enclosing it, its declared
+    /// first on pass 0 when it declares one, and of the one source made when it names several.
     // @A binding's context of the activation's own pass,IMPL_SCHEDULER_ONE_PASS,impl,[CREQ_SCHEDULER_GIVES_ONE_PASS, CREQ_SCHEDULER_GIVES_FIRST],[DEC_PASS_CLOCKS, DEC_FIRST_CONTEXT_DECLARED]
     fn input(&self, instance: &NodeInstance, binding: &Binding, pass: usize) -> Option<&Context> {
         let edge = self.clocks.edge(&instance.name, &binding.parameter);
         let mine = self.clocks.of(&instance.name);
         let mut carried = self.pass_of(mine, pass, edge)?;
+        if !binding.alternatives.is_empty() {
+            return self.alternative(instance, binding, edge, carried);
+        }
         if binding.first.is_some() {
             if carried == 0 {
                 return self
@@ -218,7 +279,7 @@ impl Passes {
             Some(branches) => {
                 let taken = self.taking(source, branches, carried)?;
                 match &binding.input {
-                    None => self.outputs.get(source)?.get(taken),
+                    None => self.made(source, taken),
                     Some(input) => self
                         .given
                         .get(source)?
@@ -228,7 +289,7 @@ impl Passes {
                         .map(|(_, given)| given),
                 }
             }
-            None => self.outputs.get(source)?.get(carried),
+            None => self.made(source, carried),
         }
     }
 }
@@ -1101,6 +1162,244 @@ fn unpaired_inputs_reported() {
             ],
         }]
     );
+}
+
+/// A loop over passes picked from `item`: each checks, routes on `confirmed` to a
+/// fix, and inside that on `made` to a test; `tally` reads the test, or else the
+/// input of the router whose branch to it was taken.
+#[cfg(test)]
+fn nested_only_if() -> WorkflowDefinition {
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Pick", &[("a", "note"), ("b", "note")], "note"),
+        node_type("Take", &[("input", "note")], "note"),
+        node_type("Route", &[("x", "note")], "note").routing(),
+    ];
+    let instances = vec![
+        instance("item", "Src", &[]),
+        instance("pick", "Pick", &[("a", "item")])
+            .taking("b", "more", "x")
+            .first("b", ""),
+        instance("check", "Take", &[("input", "pick")]),
+        instance("confirmed", "Route", &[("x", "check")])
+            .branching(&[("yes", &["fix"]), ("no", &["tally"])]),
+        instance("fix", "Take", &[]).taking("input", "confirmed", "x"),
+        instance("made", "Route", &[("x", "fix")])
+            .branching(&[("yes", &["test"]), ("no", &["tally"])]),
+        instance("test", "Take", &[]).taking("input", "made", "x"),
+        instance("tally", "Pick", &[])
+            .either(
+                "a",
+                &[
+                    ("test", None),
+                    ("made", Some("x")),
+                    ("confirmed", Some("x")),
+                ],
+            )
+            .taking("b", "more", "x")
+            .first("b", ""),
+        instance("more", "Route", &[("x", "tally")])
+            .branching(&[("again", &["pick", "tally"]), ("done", &["out"])]),
+        instance("out", "Take", &[]).taking("input", "more", "x"),
+    ];
+    definition(types, instances, &["out"])
+}
+
+/// What `tally` of `nested_only_if()`, or of `workflow` built like it, is given
+/// as `a` on each pass when `confirmed` and `made` take, pass by pass, `routes`'
+/// first branch where true; and what it should be given: the last output made.
+#[cfg(test)]
+fn tallied(
+    workflow: &WorkflowDefinition,
+    routes: &[(bool, bool)],
+) -> (Vec<crate::ContextId>, Vec<crate::ContextId>) {
+    let mut source = IdSource::new();
+    let firsts = HashMap::from([
+        (
+            ("pick".to_owned(), "b".to_owned()),
+            ctx(&mut source, "note"),
+        ),
+        (
+            ("tally".to_owned(), "b".to_owned()),
+            ctx(&mut source, "note"),
+        ),
+    ]);
+    let mut passes = Passes::new(workflow, firsts);
+    let mut made: HashMap<String, Context> = HashMap::new();
+    let (mut given, mut expected) = (Vec::new(), Vec::new());
+    let mut steps = 0;
+    while let Some(activation) = next_activation(workflow, &Arguments::new(), &passes) {
+        steps += 1;
+        assert!(steps < 200, "a loop of {} passes ends", routes.len());
+        let pass = given.len();
+        let first = |taken: bool| Some(if taken { 0 } else { 1 });
+        match activation.instance() {
+            "confirmed" => passes.routed(&activation, first(routes[pass].0)),
+            "made" => passes.routed(&activation, first(routes[pass].1)),
+            "more" => passes.routed(&activation, first(pass < routes.len())),
+            name => {
+                if name == "tally" {
+                    given.push(activation.inputs()[0].1.id());
+                    let from = match routes[pass] {
+                        (true, true) => "test",
+                        (true, false) => "fix",
+                        (false, _) => "check",
+                    };
+                    expected.push(made[from].id());
+                }
+                let output = ctx(&mut source, "note");
+                passes.produced(&activation, &output);
+                made.insert(name.to_owned(), output);
+            }
+        }
+    }
+    assert_eq!(given.len(), routes.len(), "one tally a pass");
+    (given, expected)
+}
+
+#[cfg(test)]
+#[test]
+fn alternatives_paired() {
+    // Three sources under two routers, one inside the other's branch: the
+    // binding is on the outer router's passes on both its branches, and so is
+    // its node and the loop's router reading it.
+    let clocks = Clocks::new(&nested_only_if());
+    let outer = Clock::Branch {
+        router: "confirmed".to_owned(),
+        branches: vec![0, 1],
+    };
+    assert_eq!(clocks.edge("tally", "a"), &outer);
+    assert_eq!(clocks.of("tally"), &outer);
+    assert_eq!(clocks.of("more"), &outer);
+    assert_eq!(clocks.unsound(), []);
+    assert_eq!(clocks.unpaired(), []);
+    // The loop's own router reading the alternatives, on the passes of the
+    // router inside the loop on both its branches.
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Pick", &[("a", "note"), ("b", "note")], "note"),
+        node_type("Take", &[("input", "note")], "note"),
+        node_type("Route", &[("x", "note")], "note").routing(),
+    ];
+    let around = definition(
+        types,
+        vec![
+            instance("item", "Src", &[]),
+            instance("try", "Pick", &[("a", "item")])
+                .taking("b", "more", "x")
+                .first("b", ""),
+            instance("ran", "Route", &[("x", "try")])
+                .branching(&[("yes", &["read"]), ("no", &["broke"])]),
+            instance("read", "Take", &[]).taking("input", "ran", "x"),
+            instance("broke", "Take", &[]).taking("input", "ran", "x"),
+            instance("more", "Route", &[])
+                .either("x", &[("read", None), ("broke", None)])
+                .branching(&[("again", &["try"]), ("done", &["out"])]),
+            instance("out", "Take", &[]).taking("input", "more", "x"),
+        ],
+        &["out"],
+    );
+    let clocks = Clocks::new(&around);
+    assert_eq!(
+        clocks.of("more"),
+        &Clock::Branch {
+            router: "ran".to_owned(),
+            branches: vec![0, 1],
+        }
+    );
+    assert_eq!(clocks.unsound(), []);
+    assert_eq!(clocks.unpaired(), []);
+    // The chain of early endings: the report on both branches of the first.
+    let clocks = Clocks::new(&endings());
+    assert_eq!(
+        clocks.of("report"),
+        &Clock::Branch {
+            router: "a".to_owned(),
+            branches: vec![0, 1],
+        }
+    );
+    assert_eq!(clocks.unsound(), []);
+}
+
+/// Three routers each in the previous one's `go` branch, each with a `stop`
+/// branch handing its input to `report`, which reads that or `commit`'s output.
+#[cfg(test)]
+fn endings() -> WorkflowDefinition {
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Take", &[("input", "note")], "note"),
+        node_type("Route", &[("x", "note")], "note").routing(),
+    ];
+    let instances = vec![
+        instance("task", "Src", &[]),
+        instance("a", "Route", &[("x", "task")])
+            .branching(&[("go", &["checks"]), ("stop", &["report"])]),
+        instance("checks", "Take", &[]).taking("input", "a", "x"),
+        instance("b", "Route", &[("x", "checks")])
+            .branching(&[("go", &["change"]), ("stop", &["report"])]),
+        instance("change", "Take", &[]).taking("input", "b", "x"),
+        instance("c", "Route", &[("x", "change")])
+            .branching(&[("ok", &["commit"]), ("stop", &["report"])]),
+        instance("commit", "Take", &[]).taking("input", "c", "x"),
+        instance("report", "Take", &[]).either(
+            "input",
+            &[
+                ("a", Some("x")),
+                ("b", Some("x")),
+                ("c", Some("x")),
+                ("commit", None),
+            ],
+        ),
+    ];
+    definition(types, instances, &["report"])
+}
+
+#[cfg(test)]
+#[test]
+fn endings_meet() {
+    // Each way out: the routers before it go on, it stops (or, the last way,
+    // commits), and the report is given what that way made.
+    let workflow = endings();
+    for (out, read) in [(0, "task"), (1, "checks"), (2, "change"), (3, "commit")] {
+        let mut source = IdSource::new();
+        let mut passes = Passes::new(&workflow, HashMap::new());
+        let mut made: HashMap<String, Context> = HashMap::new();
+        let mut report = None;
+        while let Some(activation) = next_activation(&workflow, &Arguments::new(), &passes) {
+            let depth = ["a", "b", "c"]
+                .iter()
+                .position(|&r| r == activation.instance());
+            match depth {
+                Some(depth) => passes.routed(&activation, Some(usize::from(depth >= out))),
+                None => {
+                    if activation.instance() == "report" {
+                        report = Some(activation.inputs()[0].1.id());
+                    }
+                    let output = ctx(&mut source, "note");
+                    passes.produced(&activation, &output);
+                    made.insert(activation.instance().to_owned(), output);
+                }
+            }
+        }
+        assert_eq!(report, Some(made[read].id()), "way out {out}");
+    }
+}
+
+#[cfg(test)]
+proptest! {
+    /// On every pass of a loop whose body routes by any sequence, through one
+    /// router and one inside its branch, the binding naming three sources is
+    /// given the one made on that pass, whatever order the instances are in.
+    #[test]
+    fn whichever_given(routes in proptest::collection::vec((any::<bool>(), any::<bool>()), 1..7)) {
+        let workflow = nested_only_if();
+        let (given, expected) = tallied(&workflow, &routes);
+        prop_assert_eq!(given, expected);
+        let mut reversed = workflow.clone();
+        reversed.instances.reverse();
+        let (given, expected) = tallied(&reversed, &routes);
+        prop_assert_eq!(given, expected);
+    }
 }
 
 #[cfg(test)]

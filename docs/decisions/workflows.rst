@@ -98,7 +98,7 @@ elsewhere, and none of these changes them.
    its validator does, and no one of them encloses the other. No activation
    of it could be given one pass's contexts (``DEC_PASS_CLOCKS``), and
    ``agconflo check`` refuses such a workflow before anything runs
-   (``DEC_PAIRING_IS_WIRING``). So a looped step keeps its retries inside its
+   (``DEC_UNPAIRED_IS_WIRING``). So a looped step keeps its retries inside its
    activation, where the record still holds each attempt as an exchange.
    Outside a loop a validator router sending its step back is accepted.
    Versions 4 to 7 used that, with a holder standing after it, which a node

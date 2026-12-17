@@ -239,3 +239,59 @@ closes the file.
    The last two were already ``ARCH_ROUTING``'s, through requirements whose
    statements change under ``DEC_ROUTER_PASSES_ON_ITS_INPUTS`` and which now
    answer to this feature as well.
+
+.. feat_req:: A node after alternative branches is given what the branch taken made
+   :id: FEAT_BINDING_TAKES_WHICHEVER
+   :derived_from: STKH_BRANCHES_MEET
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a binding names sources on alternative branches, Agconflo shall give its node on each pass the context of the source made on that pass.
+
+   The parent has a workflow go on from alternative branches in one node,
+   given what the branch taken made. A parameter is where a node is given a
+   context, so the place to say "this, or that" is the binding filling it:
+   on each pass one of the branches ran, and the node is given what that
+   one's source made.
+
+   It can be false while the parent holds only if the node were given what
+   every branch made, which on a pass of alternatives is not there to give,
+   or a node of its own made the meeting - a step the parent does not ask
+   for, costing an activation the meeting does not need.
+
+.. feat_req:: Sources that are not alternatives are rejected before anything runs
+   :id: FEAT_ALTERNATIVES_CHECKED
+   :derived_from: STKH_BRANCHES_MEET, STKH_WIRING_CHECKED
+   :ears_pattern: unwanted
+   :verification_method: test
+   :statement: If two sources a binding names could be made on one pass or a branch their routers could take would make none of them, then Agconflo shall reject the workflow before any node in it runs.
+
+   ``STKH_BRANCHES_MEET`` gives the node what the branch taken made: two
+   sources made on one pass leave it two contexts and no rule for choosing,
+   and a branch making none of them leaves it nothing, so it waits for ever.
+   Both follow from the wiring alone (``DEC_PASS_CLOCKS``), so
+   ``STKH_WIRING_CHECKED`` rejects them before any node runs, rather than
+   half way through a run.
+
+   It can be false while both parents hold only if a binding's sources could
+   never be made two on one pass or none at all, which a workflow's author
+   writing them by hand does not ensure.
+
+.. feat_arch:: Branches meeting splits between the reader, the validator and the scheduler
+   :id: ARCH_BRANCHES_MEET
+   :realises: FEAT_BINDING_TAKES_WHICHEVER, FEAT_ALTERNATIVES_CHECKED
+   :uses: COMP_TOPOLOGY_READER, COMP_WIRING_VALIDATOR, COMP_RUN_SCHEDULER
+   :statement: Agconflo shall allocate branches meeting to the topology reader, the wiring validator and the run scheduler.
+
+   - The topology reader answers for what a document says: the sources a
+     binding names.
+   - The wiring validator answers for whether they are alternatives, each
+     checked as a binding naming it alone would be.
+   - The run scheduler answers for which source's context a node is given
+     on each pass.
+
+   A binding's sources are edges like any other, so the topology writer, the
+   workflow run's walk of a route and the runner's list of a router's
+   choices take them in under ``CREQ_WRITER_WRITES``,
+   ``CREQ_RUN_REFUSES_BAD_ROUTE`` and ``CREQ_RUNNER_TELLS_ROUTES`` as they
+   stand. The decision it is built against is named here rather than
+   linked: ``DEC_ALTERNATIVES_IN_ONE_BINDING``.
