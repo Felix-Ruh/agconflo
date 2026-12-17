@@ -570,7 +570,7 @@ to leave every one of them open.
    was made on the pass the branch was taken, and a brief made once reaches
    every pass. An instance whose inputs share no pass has none to be given
    them on, and its workflow is refused before anything runs
-   (``DEC_PAIRING_IS_WIRING``). It runs once per pass, so it runs again
+   (``DEC_UNPAIRED_IS_WIRING``). It runs once per pass, so it runs again
    exactly when its next pass's inputs are there, which is what
    ``DEC_RUN_AGAIN_ON_SOMETHING_NEW`` and ``DEC_ONCE_RUN_OUTPUTS_STAND`` each
    had to say apart.

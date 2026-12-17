@@ -2478,6 +2478,15 @@
           "title": "agconflo-runner runner::person_routes",
           "type": "test_run"
         },
+        "RUN_RUNNER_PERSON_ROUTES_INTO_AN_ALTERNATIVE": {
+          "executes": [
+            "TEST_RUNNER_PERSON_ROUTES_INTO_AN_ALTERNATIVE"
+          ],
+          "id": "RUN_RUNNER_PERSON_ROUTES_INTO_AN_ALTERNATIVE",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::person_routes_into_an_alternative",
+          "type": "test_run"
+        },
         "RUN_RUNNER_PRICED_RUN_NOT_COUNTED": {
           "executes": [
             "TEST_RUNNER_PRICED_RUN_NOT_COUNTED"
