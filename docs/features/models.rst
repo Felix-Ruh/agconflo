@@ -400,3 +400,33 @@ steps, ``ARCH_STEP_COST``, the four of a role's models in order,
 
    The decisions it is built against: ``DEC_RECORD_HOLDS_REASONING_AND_TIME``,
    ``DEC_REASONING_AS_SENT`` and ``DEC_CALL_TIMED_BY_THE_ENGINE``.
+
+.. feat_req:: A model's answer is bounded by its ceiling, and a call reaching it fails
+   :id: FEAT_MODEL_CALL_CEILING
+   :derived_from: STKH_CALL_CEILING
+   :ears_pattern: ubiquitous
+   :verification_method: test
+   :statement: Agconflo shall send each request with the ceiling the model mapping gives its model, and fail a call whose answer stopped at that ceiling, naming the model and the ceiling.
+
+   The parent's ceiling, set where the person names the model, and the call
+   ended saying which one it reached. A model given no ceiling is sent none
+   and treated as before.
+
+   It can be false while the parent holds: an engine that streams the answer
+   and stops reading at the ceiling ends the call too, without sending the
+   ceiling with the request.
+
+.. feat_arch:: A model's ceiling split across the mapping, the roster and the host
+   :id: ARCH_MODEL_CALL_CEILING
+   :realises: FEAT_MODEL_CALL_CEILING
+   :uses: COMP_MODEL_MAP, COMP_MODEL_ROSTER, COMP_SCRIPT_HOST
+   :statement: Agconflo shall allocate bounding a model's answer by its ceiling to the model map, the model roster and the script host.
+
+   - The model map reads each chat model's ceiling.
+   - The model roster sends it with each request to that model, and fails
+     a call whose answer stopped at it.
+   - The script host counts that call's tokens toward the run's spending
+     before the activation fails.
+
+   The decisions it is built against: ``DEC_CEILING_ON_THE_MODEL`` and
+   ``DEC_CEILING_REACHED_FAILS``.

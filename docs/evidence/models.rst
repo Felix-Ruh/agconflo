@@ -235,3 +235,21 @@ against the local model server (``TOOL_MODEL_SERVER``) and with
    byte for byte. A record of version 9 given to the same command was
    refused, ``version '9', where this reads version 10``, and left as it
    was.
+
+.. evd:: The local server stopped an answer at a request's max_tokens, its thinking counted in
+   :id: EVD_STRATA_CUTS_AT_MAX_TOKENS
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: TOOL_MODEL_SERVER, TOOL_GENAI
+   :observation: Asked to count to 200 with max_tokens 64, Strata wrote 64 tokens, 58 and then 48 of them thinking, and answered finish_reason length; the second answer was the first 8 lines of the 200.
+
+   Sent with ``curl`` to Strata at ``127.0.0.1:9932``, the issue workflow's
+   model (``DEC_ISSUE_WORKFLOW_ON_STRATA``), twice on 2026-12-17: the usage
+   reported 64 completion tokens and ``reasoning_tokens`` of 58 and 48. The
+   same request through ``agconflo run``, a one-step workflow and a mapping
+   giving the model ``max_tokens = 64``, ended with exit status 5 after 2 s:
+   ``the model local for worker reached its ceiling of 64 tokens before it
+   finished its answer``. Without the ceiling it answered all 200 lines; with
+   one of 4096, a question asking for one word was answered ``YES``.
+   ``genai`` 0.7.0-beta.24 sends the ceiling as ``max_tokens`` for this
+   model's name and reads ``length`` as its stop reason ``MaxTokens``.

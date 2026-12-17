@@ -844,3 +844,59 @@ unless they are set where the script runs (``EVD_LUA_HOOK_PER_THREAD``).
    second.
 
    Catches: the refused requests counted in.
+
+.. test_case:: A mapping's ceilings are read, and wrong ones refused at their key
+   :id: TEST_MODEL_MAP_CEILINGS_READ
+   :verifies: CREQ_MODEL_MAP_READS_CEILINGS
+   :test_kind: error_path
+   :coverage: full
+
+   Ceilings of 65536 and 4294967295 and none read as such. A ceiling of 0,
+   -1, 4294967297 (which a cast to 32 bits would read as 1), 1.5 and text
+   each refused at its key on its line; a decisions model given a ceiling
+   refused at that key.
+
+   Catches: a ceiling of 0, a fraction or one past what a request can name
+   read; a decisions model's ceiling read and ignored.
+
+.. test_case:: A request carries its model's ceiling, and none without one
+   :id: TEST_MODELS_CEILING_SENT_AS_MAX_TOKENS
+   :verifies: CREQ_ROSTER_SENDS_THE_CEILING, FEAT_MODEL_CALL_CEILING
+   :test_kind: positive
+   :coverage: full
+
+   Three roles, each played by its own model: OpenAI's format with a
+   ceiling of 512, Anthropic's with 2048, and OpenAI's with none. The
+   requests carry ``max_tokens`` 512 and 2048, and the third neither
+   ``max_tokens`` nor ``max_completion_tokens``.
+
+   Catches: not sent; sent for a model without one; another model's
+   ceiling sent.
+
+.. test_case:: An answer stopped at its ceiling fails the call, and only then
+   :id: TEST_MODELS_ANSWER_AT_ITS_CEILING_FAILS
+   :verifies: CREQ_ROSTER_TELLS_CEILING_REACHED, FEAT_MODEL_CALL_CEILING
+   :test_kind: error_path
+   :coverage: full
+
+   In either format, a model with a ceiling of 64 answering with an answer
+   stopped at its limit fails the call carrying the role, the model, the
+   ceiling and the tokens, and its message reads as a sentence naming them.
+   The same stopped answer from the model without a ceiling is handed on,
+   and a whole answer from the model with one is used.
+
+   Catches: the cut answer handed on; an answer ending under the ceiling
+   failed; the model without a ceiling failed.
+
+.. test_case:: A call failed at its ceiling is counted before the activation fails
+   :id: TEST_HOST_CUT_CALL_COUNTED_THEN_FAILED
+   :verifies: CREQ_HOST_COUNTS_A_CUT_CALL, CREQ_HOST_MODEL_FAILURE
+   :test_kind: error_path
+   :coverage: full
+
+   A script asking a priced model three times, its first answer stopped at
+   the ceiling: the activation fails as a model failure naming the model
+   and the ceiling of 64, the roster has spent the 2 that call cost, and no
+   second request was sent.
+
+   Catches: not counted.
