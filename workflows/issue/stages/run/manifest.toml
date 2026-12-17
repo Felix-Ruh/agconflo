@@ -5,4 +5,4 @@ types = ["types.toml"]
 given = "../../lib/given.lua"
 
 [tools]
-sh = "run"
+sh = { action = "run", folders = { project = "copy" } }

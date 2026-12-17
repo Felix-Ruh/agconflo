@@ -92,14 +92,14 @@ if [ "$(cat "$out/.daemon-probe" 2>/dev/null)" != seen ]; then
   exit 2
 fi
 rm -f "$out/.daemon-probe"
-mkdir -p "$out/out" "$out/records" "$out/args" "$out/probes" "$out/work"
+mkdir -p "$out/out" "$out/records" "$out/args" "$out/work"
 started=$(date +%s)
 
 say() {
   printf '%s +%4ss  %s\n' "$(date +%H:%M:%S)" "$(($(date +%s) - started))" "$*" | tee -a "$out/journal.txt" >&2
 }
 
-# write_grants FILE WRITABLE: what the tool steps of a stage may touch.
+# write_grants FILE: what the tool steps of every stage may touch, at most (DEC_TOOL_NAMES_ITS_FOLDERS).
 write_grants() {
   {
     echo "image = \"$IMAGE\""
@@ -109,7 +109,7 @@ write_grants() {
     echo
     echo '[folders.project]'
     echo 'path = "project"'
-    echo "writable = $2"
+    echo 'writable = true'
     if [ -n "$CACHE" ]; then
       echo
       echo '[folders.cache]'
@@ -187,28 +187,16 @@ sweep() {
   find "$1" -name 'probe_*' -not -path '*/.git/*' -prune -exec rm -rf {} + 2>/dev/null
 }
 
-# check_claim LABEL CLAIM_FILE ABOUT_FILE: check one claim by experiment, in a copy of the
-# project as it stands, which is thrown away afterwards.
+# check_claim LABEL CLAIM_FILE ABOUT_FILE: check one claim by experiment; the stage's tool works on a
+# copy of the project as it stands, thrown away with its run.
 check_claim() {
-  rm -rf "$out/probes/$1"
-  mkdir -p "$out/probes/$1"
-  cp -a "$work" "$out/probes/$1/project"
-  write_grants "$out/probes/$1/grants.toml" true
-  stage "$1" check "$out/probes/$1/grants.toml" claim "$2" about "$3"
-  c_code=$?
-  rm -rf "$out/probes/$1"
-  return "$c_code"
+  stage "$1" check "$grants" claim "$2" about "$3"
 }
 
 # run_command LABEL COMMAND: run a command in a copy of the project; prints its exit status.
 run_command() {
-  rm -rf "$out/probes/$1"
-  mkdir -p "$out/probes/$1"
-  cp -a "$work" "$out/probes/$1/project"
-  write_grants "$out/probes/$1/grants.toml" true
   printf '%s\n' "$2" > "$out/args/$1.command.txt"
-  stage "$1" run "$out/probes/$1/grants.toml" command "$out/args/$1.command.txt" || { rm -rf "$out/probes/$1"; echo stage-failed; return; }
-  rm -rf "$out/probes/$1"
+  stage "$1" run "$grants" command "$out/args/$1.command.txt" || { echo stage-failed; return; }
   sed -n '1s/^exit status //p' "$out/out/$1.txt"
 }
 
@@ -218,7 +206,7 @@ made=0
 make_edit() {
   printf '%s\n' "$3" > "$out/args/$1.change.txt"
   printf '%s\n' "$5" > "$out/args/$1.verify.txt"
-  stage "$1" edit "$out/work/grants-rw.toml" change "$out/args/$1.change.txt" about "$4" verify "$out/args/$1.verify.txt"
+  stage "$1" edit "$grants" change "$out/args/$1.change.txt" about "$4" verify "$out/args/$1.verify.txt"
   e_code=$?
   sweep "$work"
   if [ "$e_code" -eq 0 ] && [ "$(field "$out/out/$1.txt" STATUS)" = done ]; then
@@ -287,8 +275,8 @@ for file in $COPY; do
   mkdir -p "$work/$(dirname "$file")" && cp -p "$project/$file" "$work/$file" ||
     { echo "run.sh: the profile's file $file cannot be copied from $project" >&2; exit 2; }
 done
-write_grants "$out/work/grants-ro.toml" false
-write_grants "$out/work/grants-rw.toml" true
+grants=$out/work/grants.toml
+write_grants "$grants"
 cp "$notes" "$out/args/notes.txt"
 : > "$out/edits.txt"
 : > "$out/commits.txt"
@@ -305,7 +293,7 @@ say "run starts: base $base, in $out, task $(head -n 1 "$task")"
 
 # --- stage 1: understand, show today's behaviour, plan; nothing is changed -----------------
 
-stage understand understand "$out/work/grants-ro.toml" task "$out/args/task.txt" notes "$out/args/notes.txt" \
+stage understand understand "$grants" task "$out/args/task.txt" notes "$out/args/notes.txt" \
   || finish 1 "the understanding stage failed"
 kind=$(field "$out/out/understand.txt" KIND)
 field "$out/out/understand.txt" CLAIM > "$out/args/claim.txt"
@@ -320,7 +308,7 @@ if [ "$kind" = defect ] && [ "$verdict" != confirmed ]; then
   finish 3 "the defect could not be shown by an experiment ($verdict)"
 fi
 
-stage plan plan "$out/work/grants-ro.toml" task "$out/args/task.txt" facts "$out/out/understand.txt" \
+stage plan plan "$grants" task "$out/args/task.txt" facts "$out/out/understand.txt" \
   shown "$out/out/repro.txt" notes "$out/args/notes.txt" || finish 1 "the planning stage failed"
 
 # --- stage 2: build; the code first, then the tests ----------------------------------------
@@ -368,7 +356,7 @@ git_w diff "$base" HEAD > "$out/args/diff.txt"
   cat "$out/args/diff.txt"
 } > "$out/args/about-review.txt"
 
-stage suspect suspect "$out/work/grants-ro.toml" task "$out/args/task.txt" facts "$out/out/understand.txt" \
+stage suspect suspect "$grants" task "$out/args/task.txt" facts "$out/out/understand.txt" \
   diff "$out/args/diff.txt" || finish 1 "the review stage failed"
 {
   cat "$out/out/suspect.txt"
@@ -433,7 +421,7 @@ status=$(run_command gate "$GATE")
 [ "$status" = 0 ] || finish 6 "the project's checks fail on the final state (exit status $status)"
 
 git_w diff "$base" HEAD > "$out/args/diff.txt"
-stage message message "$out/work/grants-ro.toml" task "$out/args/task.txt" shown "$out/out/repro.txt" \
+stage message message "$grants" task "$out/args/task.txt" shown "$out/out/repro.txt" \
   plan "$out/out/plan.txt" diff "$out/args/diff.txt" || finish 1 "the message stage failed"
 
 count() {
