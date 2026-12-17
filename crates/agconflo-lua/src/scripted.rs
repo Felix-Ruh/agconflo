@@ -3832,3 +3832,196 @@ fn resumed_step_goes_on_with_its_model() {
     assert_eq!(rendered(outcome), "done again");
     assert_eq!(models_asked(&again), ["large"]);
 }
+
+/// Each exchange of a record: the reasoning and the time written with it, and
+/// the identifier of its answer.
+#[cfg(test)]
+fn reasoning_and_time(record: &str) -> Vec<(Option<String>, Option<u64>, String)> {
+    record_events(record)
+        .into_iter()
+        .filter(|(kind, _)| kind == "exchange")
+        .map(|(_, event)| {
+            let exchange = &event["exchange"];
+            let reasoning = exchange.get("reasoning").and_then(|item| item.as_str());
+            let time = exchange.get("milliseconds").and_then(|item| item.as_str());
+            (
+                reasoning.map(str::to_owned),
+                time.map(|written| written.parse().expect("a number")),
+                exchange["answer"].as_str().expect("an answer").to_owned(),
+            )
+        })
+        .collect()
+}
+
+/// A reasoning with whitespace at both ends and empty lines inside.
+#[cfg(test)]
+const THOUGHT: &str = "\n  I should look amber-7 up.\n\nThen answer.  \n";
+
+#[cfg(test)]
+#[test]
+fn reasoning_and_time_recorded() {
+    let definition = workflow(YIELD_TYPES, YIELDING);
+    let behaviours = yielding_behaviours("What is amber-7?", LOOKUP);
+    for model in ["openai::m", "anthropic::m"] {
+        let stub = Stub::replying(vec![
+            looking_up("call_7", "amber-7").thinking(THOUGHT).after(50),
+            Reply::text("amber-7: closed").thinking("second thought"),
+        ]);
+        let (outcome, records) =
+            run_keeping(&definition, &behaviours, &roster_at(&stub, model), CALLING);
+        assert_eq!(rendered(outcome), "amber-7: closed", "{model}");
+        let last = records.last().expect("records");
+        let exchanges = reasoning_and_time(last);
+        assert_eq!(exchanges.len(), 2, "{model}");
+        assert_eq!(exchanges[0].0.as_deref(), Some(THOUGHT), "{model}");
+        assert_eq!(exchanges[1].0.as_deref(), Some("second thought"), "{model}");
+        let first = exchanges[0].1.expect("the first exchange timed");
+        assert!((50..60_000).contains(&first), "{model}: {first} ms");
+        assert!(exchanges[1].1.is_some(), "{model}: the second timed");
+        assert_eq!(
+            text_of(last, &exchanges[1].2),
+            "amber-7: closed",
+            "{model}: the answer alone"
+        );
+    }
+
+    // A decision is timed, and has no reasoning.
+    let routing = workflow(ROUTE_TYPES, ROUTING);
+    let stub = Stub::replying(vec![Reply::decision(DECIDED).after(50)]);
+    let deciding = Behaviours::new().define("route", "route.lua", &deciding("Revise?"));
+    let (_, records) = run_keeping(&routing, &deciding, &decider_at(&stub), CALLING);
+    let record = records
+        .iter()
+        .find(|record| kinds(record) == ["exchange"])
+        .expect("a record holding the decision");
+    let decision = &reasoning_and_time(record)[0];
+    assert_eq!(decision.0, None, "{record}");
+    let time = decision.1.expect("the decision timed");
+    assert!((50..60_000).contains(&time), "{time} ms");
+}
+
+#[cfg(test)]
+#[test]
+fn reasoning_never_sent() {
+    let definition = workflow(YIELD_TYPES, YIELDING);
+    let behaviours = yielding_behaviours("What is amber-7?", LOOKUP);
+    for model in ["openai::m", "anthropic::m"] {
+        let thinking = Stub::replying(vec![
+            looking_up("call_7", "amber-7").thinking("a secret reasoning"),
+            Reply::text("amber-7: closed").thinking("another secret"),
+        ]);
+        let plain = Stub::replying(vec![
+            looking_up("call_7", "amber-7"),
+            Reply::text("amber-7: closed"),
+        ]);
+        let (outcome, records) = run_keeping(
+            &definition,
+            &behaviours,
+            &roster_at(&thinking, model),
+            CALLING,
+        );
+        assert_eq!(rendered(outcome), "amber-7: closed", "{model}");
+        let (outcome, _) =
+            run_keeping(&definition, &behaviours, &roster_at(&plain, model), CALLING);
+        assert_eq!(rendered(outcome), "amber-7: closed", "{model}");
+        let sent = thinking.raw_bodies();
+        assert_eq!(sent.len(), 2, "{model}");
+        assert_eq!(sent, plain.raw_bodies(), "{model}: the same requests");
+        assert!(
+            !sent.iter().any(|body| body.contains("secret")),
+            "{model}: {sent:?}"
+        );
+
+        // Resumed after the first exchange, the request is the one sent fresh.
+        let at_call = records
+            .iter()
+            .find(|record| kinds(record) == ["exchange"])
+            .expect("a record holding the first exchange alone");
+        let again = Stub::replying(vec![Reply::text("amber-7: closed")]);
+        let outcome = block(resume_scripted(
+            &definition,
+            &behaviours,
+            &roster_at(&again, model),
+            at_call,
+            CALLING,
+            |_| {},
+        ))
+        .map(|(outcome, _)| outcome);
+        assert_eq!(rendered(outcome), "amber-7: closed", "{model}");
+        assert_eq!(again.raw_bodies(), [sent[1].clone()], "{model}");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn resumed_run_keeps_reasoning_and_time() {
+    let definition = workflow(YIELD_TYPES, YIELDING);
+    let behaviours = yielding_behaviours("What is amber-7?", LOOKUP);
+    let stub = Stub::replying(vec![
+        looking_up("call_7", "amber-7").thinking(THOUGHT).after(20),
+        Reply::text("amber-7: closed"),
+    ]);
+    let (_, records) = run_keeping(
+        &definition,
+        &behaviours,
+        &roster_at(&stub, "openai::m"),
+        CALLING,
+    );
+    let at_call = records
+        .iter()
+        .find(|record| kinds(record) == ["exchange"])
+        .expect("a record holding the first exchange alone");
+    let recorded = reasoning_and_time(at_call);
+    assert_eq!(recorded[0].0.as_deref(), Some(THOUGHT));
+    assert!(recorded[0].1.is_some_and(|time| time >= 20), "{at_call}");
+
+    let again = Stub::replying(vec![
+        Reply::text("amber-7: closed").thinking("after the resume"),
+    ]);
+    let mut kept = Vec::new();
+    let outcome = block(resume_scripted(
+        &definition,
+        &behaviours,
+        &roster_at(&again, "openai::m"),
+        at_call,
+        CALLING,
+        |record| kept.push(record),
+    ))
+    .map(|(outcome, _)| outcome);
+    assert_eq!(rendered(outcome), "amber-7: closed");
+    let after = reasoning_and_time(kept.last().expect("records after the resume"));
+    assert_eq!(after.len(), 2);
+    assert_eq!(after[0], recorded[0], "the recorded exchange as it was");
+    assert_eq!(after[1].0.as_deref(), Some("after the resume"));
+    assert!(after[1].1.is_some(), "the new exchange timed");
+}
+
+#[cfg(test)]
+#[test]
+fn refused_request_not_timed() {
+    let definition = workflow(YIELD_TYPES, YIELDING);
+    let behaviours = yielding_behaviours("What is amber-7?", LOOKUP);
+    let stub = Stub::replying(vec![
+        Reply::too_long(70_024, 65_536).after(1_000),
+        Reply::text("amber-7: closed"),
+    ]);
+    let (outcome, records) =
+        run_keeping(&definition, &behaviours, &small_then_large(&stub), CALLING);
+    assert_eq!(rendered(outcome), "amber-7: closed");
+    assert_eq!(models_asked(&stub), ["small", "large"]);
+    let last = records.last().expect("records");
+    let (_, exchange) = record_events(last)
+        .into_iter()
+        .find(|(kind, _)| kind == "exchange")
+        .expect("the exchange");
+    assert_eq!(
+        exchange["exchange"]["model"].as_str(),
+        Some("large"),
+        "{last}"
+    );
+    let time = reasoning_and_time(last)[0].1.expect("timed");
+    assert!(
+        time < 1_000,
+        "{time} ms: the refused request's 1000 ms counted in"
+    );
+}
