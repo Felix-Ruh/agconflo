@@ -279,3 +279,19 @@ checked.
 
    Catches: a step inside named as not awaited because the gathering before
    it was not yet made.
+
+.. test_case:: A workflow taking a list part by part runs through the command line
+   :id: TEST_COMMAND_EACH_PART_RUN_END_TO_END
+   :verifies: FEAT_EACH_PART_ON_A_PASS, FEAT_EACH_RESULTS_COMPOSED, FEAT_EACH_NOT_A_LIST_REFUSED
+   :test_kind: positive
+   :coverage: full
+
+   With ``agconflo run`` and no model mapping: three lines give the three
+   results in order, four activations spent and one gathering recorded; no
+   line gives an empty result and one activation; a step handing on a text
+   stops the run with status 5 and says the text has no part. A loop making
+   a list one item longer on each pass, each taken part by part, gives the
+   results of its third pass, 13 activations spent and three gatherings.
+
+   Catches: what the engine does part by part not reached through the
+   command line, a list on a loop's later passes run as the first's.

@@ -1292,3 +1292,128 @@ fn invoked_workflow_runs() {
     assert_eq!((status, out.as_str()), (4, ""), "{err}");
     assert!(!scratch.path("run.toml").exists(), "nothing ran");
 }
+
+/// The value of the key `key` in a record's top table.
+fn top(record: &str, key: &str) -> String {
+    record
+        .lines()
+        .find_map(|line| line.strip_prefix(&format!("{key} = \"")))
+        .and_then(|rest| rest.strip_suffix('"'))
+        .unwrap_or_default()
+        .to_owned()
+}
+
+/// The scripts of the runs part by part below: `split` makes a list of its lines, `astext` one
+/// text of them, `work` answers for its item, `grow` makes a list one longer than the results it
+/// is given, `more` goes round until three stand, and `final` hands the results on.
+const EACH_SCRIPTS: [(&str, &str); 6] = [
+    (
+        "split.lua",
+        "local given, host = ...\nlocal parts = {}\nfor line in given.text:render():gmatch(\"[^\\n]+\") do\n  parts[#parts + 1] = host.text(host.output, line)\nend\nreturn host.compose(host.output, parts, \"\\n\")\n",
+    ),
+    (
+        "astext.lua",
+        "local given, host = ...\nreturn host.text(host.output, given.text:render())\n",
+    ),
+    (
+        "work.lua",
+        "local given, host = ...\nreturn host.text(host.output, \"done: \" .. given.item:render())\n",
+    ),
+    (
+        "grow.lua",
+        "local given, host = ...\nlocal parts = {}\nfor i = 1, #given.before:parts() + 1 do\n  parts[#parts + 1] = host.text(host.output, \"item \" .. i)\nend\nreturn host.compose(host.output, parts, \", \")\n",
+    ),
+    (
+        "more.lua",
+        "local given, host = ...\nif #given.results:parts() < 3 then host.route({ \"grow\" }) else host.route({ \"final\" }) end\n",
+    ),
+    (
+        "final.lua",
+        "local given, host = ...\nreturn host.text(host.output, given.results:render())\n",
+    ),
+];
+
+#[test]
+fn each_part_run_end_to_end() {
+    let scratch = Scratch::new("each_part_run_end_to_end");
+    for (file, text) in EACH_SCRIPTS {
+        scratch.write(file, text);
+    }
+    scratch.write(
+        "types.toml",
+        "[types.split]\nrequired = { text = \"item\" }\noutput = \"item\"\n\n[types.work]\nrequired = { item = \"item\" }\noutput = \"item\"\n\n[types.grow]\nrequired = { before = \"item\" }\noutput = \"item\"\n\n[types.more]\nrequired = { results = \"item\" }\nroutes = true\n\n[types.final]\nrequired = { results = \"item\" }\noutput = \"item\"\n",
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"each\"\noutput = \"work\"\n\n[instances.split]\nnode_type = \"split\"\n\n[instances.work]\nnode_type = \"work\"\nbindings = { item = { from = \"split\", each = true } }\n",
+    );
+    let manifest = |name: &str, split: &str| {
+        scratch.write(
+            name,
+            format!("workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 20\n\n[scripts]\nsplit = \"{split}\"\nwork = \"work.lua\"\n"),
+        );
+    };
+    manifest("manifest.toml", "split.lua");
+    let run = |record: &str, text: &str| {
+        scratch.ran(&[
+            "run",
+            "manifest.toml",
+            "--record",
+            record,
+            "--arg",
+            "split",
+            "text",
+            text,
+        ])
+    };
+    let record = |file: &str| std::fs::read_to_string(scratch.path(file)).expect("the record");
+
+    // Three lines: one activation each, the results back in their order.
+    let (status, out, err) = run("three.toml", "a\nb\nc");
+    assert_eq!(
+        (status, out.as_str()),
+        (0, "done: a\ndone: b\ndone: c"),
+        "{err}"
+    );
+    let three = record("three.toml");
+    assert_eq!(top(&three, "spent"), "4", "the list and its three parts");
+    assert_eq!(three.matches("gathered = ").count(), 1);
+
+    // No line: no activation of work, and an empty result.
+    let (status, out, err) = run("none.toml", "");
+    assert_eq!((status, out.as_str()), (0, ""), "{err}");
+    assert_eq!(top(&record("none.toml"), "spent"), "1");
+
+    // A text taken part by part: the run stops at the step that made it.
+    manifest("manifest.toml", "astext.lua");
+    let (status, out, err) = run("text.toml", "a\nb");
+    assert_eq!((status, out.as_str()), (5, ""));
+    assert!(
+        err.contains("split was reported producing a text, which work takes part by part for item"),
+        "{err}"
+    );
+
+    // A list on every pass of a loop, one item longer each time, each gone
+    // through part by part: three passes, three gatherings.
+    scratch.write(
+        "flow.toml",
+        "name = \"loop-of-lists\"\noutput = \"final\"\n\n[instances.grow]\nnode_type = \"grow\"\nbindings = { before = { from = \"more\", input = \"results\", first = { text = \"\" } } }\n\n[instances.work]\nnode_type = \"work\"\nbindings = { item = { from = \"grow\", each = true } }\n\n[instances.more]\nnode_type = \"more\"\nbindings = { results = \"work\" }\nbranches = { again = [\"grow\"], finish = [\"final\"] }\n\n[instances.final]\nnode_type = \"final\"\nbindings = { results = { from = \"more\", input = \"results\" } }\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 40\n\n[scripts]\ngrow = \"grow.lua\"\nwork = \"work.lua\"\nmore = \"more.lua\"\nfinal = \"final.lua\"\n",
+    );
+    let (status, out, err) = scratch.ran(&["run", "manifest.toml", "--record", "loop.toml"]);
+    assert_eq!(
+        (status, out.as_str()),
+        (0, "done: item 1, done: item 2, done: item 3"),
+        "{err}"
+    );
+    let looped = record("loop.toml");
+    assert_eq!(
+        top(&looped, "spent"),
+        "13",
+        "three passes of grow, more and their parts, and final"
+    );
+    assert_eq!(looped.matches("gathered = ").count(), 3);
+}
