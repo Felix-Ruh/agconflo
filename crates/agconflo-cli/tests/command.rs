@@ -933,6 +933,47 @@ fn killed_tool_step_performed_alone() {
 }
 
 #[test]
+fn script_reads_exit_status() {
+    needs_docker();
+    let scratch = Scratch::new("script_reads_exit_status");
+    scratch.tool_project(
+        "name = \"read\"\noutput = \"read\"\n\n[instances.first]\nnode_type = \"say\"\n\n[instances.ran]\nnode_type = \"exec\"\nbindings = { command = \"first\" }\n\n[instances.read]\nnode_type = \"status\"\nbindings = { ran = \"ran\" }\n",
+        "exec = \"run\"\n",
+        "\"run\"",
+        "",
+    );
+    scratch.write(
+        "tool-types.toml",
+        format!(
+            "{TOOL_TYPES}\n[types.status]\nrequired = {{ ran = \"note\" }}\noutput = \"note\"\n"
+        ),
+    );
+    scratch.write(
+        "status.lua",
+        "local given, host = ...\nlocal line, printed = table.unpack(given.ran:parts())\nreturn host.text(host.output, line:parts()[2]:render() .. '|' .. printed:render())\n",
+    );
+    let manifest = std::fs::read_to_string(scratch.path("manifest.toml"))
+        .expect("the manifest")
+        .replace("[scripts]\n", "[scripts]\nstatus = \"status.lua\"\n");
+    scratch.write("manifest.toml", manifest);
+
+    let (status, out, err) = scratch.ran(&[
+        "run",
+        "manifest.toml",
+        "--record",
+        "run.toml",
+        "--grants",
+        "grants.toml",
+        "--arg",
+        "first",
+        "brief",
+        "echo hi; exit 7",
+    ]);
+
+    assert_eq!((status, out.as_str()), (0, "7|hi\n"), "{err}");
+}
+
+#[test]
 fn tool_kept_to_its_grant() {
     needs_docker();
     let scratch = Scratch::new("tool_kept_to_its_grant");

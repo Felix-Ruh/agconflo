@@ -14,7 +14,7 @@ use agconflo_core::{
 };
 use agconflo_lua::{
     BehaviourFault, CameOut, Elsewhere, Outcome, ScriptFailure, ScriptedRefusal, answer_scripted,
-    resume_scripted, run_scripted, settle_scripted,
+    resume_scripted, run_scripted, settle_scripted, supply_scripted,
 };
 
 use crate::grants::{Action, Grants, GrantsFault, read_grants};
@@ -956,9 +956,9 @@ impl<'p> Tree<'p> {
                         container: &tool.container,
                         image: tool.image.as_deref().unwrap_or(image.as_str()),
                     };
-                    let text =
+                    let supplied =
                         match perform(tool.action, environment, activation.inputs(), container) {
-                            Ok(text) => text,
+                            Ok(supplied) => supplied,
                             Err(failure) => {
                                 let mut reached = Reached::here(level, outcome);
                                 reached.engine = Some(failure);
@@ -966,14 +966,13 @@ impl<'p> Tree<'p> {
                             }
                         };
                     let held = kept.latest.clone();
-                    outcome = answer_scripted(
+                    outcome = supply_scripted(
                         project.definition(),
                         &behaviours,
                         self.models.roster(),
                         &held,
                         &instance,
-                        Some(&text),
-                        None,
+                        &supplied,
                         project.limits(),
                         |record| kept.keep(record),
                     )
@@ -2591,6 +2590,229 @@ fn model_calls_a_tool() {
         bodies[2].contains("read notes/one") && bodies[2].contains("read notes/two"),
         "{}",
         bodies[2]
+    );
+}
+
+/// A run step's reader: its status and its output, or that it has no parts.
+#[cfg(test)]
+const STATUS_READ: &str = "local given, host = ...\nlocal parts = given.ran:parts()\nif #parts == 0 then\n  return host.text(host.output, 'no parts|' .. given.ran:render())\nend\nlocal line, printed = table.unpack(parts)\nreturn host.text(host.output, line:parts()[2]:render() .. '|' .. printed:render())\n";
+
+/// A project in `scratch` whose `first` says its brief, `ran` runs it with
+/// `exec`, and `read` reads that as [`STATUS_READ`]. Returns the manifest.
+#[cfg(test)]
+fn reading_a_status(scratch: &Scratch) -> std::path::PathBuf {
+    let manifest = tooled(
+        scratch,
+        "name = \"reading\"\noutput = \"read\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.ran]\nnode_type = \"exec\"\nbindings = { command = \"first\" }\n\n[instances.read]\nnode_type = \"status\"\nbindings = { ran = \"ran\" }\n",
+        &["review"],
+        &[("exec", "run")],
+        "",
+    );
+    scratch.write(
+        "tools.toml",
+        format!(
+            "{TOOL_TYPES}\n[types.status]\nrequired = {{ ran = \"note\" }}\noutput = \"note\"\n"
+        ),
+    );
+    scratch.write("status.lua", STATUS_READ);
+    let text = std::fs::read_to_string(&manifest)
+        .expect("the manifest")
+        .replace("[scripts]\n", "[scripts]\nstatus = \"status.lua\"\n");
+    std::fs::write(&manifest, text).expect("the manifest");
+    manifest
+}
+
+/// A stand-in answering every run with status 3 and `out`.
+#[cfg(test)]
+fn exiting_3() -> StandIn {
+    StandIn::with(|_| {
+        Ok(crate::Done {
+            status: 3,
+            output: "out\n".to_owned(),
+        })
+    })
+}
+
+#[cfg(test)]
+#[test]
+fn script_reads_status_apart() {
+    let scratch = Scratch::new("script_reads_status_apart");
+    let grants = granting(&scratch, "\"run\"");
+    let manifest = reading_a_status(&scratch);
+    let stand_in = exiting_3();
+
+    let stopped = runtime().block_on(start_in(
+        Sources {
+            manifest: &manifest,
+            models: None,
+            grants: Some(&grants),
+        },
+        &scratch.path("run.toml"),
+        &brief("x"),
+        |_, _| stand_in.clone(),
+    ));
+
+    assert_eq!(completed(stopped), "3|out\n");
+    assert_eq!(steps(&stand_in), [Asked::Run("x+a".to_owned())]);
+}
+
+#[cfg(test)]
+#[test]
+fn hand_answered_run_has_no_status() {
+    let scratch = Scratch::new("hand_answered_run_has_no_status");
+    let grants = granting(&scratch, "\"run\"");
+    let manifest = reading_a_status(&scratch);
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: Some(&grants),
+    };
+    let record = scratch.path("run.toml");
+
+    // The engine fails, the step is left awaiting, and a person answers it
+    // with the text a run step would have rendered.
+    let failing = StandIn::failing("the engine is gone");
+    let stopped = runtime().block_on(start_in(sources, &record, &brief("x"), |_, _| {
+        failing.clone()
+    }));
+    assert!(
+        matches!(&stopped, Ok(Stopped { engine: Some(_), outcome: Outcome::Awaiting(step), .. }) if step.instance() == "ran"),
+        "{stopped:?}"
+    );
+    let answered = runtime().block_on(answer_in(
+        sources,
+        &record,
+        "ran",
+        Some("exit status 0\nby hand\n"),
+        None,
+        |_, _| exiting_3(),
+    ));
+
+    // The run goes on; the reader finds no parts, so no status.
+    assert_eq!(completed(answered), "no parts|exit status 0\nby hand\n");
+}
+
+#[cfg(test)]
+#[test]
+fn model_sees_run_as_before() {
+    let scratch = Scratch::new("model_sees_run_as_before");
+    let grants = granting(&scratch, "\"run\"");
+    let flow = "name = \"asking\"\noutput = \"asker\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.asker]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\ncalls = [\"exec\"]\n";
+    let manifest = tooled(
+        &scratch,
+        flow,
+        &["review"],
+        &[("exec", "run")],
+        "\n[limits]\nmodel_calls = 8\n",
+    );
+    let call = (
+        "c1".to_owned(),
+        "exec".to_owned(),
+        "{\"command\": \"x\"}".to_owned(),
+    );
+    let stub = Stub::replying(vec![
+        (String::new(), vec![call]),
+        ("done".to_owned(), Vec::new()),
+    ]);
+    let models = models(&scratch, "models.toml", &stub);
+    let stand_in = exiting_3();
+
+    let stopped = runtime().block_on(start_in(
+        Sources {
+            manifest: &manifest,
+            models: Some(&models),
+            grants: Some(&grants),
+        },
+        &scratch.path("run.toml"),
+        &brief("x"),
+        |_, _| stand_in.clone(),
+    ));
+
+    // The call's result is the one text a run step's output was before.
+    assert_eq!(completed(stopped), "done+b");
+    let bodies = stub.bodies();
+    assert_eq!(bodies.len(), 2);
+    assert_eq!(
+        tool_results(&bodies[1]),
+        [("c1".to_owned(), "exit status 3\nout\n".to_owned())]
+    );
+}
+
+/// Each tool message a request's body sends: the call it answers and its
+/// content, in order.
+#[cfg(test)]
+fn tool_results(body: &str) -> Vec<(String, String)> {
+    let sent: serde_json::Value = serde_json::from_str(body).expect("JSON");
+    sent["messages"]
+        .as_array()
+        .expect("messages")
+        .iter()
+        .filter(|message| message["role"] == "tool")
+        .map(|message| {
+            let text = |key: &str| message[key].as_str().expect("a string").to_owned();
+            (text("tool_call_id"), text("content"))
+        })
+        .collect()
+}
+
+#[cfg(test)]
+#[test]
+fn model_sees_replayed_run_as_before() {
+    let scratch = Scratch::new("model_sees_replayed_run_as_before");
+    let grants = granting(&scratch, "\"run\"");
+    let flow = "name = \"asking\"\noutput = \"asker\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.asker]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\ncalls = [\"exec\", \"review\"]\n";
+    let manifest = tooled(
+        &scratch,
+        flow,
+        &["review"],
+        &[("exec", "run")],
+        "\n[limits]\nmodel_calls = 8\n",
+    );
+    let call = |id: &str, node_type: &str, arguments: &str| {
+        (id.to_owned(), node_type.to_owned(), arguments.to_owned())
+    };
+    let stub = Stub::replying(vec![
+        (
+            String::new(),
+            vec![call("c1", "exec", "{\"command\": \"x\"}")],
+        ),
+        (
+            String::new(),
+            vec![call("c2", "review", "{\"before\": \"q\"}")],
+        ),
+        ("done".to_owned(), Vec::new()),
+    ]);
+    let models = models(&scratch, "models.toml", &stub);
+    let sources = Sources {
+        manifest: &manifest,
+        models: Some(&models),
+        grants: Some(&grants),
+    };
+    let record = scratch.path("run.toml");
+
+    // The model calls the run tool, then a person's node type: the run stops
+    // mid-activation, and the answer replays the asker from the record.
+    let step =
+        awaiting(runtime().block_on(start_in(sources, &record, &brief("x"), |_, _| exiting_3())));
+    assert_eq!(step.node_type(), "review");
+    let answered = runtime().block_on(answer_in(
+        sources,
+        &record,
+        step.instance(),
+        Some("ok"),
+        None,
+        |_, _| exiting_3(),
+    ));
+
+    assert_eq!(completed(answered), "done+b");
+    let bodies = stub.bodies();
+    assert_eq!(bodies.len(), 3);
+    assert_eq!(
+        tool_results(&bodies[2]),
+        [
+            ("c1".to_owned(), "exit status 3\nout\n".to_owned()),
+            ("c2".to_owned(), "ok".to_owned())
+        ]
     );
 }
 

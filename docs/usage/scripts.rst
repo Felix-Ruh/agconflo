@@ -79,3 +79,21 @@ output (``DEC_USAGE_IS_A_NEED_TYPE``).
 
       local given, host = ...
       host.route({ 'drafter' })
+
+.. usage:: A script reads a command's exit status apart from its output
+   :id: USE_SCRIPT_EXIT_STATUS
+   :written_in: script
+   :specified_by: CREQ_PERFORMER_GIVES_STATUS_APART, CREQ_VALUE_PARTS_BY_REFERENCE
+
+   A ``run`` tool step's output has two parts: its status line, whose second
+   part is the exit status, and what the command printed. It renders as the
+   line ``exit status N`` and then the output. A step whose command did not
+   run, or one a person answered, has no parts.
+
+   .. code-block:: lua
+
+      local given, host = ...
+      local line, printed = table.unpack(given.ran:parts())
+      if not printed then return host.text(host.output, 'did not run') end
+      local status = tonumber(line:parts()[2]:render())
+      return host.text(host.output, status == 0 and 'passed' or printed:render())

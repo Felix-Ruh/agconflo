@@ -6,9 +6,9 @@ local M = {}
 local MOST = 3
 
 function M.add(tried, attempt)
-  local _, applied = blocks.ran(attempt.applied)
+  local applied_status, applied = blocks.ran(attempt.applied)
   local status, verified = blocks.ran(attempt.verified)
-  local done = applied:find("^applied: ") ~= nil
+  local done = applied_status == 0
   return blocks.add(tried, {
     { "file", edit.path(attempt.edit) },
     { "edit", attempt.edit },

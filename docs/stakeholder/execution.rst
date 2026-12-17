@@ -473,6 +473,25 @@ run one. Several of these constrain each other, or a goal in
    (``EVD_SERVER_SWAPS_BETWEEN_REQUESTS``), so a switch at every request
    would cost more than the larger model's slower generation.
 
+.. stkh_req:: A command's exit status is read apart from what it printed
+   :id: STKH_COMMAND_STATUS_APART
+   :stakeholder: user
+   :statement: Agconflo shall give whoever reads what a command run in a workflow came to the command's exit status apart from what it printed.
+
+   A step deciding by a command - whether a check passed, whether an edit
+   was applied - decides by its exit status, and what an exit status can
+   decide is code's to decide (``RULE_FIX_CODE_BEFORE_A_MODEL``). Handed the
+   status as a line of text in front of the output, every reader parses
+   that line and holds to where it stands by a convention nothing states. A
+   development workflow was shown to need it
+   (``EVD_EXIT_STATUS_READ_FROM_TEXT``), which makes it a goal without
+   asking (``STKH_ENGINE_FROM_WORKFLOW_NEEDS``).
+
+   It is separate from ``STKH_TOOLS_AS_NODES`` because either can hold
+   without the other: a tool reached through a node can give its status
+   back inside its text, and a command run by no node could still give its
+   status apart.
+
 .. stkh_req:: A run's model calls can be read back afterwards
    :id: STKH_MODEL_CALLS_READ_BACK
    :stakeholder: user

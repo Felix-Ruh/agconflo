@@ -9,7 +9,8 @@ runner.
 
 A case's id is the path of the Rust test that implements it, uppercased. The
 cases live in ``agconflo-runner``'s modules ``grants``, ``project``,
-``performer``, ``sandbox`` and ``runner``, and in ``agconflo-cli``'s
+``performer``, ``sandbox`` and ``runner``, in ``agconflo-lua``'s module
+``scripted`` for the script host's part, and in ``agconflo-cli``'s
 integration test file ``command``, which runs the real binary.
 
 A case about what a container does uses Docker and the image the tests pin by
@@ -147,8 +148,9 @@ catches it, and where one is caught only in part the case says so.
    ``work/new/dir/a.txt`` makes both folders and the file, whose text on the
    host is the text given, and answers naming the file and its bytes; a
    ``read`` of it answers with the text; a ``run`` of ``ls work/new/dir; exit
-   3`` answers with a first line giving status 3, then ``a.txt``. The
-   ``write``'s inputs are declared in the order ``text``, ``path``.
+   3`` answers with its status line - ``exit status`` and ``3`` composed by a
+   space - and ``a.txt`` composed by a line end. The ``write``'s inputs are
+   declared in the order ``text``, ``path``.
 
    Catches: the status line after the output, an input taken by position.
 
@@ -183,7 +185,7 @@ catches it, and where one is caught only in part the case says so.
 
 .. test_case:: An action that failed is answered with what went wrong
    :id: TEST_PERFORMER_FAILURE_ANSWERED_AS_TEXT
-   :verifies: CREQ_PERFORMER_FAILURE_AS_TEXT
+   :verifies: CREQ_PERFORMER_FAILURE_AS_TEXT, CREQ_PERFORMER_GIVES_STATUS_APART
    :test_kind: error_path
    :coverage: full
 
@@ -191,11 +193,13 @@ catches it, and where one is caught only in part the case says so.
    naming the read and what the container printed, not with nothing; a
    ``write`` into a folder granted read-only answers the same way. Against the
    stand-in, a ``read`` step given no ``path`` answers with text naming the
-   missing input, and the stand-in was asked nothing.
+   missing input, and the stand-in was asked nothing. A ``run`` step given no
+   ``command``, or one holding a NUL character, is answered with one text and
+   no status apart: no command ran.
    None of them fails the node.
 
    Catches: a failed read answered with nothing, a missing input failing the
-   node or panicking.
+   node or panicking, parts for a command that did not run.
 
 .. test_case:: The engine's failure is passed back and not answered as text
    :id: TEST_PERFORMER_ENGINE_FAILURE_PASSED
@@ -581,3 +585,136 @@ catches it, and where one is caught only in part the case says so.
    beside them not granted. The read-only and the ungranted folders are
    unchanged, the writable one is empty, and the run completes with the step's
    status in its result.
+
+.. test_case:: Texts composed for the awaited step become its output and read back the same
+   :id: TEST_SCRIPTED_COMPOSED_ANSWER_BECOMES_OUTPUT
+   :verifies: CREQ_HOST_TAKES_TEXTS_COMPOSED
+   :test_kind: property
+   :coverage: partial
+
+   In ``agconflo-lua``: for any texts composed up to three deep, every text
+   and separator of any characters, a person's step of a reviewed draft
+   answered with them. The run completes; the step's output has their shape,
+   each text exactly and every context of the step's declared type, and
+   renders as the texts joined; a run resumed from the record after the
+   answer completes with the same shape.
+
+   Catches: the shape flattened, a text changed on the way, a context from a
+   fresh source (the run would refuse it and the step fail). Revert proof:
+   the texts joined into one text, rendering the same, fail it.
+
+.. test_case:: Texts composed are refused for a router's step and for a step not awaited
+   :id: TEST_SCRIPTED_COMPOSED_ANSWER_REFUSED
+   :verifies: CREQ_HOST_TAKES_TEXTS_COMPOSED
+   :test_kind: error_path
+   :coverage: partial
+
+   In ``agconflo-lua``: texts composed for a router's step a person performs
+   are refused as text for a router, for an instance whose step the run does
+   not await as not awaited, naming the step it does offer, and for a run
+   that has ended as not awaited with none offered. Each refusal runs no
+   script - the closing one fails if it runs - and hands over no record.
+
+   Catches: texts composed taken for a router's step.
+
+.. test_case:: Texts composed with too few identifiers left fail the step
+   :id: TEST_SCRIPTED_COMPOSED_ANSWER_EXHAUSTED_SOURCE
+   :verifies: CREQ_HOST_TAKES_TEXTS_COMPOSED
+   :test_kind: error_path
+   :coverage: partial
+
+   In ``agconflo-lua``: a record whose source has two identifiers left,
+   answered with the five contexts a run step's output takes. The step fails
+   with the source exhausted, no output is reported and no record handed
+   over; the same answer to the record as it was completes.
+
+   Catches: an exhausted source met with a panic, or a half-made output
+   reported.
+
+.. test_case:: A run step's answer is its status line and its output, rendered as one text was
+   :id: TEST_PERFORMER_RUN_STATUS_APART
+   :verifies: CREQ_PERFORMER_GIVES_STATUS_APART
+   :test_kind: property
+   :coverage: partial
+
+   Against the stand-in, for any status and any output - ASCII and wider,
+   quotes, every kind of line ending, empty included: a ``run`` step's answer
+   is its status line, ``exit status`` and the status composed by a space,
+   and the output, composed by a line end. Made into contexts as the script
+   host makes them, it renders as ``exit status``, the status, a line end and
+   the output, the text a run step was answered with before.
+
+   Catches: the status only inside a text, a rendering that changed.
+
+.. test_case:: A script reads a run step's status and output as parts
+   :id: TEST_RUNNER_SCRIPT_READS_STATUS_APART
+   :verifies: CREQ_RUNNER_PERFORMS_TOOLS, FEAT_TOOL_STATUS_APART
+   :test_kind: positive
+   :coverage: partial
+
+   Against the stand-in answering status 3 and ``out``: a workflow whose
+   ``run`` step is read by a script taking the status line's second part and
+   the output apart. The run completes with ``3`` and ``out``, the stand-in
+   asked once for the command.
+
+   Catches: the status only inside a text. It fails on the engine before
+   this change, the script finding no parts; revert proof: the run step
+   answered with one text again.
+
+.. test_case:: A run step a person answers by hand has no status apart
+   :id: TEST_RUNNER_HAND_ANSWERED_RUN_HAS_NO_STATUS
+   :verifies: CREQ_RUNNER_PERFORMS_TOOLS
+   :test_kind: error_path
+   :coverage: partial
+
+   Against a stand-in whose engine fails: the run is left awaiting its
+   ``run`` step with the engine's failure, and a person answers it with the
+   text a run step renders as. The run goes on, and the script reading the
+   step finds no parts and reads the text whole.
+
+   Catches: a hand answer read as a status no command gave, or a reader that
+   fails the run where an output has no parts - as a record made before
+   runs had parts has none.
+
+.. test_case:: A model calling a run tool is shown what it was shown before
+   :id: TEST_RUNNER_MODEL_SEES_RUN_AS_BEFORE
+   :verifies: FEAT_TOOL_STATUS_APART
+   :test_kind: positive
+   :coverage: partial
+
+   A model stub on the loopback interface calls a ``run`` tool the stand-in
+   answers with status 3 and ``out``, then answers ``done``. The stub's
+   second request holds one tool message for that call, whose content is
+   ``exit status 3``, a line end, ``out`` and a line end, byte for byte.
+
+   Catches: a rendering that changed, the status line or the output sent as
+   messages of their own. It passes before the change as after it.
+
+.. test_case:: A model's run call read back from the record is shown as it was
+   :id: TEST_RUNNER_MODEL_SEES_REPLAYED_RUN_AS_BEFORE
+   :verifies: FEAT_TOOL_STATUS_APART
+   :test_kind: positive
+   :coverage: partial
+
+   A model stub calls a ``run`` tool the stand-in answers with status 3 and
+   ``out``, then a node type a person performs, then answers ``done``. The
+   run stops awaiting the person in the middle of the model's activation; the
+   person's answer replays that activation from the record. The stub's third
+   request holds the run call's message, ``exit status 3``, a line end,
+   ``out`` and a line end, and the person's ``ok``, in that order.
+
+   Catches: a composed call output read back from the record and sent as
+   something else, or as several messages.
+
+.. test_case:: A script reads a command's exit status through the command line
+   :id: TEST_COMMAND_SCRIPT_READS_EXIT_STATUS
+   :verifies: FEAT_TOOL_STATUS_APART
+   :test_kind: positive
+   :coverage: partial
+
+   With Docker: ``agconflo run`` of a workflow whose ``run`` step runs
+   ``echo hi; exit 7`` and whose script reads the step's status line's
+   second part and its output. The command exits 0 and prints ``7``, a bar
+   and ``hi``.
+
+   Catches: the status only inside a text, where a person meets it.

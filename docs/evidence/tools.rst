@@ -752,3 +752,28 @@ feature, which ``EVD_TOOLS_LIVE_RUN`` records; its project needed no package.
    override this by explicitly specifying '--tls=false'". The engine listens
    on a network that joins it to one container alone
    (``DEC_ENGINE_BESIDE_EACH_CONTAINER``).
+
+.. evd:: A run step's output composed of its status line and its output renders as the one text did
+   :id: EVD_RUN_PARTS_RENDER_AS_BEFORE
+   :concerns: TOOL_DOCKER, TOOL_NEXTEST
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: With a run step answered by its status line and its output composed, 284 tests of three crates passed, a stub model calling the step was sent exit status 3 and the output as before, and a script read the status as a part.
+
+   A prototype on c026ca7, rolled back afterwards, measured before the
+   build. The three crates were agconflo-runner, agconflo-lua and
+   agconflo-cli; the stub was sent the tool message ``exit status 3``, a
+   line end, ``out`` and a line end, the bytes it was sent before. The
+   tests ran under nextest with Docker, the end-to-end ones in
+   real containers; the only tests touched were the tool performer's own,
+   made to compare the rendering of the new answer, and every assertion of
+   the runner's and the command line's on ``exit status N`` followed by the
+   output ran untouched. An output with nothing printed rendered
+   ``exit status 0`` and a line end, as before. A record whose run step's
+   output was composed was answered by the binary of c026ca7, and one whose
+   output was text by the prototype's: both runs completed, the first
+   keeping the parts, the second reading text. The record of the issue
+   workflow's edit stage, six run steps, grew from 18524 to 19768 bytes.
+   With the composition taken out again, a script reading the status line's
+   parts failed with "attempt to index a nil value (local 'line')", and the
+   test of the stub's message still passed.

@@ -803,3 +803,74 @@ grant a copy.
    grants' size, is mounted at ``/tmp`` in both
    (``EVD_ENGINE_BESIDE_A_STEP_CONFINED``), so ``DEC_TMP_LIMITED_BY_GRANTS``
    holds as it did. The volume is the container's alone, like its engine.
+
+.. dec:: A run step's output is its status line and its output, the status line the words and the status
+   :id: DEC_RUN_STATUS_A_PART
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_RUN_PARTS_RENDER_AS_BEFORE, EVD_EXIT_STATUS_READ_FROM_TEXT
+   :statement: Agconflo shall answer a run step whose command ran with its status line and its output composed by a line end, the status line the words exit status and the status composed by a space, each part of the step's declared output type.
+
+   Composed so, it renders byte for byte as the one text
+   ``DEC_THREE_TOOL_ACTIONS`` gives - the status line first, then everything
+   the command printed - and nothing a model calling the tool, a person or a
+   reader of the rendering is shown changes
+   (``EVD_RUN_PARTS_RENDER_AS_BEFORE``). A script reads the status as the
+   status line's second part and the output as the second part of the
+   whole. The status is a part made from what the sandbox hands back apart
+   from the output (``DEC_COMMAND_WRAPPED``), so no cut of the output can
+   reach it.
+
+   A run step whose command did not run - one holding a NUL character - is
+   answered with text as before, and has no parts: no parts is the sign that
+   no command ran. A record made before holds a run step's output as one
+   text and is read so; no reader falls back to parsing it, which would keep
+   the parse this removes.
+
+   Lost: two parts, the bare status and the output, which every model
+   calling a run tool would be shown as "3" over the output, a change only a
+   measurement on a live model could justify. Four parts joined by nothing -
+   the words, the status, a line end, the output - which give the same bytes
+   with two parts of glue and no part that is the status line. The output
+   first with the words in the separator, which puts the status after the
+   output, against ``DEC_THREE_TOOL_ACTIONS``'s reason for putting it first.
+   A type of the engine's own for the status, where the engine names no type
+   (``STKH_NO_PRIVILEGED_TYPES``), as a window takes its prompt's
+   (``DEC_WINDOW_IS_A_CONTEXT``). Metadata on one context, of which there is
+   none (``DEC_METADATA_TRANSFORMED``). Two outputs, where a node produces
+   one thing (``STKH_ONE_OUTPUT``).
+
+   Chosen in the review of the plan for Felix-Ruh/agconflo-issues#8 on this
+   evidence.
+
+.. dec:: A tool's answer is described by the runner and made by the script host
+   :id: DEC_TOOL_ANSWER_MADE_BY_THE_HOST
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_RUN_PARTS_RENDER_AS_BEFORE, EVD_RUN_ARGUMENTS_SHARE_IDENTIFIER
+   :statement: Agconflo shall answer a tool's step with a text or texts composed that the runner describes and the script host makes into contexts from the source resumed with the run, through an entry of its own beside a person's answer.
+
+   ``DEC_PERSON_SUPPLIES_TEXT`` stands, and its reason holds here: the source
+   a context must come from comes back inside the call that resumes the run,
+   so the caller cannot make one. What the runner hands over is a
+   description - a text, or texts composed with a separator - and the host
+   makes every context of it, each of the step's declared type.
+   ``DEC_TOOL_PERFORMED_BY_THE_RUNNER`` stands too: a tool's step is handed
+   to the runner as a person's is and answered from outside the run, with
+   the text the tool produced or, for a run step, texts composed.
+
+   A person's answer stays text. A tool's step a person answers by hand, as
+   the command line offers after an engine's failure, has no parts and so no
+   status: no command ran.
+
+   Lost: the runner making the contexts, from a source of its own whose
+   identifiers the run already holds, so that the run refuses the output
+   (``EVD_RUN_ARGUMENTS_SHARE_IDENTIFIER``). A function handed the resumed
+   source, the alternative ``DEC_PERSON_SUPPLIES_TEXT`` turned away, which
+   no test can compare with what it should have made. A status and an
+   output handed to the host as such, which would teach the host a tool's
+   text where the tool performer is what knows the actions (``ARCH_TOOLS``).
+   The person's entry taking the description, which would give its callers
+   and every person's answer a form only a tool gives.
+
+   Chosen in the review of the plan for Felix-Ruh/agconflo-issues#8.
