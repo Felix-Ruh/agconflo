@@ -307,7 +307,9 @@ budget as the valve against recursion.
    that spending already would count it twice, the failure mode
    ``CREQ_HOST_FAILS_ANSWERED_STEP`` names. A failure a list keeps is the
    item's result and is recorded, with what it spent
-   (``DEC_FAILED_ITEM_RECORDED``), since the item is never performed again.
+   (``DEC_FAILED_ITEM_RECORDED``), since the item is never performed again;
+   so is a failure a step declares, its pass's result
+   (``DEC_PASS_FAILURE_RECORDED``).
 
    An ending written after a failure and ignored by a resume, holding where
    the run failed and what the whole tree spent, was the alternative, and

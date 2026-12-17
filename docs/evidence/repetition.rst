@@ -236,3 +236,30 @@ workflow give. The last was taken live once that was decided and built, at
    and taking ``{ failure = "work" }`` in ``either`` was refused by
    ``agconflo check``, exit 4, at the ``failure`` key
    (Felix-Ruh/agconflo-issues#39).
+
+.. evd:: A loop declaring its step's failure went on past the failed pass to the third
+   :id: EVD_PASS_FAILURE_LOOP_GOES_ON
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: With the failure declared and taken in either, the probe of EVD_PASS_FAILURE_ENDS_THE_LOOP ran to pass 3 with exit 0, 8 activations spent and one failed event among 8; a router telling the failure apart by type() ran the same.
+
+   The probe as ``EVD_PASS_FAILURE_ENDS_THE_LOOP`` measured it before, run by
+   ``agconflo run`` built from the branch of Felix-Ruh/agconflo-issues#39:
+   ``work`` failed on its second pass, ``judge`` was given the failure and
+   went round, and the third pass made the result. A ``judge`` routing back
+   whenever ``given.state:type()`` is ``lost`` gave the same result and
+   record counts.
+
+.. evd:: The engine before reads a record holding a pass's failure as a divergence
+   :id: EVD_OLDER_ENGINE_ON_A_PASS_FAILURE
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: The engine at 039177a refused the workflow declaring the failure at its failure key, exit 4; given it without the declaration and the record relabelled version 12, it refused report 3 as one the workflow would not have produced.
+
+   The record of the probe of ``EVD_PASS_FAILURE_ENDS_THE_LOOP``, run to
+   ``pass 3`` with the failure declared on the branch of
+   Felix-Ruh/agconflo-issues#39, holds one ``failed`` event. Resumed by the
+   engine of main at 039177a with the workflow declaring the failure, the
+   workflow was refused before the record was read. With the workflow as it
+   was before, the record relabelled version 12, ``agconflo resume`` said
+   "the run takes no such failure of an item there", exit 4.

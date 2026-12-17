@@ -335,7 +335,7 @@ one of its bindings carries (``ARCH_EACH_ITEM``).
    :statement: When a run's record is written, Run record shall write each item's failure with its instance, its inputs and the call it was performing, and on resume take it where the run takes that very failure and refuse it elsewhere.
 
    ``DEC_FAILED_ITEM_RECORDED``: an event ``failed`` naming the failure,
-   which the record holds as it holds any context, at version 12. It is
+   which the record holds as it holds any context, since version 12. It is
    counted with outputs and routes against what the record says was spent.
    On resume the failed item is not offered again; the item's inputs are
    checked as an output's are, and a failure of another type, a composition,

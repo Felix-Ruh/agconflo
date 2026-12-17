@@ -381,6 +381,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_PASS_FAILURE_A_BRANCH
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :supported_by: EVD_PASS_FAILURE_LOOP_GOES_ON
    :statement: Agconflo shall put what reads a step declaring its failure on that step's passes that made its output, or that failed, or both for an either naming both, as a router's branches are, the step's own passes following from its inputs.
 
    A reader counts its own passes in order, so a reader of the output
@@ -414,3 +415,41 @@ development workflow, lets alternative branches meet again in one binding.
    Lost: one type for both, which says by nothing that the step failed; and
    a parameter declared for the failure's type beside the output, which
    gives the ordinary pass a type it is not.
+
+.. dec:: A pass's own failures are those an item's would be
+   :id: DEC_PASS_FAILURE_IS_ITS_OWN
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :statement: Agconflo shall take as a pass's failure every failure of its activation that it takes as an item's, and end the run on those it ends it on as the run's.
+
+   The failures are told apart once, in ``DEC_ITEM_FAILURE_IS_ITS_OWN``,
+   and for the same reason: the spending limit is shared by every run of a
+   tree and would fail each pass after the first, and a resume that
+   disagrees with its record says the run, not the pass, has gone wrong. A
+   budget handed on and run out ends the run before either is asked.
+   Chosen in the plan for Felix-Ruh/agconflo-issues#39, approved on
+   2026-12-17.
+
+   Lost: a budget run out inside the pass taken as the pass's, which would
+   stop the run's budget bounding the run.
+
+.. dec:: A pass's failure is recorded as an item's is, at version 13
+   :id: DEC_PASS_FAILURE_RECORDED
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_OLDER_ENGINE_ON_A_PASS_FAILURE
+   :statement: Agconflo shall record a pass's failure as the event an item's failure is recorded as, take it back on resume without performing the pass again, and write it at record version 13.
+
+   The event already names the instance, the inputs, the failure and the
+   call it was performing (``DEC_FAILED_ITEM_RECORDED``), which is all a
+   resume needs to reach the pass that failed and take it there; what the
+   pass spent elsewhere is an event before it, counted once. The engine
+   before refuses a workflow declaring the failure; given the workflow
+   without it, it read such a record, labelled version 12, as a divergence
+   naming an item, so the version moves to 13 and an older engine says
+   the record is of another version. Records of version 12, which this
+   engine no longer resumes, were the cost named in the plan for
+   Felix-Ruh/agconflo-issues#39, approved on 2026-12-17.
+
+   Lost: no new version, an older engine then misreporting the record; an
+   event of its own, which says again what the item's event says.

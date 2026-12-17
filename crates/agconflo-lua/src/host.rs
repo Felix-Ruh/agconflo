@@ -131,7 +131,7 @@ impl ScriptFailure {
     /// Whether the failure is the whole run's rather than the activation's own: its spending
     /// limit, a call whose cost is not known, identifiers run out, an exchange or a resume the
     /// run's record cannot hold, or one the caller reported as the run's.
-    // @The failures that are the run's and not an item's,IMPL_HOST_RUNS_FAILURES,impl,[CREQ_HOST_TAKES_ITEM_FAILURE],[DEC_ITEM_FAILURE_IS_ITS_OWN]
+    // @The failures that are the run's and not an item's or a pass's,IMPL_HOST_RUNS_FAILURES,impl,[CREQ_HOST_TAKES_ITEM_FAILURE, CREQ_HOST_TAKES_PASS_FAILURE],[DEC_ITEM_FAILURE_IS_ITS_OWN, DEC_PASS_FAILURE_IS_ITS_OWN]
     pub fn is_the_runs(&self) -> bool {
         matches!(
             self,

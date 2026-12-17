@@ -329,3 +329,73 @@ passes enclosing them is read from the pass the activation belongs to.
      pass's contexts.
    - **A pass counted twice**, once as made and once as taken, and every
      later pass of the step one off.
+
+.. comp_req:: A step's failure is held as its pass's result
+   :id: CREQ_RUN_TAKES_PASS_FAILURE
+   :derived_from: FEAT_PASS_FAILURE_KEPT
+   :allocated_to: COMP_WORKFLOW_RUN
+   :ears_pattern: event
+   :statement: When its caller reports the failure of an activation whose instance declares its failure, Workflow run shall hold a text of that type saying it as that pass's result, the activation and any call beneath it settled.
+
+   ``DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE``. The activation is the
+   one outstanding, or the one beneath a call whose activation is
+   outstanding: a call failing fails the pass that made it. Its exchanges
+   and what they brought in are held, its activation stays counted, and the
+   pass is the failure's (``CREQ_SCHEDULER_GIVES_PASS_FAILURE``). Reported
+   the way an item's is (``CREQ_RUN_TAKES_ITEM_FAILURE``), and refused the
+   same way, the run as it was, where neither declares a failure.
+
+   Failure modes:
+
+   - **The run ended**, and the passes after it never worked.
+   - **The failure held as an output of the step's own type**, and its
+     readers given what they cannot tell from a made pass.
+   - **The call settled and the pass left outstanding**, the step's script
+     run again with a call it can no longer get answered.
+   - **The failure not ending the pass for its calls**, and the next pass
+     given the output of a call of the same name the failed pass made
+     (``CREQ_RUN_CALL_OUTPUT_TO_CALLER``).
+
+.. comp_req:: A step's failure is recorded and taken back on resume
+   :id: CREQ_RECORD_HOLDS_PASS_FAILURES
+   :derived_from: FEAT_PASS_FAILURE_KEPT
+   :allocated_to: COMP_RUN_RECORD
+   :ears_pattern: event
+   :statement: When a run's record is written, Run record shall write each pass's failure with its instance, its inputs and the call it was performing, and on resume take it where the run takes that very failure and refuse it elsewhere.
+
+   ``DEC_PASS_FAILURE_RECORDED``: the event an item's failure is written as
+   (``CREQ_RECORD_HOLDS_ITEM_FAILURES``), at version 13. On resume the
+   failed pass is not performed again; a failure of another type, a
+   composition, or one where the workflow's instance declares none is
+   refused as diverged.
+
+   Failure modes:
+
+   - **The failure left out**, and a resumed run performing the failed pass
+     again and spending again.
+   - **Taken where the workflow no longer declares it**, and a resume going
+     on past what would now end the run.
+   - **The version left at 12**, and the engine before reading a record
+     holding a pass's failure as a divergence naming an item
+     (``EVD_OLDER_ENGINE_ON_A_PASS_FAILURE``).
+
+.. comp_req:: A step's own failure is reported to the run as its pass's
+   :id: CREQ_HOST_TAKES_PASS_FAILURE
+   :derived_from: FEAT_PASS_FAILURE_KEPT
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When an activation of an instance declaring its failure fails with a failure that is not the whole run's, Script host shall report it to the run as that pass's failure, saying it as the failure is said, and go on where the run takes it.
+
+   ``DEC_PASS_FAILURE_IS_ITS_OWN``. Told apart as an item's failure is
+   (``CREQ_HOST_TAKES_ITEM_FAILURE``), whether the step was performed by a
+   script, by a person, or by a workflow it invokes; a record is handed over
+   once the failure is taken.
+
+   Failure modes:
+
+   - **Every failure taken as the pass's**, and the spending limit failing
+     each pass after the first instead of stopping the run.
+   - **A failure performed elsewhere passed over**, and an invoked workflow
+     failing a pass still ending the run.
+   - **No record after the failure**, and a resume performing the pass
+     again.

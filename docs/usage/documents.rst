@@ -160,3 +160,31 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       [instances.check]
       node_type = "check"
       bindings = { claim = { from = "split", each = true, failed = "unchecked" }, about = "task" }
+
+.. usage:: A step's failure is declared on its instance and taken as its pass's result
+   :id: USE_PASS_FAILURE
+   :written_in: workflow
+   :specified_by: CREQ_READER_READS_PASS_FAILURE, CREQ_VALIDATOR_PASS_FAILURE_FITS, CREQ_VALIDATOR_PASS_FAILURE_TAKEN, CREQ_SCHEDULER_GIVES_PASS_FAILURE, CREQ_RUN_TAKES_PASS_FAILURE, CREQ_HOST_TAKES_PASS_FAILURE
+
+   ``failed`` on an instance keeps the failure of a pass of it as that
+   pass's result, and the run goes on: a text of the type ``failed`` names,
+   saying the failure, given to each binding written ``{ failure =
+   "<instance>" }``. Beside the instance's output in ``either`` it comes as
+   that type, which a script tells apart by ``given.result:type()``; a
+   binding of the output alone is not run on a pass that failed. A failure
+   of the whole run still ends it, and so does any failure where ``failed``
+   is not written. Refused: the type the node gives back, ``failed`` on a
+   router, on an instance taking a part at a time, or on the workflow's
+   output, and a failure no binding takes. What the failed step changed is
+   not undone; that is a step of the workflow's own.
+
+   .. code-block:: toml
+
+      [instances.edit]
+      node_type = "edit"
+      failed = "failed_edit"
+      bindings = { change = { from = "next", input = "change" } }
+
+      [instances.outcome]
+      node_type = "outcome"
+      bindings = { result = { either = ["edit", { failure = "edit" }] } }

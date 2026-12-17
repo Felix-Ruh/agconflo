@@ -108,6 +108,22 @@ impl Passes {
         }
     }
 
+    /// Record that `activation`, of an instance declaring its failure, failed with `failure` as
+    /// its instance's next pass, on that instance's branch of failures.
+    // @A failure held as its instance's next pass on its branch of failures,IMPL_SCHEDULER_PASS_FAILED,impl,[CREQ_SCHEDULER_GIVES_PASS_FAILURE],[DEC_PASS_FAILURE_A_BRANCH, DEC_PASS_CLOCKS]
+    pub(crate) fn failed(&mut self, activation: &Activation, failure: &Context) {
+        self.activated.insert(activation.instance.clone());
+        self.gathered_since.clear();
+        self.outputs
+            .entry(activation.instance.clone())
+            .or_default()
+            .push(failure.clone());
+        self.routes
+            .entry(activation.instance.clone())
+            .or_default()
+            .push(Some(1));
+    }
+
     /// Record `composed`, the outputs of every part of a pass of `instance`,
     /// as its instance's next pass.
     // @The composition of a pass's parts held as its instance's next pass,IMPL_SCHEDULER_GATHERED,impl,[CREQ_RUN_GATHERS],[DEC_EACH_PART_ON_A_PASS, DEC_NO_GATHERING_WITHOUT_PROGRESS]

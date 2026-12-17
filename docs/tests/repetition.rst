@@ -404,3 +404,122 @@ from.
 
    Catches: the cycle's own passes given to ``y``, and with them ``x``'s
    failure on a pass it failed.
+
+.. test_case:: A loop goes on past a pass its step fails, each reader given what it takes of that pass
+   :id: TEST_RUN_PASS_FAILURE_TAKEN_AS_THE_PASS_RESULT
+   :verifies: CREQ_RUN_TAKES_PASS_FAILURE, CREQ_SCHEDULER_GIVES_PASS_FAILURE
+   :test_kind: positive
+   :coverage: full
+
+   A loop whose step fails on its second of three passes completes with what
+   the third made, eleven activations counted. The failure is a text of the
+   declared type, logged once as the step's. The router taking either is
+   given the output, the failure itself and the output; a step reading the
+   output alone runs on the first and third passes only; one taking the
+   failure alone runs once, given it; and the step's third pass is given the
+   failure the router passes on.
+
+   Catches: the run ended by a declared failure; a reader of either given an
+   earlier pass's output in place of the failure; a reader of the output
+   given a pass it failed on.
+
+.. test_case:: A pass failing beneath its call is settled, and the next pass gets none of its calls
+   :id: TEST_RUN_PASS_FAILURE_SETTLES_ITS_CALL
+   :verifies: CREQ_RUN_TAKES_PASS_FAILURE
+   :test_kind: error_path
+   :coverage: full
+
+   The step's first pass has a call answered, then a second call whose
+   activation fails: the failure is the pass's, logged with that call, and
+   nothing is outstanding or waiting. The readers of the failure come next,
+   the router given it, and the step's next pass, numbered on, is given no
+   output for a call named as the failed pass's first.
+
+   Catches: the call settled and the pass left outstanding; the next pass
+   given the failed pass's call output under the same name.
+
+.. test_case:: A step failing on a cycle no router is on goes on round the cycle
+   :id: TEST_RUN_PASS_FAILURE_IN_A_PLAIN_CYCLE_GOES_ON
+   :verifies: CREQ_RUN_TAKES_PASS_FAILURE, CREQ_SCHEDULER_GIVES_PASS_FAILURE
+   :test_kind: positive
+   :coverage: partial
+
+   ``a`` reads ``b`` back from a first context, ``b`` takes either of
+   ``a``'s output and failure, and ``a`` fails on its second pass: ``b`` is
+   given the failure on that pass and ``a`` goes on from ``b``'s next output,
+   until the budget of six ends the run.
+
+   Catches: the failure taken on a cycle's clock as another pass's.
+
+.. test_case:: A pass's failure is recorded and taken back on resume
+   :id: TEST_RECORD_PASS_FAILURE_RECORDED_AND_RESUMED
+   :verifies: CREQ_RECORD_HOLDS_PASS_FAILURES
+   :test_kind: positive
+   :coverage: full
+
+   The loop of ``TEST_RUN_PASS_FAILURE_TAKEN_AS_THE_PASS_RESULT``: the
+   record holds one ``failed`` event, the step's, with the failed pass's
+   inputs. Resumed from each record handed over, the run completes the same,
+   the failure logged once; the failed pass is performed again only from a
+   record taken before its failure, and the failure resumed is the recorded
+   one. A record of version 12 is refused as another version.
+
+   Catches: the failure left out and the pass performed again; a record of
+   the version before read as a divergence.
+
+.. test_case:: A pass's failure recorded where the run would not take it is refused
+   :id: TEST_RECORD_PASS_FAILURE_OTHERWISE_REFUSED
+   :verifies: CREQ_RECORD_HOLDS_PASS_FAILURES
+   :test_kind: error_path
+   :coverage: full
+
+   The failure retyped as the step's output, and the record resumed by the
+   same loop declaring no failure, its router reading the output alone:
+   each refused as diverged at the failure, the fifth report.
+
+   Catches: a resume going on past what the workflow would now end the run
+   on.
+
+.. test_case:: A script step's error on a pass is that pass's result where its instance declares it
+   :id: TEST_SCRIPTED_PASS_FAILURE_SCRIPTED
+   :verifies: CREQ_HOST_TAKES_PASS_FAILURE
+   :test_kind: positive
+   :coverage: full
+
+   A scripted loop whose step raises an error on its second pass completes
+   with the third pass's result; one ``failed`` event is recorded, in a
+   record handed over before the next output. Without ``failed`` declared,
+   the same error ends the run at that step.
+
+   Catches: a declared failure ending the run; no record after the failure.
+
+.. test_case:: A step performed elsewhere and answered as failed is its pass's result, unless the failure is the run's
+   :id: TEST_SCRIPTED_PASS_FAILURE_SETTLED_ELSEWHERE
+   :verifies: CREQ_HOST_TAKES_PASS_FAILURE, CREQ_HOST_FAILS_ANSWERED_STEP
+   :test_kind: error_path
+   :coverage: full
+
+   The loop's step performed by a person: answered as failed for a reason of
+   its own, the run goes on to the third pass, which is given the failure the
+   router passes on, the failure and what was spent for it recorded; then
+   completes. Answered as failed for the run, the run ends with it and no
+   record is handed over.
+
+   Catches: a failure performed elsewhere passed over; the run's failure
+   taken as the pass's.
+
+.. test_case:: A loop whose step fails on a pass runs end to end, by script and by an invoked workflow
+   :id: TEST_COMMAND_FAILED_PASS_RUN_END_TO_END
+   :verifies: CREQ_HOST_TAKES_PASS_FAILURE, CREQ_RUN_TAKES_PASS_FAILURE
+   :test_kind: positive
+   :coverage: full
+
+   ``agconflo run`` on a loop whose step fails on its second pass, the
+   failure declared and taken by the router: exit 0 and ``pass 3``, eight
+   activations, one failure recorded; resumed once finished, the same, the
+   record unchanged. The step performed by a workflow it invokes: the same
+   result, seventeen activations, each invocation's three counted. Without
+   ``failed``, exit status 5 naming the step and its error.
+
+   Catches: the engine's parts each right and the binary still ending the
+   run; an invoked run's spending lost with its failure.

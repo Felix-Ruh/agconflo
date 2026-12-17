@@ -117,7 +117,7 @@ grammatical subject of the requirements allocated to it, as the gate in
    :derived_from: FEAT_INVOKED_FAILURE_FAILS_STEP
    :allocated_to: COMP_SCRIPT_HOST
    :ears_pattern: event
-   :statement: When the awaited step is answered as failed, Script host shall end the run with that step's instance failed carrying the reason its caller gave, unless the failure is the item's own and the binding taking that item takes it.
+   :statement: When the awaited step is answered as failed, Script host shall end the run with that step's instance failed carrying the reason its caller gave, unless the failure is its own and its item's binding or its instance takes it.
 
    Restated by ``DEC_CHANGE_HOST_FAILS_ANSWERED_STEP``: such a failure is
    reported to the run as the item's (``CREQ_HOST_TAKES_ITEM_FAILURE``), and

@@ -26,8 +26,8 @@ use crate::run::{
 use crate::workflow::WorkflowDefinition;
 
 /// The version of the record this module writes, and the only one it reads.
-// @Records at version 12,TRACE_RECORD_VERSION,trace,[],[DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_THE_MODEL, DEC_NO_BUDGET_RECORDED, DEC_RECORD_HOLDS_REASONING_AND_TIME, DEC_RECORD_HOLDS_GATHERINGS, DEC_FAILED_ITEM_RECORDED]
-const VERSION: &str = "12";
+// @Records at version 13,TRACE_RECORD_VERSION,trace,[],[DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_THE_MODEL, DEC_NO_BUDGET_RECORDED, DEC_RECORD_HOLDS_REASONING_AND_TIME, DEC_RECORD_HOLDS_GATHERINGS, DEC_FAILED_ITEM_RECORDED, DEC_PASS_FAILURE_RECORDED]
+const VERSION: &str = "13";
 
 /// What a record says of a source that has issued every identifier it has.
 const EXHAUSTED: &str = "exhausted";
@@ -114,8 +114,8 @@ pub enum Divergence {
     /// The recorded composition is not the one the run gathers there: another
     /// type, separator or parts, or an identifier the run holds.
     GatheredOtherwise,
-    /// The recorded failure is not one the run takes there: its instance's binding takes no
-    /// failed part, the failure is of another type or composed, or it has an identifier the run holds.
+    /// The recorded failure is not one the run takes there: neither its instance's binding nor its
+    /// instance declares a failure, the failure is of another type or composed, or the run holds it.
     FailedOtherwise,
 }
 
@@ -275,7 +275,7 @@ impl fmt::Display for Divergence {
             Self::GatheredOtherwise => {
                 f.write_str("the run gathers the outputs of its parts otherwise there")
             }
-            Self::FailedOtherwise => f.write_str("the run takes no such failure of an item there"),
+            Self::FailedOtherwise => f.write_str("the run takes no such failure there"),
         }
     }
 }
@@ -505,7 +505,7 @@ impl<'a, F> Run<'a, F> {
                     .map_err(|refusal| diverged(Divergence::Refused(refusal)))?;
                     replayed += 1;
                 }
-                // @A recorded failure taken only where the run takes exactly it,IMPL_RECORD_REFAILED,impl,[CREQ_RECORD_HOLDS_ITEM_FAILURES],[DEC_FAILED_ITEM_RECORDED]
+                // @A recorded failure taken only where the run takes exactly it,IMPL_RECORD_REFAILED,impl,[CREQ_RECORD_HOLDS_ITEM_FAILURES, CREQ_RECORD_HOLDS_PASS_FAILURES],[DEC_FAILED_ITEM_RECORDED, DEC_PASS_FAILURE_RECORDED]
                 Happened::Failed { context, inputs } => {
                     let mut offered: Vec<(String, ContextId)> = run
                         .item_activation()
@@ -805,7 +805,7 @@ fn written_event(event: &Event) -> Table {
             entry["instance"] = value(instance);
             entry["call"] = value(written_call(call));
         }
-        // @An item's failure written with its inputs and the call it was performing,IMPL_RECORD_FAILED,impl,[CREQ_RECORD_HOLDS_ITEM_FAILURES],[DEC_FAILED_ITEM_RECORDED]
+        // @A failure written with its inputs and the call it was performing,IMPL_RECORD_FAILED,impl,[CREQ_RECORD_HOLDS_ITEM_FAILURES, CREQ_RECORD_HOLDS_PASS_FAILURES],[DEC_FAILED_ITEM_RECORDED, DEC_PASS_FAILURE_RECORDED]
         Event::Failed {
             activation,
             performing,
@@ -4158,7 +4158,7 @@ fn item_failure_otherwise_refused() {
     );
     assert_eq!(
         Divergence::FailedOtherwise.to_string(),
-        "the run takes no such failure of an item there"
+        "the run takes no such failure there"
     );
 
     // A record saying it spent fewer activations than its reports, the failure counted among
@@ -4175,4 +4175,161 @@ fn item_failure_otherwise_refused() {
             other.map(|_| ())
         ),
     }
+}
+
+#[cfg(test)]
+#[test]
+fn pass_failure_recorded_and_resumed() {
+    let workflow = crate::run::failing_loop();
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(&workflow, Arguments::new(), 20, &mut source).expect("sound");
+    let mut records = Vec::new();
+    let (ending, offered) =
+        crate::run::drive_failing_loop(&mut run, &mut source, &mut |record| records.push(record));
+    assert!(
+        matches!(ending, crate::run::RunEnding::Completed(_)),
+        "{ending:?}"
+    );
+
+    // The failure is an event of its own, verdict's, with the inputs of the pass that failed.
+    let finished = run.record(&source);
+    let document: DocumentMut = finished.parse().expect("TOML");
+    let events = document["event"].as_array_of_tables().expect("events");
+    let failed: Vec<(&str, Option<&str>, &str, &str)> = events
+        .iter()
+        .filter_map(|event| {
+            Some((
+                event.get("instance")?.as_str()?,
+                event.get("performing").and_then(|call| call.as_str()),
+                event.get("failed")?.as_str()?,
+                event.get("inputs")?.get("previous")?.as_str()?,
+            ))
+        })
+        .collect();
+    let (_, given) = offered
+        .iter()
+        .filter(|(instance, _)| instance == "verdict")
+        .nth(1)
+        .expect("verdict's second pass");
+    let judged = offered
+        .iter()
+        .filter(|(instance, _)| instance == "judge")
+        .nth(1)
+        .map(|(_, given)| given[1].clone())
+        .expect("the judge's second pass");
+    let id = judged.id().value().to_string();
+    let previous = given[1].id().value().to_string();
+    assert_eq!(
+        failed,
+        [("verdict", None, id.as_str(), previous.as_str())],
+        "{finished}"
+    );
+
+    // Resumed from every record: a pass whose failure is recorded is never performed again, one
+    // whose failure is not yet recorded is, and the run completes the same.
+    for record in &records {
+        let (mut resumed, mut again) = Run::<()>::resume(&workflow, record)
+            .unwrap_or_else(|refusal| panic!("{refusal}\n{record}"));
+        let (ending, rest) = crate::run::drive_failing_loop(&mut resumed, &mut again, &mut |_| {});
+        match ending {
+            crate::run::RunEnding::Completed(result) => assert_eq!(result.render(), "pass 3"),
+            other => panic!("{other:?}\n{record}"),
+        }
+        let failures: Vec<&Context> = resumed
+            .recorded()
+            .log
+            .iter()
+            .filter_map(|event| match event {
+                crate::run::Event::Failed { failure, .. } => Some(failure),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(failures.len(), 1, "{record}");
+        let recorded = record.contains("\nfailed = ");
+        let failing_again = rest
+            .iter()
+            .any(|(instance, given)| instance == "verdict" && given[1].render() == "pass 1");
+        assert_eq!(failing_again, !recorded, "{rest:?}\n{record}");
+        if recorded {
+            assert_eq!(
+                (failures[0].id(), failures[0].render()),
+                (judged.id(), judged.render()),
+                "the recorded failure itself"
+            );
+        }
+    }
+
+    // A record of the version before is refused as another version, not as a divergence.
+    let older = finished.replacen("version = \"13\"", "version = \"12\"", 1);
+    match Run::<()>::resume(&workflow, &older) {
+        Err(ResumeRefusal::Unreadable(fault)) => assert_eq!(
+            fault.kind(),
+            &RecordFaultKind::Version {
+                found: "12".to_owned()
+            }
+        ),
+        other => panic!("{:?}", other.map(|_| ())),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn pass_failure_otherwise_refused() {
+    let workflow = crate::run::failing_loop();
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(&workflow, Arguments::new(), 20, &mut source).expect("sound");
+    crate::run::drive_failing_loop(&mut run, &mut source, &mut |_| {});
+    let record = run.record(&source);
+    let document: DocumentMut = record.parse().expect("TOML");
+    let id = document["event"]
+        .as_array_of_tables()
+        .expect("events")
+        .iter()
+        .find_map(|event| event.get("failed")?.as_str())
+        .expect("the failure")
+        .to_owned();
+    let refused = |definition: &WorkflowDefinition, changed: &str| match Run::<()>::resume(
+        definition, changed,
+    ) {
+        Err(ResumeRefusal::Diverged {
+            report,
+            instance,
+            divergence,
+        }) => (report, instance, divergence),
+        other => panic!(
+            "expected the record refused as diverged, got {:?}",
+            other.map(|_| ())
+        ),
+    };
+
+    // The failure of another type: not one the run takes there, which is report 4, after the
+    // goal, verdict's first pass, seen and the judge's first route.
+    let mut retyped = document.clone();
+    retyped["context"][id.as_str()]["type"] = toml_edit::value("note");
+    assert_eq!(
+        refused(&workflow, &retyped.to_string()),
+        (4, "verdict".to_owned(), Divergence::FailedOtherwise)
+    );
+
+    // Resumed by the same loop declaring no failure of verdict's, whose judge reads its output
+    // alone: the failure sits where nothing would take it.
+    let mut undeclared = workflow.clone();
+    undeclared.instances.retain(|node| node.name != "mend");
+    for node in &mut undeclared.instances {
+        if node.name == "verdict" {
+            node.failed = None;
+        }
+    }
+    let judge = undeclared
+        .instances
+        .iter_mut()
+        .find(|node| node.name == "judge")
+        .expect("the judge");
+    *judge = instance("judge", "Judge", &[("goal", "g"), ("state", "verdict")])
+        .branching(&[("again", &["verdict"]), ("done", &["out"])]);
+    assert_eq!(crate::validate_wiring(&undeclared), Vec::new());
+    assert_eq!(
+        refused(&undeclared, &record),
+        (4, "verdict".to_owned(), Divergence::FailedOtherwise)
+    );
 }

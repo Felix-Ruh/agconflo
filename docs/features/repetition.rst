@@ -165,11 +165,32 @@ architecture closes the file.
    It can be false while the parents hold: a run that goes on from such a
    failure where it can and stops, saying why, where it cannot.
 
-.. feat_arch:: A step's failure as its pass's result splits between the reader, the writer, the validator and the scheduler
+.. feat_req:: A step's failure kept as its pass's result where the workflow declares it
+   :id: FEAT_PASS_FAILURE_KEPT
+   :derived_from: STKH_PASS_FAILURE_KEPT
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a step declaring its failure fails on a pass for a reason of its own, Agconflo shall hold a text of the declared type saying the failure as that pass's result and go on with the steps taking it.
+
+   Said on the failing step (``DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE``),
+   as ``failed = "lost"``, and taken with ``{ failure = "<instance>" }``.
+   The failure stands where the pass's output would, given on that pass to
+   the bindings taking it and to none taking the output
+   (``DEC_PASS_FAILURE_A_BRANCH``), and of a type of its own, by which it is
+   told apart (``DEC_FAILURE_TOLD_APART_BY_TYPE``). A failure of the run
+   rather than of the pass - its spending limit, a budget handed on and run
+   out, a resume that diverged - still ends the run
+   (``DEC_PASS_FAILURE_IS_ITS_OWN``).
+
+   It can be false while its parent holds: a step written never to fail,
+   returning its failure as an ordinary output, goes on, and a later step
+   takes it for a result.
+
+.. feat_arch:: A step's failure as its pass's result splits between the reader, the writer, the validator, the scheduler, the run, the record and the host
    :id: ARCH_PASS_FAILURE_TOLD
-   :realises: FEAT_PASS_FAILURE_WIRING_CHECKED
-   :uses: COMP_TOPOLOGY_READER, COMP_TOPOLOGY_WRITER, COMP_WIRING_VALIDATOR, COMP_RUN_SCHEDULER
-   :statement: Agconflo shall allocate declaring and taking a step's failure to the topology reader and writer, the wiring validator and the run scheduler.
+   :realises: FEAT_PASS_FAILURE_WIRING_CHECKED, FEAT_PASS_FAILURE_KEPT
+   :uses: COMP_TOPOLOGY_READER, COMP_TOPOLOGY_WRITER, COMP_WIRING_VALIDATOR, COMP_RUN_SCHEDULER, COMP_WORKFLOW_RUN, COMP_RUN_RECORD, COMP_SCRIPT_HOST
+   :statement: Agconflo shall allocate declaring, taking and keeping a step's failure to the topology reader and writer, the wiring validator, the run scheduler, the workflow run, the run record and the script host.
 
    - The topology reader and writer answer for ``failed`` on an instance and
      ``{ failure = … }`` as a source, alone or in ``either``.
@@ -177,6 +198,12 @@ architecture closes the file.
      a binding takes it, and the types it is taken as.
    - The run scheduler answers for the passes of what reads such a step: a
      router's two branches, the step's output and its failure.
+   - The workflow run takes the step's failure, reported by its caller, as
+     its pass's result, with any call the pass was performing.
+   - The run record writes it and takes it back on resume.
+   - The script host reports to the run, as the pass's, the failures of the
+     step's activation that are its own.
 
    The decisions it is built against: ``DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE``,
-   ``DEC_PASS_FAILURE_A_BRANCH`` and ``DEC_FAILURE_TOLD_APART_BY_TYPE``.
+   ``DEC_PASS_FAILURE_A_BRANCH``, ``DEC_FAILURE_TOLD_APART_BY_TYPE``,
+   ``DEC_PASS_FAILURE_IS_ITS_OWN`` and ``DEC_PASS_FAILURE_RECORDED``.
