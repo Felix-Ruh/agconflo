@@ -7,8 +7,9 @@ use std::fmt;
 use std::rc::Rc;
 
 use agconflo_core::{
-    Activation, Arguments, Context, IdSource, NodeType, NothingOutstanding, OutputRefusal,
-    ResumeRefusal, Run, RunEnding, StartRefusal, Step, WorkflowDefinition,
+    Activation, Arguments, Context, ContextType, IdSource, NodeType, NothingOutstanding,
+    OutputRefusal, ResumeRefusal, Run, RunEnding, SourceExhausted, StartRefusal, Step,
+    WorkflowDefinition,
 };
 
 use crate::behaviours::{BehaviourFault, Behaviours};
@@ -266,6 +267,53 @@ pub async fn answer_scripted(
     Ok((outcome, source))
 }
 
+/// What a step handed to the caller is answered with: a text, or texts
+/// composed, every context of it of the step's declared output type.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Supplied {
+    /// One text, kept exactly.
+    Text(String),
+    /// Its parts in order, joined by `separator`.
+    Composed {
+        /// Each part, a text or texts composed.
+        parts: Vec<Supplied>,
+        /// What joins the parts.
+        separator: String,
+    },
+}
+
+/// [`answer_scripted`] with `supplied` made the output of the step for
+/// `instance`, and refused as a person's text is.
+// @A step answered with texts composed,TRACE_SCRIPTED_SUPPLY,trace,[],[DEC_TOOL_ANSWER_MADE_BY_THE_HOST]
+#[allow(clippy::too_many_arguments)]
+pub async fn supply_scripted(
+    definition: &WorkflowDefinition,
+    behaviours: &Behaviours,
+    roster: &Roster,
+    record: &str,
+    instance: &str,
+    supplied: &Supplied,
+    limits: Limits,
+    keep: impl FnMut(String),
+) -> Result<(Outcome, IdSource), ScriptedRefusal> {
+    let (run, mut source) = Run::resume(definition, record).map_err(ScriptedRefusal::Resume)?;
+    let outcome = drive(
+        run,
+        definition,
+        behaviours,
+        roster,
+        &mut source,
+        limits,
+        Some(Answer {
+            instance,
+            given: Given::Supplied(supplied),
+        }),
+        keep,
+    )
+    .await?;
+    Ok((outcome, source))
+}
+
 /// What a caller brings back for a step it was handed and performed
 /// elsewhere: the activations it spent there, the place it names for them,
 /// and how the step came out.
@@ -344,7 +392,7 @@ struct Answer<'a> {
 }
 
 /// What a step is answered with: a person's text or, for a router's step, the
-/// instances named - or what came of performing it elsewhere.
+/// instances named - what came of performing it elsewhere - or texts composed.
 #[derive(Clone, Copy)]
 enum Given<'a> {
     Person {
@@ -352,6 +400,7 @@ enum Given<'a> {
         route: Option<&'a [String]>,
     },
     Elsewhere(Elsewhere<'a>),
+    Supplied(&'a Supplied),
 }
 
 /// What answering a step came to, once accepted.
@@ -657,7 +706,7 @@ fn callees_of(definition: &WorkflowDefinition, activation: &Activation) -> Vec<N
 /// The outer error is the refusal. The inner one is the step's failure, when
 /// its output cannot be made or the run refuses it, and ends the run as a
 /// script's failure would.
-// @A person's text taken as the awaited step's output,IMPL_SCRIPTED_ANSWER,impl,[CREQ_HOST_TAKES_PERSON_TEXT, CREQ_HOST_REFUSES_ANSWER_WITHOUT_TEXT, CREQ_HOST_REFUSES_ANSWER_ELSEWHERE, CREQ_HOST_TAKES_PERSON_ROUTE, CREQ_HOST_REFUSES_BAD_PERSON_ROUTE, CREQ_HOST_REFUSES_PERSON_ROUTE_NOT_A_BRANCH],[DEC_PERSON_ROUTE_IS_THE_ANSWER, DEC_ROUTER_BRANCHES_DECLARED]
+// @A person's text taken as the awaited step's output,IMPL_SCRIPTED_ANSWER,impl,[CREQ_HOST_TAKES_PERSON_TEXT, CREQ_HOST_REFUSES_ANSWER_WITHOUT_TEXT, CREQ_HOST_REFUSES_ANSWER_ELSEWHERE, CREQ_HOST_TAKES_PERSON_ROUTE, CREQ_HOST_REFUSES_BAD_PERSON_ROUTE, CREQ_HOST_REFUSES_PERSON_ROUTE_NOT_A_BRANCH, CREQ_HOST_TAKES_TEXTS_COMPOSED],[DEC_PERSON_ROUTE_IS_THE_ANSWER, DEC_ROUTER_BRANCHES_DECLARED, DEC_TOOL_ANSWER_MADE_BY_THE_HOST]
 fn answered(
     run: &mut Run<'_, ScriptFailure>,
     definition: &WorkflowDefinition,
@@ -684,13 +733,13 @@ fn answered(
             .iter()
             .any(|declared| declared.name == activation.node_type() && declared.routes());
     let refusing = |refusal: fn(String) -> ScriptedRefusal| Err(refusal(instance.to_owned()));
-    // The step's output made from `text`, of the type the activation declares,
-    // and reported.
-    let produce = |run: &mut Run<'_, ScriptFailure>, text: &str| {
+    // The step's output made from `supplied`, of the type the activation
+    // declares, and reported.
+    let produce = |run: &mut Run<'_, ScriptFailure>, supplied: &Supplied| {
         let Some(declared) = activation.output() else {
             unreachable!("a node type that does not route declares an output");
         };
-        match Context::text(&mut lent.source.borrow_mut(), declared.clone(), text) {
+        match made(&mut lent.source.borrow_mut(), declared, supplied) {
             Err(exhausted) => Err(ScriptFailure::SourceExhausted(exhausted)),
             Ok(output) => Ok(run.produced(output)),
         }
@@ -710,11 +759,20 @@ fn answered(
             (false, None, None) => {
                 return refusing(|instance| ScriptedRefusal::TextMissing { instance });
             }
-            (false, None, Some(text)) => match produce(run, text) {
+            (false, None, Some(text)) => match produce(run, &Supplied::Text(text.to_owned())) {
                 Err(failure) => return Ok(Answered::Failed(failure)),
                 Ok(reported) => reported,
             },
         },
+        Given::Supplied(supplied) => {
+            if routes {
+                return refusing(|instance| ScriptedRefusal::TextForRouter { instance });
+            }
+            match produce(run, supplied) {
+                Err(failure) => return Ok(Answered::Failed(failure)),
+                Ok(reported) => reported,
+            }
+        }
         Given::Elsewhere(elsewhere) => {
             if routes && matches!(elsewhere.came_out, CameOut::Text(_)) {
                 return refusing(|instance| ScriptedRefusal::TextForRouter { instance });
@@ -731,7 +789,7 @@ fn answered(
                     }));
                 }
                 CameOut::OverBudget => return Ok(Answered::OverBudget),
-                CameOut::Text(text) => match produce(run, text) {
+                CameOut::Text(text) => match produce(run, &Supplied::Text(text.to_owned())) {
                     Err(failure) => return Ok(Answered::Failed(failure)),
                     Ok(reported) => reported,
                 },
@@ -745,6 +803,26 @@ fn answered(
         }
         Err(refusal) => Answered::Failed(ScriptFailure::OutputRefused(refusal)),
     })
+}
+
+/// The context `supplied` describes, each of its contexts declared `declared`
+/// and issued by `source`, parts before what composes them.
+// @Texts composed made into one context from the run's source,IMPL_SCRIPTED_COMPOSED_ANSWER,impl,[CREQ_HOST_TAKES_TEXTS_COMPOSED],[DEC_TOOL_ANSWER_MADE_BY_THE_HOST]
+fn made(
+    source: &mut IdSource,
+    declared: &ContextType,
+    supplied: &Supplied,
+) -> Result<Context, SourceExhausted> {
+    match supplied {
+        Supplied::Text(text) => Context::text(source, declared.clone(), text.as_str()),
+        Supplied::Composed { parts, separator } => {
+            let parts = parts
+                .iter()
+                .map(|part| made(source, declared, part))
+                .collect::<Result<Vec<_>, _>>()?;
+            Context::compose(source, declared.clone(), &parts, separator)
+        }
+    }
 }
 
 /// The caller's identifier source, lent to the scripts for the length of a run.
@@ -785,7 +863,7 @@ fn fail(run: Run<'_, ScriptFailure>, failure: ScriptFailure) -> RunEnding<Script
 // For every module's tests.
 
 #[cfg(test)]
-use agconflo_core::{ContextType, TypeCatalogue, read_node_types, read_workflow};
+use agconflo_core::{TypeCatalogue, read_node_types, read_workflow};
 
 /// The definition `flow` describes, over the node types `types` declares - both
 /// TOML documents, read the way a caller would read them.
@@ -1446,6 +1524,236 @@ fn exhausted_source_fails_the_step() {
         failure,
         ScriptFailure::SourceExhausted(agconflo_core::SourceExhausted)
     );
+}
+
+/// Texts composed, nested up to three deep, each composition with a separator
+/// of its own, empty included; texts of any characters, CR, LF and NUL among them.
+#[cfg(test)]
+fn any_supplied() -> impl proptest::strategy::Strategy<Value = Supplied> {
+    use proptest::prelude::*;
+    let text = proptest::collection::vec(any::<char>(), 0..12).prop_map(String::from_iter);
+    let separator = proptest::collection::vec(any::<char>(), 0..3).prop_map(String::from_iter);
+    text.prop_map(Supplied::Text)
+        .prop_recursive(3, 24, 4, move |inner| {
+            (proptest::collection::vec(inner, 0..4), separator.clone())
+                .prop_map(|(parts, separator)| Supplied::Composed { parts, separator })
+        })
+}
+
+/// What `supplied` renders as, worked out from its texts alone.
+#[cfg(test)]
+fn joined(supplied: &Supplied) -> String {
+    match supplied {
+        Supplied::Text(text) => text.clone(),
+        Supplied::Composed { parts, separator } => {
+            let parts: Vec<String> = parts.iter().map(joined).collect();
+            parts.join(separator)
+        }
+    }
+}
+
+/// Whether `context` has the shape and the texts `supplied` describes, every
+/// context of it declared `declared`.
+#[cfg(test)]
+fn mirrors(context: &Context, supplied: &Supplied, declared: &str) -> bool {
+    let typed = context.declared_type().as_str() == declared;
+    match supplied {
+        Supplied::Text(text) => typed && context.parts().is_empty() && context.render() == *text,
+        Supplied::Composed { parts, .. } => {
+            typed
+                && context.parts().len() == parts.len()
+                && context
+                    .parts()
+                    .iter()
+                    .zip(parts)
+                    .all(|(part, supplied)| mirrors(part, supplied, declared))
+        }
+    }
+}
+
+/// The output a run step whose command ran is answered with: five contexts.
+#[cfg(test)]
+fn ran_as_a_tool_answers() -> Supplied {
+    let text = |text: &str| Supplied::Text(text.to_owned());
+    Supplied::Composed {
+        parts: vec![
+            Supplied::Composed {
+                parts: vec![text("exit status"), text("3")],
+                separator: " ".to_owned(),
+            },
+            text("out\n"),
+        ],
+        separator: "\n".to_owned(),
+    }
+}
+
+#[cfg(test)]
+proptest::proptest! {
+    /// For any texts composed, the awaited step's output has their shape and
+    /// texts, of the type the step declares, and a resume from the record
+    /// after the answer reads it back the same.
+    #[test]
+    fn composed_answer_becomes_output(supplied in any_supplied()) {
+        let (outcome, records) = reviewed_until_it_stops(&reviewed(CLOSING), 3);
+        proptest::prop_assert!(matches!(outcome, Ok(Outcome::Awaiting(_))), "{:?}", outcome);
+        let definition = workflow(REVIEWED_TYPES, REVIEWED);
+
+        let mut after = Vec::new();
+        let answered = block(supply_scripted(
+            &definition,
+            &reviewed(CLOSING),
+            &offline(),
+            records.last().expect("records were handed over"),
+            "second",
+            &supplied,
+            SMALL,
+            |record| after.push(record),
+        ));
+        let Ok((Outcome::Ended(RunEnding::Completed(result)), _)) = answered else {
+            let message = format!("expected completion, got {answered:?}");
+            return Err(proptest::test_runner::TestCaseError::fail(message));
+        };
+        let [draft, verdict] = result.parts() else {
+            return Err(proptest::test_runner::TestCaseError::fail("two parts"));
+        };
+        proptest::prop_assert_eq!(&*draft.render(), "hello seeded");
+        let expected = joined(&supplied);
+        proptest::prop_assert_eq!(&*verdict.render(), expected.as_str());
+        proptest::prop_assert!(mirrors(verdict, &supplied, "verdict"), "{:?}", verdict);
+
+        // After the answer and after `third`'s output; the first, resumed,
+        // finishes the run with the output it holds.
+        proptest::prop_assert_eq!(after.len(), 2);
+        let resumed = block(resume_scripted(
+            &definition,
+            &reviewed(CLOSING),
+            &offline(),
+            &after[0],
+            SMALL,
+            |_| {},
+        ));
+        let Ok((Outcome::Ended(RunEnding::Completed(again)), _)) = resumed else {
+            let message = format!("expected the resumed run to complete, got {resumed:?}");
+            return Err(proptest::test_runner::TestCaseError::fail(message));
+        };
+        let [_, verdict] = again.parts() else {
+            return Err(proptest::test_runner::TestCaseError::fail("two parts"));
+        };
+        proptest::prop_assert!(mirrors(verdict, &supplied, "verdict"), "{:?}", verdict);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn composed_answer_refused() {
+    let composed = ran_as_a_tool_answers();
+
+    // A router's step makes no context: refused, with nothing run and no
+    // record handed over.
+    let (ended, records) = loop_run(&loop_behaviours(true));
+    assert!(matches!(ended, Ok(Outcome::Awaiting(_))), "{ended:?}");
+    let mut handed = 0;
+    let answered = block(supply_scripted(
+        &workflow(LOOP_TYPES, LOOP),
+        &loop_behaviours(true),
+        &offline(),
+        records.last().expect("a record"),
+        "router",
+        &composed,
+        SMALL,
+        |_| handed += 1,
+    ));
+    assert!(
+        matches!(answered, Err(ScriptedRefusal::TextForRouter { ref instance }) if instance == "router"),
+        "{answered:?}"
+    );
+    assert_eq!(handed, 0, "no record is handed over");
+
+    // A step the run does not await, and a run that has ended. `close` fails
+    // if it runs, so a host running anything would end the run instead.
+    let definition = workflow(REVIEWED_TYPES, REVIEWED);
+    let (_, records) = reviewed_until_it_stops(&reviewed(CLOSING), 3);
+    let parked = records.last().expect("a record");
+    let refused = |record: &str, instance: &str, offered: Option<&str>| {
+        let mut handed = 0;
+        let answered = block(supply_scripted(
+            &definition,
+            &reviewed(RAN),
+            &offline(),
+            record,
+            instance,
+            &composed,
+            SMALL,
+            |_| handed += 1,
+        ));
+        let expected = ScriptedRefusal::NotAwaited {
+            answered: instance.to_owned(),
+            offered: offered.map(str::to_owned),
+        };
+        assert_eq!(answered.map(|_| ()), Err(expected), "{instance}");
+        assert_eq!(handed, 0, "no record is handed over");
+    };
+    refused(parked, "third", Some("second"));
+    let mut completed = Vec::new();
+    block(supply_scripted(
+        &definition,
+        &reviewed(CLOSING),
+        &offline(),
+        parked,
+        "second",
+        &composed,
+        SMALL,
+        |record| completed.push(record),
+    ))
+    .expect("the answer is taken");
+    refused(completed.last().expect("a record"), "second", None);
+}
+
+#[cfg(test)]
+#[test]
+fn composed_answer_exhausted_source() {
+    let (_, records) = reviewed_until_it_stops(&reviewed(CLOSING), 3);
+    let parked = records.last().expect("records were handed over");
+    let position = parked
+        .lines()
+        .find(|line| line.starts_with("source = "))
+        .expect("a record carries its source");
+    // Two identifiers left of the five the answer needs.
+    let two_left = parked.replace(position, &format!("source = \"{}\"", u64::MAX - 1));
+    let definition = workflow(REVIEWED_TYPES, REVIEWED);
+    let answer = |record: &str| {
+        let mut handed = 0;
+        let answered = block(supply_scripted(
+            &definition,
+            &reviewed(CLOSING),
+            &offline(),
+            record,
+            "second",
+            &ran_as_a_tool_answers(),
+            SMALL,
+            |_| handed += 1,
+        ));
+        (answered, handed)
+    };
+
+    let (answered, handed) = answer(&two_left);
+    let Ok((Outcome::Ended(RunEnding::NodeFailed { instance, failure }), _)) = answered else {
+        panic!("expected the step to fail, got {answered:?}")
+    };
+    assert_eq!(instance, "second");
+    assert_eq!(
+        failure,
+        ScriptFailure::SourceExhausted(agconflo_core::SourceExhausted)
+    );
+    assert_eq!(handed, 0, "no record is handed over");
+
+    // The control: the same answer to the record as it was completes.
+    let (answered, handed) = answer(parked);
+    assert!(
+        matches!(answered, Ok((Outcome::Ended(RunEnding::Completed(_)), _))),
+        "{answered:?}"
+    );
+    assert_eq!(handed, 2);
 }
 
 #[cfg(test)]
@@ -3831,4 +4139,197 @@ fn resumed_step_goes_on_with_its_model() {
     .map(|(outcome, _)| outcome);
     assert_eq!(rendered(outcome), "done again");
     assert_eq!(models_asked(&again), ["large"]);
+}
+
+/// Each exchange of a record: the reasoning and the time written with it, and
+/// the identifier of its answer.
+#[cfg(test)]
+fn reasoning_and_time(record: &str) -> Vec<(Option<String>, Option<u64>, String)> {
+    record_events(record)
+        .into_iter()
+        .filter(|(kind, _)| kind == "exchange")
+        .map(|(_, event)| {
+            let exchange = &event["exchange"];
+            let reasoning = exchange.get("reasoning").and_then(|item| item.as_str());
+            let time = exchange.get("milliseconds").and_then(|item| item.as_str());
+            (
+                reasoning.map(str::to_owned),
+                time.map(|written| written.parse().expect("a number")),
+                exchange["answer"].as_str().expect("an answer").to_owned(),
+            )
+        })
+        .collect()
+}
+
+/// A reasoning with whitespace at both ends and empty lines inside.
+#[cfg(test)]
+const THOUGHT: &str = "\n  I should look amber-7 up.\n\nThen answer.  \n";
+
+#[cfg(test)]
+#[test]
+fn reasoning_and_time_recorded() {
+    let definition = workflow(YIELD_TYPES, YIELDING);
+    let behaviours = yielding_behaviours("What is amber-7?", LOOKUP);
+    for model in ["openai::m", "anthropic::m"] {
+        let stub = Stub::replying(vec![
+            looking_up("call_7", "amber-7").thinking(THOUGHT).after(50),
+            Reply::text("amber-7: closed").thinking("second thought"),
+        ]);
+        let (outcome, records) =
+            run_keeping(&definition, &behaviours, &roster_at(&stub, model), CALLING);
+        assert_eq!(rendered(outcome), "amber-7: closed", "{model}");
+        let last = records.last().expect("records");
+        let exchanges = reasoning_and_time(last);
+        assert_eq!(exchanges.len(), 2, "{model}");
+        assert_eq!(exchanges[0].0.as_deref(), Some(THOUGHT), "{model}");
+        assert_eq!(exchanges[1].0.as_deref(), Some("second thought"), "{model}");
+        let first = exchanges[0].1.expect("the first exchange timed");
+        assert!((50..60_000).contains(&first), "{model}: {first} ms");
+        assert!(exchanges[1].1.is_some(), "{model}: the second timed");
+        assert_eq!(
+            text_of(last, &exchanges[1].2),
+            "amber-7: closed",
+            "{model}: the answer alone"
+        );
+    }
+
+    // A decision is timed, and has no reasoning.
+    let routing = workflow(ROUTE_TYPES, ROUTING);
+    let stub = Stub::replying(vec![Reply::decision(DECIDED).after(50)]);
+    let deciding = Behaviours::new().define("route", "route.lua", &deciding("Revise?"));
+    let (_, records) = run_keeping(&routing, &deciding, &decider_at(&stub), CALLING);
+    let record = records
+        .iter()
+        .find(|record| kinds(record) == ["exchange"])
+        .expect("a record holding the decision");
+    let decision = &reasoning_and_time(record)[0];
+    assert_eq!(decision.0, None, "{record}");
+    let time = decision.1.expect("the decision timed");
+    assert!((50..60_000).contains(&time), "{time} ms");
+}
+
+#[cfg(test)]
+#[test]
+fn reasoning_never_sent() {
+    let definition = workflow(YIELD_TYPES, YIELDING);
+    let behaviours = yielding_behaviours("What is amber-7?", LOOKUP);
+    for model in ["openai::m", "anthropic::m"] {
+        let thinking = Stub::replying(vec![
+            looking_up("call_7", "amber-7").thinking("a secret reasoning"),
+            Reply::text("amber-7: closed").thinking("another secret"),
+        ]);
+        let plain = Stub::replying(vec![
+            looking_up("call_7", "amber-7"),
+            Reply::text("amber-7: closed"),
+        ]);
+        let (outcome, records) = run_keeping(
+            &definition,
+            &behaviours,
+            &roster_at(&thinking, model),
+            CALLING,
+        );
+        assert_eq!(rendered(outcome), "amber-7: closed", "{model}");
+        let (outcome, _) =
+            run_keeping(&definition, &behaviours, &roster_at(&plain, model), CALLING);
+        assert_eq!(rendered(outcome), "amber-7: closed", "{model}");
+        let sent = thinking.raw_bodies();
+        assert_eq!(sent.len(), 2, "{model}");
+        assert_eq!(sent, plain.raw_bodies(), "{model}: the same requests");
+        assert!(
+            !sent.iter().any(|body| body.contains("secret")),
+            "{model}: {sent:?}"
+        );
+
+        // Resumed after the first exchange, the request is the one sent fresh.
+        let at_call = records
+            .iter()
+            .find(|record| kinds(record) == ["exchange"])
+            .expect("a record holding the first exchange alone");
+        let again = Stub::replying(vec![Reply::text("amber-7: closed")]);
+        let outcome = block(resume_scripted(
+            &definition,
+            &behaviours,
+            &roster_at(&again, model),
+            at_call,
+            CALLING,
+            |_| {},
+        ))
+        .map(|(outcome, _)| outcome);
+        assert_eq!(rendered(outcome), "amber-7: closed", "{model}");
+        assert_eq!(again.raw_bodies(), [sent[1].clone()], "{model}");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn resumed_run_keeps_reasoning_and_time() {
+    let definition = workflow(YIELD_TYPES, YIELDING);
+    let behaviours = yielding_behaviours("What is amber-7?", LOOKUP);
+    let stub = Stub::replying(vec![
+        looking_up("call_7", "amber-7").thinking(THOUGHT).after(20),
+        Reply::text("amber-7: closed"),
+    ]);
+    let (_, records) = run_keeping(
+        &definition,
+        &behaviours,
+        &roster_at(&stub, "openai::m"),
+        CALLING,
+    );
+    let at_call = records
+        .iter()
+        .find(|record| kinds(record) == ["exchange"])
+        .expect("a record holding the first exchange alone");
+    let recorded = reasoning_and_time(at_call);
+    assert_eq!(recorded[0].0.as_deref(), Some(THOUGHT));
+    assert!(recorded[0].1.is_some_and(|time| time >= 20), "{at_call}");
+
+    let again = Stub::replying(vec![
+        Reply::text("amber-7: closed").thinking("after the resume"),
+    ]);
+    let mut kept = Vec::new();
+    let outcome = block(resume_scripted(
+        &definition,
+        &behaviours,
+        &roster_at(&again, "openai::m"),
+        at_call,
+        CALLING,
+        |record| kept.push(record),
+    ))
+    .map(|(outcome, _)| outcome);
+    assert_eq!(rendered(outcome), "amber-7: closed");
+    let after = reasoning_and_time(kept.last().expect("records after the resume"));
+    assert_eq!(after.len(), 2);
+    assert_eq!(after[0], recorded[0], "the recorded exchange as it was");
+    assert_eq!(after[1].0.as_deref(), Some("after the resume"));
+    assert!(after[1].1.is_some(), "the new exchange timed");
+}
+
+#[cfg(test)]
+#[test]
+fn refused_request_not_timed() {
+    let definition = workflow(YIELD_TYPES, YIELDING);
+    let behaviours = yielding_behaviours("What is amber-7?", LOOKUP);
+    let stub = Stub::replying(vec![
+        Reply::too_long(70_024, 65_536).after(1_000),
+        Reply::text("amber-7: closed"),
+    ]);
+    let (outcome, records) =
+        run_keeping(&definition, &behaviours, &small_then_large(&stub), CALLING);
+    assert_eq!(rendered(outcome), "amber-7: closed");
+    assert_eq!(models_asked(&stub), ["small", "large"]);
+    let last = records.last().expect("records");
+    let (_, exchange) = record_events(last)
+        .into_iter()
+        .find(|(kind, _)| kind == "exchange")
+        .expect("the exchange");
+    assert_eq!(
+        exchange["exchange"]["model"].as_str(),
+        Some("large"),
+        "{last}"
+    );
+    let time = reasoning_and_time(last)[0].1.expect("timed");
+    assert!(
+        time < 1_000,
+        "{time} ms: the refused request's 1000 ms counted in"
+    );
 }

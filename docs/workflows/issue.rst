@@ -80,7 +80,8 @@ the local model, its stopgaps, and the flaws its runs have shown.
    (``EVD_GATE_RUNS_IN_A_TOOL_STEP``).
 
    The run folder holds ``journal.txt``, ``report.md``, ``out/`` (each stage
-   run's result), ``records/`` (what every step was shown and answered),
+   run's result), ``records/`` (what every step was shown, thought and
+   answered, with each call's tokens and time),
    ``edits.txt``, ``review.txt``, ``proof.txt``, ``message.txt`` and
    ``work/project``, whose branch ``issue/work`` carries the commit. Exit
    status 0 committed; 1 a stage failed; 2 a bad command line or a machine not
@@ -107,8 +108,10 @@ the local model, its stopgaps, and the flaws its runs have shown.
    The workflow belongs in one graph: its lists split into steps, its choices
    as branches, its git work and checks as tool steps. ``run.sh`` chains seven
    workflows, each a straight chain with at most one loop. A workflow invoked
-   as a node of another is built (Felix-Ruh/agconflo-issues#1); a loop inside a
-   loop, and a loop working on what an earlier one made, are not.
+   as a node of another is built (Felix-Ruh/agconflo-issues#1), and loops
+   compose through it: a loop inside a loop and a loop after a loop are each a
+   workflow of its own invoked as a node
+   (``EVD_LOOPS_COMPOSED_BY_INVOCATION``). The workflow is not yet written so.
 
 .. stopgap:: One run for each item of a list
    :id: STOPGAP_ONE_RUN_PER_ITEM
@@ -137,9 +140,12 @@ the local model, its stopgaps, and the flaws its runs have shown.
 .. stopgap:: Exit statuses read out of text
    :id: STOPGAP_EXIT_STATUS_FROM_TEXT
    :concerns: WORKFLOW_ISSUE
-   :removed_by: Felix-Ruh/agconflo-issues#8
+   :removed_by: Felix-Ruh/agconflo-issues#4
 
-   The scripts and ``run.sh`` read ``exit status N`` out of a step's output.
+   ``run.sh`` reads ``exit status N`` out of the run stage's printed result,
+   for the baseline, each revert proof and the final gate
+   (``DEC_DRIVER_STATUS_LEFT_TO_ONE_RUN``). The stages' scripts read a
+   command's status from its parts.
 
 .. stopgap:: Steps run one after another
    :id: STOPGAP_STEPS_ONE_AFTER_ANOTHER
@@ -148,14 +154,6 @@ the local model, its stopgaps, and the flaws its runs have shown.
 
    Many steps and checks share their inputs and nothing else, and still run
    one after another.
-
-.. stopgap:: A logger in front of the model server
-   :id: STOPGAP_MODEL_LOGGER
-   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
-   :removed_by: Felix-Ruh/agconflo-issues#5
-
-   For a model's thinking, tokens and time; ``MODEL_LOG_TARGET`` tells it
-   where a stage's calls go. The logger is not part of this repository.
 
 .. flaw:: The review puts right what the change did not break
    :id: FLAW_REVIEW_FIXES_WHAT_WAS_NOT_BROKEN

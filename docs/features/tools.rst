@@ -34,6 +34,10 @@ and names the components they are divided between; ``components/tools`` defines
 the three new ones and holds the requirements this feature allocates to all
 six.
 
+A command's exit status given apart (``FEAT_TOOL_STATUS_APART``) came later
+and follows with an architecture of its own; it reaches into the script
+host, which the seven left alone.
+
 .. feat_req:: A tool's step is performed and the run goes on with its result
    :id: FEAT_TOOL_PERFORMED
    :derived_from: STKH_TOOLS_AS_NODES
@@ -182,8 +186,7 @@ six.
      removed before.
    - The tool performer answers what a tool's step comes to: the step's
      inputs read by the action's parameters, a path refused or passed on, the
-     sandbox asked, and the result made into the text the step is answered
-     with.
+     sandbox asked, and the result made into what the step is answered with.
    - The project reader reads the manifest's tools, beside its scripts and
      persons.
    - The runner answers the steps the tool performer performs, stops at those
@@ -211,3 +214,41 @@ six.
    - ``DEC_TOOLS_NAMED_IN_THE_MANIFEST``: the project reader.
    - ``DEC_TOOL_PERFORMED_BY_THE_RUNNER``,
      ``DEC_ENGINE_FAILURE_LEAVES_THE_STEP``: the runner.
+
+.. feat_req:: A command's exit status and what it printed are parts of its step's output
+   :id: FEAT_TOOL_STATUS_APART
+   :derived_from: STKH_COMMAND_STATUS_APART
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a tool's step has run a command, Agconflo shall give the step's output the command's exit status and what it printed as parts of their own.
+
+   The parent at the level of a step. What reads a command's result is
+   whatever the step's output goes to - a script it is bound to, a model
+   that called it - and a part is what each of them can take apart without
+   reading text (``FEAT_CONTEXT_PARTS``).
+
+   It can be false while the parent holds. A host that gives the status
+   apart to a model alone, as a field of the provider's message, gives it
+   apart in the letter of the parent while every script bound to the step
+   still parses a line.
+
+   What the parts are rendered as together, and so what a model calling the
+   tool is shown, is a decision (``DEC_RUN_STATUS_A_PART``).
+
+.. feat_arch:: A command's status apart splits between the tool performer, the script host and the runner
+   :id: ARCH_TOOL_STATUS_APART
+   :realises: FEAT_TOOL_STATUS_APART
+   :uses: COMP_TOOL_PERFORMER, COMP_SCRIPT_HOST, COMP_RUNNER
+   :statement: Agconflo shall allocate giving a command's exit status apart from its output to the tool performer, the script host and the runner.
+
+   - The tool performer says what a run step's output is made of: its status
+     line and its output, as texts composed.
+   - The script host makes texts composed into the output of the step they
+     answer, from the source the run was resumed with, as it makes a
+     person's text into one.
+   - The runner hands the one to the other.
+
+   The script host gains a way of answering a step and learns nothing of
+   tools; the tool performer knows the parts and makes no context. The
+   decisions this is built against are named here rather than linked:
+   ``DEC_RUN_STATUS_A_PART`` and ``DEC_TOOL_ANSWER_MADE_BY_THE_HOST``.

@@ -483,3 +483,75 @@ not exist yet.
    ``DEC_EVERY_TURN_COUNTED`` counts; and inferring the refusals from the
    models before the one that answered, which counts a model passed over
    for its context, unasked, as a request sent.
+
+.. dec:: An exchange is recorded with the reasoning beside its answer and the time it took
+   :id: DEC_RECORD_HOLDS_REASONING_AND_TIME
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_REASONING_IN_NO_RECORD, EVD_RECORD_WITH_REASONING_MEASURED
+   :statement: Agconflo shall record with each exchange the reasoning its provider sent beside the answer and the milliseconds its answered request took, as a text and a number in the exchange's entry, at a record version of its own.
+
+   The local server sends a model's reasoning beside its answer, and no
+   record kept it (``EVD_REASONING_IN_NO_RECORD``). It is not a context: no
+   step is given it, so it takes no identifier from the run's source and
+   joins no window. It is written as ``reasoning`` in the exchange's entry,
+   a text of several lines written as its lines, and the time as
+   ``milliseconds``, a decimal string as every number of a record is.
+   Either is left out where it is not known, as the role, the model and the
+   tokens are; a reasoning the provider sent empty is kept empty. Written
+   whole after every answer, a record holding long reasoning stays a matter
+   of milliseconds to write and read (``EVD_RECORD_WITH_REASONING_MEASURED``).
+
+   The version goes to 10, and a record of version 9 is refused as another
+   version, as every earlier change of the record was, though read as
+   holding none it would say nothing false: an older engine given a new
+   record then names the version, and not a key it does not know. Of the
+   branches of one round changing the record, merged one by one, each takes
+   the next version.
+
+   Lost: a context of its own for the reasoning, an identifier for bytes no
+   step is given, held by the run as if wired; the reasoning beside the
+   exchange on the event rather than in it, the exchange then in two places
+   for no gain in reading; and a file of its own beside the record, matched
+   to it by hand, which is what a logger in front of the model server gave.
+
+.. dec:: A model's reasoning is the text the provider sent
+   :id: DEC_REASONING_AS_SENT
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_GENAI_TRIMS_REASONING
+   :statement: Agconflo shall read a model's reasoning from the response the provider sent rather than from genai's reading of it for OpenAI's response format, and from genai's reading for any other.
+
+   ``genai`` trims the reasoning it reads from OpenAI's format and keeps
+   Anthropic's whole (``EVD_GENAI_TRIMS_REASONING``), as it does an answer
+   (``DEC_ANSWER_AS_SENT``), and a record is to hold what the provider sent.
+   In OpenAI's format it is read where ``genai`` reads it, under
+   ``reasoning`` and else under ``reasoning_content``, the local server's;
+   one sent empty is kept empty, and none sent is none. Any other format
+   is ``genai``'s reading: Anthropic's thinking blocks, which a call cannot
+   ask for while a role's request options cannot be set
+   (Felix-Ruh/agconflo-issues#10), were not seen from a provider.
+
+   Lost: ``genai``'s reading for every format, a trimmed text where the
+   provider sent another; and Anthropic's thinking blocks read from the
+   body as well, code for a format never seen to carry any.
+
+.. dec:: A model call is timed by the engine's clock around the request that was answered
+   :id: DEC_CALL_TIMED_BY_THE_ENGINE
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_CALL_TIME_PAST_THE_SERVER_TIMINGS
+   :statement: Agconflo shall time a model call by its own clock from sending the request that was answered to reading its answer, in whole milliseconds, for a decision as for a call, and time no request refused as too long.
+
+   What the run waited for the model, whatever the provider: the local
+   server's own timings left out eleven twelfths of what one request took
+   (``EVD_CALL_TIME_PAST_THE_SERVER_TIMINGS``). A decision is an exchange
+   too, and timed alike. Waiting for a model's device to be free is the
+   engine's scheduling, not the call, and a request refused as too long is
+   no answer: neither is counted in.
+
+   Lost: the provider's timings, one server's format, which ``genai`` does
+   not read; the time from the call's first request, which mixes in the
+   wait for the device and each refusal, so the number no longer says how
+   long the model took; and a fraction of a second, which the record's
+   numbers, written as digits, do not hold.

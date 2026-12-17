@@ -92,7 +92,7 @@ if [ "$(cat "$out/.daemon-probe" 2>/dev/null)" != seen ]; then
   exit 2
 fi
 rm -f "$out/.daemon-probe"
-mkdir -p "$out/out" "$out/records" "$out/args" "$out/probes" "$out/work" "$out/model"
+mkdir -p "$out/out" "$out/records" "$out/args" "$out/probes" "$out/work"
 started=$(date +%s)
 
 say() {
@@ -154,10 +154,6 @@ stage() {
     shift 2
     s_left=$((s_left - 2))
   done
-  # A logger in front of the model server, if one runs, is told where this stage's calls go.
-  if [ -n "${MODEL_LOG_TARGET:-}" ]; then
-    printf '%s\n' "$out/model/$s_label.jsonl" > "$MODEL_LOG_TARGET"
-  fi
   s_from=$(date +%s)
   "$agconflo" run "$here/stages/$s_name/manifest.toml" --record "$out/records/$s_label.toml" \
     --models "$models" --grants "$s_grants" "$@" > "$out/out/$s_label.txt" 2> "$out/out/$s_label.err"

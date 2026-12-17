@@ -1,15 +1,9 @@
-//! The tool performer: one tool step performed in a container, and the text
-//! the step is answered with.
-//!
-//! `read` takes `path` and answers with the file's text; `write` takes `path`
-//! and `text`, replaces the file with the text, and answers with a line naming
-//! the file and its bytes; `run` takes `command` and answers with a line giving
-//! its exit status, then its output. A path is a granted folder's name and a
-//! place inside it, and one that is absolute or names a parent folder is
-//! refused. Whatever goes wrong with the action is the answer's text; only the
-//! container engine's own failure is not.
+//! The tool performer: one tool step performed in a container, and what it is answered
+//! with - a file's text, a line naming a write, a command's status line and output apart,
+//! or text saying what went wrong; the container engine's own failure is no answer.
 
 use agconflo_core::Context;
+use agconflo_lua::Supplied;
 
 use crate::grants::{Action, Docker};
 use crate::sandbox::{Done, EngineFailure, Environment, NotReady, Sandbox};
@@ -77,68 +71,80 @@ pub fn parameters(action: Action) -> &'static [&'static str] {
     }
 }
 
-/// The text a step of `action`, given `inputs` by parameter, is answered with,
-/// performed in `container` in `environment` - or the container engine's
-/// failure, with no text.
-///
-/// A step lacking an input its action takes, given a path or a command
-/// holding a NUL character, or given a path that is absolute or names a
-/// parent folder, asks `container` for nothing.
+/// What a step of `action` given `inputs` by parameter is answered with, performed in
+/// `container` in `environment`, or the engine's failure; a step lacking an input, or
+/// given a NUL character or a path absolute or naming a parent, asks it for nothing.
 // @A tool step's action performed and its answer made,IMPL_PERFORMER_PERFORM,impl,[CREQ_PERFORMER_PERFORMS_THE_ACTION, CREQ_PERFORMER_FAILURE_AS_TEXT, CREQ_PERFORMER_PASSES_ENGINE_FAILURE],[DEC_THREE_TOOL_ACTIONS, DEC_TOOL_FAILURE_IS_OUTPUT, DEC_ENGINE_FAILURE_LEAVES_THE_STEP]
 pub fn perform(
     action: Action,
     environment: Environment<'_>,
     inputs: &[(String, Context)],
     container: &mut impl Container,
-) -> Result<String, EngineFailure> {
+) -> Result<Supplied, EngineFailure> {
     let mut given = Vec::new();
     for parameter in parameters(action) {
         match inputs.iter().find(|(name, _)| name == parameter) {
             Some((_, context)) => given.push(context.render().into_owned()),
             None => {
-                return Ok(format!(
+                return Ok(Supplied::Text(format!(
                     "the {action} step was not given its {parameter}, so nothing was done"
-                ));
+                )));
             }
         }
     }
 
     if given[0].contains('\0') {
-        return Ok(format!(
+        return Ok(Supplied::Text(format!(
             "the {} {:?} holds a NUL character, which no path or command can, so nothing was done",
             parameters(action)[0],
             given[0]
-        ));
+        )));
     }
     if matches!(action, Action::Read | Action::Write) && refused(&given[0]) {
-        return Ok(format!(
+        return Ok(Supplied::Text(format!(
             "the path {} was refused: a path is a granted folder's name and a place inside it, and may not be absolute or name a parent folder",
             given[0]
-        ));
+        )));
     }
 
     Ok(match action {
         Action::Read => {
             let Done { status, output } = container.read(environment, &given[0])?;
-            if status == 0 {
+            Supplied::Text(if status == 0 {
                 output
             } else {
                 format!("the read of {} failed: {output}", given[0])
-            }
+            })
         }
         Action::Write => {
             let Done { status, output } = container.write(environment, &given[0], &given[1])?;
-            if status == 0 {
+            Supplied::Text(if status == 0 {
                 format!("wrote {} bytes to {}", given[1].len(), given[0])
             } else {
                 format!("the write of {} failed: {output}", given[0])
-            }
+            })
         }
         Action::Run => {
             let Done { status, output } = container.run(environment, &given[0])?;
-            format!("exit status {status}\n{output}")
+            ran(status, output)
         }
     })
+}
+
+/// A command's answer: its status line, the words and `status`, and its `output`.
+// @A command's status line and output given apart,IMPL_PERFORMER_STATUS_APART,impl,[CREQ_PERFORMER_GIVES_STATUS_APART],[DEC_RUN_STATUS_A_PART]
+fn ran(status: i32, output: String) -> Supplied {
+    let line = Supplied::Composed {
+        parts: vec![
+            Supplied::Text("exit status".to_owned()),
+            Supplied::Text(status.to_string()),
+        ],
+        separator: " ".to_owned(),
+    };
+    Supplied::Composed {
+        parts: vec![line, Supplied::Text(output)],
+        separator: "\n".to_owned(),
+    }
 }
 
 /// Whether `path` is absolute - from a root, a drive, or either separator -
@@ -186,6 +192,35 @@ fn inputs(given: &[(&str, &str)]) -> Vec<(String, Context)> {
         .collect()
 }
 
+/// One text, as an answer.
+#[cfg(test)]
+fn text(text: &str) -> Supplied {
+    Supplied::Text(text.to_owned())
+}
+
+/// The text of an answer that is one, or a panic naming what it was.
+#[cfg(test)]
+fn the_text(answer: Result<Supplied, EngineFailure>) -> String {
+    match answer {
+        Ok(Supplied::Text(text)) => text,
+        other => panic!("expected one text, got {other:?}"),
+    }
+}
+
+/// The context an answer describes, each of its contexts a note, made as the
+/// script host makes one: parts first.
+#[cfg(test)]
+fn context_of(supplied: &Supplied, source: &mut IdSource) -> Context {
+    let note = ContextType::new("note").expect("a type");
+    match supplied {
+        Supplied::Text(text) => Context::text(source, note, text.as_str()).expect("a context"),
+        Supplied::Composed { parts, separator } => {
+            let parts: Vec<Context> = parts.iter().map(|part| context_of(part, source)).collect();
+            Context::compose(source, note, &parts, separator).expect("a context")
+        }
+    }
+}
+
 /// A sandbox for a run whose record file is in `scratch`, granted each of
 /// `folders` by name, writable or not.
 #[cfg(test)]
@@ -211,10 +246,7 @@ fn actions_performed() {
         &inputs(&[("text", "one\ntwo\n"), ("path", "work/new/dir/a.txt")]),
         &mut sandbox,
     );
-    assert_eq!(
-        written.as_deref(),
-        Ok("wrote 8 bytes to work/new/dir/a.txt")
-    );
+    assert_eq!(written, Ok(text("wrote 8 bytes to work/new/dir/a.txt")));
     assert_eq!(
         std::fs::read_to_string(scratch.path("work/new/dir/a.txt")).expect("the file"),
         "one\ntwo\n"
@@ -226,15 +258,53 @@ fn actions_performed() {
         &inputs(&[("path", "work/new/dir/a.txt")]),
         &mut sandbox,
     );
-    assert_eq!(read.as_deref(), Ok("one\ntwo\n"));
+    assert_eq!(read, Ok(text("one\ntwo\n")));
 
+    // The status line and the output, apart.
     let ran = perform(
         Action::Run,
         here(&record),
         &inputs(&[("command", "ls work/new/dir; exit 3")]),
         &mut sandbox,
     );
-    assert_eq!(ran.as_deref(), Ok("exit status 3\na.txt\n"));
+    let line = Supplied::Composed {
+        parts: vec![text("exit status"), text("3")],
+        separator: " ".to_owned(),
+    };
+    let expected = Supplied::Composed {
+        parts: vec![line, text("a.txt\n")],
+        separator: "\n".to_owned(),
+    };
+    assert_eq!(ran, Ok(expected));
+}
+
+#[cfg(test)]
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(64))]
+    /// For any status and output, a run step's answer is its status line - the
+    /// words and the status - and the output, and renders as one text did.
+    #[test]
+    fn run_status_apart(status in any::<i32>(), output in any_text()) {
+        let answered = output.clone();
+        let mut stand_in = StandIn::with(move |_| Ok(Done { status, output: answered.clone() }));
+        let ran = perform(Action::Run, here(Path::new("run.toml")), &inputs(&[("command", "c")]), &mut stand_in)
+            .expect("an answer");
+
+        let Supplied::Composed { parts, separator } = &ran else {
+            return Err(TestCaseError::fail(format!("not composed: {ran:?}")));
+        };
+        prop_assert_eq!(separator.as_str(), "\n");
+        let [Supplied::Composed { parts: line, separator: space }, printed] = &parts[..] else {
+            return Err(TestCaseError::fail(format!("not a status line and an output: {ran:?}")));
+        };
+        prop_assert_eq!(space.as_str(), " ");
+        prop_assert_eq!(line, &vec![text("exit status"), text(&status.to_string())]);
+        prop_assert_eq!(printed, &text(&output));
+
+        let rendered = context_of(&ran, &mut IdSource::new()).render().into_owned();
+        prop_assert_eq!(rendered, format!("exit status {status}\n{output}"));
+        prop_assert_eq!(stand_in.asked(), vec![Asked::Run("c".to_owned())]);
+    }
 }
 
 /// Text of ASCII and wider characters, quotes, dollar signs and backticks,
@@ -282,7 +352,7 @@ fn text_kept_exactly() {
             &mut *sandbox,
         )
         .expect("the read performed");
-        prop_assert_eq!(read, text);
+        prop_assert_eq!(read, Supplied::Text(text));
         Ok(())
     });
 
@@ -305,13 +375,12 @@ fn path_refused() {
             "..\\x",
         ] {
             let mut stand_in = StandIn::answering("x");
-            let answer = perform(
+            let answer = the_text(perform(
                 action,
                 here(Path::new("run.toml")),
                 &inputs(&[("path", path), ("text", "t")]),
                 &mut stand_in,
-            )
-            .expect("an answer");
+            ));
             assert!(
                 answer.starts_with(&format!("the path {path} was refused")),
                 "{answer}"
@@ -344,13 +413,12 @@ fn failure_answered_as_text() {
     let mut sandbox = sandbox(&scratch, &[("kept", false)]);
     let record = scratch.path("run.toml");
 
-    let read = perform(
+    let read = the_text(perform(
         Action::Read,
         here(&record),
         &inputs(&[("path", "kept/nowhere.txt")]),
         &mut sandbox,
-    )
-    .expect("an answer");
+    ));
     assert!(
         read.starts_with("the read of kept/nowhere.txt failed: ") && read.contains("nowhere.txt"),
         "{read}"
@@ -360,40 +428,48 @@ fn failure_answered_as_text() {
         "{read}"
     );
 
-    let write = perform(
+    let write = the_text(perform(
         Action::Write,
         here(&record),
         &inputs(&[("path", "kept/a.txt"), ("text", "t")]),
         &mut sandbox,
-    )
-    .expect("an answer");
+    ));
     assert!(
         write.starts_with("the write of kept/a.txt failed: ") && write.contains("Read-only"),
         "{write}"
     );
 
     let mut stand_in = StandIn::answering("x");
-    let unbound = perform(
+    let unbound = the_text(perform(
         Action::Read,
         here(Path::new("run.toml")),
         &inputs(&[]),
         &mut stand_in,
-    )
-    .expect("an answer");
+    ));
     assert_eq!(
         unbound,
         "the read step was not given its path, so nothing was done"
     );
+    // A run whose command never ran is one text, with no status in a part of its own.
     for (action, parameter) in [(Action::Read, "path"), (Action::Run, "command")] {
-        let nul = perform(
+        let nul = the_text(perform(
             action,
             here(Path::new("run.toml")),
             &inputs(&[(parameter, "a\u{0}b")]),
             &mut stand_in,
-        )
-        .expect("an answer");
+        ));
         assert!(nul.contains("holds a NUL character"), "{nul}");
     }
+    let unbound = the_text(perform(
+        Action::Run,
+        here(Path::new("run.toml")),
+        &inputs(&[]),
+        &mut stand_in,
+    ));
+    assert_eq!(
+        unbound,
+        "the run step was not given its command, so nothing was done"
+    );
     assert_eq!(stand_in.asked(), []);
 }
 

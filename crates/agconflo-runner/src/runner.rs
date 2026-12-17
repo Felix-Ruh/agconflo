@@ -14,7 +14,7 @@ use agconflo_core::{
 };
 use agconflo_lua::{
     BehaviourFault, CameOut, Elsewhere, Outcome, ScriptFailure, ScriptedRefusal, answer_scripted,
-    resume_scripted, run_scripted, settle_scripted,
+    resume_scripted, run_scripted, settle_scripted, supply_scripted,
 };
 
 use crate::grants::{Action, Grants, GrantsFault, read_grants};
@@ -977,9 +977,9 @@ impl<'p> Tree<'p> {
                         level.record,
                     )
                     .seeing(&tool.folders);
-                    let text =
+                    let supplied =
                         match perform(tool.action, environment, activation.inputs(), container) {
-                            Ok(text) => text,
+                            Ok(supplied) => supplied,
                             Err(failure) => {
                                 let mut reached = Reached::here(level, outcome);
                                 reached.engine = Some(failure);
@@ -987,14 +987,13 @@ impl<'p> Tree<'p> {
                             }
                         };
                     let held = kept.latest.clone();
-                    outcome = answer_scripted(
+                    outcome = supply_scripted(
                         project.definition(),
                         &behaviours,
                         self.models.roster(),
                         &held,
                         &instance,
-                        Some(&text),
-                        None,
+                        &supplied,
                         project.limits(),
                         |record| kept.keep(record),
                     )
@@ -2613,6 +2612,229 @@ fn model_calls_a_tool() {
         bodies[2].contains("read notes/one") && bodies[2].contains("read notes/two"),
         "{}",
         bodies[2]
+    );
+}
+
+/// A run step's reader: its status and its output, or that it has no parts.
+#[cfg(test)]
+const STATUS_READ: &str = "local given, host = ...\nlocal parts = given.ran:parts()\nif #parts == 0 then\n  return host.text(host.output, 'no parts|' .. given.ran:render())\nend\nlocal line, printed = table.unpack(parts)\nreturn host.text(host.output, line:parts()[2]:render() .. '|' .. printed:render())\n";
+
+/// A project in `scratch` whose `first` says its brief, `ran` runs it with
+/// `exec`, and `read` reads that as [`STATUS_READ`]. Returns the manifest.
+#[cfg(test)]
+fn reading_a_status(scratch: &Scratch) -> std::path::PathBuf {
+    let manifest = tooled(
+        scratch,
+        "name = \"reading\"\noutput = \"read\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.ran]\nnode_type = \"exec\"\nbindings = { command = \"first\" }\n\n[instances.read]\nnode_type = \"status\"\nbindings = { ran = \"ran\" }\n",
+        &["review"],
+        &[("exec", "run")],
+        "",
+    );
+    scratch.write(
+        "tools.toml",
+        format!(
+            "{TOOL_TYPES}\n[types.status]\nrequired = {{ ran = \"note\" }}\noutput = \"note\"\n"
+        ),
+    );
+    scratch.write("status.lua", STATUS_READ);
+    let text = std::fs::read_to_string(&manifest)
+        .expect("the manifest")
+        .replace("[scripts]\n", "[scripts]\nstatus = \"status.lua\"\n");
+    std::fs::write(&manifest, text).expect("the manifest");
+    manifest
+}
+
+/// A stand-in answering every run with status 3 and `out`.
+#[cfg(test)]
+fn exiting_3() -> StandIn {
+    StandIn::with(|_| {
+        Ok(crate::Done {
+            status: 3,
+            output: "out\n".to_owned(),
+        })
+    })
+}
+
+#[cfg(test)]
+#[test]
+fn script_reads_status_apart() {
+    let scratch = Scratch::new("script_reads_status_apart");
+    let grants = granting(&scratch, "\"run\"");
+    let manifest = reading_a_status(&scratch);
+    let stand_in = exiting_3();
+
+    let stopped = runtime().block_on(start_in(
+        Sources {
+            manifest: &manifest,
+            models: None,
+            grants: Some(&grants),
+        },
+        &scratch.path("run.toml"),
+        &brief("x"),
+        |_, _| stand_in.clone(),
+    ));
+
+    assert_eq!(completed(stopped), "3|out\n");
+    assert_eq!(steps(&stand_in), [Asked::Run("x+a".to_owned())]);
+}
+
+#[cfg(test)]
+#[test]
+fn hand_answered_run_has_no_status() {
+    let scratch = Scratch::new("hand_answered_run_has_no_status");
+    let grants = granting(&scratch, "\"run\"");
+    let manifest = reading_a_status(&scratch);
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: Some(&grants),
+    };
+    let record = scratch.path("run.toml");
+
+    // The engine fails, the step is left awaiting, and a person answers it
+    // with the text a run step would have rendered.
+    let failing = StandIn::failing("the engine is gone");
+    let stopped = runtime().block_on(start_in(sources, &record, &brief("x"), |_, _| {
+        failing.clone()
+    }));
+    assert!(
+        matches!(&stopped, Ok(Stopped { engine: Some(_), outcome: Outcome::Awaiting(step), .. }) if step.instance() == "ran"),
+        "{stopped:?}"
+    );
+    let answered = runtime().block_on(answer_in(
+        sources,
+        &record,
+        "ran",
+        Some("exit status 0\nby hand\n"),
+        None,
+        |_, _| exiting_3(),
+    ));
+
+    // The run goes on; the reader finds no parts, so no status.
+    assert_eq!(completed(answered), "no parts|exit status 0\nby hand\n");
+}
+
+#[cfg(test)]
+#[test]
+fn model_sees_run_as_before() {
+    let scratch = Scratch::new("model_sees_run_as_before");
+    let grants = granting(&scratch, "\"run\"");
+    let flow = "name = \"asking\"\noutput = \"asker\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.asker]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\ncalls = [\"exec\"]\n";
+    let manifest = tooled(
+        &scratch,
+        flow,
+        &["review"],
+        &[("exec", "run")],
+        "\n[limits]\nmodel_calls = 8\n",
+    );
+    let call = (
+        "c1".to_owned(),
+        "exec".to_owned(),
+        "{\"command\": \"x\"}".to_owned(),
+    );
+    let stub = Stub::replying(vec![
+        (String::new(), vec![call]),
+        ("done".to_owned(), Vec::new()),
+    ]);
+    let models = models(&scratch, "models.toml", &stub);
+    let stand_in = exiting_3();
+
+    let stopped = runtime().block_on(start_in(
+        Sources {
+            manifest: &manifest,
+            models: Some(&models),
+            grants: Some(&grants),
+        },
+        &scratch.path("run.toml"),
+        &brief("x"),
+        |_, _| stand_in.clone(),
+    ));
+
+    // The call's result is the one text a run step's output was before.
+    assert_eq!(completed(stopped), "done+b");
+    let bodies = stub.bodies();
+    assert_eq!(bodies.len(), 2);
+    assert_eq!(
+        tool_results(&bodies[1]),
+        [("c1".to_owned(), "exit status 3\nout\n".to_owned())]
+    );
+}
+
+/// Each tool message a request's body sends: the call it answers and its
+/// content, in order.
+#[cfg(test)]
+fn tool_results(body: &str) -> Vec<(String, String)> {
+    let sent: serde_json::Value = serde_json::from_str(body).expect("JSON");
+    sent["messages"]
+        .as_array()
+        .expect("messages")
+        .iter()
+        .filter(|message| message["role"] == "tool")
+        .map(|message| {
+            let text = |key: &str| message[key].as_str().expect("a string").to_owned();
+            (text("tool_call_id"), text("content"))
+        })
+        .collect()
+}
+
+#[cfg(test)]
+#[test]
+fn model_sees_replayed_run_as_before() {
+    let scratch = Scratch::new("model_sees_replayed_run_as_before");
+    let grants = granting(&scratch, "\"run\"");
+    let flow = "name = \"asking\"\noutput = \"asker\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.asker]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\ncalls = [\"exec\", \"review\"]\n";
+    let manifest = tooled(
+        &scratch,
+        flow,
+        &["review"],
+        &[("exec", "run")],
+        "\n[limits]\nmodel_calls = 8\n",
+    );
+    let call = |id: &str, node_type: &str, arguments: &str| {
+        (id.to_owned(), node_type.to_owned(), arguments.to_owned())
+    };
+    let stub = Stub::replying(vec![
+        (
+            String::new(),
+            vec![call("c1", "exec", "{\"command\": \"x\"}")],
+        ),
+        (
+            String::new(),
+            vec![call("c2", "review", "{\"before\": \"q\"}")],
+        ),
+        ("done".to_owned(), Vec::new()),
+    ]);
+    let models = models(&scratch, "models.toml", &stub);
+    let sources = Sources {
+        manifest: &manifest,
+        models: Some(&models),
+        grants: Some(&grants),
+    };
+    let record = scratch.path("run.toml");
+
+    // The model calls the run tool, then a person's node type: the run stops
+    // mid-activation, and the answer replays the asker from the record.
+    let step =
+        awaiting(runtime().block_on(start_in(sources, &record, &brief("x"), |_, _| exiting_3())));
+    assert_eq!(step.node_type(), "review");
+    let answered = runtime().block_on(answer_in(
+        sources,
+        &record,
+        step.instance(),
+        Some("ok"),
+        None,
+        |_, _| exiting_3(),
+    ));
+
+    assert_eq!(completed(answered), "done+b");
+    let bodies = stub.bodies();
+    assert_eq!(bodies.len(), 3);
+    assert_eq!(
+        tool_results(&bodies[2]),
+        [
+            ("c1".to_owned(), "exit status 3\nout\n".to_owned()),
+            ("c2".to_owned(), "ok".to_owned())
+        ]
     );
 }
 
@@ -4875,4 +5097,417 @@ fn check_reports_invoked() {
     }
     assert!(!record.exists(), "no record file taken");
     assert!(!scratch.path("run.toml.lock").exists(), "nor its lock");
+}
+
+// --- loops nested in and following one another through invoked workflows -----
+
+/// The node types of the loop workflows below: a list and its next line, an
+/// attempt and its router, the results gathered and their router.
+#[cfg(test)]
+const LOOP_TYPES: &str = r#"[types.given]
+required = { text = "note" }
+output = "note"
+
+[types.pick]
+required = { list = "note", sofar = "note" }
+output = "note"
+
+[types.attempt]
+required = { item = "note", tried = "note" }
+output = "note"
+
+[types.imore]
+required = { tried = "note" }
+routes = true
+
+[types.result]
+required = { tried = "note" }
+output = "note"
+
+[types.gather]
+required = { sofar = "note", result = "note" }
+output = "note"
+
+[types.omore]
+required = { list = "note", sofar = "note" }
+routes = true
+
+[types.out]
+required = { sofar = "note" }
+output = "note"
+
+[types.retry]
+required = { item = "note" }
+output = "note"
+
+[types.each]
+required = { list = "note" }
+output = "note"
+"#;
+
+/// The loop workflows' scripts but the attempt's, by file: a list's first line
+/// not yet handled, two attempts and the results' lines, each router's turn.
+#[cfg(test)]
+const LOOP_SCRIPTS: [(&str, &str); 7] = [
+    (
+        "given.lua",
+        "local given, host = ...\nreturn host.text(host.output, given.text:render())\n",
+    ),
+    (
+        "pick.lua",
+        r#"local given, host = ...
+local items, done = {}, 0
+for line in given.list:render():gmatch("[^\n]+") do items[#items + 1] = line end
+for _ in given.sofar:render():gmatch("[^\n]+") do done = done + 1 end
+return host.text(host.output, items[done + 1] or "")
+"#,
+    ),
+    (
+        "imore.lua",
+        r#"local given, host = ...
+local n = 0
+for _ in given.tried:render():gmatch("[^\n]+") do n = n + 1 end
+if n >= 2 then host.route({ "result" }) else host.route({ "attempt" }) end
+"#,
+    ),
+    (
+        "result.lua",
+        "local given, host = ...\nreturn host.text(host.output, given.tried:render())\n",
+    ),
+    (
+        "gather.lua",
+        r#"local given, host = ...
+local sofar = given.sofar:render()
+local line = given.result:render():gsub("\n", " | ")
+if sofar == "" then return host.text(host.output, line) end
+return host.text(host.output, sofar .. "\n" .. line)
+"#,
+    ),
+    (
+        "omore.lua",
+        r#"local given, host = ...
+local items, done = 0, 0
+for _ in given.list:render():gmatch("[^\n]+") do items = items + 1 end
+for _ in given.sofar:render():gmatch("[^\n]+") do done = done + 1 end
+if done < items then host.route({ "pick", "gather" }) else host.route({ "out" }) end
+"#,
+    ),
+    (
+        "out.lua",
+        "local given, host = ...\nreturn host.text(host.output, given.sofar:render())\n",
+    ),
+];
+
+/// An attempt at an item: the attempts before it, then a line naming the item
+/// and the attempt's count.
+#[cfg(test)]
+const ATTEMPT: &str = r#"local given, host = ...
+local tried = given.tried:render()
+local n = 0
+for _ in tried:gmatch("[^\n]+") do n = n + 1 end
+local line = given.item:render() .. " try " .. (n + 1)
+if tried == "" then return host.text(host.output, line) end
+return host.text(host.output, tried .. "\n" .. line)
+"#;
+
+/// [`ATTEMPT`], raising an error at the second attempt at the item `b`.
+#[cfg(test)]
+const ATTEMPT_BREAKING_ON_B: &str = r#"local given, host = ...
+local tried = given.tried:render()
+if given.item:render() == "b" and tried ~= "" then error("broke on b") end
+local line = given.item:render() .. " try 1"
+if tried == "" then return host.text(host.output, line) end
+return host.text(host.output, tried .. "\n" .. given.item:render() .. " try 2")
+"#;
+
+/// Two attempts at the one item a run is given, the second after the first.
+#[cfg(test)]
+const RETRY_FLOW: &str = r#"name = "retry"
+output = "result"
+
+[instances.item]
+node_type = "given"
+
+[instances.attempt]
+node_type = "attempt"
+bindings = { item = "item", tried = { from = "imore", input = "tried", first = { text = "" } } }
+
+[instances.imore]
+node_type = "imore"
+bindings = { tried = "attempt" }
+branches = { again = ["attempt"], done = ["result"] }
+
+[instances.result]
+node_type = "result"
+bindings = { tried = { from = "imore", input = "tried" } }
+"#;
+
+/// A loop over the lines of a list, its router first, invoking the workflow
+/// that performs `retry` for each line.
+#[cfg(test)]
+const EACH_FLOW: &str = r#"name = "each"
+output = "out"
+
+[instances.list]
+node_type = "given"
+
+[instances.omore]
+node_type = "omore"
+bindings = { list = "list", sofar = { from = "gather", first = { text = "" } } }
+branches = { again = ["pick", "gather"], done = ["out"] }
+
+[instances.pick]
+node_type = "pick"
+bindings = { list = "list", sofar = { from = "omore", input = "sofar" } }
+
+[instances.each]
+node_type = "retry"
+bindings = { item = "pick" }
+
+[instances.gather]
+node_type = "gather"
+bindings = { sofar = { from = "omore", input = "sofar" }, result = "each" }
+
+[instances.out]
+node_type = "out"
+bindings = { sofar = { from = "omore", input = "sofar" } }
+"#;
+
+/// The loop over a list, then the same loop over what the first one made.
+#[cfg(test)]
+const NESTED_FLOW: &str = r#"name = "nested"
+output = "second"
+
+[instances.list]
+node_type = "given"
+
+[instances.first]
+node_type = "each"
+bindings = { list = "list" }
+
+[instances.second]
+node_type = "each"
+bindings = { list = "first" }
+"#;
+
+/// The workflows in `scratch`: `retry/` attempting its item by the script
+/// `attempt`, or by a person for none; `each/` invoking it for each line of
+/// its list; and the one invoking `each/` twice, whose manifest is returned.
+#[cfg(test)]
+fn nested_loops(scratch: &Scratch, attempt: Option<&str>) -> std::path::PathBuf {
+    for folder in ["", "each/", "retry/"] {
+        scratch.write(&format!("{folder}types.toml"), LOOP_TYPES);
+        for (file, text) in LOOP_SCRIPTS {
+            scratch.write(&format!("{folder}{file}"), text);
+        }
+    }
+    let (persons, performed) = match attempt {
+        Some(script) => {
+            scratch.write("retry/attempt.lua", script);
+            ("", "attempt = \"attempt.lua\"\n")
+        }
+        None => ("persons = [\"attempt\"]\n", ""),
+    };
+    scratch.write("retry/flow.toml", RETRY_FLOW);
+    scratch.write(
+        "retry/manifest.toml",
+        format!(
+            "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n{persons}\n[scripts]\ngiven = \"given.lua\"\n{performed}imore = \"imore.lua\"\nresult = \"result.lua\"\n"
+        ),
+    );
+    scratch.write("each/flow.toml", EACH_FLOW);
+    scratch.write(
+        "each/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\ngiven = \"given.lua\"\npick = \"pick.lua\"\ngather = \"gather.lua\"\nomore = \"omore.lua\"\nout = \"out.lua\"\n\n[workflows]\nretry = \"../retry/manifest.toml\"\n",
+    );
+    scratch.write("flow.toml", NESTED_FLOW);
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\ngiven = \"given.lua\"\n\n[workflows]\neach = \"each/manifest.toml\"\n",
+    )
+}
+
+/// The list `text` for the instance `list`.
+#[cfg(test)]
+fn listing(text: &str) -> Vec<Argument> {
+    vec![Argument {
+        instance: "list".to_owned(),
+        parameter: "text".to_owned(),
+        text: text.to_owned(),
+    }]
+}
+
+/// The text of `record` and of every record of a run it invoked, at any
+/// depth, by path.
+#[cfg(test)]
+fn records_of(record: &Path) -> std::collections::BTreeMap<PathBuf, String> {
+    let mut found = std::collections::BTreeMap::new();
+    let mut pending = vec![record.to_path_buf(), invoked_folder(record)];
+    while let Some(at) = pending.pop() {
+        if at.is_dir() {
+            for entry in std::fs::read_dir(&at).expect("a folder of records") {
+                pending.push(entry.expect("an entry").path());
+            }
+        } else if at.extension().is_some_and(|extension| extension == "toml") {
+            let text = std::fs::read_to_string(&at).expect("a record");
+            found.insert(at, text);
+        }
+    }
+    found
+}
+
+/// The paths of `records`, relative to `scratch`, in order.
+#[cfg(test)]
+fn relative(
+    scratch: &Scratch,
+    records: &std::collections::BTreeMap<PathBuf, String>,
+) -> Vec<String> {
+    let mut paths: Vec<String> = records
+        .keys()
+        .map(|path| {
+            path.strip_prefix(scratch.root())
+                .expect("a record in the scratch folder")
+                .display()
+                .to_string()
+        })
+        .collect();
+    paths.sort();
+    paths
+}
+
+#[cfg(test)]
+#[test]
+fn loops_nest_and_follow_by_invocation() {
+    let scratch = Scratch::new("loops_nest_and_follow_by_invocation");
+    let manifest = nested_loops(&scratch, Some(ATTEMPT));
+    let record = scratch.path("run.toml");
+
+    // The first loop made "a try 1 | a try 2" and the line for b; the second
+    // made two attempts at each of those lines.
+    let stopped = runtime().block_on(start(plain(&manifest), &record, &listing("a\nb")));
+    assert_eq!(
+        completed(stopped),
+        "a try 1 | a try 2 try 1 | a try 1 | a try 2 try 2\nb try 1 | b try 2 try 1 | b try 1 | b try 2 try 2"
+    );
+
+    // A loop spends 11 and 6 for each of its two items: the first loop is
+    // activation 2, the second 26; each item's invocation 4 and 14 within it.
+    let records = records_of(&record);
+    assert_eq!(
+        relative(&scratch, &records),
+        [
+            "run.toml",
+            "run.toml.invoked/2-first.toml",
+            "run.toml.invoked/2-first.toml.invoked/14-each.toml",
+            "run.toml.invoked/2-first.toml.invoked/4-each.toml",
+            "run.toml.invoked/26-second.toml",
+            "run.toml.invoked/26-second.toml.invoked/14-each.toml",
+            "run.toml.invoked/26-second.toml.invoked/4-each.toml",
+        ]
+    );
+    let one = &records[&scratch.path("run.toml.invoked/2-first.toml.invoked/4-each.toml")];
+    let two = &records[&scratch.path("run.toml.invoked/2-first.toml.invoked/14-each.toml")];
+    assert!(
+        one.contains("text = \"a\"") && !one.contains("text = \"b\""),
+        "{one}"
+    );
+    assert!(
+        two.contains("text = \"b\"") && !two.contains("text = \"a\""),
+        "{two}"
+    );
+    let outer = &records[&record];
+    assert_eq!(outer.matches("activations = \"23\"").count(), 2, "{outer}");
+    assert_eq!(top_value(outer, "spent"), "49");
+}
+
+#[cfg(test)]
+#[test]
+fn resumed_inside_nested_loops() {
+    let scratch = Scratch::new("resumed_inside_nested_loops");
+    let manifest = nested_loops(&scratch, None);
+    let record = scratch.path("run.toml");
+
+    // Each stop is resumed first, which performs nothing, then answered by its
+    // path with two lines naming the item, which settles that item's attempts.
+    let mut stopped = runtime().block_on(start(plain(&manifest), &record, &listing("a\nb")));
+    let mut seen = Vec::new();
+    for _ in 0..4 {
+        let (path, step) = awaiting_inside(stopped);
+        assert_eq!(step.instance(), "attempt");
+        let held = records_of(&record);
+        let (again, _) = awaiting_inside(runtime().block_on(resume(plain(&manifest), &record)));
+        assert_eq!(again, path);
+        assert_eq!(records_of(&record), held, "nothing performed again");
+        let item = input(&step, "item");
+        let at = path.join("/");
+        seen.push(format!("{at}: {item}"));
+        stopped = runtime().block_on(answer(
+            plain(&manifest),
+            &record,
+            &format!("{at}/attempt"),
+            Some(&format!("{item}!\nok")),
+            None,
+        ));
+    }
+    assert_eq!(completed(stopped), "a! | ok! | ok\nb! | ok! | ok");
+    assert_eq!(
+        seen,
+        [
+            "first/each: a",
+            "first/each: b",
+            "second/each: a! | ok",
+            "second/each: b! | ok"
+        ]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn failure_inside_nested_loops_fails_the_run() {
+    let scratch = Scratch::new("failure_inside_nested_loops_fails_the_run");
+    let manifest = nested_loops(&scratch, Some(ATTEMPT_BREAKING_ON_B));
+    let record = scratch.path("run.toml");
+    let failed = |stopped: Result<Stopped, Refusal>| match stopped {
+        Ok(Stopped {
+            outcome:
+                Outcome::Ended(RunEnding::NodeFailed {
+                    instance,
+                    failure: ScriptFailure::Reported { reason },
+                }),
+            ..
+        }) => (instance, reason),
+        other => panic!("expected the run ended with a step failed, got {other:?}"),
+    };
+
+    let (instance, reason) =
+        failed(runtime().block_on(start(plain(&manifest), &record, &listing("a\nb"))));
+    assert_eq!(instance, "first");
+    for part in [
+        "the workflow each/manifest.toml ended with the node each failed: ",
+        "the workflow ../retry/manifest.toml ended with the node attempt failed: ",
+        "broke on b",
+    ] {
+        assert!(reason.contains(part), "{part} in {reason}");
+    }
+
+    // Item a's invocation and the loop's first pass are kept, item b's is
+    // gathered by nothing, and the second loop never started.
+    let held = records_of(&record);
+    assert_eq!(
+        relative(&scratch, &held),
+        [
+            "run.toml",
+            "run.toml.invoked/2-first.toml",
+            "run.toml.invoked/2-first.toml.invoked/14-each.toml",
+            "run.toml.invoked/2-first.toml.invoked/4-each.toml",
+        ]
+    );
+    let first = &held[&scratch.path("run.toml.invoked/2-first.toml")];
+    assert_eq!(first.matches("instance = \"gather\"").count(), 1, "{first}");
+    assert!(!held[&record].contains("instance = \"second\""));
+
+    // Resumed, it ends the same way and writes nothing.
+    let (again, why) = failed(runtime().block_on(resume(plain(&manifest), &record)));
+    assert_eq!((again.as_str(), why.as_str()), ("first", reason.as_str()));
+    assert_eq!(records_of(&record), held);
 }

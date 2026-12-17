@@ -2679,3 +2679,40 @@ changed.
      gone before the call stops. ``CREQ_SANDBOX_RELEASES_A_RUN`` is new.
    - Text: the marker in ``sandbox.rs`` names it, its title now naming the
      run; the usage's ``specified_by`` unchanged.
+
+.. dec:: Restated: a tool's step is answered with what the tool performer gave
+   :id: DEC_CHANGE_RUNNER_PERFORMS_TOOLS
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_IMPACT_RUNNER_PERFORMS_TOOLS
+   :statement: Agconflo's requirements project shall state CREQ_RUNNER_PERFORMS_TOOLS of answering a tool's step with what the tool performer gave because its parent leaves what a tool's result holds to decisions.
+
+   Old: "When the scripted run awaits a step of a node type the manifest
+   names as a tool, Runner shall have the tool performer perform it and
+   answer the step with the text it gave, keeping each record." New: "...
+   and answer the step with what it gave, keeping each record."
+
+   Raised by Felix-Ruh/agconflo-issues#8, a run step's status given apart
+   from its output. The justification is the second: wrong against its own
+   parent. ``FEAT_TOOL_PERFORMED`` continues the run "with the tool's result
+   as the step's output" and says what a result holds is a decision's to
+   say; "the text it gave" fixed a form the parent leaves open.
+   ``FEAT_TOOL_INTERRUPTED_PERFORMED_AGAIN`` says nothing of the answer's
+   form.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_RUNNER_PERFORMS_TOOLS``):
+
+   - Up: unchanged.
+   - Down: ``IMPL_RUNNER_TOOLS`` answers a step with what the tool performer
+     gave, through ``supply_scripted``; ``TEST_RUNNER_PERFORMS_TOOL_STEPS``
+     holds, its assertions on what the step after the tools is given
+     untouched, and its run is run again at the head.
+   - Sideways, the 31 other requirements of the runner: unaffected; the
+     four naming text speak of a person's text, an argument's and an
+     invoked run's result.
+   - Text: the marker in ``runner.rs`` unchanged.
+
+   Recorded a commit ahead of the statement it changes, and carried through
+   with it: ``CREQ_RUNNER_PERFORMS_TOOLS`` now reads "with what it gave",
+   ``TEST_RUNNER_PERFORMS_TOOL_STEPS`` passed with its assertions untouched,
+   and two cases of the new behaviour verify it beside that one.

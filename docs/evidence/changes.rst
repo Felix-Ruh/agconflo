@@ -925,3 +925,16 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    ``USE_MANIFEST_TOOLS``. Beside it: every other requirement allocated to
    ``COMP_SANDBOX``. The lines: the marker in ``sandbox.rs`` and the usage's
    ``specified_by``.
+
+.. evd:: The impact of a tool's step answered with what the tool performer gave
+   :id: EVD_IMPACT_RUNNER_PERFORMS_TOOLS
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: CREQ_RUNNER_PERFORMS_TOOLS answers to 4 needs, has 3 below it by link and 31 requirements sharing its component, and is named on 1 line outside its definition.
+
+   ``sh scripts/impact.sh CREQ_RUNNER_PERFORMS_TOOLS``, on c026ca7. Above
+   it: ``FEAT_TOOL_INTERRUPTED_PERFORMED_AGAIN``, ``FEAT_TOOL_PERFORMED``,
+   ``STKH_RESUMABLE_RUN`` and ``STKH_TOOLS_AS_NODES``. Below: the marker
+   ``IMPL_RUNNER_TOOLS``, ``TEST_RUNNER_PERFORMS_TOOL_STEPS`` with its run.
+   Beside it: every other requirement allocated to ``COMP_RUNNER``. The
+   line: the marker in ``runner.rs``.
