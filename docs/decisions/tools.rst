@@ -9,9 +9,9 @@ it can change is kept to what the person running the workflow granted, as
 node types are tools and a person says what they may do, what confines them,
 and what a person is told when a tool could not be performed.
 
-Twenty-one rest on measurements recorded in ``evidence/tools``. The other nine
-are judgements between the alternatives each names. Four of the thirty are
-superseded by later ones, and say so.
+Thirty rest on measurements recorded in ``evidence/tools`` and beside it.
+The other nine are judgements between the alternatives each names. Four of
+the thirty-nine are superseded by later ones, and say so.
 
 What they do not settle is named here. Nothing below decides a tool reached
 through MCP, a tool of any kind but the three actions, grants that differ from
@@ -903,3 +903,44 @@ grant a copy.
    and every person's answer a form only a tool gives.
 
    Chosen in the review of the plan for Felix-Ruh/agconflo-issues#8.
+
+.. dec:: A copy of a granted folder is a volume of its run filled by a one-shot copier
+   :id: DEC_COPY_IN_A_VOLUME
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_COPY_BY_A_ROOT_COPIER, EVD_COPY_SEEN_BY_THE_ENGINE
+   :statement: Agconflo shall make a tool's copy of a granted folder as a Docker volume labelled with the run, filled by a one-shot root container of the tool's image with three capabilities and no network, and remove it with the run's containers.
+
+   The volume is filled when that tool's container is made, by a container
+   of the tool's image removed as it ends, running ``cp`` as root with no
+   capability but ``CHOWN``, ``DAC_OVERRIDE`` and ``FOWNER``, no network, a
+   read-only root and the folder bound read-only.
+
+   A volume is on the daemon's disk, so it is a copy wherever the folder is,
+   a container's Docker engine can mount it as the container does, and the
+   run's label sweeps a killed run's copies with its containers. Filled as
+   root with three capabilities, the copy keeps owners, modes and links, a
+   file its owner cannot read stays unreadable to the step, and the step
+   owns the copy's root and can add files there; one container did it in
+   342 ms for a 119 MB clone (``EVD_COPY_BY_A_ROOT_COPIER``). A container
+   the step's engine starts reads and writes the copy, and removing the
+   volume removes what it wrote, root's files included
+   (``EVD_COPY_SEEN_BY_THE_ENGINE``).
+
+   Lost: a copier as the step's user after a root chown, two containers at
+   552 to 858 ms that skip a file the person cannot read; ``docker cp``,
+   which reads the folder as the client sees it, not the daemon, and left
+   the copy's root to root; a copy on the host, which the daemon may not see
+   (dsh's sees only ``/tmp``) and nothing removes after a kill; an overlay
+   volume, upper and work folders by path on the daemon's machine, not
+   tried. The copier is the tool's own image, present and found ready, not a
+   pinned image of its own that every person would have to pull.
+
+   Only a folder the grants make writable may be copied: a copy is unbounded
+   space on the daemon's disk, and a person who granted no writes would have
+   granted that. A copy that cannot be made is the engine's failure, naming
+   the folder and what the copier said, with nothing of it left, and the run
+   stops awaiting the step as for any engine failure
+   (``DEC_ENGINE_FAILURE_LEAVES_THE_STEP``). Its volume is named after its
+   container and the folder's place in the grants, not its name, which may
+   hold characters Docker refuses in a volume's.

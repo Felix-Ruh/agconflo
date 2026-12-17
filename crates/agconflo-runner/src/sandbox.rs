@@ -542,8 +542,11 @@ impl Sandbox {
         let label = format!("{LABEL}={}", self.label);
         let named = format!("{CONTAINER_LABEL}={}", environment.container);
         let name = format!("agconflo-{run}-{}", environment.container);
+        let folders = self.folder_mounts(&name, &run, environment)?;
         let engine = match self.docker.clone() {
-            Some(docker) => Some(self.engine(&name, &run, environment, &docker)?),
+            Some(docker) => {
+                Some(self.engine(&name, &run, environment.container, &docker, &folders)?)
+            }
             None => None,
         };
         let tmp = format!("/tmp:mode=1777,size={}", self.limits.tmp);
@@ -552,7 +555,7 @@ impl Sandbox {
             None if self.network => "bridge",
             None => "none",
         };
-        let mut mounts = self.mounts(environment.folders);
+        let mut mounts = folders;
         mounts.extend(self.trust.as_deref().map(trusted));
         mounts.extend(engine.as_ref().map(|engine| tmp_volume(&engine.volume)));
         let host = engine
@@ -614,18 +617,18 @@ impl Sandbox {
         Ok(id)
     }
 
-    /// The Docker engine beside the container `name` of `environment`, of the
-    /// run of the id `run`, made as `docker` grants, answering and holding its
-    /// images - or the engine's failure, whatever was made left for the drop.
-    // @An engine beside each container on a network of their own and sharing its /tmp,IMPL_SANDBOX_ENGINE,impl,[CREQ_SANDBOX_ENGINE_BESIDE, CREQ_SANDBOX_ENGINE_FAILURE, CREQ_SANDBOX_FOLDER_READ_ONLY],[DEC_ENGINE_BESIDE_EACH_CONTAINER, DEC_ENGINE_CONFINED_AS_GRANTED, DEC_ENGINE_SHARES_TMP]
+    /// The engine beside the container `name` (`container` in its manifest) of
+    /// the run `run`, made as `docker` grants with `folders` mounted, answering
+    /// and holding its images - or the engine's failure, the rest left for the drop.
+    // @An engine beside each container on a network of their own and sharing its /tmp,IMPL_SANDBOX_ENGINE,impl,[CREQ_SANDBOX_ENGINE_BESIDE, CREQ_SANDBOX_ENGINE_FAILURE, CREQ_SANDBOX_FOLDER_READ_ONLY, CREQ_SANDBOX_FOLDER_COPY],[DEC_ENGINE_BESIDE_EACH_CONTAINER, DEC_ENGINE_CONFINED_AS_GRANTED, DEC_ENGINE_SHARES_TMP]
     fn engine(
         &mut self,
         name: &str,
         run: &str,
-        environment: Environment<'_>,
+        container: &str,
         docker: &Docker,
+        folders: &[String],
     ) -> Result<Engine, EngineFailure> {
-        let container = environment.container;
         let label = format!("{LABEL}={}", self.label);
         let network = name.to_owned();
         self.done(&[
@@ -661,7 +664,7 @@ impl Sandbox {
 
         let engine = format!("agconflo-engine-{run}-{container}");
         let beside = format!("{ENGINE_LABEL}={container}");
-        let mut mounts = self.mounts(environment.folders);
+        let mut mounts = folders.to_vec();
         mounts.push(tmp_volume(&volume));
         let mut args = vec![
             "create",
@@ -873,13 +876,98 @@ impl Sandbox {
         Ok(output)
     }
 
-    /// Each granted folder as `docker run`'s `--mount` value, seen as
-    /// `folders` names it or else as granted.
-    fn mounts(&self, folders: &BTreeMap<String, View>) -> Vec<String> {
-        self.folders
-            .iter()
-            .map(|folder| mount(folder, folders.get(&folder.name).copied()))
-            .collect()
+    /// Each granted folder as a `--mount` value for the container `name` of the
+    /// run `run`: bound as granted or read-only, or a copy made now, as its tool
+    /// names it - or the engine's failure, no copy left for the failed folder.
+    fn folder_mounts(
+        &mut self,
+        name: &str,
+        run: &str,
+        environment: Environment<'_>,
+    ) -> Result<Vec<String>, EngineFailure> {
+        let mut mounts = Vec::new();
+        for (place, folder) in self.folders.clone().iter().enumerate() {
+            let view = environment.folders.get(&folder.name).copied();
+            if view == Some(View::Copy) {
+                let volume = format!("{name}-copy-{place}");
+                self.copy(folder, &volume, run, environment.image)?;
+                mounts.push(volume_at(&volume, &format!("/work/{}", folder.name)));
+            } else {
+                mounts.push(mount(folder, view));
+            }
+        }
+        Ok(mounts)
+    }
+
+    /// `folder` copied into the new volume `volume`, kept with the run `run`, by
+    /// a confined one-shot root container of `image` - or the engine's failure
+    /// naming the folder and what the copier said, the volume removed.
+    // @A granted folder copied into a volume of its run by a one-shot root copier,IMPL_SANDBOX_COPY,impl,[CREQ_SANDBOX_FOLDER_COPY, CREQ_SANDBOX_COPY_FAILURE, CREQ_SANDBOX_COPIER_CONFINED],[DEC_COPY_IN_A_VOLUME]
+    fn copy(
+        &mut self,
+        folder: &Folder,
+        volume: &str,
+        run: &str,
+        image: &str,
+    ) -> Result<(), EngineFailure> {
+        let refused = |said: String| EngineFailure {
+            message: format!("the folder {} could not be copied: {said}", folder.name),
+        };
+        let label = format!("{LABEL}={}", self.label);
+        self.done(&["volume", "create", "--label", &label, volume])
+            .map_err(|failure| refused(failure.message))?;
+        let from = bind(&folder.path, "/from", false);
+        let to = volume_at(volume, "/to");
+        let copied = self.docker(
+            &[
+                "run",
+                "--rm",
+                "--pull",
+                "never",
+                "--network",
+                "none",
+                "--read-only",
+                "--user",
+                "0:0",
+                "--cap-drop",
+                "ALL",
+                "--cap-add",
+                "CHOWN",
+                "--cap-add",
+                "DAC_OVERRIDE",
+                "--cap-add",
+                "FOWNER",
+                "--security-opt",
+                "no-new-privileges",
+                "--label",
+                &label,
+                "--mount",
+                &from,
+                "--mount",
+                &to,
+                "--entrypoint",
+                "cp",
+                image,
+                "-a",
+                "/from/.",
+                "/to/",
+            ],
+            b"",
+        );
+        match copied {
+            Ok(output) if output.status.success() => {
+                self.beside
+                    .push((run.to_owned(), Beside::Volume(volume.to_owned())));
+                Ok(())
+            }
+            copied => {
+                let _ = self.docker(&["volume", "rm", "-f", volume], b"");
+                Err(refused(match copied {
+                    Ok(output) => failure(&output).message,
+                    Err(failure) => failure.message,
+                }))
+            }
+        }
     }
 
     /// Every container made for the run whose record file is `run` removed,
@@ -978,6 +1066,15 @@ fn keeps_digests(status: &str) -> bool {
 /// The volume `volume` as `docker run`'s `--mount` value at `/tmp`.
 fn tmp_volume(volume: &str) -> String {
     format!("type=volume,source={volume},target=/tmp")
+}
+
+/// The volume `volume` as `docker run`'s `--mount` value at `target`, the
+/// target quoted with a comma in it kept, as [`bind`] quotes it.
+fn volume_at(volume: &str, target: &str) -> String {
+    format!(
+        "type=volume,source={volume},\"target={}\"",
+        target.replace('"', "\"\"")
+    )
 }
 
 /// The archive `docker save` wrote, copied from `from` to `to` with each
@@ -1805,6 +1902,168 @@ fn read_only_view() {
         refused.output
     );
     assert!(!scratch.path("w/new").exists());
+}
+
+/// The owner, group and mode of `path` as `stat -c '%u:%g %a'` prints them,
+/// not following a link.
+#[cfg(all(test, unix))]
+fn owned(path: &Path) -> String {
+    use std::os::unix::fs::MetadataExt;
+    let meta = std::fs::symlink_metadata(path).expect("the file's metadata");
+    format!("{}:{} {:o}", meta.uid(), meta.gid(), meta.mode() & 0o7777)
+}
+
+#[cfg(all(test, unix))]
+#[test]
+fn copy_view() {
+    use std::os::unix::fs::PermissionsExt;
+    let scratch = Scratch::new("sandbox_copy_view");
+    let mut sandbox = sandbox(&scratch, &[("w", true)], false, CommandLimits::default());
+    scratch.write("w/seed.txt", "seed\n");
+    scratch.write("w/sub/inner.txt", "inner\n");
+    let script = scratch.write("w/script.sh", "echo run\n");
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o750)).expect("a mode");
+    let secret = scratch.write("w/secret.txt", "secret\n");
+    std::fs::set_permissions(&secret, std::fs::Permissions::from_mode(0o000)).expect("a mode");
+    std::os::unix::fs::symlink("seed.txt", scratch.path("w/link")).expect("a link");
+    let record = scratch.path("run.toml");
+    let other = scratch.path("run.toml.invoked/2-inner.toml");
+    let views = BTreeMap::from([("w".to_owned(), View::Copy)]);
+    let own = Environment::new("try", IMAGE, &record).seeing(&views);
+    let its = Environment::new("try", IMAGE, &other).seeing(&views);
+    let copy = |record: &Path| format!("agconflo-{}-try-copy-0", run_id(record));
+
+    // A killed run's copy, holding the name and a file of its own.
+    let ours = format!("{LABEL}={}", label(&record));
+    let left = docker(&["volume", "create", "--label", &ours, &copy(&record)]);
+    assert!(left.status.success(), "{left:?}");
+    let stale = format!("type=volume,source={},target=/v", copy(&record));
+    let filled = docker(&[
+        "run",
+        "--rm",
+        "--pull",
+        "never",
+        "--mount",
+        &stale,
+        IMAGE,
+        "sh",
+        "-c",
+        "echo stale > /v/stale.txt",
+    ]);
+    assert!(filled.status.success(), "{filled:?}");
+
+    let tried = done(sandbox.run_in(
+        own,
+        "cat w/seed.txt w/sub/inner.txt w/link; [ -L w/link ] && echo linked; \
+         cat w/secret.txt 2>&1 | grep -c denied; ls w/stale.txt 2>/dev/null || echo fresh; \
+         stat -c '%u:%g %a' w w/script.sh w/secret.txt; \
+         echo try > w/try.txt && echo more >> w/seed.txt && rm w/sub/inner.txt && echo wrote",
+    ));
+    let expected = format!(
+        "seed\ninner\nseed\nlinked\n1\nfresh\n{}\n{}\n{}\nwrote\n",
+        owned(&scratch.path("w")),
+        owned(&script),
+        owned(&secret)
+    );
+    assert_eq!(
+        (tried.status, tried.output.as_str()),
+        (0, expected.as_str())
+    );
+    // The run's next step sees what the last one left; another run's copy does not.
+    let again = done(sandbox.run_in(own, "cat w/try.txt w/seed.txt"));
+    assert_eq!(again.output, "try\nseed\nmore\n");
+    let apart = done(sandbox.run_in(
+        its,
+        "cat w/try.txt 2>/dev/null || echo none; cat w/seed.txt",
+    ));
+    assert_eq!(apart.output, "none\nseed\n");
+
+    // The folder itself is as it was.
+    assert!(!scratch.path("w/try.txt").exists());
+    assert_eq!(
+        std::fs::read_to_string(scratch.path("w/seed.txt")).expect("seed.txt"),
+        "seed\n"
+    );
+    assert!(scratch.path("w/sub/inner.txt").exists());
+    let id = sandbox
+        .container_named("try")
+        .expect("a container")
+        .to_owned();
+    assert_eq!(mounts(&id), [("/work/w".to_owned(), true)]);
+
+    let mut both = vec![copy(&record), copy(&other)];
+    both.sort();
+    assert_eq!(networks_and_volumes(&record).1, both);
+    sandbox.release(&other);
+    assert_eq!(networks_and_volumes(&record).1, [copy(&record)]);
+    drop(sandbox);
+    assert_eq!(networks_and_volumes(&record), (Vec::new(), Vec::new()));
+    std::fs::set_permissions(&secret, std::fs::Permissions::from_mode(0o600)).expect("a mode");
+
+    // A container the copy's container's engine starts sees the copy, not the folder.
+    let scratch = Scratch::new("sandbox_copy_view_engine");
+    let mut engined = engined(&scratch, &[("w", true)], &engine_table());
+    scratch.write("w/seed.txt", "seed\n");
+    let record = scratch.path("run.toml");
+    let ran = done(engined.run_in(
+        in_dind(&record, "try").seeing(&views),
+        &format!(
+            "docker run --rm --pull never -v /work/w:/w {IMAGE} sh -c 'cat /w/seed.txt && echo inner > /w/inner.txt' && cat w/inner.txt"
+        ),
+    ));
+    assert_eq!((ran.status, ran.output.as_str()), (0, "seed\ninner\n"));
+    assert!(!scratch.path("w/inner.txt").exists());
+}
+
+#[cfg(test)]
+#[test]
+fn copy_failure_reported() {
+    let scratch = Scratch::new("sandbox_copy_failure_reported");
+    let mut sandbox = sandbox(&scratch, &[("w", true)], false, CommandLimits::default());
+    scratch.write("w/seed.txt", "seed\n");
+    let record = scratch.path("run.toml");
+
+    // The pinned image with cp removed.
+    let made = docker(&[
+        "create",
+        "--pull",
+        "never",
+        "--network",
+        "none",
+        "--entrypoint",
+        "rm",
+        IMAGE,
+        "/bin/cp",
+    ]);
+    let container = String::from_utf8_lossy(&made.stdout).trim().to_owned();
+    docker(&["start", "-a", &container]);
+    let committed = docker(&["commit", &container]);
+    docker(&["rm", "-f", &container]);
+    let uncopying = String::from_utf8_lossy(&committed.stdout).trim().to_owned();
+
+    let views = BTreeMap::from([("w".to_owned(), View::Copy)]);
+    let failed = sandbox.run_in(
+        Environment::new("try", &uncopying, &record).seeing(&views),
+        "echo never > w/never.txt",
+    );
+    let left = (labelled(&record), networks_and_volumes(&record));
+    drop(sandbox);
+    docker(&["image", "rm", "-f", &uncopying]);
+
+    let failure = failed.expect_err("the copy fails");
+    assert!(
+        failure
+            .message
+            .starts_with("the folder w could not be copied: ")
+            && failure.message.contains("cp"),
+        "{failure}"
+    );
+    assert_eq!(left, (Vec::new(), (Vec::new(), Vec::new())));
+    assert!(!scratch.path("w/never.txt").exists());
+    assert_eq!(
+        std::fs::read_to_string(scratch.path("w/seed.txt")).expect("seed.txt"),
+        "seed\n"
+    );
 }
 
 #[cfg(test)]

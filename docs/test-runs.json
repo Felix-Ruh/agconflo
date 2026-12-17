@@ -3243,6 +3243,24 @@
           "title": "agconflo-runner sandbox::container_per_name",
           "type": "test_run"
         },
+        "RUN_SANDBOX_COPY_FAILURE_REPORTED": {
+          "executes": [
+            "TEST_SANDBOX_COPY_FAILURE_REPORTED"
+          ],
+          "id": "RUN_SANDBOX_COPY_FAILURE_REPORTED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::copy_failure_reported",
+          "type": "test_run"
+        },
+        "RUN_SANDBOX_COPY_VIEW": {
+          "executes": [
+            "TEST_SANDBOX_COPY_VIEW"
+          ],
+          "id": "RUN_SANDBOX_COPY_VIEW",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::copy_view",
+          "type": "test_run"
+        },
         "RUN_SANDBOX_DOCKER_READY": {
           "executes": [
             "TEST_SANDBOX_DOCKER_READY"

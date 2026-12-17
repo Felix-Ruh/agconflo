@@ -524,7 +524,7 @@ impl fmt::Display for ProjectFault {
                 view,
             } => write!(
                 f,
-                "{place}: the tool {node_type} gives the folder {folder} the view {view:?}, which is none; the view a tool may give a granted folder is \"read-only\""
+                "{place}: the tool {node_type} gives the folder {folder} the view {view:?}, which is none; the views a tool may give a granted folder are \"read-only\" and \"copy\""
             ),
             Self::TwoViews {
                 place,
@@ -1980,6 +1980,20 @@ fn reads_tool_folders() {
     );
     assert_eq!(views("save"), Some(BTreeMap::new()));
     assert_eq!(views("exec"), Some(BTreeMap::new()));
+
+    let manifest = with_tools(
+        &scratch,
+        "fetch = \"read\"\nsave = \"write\"\nexec = { action = \"run\", container = \"try\", folders = { project = \"copy\", notes = \"read-only\" } }\n",
+        "",
+    );
+    let project = read_project(&manifest).expect("the project reads");
+    assert_eq!(
+        project.tool("exec").map(|tool| tool.folders.clone()),
+        Some(BTreeMap::from([
+            ("notes".to_owned(), View::ReadOnly),
+            ("project".to_owned(), View::Copy),
+        ]))
+    );
 }
 
 #[cfg(test)]

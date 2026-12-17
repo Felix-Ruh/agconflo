@@ -292,19 +292,22 @@ image each step was asked in. No case reaches the network or a provider.
 
 .. test_case:: One run holds a tool that cannot change a granted folder and one that can
    :id: TEST_RUNNER_VIEWS_END_TO_END
-   :verifies: FEAT_TOOL_FOLDER_KEPT_READ_ONLY
+   :verifies: FEAT_TOOL_FOLDER_KEPT_READ_ONLY, FEAT_TOOL_FOLDER_COPIED
    :test_kind: positive
    :coverage: full
 
    With Docker: a folder granted writable, a tool ``look`` naming it
    read-only and a tool ``make`` naming nothing, in one run. ``look`` reads
    the seed file and its write is refused, "Read-only file system"; ``make``
-   writes its file. On the host ``made.txt`` is there, ``look.txt`` is not,
-   and the seed is unchanged. Against c026ca7 the manifest is refused; with
-   the mount or the runner's views reverted, ``look.txt`` is written.
+   writes its file. A third tool, ``try``, naming a copy of it, writes a file
+   and appends to the seed in its copy and reads both back. On the host
+   ``made.txt`` is there, ``look.txt`` and ``try.txt`` are not, and the seed
+   is unchanged. Against c026ca7 the manifest is refused; with the mount or
+   the runner's views reverted, ``look.txt`` is written, and with the copy
+   mounted as granted, ``try.txt`` is.
 
    Catches: the views read and not handed on, the folder mounted writable as
-   granted.
+   granted, a copy that is the folder.
 
 .. test_case:: A manifest gives each tool the views of the folders its entry names
    :id: TEST_PROJECT_READS_TOOL_FOLDERS
@@ -313,7 +316,8 @@ image each step was asked in. No case reaches the network or a provider.
    :coverage: full
 
    A tool naming two folders read-only gives both; a tool written as a
-   string, and one with an empty ``folders``, give none.
+   string, and one with an empty ``folders``, give none. A tool naming a
+   copy of one folder and the other read-only gives both views.
 
    Catches: the views dropped, a tool naming none given a view.
 
@@ -350,7 +354,7 @@ image each step was asked in. No case reaches the network or a provider.
 
 .. test_case:: A tool naming a folder the grants do not grant refuses the run
    :id: TEST_RUNNER_REFUSES_UNGRANTED_FOLDER
-   :verifies: CREQ_RUNNER_REFUSES_UNGRANTED_FOLDER
+   :verifies: CREQ_RUNNER_REFUSES_UNGRANTED_FOLDER, CREQ_RUNNER_REFUSES_UNGRANTED_COPY
    :test_kind: error_path
    :coverage: full
 
@@ -358,10 +362,14 @@ image each step was asked in. No case reaches the network or a provider.
    the start is refused naming each tool and folder, "the tool fetch names
    the folder notes, which the grants do not grant", with no step asked
    for, no record file and no lock taken; a check reports the same two. A
-   read-only view of a folder granted read-only starts - the control.
+   copy of the folder they grant read-only is refused with them, "the tool
+   exec works on a copy of the folder project, which the grants do not make
+   writable", and reported by the check too. A read-only view of a folder
+   granted read-only starts, and so does a copy of one granted writable -
+   the controls.
 
    Catches: a view of a folder nobody granted ignored, only the first such
-   tool named.
+   tool named, a copy of a read-only grant made.
 
 .. test_case:: A folder a container's tool names read-only is read-only there and in its engine
    :id: TEST_SANDBOX_READ_ONLY_VIEW
@@ -377,6 +385,48 @@ image each step was asked in. No case reaches the network or a provider.
 
    Catches: the folder mounted writable as granted, the folder read-only in
    the container and writable in its engine.
+
+.. test_case:: A folder a container's tool names a copy of is a copy of its run's own there and in its engine
+   :id: TEST_SANDBOX_COPY_VIEW
+   :verifies: CREQ_SANDBOX_FOLDER_COPY, CREQ_SANDBOX_COPIER_CONFINED
+   :test_kind: positive
+   :coverage: partial
+
+   With Docker, a folder granted writable holding a seed file, a file in a
+   subfolder, an executable, a file of mode 000 and a link; a killed run's
+   copy volume of the same name holding a stale file. In the container
+   ``try``, whose tool names a copy: the files read, the link is a link, the
+   mode-000 file stays unreadable, the stale file is gone, and the folder's,
+   the executable's and the unreadable file's owners and modes are the
+   host's; the step writes a file, appends to the seed and deletes the
+   subfolder's file. The next step of the run finds its changes; a step of
+   another run in a container of the same name finds a fresh copy. On the
+   host nothing changed. The copy is the only mount, writable; both runs'
+   copies are labelled with the run, the other run's release removes its
+   copy alone, and the drop removes the rest. With a Docker engine, a
+   container the engine starts reads the copy and writes into it, and the
+   folder stays as it was.
+
+   Partial for the copier's confinement: what it keeps (owners, modes, an
+   unreadable file) is seen; its network and root are not.
+
+   Catches: the folder mounted as granted; one copy for every run; owners
+   or modes lost; a copy left after its run; a killed run's copy reused;
+   the copy in the container and the folder in its engine.
+
+.. test_case:: A copy that cannot be made is the engine's failure, with nothing left
+   :id: TEST_SANDBOX_COPY_FAILURE_REPORTED
+   :verifies: CREQ_SANDBOX_COPY_FAILURE
+   :test_kind: error_path
+   :coverage: full
+
+   With Docker, the pinned alpine with ``/bin/cp`` removed as the tool's
+   image and a copy of a writable folder: the step is not performed and the
+   engine's failure begins "the folder w could not be copied: " and names
+   ``cp``; no container, network or volume labelled with the run is left,
+   and the folder is unchanged.
+
+   Catches: the step performed on an empty copy, a half-made volume left.
 
 .. test_case:: A tool's environment the grants do not allow is refused before the run
    :id: TEST_COMMAND_ENVIRONMENT_UNGRANTED_REFUSED

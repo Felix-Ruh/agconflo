@@ -13,19 +13,20 @@ requirements hold for a tool in any environment unchanged. Nor is how an
 environment is made - an image, a container shared by name, a home folder -
 which those decisions say. What is added is where a tool's step is performed,
 what it shares, and the refusal of an environment the person has not granted.
-The last requirement, of a folder a tool may only read, narrows from the
-workflow's side what a tool may touch, as ``STKH_TOOL_GIVEN_LESS_THAN_GRANTED``
-asks.
+The last two requirements, of a folder a tool may only read and of a copy it
+may change, narrow from the workflow's side what a tool may touch, as
+``STKH_TOOL_GIVEN_LESS_THAN_GRANTED`` asks.
 
 Each requirement was checked by hand against the two questions every body here
 answers: could it be false while its parents hold, and could they hold while it
-is false? Six statements are ``event``, one ``unwanted`` and one
+is false? Seven statements are ``event``, one ``unwanted`` and one
 ``ubiquitous``. The fourth, that a
 tool step trusts the authorities the person grants, has an architecture of its
 own, ``ARCH_TOOL_TRUST``, since it came after the first three were allocated,
 and so have those after it: a tool step's own containers,
 ``ARCH_TOOL_CONTAINERS``, reaching the network as granted,
-``ARCH_TOOL_REACH``, and the last, ``ARCH_TOOL_FOLDERS``.
+``ARCH_TOOL_REACH``, a folder kept read-only, ``ARCH_TOOL_FOLDERS``, and the
+last, ``ARCH_TOOL_FOLDER_COPIES``.
 
 .. feat_req:: A tool's step is performed in the environment its manifest names for it
    :id: FEAT_TOOL_WORKS_IN_ITS_ENVIRONMENT
@@ -280,3 +281,43 @@ and so have those after it: a tool step's own containers,
    The grants reader is not among them: the grants are read as before, and
    are the most any view may give. It is built against
    ``DEC_TOOL_NAMES_ITS_FOLDERS``.
+
+.. feat_req:: A tool's step can work on a copy of a folder that no other run sees and that goes with its run
+   :id: FEAT_TOOL_FOLDER_COPIED
+   :derived_from: STKH_TOOL_GIVEN_LESS_THAN_GRANTED
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a tool's step is performed whose workflow names a copy of a granted folder for that tool, Agconflo shall have the step work on a copy of that folder that no other run sees and that goes with its run, and leave the folder unchanged.
+
+   The parent's second half at the level of a step: a step that tries
+   something out changes what it likes, and neither the change under review
+   nor another run's experiment sees it.
+
+   It can be false while the parent holds: a host that copies the folder for
+   the whole call, one copy shared by every run, keeps the person's folder
+   unchanged and the copy gone at the end, as the parent asks of a run's own
+   changes only in a call of one run, and lets two invoked checks of one call
+   see each other's probes.
+
+   The copy is the folder when the run first asked a step of that tool's
+   container: a change another tool of the run makes afterwards is not in it,
+   and a fresh copy is a run of its own.
+
+.. feat_arch:: A copy of a granted folder is read by the project reader, checked by the runner and made by the sandbox
+   :id: ARCH_TOOL_FOLDER_COPIES
+   :realises: FEAT_TOOL_FOLDER_COPIED
+   :uses: COMP_PROJECT_READER, COMP_SANDBOX, COMP_RUNNER
+   :statement: Agconflo shall allocate giving a tool a copy of a granted folder to the project reader, the sandbox and the runner.
+
+   - The project reader reads ``"copy"`` as a view, as it reads
+     ``"read-only"``.
+   - The runner refuses a copy of a folder the grants do not make writable,
+     and hands the sandbox each step's views and its run.
+   - The sandbox makes the copy when it makes the container of that tool's
+     run, mounts it in the container and its Docker engine where the folder
+     would be, and removes it with the run's other containers.
+
+   It has an architecture of its own rather than being added to
+   ``ARCH_TOOL_FOLDERS`` because it came in a later commit of the same work.
+   It is built against ``DEC_TOOL_NAMES_ITS_FOLDERS`` and
+   ``DEC_COPY_IN_A_VOLUME``.

@@ -17,8 +17,8 @@ The three after them are ``ARCH_TOOL_TRUST``'s, allocated to the grants reader
 and the sandbox, the nine after them ``ARCH_TOOL_CONTAINERS``', allocated to
 the grants reader, the sandbox and the runner, and the last three
 ``ARCH_TOOL_REACH``'s. Those of a folder seen otherwise than granted are
-``ARCH_TOOL_FOLDERS``', each beside the requirement of its component that it
-narrows.
+``ARCH_TOOL_FOLDERS``', and those of a copy ``ARCH_TOOL_FOLDER_COPIES``',
+each beside the requirement of its component that it narrows.
 
 .. comp_req:: A manifest gives each tool the image and the container its entry names
    :id: CREQ_PROJECT_READS_TOOL_ENVIRONMENT
@@ -211,6 +211,68 @@ narrows.
    - **The folder read-only in the container and writable in its engine**,
      and a container the step starts changing it.
 
+.. comp_req:: A folder a step's tool names a copy of is mounted as a copy of its run's own
+   :id: CREQ_SANDBOX_FOLDER_COPY
+   :derived_from: FEAT_TOOL_FOLDER_COPIED
+   :allocated_to: COMP_SANDBOX
+   :ears_pattern: event
+   :statement: When a container is made for a step whose tool names a copy of a granted folder, Sandbox shall mount in it and in its Docker engine, where the folder would be, a copy of the folder made for that run alone and removed with it.
+
+   ``DEC_COPY_IN_A_VOLUME``. The copy is the folder as it is when the
+   container is made, its files' contents, owners, modes and links kept. The
+   run's next steps in that container find what the last left in the copy;
+   a step of another run, the same tool included, finds a copy of its own.
+
+   Failure modes:
+
+   - **The folder mounted as granted**, and an experiment's probe files in
+     the change under review.
+   - **One copy for every run of the call**, and two invoked checks seeing
+     each other's probes.
+   - **The copy losing owners or modes**, and the step unable to add a file
+     at its root or reading a file its owner cannot.
+   - **The copy left behind**, the daemon's disk filling with one per run.
+   - **The copy in the container and the folder in its engine**, and a
+     container the step starts changing the folder.
+
+.. comp_req:: A copy that cannot be made is the engine's failure with nothing of it left
+   :id: CREQ_SANDBOX_COPY_FAILURE
+   :derived_from: FEAT_TOOL_FOLDER_COPIED
+   :allocated_to: COMP_SANDBOX
+   :ears_pattern: unwanted
+   :statement: If a copy of a granted folder cannot be made, then Sandbox shall give the engine's failure naming the folder and what the copier said, and leave nothing of the copy.
+
+   ``DEC_COPY_IN_A_VOLUME``. An image without ``cp`` is the plainest way it
+   happens.
+
+   Failure modes:
+
+   - **The step performed on an empty copy**, and the model told the project
+     holds nothing.
+   - **The failure given as the step's output**, and the model answered with
+     a failure that is not its command's.
+   - **A half-made volume left**, and the next call finding a copy that is
+     not one.
+
+.. comp_req:: A copier is given no more than a copy needs
+   :id: CREQ_SANDBOX_COPIER_CONFINED
+   :derived_from: FEAT_TOOL_FOLDER_COPIED
+   :allocated_to: COMP_SANDBOX
+   :ears_pattern: event
+   :statement: When a copy of a granted folder is made, Sandbox shall make it in a container removed as it ends, with no network, a read-only root, the folder bound read-only and no capability a copy keeping owners and modes does not need.
+
+   ``DEC_COPY_IN_A_VOLUME``: a container of the tool's image, as root with
+   ``CHOWN``, ``DAC_OVERRIDE`` and ``FOWNER``, running ``cp`` and nothing the
+   step names. The step's own
+   container is made as every container is (``CREQ_SANDBOX_LOCKED_DOWN``).
+
+   Failure modes:
+
+   - **The copier given the step's container's lockdown**, and files its
+     owner cannot read skipped.
+   - **The copier given the folder writable or a network**, and a copy
+     whose making could change or send the folder.
+
 .. comp_req:: A step has a home folder it can write
    :id: CREQ_SANDBOX_STEP_HOME
    :derived_from: FEAT_TOOL_WORKS_IN_ITS_ENVIRONMENT
@@ -359,6 +421,25 @@ narrows.
    - **A view of a folder nobody granted ignored**, and the tool's workflow
      believing it kept the tool from a folder that was never there.
    - **Only the first such tool named.**
+
+.. comp_req:: A tool naming a copy of a folder its grants do not make writable is refused
+   :id: CREQ_RUNNER_REFUSES_UNGRANTED_COPY
+   :derived_from: FEAT_TOOL_FOLDER_COPIED
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If a tool a run's manifests name names a copy of a folder its grants grant read-only, then Runner shall refuse the run before any node runs and report it when checked, naming the tool and the folder.
+
+   ``DEC_COPY_IN_A_VOLUME``: a copy is space on the daemon's disk with no
+   bound, which a person granting no writes did not grant. Found with
+   ``CREQ_RUNNER_REFUSES_UNGRANTED_FOLDER``'s faults, by the same pass, so a
+   run and a check cannot disagree on it.
+
+   Failure modes:
+
+   - **A copy of a read-only grant made**, and unbounded writes on the
+     daemon's disk granted by nobody.
+   - **The copy refused at its first step instead**, and a run that could
+     not have done its work started and stopped halfway.
 
 .. comp_req:: A tool asking for an image its grants do not allow or the sandbox does not find is refused
    :id: CREQ_RUNNER_REFUSES_UNGRANTED_IMAGE

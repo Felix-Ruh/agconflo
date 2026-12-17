@@ -59,7 +59,7 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A manifest names the node types that are tools
    :id: USE_MANIFEST_TOOLS
    :written_in: manifest
-   :specified_by: CREQ_PROJECT_READS_TOOLS, CREQ_PROJECT_REFUSES_TOOL_FAULTS, CREQ_PROJECT_READS_TOOL_ENVIRONMENT, CREQ_PROJECT_REFUSES_ENVIRONMENT_FAULTS, CREQ_PERFORMER_PERFORMS_THE_ACTION, CREQ_PERFORMER_FAILURE_AS_TEXT, CREQ_SANDBOX_CONTAINER_PER_NAME, CREQ_RUNNER_STEPS_IN_THEIR_ENVIRONMENT, CREQ_PROJECT_READS_TOOL_FOLDERS, CREQ_PROJECT_REFUSES_FOLDER_FAULTS, CREQ_RUNNER_REFUSES_UNGRANTED_FOLDER, CREQ_SANDBOX_FOLDER_READ_ONLY
+   :specified_by: CREQ_PROJECT_READS_TOOLS, CREQ_PROJECT_REFUSES_TOOL_FAULTS, CREQ_PROJECT_READS_TOOL_ENVIRONMENT, CREQ_PROJECT_REFUSES_ENVIRONMENT_FAULTS, CREQ_PERFORMER_PERFORMS_THE_ACTION, CREQ_PERFORMER_FAILURE_AS_TEXT, CREQ_SANDBOX_CONTAINER_PER_NAME, CREQ_RUNNER_STEPS_IN_THEIR_ENVIRONMENT, CREQ_PROJECT_READS_TOOL_FOLDERS, CREQ_PROJECT_REFUSES_FOLDER_FAULTS, CREQ_RUNNER_REFUSES_UNGRANTED_FOLDER, CREQ_SANDBOX_FOLDER_READ_ONLY, CREQ_RUNNER_REFUSES_UNGRANTED_COPY, CREQ_SANDBOX_FOLDER_COPY, CREQ_SANDBOX_COPY_FAILURE
    :concerns: TOOL_DOCKER
 
    Each value is an action: ``read`` takes the parameter ``path``,
@@ -68,8 +68,12 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
    container, by name; one naming its own image names a container of its own.
    What the tools may reach is the grants file's (``USE_GRANTS``). Under
    ``folders`` a tool may name a granted folder ``"read-only"``, which it then
-   cannot change whatever the grants allow; the tools of one container name
-   the same, and the folder must be granted.
+   cannot change whatever the grants allow, or ``"copy"``, a folder the grants
+   make writable, which it then works on as a copy: made when the run first
+   asks a step of its container, kept for that run's steps, seen by no other
+   run and removed when the run ends, the folder itself unchanged. The tools
+   of one container name the same, and the folder must be granted. The image
+   of a tool naming a copy must hold ``cp``, which makes it.
 
    .. code-block:: toml
 
@@ -78,6 +82,7 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
       write_file = "write"
       run_tests = { action = "run", image = "python@sha256:cea0e6040540fb2b965b6e7fb5ffa00871e632eef63719f0ea54bca189ce14a6", container = "py" }
       look = { action = "run", container = "reading", folders = { project = "read-only" } }
+      try = { action = "run", container = "trying", folders = { project = "copy" } }
 
 .. usage:: A manifest names the node types other workflows perform
    :id: USE_MANIFEST_WORKFLOWS

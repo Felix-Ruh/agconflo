@@ -17,7 +17,7 @@ use agconflo_lua::{
     resume_scripted, run_scripted, settle_scripted, supply_scripted,
 };
 
-use crate::grants::{Action, Grants, GrantsFault, read_grants};
+use crate::grants::{Action, Grants, GrantsFault, View, read_grants};
 use crate::keeper::{KeeperRefusal, RecordKeeper, Unkept};
 use crate::model_map::{ModelMap, ModelsFault, read_models};
 use crate::performer::{Container, parameters, perform};
@@ -183,6 +183,13 @@ pub enum ToolFault {
         /// The folder it names.
         folder: String,
     },
+    /// The tool works on a copy of a folder the grants do not make writable.
+    CopyNotGranted {
+        /// The tool's node type.
+        node_type: String,
+        /// The folder it names.
+        folder: String,
+    },
     /// An image the run's tools run in cannot be used.
     NotReady(NotReady),
     /// A tool of a workflow the run may invoke, and why.
@@ -216,6 +223,10 @@ impl fmt::Display for ToolFault {
             Self::FolderNotGranted { node_type, folder } => write!(
                 f,
                 "the tool {node_type} names the folder {folder}, which the grants do not grant"
+            ),
+            Self::CopyNotGranted { node_type, folder } => write!(
+                f,
+                "the tool {node_type} works on a copy of the folder {folder}, which the grants do not make writable"
             ),
             Self::NotReady(why) => why.fmt(f),
             Self::Invoked { manifest, fault } => {
@@ -720,7 +731,7 @@ struct Prepared<C> {
 /// grants. Refused for the grants' absence when a project names a tool, for
 /// grants that cannot be read, and for every tool they do not provide for; an
 /// engine out of reach refuses only when `unreachable` says it does.
-// @Grants read and the run's tools provided for before anything else,IMPL_RUNNER_PREPARED,impl,[CREQ_RUNNER_REFUSES_WITHOUT_GRANTS, CREQ_RUNNER_REFUSES_UNGRANTED, CREQ_RUNNER_REFUSES_UNGRANTED_IMAGE, CREQ_RUNNER_CHECKS_INVOKED, CREQ_RUNNER_REFUSES_UNREADY_DOCKER, CREQ_RUNNER_REFUSES_UNGRANTED_FOLDER],[DEC_GRANTS_IN_A_FILE_OF_THEIR_OWN, DEC_IMAGE_BY_DIGEST_NEVER_PULLED, DEC_GRANTS_LIST_IMAGES, DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN, DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN, DEC_TOOL_NAMES_ITS_FOLDERS]
+// @Grants read and the run's tools provided for before anything else,IMPL_RUNNER_PREPARED,impl,[CREQ_RUNNER_REFUSES_WITHOUT_GRANTS, CREQ_RUNNER_REFUSES_UNGRANTED, CREQ_RUNNER_REFUSES_UNGRANTED_IMAGE, CREQ_RUNNER_CHECKS_INVOKED, CREQ_RUNNER_REFUSES_UNREADY_DOCKER, CREQ_RUNNER_REFUSES_UNGRANTED_FOLDER, CREQ_RUNNER_REFUSES_UNGRANTED_COPY],[DEC_GRANTS_IN_A_FILE_OF_THEIR_OWN, DEC_IMAGE_BY_DIGEST_NEVER_PULLED, DEC_GRANTS_LIST_IMAGES, DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN, DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN, DEC_TOOL_NAMES_ITS_FOLDERS]
 fn prepared<C: Container>(
     sources: Sources<'_>,
     projects: &Projects,
@@ -793,16 +804,19 @@ fn ungranted(projects: &Projects, grants: &Grants, container: &impl Container) -
                     }));
                 }
             }
-            for folder in tool.folders.keys() {
-                if !grants
+            for (folder, view) in &tool.folders {
+                let node_type = tool.node_type.clone();
+                let folder = folder.clone();
+                match grants
                     .folders()
                     .iter()
-                    .any(|granted| granted.name == *folder)
+                    .find(|granted| granted.name == folder)
                 {
-                    faults.push(within(ToolFault::FolderNotGranted {
-                        node_type: tool.node_type.clone(),
-                        folder: folder.clone(),
-                    }));
+                    None => faults.push(within(ToolFault::FolderNotGranted { node_type, folder })),
+                    Some(granted) if *view == View::Copy && !granted.writable => {
+                        faults.push(within(ToolFault::CopyNotGranted { node_type, folder }));
+                    }
+                    Some(_) => {}
                 }
             }
             let image = tool.image.as_deref().unwrap_or(grants.image());
@@ -3401,7 +3415,7 @@ fn refuses_ungranted_folder() {
             ),
             (
                 "exec",
-                "{ action = \"run\", container = \"other\", folders = { cache = \"read-only\" } }",
+                "{ action = \"run\", container = \"other\", folders = { cache = \"read-only\", project = \"copy\" } }",
             ),
         ],
         "",
@@ -3414,6 +3428,10 @@ fn refuses_ungranted_folder() {
         ToolFault::FolderNotGranted {
             node_type: "exec".to_owned(),
             folder: "cache".to_owned(),
+        },
+        ToolFault::CopyNotGranted {
+            node_type: "exec".to_owned(),
+            folder: "project".to_owned(),
         },
     ];
 
@@ -3429,6 +3447,10 @@ fn refuses_ungranted_folder() {
             assert_eq!(
                 faults[0].to_string(),
                 "the tool fetch names the folder notes, which the grants do not grant"
+            );
+            assert_eq!(
+                faults[2].to_string(),
+                "the tool exec works on a copy of the folder project, which the grants do not make writable"
             );
         }
         other => panic!("expected the folders refused, got {other:?}"),
@@ -3464,6 +3486,37 @@ fn refuses_ungranted_folder() {
     awaiting(runtime().block_on(start_in(
         sources(&manifest),
         &record,
+        &brief("x"),
+        |_, _| echoing(),
+    )));
+
+    // The control: a copy of a folder granted writable.
+    let writable = scratch.write(
+        "writable.toml",
+        format!(
+            "image = \"{IMAGE}\"\nactions = [\"read\", \"run\"]\n\n[folders.project]\npath = \"project\"\nwritable = true\n"
+        ),
+    );
+    let manifest = tooled(
+        &scratch,
+        TOOL_FLOW,
+        &["review"],
+        &[
+            ("fetch", "read"),
+            (
+                "exec",
+                "{ action = \"run\", container = \"try\", folders = { project = \"copy\" } }",
+            ),
+        ],
+        "",
+    );
+    awaiting(runtime().block_on(start_in(
+        Sources {
+            manifest: &manifest,
+            models: None,
+            grants: Some(&writable),
+        },
+        &scratch.path("copied.toml"),
         &brief("x"),
         |_, _| echoing(),
     )));
@@ -3817,9 +3870,14 @@ fn views_end_to_end() {
                 "cat w/seed.txt; echo look > w/look.txt || echo refused",
             ),
             ("make", "\"run\"", "echo made > w/made.txt && echo made"),
+            (
+                "try",
+                "{ action = \"run\", container = \"try\", folders = { w = \"copy\" } }",
+                "echo tried > w/try.txt && echo more >> w/seed.txt && cat w/seed.txt w/try.txt",
+            ),
         ],
-        "\n[instances.both]\nnode_type = \"pair\"\nbindings = { a = \"look_done\", b = \"make_done\" }\n",
-        "both",
+        "\n[instances.both]\nnode_type = \"pair\"\nbindings = { a = \"look_done\", b = \"make_done\" }\n\n[instances.all]\nnode_type = \"pair\"\nbindings = { a = \"both\", b = \"try_done\" }\n",
+        "all",
         &format!(
             "image = \"{IMAGE}\"\nactions = [\"run\"]\n\n[folders.w]\npath = \"w\"\nwritable = true\n"
         ),
@@ -3836,7 +3894,10 @@ fn views_end_to_end() {
         &brief("x"),
     )));
 
-    let (look, make) = result.split_once('|').expect("both outputs");
+    let parts: Vec<&str> = result.split('|').collect();
+    let [look, make, tried] = parts[..] else {
+        panic!("expected three outputs, got {result}");
+    };
     assert!(
         look.starts_with("exit status 0\nseed\n")
             && look.contains("Read-only file system")
@@ -3844,7 +3905,9 @@ fn views_end_to_end() {
         "{look}"
     );
     assert_eq!(make, "exit status 0\nmade\n");
+    assert_eq!(tried, "exit status 0\nseed\nmore\ntried\n");
     assert!(!scratch.path("w/look.txt").exists());
+    assert!(!scratch.path("w/try.txt").exists());
     assert_eq!(
         std::fs::read_to_string(scratch.path("w/made.txt")).expect("made.txt"),
         "made\n"
