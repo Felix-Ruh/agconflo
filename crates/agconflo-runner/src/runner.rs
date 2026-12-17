@@ -5125,6 +5125,25 @@ fn item_failures_of_invocations() {
     assert_eq!(answering.requests().len(), 1, "the first item's call alone");
     let outer = std::fs::read_to_string(&record).expect("the record");
     assert!(!outer.contains("\nfailed = "), "{outer}");
+
+    // The budget handed on running out inside the second item's invoked run is the run's: of 8,
+    // the list and the first item's 5 leave the second item's run 1 of the 4 it needs.
+    stage(&scratch, "stage", &["add", "add", "add"], 20, &[], "");
+    let manifest = invoking_each(&scratch, 8);
+    let record = scratch.path("budget.toml");
+    let stopped = runtime()
+        .block_on(start(mapped(&manifest, &held), &record, &brief("a\nb")))
+        .expect("the run starts");
+    assert!(
+        matches!(
+            stopped.outcome,
+            Outcome::Ended(RunEnding::BudgetExceeded { budget: 8 })
+        ),
+        "the run ends over its budget: {:?}",
+        stopped.outcome
+    );
+    let outer = std::fs::read_to_string(&record).expect("the record");
+    assert!(!outer.contains("\nfailed = "), "{outer}");
 }
 
 #[cfg(test)]

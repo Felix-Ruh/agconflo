@@ -534,10 +534,13 @@ checked.
    all. The same items under a spending limit that the first item's model
    call spends: the second item's invoked run fails on the limit, and the run
    ends naming the step, with the failure reported as the run's; no failure
-   is recorded and the model is asked once.
+   is recorded and the model is asked once. The same items under a budget of
+   8, leaving the second item's invoked run 1 of the 4 it needs: the run ends
+   over its budget of 8, and no failure is recorded.
 
    Catches: a failed invocation's failing activation left uncounted; the
-   spending limit inside an item swallowed by a binding keeping failures.
+   spending limit or the budget handed on, met inside an item, swallowed by a
+   binding keeping failures.
 
 .. test_case:: A list whose second item fails inside invoked workflows goes on through agconflo run
    :id: TEST_COMMAND_FAILED_ITEMS_RUN_END_TO_END
