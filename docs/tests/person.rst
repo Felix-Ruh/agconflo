@@ -187,6 +187,20 @@ behaviour supplied by naming a person rather than by a script.
    required beside a route; nothing handed back; instances handed back that
    no edge enters.
 
+.. test_case:: A router's choices name an instance its edge enters through a later source
+   :id: TEST_RUNNER_PERSON_ROUTES_INTO_AN_ALTERNATIVE
+   :verifies: CREQ_RUNNER_TELLS_ROUTES
+   :test_kind: positive
+   :coverage: partial
+
+   A router a person performs, and ``join`` reading under ``either`` what
+   ``third`` made or the router's input: the choices handed back are
+   ``third`` and ``join``, and answering either way completes the run with
+   what that way made.
+
+   Catches: an instance the router's edge enters only through a binding's
+   later source left out of its choices.
+
 .. test_case:: The command line takes --route and prints a router's choices
    :id: TEST_COMMAND_PERSON_ROUTES
    :verifies: CREQ_COMMAND_READS_ROUTE, CREQ_COMMAND_MISUSE

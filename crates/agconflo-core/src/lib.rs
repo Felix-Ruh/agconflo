@@ -26,7 +26,7 @@ mod writer;
 mod compile_fail;
 
 pub use catalogue::{RepeatedType, RepeatedTypes, TypeCatalogue};
-pub use clock::Unpaired;
+pub use clock::{AlternativesFault, Unpaired, UnsoundAlternatives};
 pub use context::{Context, ContextType, InvalidTypeName};
 pub use defect::WiringDefect;
 pub use id::{ContextId, IdSource, SourceExhausted};
@@ -44,6 +44,6 @@ pub use run::{
 pub use scheduler::Activation;
 pub use wiring::validate_wiring;
 pub use workflow::{
-    Binding, Branch, NodeInstance, NodeType, Parameter, Produces, WorkflowDefinition,
+    Binding, Branch, NodeInstance, NodeType, Parameter, Produces, Source, WorkflowDefinition,
 };
 pub use writer::{UnwritableDefinition, UnwritableShape, write_workflow};

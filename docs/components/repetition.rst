@@ -135,7 +135,7 @@ passes enclosing them is read from the pass the activation belongs to.
    :ears_pattern: unwanted
    :statement: If the inputs of an instance of a workflow share no pass, then Wiring validator shall report a defect naming that instance and the passes each of its inputs comes on.
 
-   ``DEC_PAIRING_IS_WIRING``: the passes follow from the definition alone, so
+   ``DEC_UNPAIRED_IS_WIRING``: the passes follow from the definition alone, so
    the check is the validator's, and ``agconflo check`` reports it. Asked of
    a definition carrying no other defect and no cycle nothing starts.
 
@@ -154,7 +154,7 @@ passes enclosing them is read from the pass the activation belongs to.
    :statement: If an instance of a workflow cannot be given contexts of one pass, then Workflow run shall refuse to start naming every such instance.
 
    An instance whose inputs share no pass is a defect of the wiring
-   (``DEC_PAIRING_IS_WIRING``), reported by the wiring validator
+   (``DEC_UNPAIRED_IS_WIRING``), reported by the wiring validator
    (``CREQ_VALIDATOR_REPORTS_UNPAIRED``), so the run refuses it as it refuses
    every wiring defect, before its signature is asked
    (``CREQ_RUN_REFUSES_DEFECTS``), naming each such instance with the passes

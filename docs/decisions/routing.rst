@@ -19,7 +19,8 @@ a branch not taken from one that cannot proceed.
 
 The last, taken on 2026-10-04, makes a router's branches part of its
 instance's declaration, so that the passes each branch runs on are known
-before a run starts.
+before a run starts. One more, taken on 2026-12-17 on the measurements of a
+development workflow, lets alternative branches meet again in one binding.
 
 .. dec:: A decision is a model call, recorded as an exchange offering nothing
    :id: DEC_DECISION_IS_A_MODEL_CALL
@@ -302,3 +303,51 @@ before a run starts.
    (``CREQ_RECORD_CONTINUES_THE_RUN``), so the names are what a resumed run
    walks. The record's format changes with it, and its version with the
    format.
+
+.. dec:: Alternative branches meet in one binding naming a source on each
+   :id: DEC_ALTERNATIVES_IN_ONE_BINDING
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_STEPS_SKIP_THEMSELVES, EVD_BRANCHES_MEET_PROTOTYPE
+   :statement: Agconflo shall join alternative branches in a binding naming a source on each, refused unless no two of its sources could be made on one pass and every branch beneath their top router makes one.
+
+   A binding names its sources as ``shows = { either = ["shows", { from =
+   "ran", input = "usable" }] }``: each an instance's output or a router's
+   input, as a binding naming one names it, and the table holds ``either``
+   alone. A source's passes are a path down routers: the branches of its
+   own router, those of that router's router, and so on. Two sources are
+   alternatives where their paths part on disjoint branches of one router
+   before either ends; the binding carries contexts on the passes of the
+   router all its sources' paths start from, on the branches they start
+   on; and on each pass it is given the one source made, found down the
+   routes taken. Every branch beneath that router that names an instance
+   must make one of them, or on its passes the node waits for ever; a
+   branch naming none is never taken. A route to nowhere gives the node
+   nothing, as it gives every branch's node. The coordinator of the
+   parallel round of 2026-12-17 chose this, the nested rule, on
+   ``EVD_BRANCHES_MEET_PROTOTYPE``.
+
+   Rejected:
+
+   - **A merging node type.** An activation more for every meeting, and its
+     parameters optional by nature, which ``DEC_EVERY_INPUT_REQUIRED`` rules
+     out.
+   - **A declared text given where the source was not made** (``otherwise``).
+     It needs contexts held from the start and checked on resume, a change
+     to the record, and still does not give the output of whichever branch
+     ran; no stage measured needs it once a broken attempt has its own step.
+   - **A merge naming the router and a source for each branch.** The
+     branches already say which instances each takes, so it restates them
+     and needs a check of its own that the two agree.
+   - **A node with a plain binding to each branch run on either.** Every
+     parameter would become optional.
+   - **One router's branches only.** The least that joins two branches, and
+     it refuses the early endings of a workflow written as one run and an
+     "only if" inside another, which a development workflow needs
+     (``EVD_BRANCHES_MEET_PROTOTYPE``).
+   - **A bare array, or ``from`` holding an array.** An array is how a list
+     of items is written, and ``from`` would then hold ``from``.
+   - **``sources`` replacing a binding's ``source`` and ``input`` in the
+     definition.** Every reader of a binding would be checked by the
+     compiler, at the price of renaming a field two other changes of the
+     same round read; ``alternatives`` beside them is what was built.

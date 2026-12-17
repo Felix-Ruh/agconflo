@@ -5,5 +5,5 @@ local attempts = require('attempts')
 if attempts.settled(attempts.read(given.tried:render())) then
   host.route({ "result" })
 else
-  host.route({ "experiment", "tally" })
+  host.route({ "experiment", "tally", "broke" })
 end

@@ -9,6 +9,8 @@ usable = "usable.lua"
 shows = "shows.lua"
 observed = "observed.lua"
 tally = "tally.lua"
+ran = "ran.lua"
+broke = "broke.lua"
 more = "more.lua"
 result = "result.lua"
 

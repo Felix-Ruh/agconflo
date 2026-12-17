@@ -31,6 +31,42 @@ what the engine refused, and how the model's server can be set for it.
    in Felix-Ruh/agconflo-issues (#3, #4) under
    ``STKH_ENGINE_FROM_WORKFLOW_NEEDS``.
 
+.. evd:: Steps that skip themselves still run, and a tool step runs a command that does nothing
+   :id: EVD_STEPS_SKIP_THEMSELVES
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: On a stub model the check stage whose experiments all broke down took 27 activations, 6 of them steps skipping themselves, and the edit stage whose edits were all refused ran its check step 3 times on the command true.
+
+   Model-free, on c026ca7: a loopback stub answering the stages' questions by
+   their text, the tool steps in the issue workflow's image. In the check
+   stage ``shows.lua`` and ``observed.lua`` answer "unclear" and "the command
+   broke down" themselves when ``usable`` says no; in the edit stage
+   ``verify_command.lua`` hands the check step ``true`` when the edit was not
+   applied. Where each should run is a choice the graph does not show:
+   ``agconflo check`` refused a node reading two alternative branches with
+   "the inputs of 'record' come on passes no one of which encloses the
+   others", for want of a way for branches to meet again.
+
+.. evd:: The check and edit stages branched give the same results without the skipped steps
+   :id: EVD_STAGES_BRANCHED
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: On a stub model the check and edit stages with branches where steps skipped themselves gave the same attempts and result as before in five runs, and the edit stage ran no check on a refused edit.
+
+   Model-free, on the build reading ``either``, against the loopback stub of
+   ``EVD_STEPS_SKIP_THEMSELVES``, the stages of ``main`` beside the branched
+   ones, on #8's exit statuses and #6's copies. The check stage routes on
+   ``ran`` after ``usable``: an attempt that broke down goes to ``broke``,
+   which records it, and ``more`` reads ``tally`` or ``broke``. Every attempt
+   broken down took 24 activations for 27, one settled attempt 12 for 11,
+   and broken, unclear and settled 28 for 27. The edit stage routes on
+   ``checking`` after ``apply``, by the apply command's exit status: three
+   refused edits took 22 activations for 25 and ran no check where it had run
+   ``true`` three times; refused, failed and passed took 24 for 25 and ran the
+   check twice for three times. The ``tried`` given to ``result`` and the
+   result were the same text each time, and a record of each branched mixed
+   run resumed unchanged.
+
 .. evd:: Each item of a list in its own run, without the engine's help
    :id: EVD_PER_ITEM_WITHOUT_THE_ENGINE
    :evd_kind: prototype

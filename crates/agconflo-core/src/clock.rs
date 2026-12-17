@@ -6,7 +6,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 
-use crate::workflow::{NodeInstance, WorkflowDefinition};
+use crate::workflow::{Binding, NodeInstance, WorkflowDefinition};
 
 /// The passes an instance runs on, or a binding carries contexts on.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -32,7 +32,7 @@ pub(crate) enum Clock {
 
 /// An instance whose inputs come on passes no one of which encloses the rest,
 /// so no activation of it could be given one pass's contexts.
-// @An instance whose inputs cannot be paired as values,TRACE_CLOCK_UNPAIRED,trace,[],[DEC_PAIRING_IS_WIRING, DEC_FAILURES_NON_EXHAUSTIVE]
+// @An instance whose inputs cannot be paired as values,TRACE_CLOCK_UNPAIRED,trace,[],[DEC_UNPAIRED_IS_WIRING, DEC_FAILURES_NON_EXHAUSTIVE]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Unpaired {
     /// The instance.
@@ -60,6 +60,78 @@ impl fmt::Display for Unpaired {
 
 impl std::error::Error for Unpaired {}
 
+/// What is wrong with the sources of a binding that names several.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum AlternativesFault {
+    /// Two of them could be made on one pass.
+    SharedPass,
+    /// They are not all made on branches of one router.
+    NoCommonRouter,
+    /// The binding declares a first context, which one naming several does not.
+    FirstDeclared,
+    /// A branch of a router above them makes none of them.
+    BranchWithoutSource {
+        /// The router.
+        router: String,
+        /// The branch, as the router's instance names it.
+        branch: String,
+    },
+}
+
+/// A binding naming several sources that could be made two on one pass, or
+/// none on a pass the binding is read on.
+// @Sources of one binding that are not alternatives as values,TRACE_CLOCK_UNSOUND_ALTERNATIVES,trace,[],[DEC_ALTERNATIVES_IN_ONE_BINDING, DEC_FAILURES_NON_EXHAUSTIVE]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UnsoundAlternatives {
+    /// The instance the binding fills a parameter of.
+    pub instance: String,
+    /// The parameter.
+    pub parameter: String,
+    /// Each source as the binding names it, with the passes it is made on.
+    pub sources: Vec<(String, String)>,
+    /// What is wrong with them.
+    pub fault: AlternativesFault,
+}
+
+impl fmt::Display for UnsoundAlternatives {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let fault = match &self.fault {
+            AlternativesFault::SharedPass => "two of them could be made on one pass".to_owned(),
+            AlternativesFault::NoCommonRouter => {
+                "they are not all made on branches of one router".to_owned()
+            }
+            AlternativesFault::FirstDeclared => {
+                "it declares a first context, which a binding naming several does not".to_owned()
+            }
+            AlternativesFault::BranchWithoutSource { router, branch } => {
+                format!("the branch '{branch}' of the router '{router}' makes none of them")
+            }
+        };
+        let sources: Vec<String> = self
+            .sources
+            .iter()
+            .map(|(source, passes)| format!("{source} on {passes}"))
+            .collect();
+        write!(
+            f,
+            "'{}' of the node '{}' is given whichever of its sources was made on a pass, and {fault}: {}",
+            self.parameter,
+            self.instance,
+            sources.join(", ")
+        )
+    }
+}
+
+impl std::error::Error for UnsoundAlternatives {}
+
+/// The routers a source's passes lie under, the outermost first, each with the
+/// set of its branches they lie on.
+type Path = Vec<(String, Vec<usize>)>;
+
+/// Each source of a binding as named, with its passes.
+type Named = Vec<(String, Clock)>;
+
 /// The passes of every instance of one definition.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Clocks {
@@ -70,6 +142,12 @@ pub(crate) struct Clocks {
     edges: HashMap<(String, String), Clock>,
     /// Every instance whose inputs cannot be paired, in the definition's order.
     unpaired: Vec<Unpaired>,
+    /// The path of each source of a binding naming several, in the binding's
+    /// order, by its instance and the parameter it fills.
+    paths: HashMap<(String, String), Vec<Path>>,
+    /// Every binding whose sources are not alternatives, in the definition's
+    /// order.
+    unsound: Vec<UnsoundAlternatives>,
 }
 
 impl Clocks {
@@ -110,6 +188,37 @@ impl Clocks {
     pub(crate) fn unpaired(&self) -> &[Unpaired] {
         &self.unpaired
     }
+
+    /// Every binding whose sources are not alternatives.
+    pub(crate) fn unsound(&self) -> &[UnsoundAlternatives] {
+        &self.unsound
+    }
+
+    /// The path of each source of the binding filling `parameter` of
+    /// `instance`, in the binding's order, or none for a binding naming one.
+    pub(crate) fn paths(&self, instance: &str, parameter: &str) -> &[Path] {
+        self.paths
+            .get(&(instance.to_owned(), parameter.to_owned()))
+            .map_or(&[], Vec::as_slice)
+    }
+}
+
+/// Whether no pass could make both the source of path `one` and that of `other`:
+/// they part on disjoint branches of one router before either ends.
+// @Two sources apart where their routers' branches part,IMPL_CLOCK_EXCLUSIVE,impl,[CREQ_VALIDATOR_REPORTS_SHARED_SOURCES],[DEC_ALTERNATIVES_IN_ONE_BINDING]
+fn exclusive(one: &[(String, Vec<usize>)], other: &[(String, Vec<usize>)]) -> bool {
+    for ((router, branches), (other_router, other_branches)) in one.iter().zip(other) {
+        if router != other_router {
+            return false;
+        }
+        if !branches
+            .iter()
+            .any(|branch| other_branches.contains(branch))
+        {
+            return true;
+        }
+    }
+    false
 }
 
 /// The clocks of one definition being worked out.
@@ -131,6 +240,11 @@ struct Work<'d> {
     reached_again: Option<usize>,
     /// Instances whose inputs cannot be paired, with each binding's passes.
     unpaired: HashMap<String, Vec<(String, Clock)>>,
+    /// The path of each source of each binding naming several.
+    paths: HashMap<(String, String), Vec<Path>>,
+    /// Bindings whose sources are not alternatives, with each source as named
+    /// and its passes, and what is wrong.
+    unsound: HashMap<(String, String), (Named, AlternativesFault)>,
 }
 
 impl<'d> Work<'d> {
@@ -155,6 +269,8 @@ impl<'d> Work<'d> {
             visiting: Vec::new(),
             reached_again: None,
             unpaired: HashMap::new(),
+            paths: HashMap::new(),
+            unsound: HashMap::new(),
         };
         work.cycles = work.find_cycles();
         work
@@ -167,8 +283,11 @@ impl<'d> Work<'d> {
 
     /// Whether `instance` takes `binding`'s source's output from an instance
     /// that does not route: a binding a cycle no router is on can be made of.
-    fn plain(&self, binding: &crate::workflow::Binding) -> bool {
-        binding.input.is_none() && !self.routers.contains(binding.source.as_str())
+    /// A binding naming several sources is on a router's branches, and is not.
+    fn plain(&self, binding: &Binding) -> bool {
+        binding.alternatives.is_empty()
+            && binding.input.is_none()
+            && !self.routers.contains(binding.source.as_str())
     }
 
     /// Every instance `from`'s output reaches through such bindings.
@@ -239,6 +358,9 @@ impl<'d> Work<'d> {
         let Some(binding) = instance.bindings.iter().find(|b| b.parameter == parameter) else {
             return Clock::Once;
         };
+        if !binding.alternatives.is_empty() {
+            return self.merged(instance, binding);
+        }
         let source = binding.source.as_str();
         if self.instance(source).is_none() {
             return Clock::Never;
@@ -254,7 +376,22 @@ impl<'d> Work<'d> {
             // first context among them.
             return clock.clone();
         }
-        let inner = if self.routers.contains(source) {
+        let inner = self.source_clock(instance, source);
+        if binding.first.is_some() {
+            Clock::Given(Box::new(inner))
+        } else {
+            inner
+        }
+    }
+
+    /// The passes on which `source`, named by a binding of `instance`, makes
+    /// what the binding carries: a router's, those on which it takes a branch
+    /// naming `instance`; any other instance's, its own; none for no instance.
+    fn source_clock(&mut self, instance: &NodeInstance, source: &str) -> Clock {
+        if self.instance(source).is_none() {
+            return Clock::Never;
+        }
+        if self.routers.contains(source) {
             let branches = self.instance(source).map_or_else(Vec::new, |router| {
                 router
                     .branches
@@ -270,12 +407,144 @@ impl<'d> Work<'d> {
             }
         } else {
             self.clock(source)
-        };
-        if binding.first.is_some() {
-            Clock::Given(Box::new(inner))
-        } else {
-            inner
         }
+    }
+
+    /// The passes a binding of `instance` naming several sources carries contexts on: those of
+    /// the router their paths start from, on the branches they start on; for sources that are
+    /// not alternatives, the first one's, the binding kept with what is wrong.
+    // @Sources of one binding taken as alternatives or refused,IMPL_CLOCK_ALTERNATIVES,impl,[CREQ_VALIDATOR_REPORTS_SHARED_SOURCES, CREQ_SCHEDULER_GIVES_WHICHEVER],[DEC_ALTERNATIVES_IN_ONE_BINDING]
+    fn merged(&mut self, instance: &NodeInstance, binding: &Binding) -> Clock {
+        let key = (instance.name.clone(), binding.parameter.clone());
+        self.unsound.remove(&key);
+        let mut named = Vec::new();
+        let mut clocks = Vec::new();
+        for (source, input) in binding.sources() {
+            named.push(match input {
+                Some(input) => format!("the input '{input}' of '{source}'"),
+                None => format!("'{source}'"),
+            });
+            clocks.push(self.source_clock(instance, source));
+        }
+        if clocks.contains(&Clock::Never) {
+            return Clock::Never;
+        }
+        let paths: Vec<Path> = clocks.iter().map(|clock| self.path(clock)).collect();
+        self.paths.insert(key.clone(), paths.clone());
+        let fault = match binding.first {
+            Some(_) => Some(AlternativesFault::FirstDeclared),
+            None => self.fault(&paths),
+        };
+        match fault {
+            None => {
+                let mut union: Vec<usize> = paths
+                    .iter()
+                    .flat_map(|path| path[0].1.iter().copied())
+                    .collect();
+                union.sort_unstable();
+                union.dedup();
+                Clock::Branch {
+                    router: paths[0][0].0.clone(),
+                    branches: union,
+                }
+            }
+            Some(fault) => {
+                let first = clocks[0].clone();
+                self.unsound
+                    .insert(key, (named.into_iter().zip(clocks).collect(), fault));
+                first
+            }
+        }
+    }
+
+    /// The routers `clock`'s passes lie under and the branches of each they lie
+    /// on, the outermost first, as far up as the passes are a router's.
+    fn path(&mut self, clock: &Clock) -> Path {
+        let mut path = Vec::new();
+        let mut at = clock.clone();
+        while let Clock::Branch { router, branches } = at {
+            if path.iter().any(|(seen, _)| *seen == router) {
+                break;
+            }
+            path.push((router.clone(), branches));
+            at = self.clock(&router);
+        }
+        path.reverse();
+        path
+    }
+
+    /// What is wrong with sources on `paths`, or nothing when they are
+    /// alternatives: all under one router, no two on one pass, and every
+    /// branch beneath that router that names an instance making one of them.
+    fn fault(&self, paths: &[Path]) -> Option<AlternativesFault> {
+        let top = paths
+            .first()
+            .and_then(|path| path.first())
+            .map(|(router, _)| router);
+        let one_router = top.is_some()
+            && paths.iter().all(|path| {
+                path.first().map(|(router, _)| router) == top
+                    && path.iter().all(|(_, branches)| !branches.is_empty())
+            });
+        if !one_router {
+            return Some(AlternativesFault::NoCommonRouter);
+        }
+        for (at, path) in paths.iter().enumerate() {
+            if paths[at + 1..].iter().any(|other| !exclusive(path, other)) {
+                return Some(AlternativesFault::SharedPass);
+            }
+        }
+        let all: Vec<&Path> = paths.iter().collect();
+        let mut top_branches: Vec<usize> =
+            paths.iter().flat_map(|path| path[0].1.clone()).collect();
+        top_branches.sort_unstable();
+        top_branches.dedup();
+        self.uncovered(&all, 0, &top_branches)
+            .map(|(router, branch)| AlternativesFault::BranchWithoutSource { router, branch })
+    }
+
+    /// The first router and branch, among `wanted` of the router `paths` share
+    /// at `depth` and every branch naming an instance of each router beneath,
+    /// on which none of `paths` lies; `paths` are exclusive.
+    // @Every branch beneath the sources' router making one of them,IMPL_CLOCK_ALTERNATIVES_COVER,impl,[CREQ_VALIDATOR_REPORTS_SHARED_SOURCES],[DEC_ALTERNATIVES_IN_ONE_BINDING]
+    fn uncovered(
+        &self,
+        paths: &[&Path],
+        depth: usize,
+        wanted: &[usize],
+    ) -> Option<(String, String)> {
+        for &branch in wanted {
+            let under: Vec<&Path> = paths
+                .iter()
+                .copied()
+                .filter(|path| path[depth].1.contains(&branch))
+                .collect();
+            if under.is_empty() {
+                let router = paths[0][depth].0.clone();
+                let name = self
+                    .instance(&router)
+                    .and_then(|declared| declared.branches.get(branch))
+                    .map_or_else(String::new, |declared| declared.name.clone());
+                return Some((router, name));
+            }
+            if under.iter().any(|path| path.len() == depth + 1) {
+                continue;
+            }
+            let next = &under[0][depth + 1].0;
+            let every: Vec<usize> = self.instance(next).map_or_else(Vec::new, |router| {
+                router
+                    .branches
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, declared)| !declared.instances.is_empty())
+                    .map(|(position, _)| position)
+                    .collect()
+            });
+            if let Some(found) = self.uncovered(&under, depth + 1, &every) {
+                return Some(found);
+            }
+        }
+        None
     }
 
     /// The passes `name` runs on, worked out on first asking.
@@ -496,8 +765,9 @@ impl<'d> Work<'d> {
         }
     }
 
-    /// The clocks worked out, and each instance whose inputs cannot be paired
-    /// and every one of them has a first pass, in the definition's order.
+    /// The clocks worked out, each instance whose inputs cannot be paired and
+    /// each binding whose sources are not alternatives, all of whose passes have
+    /// a first pass, in the definition's order.
     fn finish(self) -> Clocks {
         let mut unpaired = Vec::new();
         for instance in &self.definition.instances {
@@ -515,10 +785,33 @@ impl<'d> Work<'d> {
                     .collect(),
             });
         }
+        let mut unsound = Vec::new();
+        for instance in &self.definition.instances {
+            for binding in &instance.bindings {
+                let key = (instance.name.clone(), binding.parameter.clone());
+                let Some((sources, fault)) = self.unsound.get(&key) else {
+                    continue;
+                };
+                if !sources.iter().all(|(_, clock)| self.starts(clock)) {
+                    continue;
+                }
+                unsound.push(UnsoundAlternatives {
+                    instance: instance.name.clone(),
+                    parameter: binding.parameter.clone(),
+                    sources: sources
+                        .iter()
+                        .map(|(source, clock)| (source.clone(), self.describe(clock)))
+                        .collect(),
+                    fault: fault.clone(),
+                });
+            }
+        }
         Clocks {
             of: self.of,
             edges: self.edges,
             unpaired,
+            paths: self.paths,
+            unsound,
         }
     }
 

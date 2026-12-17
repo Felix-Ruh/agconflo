@@ -1417,3 +1417,87 @@ fn each_part_run_end_to_end() {
     );
     assert_eq!(looped.matches("gathered = ").count(), 3);
 }
+
+/// The scripts of `branches_meet_end_to_end`: a draft, a router fixing it or
+/// not, the fix, and a result of whichever the run took.
+const MEET_SCRIPTS: [(&str, &str); 4] = [
+    (
+        "draft.lua",
+        "local given, host = ...\nreturn host.text(host.output, given.text:render())\n",
+    ),
+    (
+        "pick.lua",
+        "local given, host = ...\nif given.draft:render() == \"fix\" then host.route({ \"fix\" }) else host.route({ \"result\" }) end\n",
+    ),
+    (
+        "fix.lua",
+        "local given, host = ...\nreturn host.text(host.output, \"fixed \" .. given.draft:render())\n",
+    ),
+    (
+        "result.lua",
+        "local given, host = ...\nreturn host.text(host.output, \"result: \" .. given.seed:render())\n",
+    ),
+];
+
+#[test]
+fn branches_meet_end_to_end() {
+    let scratch = Scratch::new("branches_meet_end_to_end");
+    for (file, text) in MEET_SCRIPTS {
+        scratch.write(file, text);
+    }
+    scratch.write(
+        "types.toml",
+        "[types.draft]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.pick]\nrequired = { draft = \"note\" }\nroutes = true\n\n[types.fix]\nrequired = { draft = \"note\" }\noutput = \"note\"\n\n[types.result]\nrequired = { seed = \"note\" }\noutput = \"note\"\n",
+    );
+    let flow = |branches: &str| {
+        scratch.write(
+            "flow.toml",
+            format!("name = \"meet\"\noutput = \"result\"\n\n[instances.draft]\nnode_type = \"draft\"\n\n[instances.pick]\nnode_type = \"pick\"\nbindings = {{ draft = \"draft\" }}\nbranches = {branches}\n\n[instances.fix]\nnode_type = \"fix\"\nbindings = {{ draft = {{ from = \"pick\", input = \"draft\" }} }}\n\n[instances.result]\nnode_type = \"result\"\nbindings = {{ seed = {{ either = [\"fix\", {{ from = \"pick\", input = \"draft\" }}] }} }}\n"),
+        );
+    };
+    flow("{ fix = [\"fix\"], keep = [\"result\"] }");
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 10\n\n[scripts]\ndraft = \"draft.lua\"\npick = \"pick.lua\"\nfix = \"fix.lua\"\nresult = \"result.lua\"\n",
+    );
+    let run = |record: &str, text: &str| {
+        scratch.ran(&[
+            "run",
+            "manifest.toml",
+            "--record",
+            record,
+            "--arg",
+            "draft",
+            "text",
+            text,
+        ])
+    };
+
+    // Checked clean; each branch gives the result what it made, and a record
+    // of either resumes to the same result.
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml"]);
+    assert_eq!((status, out.as_str()), (0, ""), "{err}");
+    let (status, out, err) = run("fixed.toml", "fix");
+    assert_eq!((status, out.as_str()), (0, "result: fixed fix"), "{err}");
+    let (status, out, err) = run("kept.toml", "keep");
+    assert_eq!((status, out.as_str()), (0, "result: keep"), "{err}");
+    for (record, result) in [
+        ("fixed.toml", "result: fixed fix"),
+        ("kept.toml", "result: keep"),
+    ] {
+        let (status, out, err) = scratch.ran(&["resume", "manifest.toml", "--record", record]);
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+    }
+
+    // Both sources on one branch: refused by the check, and by a run before
+    // any node runs, naming the binding and each source's passes.
+    flow("{ fix = [\"fix\", \"result\"], keep = [] }");
+    let unsound = "'seed' of the node 'result' is given whichever of its sources was made on a pass, and two of them could be made on one pass: 'fix' on the passes on which 'pick' takes 'fix', the input 'draft' of 'pick' on the passes on which 'pick' takes 'fix'";
+    let (status, _, err) = scratch.ran(&["check", "manifest.toml"]);
+    assert_eq!(status, 4, "{err}");
+    assert!(err.contains(unsound), "{err}");
+    let (status, out, err) = run("shared.toml", "fix");
+    assert_eq!((status, out.as_str()), (4, ""), "{err}");
+    assert!(err.contains(unsound), "{err}");
+    assert!(!scratch.path("shared.toml").exists(), "no record is left");
+}

@@ -25,17 +25,19 @@ bindings = { edit = "edit" }
 node_type = "sh"
 bindings = { command = "apply_command" }
 
-[instances.verify_command]
-node_type = "verify_command"
-bindings = { verify = "verify", applied = "apply" }
+# the check run only on an edit that was applied
+[instances.checking]
+node_type = "checking"
+bindings = { applied = "apply", verify = "verify" }
+branches = { applied = ["verified"], refused = ["tally"] }
 
 [instances.verified]
 node_type = "sh"
-bindings = { command = "verify_command" }
+bindings = { command = { from = "checking", input = "verify" } }
 
 [instances.tally]
 node_type = "tally"
-bindings = { tried = { from = "more", input = "tried", first = { text = "" } }, edit = "edit", applied = "apply", verified = "verified" }
+bindings = { tried = { from = "more", input = "tried", first = { text = "" } }, edit = "edit", applied = "apply", verified = { either = ["verified", { from = "checking", input = "applied" }] } }
 
 # another attempt while the last one was refused or failed its check and fewer than three were made
 [instances.more]

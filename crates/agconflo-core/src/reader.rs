@@ -7,12 +7,12 @@
 use std::fmt;
 use std::ops::Range;
 
-use toml_edit::{Document, DocumentMut, Item, TableLike};
+use toml_edit::{Document, DocumentMut, Item, TableLike, Value};
 
 use crate::catalogue::TypeCatalogue;
 use crate::context::{ContextType, InvalidTypeName};
 use crate::workflow::{
-    Binding, Branch, NodeInstance, NodeType, Parameter, Produces, WorkflowDefinition,
+    Binding, Branch, NodeInstance, NodeType, Parameter, Produces, Source, WorkflowDefinition,
 };
 
 /// The node types one document declares, under the name its caller gave the
@@ -116,9 +116,15 @@ pub enum FaultKind {
         /// The key, from the top of the document down.
         key: Vec<String>,
     },
-    /// A table holds a key the reader has no place for, where it reads every
-    /// key of that table: a binding's table holds `from`, `input`, `first` and `each` alone.
+    /// A table holds a key the reader has no place for, where it reads every key of that
+    /// table: a binding's table holds `from`, `input`, `first` and `each`, or `either` alone.
     UnknownKey {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
+    /// A binding's `either` names fewer than two sources, where a binding naming
+    /// one is written as that source. The place is the array.
+    FewerThanTwoSources {
         /// The key, from the top of the document down.
         key: Vec<String>,
     },
@@ -173,6 +179,11 @@ impl fmt::Display for FaultKind {
             Self::UnknownKey { key } => {
                 write!(f, "'{}' is not a key this table holds", key.join("."))
             }
+            Self::FewerThanTwoSources { key } => write!(
+                f,
+                "'{}' names fewer than two sources, and a binding naming one is written as that source, without either",
+                key.join(".")
+            ),
             Self::EntryMarked { key } => write!(
                 f,
                 "'{}' marks an entry, and there are none: a run is given a context for each parameter nothing binds, on any instance; remove the key",
@@ -582,9 +593,9 @@ impl<'t> Reading<'t> {
         })
     }
 
-    /// One binding, written under `key` as `parameter = source`: the instance's name, or a table of
-    /// `from` and any of `input`, the router's input carried, `first`, the first context, and `each`,
-    /// whether it is taken part by part. `input` is needed where neither of the other two is written.
+    /// One binding, written under `key` as `parameter = source`: the instance's name, a table of
+    /// `from` and any of `input`, `first` and `each` (`input` needed where neither other is), or a
+    /// table holding `either` alone.
     // @A binding read as an output or a router's input,IMPL_READER_ROUTED_INPUT,impl,[CREQ_READER_READS_ROUTED_INPUT],[DEC_ROUTED_INPUT_BOUND_BY_TABLE]
     fn binding(&self, parameter: &str, source: &Item, key: &[&str]) -> Result<Binding, ReadFault> {
         let at = [key, &[parameter]].concat();
@@ -595,11 +606,15 @@ impl<'t> Reading<'t> {
                 input: None,
                 first: None,
                 each: false,
+                alternatives: Vec::new(),
             });
         }
         let Some(table) = source.as_table_like() else {
             return Err(self.wrong_type(source.span(), &at, "string or table", source.type_name()));
         };
+        if let Some(either) = table.get("either") {
+            return self.alternatives(parameter, table, either, &at);
+        }
         self.only(table, &at, &["from", "input", "first", "each"])?;
         let from = self.needed(source, table, &at, "from")?;
         // @Whether a binding is taken part by part read from it,IMPL_READER_EACH,impl,[CREQ_READER_READS_EACH],[DEC_EACH_DECLARED_ON_THE_BINDING]
@@ -623,6 +638,69 @@ impl<'t> Reading<'t> {
             input,
             first: self.first(table, &at)?,
             each,
+            alternatives: Vec::new(),
+        })
+    }
+
+    /// A binding naming several sources, written under `key` as a table holding `either` alone, an
+    /// array of two or more sources: each an instance's name, or a table of `from` and `input`.
+    // @A binding naming alternatives read from either,IMPL_READER_EITHER,impl,[CREQ_READER_READS_EITHER],[DEC_ALTERNATIVES_IN_ONE_BINDING]
+    fn alternatives(
+        &self,
+        parameter: &str,
+        table: &dyn TableLike,
+        either: &Item,
+        key: &[&str],
+    ) -> Result<Binding, ReadFault> {
+        self.only(table, key, &["either"])?;
+        let at = [key, &["either"]].concat();
+        let Some(array) = either.as_array() else {
+            return Err(self.wrong_type(either.span(), &at, "array", either.type_name()));
+        };
+        let sources = array
+            .iter()
+            .map(|entry| self.source(entry, &at))
+            .collect::<Result<Vec<Source>, _>>()?;
+        let Some((first, rest)) = sources.split_first().filter(|(_, rest)| !rest.is_empty()) else {
+            return Err(self.fault(
+                either.span(),
+                FaultKind::FewerThanTwoSources { key: path(&at) },
+            ));
+        };
+        Ok(Binding {
+            parameter: parameter.to_owned(),
+            source: first.instance.clone(),
+            input: first.input.clone(),
+            first: None,
+            each: false,
+            alternatives: rest.to_vec(),
+        })
+    }
+
+    /// One source of a binding's `either`, written under `key`: an instance's name, or a table of
+    /// `from` and `input`, the router and the input of it carried, both needed.
+    fn source(&self, entry: &Value, key: &[&str]) -> Result<Source, ReadFault> {
+        if let Some(name) = entry.as_str() {
+            return Ok(Source {
+                instance: name.to_owned(),
+                input: None,
+            });
+        }
+        let Some(table) = entry.as_inline_table() else {
+            return Err(self.wrong_type(entry.span(), key, "string or table", entry.type_name()));
+        };
+        let table: &dyn TableLike = table;
+        self.only(table, key, &["from", "input"])?;
+        let named = |name: &str| -> Result<String, ReadFault> {
+            let at = [key, &[name]].concat();
+            let item = table.get(name).ok_or_else(|| {
+                self.fault(entry.span(), FaultKind::MissingKey { key: path(&at) })
+            })?;
+            Ok(self.string(item, &at)?.to_owned())
+        };
+        Ok(Source {
+            instance: named("from")?,
+            input: Some(named("input")?),
         })
     }
 
@@ -909,6 +987,7 @@ impl Written {
                             source: source.clone(),
                             first: None,
                             each: false,
+                            alternatives: Vec::new(),
                         })
                         .collect(),
                     calls: written.calls.clone(),
@@ -2024,6 +2103,136 @@ fn each_read() {
                 key: key(&["instances", "next", "bindings", "input", "input"])
             }
         )
+    );
+}
+
+#[test]
+fn either_read() {
+    let key = |parts: &[&str]| {
+        parts
+            .iter()
+            .map(|&part| part.to_owned())
+            .collect::<Vec<_>>()
+    };
+    let read = |text: &str| read_workflow("w.toml", text, &catalogue());
+    let sources = |binding: &Binding| -> Vec<(String, Option<String>)> {
+        binding
+            .sources()
+            .into_iter()
+            .map(|(source, input)| (source.to_owned(), input.map(str::to_owned)))
+            .collect()
+    };
+
+    // Names and a router's input mixed, in an inline table and in a table of
+    // its own: each source read in order, the first as the binding's own.
+    let inline = "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\nbindings = { input = { either = [\"a\", { from = \"r\", input = \"draft\" }, \"b\"] } }\n";
+    let tables = "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\n\n[instances.next.bindings.input]\neither = [\"a\", { from = \"r\", input = \"draft\" }, \"b\"]\n";
+    for text in [inline, tables] {
+        let (definition, _) = read(text).expect("it reads");
+        let binding = &definition.instances[0].bindings[0];
+        assert_eq!(
+            sources(binding),
+            [
+                ("a".to_owned(), None),
+                ("r".to_owned(), Some("draft".to_owned())),
+                ("b".to_owned(), None),
+            ]
+        );
+        assert_eq!((binding.first.as_deref(), binding.each), (None, false));
+    }
+
+    // Each fault refused where it is written: any key beside `either`, `each`
+    // among them, named; fewer than two sources; an entry neither a name nor a
+    // table of `from` and `input`, or lacking one of them.
+    let refused = |bindings: &str| {
+        let fault = read(&format!(
+            "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\nbindings = {bindings}\n"
+        ))
+        .expect_err("refused");
+        (fault.line(), fault.column(), fault.kind().clone())
+    };
+    let at = |parts: &[&str]| key(&[&["instances", "next", "bindings", "input"], parts].concat());
+    assert_eq!(
+        refused("{ input = { either = [\"a\", \"b\"], each = true } }"),
+        (5, 45, FaultKind::UnknownKey { key: at(&["each"]) })
+    );
+    assert_eq!(
+        refused("{ input = { from = \"a\", either = [\"a\", \"b\"] } }"),
+        (5, 24, FaultKind::UnknownKey { key: at(&["from"]) })
+    );
+    for few in ["[\"a\"]", "[]"] {
+        assert_eq!(
+            refused(&format!("{{ input = {{ either = {few} }} }}")),
+            (
+                5,
+                33,
+                FaultKind::FewerThanTwoSources {
+                    key: at(&["either"])
+                }
+            )
+        );
+    }
+    assert_eq!(
+        refused("{ input = { either = \"a\" } }"),
+        (
+            5,
+            33,
+            FaultKind::WrongType {
+                key: at(&["either"]),
+                expected: "array",
+                found: "string"
+            }
+        )
+    );
+    assert_eq!(
+        refused("{ input = { either = [\"a\", 5] } }"),
+        (
+            5,
+            39,
+            FaultKind::WrongType {
+                key: at(&["either"]),
+                expected: "string or table",
+                found: "integer"
+            }
+        )
+    );
+    assert_eq!(
+        refused("{ input = { either = [\"a\", { from = \"r\" }] } }"),
+        (
+            5,
+            39,
+            FaultKind::MissingKey {
+                key: at(&["either", "input"])
+            }
+        )
+    );
+    assert_eq!(
+        refused("{ input = { either = [\"a\", { from = \"r\", input = \"x\", each = true }] } }"),
+        (
+            5,
+            66,
+            FaultKind::UnknownKey {
+                key: at(&["either", "each"])
+            }
+        )
+    );
+    assert_eq!(
+        refused("{ input = { either = [\"a\", { from = 5, input = \"x\" }] } }"),
+        (
+            5,
+            48,
+            FaultKind::WrongType {
+                key: at(&["either", "from"]),
+                expected: "string",
+                found: "integer"
+            }
+        )
+    );
+    let fault = read("name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\nbindings = { input = { either = [\"a\"] } }\n")
+        .expect_err("refused");
+    assert_eq!(
+        fault.to_string(),
+        "w.toml:5:33: 'instances.next.bindings.input.either' names fewer than two sources, and a binding naming one is written as that source, without either"
     );
 }
 

@@ -17,7 +17,8 @@ host's in the module ``host``, the roster's in ``models``, a resumed script's in
 ``scripted`` and the model map's in ``model_map``; and, for taking a branch,
 the reader's in ``reader``, the writer's in ``writer``, the validator's in
 ``wiring``, the run's in ``run`` and the record's in ``record``, all in
-``agconflo-core``. Every failure mode listed in
+``agconflo-core``, and for branches meeting the scheduler's in ``scheduler``
+too. Every failure mode listed in
 ``components/routing`` is named by the case that catches it.
 
 .. test_case:: A script is given each question's choice and the answer as a context
@@ -388,3 +389,169 @@ the reader's in ``reader``, the writer's in ``writer``, the validator's in
 
    Catches: the whole run failed for what the person can answer again; the
    answer taken as given.
+
+.. test_case:: A binding naming sources under nested routers is on the outer router's passes
+   :id: TEST_SCHEDULER_ALTERNATIVES_PAIRED
+   :verifies: CREQ_SCHEDULER_GIVES_WHICHEVER, CREQ_VALIDATOR_REPORTS_SHARED_SOURCES
+   :test_kind: positive
+   :coverage: full
+
+   A loop whose body routes on ``confirmed`` and, inside its ``yes`` branch,
+   on ``made``, its tally reading the test, ``made``'s input or
+   ``confirmed``'s: the binding, the tally and the loop's router reading it
+   are on ``confirmed``'s passes on both its branches, and nothing is
+   reported. A chain of three routers each stopping into one report: the
+   report on the first router's passes on both its branches.
+
+.. test_case:: Each way out of a chain of early endings gives the report what it made
+   :id: TEST_SCHEDULER_ENDINGS_MEET
+   :verifies: CREQ_SCHEDULER_GIVES_WHICHEVER
+   :test_kind: positive
+   :coverage: full
+
+   Three routers each in the previous one's ``go`` branch, each passing its
+   input on ``stop`` to the report, the last committing on ``ok``: on each of
+   the four ways out the report is given what that way made, a router's
+   input at three depths or the last step's output.
+
+.. test_case:: On every pass the binding is given the one source made, however the routes went
+   :id: TEST_SCHEDULER_WHICHEVER_GIVEN
+   :verifies: CREQ_SCHEDULER_GIVES_WHICHEVER
+   :test_kind: property
+   :coverage: full
+
+   The loop of ``TEST_SCHEDULER_ALTERNATIVES_PAIRED`` run for any sequence of
+   one to six passes, each confirmed or not and fixed or not, and again with
+   its instances in reverse order: on every pass the tally is given the
+   output made last by the step the routes went through, the test, the fix
+   or the check.
+
+   Catches: a source's context of another pass given, counted by the
+   binding's passes rather than its own; a pass of an inner router counted as
+   the outer one's. Each, reverted, fails this case.
+
+.. test_case:: Sources of one binding that are not alternatives are reported
+   :id: TEST_WIRING_UNSOUND_ALTERNATIVES_REPORTED
+   :verifies: CREQ_VALIDATOR_REPORTS_SHARED_SOURCES
+   :test_kind: error_path
+   :coverage: full
+
+   Around a router with a ``yes`` and a ``no`` branch: two sources one branch
+   names, the same source twice, a source on the run's one pass, one on a
+   loop's passes, sources under two routers side by side, a source under a
+   router inside a branch beside one on that branch, a node on the loop its
+   own source is on, a router inside a branch with a branch making none of
+   the sources, and sound sources with a first context declared beside them:
+   each reported once, naming the binding, its sources with their passes and
+   which fault, the uncovered branch also as a whole sentence. The controls:
+   one source on each branch; the uncovered branch's source named too; that
+   branch naming no instance; a router's input taken on the branch naming
+   the node; none reported. A source on a cycle nothing starts: the cycle
+   alone reported.
+
+   Catches: two sources one branch makes passed; a source on every pass
+   passed beside one on a branch; sources under two routers passed; a branch
+   beneath making none passed; a branch naming no instance asked for a
+   source; a first context beside the sources passed; the defect without the
+   binding or the passes.
+
+.. test_case:: Each source a binding names is checked as one binding naming it would be
+   :id: TEST_WIRING_ALTERNATIVE_SOURCES_CHECKED
+   :verifies: CREQ_VALIDATOR_BINDING_RESOLVES, CREQ_VALIDATOR_TYPES_AGREE, CREQ_VALIDATOR_ROUTED_INPUT, CREQ_VALIDATOR_ROUTER_GIVES_ONLY_INPUTS
+   :test_kind: error_path
+   :coverage: full
+
+   A second source naming no instance, one of another output type, a
+   router's output and a router's input it does not declare: each the defect
+   a binding naming it alone gives, with the binding's parameter, and nothing
+   about the alternatives beside it.
+
+   Catches: a later source left unchecked.
+
+.. test_case:: A binding's later sources are edges like its first
+   :id: TEST_WIRING_ALTERNATIVES_ARE_EDGES
+   :verifies: CREQ_VALIDATOR_BRANCHES, CREQ_VALIDATOR_CYCLE_STARTED
+   :test_kind: error_path
+   :coverage: full
+
+   A router's input taken only as a binding's second source, the node in no
+   branch: reported as entered and in no branch. A cycle only a second source
+   closes, no binding on it declaring a first context: reported.
+
+   Catches: an edge out of a router that only a later source makes left out
+   of the branch check; a cycle through a later source passed, and the run
+   waiting for ever.
+
+.. test_case:: A route into a node a later source enters is walked
+   :id: TEST_RUN_ROUTED_INTO_AN_ALTERNATIVE
+   :verifies: CREQ_RUN_WALKS_ROUTED, CREQ_RUN_REFUSES_BAD_ROUTE, CREQ_SCHEDULER_GIVES_WHICHEVER
+   :test_kind: positive
+   :coverage: full
+
+   A node reading a branch's output or, on the other branch, the router's
+   input as its second source: the route naming it is accepted, it is given
+   the router's input and the run completes with its output; the other
+   branch gives it the branch's output; naming nothing leaves the run
+   quiescent, the branch's node and it waiting.
+
+   Catches: an edge only a later source makes refused as no edge; something
+   given on a pass the router went nowhere.
+
+.. test_case:: A run with a binding naming alternatives resumes from any record of it
+   :id: TEST_RECORD_RESUMES_ALTERNATIVES
+   :verifies: CREQ_RECORD_CONTINUES_THE_RUN, CREQ_RECORD_REFUSES_DIVERGENCE
+   :test_kind: positive
+   :coverage: full
+
+   A loop of three passes whose router sends the second straight to the
+   tally: a record taken before every step and while each activation is
+   outstanding resumes to the same activations with the same inputs and the
+   same end. The record with the second tally's input changed to the first's
+   is refused as diverging at the tally.
+
+.. test_case:: A binding written with either names its sources in order
+   :id: TEST_READER_EITHER_READ
+   :verifies: CREQ_READER_READS_EITHER, CREQ_READER_FAULT_LOCATED
+   :test_kind: error_path
+   :coverage: full
+
+   Two names around a router's input, in an inline table and in a table of
+   its own: three sources read in order, the first as the binding's own, no
+   first context and not taken part by part. Refused, each at its line and
+   column and naming its key: ``each`` beside ``either``, ``from`` beside it,
+   one entry, none, a string where the array goes, a number among the
+   entries, an entry table lacking ``input``, one holding ``each``, and one
+   whose ``from`` is a number; the message of one entry read as a sentence.
+
+   Catches: a source read past; ``each`` or ``first`` beside ``either``
+   dropped; a binding of one source written a second way.
+
+.. test_case:: A binding naming several sources is written as either, and read back
+   :id: TEST_WRITER_EITHER_WRITTEN
+   :verifies: CREQ_WRITER_WRITES
+   :test_kind: positive
+   :coverage: partial
+
+   A document whose binding names a node and a router's input under
+   ``either`` is written back unchanged byte for byte, comment and quotes and
+   all. A source changed, and a new instance naming a router's input and a
+   node, are each written as ``either``, the binding whole with its comment
+   kept, the router's input as a table; down to one source, the binding goes
+   back to the name alone. Each time the document reads back as the
+   definition.
+
+   Catches: alternatives dropped on the way back, which reads back as a node
+   given one branch's context only.
+
+.. test_case:: Branches meeting run end to end through agconflo
+   :id: TEST_COMMAND_BRANCHES_MEET_END_TO_END
+   :verifies: FEAT_BINDING_TAKES_WHICHEVER, FEAT_ALTERNATIVES_CHECKED
+   :test_kind: positive
+   :coverage: full
+
+   A router fixing a draft or not, and a result reading the fix or the
+   router's input under ``either``: ``agconflo check`` passes it, a run on
+   each branch gives the result what that branch made, and the record of
+   each resumes to the same result. With both sources on one branch, the
+   check and a run both refuse it with exit status 4, naming the binding and
+   each source's passes, and the run leaves no record.

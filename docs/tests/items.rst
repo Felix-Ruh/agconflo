@@ -295,3 +295,31 @@ checked.
 
    Catches: what the engine does part by part not reached through the
    command line, a list on a loop's later passes run as the first's.
+
+.. test_case:: A binding naming alternatives taken part by part is a defect
+   :id: TEST_WIRING_ALTERNATIVES_TAKEN_PART_BY_PART_UNFIT
+   :verifies: CREQ_VALIDATOR_EACH_NOT_OF_ALTERNATIVES
+   :test_kind: error_path
+   :coverage: full
+
+   One source on each branch of one router, sound as alternatives, the
+   binding naming them taken part by part: one defect, the binding unfit,
+   naming its instance and parameter. The control: the same alternatives
+   taken whole report nothing.
+
+   Catches: a router's input passed on taken part by part through an
+   alternative.
+
+.. test_case:: An alternative taken part by part gives its gathering
+   :id: TEST_RUN_ALTERNATIVE_TAKEN_PART_BY_PART_GIVES_ITS_GATHERING
+   :verifies: CREQ_SCHEDULER_GIVES_WHICHEVER, CREQ_RUN_GATHERS
+   :test_kind: positive
+   :coverage: partial
+
+   On one branch of a router an instance takes a list part by part; a node
+   reads what it gives back or, on the other branch, the router's input. With
+   the first branch taken, the node is given the gathering of both parts in
+   order, not a part.
+
+   Catches: the merged lookup reading an instance's parts where its readers
+   take its gathering.

@@ -117,7 +117,7 @@ architecture closes the file.
    Every instance's passes follow from the workflow alone, its first contexts
    among them (``DEC_FIRST_CONTEXT_DECLARED``), so it is a defect of the
    workflow, which a check finds as well as a run
-   (``DEC_PAIRING_IS_WIRING``, ``DEC_CYCLE_STARTED_BY_A_FIRST``).
+   (``DEC_UNPAIRED_IS_WIRING``, ``DEC_CYCLE_STARTED_BY_A_FIRST``).
 
    It can be false while both parents hold only if a node could always be
    given one pass's contexts, which the first case above shows it cannot.
@@ -145,6 +145,6 @@ architecture closes the file.
    ``DEC_CHANGE_ARCH_REPETITION_FIRST``.
 
    The decisions it is built against are named here rather than linked:
-   ``DEC_PASS_CLOCKS``, ``DEC_PAIRING_IS_WIRING``,
-   ``DEC_CYCLE_STARTED_BY_A_FIRST``, ``DEC_FIRST_CONTEXT_DECLARED`` and
-   ``DEC_RUN_IS_DRIVEN``.
+   ``DEC_PASS_CLOCKS``, ``DEC_UNPAIRED_IS_WIRING`` (superseding
+   ``DEC_PAIRING_IS_WIRING``), ``DEC_CYCLE_STARTED_BY_A_FIRST``,
+   ``DEC_FIRST_CONTEXT_DECLARED`` and ``DEC_RUN_IS_DRIVEN``.

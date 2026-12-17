@@ -1329,12 +1329,7 @@ fn routes_from(definition: &WorkflowDefinition, activation: &Activation) -> Opti
         definition
             .instances
             .iter()
-            .filter(|consumer| {
-                consumer
-                    .bindings
-                    .iter()
-                    .any(|binding| binding.source == activation.instance())
-            })
+            .filter(|consumer| consumer.reads_from(activation.instance()))
             .map(|consumer| consumer.name.clone())
             .collect()
     })
@@ -3981,6 +3976,57 @@ fn person_routes() {
         Some(&["third".to_owned()]),
     ));
     assert_eq!(completed(answered), "x+a+c");
+}
+
+#[cfg(test)]
+#[test]
+fn person_routes_into_an_alternative() {
+    let scratch = Scratch::new("person_routes_into_an_alternative");
+    let manifest = project(&scratch, "add", 10);
+    // A router a person performs, and `join` entered from it only through
+    // the second source its binding names.
+    scratch.write(
+        "types.toml",
+        format!("{TYPES}\n[types.choose]\nrequired = {{ before = \"note\" }}\nroutes = true\n"),
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"routed\"\noutput = \"join\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.second]\nnode_type = \"choose\"\nbindings = { before = \"first\" }\nbranches = { third = [\"third\"], skip = [\"join\"] }\n\n[instances.third]\nnode_type = \"add\"\nbindings = { before = { from = \"second\", input = \"before\" } }\n\n[instances.join]\nnode_type = \"add\"\nbindings = { before = { either = [\"third\", { from = \"second\", input = \"before\" }] } }\n",
+    );
+    let text = std::fs::read_to_string(&manifest).expect("the manifest");
+    std::fs::write(
+        &manifest,
+        text.replace("persons = [\"review\"]", "persons = [\"choose\"]"),
+    )
+    .expect("the manifest");
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: None,
+    };
+
+    // The router's choices name `join`; each way gives it what was made.
+    for (file, route, result) in [
+        ("skip.toml", "join", "x+a+c"),
+        ("third.toml", "third", "x+a+c+c"),
+    ] {
+        let record = scratch.path(file);
+        let stopped = runtime()
+            .block_on(start(sources, &record, &brief("x")))
+            .expect("it starts");
+        assert_eq!(
+            stopped.routes,
+            Some(vec!["third".to_owned(), "join".to_owned()])
+        );
+        let answered = runtime().block_on(answer(
+            sources,
+            &record,
+            "second",
+            None,
+            Some(&[route.to_owned()]),
+        ));
+        assert_eq!(completed(answered), result);
+    }
 }
 
 // --- workflows invoked as nodes ---------------------------------------------------

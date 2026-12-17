@@ -126,14 +126,6 @@ the local model, its stopgaps, and the flaws its runs have shown.
    ``run.sh`` starts one run for each planned edit, planned test, suspicion
    and change to take out again.
 
-.. stopgap:: A step skipping itself in code
-   :id: STOPGAP_STEP_SKIPS_ITSELF
-   :concerns: WORKFLOW_ISSUE
-   :removed_by: Felix-Ruh/agconflo-issues#3
-
-   Where the graph should branch, ``shows.lua`` answers "unclear" without
-   asking when the command broke down.
-
 .. stopgap:: Exit statuses read out of text
    :id: STOPGAP_EXIT_STATUS_FROM_TEXT
    :concerns: WORKFLOW_ISSUE

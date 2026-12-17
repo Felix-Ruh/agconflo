@@ -453,3 +453,85 @@ asked for.
      back.
    - **Only the first such fault reported**, where the validator reports
      every defect at once (``CREQ_RUN_REFUSAL_NAMES_EVERY_DEFECT``).
+
+The requirements ``ARCH_BRANCHES_MEET`` allocates follow, the topology reader
+defined in ``components/topology`` and the run scheduler in ``components/run``.
+
+.. comp_req:: A binding written with either names each source it lists
+   :id: CREQ_READER_READS_EITHER
+   :derived_from: FEAT_BINDING_TAKES_WHICHEVER
+   :allocated_to: COMP_TOPOLOGY_READER
+   :ears_pattern: event
+   :statement: When a binding is written as a table holding either, Topology reader shall read each entry of its array, an instance's name or a table of from and input, as a source of that binding, in order.
+
+   ``DEC_ALTERNATIVES_IN_ONE_BINDING``: ``either`` stands alone in its table,
+   and each entry is written as a binding naming that source alone would be,
+   a router's input as a table of ``from`` and ``input``, both needed. A key
+   beside ``either``, ``each`` and ``first`` among them, fewer than two
+   entries, an entry neither a name nor such a table, and a table lacking one
+   of the two are refused where they are written
+   (``CREQ_READER_FAULT_LOCATED``). Whether the sources are alternatives is
+   the wiring validator's to say (``CREQ_READER_NAMES_UNRESOLVED``).
+
+   Failure modes:
+
+   - **A source read past**, and the node given nothing on that branch's
+     passes.
+   - **The sources read out of order**, and the document written back, and
+     every defect naming them, listing them otherwise than written.
+   - **A key beside either read past**, and a first context or parts the
+     binding seemed to declare silently dropped.
+   - **One entry accepted**, and a binding naming one source written in a
+     second way that means the same.
+
+.. comp_req:: A node is given the context of the one source made on its pass
+   :id: CREQ_SCHEDULER_GIVES_WHICHEVER
+   :derived_from: FEAT_BINDING_TAKES_WHICHEVER
+   :allocated_to: COMP_RUN_SCHEDULER
+   :ears_pattern: event
+   :statement: When a binding names several sources, Run scheduler shall give its instance on each pass the context of the source made on that pass, and none on a pass on which none was made.
+
+   ``DEC_ALTERNATIVES_IN_ONE_BINDING``. Which source was made on a pass is
+   read from the routes the run took, down every router the sources lie
+   under, and the source's own pass is counted among its router's passes on
+   its branches, as an enclosing pass is (``CREQ_SCHEDULER_READS_ENCLOSING_PASS``).
+
+   Failure modes:
+
+   - **A source's context of another pass given**, counted by the binding's
+     passes rather than by its own: plausible, and wrong after the first
+     branch taken out of turn.
+   - **A pass of an inner router counted as the outer one's**, and the
+     wrong attempt's context given beneath a second choice.
+   - **Something given on a pass the router went nowhere**, where the node
+     is to wait as every branch's node does.
+
+.. comp_req:: Sources of one binding that are not alternatives are a defect
+   :id: CREQ_VALIDATOR_REPORTS_SHARED_SOURCES
+   :derived_from: FEAT_ALTERNATIVES_CHECKED
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :ears_pattern: unwanted
+   :statement: If two sources a binding names could be made on one pass or are not under one router or a branch of a router above them would make none of them, then Wiring validator shall report a defect naming that binding and the passes of its sources.
+
+   ``DEC_ALTERNATIVES_IN_ONE_BINDING``. Asked, as whether inputs share a
+   pass is, of a definition carrying no other defect
+   (``CREQ_VALIDATOR_REPORTS_UNPAIRED``); each source is first checked as a
+   binding naming it alone would be. A branch naming no instance needs no
+   source: a route to it goes nowhere. A first context declared beside the
+   sources is reported the same way, as a fault of its own: a binding naming
+   several declares none, and a document cannot write one there, the reader
+   refusing any key beside ``either``.
+
+   Failure modes:
+
+   - **A first context beside the sources passed**, which no document could
+     have written and no rule says what it starts.
+   - **Two sources one branch makes passed**, and the node given one of two
+     contexts by no rule.
+   - **A source made on every pass passed beside one on a branch**, the
+     same fault one level up.
+   - **Sources under two routers side by side passed**, when both can run.
+   - **A branch beneath making none of them passed**, and the node waiting
+     for ever on that branch's passes.
+   - **The defect reported without the binding or the passes**, and the
+     author left to find which source is at fault.

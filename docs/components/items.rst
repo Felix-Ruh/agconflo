@@ -69,6 +69,24 @@ one of its bindings carries (``ARCH_EACH_ITEM``).
    - **A router's instance passed**, and its routes counted as passes of a
      list.
 
+.. comp_req:: A binding naming alternatives taken part by part is a defect
+   :id: CREQ_VALIDATOR_EACH_NOT_OF_ALTERNATIVES
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :derived_from: FEAT_EACH_WIRING_CHECKED
+   :ears_pattern: unwanted
+   :statement: If a binding naming alternatives is taken part by part, then Wiring validator shall report a defect naming that binding.
+
+   ``DEC_EACH_ONCE_OF_A_NODE_OUTPUT``: whichever of its sources was made is
+   not one node's output, and one of them may be a router's input, which is
+   never checked as a list (``DEC_ALTERNATIVES_IN_ONE_BINDING``). A document
+   cannot write both, the reader refusing any key beside ``either``; a
+   definition built in code can.
+
+   Failure modes:
+
+   - **Passed**, and a router's input passed on taken part by part without
+     ever having been checked as a list.
+
 .. comp_req:: Each part of a list taken part by part is given on a pass of its own
    :id: CREQ_SCHEDULER_GIVES_EACH_PART
    :allocated_to: COMP_RUN_SCHEDULER

@@ -1226,7 +1226,7 @@ impl<'a, F> Run<'a, F> {
     /// declaring one made from `source`, the source the caller makes the run's
     /// contexts from; and the identifiers of the arguments and those first
     /// contexts last, against each other and everything they were composed from.
-    // @A run of a defective workflow does not start,IMPL_RUN_REFUSES_DEFECTS,impl,[CREQ_RUN_REFUSES_DEFECTS, CREQ_RUN_REFUSAL_NAMES_EVERY_DEFECT, CREQ_RUN_REFUSES_UNPAIRED],[DEC_RUN_REFUSED_UNLESS_EVERY_INPUT_GIVEN, DEC_PAIRING_IS_WIRING]
+    // @A run of a defective workflow does not start,IMPL_RUN_REFUSES_DEFECTS,impl,[CREQ_RUN_REFUSES_DEFECTS, CREQ_RUN_REFUSAL_NAMES_EVERY_DEFECT, CREQ_RUN_REFUSES_UNPAIRED],[DEC_RUN_REFUSED_UNLESS_EVERY_INPUT_GIVEN, DEC_UNPAIRED_IS_WIRING]
     pub fn start(
         definition: &'a WorkflowDefinition,
         arguments: Arguments,
@@ -1483,9 +1483,10 @@ impl<'a, F> Run<'a, F> {
             return Err(OutputRefusal::NotARouter { instance });
         }
         let entered = |named: &str| {
-            self.definition.instances.iter().any(|consumer| {
-                consumer.name == named && consumer.bindings.iter().any(|b| b.source == instance)
-            })
+            self.definition
+                .instances
+                .iter()
+                .any(|consumer| consumer.name == named && consumer.reads_from(&instance))
         };
         if let Some(named) = route.iter().find(|named| !entered(named)) {
             return Err(OutputRefusal::NoEdgeTo {
@@ -3013,6 +3014,138 @@ fn route_not_a_branch_refused() {
     }
     offered_next.sort();
     assert_eq!(offered_next, ["close", "revise"]);
+}
+
+/// A router `r` given `d`'s output, with `y` taking its input on `yes`, and
+/// `j`, designated, reading `y`'s output or, on `no`, the router's input.
+#[cfg(test)]
+fn meeting() -> WorkflowDefinition {
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("route", &[("draft", "note")], "note").routing(),
+        node_type("Take", &[("seed", "note")], "note"),
+    ];
+    let instances = vec![
+        instance("d", "Src", &[]),
+        instance("r", "route", &[("draft", "d")]).branching(&[("yes", &["y"]), ("no", &["j"])]),
+        instance("y", "Take", &[]).taking("seed", "r", "draft"),
+        instance("j", "Take", &[]).either("seed", &[("y", None), ("r", Some("draft"))]),
+    ];
+    definition(types, instances, &["j"])
+}
+
+#[cfg(test)]
+#[test]
+fn routed_into_an_alternative() {
+    let workflow = meeting();
+    let start = |source: &mut IdSource| {
+        let mut run =
+            Run::<Infallible>::start(&workflow, Arguments::new(), 10, source).expect("sound");
+        assert_eq!(offered(&mut run).instance(), "d");
+        let draft = ctx(source, "note");
+        run.produced(draft.clone()).expect("of the declared type");
+        assert_eq!(offered(&mut run).instance(), "r");
+        (run, draft)
+    };
+
+    // Named the node an edge enters through its second source only: accepted,
+    // and the node is given the router's input.
+    let mut source = IdSource::new();
+    let (mut run, draft) = start(&mut source);
+    run.routed(vec!["j".to_owned()])
+        .expect("an edge out of the router enters j");
+    let next = offered(&mut run);
+    assert_eq!(next.instance(), "j");
+    assert!(next.inputs()[0].1.is(&draft));
+    let result = ctx(&mut source, "note");
+    run.produced(result.clone()).expect("of the declared type");
+    match run.step() {
+        Step::Ended(RunEnding::Completed(made)) => assert!(made.is(&result)),
+        other => panic!("the designated node made its output: {other:?}"),
+    }
+
+    // The other branch: the node is given what `y` made.
+    let mut source = IdSource::new();
+    let (mut run, _) = start(&mut source);
+    run.routed(vec!["y".to_owned()]).expect("a branch");
+    assert_eq!(offered(&mut run).instance(), "y");
+    let made = ctx(&mut source, "note");
+    run.produced(made.clone()).expect("of the declared type");
+    let next = offered(&mut run);
+    assert_eq!(next.instance(), "j");
+    assert!(next.inputs()[0].1.is(&made));
+
+    // Nowhere: the node is given nothing, and the run can go no further.
+    let mut source = IdSource::new();
+    let (mut run, _) = start(&mut source);
+    run.routed(Vec::new()).expect("a router may name nothing");
+    match run.step() {
+        Step::Ended(RunEnding::Quiescent { waiting }) => assert_eq!(waiting, ["y", "j"]),
+        other => panic!("nothing more can activate: {other:?}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn alternative_taken_part_by_part_gives_its_gathering() {
+    // On `yes`, `w` takes `d`'s list part by part; `j` reads what `w` gives
+    // back or, on `no`, the router's input: the gathering, not a part.
+    let types = vec![
+        node_type("Src", &[], "item"),
+        node_type("route", &[("draft", "item")], "item").routing(),
+        node_type("Work", &[("gate", "item"), ("item", "item")], "item"),
+        node_type("Take", &[("seed", "item")], "item"),
+    ];
+    let instances = vec![
+        instance("d", "Src", &[]),
+        instance("r", "route", &[("draft", "d")]).branching(&[("yes", &["w"]), ("no", &["j"])]),
+        instance("w", "Work", &[("item", "d")])
+            .taking("gate", "r", "draft")
+            .each("item"),
+        instance("j", "Take", &[]).either("seed", &[("w", None), ("r", Some("draft"))]),
+    ];
+    let workflow = definition(types, instances, &["j"]);
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let mut source = IdSource::new();
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), None, &mut source).expect("sound");
+    let (mut parts, mut seed) = (Vec::new(), None);
+    let mut made = Some(list(&mut source, 2, "\n"));
+    let ending = loop {
+        match run.step() {
+            Step::Ended(ending) => break ending,
+            Step::Gather(instance) => {
+                assert_eq!(instance, "w");
+                run.gather(&mut source).expect("due");
+            }
+            Step::Activate(activation) => match activation.instance() {
+                "d" => run
+                    .produced(made.take().expect("d runs once"))
+                    .expect("a list"),
+                "r" => run.routed(vec!["w".to_owned()]).expect("a branch"),
+                "w" => {
+                    let output = ctx(&mut source, "item");
+                    parts.push(output.clone());
+                    run.produced(output).expect("a part")
+                }
+                _ => {
+                    seed = Some(activation.inputs()[0].1.clone());
+                    run.produced(ctx(&mut source, "item")).expect("declared")
+                }
+            },
+        }
+    };
+    assert!(matches!(ending, RunEnding::Completed(_)), "{ending:?}");
+    let seed = seed.expect("j ran");
+    assert_eq!(parts.len(), 2);
+    assert_eq!(
+        seed.parts().len(),
+        2,
+        "j is given the gathering of w's parts"
+    );
+    for (part, output) in seed.parts().iter().zip(&parts) {
+        assert!(part.is(output));
+    }
 }
 
 /// A review loop with a branch beside it: `d` drafts from a brief and what the

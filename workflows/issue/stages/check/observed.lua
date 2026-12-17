@@ -1,10 +1,6 @@
 local given, host = ...
 local ask = require('ask')
 
-if given.usable:render() ~= "yes" then
-  return host.text(host.output, "the command broke down before it could show anything")
-end
-
 return ask.step(host, {
   form = "line",
   facts = {

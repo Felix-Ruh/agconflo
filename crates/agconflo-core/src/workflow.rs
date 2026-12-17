@@ -88,6 +88,35 @@ pub struct Binding {
     /// time, the instance running once for each part.
     // @A binding taking what it carries part by part,TRACE_WORKFLOW_EACH,trace,[],[DEC_EACH_DECLARED_ON_THE_BINDING]
     pub each: bool,
+    /// The sources after the first, `source` and `input`, when the binding names
+    /// several and carries whichever of them was made on a pass; empty otherwise.
+    // @A binding naming alternative sources,TRACE_WORKFLOW_ALTERNATIVES,trace,[],[DEC_ALTERNATIVES_IN_ONE_BINDING]
+    pub alternatives: Vec<Source>,
+}
+
+/// One source a binding names among several: an instance whose output it carries,
+/// or whose input when `input` names one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Source {
+    /// The instance.
+    pub instance: String,
+    /// The input of that instance it carries, when it takes one of a router's
+    /// inputs rather than the instance's output.
+    pub input: Option<String>,
+}
+
+impl Binding {
+    /// Every source the binding names, each an instance and the input of it
+    /// taken, if any: `source` and `input` first, then the alternatives in order.
+    pub fn sources(&self) -> Vec<(&str, Option<&str>)> {
+        std::iter::once((self.source.as_str(), self.input.as_deref()))
+            .chain(
+                self.alternatives.iter().map(|alternative| {
+                    (alternative.instance.as_str(), alternative.input.as_deref())
+                }),
+            )
+            .collect()
+    }
 }
 
 /// One branch a router's instance declares: its name, and the instances a
@@ -118,6 +147,17 @@ pub struct NodeInstance {
     /// The branches a router's instance declares, in the order the workflow
     /// lists them, or none.
     pub branches: Vec<Branch>,
+}
+
+impl NodeInstance {
+    /// Whether a binding of this instance names `source` among its sources: an
+    /// edge from `source` enters it.
+    // @An edge from any source a binding names,TRACE_WORKFLOW_READS_FROM,trace,[],[DEC_ALTERNATIVES_IN_ONE_BINDING]
+    pub fn reads_from(&self, source: &str) -> bool {
+        self.bindings
+            .iter()
+            .any(|binding| binding.sources().iter().any(|(named, _)| *named == source))
+    }
 }
 
 /// A workflow definition: the node types it carries, the instances wired into
@@ -215,6 +255,7 @@ pub(crate) fn instance(name: &str, node_type: &str, bindings: &[(&str, &str)]) -
                 input: None,
                 first: None,
                 each: false,
+                alternatives: Vec::new(),
             })
             .collect(),
         calls: Vec::new(),
@@ -233,6 +274,7 @@ impl NodeInstance {
             input: Some(input.to_owned()),
             first: None,
             each: false,
+            alternatives: Vec::new(),
         });
         self
     }
@@ -258,6 +300,25 @@ impl NodeInstance {
             .find(|binding| binding.parameter == parameter)
             .expect("a binding the instance has takes its parts");
         binding.each = true;
+        self
+    }
+
+    /// The same instance, also binding `parameter` to `sources`, each an instance
+    /// and the input of it taken, if any, as alternatives. Panics on none.
+    pub(crate) fn either(mut self, parameter: &str, sources: &[(&str, Option<&str>)]) -> Self {
+        let mut sources = sources.iter().map(|&(instance, input)| Source {
+            instance: instance.to_owned(),
+            input: input.map(str::to_owned),
+        });
+        let first = sources.next().expect("a binding names at least one source");
+        self.bindings.push(Binding {
+            parameter: parameter.to_owned(),
+            source: first.instance,
+            input: first.input,
+            first: None,
+            each: false,
+            alternatives: sources.collect(),
+        });
         self
     }
 
