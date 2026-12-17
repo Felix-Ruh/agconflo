@@ -26,8 +26,8 @@ use crate::run::{
 use crate::workflow::WorkflowDefinition;
 
 /// The version of the record this module writes, and the only one it reads.
-// @Records at version 10,TRACE_RECORD_VERSION,trace,[],[DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_THE_MODEL, DEC_NO_BUDGET_RECORDED, DEC_RECORD_HOLDS_REASONING_AND_TIME]
-const VERSION: &str = "10";
+// @Records at version 11,TRACE_RECORD_VERSION,trace,[],[DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_THE_MODEL, DEC_NO_BUDGET_RECORDED, DEC_RECORD_HOLDS_REASONING_AND_TIME, DEC_RECORD_HOLDS_GATHERINGS]
+const VERSION: &str = "11";
 
 /// What a record says of a source that has issued every identifier it has.
 const EXHAUSTED: &str = "exhausted";
@@ -111,6 +111,9 @@ pub enum Divergence {
     },
     /// The run refused the recorded report, for the reason it gives.
     Refused(OutputRefusal),
+    /// The recorded composition is not the one the run gathers there: another
+    /// type, separator or parts, or an identifier the run holds.
+    GatheredOtherwise,
 }
 
 /// Text that cannot be resumed as a run's record, and where in it: a line and
@@ -266,6 +269,9 @@ impl fmt::Display for Divergence {
                 write!(f, "it was given {recorded:?} and the run gives {offered:?}")
             }
             Self::Refused(refusal) => write!(f, "the run refuses it: {refusal}"),
+            Self::GatheredOtherwise => {
+                f.write_str("the run gathers the outputs of its parts otherwise there")
+            }
         }
     }
 }
@@ -459,11 +465,19 @@ impl<'a, F> Run<'a, F> {
                 instance: recorded.instance.clone(),
                 divergence,
             };
+            // A gathering is no activation's: it is taken where the run hands it over.
+            if let Happened::Gathered(context) = &recorded.what {
+                run.regather(&recorded.instance, &read.contexts[context])
+                    .map_err(diverged)?;
+                replayed += 1;
+                continue;
+            }
             let activation = run
                 .reached(&recorded.instance, recorded.performing.as_deref())
                 .map_err(diverged)?;
 
             match &recorded.what {
+                Happened::Gathered(_) => unreachable!("a gathering is taken above"),
                 Happened::Output { inputs, .. } | Happened::Routed { inputs, .. } => {
                     let mut offered: Vec<(String, ContextId)> = activation
                         .inputs()
@@ -641,7 +655,29 @@ impl<F> Run<'_, F> {
             Step::Activate(activation) => Err(Divergence::OtherOffered {
                 offered: activation.instance().to_owned(),
             }),
+            Step::Gather(instance) => Err(Divergence::OtherOffered { offered: instance }),
             Step::Ended(_) => Err(Divergence::NothingOffered),
+        }
+    }
+
+    /// The recorded composition `recorded` taken as the gathering of `instance` the next step
+    /// hands over, or how the run disagrees.
+    // @A recorded gathering taken only where the run gathers exactly it,IMPL_RECORD_REGATHERED,impl,[CREQ_RECORD_HOLDS_GATHERINGS],[DEC_RECORD_HOLDS_GATHERINGS]
+    fn regather(&mut self, instance: &str, recorded: &Context) -> Result<(), Divergence> {
+        match self.step() {
+            Step::Gather(gathering) if gathering == instance => {}
+            Step::Gather(offered) => return Err(Divergence::OtherOffered { offered }),
+            Step::Activate(activation) => {
+                return Err(Divergence::OtherOffered {
+                    offered: activation.instance().to_owned(),
+                });
+            }
+            Step::Ended(_) => return Err(Divergence::NothingOffered),
+        }
+        if self.regathered(instance, recorded) {
+            Ok(())
+        } else {
+            Err(Divergence::GatheredOtherwise)
         }
     }
 }
@@ -742,6 +778,11 @@ fn written_event(event: &Event) -> Table {
             entry["instance"] = value(instance);
             entry["call"] = value(written_call(call));
         }
+        // @A gathering written as its instance and its composition,IMPL_RECORD_GATHERINGS,impl,[CREQ_RECORD_HOLDS_GATHERINGS],[DEC_RECORD_HOLDS_GATHERINGS]
+        Event::Gathered { instance, output } => {
+            entry["instance"] = value(instance);
+            entry["gathered"] = value(id(output));
+        }
         // @Activations spent elsewhere written with their place,IMPL_RECORD_ELSEWHERE,impl,[CREQ_RECORD_HOLDS_ELSEWHERE],[DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION]
         Event::Elsewhere {
             instance,
@@ -824,6 +865,9 @@ enum Happened {
     Call(Call),
     /// Activations spent elsewhere, and the place named for them.
     Elsewhere { activations: usize, place: String },
+    /// The composition of the outputs of every part of a pass, taken as the
+    /// instance's output for it.
+    Gathered(ContextId),
 }
 
 /// One context as the record writes it, before it is made.
@@ -1119,6 +1163,9 @@ impl<'t> Reading<'t> {
         } else if let Some(written) = event.get("call") {
             self.only(event, &["event", at], &["instance", "performing", "call"])?;
             Happened::Call(self.call(written, &["event", at, "call"], known, contexts)?)
+        } else if let Some(gathered) = event.get("gathered") {
+            self.only(event, &["event", at], &["instance", "gathered"])?;
+            Happened::Gathered(known(gathered, &["event", at, "gathered"])?)
         } else if let Some(written) = event.get("elsewhere") {
             self.only(
                 event,
@@ -1615,6 +1662,7 @@ fn drive(
         each(run.record(source), answered.len());
         match run.step() {
             Step::Ended(end) => return (answered, ending(&end)),
+            Step::Gather(_) => run.gather(source).expect("a fresh source issues"),
             Step::Activate(activation) => {
                 each(run.record(source), answered.len());
                 let output = answer(source, &activation);
@@ -3504,4 +3552,183 @@ proptest! {
         prop_assert_eq!(exchange.milliseconds(), Some(milliseconds));
         prop_assert_eq!(resumed.record(&again), text, "written again byte for byte");
     }
+}
+
+// --- an instance run once for each part ----------------------------------------
+
+/// `split` making a list of `item`s and `work`, designated, taking it part by
+/// part.
+#[cfg(test)]
+fn each_flow() -> WorkflowDefinition {
+    let types = vec![
+        node_type("Src", &[], "item"),
+        node_type("Work", &[("item", "item")], "done"),
+    ];
+    let instances = vec![
+        instance("split", "Src", &[]),
+        instance("work", "Work", &[("item", "split")]).each("item"),
+    ];
+    definition(types, instances, &["work"])
+}
+
+/// Drive a run of [`each_flow`] to its ending, `split` making three items, and
+/// hand `each` a record before every step: how many activations of `work` it
+/// performed and its result.
+#[cfg(test)]
+fn drive_each_flow(
+    run: &mut Run<'_, ()>,
+    source: &mut IdSource,
+    each: &mut dyn FnMut(String),
+) -> (usize, Context) {
+    let mut performed = 0;
+    loop {
+        each(run.record(source));
+        match run.step() {
+            Step::Ended(crate::RunEnding::Completed(result)) => return (performed, result),
+            Step::Ended(other) => panic!("the run completes: {other:?}"),
+            Step::Gather(_) => run.gather(source).expect("a gathering is due"),
+            Step::Activate(activation) => {
+                let output = match activation.instance() {
+                    "split" => {
+                        let parts: Vec<Context> = (0..3)
+                            .map(|k| {
+                                Context::text(source, context_type("item"), format!("i{k}"))
+                                    .expect("issues")
+                            })
+                            .collect();
+                        Context::compose(source, context_type("item"), &parts, "; ")
+                            .expect("issues")
+                    }
+                    _ => {
+                        performed += 1;
+                        Context::text(source, context_type("done"), "d").expect("issues")
+                    }
+                };
+                run.produced(output).expect("declared");
+            }
+        }
+    }
+}
+
+/// The record of [`each_flow`] run to completion, and its result.
+#[cfg(test)]
+fn each_flow_completed() -> (String, Context) {
+    let workflow = each_flow();
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(&workflow, Arguments::new(), None, &mut source).expect("sound");
+    let (_, result) = drive_each_flow(&mut run, &mut source, &mut |_| {});
+    (run.record(&source), result)
+}
+
+#[cfg(test)]
+#[test]
+fn gathering_recorded_and_resumed() {
+    let workflow = each_flow();
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(&workflow, Arguments::new(), None, &mut source).expect("sound");
+    let mut records = Vec::new();
+    let (performed, result) =
+        drive_each_flow(&mut run, &mut source, &mut |record| records.push(record));
+    assert_eq!(performed, 3);
+
+    // The gathering is written as an event of its own naming the composition.
+    let finished = run.record(&source);
+    let document: toml_edit::DocumentMut = finished.parse().expect("TOML");
+    let events = document["event"].as_array_of_tables().expect("events");
+    let gathered: Vec<(&str, &str)> = events
+        .iter()
+        .filter_map(|event| {
+            Some((
+                event.get("instance")?.as_str()?,
+                event.get("gathered")?.as_str()?,
+            ))
+        })
+        .collect();
+    let id = result.id().value().to_string();
+    assert_eq!(gathered, [("work", id.as_str())]);
+
+    // Resumed from every record: what is left is performed, never more, and a
+    // record holding the gathering gives back the very composition.
+    for record in &records {
+        let done = record.matches("\noutput = ").count().saturating_sub(1);
+        let (mut resumed, mut again) = Run::<()>::resume(&workflow, record)
+            .unwrap_or_else(|refusal| panic!("{refusal}\n{record}"));
+        let (rest, resumed_result) = drive_each_flow(&mut resumed, &mut again, &mut |_| {});
+        assert_eq!(rest, 3 - done, "after {done} parts\n{record}");
+        assert_eq!(resumed_result.parts().len(), 3);
+        if record.contains("gathered = ") {
+            assert_eq!(resumed_result.id(), result.id());
+        }
+    }
+    let (mut resumed, _) = Run::<()>::resume(&workflow, &finished).expect("it resumes");
+    assert!(
+        matches!(resumed.step(), Step::Ended(crate::RunEnding::Completed(made)) if made.id() == result.id())
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn gathering_otherwise_refused() {
+    let workflow = each_flow();
+    let (record, result) = each_flow_completed();
+    let id = result.id().value().to_string();
+    let refused = |changed: &str| match Run::<()>::resume(&workflow, changed) {
+        Err(ResumeRefusal::Diverged {
+            report,
+            instance,
+            divergence,
+        }) => (report, instance, divergence),
+        other => panic!(
+            "expected the record refused as diverged, got {:?}",
+            other.map(|_| ())
+        ),
+    };
+
+    // The composition's parts in another order, joined otherwise, or of
+    // another type: not what the run gathers there, which is report 4.
+    let document: toml_edit::DocumentMut = record.parse().expect("TOML");
+    let parts = document["context"][id.as_str()]["parts"]
+        .as_array()
+        .expect("a composition's parts")
+        .iter()
+        .map(|part| part.as_str().expect("a number").to_owned())
+        .collect::<Vec<_>>();
+    let mut reordered = document.clone();
+    let swapped: toml_edit::Array = [&parts[1], &parts[0], &parts[2]]
+        .into_iter()
+        .map(String::as_str)
+        .collect();
+    reordered["context"][id.as_str()]["parts"] = toml_edit::value(swapped);
+    let mut joined = document.clone();
+    joined["context"][id.as_str()]["separator"] = toml_edit::value(", ");
+    let mut retyped = document.clone();
+    retyped["context"][id.as_str()]["type"] = toml_edit::value("item");
+    for changed in [reordered, joined, retyped] {
+        assert_eq!(
+            refused(&changed.to_string()),
+            (4, "work".to_owned(), Divergence::GatheredOtherwise)
+        );
+    }
+
+    // A gathering recorded where the run offers an activation: with the last
+    // part's output taken out, the gathering stands where that part is offered.
+    let mut events: Vec<&str> = record.split("[[event]]").collect();
+    assert_eq!(events.len(), 6, "split, three parts and the gathering");
+    events.remove(4);
+    let early = events.join("[[event]]");
+    assert_eq!(
+        refused(&early),
+        (
+            3,
+            "work".to_owned(),
+            Divergence::OtherOffered {
+                offered: "work".to_owned()
+            }
+        )
+    );
+    assert!(
+        Divergence::GatheredOtherwise
+            .to_string()
+            .contains("gathers the outputs of its parts otherwise"),
+    );
 }

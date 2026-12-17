@@ -7,9 +7,9 @@ use std::fmt;
 use std::marker::PhantomData;
 
 use crate::defect::WiringDefect;
-use crate::scheduler::{Activation, Passes, next_activation};
+use crate::scheduler::{Activation, Gathering, Passes, next_activation, next_gathering};
 use crate::workflow::{Branch, NodeType, WorkflowDefinition};
-use crate::{Context, ContextId, ContextType, IdSource, validate_wiring};
+use crate::{Context, ContextId, ContextType, IdSource, SourceExhausted, validate_wiring};
 
 /// The contexts a run is given when it starts, each addressed by the instance
 /// and the parameter it fills. Every argument supplied is kept, a second one
@@ -500,6 +500,29 @@ pub enum OutputRefusal {
         /// The branches its instance declares.
         branches: Vec<Branch>,
     },
+    /// An instance takes the output part by part, and it is a text, which has
+    /// no part.
+    // @An output taken part by part that is no list of its parameter's type refused,TRACE_RUN_NOT_A_LIST,trace,[],[DEC_EACH_TAKES_PARTS_OF_ITS_TYPE]
+    NotAList {
+        /// The instance the output was reported for.
+        instance: String,
+        /// The instance taking it part by part.
+        reader: String,
+        /// The parameter of that instance it fills.
+        parameter: String,
+    },
+    /// An instance takes the output part by part, and it holds a part of
+    /// another type than that instance's parameter.
+    PartNotOfItsType {
+        /// The instance the output was reported for.
+        instance: String,
+        /// The instance taking it part by part.
+        reader: String,
+        /// The parameter of that instance it fills.
+        parameter: String,
+        /// The first part of another type.
+        part: ContextId,
+    },
 }
 
 impl fmt::Display for OutputRefusal {
@@ -554,6 +577,23 @@ impl fmt::Display for OutputRefusal {
                     declared.join("; ")
                 )
             }
+            Self::NotAList {
+                instance,
+                reader,
+                parameter,
+            } => write!(
+                f,
+                "{instance} was reported producing a text, which {reader} takes part by part for {parameter} and which has no part: a list is a composition of its items"
+            ),
+            Self::PartNotOfItsType {
+                instance,
+                reader,
+                parameter,
+                part: id,
+            } => write!(
+                f,
+                "{instance} was reported producing a list holding {id:?}, which is not of the type {reader} takes part by part for {parameter}"
+            ),
         }
     }
 }
@@ -1034,14 +1074,40 @@ pub enum RunEnding<F> {
     },
 }
 
-/// What a run has for its caller: one activation to perform, or its ending.
+/// What a run has for its caller: one activation to perform, a gathering to
+/// compose, or its ending.
 #[derive(Clone, Debug)]
 pub enum Step<F> {
     /// Perform this activation and report back with [`Run::produced`].
     Activate(Activation),
+    /// Compose, with [`Run::gather`], the outputs of every part of a pass of
+    /// this instance, which takes a binding part by part.
+    // @A gathering handed to the caller to compose,TRACE_RUN_STEP_GATHER,trace,[],[DEC_GATHERING_COMPOSED_BY_THE_CALLER]
+    Gather(String),
     /// The run is over, and this is how.
     Ended(RunEnding<F>),
 }
+
+/// Why [`Run::gather`] composed nothing. The run is as it was.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum GatherRefusal {
+    /// No gathering was due: the run offers an activation or its ending next.
+    NothingDue,
+    /// The identifier source lent had issued every identifier it has.
+    SourceExhausted,
+}
+
+impl fmt::Display for GatherRefusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NothingDue => f.write_str("no gathering is due"),
+            Self::SourceExhausted => SourceExhausted.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for GatherRefusal {}
 
 /// A run's state as its record writes it: everything it was started with and
 /// everything it has accepted since, and nothing that can be derived from those.
@@ -1089,6 +1155,9 @@ pub(crate) enum Event {
         activation: Activation,
         route: Vec<String>,
     },
+    /// The outputs of every part of a pass of `instance`, composed as its
+    /// output for that pass.
+    Gathered { instance: String, output: Context },
     /// Activations the caller spent elsewhere for the activation for
     /// `instance` performing `call`, or its own when `call` is `None`, and the
     /// place the caller named for them.
@@ -1228,14 +1297,10 @@ impl<'a, F> Run<'a, F> {
         })
     }
 
-    /// The next activation to perform, or the run's ending: completion asked
-    /// first, then the budget, then a call accepted since the last step, then the
-    /// scheduler. Asked again before an outcome is reported, it hands back the
-    /// activation it is already holding, so the budget is spent once per
-    /// activation. A call found with the budget spent is not offered, and the run
-    /// ends as over budget. Each activation offered is numbered with the count
-    /// of activations spent once it is counted.
-    // @Completion then the budget then a call then quiescence,IMPL_RUN_STEP,impl,[CREQ_RUN_COMPLETES, CREQ_RUN_STOPS_AT_BUDGET, CREQ_RUN_UNCOUNTED_WITHOUT_A_BUDGET, CREQ_RUN_ENDS_QUIESCENT, CREQ_RUN_CALL_OFFERED, CREQ_RUN_NUMBERS_ACTIVATIONS],[DEC_CALL_IS_AN_ACTIVATION, DEC_INVOKED_RECORD_BESIDE_ITS_STEP, DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT]
+    /// What the caller does next, asked in order: completion, the outstanding activation again, a
+    /// gathering due unless a call waits, over budget, the call, the scheduler's next activation, or
+    /// quiescence. An activation is counted and numbered once when first offered; a gathering never.
+    // @Completion then a gathering then the budget then a call then quiescence,IMPL_RUN_STEP,impl,[CREQ_RUN_COMPLETES, CREQ_RUN_STOPS_AT_BUDGET, CREQ_RUN_UNCOUNTED_WITHOUT_A_BUDGET, CREQ_RUN_ENDS_QUIESCENT, CREQ_RUN_CALL_OFFERED, CREQ_RUN_NUMBERS_ACTIVATIONS, CREQ_RUN_GATHERS, CREQ_RUN_GATHERING_UNCOUNTED],[DEC_CALL_IS_AN_ACTIVATION, DEC_INVOKED_RECORD_BESIDE_ITS_STEP, DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT, DEC_GATHERING_UNCOUNTED]
     pub fn step(&mut self) -> Step<F> {
         if let Some(result) = self.result() {
             return Step::Ended(RunEnding::Completed(result));
@@ -1243,6 +1308,12 @@ impl<'a, F> Run<'a, F> {
 
         if let Some(outstanding) = &self.outstanding {
             return Step::Activate(outstanding.activation.clone());
+        }
+
+        if self.called.is_none()
+            && let Some(gathering) = self.gathering()
+        {
+            return Step::Gather(gathering.instance);
         }
 
         if let Some(budget) = self.budget.filter(|&budget| self.activations >= budget) {
@@ -1280,6 +1351,66 @@ impl<'a, F> Run<'a, F> {
             instance: outstanding.activation.instance().to_owned(),
             failure,
         })
+    }
+
+    /// Compose, from `source`, the outputs of every part of the pass the gathering due is of, in
+    /// the parts' order, under its instance's declared output type and joined as its list was, and
+    /// take the composition as that instance's output for the pass. Refused, with nothing taken.
+    // @A gathering composed from the caller's source and taken,IMPL_RUN_GATHER,impl,[CREQ_RUN_GATHERS],[DEC_GATHERING_COMPOSED_BY_THE_CALLER, DEC_GATHERED_WITH_THE_LIST_SEPARATOR]
+    pub fn gather(&mut self, source: &mut IdSource) -> Result<(), GatherRefusal> {
+        let gathering = self
+            .gathering()
+            .filter(|_| self.outstanding.is_none() && self.called.is_none())
+            .ok_or(GatherRefusal::NothingDue)?;
+        let composed = Context::compose(
+            source,
+            gathering.output.clone(),
+            &gathering.parts,
+            &gathering.separator,
+        )
+        .map_err(|_| GatherRefusal::SourceExhausted)?;
+        self.take_gathered(gathering.instance, composed);
+        Ok(())
+    }
+
+    /// Take `recorded` as the gathering due of `instance`, when it is exactly what
+    /// [`Run::gather`] would compose: of the declared type, joined as the list was, its parts the
+    /// very outputs in order, and an identifier the run does not hold. `false`, nothing taken.
+    pub(crate) fn regathered(&mut self, instance: &str, recorded: &Context) -> bool {
+        let Some(gathering) = self
+            .gathering()
+            .filter(|gathering| gathering.instance == instance)
+        else {
+            return false;
+        };
+        let same = recorded.declared_type() == &gathering.output
+            && recorded.separator() == Some(gathering.separator.as_str())
+            && recorded.parts().len() == gathering.parts.len()
+            && recorded
+                .parts()
+                .iter()
+                .zip(&gathering.parts)
+                .all(|(part, made)| part.is(made))
+            && !self.holds(recorded.id());
+        if same {
+            self.take_gathered(gathering.instance, recorded.clone());
+        }
+        same
+    }
+
+    /// The gathering due next, if one is.
+    fn gathering(&self) -> Option<Gathering> {
+        next_gathering(self.definition, &self.arguments, &self.passes)
+    }
+
+    /// `composed` held and taken as the next pass of `instance`, and logged.
+    fn take_gathered(&mut self, instance: String, composed: Context) {
+        self.held.insert(composed.id(), composed.clone());
+        self.passes.gathered(&instance, &composed);
+        self.log.push(Event::Gathered {
+            instance,
+            output: composed,
+        });
     }
 
     /// Report activations the caller spent elsewhere for the outstanding
@@ -1425,6 +1556,51 @@ impl<'a, F> Run<'a, F> {
         })
     }
 
+    /// The refusal of `output`, an output of `instance`, for the first instance taking it part by
+    /// part: a text, or a composition with a part of another type than that parameter's. `None`
+    /// when nothing takes it so, it is such a list, or `instance` gives parts its gathering joins.
+    fn not_a_list(&self, instance: &str, output: &Context) -> Option<OutputRefusal> {
+        let gives_parts = self
+            .definition
+            .instances
+            .iter()
+            .any(|own| own.name == instance && own.bindings.iter().any(|binding| binding.each));
+        if gives_parts {
+            return None;
+        }
+        self.definition.instances.iter().find_map(|reader| {
+            let binding = reader
+                .bindings
+                .iter()
+                .find(|b| b.each && b.input.is_none() && b.source == instance)?;
+            let declared = self
+                .definition
+                .node_types
+                .iter()
+                .find(|declared| declared.name == reader.node_type)?
+                .required
+                .iter()
+                .find(|parameter| parameter.name == binding.parameter)?;
+            if output.separator().is_none() {
+                return Some(OutputRefusal::NotAList {
+                    instance: instance.to_owned(),
+                    reader: reader.name.clone(),
+                    parameter: binding.parameter.clone(),
+                });
+            }
+            output
+                .parts()
+                .iter()
+                .find(|part| part.declared_type() != &declared.context_type)
+                .map(|part| OutputRefusal::PartNotOfItsType {
+                    instance: instance.to_owned(),
+                    reader: reader.name.clone(),
+                    parameter: binding.parameter.clone(),
+                    part: part.id(),
+                })
+        })
+    }
+
     /// An output checked and accepted.
     fn accept(&mut self, context: Context) -> Result<(), OutputRefusal> {
         let outstanding = self
@@ -1446,6 +1622,12 @@ impl<'a, F> Run<'a, F> {
                 declared: declared.clone(),
                 reported: context.declared_type().clone(),
             });
+        }
+        // @An output taken part by part checked as a list of its reader's type,IMPL_RUN_NOT_A_LIST,impl,[CREQ_RUN_REFUSES_NOT_A_LIST],[DEC_EACH_TAKES_PARTS_OF_ITS_TYPE]
+        if activation.call().is_none()
+            && let Some(refusal) = self.not_a_list(&instance, &context)
+        {
+            return Err(refusal);
         }
 
         let held_by_the_caller = self
@@ -1745,6 +1927,7 @@ fn drive(
     loop {
         match run.step() {
             Step::Ended(ending) => return (ending, activated),
+            Step::Gather(_) => run.gather(source).expect("a fresh source issues"),
             Step::Activate(activation) => {
                 // A router makes no context: it is driven by naming nowhere.
                 match activation.output() {
@@ -2086,6 +2269,7 @@ proptest! {
         let mut activations = 0;
         loop {
             match run.step() {
+                Step::Gather(instance) => unreachable!("no binding here is taken part by part, and {instance} gathers"),
                 Step::Ended(_) => break,
                 Step::Activate(activation) => {
                     activations += 1;
@@ -2233,6 +2417,9 @@ fn first_context_declared_comes_first() {
     let mut first = None;
     loop {
         match run.step() {
+            Step::Gather(instance) => {
+                unreachable!("no binding here is taken part by part, and {instance} gathers")
+            }
             Step::Activate(activation) => {
                 if activation.instance() == "e" && first.is_none() {
                     first = Some(activation.inputs()[0].1.clone());
@@ -2502,6 +2689,9 @@ fn passes(
     let mut passes = Vec::new();
     loop {
         match run.step() {
+            Step::Gather(instance) => {
+                unreachable!("no binding here is taken part by part, and {instance} gathers")
+            }
             Step::Activate(activation) => {
                 let declared = activation
                     .output()
@@ -2917,6 +3107,9 @@ fn continue_loop(
             return (seen, Some(record), source, made_from);
         }
         match run.step() {
+            Step::Gather(instance) => {
+                unreachable!("no binding here is taken part by part, and {instance} gathers")
+            }
             Step::Ended(_) => return (seen, None, source, made_from),
             Step::Activate(activation) => {
                 let instance = activation.instance().to_owned();
@@ -3141,6 +3334,9 @@ fn inputs_given_where_nothing_binds() {
     let mut given = Vec::new();
     loop {
         match run.step() {
+            Step::Gather(instance) => {
+                unreachable!("no binding here is taken part by part, and {instance} gathers")
+            }
             Step::Activate(activation) => {
                 let inputs: Vec<(String, ContextId)> = activation
                     .inputs()
@@ -3299,6 +3495,9 @@ fn signature_filled_exactly_starts() {
     let mut seen = Vec::new();
     loop {
         match run.step() {
+            Step::Gather(instance) => {
+                unreachable!("no binding here is taken part by part, and {instance} gathers")
+            }
             Step::Ended(ending) => {
                 assert!(matches!(ending, RunEnding::Completed(_)), "{ending:?}");
                 break;
@@ -3421,6 +3620,9 @@ fn failure_with_no_activation_is_refused() {
 #[cfg(test)]
 fn offered<F: fmt::Debug>(run: &mut Run<'_, F>) -> Activation {
     match run.step() {
+        Step::Gather(instance) => {
+            unreachable!("no binding here is taken part by part, and {instance} gathers")
+        }
         Step::Activate(activation) => activation,
         Step::Ended(ending) => panic!("expected an activation, the run ended: {ending:?}"),
     }
@@ -4535,6 +4737,7 @@ proptest! {
         let mut made: HashMap<String, usize> = HashMap::new();
         let ending = loop {
             match run.step() {
+                Step::Gather(instance) => unreachable!("no binding here is taken part by part, and {instance} gathers"),
                 Step::Ended(ending) => break ending,
                 Step::Activate(activation) => {
                     let key = (activation.instance().to_owned(), activation.call().map(str::to_owned));
@@ -4772,4 +4975,474 @@ fn over_budget_elsewhere() {
         Ok(RunEnding::BudgetExceeded { budget }) => assert_eq!(budget, 7),
         other => panic!("a budget run out elsewhere ends the run over its budget: {other:?}"),
     }
+}
+
+// --- an instance run once for each part ----------------------------------------
+
+/// `split` making a list of `item`s, `seed` a note, `work` taking the list part
+/// by part beside the note, and `after`, designated, reading what `work` gives
+/// back.
+#[cfg(test)]
+fn each_workflow() -> WorkflowDefinition {
+    let types = vec![
+        node_type("Src", &[], "item"),
+        node_type("Note", &[], "note"),
+        node_type("Work", &[("item", "item"), ("brief", "note")], "done"),
+        node_type("After", &[("all", "done")], "done"),
+    ];
+    let instances = vec![
+        instance("split", "Src", &[]),
+        instance("seed", "Note", &[]),
+        instance("work", "Work", &[("item", "split"), ("brief", "seed")]).each("item"),
+        instance("after", "After", &[("all", "work")]),
+    ];
+    definition(types, instances, &["after"])
+}
+
+/// A list of `count` texts of type `item`, joined by `separator`.
+#[cfg(test)]
+fn list(source: &mut IdSource, count: usize, separator: &str) -> Context {
+    let parts: Vec<Context> = (0..count)
+        .map(|k| {
+            Context::text(source, context_type("item"), format!("item {k}"))
+                .expect("a fresh source issues")
+        })
+        .collect();
+    Context::compose(source, context_type("item"), &parts, separator)
+        .expect("a fresh source issues")
+}
+
+/// How a run of [`each_workflow`] went: what each activation of `work` was
+/// given for `item` with its number and its output, the instances gathered, what
+/// `after` was given, the ending and the activations spent.
+#[cfg(test)]
+struct EachRun {
+    given: Vec<(Context, usize, Context)>,
+    gathered: Vec<String>,
+    after: Option<Context>,
+    ending: RunEnding<Infallible>,
+    spent: usize,
+}
+
+/// Drive [`each_workflow`] to its ending with `made` as the list, answering
+/// every other activation with a fresh output and gathering when asked.
+#[cfg(test)]
+fn drive_each(made: Context, budget: Option<usize>, source: &mut IdSource) -> EachRun {
+    let workflow = each_workflow();
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), budget, source).expect("sound");
+    let (mut given, mut gathered, mut after) = (Vec::new(), Vec::new(), None);
+    let mut made = Some(made);
+    loop {
+        match run.step() {
+            Step::Ended(ending) => {
+                let spent = run.recorded().spent;
+                return EachRun {
+                    given,
+                    gathered,
+                    after,
+                    ending,
+                    spent,
+                };
+            }
+            Step::Gather(instance) => {
+                gathered.push(instance);
+                run.gather(source)
+                    .expect("a gathering was just handed over");
+            }
+            Step::Activate(activation) => {
+                let output = match activation.instance() {
+                    "split" => made.take().expect("split runs once"),
+                    "work" => {
+                        let output = ctx(source, "done");
+                        let item = activation.inputs()[0].1.clone();
+                        given.push((item, activation.number(), output.clone()));
+                        output
+                    }
+                    "after" => {
+                        after = Some(activation.inputs()[0].1.clone());
+                        ctx(source, "done")
+                    }
+                    _ => ctx(source, "note"),
+                };
+                run.produced(output)
+                    .expect("an output of the declared type");
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn each_part_activates_once() {
+    let mut source = IdSource::new();
+    let made = list(&mut source, 3, " | ");
+    let parts = made.parts().to_vec();
+    let run = drive_each(made, None, &mut source);
+
+    // One activation for each part, given that part alone and in order, each
+    // numbered as any activation is; one gathering, numbered by nothing, so
+    // `after` is the sixth.
+    assert_eq!(run.given.len(), 3);
+    for (k, (item, _, _)) in run.given.iter().enumerate() {
+        assert!(item.is(&parts[k]), "part {k} is given on a pass of its own");
+    }
+    let numbers: Vec<usize> = run.given.iter().map(|(_, number, _)| *number).collect();
+    assert_eq!(numbers, [3, 4, 5], "split and seed come first");
+    assert_eq!(run.gathered, ["work"]);
+    assert_eq!(run.spent, 6);
+    assert!(
+        matches!(run.ending, RunEnding::Completed(_)),
+        "{:?}",
+        run.ending
+    );
+
+    // `after` was given the outputs composed in the parts' order, joined as
+    // the list was, under the type `work` declares.
+    let composed = run.after.expect("after ran");
+    assert_eq!(composed.declared_type().as_str(), "done");
+    assert_eq!(composed.separator(), Some(" | "));
+    let outputs: Vec<&Context> = run.given.iter().map(|(_, _, output)| output).collect();
+    assert_eq!(composed.parts().len(), outputs.len());
+    for (part, output) in composed.parts().iter().zip(outputs) {
+        assert!(part.is(output));
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn empty_list_gathers_without_activation() {
+    let mut source = IdSource::new();
+    let made = list(&mut source, 0, ", ");
+    let run = drive_each(made, None, &mut source);
+    assert!(run.given.is_empty(), "no part, no activation");
+    assert_eq!(run.gathered, ["work"]);
+    assert!(
+        matches!(run.ending, RunEnding::Completed(_)),
+        "{:?}",
+        run.ending
+    );
+    assert_eq!(run.spent, 3, "split, seed and after, and nothing for work");
+    let composed = run.after.expect("after ran");
+    assert!(composed.parts().is_empty());
+    assert_eq!(composed.render(), "");
+    assert_eq!(composed.separator(), Some(", "));
+}
+
+#[cfg(test)]
+#[test]
+fn lists_in_sequence() {
+    // `first` takes `split`'s list part by part, and `second` takes what `first`
+    // gives back part by part: each of `first`'s outputs is a part, not a list.
+    let types = vec![
+        node_type("Src", &[], "item"),
+        node_type("Step", &[("item", "item")], "item"),
+    ];
+    let instances = vec![
+        instance("split", "Src", &[]),
+        instance("first", "Step", &[("item", "split")]).each("item"),
+        instance("second", "Step", &[("item", "first")]).each("item"),
+    ];
+    let workflow = definition(types, instances, &["second"]);
+    let mut source = IdSource::new();
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), None, &mut source).expect("sound");
+    let (mut gathered, mut firsts, mut seconds) = (Vec::new(), Vec::new(), Vec::new());
+    let mut made = Some(list(&mut source, 3, "\n"));
+    let ending = loop {
+        match run.step() {
+            Step::Ended(ending) => break ending,
+            Step::Gather(instance) => {
+                gathered.push(instance);
+                run.gather(&mut source)
+                    .expect("a gathering was just handed over");
+            }
+            Step::Activate(activation) => {
+                let output = match activation.instance() {
+                    "split" => made.take().expect("split runs once"),
+                    name => {
+                        let output = ctx(&mut source, "item");
+                        let given = activation.inputs()[0].1.clone();
+                        if name == "first" {
+                            firsts.push(output.clone());
+                        } else {
+                            seconds.push((given, output.clone()));
+                        }
+                        output
+                    }
+                };
+                run.produced(output).expect("a part is accepted");
+            }
+        }
+    };
+    let RunEnding::Completed(result) = ending else {
+        panic!("expected the run completed, got {ending:?}");
+    };
+    assert_eq!(gathered, ["first", "second"]);
+    assert_eq!(
+        run.recorded().spent,
+        7,
+        "split, three parts, three parts again"
+    );
+    assert_eq!(seconds.len(), 3);
+    for ((given, _), first) in seconds.iter().zip(&firsts) {
+        assert!(
+            given.is(first),
+            "second is given first's outputs, one by one, in order"
+        );
+    }
+    assert_eq!(result.parts().len(), 3);
+}
+
+#[cfg(test)]
+proptest! {
+    /// For a list of any length and separator, the instance taking it part by
+    /// part runs once for each part, given that part, and its reader is given
+    /// their outputs in order, joined as the list was.
+    #[test]
+    fn each_runs_once_per_part(count in 0..8usize, separator in "[ ,;|\n]{0,3}") {
+        let mut source = IdSource::new();
+        let made = list(&mut source, count, &separator);
+        let parts = made.parts().to_vec();
+        let run = drive_each(made, None, &mut source);
+        prop_assert_eq!(run.given.len(), count);
+        for (k, (item, _, _)) in run.given.iter().enumerate() {
+            prop_assert!(item.is(&parts[k]));
+        }
+        let composed = run.after.expect("after ran");
+        prop_assert_eq!(composed.separator(), Some(separator.as_str()));
+        prop_assert_eq!(composed.parts().len(), count);
+        for (part, (_, _, output)) in composed.parts().iter().zip(&run.given) {
+            prop_assert!(part.is(output));
+        }
+        prop_assert_eq!(run.spent, count + 3);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn not_a_list_refused() {
+    let mut source = IdSource::new();
+    let workflow = each_workflow();
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), None, &mut source).expect("sound");
+    assert_eq!(offered(&mut run).instance(), "split");
+
+    // A text has no part: refused, the activation outstanding and counted once.
+    let text = Context::text(&mut source, context_type("item"), "a\nb").expect("issues");
+    let refusal = run.produced(text).expect_err("a text is no list");
+    assert_eq!(
+        refusal,
+        OutputRefusal::NotAList {
+            instance: "split".to_owned(),
+            reader: "work".to_owned(),
+            parameter: "item".to_owned(),
+        }
+    );
+    assert!(
+        refusal
+            .to_string()
+            .contains("a list is a composition of its items"),
+        "{refusal}"
+    );
+    assert_eq!(offered(&mut run).number(), 1, "counted once");
+
+    // A part of another type than the parameter: refused naming that part.
+    let fine = Context::text(&mut source, context_type("item"), "a").expect("issues");
+    let other = Context::text(&mut source, context_type("note"), "b").expect("issues");
+    let mixed =
+        Context::compose(&mut source, context_type("item"), [&fine, &other], ",").expect("issues");
+    let refusal = run.produced(mixed).expect_err("a part of another type");
+    assert_eq!(
+        refusal,
+        OutputRefusal::PartNotOfItsType {
+            instance: "split".to_owned(),
+            reader: "work".to_owned(),
+            parameter: "item".to_owned(),
+            part: other.id(),
+        }
+    );
+    assert!(
+        refusal
+            .to_string()
+            .contains("which is not of the type work takes part by part for item"),
+        "{refusal}"
+    );
+    assert!(run.recorded().log.is_empty(), "nothing recorded");
+    assert_eq!(run.recorded().spent, 1);
+
+    // The control: a list of items is taken.
+    run.produced(list(&mut source, 1, ","))
+        .expect("a list of the parameter's type");
+}
+
+#[cfg(test)]
+#[test]
+fn gathering_spends_no_budget() {
+    // split, seed, three parts and after are six activations: a budget of six
+    // completes, the gathering spending none of it.
+    let mut source = IdSource::new();
+    let made = list(&mut source, 3, ",");
+    let run = drive_each(made, Some(6), &mut source);
+    assert_eq!(run.given.len(), 3);
+    assert!(
+        matches!(run.ending, RunEnding::Completed(_)),
+        "{:?}",
+        run.ending
+    );
+
+    // Four stops before the last part, and before any gathering.
+    let made = list(&mut source, 3, ",");
+    let run = drive_each(made, Some(4), &mut source);
+    assert_eq!(run.given.len(), 2);
+    assert!(run.gathered.is_empty());
+    assert!(
+        matches!(run.ending, RunEnding::BudgetExceeded { budget: 4 }),
+        "{:?}",
+        run.ending
+    );
+
+    // The instance taken part by part as the designated output: the list and
+    // its three parts spend the whole budget of four, and the gathering after
+    // the last part still completes the run.
+    let types = vec![
+        node_type("Src", &[], "item"),
+        node_type("Step", &[("item", "item")], "done"),
+    ];
+    let instances = vec![
+        instance("split", "Src", &[]),
+        instance("work", "Step", &[("item", "split")]).each("item"),
+    ];
+    let workflow = definition(types, instances, &["work"]);
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), Some(4), &mut source).expect("sound");
+    let mut made = Some(list(&mut source, 3, ","));
+    let ending = loop {
+        match run.step() {
+            Step::Ended(ending) => break ending,
+            Step::Gather(_) => run.gather(&mut source).expect("due"),
+            Step::Activate(activation) => {
+                let output = match activation.instance() {
+                    "split" => made.take().expect("split runs once"),
+                    _ => ctx(&mut source, "done"),
+                };
+                run.produced(output).expect("declared");
+            }
+        }
+    };
+    assert!(matches!(ending, RunEnding::Completed(_)), "{ending:?}");
+    assert_eq!(run.recorded().spent, 4);
+}
+
+#[cfg(test)]
+#[test]
+fn gathering_alone_does_not_go_round() {
+    // `p` takes an empty list part by part and reads its own last result: on
+    // that cycle nothing is ever activated. `done` needs an activation.
+    let types = vec![
+        node_type("Src", &[], "item"),
+        node_type("Pair", &[("left", "item"), ("right", "item")], "item"),
+    ];
+    let instances = vec![
+        instance("empty", "Src", &[]),
+        instance("p", "Pair", &[("left", "empty"), ("right", "p")])
+            .each("left")
+            .first("right", ""),
+        instance("done", "Src", &[]),
+    ];
+    let workflow = definition(types, instances, &["done"]);
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let mut source = IdSource::new();
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), None, &mut source).expect("sound");
+    let mut gathered = 0;
+    let ending = (0..50)
+        .find_map(|_| match run.step() {
+            Step::Ended(ending) => Some(ending),
+            Step::Gather(_) => {
+                gathered += 1;
+                run.gather(&mut source).expect("due");
+                None
+            }
+            Step::Activate(activation) => {
+                let output = match activation.instance() {
+                    "empty" => list(&mut source, 0, ""),
+                    _ => ctx(&mut source, "item"),
+                };
+                run.produced(output).expect("declared");
+                None
+            }
+        })
+        .expect("the run ends within fifty steps");
+    assert!(matches!(ending, RunEnding::Completed(_)), "{ending:?}");
+    assert_eq!(gathered, 1, "p gathered once, then done ran");
+}
+
+#[cfg(test)]
+#[test]
+fn gather_refused_when_nothing_is_due() {
+    let mut source = IdSource::new();
+    let workflow = each_workflow();
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), None, &mut source).expect("sound");
+    assert_eq!(run.gather(&mut source), Err(GatherRefusal::NothingDue));
+    assert_eq!(offered(&mut run).instance(), "split");
+    assert_eq!(
+        run.gather(&mut source),
+        Err(GatherRefusal::NothingDue),
+        "an activation is outstanding"
+    );
+    run.produced(list(&mut source, 0, "")).expect("a list");
+    assert_eq!(offered(&mut run).instance(), "seed");
+    run.produced(ctx(&mut source, "note")).expect("a note");
+
+    // Due now; a source with nothing left to issue composes nothing, and the
+    // gathering stays due.
+    assert!(matches!(run.step(), Step::Gather(instance) if instance == "work"));
+    let mut exhausted = IdSource::resumed_at(None);
+    assert_eq!(
+        run.gather(&mut exhausted),
+        Err(GatherRefusal::SourceExhausted)
+    );
+    assert!(matches!(run.step(), Step::Gather(instance) if instance == "work"));
+    run.gather(&mut source).expect("due, with a source");
+    assert_eq!(offered(&mut run).instance(), "after");
+}
+
+#[cfg(test)]
+#[test]
+fn quiescence_names_an_instance_gathered_without_activating() {
+    // `work` gathers an empty list without ever activating; `d` is never
+    // reached, as the router names nowhere.
+    let types = vec![
+        node_type("Src", &[], "item"),
+        node_type("Work", &[("item", "item")], "done"),
+        node_type("Route", &[("draft", "item")], "item").routing(),
+        node_type("Take", &[("input", "item")], "item"),
+    ];
+    let instances = vec![
+        instance("split", "Src", &[]),
+        instance("work", "Work", &[("item", "split")]).each("item"),
+        instance("r", "Route", &[("draft", "split")]).branching(&[("on", &["d"])]),
+        instance("d", "Take", &[]).taking("input", "r", "draft"),
+    ];
+    let workflow = definition(types, instances, &["d"]);
+    let mut source = IdSource::new();
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), None, &mut source).expect("sound");
+    let ending = loop {
+        match run.step() {
+            Step::Ended(ending) => break ending,
+            Step::Gather(_) => run.gather(&mut source).expect("due"),
+            Step::Activate(activation) => match activation.instance() {
+                "split" => run.produced(list(&mut source, 0, "")).expect("a list"),
+                "r" => run.routed(Vec::new()).expect("nowhere"),
+                other => panic!("{other} is not reached"),
+            },
+        }
+    };
+    let RunEnding::Quiescent { waiting } = ending else {
+        panic!("the run is stuck: {ending:?}")
+    };
+    assert_eq!(waiting, ["work", "d"]);
 }
