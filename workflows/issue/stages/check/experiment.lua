@@ -14,6 +14,13 @@ if given.tried:render() ~= "" then
   }
 end
 
+-- The looking nodes and try, which this step alone offers (DEC_ISSUE_WORKFLOW_EXPERIMENT_TRIES).
+local tools = {}
+for _, name in ipairs(offered) do
+  tools[#tools + 1] = name
+end
+tools[#tools + 1] = "try"
+
 return ask.step(host, {
   form = "command",
   facts = facts,
@@ -24,6 +31,7 @@ return ask.step(host, {
     .. "claim is true or false shows nothing. Reading the code is not an experiment; run the "
     .. "code. The command may write a small throwaway file if the experiment needs one, under a "
     .. "name starting with `probe_`.",
-  tools = offered,
-  look = " Read the code before you answer.",
+  tools = tools,
+  look = " Read the code before you answer, and run your command with try first unless it is "
+    .. "plain that it runs and prints what it should.",
 })

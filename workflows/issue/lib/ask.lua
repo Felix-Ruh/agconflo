@@ -225,6 +225,9 @@ M.tools = {
     .. "where folder is . for the whole project",
   graph = "graph (query): the rows a Cypher query returns from the project's requirements graph, "
     .. "which holds what the project requires, decides and has measured",
+  try = "try (command): runs a shell command on this check's throwaway copy of the project, in the "
+    .. "folder /work where the project is the folder project, and gives back its exit status and "
+    .. "what it printed",
 }
 
 -- The paragraph naming `tools`, a list of names, one a line, and saying that no other exists.

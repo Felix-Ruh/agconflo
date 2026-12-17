@@ -92,7 +92,7 @@ elsewhere, and none of these changes them.
    for a shell it was not offered. The prompt says it again in words, with
    each parameter, because the definitions alone did not stop it.
 
-.. dec:: A model looks at the work only through nodes of one kind each, and is offered no shell
+.. dec:: A model looks at the work only through nodes of one kind each
    :id: DEC_MODEL_LOOKS_THROUGH_NARROW_NODES
    :dec_status: accepted
    :decided_on: 2026-12-17
@@ -118,9 +118,11 @@ elsewhere, and none of these changes them.
    mostly to read, list and search, and to try things out in its edits and
    experiments (``EVD_SHELL_CALLS_COUNTED``).
 
-   A step that keeps the full abilities does so as a wired step running a
-   command a model answered with, as the issue workflow's experiments are,
-   and not as a tool offered to the model.
+   A step that keeps the full abilities does so on a copy thrown away with
+   its run: as a wired step running a command a model answered with, as the
+   issue workflow's experiments are, and for the experiment also as a node
+   it may call to try that command first
+   (``DEC_ISSUE_WORKFLOW_EXPERIMENT_TRIES``).
 
    Lost: keeping the shell under a decision of its own, which was
    recommended while 2 of 110 requests went wrong with it
@@ -135,7 +137,7 @@ elsewhere, and none of these changes them.
    :decided_in: PR_131
    :supported_by: EVD_SHELL_CALLS_COUNTED, EVD_NARROW_NODES_ON_A_FIXTURE
    :concerns: WORKFLOW_ISSUE
-   :statement: The issue workflow shall offer each step that looks at the project read, search and list, each a command its stage's manifest fixes, name them in the step's first asking, and offer no step a shell.
+   :statement: The issue workflow shall offer each step that looks at the project read, search and list, each a command its stage's manifest fixes, name them in the step's first asking, and offer a shell to none of them but the experiment.
 
    The nine steps that were offered a shell look at the project: understand's
    ``files``, ``how``, ``users``, ``tests`` and ``docs``, plan's
@@ -159,14 +161,16 @@ elsewhere, and none of these changes them.
    (``DEC_RETRY_RESTATES_THE_ANSWER``); every other step says it offers
    none. One list in ``lib/offered.lua`` names the nodes for the prompts.
 
-   No step tries things out any more. An edit learns from its attempts,
-   each applied, built and checked by wired steps; an experiment from its
-   attempts too. The experiment's answer is still a command, run once by
-   itself on the check's copy: an experiment has to run code. Measured on a
-   fixture, a whole run then committed in 71 min where it had taken 81, all
-   its fixes made, while its checks took 31 attempts where 17 had taken one
-   each and 2 of 16 settled nothing (``EVD_NARROW_NODES_ON_A_FIXTURE``). The
-   experiment trying its command first is Felix-Ruh/agconflo-issues#43.
+   No step but the experiment tries things out. An edit learns from its
+   attempts, each applied, built and checked by wired steps. The
+   experiment's answer is still a command, run once by itself on the
+   check's copy: an experiment has to run code. Measured on a fixture with
+   no step trying anything, a whole run committed in 71 min where it had
+   taken 81, all its fixes made, while its checks took 31 attempts where 17
+   had taken one each and 2 of 16 settled nothing
+   (``EVD_NARROW_NODES_ON_A_FIXTURE``). So the experiment may try its
+   command first (``DEC_ISSUE_WORKFLOW_EXPERIMENT_TRIES``); this decision's
+   statement ended "offer no step a shell" until then.
 
    A profile naming a graph adds a fourth node to all nine
    (``DEC_ISSUE_WORKFLOW_GRAPH_NODE``).
@@ -219,6 +223,38 @@ elsewhere, and none of these changes them.
    before the model has read anything. ``run.sh`` refusing a profile that
    names a graph without the network was planned and not built: that need
    is ubc's, and another profile's command may need none.
+
+.. dec:: The issue workflow's experiment may try a command on its throwaway copy before it answers
+   :id: DEC_ISSUE_WORKFLOW_EXPERIMENT_TRIES
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :supported_by: EVD_NARROW_NODES_ON_A_FIXTURE
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall offer its experiment step, and no other step, a node that runs a command the step writes on the check's throwaway copy of the project.
+
+   The maintainer's choice of 2026-12-17 (Felix-Ruh/agconflo-issues#43),
+   between giving the experiment alone such a node, five attempts in place
+   of three, and leaving it: "\"Give just that step a try node\" yes, pls".
+   It is the exception the ruling of ``DEC_MODEL_LOOKS_THROUGH_NARROW_NODES``
+   left room for: "in some nodes it might keep the full abilities".
+
+   Without it, an experiment learned only from its wired attempts. On a
+   fixture the checks took 31 attempts where 17 had taken one each, and one
+   probe whose braces did not close failed to compile in all three, never
+   run before it was given as the answer (``EVD_NARROW_NODES_ON_A_FIXTURE``).
+
+   The node is ``try``: a ``run`` tool taking ``command``, in the check
+   stage's one container, so it works on the same copy the experiment's
+   answer then runs on, and what it writes goes with the copy. The step's
+   first asking names it with the three looking nodes, and the graph where
+   the profile names one, and asks for a command to be run with it first
+   unless it plainly runs. The experiment alone has it: its answer is a
+   command run on that copy anyway, while an edit's tries would be made in
+   the project it is changing.
+
+   Lost: five attempts in place of three, a value with no measurement
+   behind it, each still written blind; and leaving it, at 2 of 16 checks
+   settling nothing.
 
 .. dec:: A step inside a loop checks its own answer and asks again
    :id: DEC_RETRY_INSIDE_A_LOOPED_STEP
