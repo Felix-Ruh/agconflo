@@ -493,14 +493,16 @@ elsewhere, and none of these changes them.
    :id: DEC_RETRY_RESTATES_THE_ANSWER
    :dec_status: accepted
    :decided_on: 2026-12-17
-   :supported_by: EVD_RETRY_LOOKED_AGAIN_ON_ISSUE_2, EVD_RETRY_LOOKED_AGAIN_ON_A_FIXTURE, EVD_RESTATE_RETRY_ON_STRATA, EVD_RETRY_RESTATE_CHECKED
+   :supported_by: EVD_RETRY_LOOKED_AGAIN_ON_ISSUE_2, EVD_RETRY_LOOKED_AGAIN_ON_A_FIXTURE, EVD_RESTATE_RETRY_ON_STRATA, EVD_RETRY_RESTATE_CHECKED, EVD_RESTATING_RETRY_ON_A_FIXTURE
    :concerns: WORKFLOW_ISSUE
    :statement: The issue workflow shall ask a step whose answer was refused for its form to say the same again in the form, shown the whole answer and the fault with any length measured, its instruction to use its tool left out.
 
    Asked with its whole question again, the model did its work again
    (``EVD_RETRY_LOOKED_AGAIN_ON_A_FIXTURE``); asked to say the same again,
    it looked at the project in 3 of 22 tries, not 8 of 8
-   (``EVD_RESTATE_RETRY_ON_STRATA``). A step's sentences on its tool are a
+   (``EVD_RESTATE_RETRY_ON_STRATA``), and over a whole run afterwards its
+   retries made 6 shell calls, not 155
+   (``EVD_RESTATING_RETRY_ON_A_FIXTURE``). A step's sentences on its tool are a
    field of their own, ``look``, which ``lib/ask.lua`` adds after the
    question on the first asking only; the retry ends "Say the same again in
    the form asked for. It holds what is needed, so do not look at the
@@ -527,7 +529,7 @@ elsewhere, and none of these changes them.
    :id: DEC_ISSUE_WORKFLOW_FIVE_TRIES
    :dec_status: accepted
    :decided_on: 2026-12-17
-   :supported_by: EVD_RESTATE_RETRY_ON_STRATA
+   :supported_by: EVD_RESTATE_RETRY_ON_STRATA, EVD_RESTATING_RETRY_ON_A_FIXTURE
    :concerns: WORKFLOW_ISSUE
    :statement: The issue workflow shall ask a model step at most five times for an answer in its form before the step fails.
 
@@ -536,7 +538,9 @@ elsewhere, and none of these changes them.
    restated answer was still refused in 3 of 22 tries
    (``EVD_RESTATE_RETRY_ON_STRATA``), and a try now restates rather than
    does the work again, so a try more costs one answer more. Three
-   unusable answers in a row ended a step before; five do now.
+   unusable answers in a row ended a step before; five do now. Over a whole
+   run with five, no step ran out of them
+   (``EVD_RESTATING_RETRY_ON_A_FIXTURE``).
 
    Lost: three tries, the count ``lib/ask.lua`` had, which no decision of
    the issue workflow recorded.

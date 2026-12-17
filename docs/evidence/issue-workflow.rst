@@ -419,3 +419,21 @@ what the engine refused, and how the model's server can be set for it.
    more than 600 characters was shown again whole, its block included. The
    same 20 checks run on the ``lib/ask.lua`` of ``main`` failed 10, the
    whole answer among them.
+
+.. evd:: With the retry restating the answer a whole run made 58 of its 517 requests on retries, 6 of them shell calls
+   :id: EVD_RESTATING_RETRY_ON_A_FIXTURE
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
+   :observation: On the wrap fixture with the retry saying the refused answer again, 58 of 517 model requests were retries and made 6 shell calls, all in one edit step; before, 214 of 731 made 155 (EVD_RETRY_LOOKED_AGAIN_ON_A_FIXTURE).
+
+   Run with ``fixtures/try.sh wrap`` on Strata from bb93648, the work of
+   Felix-Ruh/agconflo-issues#23 merged as 039177a, with the ceiling of
+   ``DEC_ISSUE_WORKFLOW_CEILING``; counted in its 46 records as
+   ``EVD_RETRY_LOOKED_AGAIN_ON_A_FIXTURE`` counts. It ended committed in
+   81 min, no step running out of its five tries. The 6 calls came from
+   the edit of one test, in 7 requests on retries, which looked at the
+   project again although told not to; no other step made more than 3
+   requests on retries, nor any call in them. Two runs of a sampled model,
+   not a controlled comparison: the retries and the calls on them both
+   fell.
