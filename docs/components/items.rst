@@ -238,3 +238,114 @@ one of its bindings carries (``ARCH_EACH_ITEM``).
 
    - **A step inside named as not awaited**, and an answer by path refused
      although the person was asked for it.
+
+.. comp_req:: A binding's failed is read as the type of a failed part
+   :id: CREQ_READER_READS_FAILED
+   :allocated_to: COMP_TOPOLOGY_READER
+   :derived_from: FEAT_EACH_FAILED_ITEM_KEPT
+   :ears_pattern: event
+   :statement: When a binding is written as a table holding failed, Topology reader shall read it as the context type of a failed part if the table also holds each = true, and refuse it at its key otherwise.
+
+   ``DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING``: ``failed`` stands beside
+   ``each = true`` and nowhere else, so a binding saying it without parts is
+   refused where it is written (``CREQ_READER_FAULT_LOCATED``), before the
+   input such a table would otherwise need is asked for. Its value is a
+   context type, held to what any context type's name is held to.
+
+   Failure modes:
+
+   - **The key read past**, and a list whose binding says it keeps failures
+     ended by the first one.
+   - **failed without each read**, and a binding saying something of parts it
+     has not got, found only when nothing fails as said.
+   - **An empty or non-string name taken**, and a failed part of no type.
+
+.. comp_req:: A failed part said where it cannot be told apart is a defect
+   :id: CREQ_VALIDATOR_FAILED_TOLD_APART
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :derived_from: FEAT_EACH_FAILED_ITEM_WIRING_CHECKED
+   :ears_pattern: unwanted
+   :statement: If a binding names a type for a failed part without taking its source part by part or names the type its instance's node type gives back, then Wiring validator shall report a defect naming that binding.
+
+   ``DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE``. A document cannot write the first,
+   the reader refusing it; a definition built in code can. A node type that
+   does not resolve is not asked for its output.
+
+   Failure modes:
+
+   - **The output's own type passed**, and a failure given back where a later
+     step reads it for an output.
+   - **failed without parts passed**, and a definition saying something that
+     never happens.
+
+.. comp_req:: A list whose failed parts are kept, taken part by part again, is a defect
+   :id: CREQ_VALIDATOR_EACH_NOT_OF_FAILED
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :derived_from: FEAT_EACH_FAILED_ITEM_WIRING_CHECKED
+   :ears_pattern: unwanted
+   :statement: If a binding takes part by part what an instance gives back whose own binding names a type for a failed part, then Wiring validator shall report a defect naming that binding and that instance.
+
+   ``DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE``: such a list holds parts of two
+   types, and a parameter is of one. What it gives back is not checked as a
+   list when it is gathered (``CREQ_RUN_REFUSES_NOT_A_LIST``), so left to
+   run, a failure would be given to a parameter of another type. A step
+   reading the list whole, and sorting its parts by type, is the way on.
+
+   Failure modes:
+
+   - **Passed**, and a failed part given as an item to a step declaring
+     another type.
+
+.. comp_req:: The run takes an item's failure as that part's output
+   :id: CREQ_RUN_TAKES_ITEM_FAILURE
+   :allocated_to: COMP_WORKFLOW_RUN
+   :derived_from: FEAT_EACH_FAILED_ITEM_KEPT
+   :ears_pattern: event
+   :statement: When its caller reports an item's failure and the binding taking that item names a type for a failed part, Workflow run shall hold a text of that type saying it as that part's output, the part's activation and any call beneath it settled.
+
+   ``DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE``. The item is the activation
+   outstanding, or the one beneath a call whose activation is outstanding:
+   a call failing fails the part that made it. Its exchanges and what they
+   brought in are held, its activation stays counted, and the next part is
+   offered next, as after an output. Refused, the run as it was, when nothing
+   is outstanding, when the activation's binding takes no failed part, and
+   when the source lent has nothing left to issue; a refused report leaves the
+   run's own way of failing, which ends it (``CREQ_RUN_ENDS_ON_FAILURE``).
+
+   Failure modes:
+
+   - **The run ended**, and the parts after it never worked.
+   - **The failure held under the output's type**, and nothing to tell it
+     from an output by.
+   - **The call settled and the part left outstanding**, the part's script run
+     again with a call it can no longer get answered.
+   - **What the failed activation brought in dropped**, and its exchanges in
+     the record naming contexts nothing holds.
+   - **Taken for an activation no binding lets fail**, and a step's failure
+     swallowed where the workflow said nothing.
+   - **The failure not ending the part's activation for its calls**, and the
+     next part given the output of a call of the same name the failed part
+     made (``CREQ_RUN_CALL_OUTPUT_TO_CALLER``).
+
+.. comp_req:: A record holds each item's failure and gives it back on resume
+   :id: CREQ_RECORD_HOLDS_ITEM_FAILURES
+   :allocated_to: COMP_RUN_RECORD
+   :derived_from: FEAT_EACH_FAILED_ITEM_KEPT
+   :ears_pattern: event
+   :statement: When a run's record is written, Run record shall write each item's failure with its instance, its inputs and the call it was performing, and on resume take it where the run takes that very failure and refuse it elsewhere.
+
+   ``DEC_FAILED_ITEM_RECORDED``: an event ``failed`` naming the failure,
+   which the record holds as it holds any context, at version 12. It is
+   counted with outputs and routes against what the record says was spent.
+   On resume the failed item is not offered again; the item's inputs are
+   checked as an output's are, and a failure of another type, a composition,
+   or one the workflow's binding does not take, is refused as diverged.
+
+   Failure modes:
+
+   - **The failure left out**, and a resumed run working the failed item
+     again and spending again.
+   - **Taken where the workflow no longer lets the item fail**, and a resume
+     going on past what would now end the run.
+   - **Not counted**, and a record refused as spending disagreeing with what
+     it holds.

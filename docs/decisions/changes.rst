@@ -2716,3 +2716,79 @@ changed.
    with it: ``CREQ_RUNNER_PERFORMS_TOOLS`` now reads "with what it gave",
    ``TEST_RUNNER_PERFORMS_TOOL_STEPS`` passed with its assertions untouched,
    and two cases of the new behaviour verify it beside that one.
+
+.. dec:: Restated: a failure an item's binding takes does not end the run
+   :id: DEC_CHANGE_RUN_FAILURE_CARRIED
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_IMPACT_RUN_FAILURE_CARRIED
+   :statement: Agconflo's requirements project shall state FEAT_RUN_FAILURE_CARRIED as ending the run unless the failure is reported as that of an item whose binding takes it because ending the run is a mechanism its parent does not ask for.
+
+   Old: "If the caller reports an activation as failed, then Agconflo shall
+   end that run carrying the failure reported for it." New: "If the caller
+   reports an activation as failed, then Agconflo shall end that run carrying
+   the failure reported for it, unless the caller reports it as the failure
+   of an item whose binding takes it."
+
+   Raised by Felix-Ruh/agconflo-issues#33, a list going on past an item's
+   failure, which is context and not the argument. The justification is the
+   second: wrong against its own parent, by claiming more than it needs.
+   ``STKH_TYPED_FAILURE`` asks that Agconflo report which failure occurred
+   when a node fails, and its body says why: a failure nobody can assert on
+   is one nobody designed. It asks nothing of what becomes of the run. Ending
+   the run carrying the failure is how a failure is reported where the run's
+   ending is the only place left to put it; the requirement's own body argues
+   for ending from a result already out of reach, which is no part of the
+   parent. A failure held as a value of a type of its own where the failed
+   item stood, in the result and the record, is reported which it was, and
+   the parent holds whether the run then goes on or not. The new statement
+   keeps everything the parent asks and the requirement's own failure modes
+   for every failure no binding takes.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_RUN_FAILURE_CARRIED``):
+
+   - Up, ``STKH_TYPED_FAILURE``: the justification; unchanged.
+   - Down: ``CREQ_RUN_ENDS_ON_FAILURE`` changes in its own record;
+     ``ARCH_RUN`` unaffected, the item's failure being ``ARCH_EACH_FAILED_ITEM``'s
+     to allocate; ``IMPL_RUN_FAILED`` unchanged, the run's own way of failing
+     still ending it; ``TEST_RUN_FAILED_ACTIVATION_ENDS_THE_RUN`` and
+     ``TEST_RUN_FAILURE_WITH_NO_ACTIVATION_IS_REFUSED`` hold, no binding in
+     them taking a failure, and their runs are run again.
+   - Sideways, the 33 requirements of the workflow run: unaffected but
+     ``CREQ_RUN_TAKES_ITEM_FAILURE``, new beside it. The nine features
+     ``ARCH_RUN`` also realises: unaffected; ``FEAT_RUN_BUDGET_STOPS`` and
+     ``FEAT_RUN_QUIESCENCE_ENDS`` end the run as before, and a failed item's
+     activation stays counted.
+   - Text: no line names it.
+
+.. dec:: Restated: the run is not ended by an item's failure its binding takes
+   :id: DEC_CHANGE_RUN_ENDS_ON_FAILURE
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_IMPACT_RUN_ENDS_ON_FAILURE
+   :statement: Agconflo's requirements project shall state CREQ_RUN_ENDS_ON_FAILURE as ending the run unless an activation is reported as the failure of an item whose binding takes it because its parent now says so.
+
+   Old: "If an activation is reported as failed, then Workflow run shall end
+   that run carrying the reported failure and the instance it was reported
+   for." New: "If an activation is reported as failed, then Workflow run
+   shall end that run carrying the reported failure and the instance it was
+   reported for, unless it is reported as the failure of an item whose
+   binding takes it."
+
+   The justification is the first: its parent, ``FEAT_RUN_FAILURE_CARRIED``,
+   changed (``DEC_CHANGE_RUN_FAILURE_CARRIED``), and this is the parent's
+   sentence said of the run. Its four failure modes stand for every failure
+   no binding takes.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_RUN_ENDS_ON_FAILURE``):
+
+   - Up: changed above; ``STKH_TYPED_FAILURE`` unchanged.
+   - Down: ``IMPL_RUN_FAILED`` unchanged; the two test cases hold as for
+     the parent, and their runs are run again.
+   - Sideways, the 33 requirements of the workflow run: as for the parent.
+   - Text: the marker in ``run.rs`` unchanged; ``CREQ_RUN_TAKES_ITEM_FAILURE``
+     names it as the way a refused report leaves; the quote in
+     ``DEC_CHANGE_RUN_REFUSES_UNDECLARED_OUTPUT`` of "the instance it was
+     reported for" and the citation in ``DEC_REFUSED_OUTPUT_OUTSTANDING`` of
+     the caller's own failure type hold, both still in the statement; the
+     introduction of ``tests/run.rst`` unchanged.

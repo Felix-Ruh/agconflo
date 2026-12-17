@@ -195,7 +195,11 @@ and names the components they are divided between, which are defined in
    :derived_from: STKH_TYPED_FAILURE
    :ears_pattern: unwanted
    :verification_method: test
-   :statement: If the caller reports an activation as failed, then Agconflo shall end that run carrying the failure reported for it.
+   :statement: If the caller reports an activation as failed, then Agconflo shall end that run carrying the failure reported for it, unless the caller reports it as the failure of an item whose binding takes it.
+
+   Restated by ``DEC_CHANGE_RUN_FAILURE_CARRIED``: a failure the binding of an
+   item taken part by part takes is reported in that item's place
+   (``FEAT_EACH_FAILED_ITEM_KEPT``), and the run goes on.
 
    The parent says which failure occurred is reported when a node fails. This
    says the run's own ending is what carries it.

@@ -323,3 +323,147 @@ checked.
 
    Catches: the merged lookup reading an instance's parts where its readers
    take its gathering.
+
+.. test_case:: A binding's failed is read as the type of a failed part beside each alone
+   :id: TEST_READER_FAILED_READ
+   :verifies: CREQ_READER_READS_FAILED
+   :test_kind: error_path
+   :coverage: full
+
+   ``failed`` beside ``each = true`` is read as its type, written inline and
+   as a table of its own, and a binding taken part by part without it names
+   none. Without ``each``, with ``each = false`` and beside a router's
+   ``input``, it is refused at the key ``failed``, line and column, before an
+   input is asked for; an empty name is refused at its value as no context
+   type, and a number as no string. The message reads as a sentence.
+
+   Catches: the key read past; ``failed`` without parts read; an empty or
+   non-string name taken; the input asked for first, which names the wrong key.
+
+.. test_case:: A binding's failed is written back beside each
+   :id: TEST_WRITER_FAILED_WRITTEN
+   :verifies: CREQ_WRITER_WRITES
+   :test_kind: positive
+   :coverage: partial
+
+   A document whose binding says ``failed`` is written back unchanged byte for
+   byte. The type changed, and a new binding gaining one, are each written as a
+   table of ``from``, ``each = true`` and ``failed``, comment kept; taken out
+   again, the binding keeps ``each`` alone. Each time the document reads back
+   as the definition.
+
+   Catches: ``failed`` dropped on the way back, which reads back as a list
+   ended by its first failure.
+
+.. test_case:: A failed part said where it cannot be told apart is a defect
+   :id: TEST_WIRING_FAILED_CHECKED
+   :verifies: CREQ_VALIDATOR_FAILED_TOLD_APART, CREQ_VALIDATOR_EACH_NOT_OF_FAILED
+   :test_kind: error_path
+   :coverage: full
+
+   One definition holding each misplaced ``failed``: a binding taking nothing
+   part by part, one naming its node's own output type, and a list whose
+   failed parts are kept taken part by part again beside a step reading it
+   whole. The three are reported in the definition's order, each naming its
+   instance and parameter, the last its source too, with the messages a person
+   reads. The control: a list keeping failed parts read whole, and a list
+   keeping none taken part by part again, report nothing.
+
+   Catches: a failure of the output's type passed; ``failed`` without parts
+   passed; a list holding failures given part by part to a parameter of one
+   type.
+
+.. test_case:: The second of three parts failing is kept in its place, and the run goes on
+   :id: TEST_RUN_ITEM_FAILURE_KEPT_IN_ITS_PLACE
+   :verifies: CREQ_RUN_TAKES_ITEM_FAILURE
+   :test_kind: positive
+   :coverage: partial
+
+   Of three parts, the second's failure is reported as the item's: the third
+   part is offered and the run completes, six activations spent. What the
+   instance gives back holds the first output, then a text of the binding's
+   type saying the failure, then the third output. The log holds the failure
+   with the item it was given, and no output for it.
+
+   Catches: the run ended at the failure; the failure out of its place; the
+   failure held under the output's type; the failed activation not counted.
+
+.. test_case:: A call failing inside a part settles the part
+   :id: TEST_RUN_ITEM_FAILURE_SETTLES_ITS_CALL
+   :verifies: CREQ_RUN_TAKES_ITEM_FAILURE
+   :test_kind: error_path
+   :coverage: partial
+
+   The first part calls a node type, and the call's activation fails: its
+   failure, reported as the item's, settles the part and the call together.
+   The second part is offered next, numbered after the part and its call,
+   nothing is left waiting beneath, and the failure is logged with the part's
+   activation and the call it was performing.
+
+   Catches: the call settled and the part left outstanding, its script run
+   again with a call that is never answered; the call's identifier lost, so a
+   resume cannot reach where it failed.
+
+.. test_case:: A call a failed part made is not the next part's
+   :id: TEST_RUN_FAILED_ITEM_CALL_NOT_THE_NEXT_PARTS
+   :verifies: CREQ_RUN_CALL_OUTPUT_TO_CALLER, CREQ_RUN_TAKES_ITEM_FAILURE
+   :test_kind: error_path
+   :coverage: partial
+
+   The first part's call is answered, and the part then fails. The second
+   part, asking for the output of a call of the same name, is given none: the
+   failure ended the first part's activation as an output would have.
+
+   Catches: a part's replayed call answered with what a call of the part
+   before it was given, which a model reusing call names across answers
+   meets; found by the review of this work, on a probe that failed before the
+   lookup stopped at a failure.
+
+.. test_case:: An item's failure reported where no binding takes it is refused, the run as it was
+   :id: TEST_RUN_ITEM_FAILURE_REFUSED_WHERE_NO_ITEM_TAKES_IT
+   :verifies: CREQ_RUN_TAKES_ITEM_FAILURE
+   :test_kind: error_path
+   :coverage: full
+
+   Reported with nothing outstanding, refused as such. For an activation of an
+   instance taking nothing part by part, and for a part whose binding names no
+   failed type, refused naming the instance: the same activation is offered
+   again, nothing is held of the report, and a failure reported the run's way
+   ends the run naming the instance. With a source that has nothing left to
+   issue, refused as such, the part still outstanding. The message reads as a
+   sentence.
+
+   Catches: a step's failure swallowed where the workflow said nothing; a
+   refused report that leaves the run changed.
+
+.. test_case:: An item's failure is recorded and resumed, never worked again
+   :id: TEST_RECORD_ITEM_FAILURE_RECORDED_AND_RESUMED
+   :verifies: CREQ_RECORD_HOLDS_ITEM_FAILURES
+   :test_kind: positive
+   :coverage: partial
+
+   Three items, the second failing, first by itself and then beneath a call.
+   The record writes the failure as an event naming its instance, the call
+   where there was one, and the failure. Resumed from every record taken
+   along the way, at each step and after the failure: an item whose failure
+   the record holds is never offered again, one whose failure it does not yet
+   hold is worked again, the run holds exactly one failure, and the result is
+   an output, the failure and an output, the failure the recorded one itself.
+
+   Catches: the failure left out and the item worked again; a failure beneath
+   a call not reached on resume; a record refused as spending disagreeing.
+
+.. test_case:: A recorded failure the run does not take there is refused on resume
+   :id: TEST_RECORD_ITEM_FAILURE_OTHERWISE_REFUSED
+   :verifies: CREQ_RECORD_HOLDS_ITEM_FAILURES
+   :test_kind: error_path
+   :coverage: full
+
+   The recorded failure retyped to the output's type, or turned into a
+   composition, and the record resumed by a workflow whose binding names no
+   failed type: each refused as diverged at report 2, naming the instance, the
+   failure taken otherwise. The failure recorded for another item's inputs is
+   refused as the inputs differing. The message reads as a sentence.
+
+   Catches: a resume going on past what the workflow would now end on; a
+   failure taken for an item it was not.

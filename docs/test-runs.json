@@ -1758,6 +1758,15 @@
           "title": "agconflo-core reader::every_wiring_defect_reads",
           "type": "test_run"
         },
+        "RUN_READER_FAILED_READ": {
+          "executes": [
+            "TEST_READER_FAILED_READ"
+          ],
+          "id": "RUN_READER_FAILED_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::failed_read",
+          "type": "test_run"
+        },
         "RUN_READER_FAULTS_CARRY_THEIR_PLACE": {
           "executes": [
             "TEST_READER_FAULTS_CARRY_THEIR_PLACE"
@@ -1990,6 +1999,24 @@
           "id": "RUN_RECORD_IDENTIFIERS_ONLY_WITH_A_SOURCE",
           "test_outcome": "passed",
           "title": "agconflo-core record::identifiers_only_with_a_source",
+          "type": "test_run"
+        },
+        "RUN_RECORD_ITEM_FAILURE_OTHERWISE_REFUSED": {
+          "executes": [
+            "TEST_RECORD_ITEM_FAILURE_OTHERWISE_REFUSED"
+          ],
+          "id": "RUN_RECORD_ITEM_FAILURE_OTHERWISE_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::item_failure_otherwise_refused",
+          "type": "test_run"
+        },
+        "RUN_RECORD_ITEM_FAILURE_RECORDED_AND_RESUMED": {
+          "executes": [
+            "TEST_RECORD_ITEM_FAILURE_RECORDED_AND_RESUMED"
+          ],
+          "id": "RUN_RECORD_ITEM_FAILURE_RECORDED_AND_RESUMED",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::item_failure_recorded_and_resumed",
           "type": "test_run"
         },
         "RUN_RECORD_MALFORMED_REASONING_AND_TIME_REFUSED": {
@@ -2991,6 +3018,15 @@
           "title": "agconflo-core run::failed_activation_ends_the_run",
           "type": "test_run"
         },
+        "RUN_RUN_FAILED_ITEM_CALL_NOT_THE_NEXT_PARTS": {
+          "executes": [
+            "TEST_RUN_FAILED_ITEM_CALL_NOT_THE_NEXT_PARTS"
+          ],
+          "id": "RUN_RUN_FAILED_ITEM_CALL_NOT_THE_NEXT_PARTS",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::failed_item_call_not_the_next_parts",
+          "type": "test_run"
+        },
         "RUN_RUN_FAILURE_WITH_NO_ACTIVATION_IS_REFUSED": {
           "executes": [
             "TEST_RUN_FAILURE_WITH_NO_ACTIVATION_IS_REFUSED"
@@ -3070,6 +3106,33 @@
           "id": "RUN_RUN_INPUTS_GIVEN_WHERE_NOTHING_BINDS",
           "test_outcome": "passed",
           "title": "agconflo-core run::inputs_given_where_nothing_binds",
+          "type": "test_run"
+        },
+        "RUN_RUN_ITEM_FAILURE_KEPT_IN_ITS_PLACE": {
+          "executes": [
+            "TEST_RUN_ITEM_FAILURE_KEPT_IN_ITS_PLACE"
+          ],
+          "id": "RUN_RUN_ITEM_FAILURE_KEPT_IN_ITS_PLACE",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::item_failure_kept_in_its_place",
+          "type": "test_run"
+        },
+        "RUN_RUN_ITEM_FAILURE_REFUSED_WHERE_NO_ITEM_TAKES_IT": {
+          "executes": [
+            "TEST_RUN_ITEM_FAILURE_REFUSED_WHERE_NO_ITEM_TAKES_IT"
+          ],
+          "id": "RUN_RUN_ITEM_FAILURE_REFUSED_WHERE_NO_ITEM_TAKES_IT",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::item_failure_refused_where_no_item_takes_it",
+          "type": "test_run"
+        },
+        "RUN_RUN_ITEM_FAILURE_SETTLES_ITS_CALL": {
+          "executes": [
+            "TEST_RUN_ITEM_FAILURE_SETTLES_ITS_CALL"
+          ],
+          "id": "RUN_RUN_ITEM_FAILURE_SETTLES_ITS_CALL",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::item_failure_settles_its_call",
           "type": "test_run"
         },
         "RUN_RUN_LAST_PERMITTED_ACTIVATION_COMPLETES": {
@@ -4575,6 +4638,15 @@
           "title": "agconflo-core wiring::every_undeclared_parameter_is_reported",
           "type": "test_run"
         },
+        "RUN_WIRING_FAILED_CHECKED": {
+          "executes": [
+            "TEST_WIRING_FAILED_CHECKED"
+          ],
+          "id": "RUN_WIRING_FAILED_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::failed_checked",
+          "type": "test_run"
+        },
         "RUN_WIRING_INSTANCE_OF_MISSING_TYPE_IS_REPORTED": {
           "executes": [
             "TEST_WIRING_INSTANCE_OF_MISSING_TYPE_IS_REPORTED"
@@ -4825,6 +4897,15 @@
           "id": "RUN_WRITER_EVERY_CHANGE_READS_BACK",
           "test_outcome": "passed",
           "title": "agconflo-core writer::every_change_reads_back",
+          "type": "test_run"
+        },
+        "RUN_WRITER_FAILED_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_FAILED_WRITTEN"
+          ],
+          "id": "RUN_WRITER_FAILED_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::failed_written",
           "type": "test_run"
         },
         "RUN_WRITER_FIRST_WRITTEN": {

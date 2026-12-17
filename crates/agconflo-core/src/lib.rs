@@ -37,7 +37,7 @@ pub use record::{
     Divergence, RecordFault, RecordFaultKind, ResumeRefusal, budget_in, spent_in, tokens_in,
 };
 pub use run::{
-    Arguments, Call, CallFault, CallRefusal, Exchange, ExchangeRefusal, GatherRefusal,
+    Arguments, Call, CallFault, CallRefusal, Exchange, ExchangeRefusal, GatherRefusal, ItemRefusal,
     NothingOutstanding, OutputRefusal, RefusedCall, Run, RunEnding, SignatureFault, StartRefusal,
     Step, Tokens,
 };

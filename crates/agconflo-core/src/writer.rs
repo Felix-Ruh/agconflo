@@ -43,8 +43,8 @@ pub fn write_workflow(
 
 /// Every shape `definition` holds that a workflow document cannot express, each named once: two
 /// instances under one name, a parameter bound twice, a first context or parts beside alternatives,
-/// and more than one output.
-// @Every unwritable shape named before anything is edited,IMPL_WRITER_REFUSE,impl,[CREQ_WRITER_UNWRITABLE_REFUSED],[DEC_NAMES_AS_KEYS, DEC_ONE_OUTPUT_KEY, DEC_ALTERNATIVES_IN_ONE_BINDING]
+/// a failed part's type without parts, and more than one output.
+// @Every unwritable shape named before anything is edited,IMPL_WRITER_REFUSE,impl,[CREQ_WRITER_UNWRITABLE_REFUSED],[DEC_NAMES_AS_KEYS, DEC_ONE_OUTPUT_KEY, DEC_ALTERNATIVES_IN_ONE_BINDING, DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING]
 fn unwritable_shapes(definition: &WorkflowDefinition) -> Vec<UnwritableShape> {
     let mut shapes = Vec::new();
 
@@ -71,6 +71,12 @@ fn unwritable_shapes(definition: &WorkflowDefinition) -> Vec<UnwritableShape> {
             }
             if !binding.alternatives.is_empty() && (binding.first.is_some() || binding.each) {
                 shapes.push(UnwritableShape::BesideAlternatives {
+                    instance: instance.name.clone(),
+                    parameter: binding.parameter.clone(),
+                });
+            }
+            if binding.failed.is_some() && !binding.each {
+                shapes.push(UnwritableShape::FailedWithoutEach {
                     instance: instance.name.clone(),
                     parameter: binding.parameter.clone(),
                 });
@@ -253,6 +259,10 @@ fn bound(binding: &Binding) -> Value {
     if binding.each {
         table.insert("each", Value::from(true));
     }
+    // @What a failed part is written beside each,IMPL_WRITER_FAILED,impl,[CREQ_WRITER_WRITES],[DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING]
+    if let Some(failed) = &binding.failed {
+        table.insert("failed", Value::from(failed.as_str()));
+    }
     Value::InlineTable(table)
 }
 
@@ -408,6 +418,14 @@ pub enum UnwritableShape {
         /// The parameter it fills.
         parameter: String,
     },
+    /// A binding says what a failed part is without taking its source part by part, where a
+    /// document writes `failed` only beside `each`.
+    FailedWithoutEach {
+        /// The instance binding it.
+        instance: String,
+        /// The parameter it fills.
+        parameter: String,
+    },
     /// The definition designates more than one output.
     SeveralOutputs {
         /// Every instance it designates, in its order.
@@ -447,6 +465,13 @@ impl fmt::Display for UnwritableShape {
             } => write!(
                 f,
                 "'{parameter}' of '{instance}' names several sources and also declares a first context or is taken part by part, where a document writes either alone"
+            ),
+            Self::FailedWithoutEach {
+                instance,
+                parameter,
+            } => write!(
+                f,
+                "'{parameter}' of '{instance}' says what a failed part is without being taken part by part, where a document writes failed only beside each = true"
             ),
             Self::SeveralOutputs { designated } => write!(
                 f,
@@ -598,6 +623,7 @@ fn apply(definition: &mut WorkflowDefinition, change: &Change) {
                         input: None,
                         first: None,
                         each: false,
+                        failed: None,
                         alternatives: Vec::new(),
                     });
                 }
@@ -622,6 +648,7 @@ fn apply(definition: &mut WorkflowDefinition, change: &Change) {
                     input: None,
                     first: None,
                     each: false,
+                    failed: None,
                     alternatives: Vec::new(),
                 });
             }
@@ -907,6 +934,7 @@ bindings = { input = \"a\" }
         input: None,
         first: None,
         each: false,
+        failed: None,
         alternatives: Vec::new(),
     });
     let beside = |parameter: &str, first: Option<&str>, each: bool| Binding {
@@ -915,6 +943,7 @@ bindings = { input = \"a\" }
         input: None,
         first: first.map(str::to_owned),
         each,
+        failed: None,
         alternatives: vec![crate::Source {
             instance: "b".to_owned(),
             input: None,
@@ -926,6 +955,15 @@ bindings = { input = \"a\" }
     definition.instances[1]
         .bindings
         .push(beside("more", None, true));
+    definition.instances[1].bindings.push(Binding {
+        parameter: "lost".to_owned(),
+        source: "a".to_owned(),
+        input: None,
+        first: None,
+        each: false,
+        failed: Some(crate::workflow::context_type("unchecked")),
+        alternatives: Vec::new(),
+    });
     definition.designated_outputs = vec!["a".to_owned(), "b".to_owned()];
 
     let refused = write_workflow(&mut document, &definition).expect_err("it is refused");
@@ -946,6 +984,10 @@ bindings = { input = \"a\" }
             UnwritableShape::BesideAlternatives {
                 instance: "b".to_owned(),
                 parameter: "more".to_owned(),
+            },
+            UnwritableShape::FailedWithoutEach {
+                instance: "b".to_owned(),
+                parameter: "lost".to_owned(),
             },
             UnwritableShape::SeveralOutputs {
                 designated: vec!["a".to_owned(), "b".to_owned()],
@@ -1176,6 +1218,66 @@ bindings = { input = { either = ['y', { from = 'r', input = 'draft' }] } }   # w
     let written = document.to_string();
     assert!(
         written.contains("bindings = { input = \"y\" }   # whichever ran"),
+        "{written}"
+    );
+    assert_eq!(read_back(&document, &catalogue), definition);
+}
+
+#[test]
+fn failed_written() {
+    let catalogue = TypeCatalogue::gather(vec![node_type_document(
+        "types.toml",
+        vec![
+            node_type("sink", &[("input", "note")], "note"),
+            node_type("source", &[], "note"),
+        ],
+    )])
+    .expect("two distinct types gather");
+    let text = "\
+name = \"w\"
+output = \"j\"
+
+[instances.s]
+node_type = \"source\"
+
+[instances.j]
+node_type = \"sink\"
+bindings = { input = { from = 's', each = true, failed = 'lost' } }   # each item
+";
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+
+    // Written back unchanged, the binding is left as written, quotes and comment and all.
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert_eq!(document.to_string(), text);
+
+    // The type changed, and a binding gaining it: each written whole beside each, and read back.
+    definition.instances[1].bindings[0].failed = Some(crate::workflow::context_type("unchecked"));
+    definition.instances.push(
+        instance("k", "sink", &[("input", "s")])
+            .each("input")
+            .failing("input", "lost"),
+    );
+    write_workflow(&mut document, &definition).expect("it writes");
+    let written = document.to_string();
+    assert!(
+        written.contains(
+            "bindings = { input = { from = \"s\", each = true, failed = \"unchecked\" } }   # each item"
+        ),
+        "{written}"
+    );
+    assert!(
+        written.contains("bindings = { input = { from = \"s\", each = true, failed = \"lost\" } }"),
+        "{written}"
+    );
+    assert_eq!(read_back(&document, &catalogue), definition);
+
+    // Taken out, the binding keeps each alone.
+    definition.instances[1].bindings[0].failed = None;
+    write_workflow(&mut document, &definition).expect("it writes");
+    let written = document.to_string();
+    assert!(
+        written.contains("bindings = { input = { from = \"s\", each = true } }   # each item"),
         "{written}"
     );
     assert_eq!(read_back(&document, &catalogue), definition);

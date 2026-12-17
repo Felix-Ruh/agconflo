@@ -120,3 +120,54 @@ is said on the binding that carries it.
 
    An architecture of its own rather than more for ``ARCH_EACH_ITEM`` to
    realise, as these came in a later commit of the same work.
+
+.. feat_req:: A part whose step failed is given back as its failure where its binding says so
+   :id: FEAT_EACH_FAILED_ITEM_KEPT
+   :derived_from: STKH_ITEM_FAILURE_KEPT, STKH_EACH_ITEM
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When the activation for a part fails and the binding taking those parts names a type for a failed part, Agconflo shall hold a text of that type saying the failure as that part's output and go on with the next part.
+
+   Said on the binding taking the list (``DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING``),
+   as ``failed = "unchecked"`` beside ``each = true``. The failure is held in
+   the part's place, so what the instance gives back holds each item's
+   outcome in the items' order (``FEAT_EACH_RESULTS_COMPOSED``), and of a
+   type of its own, which is how it is told apart from the outputs beside it
+   (``DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE``). A failure of the run rather than
+   of the item - its budget, its spending limit, a resume that diverged -
+   still ends the run.
+
+   It can be false while its parents hold: a part whose failure is answered
+   with the failure's text under the output's type goes on and is given back,
+   and a later step takes it for a result.
+
+.. feat_req:: A failed part said where it cannot be told apart is rejected
+   :id: FEAT_EACH_FAILED_ITEM_WIRING_CHECKED
+   :derived_from: STKH_ITEM_FAILURE_KEPT, STKH_WIRING_CHECKED
+   :ears_pattern: unwanted
+   :verification_method: test
+   :statement: If a binding names a type for a failed part without taking its source part by part or names its node's output type or takes part by part what an instance keeping failed parts gives back, then Agconflo shall reject that workflow.
+
+   ``DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE``. Without parts there is no part to
+   fail; a failure of the output's own type is not told apart from an output;
+   and a list holding failures has parts of two types, which no one parameter
+   can be given one at a time.
+
+.. feat_arch:: An item's failure is read with the binding, taken by the run and kept by the record
+   :id: ARCH_EACH_FAILED_ITEM
+   :realises: FEAT_EACH_FAILED_ITEM_KEPT, FEAT_EACH_FAILED_ITEM_WIRING_CHECKED
+   :uses: COMP_TOPOLOGY_READER, COMP_TOPOLOGY_WRITER, COMP_WIRING_VALIDATOR, COMP_WIRING_DEFECT, COMP_WORKFLOW_RUN, COMP_RUN_RECORD, COMP_SCRIPT_HOST
+   :statement: Agconflo shall allocate keeping a part's failure as its result to the topology reader, the topology writer, the wiring validator, the wiring defect, the workflow run, the run record and the script host.
+
+   - The topology reader and writer read and write ``failed`` beside ``each``.
+   - The wiring validator, with the wiring defect, refuses ``failed`` where a
+     failed part could not be told apart.
+   - The workflow run takes an item's failure, reported by its caller, as the
+     part's output, with any call the part was performing.
+   - The run record writes it and takes it back on resume.
+   - The script host reports to the run, as the item's, the failures of an
+     item's activation that are the item's own.
+
+   ``DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING`` the reader and writer;
+   ``DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE`` the validator and the run;
+   ``DEC_FAILED_ITEM_RECORDED`` the record.

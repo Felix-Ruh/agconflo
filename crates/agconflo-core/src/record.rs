@@ -26,8 +26,8 @@ use crate::run::{
 use crate::workflow::WorkflowDefinition;
 
 /// The version of the record this module writes, and the only one it reads.
-// @Records at version 11,TRACE_RECORD_VERSION,trace,[],[DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_THE_MODEL, DEC_NO_BUDGET_RECORDED, DEC_RECORD_HOLDS_REASONING_AND_TIME, DEC_RECORD_HOLDS_GATHERINGS]
-const VERSION: &str = "11";
+// @Records at version 12,TRACE_RECORD_VERSION,trace,[],[DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_THE_MODEL, DEC_NO_BUDGET_RECORDED, DEC_RECORD_HOLDS_REASONING_AND_TIME, DEC_RECORD_HOLDS_GATHERINGS, DEC_FAILED_ITEM_RECORDED]
+const VERSION: &str = "12";
 
 /// What a record says of a source that has issued every identifier it has.
 const EXHAUSTED: &str = "exhausted";
@@ -114,6 +114,9 @@ pub enum Divergence {
     /// The recorded composition is not the one the run gathers there: another
     /// type, separator or parts, or an identifier the run holds.
     GatheredOtherwise,
+    /// The recorded failure is not one the run takes there: its instance's binding takes no
+    /// failed part, the failure is of another type or composed, or it has an identifier the run holds.
+    FailedOtherwise,
 }
 
 /// Text that cannot be resumed as a run's record, and where in it: a line and
@@ -272,6 +275,7 @@ impl fmt::Display for Divergence {
             Self::GatheredOtherwise => {
                 f.write_str("the run gathers the outputs of its parts otherwise there")
             }
+            Self::FailedOtherwise => f.write_str("the run takes no such failure of an item there"),
         }
     }
 }
@@ -437,7 +441,7 @@ impl<'a, F> Run<'a, F> {
             .filter(|event| {
                 matches!(
                     event.what,
-                    Happened::Output { .. } | Happened::Routed { .. }
+                    Happened::Output { .. } | Happened::Routed { .. } | Happened::Failed { .. }
                 )
             })
             .count();
@@ -499,6 +503,29 @@ impl<'a, F> Run<'a, F> {
                         _ => unreachable!("matched as an output or a route"),
                     }
                     .map_err(|refusal| diverged(Divergence::Refused(refusal)))?;
+                    replayed += 1;
+                }
+                // @A recorded failure taken only where the run takes exactly it,IMPL_RECORD_REFAILED,impl,[CREQ_RECORD_HOLDS_ITEM_FAILURES],[DEC_FAILED_ITEM_RECORDED]
+                Happened::Failed { context, inputs } => {
+                    let mut offered: Vec<(String, ContextId)> = run
+                        .item_activation()
+                        .map(|item| {
+                            item.inputs()
+                                .iter()
+                                .map(|(parameter, context)| (parameter.clone(), context.id()))
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    offered.sort_by(|a, b| a.0.cmp(&b.0));
+                    if offered != *inputs {
+                        return Err(diverged(Divergence::InputsDiffer {
+                            recorded: inputs.clone(),
+                            offered,
+                        }));
+                    }
+                    if !run.refailed(&read.contexts[context]) {
+                        return Err(diverged(Divergence::FailedOtherwise));
+                    }
                     replayed += 1;
                 }
                 Happened::Call(call) => {
@@ -778,6 +805,19 @@ fn written_event(event: &Event) -> Table {
             entry["instance"] = value(instance);
             entry["call"] = value(written_call(call));
         }
+        // @An item's failure written with its inputs and the call it was performing,IMPL_RECORD_FAILED,impl,[CREQ_RECORD_HOLDS_ITEM_FAILURES],[DEC_FAILED_ITEM_RECORDED]
+        Event::Failed {
+            activation,
+            performing,
+            failure,
+        } => {
+            entry["instance"] = value(activation.instance());
+            if let Some(call) = performing {
+                entry["performing"] = value(call);
+            }
+            entry["failed"] = value(id(failure));
+            entry["inputs"] = value(inputs(activation.inputs()));
+        }
         // @A gathering written as its instance and its composition,IMPL_RECORD_GATHERINGS,impl,[CREQ_RECORD_HOLDS_GATHERINGS],[DEC_RECORD_HOLDS_GATHERINGS]
         Event::Gathered { instance, output } => {
             entry["instance"] = value(instance);
@@ -868,6 +908,12 @@ enum Happened {
     /// The composition of the outputs of every part of a pass, taken as the
     /// instance's output for it.
     Gathered(ContextId),
+    /// An item's failure taken as its part's output, and its activation's inputs ordered by
+    /// parameter.
+    Failed {
+        context: ContextId,
+        inputs: Vec<(String, ContextId)>,
+    },
 }
 
 /// One context as the record writes it, before it is made.
@@ -1166,6 +1212,19 @@ impl<'t> Reading<'t> {
         } else if let Some(gathered) = event.get("gathered") {
             self.only(event, &["event", at], &["instance", "gathered"])?;
             Happened::Gathered(known(gathered, &["event", at, "gathered"])?)
+        } else if let Some(failed) = event.get("failed") {
+            self.only(
+                event,
+                &["event", at],
+                &["instance", "performing", "failed", "inputs"],
+            )?;
+            let written = self.needed(event, place, &["event", at, "inputs"])?;
+            let mut inputs = inputs_of(written, &["event", at, "inputs"])?;
+            inputs.sort_by(|a, b| a.0.cmp(&b.0));
+            Happened::Failed {
+                context: known(failed, &["event", at, "failed"])?,
+                inputs,
+            }
         } else if let Some(written) = event.get("elsewhere") {
             self.only(
                 event,
@@ -3862,4 +3921,258 @@ fn gathering_otherwise_refused() {
             .to_string()
             .contains("gathers the outputs of its parts otherwise"),
     );
+}
+
+// --- an item's failure taken as its result -------------------------------------
+
+/// [`each_flow`] with `work`'s binding taking a failed part as a `lost`, and `work` declaring a
+/// call to `probe`.
+#[cfg(test)]
+fn failing_flow() -> WorkflowDefinition {
+    let mut workflow = each_flow();
+    workflow
+        .node_types
+        .push(node_type("probe", &[("query", "note")], "note"));
+    let work = workflow.instances.remove(1);
+    workflow
+        .instances
+        .push(work.failing("item", "lost").with_calls(&["probe"]));
+    workflow
+}
+
+/// Drive a run of [`failing_flow`] to its ending, `split` making three items and the second
+/// failing - beneath a call of `probe` when `called` - and hand `each` a record before every step
+/// and after the failure: the items `work` was offered for, in order, and the result.
+#[cfg(test)]
+fn drive_failing_flow(
+    run: &mut Run<'_, ()>,
+    source: &mut IdSource,
+    called: bool,
+    each: &mut dyn FnMut(String),
+) -> (Vec<String>, Context) {
+    let mut offered = Vec::new();
+    loop {
+        each(run.record(source));
+        match run.step() {
+            Step::Ended(crate::RunEnding::Completed(result)) => return (offered, result),
+            Step::Ended(other) => panic!("the run completes: {other:?}"),
+            Step::Gather(_) => run.gather(source).expect("a gathering is due"),
+            Step::Activate(activation) => match (activation.instance(), activation.call()) {
+                ("split", _) => {
+                    let parts: Vec<Context> = (0..3)
+                        .map(|k| {
+                            Context::text(source, context_type("item"), format!("i{k}"))
+                                .expect("issues")
+                        })
+                        .collect();
+                    let list = Context::compose(source, context_type("item"), &parts, "; ")
+                        .expect("issues");
+                    run.produced(list).expect("declared");
+                }
+                ("work", Some(_)) => {
+                    // The call's own activation asks its model once before it fails.
+                    let window = Context::text(source, context_type("note"), "w").expect("issues");
+                    let answer = Context::text(source, context_type("note"), "a").expect("issues");
+                    run.exchange(Exchange::new(window, answer))
+                        .expect("held with the call's activation");
+                    each(run.record(source));
+                    run.fail_item("the probe broke", source)
+                        .expect("the call's failure is the item's");
+                    each(run.record(source));
+                }
+                ("work", None) => {
+                    let item = activation.inputs()[0].1.render().into_owned();
+                    offered.push(item.clone());
+                    if item != "i1" {
+                        let done =
+                            Context::text(source, context_type("done"), "d").expect("issues");
+                        run.produced(done).expect("declared");
+                    } else if called {
+                        let query =
+                            Context::text(source, context_type("note"), "q").expect("issues");
+                        run.call(Call::new("call_1", "probe").input("query", query))
+                            .expect("declared");
+                    } else {
+                        run.fail_item("it broke", source)
+                            .expect("work's binding takes its failures");
+                        each(run.record(source));
+                    }
+                }
+                (other, _) => panic!("{other} is not in the flow"),
+            },
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn item_failure_recorded_and_resumed() {
+    let workflow = failing_flow();
+    for called in [false, true] {
+        let mut source = IdSource::new();
+        let mut run =
+            Run::<()>::start(&workflow, Arguments::new(), None, &mut source).expect("sound");
+        let mut records = Vec::new();
+        let (offered, result) = drive_failing_flow(&mut run, &mut source, called, &mut |record| {
+            records.push(record)
+        });
+        assert_eq!(offered, ["i0", "i1", "i2"]);
+        let failure = if called {
+            "the probe broke"
+        } else {
+            "it broke"
+        };
+        let parts = result.parts();
+        assert_eq!(
+            (
+                parts[1].declared_type().as_str(),
+                parts[1].render().as_ref()
+            ),
+            ("lost", failure)
+        );
+
+        // The failure is an event of its own: the item's instance and inputs, the failure, and the
+        // call it was performing, if any.
+        let finished = run.record(&source);
+        let document: toml_edit::DocumentMut = finished.parse().expect("TOML");
+        let events = document["event"].as_array_of_tables().expect("events");
+        let failed: Vec<(&str, Option<&str>, &str)> = events
+            .iter()
+            .filter_map(|event| {
+                Some((
+                    event.get("instance")?.as_str()?,
+                    event.get("performing").and_then(|call| call.as_str()),
+                    event.get("failed")?.as_str()?,
+                ))
+            })
+            .collect();
+        let id = parts[1].id().value().to_string();
+        let performing = called.then_some("call_1");
+        assert_eq!(failed, [("work", performing, id.as_str())], "{finished}");
+
+        // Resumed from every record: an item whose failure is recorded is never offered again,
+        // one whose failure is not yet recorded is worked again, and the result is the same.
+        for record in &records {
+            let (mut resumed, mut again) = Run::<()>::resume(&workflow, record)
+                .unwrap_or_else(|refusal| panic!("{refusal}\n{record}"));
+            let (rest, resumed_result) =
+                drive_failing_flow(&mut resumed, &mut again, called, &mut |_| {});
+            let failures = resumed
+                .recorded()
+                .log
+                .iter()
+                .filter(|event| matches!(event, crate::run::Event::Failed { .. }))
+                .count();
+            assert_eq!(failures, 1, "{record}");
+            let recorded = record.contains("\nfailed = ");
+            let pending = record.contains("\ncall = ");
+            assert_eq!(
+                rest.contains(&"i1".to_owned()),
+                !recorded && !pending,
+                "{rest:?}\n{record}"
+            );
+            let kinds: Vec<&str> = resumed_result
+                .parts()
+                .iter()
+                .map(|part| part.declared_type().as_str())
+                .collect();
+            assert_eq!(kinds, ["done", "lost", "done"]);
+            if recorded {
+                let resumed_part = &resumed_result.parts()[1];
+                assert_eq!(
+                    (resumed_part.id().value().to_string(), resumed_part.render()),
+                    (id.clone(), failure.into()),
+                    "the recorded failure itself"
+                );
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn item_failure_otherwise_refused() {
+    let workflow = failing_flow();
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(&workflow, Arguments::new(), None, &mut source).expect("sound");
+    let (_, result) = drive_failing_flow(&mut run, &mut source, false, &mut |_| {});
+    let record = run.record(&source);
+    let id = result.parts()[1].id().value().to_string();
+    let refused = |definition: &WorkflowDefinition, changed: &str| match Run::<()>::resume(
+        definition, changed,
+    ) {
+        Err(ResumeRefusal::Diverged {
+            report,
+            instance,
+            divergence,
+        }) => (report, instance, divergence),
+        other => panic!(
+            "expected the record refused as diverged, got {:?}",
+            other.map(|_| ())
+        ),
+    };
+
+    // The failure of another type or composed, or resumed by a workflow whose binding takes no
+    // failed part: not a failure the run takes there, which is report 2.
+    let document: toml_edit::DocumentMut = record.parse().expect("TOML");
+    let mut retyped = document.clone();
+    retyped["context"][id.as_str()]["type"] = toml_edit::value("done");
+    assert_eq!(
+        refused(&workflow, &retyped.to_string()),
+        (2, "work".to_owned(), Divergence::FailedOtherwise)
+    );
+    let first = result.parts()[0].id().value().to_string();
+    let mut composed = document.clone();
+    let text = composed["context"][id.as_str()]
+        .as_table_like_mut()
+        .expect("a context's table");
+    text.remove("text");
+    let parts: toml_edit::Array = [first.as_str()].into_iter().collect();
+    text.insert("parts", toml_edit::value(parts));
+    text.insert("separator", toml_edit::value(""));
+    let (report, instance, divergence) = refused(&workflow, &composed.to_string());
+    assert_eq!((report, instance), (2, "work".to_owned()));
+    assert!(
+        matches!(divergence, Divergence::FailedOtherwise),
+        "{divergence:?}"
+    );
+    assert_eq!(
+        refused(&each_flow(), &record),
+        (2, "work".to_owned(), Divergence::FailedOtherwise)
+    );
+
+    // The failure recorded for other inputs: the run offers that part with its own.
+    let mut moved = document.clone();
+    let events = moved["event"].as_array_of_tables_mut().expect("events");
+    let failed = events
+        .iter_mut()
+        .find(|event| event.contains_key("failed"))
+        .expect("the failure");
+    let inputs = failed["inputs"].as_inline_table_mut().expect("inputs");
+    inputs.insert("item", first.as_str().into());
+    let (report, instance, divergence) = refused(&workflow, &moved.to_string());
+    assert_eq!((report, instance), (2, "work".to_owned()));
+    assert!(
+        matches!(divergence, Divergence::InputsDiffer { .. }),
+        "{divergence:?}"
+    );
+    assert_eq!(
+        Divergence::FailedOtherwise.to_string(),
+        "the run takes no such failure of an item there"
+    );
+
+    // A record saying it spent fewer activations than its reports, the failure counted among
+    // them: the list, two outputs and the failure are four.
+    assert_eq!(document["spent"].as_str(), Some("4"));
+    let mut lowered = document.clone();
+    lowered["spent"] = toml_edit::value("3");
+    match Run::<()>::resume(&workflow, &lowered.to_string()) {
+        Err(ResumeRefusal::SpentDisagrees { spent, reports }) => {
+            assert_eq!((spent, reports), (3, 4));
+        }
+        other => panic!(
+            "a record spending less than its reports is refused: {:?}",
+            other.map(|_| ())
+        ),
+    }
 }

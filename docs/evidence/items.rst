@@ -92,3 +92,23 @@ Measurements behind ``STKH_EACH_ITEM`` and the decisions of
    the boundary makes the list. The decision itself names a workflow shown to
    need the parts of an invoked result as what would reopen it, and one
    splitting step is not that.
+
+.. evd:: The second of three items failing inside an invoked workflow ended the list and the run
+   :id: EVD_ITEM_FAILURE_ENDS_THE_LIST
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: On 8219f23, a list of three items each checked by an invoked workflow whose script fails on the second ended the run with exit status 5 at that item; the third item was never worked, and a resume ended the same way.
+
+   Model-free, with ``agconflo run`` built at ``8219f23``: a step splitting
+   the run's text ``a``, ``b``, ``c`` into a list, a step taking it part by
+   part performed by an invoked workflow of one script raising "no usable
+   answer after 3 tries" for ``b`` and answering the others, and a step
+   reading the results. The run printed the failure, "the node check failed:
+   the workflow check/manifest.toml ended with the node look failed: the
+   script raised an error", and stopped; the invoked runs' records were
+   ``2-check`` and ``4-check``, none for ``c``; the top record said ``spent =
+   "3"``: the list, the first item and what its invoked run spent, nothing of
+   the second item's. ``agconflo resume`` ended alike and changed no record.
+   The same binding with ``failed = "unchecked"`` added was refused, "is not a
+   key this table holds". Measured first on ``c026ca7`` with a deeper nesting
+   (Felix-Ruh/agconflo-issues#33), which ended alike.
