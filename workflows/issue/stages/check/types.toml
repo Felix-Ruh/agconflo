@@ -14,7 +14,7 @@ required = { claim = "note", command = "note" }
 output = "note"
 
 [types.sh]
-description = "Run one shell command with `sh -c` in the folder /work and get back its exit status and what it printed. The project is the folder /work/project. There is no network. Output past a limit keeps its start and its end."
+description = "Run one shell command with `sh -c` in the folder /work and get back its exit status and what it printed. The project is the folder /work/project. Output past a limit keeps its start and its end."
 required = { command = "note" }
 output = "note"
 

@@ -309,6 +309,19 @@ the local model, its stopgaps, and the flaws its runs have shown.
 
    Twenty suspicions and close to three hours for two characters.
 
+.. flaw:: A stage tells its model the shell has no network whatever the profile grants
+   :id: FLAW_STAGES_TOLD_NO_NETWORK
+   :flaw_status: fixed
+   :seen_in: EVD_STAGES_TOLD_NO_NETWORK
+   :concerns: WORKFLOW_ISSUE
+
+   On Agconflo a model was told it could not do what it could, and would not
+   try a command that needs the network. Fixed by taking the sentence out of
+   the four descriptions: what a tool may reach is the run's grants, which the
+   workflow's text cannot know. Saying it was left to depend on the grants
+   tells the model nothing it can act on; writing the description from the
+   grants would be an engine feature for one sentence.
+
 .. dec:: The first flaw to fix is the review putting right what was not broken
    :id: DEC_FIRST_TARGET_OF_THE_ISSUE_WORKFLOW
    :dec_status: accepted

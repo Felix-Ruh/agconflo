@@ -319,3 +319,17 @@ what the engine refused, and how the model's server can be set for it.
    call's reasoning beside its answer. The first call of the first run
    waited while the machine started Strata and loaded the model; no request
    timed out.
+
+.. evd:: Four stages told their model the shell has no network, which Agconflo's profile grants
+   :id: EVD_STAGES_TOLD_NO_NETWORK
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :concerns: WORKFLOW_ISSUE
+   :observation: On 8219f23 the sh tool's description in the check, edit, plan and understand stages said "There is no network.", while the profile for Agconflo set NETWORK=true, granting the network through the caller's proxy.
+
+   Read in ``workflows/issue/stages/*/types.toml`` and
+   ``workflows/issue/profiles/agconflo/profile.sh``. The descriptions are
+   fixed text in the workflow, the same whatever profile a run is given, and
+   a profile is the person's to set (``DEC_GRANTS_NARROW_BY_DEFAULT``), so a
+   sentence about the network is false for one profile or the other. Not
+   measured: whether a step went wrong for it (Felix-Ruh/agconflo-issues#32).
