@@ -291,3 +291,30 @@ budget as the valve against recursion.
    third, and leaves the defect. Chosen on this evidence on 2026-12-17; it
    changes a behaviour decided on purpose on 2026-12-12, which the maintainer
    is told of before it is merged.
+
+.. dec:: A failure that ends its run stays out of the run's record
+   :id: DEC_RUN_ENDING_FAILURE_UNRECORDED
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_FAILED_RUN_RECORDS_REMEASURED
+   :statement: Agconflo shall keep out of a run's record a failure that ends the run, and what a step that failed spent elsewhere, leaving the record as it was before the step, so that a resume performs the step again and counts its spending once.
+
+   Decides Felix-Ruh/agconflo-issues#29, planned with
+   Felix-Ruh/agconflo-issues#33 and approved by the maintainer on
+   2026-12-17: "note the gaps for later. then proceed with the plan as you
+   proposed". A resume performs the failed step again, an invoked workflow by
+   resuming its run, which reports what it spent again; a record holding
+   that spending already would count it twice, the failure mode
+   ``CREQ_HOST_FAILS_ANSWERED_STEP`` names. A failure a list keeps is the
+   item's result and is recorded, with what it spent
+   (``DEC_FAILED_ITEM_RECORDED``), since the item is never performed again.
+
+   An ending written after a failure and ignored by a resume, holding where
+   the run failed and what the whole tree spent, was the alternative, and
+   lost for now: about an hour's work, while nothing reads records for what
+   runs cost and standard error and the exit status already say how a run
+   ended. What it would hold can be found without it: the failure is
+   performed again by a resume, and what a resume counts is what the runner
+   counts for a failed invocation (``EVD_FAILED_RUN_RECORDS_REMEASURED``). A
+   reader of records for cost, or a person asking the record alone whether a
+   run failed, is what would reopen it.
