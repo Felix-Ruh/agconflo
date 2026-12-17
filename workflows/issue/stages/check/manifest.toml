@@ -1,5 +1,5 @@
 workflow = "flow.toml"
-types = ["types.toml"]
+types = ["types.toml", "../../lib/look.toml"]
 
 [scripts]
 given = "../../lib/given.lua"
@@ -17,7 +17,11 @@ result = "result.lua"
 [modules]
 ask = "../../lib/ask.lua"
 blocks = "../../lib/blocks.lua"
+offered = "../../lib/offered.lua"
 attempts = "attempts.lua"
 
 [tools]
 sh = { action = "run", folders = { project = "copy" } }
+read = { action = "run", command = 'cd project && [ -f "$1" ] || { echo "no such file: $1"; exit 1; }; case $2 in "") nl -ba -- "$1" ;; [0-9]*-[0-9]*) nl -ba -- "$1" | sed -n "${2%-*},${2#*-}p" ;; *) echo "lines is FIRST-LAST, such as 40-80, or empty for the whole file"; exit 2 ;; esac', arguments = ["path", "lines"], folders = { project = "copy" } }
+search = { action = "run", command = 'cd project && rg -n --no-heading --max-columns 300 -e "$1" -- "$2" || { s=$?; [ "$s" = 1 ] && echo "no line matches"; exit "$s"; }', arguments = ["pattern", "folder"], folders = { project = "copy" } }
+list = { action = "run", command = 'cd project && [ -e "$1" ] || { echo "no such folder: $1"; exit 1; }; git ls-files -co --exclude-standard -- "$1"', arguments = ["folder"], folders = { project = "copy" } }

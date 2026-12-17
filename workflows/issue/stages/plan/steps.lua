@@ -2,6 +2,7 @@
 -- it makes, which is its own.
 local given, host = ...
 local ask = require('ask')
+local offered = require('offered')
 
 local TEST = "a name for the test, a colon, then what it sets up, what it runs and what it checks"
 
@@ -18,7 +19,8 @@ function steps.approach()
     },
     question = "What is the smallest change to the code that does what the task asks, and "
       .. "nothing else? One sentence naming what is changed and where.",
-    look = " You may read the code with the tool first.",
+    tools = offered,
+    look = " You may read the code first.",
   }
 end
 
@@ -52,7 +54,8 @@ function steps.changes()
       .. "example that the change would otherwise leave false. One item for one place; two "
       .. "places in one file are two items. No tests here: they are planned on their own. Name "
       .. "only what has to change.",
-    look = " Read the code with the tool first.",
+    tools = offered,
+    look = " Read the code first.",
   }
 end
 

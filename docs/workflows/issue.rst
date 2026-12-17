@@ -30,8 +30,8 @@ the local model, its stopgaps, and the flaws its runs have shown.
    first, and a test counts once the checks fail with the change taken out.
 
    Each stage is an agconflo workflow under ``stages/``, run by ``run.sh`` in
-   a clone of the project: ``understand`` (8 model steps, five reading the
-   project with a shell) on a project it cannot write to; the project's checks
+   a clone of the project: ``understand`` (8 model steps, five looking at
+   the project) on a project it cannot write to; the project's checks
    on the untouched code, which must pass; ``check`` (5 steps an attempt, up
    to three) on the task's claim, which must show the defect; ``plan`` (8);
    ``edit`` (1 step an attempt, up to three) for each planned edit, checked by
@@ -43,10 +43,14 @@ the local model, its stopgaps, and the flaws its runs have shown.
    change taken out alone with the checks run, which must fail; the checks on
    the final state, which must pass; and ``message`` (3), after which the
    clone's commits become one whose message ends with what the run measured.
-   How a stage's shell sees the project is its manifest's
-   (``DEC_TOOL_NAMES_ITS_FOLDERS``), under one grants file making it
-   writable: ``understand`` and ``plan`` read it, ``check`` and the checks'
-   runs work on a copy their run throws away, and ``edit`` changes it.
+   A step looking at the project may call ``read``, ``search`` and ``list``,
+   commands the stage's manifest fixes, and no step is offered a shell
+   (``DEC_ISSUE_WORKFLOW_LOOKING_NODES``); an experiment's command and the
+   checks run as wired steps. How a stage's tools see the project is its
+   manifest's (``DEC_TOOL_NAMES_ITS_FOLDERS``), under one grants file making
+   it writable: ``understand`` and ``plan`` read it, ``check`` and the
+   checks' runs work on a copy their run throws away, and ``edit`` changes
+   it.
 
    Run once per machine, and again when the pinned toolchain or
    ``Cargo.lock`` changes: ``cargo build``, then ``sh

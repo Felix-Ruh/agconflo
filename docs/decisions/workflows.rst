@@ -87,6 +87,83 @@ elsewhere, and none of these changes them.
    for a shell it was not offered. The prompt says it again in words, with
    each parameter, because the definitions alone did not stop it.
 
+.. dec:: A model looks at the work only through nodes of one kind each, and is offered no shell
+   :id: DEC_MODEL_LOOKS_THROUGH_NARROW_NODES
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_SHELL_CALLS_COUNTED
+   :statement: A development workflow shall let a model look at the work only through nodes its step declares that each give one kind of context.
+
+   The maintainer's rulings of 2026-12-17 on Felix-Ruh/agconflo-issues#42,
+   whose words ``STKH_TOOL_COMMAND_FIXED`` holds: no pure shell, more
+   context asked for while a step runs only from another node, and narrower
+   nodes, such as one that takes a Cypher query and returns the rows. On
+   the plan, the same day: "in some nodes it might keep the full abilities,
+   but each node should specify which tools are allowed in it and the shell
+   one should be denied in most (if not practically all)".
+
+   It narrows ``DEC_NO_TOOLS_FOR_MODEL_STEPS`` for looking. A model may
+   still ask for context while its step runs (``STKH_MODEL_YIELDS``),
+   through a node its step declares and the run records
+   (``STKH_TOOLS_AS_NODES``): a file read, a search, a list of files, a
+   query, each a command the workflow fixes (``STKH_TOOL_COMMAND_FIXED``),
+   and never a command the model writes. Writing and running stay as that
+   decision has them. Offered a shell, the issue workflow's model used it
+   mostly to read, list and search, and to try things out in its edits and
+   experiments (``EVD_SHELL_CALLS_COUNTED``).
+
+   A step that keeps the full abilities does so as a wired step running a
+   command a model answered with, as the issue workflow's experiments are,
+   and not as a tool offered to the model.
+
+   Lost: keeping the shell under a decision of its own, which was
+   recommended while 2 of 110 requests went wrong with it
+   (Felix-Ruh/agconflo-issues#40), and which the maintainer ruled out; and
+   superseding ``DEC_NO_TOOLS_FOR_MODEL_STEPS``, whose evidence and whose
+   writing and running still hold.
+
+.. dec:: The issue workflow's looking steps read, search and list through commands its manifests fix
+   :id: DEC_ISSUE_WORKFLOW_LOOKING_NODES
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_SHELL_CALLS_COUNTED
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall offer each step that looks at the project read, search and list, each a command its stage's manifest fixes, name them in the step's first asking, and offer no step a shell.
+
+   The nine steps that were offered a shell look at the project: understand's
+   ``files``, ``how``, ``users``, ``tests`` and ``docs``, plan's
+   ``approach`` and ``changes``, check's ``experiment`` and edit's ``edit``.
+   Each of them offers three nodes (``lib/look.toml``):
+
+   - ``read`` takes a path and a range: the file's lines numbered by
+     ``nl -ba``, all of them or ``FIRST-LAST``, and a missing file said so.
+   - ``search`` takes a pattern and a folder: ripgrep's matching lines as
+     ``path:line:text``, a line longer than 300 characters shown only as
+     a note that it was left out, and "no line matches" where none does.
+   - ``list`` takes a folder: the files git tracks there and those it would
+     track, one path a line.
+
+   A node sees the project as its stage's other tools do: read-only in
+   understand and plan, the check's copy, the edit's clone. Its answer is
+   cut past the grants' 12,000 bytes, so ``list`` of the whole project, at
+   14,786 bytes for Agconflo, asks for a folder. The first asking names
+   the step's tools with their parameters and says no other exists
+   (``DEC_PROMPT_NAMES_ITS_TOOLS``); a retry names none
+   (``DEC_RETRY_RESTATES_THE_ANSWER``); every other step says it offers
+   none. One list in ``lib/offered.lua`` names the nodes for the prompts.
+
+   No step tries things out any more. An edit learns from its attempts,
+   each applied, built and checked by wired steps; an experiment from its
+   attempts too. The experiment's answer is still a command, run once by
+   itself on the check's copy: an experiment has to run code.
+
+   Lost: a node for git's history, when 32 of the 68 calls that used git
+   came from edits that are given the whole change as a diff
+   (``EVD_SHELL_CALLS_COUNTED``); a node that applies a candidate edit to a
+   copy and builds it, which is the edit's wired attempts again inside the
+   step; and offering the nodes to every step, which invites looking where
+   a step's question needs only what it is shown.
+
 .. dec:: A step inside a loop checks its own answer and asks again
    :id: DEC_RETRY_INSIDE_A_LOOPED_STEP
    :dec_status: superseded
