@@ -95,7 +95,7 @@ M.forms.line = {
       return nil, "it had more than one line"
     end
     if #line > (spec.limit or 400) then
-      return nil, "it was longer than " .. (spec.limit or 400) .. " characters"
+      return nil, "it was " .. #line .. " characters long, longer than " .. (spec.limit or 400)
     end
     return line
   end,
@@ -120,7 +120,7 @@ M.forms.list = {
       item = trim(item)
       if item ~= "" then
         if #item > (spec.limit or 400) then
-          return nil, "an item was longer than " .. (spec.limit or 400) .. " characters"
+          return nil, "an item was " .. #item .. " characters long, longer than " .. (spec.limit or 400)
         end
         items[#items + 1] = item
       end
@@ -158,7 +158,7 @@ M.forms.command = {
       return nil, "it had more than one line"
     end
     if #line > (spec.limit or 1500) then
-      return nil, "it was longer than " .. (spec.limit or 1500) .. " characters"
+      return nil, "it was " .. #line .. " characters long, longer than " .. (spec.limit or 1500)
     end
     return line
   end,
@@ -215,25 +215,32 @@ function M.count(hay, needle)
   end
 end
 
--- Ask one question. `spec` names the form, the question, and the facts to show: a list of
--- { heading, context } in the order they are shown. Returns the answer as code read it.
+-- Ask one question: `spec` names the form, the question, the facts ({ heading, context } in order)
+-- and `look`, added to the question the first time only (DEC_RETRY_RESTATES_THE_ANSWER). Returns
+-- the answer as code read it, or fails after `tries` unusable ones (DEC_ISSUE_WORKFLOW_FIVE_TRIES).
 function M.ask(host, spec)
   local form = M.forms[spec.form]
   if not form then
     error("no such form: " .. tostring(spec.form))
   end
   local kind = spec.kind or "note"
-  local parts = { host.text(kind, OPENING .. form.say(spec)) }
-  for _, fact in ipairs(spec.facts or {}) do
-    parts[#parts + 1] = host.text(kind, "## " .. fact[1])
-    parts[#parts + 1] = fact[2]
+  local function prompt(question)
+    local parts = { host.text(kind, OPENING .. form.say(spec)) }
+    for _, fact in ipairs(spec.facts or {}) do
+      parts[#parts + 1] = host.text(kind, "## " .. fact[1])
+      parts[#parts + 1] = fact[2]
+    end
+    parts[#parts + 1] = host.text(kind, "## What is asked")
+    parts[#parts + 1] = host.text(kind, question)
+    return host.compose(kind, parts, "\n\n")
   end
-  parts[#parts + 1] = host.text(kind, "## What is asked")
-  parts[#parts + 1] = host.text(kind, spec.question)
-  local prompt = host.compose(kind, parts, "\n\n")
-  local asking = prompt
+  local asking = prompt(spec.question .. (spec.look or ""))
+  local again = spec.look and prompt(spec.question) or asking
+  local keep = spec.look and "It holds what is needed, so do not look at the project again."
+    or "It holds what is needed."
+  local tries = spec.tries or 5
   local why = "no answer"
-  for _ = 1, (spec.tries or 3) do
+  for _ = 1, tries do
     local answer = host.complete(spec.role or "worker", asking, kind)
     local value, wrong = form.read(answer:render(), spec)
     if value ~= nil then
@@ -241,12 +248,12 @@ function M.ask(host, spec)
     end
     why = wrong
     asking = host.compose(kind, {
-      prompt,
-      host.text(kind, "## Your last answer could not be used\nIt was:\n" .. answer:render():sub(1, 600)
-        .. "\n\nThe fault: " .. wrong .. ". Answer again, in the form asked for."),
+      again,
+      host.text(kind, "## Your last answer could not be used\nIt was:\n" .. answer:render()
+        .. "\n\nThe fault: " .. wrong .. ". Say the same again in the form asked for. " .. keep),
     }, "\n\n")
   end
-  error("no usable answer after " .. (spec.tries or 3) .. " tries: " .. why)
+  error("no usable answer after " .. tries .. " tries: " .. why)
 end
 
 -- A step's whole script, for the common case: ask, and return the answer as the output.

@@ -89,7 +89,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: A step inside a loop checks its own answer and asks again
    :id: DEC_RETRY_INSIDE_A_LOOPED_STEP
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-09-27
    :statement: A model step inside a loop shall check its own answer and ask again with the reasons within its activation, at most three times, rather than being sent back by a router of its own.
 
@@ -475,3 +475,68 @@ elsewhere, and none of these changes them.
 
    Chosen in the plan for Felix-Ruh/agconflo-issues#10, its number measured
    again before it was set, as the plan asked.
+
+.. dec:: A step inside a loop asks again within its activation, as often as its workflow decides
+   :id: DEC_RETRY_KEPT_INSIDE_THE_STEP
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supersedes: DEC_RETRY_INSIDE_A_LOOPED_STEP
+   :statement: A model step inside a loop shall check its own answer and ask again with the reasons within its activation rather than being sent back by a router of its own, as many times as its workflow decides.
+
+   For the reasons ``DEC_RETRY_INSIDE_A_LOOPED_STEP`` gives, which stand.
+   Its "at most three times" was the record-goals workflow's count, which
+   its ``lib/help.lua`` keeps; the issue workflow asks at most five times
+   (``DEC_ISSUE_WORKFLOW_FIVE_TRIES``), and one count for every workflow
+   would hold each to a number measured on another.
+
+.. dec:: The issue workflow asks a step again to say its refused answer in the form
+   :id: DEC_RETRY_RESTATES_THE_ANSWER
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_RETRY_LOOKED_AGAIN_ON_ISSUE_2, EVD_RETRY_LOOKED_AGAIN_ON_A_FIXTURE, EVD_RESTATE_RETRY_ON_STRATA, EVD_RETRY_RESTATE_CHECKED
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall ask a step whose answer was refused for its form to say the same again in the form, shown the whole answer and the fault with any length measured, its instruction to use its tool left out.
+
+   Asked with its whole question again, the model did its work again
+   (``EVD_RETRY_LOOKED_AGAIN_ON_A_FIXTURE``); asked to say the same again,
+   it looked at the project in 3 of 22 tries, not 8 of 8
+   (``EVD_RESTATE_RETRY_ON_STRATA``). A step's sentences on its tool are a
+   field of their own, ``look``, which ``lib/ask.lua`` adds after the
+   question on the first asking only; the retry ends "Say the same again in
+   the form asked for. It holds what is needed, so do not look at the
+   project again", the last clause only where the step has a ``look``. The
+   whole answer is shown, since one cut at 600 characters lost the part an
+   edit was to keep. The retry names no tool, though its step still offers
+   one, departing from ``DEC_PROMPT_NAMES_ITS_TOOLS``: telling it of the
+   tool is what sent it looking. A refused answer that is a call written
+   out as text gets no handling of its own (Felix-Ruh/agconflo-issues#40).
+
+   Lost: the retry as it was, which looked again 8 of 8 times; going on in
+   the step's own conversation, which each ``host.complete`` starts afresh,
+   and which would send a whole exploration again to repair one answer;
+   offering no tools on the retry, an engine option for what the probe put
+   at one read in 3 of 22 tries; stripping a known sentence out of the
+   question in ``lib/ask.lua``, code matching prose that the next rewording
+   breaks; and ``lib/ask.lua`` spotting a call's markup in an answer, which
+   matches one model's markup for 2 answers in 110 requests.
+
+   Chosen in the plan for Felix-Ruh/agconflo-issues#23, approved after its
+   measurement on Strata.
+
+.. dec:: The issue workflow asks a step at most five times for an answer in its form
+   :id: DEC_ISSUE_WORKFLOW_FIVE_TRIES
+   :dec_status: accepted
+   :decided_on: 2026-12-17
+   :supported_by: EVD_RESTATE_RETRY_ON_STRATA
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall ask a model step at most five times for an answer in its form before the step fails.
+
+   The maintainer's words of 2026-12-17, approving the retry of
+   ``DEC_RETRY_RESTATES_THE_ANSWER``: "also make the maximum 5 tries". A
+   restated answer was still refused in 3 of 22 tries
+   (``EVD_RESTATE_RETRY_ON_STRATA``), and a try now restates rather than
+   does the work again, so a try more costs one answer more. Three
+   unusable answers in a row ended a step before; five do now.
+
+   Lost: three tries, the count ``lib/ask.lua`` had, which no decision of
+   the issue workflow recorded.

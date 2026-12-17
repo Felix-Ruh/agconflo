@@ -17,8 +17,8 @@ function steps.approach()
       { "What an experiment showed of today's behaviour", given.shown },
     },
     question = "What is the smallest change to the code that does what the task asks, and "
-      .. "nothing else? One sentence naming what is changed and where. You may read the code "
-      .. "with the tool first.",
+      .. "nothing else? One sentence naming what is changed and where.",
+    look = " You may read the code with the tool first.",
   }
 end
 
@@ -50,8 +50,9 @@ function steps.changes()
     question = "Which edits make this approach real? Name each place to edit, in the order the "
       .. "edits are to be made: the code first, then every document, comment, usage message or "
       .. "example that the change would otherwise leave false. One item for one place; two "
-      .. "places in one file are two items. No tests here: they are planned on their own. Read "
-      .. "the code with the tool first, and name only what has to change.",
+      .. "places in one file are two items. No tests here: they are planned on their own. Name "
+      .. "only what has to change.",
+    look = " Read the code with the tool first.",
   }
 end
 

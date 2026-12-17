@@ -323,6 +323,21 @@ the local model, its stopgaps, and the flaws its runs have shown.
    tells the model nothing it can act on; writing the description from the
    grants would be an engine feature for one sentence.
 
+.. flaw:: A step refused for its answer's form does its work again
+   :id: FLAW_RETRY_DOES_THE_WORK_AGAIN
+   :flaw_status: fixed
+   :seen_in: EVD_RETRY_LOOKED_AGAIN_ON_ISSUE_2, EVD_RETRY_LOOKED_AGAIN_ON_A_FIXTURE
+   :concerns: WORKFLOW_ISSUE
+
+   Asked again with its whole question, the instruction to look included,
+   and the start of what it answered, the model takes the retry for a new
+   task: it looks at the project again, works the answer out again, and
+   often writes it too long again. The work it had done is thrown away for
+   the answer's length or layout, and an answer cut at 600 characters can
+   lose the very part that was to be kept. Fixed by asking it to say the
+   same again, shown the whole answer, without its instruction to look
+   (``DEC_RETRY_RESTATES_THE_ANSWER``).
+
 .. dec:: The first flaw to fix is the review putting right what was not broken
    :id: DEC_FIRST_TARGET_OF_THE_ISSUE_WORKFLOW
    :dec_status: accepted
