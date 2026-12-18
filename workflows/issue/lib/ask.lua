@@ -101,13 +101,28 @@ M.forms.line = {
   end,
 }
 
+-- `item` with its last word one of `ends` as written, a closing stop or emphasis dropped; nil if none
+-- (DEC_ISSUE_WORKFLOW_REASON_AS_LAST_WORD).
+local function ending(item, ends)
+  local head, last = item:match("^(.-)(%S+)$")
+  local word = (last or ""):gsub("[%*_`\"'%.!,;:]+$", ""):gsub("^[%*_`\"']+", "")
+  for _, allowed in ipairs(ends) do
+    if word == allowed then
+      return head .. word
+    end
+  end
+  return nil
+end
+
 M.forms.list = {
   say = function(spec)
     local most = spec.most or 8
     local none = spec.none and (" If " .. spec.none .. ", answer with the single word NONE.") or ""
+    local ends = spec.ends and (" Each item's last word is one of " .. table.concat(spec.ends, ", ")
+      .. ", in capitals as written here.") or ""
     return "Your answer is a list of at most " .. most .. " items, one item on each line, each "
       .. "item " .. (spec.item or "one sentence") .. ", and nothing else: no heading, no numbering, "
-      .. "nothing before or after the list." .. none
+      .. "nothing before or after the list." .. ends .. none
   end,
   read = function(text, spec)
     text = unfenced(text)
@@ -121,6 +136,14 @@ M.forms.list = {
       if item ~= "" then
         if #item > (spec.limit or 400) then
           return nil, "an item was " .. #item .. " characters long, longer than " .. (spec.limit or 400)
+        end
+        if spec.ends then
+          local kept = ending(item, spec.ends)
+          if not kept then
+            return nil, "the item \"" .. item .. "\" did not end with one of the words "
+              .. table.concat(spec.ends, ", ") .. ", in capitals"
+          end
+          item = kept
         end
         items[#items + 1] = item
       end

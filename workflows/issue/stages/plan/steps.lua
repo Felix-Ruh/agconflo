@@ -80,6 +80,7 @@ function steps.requirements()
     none = "the edits planned change no requirement that stands",
     item = "a requirement's id, a colon, what raised its change, then PARENT if a requirement "
       .. "it derives from changed, WRONG if it is wrong against its own parents, or NEITHER",
+    ends = { "PARENT", "WRONG", "NEITHER" },
     facts = {
       { "The task", given.task },
       { "What is known of the code", given.facts },
