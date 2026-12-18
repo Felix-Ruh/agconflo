@@ -227,7 +227,8 @@ elsewhere, and none of these changes them.
 .. dec:: The issue workflow's experiment may try a command on its throwaway copy before it answers
    :id: DEC_ISSUE_WORKFLOW_EXPERIMENT_TRIES
    :dec_status: accepted
-   :decided_on: 2026-12-18
+   :decided_on: 2026-12-17
+   :decided_in: PR_134
    :supported_by: EVD_NARROW_NODES_ON_A_FIXTURE
    :concerns: WORKFLOW_ISSUE
    :statement: The issue workflow shall offer its experiment step, and no other step, a node that runs a command the step writes on the check's throwaway copy of the project.
