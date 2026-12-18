@@ -1417,6 +1417,17 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    :id: PR_149
    :issues: Felix-Ruh/agconflo-issues#55
 
+   **Changed after the approval.** The waiting side is a library module of
+   the command line's crate, ``asking``, rather than part of its binary, so
+   that its unit test is one the test-run importer can name: it refuses a
+   test inside a binary (``DEC_IMPORT_WHOLE_OR_REFUSED``). The end-to-end
+   test of an input ending right after the signal does not force the order
+   ``EVD_INPUT_END_OUTRUNS_THE_SIGNAL`` measured: in the binary the signal
+   reaches the waiting thread first, so the flag read after an answer is
+   held by that unit test, whose revert proof fails it, and not by the
+   end-to-end test, whose does not. The probe's measurement is recorded
+   alone (``EVD_ASKING_RUN_LEAVES_NOTHING_ON_A_SIGNAL``).
+
    **Scope.** Felix-Ruh/agconflo-issues#55, found reviewing ``PR_148``. A
    run started, resumed or answered with ``--answers-from-stdin`` and sent
    SIGINT, SIGTERM or SIGHUP while it waits for an answer removes its

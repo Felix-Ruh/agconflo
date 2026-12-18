@@ -264,3 +264,20 @@ read from tokio's source.
    libc signal handler is never unregistered." A process listening for
    SIGINT through tokio while it waits for an answer would from then on
    take every later SIGINT as a notification, during a tool step too.
+
+The last was taken the same day, at ``49d9dae``, once
+Felix-Ruh/agconflo-issues#55 was built: the first probe above, run again
+from the debug binary.
+
+.. evd:: A run asking on standard input left nothing behind when a signal ended it
+   :id: EVD_ASKING_RUN_LEAVES_NOTHING_ON_A_SIGNAL
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :observation: The probe of EVD_ASKING_RUN_LEFT_ITS_CONTAINERS_ON_A_SIGNAL, its run sent SIGINT, SIGTERM or SIGHUP while it asked, ended by that signal with no container, network or volume left, and agconflo answer then completed it.
+
+   While each run asked, one container and one volume carried its record's
+   label, as before the change. Once the signal had ended the process, by
+   that signal, none was left, and its last line on standard error began
+   ``agconflo: stopped by SIGHUP while asking for review;`` for SIGHUP and
+   named ``agconflo answer``. ``agconflo answer --instance review --text
+   ok`` exited 0 for each of the three.

@@ -317,7 +317,7 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
    :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_149
-   :supported_by: EVD_ASKING_RUN_LEFT_ITS_CONTAINERS_ON_A_SIGNAL
+   :supported_by: EVD_ASKING_RUN_LEFT_ITS_CONTAINERS_ON_A_SIGNAL, EVD_ASKING_RUN_LEAVES_NOTHING_ON_A_SIGNAL
    :statement: Agconflo shall let go a run that a signal to stop finds waiting for an answer on standard input, its containers removed and its record awaiting the step, before the process ends.
 
    Before ``DEC_PERSON_ANSWERED_FROM_STANDARD_INPUT`` a run held for a
