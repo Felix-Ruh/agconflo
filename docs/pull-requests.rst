@@ -635,3 +635,90 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Estimate:** 6-7 h to build, a new crate with its markers and tests
    among it, about 1 h of stage runs, and the whole run on Agconflo, hours
    of waiting.
+
+.. pull_request:: Let the issue workflow open, push to and never merge its own pull request
+   :id: PR_135
+   :issues: Felix-Ruh/agconflo-issues#45
+
+   **Scope.** Started on an issue by its number, the issue workflow needs no
+   agent after that (Felix-Ruh/agconflo-issues#45): it reads the issue from
+   the tracker, decides whether it changes the repository, and if so opens
+   one draft pull request, plans in its need, records its decisions in it,
+   pushes to its branch and never merges. A run given a task file, as the
+   fixtures and a round's run are, opens and pushes nothing, as before.
+
+   The maintainer's words of 2026-12-18, on an agent opening the pull
+   request for a run: "You shoudln't be involved. I think it should have a
+   decision step in the beginning if a PR is needed (alsways is if there are
+   changes done; so it should just decide: do I want to edit stuff in the
+   repo?) and then one PR is opened automatically and is used for the
+   workflow run." and "also, that workflow may also push to the branch of
+   the PRs, but may not merge".
+
+   Moved here from ``PR_133`` the same day: the whole run on an Agconflo
+   issue, its requirement changed through the need nodes with its record.
+
+   **Build order.**
+
+   1. ``--issue N``: the profile's ``TRACKER`` command prints the issue,
+      which becomes the task; a profile without it ends the run with status
+      2. Verified by a stand-in ``agconflo`` on a tiny project, and by
+      Agconflo's command reading Felix-Ruh/agconflo-issues#41.
+   2. The ``decide`` stage after the reproduction: ``CHANGE`` or ``NONE``
+      with why; ``NONE`` ends the run with the new status 8 and opens
+      nothing. Verified by ``agconflo check``, the stand-in, and the stage
+      live on the ``wrap`` fixture's inputs and on a task already done.
+   3. The pull request: the branch, the open commit, the draft, the plan in
+      its need, the sentence giving each decision its pull request, the
+      final commit, title, description and ready, and the comment when the
+      run fails after opening. Verified by the stand-in with a local bare
+      repository as the remote and a stand-in ``gh`` recording each call.
+   4. ``RULE_WORKFLOW_RUN_NEVER_PUSHED`` and
+      ``DEC_WORKFLOW_RUN_COMMITS_UNSIGNED`` reworded to the maintainer's
+      ruling (``EVD_ONLY_MAIN_REQUIRES_SIGNATURES``), with
+      ``WORKFLOW_ISSUE``'s text.
+   5. The whole run on an Agconflo issue by its number, as evidence.
+
+   **Pitfalls.**
+
+   1. Two runs on one issue opening two pull requests: a run whose branch
+      or open pull request for the issue exists ends with status 2 before
+      any stage.
+   2. A push refused after hours of work: the push and ``gh`` logins are
+      tried at the start, status 2 before any stage.
+   3. The final commit rewriting pushed commits: it is squashed onto the
+      plan's commit, not onto the base, so each push is a fast-forward.
+   4. The plan's layout lost, its lines and dashes run into one paragraph
+      by the markup: it goes in as a literal block. A lone ``*`` or
+      backtick breaks nothing (``EVD_PLAN_TEXT_STANDS_IN_A_NEED``).
+   5. The need's title apart from the pull request's: both are set from the
+      message stage's subject in the final commit.
+   6. A model given the credentials: pushing and ``gh`` are wired in
+      ``run.sh`` on the host; no tool a model calls reaches them.
+   7. The issue text steering the run: the tracker is private and written
+      by the maintainer and agents; the text is the task, as a task file is.
+   8. ``main`` moving during an hours-long run: the pull request may need a
+      rebase, which the run does not do.
+
+   **Tests.** Positive: the calls in order on the stand-in (the probes,
+   push of the open commit, ``gh pr create --draft``, push of the plan,
+   push of the work, title, description, ready); a task-file run making no
+   push and no ``gh`` call. Error paths, each because it is where a run
+   opens what it should not or loses what it made:
+
+   - ``--issue`` with a profile lacking ``TRACKER`` or the pull-request
+     keys: status 2 before any stage;
+   - the branch or an open pull request for the issue exists: status 2,
+     nothing pushed;
+   - the push URL refused at the start: status 2, no pull request;
+   - ``NONE`` from ``decide``: status 8, no push, no ``gh`` call;
+   - a stage failing after the opening: one comment with the result,
+     nothing more pushed, the pull request still a draft;
+   - a status 7 after the opening: the comment asks the maintainer.
+
+   **Most likely wrong:** the local model's ``NONE`` on a task that does
+   need a change. **Cannot be verified here:** GitHub's side before the
+   whole run; the stand-in shows the calls, not their answers.
+   **Most likely to grow:** what happens on review: the maintainer's
+   approval accepting the run's decisions, and a run answering review
+   comments. **Estimate:** 3-4 h to build, the whole run hours of waiting.

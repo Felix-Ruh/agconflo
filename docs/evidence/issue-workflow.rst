@@ -719,3 +719,44 @@ what the engine refused, and how the model's server can be set for it.
    recorded with the failure. The step counted a decision among the
    requirements, which the project changes by a decision superseding it,
    approved by the maintainer as well.
+
+.. evd:: A decision inserted through the need nodes failed the graph check for want of a pull request
+   :id: EVD_RUN_DECISION_NEEDS_A_PULL_REQUEST
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE
+   :observation: A decision inserted through workflow-edit with a statement and a status, as a run's need nodes insert one, failed ubc check on Agconflo: no decided_in link, which no run can give without a pull request.
+
+   In the tool image, on a clone of 192b70d with the change records' script
+   of 6fece47, and its origin and network as a run has them:
+   ``workflow-edit insert``, then ``set`` of the statement and
+   of ``dec_status`` to ``proposed``. ``GRAPH_CHECK`` then failed with two
+   errors: ``Too few valid links of type 'decided_in' (0 < 1)`` by rule [82],
+   and the missing ``decided_on``, which a run can set.
+
+.. evd:: A pull request's need holding a plan's raw text passed the graph's checks
+   :id: EVD_PLAN_TEXT_STANDS_IN_A_NEED
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE
+   :observation: A pull request need whose body held a plan sheet with backticks, a lone asterisk and a backslash passed ubc check on Agconflo, as a literal block and as plain lines; the CI builds no Sphinx.
+
+   In the tool image on the same clone, a ``pull_request`` need inserted
+   and filled through ``workflow-edit``, once with the sheet under ``::``
+   and once as it stands: ``GRAPH_CHECK`` passed both. The CI's ``docs`` job
+   runs ``ubc check``, ``ubc format``, the self-test and the Cypher gates,
+   and no Sphinx build that would warn of inline markup.
+
+.. evd:: Only main requires signed commits on Agconflo's repository
+   :id: EVD_ONLY_MAIN_REQUIRES_SIGNATURES
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE
+   :observation: GitHub's branch protection of main requires signed commits and the rust and docs checks; the repository has no ruleset, so an unsigned commit can be pushed to any other branch.
+
+   Read through ``gh api``: ``branches/main/protection`` with
+   ``required_signatures`` enabled and the checks ``rust`` and ``docs``;
+   ``rulesets`` empty; ``delete_branch_on_merge`` false. The squash merges
+   on main are committed by GitHub and verified (152538c, read the same
+   way), so a run's unsigned commits on its branch never reach main as they
+   are.

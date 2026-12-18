@@ -1009,3 +1009,154 @@ elsewhere, and none of these changes them.
    node to run ``impact.sh`` cannot follow.
 
    Approved by the maintainer on 2026-12-18: "yes I approve".
+
+.. dec:: The issue workflow is started on an issue by its number
+   :id: DEC_ISSUE_WORKFLOW_STARTED_ON_AN_ISSUE
+   :dec_status: proposed
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall take its task from the project's tracker when it is started on an issue by its number.
+
+   ``run.sh --issue N`` runs the profile's ``TRACKER`` command on the host,
+   which prints the issue's title, body and comments, and that text is the
+   task. A run given ``--task FILE`` works as before, opening and pushing
+   nothing: the fixtures have no tracker, and a round's run is compared with
+   the agent's work, not shipped.
+
+   Lost: an issue number alone, under which the fixtures could not run; and
+   an agent writing the task file, which the maintainer ruled out: "You
+   shouldn't be involved in the workflow".
+
+.. dec:: The issue workflow decides whether it changes the repository
+   :id: DEC_ISSUE_WORKFLOW_DECIDES_TO_CHANGE
+   :dec_status: proposed
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall decide in a stage of its own after the reproduction whether it changes the repository.
+
+   A ``decide`` stage, given the task, the understanding and what the
+   experiment showed, answers ``CHANGE`` or ``NONE`` with why. ``NONE`` ends
+   the run with the new status 8 and opens nothing; a defect not shown
+   still ends it with status 3 before.
+
+   Lost: deciding before the understanding, which knows nothing yet and
+   would open pull requests for tasks already done; inside the plan, since
+   the pull request is opened before the plan is written
+   (``RULE_PULL_REQUEST_OPENED_FIRST``); and the reproduction's verdict
+   alone, which says nothing of a feature or of a task the code already
+   does.
+
+.. dec:: The issue workflow opens one draft pull request before it plans
+   :id: DEC_ISSUE_WORKFLOW_OPENS_ITS_PULL_REQUEST
+   :dec_status: proposed
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall open one draft pull request for its issue before it plans a change of the repository.
+
+   The maintainer's words of 2026-12-18: "then one PR is opened
+   automatically and is used for the workflow run". The run makes the
+   branch ``workflow/issue-N`` from its base with an empty opening commit,
+   pushes it and opens the pull request as a draft saying ``Closes`` the
+   issue. A run whose branch or open pull request for the issue exists ends
+   with status 2 before any stage.
+
+   Lost: opening at the end, when the plan could no longer be written in
+   its need and for hours nothing would show; and a pull request for each
+   run, under which two runs on one issue open two.
+
+.. dec:: The issue workflow pushes to its own pull request's branch and merges nothing
+   :id: DEC_ISSUE_WORKFLOW_PUSHES_ONLY_ITS_BRANCH
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall push only to the branch of the pull request it opened and merge nothing.
+
+   The maintainer's words of 2026-12-18: "also, that workflow may also push
+   to the branch of the PRs, but may not merge".
+
+.. dec:: The issue workflow writes its plan in its pull request's need
+   :id: DEC_ISSUE_WORKFLOW_PLAN_IN_ITS_PULL_REQUEST
+   :dec_status: proposed
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :supported_by: EVD_PLAN_TEXT_STANDS_IN_A_NEED
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall write its plan into the need of its pull request where its profile names how.
+
+   After the plan stage, the profile's ``PULL_REQUEST_NEED`` command records
+   the pull request as a need with the plan's sheet as a literal block,
+   committed and pushed. A lone ``*`` or backtick in the plan breaks
+   nothing (``EVD_PLAN_TEXT_STANDS_IN_A_NEED``); the literal block keeps its
+   lines apart.
+
+   Lost: the plan in the pull request's description alone, which no query
+   reaches, as the maintainer ruled of plans on 2026-12-18.
+
+.. dec:: The issue workflow's decisions are decided in its pull request
+   :id: DEC_ISSUE_WORKFLOW_DECISIONS_IN_ITS_PULL_REQUEST
+   :dec_status: proposed
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :supported_by: EVD_RUN_DECISION_NEEDS_A_PULL_REQUEST
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall record each decision it makes as proposed and decided in its pull request.
+
+   The profile's ``DECIDED`` sentence, its ``@PULL_REQUEST@`` and
+   ``@DATE@`` filled by the run, is given to every edit with the need nodes;
+   the graph check refuses a decision without it.
+
+   Lost: the need nodes adding the link themselves, which are composed
+   before the pull request has a number, and would have the tool know
+   Agconflo's metamodel.
+
+.. dec:: The issue workflow pushes three times
+   :id: DEC_ISSUE_WORKFLOW_PUSHES_THREE_TIMES
+   :dec_status: proposed
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :supported_by: EVD_ONLY_MAIN_REQUIRES_SIGNATURES
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall push its opening commit, its plan and its finished work, each on top of the one before and rewriting none.
+
+   The finished work is the run's commits squashed onto the plan's commit,
+   not onto the base, so nothing pushed is rewritten. Then the pull
+   request's title, the need's title with it, and its description come from
+   the message stage, and it is marked ready. The commits stay unsigned:
+   only ``main`` requires signatures, and GitHub signs the squash merge.
+
+   Lost: pushing each edit's commit, unchecked states with a CI run each;
+   and pushing only at the end, with nothing to see for hours.
+
+.. dec:: A pull request of a failed run stays a draft saying why
+   :id: DEC_ISSUE_WORKFLOW_LEAVES_A_FAILED_DRAFT
+   :dec_status: proposed
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall leave a pull request it opened as a draft with a comment saying why when it ends without its work.
+
+   The comment holds the run's result and the end of its journal; for
+   status 7 it asks the maintainer about the requirement. Nothing more is
+   pushed, and nothing is closed or deleted.
+
+   Lost: closing it, which takes the plan and the reason out of the open
+   list; and pushing the partial work, unchecked code one click from a
+   merge.
+
+.. dec:: The issue workflow's logins are used by wired steps only
+   :id: DEC_ISSUE_WORKFLOW_LOGINS_WIRED
+   :dec_status: proposed
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall push and reach the tracker only in wired steps with the host's login.
+
+   ``run.sh`` pushes and calls ``gh`` on the host; no container a step runs
+   in gets a login, and no tool a model calls reaches one.
+
+   Lost: tool nodes a model calls, through which a model could push or
+   open anything at any time.
