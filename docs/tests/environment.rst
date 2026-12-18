@@ -780,3 +780,33 @@ image each step was asked in. No case reaches the network or a provider.
 
    Catches: a tool never naming the key mounted with it; a tool asking for
    no network given it; the shared container forgotten.
+
+.. test_case:: A tool naming a secret the grants do not give refuses the run, and a check reports it
+   :id: TEST_RUNNER_REFUSES_UNGRANTED_SECRET
+   :verifies: CREQ_RUNNER_REFUSES_UNGRANTED_SECRET
+   :test_kind: error_path
+   :coverage: full
+
+   Grants giving ``github``, and a tool naming ``search`` and ``github``: a
+   start is refused for ``search`` alone, naming the tool and the secret, runs
+   no step and leaves no record file; a check reports the same fault. The
+   tool naming ``github`` alone starts.
+
+   Catches: a run started that would fail where the key is needed; a check
+   that passes for it.
+
+.. test_case:: A model offered a tool of a container holding a secret refuses the run, an invoked workflow's too
+   :id: TEST_RUNNER_REFUSES_CALLED_SECRET
+   :verifies: CREQ_RUNNER_REFUSES_CALLED_SECRET
+   :test_kind: error_path
+   :coverage: full
+
+   An instance offering its model a read tool and a run tool of the
+   container holding ``github`` is refused for both, naming the instance,
+   each tool and the container, runs no step and leaves no record file. A
+   call to a tool of another container is reported by no check. In a
+   workflow the run invokes, the same call is reported within that
+   workflow's manifest.
+
+   Catches: a model handed the key through a tool beside the one using it;
+   an invoked workflow's calls left unchecked.

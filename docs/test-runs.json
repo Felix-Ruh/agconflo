@@ -2820,6 +2820,15 @@
           "title": "agconflo-runner runner::refused_start_takes_nothing",
           "type": "test_run"
         },
+        "RUN_RUNNER_REFUSES_CALLED_SECRET": {
+          "executes": [
+            "TEST_RUNNER_REFUSES_CALLED_SECRET"
+          ],
+          "id": "RUN_RUNNER_REFUSES_CALLED_SECRET",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::refuses_called_secret",
+          "type": "test_run"
+        },
         "RUN_RUNNER_REFUSES_UNGRANTED": {
           "executes": [
             "TEST_RUNNER_REFUSES_UNGRANTED"
@@ -2845,6 +2854,15 @@
           "id": "RUN_RUNNER_REFUSES_UNGRANTED_IMAGE",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::refuses_ungranted_image",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_REFUSES_UNGRANTED_SECRET": {
+          "executes": [
+            "TEST_RUNNER_REFUSES_UNGRANTED_SECRET"
+          ],
+          "id": "RUN_RUNNER_REFUSES_UNGRANTED_SECRET",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::refuses_ungranted_secret",
           "type": "test_run"
         },
         "RUN_RUNNER_REFUSES_WITHOUT_GRANTS": {

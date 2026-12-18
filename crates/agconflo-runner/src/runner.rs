@@ -198,6 +198,22 @@ pub enum ToolFault {
         /// The folder it names.
         folder: String,
     },
+    /// The tool names a secret the grants do not give.
+    SecretNotGranted {
+        /// The tool's node type.
+        node_type: String,
+        /// The secret it names.
+        secret: String,
+    },
+    /// An instance offers its model a tool of a container holding a secret.
+    SecretCalled {
+        /// The instance.
+        instance: String,
+        /// The tool's node type.
+        node_type: String,
+        /// The container the tool runs in.
+        container: String,
+    },
     /// An image the run's tools run in cannot be used.
     NotReady(NotReady),
     /// A tool of a workflow the run may invoke, and why.
@@ -242,6 +258,18 @@ impl fmt::Display for ToolFault {
             Self::CopyNotGranted { node_type, folder } => write!(
                 f,
                 "the tool {node_type} works on a copy of the folder {folder}, which the grants do not make writable"
+            ),
+            Self::SecretNotGranted { node_type, secret } => write!(
+                f,
+                "the tool {node_type} names the secret {secret}, which the grants do not give"
+            ),
+            Self::SecretCalled {
+                instance,
+                node_type,
+                container,
+            } => write!(
+                f,
+                "the instance {instance} offers its model the tool {node_type}, which runs in the container {container} holding a secret; no model may be offered a tool of that container"
             ),
             Self::NotReady(why) => why.fmt(f),
             Self::Invoked { manifest, fault } => {
@@ -848,6 +876,15 @@ fn ungranted(projects: &Projects, grants: &Grants, container: &impl Container) -
                     Some(_) => {}
                 }
             }
+            // @A secret a tool names given by the grants or refused,IMPL_RUNNER_SECRET_GRANTED,impl,[CREQ_RUNNER_REFUSES_UNGRANTED_SECRET],[DEC_TOOL_SECRET_GRANTED_AND_NAMED]
+            for secret in &tool.secrets {
+                if grants.secret(secret).is_none() {
+                    faults.push(within(ToolFault::SecretNotGranted {
+                        node_type: tool.node_type.clone(),
+                        secret: secret.clone(),
+                    }));
+                }
+            }
             let image = tool.image.as_deref().unwrap_or(grants.image());
             if !grants.allows_image(image) {
                 faults.push(within(ToolFault::ImageNotGranted {
@@ -856,6 +893,26 @@ fn ungranted(projects: &Projects, grants: &Grants, container: &impl Container) -
                 }));
             } else if !images.contains(&image) {
                 images.push(image);
+            }
+        }
+        // @Any call to a tool of a container holding a secret refused,IMPL_RUNNER_SECRET_NEVER_CALLED,impl,[CREQ_RUNNER_REFUSES_CALLED_SECRET],[DEC_SECRET_CONTAINER_NEVER_CALLED]
+        let held: Vec<&str> = project
+            .tools()
+            .iter()
+            .filter(|tool| !tool.secrets.is_empty())
+            .map(|tool| tool.container.as_str())
+            .collect();
+        for instance in &project.definition().instances {
+            for called in &instance.calls {
+                if let Some(tool) = project.tool(called)
+                    && held.contains(&tool.container.as_str())
+                {
+                    faults.push(within(ToolFault::SecretCalled {
+                        instance: instance.name.clone(),
+                        node_type: called.clone(),
+                        container: tool.container.clone(),
+                    }));
+                }
             }
         }
     }
@@ -3640,6 +3697,217 @@ fn steps_in_their_folders() {
             ("look".to_owned(), IMAGE.to_owned()),
             ("tools".to_owned(), IMAGE.to_owned())
         ]
+    );
+}
+
+/// A grants file in `scratch` allowing reads and runs and giving the secret
+/// `github`, a dummy file.
+#[cfg(test)]
+fn granting_secret(scratch: &Scratch) -> std::path::PathBuf {
+    scratch.write("keys/app.pem", "dummy");
+    scratch.write(
+        "grants.toml",
+        format!(
+            "image = \"{IMAGE}\"\nactions = [\"read\", \"run\"]\n\n[secrets]\ngithub = \"keys/app.pem\"\n"
+        ),
+    )
+}
+
+#[cfg(test)]
+#[test]
+fn refuses_ungranted_secret() {
+    let scratch = Scratch::new("refuses_ungranted_secret");
+    let grants = granting_secret(&scratch);
+    let record = scratch.path("run.toml");
+    let sources = |manifest| Sources {
+        manifest,
+        models: None,
+        grants: Some(&grants),
+    };
+    let manifest = tooled(
+        &scratch,
+        TOOL_FLOW,
+        &["review"],
+        &[
+            ("fetch", "read"),
+            (
+                "exec",
+                "{ action = \"run\", container = \"gh\", secrets = [\"search\", \"github\"] }",
+            ),
+        ],
+        "",
+    );
+    let expected = [ToolFault::SecretNotGranted {
+        node_type: "exec".to_owned(),
+        secret: "search".to_owned(),
+    }];
+
+    let stand_in = echoing();
+    match runtime().block_on(start_in(
+        sources(&manifest),
+        &record,
+        &brief("x"),
+        |_, _| stand_in.clone(),
+    )) {
+        Err(Refusal::Ungranted(faults)) => {
+            assert_eq!(faults, expected);
+            assert_eq!(
+                faults[0].to_string(),
+                "the tool exec names the secret search, which the grants do not give"
+            );
+        }
+        other => panic!("expected the secret refused, got {other:?}"),
+    }
+    assert_eq!(steps(&stand_in), []);
+    assert!(!record.exists());
+    let findings = check_in(sources(&manifest), |_, _| echoing());
+    let tools: Vec<&ToolFault> = findings
+        .iter()
+        .filter_map(|finding| match finding {
+            Finding::Tool(fault) => Some(fault),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(tools, expected.iter().collect::<Vec<_>>());
+
+    // The control: a secret the grants give.
+    let manifest = tooled(
+        &scratch,
+        TOOL_FLOW,
+        &["review"],
+        &[
+            ("fetch", "read"),
+            (
+                "exec",
+                "{ action = \"run\", container = \"gh\", secrets = [\"github\"] }",
+            ),
+        ],
+        "",
+    );
+    awaiting(runtime().block_on(start_in(
+        sources(&manifest),
+        &record,
+        &brief("x"),
+        |_, _| echoing(),
+    )));
+}
+
+#[cfg(test)]
+#[test]
+fn refuses_called_secret() {
+    let scratch = Scratch::new("refuses_called_secret");
+    let grants = granting_secret(&scratch);
+    let record = scratch.path("run.toml");
+    let sources = |manifest| Sources {
+        manifest,
+        models: None,
+        grants: Some(&grants),
+    };
+    let calling = |calls: &str| {
+        TOOL_FLOW.replace(
+            "[instances.joined]\nnode_type = \"add\"\nbindings = { before = \"executed\" }\n",
+            &format!(
+                "[instances.joined]\nnode_type = \"add\"\nbindings = {{ before = \"executed\" }}\ncalls = [{calls}]\n"
+            ),
+        )
+    };
+    let flow = calling("\"fetch\", \"exec\"");
+    assert_ne!(flow, TOOL_FLOW);
+    // fetch shares exec's container, so it names the secret too.
+    let manifest = tooled(
+        &scratch,
+        &flow,
+        &["review"],
+        &[
+            (
+                "fetch",
+                "{ action = \"read\", container = \"gh\", secrets = [\"github\"] }",
+            ),
+            (
+                "exec",
+                "{ action = \"run\", container = \"gh\", secrets = [\"github\"] }",
+            ),
+        ],
+        "",
+    );
+    let expected: Vec<ToolFault> = ["fetch", "exec"]
+        .into_iter()
+        .map(|node_type| ToolFault::SecretCalled {
+            instance: "joined".to_owned(),
+            node_type: node_type.to_owned(),
+            container: "gh".to_owned(),
+        })
+        .collect();
+    let stand_in = echoing();
+    match runtime().block_on(start_in(
+        sources(&manifest),
+        &record,
+        &brief("x"),
+        |_, _| stand_in.clone(),
+    )) {
+        Err(Refusal::Ungranted(faults)) => {
+            assert_eq!(faults, expected);
+            assert_eq!(
+                faults[1].to_string(),
+                "the instance joined offers its model the tool exec, which runs in the container gh holding a secret; no model may be offered a tool of that container"
+            );
+        }
+        other => panic!("expected the calls refused, got {other:?}"),
+    }
+    assert_eq!(steps(&stand_in), []);
+    assert!(!record.exists());
+
+    // The control: a call to a tool of another container.
+    let manifest = tooled(
+        &scratch,
+        &calling("\"fetch\""),
+        &["review"],
+        &[
+            ("fetch", "{ action = \"read\", container = \"look\" }"),
+            (
+                "exec",
+                "{ action = \"run\", container = \"gh\", secrets = [\"github\"] }",
+            ),
+        ],
+        "",
+    );
+    let findings = check_in(sources(&manifest), |_, _| echoing());
+    assert!(
+        !findings
+            .iter()
+            .any(|finding| matches!(finding, Finding::Tool(_))),
+        "{findings:?}"
+    );
+
+    // In an invoked workflow, named within it.
+    stage(
+        &scratch,
+        "stage",
+        &["add"],
+        20,
+        &[],
+        "\n[tools]\nexec = { action = \"run\", container = \"gh\", secrets = [\"github\"] }\n",
+    );
+    scratch.write("stage/types.toml", format!("{TYPES}{STAGED}{TOOL_TYPES}"));
+    scratch.write(
+        "stage/flow.toml",
+        "name = \"stage\"\noutput = \"s1\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.s1]\nnode_type = \"add\"\nbindings = { before = \"first\" }\ncalls = [\"exec\"]\n",
+    );
+    let manifest = invoking(&scratch, 20, "");
+    let invoked = scratch.path("stage/manifest.toml").display().to_string();
+    let findings = check_in(sources(&manifest), |_, _| echoing());
+    assert!(
+        findings.iter().any(|finding| matches!(
+            finding,
+            Finding::Tool(ToolFault::Invoked { manifest, fault })
+                if *manifest == invoked
+                    && **fault == ToolFault::SecretCalled {
+                        instance: "s1".to_owned(),
+                        node_type: "exec".to_owned(),
+                        container: "gh".to_owned(),
+                    }
+        )),
+        "{findings:?}"
     );
 }
 

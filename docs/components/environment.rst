@@ -833,3 +833,38 @@ end are ``ARCH_TOOL_SECRETS``' and ``ARCH_TOOL_NETWORK_ASKED``'.
      the key reading it.
    - **The second tool's asking taken**, and a tool asking for no network
      given it, or one asking given none.
+
+.. comp_req:: A tool naming a secret the grants do not give refuses the run
+   :id: CREQ_RUNNER_REFUSES_UNGRANTED_SECRET
+   :derived_from: FEAT_TOOL_SECRET_OF_ITS_OWN
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If a tool a run's manifests name names a secret its grants do not give, then Runner shall refuse the run before any node runs and report it when checked, naming the tool and the secret.
+
+   ``DEC_TOOL_SECRET_GRANTED_AND_NAMED``, as a folder the grants do not
+   grant refuses the run (``CREQ_RUNNER_REFUSES_UNGRANTED_FOLDER``).
+
+   Failure modes:
+
+   - **The run started**, and the step that needs the key failing hours in.
+   - **The fault named in no check**, and a person learning of it only from
+     a refused run.
+
+.. comp_req:: A model offered a tool of a container holding a secret refuses the run
+   :id: CREQ_RUNNER_REFUSES_CALLED_SECRET
+   :derived_from: FEAT_TOOL_SECRET_OF_ITS_OWN
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If an instance of any workflow a run performs declares a call to a tool whose container holds a secret, then Runner shall refuse the run before any node runs and report it when checked, naming the instance, the tool and the container.
+
+   ``DEC_SECRET_CONTAINER_NEVER_CALLED``: any step in the container can read
+   the secret, so every tool of it is closed to calls. An invoked workflow's
+   containers are its own (``DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN``), so
+   each workflow's calls are checked against its own tools.
+
+   Failure modes:
+
+   - **Only the tool naming the secret refused**, and a run tool beside it
+     handing a model the file.
+   - **An invoked workflow left unchecked**, and a model three levels down
+     offered the key.
