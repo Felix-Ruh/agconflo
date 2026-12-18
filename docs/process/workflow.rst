@@ -78,7 +78,10 @@ does.
    :statement: An agent shall look up and file Agconflo's issues in the repository Felix-Ruh/agconflo-issues.
 
    ``gh issue list -R Felix-Ruh/agconflo-issues``. A step of a workflow files
-   none: what it finds is in its run, for a chat agent to file.
+   none itself. A run of the issue workflow on an issue files what it
+   confirms and does not put right through a wired step, after searching
+   for it there (``DEC_ISSUE_WORKFLOW_FILES_WHAT_IT_LEAVES``); what any
+   other run finds is in its report, for a chat agent to file.
 
 .. rule:: A pull request names the issue it settles
    :id: RULE_PULL_REQUEST_CLOSES_ITS_ISSUE

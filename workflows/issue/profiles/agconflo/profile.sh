@@ -1,6 +1,6 @@
 # How Agconflo itself is built and checked (WORKFLOW_ISSUE): its whole commit hook, failing where it skips a gate.
 # Read by run.sh, which sets profile_dir to this file's folder; the commands run in /work, the project at project,
-# all but TRACKER, which runs on the host as run.sh's pushes and gh calls do.
+# all but TRACKER, TRACKER_SEARCH and FILE_ISSUE, which run on the host as run.sh's pushes and gh calls do.
 IMAGE=$(cat "$profile_dir/../../.local/image-$(docker info --format '{{.ID}}' 2>/dev/null)" 2>/dev/null) \
   || { echo "profile: no tool image for this Docker daemon yet; run sh workflows/issue/prepare.sh first" >&2; exit 2; }
 BUILD="cd project && cargo build --workspace --all-targets --quiet"
@@ -28,5 +28,6 @@ CLOSES="Closes Felix-Ruh/agconflo-issues#@ISSUE@"
 PULL_REQUEST_NEED='cd project && if git grep -q -E "^   :id: PR_$1\$" -- docs/pull-requests.rst; then workflow-edit set docs "PR_$1" title "$2"; else last=$(git grep -h -o -E "^   :id: PR_[0-9]+\$" -- docs/pull-requests.rst | tail -n 1 | sed "s/.*:id: //") && workflow-edit insert docs "$last" pull_request "PR_$1" "$2" && workflow-edit set docs "PR_$1" issues "Felix-Ruh/agconflo-issues#$3" && workflow-edit set docs "PR_$1" content "$(printf "The plan its run made, as the plan stage wrote it::\n\n%s" "$(printf "%s\n" "$4" | expand | sed "/./s/^/  /")")"; fi'
 DECIDED="A decision this run inserts has dec_status proposed, decided_on @DATE@ and decided_in PR_@PULL_REQUEST@."
 TRACKER_SEARCH='gh issue list -R Felix-Ruh/agconflo-issues --state all --search "$1" --limit 8 --json number,title,body --jq ".[] | \"#\(.number) \(.title)\n\(.body[0:500] | gsub(\"\\\\s+\"; \" \"))\n\""'
+FILE_ISSUE='gh issue create -R Felix-Ruh/agconflo-issues --title "$1" --body-file "$2"'
 ISSUE_FORM="What a workflow needs.=What should hold instead, stated so that it holds beyond this one run?|What happens today.=What happens instead: the input, and what the experiment showed?|Done when.=What would show that it is put right?"
 RECORD="A change record is a decision inserted in docs/decisions/changes.rst, its id DEC_CHANGE_ and the requirement's subject, naming the requirement and stating how it is to read and why, resting by supported_by on an evidence inserted in docs/evidence/changes.rst, its id EVD_IMPACT_ and the same subject, whose body holds each row impact printed with a verdict: it holds as it stands, or it changes with the requirement in this run."

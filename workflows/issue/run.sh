@@ -48,7 +48,7 @@ IMAGE="" BUILD="" GATE="" NOTES="" CACHE="" STEP_SECONDS=600
 NETWORK=false HOSTS="" COPY="" ORIGIN="" ENGINE="" ENGINE_IMAGES="" GRAPH="" GRAPH_FILES="" GRAPH_CHECK=""
 GRAPH_KEPT="" GRAPH_STATUS="" IMPACT="" RECORD="" TRACKER=""
 PULL_REQUESTS="" PULL_REQUEST_BASE="" ACCOUNT="" CLOSES="" PULL_REQUEST_NEED="" DECIDED=""
-TRACKER_SEARCH="" ISSUE_FORM=""
+TRACKER_SEARCH="" ISSUE_FORM="" FILE_ISSUE=""
 profile_dir=$(cd "$(dirname "$profile")" && pwd)
 # shellcheck disable=SC1090
 . "$profile"
@@ -686,10 +686,32 @@ write_issue() {
   echo "written|$2|$w_body|$w_title" >> "$out/issues.txt"
 }
 
+# file_issue N: the written issue filed by the profile's FILE_ISSUE on the host, with its logins
+# (DEC_ISSUE_WORKFLOW_LOGINS_WIRED); its number, or why it was refused, takes the place of its written line.
+file_issue() {
+  f_url=$(sh -c "$FILE_ISSUE" sh "$(cat "$out/args/title-$1.txt")" "$out/args/issue-$1.md" 2> "$out/out/file-$1.err" | tail -n 1)
+  f_number=${f_url##*/}
+  sed -i '$d' "$out/issues.txt"
+  case $f_number in
+    '' | *[!0-9]*) echo "refused|$1|$(tail -n 1 "$out/out/file-$1.err")" >> "$out/issues.txt"; return 1 ;;
+  esac
+  echo "filed|$1|$f_number|$f_url" >> "$out/issues.txt"
+}
+
+# Each kept finding searched for and written, and filed where new, three at most a run
+# (DEC_ISSUE_WORKFLOW_FILES_WHAT_IT_LEAVES, DEC_ISSUE_WORKFLOW_THREE_ISSUES_A_RUN).
 : > "$out/issues.txt"
 if [ -n "$issue" ] && [ -n "$TRACKER_SEARCH" ] && [ -n "$ISSUE_FORM" ]; then
+  filed=0
   while IFS='|' read -r f_kind f_n f_text <&3; do
+    if [ "$filed" -ge 3 ]; then
+      echo "kept|$f_n|the cap of three issues a run" >> "$out/issues.txt"
+      continue
+    fi
     write_issue "$f_kind" "$f_n" "$f_text"
+    case $(tail -n 1 "$out/issues.txt") in
+      "written|$f_n|"*) [ -z "$FILE_ISSUE" ] || ! file_issue "$f_n" || filed=$((filed + 1)) ;;
+    esac
   done 3< "$out/findings.txt"
 fi
 
@@ -748,6 +770,19 @@ count() {
   echo "- tests added: $(count '|test|done|' "$out/edits.txt")"
   echo "- review: $(count '' "$out/review.txt" | tr -d ' ') suspicions checked by experiment," \
     "$(count '^confirmed|' "$out/review.txt") confirmed, $(count '^untested|' "$out/review.txt") could not be tested"
+  if [ -s "$out/findings.txt" ]; then
+    echo "- defects found besides the task, not put right in this change: $(count '' "$out/findings.txt")"
+    [ -s "$out/issues.txt" ] || echo "  - kept in the run's report"
+    while IFS='|' read -r i_kind i_n i_what i_more; do
+      case $i_kind in
+        filed) echo "  - filed as $i_more" ;;
+        found) echo "  - already reported in the tracker as issue ${i_what#\#}" ;;
+        written) echo "  - written, not filed: in the run's report" ;;
+        refused) echo "  - not filed, the tracker refused it: $i_what" ;;
+        *) echo "  - not filed: $i_what" ;;
+      esac
+    done < "$out/issues.txt"
+  fi
   echo "- each change to the code taken out again: $(count '^caught' "$out/proof.txt") made the checks fail," \
     "$(count '^NOT CAUGHT' "$out/proof.txt") did not, $(count '^not shown' "$out/proof.txt") could not be taken out alone"
   echo "- the project's checks pass on the final state: $(tail -n 1 "$out/out/gate.txt")"

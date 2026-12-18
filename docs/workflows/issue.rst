@@ -114,12 +114,19 @@ the local model, its stopgaps, and the flaws its runs have shown.
    filled (``DEC_ISSUE_WORKFLOW_DECISIONS_IN_ITS_PULL_REQUEST``). It may also
    set ``TRACKER_SEARCH``, a command run on the host printing the issues the
    words given as ``$1`` find, each as ``#N`` and its title on a line with
-   the start of its text below, and ``ISSUE_FORM``, the parts of an issue,
-   each a heading, ``=`` and the question it answers, split by ``|``.
+   the start of its text below, ``ISSUE_FORM``, the parts of an issue,
+   each a heading, ``=`` and the question it answers, split by ``|``, and
+   ``FILE_ISSUE``, a command run on the host filing the issue titled ``$1``
+   with the body in the file ``$2`` and printing its address
+   (``DEC_ISSUE_WORKFLOW_FILES_WHAT_IT_LEAVES``): three are filed at most
+   (``DEC_ISSUE_WORKFLOW_THREE_ISSUES_A_RUN``), and the message names each
+   finding's outcome, an issue by its number or address alone, since the
+   issues' text is kept private.
    Before any stage the run ends with status 2 where its base is not on
    GitHub, or its branch ``workflow/issue-N`` or an open pull request
-   closing the issue exists. Once ``decide`` answers ``CHANGE``, it pushes an empty
-   opening commit as that branch's first and opens a draft pull request
+   closing the issue exists. Once ``decide`` answers ``CHANGE``, it pushes
+   an empty opening commit as that branch's first and opens a draft pull
+   request
    (``DEC_ISSUE_WORKFLOW_OPENS_ITS_PULL_REQUEST``); after the plan, the
    plan's commit; at the end, its work as one commit on the plan's, after
    which the pull request takes the message's subject and text and is
