@@ -448,6 +448,7 @@ elsewhere, and none of these changes them.
    :dec_status: accepted
    :decided_on: 2026-12-12
    :decided_in: PR_98
+   :supported_by: EVD_ONLY_MAIN_REQUIRES_SIGNATURES
    :concerns: WORKFLOW_ISSUE, TOOL_GIT
    :statement: Agconflo's development workflows shall commit in a run's own clone under the name agconflo workflow, unsigned and without the project's hooks.
 
@@ -456,9 +457,12 @@ elsewhere, and none of these changes them.
    workflow" and are unsigned, as they are never pushed: "yes".
 
    A run's commit is the workflow's work, not the maintainer's, and must not
-   pass as theirs; it never leaves the run's clone
-   (``RULE_WORKFLOW_RUN_NEVER_PUSHED``). ``RULE_NEVER_OVERRIDE_THE_GIT_IDENTITY``
-   is about the repository an agent works in, which a run's clone is not.
+   pass as theirs. Since 2026-12-18 a run on an issue pushes its commits to
+   its own pull request's branch (``DEC_ISSUE_WORKFLOW_PUSHES_ONLY_ITS_BRANCH``),
+   which no rule requires signed: only ``main`` does, and its squash merges
+   are committed and signed by GitHub (``EVD_ONLY_MAIN_REQUIRES_SIGNATURES``).
+   ``RULE_NEVER_OVERRIDE_THE_GIT_IDENTITY`` is about the repository an agent
+   works in, which a run's clone is not.
 
 .. dec:: The issue workflow's gate on Agconflo is the whole commit hook, failing where it would skip
    :id: DEC_AGCONFLO_GATE_IS_THE_WHOLE_HOOK

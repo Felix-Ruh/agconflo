@@ -154,7 +154,7 @@ How an agent makes a commit and a pull request, and who pushes and merges.
    again (but only in this specific chat) merge and push yourself", on
    2026-12-12. An instruction to implement is never one to merge.
 
-.. rule:: What a workflow run produced is never pushed
+.. rule:: What a workflow run produced is pushed by the run alone
    :id: RULE_WORKFLOW_RUN_NEVER_PUSHED
    :during: ACT_COMMIT, ACT_WORKFLOW
    :derived_from: STKH_SELF_HOSTING
@@ -165,8 +165,12 @@ How an agent makes a commit and a pull request, and who pushes and merges.
    :checked: review
    :statement: An agent shall push nothing a run of a development workflow produced and open no pull request for it.
 
-   A run's work is there to be compared with the work done by hand, not to
-   be shipped.
+   A run on an issue pushes its own work to the branch of the pull request
+   it opened, and merges nothing (``DEC_ISSUE_WORKFLOW_PUSHES_ONLY_ITS_BRANCH``):
+   the maintainer's words of 2026-12-18, "that workflow may also push to the
+   branch of the PRs, but may not merge". A run given a task file, as a
+   round's is, pushes nothing: its work is there to be compared with the
+   work done by hand.
 
 .. rule:: A workflow step never pushes, opens a pull request or merges
    :id: RULE_WORKFLOW_STEP_NEVER_PUSHES
@@ -179,6 +183,9 @@ How an agent makes a commit and a pull request, and who pushes and merges.
    :authority: never
    :checked: review
    :statement: An agent working as a step of a workflow shall never push, open a pull request or merge.
+
+   A run's own pushes and pull request are wired steps of its script on the
+   host, never a model's (``DEC_ISSUE_WORKFLOW_LOGINS_WIRED``).
 
 .. rule:: No secret is committed
    :id: RULE_NO_SECRET_COMMITTED
