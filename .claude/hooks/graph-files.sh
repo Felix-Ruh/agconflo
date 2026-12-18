@@ -13,6 +13,29 @@ is_tool() {
     return 1
 }
 
+# How program $1 takes its words (DEC_GRAPH_FILES_HOOK_SKIPS_PATTERNS): pattern, then paths; script,
+# then paths; code by -c or -e, then paths; or paths alone.
+kind_of() {
+    case $1 in
+        grep | egrep | fgrep | rg | ag | ack) echo pattern ;;
+        sed | awk | gawk) echo script ;;
+        perl | python | python3) echo code ;;
+        *) echo files ;;
+    esac
+}
+
+# The mark parts() puts where single-quoted text begins, and word $1 without it.
+q=$(printf '\030')
+plain() {
+    p_word=$1
+    while :; do
+        case $p_word in
+            *"$q"*) p_word=${p_word%%"$q"*}${p_word#*"$q"} ;;
+            *) printf '%s' "$p_word" && return ;;
+        esac
+    done
+}
+
 # The repository this hook belongs to, and its graph's documents.
 root=$(cd "$(dirname "$0")/../.." && pwd)
 
@@ -20,6 +43,7 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 resolve() {
     printf '%s\n%s\n' "$1" "$2" | awk -v home="${HOME:-}" '
         function fix(p) {
+            gsub(/\030/, "", p)
             gsub(/\037/, " ", p); gsub(/\036/, "\t", p); gsub(/\035/, ";", p); gsub(/\034/, "|", p)
             gsub(/\033/, "\\&", p); gsub(/\032/, "(", p); gsub(/\031/, ")", p)
             gsub(/\\/, "/", p)
@@ -60,8 +84,8 @@ in_docs() {
 }
 
 # The command on standard input as one part a line, ( and ) on lines of their own: text in single quotes
-# dropped, text in double quotes one word but for a $( ) in it. In such a word and in the root's path,
-# blanks and ; | & ( ) are written as \037 to \031, which resolve() turns back.
+# one word marked by \030, text in double quotes one word but for a $( ) in it. In such a word and in
+# the root's path, blanks and ; | & ( ) are written as \037 to \031, which resolve() turns back.
 parts() {
     GRAPH_FILES_ROOT=$root awk '
         function literal(s, from, to,   out, i) {
@@ -77,12 +101,20 @@ parts() {
         BEGIN { from = ENVIRON["GRAPH_FILES_ROOT"]; to = protect(from) }
         { text = text (NR > 1 ? "\n" : "") $0 }
         END {
-            gsub(/\047[^\047]*\047/, " ", text)
             if (from != to) text = literal(text, from, to)
             out = ""; quoted = 0; depth = 0; n = length(text)
             for (i = 1; i <= n; i++) {
                 c = substr(text, i, 1)
                 if (c == "\\") { out = out (quoted && depth == 0 ? protect(substr(text, i, 2)) : substr(text, i, 2)); i++; continue }
+                if (c == "\047" && !(quoted && depth == 0)) {
+                    j = index(substr(text, i + 1), "\047")
+                    if (j == 0) j = n - i + 1
+                    single = substr(text, i + 1, j - 1)
+                    gsub(/\n/, " ", single)
+                    out = out "\030" protect(single)
+                    i += j
+                    continue
+                }
                 if (quoted && depth == 0) {
                     if (c == "\"") { quoted = 0; continue }
                     if (c == "$" && substr(text, i + 1, 1) == "(") { depth = 1; out = out "\n(\n"; i++; continue }
@@ -98,6 +130,66 @@ parts() {
             }
             print out
         }'
+}
+
+# guard_word DIR WORD: whether WORD, a path taken from directory DIR, leads into the graph's documents.
+guard_word() {
+    g_plain=$(plain "$2")
+    case "/$g_plain/" in
+        */docs/*) ;;
+        *) in_docs "$1" || return 1 ;;
+    esac
+    case $g_plain in '$'*) return 0 ;; esac
+    in_docs "$(resolve "$1" "$2")"
+}
+
+# judge DIR WORD...: whether the reading tool among the words of one part of a command, run in DIR,
+# reads the graph's documents, its pattern, script, code and options' values taken for no path.
+judge() {
+    j_dir=$1
+    shift
+    while [ $# -gt 0 ] && ! is_tool "$1"; do shift; done
+    [ $# -gt 0 ] || return 1
+    j_kind=$(kind_of "$1")
+    shift
+    j_have= j_next= j_indocs=
+    in_docs "$j_dir" && j_indocs=yes
+    for w; do
+        w_plain=$(plain "$w")
+        case $j_next in
+            path) j_next=; guard_word "$j_dir" "$w" && return 0; continue ;;
+            skip) j_next=; continue ;;
+        esac
+        case $j_kind:$w_plain in
+            files:-*) continue ;;
+            *:--file=* | *:--exclude-from=* | *:--ignore-file=*)
+                case $w_plain in --file=*) j_have=yes ;; esac
+                guard_word "$j_dir" "${w#*=}" && return 0
+                continue ;;
+            *:-f | *:--file | pattern:-[!-]*f | script:-[!-]*f) j_have=yes; j_next=path; continue ;;
+            pattern:-f?* | script:-f?*) j_have=yes; guard_word "$j_dir" "${w#*-f}" && return 0; continue ;;
+            pattern:-e | pattern:--regexp | script:-e | script:--expression | script:--source | code:-e | code:-c | \
+                pattern:-[!-]*e | script:-[!-]*e | code:-[!-]*e | code:-[!-]*c)
+                j_have=yes; j_next=skip; continue ;;
+            pattern:-e?* | script:-e?*) j_have=yes; continue ;;
+            pattern:--regexp=* | script:--expression=*) j_have=yes; continue ;;
+            pattern:-m | pattern:-A | pattern:-B | pattern:-C | pattern:-t | pattern:-T | pattern:-j | pattern:-M | \
+                pattern:-d | pattern:-D | pattern:-g | pattern:--glob | pattern:--iglob | pattern:--include | \
+                pattern:--exclude | pattern:--exclude-dir | pattern:--ignore-dir | pattern:--ignore | \
+                pattern:--max-count | pattern:--type | pattern:--type-not | pattern:--max-depth | pattern:--context | \
+                pattern:--after-context | pattern:--before-context | pattern:--color | pattern:--sort | \
+                pattern:--threads | script:-v | script:-F)
+                j_next=skip; continue ;;
+            *:-*) continue ;;
+        esac
+        [ -z "$j_indocs" ] || return 0
+        if [ -z "$j_have" ] && { [ "$j_kind" = pattern ] || [ "$j_kind" = script ]; }; then
+            j_have=yes
+            continue
+        fi
+        guard_word "$j_dir" "$w" && return 0
+    done
+    return 1
 }
 
 # Whether the shell command on standard input, run in directory $1, reads or searches a document of the graph.
@@ -118,22 +210,7 @@ looks_in_docs() {
             dir=$(resolve "$dir" "${2:-~}")
             continue
         fi
-        tool=
-        for word; do is_tool "$word" && tool=yes && break; done
-        [ -n "$tool" ] || continue
-        for word; do
-            word=${word##*=}
-            case $word in '' | -*) continue ;; esac
-            is_tool "$word" && continue
-            case "/$word/" in
-                */docs/*) ;;
-                *) in_docs "$dir" || continue ;;
-            esac
-            case $word in
-                '$'*) echo yes; break 2 ;;
-            esac
-            in_docs "$(resolve "$dir" "$word")" && echo yes && break 2
-        done
+        judge "$dir" "$@" && echo yes && break
     done
 }
 
@@ -229,6 +306,17 @@ refuse	{"tool_name":"Grep","tool_input":{"pattern":"setuid","path":"ROOT/docs/pr
 refuse	{"tool_name":"Grep","tool_input":{"pattern":"setuid","glob":"**/*.rst"}}
 refuse	{"tool_name":"Grep","tool_input":{"pattern":"setuid","type":"rst"}}
 refuse	{"tool_name":"Grep","tool_input":{"pattern":"setuid"},"cwd":"ROOT/docs"}
+refuse	{"tool_name":"Bash","tool_input":{"command":"grep -e x docs/process/plan.rst"}}
+refuse	{"tool_name":"Bash","tool_input":{"command":"grep -f docs/process/plan.rst x crates"}}
+refuse	{"tool_name":"Bash","tool_input":{"command":"cat 'docs/index.rst'"}}
+refuse	{"tool_name":"Bash","tool_input":{"command":"sed -e 's/docs/x/' docs/index.rst"}}
+refuse	{"tool_name":"Bash","tool_input":{"command":"grep -m 3 -n x docs/index.rst"}}
+refuse	{"tool_name":"Bash","tool_input":{"command":"awk -v n=1 '{print}' docs/index.rst"}}
+refuse	{"tool_name":"Bash","tool_input":{"command":"python3 -c 'import sys' docs/index.rst"}}
+refuse	{"tool_name":"Bash","tool_input":{"command":"grep -ex docs/index.rst"}}
+refuse	{"tool_name":"Bash","tool_input":{"command":"grep -ne x docs/index.rst"}}
+refuse	{"tool_name":"Bash","tool_input":{"command":"grep -fdocs/process/plan.rst x crates"}}
+refuse	{"tool_name":"Bash","tool_input":{"command":"perl -ne 'print' docs/index.rst"}}
 allow	{"tool_name":"Bash","tool_input":{"command":"tools/ubc query cypher --project docs --strict 'MATCH (n) RETURN n.id' | head -5"}}
 allow	{"tool_name":"Bash","tool_input":{"command":"( cd docs && ../tools/ubc check --deny warning 2>&1 | tail -1 )"}}
 allow	{"tool_name":"Bash","tool_input":{"command":"git diff -- docs | grep '^+'"}}
@@ -247,6 +335,16 @@ allow	{"tool_name":"Grep","tool_input":{"pattern":"fn main","path":"crates"}}
 allow	{"tool_name":"Grep","tool_input":{"pattern":"y","path":"/opt/tool/docs"}}
 allow	{"tool_name":"Grep","tool_input":{"pattern":"y","glob":"**/*.rst","path":"/opt/tool"}}
 allow	{"tool_name":"Read","tool_input":{"file_path":"ROOT/docs/process/plan.rst"}}
+allow	{"tool_name":"Bash","tool_input":{"command":"grep -rn \"docs\" .claude/settings.json"}}
+allow	{"tool_name":"Bash","tool_input":{"command":"grep -n 'docs/index.rst' README.md"}}
+allow	{"tool_name":"Bash","tool_input":{"command":"grep -e docs -n README.md"}}
+allow	{"tool_name":"Bash","tool_input":{"command":"grep -e x -e docs/a README.md"}}
+allow	{"tool_name":"Bash","tool_input":{"command":"grep -m 3 docs README.md"}}
+allow	{"tool_name":"Bash","tool_input":{"command":"grep -rn --regexp=docs/a README.md crates"}}
+allow	{"tool_name":"Bash","tool_input":{"command":"grep -rn MODEL_LOG --exclude-dir=docs crates"}}
+allow	{"tool_name":"Bash","tool_input":{"command":"sed -n 's/docs/x/p' README.md"}}
+allow	{"tool_name":"Bash","tool_input":{"command":"awk -F docs '{print $1}' README.md"}}
+allow	{"tool_name":"Bash","tool_input":{"command":"python3 -c 'print(\"docs/index.rst\")'"}}
 CASES
     return "$failures"
 }

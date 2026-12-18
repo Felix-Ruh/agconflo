@@ -177,11 +177,13 @@ were taken over.
    is not refused (``EVD_GRAPH_FILES_HOOK_MATCHED_THE_WORD``) while the
    ``docs/`` of any checkout of the repository is - one holding
    ``docs/ubproject.toml`` and this hook - a clone an agent works in among
-   them. Text in single
-   quotes - a pattern, a query - is left out; text in double quotes is one
-   word, whatever ``;``, ``|``, ``&`` or brackets it holds, but for a ``$( )``
-   in it, which is a command of its own
-   (``EVD_GRAPH_FILES_HOOK_SPLIT_A_QUOTED_PATTERN``); a backslash keeps the
+   them. Text in single quotes is one word, and so is text in double quotes,
+   whatever ``;``, ``|``, ``&`` or brackets it holds, but for a ``$( )``
+   in the latter, which is a command of its own; a search tool's pattern, a
+   ``sed`` or ``awk`` script, code given by ``-c`` or ``-e`` and an option's
+   value count as no path, unless the option names a file
+   (``EVD_GRAPH_FILES_HOOK_SPLIT_A_QUOTED_PATTERN``,
+   ``DEC_GRAPH_FILES_HOOK_SKIPS_PATTERNS``); a backslash keeps the
    character after it from counting; a path starting with a
    variable is refused if it has a ``docs`` folder in it, and from inside
    ``docs/`` every word given to such a program counts as a path, a grep
