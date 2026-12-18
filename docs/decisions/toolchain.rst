@@ -514,3 +514,30 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    what a document can reference, and says it does not search what a need
    says. A script wrapping the command was the last; the command is one line,
    and a wrapper is one more thing whose output would have to be trusted.
+
+.. dec:: Tests that start containers are killed after a minute, the others after 20 s
+   :id: DEC_CONTAINER_TESTS_GIVEN_A_MINUTE
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_144
+   :supported_by: EVD_DOCKER_TESTS_NEAR_THE_LIMIT, EVD_NEXTEST_TIMEOUT
+   :statement: Agconflo's test runs shall kill a test of agconflo-runner or agconflo-cli still running after 60 seconds and any other test after 20.
+
+   The tests of those two crates start containers and Docker engines; the
+   runner's took up to 18 s with the machine's Docker busy, two of them
+   killed at 20 s, and the command line's up to 10.6 s
+   (``EVD_DOCKER_TESTS_NEAR_THE_LIMIT``). A minute is three times the worst
+   seen. The other crates start no container, and their limit stays what
+   ``TEST_LINEAGE_DIAMONDS_ARE_LINEAR`` of ``agconflo-core`` relies on to
+   fail a walk that never ends rather than hang. A test that stalls, as
+   ``performer::text_kept_exactly`` did on CI past the minute
+   (``EVD_TEXT_KEPT_EXACTLY_STALLS``), is not the limit's to cure: it stays
+   Felix-Ruh/agconflo-issues#14's.
+
+   Lost: 20 s for all, which fails the hook and CI on a busy Docker; a
+   minute for all, which lets a hung test of the other crates hold a run
+   three times as long; the runner's Docker tests run fewer at a time,
+   which makes every run longer to spare a rare kill.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_144``:
+   "ok, approve".

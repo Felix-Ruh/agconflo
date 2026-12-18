@@ -313,7 +313,8 @@ grammatical subject of the requirements allocated to it, as the gate in
    :statement: If an invoked run ends without its result, then Runner shall answer the invoking step as out of budget when the budget handed on to that run ran out and as failed saying how the run ended otherwise.
 
    ``DEC_INVOKED_ENDING_SETTLES_THE_STEP``. The failure names the invoked
-   manifest as the invoking one gives it, and the ending: the instance and its
+   workflow by its file, from the folder of the run's first manifest
+   (``DEC_INVOKED_NAMED_BY_ITS_FILE``), and the ending: the instance and its
    failure, the instances that never activated, or the budget of its own it
    stopped at.
 
@@ -323,6 +324,9 @@ grammatical subject of the requirements allocated to it, as the gate in
    - **A budget of the invoked manifest's own taken for the one handed on**,
      ending the invoking run as over budget when only the invoked workflow's
      guard was reached.
+   - **Each workflow named from another folder**, and a failure passed up
+     through several invocations that no one folder resolves
+     (``EVD_NESTED_FAILURE_NAMES_PATHS_AS_WRITTEN``).
 
 .. comp_req:: A step awaited inside an invoked run is handed back named by its path
    :id: CREQ_RUNNER_INVOKED_STEP_AWAITED

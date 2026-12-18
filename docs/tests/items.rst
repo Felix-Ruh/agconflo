@@ -554,5 +554,7 @@ checked.
    and the third verdict; eight activations, one failure recorded, a record
    for the third item's invocation; resumed once finished, the same, the
    record unchanged. Invoked from a workflow of one step, the failure comes
-   through both and eleven activations are counted. Without ``failed``, the
-   run ends at the second item with exit status 5 and no third invocation.
+   through both, naming ``mid/manifest.toml`` and then
+   ``check/manifest.toml``, which ``mid`` names ``../check/manifest.toml``,
+   and eleven activations are counted. Without ``failed``, the run ends at
+   the second item with exit status 5 and no third invocation.

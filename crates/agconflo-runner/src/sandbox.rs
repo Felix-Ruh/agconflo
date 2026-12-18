@@ -831,8 +831,8 @@ impl Sandbox {
         }
     }
 
-    /// Every container carrying the run's label removed, then every network
-    /// and volume carrying it.
+    /// Every container carrying the run's label removed with the volumes its
+    /// image declares, then every network and volume carrying the label.
     // @Leftover engines networks and volumes removed by the run's label,IMPL_SANDBOX_CLEAR,impl,[CREQ_SANDBOX_REMOVES_LEFTOVERS, CREQ_SANDBOX_ENGINE_REMOVED],[DEC_LEFTOVER_CONTAINERS_REMOVED]
     fn clear(&self) -> Result<(), EngineFailure> {
         let filter = format!("label={LABEL}={}", self.label);
@@ -841,7 +841,11 @@ impl Sandbox {
             &["network", "ls", "-q", "--filter", &filter],
             &["volume", "ls", "-q", "--filter", &filter],
         ];
-        let removals: [&[&str]; 3] = [&["rm", "-f"], &["network", "rm"], &["volume", "rm", "-f"]];
+        let removals: [&[&str]; 3] = [
+            &["rm", "-f", "-v"],
+            &["network", "rm"],
+            &["volume", "rm", "-f"],
+        ];
         for (list, removal) in lists.into_iter().zip(removals) {
             let listed = self.done(list)?;
             let left = String::from_utf8_lossy(&listed.stdout).into_owned();
@@ -983,9 +987,9 @@ impl Sandbox {
         self.remove(|made| made == run);
     }
 
-    /// Every container made for a run `which` picks by its id removed, then
-    /// what was made beside them, in the reverse of the order it was made in.
-    /// A failure to remove one is left for the next call of the same run.
+    /// Every container made for a run `which` picks by its id removed with the
+    /// volumes its image declares, then what was made beside them, in the
+    /// reverse of the order it was made in; a failure left for the run's next call.
     fn remove(&mut self, which: impl Fn(&str) -> bool) {
         let (gone, kept): (Vec<Made>, Vec<Made>) =
             self.containers.drain(..).partition(|made| which(&made.run));
@@ -1000,7 +1004,7 @@ impl Sandbox {
             _ => None,
         }));
         if !containers.is_empty() {
-            let mut args = vec!["rm", "-f"];
+            let mut args = vec!["rm", "-f", "-v"];
             args.extend(containers.iter().map(String::as_str));
             let _ = self.docker(&args, b"");
         }
@@ -1015,9 +1019,9 @@ impl Sandbox {
 }
 
 impl Drop for Sandbox {
-    /// Every container made for any run removed, then what was made beside
-    /// them. A failure to remove one is left for the next call of the same
-    /// run, which removes it first.
+    /// Every container made for any run removed with its image's volumes, then
+    /// what was made beside them. A failure to remove one is left for the next
+    /// call of the same run, which removes it first.
     // @Every container removed however its call ends,IMPL_SANDBOX_REMOVE,impl,[CREQ_SANDBOX_REMOVED_AT_THE_END, CREQ_SANDBOX_ENGINE_REMOVED],[DEC_ONE_CONTAINER_PER_NAME]
     fn drop(&mut self) {
         self.remove(|_| true);
@@ -1516,7 +1520,7 @@ fn leftovers_removed() {
 
     let ours_left = labelled(&scratch.path("run.toml"));
     let theirs_left = labelled(&scratch.path("other.toml"));
-    docker(&["rm", "-f", &their_running]);
+    docker(&["rm", "-f", "-v", &their_running]);
     assert_eq!(
         ours_left,
         [sandbox.container().expect("the run's container").to_owned()]
@@ -1665,7 +1669,7 @@ fn engine_failure_apart() {
     assert_eq!((own.status, own.output.as_str()), (125, "own\n"));
 
     let container = sandbox.container().expect("the container").to_owned();
-    docker(&["rm", "-f", &container]);
+    docker(&["rm", "-f", "-v", &container]);
     match sandbox.run("true") {
         Err(EngineFailure { message }) => assert!(!message.is_empty()),
         Ok(done) => panic!("expected the engine's failure, got {done:?}"),
@@ -1679,7 +1683,7 @@ fn engine_failure_apart() {
     let container = sandbox.container().expect("the container").to_owned();
     let remover = std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(1500));
-        docker(&["rm", "-f", &container]);
+        docker(&["rm", "-f", "-v", &container]);
     });
     let during = sandbox.run("sleep 8; echo never");
     remover.join().expect("the container removed");
@@ -1785,7 +1789,7 @@ fn image_not_ready() {
     let container = String::from_utf8_lossy(&made.stdout).trim().to_owned();
     docker(&["start", "-a", &container]);
     let committed = docker(&["commit", &container]);
-    docker(&["rm", "-f", &container]);
+    docker(&["rm", "-f", "-v", &container]);
     let untimed = String::from_utf8_lossy(&committed.stdout).trim().to_owned();
 
     let no_shell = with_image(&empty).ready();
@@ -2043,7 +2047,7 @@ fn copy_failure_reported() {
     let container = String::from_utf8_lossy(&made.stdout).trim().to_owned();
     docker(&["start", "-a", &container]);
     let committed = docker(&["commit", &container]);
-    docker(&["rm", "-f", &container]);
+    docker(&["rm", "-f", "-v", &container]);
     let uncopying = String::from_utf8_lossy(&committed.stdout).trim().to_owned();
 
     let views = BTreeMap::from([("w".to_owned(), View::Copy)]);
@@ -2376,6 +2380,28 @@ fn networks_and_volumes(record: &Path) -> (Vec<String>, Vec<String>) {
     )
 }
 
+/// The name of the volume the container `id` has at `/var/lib/docker`, the
+/// one the engine image declares, or a panic when it has none.
+#[cfg(test)]
+fn engine_store(id: &str) -> String {
+    let listed = docker(&[
+        "inspect",
+        "--format",
+        "{{range .Mounts}}{{if eq .Destination \"/var/lib/docker\"}}{{.Name}}{{end}}{{end}}",
+        id,
+    ]);
+    assert!(listed.status.success(), "{listed:?}");
+    let name = String::from_utf8_lossy(&listed.stdout).trim().to_owned();
+    assert!(!name.is_empty(), "{id} has no volume at /var/lib/docker");
+    name
+}
+
+/// Whether a volume named `name` exists.
+#[cfg(test)]
+fn volume_exists(name: &str) -> bool {
+    docker(&["volume", "inspect", name]).status.success()
+}
+
 #[cfg(test)]
 #[test]
 fn engine_runs_containers() {
@@ -2523,6 +2549,7 @@ fn engine_removed() {
     let left = format!("agconflo-left-{run}");
     let other = format!("agconflo-other-{run}");
     needs_docker();
+    needs_image(DIND);
     docker(&["network", "create", "--internal", "--label", &ours, &left]);
     docker(&["volume", "create", "--label", &ours, &left]);
     docker(&[
@@ -2533,12 +2560,15 @@ fn engine_removed() {
         &theirs,
         &other,
     ]);
+    let killed = docker(&["create", "--pull", "never", "--label", &ours, DIND]);
+    let killed_store = engine_store(String::from_utf8_lossy(&killed.stdout).trim());
+    assert!(volume_exists(&killed_store));
     assert_eq!(
         networks_and_volumes(&record),
         (vec![left.clone()], vec![left.clone()])
     );
 
-    {
+    let stores = {
         let mut sandbox = engined(&scratch, &[], &engine_table());
         done(sandbox.run_in(in_dind(&record, "build"), "true"));
         assert_eq!(
@@ -2548,12 +2578,24 @@ fn engine_removed() {
                 vec![format!("agconflo-{run}-build-tmp")]
             )
         );
-        assert_eq!(labelled(&record).len(), 2);
-    }
+        assert!(!volume_exists(&killed_store), "{killed_store}");
+        let made = labelled(&record);
+        assert_eq!(made.len(), 2);
+        let stores: Vec<String> = made.iter().map(String::as_str).map(engine_store).collect();
+        assert!(
+            stores.iter().all(|store| volume_exists(store)),
+            "{stores:?}"
+        );
+        stores
+    };
     let theirs_left = docker(&["network", "inspect", "--format", "{{.Name}}", &other]);
     docker(&["network", "rm", &other]);
     assert_eq!(labelled(&record), Vec::<String>::new());
     assert_eq!(networks_and_volumes(&record), (Vec::new(), Vec::new()));
+    assert!(
+        !stores.iter().any(|store| volume_exists(store)),
+        "{stores:?}"
+    );
     assert_eq!(String::from_utf8_lossy(&theirs_left.stdout).trim(), other);
 }
 

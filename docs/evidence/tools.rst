@@ -851,3 +851,20 @@ feature, which ``EVD_TOOLS_LIVE_RUN`` records; its project needed no package.
    issue workflow's image on a read-only clone. They took ``x"; echo
    INJECTED; "`` as a path (``no such file``), and ``$(echo INJECTED)``
    and ``--files`` as patterns that matched nothing; none of them ran.
+
+.. evd:: An engine removed without -v leaves its Docker volume behind
+   :id: EVD_ENGINE_REMOVAL_LEAVES_ITS_VOLUME
+   :concerns: TOOL_DOCKER
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :observation: The pinned docker image declares /var/lib/docker a volume; a container given an anonymous volume and removed by docker rm -f left it, by docker rm -f -v did not; the machine held 1,620 dangling volumes, 28.88 GB.
+
+   ``docker image inspect`` of the issue workflow's ``ENGINE`` gave
+   ``{"/var/lib/docker":{}}``; the removal was tried on a container of the
+   pinned ``alpine`` run with ``-v /probe-volume``. ``Sandbox`` removes the
+   containers it made, the engine beside a tool container among them, and
+   clears leftovers, with ``docker rm -f`` and no ``-v``
+   (``crates/agconflo-runner/src/sandbox.rs`` on ``main`` at af61d56), so
+   each engine of a test or of a run's tool step leaves its
+   ``/var/lib/docker`` behind. ``docker system df`` read 1,630 local volumes,
+   10 in use, 28.88 GB of 50.67 GB reclaimable (Felix-Ruh/agconflo-issues#34).

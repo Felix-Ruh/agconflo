@@ -5,7 +5,7 @@
 
 use std::fmt;
 use std::future::Future;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::pin::Pin;
 
 use agconflo_core::{
@@ -1244,7 +1244,8 @@ impl<'p> Tree<'p> {
                     }));
                 }
             };
-            let manifest = &invoked.manifest;
+            let manifest = from_folder(invoked.path(), self.projects.folder());
+            let manifest = manifest.display();
             let failed = matches!(ending, RunEnding::NodeFailed { .. });
             let came_out = match ending {
                 RunEnding::Completed(result) => Came::Text(result.render().into_owned()),
@@ -1323,6 +1324,24 @@ fn invoked_folder(record: &Path) -> PathBuf {
     let mut name = record.as_os_str().to_owned();
     name.push(".invoked");
     PathBuf::from(name)
+}
+
+/// The resolved `file` as a path from the resolved `folder`, a `..` for each
+/// of `folder`'s folders it lies outside; `file` itself where they share no root.
+// @An invoked workflow named by its file from the first manifest's folder,IMPL_RUNNER_NAMED_FROM_THE_FIRST,impl,[CREQ_RUNNER_SETTLES_INVOKED_ENDING],[DEC_INVOKED_NAMED_BY_ITS_FILE]
+fn from_folder(file: &Path, folder: &Path) -> PathBuf {
+    let file: Vec<Component> = file.components().collect();
+    let folder: Vec<Component> = folder.components().collect();
+    let shared = file.iter().zip(&folder).take_while(|(a, b)| a == b).count();
+    if shared == 0 {
+        return file.iter().collect();
+    }
+    let mut path: PathBuf = folder[shared..]
+        .iter()
+        .map(|_| Component::ParentDir)
+        .collect();
+    path.extend(&file[shared..]);
+    path
 }
 
 impl Tree<'_> {
@@ -5944,11 +5963,14 @@ fn failure_inside_nested_loops_fails_the_run() {
     assert_eq!(instance, "first");
     for part in [
         "the workflow each/manifest.toml ended with the node each failed: ",
-        "the workflow ../retry/manifest.toml ended with the node attempt failed: ",
+        "the workflow retry/manifest.toml ended with the node attempt failed: ",
         "broke on b",
     ] {
         assert!(reason.contains(part), "{part} in {reason}");
     }
+    let named = workflows_named(&reason);
+    assert_eq!(named, ["each/manifest.toml", "retry/manifest.toml"]);
+    assert!(named.iter().all(|name| scratch.path(name).is_file()));
 
     // Item a's invocation and the loop's first pass are kept, item b's is
     // gathered by nothing, and the second loop never started.
@@ -5970,6 +5992,41 @@ fn failure_inside_nested_loops_fails_the_run() {
     let (again, why) = failed(runtime().block_on(resume(plain(&manifest), &record)));
     assert_eq!((again.as_str(), why.as_str()), ("first", reason.as_str()));
     assert_eq!(records_of(&record), held);
+
+    // Started from a manifest two folders below the workflows it invokes.
+    for file in ["flow.toml", "types.toml", "given.lua"] {
+        let text = std::fs::read_to_string(scratch.path(file)).expect("the first run's file");
+        scratch.write(&format!("from/deep/{file}"), text);
+    }
+    let deep = scratch.write(
+        "from/deep/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\ngiven = \"given.lua\"\n\n[workflows]\neach = \"../../each/manifest.toml\"\n",
+    );
+    let (_, reason) = failed(runtime().block_on(start(
+        plain(&deep),
+        &scratch.path("deep.toml"),
+        &listing("a\nb"),
+    )));
+    let named = workflows_named(&reason);
+    assert_eq!(
+        named,
+        ["../../each/manifest.toml", "../../retry/manifest.toml"]
+    );
+    assert!(
+        named
+            .iter()
+            .all(|name| scratch.path("from/deep").join(name).is_file())
+    );
+}
+
+/// The name after each "the workflow " in the failure `reason`, in order.
+#[cfg(test)]
+fn workflows_named(reason: &str) -> Vec<&str> {
+    reason
+        .split("the workflow ")
+        .skip(1)
+        .filter_map(|rest| rest.split(' ').next())
+        .collect()
 }
 
 /// A workflow whose `work` takes `split`'s list of lines part by part, each part performed by

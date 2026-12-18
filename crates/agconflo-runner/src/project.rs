@@ -177,6 +177,11 @@ impl Invoked {
     pub fn fills(&self) -> &[(String, String, String)] {
         &self.fills
     }
+
+    /// The file its manifest resolves to, which every manifest naming it shares.
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
 }
 
 /// Every project one manifest reaches: the one it describes, and each one a
@@ -196,6 +201,11 @@ impl Projects {
     /// The project of the workflow `invoked` names.
     pub fn of(&self, invoked: &Invoked) -> &Project {
         &self.read[&invoked.path]
+    }
+
+    /// The folder of the manifest read first, every link and `..` followed.
+    pub fn folder(&self) -> &Path {
+        self.root.parent().unwrap_or(Path::new(""))
     }
 
     /// Every project: the one read first, then the others in the order of the
