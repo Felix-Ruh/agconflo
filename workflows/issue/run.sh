@@ -1,12 +1,12 @@
 #!/bin/sh
 # Work one task through the stages of this workflow in a clone of the project, or with --gate only its checks.
-# Usage: sh run.sh --task FILE --project DIR --profile FILE [--out DIR] [--base REV] [--models FILE]
+# Usage: sh run.sh (--task FILE | --issue N) --project DIR --profile FILE [--out DIR] [--base REV] [--models FILE]
 #                  [--agconflo BINARY] [--privileged-engine] [--gate]; WORKFLOW_ISSUE says the rest.
 
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
-task="" project="" profile="" out="" base="" models="" agconflo="" privileged=false gate_only=false
+task="" issue="" project="" profile="" out="" base="" models="" agconflo="" privileged=false gate_only=false
 while [ $# -gt 0 ]; do
   case $1 in
     --privileged-engine) privileged=true; shift; continue ;;
@@ -14,6 +14,7 @@ while [ $# -gt 0 ]; do
   esac
   case $1 in
     --task) task=$2 ;;
+    --issue) issue=$2 ;;
     --project) project=$2 ;;
     --profile) profile=$2 ;;
     --out) out=$2 ;;
@@ -25,12 +26,15 @@ while [ $# -gt 0 ]; do
   [ $# -ge 2 ] || { echo "run.sh: $1 needs a value" >&2; exit 2; }
   shift 2
 done
-for needed in task project profile; do
+for needed in project profile; do
   eval "value=\$$needed"
-  [ -n "$value" ] || [ "$needed.$gate_only" = task.true ] || { echo "run.sh: --$needed is required" >&2; exit 2; }
+  [ -n "$value" ] || { echo "run.sh: --$needed is required" >&2; exit 2; }
 done
+[ -z "$task" ] || [ -z "$issue" ] || { echo "run.sh: --task and --issue both name the task; give one" >&2; exit 2; }
+case $issue in *[!0-9]*) echo "run.sh: --issue takes an issue's number, not $issue" >&2; exit 2 ;; esac
+[ "$gate_only" = true ] || [ -n "$task$issue" ] || { echo "run.sh: --task or --issue is required" >&2; exit 2; }
 [ "${AGCONFLO_DAEMON_CONFINED:-}" = true ] && privileged=true
-[ "$gate_only" = true ] || [ -f "$task" ] || { echo "run.sh: no such task file: $task" >&2; exit 2; }
+[ "$gate_only" = true ] || [ -n "$issue" ] || [ -f "$task" ] || { echo "run.sh: no such task file: $task" >&2; exit 2; }
 [ -f "$profile" ] || { echo "run.sh: no such profile: $profile" >&2; exit 2; }
 [ -n "$out" ] && [ -e "$out" ] && { echo "run.sh: $out exists already; a run gets a folder of its own" >&2; exit 2; }
 git -C "$project" rev-parse --git-dir >/dev/null 2>&1 || { echo "run.sh: $project is not a git repository" >&2; exit 2; }
@@ -42,7 +46,8 @@ agconflo=${agconflo:-$here/../../target/debug/agconflo}
 # The profile says how this project is built and checked; WORKFLOW_ISSUE names what it sets.
 IMAGE="" BUILD="" GATE="" NOTES="" CACHE="" STEP_SECONDS=600
 NETWORK=false HOSTS="" COPY="" ORIGIN="" ENGINE="" ENGINE_IMAGES="" GRAPH="" GRAPH_FILES="" GRAPH_CHECK=""
-GRAPH_KEPT="" GRAPH_STATUS="" IMPACT="" RECORD=""
+GRAPH_KEPT="" GRAPH_STATUS="" IMPACT="" RECORD="" TRACKER=""
+PULL_REQUESTS="" PULL_REQUEST_BASE="" ACCOUNT="" CLOSES="" PULL_REQUEST_NEED="" DECIDED=""
 profile_dir=$(cd "$(dirname "$profile")" && pwd)
 # shellcheck disable=SC1090
 . "$profile"
@@ -50,6 +55,14 @@ for needed in IMAGE BUILD GATE NOTES; do
   eval "value=\$$needed"
   [ -n "$value" ] || { echo "run.sh: the profile does not set $needed" >&2; exit 2; }
 done
+[ -z "$issue" ] || [ -n "$TRACKER" ] || { echo "run.sh: the profile names no TRACKER to read issue $issue from" >&2; exit 2; }
+if [ -n "$issue" ] && [ "$gate_only" = false ]; then
+  for needed in PULL_REQUESTS PULL_REQUEST_BASE CLOSES; do
+    eval "value=\$$needed"
+    [ -n "$value" ] || { echo "run.sh: a run on an issue opens a pull request, and the profile does not set $needed" >&2; exit 2; }
+  done
+  command -v jq > /dev/null || { echo "run.sh: a run on an issue pushes through GitHub's API, which needs jq on this host" >&2; exit 2; }
+fi
 notes=$profile_dir/$NOTES
 [ -f "$notes" ] || { echo "run.sh: no such notes file: $notes" >&2; exit 2; }
 case $NETWORK in true | false) ;; *) echo "run.sh: the profile sets NETWORK to $NETWORK, not true or false" >&2; exit 2 ;; esac
@@ -95,6 +108,27 @@ fi
 rm -f "$out/.daemon-probe"
 mkdir -p "$out/out" "$out/records" "$out/args" "$out/work"
 started=$(date +%s)
+
+# as_account COMMAND...: COMMAND with a new token of the profile's GitHub App as GH_TOKEN, or as it is where the
+# profile names none (DEC_ISSUE_WORKFLOW_ACTS_AS_ITS_ACCOUNT); status 1 if no token can be made.
+as_account() {
+  [ -n "$ACCOUNT" ] || { "$@"; return; }
+  a_token=$(sh "$here/app-token.sh" "$ACCOUNT") || return 1
+  GH_TOKEN=$a_token "$@"
+  a_status=$?
+  a_token=""
+  return "$a_status"
+}
+
+# The issue's text from the project's tracker, read on the host, is the task (DEC_ISSUE_WORKFLOW_STARTED_ON_AN_ISSUE).
+if [ -n "$issue" ] && [ "$gate_only" = false ]; then
+  task=$out/args/issue.txt
+  if ! as_account sh -c "$TRACKER" sh "$issue" > "$task" 2> "$out/args/issue.err" || ! grep -q '[^[:space:]]' "$task"; then
+    why=$(tail -n 3 "$out/args/issue.err")
+    echo "run.sh: issue $issue could not be read from the tracker: ${why:-it printed no text}" >&2
+    exit 2
+  fi
+fi
 
 say() {
   printf '%s +%4ss  %s\n' "$(date +%H:%M:%S)" "$(($(date +%s) - started))" "$*" | tee -a "$out/journal.txt" >&2
@@ -229,17 +263,113 @@ make_edit() {
   return 1
 }
 
+# --- the pull request of a run on an issue (DEC_ISSUE_WORKFLOW_OPENS_ITS_PULL_REQUEST) -----------
+pr_number="" pr_url="" plan_commit=""
+branch=workflow/issue-$issue
+closes=$(printf '%s' "$CLOSES" | sed "s/@ISSUE@/$issue/g")
+
+# api METHOD PATH [FILE]: one call of GitHub's REST API on the pull requests' repository as the run's account,
+# FILE the JSON it sends; prints GitHub's answer.
+api() {
+  if [ $# -ge 3 ]; then
+    as_account gh api -X "$1" "repos/$PULL_REQUESTS/$2" --input "$3"
+  else
+    as_account gh api -X "$1" "repos/$PULL_REQUESTS/$2"
+  fi
+}
+
+# The blobs a "git diff-tree -r -z" adds, and the tree request making its new tree on its old one.
+blobs_jq='split("\u0000") as $f | [range(0; ($f | length) - 1; 2) | $f[.] | split(" ")
+  | select(.[4] != "D" and .[1] != "160000") | .[3]] | unique | .[]'
+tree_jq='split("\u0000") as $f | {base_tree: $base, tree: [range(0; ($f | length) - 1; 2)
+  | ($f[.] | split(" ")) as $m | $f[. + 1] as $path
+  | (if $m[4] == "D" then ($m[0] | ltrimstr(":")) else $m[1] end) as $mode
+  | {path: $path, mode: $mode, type: (if $mode == "160000" then "commit" else "blob" end),
+     sha: (if $m[4] == "D" then null else $m[3] end)}]}'
+
+# push_branch LABEL: the clone's HEAD as one new commit on the run's branch, made through GitHub's API so that GitHub
+# signs it (DEC_WORKFLOW_RUN_COMMITS_AS_ITS_ACCOUNT); the first makes the branch, the others only fast-forward it
+# (DEC_ISSUE_WORKFLOW_PUSHES_ONLY_ITS_BRANCH). What went wrong is in out/push-LABEL.txt.
+push_branch() {
+  p_dir=$out/args/push-$1 p_head=$(git_w rev-parse HEAD)
+  [ "$p_head" != "$pushed_head" ] || { say "pushed $1: nothing new"; return 0; }
+  mkdir -p "$p_dir" || return 1
+  {
+    p_tree=$(git_w rev-parse "HEAD^{tree}") &&
+      git_w diff-tree -r --no-renames -z "$pushed_tree" "$p_tree" > "$p_dir/changes" &&
+      jq -rRs "$blobs_jq" "$p_dir/changes" > "$p_dir/blobs" || return 1
+    while read -r p_blob <&3; do
+      { printf '{"encoding":"base64","content":"'; git_w cat-file blob "$p_blob" | base64 | tr -d '\n'; printf '"}'; } > "$p_dir/blob.json"
+      p_got=$(api POST git/blobs "$p_dir/blob.json" | jq -r '.sha // empty')
+      [ "$p_got" = "$p_blob" ] || { echo "the blob $p_blob came back as ${p_got:-nothing}"; return 1; }
+    done 3< "$p_dir/blobs"
+    if [ "$p_tree" != "$pushed_tree" ]; then
+      jq -Rs --arg base "$pushed_tree" "$tree_jq" "$p_dir/changes" > "$p_dir/tree.json" || return 1
+      p_got=$(api POST git/trees "$p_dir/tree.json" | jq -r '.sha // empty')
+      [ "$p_got" = "$p_tree" ] || { echo "the tree came back as ${p_got:-nothing}, not the clone's $p_tree"; return 1; }
+    fi
+    git_w log -1 --format=%B | jq -Rs --arg tree "$p_tree" --arg parent "$pushed" \
+      '{message: sub("\\s+$"; ""), tree: $tree, parents: [$parent]}' > "$p_dir/commit.json" || return 1
+    p_new=$(api POST git/commits "$p_dir/commit.json" | tee "$p_dir/commit-answer.json" | jq -r '.sha // empty')
+    [ -n "$p_new" ] || { echo "no commit was made"; return 1; }
+    if [ "$branch_made" = false ]; then
+      jq -n --arg ref "refs/heads/$branch" --arg sha "$p_new" '{ref: $ref, sha: $sha}' > "$p_dir/ref.json" &&
+        api POST git/refs "$p_dir/ref.json" > /dev/null || return 1
+    else
+      jq -n --arg sha "$p_new" '{sha: $sha, force: false}' > "$p_dir/ref.json" &&
+        api PATCH "git/refs/heads/$branch" "$p_dir/ref.json" > /dev/null || return 1
+    fi
+  } > "$out/out/push-$1.txt" 2>&1
+  pushed=$p_new pushed_tree=$p_tree pushed_head=$p_head branch_made=true
+  say "pushed $1 as $p_new, signed: $(jq -r '.verification.verified | tostring' "$p_dir/commit-answer.json")"
+}
+
+# pr_need TITLE: the pull request recorded as a need with the plan in the clone, as the profile says
+# (DEC_ISSUE_WORKFLOW_PLAN_IN_ITS_PULL_REQUEST); run in the tool image with no network.
+pr_need() {
+  [ -n "$PULL_REQUEST_NEED" ] || return 0
+  docker run --rm --pull never --network none --user "$(id -u):$(id -g)" -v "$work:/work/project" -w /work \
+    --entrypoint sh "$IMAGE" -c "$PULL_REQUEST_NEED" sh "$pr_number" "$1" "$issue" "$(cat "$out/out/plan.txt")" \
+    > "$out/out/pr-need.txt" 2>&1
+}
+
+# pr_open: the opening commit pushed and the draft pull request opened; sets pr_number and pr_url.
+pr_open() {
+  git_w commit -q --allow-empty -m "Open the issue workflow's work on issue $issue" || return 1
+  push_branch open || return 1
+  printf '%s\n\n%s\n' "$closes" "A run of the issue workflow opened this pull request. It pushes its plan and its work here, and merges nothing." \
+    > "$out/args/pr-body.txt"
+  pr_url=$(as_account gh pr create -R "$PULL_REQUESTS" --draft --base "$PULL_REQUEST_BASE" --head "$branch" \
+    --title "The issue workflow's work on issue $issue" --body-file "$out/args/pr-body.txt" 2> "$out/out/pr-create.err" | tail -n 1)
+  pr_number=${pr_url##*/}
+  case $pr_number in '' | *[!0-9]*) pr_number=""; return 1 ;; esac
+  say "pull request opened: $pr_url"
+}
+
+# pr_told STATUS RESULT: a run that ends without its work says so on its draft (DEC_ISSUE_WORKFLOW_LEAVES_A_FAILED_DRAFT).
+pr_told() {
+  {
+    printf 'The run stopped before marking this ready for review: %s (exit status %s).\n' "$2" "$1"
+    [ "$1" != 7 ] || printf '\nWhether the requirement changes is the maintainer'"'"'s to decide.\n'
+    printf '\nIts report stays on the machine that ran it.\n'
+  } > "$out/args/pr-comment.txt"
+  as_account gh pr comment "$pr_number" -R "$PULL_REQUESTS" --body-file "$out/args/pr-comment.txt" > "$out/out/pr-comment.txt" 2>&1 ||
+    say "the pull request could not be told: $(tail -n 1 "$out/out/pr-comment.txt")"
+}
+
 finish() {
   say "finished: $2"
+  [ -z "$pr_number" ] || [ "$1" = 0 ] || pr_told "$1" "$2"
   {
     echo "# Run report"
     echo
     echo "Result: $2 (exit status $1)"
+    [ -z "$pr_url" ] || echo "Pull request: $pr_url"
     echo
     echo "## Journal"
     echo
     sed 's/^/    /' "$out/journal.txt"
-    for part in understand repro plan suspect; do
+    for part in understand repro decide plan suspect; do
       if [ -s "$out/out/$part.txt" ]; then
         echo
         echo "## $part"
@@ -284,13 +414,30 @@ write_grants "$grants"
 # folder refused (DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED), checked first.
 wf=$out/workflow
 sh "$here/compose.sh" "$wf" "$GRAPH" "$GRAPH_FILES" "$GRAPH_CHECK" "$GRAPH_KEPT" "$GRAPH_STATUS" "$IMPACT" || { echo "run.sh: the stages could not be composed for this profile" >&2; exit 2; }
-for checked in understand run check plan edit suspect message; do
+for checked in understand run check decide plan edit suspect message; do
   "$agconflo" check "$wf/stages/$checked/manifest.toml" --grants "$grants" > "$out/out/check-$checked.txt" 2>&1 ||
     { echo "run.sh: the $checked stage would be refused: $(cat "$out/out/check-$checked.txt")" >&2; exit 2; }
 done
 cp "$notes" "$out/args/notes.txt"
 : > "$out/edits.txt"
 : > "$out/commits.txt"
+
+# A run on an issue finds its base on GitHub and no branch or pull request of its own before any stage.
+pushed=$base pushed_tree=$(git_w rev-parse "$base^{tree}") pushed_head=$base branch_made=false
+if [ -n "$issue" ] && [ "$gate_only" = false ]; then
+  found=$(api GET "git/commits/$base" 2> "$out/out/base.err" | jq -r '.tree.sha // empty')
+  [ "$found" = "$pushed_tree" ] ||
+    { echo "run.sh: the base $base is not on $PULL_REQUESTS for the run's branch to start from: $(tail -n 2 "$out/out/base.err")" >&2; exit 2; }
+  api GET "git/matching-refs/heads/$branch" > "$out/out/branch.json" 2> "$out/out/branch.err" ||
+    { echo "run.sh: the branches of $PULL_REQUESTS could not be listed: $(tail -n 2 "$out/out/branch.err")" >&2; exit 2; }
+  mine=$(jq -r --arg ref "refs/heads/$branch" '.[] | select(.ref == $ref) | .ref' "$out/out/branch.json") ||
+    { echo "run.sh: the branches of $PULL_REQUESTS could not be read" >&2; exit 2; }
+  [ -z "$mine" ] || { echo "run.sh: the branch $branch exists already; a run on issue $issue may have one" >&2; exit 2; }
+  open=$(as_account gh pr list -R "$PULL_REQUESTS" --state open --limit 200 --json number,body \
+    --jq ".[] | select(.body | split(\"\\n\") | map(rtrimstr(\"\\r\")) | index(\"$closes\")) | .number" 2> "$out/out/pr-list.err") ||
+    { echo "run.sh: the open pull requests could not be listed: $(tail -n 2 "$out/out/pr-list.err")" >&2; exit 2; }
+  [ -z "$open" ] || { echo "run.sh: pull request $open is open for issue $issue already" >&2; exit 2; }
+fi
 
 if [ "$gate_only" = true ]; then
   say "checks only: base $base, in $out"
@@ -319,8 +466,29 @@ if [ "$kind" = defect ] && [ "$verdict" != confirmed ]; then
   finish 3 "the defect could not be shown by an experiment ($verdict)"
 fi
 
+# Whether the run changes the project at all; if not, it ends here (DEC_ISSUE_WORKFLOW_DECIDES_TO_CHANGE).
+stage decide decide "$grants" task "$out/args/task.txt" facts "$out/out/understand.txt" \
+  shown "$out/out/repro.txt" || finish 1 "the decision stage failed"
+if [ "$(field "$out/out/decide.txt" DECISION)" != CHANGE ]; then
+  finish 8 "nothing to change: $(field "$out/out/decide.txt" WHY)"
+fi
+if [ -n "$issue" ]; then
+  pr_open || finish 1 "the pull request could not be opened: $(cat "$out/out/push-open.txt" "$out/out/pr-create.err" 2>/dev/null | tail -n 2)"
+fi
+
 stage plan plan "$grants" task "$out/args/task.txt" facts "$out/out/understand.txt" \
   shown "$out/out/repro.txt" notes "$out/args/notes.txt" || finish 1 "the planning stage failed"
+
+# The plan in the pull request's need, committed and pushed (DEC_ISSUE_WORKFLOW_PLAN_IN_ITS_PULL_REQUEST).
+if [ -n "$pr_number" ]; then
+  pr_need "The issue workflow's work on issue $issue" ||
+    finish 1 "the plan could not be recorded in the pull request's need: $(tail -n 3 "$out/out/pr-need.txt")"
+  git_w add -A
+  git_w diff --cached --quiet || git_w commit -q -m "Plan the issue workflow's work on issue $issue" ||
+    finish 1 "the plan could not be committed"
+  push_branch plan || finish 1 "the plan could not be pushed: $(tail -n 2 "$out/out/push-plan.txt")"
+fi
+plan_commit=$(git_w rev-parse HEAD)
 
 # A requirement changed for neither reason the project allows, or for none named, is the maintainer's
 # to decide (DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE).
@@ -330,6 +498,10 @@ unallowed=$(awk '/NEITHER/ || !/PARENT|WRONG/' "$out/args/requirements.txt" | he
 
 # --- stage 2: build; the code first, then the tests ----------------------------------------
 
+# How a decision this run records names its pull request, where the profile says (DEC_ISSUE_WORKFLOW_DECISIONS_IN_ITS_PULL_REQUEST).
+decided=""
+[ -z "$pr_number" ] || [ -z "$DECIDED" ] ||
+  decided=$(printf '%s' "$DECIDED" | sed "s/@PULL_REQUEST@/$pr_number/g; s/@DATE@/$(date +%F)/g")
 {
   cat "$out/args/task.txt"
   echo
@@ -337,6 +509,7 @@ unallowed=$(awk '/NEITHER/ || !/PARENT|WRONG/' "$out/args/requirements.txt" | he
   echo
   echo "How this project is worked on:"
   cat "$out/args/notes.txt"
+  [ -z "$decided" ] || printf '\n%s\n' "$decided"
 } > "$out/args/about-build.txt"
 
 # A code edit's check: the build, then the graph's own where the profile names one (DEC_ISSUE_WORKFLOW_NEED_NODES).
@@ -377,13 +550,14 @@ done
 
 # --- review: suspicions from the diff, each checked in a run of its own --------------------
 
-git_w diff "$base" HEAD > "$out/args/diff.txt"
+git_w diff "$plan_commit" HEAD > "$out/args/diff.txt"
 [ -s "$out/args/diff.txt" ] || finish 5 "no change was made"
 {
   cat "$out/args/task.txt"
   echo
   echo "The change under review, as a diff against the state before it:"
   cat "$out/args/diff.txt"
+  [ -z "$decided" ] || printf '\n%s\n' "$decided"
 } > "$out/args/about-review.txt"
 
 stage suspect suspect "$grants" task "$out/args/task.txt" facts "$out/out/understand.txt" \
@@ -455,7 +629,7 @@ done 3< "$out/args/commits-newest-first.txt"
 status=$(run_command gate "$GATE")
 [ "$status" = 0 ] || finish 6 "the project's checks fail on the final state (exit status $status)"
 
-git_w diff "$base" HEAD > "$out/args/diff.txt"
+git_w diff "$plan_commit" HEAD > "$out/args/diff.txt"
 stage message message "$grants" task "$out/args/task.txt" shown "$out/out/repro.txt" \
   plan "$out/out/plan.txt" diff "$out/args/diff.txt" || finish 1 "the message stage failed"
 
@@ -481,10 +655,27 @@ count() {
   echo "- the project's checks pass on the final state: $(tail -n 1 "$out/out/gate.txt")"
 } > "$out/message.txt"
 
-git_w reset -q --soft "$base"
+# The work as one commit on the plan's, so nothing pushed is rewritten (DEC_ISSUE_WORKFLOW_PUSHES_THREE_TIMES);
+# the pull request's need takes the message's subject as its title in it.
+subject=$(head -n 1 "$out/message.txt")
+git_w reset -q --soft "$plan_commit"
+if [ -n "$pr_number" ]; then
+  pr_need "$subject" || finish 1 "the pull request's need could not take its title: $(tail -n 3 "$out/out/pr-need.txt")"
+  git_w add -A
+fi
 git_w commit -q -F "$out/message.txt" || finish 1 "the commit failed"
 say "committed $(git_w rev-parse --short HEAD) on issue/work in $work"
-if [ "$uncaught" -gt 0 ]; then
-  finish 0 "committed, but $uncaught change(s) are not caught by any test (see proof)"
+result=committed
+[ "$uncaught" = 0 ] || result="committed, but $uncaught change(s) are not caught by any test (see proof)"
+
+# The work pushed, the pull request given the message and marked ready; merging is the maintainer's.
+if [ -n "$pr_number" ]; then
+  push_branch work || finish 1 "the work could not be pushed: $(tail -n 2 "$out/out/push-work.txt")"
+  printf '%s\n\n%s\n' "$closes" "$(cat "$out/message.txt")" > "$out/args/pr-body.txt"
+  as_account gh pr edit "$pr_number" -R "$PULL_REQUESTS" --title "$subject" --body-file "$out/args/pr-body.txt" \
+    > "$out/out/pr-edit.txt" 2>&1 || finish 1 "the pull request could not take the message: $(tail -n 2 "$out/out/pr-edit.txt")"
+  as_account gh pr ready "$pr_number" -R "$PULL_REQUESTS" > "$out/out/pr-ready.txt" 2>&1 ||
+    finish 1 "the pull request could not be marked ready: $(tail -n 2 "$out/out/pr-ready.txt")"
+  say "pull request ready for review: $pr_url"
 fi
-finish 0 "committed"
+finish 0 "$result"

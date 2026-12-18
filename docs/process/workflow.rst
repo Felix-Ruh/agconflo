@@ -127,6 +127,43 @@ does.
    knows nothing of the others. The less a step writes, the more reliably it
    answers in form.
 
+.. rule:: A workflow's work is split into as many generic steps as it can be modelled in
+   :id: RULE_WORK_SPLIT_INTO_MODELLED_STEPS
+   :during: ACT_WORKFLOW, ACT_PLAN
+   :derived_from: STKH_SMALL_STEPS
+   :refines: RULE_STEP_ASKS_ONE_SMALL_QUESTION
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: An agent writing a development workflow shall split its work into as many generic steps as the work's structure can be modelled in.
+
+   The maintainer's words of 2026-12-18, approving the plans of ``PR_135``
+   and ``PR_136``: "Again for the workflow stage later, all these things
+   should be broken down into as many steps as somehow possible, while
+   keeping it generic; but as you see, alsmost every step is usually don in
+   some structured way that can be modeled." Earlier the same day, on the
+   kinds of test the issue workflow misses: "similar gaps probably exist
+   because the workflow still isn't as broken down as it could be."
+
+.. rule:: The unified issue workflow's steps are planned with the maintainer over its graph
+   :id: RULE_UNIFIED_WORKFLOW_PLANNED_TOGETHER
+   :during: ACT_WORKFLOW, ACT_PLAN
+   :derived_from: STKH_SMALL_STEPS
+   :concerns: WORKFLOW_ISSUE
+   :ears_pattern: event
+   :audience: chat
+   :authority: do
+   :checked: review
+   :statement: When it plans the one workflow replacing the issue workflow's chained stages, An agent working in a chat shall render its graph of steps for the maintainer and settle with the maintainer which steps split further.
+
+   The maintainer's words of 2026-12-18: "When making the unified workflow
+   we should do a planning session together where you render the exact
+   graph and I make more proposals which parst can be split further, and
+   you can also make suggestions. But thats for later". The workflow it
+   plans removes ``STOPGAP_STAGES_CHAINED_BY_A_SCRIPT``; the agent brings
+   its own proposals to split as well.
+
 .. rule:: A model step's thinking is not capped
    :id: RULE_NO_CAP_ON_THINKING
    :during: ACT_WORKFLOW

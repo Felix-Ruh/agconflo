@@ -445,9 +445,10 @@ elsewhere, and none of these changes them.
 
 .. dec:: A workflow run's commits are its own, unsigned
    :id: DEC_WORKFLOW_RUN_COMMITS_UNSIGNED
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-12
    :decided_in: PR_98
+   :supported_by: EVD_ONLY_MAIN_REQUIRES_SIGNATURES
    :concerns: WORKFLOW_ISSUE, TOOL_GIT
    :statement: Agconflo's development workflows shall commit in a run's own clone under the name agconflo workflow, unsigned and without the project's hooks.
 
@@ -456,9 +457,49 @@ elsewhere, and none of these changes them.
    workflow" and are unsigned, as they are never pushed: "yes".
 
    A run's commit is the workflow's work, not the maintainer's, and must not
-   pass as theirs; it never leaves the run's clone
-   (``RULE_WORKFLOW_RUN_NEVER_PUSHED``). ``RULE_NEVER_OVERRIDE_THE_GIT_IDENTITY``
-   is about the repository an agent works in, which a run's clone is not.
+   pass as theirs. ``RULE_NEVER_OVERRIDE_THE_GIT_IDENTITY`` is about the
+   repository an agent works in, which a run's clone is not. Superseded on
+   2026-12-18 by ``DEC_WORKFLOW_RUN_COMMITS_AS_ITS_ACCOUNT``, once a run's
+   commits are pushed to a pull request, whose unsigned commits ``main``
+   refuses to merge (``EVD_UNSIGNED_COMMITS_BLOCK_THE_MERGE``).
+
+.. dec:: A workflow run's pushed commits are made by GitHub as a GitHub App of its own, and signed
+   :id: DEC_WORKFLOW_RUN_COMMITS_AS_ITS_ACCOUNT
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :supersedes: DEC_WORKFLOW_RUN_COMMITS_UNSIGNED
+   :supported_by: EVD_UNSIGNED_COMMITS_BLOCK_THE_MERGE, EVD_APP_COMMIT_THROUGH_THE_API_VERIFIED, EVD_RUN_PUSHES_AS_THE_APP
+   :concerns: WORKFLOW_ISSUE, TOOL_GIT, TOOL_GH
+   :statement: Agconflo's development workflows shall make each commit a run pushes through GitHub's API as a GitHub App of their own, which GitHub signs, and commit in a run's own clone without the project's hooks.
+
+   Asked on 2026-12-18 how a run's commits are to be made mergeable, since
+   ``main`` refuses a pull request holding unsigned ones, the maintainer
+   chose "A bot account" over the run's commits signed with the
+   maintainer's key under the workflow's name, ``main``'s protection relaxed,
+   and the commits re-signed by hand before a merge; and then: "you can set
+   that up pls; i can do what you cant". Then, the same day: "I don't want
+   to just do a normal one", for which the account became a GitHub App,
+   ``agconflo-workflow``, installed on Felix-Ruh/agconflo and
+   Felix-Ruh/agconflo-issues with contents, pull requests and issues to
+   read and write; and then: "can you then do the rest on your own?"
+
+   A commit GitHub makes through its REST git data API for the app's token,
+   no author given, is the app's and signed by GitHub
+   (``EVD_APP_COMMIT_THROUGH_THE_API_VERIFIED``); one pushed by ``git`` is
+   signed by no one. So ``run.sh`` commits in its clone as before, as
+   ``agconflo workflow`` and unsigned, and pushes a commit by uploading each
+   file it changes as a blob, making its tree on the last pushed one's and
+   checking it is the clone's, making the commit on the last pushed one, and
+   then making the branch or moving it forward. The work never passes as
+   the maintainer's: its author is ``agconflo-workflow[bot]``, its committer
+   and signer GitHub.
+
+   Lost: GraphQL's ``createCommitOnBranch``, signed as well, whose file
+   changes carry no mode, so an executable bit or a link would be lost; and
+   pushing the clone's commit by ``git`` to a ref of its own and having
+   GitHub make it again from its tree, a second ref made and deleted for
+   each push.
 
 .. dec:: The issue workflow's gate on Agconflo is the whole commit hook, failing where it would skip
    :id: DEC_AGCONFLO_GATE_IS_THE_WHOLE_HOOK
@@ -1009,3 +1050,255 @@ elsewhere, and none of these changes them.
    node to run ``impact.sh`` cannot follow.
 
    Approved by the maintainer on 2026-12-18: "yes I approve".
+
+.. dec:: The issue workflow is started on an issue by its number
+   :id: DEC_ISSUE_WORKFLOW_STARTED_ON_AN_ISSUE
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall take its task from the project's tracker when it is started on an issue by its number.
+
+   ``run.sh --issue N`` runs the profile's ``TRACKER`` command on the host,
+   which prints the issue's title, body and comments, and that text is the
+   task. A run given ``--task FILE`` works as before, opening and pushing
+   nothing: the fixtures have no tracker, and a round's run is compared with
+   the agent's work, not shipped.
+
+   Lost: an issue number alone, under which the fixtures could not run; and
+   an agent writing the task file, which the maintainer ruled out: "You
+   shouldn't be involved in the workflow".
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_135``: "I
+   approve both."
+
+.. dec:: The issue workflow decides whether it changes the repository
+   :id: DEC_ISSUE_WORKFLOW_DECIDES_TO_CHANGE
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall decide in a stage of its own after the reproduction whether it changes the repository.
+
+   A ``decide`` stage, given the task, the understanding and what the
+   experiment showed, answers ``CHANGE`` or ``NONE`` with why. ``NONE`` ends
+   the run with the new status 8 and opens nothing; a defect not shown
+   still ends it with status 3 before.
+
+   Lost: deciding before the understanding, which knows nothing yet and
+   would open pull requests for tasks already done; inside the plan, since
+   the pull request is opened before the plan is written
+   (``RULE_PULL_REQUEST_OPENED_FIRST``); and the reproduction's verdict
+   alone, which says nothing of a feature or of a task the code already
+   does.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_135``: "I
+   approve both."
+
+.. dec:: The issue workflow opens one draft pull request before it plans
+   :id: DEC_ISSUE_WORKFLOW_OPENS_ITS_PULL_REQUEST
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall open one draft pull request for its issue before it plans a change of the repository.
+
+   The maintainer's words of 2026-12-18: "then one PR is opened
+   automatically and is used for the workflow run". The run makes the
+   branch ``workflow/issue-N`` from its base with an empty opening commit,
+   pushes it and opens the pull request as a draft saying ``Closes`` the
+   issue. A run whose branch or open pull request for the issue exists ends
+   with status 2 before any stage.
+
+   Lost: opening at the end, when the plan could no longer be written in
+   its need and for hours nothing would show; and a pull request for each
+   run, under which two runs on one issue open two.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_135``: "I
+   approve both."
+
+.. dec:: The issue workflow pushes to its own pull request's branch and merges nothing
+   :id: DEC_ISSUE_WORKFLOW_PUSHES_ONLY_ITS_BRANCH
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall push only to the branch of the pull request it opened and merge nothing.
+
+   The maintainer's words of 2026-12-18: "also, that workflow may also push
+   to the branch of the PRs, but may not merge".
+
+.. dec:: The issue workflow writes its plan in its pull request's need
+   :id: DEC_ISSUE_WORKFLOW_PLAN_IN_ITS_PULL_REQUEST
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :supported_by: EVD_PLAN_TEXT_STANDS_IN_A_NEED, EVD_PLAN_NEED_FAILED_THE_FORMAT_CHECK
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall write its plan into the need of its pull request where its profile names how.
+
+   After the plan stage, the profile's ``PULL_REQUEST_NEED`` command records
+   the pull request as a need with the plan's sheet as a literal block,
+   committed and pushed. A lone ``*`` or backtick in the plan breaks
+   nothing (``EVD_PLAN_TEXT_STANDS_IN_A_NEED``); the literal block keeps its
+   lines apart. Agconflo's command indents the block two spaces with its
+   tabs expanded, as ``ubc format`` writes one, since the formatter cannot
+   run where the command does (``EVD_PLAN_NEED_FAILED_THE_FORMAT_CHECK``).
+
+   Lost: the plan in the pull request's description alone, which no query
+   reaches, as the maintainer ruled of plans on 2026-12-18.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_135``: "I
+   approve both."
+
+.. dec:: The issue workflow's decisions are decided in its pull request
+   :id: DEC_ISSUE_WORKFLOW_DECISIONS_IN_ITS_PULL_REQUEST
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :supported_by: EVD_RUN_DECISION_NEEDS_A_PULL_REQUEST
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall record each decision it makes as proposed and decided in its pull request.
+
+   The profile's ``DECIDED`` sentence, its ``@PULL_REQUEST@`` and
+   ``@DATE@`` filled by the run, is given to every edit with the need nodes;
+   the graph check refuses a decision without it.
+
+   Lost: the need nodes adding the link themselves, which are composed
+   before the pull request has a number, and would have the tool know
+   Agconflo's metamodel.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_135``: "I
+   approve both."
+
+.. dec:: The issue workflow pushes three times
+   :id: DEC_ISSUE_WORKFLOW_PUSHES_THREE_TIMES
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :supported_by: EVD_ONLY_MAIN_REQUIRES_SIGNATURES
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall push its opening commit, its plan and its finished work, each on top of the one before and rewriting none.
+
+   The finished work is the run's commits squashed onto the plan's commit,
+   not onto the base, so nothing pushed is rewritten. Then the pull
+   request's title, the need's title with it, and its description come from
+   the message stage, and it is marked ready. The commits are made and
+   signed by GitHub as the workflow's app's
+   (``DEC_WORKFLOW_RUN_COMMITS_AS_ITS_ACCOUNT``), since
+   ``main`` refuses a pull request holding unsigned ones
+   (``EVD_UNSIGNED_COMMITS_BLOCK_THE_MERGE``).
+
+   Lost: pushing each edit's commit, unchecked states with a CI run each;
+   and pushing only at the end, with nothing to see for hours.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_135``: "I
+   approve both."
+
+.. dec:: A pull request of a failed run stays a draft saying why
+   :id: DEC_ISSUE_WORKFLOW_LEAVES_A_FAILED_DRAFT
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall leave a pull request it opened as a draft with a comment saying why when it ends without its work.
+
+   The comment holds the run's result and the end of its journal; for
+   status 7 it asks the maintainer about the requirement. Nothing more is
+   pushed, and nothing is closed or deleted.
+
+   Lost: closing it, which takes the plan and the reason out of the open
+   list; and pushing the partial work, unchecked code one click from a
+   merge.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_135``: "I
+   approve both."
+
+.. dec:: The issue workflow's logins are used by wired steps only
+   :id: DEC_ISSUE_WORKFLOW_LOGINS_WIRED
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall push and reach the tracker only in wired steps on the host, with its app's token or the host's login.
+
+   ``run.sh`` pushes and calls ``gh`` on the host; no container a step runs
+   in gets a login, and no tool a model calls reaches one. The login is a
+   token of the workflow's own app where the profile names one
+   (``DEC_ISSUE_WORKFLOW_ACTS_AS_ITS_ACCOUNT``); the statement said "with
+   the host's login" alone until the app was wired, the same day.
+
+   Lost: tool nodes a model calls, through which a model could push or
+   open anything at any time.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_135``: "I
+   approve both."
+
+.. dec:: The issue workflow pushes, opens its pull request and files issues as its own account
+   :id: DEC_ISSUE_WORKFLOW_ACTS_AS_ITS_ACCOUNT
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :concerns: WORKFLOW_ISSUE, TOOL_GH
+   :statement: The issue workflow shall push, open its pull request and file issues as the account it commits as, where its profile names one.
+
+   With ``DEC_WORKFLOW_RUN_COMMITS_AS_ITS_ACCOUNT``, the app a run's
+   commits are made as also pushes them, opens the run's pull request, reads
+   the tracker and files what it finds
+   (``EVD_APP_ACTS_ON_ITS_PULL_REQUEST``). The maintainer then reviews and
+   can approve the run's pull request, which GitHub refuses for one's own,
+   and nothing a run does on GitHub passes as the maintainer's.
+
+   Lost: pushing and opening as the maintainer with the commits signed by
+   the account, under which the pull request is the maintainer's own and
+   two identities act for one run.
+
+   Approved by the maintainer on 2026-12-18: "also yet to both".
+
+.. dec:: The workflow's GitHub App's key is kept outside the repository
+   :id: DEC_WORKFLOW_ACCOUNT_KEPT_OUTSIDE_THE_REPOSITORY
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :concerns: WORKFLOW_ISSUE, TOOL_GH
+   :statement: The issue workflow shall read its GitHub App's ids and private key from a folder outside the repository that its profile names.
+
+   ``~/.config/agconflo-workflow`` on the maintainer's machine, readable by
+   the maintainer alone, holds the app's private key, ``app.pem``, and
+   ``app.env`` with its client id and installation id; Agconflo's profile
+   names it as ``ACCOUNT``, or ``$AGCONFLO_WORKFLOW_ACCOUNT`` where set.
+   ``run.sh`` makes its tokens from them in wired steps only
+   (``DEC_ISSUE_WORKFLOW_LOGINS_WIRED``,
+   ``DEC_WORKFLOW_APP_TOKEN_FOR_EACH_CALL``).
+
+   Lost: keeping them in the repository, which would publish them
+   (``RULE_NO_SECRET_COMMITTED``); and the maintainer's own SSH agent and
+   ``gh`` login, which act as the maintainer.
+
+   Approved by the maintainer on 2026-12-18: "also yet to both".
+
+.. dec:: The issue workflow makes a new token of its app for each call to GitHub
+   :id: DEC_WORKFLOW_APP_TOKEN_FOR_EACH_CALL
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :supported_by: EVD_APP_COMMIT_THROUGH_THE_API_VERIFIED
+   :concerns: WORKFLOW_ISSUE, TOOL_GH
+   :statement: The issue workflow shall make a new installation token of its GitHub App for each call to GitHub, from a token of the app dated a minute back and expiring nine minutes after it is made.
+
+   ``app-token.sh`` signs the app's token, a JWT, with the key by
+   ``openssl``, its issuer the client id; GitHub refused one expiring 700 s
+   ahead and took one expiring 540 s ahead. Issued 60 s back, it holds where
+   the machine's clock runs a little ahead of GitHub's. GitHub answers it
+   with an installation token valid an hour, which ``run.sh`` hands to
+   ``gh`` as ``GH_TOKEN`` for one call. A run takes hours, so a token kept
+   for it would expire; one made for each call never does, at one more
+   request each. The JWT reaches ``curl`` on its standard input, not on its
+   command line, which every user of the machine can read.
+
+   Lost: one token kept and renewed before its hour ends, which ``run.sh``
+   would hold and time across stages.
+
+   Decided by the agent under the maintainer's word of 2026-12-18, "can you
+   then do the rest on your own?", answered with "run.sh gets short-lived
+   tokens from the key".

@@ -719,3 +719,151 @@ what the engine refused, and how the model's server can be set for it.
    recorded with the failure. The step counted a decision among the
    requirements, which the project changes by a decision superseding it,
    approved by the maintainer as well.
+
+.. evd:: A decision inserted through the need nodes failed the graph check for want of a pull request
+   :id: EVD_RUN_DECISION_NEEDS_A_PULL_REQUEST
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE
+   :observation: A decision inserted through workflow-edit with a statement and a status, as a run's need nodes insert one, failed ubc check on Agconflo: no decided_in link, which no run can give without a pull request.
+
+   In the tool image, on a clone of 192b70d with the change records' script
+   of 6fece47, and its origin and network as a run has them:
+   ``workflow-edit insert``, then ``set`` of the statement and
+   of ``dec_status`` to ``proposed``. ``GRAPH_CHECK`` then failed with two
+   errors: ``Too few valid links of type 'decided_in' (0 < 1)`` by rule [82],
+   and the missing ``decided_on``, which a run can set.
+
+.. evd:: A pull request's need holding a plan's raw text passed the graph's checks
+   :id: EVD_PLAN_TEXT_STANDS_IN_A_NEED
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE
+   :observation: A pull request need whose body held a plan sheet with backticks, a lone asterisk and a backslash passed ubc check on Agconflo, as a literal block and as plain lines; the CI builds no Sphinx.
+
+   In the tool image on the same clone, a ``pull_request`` need inserted
+   and filled through ``workflow-edit``, once with the sheet under ``::``
+   and once as it stands: ``GRAPH_CHECK`` passed both. The CI's ``docs`` job
+   runs ``ubc check``, ``ubc format``, the self-test and the Cypher gates,
+   and no Sphinx build that would warn of inline markup.
+
+.. evd:: Only main requires signed commits on Agconflo's repository
+   :id: EVD_ONLY_MAIN_REQUIRES_SIGNATURES
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE
+   :observation: GitHub's branch protection of main requires signed commits and the rust and docs checks; the repository has no ruleset, so an unsigned commit can be pushed to any other branch.
+
+   Read through ``gh api``: ``branches/main/protection`` with
+   ``required_signatures`` enabled and the checks ``rust`` and ``docs``;
+   ``rulesets`` empty; ``delete_branch_on_merge`` false. The squash merges
+   on main are committed by GitHub and verified (152538c, read the same
+   way). That a pull request holding unsigned commits could therefore be
+   merged was wrong: ``EVD_UNSIGNED_COMMITS_BLOCK_THE_MERGE``.
+
+.. evd:: Main refused to merge a pull request holding unsigned commits
+   :id: EVD_UNSIGNED_COMMITS_BLOCK_THE_MERGE
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE, TOOL_GIT
+   :observation: Pull request 137, its six commits unsigned and its checks passed, was BLOCKED: the base branch policy prohibits the merge; re-signed by rebase with its trees unchanged, it was CLEAN and merged.
+
+   Its commits were made in a clone whose git config held no signing key,
+   ``commit.gpgsign`` being set in the main checkout's own config alone.
+   ``gh pr merge --squash`` answered "the base branch policy prohibits the
+   merge" while ``rust`` and ``docs`` had passed; ``mergeStateStatus`` read
+   ``BLOCKED``. After ``git rebase --force-rebase --gpg-sign`` onto the same
+   base, each commit read verified, the CI passed again, the state read
+   ``CLEAN`` and the merge went through as 7eba364. ``main``'s required
+   signatures hold for every commit of a pull request, a squash merge too.
+
+.. evd:: A whole run on issue 41 opened its pull request and stopped for the maintainer after its plan
+   :id: EVD_WHOLE_RUN_ON_ISSUE_41
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE
+   :observation: run.sh --issue 41 on Agconflo: understanding 360 s, reproduction 1552 s and confirmed, decide CHANGE, draft pull request 138 opened, the plan pushed in its need, then status 7 after 2822 s on reasons written in lower case.
+
+   Started at 13:39 with ``run.sh`` of 25e5e52 on the base 152538c, before
+   the workflow's app was wired: its two commits, 9b25f9b opening the
+   branch and 89d3390 holding the plan in ``PR_138``'s need, are unsigned
+   and were pushed with the maintainer's login, and the pull request is the
+   maintainer's.
+   ``decide`` took 7 s and the plan stage 846 s. The plan named three
+   requirements its edits change, each ending "wrong against its parent",
+   which ``run.sh``'s case-sensitive check read as no reason
+   (Felix-Ruh/agconflo-issues#48); so the run stopped with status 7 and its
+   comment on the draft asked the maintainer. Its plan commit failed the
+   ``docs`` check (``EVD_PLAN_NEED_FAILED_THE_FORMAT_CHECK``). A first run
+   that day ended in its reproduction stage on a dropped model connection
+   (Felix-Ruh/agconflo-issues#47).
+
+.. evd:: The plan's need as the profile wrote it failed the format check
+   :id: EVD_PLAN_NEED_FAILED_THE_FORMAT_CHECK
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE
+   :observation: 89d3390, the plan's commit of the run on issue 41, failed the docs check: ubc format would reformat docs/pull-requests.rst, whose literal block holding the plan was indented four spaces where it writes two.
+
+   On the same base in the tool image, ``PULL_REQUEST_NEED`` with that
+   run's plan left one file to reformat; with the block indented two
+   spaces, ``ubc format --check`` and ``ubc check`` passed, after the
+   retitling call too. A tab in a plan drew ``ubc check``'s warning "At
+   least one tab character in line" and a reformat, both gone with the
+   tabs expanded first. ``ubc format`` cannot run in the command's
+   container instead: with no network it answered "Not determined to be an
+   open source project". ``GRAPH_CHECK``, which the edit stages run,
+   formats the documents before checking them, so only the need's commit
+   was pushed unformatted.
+
+.. evd:: A commit the workflow's app makes through GitHub's API reads verified
+   :id: EVD_APP_COMMIT_THROUGH_THE_API_VERIFIED
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE, TOOL_GH
+   :observation: A commit made through the REST git data API with the app's installation token and no author given read verified, its author agconflo-workflow[bot], its committer GitHub, an executable file's mode kept.
+
+   With a token from the app's key: a blob, whose sha was the one ``git
+   hash-object`` gives, a tree on ``main``'s holding it as ``100755``, a
+   commit on ``main`` (cf15a39), and the branch ``workflow/app-test`` made
+   at it. GitHub's answer read ``verified`` true, reason ``valid``. Making
+   the branch again was refused with 422, "Reference already exists";
+   moving it from a second commit back to the first with ``force`` false
+   was refused with 422, "Update is not a fast forward". The repository read
+   as the app gives every ``permissions`` field false, so whether the app
+   may write shows only on writing. GraphQL's ``createCommitOnBranch`` takes
+   its files as ``FileAddition``, which has ``path`` and ``contents`` and
+   no mode. A JWT of the app expiring 700 s ahead was refused as "too far in
+   the future", one expiring 540 s ahead taken. The branch was deleted.
+
+.. evd:: The workflow's app opens, comments on, edits and readies a pull request
+   :id: EVD_APP_ACTS_ON_ITS_PULL_REQUEST
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE, TOOL_GH
+   :observation: With an installation token of the app as GH_TOKEN, gh opened a draft pull request, found it by its body, commented on, edited and readied it, and read an issue; the pull request's author read app/agconflo-workflow.
+
+   Pull request 139, from ``workflow/app-test``: ``gh pr create --draft``,
+   ``gh pr list`` with ``run.sh``'s filter on a line of the body, ``gh pr
+   comment``, ``gh pr edit`` with a title and a body file and ``gh pr
+   ready`` all answered, and ``gh issue view`` read
+   Felix-Ruh/agconflo-issues#45. The CI ran on the app's commits: ``docs``
+   had passed and ``rust`` was running when the pull request read
+   ``BLOCKED``. The run was cancelled and the pull request closed unmerged.
+
+.. evd:: A run pushes its three commits as the workflow's app, each verified
+   :id: EVD_RUN_PUSHES_AS_THE_APP
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE, TOOL_GH
+   :observation: run.sh on issue 9999 against Felix-Ruh/agconflo as the app, its stages stand-ins, in a run of 24 s: three commits, each verified and the app's, GitHub's tree the clone's, its pull request edited and readied.
+
+   ``run.sh`` of #45's branch, ``--base`` ``main`` (7eba364), with a
+   stand-in ``agconflo`` answering the stages, an edit adding an executable
+   file and deleting ``workflows/issue/models.toml``, and Agconflo's
+   ``PULL_REQUEST_NEED`` recording the pull request's need. Pull request
+   141 read ready and the app's; its commits 4f5b149, f7f3ed3 and 0c3f943
+   read ``valid``; the file was ``100755`` and ``models.toml`` gone. A
+   first try, pull request 140, whose edit failed, ended with status 5 and
+   the app's comment on its draft. Both were closed unmerged and the branch
+   deleted.

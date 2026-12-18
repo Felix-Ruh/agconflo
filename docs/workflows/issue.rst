@@ -33,7 +33,9 @@ the local model, its stopgaps, and the flaws its runs have shown.
    a clone of the project: ``understand`` (8 model steps, five looking at
    the project) on a project it cannot write to; the project's checks
    on the untouched code, which must pass; ``check`` (5 steps an attempt, up
-   to three) on the task's claim, which must show the defect; ``plan`` (8,
+   to three) on the task's claim, which must show the defect; ``decide``
+   (2) on whether the task changes the project's files at all, a ``NONE``
+   ending the run (``DEC_ISSUE_WORKFLOW_DECIDES_TO_CHANGE``); ``plan`` (8,
    and a ninth naming the requirements it changes where the profile names
    an impact analysis);
    ``edit`` (1 step an attempt, up to three) for each planned edit, checked by
@@ -75,7 +77,48 @@ the local model, its stopgaps, and the flaws its runs have shown.
    to ``.local/image-<id of the Docker daemon>``, one per daemon, since a
    checkout can be worked on through two - the machine's and a dsh
    session's - and each has its own images. Then ``sh workflows/issue/run.sh --task TASK.md --project PATH
-   --profile PROFILE.sh``; ``--out NEW/FOLDER`` names the run folder, by
+   --profile PROFILE.sh``, or ``--issue N`` in place of ``--task`` where the
+   profile sets ``TRACKER``, a command run on the host printing the issue
+   given as ``$1``, which is then the task
+   (``DEC_ISSUE_WORKFLOW_STARTED_ON_AN_ISSUE``): Agconflo's prints its title,
+   body and dated comments from ``Felix-Ruh/agconflo-issues``, and an issue
+   it cannot read, or reads as no text, ends the run with status 2 before
+   any stage runs. A run on an issue opens a pull request of its own: the
+   profile sets ``PULL_REQUESTS``, the GitHub repository it is opened in,
+   ``PULL_REQUEST_BASE``, the branch it is opened against, and ``CLOSES``,
+   the line naming the issue it closes with ``@ISSUE@`` for its number; and
+   it may set ``ACCOUNT``, the folder of the GitHub App the run acts as,
+   holding its private key ``app.pem`` and ``app.env`` setting its
+   ``CLIENT_ID`` and ``INSTALLATION_ID``
+   (``DEC_WORKFLOW_ACCOUNT_KEPT_OUTSIDE_THE_REPOSITORY``), Agconflo's
+   ``~/.config/agconflo-workflow`` or ``$AGCONFLO_WORKFLOW_ACCOUNT``;
+   ``PULL_REQUEST_NEED``, a command run in ``/work``
+   in the tool image with no network, given the pull request's number, its
+   title, the issue's number and the plan, that records the pull request as
+   a need and on a second call retitles it
+   (``DEC_ISSUE_WORKFLOW_PLAN_IN_ITS_PULL_REQUEST``), and ``DECIDED``, a
+   sentence given to every edit with ``@PULL_REQUEST@`` and ``@DATE@``
+   filled (``DEC_ISSUE_WORKFLOW_DECISIONS_IN_ITS_PULL_REQUEST``). Before any
+   stage the run ends with status 2 where its base is not on GitHub, or
+   its branch ``workflow/issue-N`` or an open pull request closing the
+   issue exists. Once ``decide`` answers ``CHANGE``, it pushes an empty
+   opening commit as that branch's first and opens a draft pull request
+   (``DEC_ISSUE_WORKFLOW_OPENS_ITS_PULL_REQUEST``); after the plan, the
+   plan's commit; at the end, its work as one commit on the plan's, after
+   which the pull request takes the message's subject and text and is
+   marked ready (``DEC_ISSUE_WORKFLOW_PUSHES_THREE_TIMES``). Each push is a
+   commit GitHub makes through its API from the files the clone's commit
+   changes, its tree checked against the clone's, and moves the branch
+   only forward (``DEC_WORKFLOW_RUN_COMMITS_AS_ITS_ACCOUNT``). A run that
+   stops before that leaves its draft with a comment saying why
+   (``DEC_ISSUE_WORKFLOW_LEAVES_A_FAILED_DRAFT``). The pushes and the
+   ``gh`` calls, the tracker's too, are ``run.sh``'s on the host
+   (``DEC_ISSUE_WORKFLOW_LOGINS_WIRED``), each with a new token of the app
+   where ``ACCOUNT`` is set and with ``gh``'s login where not
+   (``DEC_ISSUE_WORKFLOW_ACTS_AS_ITS_ACCOUNT``,
+   ``DEC_WORKFLOW_APP_TOKEN_FOR_EACH_CALL``); the host needs ``jq``, and
+   with ``ACCOUNT`` ``openssl`` and ``curl``.
+   ``--out NEW/FOLDER`` names the run folder, by
    default a new one under ``$TMPDIR`` or ``/tmp`` that the journal's first
    line names, and one the Docker daemon cannot write as the caller sees it
    is refused before anything runs (``EVD_RUN_FOLDER_UNSHARED_FAILS_LATE``).
@@ -135,9 +178,14 @@ the local model, its stopgaps, and the flaws its runs have shown.
    prepared; 3 today's behaviour could not be shown as the task describes it;
    4 the checks fail before any change; 5 no change was made; 6 the checks
    fail on the final state; 7 a requirement would change for neither reason
-   the project allows, the maintainer's to decide. Its commits are made as ``agconflo workflow``,
-   unsigned and without the project's hooks (``DEC_WORKFLOW_RUN_COMMITS_UNSIGNED``),
-   and never pushed (``RULE_WORKFLOW_RUN_NEVER_PUSHED``).
+   the project allows, the maintainer's to decide; 8 the task changes
+   nothing, the run's reason given. Its commits in the clone are made as
+   ``agconflo workflow``, unsigned and without the project's hooks, and
+   those it pushes are made again by GitHub, as the app's and signed where
+   ``ACCOUNT`` is set (``DEC_WORKFLOW_RUN_COMMITS_AS_ITS_ACCOUNT``);
+   a run given a task file pushes none, and a run on an issue pushes only to
+   its own pull request's branch and merges nothing
+   (``DEC_ISSUE_WORKFLOW_PUSHES_ONLY_ITS_BRANCH``).
 
    ``models.toml`` names the one model, the local model as Strata serves it
    at ``127.0.0.1:9932`` with its whole context
