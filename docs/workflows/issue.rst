@@ -355,6 +355,7 @@ the local model, its stopgaps, and the flaws its runs have shown.
    :id: DEC_FIRST_TARGET_OF_THE_ISSUE_WORKFLOW
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_95
    :supported_by: EVD_FIRST_FULL_RUN
    :picks: FLAW_REVIEW_FIXES_WHAT_WAS_NOT_BROKEN
    :concerns: WORKFLOW_ISSUE

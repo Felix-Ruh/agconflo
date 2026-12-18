@@ -16,6 +16,7 @@ measurements again, taken when the writer was about to be built on them.
    :id: DEC_TOPOLOGY_IN_TOML
    :dec_status: accepted
    :decided_on: 2026-09-21
+   :decided_in: PR_13
    :supported_by: EVD_TOML_KEEPS_UNKNOWN_KEYS, EVD_TOML_REFUSES_DUPLICATE_KEYS, EVD_TOML_EDIT_KEEPS_COMMENTS, EVD_FORMATS_LOCATE_FAULTS, EVD_JSON_KEEPS_LAST_DUPLICATE, EVD_RON_FLATTEN_REFUSES_STRUCTS, EVD_SERDE_YAML_DEPRECATED
    :statement: Agconflo shall store workflow topology and node type declarations as TOML documents.
 
@@ -60,6 +61,7 @@ measurements again, taken when the writer was about to be built on them.
    :id: DEC_NAMES_AS_KEYS
    :dec_status: accepted
    :decided_on: 2026-09-21
+   :decided_in: PR_13
    :supported_by: EVD_TOML_REFUSES_DUPLICATE_KEYS, EVD_TOML_ORDER_NEEDS_FEATURE, EVD_JSON_KEEPS_LAST_DUPLICATE
    :statement: Agconflo shall store each instance, binding, node type and parameter under its name as a table key.
 
@@ -96,6 +98,7 @@ measurements again, taken when the writer was about to be built on them.
    :id: DEC_TYPES_IN_OWN_DOCUMENTS
    :dec_status: accepted
    :decided_on: 2026-09-21
+   :decided_in: PR_13
    :statement: Agconflo shall read node type declarations from documents of their own rather than from the workflows that use them.
 
    ``DEC_TWO_LAYERS`` at the level of files: a node type is defined once and
@@ -120,6 +123,7 @@ measurements again, taken when the writer was about to be built on them.
    :id: DEC_ONE_OUTPUT_KEY
    :dec_status: accepted
    :decided_on: 2026-09-21
+   :decided_in: PR_13
    :statement: Agconflo shall read a workflow's designated output from one optional key naming a single instance.
 
    Designating two outputs becomes unwritable, which is stronger than reporting
@@ -141,6 +145,7 @@ measurements again, taken when the writer was about to be built on them.
    :id: DEC_DOCUMENT_KEEPS_ITS_ORDER
    :dec_status: accepted
    :decided_on: 2026-09-21
+   :decided_in: PR_14
    :supported_by: EVD_TOML_EDIT_TABLES_KEEP_PLACE, EVD_TOML_EDIT_WHOLE_TABLES
    :statement: Agconflo shall keep the order a workflow document gives its instances and bindings when writing a definition into it.
 

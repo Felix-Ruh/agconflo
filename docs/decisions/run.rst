@@ -53,6 +53,7 @@ to leave every one of them open.
    :id: DEC_RUN_IS_DRIVEN
    :dec_status: accepted
    :decided_on: 2026-09-22
+   :decided_in: PR_17
    :statement: Agconflo shall run a workflow by handing its caller one activation at a time rather than by running node behaviour itself.
 
    The engine decides what may run and what a node is given; performing the
@@ -90,6 +91,7 @@ to leave every one of them open.
    :id: DEC_BINDING_IS_AWAITED
    :dec_status: superseded
    :decided_on: 2026-09-22
+   :decided_in: PR_17
    :supported_by: EVD_RUN_OPTIONAL_BY_ORDER
    :statement: Agconflo shall wait for every parameter an instance binds before activating that instance, whether the parameter is declared required or optional.
 
@@ -120,6 +122,7 @@ to leave every one of them open.
    :id: DEC_ARGUMENTS_PER_ENTRY
    :dec_status: superseded
    :decided_on: 2026-09-22
+   :decided_in: PR_17
    :supported_by: EVD_RUN_ENTRY_NAME_SHARED
    :statement: Agconflo shall hold a run's arguments under the entry instance and parameter each one fills rather than under a parameter name alone.
 
@@ -159,6 +162,7 @@ to leave every one of them open.
    :id: DEC_RUN_REFUSED_BEFORE_IT_STARTS
    :dec_status: superseded
    :decided_on: 2026-09-22
+   :decided_in: PR_17
    :supported_by: EVD_RUN_MISSING_ARGUMENT_QUIESCES
    :statement: Agconflo shall refuse to start a run whose workflow is invalid or whose entry parameters do not each have exactly one source of their declared type rather than reporting either as a run unable to proceed.
 
@@ -190,6 +194,7 @@ to leave every one of them open.
    :id: DEC_ARGUMENTS_PER_PARAMETER
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_67
    :supersedes: DEC_ARGUMENTS_PER_ENTRY
    :supported_by: EVD_RUN_ENTRY_NAME_SHARED
    :statement: Agconflo shall hold a run's arguments under the instance and parameter each one fills rather than under a parameter name alone.
@@ -208,6 +213,7 @@ to leave every one of them open.
    :id: DEC_RUN_REFUSED_UNLESS_EVERY_INPUT_GIVEN
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_67
    :supersedes: DEC_RUN_REFUSED_BEFORE_IT_STARTS
    :supported_by: EVD_RUN_MISSING_ARGUMENT_QUIESCES
    :statement: Agconflo shall refuse to start a run whose workflow is invalid or whose parameters nothing binds are not each given exactly one context of their declared type, rather than report either as a run unable to proceed.
@@ -233,6 +239,7 @@ to leave every one of them open.
    :id: DEC_ARGUMENT_FIRST_ON_ITS_EDGE
    :dec_status: superseded
    :decided_on: 2026-09-26
+   :decided_in: PR_68
    :statement: Agconflo shall hold a context a run is given for a parameter a binding fills as the first context that edge holds, before any context walked along the binding.
 
    A run may be given a context for any node's parameter
@@ -260,6 +267,7 @@ to leave every one of them open.
    :id: DEC_RUN_ENDS_ONE_WAY
    :dec_status: accepted
    :decided_on: 2026-09-22
+   :decided_in: PR_17
    :statement: Agconflo shall end a run it has started in exactly one of completion, a node's failure, an exhausted budget and quiescence.
 
    Four endings, and the set is closed on purpose. A run that ended has one
@@ -288,6 +296,7 @@ to leave every one of them open.
    :id: DEC_BUDGET_COUNTS_ACTIVATIONS
    :dec_status: accepted
    :decided_on: 2026-09-22
+   :decided_in: PR_17
    :statement: Agconflo shall count a run's budget in activations rather than in elapsed time.
 
    ``STKH_STEP_BUDGET`` exists because a runaway loop through an LLM spends real
@@ -308,6 +317,7 @@ to leave every one of them open.
    :id: DEC_COMPLETION_IS_DESIGNATED_OUTPUT
    :dec_status: accepted
    :decided_on: 2026-09-22
+   :decided_in: PR_17
    :supported_by: EVD_RUN_COMPLETES_WITH_IDLE
    :statement: Agconflo shall complete a run once the instance its definition designates has produced an output, whatever other instances have not run.
 
@@ -340,6 +350,7 @@ to leave every one of them open.
    :id: DEC_ACTIVATION_ONCE_PER_RUN
    :dec_status: superseded
    :decided_on: 2026-09-22
+   :decided_in: PR_17
    :statement: Agconflo shall activate each node instance at most once in a run.
 
    A boundary rather than an ambition, in the shape of ``DEC_NO_CONTENT_ADDRESSING``:
@@ -373,6 +384,7 @@ to leave every one of them open.
    :id: DEC_REFUSED_OUTPUT_OUTSTANDING
    :dec_status: accepted
    :decided_on: 2026-09-23
+   :decided_in: PR_19
    :supported_by: EVD_RUN_ACCEPTS_UNDECLARED_OUTPUT, EVD_RUN_ACCEPTS_HELD_IDENTIFIER
    :statement: Agconflo shall refuse an output that contradicts a declaration by keeping its activation outstanding rather than by ending the run.
 
@@ -409,6 +421,7 @@ to leave every one of them open.
    :id: DEC_IDENTIFIER_NAMES_ONE_CONTEXT
    :dec_status: accepted
    :decided_on: 2026-09-23
+   :decided_in: PR_22
    :supported_by: EVD_RUN_ARGUMENTS_SHARE_IDENTIFIER, EVD_RUN_PART_SHARES_IDENTIFIER
    :statement: Agconflo shall refuse whatever would bring a second context under an identifier a run already holds rather than keep a run to one identifier source.
 
@@ -448,6 +461,7 @@ to leave every one of them open.
    :id: DEC_EDGE_GENERATIONS
    :dec_status: superseded
    :decided_on: 2026-09-26
+   :decided_in: PR_58
    :supersedes: DEC_ACTIVATION_ONCE_PER_RUN, DEC_BINDING_IS_AWAITED
    :statement: Agconflo shall number the contexts walked along each edge into an instance from 0 and activate the instance once every edge into it holds its next unprocessed generation, taking the lowest unprocessed generation from each.
 
@@ -479,6 +493,7 @@ to leave every one of them open.
    :id: DEC_STANDING_OUTPUTS
    :dec_status: superseded
    :decided_on: 2026-09-26
+   :decided_in: PR_58
    :statement: Agconflo shall let a node type declare its output standing in its definition, so that each edge carrying it holds that context for every later generation until the node produces another.
 
    Some contexts do not change from one pass to the next: the brief of a task,
@@ -501,6 +516,7 @@ to leave every one of them open.
    :id: DEC_RUN_AGAIN_ON_SOMETHING_NEW
    :dec_status: superseded
    :decided_on: 2026-09-26
+   :decided_in: PR_64
    :statement: Agconflo shall activate an instance that has run again only when at least one edge into it holds a context the instance has not taken, and an instance with no edge into it once.
 
    ``DEC_EDGE_GENERATIONS`` activates an instance once every edge into it
@@ -515,6 +531,7 @@ to leave every one of them open.
    :id: DEC_ONCE_RUN_OUTPUTS_STAND
    :dec_status: superseded
    :decided_on: 2026-09-26
+   :decided_in: PR_64
    :statement: Agconflo shall hold the output of an instance with no edge into it that does not stand for every later activation reading it, as if its node type declared it standing.
 
    Such an instance runs once (``DEC_RUN_AGAIN_ON_SOMETHING_NEW``): one given
@@ -529,6 +546,7 @@ to leave every one of them open.
    :id: DEC_PASS_CLOCKS
    :dec_status: accepted
    :decided_on: 2026-10-04
+   :decided_in: PR_72
    :supersedes: DEC_EDGE_GENERATIONS, DEC_RUN_AGAIN_ON_SOMETHING_NEW, DEC_ONCE_RUN_OUTPUTS_STAND
    :supported_by: EVD_PASSES_MISPAIRED_ACROSS_A_BRANCH, EVD_STANDING_BY_INSTANCE_ORDER, EVD_RECORD_GOALS_NEEDS_BRANCHES
    :statement: Agconflo shall put each node instance on the passes its wiring gives it and give each of its activations, for every input, the context made on the pass that activation belongs to.
@@ -600,6 +618,7 @@ to leave every one of them open.
    :id: DEC_PAIRING_CHECKED_AT_START
    :dec_status: superseded
    :decided_on: 2026-10-04
+   :decided_in: PR_72
    :supported_by: EVD_PASSES_MISPAIRED_ACROSS_A_BRANCH
    :statement: Agconflo shall refuse to start a run in which a node instance's inputs share no pass, naming the instance and the passes each of its inputs comes on.
 
@@ -624,6 +643,7 @@ to leave every one of them open.
    :id: DEC_STANDING_REFUSED
    :dec_status: accepted
    :decided_on: 2026-10-04
+   :decided_in: PR_72
    :supersedes: DEC_STANDING_OUTPUTS
    :supported_by: EVD_STANDING_BY_INSTANCE_ORDER
    :statement: Agconflo shall refuse a node type document that declares an output standing, at the key declaring it.
@@ -650,6 +670,7 @@ to leave every one of them open.
    :id: DEC_FIRST_CONTEXT_DECLARED
    :dec_status: accepted
    :decided_on: 2026-10-04
+   :decided_in: PR_76
    :supersedes: DEC_ARGUMENT_FIRST_ON_ITS_EDGE
    :supported_by: EVD_LOOP_FIRST_CONTEXT_UNCHECKED, EVD_FIRST_CONTEXTS_ARE_CONSTANT
    :statement: Agconflo shall give a binding its first context from a text the workflow document declares on that binding rather than from a run's arguments.
@@ -714,6 +735,7 @@ to leave every one of them open.
    :id: DEC_PAIRING_IS_WIRING
    :dec_status: superseded
    :decided_on: 2026-10-04
+   :decided_in: PR_76
    :supersedes: DEC_PAIRING_CHECKED_AT_START
    :supported_by: EVD_PASSES_MISPAIRED_ACROSS_A_BRANCH, EVD_LOOP_FIRST_CONTEXT_UNCHECKED, EVD_LOOPS_COMPOSED_BY_INVOCATION
    :statement: Agconflo shall report a node instance whose inputs share no pass as a defect of its workflow's wiring, naming the instance and the passes each of its inputs comes on.
@@ -749,6 +771,7 @@ to leave every one of them open.
    :id: DEC_UNPAIRED_IS_WIRING
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_124
    :supersedes: DEC_PAIRING_IS_WIRING
    :supported_by: EVD_PASSES_MISPAIRED_ACROSS_A_BRANCH, EVD_LOOP_FIRST_CONTEXT_UNCHECKED, EVD_STEPS_SKIP_THEMSELVES, EVD_LOOPS_COMPOSED_BY_INVOCATION
    :statement: Agconflo shall report a node instance whose inputs share no pass as a defect of its workflow's wiring, naming the instance and the passes each of its inputs comes on.

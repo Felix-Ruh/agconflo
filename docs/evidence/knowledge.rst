@@ -498,3 +498,25 @@ held, and whether the metamodel takes the types and links that hold it.
    manifest had to give one (``CREQ_PROJECT_REFUSES_MISSING_KEYS``). The
    stages' numbers came with the commit adding the workflow, #89, whose
    message names no budget, and no later commit changed them.
+
+.. evd:: Every decision on main was traced to the pull request that first put it there
+   :id: EVD_DECISIONS_TRACED_TO_PULL_REQUESTS
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :observation: All 385 decisions on main traced by the first commit on its first-parent line adding their id to the merge commit of one of 74 pull requests; 47 were dated more than a day before it merged.
+
+   Traced on main at b1deb75 with ``git log --first-parent --reverse -S
+   ":id: <id>" -- docs``, the first commit taken, and each commit matched to
+   a pull request by the merge commit ``gh pr list --state merged`` gives,
+   not by its subject: #2's merge commit names no number. 128 pull requests
+   had been merged; 74 of them first put a decision on main, #80 the most,
+   23.
+
+   The 47 dated before their pull request merged all came in seven: #2 (9),
+   #11 (7), #71 (13), #93 (5), #94 (1), #96 (2) and #100 (10). #2, #93,
+   #94, #96 and #100 moved knowledge into the graph from the agent's memory
+   and instruction files, the README and the configuration's comments,
+   keeping the dates the
+   decisions had; #11 and #71 dated some of the decisions they recorded by
+   an earlier day. For these the pull request recorded the decision rather
+   than made it.

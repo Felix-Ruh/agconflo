@@ -25,6 +25,7 @@ not exist yet.
    :id: DEC_MODELS_THROUGH_GENAI
    :dec_status: superseded
    :decided_on: 2026-09-23
+   :decided_in: PR_23
    :supported_by: EVD_GENAI_TWO_FORMATS_EXACT, EVD_GENAI_ERROR_STATUS, EVD_GENAI_BUILD_COST
    :statement: Agconflo shall reach language models through genai.
 
@@ -49,6 +50,7 @@ not exist yet.
    :id: DEC_MODELS_IN_LUA_CRATE
    :dec_status: accepted
    :decided_on: 2026-09-23
+   :decided_in: PR_23
    :statement: Agconflo shall keep model calls in agconflo-lua rather than in a crate of their own.
 
    A judgement. The script host is the only thing that calls a model, and a
@@ -61,6 +63,7 @@ not exist yet.
    :id: DEC_MODELS_BY_ROLE
    :dec_status: accepted
    :decided_on: 2026-09-23
+   :decided_in: PR_23
    :statement: Agconflo shall let a script call a model by a role that the caller maps to a provider's model when starting the run.
 
    A judgement, argued from the stakeholder requirement it serves.
@@ -81,6 +84,7 @@ not exist yet.
    :id: DEC_BEHAVIOUR_ASYNC
    :dec_status: accepted
    :decided_on: 2026-09-23
+   :decided_in: PR_23
    :supported_by: EVD_BLOCK_ON_IN_ASYNC_PANICS, EVD_RUN_IS_SEND
    :statement: Agconflo shall run node behaviour asynchronously so that a model call is awaited rather than blocked on.
 
@@ -103,6 +107,7 @@ not exist yet.
    :id: DEC_HOOK_ON_THE_THREAD
    :dec_status: accepted
    :decided_on: 2026-09-23
+   :decided_in: PR_23
    :supported_by: EVD_LUA_HOOK_PER_THREAD
    :statement: Agconflo shall hold a script to its instruction limit through a hook on the Lua thread that runs it rather than on its state.
 
@@ -119,6 +124,7 @@ not exist yet.
    :id: DEC_MODEL_CALLS_COUNTED
    :dec_status: superseded
    :decided_on: 2026-09-23
+   :decided_in: PR_23
    :supported_by: EVD_MODEL_CALLS_UNLIMITED
    :statement: Agconflo shall limit the number of model calls one activation's script may make.
 
@@ -140,6 +146,7 @@ not exist yet.
    :id: DEC_PROMPT_IS_A_CONTEXT
    :dec_status: superseded
    :decided_on: 2026-09-23
+   :decided_in: PR_23
    :supported_by: EVD_GENAI_TWO_FORMATS_EXACT
    :statement: Agconflo shall take a model call's prompt as a context and send that context's rendering as the call's only content.
 
@@ -166,6 +173,7 @@ not exist yet.
    :id: DEC_ANSWER_AS_SENT
    :dec_status: accepted
    :decided_on: 2026-09-23
+   :decided_in: PR_24
    :supported_by: EVD_GENAI_OPENAI_TRIMS
    :statement: Agconflo shall read a model's answer from the response the provider sent rather than from genai's reading of it, for the response formats it has measured.
 
@@ -189,6 +197,7 @@ not exist yet.
    :id: DEC_CALLS_BOUNDED_BY_PRICE_OR_COUNT
    :dec_status: accepted
    :decided_on: 2026-12-13
+   :decided_in: PR_115
    :supersedes: DEC_MODEL_CALLS_COUNTED
    :supported_by: EVD_MODEL_CALLS_UNLIMITED, EVD_CALL_LIMIT_RECORDED_NOWHERE, EVD_AGCONFLO_RUN_ENDED_AT_THE_CALL_LIMIT
    :statement: Agconflo shall bound a priced model's calls by the run's spending limit, leave a model priced at nothing unbounded, and count per activation the calls of a model given no price.
@@ -210,6 +219,7 @@ not exist yet.
    :id: DEC_PRICES_IN_THE_MAPPING
    :dec_status: superseded
    :decided_on: 2026-12-13
+   :decided_in: PR_115
    :supported_by: EVD_CALL_LIMIT_RECORDED_NOWHERE
    :statement: Agconflo shall read each chat role's price from the model mapping as an amount for a million tokens of request and one for a million of answer, in whatever currency the person keeps.
 
@@ -225,6 +235,7 @@ not exist yet.
    :id: DEC_SPEND_LIMIT_PER_RUN
    :dec_status: accepted
    :decided_on: 2026-12-13
+   :decided_in: PR_115
    :supported_by: EVD_CALL_LIMIT_RECORDED_NOWHERE
    :statement: Agconflo shall hold a run to the spending limit its model mapping names, counting every priced call of the run's starts, resumes and answers, and refuse a mapping that prices a role above nothing and names none.
 
@@ -240,6 +251,7 @@ not exist yet.
    :id: DEC_RECORD_HOLDS_TOKENS
    :dec_status: superseded
    :decided_on: 2026-12-13
+   :decided_in: PR_115
    :supported_by: EVD_CALL_LIMIT_RECORDED_NOWHERE
    :statement: Agconflo shall record with each exchange the role it was made for and the tokens its provider reported, at a record version of its own.
 
@@ -254,6 +266,7 @@ not exist yet.
    :id: DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT
    :dec_status: accepted
    :decided_on: 2026-12-13
+   :decided_in: PR_116
    :supported_by: EVD_AGCONFLO_RUN_ENDED_AT_THE_BUDGET, EVD_BUDGET_RECORDED_NOWHERE
    :statement: Agconflo shall hold a run to its manifest's budget only where its model mapping names a role without a price, hold it to no count of activations otherwise, and refuse a run held to a budget whose manifest gives none.
 
@@ -280,6 +293,7 @@ not exist yet.
    :id: DEC_NO_BUDGET_RECORDED
    :dec_status: accepted
    :decided_on: 2026-12-13
+   :decided_in: PR_116
    :supported_by: EVD_AGCONFLO_RUN_ENDED_AT_THE_BUDGET
    :statement: Agconflo shall write no budget in the record of a run held to none, read such a record back as a run held to none, at a record version of its own.
 
@@ -294,6 +308,7 @@ not exist yet.
    :id: DEC_MOVE_ON_IN_THE_SAME_CALL
    :dec_status: accepted
    :decided_on: 2026-12-15
+   :decided_in: PR_117
    :supported_by: EVD_STEP_OUTGREW_ITS_MODEL
    :statement: Agconflo shall send a request a model refused for its length to the next model of its role within the model call that made it, with the same window and offer, the script host choosing the model again and bounding the request by it.
 
@@ -313,6 +328,7 @@ not exist yet.
    :id: DEC_FIRST_MODEL_NOT_KNOWN_TOO_SMALL
    :dec_status: accepted
    :decided_on: 2026-12-15
+   :decided_in: PR_117
    :supported_by: EVD_STEP_OUTGREW_ITS_MODEL, EVD_SERVER_SWAPS_BETWEEN_REQUESTS
    :statement: Agconflo shall send a request to the first model of its role whose context, where the mapping gives one, is larger than what is known of the request's size and which has not refused a request of the same call for its length.
 
@@ -333,6 +349,7 @@ not exist yet.
    :id: DEC_CHOSEN_BY_SIZE_ALONE
    :dec_status: accepted
    :decided_on: 2026-12-15
+   :decided_in: PR_117
    :supported_by: EVD_STEP_OUTGREW_ITS_MODEL
    :statement: Agconflo shall choose among a role's models by what is known of a request's size alone, and give a model no other capability, until a request can need one.
 
@@ -350,6 +367,7 @@ not exist yet.
    :id: DEC_TOO_LONG_READ_FROM_THE_ANSWER
    :dec_status: accepted
    :decided_on: 2026-12-15
+   :decided_in: PR_117
    :supported_by: EVD_STEP_OUTGREW_ITS_MODEL, EVD_SERVER_SWAPS_BETWEEN_REQUESTS
    :statement: Agconflo shall take a chat model's answer as saying a request is too long only where it has the status 400 and a body whose error type is exceed_context_size_error, and read the request's size from that error's n_prompt_tokens.
 
@@ -367,6 +385,7 @@ not exist yet.
    :id: DEC_SWITCHED_PER_DEVICE
    :dec_status: accepted
    :decided_on: 2026-12-15
+   :decided_in: PR_117
    :supported_by: EVD_SERVER_SWAPS_BETWEEN_REQUESTS, EVD_STEPS_PRESET_MEASURED
    :statement: Agconflo shall switch between the models naming one device only while none of their requests runs, keep the model a long step goes on with while any long step needs it, and send it every request whose role it plays and can take meanwhile.
 
@@ -399,6 +418,7 @@ not exist yet.
    :id: DEC_MODELS_LISTED_BY_ROLE
    :dec_status: accepted
    :decided_on: 2026-12-15
+   :decided_in: PR_117
    :supersedes: DEC_DECISIONS_ROLE_IN_THE_MAP
    :supported_by: EVD_STEP_OUTGREW_ITS_MODEL
    :statement: Agconflo shall read a model mapping as a table of models, each defined under a name as a chat model or a decisions model, and a table of roles, each an array of those names with the first preferred, a decisions role naming one.
@@ -426,6 +446,7 @@ not exist yet.
    :id: DEC_PRICES_PER_MODEL
    :dec_status: accepted
    :decided_on: 2026-12-15
+   :decided_in: PR_117
    :supersedes: DEC_PRICES_IN_THE_MAPPING
    :supported_by: EVD_STEP_OUTGREW_ITS_MODEL
    :statement: Agconflo shall read each chat model's price from its table in the model mapping, as an amount for a million tokens of request and one for a million of answer, and bound each request by the price of the model it goes to.
@@ -447,6 +468,7 @@ not exist yet.
    :id: DEC_RECORD_HOLDS_THE_MODEL
    :dec_status: accepted
    :decided_on: 2026-12-15
+   :decided_in: PR_117
    :supersedes: DEC_RECORD_HOLDS_TOKENS
    :supported_by: EVD_STEP_OUTGREW_ITS_MODEL
    :statement: Agconflo shall record with each exchange the role it was made for, the name the mapping gives the model that answered it and the tokens its provider reported, at a record version of its own.
@@ -468,6 +490,7 @@ not exist yet.
    :id: DEC_RECORD_HOLDS_THE_REFUSERS
    :dec_status: accepted
    :decided_on: 2026-12-16
+   :decided_in: PR_117
    :supported_by: EVD_RESUMED_CALL_COUNTED_FEWER_REQUESTS
    :statement: Agconflo shall record with each exchange the names of the models that refused its request as too long, in order, at the record's version 9.
 
@@ -488,6 +511,7 @@ not exist yet.
    :id: DEC_RECORD_HOLDS_REASONING_AND_TIME
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_119
    :supported_by: EVD_REASONING_IN_NO_RECORD, EVD_RECORD_WITH_REASONING_MEASURED
    :statement: Agconflo shall record with each exchange the reasoning its provider sent beside the answer and the milliseconds its answered request took, as a text and a number in the exchange's entry, at a record version of its own.
 
@@ -519,6 +543,7 @@ not exist yet.
    :id: DEC_REASONING_AS_SENT
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_119
    :supported_by: EVD_GENAI_TRIMS_REASONING
    :statement: Agconflo shall read a model's reasoning from the response the provider sent rather than from genai's reading of it for OpenAI's response format, and from genai's reading for any other.
 
@@ -540,6 +565,7 @@ not exist yet.
    :id: DEC_CALL_TIMED_BY_THE_ENGINE
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_119
    :supported_by: EVD_CALL_TIME_PAST_THE_SERVER_TIMINGS
    :statement: Agconflo shall time a model call by its own clock from sending the request that was answered to reading its answer, in whole milliseconds, for a decision as for a call, and time no request refused as too long.
 
@@ -560,6 +586,7 @@ not exist yet.
    :id: DEC_CEILING_ON_THE_MODEL
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_127
    :supported_by: EVD_A_STEP_THOUGHT_TEN_MINUTES, EVD_STRATA_CUTS_AT_MAX_TOKENS
    :statement: Agconflo shall read a chat model's ceiling from max_tokens on its table in the model mapping, a whole number from 1 to 4294967295, send it with each request to that model, and send none for a model given none.
 
@@ -587,6 +614,7 @@ not exist yet.
    :id: DEC_CEILING_REACHED_FAILS
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_127
    :supported_by: EVD_STRATA_CUTS_AT_MAX_TOKENS
    :statement: Agconflo shall fail a model call whose answer stopped at its model's ceiling with a failure naming the model and the ceiling, its tokens counted toward the run's spending first.
 

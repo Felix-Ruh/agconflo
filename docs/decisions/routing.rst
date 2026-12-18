@@ -26,6 +26,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_DECISION_IS_A_MODEL_CALL
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_61
    :supported_by: EVD_EXCHANGE_WITHOUT_OFFER_REPLAYS
    :statement: Agconflo shall treat a decision a script asks for as one of its model calls, recorded as an exchange whose window is the state and the questions, whose offer is empty and whose answer is the model's.
 
@@ -45,6 +46,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_QUESTIONS_ARE_CONTEXTS
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_61
    :statement: Agconflo shall make each question a script asks a model a context of the state's type, compose them after the state as the decision's window, and send each question as its rendering.
 
    A script writes its questions as strings, as it writes the text it gives
@@ -64,6 +66,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_CHOICE_QUESTIONS_ONLY
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_61
    :supported_by: EVD_DECISIONS_MODEL_SHAPE, EVD_DECISIONS_REPEAT
    :statement: Agconflo shall let a script ask a decisions model choice questions of two or more named options, and no other kind.
 
@@ -77,6 +80,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_DECIDING_WITHOUT_CALLS
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_61
    :statement: Agconflo shall let a script ask a model to choose only in an activation whose instance declares no calls.
 
    ``CREQ_HOST_OFFERS_DECLARED`` offers every model call the node types its
@@ -95,6 +99,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_DECIDE_GIVES_ANSWER_AND_CHOICES
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_61
    :statement: Agconflo shall give a script asking for a decision the model's answer as a new context of a type the script must name, and a table from each question's name to the option chosen and its confidence.
 
    ``host.decide(role, state, questions, answer_type)`` returns the two. The
@@ -110,6 +115,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_DECISIONS_ROLE_IN_THE_MAP
    :dec_status: superseded
    :decided_on: 2026-09-26
+   :decided_in: PR_61
    :supported_by: EVD_DECISIONS_MODEL_SHAPE
    :statement: Agconflo shall read a decisions model from a role's entry in the model mapping naming it under decisions, with an endpoint ending in a slash and a key variable, both required.
 
@@ -127,6 +133,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_DECISIONS_THROUGH_THEIR_ENDPOINT
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_61
    :supersedes: DEC_MODELS_THROUGH_GENAI
    :supported_by: EVD_GENAI_TWO_FORMATS_EXACT, EVD_GENAI_ERROR_STATUS, EVD_GENAI_BUILD_COST, EVD_DECISIONS_MODEL_SHAPE, EVD_REQWEST_THROUGH_GENAI
    :statement: Agconflo shall reach chat models through genai, and decisions models by posting to the decisions endpoint with the HTTP client genai already builds.
@@ -146,6 +153,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_DECISION_ANSWER_CHECKED
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_61
    :supported_by: EVD_DECISIONS_MODEL_SHAPE
    :statement: Agconflo shall fail a decision whose answer lacks a question asked or chooses an option that was not asked, naming the question.
 
@@ -158,6 +166,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_ROUTER_DECLARED
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_64
    :statement: Agconflo shall treat a node type as a router only when its declaration says routes = true, and let only a router's script name the instances its run goes on to.
 
    Declared in the node type, a router is known before anything runs: the
@@ -173,6 +182,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_ROUTER_OUTPUT_IS_ITS_DECISION
    :dec_status: superseded
    :decided_on: 2026-09-26
+   :decided_in: PR_64
    :statement: Agconflo shall take a router's output as its decision, and walk along each of its edges either that output or the one of its inputs the edge names.
 
    ``STKH_ONE_OUTPUT`` keeps deciding apart from producing, and one output is
@@ -191,6 +201,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_ROUTED_INPUT_BOUND_BY_TABLE
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_64
    :statement: Agconflo shall read a binding written as a table of from and input as the edge carrying the named input of the named router, and a binding written as a name as the edge carrying that instance's output.
 
    ``draft = { from = "router", input = "draft" }`` rather than
@@ -203,6 +214,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_ROUTE_RECORDED
    :dec_status: superseded
    :decided_on: 2026-09-26
+   :decided_in: PR_64
    :statement: Agconflo shall write the instances a router's activation named beside that activation's output in the run's record, and resume a run walking the recorded names.
 
    Resuming takes a finished activation's output from the record
@@ -215,6 +227,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_ROUTER_BRANCHES_DECLARED
    :dec_status: accepted
    :decided_on: 2026-10-04
+   :decided_in: PR_72
    :supported_by: EVD_RECORD_GOALS_NEEDS_BRANCHES
    :statement: Agconflo shall have a router's instance declare its branches, each a named set of the instances its edges enter, and refuse a route naming instances that are not one of those sets.
 
@@ -247,6 +260,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_ROUTER_PASSES_ON_ITS_INPUTS
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_80
    :supersedes: DEC_ROUTER_OUTPUT_IS_ITS_DECISION
    :statement: Agconflo shall take a router's activation as the instances it names and no context, and walk along each edge out of the router into an instance named the one of its inputs the edge names.
 
@@ -279,6 +293,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_ROUTER_DECLARES_NO_OUTPUT
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_80
    :statement: Agconflo shall refuse a node type document declaring an output for a node type that routes or none for any other node type.
 
    A declared output type says what a node of the type produces, and a router
@@ -294,6 +309,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_ROUTE_RECORDED_ALONE
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_80
    :supersedes: DEC_ROUTE_RECORDED
    :statement: Agconflo shall write the instances a router's activation named as that activation's entry in the run's record, and resume a run walking the recorded names.
 
@@ -308,6 +324,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_ALTERNATIVES_IN_ONE_BINDING
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_124
    :supported_by: EVD_STEPS_SKIP_THEMSELVES, EVD_BRANCHES_MEET_PROTOTYPE
    :statement: Agconflo shall join alternative branches in a binding naming a source on each, refused unless no two of its sources could be made on one pass and every branch beneath their top router makes one.
 
@@ -356,6 +373,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_129
    :supported_by: EVD_PASS_FAILURE_ENDS_THE_LOOP
    :statement: Agconflo shall take a step's failure as its pass's result only where its instance names its type as failed, give it to bindings naming it as failure, and refuse it where it cannot be told apart or nothing takes it.
 
@@ -381,6 +399,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_PASS_FAILURE_A_BRANCH
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_129
    :supported_by: EVD_PASS_FAILURE_LOOP_GOES_ON
    :statement: Agconflo shall put what reads a step declaring its failure on that step's passes that made its output, or that failed, or both for an either naming both, as a router's branches are, the step's own passes following from its inputs.
 
@@ -403,6 +422,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_FAILURE_TOLD_APART_BY_TYPE
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_129
    :statement: Agconflo shall give a binding naming a step's failure beside other kinds of source the failure as the type it is declared, its parameter's type that of the other sources, and check a failure taken alone against its parameter's type.
 
    A reader of either is given one context a pass, and a failure of the
@@ -420,6 +440,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_PASS_FAILURE_IS_ITS_OWN
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_129
    :statement: Agconflo shall take as a pass's failure every failure of its activation that it takes as an item's, and end the run on those it ends it on as the run's.
 
    The failures are told apart once, in ``DEC_ITEM_FAILURE_IS_ITS_OWN``,
@@ -437,6 +458,7 @@ development workflow, lets alternative branches meet again in one binding.
    :id: DEC_PASS_FAILURE_RECORDED
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_129
    :supported_by: EVD_OLDER_ENGINE_ON_A_PASS_FAILURE
    :statement: Agconflo shall record a pass's failure as the event an item's failure is recorded as, take it back on resume without performing the pass again, and write it at record version 13.
 

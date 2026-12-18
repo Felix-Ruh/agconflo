@@ -9,6 +9,7 @@ were taken over.
    :id: DEC_ISSUES_IN_A_PRIVATE_REPOSITORY
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_92
    :concerns: TOOL_GH
    :statement: Agconflo's development shall keep its issues in a private repository of their own, Felix-Ruh/agconflo-issues.
 
@@ -28,6 +29,7 @@ were taken over.
    :id: DEC_PUBLIC_FROM_THE_FIRST_COMMIT
    :dec_status: accepted
    :decided_on: 2026-08-14
+   :decided_in: PR_93
    :concerns: TOOL_UBC, TOOL_GIT
    :statement: Agconflo's repository shall be public and open source from its first commit, under MIT or Apache-2.0 at the user's option.
 
@@ -42,6 +44,7 @@ were taken over.
    :id: DEC_MAIN_IS_PROTECTED
    :dec_status: accepted
    :decided_on: 2026-08-17
+   :decided_in: PR_93
    :concerns: TOOL_GH, TOOL_GIT
    :statement: Agconflo's main branch shall take every change through a pull request whose required checks passed, with no bypass for the repository's owner.
 
@@ -68,6 +71,7 @@ were taken over.
    :id: DEC_HOOK_SKIPS_CI_DECIDES
    :dec_status: accepted
    :decided_on: 2026-08-16
+   :decided_in: PR_93
    :concerns: TOOL_GIT, TOOL_UBC, TOOL_NEXTEST
    :statement: Agconflo's commit hook shall skip a gate whose tool is missing or unlicensed, saying so, and leave continuous integration as the authority.
 
@@ -86,6 +90,7 @@ were taken over.
    :id: DEC_CLOUD_SESSION_PROVISIONED
    :dec_status: superseded
    :decided_on: 2026-09-26
+   :decided_in: PR_94
    :concerns: TOOL_CLAUDE_CODE, TOOL_DOCKER
    :statement: Agconflo's session-start hook shall provision a Claude Code session on the web to run every gate before the session begins.
 
@@ -100,6 +105,7 @@ were taken over.
    :id: DEC_EVERY_SESSION_PROVISIONED
    :dec_status: accepted
    :decided_on: 2026-12-13
+   :decided_in: PR_105
    :supersedes: DEC_CLOUD_SESSION_PROVISIONED
    :supported_by: EVD_AGENT_RAN_AN_INSTALLER_NEEDLESSLY, EVD_SESSION_PROVISIONING_MEASURED
    :concerns: TOOL_CLAUDE_CODE, TOOL_DSH, TOOL_UBC, TOOL_NEXTEST, TOOL_DOCKER
@@ -149,6 +155,7 @@ were taken over.
    :id: DEC_GRAPH_FILES_GUARDED_BY_A_HOOK
    :dec_status: accepted
    :decided_on: 2026-12-13
+   :decided_in: PR_102
    :supported_by: EVD_CHAT_AGENT_SEARCHED_THE_FILES, EVD_CLAUDE_CODE_PRETOOLUSE_REFUSES, EVD_GRAPH_FILES_HOOK_MATCHED_THE_WORD, EVD_GRAPH_FILES_HOOK_SPLIT_A_QUOTED_PATTERN
    :concerns: TOOL_CLAUDE_CODE
    :statement: Agconflo's Claude Code settings shall refuse a shell command or a Grep that searches or reads a document of the requirements graph.

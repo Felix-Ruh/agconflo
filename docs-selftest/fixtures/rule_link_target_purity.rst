@@ -65,9 +65,13 @@ Fixture: rule_link_target_purity
    :id: DEC_PURITY
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_1
    :statement: Agconflo shall reject a trace that follows a requirement beside a decision.
 
 .. trace:: Follows a decision and a requirement
    :id: TRACE_PURITY
    :follows: DEC_PURITY, CREQ_PURITY
    :code_url: https://example.invalid/src/lib.rs#L1
+
+.. pull_request:: The pull request the decisions above were made in
+   :id: PR_1

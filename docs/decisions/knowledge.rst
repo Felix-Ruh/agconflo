@@ -13,6 +13,7 @@ to answer, and an existing one was taken only where it answered as well
    :id: DEC_RULE_IS_A_NEED_TYPE
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_91
    :supported_by: EVD_KNOWLEDGE_INVENTORIED
    :statement: Agconflo's requirements metamodel shall hold each rule of work as a need of a type of its own.
 
@@ -46,6 +47,7 @@ to answer, and an existing one was taken only where it answered as well
    :id: DEC_ACTIVITY_IS_A_NEED_TYPE
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_91
    :supported_by: EVD_KNOWLEDGE_INVENTORIED, EVD_NEW_TYPES_QUERYABLE
    :statement: Agconflo's requirements metamodel shall hold each activity of work as a need that a rule names with a during link.
 
@@ -68,6 +70,7 @@ to answer, and an existing one was taken only where it answered as well
    :id: DEC_TOOL_IS_A_NEED_TYPE
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_91
    :supported_by: EVD_KNOWLEDGE_INVENTORIED, EVD_NEW_TYPES_QUERYABLE
    :statement: Agconflo's requirements metamodel shall hold each tool its development uses from outside as a need that a rule, a decision or evidence names with a concerns link.
 
@@ -90,6 +93,7 @@ to answer, and an existing one was taken only where it answered as well
    :id: DEC_RULE_FIELDS
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_91
    :supported_by: EVD_KNOWLEDGE_INVENTORIED
    :statement: Agconflo's requirements metamodel shall give a rule fields with fixed values for its audience, its authority and what checks it, and take when it applies from its EARS pattern.
 
@@ -116,6 +120,7 @@ to answer, and an existing one was taken only where it answered as well
    :id: DEC_RULE_LINKS
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_91
    :supported_by: EVD_KNOWLEDGE_INVENTORIED, EVD_NEW_TYPES_QUERYABLE
    :statement: Agconflo's requirements metamodel shall link a rule to its goal by derived_from, to its evidence by supported_by, to its decision by follows, and to other rules by refines, excepts and after.
 
@@ -146,6 +151,7 @@ to answer, and an existing one was taken only where it answered as well
    :id: DEC_ONE_LINE_ENTRY
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_91
    :supported_by: EVD_AGENT_FILES_MEASURED, EVD_FRESH_SESSION_RECORDED_A_RULING, EVD_DSH_RUNS_THE_REPOSITORYS_HOOKS, EVD_DSH_AGENT_EXPLORED_BEFORE_THE_GRAPH, EVD_START_PAGE_FOLLOWED
    :concerns: TOOL_CLAUDE_CODE, TOOL_DSH, TOOL_GH
    :statement: Agconflo shall point an agent at its knowledge with one line naming the graph, the repository of its issues and the query for the rules of starting a task.
@@ -194,6 +200,7 @@ to answer, and an existing one was taken only where it answered as well
    :id: DEC_WORKFLOW_KNOWLEDGE_IN_THE_GRAPH
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_95
    :supported_by: EVD_FIRST_FULL_RUN
    :statement: Agconflo's requirements metamodel shall hold each development workflow, each flaw seen in its runs and each stopgap it carries as needs of types of their own.
 
@@ -216,6 +223,7 @@ to answer, and an existing one was taken only where it answered as well
    :id: DEC_USAGE_IS_A_NEED_TYPE
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_96
    :supported_by: EVD_README_USAGE_MEASURED
    :statement: Agconflo's requirements metamodel shall hold how each thing an author writes or types to run a workflow is written as a need of a type of its own, linked to the requirements saying what the engine does with it.
 
@@ -248,6 +256,7 @@ to answer, and an existing one was taken only where it answered as well
    :id: DEC_NO_AGENT_FILES
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_97
    :supported_by: EVD_AGENT_FILES_MEASURED, EVD_CLAUDE_CODE_MEMORY_AND_HOOK
    :concerns: TOOL_CLAUDE_CODE
    :statement: Agconflo's repository shall hold no agent instruction file and switch Claude Code's memory off for the project.
@@ -306,3 +315,33 @@ to answer, and an existing one was taken only where it answered as well
      the plan, and finding a piece of work's decisions would match text.
    - **The issue's and the pull request's own text,** where plans were kept
      until this ruling, and where no query reaches.
+
+.. dec:: A decision recorded before pull requests were needs names the one that first put it on main
+   :id: DEC_DECISIONS_LINKED_BY_FIRST_MERGE
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_132
+   :supported_by: EVD_DECISIONS_TRACED_TO_PULL_REQUESTS
+   :statement: Agconflo's requirements project shall link each decision recorded before 2026-12-18 to the merged pull request whose merge first put its id on main.
+
+   So that every decision names its pull request
+   (``DEC_PULL_REQUEST_IS_A_NEED_TYPE``) and a schema rule can require the
+   link of each. All 385 were traced, and the 128 pull requests merged by
+   then are needs, titled as they were, with the issues their descriptions
+   close or are part of; they hold no plan, which their issues and
+   descriptions kept.
+
+   For 47 decisions, most of them moved into the graph from memory, the
+   README or comments, the pull request recorded the decision rather than
+   made it, and ``decided_on`` keeps the earlier day
+   (``EVD_DECISIONS_TRACED_TO_PULL_REQUESTS``).
+
+   The alternatives lose:
+
+   - **The pull request merged on the decision's day.** Several merge on one
+     day, and a moved decision's day comes before every pull request that
+     could hold it.
+   - **The last pull request that changed the decision.** Marking a decision
+     superseded changes it without deciding it again.
+   - **No link for the decisions of before.** No rule could then require
+     the link, and a query by pull request would miss most of the graph.

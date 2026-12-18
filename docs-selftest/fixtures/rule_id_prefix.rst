@@ -50,6 +50,7 @@ Fixture: rule_id_prefix
    :id: WRONG_DEC
    :dec_status: accepted
    :decided_on: 2026-08-18
+   :decided_in: PR_1
    :statement: Agconflo shall reject an id whose prefix disagrees with its type.
 
 .. evd:: Evidence not called EVD
@@ -75,3 +76,6 @@ Fixture: rule_id_prefix
    :id: WRONG_TRACE
    :follows: WRONG_NOTE
    :code_url: https://example.invalid/src/lib.rs#L1
+
+.. pull_request:: The pull request the decisions above were made in
+   :id: PR_1

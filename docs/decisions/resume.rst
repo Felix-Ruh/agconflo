@@ -23,6 +23,7 @@ log's, which does not exist yet.
    :id: DEC_RECORD_IS_OUTPUTS
    :dec_status: superseded
    :decided_on: 2026-09-23
+   :decided_in: PR_25
    :supported_by: EVD_RUN_STATE_DERIVABLE, EVD_REPLAY_BY_NAME_ACCEPTS_REWIRING
    :statement: Agconflo shall record a run as its budget, the activations it spent, its arguments, and each output it accepted together with the inputs that output's activation was given.
 
@@ -54,6 +55,7 @@ log's, which does not exist yet.
    :id: DEC_RESUME_BY_REPLAY
    :dec_status: superseded
    :decided_on: 2026-09-23
+   :decided_in: PR_25
    :supported_by: EVD_REPLAY_BY_NAME_ACCEPTS_REWIRING
    :statement: Agconflo shall resume a run by starting it from its recorded arguments and reporting each recorded output to it in the recorded order, refusing a record whose outputs the run would not have been offered with the recorded inputs.
 
@@ -80,6 +82,7 @@ log's, which does not exist yet.
    :id: DEC_RECORD_IN_TOML
    :dec_status: accepted
    :decided_on: 2026-09-23
+   :decided_in: PR_25
    :supported_by: EVD_NESTED_RECORD_REFUSED, EVD_RECORD_TEXT_EXACT, EVD_TOML_RECORD_KEYS
    :statement: Agconflo shall write a run's record as a TOML document holding each context once in a table keyed by its identifier, with parts named by identifier and every number written as a decimal string.
 
@@ -104,6 +107,7 @@ log's, which does not exist yet.
    :id: DEC_RECORD_WRITTEN_WHOLE
    :dec_status: accepted
    :decided_on: 2026-09-23
+   :decided_in: PR_25
    :supported_by: EVD_NESTED_RECORD_REFUSED
    :statement: Agconflo shall write a run's whole record each time its caller asks for one rather than appending what changed to an earlier record.
 
@@ -123,6 +127,7 @@ log's, which does not exist yet.
    :id: DEC_RECORD_CARRIES_THE_SOURCE
    :dec_status: accepted
    :decided_on: 2026-09-23
+   :decided_in: PR_25
    :statement: Agconflo shall record the position of the identifier source a run's contexts were made from and resume the run together with a source continuing from that position.
 
    A judgement, argued from what a source promises: never the same identifier
@@ -144,6 +149,7 @@ log's, which does not exist yet.
    :id: DEC_RECORD_IN_CORE
    :dec_status: accepted
    :decided_on: 2026-09-23
+   :decided_in: PR_25
    :statement: Agconflo shall write and resume a run's record in agconflo-core as text, leaving where the text is kept to the run's caller.
 
    A judgement with one fact under it. Only the core can make a context
@@ -159,6 +165,7 @@ log's, which does not exist yet.
    :id: DEC_SCRIPTED_RUN_HANDS_RECORDS
    :dec_status: superseded
    :decided_on: 2026-09-23
+   :decided_in: PR_25
    :supported_by: EVD_INTERRUPTED_RUN_REPEATS_CALLS
    :statement: Agconflo shall hand the caller of a scripted run the run's record when the run starts and each time the run accepts an output.
 

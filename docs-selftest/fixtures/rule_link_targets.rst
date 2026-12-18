@@ -69,12 +69,14 @@ Fixture: rule_link_targets
    :id: DEC_TARGETS
    :dec_status: accepted
    :decided_on: 2026-08-18
+   :decided_in: PR_1
    :statement: Agconflo shall reject a decision link that resolves to the wrong type.
 
 .. dec:: Supported by a decision and superseding evidence, both inverted
    :id: DEC_WRONG_TARGETS
    :dec_status: accepted
    :decided_on: 2026-08-18
+   :decided_in: PR_1
    :supported_by: DEC_TARGETS
    :supersedes: EVD_TARGETS
    :statement: Agconflo shall reject a decision wired to the wrong kind of need.
@@ -99,3 +101,6 @@ Fixture: rule_link_targets
    :implements: CREQ_WRONG_ALLOC
    :follows: CREQ_WRONG_PARENT
    :code_url: https://example.invalid/src/lib.rs#L1
+
+.. pull_request:: The pull request the decisions above were made in
+   :id: PR_1

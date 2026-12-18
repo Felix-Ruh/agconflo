@@ -12,6 +12,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    :id: DEC_NO_PYTHON
    :dec_status: superseded
    :decided_on: 2026-08-16
+   :decided_in: PR_2
    :supported_by: EVD_UBC_REPLACES_STACK
    :statement: Agconflo's requirements project shall be built with ubc alone and no Python toolchain.
 
@@ -28,6 +29,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    :concerns: TOOL_UBC, TOOL_CARGO, TOOL_SH
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_79
    :supersedes: DEC_NO_PYTHON
    :supported_by: EVD_UBC_REPLACES_STACK
    :statement: Agconflo's repository shall hold no Python and need none to build, check, run or change anything it holds.
@@ -58,6 +60,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    :concerns: TOOL_UBC
    :dec_status: accepted
    :decided_on: 2026-08-16
+   :decided_in: PR_2
    :supported_by: EVD_FORMATTER_RST_ONLY
    :statement: Agconflo's requirements project shall be authored in reStructuredText.
 
@@ -72,6 +75,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    :id: DEC_OBLIGATION_IN_CONTENT
    :dec_status: superseded
    :decided_on: 2026-08-14
+   :decided_in: PR_2
    :statement: Agconflo's requirements project shall carry a requirement's obligation in the need's body.
 
    Kept rather than deleted, and marked rather than edited into its replacement. It
@@ -86,6 +90,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    :concerns: TOOL_UBC
    :dec_status: accepted
    :decided_on: 2026-08-17
+   :decided_in: PR_2
    :supported_by: EVD_CONTENT_INVISIBLE
    :supersedes: DEC_OBLIGATION_IN_CONTENT
    :statement: Agconflo's requirements project shall carry a requirement's obligation in a declared statement field.
@@ -104,6 +109,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    :concerns: TOOL_UBC
    :dec_status: accepted
    :decided_on: 2026-08-17
+   :decided_in: PR_2
    :supported_by: EVD_SILENT_RULE_DROP
    :statement: Agconflo's requirements project shall guard every validation rule with a fixture that fails without it.
 
@@ -137,6 +143,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    :concerns: TOOL_NEXTEST
    :dec_status: accepted
    :decided_on: 2026-09-19
+   :decided_in: PR_8
    :supported_by: EVD_STABLE_NO_JUNIT, EVD_NEXTEST_TEST_PATHS, EVD_NEXTEST_TIMEOUT
    :statement: Agconflo's tests shall run under one pinned version of cargo-nextest in both the commit hook and continuous integration.
 
@@ -166,6 +173,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    :concerns: TOOL_UBC
    :dec_status: accepted
    :decided_on: 2026-09-19
+   :decided_in: PR_9
    :supported_by: EVD_NEED_ID_REFS_KEEP_FIRST, EVD_CODELINKS_CUSTOM_LINK
    :statement: Agconflo's requirements project shall produce every implementation need from a one-line marker in the Rust source.
 
@@ -201,6 +209,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    :concerns: TOOL_UBC, TOOL_NEXTEST
    :dec_status: accepted
    :decided_on: 2026-09-19
+   :decided_in: PR_10
    :supported_by: EVD_EXTERNAL_ZERO_NEEDS, EVD_EXTERNAL_MISSING_WARNS
    :statement: Agconflo's requirements project shall keep its test results in a file committed to the repository.
 
@@ -231,6 +240,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    :concerns: TOOL_NEXTEST
    :dec_status: accepted
    :decided_on: 2026-09-19
+   :decided_in: PR_10
    :supported_by: EVD_NEXTEST_TEST_PATHS, EVD_NEXTEST_IGNORED_ABSENT
    :statement: Agconflo's requirements project shall record the latest run of each test case and no earlier one.
 
@@ -261,6 +271,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    :concerns: TOOL_UBC
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_37
    :supported_by: EVD_CODELINKS_SECOND_LIST, EVD_NEED_ID_REFS_KEEP_FIRST
    :statement: Agconflo's requirements project shall link code to each decision or note it follows by a list in that code's one-line marker.
 
@@ -281,6 +292,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    :concerns: TOOL_UBC
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_37
    :supported_by: EVD_CODELINKS_SECOND_TYPE
    :statement: Agconflo's requirements project shall produce a trace need from a one-line marker for code that follows a decision or a note and implements no component requirement.
 
@@ -299,6 +311,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    :concerns: TOOL_UBC
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_37
    :supported_by: EVD_CODELINKS_MARKED_RST_INERT
    :statement: Agconflo's requirements project shall hold an explanation local to one piece of code as a note need in that crate's code document.
 
@@ -322,6 +335,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    :id: DEC_COMMENTS_SAY_WHAT
    :dec_status: superseded
    :decided_on: 2026-09-25
+   :decided_in: PR_37
    :supported_by: EVD_SOURCE_COMMENTS_COUNTED
    :statement: Agconflo's comments and docstrings shall describe what its code does, and not why it does so or which needs it relates to.
 
@@ -341,6 +355,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    :concerns: TOOL_UBC, TOOL_SH
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_37
    :supported_by: EVD_CODELINKS_COMMA_DROPS_MARKER, EVD_SOURCE_COMMENTS_COUNTED
    :statement: Agconflo's commit gate shall refuse a need id in a Rust comment that is not a code marker, and a code marker line that does not have the marker's shape.
 
@@ -359,6 +374,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    :id: DEC_COMMENT_BLOCKS_AT_MOST_THREE_LINES
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_99
    :supersedes: DEC_COMMENTS_SAY_WHAT
    :supported_by: EVD_EXPLANATIONS_IN_COMMENTS_COUNTED, EVD_CODELINKS_READS_SHELL_AND_YAML
    :statement: Agconflo's comments and docstrings shall say what their item is in blocks of at most three lines and leave every explanation to a need they name.
@@ -386,6 +402,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    :id: DEC_COMMENT_BLOCKS_RATCHETED
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_99
    :supported_by: EVD_EXPLANATIONS_IN_COMMENTS_COUNTED
    :concerns: TOOL_SH, TOOL_GIT
    :statement: Agconflo's commit gate shall refuse a comment block of more than three lines wherever a change writes a line of it.
@@ -407,6 +424,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    :concerns: TOOL_UBC
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_38
    :supported_by: EVD_EXTERNAL_VERSION_FREE
    :statement: Agconflo's test result importer shall write its needs file with an empty version.
 
@@ -420,6 +438,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    :id: DEC_IMPORT_WHOLE_OR_REFUSED
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_38
    :supported_by: EVD_NEXTEST_TEST_PATHS, EVD_NEXTEST_IGNORED_ABSENT
    :statement: Agconflo's test result importer shall import every run of the crates it is given from a report, or import none and say why.
 
@@ -453,6 +472,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    :concerns: TOOL_UBC
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_53
    :supported_by: EVD_GRAPH_TELLS_LINK_FROM_MENTION, EVD_CYPHER_EMPTY_UNLESS_STRICT, EVD_CONTENT_IS_THE_BODY, EVD_REGEX_STOPS_AT_A_LINE_BREAK
    :statement: Agconflo's agents shall ask a question the requirements graph can answer as a ubc Cypher query run with --strict, and count its rows, before searching the files the graph is built from.
 

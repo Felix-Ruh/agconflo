@@ -5,7 +5,7 @@ warning[needs.invalid_field_value]
   PR_4:issues: "agconflo-issues#4" does not match "^Felix-Ruh/agconflo-issues#[0-9]+(, Felix-Ruh/agconflo-issues#[0-9]+)*$" (issues/pattern)
 error[needs.schema_definition_violation]
   --> (need)
-      fixtures/rule_pull_request.rst:38:4
+      fixtures/rule_pull_request.rst:44:4
   DEC_PR_TWICE:decided_in: ["PR_1","PR_2"] has more than 1 item (dec-must-be-decided-in-at-most-one-pull-request[83]/properties/decided_in/maxItems)
     note: A decision is made once, in the pull request that first records it (DEC_PULL_REQUEST_IS_A_NEED_TYPE). Written as maxItems because minItems does NOT fire when the link is absent.
 error[needs.schema_definition_violation]
@@ -21,5 +21,13 @@ error[needs.schema_definition_violation]
 error[needs.schema_network_violation]
   --> (need)
       fixtures/rule_pull_request.rst:31:4
-  DEC_PR_IN_EVIDENCE:decided_in/EVD_PR: "pull_request" was expected (dec-decided-in-must-point-at-a-pull-request[82]/local_fail)
-Found 4 error(s), 1 warning(s).
+  DEC_PR_IN_EVIDENCE:decided_in/EVD_PR: "pull_request" was expected (dec-must-be-decided-in-a-pull-request[82]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_pull_request.rst:31:4
+  DEC_PR_IN_EVIDENCE:decided_in: Too few valid links of type 'decided_in' (0 < 1) / nok: EVD_PR (dec-must-be-decided-in-a-pull-request[82]/contains_too_few)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_pull_request.rst:38:4
+  DEC_PR_UNDECIDED:decided_in: Too few valid links of type 'decided_in' (0 < 1) (dec-must-be-decided-in-a-pull-request[82]/contains_too_few)
+Found 6 error(s), 1 warning(s).

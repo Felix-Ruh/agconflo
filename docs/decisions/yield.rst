@@ -19,6 +19,7 @@ an MCP server needs a behaviour written in Rust, which is the next slice.
    :id: DEC_CALLS_DECLARED_ON_THE_INSTANCE
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_34
    :supported_by: EVD_READER_KEEPS_UNKNOWN_CALLS_KEY
    :statement: Agconflo shall take the node types a node's model may call from a list its instance declares in the workflow document.
 
@@ -46,6 +47,7 @@ an MCP server needs a behaviour written in Rust, which is the next slice.
    :id: DEC_CALL_IS_AN_ACTIVATION
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_34
    :supported_by: EVD_LUA_SCRIPT_SUSPENDED_FOR_A_CALLEE, EVD_LUA_PARKED_SCRIPT_DROPPED
    :statement: Agconflo shall perform a model's call as an activation of the called node type that the run offers for the calling instance, counts against its budget, and gives back only to the calling activation.
 
@@ -79,6 +81,7 @@ an MCP server needs a behaviour written in Rust, which is the next slice.
    :id: DEC_WINDOW_IS_A_CONTEXT
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_34
    :supported_by: EVD_FLAT_WINDOW_RECALLS, EVD_GENAI_TWO_FORMATS_EXACT
    :supersedes: DEC_PROMPT_IS_A_CONTEXT
    :statement: Agconflo shall send each part of a model call's window, one context composed of the prompt a script passes and every answer, call and call output since, as the message its provenance makes it.
@@ -115,6 +118,7 @@ an MCP server needs a behaviour written in Rust, which is the next slice.
    :id: DEC_CALL_CARRIES_STRING_VALUES
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_34
    :supported_by: EVD_GENAI_REWRITES_CALL_JSON, EVD_LOCAL_MODEL_WRITES_COMPACT_ARGUMENTS
    :statement: Agconflo shall take a model's call as one text context per parameter it fills, holding the string the model gave that parameter, with the JSON around those strings left to the provider's format.
 
@@ -141,6 +145,7 @@ an MCP server needs a behaviour written in Rust, which is the next slice.
    :id: DEC_TOOLS_OFFERED_AS_CONTEXTS
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_34
    :supported_by: EVD_GENAI_TOOL_CALL_ROUND_TRIP, EVD_GENAI_REWRITES_CALL_JSON
    :statement: Agconflo shall offer a model each node type its instance declares a call to as a context holding that node type's name, its description and its parameters' names, made from the node type's declaration when the activation starts.
 
@@ -173,6 +178,7 @@ an MCP server needs a behaviour written in Rust, which is the next slice.
    :id: DEC_TOOL_NAMES_PORTABLE
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_34
    :supported_by: EVD_TOOL_NAME_RULES, EVD_LM_STUDIO_TOOL_NAMES_UNCHECKED
    :statement: Agconflo shall refuse to start a run whose workflow declares a call to a node type whose name does not match ^[a-zA-Z0-9_-]{1,64}$.
 
@@ -193,6 +199,7 @@ an MCP server needs a behaviour written in Rust, which is the next slice.
    :id: DEC_MALFORMED_CALL_FAILS
    :dec_status: superseded
    :decided_on: 2026-09-24
+   :decided_in: PR_34
    :supported_by: EVD_GENAI_PASSES_MALFORMED_CALLS
    :statement: Agconflo shall fail an activation whose model's answer makes a call that is undeclared or whose arguments are not an object of strings filling the called node type's parameters, performing none of that answer's calls.
 
@@ -223,6 +230,7 @@ an MCP server needs a behaviour written in Rust, which is the next slice.
    :id: DEC_CALLS_IN_ORDER
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_34
    :supported_by: EVD_GENAI_PASSES_MALFORMED_CALLS
    :statement: Agconflo shall perform the calls one answer makes in the order the answer gives them, each as an activation of its own, and call the model again once all of them have outputs.
 
@@ -237,6 +245,7 @@ an MCP server needs a behaviour written in Rust, which is the next slice.
    :id: DEC_EVERY_TURN_COUNTED
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_34
    :supported_by: EVD_MODEL_CALLS_UNLIMITED
    :statement: Agconflo shall count every request a script's model call sends to a provider against the activation's model call limit, the requests continuing after a call included.
 
@@ -254,6 +263,7 @@ an MCP server needs a behaviour written in Rust, which is the next slice.
    :id: DEC_RECORD_HOLDS_EXCHANGES
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_34
    :supported_by: EVD_RUN_STATE_DERIVABLE, EVD_REPLAY_BY_NAME_ACCEPTS_REWIRING, EVD_WORK_INSIDE_AN_ACTIVATION_REPEATS, EVD_GENAI_TOOL_CALL_ROUND_TRIP
    :supersedes: DEC_RECORD_IS_OUTPUTS
    :statement: Agconflo shall record a run as its budget, the activations it spent, its arguments, each output it accepted together with the inputs that output's activation was given, and each model call's window, answer and calls.
@@ -290,6 +300,7 @@ an MCP server needs a behaviour written in Rust, which is the next slice.
    :id: DEC_RESUME_REPLAYS_CALLS
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_34
    :supported_by: EVD_REPLAY_BY_NAME_ACCEPTS_REWIRING
    :supersedes: DEC_RESUME_BY_REPLAY
    :statement: Agconflo shall resume a run by starting it from its recorded arguments and reporting each recorded call and output to it in order, refusing a record whose calls or outputs the run would not have been offered.
@@ -305,6 +316,7 @@ an MCP server needs a behaviour written in Rust, which is the next slice.
    :id: DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_34
    :supported_by: EVD_LUA_ORDER_REMEASURED, EVD_LUA_PARKED_SCRIPT_DROPPED, EVD_WORK_INSIDE_AN_ACTIVATION_REPEATS
    :statement: Agconflo shall continue an activation resumed mid-call by running its script again and answering each model call its record holds from the record, failing it if a window or offer differs from the recorded one.
 
@@ -332,6 +344,7 @@ an MCP server needs a behaviour written in Rust, which is the next slice.
    :id: DEC_RECORD_AFTER_EACH_ANSWER
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_34
    :supported_by: EVD_INTERRUPTED_RUN_REPEATS_CALLS, EVD_WORK_INSIDE_AN_ACTIVATION_REPEATS
    :supersedes: DEC_SCRIPTED_RUN_HANDS_RECORDS
    :statement: Agconflo shall hand the caller of a scripted run the run's record when the run starts, each time the run accepts an output and each time a model call is answered.

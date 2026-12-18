@@ -10,6 +10,7 @@ is refused, which used to end its activation instead.
    :id: DEC_REFUSED_CALL_ANSWERED
    :dec_status: accepted
    :decided_on: 2026-10-08
+   :decided_in: PR_82
    :supersedes: DEC_MALFORMED_CALL_FAILS
    :supported_by: EVD_GENAI_ECHOES_ANY_ARGUMENTS, EVD_WEAK_MODEL_KEPT_TO_ITS_TOOLS
    :statement: Agconflo shall answer a call it refuses with a context naming the node type called and the fault, in place of that call's output, and go on with the model's activation.
@@ -43,6 +44,7 @@ is refused, which used to end its activation instead.
    :id: DEC_UNREFUSED_CALLS_PERFORMED
    :dec_status: accepted
    :decided_on: 2026-10-08
+   :decided_in: PR_82
    :statement: Agconflo shall perform each call a model's answer makes that it does not refuse, whichever other calls of that answer it refuses.
 
    An answer may make several calls, and one of them may be refused. The
@@ -61,6 +63,7 @@ is refused, which used to end its activation instead.
    :id: DEC_RECORD_HOLDS_REFUSED_CALLS
    :dec_status: accepted
    :decided_on: 2026-10-08
+   :decided_in: PR_82
    :supported_by: EVD_GENAI_ECHOES_ANY_ARGUMENTS
    :statement: Agconflo shall record each call an exchange's answer makes that the script host refuses, with the node type called and the arguments as the model sent them, and the context it was answered with.
 

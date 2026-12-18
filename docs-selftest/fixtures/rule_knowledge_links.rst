@@ -36,6 +36,7 @@ Fixture: rule_knowledge_links
    :id: DEC_KL
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_1
    :statement: Agconflo's requirements metamodel shall type every link of a rule.
 
 .. rule:: A rule every link of which is right, used as a target
@@ -160,6 +161,7 @@ Fixture: rule_knowledge_links
    :id: DEC_KL_WRONG_CONCERNS
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_1
    :concerns: STKH_KL
    :statement: Agconflo's requirements metamodel shall type every link of a rule.
 
@@ -169,3 +171,6 @@ Fixture: rule_knowledge_links
    :observed_on: 2026-12-12
    :concerns: RULE_KL_BASE
    :observation: A link to a need of the wrong type was reported by the rule typing it.
+
+.. pull_request:: The pull request the decisions above were made in
+   :id: PR_1

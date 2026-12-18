@@ -32,6 +32,7 @@ that changed them show through, and are revised here.
    :id: DEC_CHANGE_RUN_REFUSES_HELD_IDENTIFIER
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_31
    :supported_by: EVD_IMPACT_RUN_REFUSES_HELD_IDENTIFIER
    :statement: Agconflo's requirements project shall keep the statement #22 gave CREQ_RUN_REFUSES_HELD_IDENTIFIER because it claims what its own parent claims and no more.
 
@@ -70,6 +71,7 @@ that changed them show through, and are revised here.
    :id: DEC_CHANGE_ONE_CONTEXT_PER_IDENTIFIER_PLACED
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_31
    :supported_by: EVD_IMPACT_ONE_CONTEXT_PER_IDENTIFIER_PLACED
    :statement: Agconflo's requirements project shall keep FEAT_RUN_ONE_CONTEXT_PER_IDENTIFIER among the features ARCH_RUN realises and the parents of CREQ_RUN_REFUSED_OUTPUT_OUTSTANDING.
 
@@ -108,6 +110,7 @@ that changed them show through, and are revised here.
    :id: DEC_CHANGE_SOURCE_SOLE_ISSUER
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_31
    :supported_by: EVD_IMPACT_SOURCE_SOLE_ISSUER
    :statement: Agconflo's requirements project shall restrict CREQ_SOURCE_SOLE_ISSUER to how code outside the core can make an identifier and leave restored identifiers to the run record.
 
@@ -167,6 +170,7 @@ that changed them show through, and are revised here.
    :id: DEC_CHANGE_BEHAVIOUR_FROM_SCRIPT
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_31
    :supported_by: EVD_IMPACT_BEHAVIOUR_FROM_SCRIPT
    :statement: Agconflo's requirements project shall keep the statements #27 gave FEAT_BEHAVIOUR_FROM_SCRIPT and CREQ_HOST_RUNS_THE_SCRIPT because they close nothing their parents do not.
 
@@ -213,6 +217,7 @@ that changed them show through, and are revised here.
    :id: DEC_CHANGE_BEHAVIOUR_REFUSED_BEFORE_START
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_31
    :supported_by: EVD_IMPACT_BEHAVIOUR_REFUSED_BEFORE_START
    :statement: Agconflo's requirements project shall state what refuses a run before it starts in terms of a supplied behaviour rather than of the scripts and people that supply one today.
 
@@ -291,6 +296,7 @@ that changed them show through, and are revised here.
    :id: DEC_CHANGE_MODEL_WINDOW
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_33
    :supported_by: EVD_IMPACT_MODEL_WINDOW
    :statement: Agconflo's requirements project shall state what a model call sends as exactly the contexts the call is made with, and leave how many there are and how their text is divided into messages to DEC_PROMPT_IS_A_CONTEXT.
 
@@ -379,6 +385,7 @@ that changed them show through, and are revised here.
    :id: DEC_CHANGE_RUN_STOPS_AT_BUDGET
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_33
    :supported_by: EVD_IMPACT_RUN_STOPS_AT_BUDGET
    :statement: Agconflo's requirements project shall state the budget CREQ_RUN_STOPS_AT_BUDGET holds a run to as a number of activations, as its parent and its own body do.
 
@@ -436,6 +443,7 @@ that changed them show through, and are revised here.
    :id: DEC_CHANGE_RUN_REFUSES_UNDECLARED_OUTPUT
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_33
    :supported_by: EVD_IMPACT_RUN_REFUSES_UNDECLARED_OUTPUT
    :statement: Agconflo's requirements project shall state the type CREQ_RUN_REFUSES_UNDECLARED_OUTPUT compares an output with as the one its activation's node type declares, as its parent does.
 
@@ -501,6 +509,7 @@ that changed them show through, and are revised here.
    :id: DEC_CHANGE_SANDBOX_STEP_USER
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_50
    :supported_by: EVD_IMPACT_SANDBOX_STEP_USER
    :statement: Agconflo's requirements project shall state CREQ_SANDBOX_STEP_USER as what its parent needs of the user a step runs as, rather than the user it is run as today.
 
@@ -554,6 +563,7 @@ that changed them show through, and are revised here.
    :id: DEC_CHANGE_RUNNER_REFUSES_UNGRANTED
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_50
    :supported_by: EVD_IMPACT_RUNNER_REFUSES_UNGRANTED
    :statement: Agconflo's requirements project shall state what CREQ_RUNNER_REFUSES_UNGRANTED refuses a run for about its image as the image absent or lacking sh or timeout, as its parent does, rather than not ready.
 
@@ -610,6 +620,7 @@ that changed them show through, and are revised here.
    :id: DEC_CHANGE_SANDBOX_LOCKED_DOWN
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_60
    :supported_by: EVD_IMPACT_SANDBOX_LOCKED_DOWN
    :statement: Agconflo's requirements project shall state what CREQ_SANDBOX_LOCKED_DOWN mounts as what the run's grants name, as its parent speaks of what the grants allow, rather than as the granted folders.
 
@@ -672,6 +683,7 @@ that changed them show through, and are revised here.
    :id: DEC_CHANGE_WIRING_REQUIRED_BOUND
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_67
    :supported_by: EVD_IMPACT_WIRING_REQUIRED_BOUND
    :statement: Agconflo's requirements project shall remove FEAT_WIRING_REQUIRED_BOUND and CREQ_VALIDATOR_REQUIRED_BOUND because the stakeholder decided a parameter nothing binds is one of a workflow's inputs.
 
@@ -732,6 +744,7 @@ that changed them show through, and are revised here.
    :id: DEC_CHANGE_RUN_ENTRY_SOURCE_EXACT
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_67
    :supported_by: EVD_IMPACT_RUN_ENTRY_SOURCE_EXACT
    :statement: Agconflo's requirements project shall state FEAT_RUN_ENTRY_SOURCE_EXACT and CREQ_RUN_REFUSES_UNFILLED_SIGNATURE of the parameters nothing binds because the stakeholder decided those are a workflow's inputs.
 
@@ -789,6 +802,7 @@ that changed them show through, and are revised here.
    :id: DEC_CHANGE_RUNNER_ARGUMENTS
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_67
    :supported_by: EVD_IMPACT_RUNNER_ARGUMENTS
    :statement: Agconflo's requirements project shall state CREQ_RUNNER_ARGUMENTS_AS_TEXT and CREQ_RUNNER_REFUSES_UNKNOWN_ARGUMENT of any instance's parameter because there are no entry instances.
 
@@ -842,6 +856,7 @@ that changed them show through, and are revised here.
    :id: DEC_CHANGE_SCHEDULER_NONE_READY
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_68
    :supported_by: EVD_IMPACT_SCHEDULER_NONE_READY
    :statement: Agconflo's requirements project shall state CREQ_SCHEDULER_NONE_READY as its parent states quiescence because it named the once-per-run mechanism as the only way an instance cannot activate.
 
@@ -890,6 +905,7 @@ that changed them show through, and are revised here.
    :id: DEC_CHANGE_ARCH_REPETITION
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_68
    :supported_by: EVD_IMPACT_ARCH_REPETITION
    :statement: Agconflo's requirements project shall have ARCH_REPETITION realise FEAT_ARGUMENT_FIRST_ON_ITS_EDGE because the components it already uses answer for that feature.
 
@@ -920,6 +936,7 @@ that changed them show through, and are revised here.
    :id: DEC_CHANGE_ARCH_ROUTING
    :dec_status: accepted
    :decided_on: 2026-10-04
+   :decided_in: PR_72
    :supported_by: EVD_IMPACT_ARCH_ROUTING
    :statement: Agconflo's requirements project shall have ARCH_ROUTING realise FEAT_ROUTE_IS_A_DECLARED_BRANCH and FEAT_BRANCHES_CHECKED because the five components it uses answer for both.
 
@@ -966,6 +983,7 @@ changed.
    :id: DEC_CHANGE_REPEAT_ON_NEW_CONTEXTS
    :dec_status: accepted
    :decided_on: 2026-10-04
+   :decided_in: PR_72
    :supported_by: EVD_IMPACT_REPEAT_ON_NEW_CONTEXTS
    :statement: Agconflo's requirements project shall state FEAT_REPEAT_ON_NEW_CONTEXTS as a node given the contexts of one pass because the mechanism it named gave a node two passes' contexts while it held.
 
@@ -1018,6 +1036,7 @@ changed.
    :id: DEC_CHANGE_STANDING_SERVES_LATER_PASSES
    :dec_status: accepted
    :decided_on: 2026-10-04
+   :decided_in: PR_72
    :supported_by: EVD_IMPACT_STANDING_SERVES_LATER_PASSES
    :statement: Agconflo's requirements project shall replace FEAT_STANDING_SERVES_LATER_PASSES with FEAT_ENCLOSING_PASS_SERVES because it named a declaration whose result turned on the order instances are written in.
 
@@ -1062,6 +1081,7 @@ changed.
    :id: DEC_CHANGE_ARCH_REPETITION_PASSES
    :dec_status: accepted
    :decided_on: 2026-10-04
+   :decided_in: PR_72
    :supported_by: EVD_IMPACT_ARCH_REPETITION_PASSES
    :statement: Agconflo's requirements project shall have ARCH_REPETITION realise the repetition features as they now stand and use the run scheduler and the workflow run because nothing of repetition is the topology reader's any more.
 
@@ -1095,6 +1115,7 @@ changed.
    :id: DEC_CHANGE_SCHEDULER_TAKES_EARLIEST
    :dec_status: accepted
    :decided_on: 2026-10-04
+   :decided_in: PR_72
    :supported_by: EVD_IMPACT_SCHEDULER_TAKES_EARLIEST
    :statement: Agconflo's requirements project shall replace CREQ_SCHEDULER_TAKES_EARLIEST with CREQ_SCHEDULER_GIVES_ONE_PASS because its parent now asks for the contexts of one pass.
 
@@ -1125,6 +1146,7 @@ changed.
    :id: DEC_CHANGE_SCHEDULER_OFFERS_AGAIN
    :dec_status: accepted
    :decided_on: 2026-10-04
+   :decided_in: PR_72
    :supported_by: EVD_IMPACT_SCHEDULER_OFFERS_AGAIN
    :statement: Agconflo's requirements project shall state CREQ_SCHEDULER_OFFERS_AGAIN as offering an instance on its next pass because its parent now asks for the contexts of one pass.
 
@@ -1156,6 +1178,7 @@ changed.
    :id: DEC_CHANGE_SCHEDULER_STANDING_SERVES
    :dec_status: accepted
    :decided_on: 2026-10-04
+   :decided_in: PR_72
    :supported_by: EVD_IMPACT_SCHEDULER_STANDING_SERVES
    :statement: Agconflo's requirements project shall replace CREQ_SCHEDULER_STANDING_SERVES with CREQ_SCHEDULER_READS_ENCLOSING_PASS because its parent was replaced.
 
@@ -1182,6 +1205,7 @@ changed.
    :id: DEC_CHANGE_READER_READS_STANDING
    :dec_status: accepted
    :decided_on: 2026-10-04
+   :decided_in: PR_72
    :supported_by: EVD_IMPACT_READER_READS_STANDING
    :statement: Agconflo's requirements project shall remove CREQ_READER_READS_STANDING because its parent was removed and the key it read is refused.
 
@@ -1208,6 +1232,7 @@ changed.
    :id: DEC_CHANGE_RUN_WALKS_EVERY_EDGE
    :dec_status: accepted
    :decided_on: 2026-10-04
+   :decided_in: PR_72
    :supported_by: EVD_IMPACT_RUN_WALKS_EVERY_EDGE
    :statement: Agconflo's requirements project shall state CREQ_RUN_WALKS_EVERY_EDGE as an output held as its instance's next pass because its parent no longer names edges holding contexts in turn.
 
@@ -1237,6 +1262,7 @@ changed.
    :id: DEC_CHANGE_ARGUMENT_FIRST_ON_ITS_EDGE
    :dec_status: accepted
    :decided_on: 2026-10-04
+   :decided_in: PR_76
    :supported_by: EVD_IMPACT_ARGUMENT_FIRST_ON_ITS_EDGE
    :statement: Agconflo's requirements project shall replace FEAT_ARGUMENT_FIRST_ON_ITS_EDGE with FEAT_FIRST_CONTEXT_DECLARED because it named the run's arguments as where a loop starts, which neither of its parents asks for.
 
@@ -1286,6 +1312,7 @@ changed.
    :id: DEC_CHANGE_RUN_ARGUMENT_FIRST_ON_ITS_EDGE
    :dec_status: accepted
    :decided_on: 2026-10-04
+   :decided_in: PR_76
    :supported_by: EVD_IMPACT_RUN_ARGUMENT_FIRST_ON_ITS_EDGE
    :statement: Agconflo's requirements project shall replace CREQ_RUN_ARGUMENT_FIRST_ON_ITS_EDGE with CREQ_SCHEDULER_GIVES_FIRST and CREQ_RUN_HOLDS_DECLARED_FIRST because its parent is removed.
 
@@ -1323,6 +1350,7 @@ changed.
    :id: DEC_CHANGE_ARCH_REPETITION_FIRST
    :dec_status: accepted
    :decided_on: 2026-10-04
+   :decided_in: PR_76
    :supported_by: EVD_IMPACT_ARCH_REPETITION_FIRST
    :statement: Agconflo's requirements project shall have ARCH_REPETITION realise FEAT_FIRST_CONTEXT_DECLARED and use the topology reader and the wiring validator because a loop's first context is now read from the workflow and checked there.
 
@@ -1364,6 +1392,7 @@ changed.
    :id: DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_80
    :supported_by: EVD_IMPACT_BEHAVIOUR_ONE_CONTEXT
    :statement: Agconflo's requirements project shall state FEAT_BEHAVIOUR_ONE_CONTEXT of a node whose type declares an output and of one whose type declares none because one output is not always a context.
 
@@ -1398,6 +1427,7 @@ changed.
    :id: DEC_CHANGE_HOST_ONE_CONTEXT
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_80
    :supported_by: EVD_IMPACT_HOST_ONE_CONTEXT
    :statement: Agconflo's requirements project shall state CREQ_HOST_ONE_CONTEXT of a node type that declares an output and of one that declares none because its parent now does.
 
@@ -1428,6 +1458,7 @@ changed.
    :id: DEC_CHANGE_PERSON_TEXT_IS_THE_OUTPUT
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_80
    :supported_by: EVD_IMPACT_PERSON_TEXT_IS_THE_OUTPUT
    :statement: Agconflo's requirements project shall state FEAT_PERSON_TEXT_IS_THE_OUTPUT of an activation whose node type declares an output because its parent asks that a person can supply a context and not that every step makes one.
 
@@ -1458,6 +1489,7 @@ changed.
    :id: DEC_CHANGE_HOST_TAKES_PERSON_TEXT
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_80
    :supported_by: EVD_IMPACT_HOST_TAKES_PERSON_TEXT
    :statement: Agconflo's requirements project shall state CREQ_HOST_TAKES_PERSON_TEXT of an activation whose node type declares an output because its parent now does.
 
@@ -1487,6 +1519,7 @@ changed.
    :id: DEC_CHANGE_RUNNER_TAKES_THE_ANSWER
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_80
    :supported_by: EVD_IMPACT_RUNNER_TAKES_THE_ANSWER
    :statement: Agconflo's requirements project shall state FEAT_RUNNER_TAKES_THE_ANSWER of a step whose node type declares an output because neither of its parents asks that every step take text as its output.
 
@@ -1514,6 +1547,7 @@ changed.
    :id: DEC_CHANGE_HOST_ROUTE_NAMED
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_80
    :supported_by: EVD_IMPACT_HOST_ROUTE_NAMED
    :statement: Agconflo's requirements project shall state CREQ_HOST_ROUTE_NAMED as reporting a router's names as its route and no output and derive it from FEAT_ROUTER_MAKES_NO_CONTEXT too because a router makes no context.
 
@@ -1544,6 +1578,7 @@ changed.
    :id: DEC_CHANGE_HOST_TAKES_PERSON_ROUTE
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_80
    :supported_by: EVD_IMPACT_HOST_TAKES_PERSON_ROUTE
    :statement: Agconflo's requirements project shall state CREQ_HOST_TAKES_PERSON_ROUTE as reporting a person's names as the router's route and no output because a router makes no context.
 
@@ -1570,6 +1605,7 @@ changed.
    :id: DEC_CHANGE_HOST_REFUSES_BAD_PERSON_ROUTE
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_80
    :supported_by: EVD_IMPACT_HOST_REFUSES_BAD_PERSON_ROUTE
    :statement: Agconflo's requirements project shall state CREQ_HOST_REFUSES_BAD_PERSON_ROUTE as also refusing text for a router's step because a router makes no context.
 
@@ -1599,6 +1635,7 @@ changed.
    :id: DEC_CHANGE_RUNNER_ANSWERS_WITH_ROUTE
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_80
    :supported_by: EVD_IMPACT_RUNNER_ANSWERS_WITH_ROUTE
    :statement: Agconflo's requirements project shall state CREQ_RUNNER_ANSWERS_WITH_ROUTE as answering with a route given alone because a router's step takes no text.
 
@@ -1627,6 +1664,7 @@ changed.
    :id: DEC_CHANGE_RECORD_HOLDS_ROUTES
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_80
    :supported_by: EVD_IMPACT_RECORD_HOLDS_ROUTES
    :statement: Agconflo's requirements project shall state CREQ_RECORD_HOLDS_ROUTES as writing a router's names as its activation's entry because a router's activation has no output to write them beside.
 
@@ -1653,6 +1691,7 @@ changed.
    :id: DEC_CHANGE_RUN_REFUSES_BAD_ROUTE
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_80
    :supported_by: EVD_IMPACT_RUN_REFUSES_BAD_ROUTE
    :statement: Agconflo's requirements project shall state CREQ_RUN_REFUSES_BAD_ROUTE as refusing an output reported for a router and derive it from FEAT_ROUTER_MAKES_NO_CONTEXT too because a router makes no context.
 
@@ -1683,6 +1722,7 @@ changed.
    :id: DEC_CHANGE_RUN_REFUSES_UNDECLARED_BRANCH
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_80
    :supported_by: EVD_IMPACT_RUN_REFUSES_UNDECLARED_BRANCH
    :statement: Agconflo's requirements project shall state CREQ_RUN_REFUSES_UNDECLARED_BRANCH of a router's route because a router has no output to refuse.
 
@@ -1711,6 +1751,7 @@ changed.
    :id: DEC_CHANGE_RUN_WALKS_ROUTED
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_80
    :supported_by: EVD_IMPACT_RUN_WALKS_ROUTED
    :statement: Agconflo's requirements project shall state CREQ_RUN_WALKS_ROUTED as walking a router's inputs alone and derive it from FEAT_ROUTER_MAKES_NO_CONTEXT too because a router makes no context.
 
@@ -1742,6 +1783,7 @@ changed.
    :id: DEC_CHANGE_RESUME_REPEATS_NO_OUTPUT
    :dec_status: accepted
    :decided_on: 2026-10-07
+   :decided_in: PR_80
    :supported_by: EVD_IMPACT_RESUME_REPEATS_NO_OUTPUT
    :statement: Agconflo's requirements project shall state FEAT_RESUME_REPEATS_NO_OUTPUT of every activation a record holds as performed because its parent keeps all of a run's work and not only the work that made an output.
 
@@ -1779,6 +1821,7 @@ changed.
    :id: DEC_CHANGE_RECORD_CONTINUES_THE_RUN
    :dec_status: accepted
    :decided_on: 2026-10-07
+   :decided_in: PR_80
    :supported_by: EVD_IMPACT_RECORD_CONTINUES_THE_RUN
    :statement: Agconflo's requirements project shall state CREQ_RECORD_CONTINUES_THE_RUN of every report its record holds because its parent now keeps every activation the record holds as performed.
 
@@ -1810,6 +1853,7 @@ changed.
    :id: DEC_CHANGE_RECORD_HOLDS_THE_RUN
    :dec_status: accepted
    :decided_on: 2026-10-07
+   :decided_in: PR_80
    :supported_by: EVD_IMPACT_RECORD_HOLDS_THE_RUN
    :statement: Agconflo's requirements project shall state CREQ_RECORD_HOLDS_THE_RUN of each report a run accepted because its parent asks for a record of the run and an activation's report is not always an output.
 
@@ -1845,6 +1889,7 @@ changed.
    :id: DEC_CHANGE_RECORD_REFUSES_DIVERGENCE
    :dec_status: accepted
    :decided_on: 2026-10-07
+   :decided_in: PR_80
    :supported_by: EVD_IMPACT_RECORD_REFUSES_DIVERGENCE
    :statement: Agconflo's requirements project shall state CREQ_RECORD_REFUSES_DIVERGENCE of each recorded report because its parent refuses any record that describes no run of its workflow.
 
@@ -1881,6 +1926,7 @@ changed.
    :id: DEC_CHANGE_HOST_MODEL_ANSWER
    :dec_status: accepted
    :decided_on: 2026-10-07
+   :decided_in: PR_80
    :supported_by: EVD_IMPACT_HOST_MODEL_ANSWER
    :statement: Agconflo's requirements project shall state CREQ_HOST_MODEL_ANSWER as failing a model call that names no type for a node type declaring no output because as written it asks for a type that does not exist.
 
@@ -1915,6 +1961,7 @@ changed.
    :id: DEC_CHANGE_RUN_ENDS_QUIESCENT
    :dec_status: accepted
    :decided_on: 2026-10-07
+   :decided_in: PR_80
    :supported_by: EVD_IMPACT_RUN_ENDS_QUIESCENT
    :statement: Agconflo's requirements project shall state CREQ_RUN_ENDS_QUIESCENT as naming every instance that never activated because naming one that did its work without an output points at the wrong part of the workflow.
 
@@ -1949,6 +1996,7 @@ changed.
    :id: DEC_CHANGE_HOST_REFUSES_MALFORMED_CALL
    :dec_status: accepted
    :decided_on: 2026-10-08
+   :decided_in: PR_82
    :supported_by: EVD_IMPACT_HOST_REFUSES_MALFORMED_CALL
    :statement: Agconflo's requirements project shall state CREQ_HOST_REFUSES_MALFORMED_CALL as refusing a malformed call because failing the activation is a mechanism its parent does not ask for.
 
@@ -2007,6 +2055,7 @@ changed.
    :id: DEC_CHANGE_HOST_CALL_REFUSAL_CARRIED
    :dec_status: accepted
    :decided_on: 2026-10-08
+   :decided_in: PR_82
    :supported_by: EVD_IMPACT_HOST_CALL_REFUSAL_CARRIED
    :statement: Agconflo's requirements project shall state CREQ_HOST_CALL_REFUSAL_CARRIED as performing nothing for a call the run refuses because failing the activation is a mechanism its parent does not ask for.
 
@@ -2041,6 +2090,7 @@ changed.
    :id: DEC_CHANGE_SANDBOX_DOCKER_READY
    :dec_status: accepted
    :decided_on: 2026-12-13
+   :decided_in: PR_110
    :supported_by: EVD_IMPACT_SANDBOX_DOCKER_READY, EVD_CLASSIC_STORE_SAVES_ANOTHER_DIGEST
    :statement: Agconflo's requirements project shall state CREQ_SANDBOX_DOCKER_READY as reporting an image store the container engine lacks because an engine on the classic store cannot hold what its parent asks be present.
 
@@ -2076,6 +2126,7 @@ changed.
    :id: DEC_CHANGE_MODEL_CALLS_LIMITED
    :dec_status: accepted
    :decided_on: 2026-12-13
+   :decided_in: PR_115
    :supported_by: EVD_IMPACT_MODEL_CALLS_LIMITED
    :statement: Agconflo's requirements project shall state FEAT_MODEL_CALLS_LIMITED as limiting the calls of models given no price because its parent's reason is what calls cost and a priced model is bounded by that.
 
@@ -2110,6 +2161,7 @@ changed.
    :id: DEC_CHANGE_HOST_MODEL_CALL_LIMIT
    :dec_status: accepted
    :decided_on: 2026-12-13
+   :decided_in: PR_115
    :supported_by: EVD_IMPACT_HOST_MODEL_CALL_LIMIT
    :statement: Agconflo's requirements project shall state CREQ_HOST_MODEL_CALL_LIMIT as counting the calls of models given no price because its parent now asks that alone.
 
@@ -2130,6 +2182,7 @@ changed.
    :id: DEC_CHANGE_RECORD_HOLDS_ANY_BUDGET
    :dec_status: accepted
    :decided_on: 2026-12-13
+   :decided_in: PR_116
    :supported_by: EVD_IMPACT_RECORD_HOLDS_ANY_BUDGET
    :statement: Agconflo's requirements project shall state CREQ_RECORD_HOLDS_THE_RUN as holding any budget its run has because its parent asks for a record of the run and a run can now have none.
 
@@ -2164,6 +2217,7 @@ changed.
    :id: DEC_CHANGE_PROJECT_BUDGET_OPTIONAL
    :dec_status: accepted
    :decided_on: 2026-12-13
+   :decided_in: PR_116
    :supported_by: EVD_IMPACT_PROJECT_BUDGET_OPTIONAL
    :statement: Agconflo's requirements project shall state CREQ_PROJECT_REFUSES_MISSING_KEYS without the budget because its parent refuses what cannot be read and a manifest without a budget can be.
 
@@ -2199,6 +2253,7 @@ changed.
    :id: DEC_CHANGE_RUNNER_HANDS_ON_NO_BUDGET
    :dec_status: accepted
    :decided_on: 2026-12-13
+   :decided_in: PR_116
    :supported_by: EVD_IMPACT_RUNNER_HANDS_ON_NO_BUDGET
    :statement: Agconflo's requirements project shall state CREQ_RUNNER_HANDS_ON_THE_BUDGET as handing on no budget where the invoking run has none because its parent counts against the invoking run's budget and asks for no other.
 
@@ -2233,6 +2288,7 @@ changed.
    :id: DEC_CHANGE_MODEL_BY_ROLE
    :dec_status: accepted
    :decided_on: 2026-12-15
+   :decided_in: PR_117
    :supported_by: EVD_IMPACT_MODEL_BY_ROLE
    :statement: Agconflo's requirements project shall state FEAT_MODEL_BY_ROLE as sending a call to a model its role is mapped to because its parent asks only that the caller chooses and not that a role is played by one model.
 
@@ -2276,6 +2332,7 @@ changed.
    :id: DEC_CHANGE_RUNNER_MODELS_APART
    :dec_status: accepted
    :decided_on: 2026-12-15
+   :decided_in: PR_117
    :supported_by: EVD_IMPACT_RUNNER_MODELS_APART
    :statement: Agconflo's requirements project shall state FEAT_RUNNER_MODELS_APART as taking the models each role is played by because its parent asks only that they are said apart from the workflow.
 
@@ -2315,6 +2372,7 @@ changed.
    :id: DEC_CHANGE_MODEL_MAP_ROLE_TO_MODEL
    :dec_status: accepted
    :decided_on: 2026-12-15
+   :decided_in: PR_117
    :supported_by: EVD_IMPACT_MODEL_MAP_ROLE_TO_MODEL
    :statement: Agconflo's requirements project shall state CREQ_MODEL_MAP_ROLE_TO_MODEL as sending a role's calls to the models its mapping names because its parent now takes the models each role is played by.
 
@@ -2347,6 +2405,7 @@ changed.
    :id: DEC_CHANGE_ROSTER_ROLE_TO_MODEL
    :dec_status: accepted
    :decided_on: 2026-12-15
+   :decided_in: PR_117
    :supported_by: EVD_IMPACT_ROSTER_ROLE_TO_MODEL
    :statement: Agconflo's requirements project shall state CREQ_ROSTER_ROLE_TO_MODEL as sending a call to a model its role is mapped to because its parent now sends each call to a model the caller mapped its role to.
 
@@ -2383,6 +2442,7 @@ changed.
    :id: DEC_CHANGE_MODEL_MAP_READS_PRICES
    :dec_status: accepted
    :decided_on: 2026-12-15
+   :decided_in: PR_117
    :supported_by: EVD_IMPACT_MODEL_MAP_READS_PRICES
    :statement: Agconflo's requirements project shall state CREQ_MODEL_MAP_READS_PRICES as giving each chat model's price because its parents bound the calls of a model by that model's price.
 
@@ -2414,6 +2474,7 @@ changed.
    :id: DEC_CHANGE_MODEL_MAP_REFUSES_UNBOUNDED_PRICE
    :dec_status: accepted
    :decided_on: 2026-12-15
+   :decided_in: PR_117
    :supported_by: EVD_IMPACT_MODEL_MAP_REFUSES_UNBOUNDED_PRICE
    :statement: Agconflo's requirements project shall state CREQ_MODEL_MAP_REFUSES_UNBOUNDED_PRICE of a model priced above nothing and a decisions model priced because its parent bounds a priced model's calls.
 
@@ -2446,6 +2507,7 @@ changed.
    :id: DEC_CHANGE_MODEL_MAP_NAMES_UNPRICED_ROLE
    :dec_status: accepted
    :decided_on: 2026-12-15
+   :decided_in: PR_117
    :supported_by: EVD_IMPACT_MODEL_MAP_NAMES_UNPRICED_ROLE
    :statement: Agconflo's requirements project shall state CREQ_MODEL_MAP_NAMES_UNPRICED_ROLE as naming the first role mapped to a model without a price, and that model, because its parents ask whether a run can call such a model and which.
 
@@ -2480,6 +2542,7 @@ changed.
    :id: DEC_CHANGE_RUNNER_BUDGET_ONLY_UNPRICED
    :dec_status: accepted
    :decided_on: 2026-12-15
+   :decided_in: PR_117
    :supported_by: EVD_IMPACT_RUNNER_BUDGET_ONLY_UNPRICED
    :statement: Agconflo's requirements project shall state CREQ_RUNNER_BUDGET_ONLY_UNPRICED of a role mapped to a model without a price because its parent holds to no budget a run that can call no model without a price.
 
@@ -2513,6 +2576,7 @@ changed.
    :id: DEC_CHANGE_RUNNER_REFUSES_UNBUDGETED
    :dec_status: accepted
    :decided_on: 2026-12-15
+   :decided_in: PR_117
    :supported_by: EVD_IMPACT_RUNNER_REFUSES_UNBUDGETED
    :statement: Agconflo's requirements project shall state CREQ_RUNNER_REFUSES_UNBUDGETED of a role mapped to a model without a price, naming the role and the model, because its parent says which model.
 
@@ -2547,6 +2611,7 @@ changed.
    :id: DEC_CHANGE_TOOL_ENVIRONMENT_SHARED_BY_NAME
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_123
    :supported_by: EVD_IMPACT_TOOL_ENVIRONMENT_SHARED_BY_NAME
    :statement: Agconflo's requirements project shall state FEAT_TOOL_ENVIRONMENT_SHARED_BY_NAME of the tools of one run because its parent has a workflow name the environments of its own tools.
 
@@ -2605,6 +2670,7 @@ changed.
    :id: DEC_CHANGE_RUNNER_INVOKED_TOOLS
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_123
    :supported_by: EVD_IMPACT_RUNNER_INVOKED_TOOLS
    :statement: Agconflo's requirements project shall state CREQ_RUNNER_INVOKED_TOOLS without naming the containers an invoked run's tools use because its parent asks nothing of them.
 
@@ -2644,6 +2710,7 @@ changed.
    :id: DEC_CHANGE_SANDBOX_CONTAINER_PER_NAME
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_123
    :supported_by: EVD_IMPACT_SANDBOX_CONTAINER_PER_NAME
    :statement: Agconflo's requirements project shall state CREQ_SANDBOX_CONTAINER_PER_NAME of the container of a name made for the step's run because its parent shares an environment within one run.
 
@@ -2684,6 +2751,7 @@ changed.
    :id: DEC_CHANGE_RUNNER_PERFORMS_TOOLS
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_120
    :supported_by: EVD_IMPACT_RUNNER_PERFORMS_TOOLS
    :statement: Agconflo's requirements project shall state CREQ_RUNNER_PERFORMS_TOOLS of answering a tool's step with what the tool performer gave because its parent leaves what a tool's result holds to decisions.
 
@@ -2721,6 +2789,7 @@ changed.
    :id: DEC_CHANGE_RUN_FAILURE_CARRIED
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_125
    :supported_by: EVD_IMPACT_RUN_FAILURE_CARRIED
    :statement: Agconflo's requirements project shall state FEAT_RUN_FAILURE_CARRIED as ending the run unless the failure is reported as that of an item whose binding takes it because ending the run is a mechanism its parent does not ask for.
 
@@ -2765,6 +2834,7 @@ changed.
    :id: DEC_CHANGE_RUN_ENDS_ON_FAILURE
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_125
    :supported_by: EVD_IMPACT_RUN_ENDS_ON_FAILURE
    :statement: Agconflo's requirements project shall state CREQ_RUN_ENDS_ON_FAILURE as ending the run unless an activation is reported as the failure of an item whose binding takes it because its parent now says so.
 
@@ -2797,6 +2867,7 @@ changed.
    :id: DEC_CHANGE_HOST_FAILS_ANSWERED_STEP
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_125
    :supported_by: EVD_IMPACT_HOST_FAILS_ANSWERED_STEP
    :statement: Agconflo's requirements project shall state CREQ_HOST_FAILS_ANSWERED_STEP as ending the run unless the failure is the item's own and its binding takes it because ending the run is a mechanism its parents do not ask for.
 
@@ -2837,6 +2908,7 @@ changed.
    :id: DEC_CHANGE_RUN_FAILURE_CARRIED_PASS
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_129
    :supported_by: EVD_IMPACT_RUN_FAILURE_CARRIED_PASS
    :statement: Agconflo's requirements project shall state FEAT_RUN_FAILURE_CARRIED as ending the run unless the failure is reported as that of an item whose binding takes it or of a step declaring it because the parent asks for neither ending.
 
@@ -2877,6 +2949,7 @@ changed.
    :id: DEC_CHANGE_RUN_ENDS_ON_FAILURE_PASS
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_129
    :supported_by: EVD_IMPACT_RUN_ENDS_ON_FAILURE_PASS
    :statement: Agconflo's requirements project shall state CREQ_RUN_ENDS_ON_FAILURE as ending the run unless the failure is reported as that of an item whose binding takes it or of a step declaring it because its parent now says so.
 
@@ -2911,6 +2984,7 @@ changed.
    :id: DEC_CHANGE_HOST_FAILS_ANSWERED_STEP_PASS
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_129
    :supported_by: EVD_IMPACT_HOST_FAILS_ANSWERED_STEP_PASS
    :statement: Agconflo's requirements project shall state CREQ_HOST_FAILS_ANSWERED_STEP as ending the run unless the failure is its own and its item's binding or its instance takes it because its parents ask for neither ending.
 

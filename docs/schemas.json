@@ -1038,15 +1038,21 @@
       }
     },
     {
-      "id": "dec-decided-in-must-point-at-a-pull-request",
+      "id": "dec-must-be-decided-in-a-pull-request",
       "severity": "violation",
-      "message": "A decision is made in a pull request, whose need holds the plan it was part of (DEC_PULL_REQUEST_IS_A_NEED_TYPE).",
+      "message": "A decision is made in a pull request, whose need holds the plan it was part of (DEC_PULL_REQUEST_IS_A_NEED_TYPE). Presence and purity.",
       "select": {
         "$ref": "#/$defs/type-dec"
       },
       "validate": {
         "network": {
           "decided_in": {
+            "contains": {
+              "local": {
+                "$ref": "#/$defs/type-pull-request"
+              }
+            },
+            "minContains": 1,
             "items": {
               "local": {
                 "$ref": "#/$defs/type-pull-request"

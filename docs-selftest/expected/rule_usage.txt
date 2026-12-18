@@ -1,36 +1,36 @@
 # exit: 1
 warning[needs.invalid_field_value]
   --> (need)
-      fixtures/rule_usage.rst:50:4
+      fixtures/rule_usage.rst:51:4
   USE_US_BAD_PLACE:written_in: "readme" is not one of "manifest", "models" or 5 other candidates (written_in/enum)
 error[needs.schema_definition_violation]
   --> (need)
-      fixtures/rule_usage.rst:33:4
+      fixtures/rule_usage.rst:34:4
   USAGE_US_PREFIX:id: "USAGE_US_PREFIX" does not match "^USE_" (usage-id-must-start-with-use[78]/properties/id/pattern)
     note: An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.
 error[needs.schema_definition_violation]
   --> (need)
-      fixtures/rule_usage.rst:42:4
+      fixtures/rule_usage.rst:43:4
   USE_US_NOWHERE:usage-must-say-where-it-is-written: "written_in" is a required property (usage-must-say-where-it-is-written[79]/required)
     note: Where a thing is written is what an author looks a usage up by (DEC_USAGE_IS_A_NEED_TYPE).
 error[needs.schema_network_violation]
   --> (need)
-      fixtures/rule_usage.rst:67:4
+      fixtures/rule_usage.rst:68:4
   USE_US_BY_DECISION:specified_by/DEC_US: "dec" is not one of "feat_req" or "comp_req" (usage-must-be-specified-by-requirements[80]/local_fail)
 error[needs.schema_network_violation]
   --> (need)
-      fixtures/rule_usage.rst:67:4
+      fixtures/rule_usage.rst:68:4
   USE_US_BY_DECISION:specified_by: Too few valid links of type 'specified_by' (0 < 1) / nok: DEC_US (usage-must-be-specified-by-requirements[80]/contains_too_few)
 error[needs.schema_network_violation]
   --> (need)
-      fixtures/rule_usage.rst:76:4
+      fixtures/rule_usage.rst:77:4
   USE_US_MIXED:specified_by/DEC_US: "dec" is not one of "feat_req" or "comp_req" (usage-must-be-specified-by-requirements[80]/local_fail)
 error[needs.schema_network_violation]
   --> (need)
-      fixtures/rule_usage.rst:59:4
+      fixtures/rule_usage.rst:60:4
   USE_US_UNSPECIFIED:specified_by: Too few valid links of type 'specified_by' (0 < 1) (usage-must-be-specified-by-requirements[80]/contains_too_few)
 error[needs.schema_network_violation]
   --> (need)
-      fixtures/rule_usage.rst:85:4
+      fixtures/rule_usage.rst:86:4
   USE_US_WRONG_CONCERNS:concerns/EVD_US: "evd" is not one of "tool", "comp" or "workflow" (concerns-must-point-at-a-tool-or-component[67]/local_fail)
 Found 7 error(s), 1 warning(s).

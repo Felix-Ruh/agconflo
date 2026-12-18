@@ -37,4 +37,8 @@ Fixture: rule_statement_shape
    :id: DEC_NARRATES
    :dec_status: accepted
    :decided_on: 2026-08-18
+   :decided_in: PR_1
    :statement: We evaluated three options and picked the second one.
+
+.. pull_request:: The pull request the decisions above were made in
+   :id: PR_1

@@ -27,6 +27,7 @@ grant a copy.
    :id: DEC_TOOL_PERFORMED_BY_THE_RUNNER
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_47
    :supported_by: EVD_ANSWER_COST_FLAT, EVD_CALL_ANSWER_COST_LINEAR
    :statement: Agconflo shall perform a tool as a node type whose activations the runner is handed as a person's step and answers with the text the tool produced.
 
@@ -59,6 +60,7 @@ grant a copy.
    :id: DEC_TOOLS_NAMED_IN_THE_MANIFEST
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_47
    :statement: Agconflo shall take the node types a tool performs, and the action each performs, from the manifest, beside its scripts and the node types a person performs.
 
    What a node type does is part of what the workflow is: a type called
@@ -82,6 +84,7 @@ grant a copy.
    :id: DEC_THREE_TOOL_ACTIONS
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_47
    :statement: Agconflo shall give a tool one of three actions, read taking a path, write taking a path and text, and run taking a command, each from the node type's parameter of that name.
 
    Three are what a model needs to work on a project in a folder: look at it,
@@ -107,6 +110,7 @@ grant a copy.
    :id: DEC_GRANTS_IN_A_FILE_OF_THEIR_OWN
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_47
    :statement: Agconflo shall read what a run's tools are granted, the image, folders, network, actions and limits, from a grants file named when the run is asked for, apart from its manifest.
 
    ``STKH_TOOLS_CONFINED`` makes the grant the person's, made when they run the
@@ -131,6 +135,7 @@ grant a copy.
    :id: DEC_GRANTS_NARROW_BY_DEFAULT
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_47
    :supported_by: EVD_CONTAINER_CONFINES_TO_MOUNTS
    :statement: Agconflo shall mount a granted folder read-only and give a run's tools no network unless the grants file marks that folder writable or grants the network.
 
@@ -148,6 +153,7 @@ grant a copy.
    :id: DEC_IMAGE_BY_DIGEST_NEVER_PULLED
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_47
    :supported_by: EVD_PULL_NEVER_REFUSES_ABSENT, EVD_CONTAINER_START_COST
    :statement: Agconflo shall refuse a grants file naming its image by anything but a digest or an image id, and refuse to start a run whose image is not present, without pulling it.
 
@@ -165,6 +171,7 @@ grant a copy.
    :id: DEC_ONE_CONTAINER_PER_CALL
    :dec_status: superseded
    :decided_on: 2026-09-26
+   :decided_in: PR_47
    :supported_by: EVD_EXEC_COST, EVD_CONTAINER_START_COST, EVD_CONTAINER_OUTLIVES_ITS_CLIENT
    :statement: Agconflo shall perform the tool steps of one start, resume or answer of a run in one container, made at its first tool step, labelled with the run's record file, and removed when it stops.
 
@@ -188,6 +195,7 @@ grant a copy.
    :id: DEC_LEFTOVER_CONTAINERS_REMOVED
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_47
    :supported_by: EVD_CONTAINER_OUTLIVES_ITS_CLIENT, EVD_EXEC_OUTLIVES_ITS_CLIENT, EVD_FILE_LOCK_DIES_WITH_ITS_PROCESS
    :statement: Agconflo shall remove every container labelled with a run's record file once it holds that file's lock and before it performs any tool step of the run.
 
@@ -210,6 +218,7 @@ grant a copy.
    :id: DEC_CONTAINER_LOCKED_DOWN
    :dec_status: superseded
    :decided_on: 2026-09-26
+   :decided_in: PR_47
    :supported_by: EVD_CONTAINER_CONFINES_TO_MOUNTS, EVD_KILL_ALL_AFTER_A_COMMAND
    :statement: Agconflo shall start a tool's container with an init process, no capabilities, no new privileges and a read-only root, and perform each tool step in it as an unprivileged user.
 
@@ -232,6 +241,7 @@ grant a copy.
    :id: DEC_STEP_USER_IS_THE_PERSONS
    :dec_status: superseded
    :decided_on: 2026-09-26
+   :decided_in: PR_47
    :supported_by: EVD_MOUNT_OWNERSHIP_ON_LINUX, EVD_UID_READABLE_FROM_PROC
    :statement: Agconflo shall perform tool steps on Linux as the user and group of the process running the run, read from /proc/self/status, and elsewhere as user and group 1000.
 
@@ -254,6 +264,7 @@ grant a copy.
    :id: DEC_COMMAND_WRAPPED
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_47
    :supported_by: EVD_EXEC_OUTLIVES_ITS_CLIENT, EVD_TIMEOUT_SPARES_GRANDCHILDREN, EVD_KILL_ALL_AFTER_A_COMMAND, EVD_STATUS_APART_FROM_DOCKER_FAILURE
    :statement: Agconflo shall run a tool step's command in the container under timeout, kill every process of its user once it ends, and write its output to standard output and its exit status alone to standard error.
 
@@ -281,6 +292,7 @@ grant a copy.
    :id: DEC_OUTPUT_KEEPS_BOTH_ENDS
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_47
    :supported_by: EVD_EXEC_COST
    :statement: Agconflo shall give a tool step's output whole up to the grant's limit and past it its first and last halves of that limit with a line saying how many bytes were cut between them.
 
@@ -296,6 +308,7 @@ grant a copy.
    :id: DEC_PATHS_AS_ARGUMENTS
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_47
    :supported_by: EVD_WRITE_THROUGH_EXEC_EXACT
    :statement: Agconflo shall hand a read or write step's path to the container as a separate argument and its text on standard input, never as part of the text of a command.
 
@@ -312,6 +325,7 @@ grant a copy.
    :id: DEC_PATHS_IN_GRANTED_FOLDERS
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_47
    :supported_by: EVD_LINKS_RESOLVE_IN_THE_CONTAINER
    :statement: Agconflo shall mount each granted folder under /work by its grant's name, run commands in /work, and answer a read or write step whose path is absolute or climbs to a parent folder with its refusal.
 
@@ -330,6 +344,7 @@ grant a copy.
    :id: DEC_TOOL_FAILURE_IS_OUTPUT
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_47
    :statement: Agconflo shall answer a tool step whose action failed, by a refused path, a missing file or a command exiting other than 0 among others, with text saying so rather than fail its node.
 
    The model that called a tool is the one who can do something about a path
@@ -347,6 +362,7 @@ grant a copy.
    :id: DEC_ENGINE_FAILURE_LEAVES_THE_STEP
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_47
    :supported_by: EVD_STATUS_APART_FROM_DOCKER_FAILURE
    :statement: Agconflo shall stop a run at a tool step the container engine failed to perform, leaving the step awaiting and telling the person why, rather than end the run.
 
@@ -367,6 +383,7 @@ grant a copy.
    :id: DEC_ENGINE_THROUGH_ITS_COMMAND
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_47
    :statement: Agconflo shall reach the container engine by running the docker command, one step at a time on the runner's thread, rather than through a client library.
 
    The ``docker`` command is what a person installing Docker has, on Windows
@@ -384,6 +401,7 @@ grant a copy.
    :id: DEC_TESTS_NEED_DOCKER
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_47
    :statement: Agconflo shall need Docker and the image its tests name to run its tests, failing a test that uses them with a message naming what is missing rather than skipping it.
 
    Whether a tool is kept to its grant is a property of the container, and a
@@ -400,6 +418,7 @@ grant a copy.
    :id: DEC_KILLED_WRAPPER_TOLD_BY_ITS_CONTAINER
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_48
    :supported_by: EVD_REMOVED_CONTAINER_LOOKS_KILLED
    :statement: Agconflo shall take a tool step whose wrapper was ended by a signal as the step's own result while its container still runs, and as the container engine's failure once it does not.
 
@@ -427,6 +446,7 @@ grant a copy.
    :id: DEC_TOOL_NAMES_ITS_ENVIRONMENT
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_50
    :statement: Agconflo shall let a manifest name beside a tool's action an image by digest or image id and a container, and perform a tool naming neither in the grants' image and the container every such tool shares.
 
    ``STKH_TOOL_ENVIRONMENT`` has the workflow name where each tool runs, and
@@ -453,6 +473,7 @@ grant a copy.
    :id: DEC_GRANTS_LIST_IMAGES
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_50
    :statement: Agconflo shall perform a tool only in an image its grants name as their image or among their images, and refuse before it starts a run whose manifest gives a tool any other.
 
    An image is what a tool can run, so it stays part of the grant
@@ -469,6 +490,7 @@ grant a copy.
    :id: DEC_TOOL_NAMES_ITS_FOLDERS
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_123
    :supported_by: EVD_FIRST_FULL_RUN
    :statement: Agconflo shall let a manifest name beside a tool's action the granted folders the tool sees otherwise than granted, and perform it seeing each as named and every other as granted.
 
@@ -498,6 +520,7 @@ grant a copy.
    :id: DEC_ONE_CONTAINER_PER_NAME
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_50
    :supported_by: EVD_EXEC_COST, EVD_CONTAINER_START_COST, EVD_CONTAINER_OUTLIVES_ITS_CLIENT, EVD_CONTAINER_NAME_IN_USE
    :supersedes: DEC_ONE_CONTAINER_PER_CALL
    :statement: Agconflo shall perform the tool steps of one start, resume or answer of a run in one container per container name its tools use, each made at its first step, labelled and named after the run, and removed when the call stops.
@@ -527,6 +550,7 @@ grant a copy.
    :id: DEC_STEP_USER_NEVER_ROOT
    :dec_status: superseded
    :decided_on: 2026-09-26
+   :decided_in: PR_50
    :supported_by: EVD_MOUNT_OWNERSHIP_ON_LINUX, EVD_UID_READABLE_FROM_PROC, EVD_KILL_ALL_AFTER_A_COMMAND
    :supersedes: DEC_STEP_USER_IS_THE_PERSONS
    :statement: Agconflo shall perform tool steps on Linux as the user and group of the process running the run unless that user is root, and otherwise as user and group 1000.
@@ -549,6 +573,7 @@ grant a copy.
    :id: DEC_STEP_HOME_IN_TMP
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_50
    :supported_by: EVD_STEP_HOME_NOT_WRITABLE
    :statement: Agconflo shall set the home folder of every tool step to /tmp.
 
@@ -564,6 +589,7 @@ grant a copy.
    :id: DEC_TMP_LIMITED_BY_GRANTS
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_50
    :supported_by: EVD_FULL_TMP_LOSES_OUTPUT
    :statement: Agconflo shall limit each tool container's /tmp to the size its grants give, 268435456 bytes unless they say otherwise, and add to the output of a step that ends with /tmp full a line saying so.
 
@@ -586,6 +612,7 @@ grant a copy.
    :id: DEC_UNREACHABLE_ENGINE_REFUSES_NO_RUN
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_50
    :statement: Agconflo shall start, resume and answer a run whose container engine cannot be reached, leaving the first tool step it reaches awaiting with the engine's failure, and report the unreachable engine to a check.
 
    An engine that cannot be reached says nothing about the workflow or its
@@ -604,6 +631,7 @@ grant a copy.
    :id: DEC_CONTAINER_OWN_USER_APART
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_52
    :supported_by: EVD_CONTAINER_CONFINES_TO_MOUNTS, EVD_KILL_ALL_AFTER_A_COMMAND, EVD_KILL_ALL_AS_ROOT_BESIDE_65534
    :supersedes: DEC_CONTAINER_LOCKED_DOWN
    :statement: Agconflo shall start a tool's container with an init process, no capabilities, no new privileges and a read-only root, and run its own process as user and group 65534 when its steps run as root and as root otherwise.
@@ -633,6 +661,7 @@ grant a copy.
    :id: DEC_STEP_USER_ROOT_INCLUDED
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_52
    :supported_by: EVD_MOUNT_OWNERSHIP_ON_LINUX, EVD_UID_READABLE_FROM_PROC, EVD_ROOT_FOLDER_CLOSED_TO_1000, EVD_ROOT_STEP_WITHOUT_CAPABILITIES
    :supersedes: DEC_STEP_USER_NEVER_ROOT
    :statement: Agconflo shall perform tool steps on Linux as the user and group of the process running the run, and elsewhere as user and group 1000.
@@ -674,6 +703,7 @@ grant a copy.
    :id: DEC_TRUST_IN_THE_GRANTS
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_60
    :supported_by: EVD_CONTAINER_TLS_INTERCEPTED, EVD_UBC_IN_A_CONTAINER
    :statement: Agconflo shall read from a run's grants file a file of certificate authorities, and have every tool step of the run trust the authorities it holds.
 
@@ -698,6 +728,7 @@ grant a copy.
    :id: DEC_TRUST_MOUNTED_READ_ONLY
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_60
    :supported_by: EVD_UBC_IN_A_CONTAINER, EVD_TRUST_FILE_MOUNTS_READ_ONLY
    :statement: Agconflo shall mount the granted file of certificate authorities read-only in each tool container, outside /work, and run every step there with SSL_CERT_FILE naming it.
 
@@ -725,6 +756,7 @@ grant a copy.
    :id: DEC_ENGINE_BESIDE_EACH_CONTAINER
    :dec_status: accepted
    :decided_on: 2026-12-13
+   :decided_in: PR_110
    :supported_by: EVD_ENGINE_BESIDE_A_STEP_CONFINED, EVD_ENGINE_PRIVILEGED_IN_A_CONFINED_DAEMON, EVD_ENGINE_SLOWED_WITHOUT_TLS_OFF
    :statement: Agconflo shall give each tool container whose grants give a container engine a Docker engine of its own, in a container beside it on a network that joins the two alone, which its steps reach through DOCKER_HOST.
 
@@ -754,6 +786,7 @@ grant a copy.
    :id: DEC_ENGINE_CONFINED_AS_GRANTED
    :dec_status: accepted
    :decided_on: 2026-12-13
+   :decided_in: PR_110
    :supported_by: EVD_ENGINE_BESIDE_A_STEP_CONFINED, EVD_ENGINE_PRIVILEGED_IN_A_CONFINED_DAEMON
    :statement: Agconflo shall start a tool container's Docker engine under the runtime its grants name or privileged where they say so, refuse grants saying neither, and refuse a run whose runtime the container engine lacks.
 
@@ -777,6 +810,7 @@ grant a copy.
    :id: DEC_ENGINE_IMAGES_LOADED
    :dec_status: accepted
    :decided_on: 2026-12-13
+   :decided_in: PR_110
    :supported_by: EVD_SAVED_IMAGE_LOSES_ITS_DIGEST_NAME, EVD_CLASSIC_STORE_SAVES_ANOTHER_DIGEST
    :statement: Agconflo shall load into a tool container's Docker engine each image its grants name for it, saved from the person's own engine under the reference the grants name it by, and give that engine no network.
 
@@ -803,6 +837,7 @@ grant a copy.
    :id: DEC_REACH_IN_THE_GRANTS
    :dec_status: accepted
    :decided_on: 2026-12-13
+   :decided_in: PR_111
    :supported_by: EVD_UBC_IN_DSH_NEEDS_PROXY_AND_HOST, EVD_UBC_CACHE_DOES_NOT_TRAVEL
    :statement: Agconflo shall read from a run's grants file a proxy and addresses for names, beside a granted network, and give every tool container of the run the proxy in HTTP_PROXY and HTTPS_PROXY and each address as a host entry.
 
@@ -825,6 +860,7 @@ grant a copy.
    :id: DEC_ENGINE_SHARES_TMP
    :dec_status: accepted
    :decided_on: 2026-12-13
+   :decided_in: PR_110
    :supported_by: EVD_ENGINE_BESIDE_A_STEP_CONFINED
    :statement: Agconflo shall give a tool container that has a Docker engine a /tmp in memory, of the size the grants give, that its engine sees at /tmp too.
 
@@ -839,6 +875,7 @@ grant a copy.
    :id: DEC_RUN_STATUS_A_PART
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_120
    :supported_by: EVD_RUN_PARTS_RENDER_AS_BEFORE, EVD_EXIT_STATUS_READ_FROM_TEXT
    :statement: Agconflo shall answer a run step whose command ran with its status line and its output composed by a line end, the status line the words exit status and the status composed by a space, each part of the step's declared output type.
 
@@ -878,6 +915,7 @@ grant a copy.
    :id: DEC_TOOL_ANSWER_MADE_BY_THE_HOST
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_120
    :supported_by: EVD_RUN_PARTS_RENDER_AS_BEFORE, EVD_RUN_ARGUMENTS_SHARE_IDENTIFIER
    :statement: Agconflo shall answer a tool's step with a text or texts composed that the runner describes and the script host makes into contexts from the source resumed with the run, through an entry of its own beside a person's answer.
 
@@ -910,6 +948,7 @@ grant a copy.
    :id: DEC_COPY_IN_A_VOLUME
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_123
    :supported_by: EVD_COPY_BY_A_ROOT_COPIER, EVD_COPY_SEEN_BY_THE_ENGINE
    :statement: Agconflo shall make a tool's copy of a granted folder as a Docker volume labelled with the run, filled by a one-shot root container of the tool's image with three capabilities and no network, and remove it with the run's containers.
 
@@ -951,6 +990,7 @@ grant a copy.
    :id: DEC_RUN_COMMAND_FIXED_BY_THE_MANIFEST
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_131
    :supported_by: EVD_SHELL_CALLS_COUNTED, EVD_FIXED_COMMAND_VALUES_LITERAL, EVD_CONTAINER_START_COST
    :statement: Agconflo shall let a run tool's manifest entry fix its command under command and name under arguments the parameters whose inputs it is handed, which the tool then takes in place of command.
 
@@ -988,6 +1028,7 @@ grant a copy.
    :id: DEC_ARGUMENTS_NAMED_IN_ORDER
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_131
    :supported_by: EVD_FIXED_COMMAND_VALUES_LITERAL
    :statement: Agconflo shall hand a fixed command the rendering of each input its entry names as a positional argument of its own, the first named as $1, and refuse an entry that leaves out a parameter of the tool's node type.
 

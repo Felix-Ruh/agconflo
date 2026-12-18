@@ -12,6 +12,7 @@ decisions evidence or logic can settle.
    :id: DEC_EACH_DECLARED_ON_THE_BINDING
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_122
    :statement: Agconflo shall take the input an instance runs once per part of from a binding declaring each = true, and never infer it from what that input holds.
 
    Written ``item = { from = "split", each = true }``. A composition cannot by
@@ -29,6 +30,7 @@ decisions evidence or logic can settle.
    :id: DEC_EACH_ONCE_OF_A_NODE_OUTPUT
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_122
    :supported_by: EVD_TWO_EACH_SILENTLY_WRONG
    :statement: Agconflo shall let an instance that does not route take at most one input part by part, and that one only from another node's output bound with no input and no first context.
 
@@ -51,6 +53,7 @@ decisions evidence or logic can settle.
    :id: DEC_EACH_PART_ON_A_PASS
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_122
    :supersedes: DEC_LIST_HANDLED_IN_ONE_NODE
    :supported_by: EVD_EACH_HAND_LOOP_REMEASURED, EVD_EACH_PART_PROTOTYPE
    :statement: Agconflo shall run an instance taking an input part by part once for each part, part k given on the k-th of passes of its own nested in the pass the list was made on, its other inputs read from that pass.
@@ -81,6 +84,7 @@ decisions evidence or logic can settle.
    :id: DEC_GATHERING_COMPOSED_BY_THE_CALLER
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_122
    :statement: Agconflo shall have a run hand its caller each gathering due and take the composition its caller makes from its own source of identifiers, and on resume take the recorded composition after checking it.
 
    It follows ``DEC_RUN_IS_DRIVEN``: the run says what is due and its caller
@@ -100,6 +104,7 @@ decisions evidence or logic can settle.
    :id: DEC_GATHERING_UNCOUNTED
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_122
    :statement: Agconflo shall count a gathering against no budget, give it no activation number, and hand it over before checking the budget.
 
    Nothing is performed in a gathering, and an empty list must cost nothing
@@ -114,6 +119,7 @@ decisions evidence or logic can settle.
    :id: DEC_NO_GATHERING_WITHOUT_PROGRESS
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_122
    :supported_by: EVD_GATHERING_CYCLE_SPINS
    :statement: Agconflo shall not gather an instance again until an activation's output or route has been accepted since its last gathering.
 
@@ -128,6 +134,7 @@ decisions evidence or logic can settle.
    :id: DEC_GATHERED_WITH_THE_LIST_SEPARATOR
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_122
    :statement: Agconflo shall join the outputs of an instance taken part by part with the separator of the list it took.
 
    A list is a composition (``DEC_EACH_TAKES_PARTS_OF_ITS_TYPE``), so it always
@@ -140,6 +147,7 @@ decisions evidence or logic can settle.
    :id: DEC_EACH_TAKES_PARTS_OF_ITS_TYPE
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_122
    :supported_by: EVD_TEXT_TAKEN_PART_BY_PART_GIVES_NOTHING
    :statement: Agconflo shall take as a list only a composition all of whose parts are of the type of the parameter taking it part by part, checked when the node making it reports it.
 
@@ -156,6 +164,7 @@ decisions evidence or logic can settle.
    :id: DEC_RECORD_HOLDS_GATHERINGS
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_122
    :statement: Agconflo shall record each gathering as an event naming the instance and the composition, the composition held as any context, the activations of the parts recorded as any activation, and write the record at version 11.
 
    No item's index is written: each part's activation names the part it was
@@ -168,6 +177,7 @@ decisions evidence or logic can settle.
    :id: DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_125
    :supported_by: EVD_ITEM_FAILURE_ENDS_THE_LIST
    :statement: Agconflo shall take an item's failure as that item's result only where the binding taking the list part by part names, as failed, the type of a failed part.
 
@@ -192,6 +202,7 @@ decisions evidence or logic can settle.
    :id: DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_125
    :supported_by: EVD_ITEM_FAILURE_ENDS_THE_LIST
    :statement: Agconflo shall hold a failed item as a text of the type its binding names, saying the failure, as that part's output, and refuse that type where it is the output's own and a list holding such parts taken part by part again.
 
@@ -215,6 +226,7 @@ decisions evidence or logic can settle.
    :id: DEC_FAILED_ITEM_RECORDED
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_125
    :supported_by: EVD_ITEM_FAILURE_ENDS_THE_LIST
    :statement: Agconflo shall record an item's failure as an event naming its instance, its inputs, the failure and the call it was performing, take it back on resume without offering the item again, and write it at a record version of its own.
 
@@ -230,6 +242,7 @@ decisions evidence or logic can settle.
    :id: DEC_ITEM_FAILURE_IS_ITS_OWN
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_125
    :supported_by: EVD_ITEM_FAILURE_KEPT_BUILT
    :statement: Agconflo shall take as an item's failure every failure of its activation but the run's spending limit, a priced call of unknown cost, identifiers run out, an exchange or a resume its record cannot hold, and those reported as the run's.
 

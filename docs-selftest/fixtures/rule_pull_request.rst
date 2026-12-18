@@ -35,6 +35,12 @@ Fixture: rule_pull_request
    :decided_in: EVD_PR
    :statement: Agconflo shall name the pull request of a decision by a link.
 
+.. dec:: A decision decided in no pull request
+   :id: DEC_PR_UNDECIDED
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :statement: Agconflo shall name the pull request of a decision by a link.
+
 .. dec:: A decision decided in two pull requests
    :id: DEC_PR_TWICE
    :dec_status: proposed

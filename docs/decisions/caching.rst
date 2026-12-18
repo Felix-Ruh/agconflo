@@ -10,6 +10,7 @@ undone, on the evidence in ``evidence/caching``.
    :id: DEC_CACHE_MARKED_BEFORE_A_CONTINUATION
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_78
    :supersedes: DEC_PREFIX_STORE
    :supported_by: EVD_GENAI_CACHE_MARKS_BY_ADAPTER, EVD_CACHE_MARK_ON_A_TOOL_RESULT, EVD_ANTHROPIC_CACHE_RULES, EVD_REPEATED_PREFIX_SERVED_FROM_CACHE
    :statement: Agconflo shall mark for the provider's cache the last message of a model call that offers node types to call and the last message of the call it continues, and mark no other message.
@@ -92,6 +93,7 @@ undone, on the evidence in ``evidence/caching``.
    :id: DEC_CACHE_MARKS_THROUGH_GENAI
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_78
    :supported_by: EVD_GENAI_CACHE_MARKS_BY_ADAPTER, EVD_GENAI_TWO_FORMATS_EXACT
    :statement: Agconflo shall set a cache mark through genai's message options rather than write any part of a request's body itself.
 

@@ -23,6 +23,7 @@ decided when it is wanted.
    :id: DEC_BEHAVIOUR_IN_LUA
    :dec_status: accepted
    :decided_on: 2026-09-23
+   :decided_in: PR_20
    :supported_by: EVD_LUAU_SANDBOX_EXPOSES, EVD_LUAU_BUILD_COST, EVD_LUA_FRESH_STATE_COST
    :statement: Agconflo shall run node behaviour as scripts in Lua 5.5.
 
@@ -51,6 +52,7 @@ decided when it is wanted.
    :id: DEC_BEHAVIOUR_OWN_CRATE
    :dec_status: accepted
    :decided_on: 2026-09-23
+   :decided_in: PR_20
    :statement: Agconflo shall run node behaviour in a crate of its own rather than in agconflo-core.
 
    A judgement, and the argument is the one ``DEC_RUN_IS_DRIVEN`` already made:
@@ -69,6 +71,7 @@ decided when it is wanted.
    :id: DEC_STATE_PER_ACTIVATION
    :dec_status: accepted
    :decided_on: 2026-09-23
+   :decided_in: PR_20
    :supported_by: EVD_LUA_SHARED_STATE_LEAKS, EVD_LUA_FRESH_STATE_COST
    :statement: Agconflo shall run each activation's script in a Lua state created for that activation alone.
 
@@ -90,6 +93,7 @@ decided when it is wanted.
    :id: DEC_ENVIRONMENT_BY_NAME
    :dec_status: accepted
    :decided_on: 2026-09-23
+   :decided_in: PR_20
    :supported_by: EVD_LUA_DEFAULT_STATE_EXPOSES, EVD_LUA_PCALL_SWALLOWS_LIMITS, EVD_LUA_RANDOM_PER_PROCESS, EVD_LUA_ORDER_PER_PROCESS
    :statement: Agconflo shall build a script's environment from named libraries, leaving out every function that reads outside the activation or catches an error.
 
@@ -128,6 +132,7 @@ decided when it is wanted.
    :id: DEC_SCRIPTS_FROM_CALLER
    :dec_status: accepted
    :decided_on: 2026-09-23
+   :decided_in: PR_20
    :statement: Agconflo shall take each node type's script as text from the caller starting a run rather than reading it from a file or from a node type document.
 
    Which documents are read is already the caller's to say
@@ -153,6 +158,7 @@ decided when it is wanted.
    :id: DEC_SCRIPT_IS_THE_BODY
    :dec_status: accepted
    :decided_on: 2026-09-23
+   :decided_in: PR_20
    :supported_by: EVD_LUA_CHUNK_TAKES_ARGUMENTS, EVD_LUA_COMPILES_WITHOUT_RUNNING
    :statement: Agconflo shall run a script as the body of its node's behaviour, passing the activation's inputs and the host functions as its arguments.
 
@@ -172,6 +178,7 @@ decided when it is wanted.
    :id: DEC_LIMITS_NOT_TIME
    :dec_status: accepted
    :decided_on: 2026-09-23
+   :decided_in: PR_20
    :supported_by: EVD_LUA_LIMITS_STOP
    :statement: Agconflo shall limit a script by the instructions it executes and the memory it allocates rather than by elapsed time.
 
@@ -195,6 +202,7 @@ decided when it is wanted.
    :id: DEC_HOST_FUNCTIONS_CONTEXT_API
    :dec_status: accepted
    :decided_on: 2026-09-23
+   :decided_in: PR_20
    :statement: Agconflo shall give a script the context API as its only host functions.
 
    A judgement. What a script is given is what a node can do, and the smallest
@@ -215,6 +223,7 @@ decided when it is wanted.
    :id: DEC_COROUTINES_CLOSED_AFTER_HOST
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_39
    :supported_by: EVD_MLUA_ASYNC_LOADS_COROUTINE
    :statement: Agconflo shall remove the coroutine library from a script's environment after the host functions for its activation are made.
 
@@ -235,6 +244,7 @@ decided when it is wanted.
    :id: DEC_NO_PRINT_OR_COLLECTOR
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_39
    :supported_by: EVD_LUA_DEFAULT_STATE_EXPOSES
    :statement: Agconflo shall leave print and collectgarbage out of a script's environment.
 

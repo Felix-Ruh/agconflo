@@ -10,6 +10,7 @@ is, and reached from a script by its name.
    :id: DEC_MODULES_REQUIRED_BY_NAME
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_79
    :statement: Agconflo shall give a script a require function that runs the module supplied with the run under the name it is given once in the activation and returns what that module returned.
 
    A module is Lua text supplied with the run under a name, as a script is
@@ -56,6 +57,7 @@ is, and reached from a script by its name.
    :id: DEC_MODULES_CHECKED_BEFORE_A_RUN
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_79
    :statement: Agconflo shall refuse to start a run supplied with a module that does not compile or with two modules under one name.
 
    What a script requires is decided as it runs - a name is a string, and a
