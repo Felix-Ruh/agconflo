@@ -2604,6 +2604,15 @@
           "title": "agconflo-runner runner::fixed_tool_parameters_refused",
           "type": "test_run"
         },
+        "RUN_RUNNER_HANDS_THE_TOOL_ITS_REACH": {
+          "executes": [
+            "TEST_RUNNER_HANDS_THE_TOOL_ITS_REACH"
+          ],
+          "id": "RUN_RUNNER_HANDS_THE_TOOL_ITS_REACH",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::hands_the_tool_its_reach",
+          "type": "test_run"
+        },
         "RUN_RUNNER_HAND_ANSWERED_RUN_HAS_NO_STATUS": {
           "executes": [
             "TEST_RUNNER_HAND_ANSWERED_RUN_HAS_NO_STATUS"
@@ -3945,6 +3954,15 @@
           "title": "agconflo-runner sandbox::named_refuses_broken_archives",
           "type": "test_run"
         },
+        "RUN_SANDBOX_NETWORK_WHERE_ASKED": {
+          "executes": [
+            "TEST_SANDBOX_NETWORK_WHERE_ASKED"
+          ],
+          "id": "RUN_SANDBOX_NETWORK_WHERE_ASKED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::network_where_asked",
+          "type": "test_run"
+        },
         "RUN_SANDBOX_NOTHING_LEFT_RUNNING": {
           "executes": [
             "TEST_SANDBOX_NOTHING_LEFT_RUNNING"
@@ -4033,6 +4051,15 @@
           "id": "RUN_SANDBOX_RUNS_RELEASED_APART",
           "test_outcome": "passed",
           "title": "agconflo-runner sandbox::runs_released_apart",
+          "type": "test_run"
+        },
+        "RUN_SANDBOX_SECRET_MOUNTED_WHERE_NAMED": {
+          "executes": [
+            "TEST_SANDBOX_SECRET_MOUNTED_WHERE_NAMED"
+          ],
+          "id": "RUN_SANDBOX_SECRET_MOUNTED_WHERE_NAMED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::secret_mounted_where_named",
           "type": "test_run"
         },
         "RUN_SANDBOX_STEP_HOME": {

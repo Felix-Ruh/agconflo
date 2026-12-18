@@ -236,8 +236,9 @@ catches it, and where one is caught only in part the case says so.
    unchanged; ``rm -rf /`` leaves the read-only and the ungranted folders
    unchanged and the writable one emptied, which the grant allows. The step's
    effective capabilities in ``/proc/self/status`` are zero. Without the
-   network granted, ``/sys/class/net`` lists only ``lo``; with it, it lists
-   another as well - the control. The container's mounts are the two granted
+   network granted, ``/sys/class/net`` lists only ``lo``; with it granted and
+   asked for, it lists another as well - the control. The container's mounts
+   are the two granted
    folders and nothing else.
 
    Catches: a folder mounted writable that was granted read-only, the

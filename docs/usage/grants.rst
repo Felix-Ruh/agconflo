@@ -17,7 +17,10 @@ grant.
    place in it, ``project/src/main.c``, and a command runs in ``/work``.
    ``trust`` names the certificates of a proxy that intercepts TLS.
    ``[secrets]`` names each secret a tool may be given and its file, kept
-   outside any repository; the file must be one the caller can read.
+   outside any repository; the file must be one the caller can read, and is
+   mounted read-only at ``/run/secrets/<name>`` in the containers of the
+   tools naming it (``USE_MANIFEST_TOOLS``). ``network = true`` lets the
+   tools that ask for it reach the network, and no other tool.
    ``proxy`` and ``hosts``, beside ``network = true`` only, say how a step
    reaches out where the machine's only way is a proxy, as in dsh.
 

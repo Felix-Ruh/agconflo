@@ -548,17 +548,20 @@ image each step was asked in. No case reaches the network or a provider.
    Catches: an engine named as another container is, and refused for its
    name (found in review: ``build``'s engine took ``build-engine``'s name).
 
-.. test_case:: Where the network is granted the container reaches it and its engine does not
+.. test_case:: Where the network is granted and asked for the container reaches it and its engine does not
    :id: TEST_SANDBOX_ENGINE_OFF_THE_BRIDGE
    :verifies: CREQ_SANDBOX_ENGINE_BESIDE
    :test_kind: positive
    :coverage: partial
 
-   With Docker: under grants of the network and an engine, a step's
-   ``docker version`` answers through the engine, its container is on the
-   bridge and the run's network, and the engine on the run's network alone.
+   With Docker: under grants of the network and an engine, a step whose tool
+   asks for the network has ``docker version`` answer through the engine, its
+   container on the bridge and the run's network, and the engine on the
+   run's network alone. A container of the same run asking for none is on
+   its engine's network alone.
 
-   Catches: the engine on the bridge; a granted network lost to the engine's.
+   Catches: the engine on the bridge; a granted network lost to the engine's;
+   a container asking for none joined to the bridge.
 
 .. test_case:: An engine is removed with its network and volume, and a killed run's before the first
    :id: TEST_SANDBOX_ENGINE_REMOVED
@@ -810,3 +813,45 @@ image each step was asked in. No case reaches the network or a provider.
 
    Catches: a model handed the key through a tool beside the one using it;
    an invoked workflow's calls left unchecked.
+
+.. test_case:: A tool's step is handed the secrets its tool names and whether it asks for the network
+   :id: TEST_RUNNER_HANDS_THE_TOOL_ITS_REACH
+   :verifies: CREQ_RUNNER_HANDS_THE_TOOL_ITS_REACH
+   :test_kind: positive
+   :coverage: full
+
+   Against the stand-in for the sandbox: a read tool naming nothing is
+   handed no secret and no network, and a run tool naming ``github`` and
+   asking for the network is handed both.
+
+   Catches: the tool's entry read and never handed on.
+
+.. test_case:: A secret is mounted read-only in the container naming it and in no other
+   :id: TEST_SANDBOX_SECRET_MOUNTED_WHERE_NAMED
+   :verifies: CREQ_SANDBOX_MOUNTS_NAMED_SECRETS
+   :test_kind: error_path
+   :coverage: full
+
+   With Docker, a dummy key of mode 600 granted as ``github``: the container
+   naming it reads it at ``/run/secrets/github`` and cannot write it; another
+   container of the run, the shared one, and the container of the same name
+   in another run have none there. ``docker inspect`` of the first names the
+   path and holds no byte of the key. A secret the grants do not give is the
+   engine's failure, naming it.
+
+   Catches: the key in a container whose tools do not name it; the key in
+   another run; the key written; its value in how the container was made.
+
+.. test_case:: A container gets the network only where it asks and the grants grant it
+   :id: TEST_SANDBOX_NETWORK_WHERE_ASKED
+   :verifies: CREQ_SANDBOX_NETWORK_WHERE_ASKED
+   :test_kind: error_path
+   :coverage: partial
+
+   With Docker, under grants of the network: a container asking lists an
+   interface beside ``lo``, and one of the same run asking for none lists
+   ``lo`` alone. Under grants of none, a container asking lists ``lo`` alone.
+   ``TEST_SANDBOX_ENGINE_OFF_THE_BRIDGE`` covers a container with an engine.
+
+   Catches: the grants' network in every container; a container asking
+   given the network the grants do not grant.

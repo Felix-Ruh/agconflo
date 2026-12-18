@@ -868,3 +868,51 @@ end are ``ARCH_TOOL_SECRETS``' and ``ARCH_TOOL_NETWORK_ASKED``'.
      handing a model the file.
    - **An invoked workflow left unchecked**, and a model three levels down
      offered the key.
+
+.. comp_req:: A tool's step is handed the secrets its tool names and whether it asks for the network
+   :id: CREQ_RUNNER_HANDS_THE_TOOL_ITS_REACH
+   :derived_from: FEAT_TOOL_SECRET_OF_ITS_OWN, FEAT_TOOL_NETWORK_ASKED
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When the runner has a tool's step performed, Runner shall hand the sandbox the secrets that tool names and whether it asks for the network, with the container and the folders' views.
+
+   Failure modes:
+
+   - **Nothing handed**, and every container made with no secret and no
+     network whatever its tools ask.
+
+.. comp_req:: A container holds the granted secrets its tools name, read-only, and no other
+   :id: CREQ_SANDBOX_MOUNTS_NAMED_SECRETS
+   :derived_from: FEAT_TOOL_SECRET_OF_ITS_OWN
+   :allocated_to: COMP_SANDBOX
+   :ears_pattern: event
+   :statement: When a container is made for a step, Sandbox shall mount each granted secret the step names read-only at /run/secrets/<name> in it and mount no other secret.
+
+   ``DEC_TOOL_SECRET_AS_A_MOUNTED_FILE``: the file is bound as the trust file
+   is, outside ``/work``; the sandbox hands Docker its path and never reads
+   it. A secret the grants do not give, which the runner refuses before any
+   step, is the engine's failure here.
+
+   Failure modes:
+
+   - **Every granted secret in every container**, and a model's experiment
+     reading the app's key.
+   - **The file mounted writable**, and a step overwriting the key.
+
+.. comp_req:: A container gets the network only where its tools ask for it and the grants grant it
+   :id: CREQ_SANDBOX_NETWORK_WHERE_ASKED
+   :derived_from: FEAT_TOOL_NETWORK_ASKED
+   :allocated_to: COMP_SANDBOX
+   :ears_pattern: event
+   :statement: When a container is made for a step, Sandbox shall give it the bridge network, and join its Docker engine's container to it, only where the grants grant the network and the step asks for it.
+
+   ``DEC_NETWORK_ASKED_BY_THE_TOOL``. ``CREQ_SANDBOX_LOCKED_DOWN`` still holds:
+   no network unless granted. The proxy and the hosts still reach every
+   container (``CREQ_SANDBOX_STEPS_REACH_AS_GRANTED``); offline they reach
+   nothing.
+
+   Failure modes:
+
+   - **The grants' network given to every container**, and the commands a
+     model makes up fetching what they like.
+   - **A step asking given the network the grants do not grant.**

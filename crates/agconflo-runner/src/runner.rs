@@ -1072,12 +1072,15 @@ impl<'p> Tree<'p> {
                     let Some(Prepared { container, image }) = prepared.as_deref_mut() else {
                         break Reached::here(level, outcome);
                     };
+                    // @A tool's step handed its secrets and its asking for the network,IMPL_RUNNER_HANDS_REACH,impl,[CREQ_RUNNER_HANDS_THE_TOOL_ITS_REACH],[DEC_TOOL_SECRET_GRANTED_AND_NAMED, DEC_NETWORK_ASKED_BY_THE_TOOL]
                     let environment = Environment::new(
                         &tool.container,
                         tool.image.as_deref().unwrap_or(image.as_str()),
                         level.record,
                     )
-                    .seeing(&tool.folders);
+                    .seeing(&tool.folders)
+                    .holding(&tool.secrets)
+                    .online(tool.network);
                     let performed = match &tool.fixed {
                         Some(fixed) => {
                             perform_fixed(fixed, environment, activation.inputs(), container)
@@ -3790,6 +3793,41 @@ fn refuses_ungranted_secret() {
         &brief("x"),
         |_, _| echoing(),
     )));
+}
+
+#[cfg(test)]
+#[test]
+fn hands_the_tool_its_reach() {
+    let scratch = Scratch::new("hands_the_tool_its_reach");
+    let grants = granting_secret(&scratch);
+    let manifest = tooled(
+        &scratch,
+        TOOL_FLOW,
+        &["review"],
+        &[
+            ("fetch", "read"),
+            (
+                "exec",
+                "{ action = \"run\", container = \"gh\", secrets = [\"github\"], network = true }",
+            ),
+        ],
+        "",
+    );
+    let stand_in = echoing();
+    awaiting(runtime().block_on(start_in(
+        Sources {
+            manifest: &manifest,
+            models: None,
+            grants: Some(&grants),
+        },
+        &scratch.path("run.toml"),
+        &brief("x"),
+        |_, _| stand_in.clone(),
+    )));
+    assert_eq!(
+        stand_in.reaches(),
+        [(Vec::new(), false), (vec!["github".to_owned()], true)]
+    );
 }
 
 #[cfg(test)]
