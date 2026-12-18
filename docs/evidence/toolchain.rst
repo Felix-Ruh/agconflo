@@ -786,3 +786,23 @@ against.
    Recorded in ``docs-selftest/ubproject.toml`` from ``ff9f83b`` and moved
    here on 2026-12-13; ``ubc config`` then reported no external source, and
    removing the empty list turned every fixture red.
+
+.. evd:: The runner's Docker tests take 10 to 18 s under load, two were killed at 20 s
+   :id: EVD_DOCKER_TESTS_NEAR_THE_LIMIT
+   :concerns: TOOL_NEXTEST, TOOL_DOCKER
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :observation: Ten runs of agconflo-runner's tests beside a run of the issue workflow: sandbox::engines_named_apart took 13.3 to 18.1 s, copy_view 10.5 to 13.1 s; once two were killed at 20 s, as engines_named_apart was in a commit hook's run.
+
+   On the development machine, the issue workflow running its stages beside
+   the tests. ``performer::text_kept_exactly``, killed at 20 s on CI once
+   (Felix-Ruh/agconflo-issues#14), took 2.8 to 5.8 s. The round with the two
+   kills ran alongside a commit hook's whole run, which killed
+   ``sandbox::engines_named_apart`` at 20 s itself; that hook's next run
+   passed, its slowest tests ``engines_named_apart`` at 15.8 s and, of
+   ``agconflo-cli``, ``command::killed_tool_step_performed_alone`` at 10.6
+   s. Of the crates' tests only those of ``agconflo-runner`` and
+   ``agconflo-cli`` start containers. ``.config/nextest.toml`` says the
+   slowest test takes under a second; the tests starting containers and
+   engines take seconds to tens of seconds, by how loaded the machine's
+   Docker is.

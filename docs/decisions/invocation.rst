@@ -331,3 +331,23 @@ budget as the valve against recursion.
    counts for a failed invocation (``EVD_FAILED_RUN_RECORDS_REMEASURED``). A
    reader of records for cost, or a person asking the record alone whether a
    run failed, is what would reopen it.
+
+.. dec:: An invoked workflow is named in a failure by the file its manifest is
+   :id: DEC_INVOKED_NAMED_BY_ITS_FILE
+   :dec_status: proposed
+   :decided_on: 2026-12-18
+   :decided_in: PR_144
+   :supported_by: EVD_NESTED_FAILURE_NAMES_PATHS_AS_WRITTEN
+   :statement: Agconflo shall name an invoked workflow in the failure it hands its invoking step by the file its manifest resolves to.
+
+   The file is the one ``agconflo check`` names and every manifest naming the
+   workflow shares, so each name of a failure passed up through several
+   invocations reads alike from wherever the run was started.
+
+   Lost: the path as the naming manifest writes it, as today, each relative
+   to another folder (``EVD_NESTED_FAILURE_NAMES_PATHS_AS_WRITTEN``); that
+   path joined to the naming manifest's folder, which reads from the start
+   folder but carries a ``..`` for each level climbed; and the instance's
+   path from the top, the form ``agconflo answer --instance`` takes, which
+   says where in the run but not which file to open, and could be added
+   beside the file later.

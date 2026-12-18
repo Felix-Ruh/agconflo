@@ -159,3 +159,16 @@ development workflow's stage first ran invoked as a node.
    by replaying the records as the runner now does for a failed item
    (``CREQ_RUNNER_HANDS_ON_THE_BUDGET``); no record is read for what a run
    cost.
+
+.. evd:: A failure through nested invoked workflows names each relative to another folder
+   :id: EVD_NESTED_FAILURE_NAMES_PATHS_AS_WRITTEN
+   :evd_kind: measurement
+   :observed_on: 2026-12-17
+   :observation: A script failing three invoked workflows deep was reported naming ../eachf/manifest.toml, relative to the top workflow's folder, and ../retryf/manifest.toml, relative to eachf's; agconflo check named the same manifests by absolute paths.
+
+   Measured on ``c026ca7`` with a probe calling no model
+   (Felix-Ruh/agconflo-issues#28). ``runner.rs`` writes an invoked
+   workflow's ending into the invoking step's failure with
+   ``invoked.manifest``, the path as the naming manifest writes it, though
+   the ``Invoked`` it reads also holds ``path``, the file the manifest
+   resolves to, which every manifest naming it shares.
