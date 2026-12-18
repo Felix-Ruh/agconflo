@@ -672,3 +672,21 @@ what the engine refused, and how the model's server can be set for it.
    ``scripts/change-records.sh`` refused the reworded requirement, which no
    change record named: the commit hook would have refused it, and the
    graph check the nodes answered with did not run that script.
+
+.. evd:: A fixture run's planned negative test failed on the code before the change
+   :id: EVD_TEST_KINDS_ON_A_FIXTURE
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE
+   :observation: Of the three negative tests a wrap fixture run planned, one failed on the code before the change, a catching test the run never ran there; none of its nine planned tests fed an empty text or a width of 0.
+
+   The run of ``EVD_TRY_NODE_ON_A_FIXTURE``: its plan named three positive,
+   three catching and three negative tests. Its final tests were run, in the
+   tool image, against ``wrap`` as it stood at the fixture's base: 8 of the
+   17 failed. Of the negative ones, meant to pass before the change as after
+   it, ``two_words_that_overflow_only_with_the_space_are_broken`` failed,
+   asserting the very case the change put right; the other two passed. The
+   three catching tests failed there, as they should, but the run had shown
+   none of them failing, nor any negative one passing. The planned tests were
+   all cases of ordinary text, none an input the function takes apart from
+   it.

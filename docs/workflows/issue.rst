@@ -227,6 +227,34 @@ the local model, its stopgaps, and the flaws its runs have shown.
    later edit touched the same lines, and the tests meant to catch the defect
    are never run on the unfixed code when they are written.
 
+.. flaw:: No test is asked for a failure mode the change adds or alters
+   :id: FLAW_NO_ERROR_PATH_TEST
+   :flaw_status: open
+   :seen_in: EVD_TEST_KINDS_ON_A_FIXTURE
+   :concerns: WORKFLOW_ISSUE
+
+   The plan asks for positive, catching and negative tests, the negative
+   being what must stay as it is beside the change. ``RULE_THREE_KINDS_OF_TEST``
+   asks for error-path tests as well, which nothing asks of the plan: the
+   refusals, limits and odd inputs the change adds or alters go untested
+   unless a negative test happens on one. Found on 2026-12-18, answering the
+   maintainer's question whether the flow makes sure of revert proofs and
+   of tests of the error behaviour; the maintainer's words on recording it:
+   "yes, but similar gaps probably exist because the workflow still isn't as
+   broken down as it could be. But that's for the rewrite".
+
+.. flaw:: No negative test is shown to pass without the change
+   :id: FLAW_NO_NEGATIVE_TEST_SHOWN_TO_PASS_BEFORE
+   :flaw_status: open
+   :seen_in: EVD_TEST_KINDS_ON_A_FIXTURE
+   :concerns: WORKFLOW_ISSUE
+
+   A negative test is to pass before the change as after it, which no step
+   runs: it is checked only on the changed code, so a catching test filed as
+   negative passes for one, as one did on a fixture. The counterpart of
+   ``FLAW_NO_TEST_SHOWN_TO_FAIL_WITHOUT_THE_CHANGE``, and for the rewrite
+   with it, in the maintainer's words above.
+
 .. flaw:: A verdict can contradict its own observation
    :id: FLAW_VERDICT_CONTRADICTS_ITS_OBSERVATION
    :flaw_status: open
