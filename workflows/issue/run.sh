@@ -41,7 +41,8 @@ agconflo=${agconflo:-$here/../../target/debug/agconflo}
 
 # The profile says how this project is built and checked; WORKFLOW_ISSUE names what it sets.
 IMAGE="" BUILD="" GATE="" NOTES="" CACHE="" STEP_SECONDS=600
-NETWORK=false HOSTS="" COPY="" ORIGIN="" ENGINE="" ENGINE_IMAGES="" GRAPH="" GRAPH_FILES=""
+NETWORK=false HOSTS="" COPY="" ORIGIN="" ENGINE="" ENGINE_IMAGES="" GRAPH="" GRAPH_FILES="" GRAPH_CHECK=""
+GRAPH_KEPT="" GRAPH_STATUS=""
 profile_dir=$(cd "$(dirname "$profile")" && pwd)
 # shellcheck disable=SC1090
 . "$profile"
@@ -270,6 +271,7 @@ git clone -q --no-hardlinks "$project" "$work" || exit 1
 [ -n "$base" ] || base=$(git -C "$project" rev-parse HEAD)
 git_w checkout -q -b issue/work "$base" || exit 1
 base=$(git_w rev-parse HEAD)
+git_w update-ref refs/issue/base "$base" || exit 1
 [ -z "$ORIGIN" ] || git_w remote set-url origin "$ORIGIN" || exit 1
 for file in $COPY; do
   mkdir -p "$work/$(dirname "$file")" && cp -p "$project/$file" "$work/$file" ||
@@ -281,7 +283,7 @@ write_grants "$grants"
 # The stages as this run runs them, with the profile's graph node (DEC_ISSUE_WORKFLOW_GRAPH_NODE) and its
 # folder refused (DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED), checked first.
 wf=$out/workflow
-sh "$here/compose.sh" "$wf" "$GRAPH" "$GRAPH_FILES" || { echo "run.sh: the stages could not be composed for this profile" >&2; exit 2; }
+sh "$here/compose.sh" "$wf" "$GRAPH" "$GRAPH_FILES" "$GRAPH_CHECK" "$GRAPH_KEPT" "$GRAPH_STATUS" || { echo "run.sh: the stages could not be composed for this profile" >&2; exit 2; }
 for checked in understand run check plan edit suspect message; do
   "$agconflo" check "$wf/stages/$checked/manifest.toml" --grants "$grants" > "$out/out/check-$checked.txt" 2>&1 ||
     { echo "run.sh: the $checked stage would be refused: $(cat "$out/out/check-$checked.txt")" >&2; exit 2; }
@@ -331,11 +333,15 @@ stage plan plan "$grants" task "$out/args/task.txt" facts "$out/out/understand.t
   cat "$out/args/notes.txt"
 } > "$out/args/about-build.txt"
 
+# A code edit's check: the build, then the graph's own where the profile names one (DEC_ISSUE_WORKFLOW_NEED_NODES).
+build_check=$BUILD
+[ -z "$GRAPH_FILES" ] || build_check="( $BUILD ) && ( $GRAPH_CHECK )"
+
 n=0
 items "$out/out/plan.txt" CHANGES > "$out/args/changes.txt"
 while IFS= read -r change <&3; do
   n=$((n + 1))
-  make_edit "change-$n" code "$change" "$out/args/about-build.txt" "$BUILD"
+  make_edit "change-$n" code "$change" "$out/args/about-build.txt" "$build_check"
 done 3< "$out/args/changes.txt"
 [ "$made" -gt 0 ] || finish 5 "none of the planned edits could be made"
 

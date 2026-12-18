@@ -15,6 +15,7 @@ ask = "../../lib/ask.lua"
 blocks = "../../lib/blocks.lua"
 edit = "../../lib/edit.lua"
 hidden = "../../lib/hidden.lua"
+changing = "../../lib/changing.lua"
 offered = "../../lib/offered.lua"
 attempts = "attempts.lua"
 

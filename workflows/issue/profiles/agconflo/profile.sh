@@ -15,3 +15,6 @@ ENGINE="docker@sha256:4dda1d83098d4c558ba4699e172b396c85b8c1f93e2f7bd8ad58ab266d
 ENGINE_IMAGES="alpine@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6 python@sha256:cea0e6040540fb2b965b6e7fb5ffa00871e632eef63719f0ea54bca189ce14a6 $ENGINE"
 GRAPH='cd project && tools/ubc query cypher --project docs --strict --no-cache "$1"'
 GRAPH_FILES=docs
+GRAPH_CHECK='cd project && tools/ubc format --preview docs > /dev/null 2>&1; cd docs && ../tools/ubc check --deny warning > /tmp/graph-check.txt 2>&1; s=$?; grep -v "^Building index\|^Processing" /tmp/graph-check.txt | tail -n 40; cd .. && sh scripts/cypher-gates.sh > /tmp/graph-gates.txt 2>&1 || s=1; grep -v "^cypher-gates: ok " /tmp/graph-gates.txt | tail -n 10; exit $s'
+GRAPH_KEPT="stkh_req dec evd test_run rule activity pull_request"
+GRAPH_STATUS="dec_status"

@@ -937,12 +937,15 @@ elsewhere, and none of these changes them.
    :concerns: WORKFLOW_ISSUE
    :statement: A need node of the issue workflow shall answer with the diff of the document it changed and the output of the graph check its profile names.
 
-   The profile names the check in ``GRAPH_CHECK``: for Agconflo, the changed
-   document formatted with ``ubc format``, then ``ubc check --deny
-   warning`` and the Cypher gates, under a second together on this machine
-   (``EVD_GRAPH_CHECKS_TIMED``). A change the check fails is kept, since a
-   need just inserted fails it until the other nodes fill it; the model
-   reads the failure in the answer and goes on.
+   The profile names the check in ``GRAPH_CHECK``: for Agconflo, the graph's
+   documents formatted with ``ubc format``, which leaves every one but a
+   changed one as it was, then ``ubc check --deny warning`` and the Cypher
+   gates, under a second together on this machine
+   (``EVD_GRAPH_CHECKS_TIMED``). The answer is what the tool said, with the
+   need as it now stands, the check's output and status, and the diff of the
+   graph's documents since the last commit. A change the check fails is
+   kept, since a need just inserted fails it until the other nodes fill it;
+   the model reads the failure in the answer and goes on.
 
    Lost: rolling back a change its check fails, under which an insert could
    never stand; and no check, under which a fault shows only at the

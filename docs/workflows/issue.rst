@@ -96,7 +96,15 @@ the local model, its stopgaps, and the flaws its runs have shown.
    project's requirements graph (``DEC_ISSUE_WORKFLOW_GRAPH_NODE``), with
    ``GRAPH_FILES``, the folder at the project's top holding that graph's
    documents, which ``read``, ``search`` and ``list`` then refuse and leave
-   out of the whole project (``DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED``); a
+   out of the whole project (``DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED``) and
+   the edit step changes through ``need_set``, ``need_insert``, ``need_link``
+   and ``need_delete`` (``DEC_ISSUE_WORKFLOW_NEED_NODES``), answering
+   ``NONE`` when no file changes; with it ``GRAPH_CHECK``, a command run in
+   ``/work`` after each of them and after a code edit's ``BUILD``
+   (``DEC_NEED_NODES_ANSWER_WITH_THE_CHECK``), and ``GRAPH_KEPT`` and
+   ``GRAPH_STATUS``, the types whose needs that stood at the run's start,
+   ``refs/issue/base`` in the clone, take only new links and the fields
+   still set on them (``DEC_NEED_NODES_GUARD_WHAT_STOOD``); a
    stage that cannot be composed or checked for the profile ends the run
    with status 2 before anything runs. ``--gate`` runs only the checks on
    the untouched clone, exiting 0 or 4, and needs no task.

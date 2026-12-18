@@ -1,18 +1,26 @@
 #!/bin/sh
-# Copy the stages and lib into OUT, given GRAPH offering every looking step a graph node running it,
-# and given FILES the looking nodes refusing that folder (DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED).
-# Usage: sh compose.sh OUT [GRAPH [FILES]]; DEC_ISSUE_WORKFLOW_GRAPH_NODE says the rest.
+# Copy the stages and lib into OUT, given GRAPH offering every looking step a graph node running it, and
+# given FILES and CHECK the looking nodes refusing that folder and the edit step changing it through nodes.
+# Usage: sh compose.sh OUT [GRAPH [FILES CHECK KEPT STATUS]]; DEC_ISSUE_WORKFLOW_GRAPH_NODE says the rest.
 
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
-[ $# -ge 1 ] || { echo "usage: sh compose.sh OUT [GRAPH [FILES]]" >&2; exit 2; }
-into=$1 graph=${2:-} files=${3:-}
+[ $# -ge 1 ] || { echo "usage: sh compose.sh OUT [GRAPH [FILES CHECK KEPT STATUS]]" >&2; exit 2; }
+into=$1 graph=${2:-} files=${3:-} check=${4:-} kept=${5:-} status=${6:-}
 [ -e "$into" ] && { echo "compose.sh: $into exists already" >&2; exit 2; }
 if [ -n "$files" ]; then
   [ -n "$graph" ] || { echo "compose.sh: the graph's folder $files is named without a command asking the graph" >&2; exit 2; }
   case $files in
     . | .. | *[!A-Za-z0-9._-]*) echo "compose.sh: the graph's folder is one folder at the project's top, not $files" >&2; exit 2 ;;
+  esac
+  [ -n "$check" ] || { echo "compose.sh: the graph's folder $files is named without a command checking the graph" >&2; exit 2; }
+  case $check in
+    *"
+"* | *"'''"*) echo "compose.sh: the graph's check holds a line end or three single quotes" >&2; exit 2 ;;
+  esac
+  case "$kept $status" in
+    *[!a-z_\ ]*) echo "compose.sh: the kept types and status fields are words of a-z and _, not $kept / $status" >&2; exit 2 ;;
   esac
 fi
 mkdir -p "$into" && cp -R "$here/stages" "$here/lib" "$into/" || exit 2
@@ -39,3 +47,19 @@ for stage in understand plan check edit; do
   [ "$found" = 3 ] || { echo "compose.sh: the $stage stage's looking nodes cannot be given the graph's folder" >&2; exit 2; }
   sed -i 's/^\(\(read\|search\|list\) = .*\)hidden=""/\1hidden="'"$files"'"/' "$manifest" || exit 2
 done
+[ -n "$files" ] || exit 0
+
+# The edit step's need nodes (DEC_ISSUE_WORKFLOW_NEED_NODES), their commands filled in from the profile.
+edit=$into/stages/edit
+nodes='"need_set", "need_insert", "need_link", "need_delete"'
+found=$(grep -c '^calls = \["read", "search", "list", "graph"\]$' "$edit/flow.toml")
+[ "$found" = 1 ] || { echo "compose.sh: the edit stage has no one edit step to offer the need nodes" >&2; exit 2; }
+sed -i 's/^calls = \["read", "search", "list", "graph"\]$/calls = ["read", "search", "list", "graph", '"$nodes"']/' "$edit/flow.toml" || exit 2
+cat "$here/lib/need-types.toml" >> "$edit/types.toml" || exit 2
+FILES=$files CHECK=$check KEPT=$kept STATUS=$status awk '{
+  gsub(/@FILES@/, ENVIRON["FILES"]); gsub(/@KEPT@/, ENVIRON["KEPT"]); gsub(/@STATUS@/, ENVIRON["STATUS"])
+  line = $0; out = ""
+  while ((at = index(line, "@CHECK@")) > 0) { out = out substr(line, 1, at - 1) ENVIRON["CHECK"]; line = substr(line, at + 7) }
+  print out line
+}' "$here/lib/need-tools.toml" >> "$edit/manifest.toml" || exit 2
+echo "return { $nodes }" > "$into/lib/changing.lua" || exit 2
