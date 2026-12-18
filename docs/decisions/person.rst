@@ -212,7 +212,7 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
 
 .. dec:: A run started for it takes a person's answer from standard input and goes on in the same process
    :id: DEC_PERSON_ANSWERED_FROM_STANDARD_INPUT
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_148
    :supported_by: EVD_HELD_RUN_LOSES_ITS_COPY, EVD_TOOL_STEP_TAKES_NO_CALLER_INPUT
@@ -249,9 +249,12 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
      each step**: the runner lets the sandbox go between the two, and the
      copies with it.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_148``:
+   "ok, pls build with your recommendations."
+
 .. dec:: A person's step is asked on standard error and its answer ends at a line holding only a dot
    :id: DEC_ANSWER_ENDS_AT_A_DOT
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_148
    :supported_by: EVD_PIPE_ANSWERED_MID_RUN
@@ -282,9 +285,12 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
    - **The end of input ending the answer**: the run could ask nothing
      more.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_148``:
+   "ok, pls build with your recommendations."
+
 .. dec:: A run whose standard input ends before an answer is held as a run awaiting a person
    :id: DEC_UNANSWERED_STEP_HOLDS_THE_RUN
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_148
    :statement: Agconflo shall hold a run whose standard input ends before a whole answer as it holds one awaiting a person, printing the step to standard output and exiting 3, and keep nothing of the part read.
@@ -302,3 +308,6 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
      for a caller that only left.
    - **Waiting on**: an input that has ended brings no answer, and the
      process would never end.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_148``:
+   "ok, pls build with your recommendations."
