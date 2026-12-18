@@ -19,7 +19,7 @@ the grants reader, the sandbox and the runner, and the last three
 ``ARCH_TOOL_REACH``'s. Those of a folder seen otherwise than granted are
 ``ARCH_TOOL_FOLDERS``', and those of a copy ``ARCH_TOOL_FOLDER_COPIES``',
 each beside the requirement of its component that it narrows. Those at the
-end are ``ARCH_TOOL_SECRETS``'.
+end are ``ARCH_TOOL_SECRETS``' and ``ARCH_TOOL_NETWORK_ASKED``'.
 
 .. comp_req:: A manifest gives each tool the image and the container its entry names
    :id: CREQ_PROJECT_READS_TOOL_ENVIRONMENT
@@ -796,3 +796,40 @@ end are ``ARCH_TOOL_SECRETS``'.
      another path.
    - **A missing file or a folder accepted**, and the run failing only when
      the container is made.
+
+.. comp_req:: A manifest gives each tool the secrets it names and whether it asks for the network
+   :id: CREQ_PROJECT_READS_TOOL_SECRETS_AND_NETWORK
+   :derived_from: FEAT_TOOL_SECRET_OF_ITS_OWN, FEAT_TOOL_NETWORK_ASKED
+   :allocated_to: COMP_PROJECT_READER
+   :ears_pattern: event
+   :statement: When a manifest is read, Project reader shall give for each tool the secrets its entry names, sorted and each once, and whether it asks for the network, none and no where its entry says nothing.
+
+   ``DEC_TOOL_SECRET_GRANTED_AND_NAMED``, ``DEC_NETWORK_ASKED_BY_THE_TOOL``:
+   ``secrets`` is a list of names and ``network`` a boolean, beside the
+   tool's other keys. Sorted and each once, the secrets of two tools compare
+   as sets.
+
+   Failure modes:
+
+   - **A tool written as a string given the network**, and every tool of a
+     manifest written before this asking for it.
+   - **Secrets compared as written**, and two tools naming the same in
+     another order refused.
+
+.. comp_req:: Tools of one container asking for other secrets or network refuse the manifest
+   :id: CREQ_PROJECT_REFUSES_CONTAINER_DISAGREEING
+   :derived_from: FEAT_TOOL_SECRET_OF_ITS_OWN, FEAT_TOOL_NETWORK_ASKED
+   :allocated_to: COMP_PROJECT_READER
+   :ears_pattern: unwanted
+   :statement: If two tools running in one container name other secrets or differ in asking for the network, then Project reader shall refuse the manifest at the second tool, naming the first and the container.
+
+   A container is made once, with its mounts and its network, for all its
+   tools (``DEC_ONE_CONTAINER_PER_NAME``), as it sees the granted folders one
+   way.
+
+   Failure modes:
+
+   - **The second tool given the first one's secrets**, a tool never naming
+     the key reading it.
+   - **The second tool's asking taken**, and a tool asking for no network
+     given it, or one asking given none.

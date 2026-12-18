@@ -749,3 +749,34 @@ image each step was asked in. No case reaches the network or a provider.
    Catches: a name climbing out of ``/run/secrets``; a missing file or a
    folder accepted and failing only as the container is made. Not covered: a
    file the caller cannot read, which a test run as root could open.
+
+.. test_case:: A manifest gives each tool its secrets, sorted and each once, and whether it asks for the network
+   :id: TEST_PROJECT_READS_TOOL_SECRETS_AND_NETWORK
+   :verifies: CREQ_PROJECT_READS_TOOL_SECRETS_AND_NETWORK
+   :test_kind: positive
+   :coverage: full
+
+   A tool naming ``search``, ``github`` and ``github`` again and asking for
+   the network gives ``github`` and ``search`` and the network; a tool table
+   naming neither and a tool written as a string give none and no network.
+
+   Catches: the secrets compared as written; a tool asking for nothing
+   given the network.
+
+.. test_case:: Tools of one container asking for other secrets or network refuse the manifest at the second
+   :id: TEST_PROJECT_TOOL_SECRETS_AND_NETWORK_DIFFERING_REFUSED
+   :verifies: CREQ_PROJECT_REFUSES_CONTAINER_DISAGREEING
+   :test_kind: error_path
+   :coverage: full
+
+   In one named container, a tool naming a secret beside one naming none,
+   two naming different secrets, and one asking for the network beside one
+   asking not are each refused at the second, naming the first and what
+   differs; a tool asking for the network in the shared container is refused
+   at the first tool written as a string. Secrets written as a string or a
+   list of numbers, and the network as a string, are refused as the wrong
+   kind; the message names both tools and the container; two tools asking
+   alike are read.
+
+   Catches: a tool never naming the key mounted with it; a tool asking for
+   no network given it; the shared container forgotten.

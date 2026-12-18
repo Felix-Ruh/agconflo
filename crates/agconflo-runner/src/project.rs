@@ -355,6 +355,10 @@ pub struct Tool {
     /// Each granted folder it names by its name, with how it sees it; one it
     /// does not name it sees as granted.
     pub folders: BTreeMap<String, View>,
+    /// The secrets it names, sorted and each once.
+    pub secrets: Vec<String>,
+    /// Whether it asks for the network.
+    pub network: bool,
 }
 
 /// A run tool's command as its manifest entry fixes it, and the parameters
@@ -492,6 +496,20 @@ pub enum ProjectFault {
         /// The container they share.
         container: String,
     },
+    /// Two tools of one container name different secrets or differ in asking
+    /// for the network.
+    TwoReaches {
+        /// Where the second tool's node type is named.
+        place: Place,
+        /// The second tool's node type.
+        node_type: String,
+        /// The first tool's node type.
+        first: String,
+        /// The container they share.
+        container: String,
+        /// Whether the secrets differ; otherwise the network does.
+        secrets: bool,
+    },
     /// The manifest names one node type as performed in two ways.
     PerformedTwice {
         /// Where the node type is named the second way.
@@ -585,6 +603,21 @@ impl fmt::Display for ProjectFault {
             } => write!(
                 f,
                 "{place}: the tool {node_type} runs in the container {container} seeing the granted folders otherwise than the tool {first}; a container sees them one way, so name a container of its own for it"
+            ),
+            Self::TwoReaches {
+                place,
+                node_type,
+                first,
+                container,
+                secrets,
+            } => write!(
+                f,
+                "{place}: the tool {node_type} runs in the container {container} {} the tool {first}; a container is given its secrets and its network once for all its tools, so name a container of its own for it",
+                if *secrets {
+                    "naming other secrets than"
+                } else {
+                    "asking for the network otherwise than"
+                }
             ),
             Self::PerformedTwice {
                 place,
@@ -962,6 +995,9 @@ fn tools(manifest: &Manifest) -> Result<Vec<Tool>, ProjectFault> {
                 })?;
                 folders.insert(folder.clone(), named);
             }
+            let mut secrets = written.secrets.clone();
+            secrets.sort();
+            secrets.dedup();
             Ok(Tool {
                 node_type: written.node_type.clone(),
                 action,
@@ -973,6 +1009,8 @@ fn tools(manifest: &Manifest) -> Result<Vec<Tool>, ProjectFault> {
                     .map_or(SHARED_CONTAINER, |(container, _)| container)
                     .to_owned(),
                 folders,
+                secrets,
+                network: written.network,
             })
         })
         .collect::<Result<Vec<_>, ProjectFault>>()?;
@@ -1050,6 +1088,16 @@ fn environments(manifest: &Manifest, tools: &[Tool]) -> Result<(), ProjectFault>
                     container: tool.container.clone(),
                 });
             }
+            // @Tools of one container asking for the same secrets and network,IMPL_PROJECT_CONTAINER_REACH,impl,[CREQ_PROJECT_REFUSES_CONTAINER_DISAGREEING],[DEC_TOOL_SECRET_GRANTED_AND_NAMED, DEC_NETWORK_ASKED_BY_THE_TOOL]
+            Some(first) if first.secrets != tool.secrets || first.network != tool.network => {
+                return Err(ProjectFault::TwoReaches {
+                    place: written.named.clone(),
+                    node_type: tool.node_type.clone(),
+                    first: first.node_type.clone(),
+                    container: tool.container.clone(),
+                    secrets: first.secrets != tool.secrets,
+                });
+            }
             Some(_) => {}
             None => containers.push(tool),
         }
@@ -1080,6 +1128,8 @@ struct WrittenTool {
     image: Option<(String, Place)>,
     container: Option<(String, Place)>,
     folders: Vec<(String, String, Place)>,
+    secrets: Vec<String>,
+    network: bool,
 }
 
 /// A manifest's values, with its paths as it writes them, and where it names
@@ -1243,6 +1293,8 @@ fn written_tool(
             image: None,
             container: None,
             folders: Vec::new(),
+            secrets: Vec::new(),
+            network: false,
         });
     }
     let entry = toml.table(item, &key).map_err(|(place, _)| {
@@ -1265,6 +1317,8 @@ fn written_tool(
             "image",
             "container",
             "folders",
+            "secrets",
+            "network",
         ],
     )?;
     let action = toml
@@ -1286,6 +1340,15 @@ fn written_tool(
             folders.push((folder.to_owned(), view.to_owned(), toml.place(item.span())));
         }
     }
+    // @A tool's secrets and its asking for the network read from its entry,IMPL_PROJECT_TOOL_REACH,impl,[CREQ_PROJECT_READS_TOOL_SECRETS_AND_NETWORK],[DEC_TOOL_SECRET_GRANTED_AND_NAMED, DEC_NETWORK_ASKED_BY_THE_TOOL]
+    let secrets = match entry.get("secrets") {
+        Some(item) => toml.strings(item, &path(&key, "secrets"))?,
+        None => Vec::new(),
+    };
+    let network = match entry.get("network") {
+        Some(item) => toml.boolean(item, &path(&key, "network"))?,
+        None => false,
+    };
     let optional = |name: &str| -> Result<Option<(String, Place)>, (Place, KeyFault)> {
         entry
             .get(name)
@@ -1304,6 +1367,8 @@ fn written_tool(
         image: optional("image")?,
         container: optional("container")?,
         folders,
+        secrets,
+        network,
     })
 }
 
@@ -1825,6 +1890,8 @@ fn reads_tools() {
         image: None,
         container: SHARED_CONTAINER.to_owned(),
         folders: BTreeMap::new(),
+        secrets: Vec::new(),
+        network: false,
     };
     assert_eq!(
         project.tools(),
@@ -2354,6 +2421,132 @@ fn tool_folder_faults_refused() {
         "{ action = \"run\", container = \"build\", folders = { project = \"read-only\" } }",
     )
     .expect("one view in one container is read");
+}
+
+#[cfg(test)]
+#[test]
+fn reads_tool_secrets_and_network() {
+    let scratch = Scratch::new("reads_tool_secrets_and_network");
+    let manifest = with_tools(
+        &scratch,
+        "fetch = { action = \"read\", container = \"look\" }\nsave = \"write\"\nexec = { action = \"run\", container = \"gh\", secrets = [\"search\", \"github\", \"github\"], network = true }\n",
+        "",
+    );
+
+    let project = read_project(&manifest).expect("the project reads");
+
+    let reach = |node_type: &str| {
+        project
+            .tool(node_type)
+            .map(|tool| (tool.secrets.clone(), tool.network))
+    };
+    assert_eq!(
+        reach("exec"),
+        Some((vec!["github".to_owned(), "search".to_owned()], true))
+    );
+    assert_eq!(reach("fetch"), Some((Vec::new(), false)));
+    assert_eq!(reach("save"), Some((Vec::new(), false)));
+}
+
+#[cfg(test)]
+#[test]
+fn tool_secrets_and_network_differing_refused() {
+    let scratch = Scratch::new("tool_secrets_and_network_differing_refused");
+    let read = |fetch: &str, exec: &str| {
+        let manifest = with_tools(
+            &scratch,
+            &format!("fetch = {fetch}\nsave = \"write\"\nexec = {exec}\n"),
+            "",
+        );
+        read_project(&manifest)
+    };
+    for (fetch, exec, what, second) in [
+        (
+            "{ action = \"read\", container = \"gh\", secrets = [\"github\"] }",
+            "{ action = \"run\", container = \"gh\" }",
+            "secrets",
+            "exec",
+        ),
+        (
+            "{ action = \"read\", container = \"gh\", secrets = [\"github\"] }",
+            "{ action = \"run\", container = \"gh\", secrets = [\"search\"] }",
+            "secrets",
+            "exec",
+        ),
+        (
+            "{ action = \"read\", container = \"web\", network = true }",
+            "{ action = \"run\", container = \"web\", network = false }",
+            "the network",
+            "exec",
+        ),
+        // Naming no container, fetch shares the one save runs in.
+        (
+            "{ action = \"read\", network = true }",
+            "\"run\"",
+            "the network",
+            "save",
+        ),
+    ] {
+        match read(fetch, exec) {
+            Err(ProjectFault::TwoReaches {
+                node_type,
+                first,
+                secrets,
+                ..
+            }) => {
+                assert_eq!(
+                    (node_type.as_str(), first.as_str(), secrets),
+                    (second, "fetch", what == "secrets")
+                );
+            }
+            other => panic!("expected {fetch} and {exec} refused, got {other:?}"),
+        }
+    }
+    for (key, value) in [
+        ("secrets", "\"github\""),
+        ("secrets", "[1]"),
+        ("network", "\"yes\""),
+    ] {
+        match read(
+            "\"read\"",
+            &format!("{{ action = \"run\", container = \"x\", {key} = {value} }}"),
+        ) {
+            Err(ProjectFault::Manifest {
+                fault: KeyFault::WrongKind { key: named, .. },
+                ..
+            }) => assert_eq!(named[..3], ["tools", "exec", key]),
+            other => panic!("expected {key} = {value} refused, got {other:?}"),
+        }
+    }
+    let shown = read(
+        "{ action = \"read\", container = \"gh\", secrets = [\"github\"] }",
+        "{ action = \"run\", container = \"gh\" }",
+    )
+    .expect_err("refused")
+    .to_string();
+    assert!(
+        shown.contains(
+            "the tool exec runs in the container gh naming other secrets than the tool fetch"
+        ),
+        "{shown}"
+    );
+    let shown = read(
+        "{ action = \"read\", container = \"web\", network = true }",
+        "{ action = \"run\", container = \"web\" }",
+    )
+    .expect_err("refused")
+    .to_string();
+    assert!(
+        shown.contains("the tool exec runs in the container web asking for the network otherwise than the tool fetch"),
+        "{shown}"
+    );
+
+    // The control: two tools of one container asking alike.
+    read(
+        "{ action = \"read\", container = \"gh\", secrets = [\"github\"], network = true }",
+        "{ action = \"run\", container = \"gh\", secrets = [\"github\"], network = true }",
+    )
+    .expect("one container asking alike is read");
 }
 
 // --- workflows performing node types -------------------------------------------

@@ -1794,6 +1794,15 @@
           "title": "agconflo-runner project::reads_tool_folders",
           "type": "test_run"
         },
+        "RUN_PROJECT_READS_TOOL_SECRETS_AND_NETWORK": {
+          "executes": [
+            "TEST_PROJECT_READS_TOOL_SECRETS_AND_NETWORK"
+          ],
+          "id": "RUN_PROJECT_READS_TOOL_SECRETS_AND_NETWORK",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::reads_tool_secrets_and_network",
+          "type": "test_run"
+        },
         "RUN_PROJECT_READS_WHAT_IT_NAMES": {
           "executes": [
             "TEST_PROJECT_READS_WHAT_IT_NAMES"
@@ -1837,6 +1846,15 @@
           "id": "RUN_PROJECT_TOOL_FOLDER_FAULTS_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-runner project::tool_folder_faults_refused",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_TOOL_SECRETS_AND_NETWORK_DIFFERING_REFUSED": {
+          "executes": [
+            "TEST_PROJECT_TOOL_SECRETS_AND_NETWORK_DIFFERING_REFUSED"
+          ],
+          "id": "RUN_PROJECT_TOOL_SECRETS_AND_NETWORK_DIFFERING_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::tool_secrets_and_network_differing_refused",
           "type": "test_run"
         },
         "RUN_PROJECT_UNDECODABLE_FILE_REFUSED": {

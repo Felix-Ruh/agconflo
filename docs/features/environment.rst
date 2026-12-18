@@ -351,3 +351,32 @@ last, ``ARCH_TOOL_FOLDER_COPIES``.
      secrets.
    - The sandbox mounts each read-only at ``/run/secrets/<name>`` in the
      containers whose tools name it (``DEC_TOOL_SECRET_AS_A_MOUNTED_FILE``).
+
+.. feat_req:: A tool reaches the network only where it asks for it and the person grants it
+   :id: FEAT_TOOL_NETWORK_ASKED
+   :derived_from: STKH_TOOL_ENVIRONMENT
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a person's grants grant the network, Agconflo shall give it to the steps of the tools whose manifest entries ask for it, and to no other.
+
+   The parent names the environment each tool runs in from what the person
+   grants; the network is part of it, and a workflow asks for it tool by
+   tool so that its GitHub steps or a web search reach out beside a model's
+   experiments kept offline (``DEC_NETWORK_ASKED_BY_THE_TOOL``).
+
+   It can be false while the parent holds: a host giving every tool of a
+   run the network once the person grants it names each tool's environment
+   from the grants, as the parent asks, and still hands the network to the
+   commands a model makes up.
+
+.. feat_arch:: The network a tool asks for is read by the project reader and given by the sandbox
+   :id: ARCH_TOOL_NETWORK_ASKED
+   :realises: FEAT_TOOL_NETWORK_ASKED
+   :uses: COMP_PROJECT_READER, COMP_RUNNER, COMP_SANDBOX
+   :statement: Agconflo shall allocate giving a tool the network it asks for to the project reader, the runner and the sandbox.
+
+   - The project reader reads whether a tool's entry asks for the network,
+     and refuses tools of one container asking otherwise than each other.
+   - The runner hands the sandbox each step's asking.
+   - The sandbox gives a container the network where its tools ask and the
+     grants grant it, and none elsewhere.
