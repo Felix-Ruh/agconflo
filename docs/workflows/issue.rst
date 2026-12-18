@@ -42,7 +42,8 @@ the local model, its stopgaps, and the flaws its runs have shown.
    plan's unmeasured assumptions added to its list; ``check`` for each
    suspicion in a throwaway copy, and for each confirmed one, up to five,
    ``edit`` to put it right, ``edit`` for its test and ``check`` again; each
-   change taken out alone with the checks run, which must fail; the checks on
+   change taken out alone with the checks run, which must fail, save one
+   changing only the requirements graph, which no test runs; the checks on
    the final state, which must pass; and ``message`` (3), after which the
    clone's commits become one whose message ends with what the run measured.
    A step looking at the project may call ``read``, ``search`` and ``list``,

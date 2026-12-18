@@ -428,6 +428,11 @@ uncaught=0
 sed -n '1!G;h;$p' "$out/commits.txt" > "$out/args/commits-newest-first.txt"
 while read -r c_kind c_hash c_label <&3; do
   case $c_kind in test | record) continue ;; esac
+  # An edit of the requirements graph alone is no change to the code, and no test runs the graph.
+  if [ -n "$GRAPH_FILES" ] && [ -z "$(git_w diff --name-only "$c_hash~1" "$c_hash" -- . ":(exclude)$GRAPH_FILES")" ]; then
+    echo "left in: $c_label changes only the requirements graph, which no test runs" >> "$out/proof.txt"
+    continue
+  fi
   git_w diff "$c_hash~1" "$c_hash" > "$out/args/$c_label.patch"
   if git_w apply -R "$out/args/$c_label.patch" 2>/dev/null; then
     status=$(run_command "revert-$c_label" "$GATE")
