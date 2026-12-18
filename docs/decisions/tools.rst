@@ -1155,7 +1155,7 @@ grant a copy.
 
 .. dec:: A project's values for a workflow's tools are settings the grants give by name
    :id: DEC_TOOL_SETTINGS_IN_THE_GRANTS
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_147
    :statement: Agconflo shall take a run's settings from the grants file, each a name and a text, and hand a tool's command only the settings its manifest entry names.
@@ -1186,9 +1186,12 @@ grant a copy.
      though a manifest two others name is read once
      (``CREQ_PROJECT_READS_WORKFLOWS``).
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_147``:
+   "ok, pls build with your recommendations."
+
 .. dec:: A tool's settings reach its command as environment variables of their names
    :id: DEC_SETTING_AS_AN_ENVIRONMENT_VARIABLE
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_147
    :supported_by: EVD_SETTING_RUN_FROM_THE_ENVIRONMENT
@@ -1216,9 +1219,12 @@ grant a copy.
    - **A file mounted for each**: a mount per setting where a variable
      carries the text, for values that are no secret.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_147``:
+   "ok, pls build with your recommendations."
+
 .. dec:: A tool is offered only where the setting its entry names under when is set
    :id: DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_147
    :statement: Agconflo shall offer a model a tool whose manifest entry names a setting under when only where the grants give that setting a text that is not empty, and refuse any instance performed by such a tool.
@@ -1243,9 +1249,12 @@ grant a copy.
    - **``check`` trying each set of settings by itself**: it would need a
      text for each setting it sets, which only the person has.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_147``:
+   "ok, pls build with your recommendations."
+
 .. dec:: A script reads the calls its step offers from the host
    :id: DEC_SCRIPT_READS_ITS_CALLS
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_147
    :statement: Agconflo shall give a script the names of the node types its step's model may call in the run, in the order its instance declares them, without those the run does not provide.
@@ -1267,3 +1276,6 @@ grant a copy.
      commands, which are wired to no step.
    - **A context given as the run's argument**: a second place for what the
      grants already say, to be kept the same by hand.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_147``:
+   "ok, pls build with your recommendations."
