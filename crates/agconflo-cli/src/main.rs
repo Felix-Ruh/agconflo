@@ -13,8 +13,8 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use agconflo_core::{Activation, RunEnding};
-use agconflo_lua::Outcome;
-use agconflo_runner::{Argument, Finding, Refusal, Sources, Stopped};
+use agconflo_lua::{Outcome, ScriptedRefusal};
+use agconflo_runner::{Argument, Finding, Live, Refusal, Sources, Stopped};
 use clap::{Args, Parser, Subcommand};
 
 /// Checks, runs, resumes and answers a workflow from the documents that
@@ -50,16 +50,22 @@ enum Command {
         /// A file whose text is for an instance's parameter that nothing binds.
         #[arg(long = "arg-file", num_args = 3, value_names = ["INSTANCE", "PARAMETER", "FILE"])]
         argument_files: Vec<String>,
+        #[command(flatten)]
+        asking: Asking,
     },
     /// Resumes the run whose record a file holds.
     Resume {
         #[command(flatten)]
         files: Files,
+        #[command(flatten)]
+        asking: Asking,
     },
     /// Answers the step the run whose record a file holds awaits a person for.
     Answer {
         #[command(flatten)]
         files: Files,
+        #[command(flatten)]
+        asking: Asking,
         /// The instance whose step is answered, as the awaited step was
         /// printed: for a step inside an invoked workflow, its path.
         #[arg(long)]
@@ -97,6 +103,17 @@ impl Files {
             grants: self.grants.as_deref(),
         }
     }
+}
+
+/// Whether the steps a person performs are asked for on standard error and
+/// answered from standard input, the run going on in this process.
+#[derive(Args)]
+struct Asking {
+    /// Ask on standard error for each step a person performs and read its answer
+    /// from standard input up to a line holding only `.`; a line beginning with
+    /// `.` is written with one more. A router's step takes one instance a line.
+    #[arg(long)]
+    answers_from_stdin: bool,
 }
 
 /// The answer's text, given on the command line or in a file - or neither, for
@@ -158,16 +175,29 @@ async fn perform(command: Command) -> u8 {
             files,
             arguments,
             argument_files,
+            asking,
         } => {
             let arguments = match given(&arguments, &argument_files) {
                 Ok(arguments) => arguments,
                 Err(message) => return refused(&message),
             };
+            if asking.answers_from_stdin {
+                let handed =
+                    agconflo_runner::start_live(files.sources(), &files.record, &arguments).await;
+                return asked(handed).await;
+            }
             agconflo_runner::start(files.sources(), &files.record, &arguments).await
         }
-        Command::Resume { files } => agconflo_runner::resume(files.sources(), &files.record).await,
+        Command::Resume { files, asking } => {
+            if asking.answers_from_stdin {
+                let handed = agconflo_runner::resume_live(files.sources(), &files.record).await;
+                return asked(handed).await;
+            }
+            agconflo_runner::resume(files.sources(), &files.record).await
+        }
         Command::Answer {
             files,
+            asking,
             instance,
             text,
             route,
@@ -190,6 +220,17 @@ async fn perform(command: Command) -> u8 {
                         .exit()
                 }
             };
+            if asking.answers_from_stdin {
+                let handed = agconflo_runner::answer_live(
+                    files.sources(),
+                    &files.record,
+                    &instance,
+                    text.as_deref(),
+                    route.as_deref(),
+                )
+                .await;
+                return asked(handed).await;
+            }
             agconflo_runner::answer(
                 files.sources(),
                 &files.record,
@@ -202,8 +243,133 @@ async fn perform(command: Command) -> u8 {
     };
     match stopped {
         Ok(stopped) => report(&stopped),
-        Err(refusal @ Refusal::NoGrants) => refused(&format!("{refusal}; name it with --grants")),
-        Err(refusal) => refused(&refusal.to_string()),
+        Err(refusal) => refused_run(&refusal),
+    }
+}
+
+/// The runner's refusal reported, and its status.
+fn refused_run(refusal: &Refusal) -> u8 {
+    match refusal {
+        Refusal::NoGrants => refused(&format!("{refusal}; name it with --grants")),
+        _ => refused(&refusal.to_string()),
+    }
+}
+
+/// The run `handed` holds, each step a person performs in it asked for on
+/// standard error and answered from standard input until it stops another way
+/// or the input ends first; then reported as [`report`] does, and its status.
+// @Each step a person performs asked for and answered from standard input,IMPL_MAIN_ASKED,impl,[CREQ_COMMAND_ANSWERS_FROM_STDIN, CREQ_COMMAND_ASKS_AGAIN_AFTER_A_REFUSAL, CREQ_COMMAND_HOLDS_THE_RUN_WHERE_INPUT_ENDS],[DEC_PERSON_ANSWERED_FROM_STANDARD_INPUT, DEC_UNANSWERED_STEP_HOLDS_THE_RUN, DEC_PERSON_ROUTE_IS_THE_ANSWER]
+async fn asked(handed: Result<(Stopped, Live), Refusal>) -> u8 {
+    let (mut stopped, mut live) = match handed {
+        Ok(handed) => handed,
+        Err(refusal) => return refused_run(&refusal),
+    };
+    let mut input = std::io::stdin().lock();
+    while let (Outcome::Awaiting(activation), None) = (&stopped.outcome, &stopped.engine) {
+        let instance = path_of(&stopped.path, activation);
+        let routes = stopped.routes.as_deref();
+        ask(&instance, activation, routes);
+        let answer = match answer_read(&mut input) {
+            Given::Answer(answer) => answer,
+            Given::Ended { part, why } => {
+                let why =
+                    why.map_or_else(String::new, |why| format!(", as it cannot be read: {why}"));
+                let dropped = if part {
+                    "; the part read is dropped"
+                } else {
+                    ""
+                };
+                eprintln!(
+                    "agconflo: standard input ended before a whole answer for {instance}{why}{dropped}"
+                );
+                break;
+            }
+        };
+        let names: Option<Vec<String>> = routes.map(|_| {
+            answer
+                .lines()
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
+                .map(str::to_owned)
+                .collect()
+        });
+        let text = names.is_none().then_some(answer.as_str());
+        match live.answer(&instance, text, names.as_deref()).await {
+            Ok(next) => stopped = next,
+            Err(Refusal::Run(refusal)) if refused_answer(&refusal) => {
+                eprintln!("agconflo: refused: {refusal}; answer again");
+            }
+            Err(refusal) => return refused_run(&refusal),
+        }
+    }
+    drop(live);
+    report(&stopped)
+}
+
+/// Whether `refusal` is of the answer given rather than of the run.
+fn refused_answer(refusal: &ScriptedRefusal) -> bool {
+    matches!(
+        refusal,
+        ScriptedRefusal::NotAwaited { .. }
+            | ScriptedRefusal::RouteMissing { .. }
+            | ScriptedRefusal::RouteNotTaken { .. }
+            | ScriptedRefusal::TextForRouter { .. }
+            | ScriptedRefusal::TextMissing { .. }
+            | ScriptedRefusal::RouteRefused(_)
+    )
+}
+
+/// The step a person performs for `instance` asked for on standard error: the
+/// line naming it, the step as [`awaited`] shows it, and the line saying how
+/// its answer is written and ends.
+// @A person's step asked for on standard error between its name and how its answer ends,IMPL_MAIN_ASK,impl,[CREQ_COMMAND_ANSWERS_FROM_STDIN],[DEC_ANSWER_ENDS_AT_A_DOT, DEC_RESULT_ON_STANDARD_OUTPUT]
+fn ask(instance: &str, activation: &Activation, routes: Option<&[String]>) {
+    let how = match routes {
+        Some(_) => " with one instance a line of those it routes to, or none,",
+        None => ",",
+    };
+    eprint!(
+        "agconflo: the run asks a person for {instance}:\n{}agconflo: answer on standard input{how} ending with a line holding only .\n",
+        awaited(instance, activation, routes)
+    );
+}
+
+/// What standard input gave for one answer.
+enum Given {
+    /// The answer.
+    Answer(String),
+    /// The input ended, or could not be read for the reason given, before the
+    /// line ending the answer; `part` when some of the answer had been read.
+    Ended { part: bool, why: Option<String> },
+}
+
+/// One answer read from `input`: its lines up to one holding only `.`, each
+/// with its line ending as given and one leading `.` taken off.
+// @An answer read to the line holding only a dot,IMPL_MAIN_ANSWER_READ,impl,[CREQ_COMMAND_READS_THE_ANSWER_TO_ITS_DOT, CREQ_COMMAND_HOLDS_THE_RUN_WHERE_INPUT_ENDS],[DEC_ANSWER_ENDS_AT_A_DOT, DEC_UNANSWERED_STEP_HOLDS_THE_RUN]
+fn answer_read(input: &mut impl std::io::BufRead) -> Given {
+    let mut answer = String::new();
+    loop {
+        let mut line = String::new();
+        let read = input.read_line(&mut line);
+        let part = !answer.is_empty() || !line.is_empty();
+        match read {
+            Err(error) => {
+                return Given::Ended {
+                    part,
+                    why: Some(error.to_string()),
+                };
+            }
+            Ok(0) => return Given::Ended { part, why: None },
+            Ok(_) => {}
+        }
+        let content = line.strip_suffix('\n').unwrap_or(&line);
+        if content.strip_suffix('\r').unwrap_or(content) == "." {
+            return Given::Answer(answer);
+        }
+        if !line.ends_with('\n') {
+            return Given::Ended { part, why: None };
+        }
+        answer.push_str(line.strip_prefix('.').unwrap_or(&line));
     }
 }
 

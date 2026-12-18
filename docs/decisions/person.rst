@@ -9,14 +9,16 @@ redesign of the run, and ``DEC_RUN_ENDS_ONE_WAY`` that a run awaiting a person
 is none of its four endings; these are the choices about the caller that makes
 both true.
 
-Four rest on measurements recorded in ``evidence/person``. Two are judgements
-and say so: where a person's steps are named, and that a scripted run returns
-to its caller to wait.
+Six rest on measurements recorded in ``evidence/person`` and beside it. The
+other five are judgements between the alternatives each names. One of the
+eleven is superseded by a later one, and says so.
 
-What they do not settle is named here. Nothing below decides how a person is
-shown what they are asked, how they are reached, who they are, or whether a
-person may decline a step rather than answer it - a caller that will not
-continue a run simply does not, and a run nobody continues has not ended.
+What they do not settle is named here. Beyond the command line's own way,
+its standard streams for a run started to be answered there, nothing below
+decides how a person is shown what they are asked or how they are reached;
+nor who they are, or whether a person may decline a step rather than answer
+it - a caller that will not continue a run simply does not, and a run
+nobody continues has not ended.
 Nothing decides that a person's step counts differently against the budget:
 it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
 
@@ -207,3 +209,105 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
    rather than dropped, so that a person who meant it for the router learns
    it was not kept. What ``DEC_PERSON_ROUTE_IN_THE_ANSWER`` decided of names
    the run refuses holds: a misspelt name refuses the answer, not the run.
+
+.. dec:: A run started for it takes a person's answer from standard input and goes on in the same process
+   :id: DEC_PERSON_ANSWERED_FROM_STANDARD_INPUT
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_148
+   :supported_by: EVD_HELD_RUN_LOSES_ITS_COPY, EVD_TOOL_STEP_TAKES_NO_CALLER_INPUT, EVD_HELD_RUN_KEEPS_ITS_COPY_FROM_STDIN
+   :statement: Agconflo shall take the answer to each step a person performs from the process's standard input and go on with the run in the same process, in a run its command line starts, resumes or answers with --answers-from-stdin.
+
+   The maintainer, on 2026-12-18: "I'd want to have the option for a tool
+   (which nodes can use), which takes user input from stdio, so when eg an
+   existing decision gets touched it doesn't just fail the whole flow, but
+   can get input from its caller [could be me, could be you, could be dsh
+   or anything else, thats why stdio]"; told that person steps exist: "I'd
+   still like for it to be stdio" (Felix-Ruh/agconflo-issues#54). A
+   person's step is what a workflow wires or a model calls for that
+   already (``DEC_PERSON_PERFORMS_AN_ACTIVATION``); what the run lacks is
+   being answered without ending, since a held run's process ends and the
+   copies its steps worked on go with it
+   (``EVD_HELD_RUN_LOSES_ITS_COPY``). The runner hands the command line the
+   run it holds, its sandbox kept, and the command line answers it and
+   drives it on: ``DEC_SCRIPTED_RUN_RETURNS_TO_AWAIT`` one level up, so a
+   caller answering in a later request keeps today's way. A step the
+   container engine could not perform is held as today
+   (``DEC_ENGINE_FAILURE_LEAVES_THE_STEP``): it waits on the engine, not on
+   an answer.
+
+   Lost:
+
+   - **A tool of its own that asks**: two ways of asking a person, for a
+     workflow to choose between, and a tool's command runs in a container
+     that the caller's input never reaches
+     (``EVD_TOOL_STEP_TAKES_NO_CALLER_INPUT``).
+   - **Standard input read wherever it is not a terminal**: callers such as
+     ``run.sh`` leave theirs open, and a person's step would wait on it
+     where it is held today.
+   - **The command line answering through ``agconflo answer``'s way after
+     each step**: the runner lets the sandbox go between the two, and the
+     copies with it.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_148``:
+   "ok, pls build with your recommendations."
+
+.. dec:: A person's step is asked on standard error and its answer ends at a line holding only a dot
+   :id: DEC_ANSWER_ENDS_AT_A_DOT
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_148
+   :supported_by: EVD_PIPE_ANSWERED_MID_RUN
+   :statement: Agconflo shall ask for a person's step on standard error, between a line naming the step and a line saying how the answer ends, and take as the answer the lines its standard input gives before one holding only a dot.
+
+   Standard output keeps what it holds today, the result or the step a run
+   is held at (``DEC_RESULT_ON_STANDARD_OUTPUT``), so a run failing after
+   it asked still prints nothing there (``CREQ_COMMAND_FAILURE_ON_STDERR``).
+   The step is shown as the held step is printed today, by its path inside
+   an invoked workflow, between ``agconflo: the run asks a person for
+   PATH:`` and ``agconflo: answer on standard input, ending with a line
+   holding only .``. A line of the answer beginning with a dot is written
+   with one more, which is taken off, as SMTP does (RFC 5321, 4.5.2). A
+   router's step is answered with one instance a line, and with none for
+   no route (``DEC_PERSON_ROUTE_IS_THE_ANSWER``). An answer the run refuses
+   is told on standard error and the step asked again: a typo costs an
+   answer, not the run. A caller outside any terminal answers so with the
+   shell alone (``EVD_PIPE_ANSWERED_MID_RUN``).
+
+   Lost:
+
+   - **The question on standard output**: a run failing after a question
+     would have printed there, and a script reading the result would read
+     every question with it.
+   - **One line an answer**: a review or a correction of several lines
+     would not fit.
+   - **The answer's length given first**: a person typing cannot count it.
+   - **The end of input ending the answer**: the run could ask nothing
+     more.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_148``:
+   "ok, pls build with your recommendations."
+
+.. dec:: A run whose standard input ends before an answer is held as a run awaiting a person
+   :id: DEC_UNANSWERED_STEP_HOLDS_THE_RUN
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_148
+   :statement: Agconflo shall hold a run whose standard input ends before a whole answer as it holds one awaiting a person, printing the step to standard output and exiting 3, and keep nothing of the part read.
+
+   A caller that cannot answer, or went away, leaves the run as it would
+   have been left without ``--answers-from-stdin``: its record kept after
+   its last answer (``DEC_RECORD_AFTER_EACH_ANSWER``), answered later with
+   ``agconflo answer``. The part of an answer read before the end is
+   dropped and said so on standard error, since a half answer is not what
+   the caller meant.
+
+   Lost:
+
+   - **Failing the step**: hours of a run before it would end as a failure
+     for a caller that only left.
+   - **Waiting on**: an input that has ended brings no answer, and the
+     process would never end.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_148``:
+   "ok, pls build with your recommendations."

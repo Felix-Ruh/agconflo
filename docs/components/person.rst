@@ -3,7 +3,9 @@ Components of a person in a run
 ===============================
 
 The requirements ``ARCH_PERSON`` allocates to the behaviour set and the script
-host, both defined in ``components/behaviour``. No component is added. Each
+host, both defined in ``components/behaviour``, and those ``ARCH_PERSON_ROUTES``
+and ``ARCH_PERSON_ANSWERED_IN_THE_SAME_RUN`` allocate besides to the runner and
+the command line. No component is added. Each
 title is the grammatical subject of the requirements allocated to it, and the
 gate in ``scripts/gates`` refuses a component requirement whose subject is
 anything else.
@@ -229,3 +231,167 @@ and how an activation is performed.
      name no edge enters.
    - **The choices printed to standard error**, where a script reading the
      step from standard output does not see them.
+
+.. comp_req:: The runner hands back the run it holds beside where it stopped
+   :id: CREQ_RUNNER_HANDS_BACK_THE_HELD_RUN
+   :derived_from: FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When it is asked to hand back the run it starts or resumes or answers, Runner shall hand it back beside where it stopped with its record file held and its containers kept until it is let go.
+
+   ``DEC_SCRIPTED_RUN_RETURNS_TO_AWAIT`` one level up: the run returns to
+   its caller at a person's step as before, and the caller holds what an
+   answer needs rather than reading it again. Let go, its containers are
+   removed before its record file is, so a process taking the file next
+   finds none of them.
+
+   Failure modes:
+
+   - **The containers removed at the stop.** The copies a step worked on are
+     gone when the answer comes (``EVD_HELD_RUN_LOSES_ITS_COPY``).
+   - **The record file let go while the run is held.** Another process
+     answers the same step, and the two go on from one record.
+   - **The containers left behind once it is let go**, or removed after the
+     file is free and while another process makes its own.
+
+.. comp_req:: A run handed back is answered in place
+   :id: CREQ_RUNNER_ANSWERS_IN_PLACE
+   :derived_from: FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When a run it handed back is answered, Runner shall answer the step the run awaits with the text or route given and drive it on in the same containers as an answer through its record file would be.
+
+   The answer is the one ``CREQ_RUNNER_ANSWERS`` and
+   ``CREQ_RUNNER_ANSWERS_WITH_ROUTE`` take, a step inside an invoked run
+   named by its path (``CREQ_RUNNER_INVOKED_STEP_AWAITED``), and the record
+   is kept after it as after any answer.
+
+   Failure modes:
+
+   - **The spending counted twice.** What the run spent before the answer is
+     counted again from its record, and the run stops short of its limit.
+   - **A model's request sent again.** A model's call to a person's node type
+     answered in place replays its activation from the record
+     (``DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD``), and a request sent twice is
+     paid twice.
+   - **A tool step performed again**, from a record earlier than the run's
+     latest.
+
+.. comp_req:: A refused answer leaves the run handed back held
+   :id: CREQ_RUNNER_REFUSED_ANSWER_KEEPS_THE_RUN
+   :derived_from: FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If an answer to a run it handed back is refused, then Runner shall leave the run held as it was, its record unchanged and the same step awaited.
+
+   So that its caller can answer again: a typo costs an answer, not the run
+   (``DEC_ANSWER_ENDS_AT_A_DOT``).
+
+   Failure modes:
+
+   - **The run let go with the refusal**, its containers removed and its
+     record file free, and the next answer has nothing to answer.
+   - **A record written for the refused answer.**
+   - **An invoked run's containers released by a refused answer** to a step
+     inside it, and the copies its steps worked on lost.
+
+.. comp_req:: An invoked run's containers are kept while it awaits
+   :id: CREQ_RUNNER_KEEPS_AN_AWAITING_INVOKED_RUN
+   :derived_from: FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: state
+   :statement: While an invoked run awaits a step, Runner shall keep the containers made for that run.
+
+   ``CREQ_RUNNER_RELEASES_INVOKED`` releases them once the run returns to
+   the step that invoked it. An invoked run awaiting a person has not
+   returned, and a step inside it answered in place goes on in them. Where
+   the process ends instead, the sandbox removes them with every other
+   (``CREQ_SANDBOX_REMOVED_AT_THE_END``).
+
+   Failure modes:
+
+   - **Released at the stop**, and a step inside an invoked run answered in
+     place finds the copies its run's steps worked on gone.
+
+.. comp_req:: The command line asks on standard error and answers from standard input
+   :id: CREQ_COMMAND_ANSWERS_FROM_STDIN
+   :derived_from: FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: optional
+   :statement: Where a run is started or resumed or answered with --answers-from-stdin, Command line shall ask on standard error for each step a person performs and answer the run the runner handed back with what standard input gives.
+
+   Asked as ``DEC_ANSWER_ENDS_AT_A_DOT`` says: a line naming the step by its
+   path, the step as standard output shows an awaited one, and a line
+   saying how the answer is written and ends. Standard output keeps the
+   result, or the step a run is held at (``CREQ_COMMAND_RESULT_ON_STDOUT``).
+   A step the container engine could not perform is held as without the
+   flag: it waits on the engine, not on an answer.
+
+   Failure modes:
+
+   - **Standard input read without the flag**, and a caller that leaves it
+     open holds the run where it was held before.
+   - **The question on standard output**, read by a script as the result.
+   - **A step the engine could not perform asked of the caller.**
+   - **A step inside an invoked workflow asked by its own name**, which the
+     run refuses as an answer.
+
+.. comp_req:: An answer from standard input ends at a line holding only a dot
+   :id: CREQ_COMMAND_READS_THE_ANSWER_TO_ITS_DOT
+   :derived_from: FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: event
+   :statement: When it reads an answer from standard input, Command line shall take the lines before one holding only a dot, each with its line ending as given and one leading dot taken off.
+
+   ``DEC_ANSWER_ENDS_AT_A_DOT``. A dot line ending in a carriage return ends
+   it too, and so does a dot the input ends right after. For a router's step
+   each line names an instance, blanks around it dropped, and an empty line
+   names none (``DEC_PERSON_ROUTE_IS_THE_ANSWER``).
+
+   Failure modes:
+
+   - **A leading dot kept**, and a caller writing a line of a dot as ``..``
+     gets two.
+   - **The line ending changed**, and the run holds bytes the caller did not
+     write (``CREQ_HOST_TAKES_PERSON_TEXT``).
+   - **A dot line ending in a carriage return read as text**, and the answer
+     runs on into the next.
+   - **A router's name read with its blanks**, and refused.
+
+.. comp_req:: A refused answer is told and its step asked again
+   :id: CREQ_COMMAND_ASKS_AGAIN_AFTER_A_REFUSAL
+   :derived_from: FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: unwanted
+   :statement: If the run refuses an answer read from standard input, then Command line shall say why on standard error and ask for the same step again.
+
+   A typo costs an answer, not the run (``DEC_ANSWER_ENDS_AT_A_DOT``), and
+   the run handed back is still held
+   (``CREQ_RUNNER_REFUSED_ANSWER_KEEPS_THE_RUN``). A refusal of the run
+   rather than of the answer is reported as without the flag.
+
+   Failure modes:
+
+   - **The run ended on a misspelt route**, with exit status 4.
+   - **Asked again without saying why**, and the caller writes the same
+     answer.
+
+.. comp_req:: Standard input ending before an answer holds the run
+   :id: CREQ_COMMAND_HOLDS_THE_RUN_WHERE_INPUT_ENDS
+   :derived_from: FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: unwanted
+   :statement: If standard input ends before a whole answer, then Command line shall drop the part read and report the run as awaiting that step as it does without --answers-from-stdin.
+
+   ``DEC_UNANSWERED_STEP_HOLDS_THE_RUN``: the step on standard output, exit
+   status 3, and the record kept after the last answer, so that ``agconflo
+   answer`` goes on from there. Standard error says the input ended, and
+   that the part read is dropped where there was one. Input that is not
+   UTF-8 text holds the run the same way, saying it cannot be read.
+
+   Failure modes:
+
+   - **The run failed or refused**, and the hours before the step lost for
+     a caller that only left.
+   - **The part read taken as the answer.**
+   - **Waiting on** an input that has ended.
