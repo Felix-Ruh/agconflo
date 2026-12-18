@@ -46,7 +46,7 @@ for stage in understand plan check edit; do
   found=$(grep -c '^calls = \["read", "search", "list"[],]' "$flow")
   [ "$found" -gt 0 ] || { echo "compose.sh: the $stage stage has no looking step to offer the graph" >&2; exit 2; }
   sed -i 's/^calls = \["read", "search", "list"\([],]\)/calls = ["read", "search", "list", "graph"\1/' "$flow" || exit 2
-  printf 'graph = { action = "run", command = "%s", arguments = ["query"], container = "graph", folders = { project = "read-only" } }\n' \
+  printf 'graph = { action = "run", command = "%s", arguments = ["query"], container = "graph", folders = { project = "read-only" }, network = true }\n' \
     "$escaped" >> "$into/stages/$stage/manifest.toml" || exit 2
   [ -n "$files" ] || continue
   manifest=$into/stages/$stage/manifest.toml
@@ -82,7 +82,7 @@ grep -q '"need_delete", "impact"\]$' "$edit/flow.toml" || { echo "compose.sh: th
 escaped=$(printf '%s' "$impact" | sed 's/\\/\\\\/g; s/"/\\"/g')
 for stage in plan edit; do
   cat "$here/lib/impact.toml" >> "$into/stages/$stage/types.toml" || exit 2
-  printf 'impact = { action = "run", command = "%s", arguments = ["id"], container = "graph", folders = { project = "read-only" } }\n' \
+  printf 'impact = { action = "run", command = "%s", arguments = ["id"], container = "graph", folders = { project = "read-only" }, network = true }\n' \
     "$escaped" >> "$into/stages/$stage/manifest.toml" || exit 2
 done
 echo 'return { "impact" }' > "$into/lib/impacting.lua" || exit 2
