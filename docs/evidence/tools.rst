@@ -868,3 +868,21 @@ feature, which ``EVD_TOOLS_LIVE_RUN`` records; its project needed no package.
    each engine of a test or of a run's tool step leaves its
    ``/var/lib/docker`` behind. ``docker system df`` read 1,630 local volumes,
    10 in use, 28.88 GB of 50.67 GB reclaimable (Felix-Ruh/agconflo-issues#34).
+
+.. evd:: A file only its owner may read, mounted read-only, is read by the step user and by no other
+   :id: EVD_SECRET_FILE_READ_BY_THE_STEP_USER
+   :concerns: TOOL_DOCKER
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :observation: A dummy key of mode 600, bound read-only at /run/secrets/demo into a container made as the sandbox makes its own, was read by the caller's user and could not be written; as user 1234 it could not be read.
+
+   The container was the pinned ``alpine`` run with ``--network none
+   --read-only --cap-drop ALL --security-opt no-new-privileges`` and
+   ``--user`` the caller's ids, as ``Sandbox`` runs its steps
+   (``CREQ_SANDBOX_STEP_USER``), and the file bound with ``--mount
+   type=bind,...,dst=/run/secrets/demo,readonly``. ``cat`` printed the
+   dummy value, ``ls -l`` showed it owned by the caller with mode
+   ``-rw-------``, and a write gave ``Read-only file system``. Run as user
+   1234, ``cat`` gave ``Permission denied``. Docker made the mount point on
+   the read-only root by itself. Measured while planning
+   Felix-Ruh/agconflo-issues#51.
