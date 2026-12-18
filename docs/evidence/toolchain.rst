@@ -801,8 +801,12 @@ against.
    ``sandbox::engines_named_apart`` at 20 s itself; that hook's next run
    passed, its slowest tests ``engines_named_apart`` at 15.8 s and, of
    ``agconflo-cli``, ``command::killed_tool_step_performed_alone`` at 10.6
-   s. Of the crates' tests only those of ``agconflo-runner`` and
-   ``agconflo-cli`` start containers. ``.config/nextest.toml`` says the
-   slowest test takes under a second; the tests starting containers and
-   engines take seconds to tens of seconds, by how loaded the machine's
-   Docker is.
+   s. The issue workflow's run on Felix-Ruh/agconflo-issues#41, its baseline
+   the whole commit hook in a tool step while those rounds ran, had
+   ``command::tool_kept_to_its_grant`` of ``agconflo-cli`` and
+   ``sandbox::confined_to_grants`` killed at 20 s, and ended with status 4
+   before any change. Of the crates' tests only those of
+   ``agconflo-runner`` and ``agconflo-cli`` start containers.
+   ``.config/nextest.toml`` says the slowest test takes under a second; the
+   tests starting containers and engines take seconds to tens of seconds,
+   by how loaded the machine's Docker is.
