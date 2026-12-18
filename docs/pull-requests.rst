@@ -1296,3 +1296,103 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    settings with what each means, so that ``check`` can name one the
    grants give and no tool reads. **Estimate:** 5-6 h, with 30 min of the
    local model for the live stages.
+
+.. pull_request:: Answer a person's step from standard input and go on in the same run
+   :id: PR_148
+   :issues: Felix-Ruh/agconflo-issues#54
+
+   **Scope.** Felix-Ruh/agconflo-issues#54, planned in one batch with
+   Felix-Ruh/agconflo-issues#53 (``PR_147``), both before the issue
+   workflow's rewrite into one run (Felix-Ruh/agconflo-issues#4), as the
+   maintainer asked: "This should probably be added to the graph and be
+   built before, too, in engine." A run started, resumed or answered with
+   ``--answers-from-stdin`` takes each person's step's answer from its
+   standard input and goes on in the same process, its containers and
+   copies kept (``DEC_PERSON_ANSWERED_FROM_STANDARD_INPUT``); the step is
+   asked on standard error and the answer ends at a line holding only a
+   dot (``DEC_ANSWER_ENDS_AT_A_DOT``); an input ending first holds the run
+   as today (``DEC_UNANSWERED_STEP_HOLDS_THE_RUN``). A person's step is
+   what a workflow already wires, or a model already calls, to ask; this
+   adds the asking without ending. Out of scope: the issue workflow's own
+   step asking the maintainer, which its rewrite wires; a limit on how
+   long a step waits. Cuttable: the flag on ``resume`` and ``answer``,
+   leaving it on ``run``.
+
+   **Requirements.** None changes. ``CREQ_COMMAND_RESULT_ON_STDOUT`` and
+   ``CREQ_COMMAND_FAILURE_ON_STDERR`` hold: a question goes to standard
+   error, and standard output holds the result, or the step where the run
+   is held. Added: a stakeholder requirement holding the maintainer's goal
+   that a run asks its caller and goes on; a feature for a person's step
+   answered from standard input in the same run; and component
+   requirements for the runner (a held run handed back, its sandbox kept,
+   answered in place and driven on, a refused answer leaving it held) and
+   the command line (the flag, the question framed on standard error, the
+   answer read to its dot line, a refused answer asked again, an ended
+   input holding the run).
+
+   **Build order.**
+
+   1. ``runner.rs``: the run a person's step holds is handed back with its
+      sandbox and its keeper, answered in place by text or route and
+      driven on as ``answer`` drives a run; ``answer`` is built on it.
+      Verified by runner tests with a stand-in container counting the
+      containers made, and a Docker test in the shape of
+      ``EVD_HELD_RUN_LOSES_ITS_COPY`` in which the copy is kept.
+   2. ``agconflo-cli``: ``--answers-from-stdin`` on ``run``, ``resume`` and
+      ``answer``, the question framed on standard error, the answer read up
+      to its dot line with the added dots taken off, a router's step
+      answered by names a line, a refused answer told and asked again, an
+      ended input holding the run. Verified by the command line's tests,
+      which drive the binary through a pipe.
+   3. ``USE_COMMAND_RUN`` and ``USE_COMMAND_ANSWER`` show the flag and how
+      an answer is written; ``STKH``, feature and component requirements
+      come with the commits that meet them. Verified by the probe of
+      ``EVD_HELD_RUN_LOSES_ITS_COPY`` run with the flag and answered
+      through a named pipe from a shell, its copy seen after the answer.
+
+   **Pitfalls.**
+
+   1. A model's call to a person's node type answered in place replays the
+      activation from its record (``DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD``);
+      a request sent to the provider twice would be paid twice. A test
+      counts the stand-in model's requests.
+   2. A caller that forgets to double a leading dot ends its answer early,
+      and the rest is read as the next answer. The line asking for an
+      answer says how it ends; a test sends ``..`` and gets ``.``.
+   3. A process waiting on a person holds its containers and its memory as
+      long as the person takes: accepted, as a held run's record already
+      waits; ``USE_COMMAND_RUN`` says so.
+   4. Without the flag nothing may change: a run reaching a person's step
+      exits 3 as today and reads none of its input, which a test leaves
+      unread in a pipe.
+   5. A step inside an invoked workflow is named by its path, as
+      ``agconflo answer --instance`` names it; a test answers one in place.
+   6. Tests that cannot fail: each is proved by taking its wired-in part out
+      again.
+
+   **Tests.** Positive: two person's steps answered in one process, the
+   result alone on standard output; a router's step routed by a name; a
+   resumed and an answered run going on to ask over standard input. Error
+   paths, each the way the change fails unseen:
+
+   - input ending mid-answer holds the run, its step on standard output and
+     exit 3, and ``agconflo answer`` then completes it: the fallback the
+     third decision promises;
+   - a route the run refuses is told and asked again, and a good one then
+     completes the run: a typo must not cost the run;
+   - a copy written before the step is seen after it: the reason for the
+     feature;
+   - a model's call to a person's node type, answered in place, sends the
+     provider no request twice;
+   - a line ``..`` in the answer arrives as ``.``, and a line ``.`` alone
+     ends it;
+   - without the flag the run is held as today and its input left unread;
+   - a tool step's command reads none of the caller's input
+     (``EVD_TOOL_STEP_TAKES_NO_CALLER_INPUT`` kept true).
+
+   **Most likely wrong:** whether a dot line is the end the maintainer
+   wants; a line of JSON is the other form, easier for a program and harder
+   for a person. **Cannot be verified here:** dsh's shell answering a
+   process it made a background job. **Most likely to grow:** a limit on
+   how long a step waits, and a frame a program reads without parsing
+   prose. **Estimate:** 4 h.

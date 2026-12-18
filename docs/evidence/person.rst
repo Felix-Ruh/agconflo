@@ -120,3 +120,54 @@ crates at the head of the implementation.
    shown it, byte for byte, under identifier 1, so the draft was not written
    again; the review under identifier 2, as a ``verdict``; and the revision.
    The run spent three activations for three nodes.
+
+The three below were taken on 2026-12-18, at ``4911e56``, while planning
+Felix-Ruh/agconflo-issues#54: two through the ``agconflo`` binary and small
+workflows outside the repository, run on Linux in the pinned ``alpine``,
+and one through a shell script standing in for a process that asks.
+
+.. evd:: A run held for a person lost its containers, and the step after the answer found its copy made anew
+   :id: EVD_HELD_RUN_LOSES_ITS_COPY
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :observation: A run whose tool wrote into its copy of a folder and then reached a person's step exited 3 with none of its containers left; answered with agconflo answer, the next step of the same container found no trace of the write.
+
+   Four instances: the run's argument, a ``write`` tool running ``echo
+   "$1" > project/mark``, a ``review`` the manifest lists under ``persons``,
+   and a ``look`` tool running ``cat project/mark``, both tools in one
+   container naming ``project`` a ``"copy"``. ``agconflo run`` printed the
+   awaited ``review`` and exited 3; ``docker ps -a`` then listed no
+   container whose name begins ``agconflo-``. ``agconflo answer
+   --instance review --text ok`` completed with ``look``'s fallback, "no
+   mark: the copy is new". The sandbox removes a run's containers, and the
+   copies in them, when the process that made them lets it go
+   (``IMPL_SANDBOX_RELEASE``), and each command is a process of its own.
+
+.. evd:: A tool step read none of the input the caller gave the engine
+   :id: EVD_TOOL_STEP_TAKES_NO_CALLER_INPUT
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :observation: A run started with a line on its standard input completed a tool step running cat with nothing read: the step printed only the line its command echoed after cat.
+
+   The tool's command was ``cat; echo "[end of what the step read]"``,
+   fixed in the manifest, and the run was started as ``printf
+   'from-the-caller\n' | agconflo run ...``. Its result was the status line
+   and the echoed line alone. Every process the runner starts takes a pipe
+   or nothing as its input (``crates/agconflo-runner/src/sandbox.rs``), so
+   the engine's own standard input is read by nothing today.
+
+.. evd:: A process asking twice was answered over a named pipe by commands run one at a time
+   :id: EVD_PIPE_ANSWERED_MID_RUN
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :observation: A script asking two questions, reading each answer up to a line holding only a dot from a named pipe held open, took a two-line answer and a one-line answer written by two separate shell commands and went on to its end.
+
+   The stand-in printed a question and "answer ends at a line holding only
+   .", read lines up to that one, printed what it got, and asked again. Its
+   input was a named pipe whose writing end a ``sleep`` held open, so that
+   the reader met no end of input between answers. Each answer was written
+   by a command of its own, as an agent's shell tool runs them, such as
+   ``printf 'one line\nand a second\n.\n' > in``; the stand-in printed
+   ``one line|and a second|``, then ``answer two|``, then ended. So a
+   caller outside any terminal answers a process mid-run with the shell
+   alone.
