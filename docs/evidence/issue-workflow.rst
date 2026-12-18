@@ -629,6 +629,22 @@ what the engine refused, and how the model's server can be set for it.
    start with ``path:line``, which a need read through the graph has none
    of.
 
+.. evd:: Allowed a need's id, the understanding stage named the needs it found through the graph
+   :id: EVD_DOCS_NAME_NEEDS_ON_AGCONFLO
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
+   :observation: Allowed to name a need by its id, the understand stage on Agconflo named 5 needs and 3 doc comments as describing the behaviour, put 30 queries to the graph and aimed no call at its documents.
+
+   The run of ``EVD_GRAPH_FILES_REFUSED_ON_AGCONFLO`` again, from 0e9a6f2,
+   whose ``docs`` step may name a need by its id where ``graph`` is offered:
+   531 s and 119 requests, with 128 reads, 38 searches and 4 lists. Of the
+   30 queries ``docs`` put 17, ``tests`` 8, ``files`` 4 and ``users`` 1. The
+   needs named were a component requirement on what a resumed run counts,
+   the architecture of bounding calls by cost, the decision that a call cut
+   at its ceiling fails, a component requirement counting such a call, and
+   the usage of the model mapping's ``spend``.
+
 .. evd:: Three changes to Agconflo's graph were made through the need nodes, each at its first attempt
    :id: EVD_NEED_NODES_ON_AGCONFLO
    :evd_kind: measurement

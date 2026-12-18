@@ -746,7 +746,7 @@ elsewhere, and none of these changes them.
    :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_133
-   :supported_by: EVD_GRAPH_NODE_ON_AGCONFLO, EVD_GRAPH_FOLDER_LEFT_OUT_BY_PATH, EVD_GRAPH_FILES_REFUSED_ON_AGCONFLO
+   :supported_by: EVD_GRAPH_NODE_ON_AGCONFLO, EVD_GRAPH_FOLDER_LEFT_OUT_BY_PATH, EVD_GRAPH_FILES_REFUSED_ON_AGCONFLO, EVD_DOCS_NAME_NEEDS_ON_AGCONFLO
    :concerns: WORKFLOW_ISSUE
    :statement: The issue workflow's looking nodes shall refuse each document of the graph a profile names with a pointer to the graph node.
 
@@ -771,7 +771,9 @@ elsewhere, and none of these changes them.
    would leave the model blind to the graph. Where ``graph`` is offered, an
    item of the understanding stage's ``docs`` answer may name a need by its
    id in place of a path and line, which a need read through the graph has
-   none of (``EVD_GRAPH_FILES_REFUSED_ON_AGCONFLO``).
+   none of (``EVD_GRAPH_FILES_REFUSED_ON_AGCONFLO``); so allowed, it named
+   5 needs and aimed no call at the documents
+   (``EVD_DOCS_NAME_NEEDS_ON_AGCONFLO``).
 
    Lost: the engine refusing folders, which would build a workflow's choice
    into the engine (``RULE_ENGINE_KNOWS_NO_WORKFLOW``); guarded copies of
