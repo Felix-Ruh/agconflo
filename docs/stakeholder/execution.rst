@@ -665,3 +665,20 @@ run one. Several of these constrain each other, or a goal in
    without the other: the items of a list are independent and given back as
    one list, while a pass's failure is read by the steps after it, and a
    list's items could be kept failed while a loop's pass still ends its run.
+
+.. stkh_req:: A credential the person grants reaches only the steps a workflow wires
+   :id: STKH_TOOL_SECRET_WIRED_ONLY
+   :stakeholder: user
+   :statement: Agconflo shall let the steps a workflow wires use a credential the person running it grants, and let no model's call reach it.
+
+   The maintainer's goal for the issue workflow as one run, approved on
+   2026-12-18: the grants give a named tool the app's key, only wired steps
+   of that tool can use it, and no model's call can ("So the engine needs a
+   new, general capability, and that decision changes" ok approved). Asked
+   to be fixed next the same day: "add these as issue(s) and fix them next"
+   (Felix-Ruh/agconflo-issues#51).
+
+   It is separate from ``STKH_TOOLS_CONFINED`` because either can hold
+   without the other: a tool changing nothing it was not granted can still
+   hand a model the key it was granted, and a key kept from every model says
+   nothing of what a tool may change.

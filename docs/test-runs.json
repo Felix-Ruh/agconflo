@@ -597,6 +597,24 @@
           "title": "agconflo-runner grants::reads_what_it_names",
           "type": "test_run"
         },
+        "RUN_GRANTS_SECRETS_READ": {
+          "executes": [
+            "TEST_GRANTS_SECRETS_READ"
+          ],
+          "id": "RUN_GRANTS_SECRETS_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-runner grants::secrets_read",
+          "type": "test_run"
+        },
+        "RUN_GRANTS_SECRET_REFUSED": {
+          "executes": [
+            "TEST_GRANTS_SECRET_REFUSED"
+          ],
+          "id": "RUN_GRANTS_SECRET_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner grants::secret_refused",
+          "type": "test_run"
+        },
         "RUN_GRANTS_TAGGED_IMAGES_REFUSED": {
           "executes": [
             "TEST_GRANTS_TAGGED_IMAGES_REFUSED"
@@ -1776,6 +1794,15 @@
           "title": "agconflo-runner project::reads_tool_folders",
           "type": "test_run"
         },
+        "RUN_PROJECT_READS_TOOL_SECRETS_AND_NETWORK": {
+          "executes": [
+            "TEST_PROJECT_READS_TOOL_SECRETS_AND_NETWORK"
+          ],
+          "id": "RUN_PROJECT_READS_TOOL_SECRETS_AND_NETWORK",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::reads_tool_secrets_and_network",
+          "type": "test_run"
+        },
         "RUN_PROJECT_READS_WHAT_IT_NAMES": {
           "executes": [
             "TEST_PROJECT_READS_WHAT_IT_NAMES"
@@ -1819,6 +1846,15 @@
           "id": "RUN_PROJECT_TOOL_FOLDER_FAULTS_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-runner project::tool_folder_faults_refused",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_TOOL_SECRETS_AND_NETWORK_DIFFERING_REFUSED": {
+          "executes": [
+            "TEST_PROJECT_TOOL_SECRETS_AND_NETWORK_DIFFERING_REFUSED"
+          ],
+          "id": "RUN_PROJECT_TOOL_SECRETS_AND_NETWORK_DIFFERING_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::tool_secrets_and_network_differing_refused",
           "type": "test_run"
         },
         "RUN_PROJECT_UNDECODABLE_FILE_REFUSED": {
@@ -2568,6 +2604,15 @@
           "title": "agconflo-runner runner::fixed_tool_parameters_refused",
           "type": "test_run"
         },
+        "RUN_RUNNER_HANDS_THE_TOOL_ITS_REACH": {
+          "executes": [
+            "TEST_RUNNER_HANDS_THE_TOOL_ITS_REACH"
+          ],
+          "id": "RUN_RUNNER_HANDS_THE_TOOL_ITS_REACH",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::hands_the_tool_its_reach",
+          "type": "test_run"
+        },
         "RUN_RUNNER_HAND_ANSWERED_RUN_HAS_NO_STATUS": {
           "executes": [
             "TEST_RUNNER_HAND_ANSWERED_RUN_HAS_NO_STATUS"
@@ -2784,6 +2829,15 @@
           "title": "agconflo-runner runner::refused_start_takes_nothing",
           "type": "test_run"
         },
+        "RUN_RUNNER_REFUSES_CALLED_SECRET": {
+          "executes": [
+            "TEST_RUNNER_REFUSES_CALLED_SECRET"
+          ],
+          "id": "RUN_RUNNER_REFUSES_CALLED_SECRET",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::refuses_called_secret",
+          "type": "test_run"
+        },
         "RUN_RUNNER_REFUSES_UNGRANTED": {
           "executes": [
             "TEST_RUNNER_REFUSES_UNGRANTED"
@@ -2809,6 +2863,15 @@
           "id": "RUN_RUNNER_REFUSES_UNGRANTED_IMAGE",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::refuses_ungranted_image",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_REFUSES_UNGRANTED_SECRET": {
+          "executes": [
+            "TEST_RUNNER_REFUSES_UNGRANTED_SECRET"
+          ],
+          "id": "RUN_RUNNER_REFUSES_UNGRANTED_SECRET",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::refuses_ungranted_secret",
           "type": "test_run"
         },
         "RUN_RUNNER_REFUSES_WITHOUT_GRANTS": {
@@ -3891,6 +3954,15 @@
           "title": "agconflo-runner sandbox::named_refuses_broken_archives",
           "type": "test_run"
         },
+        "RUN_SANDBOX_NETWORK_WHERE_ASKED": {
+          "executes": [
+            "TEST_SANDBOX_NETWORK_WHERE_ASKED"
+          ],
+          "id": "RUN_SANDBOX_NETWORK_WHERE_ASKED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::network_where_asked",
+          "type": "test_run"
+        },
         "RUN_SANDBOX_NOTHING_LEFT_RUNNING": {
           "executes": [
             "TEST_SANDBOX_NOTHING_LEFT_RUNNING"
@@ -3979,6 +4051,15 @@
           "id": "RUN_SANDBOX_RUNS_RELEASED_APART",
           "test_outcome": "passed",
           "title": "agconflo-runner sandbox::runs_released_apart",
+          "type": "test_run"
+        },
+        "RUN_SANDBOX_SECRET_MOUNTED_WHERE_NAMED": {
+          "executes": [
+            "TEST_SANDBOX_SECRET_MOUNTED_WHERE_NAMED"
+          ],
+          "id": "RUN_SANDBOX_SECRET_MOUNTED_WHERE_NAMED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::secret_mounted_where_named",
           "type": "test_run"
         },
         "RUN_SANDBOX_STEP_HOME": {

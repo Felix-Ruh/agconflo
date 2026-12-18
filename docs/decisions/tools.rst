@@ -9,14 +9,13 @@ it can change is kept to what the person running the workflow granted, as
 node types are tools and a person says what they may do, what confines them,
 and what a person is told when a tool could not be performed.
 
-Thirty-two rest on measurements recorded in ``evidence/tools`` and beside it.
-The other nine are judgements between the alternatives each names. Four of
-the forty-one are superseded by later ones, and say so.
+Thirty-five rest on measurements recorded in ``evidence/tools`` and beside it.
+The other ten are judgements between the alternatives each names. Four of
+the forty-five are superseded by later ones, and say so.
 
 What they do not settle is named here. Nothing below decides a tool reached
-through MCP, a tool of any kind but the three actions, grants that differ from
-one container to another, a network reachable only in part, or a file that is
-not text. Each is one
+through MCP, a tool of any kind but the three actions, a network reachable
+only in part, or a file that is not text. Each is one
 more action, or one more field of a grant, of the shape these decisions give,
 and waits for a workflow that needs it. Nothing decides how a person reviews
 what a tool changed inside a writable grant; ``STKH_TOOLS_CONFINED`` allows
@@ -1048,3 +1047,108 @@ grant a copy.
    ``CREQ_PERFORMER_PERFORMS_THE_ACTION`` names for an input taken by
    position; and an empty argument for a parameter left out, of no use
    while every parameter is required.
+
+.. dec:: A tool's secret is a file mounted read-only in its container
+   :id: DEC_TOOL_SECRET_AS_A_MOUNTED_FILE
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_146
+   :supported_by: EVD_SECRET_FILE_READ_BY_THE_STEP_USER
+   :statement: Agconflo shall hand a tool a secret as the file the grants name, mounted read-only at /run/secrets/<name> in the containers of the tools naming it and in no other, and never read the file itself.
+
+   The step user reads a file only its owner may read, cannot write it,
+   and another user cannot read it (``EVD_SECRET_FILE_READ_BY_THE_STEP_USER``).
+   It is mounted when the container is made, as the folders are, and lies
+   outside ``/work``, so no path a read or a write is handed reaches it
+   (``DEC_PATHS_IN_GRANTED_FOLDERS``). The engine hands Docker its path
+   alone: its bytes pass through no record, no model's context and no log
+   of the engine's.
+
+   Lost:
+
+   - **An environment variable**: handed to ``docker exec`` it stands in
+     the host's list of processes at every step, and handed to
+     ``docker run`` in what ``docker inspect`` shows.
+   - **Standard input**: a write's text and a step's input already take it.
+   - **A Docker secret**: Docker gives those to swarm services only.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_146``:
+   "ok, pls go ahead".
+
+.. dec:: The grants give a secret by name and a tool's entry names the ones it uses
+   :id: DEC_TOOL_SECRET_GRANTED_AND_NAMED
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_146
+   :statement: Agconflo shall take a secret from the grants file, as a name and the path of its file, and give it only to the tools whose manifest entry names it, the tools of one container naming the same.
+
+   Split as a folder is (``DEC_TOOL_NAMES_ITS_FOLDERS``): what the machine
+   holds is the person's to grant (``DEC_GRANTS_IN_A_FILE_OF_THEIR_OWN``),
+   which tool uses it the workflow's to say. The issue workflow's key lives
+   outside any repository
+   (``DEC_WORKFLOW_ACCOUNT_KEPT_OUTSIDE_THE_REPOSITORY``). A container is
+   made once with its mounts (``DEC_ONE_CONTAINER_PER_NAME``), so its tools
+   name the same secrets.
+
+   Lost: the grants naming the tools, which would have the person's file
+   name a workflow's node types; and the manifest naming the path, which
+   would have a workflow name a file of the machine's.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_146``:
+   "ok, pls go ahead".
+
+.. dec:: No tool of a container holding a secret is offered to a model
+   :id: DEC_SECRET_CONTAINER_NEVER_CALLED
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_146
+   :supported_by: EVD_SECRET_FILE_READ_BY_THE_STEP_USER
+   :statement: Agconflo shall refuse before anything runs a workflow, or a workflow it invokes, an instance of which declares a call to any tool of a container that holds a secret.
+
+   A secret is for the steps a workflow wires, never for a model's call:
+   the maintainer approved, on 2026-12-18, that the grants give a named tool
+   the app's key and that only wired steps of that tool can use it, no
+   model's call ("So the engine needs a new, general capability, and that
+   decision changes" ok approved). Any run step in the container can read
+   the file (``EVD_SECRET_FILE_READ_BY_THE_STEP_USER``), so the whole
+   container is closed to calls, not only the tool naming the secret.
+
+   Lost: refusing only the tool naming it, while a run tool beside it reads
+   the file; and refusing at the call, once the run has spent its steps
+   and a model has asked for the key.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_146``:
+   "ok, pls go ahead".
+
+.. dec:: A container gets the network only where a tool of it asks and the grants grant it
+   :id: DEC_NETWORK_ASKED_BY_THE_TOOL
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_146
+   :supported_by: EVD_UBC_RESOLVES_GITHUB_ITSELF
+   :statement: Agconflo shall give a container the network only where the grants grant it and its tools' manifest entries ask for it, the tools of one container asking alike.
+
+   With the network a command a model makes up can fetch and run anything
+   (``DEC_GRANTS_NARROW_BY_DEFAULT``). Granted for a whole run it reaches
+   every tool, a model's experiments included; asked for by the tool, it
+   reaches the GitHub steps or a web search alone, beside experiments kept
+   offline (Felix-Ruh/agconflo-issues#52). A tool asking where the grants
+   grant none runs without it, so a workflow runs on machines with and
+   without the network; a step needing it fails as it would offline. The
+   proxy, the hosts and the trusted certificates still reach every
+   container (``CREQ_SANDBOX_STEPS_REACH_AS_GRANTED``,
+   ``CREQ_SANDBOX_TRUSTS_GRANTED``); offline they reach nothing. The issue
+   workflow's tools running ``ubc`` ask for it, since ``ubc`` looks GitHub
+   up before it answers (``EVD_UBC_RESOLVES_GITHUB_ITSELF``).
+
+   Lost:
+
+   - **The grants naming the tools**: the person's file would name a
+     workflow's node types.
+   - **The run's network with tools opting out**: it fails open for every
+     tool written later.
+   - **Refusing a tool that asks where the grants grant none**: no workflow
+     with such a tool could run offline.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_146``:
+   "ok, pls go ahead".

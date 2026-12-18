@@ -49,10 +49,10 @@ m_describe = "m_describe.lua"
 help = "lib/help.lua"
 
 [tools]
-run_command = "run"
-read_file = "read"
-write_file = "write"
-run_ubc = { action = "run", image = "@UBC_IMAGE@", container = "ubc" }
+run_command = { action = "run", network = true }
+read_file = { action = "read", network = true }
+write_file = { action = "write", network = true }
+run_ubc = { action = "run", image = "@UBC_IMAGE@", container = "ubc", network = true }
 
 [limits]
 model_calls = 15

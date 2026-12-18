@@ -397,6 +397,7 @@ struct Inner {
     environments: Vec<(String, String)>,
     runs: Vec<PathBuf>,
     views: Vec<std::collections::BTreeMap<String, crate::View>>,
+    reaches: Vec<(Vec<String>, bool)>,
     released: Vec<PathBuf>,
     images: Vec<String>,
 }
@@ -416,6 +417,7 @@ impl StandIn {
                 environments: Vec::new(),
                 runs: Vec::new(),
                 views: Vec::new(),
+                reaches: Vec::new(),
                 released: Vec::new(),
                 images: Vec::new(),
             })),
@@ -480,6 +482,12 @@ impl StandIn {
         self.inner.borrow().views.clone()
     }
 
+    /// The secrets the container of every step asked for holds, and whether it
+    /// asks for the network, in order.
+    pub(crate) fn reaches(&self) -> Vec<(Vec<String>, bool)> {
+        self.inner.borrow().reaches.clone()
+    }
+
     /// The record file of every run whose containers were released, in order.
     pub(crate) fn released(&self) -> Vec<PathBuf> {
         self.inner.borrow().released.clone()
@@ -508,6 +516,9 @@ impl StandIn {
         ));
         inner.runs.push(environment.run.to_owned());
         inner.views.push(environment.folders.clone());
+        inner
+            .reaches
+            .push((environment.secrets.to_vec(), environment.network));
         (inner.answer)(&asked)
     }
 }

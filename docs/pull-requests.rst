@@ -1061,3 +1061,112 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    CI's own times will show it. **Cannot be verified here:** CI's Docker
    load. **Most likely to grow:** other tests that start containers, in a
    crate the override does not name. **Estimate:** 2 h.
+
+.. pull_request:: Give one tool a secret and the network of its own
+   :id: PR_146
+   :issues: Felix-Ruh/agconflo-issues#51, Felix-Ruh/agconflo-issues#52
+
+   **Changed after the approval.** The usage needs came with the commits in
+   which each key took effect, ``[secrets]`` in the grants with the first and
+   both keys of a tool with the fourth, rather than all with the fifth. The
+   fourth also has the runner's test stand-in record what each step is handed
+   (``CREQ_RUNNER_HANDS_THE_TOOL_ITS_REACH``), a requirement the plan did not
+   name; and the record-goals workflow's tools ask for the network too, its
+   grants granting it.
+
+   **Scope.** Two engine needs of the issue workflow as one run, planned
+   together, both asked by the maintainer to be fixed next.
+   Felix-Ruh/agconflo-issues#51: a tool is given a secret only it can use,
+   the app's key for the GitHub steps (``DEC_TOOL_SECRET_AS_A_MOUNTED_FILE``,
+   ``DEC_TOOL_SECRET_GRANTED_AND_NAMED``), and no tool of its container is
+   ever offered to a model (``DEC_SECRET_CONTAINER_NEVER_CALLED``).
+   Felix-Ruh/agconflo-issues#52: a container gets the network only where a
+   tool of it asks and the grants grant it (``DEC_NETWORK_ASKED_BY_THE_TOOL``).
+   That changes what a run whose grants grant the network gives its tools:
+   those that do not ask lose it, so the issue workflow's tools ask for it
+   where its runs use it today. Out of scope: the issue workflow's GitHub
+   steps themselves, which come with its rewrite (Felix-Ruh/agconflo-issues#4);
+   hosts reachable by one tool alone; and a workflow fitted to a project
+   without rewriting it (Felix-Ruh/agconflo-issues#53). Cuttable: commit 5's
+   check of the record-goals workflow, if it grants no network.
+
+   **Requirements.** None changes. Added: a stakeholder requirement holding
+   the maintainer's goal that a credential reaches only the steps a workflow
+   wires; a feature each for the secret and the network; and component
+   requirements for the grants reader (reading a secret, refusing a bad
+   one), the project reader (a tool's secrets and network, the tools of one
+   container agreeing), the runner's check (a secret not granted, a call to
+   a tool of a secret's container) and the sandbox (the secret mounted where
+   named and nowhere else, the network where asked). ``CREQ_SANDBOX_LOCKED_DOWN``
+   still holds: a secret is mounted because the grants name it, and the
+   network still needs the grants.
+
+   **Build order.**
+
+   1. ``grants.rs``: ``[secrets]``, each name a plain one and its path from
+      the grants file's directory, refused unless the caller can read it as
+      a file. Verified by the grants reader's tests, a fault per key.
+   2. ``project.rs``: a tool entry's ``secrets``, a list of names, and
+      ``network = true``; the tools of one container naming the same, or
+      refused at the second. Verified by the project reader's tests.
+   3. ``runner.rs``: the check refusing a secret the grants do not give and
+      any call, in the workflow or one it invokes, to a tool of a container
+      holding a secret. Verified by check tests through the runner and
+      ``agconflo check``.
+   4. ``sandbox.rs``: each secret bound read-only at ``/run/secrets/<name>``
+      in the containers whose tools name it, and the bridge, with an
+      engine's connection to it, only where the container's tools ask.
+      Verified by Docker tests reading the secret in one container and not
+      in another of the same run, and listing each container's network
+      interfaces.
+   5. The issue workflow's run tools, and those ``compose.sh`` adds, ask for
+      the network, so a run on Agconflo reaches GitHub for ``ubc`` as
+      before; the usage needs ``USE_GRANTS`` and ``USE_MANIFEST_TOOLS`` show
+      both keys. Verified by ``agconflo check`` of every stage composed for
+      Agconflo's profile and ``run.sh --gate`` on Agconflo.
+
+   **Pitfalls.**
+
+   1. A command printing its secret: the record keeps every step's output,
+      and the engine cannot tell a key or a token from text. A workflow's
+      command must not print it, as the issue workflow's token is piped to
+      ``curl`` today (``DEC_WORKFLOW_APP_TOKEN_FOR_EACH_CALL``).
+   2. A secret whose path the Docker daemon does not see: the mount fails as
+      the container is made, as a run folder does
+      (``EVD_RUN_FOLDER_UNSHARED_FAILS_LATE``), and is the engine's failure;
+      the grants reader can check only that the caller reads it.
+   3. A run that relied on the run's network: each tool not asking loses it.
+      A search of the workflows and the tests for ``network`` finds them
+      before commit 4.
+   4. A secret's name used as a path: refused unless one plain part, as a
+      folder's name is.
+   5. Tests that cannot fail: each is proved by taking its wired-in part out
+      again.
+
+   **Tests.** Positive: a secret and the network read from the grants and a
+   tool's entry; a step of the tool naming the secret reads it; a container
+   whose tool asks has an interface beside ``lo``. Error paths, each the way
+   the change fails unseen:
+
+   - a container of another name, in the same run, has no
+     ``/run/secrets/<name>``: the leak the feature exists to prevent;
+   - an invoked workflow's container of the same name gets the secret only
+     where its own tool names it;
+   - the check refuses a call to the tool naming the secret and to a run
+     tool beside it in its container, in an invoked workflow as well: a
+     model reaching the key;
+   - grants naming a missing or unreadable secret, and a tool naming a
+     secret the grants do not give, are refused naming both;
+   - tools of one container differing in their secrets or their network are
+     refused;
+   - a tool not asking under grants granting the network has none, and one
+     asking under grants granting none has none: the narrowing itself;
+   - the record and a step's output hold no byte of a dummy secret its tool
+     does not print.
+
+   **Most likely wrong:** whether the issue workflow's experiments must keep
+   the network on Agconflo, for an experiment running ``ubc``; commit 5 keeps
+   today's behaviour and the rewrite decides tool by tool. **Cannot be
+   verified here:** a confined daemon of dsh's kind mounting a file outside
+   the run folder. **Most likely to grow:** the hosts one tool may reach,
+   for a search that needs one host alone. **Estimate:** 4-5 h.

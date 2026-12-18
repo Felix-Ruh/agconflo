@@ -548,17 +548,20 @@ image each step was asked in. No case reaches the network or a provider.
    Catches: an engine named as another container is, and refused for its
    name (found in review: ``build``'s engine took ``build-engine``'s name).
 
-.. test_case:: Where the network is granted the container reaches it and its engine does not
+.. test_case:: Where the network is granted and asked for the container reaches it and its engine does not
    :id: TEST_SANDBOX_ENGINE_OFF_THE_BRIDGE
    :verifies: CREQ_SANDBOX_ENGINE_BESIDE
    :test_kind: positive
    :coverage: partial
 
-   With Docker: under grants of the network and an engine, a step's
-   ``docker version`` answers through the engine, its container is on the
-   bridge and the run's network, and the engine on the run's network alone.
+   With Docker: under grants of the network and an engine, a step whose tool
+   asks for the network has ``docker version`` answer through the engine, its
+   container on the bridge and the run's network, and the engine on the
+   run's network alone. A container of the same run asking for none is on
+   its engine's network alone.
 
-   Catches: the engine on the bridge; a granted network lost to the engine's.
+   Catches: the engine on the bridge; a granted network lost to the engine's;
+   a container asking for none joined to the bridge.
 
 .. test_case:: An engine is removed with its network and volume, and a killed run's before the first
    :id: TEST_SANDBOX_ENGINE_REMOVED
@@ -720,3 +723,135 @@ image each step was asked in. No case reaches the network or a provider.
 
    Catches: a run started whose engine cannot be made; a check that passes
    for it; an engine asked about where none is granted.
+
+.. test_case:: A grants file gives each secret it names with its file's path
+   :id: TEST_GRANTS_SECRETS_READ
+   :verifies: CREQ_GRANTS_READS_SECRETS
+   :test_kind: positive
+   :coverage: full
+
+   A grants file naming two secrets in a folder beside it gives both, in
+   order, each with its file's resolved path, and gives one by its name and
+   none by another; naming a link gives the file's path, not the link's. A
+   grants file naming none gives none.
+
+   Catches: the path read from the working directory; a link given as the
+   path; a secret lost or found by the wrong name.
+
+.. test_case:: A secret that is missing, a folder or wrongly named refuses the grants at it
+   :id: TEST_GRANTS_SECRET_REFUSED
+   :verifies: CREQ_GRANTS_REFUSES_BAD_SECRET
+   :test_kind: error_path
+   :coverage: partial
+
+   A secret granted a missing file or a folder is refused at its path,
+   naming the secret and the path; one named ``a/b``, ``..`` or nothing is
+   refused at its name; one given a number is refused as the wrong kind; and
+   the message names the secret and its path.
+
+   Catches: a name climbing out of ``/run/secrets``; a missing file or a
+   folder accepted and failing only as the container is made. Not covered: a
+   file the caller cannot read, which a test run as root could open.
+
+.. test_case:: A manifest gives each tool its secrets, sorted and each once, and whether it asks for the network
+   :id: TEST_PROJECT_READS_TOOL_SECRETS_AND_NETWORK
+   :verifies: CREQ_PROJECT_READS_TOOL_SECRETS_AND_NETWORK
+   :test_kind: positive
+   :coverage: full
+
+   A tool naming ``search``, ``github`` and ``github`` again and asking for
+   the network gives ``github`` and ``search`` and the network; a tool table
+   naming neither and a tool written as a string give none and no network.
+
+   Catches: the secrets compared as written; a tool asking for nothing
+   given the network.
+
+.. test_case:: Tools of one container asking for other secrets or network refuse the manifest at the second
+   :id: TEST_PROJECT_TOOL_SECRETS_AND_NETWORK_DIFFERING_REFUSED
+   :verifies: CREQ_PROJECT_REFUSES_CONTAINER_DISAGREEING
+   :test_kind: error_path
+   :coverage: full
+
+   In one named container, a tool naming a secret beside one naming none,
+   two naming different secrets, and one asking for the network beside one
+   asking not are each refused at the second, naming the first and what
+   differs; a tool asking for the network in the shared container is refused
+   at the first tool written as a string. Secrets written as a string or a
+   list of numbers, and the network as a string, are refused as the wrong
+   kind; the message names both tools and the container; two tools asking
+   alike are read.
+
+   Catches: a tool never naming the key mounted with it; a tool asking for
+   no network given it; the shared container forgotten.
+
+.. test_case:: A tool naming a secret the grants do not give refuses the run, and a check reports it
+   :id: TEST_RUNNER_REFUSES_UNGRANTED_SECRET
+   :verifies: CREQ_RUNNER_REFUSES_UNGRANTED_SECRET
+   :test_kind: error_path
+   :coverage: full
+
+   Grants giving ``github``, and a tool naming ``search`` and ``github``: a
+   start is refused for ``search`` alone, naming the tool and the secret, runs
+   no step and leaves no record file; a check reports the same fault. The
+   tool naming ``github`` alone starts.
+
+   Catches: a run started that would fail where the key is needed; a check
+   that passes for it.
+
+.. test_case:: A model offered a tool of a container holding a secret refuses the run, an invoked workflow's too
+   :id: TEST_RUNNER_REFUSES_CALLED_SECRET
+   :verifies: CREQ_RUNNER_REFUSES_CALLED_SECRET
+   :test_kind: error_path
+   :coverage: full
+
+   An instance offering its model a read tool and a run tool of the
+   container holding ``github`` is refused for both, naming the instance,
+   each tool and the container, runs no step and leaves no record file. A
+   call to a tool of another container is reported by no check. In a
+   workflow the run invokes, the same call is reported within that
+   workflow's manifest.
+
+   Catches: a model handed the key through a tool beside the one using it;
+   an invoked workflow's calls left unchecked.
+
+.. test_case:: A tool's step is handed the secrets its tool names and whether it asks for the network
+   :id: TEST_RUNNER_HANDS_THE_TOOL_ITS_REACH
+   :verifies: CREQ_RUNNER_HANDS_THE_TOOL_ITS_REACH
+   :test_kind: positive
+   :coverage: full
+
+   Against the stand-in for the sandbox: a read tool naming nothing is
+   handed no secret and no network, and a run tool naming ``github`` and
+   asking for the network is handed both.
+
+   Catches: the tool's entry read and never handed on.
+
+.. test_case:: A secret is mounted read-only in the container naming it and in no other
+   :id: TEST_SANDBOX_SECRET_MOUNTED_WHERE_NAMED
+   :verifies: CREQ_SANDBOX_MOUNTS_NAMED_SECRETS
+   :test_kind: error_path
+   :coverage: full
+
+   With Docker, a dummy key of mode 600 granted as ``github``: the container
+   naming it reads it at ``/run/secrets/github`` and cannot write it; another
+   container of the run, the shared one, and the container of the same name
+   in another run have none there. ``docker inspect`` of the first names the
+   path and holds no byte of the key. A secret the grants do not give is the
+   engine's failure, naming it.
+
+   Catches: the key in a container whose tools do not name it; the key in
+   another run; the key written; its value in how the container was made.
+
+.. test_case:: A container gets the network only where it asks and the grants grant it
+   :id: TEST_SANDBOX_NETWORK_WHERE_ASKED
+   :verifies: CREQ_SANDBOX_NETWORK_WHERE_ASKED
+   :test_kind: error_path
+   :coverage: partial
+
+   With Docker, under grants of the network: a container asking lists an
+   interface beside ``lo``, and one of the same run asking for none lists
+   ``lo`` alone. Under grants of none, a container asking lists ``lo`` alone.
+   ``TEST_SANDBOX_ENGINE_OFF_THE_BRIDGE`` covers a container with an engine.
+
+   Catches: the grants' network in every container; a container asking
+   given the network the grants do not grant.

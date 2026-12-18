@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
-use crate::grants::{CommandLimits, Docker, Folder, Grants, View};
+use crate::grants::{CommandLimits, Docker, Folder, Grants, Secret, View};
 
 /// The label every container a run makes carries, with the run's record file
 /// as its value.
@@ -25,6 +25,9 @@ pub const SHARED: &str = "tools";
 /// The user and group a container's own process runs as when its steps run
 /// as root.
 const OWN_USER_BESIDE_ROOT: &str = "65534:65534";
+
+/// Where each granted secret a container holds is mounted, under its name.
+const SECRETS: &str = "/run/secrets";
 
 /// Where the grants' trust file is mounted in each container.
 const TRUST: &str = "/etc/agconflo/trust.pem";
@@ -163,6 +166,10 @@ pub struct Environment<'e> {
     pub run: &'e Path,
     /// Each granted folder seen otherwise than granted, by its name.
     pub folders: &'e BTreeMap<String, View>,
+    /// The granted secrets mounted in it, by their names.
+    pub secrets: &'e [String],
+    /// Whether it asks for the network the grants grant.
+    pub network: bool,
 }
 
 /// No folder seen otherwise than granted.
@@ -170,19 +177,32 @@ static AS_GRANTED: BTreeMap<String, View> = BTreeMap::new();
 
 impl<'e> Environment<'e> {
     /// The container `container`, of `image`, of the run whose record file is
-    /// `run`, seeing every granted folder as granted.
+    /// `run`, seeing every granted folder as granted, holding no secret and
+    /// asking for no network.
     pub fn new(container: &'e str, image: &'e str, run: &'e Path) -> Self {
         Self {
             container,
             image,
             run,
             folders: &AS_GRANTED,
+            secrets: &[],
+            network: false,
         }
     }
 
     /// The same environment, seeing each folder `folders` names as it says.
     pub fn seeing(self, folders: &'e BTreeMap<String, View>) -> Self {
         Self { folders, ..self }
+    }
+
+    /// The same environment, holding the granted secrets `secrets` names.
+    pub fn holding(self, secrets: &'e [String]) -> Self {
+        Self { secrets, ..self }
+    }
+
+    /// The same environment, asking for the network where `network` says so.
+    pub fn online(self, network: bool) -> Self {
+        Self { network, ..self }
     }
 }
 
@@ -225,6 +245,7 @@ pub struct Sandbox {
     proxy: Option<String>,
     hosts: Vec<(String, IpAddr)>,
     trust: Option<PathBuf>,
+    secrets: Vec<Secret>,
     limits: CommandLimits,
     docker: Option<Docker>,
     label: String,
@@ -247,6 +268,7 @@ impl Sandbox {
             proxy: grants.proxy().map(str::to_owned),
             hosts: grants.hosts().to_vec(),
             trust: grants.trust().map(Path::to_owned),
+            secrets: grants.secrets().to_vec(),
             limits: grants.limits(),
             docker: grants.docker().cloned(),
             label: label(record),
@@ -529,7 +551,7 @@ impl Sandbox {
     /// The container of `environment`'s run and name, made from its image first
     /// if it has not been, with every container a killed run left under the
     /// same label removed before the first is made.
-    // @Leftovers removed before each named container of a run is made locked down,IMPL_SANDBOX_MAKE,impl,[CREQ_SANDBOX_LOCKED_DOWN, CREQ_SANDBOX_REMOVES_LEFTOVERS, CREQ_SANDBOX_CONTAINER_PER_NAME, CREQ_SANDBOX_TMP_LIMIT],[DEC_CONTAINER_OWN_USER_APART, DEC_GRANTS_NARROW_BY_DEFAULT, DEC_LEFTOVER_CONTAINERS_REMOVED, DEC_ONE_CONTAINER_PER_NAME, DEC_PATHS_IN_GRANTED_FOLDERS, DEC_TMP_LIMITED_BY_GRANTS, DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN]
+    // @Leftovers removed before each named container of a run is made locked down,IMPL_SANDBOX_MAKE,impl,[CREQ_SANDBOX_LOCKED_DOWN, CREQ_SANDBOX_REMOVES_LEFTOVERS, CREQ_SANDBOX_CONTAINER_PER_NAME, CREQ_SANDBOX_TMP_LIMIT, CREQ_SANDBOX_NETWORK_WHERE_ASKED],[DEC_CONTAINER_OWN_USER_APART, DEC_GRANTS_NARROW_BY_DEFAULT, DEC_LEFTOVER_CONTAINERS_REMOVED, DEC_ONE_CONTAINER_PER_NAME, DEC_PATHS_IN_GRANTED_FOLDERS, DEC_TMP_LIMITED_BY_GRANTS, DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN, DEC_NETWORK_ASKED_BY_THE_TOOL]
     fn made(&mut self, environment: Environment<'_>) -> Result<String, EngineFailure> {
         let run = run_id(environment.run);
         if let Some(made) = self
@@ -555,13 +577,15 @@ impl Sandbox {
             None => None,
         };
         let tmp = format!("/tmp:mode=1777,size={}", self.limits.tmp);
+        let online = self.network && environment.network;
         let network = match &engine {
             Some(engine) => engine.network.as_str(),
-            None if self.network => "bridge",
+            None if online => "bridge",
             None => "none",
         };
         let mut mounts = folders;
         mounts.extend(self.trust.as_deref().map(trusted));
+        mounts.extend(self.secret_mounts(environment)?);
         mounts.extend(engine.as_ref().map(|engine| tmp_volume(&engine.volume)));
         let host = engine
             .as_ref()
@@ -616,10 +640,29 @@ impl Sandbox {
             name: environment.container.to_owned(),
             id: id.clone(),
         });
-        if engine.is_some() && self.network {
+        if engine.is_some() && online {
             self.done(&["network", "connect", "bridge", &id])?;
         }
         Ok(id)
+    }
+
+    /// The `--mount` value of each granted secret `environment` names, or the
+    /// engine's failure naming the first the grants do not give.
+    // @Each secret a container holds mounted read-only under its name,IMPL_SANDBOX_SECRETS,impl,[CREQ_SANDBOX_MOUNTS_NAMED_SECRETS],[DEC_TOOL_SECRET_AS_A_MOUNTED_FILE]
+    fn secret_mounts(&self, environment: Environment<'_>) -> Result<Vec<String>, EngineFailure> {
+        environment
+            .secrets
+            .iter()
+            .map(|name| {
+                self.secrets
+                    .iter()
+                    .find(|secret| secret.name == *name)
+                    .map(secret_mount)
+                    .ok_or_else(|| EngineFailure {
+                        message: format!("the secret {name} is not granted"),
+                    })
+            })
+            .collect()
     }
 
     /// The engine beside the container `name` (`container` in its manifest) of
@@ -1059,6 +1102,12 @@ fn mount(folder: &Folder, view: Option<View>) -> String {
     bind(&folder.path, &format!("/work/{}", folder.name), writable)
 }
 
+/// The secret `secret` as `docker run`'s `--mount` value: its file bound
+/// read-only at `/run/secrets/<name>`.
+fn secret_mount(secret: &Secret) -> String {
+    bind(&secret.path, &format!("{SECRETS}/{}", secret.name), false)
+}
+
 /// The trust file at `path` as `docker run`'s `--mount` value: bound
 /// read-only where every step is told it is.
 // @The trust file mounted read-only outside /work,IMPL_SANDBOX_TRUST,impl,[CREQ_SANDBOX_TRUSTS_GRANTED],[DEC_TRUST_MOUNTED_READ_ONLY]
@@ -1391,7 +1440,9 @@ fn confined_to_grants() {
     drop(sandbox);
     let scratch = Scratch::new("sandbox_confined_to_grants_online");
     let mut online = self::sandbox(&scratch, &[], true, limits);
-    let networked = done(online.run("ls /sys/class/net"));
+    let (image, record) = (online.image.clone(), scratch.path("run.toml"));
+    let asking = shared(&image, &record).online(true);
+    let networked = done(online.run_in(asking, "ls /sys/class/net"));
     let interfaces: Vec<_> = networked.output.split_whitespace().collect();
     assert!(
         interfaces.contains(&"lo") && interfaces.len() > 1,
@@ -2504,7 +2555,7 @@ fn engine_off_the_bridge() {
     let record = scratch.path("run.toml");
     let mut sandbox = Sandbox::new(&grants, &record);
     let ran = done(sandbox.run_in(
-        in_dind(&record, "build"),
+        in_dind(&record, "build").online(true),
         "docker version --format '{{.Server.Version}}'",
     ));
     assert_eq!(ran.status, 0, "{}", ran.output);
@@ -2535,6 +2586,123 @@ fn engine_off_the_bridge() {
             run_id(&scratch.path("run.toml"))
         )),
         [network]
+    );
+
+    // A container of the same run asking for no network gets its engine's alone.
+    let quiet = done(sandbox.run_in(in_dind(&record, "quiet"), "true"));
+    assert_eq!(quiet.status, 0, "{}", quiet.output);
+    let container = sandbox
+        .container_named("quiet")
+        .expect("a container")
+        .to_owned();
+    assert_eq!(
+        attached(&container),
+        [format!(
+            "agconflo-{}-quiet",
+            run_id(&scratch.path("run.toml"))
+        )]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn secret_mounted_where_named() {
+    needs_docker();
+    let scratch = Scratch::new("sandbox_secret_mounted_where_named");
+    let key = scratch.write("keys/app.pem", "dummy-secret-value\n");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&key, std::fs::Permissions::from_mode(0o600)).expect("the mode");
+    }
+    let grants = crate::grants::read_grants(&scratch.write(
+        "grants.toml",
+        format!(
+            "image = \"{IMAGE}\"\nactions = [\"run\"]\n\n[secrets]\ngithub = \"keys/app.pem\"\n"
+        ),
+    ))
+    .expect("the grants");
+    let record = scratch.path("run.toml");
+    let other = scratch.path("other.toml");
+    let mut sandbox = Sandbox::new(&grants, &record);
+    let named = ["github".to_owned()];
+
+    let holding = Environment::new("gh", IMAGE, &record).holding(&named);
+    let read = done(sandbox.run_in(
+        holding,
+        "cat /run/secrets/github; { echo x > /run/secrets/github; } 2>/dev/null || echo unwritable",
+    ));
+    assert_eq!(read.output, "dummy-secret-value\nunwritable\n");
+
+    // Another container of the run, and the same name in another run, hold none.
+    for environment in [
+        Environment::new("look", IMAGE, &record),
+        Environment::new(SHARED, IMAGE, &record),
+        Environment::new("gh", IMAGE, &other),
+    ] {
+        let looked = done(sandbox.run_in(environment, "test -e /run/secrets/github; echo $?"));
+        assert_eq!(looked.output, "1\n", "{environment:?}");
+    }
+
+    // How the container was made names the file, never what it holds.
+    let id = sandbox
+        .container_named("gh")
+        .expect("the container")
+        .to_owned();
+    let inspected = docker(&["inspect", &id]);
+    let text = String::from_utf8_lossy(&inspected.stdout);
+    assert!(text.contains("/run/secrets/github"), "{text}");
+    assert!(!text.contains("dummy-secret-value"), "{text}");
+
+    // A secret the grants do not give is the engine's failure.
+    let unknown = ["search".to_owned()];
+    match sandbox.run_in(
+        Environment::new("web", IMAGE, &record).holding(&unknown),
+        "true",
+    ) {
+        Err(failure) => assert_eq!(failure.message, "the secret search is not granted"),
+        Ok(done) => panic!("expected the secret refused, got {done:?}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn network_where_asked() {
+    fn interfaces(sandbox: &mut Sandbox, environment: Environment<'_>) -> Vec<String> {
+        let listed = done(sandbox.run_in(environment, "ls /sys/class/net"));
+        listed
+            .output
+            .split_whitespace()
+            .map(str::to_owned)
+            .collect()
+    }
+    let limits = CommandLimits::default();
+    let scratch = Scratch::new("sandbox_network_where_asked");
+    let record = scratch.path("run.toml");
+    let mut granted = sandbox(&scratch, &[], true, limits);
+    let asking = interfaces(
+        &mut granted,
+        Environment::new("web", IMAGE, &record).online(true),
+    );
+    assert!(
+        asking.contains(&"lo".to_owned()) && asking.len() > 1,
+        "{asking:?}"
+    );
+    assert_eq!(
+        interfaces(&mut granted, Environment::new("try", IMAGE, &record)),
+        ["lo"]
+    );
+    drop(granted);
+
+    let scratch = Scratch::new("sandbox_network_where_asked_ungranted");
+    let record = scratch.path("run.toml");
+    let mut ungranted = sandbox(&scratch, &[], false, limits);
+    assert_eq!(
+        interfaces(
+            &mut ungranted,
+            Environment::new("web", IMAGE, &record).online(true)
+        ),
+        ["lo"]
     );
 }
 

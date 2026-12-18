@@ -18,7 +18,8 @@ and the sandbox, the nine after them ``ARCH_TOOL_CONTAINERS``', allocated to
 the grants reader, the sandbox and the runner, and the last three
 ``ARCH_TOOL_REACH``'s. Those of a folder seen otherwise than granted are
 ``ARCH_TOOL_FOLDERS``', and those of a copy ``ARCH_TOOL_FOLDER_COPIES``',
-each beside the requirement of its component that it narrows.
+each beside the requirement of its component that it narrows. Those at the
+end are ``ARCH_TOOL_SECRETS``' and ``ARCH_TOOL_NETWORK_ASKED``'.
 
 .. comp_req:: A manifest gives each tool the image and the container its entry names
    :id: CREQ_PROJECT_READS_TOOL_ENVIRONMENT
@@ -759,3 +760,159 @@ each beside the requirement of its component that it narrows.
      other going direct and failing.
    - **The engine reached through the proxy**, and a step's ``docker``
      failing wherever a proxy is granted.
+
+.. comp_req:: A grants file gives each secret it names by its name and its file
+   :id: CREQ_GRANTS_READS_SECRETS
+   :derived_from: FEAT_TOOL_SECRET_OF_ITS_OWN
+   :allocated_to: COMP_GRANTS_READER
+   :ears_pattern: event
+   :statement: When a grants file names secrets, Grants reader shall give each by its name with its file's path, read relative to the grants file's directory with any link resolved, and none unless it names some.
+
+   ``DEC_TOOL_SECRET_GRANTED_AND_NAMED``: ``[secrets]`` holds a name and a
+   path each. The path is the file itself, as a trust file's is, so what is
+   mounted is the file the grants name and not whatever a link names later.
+
+   Failure modes:
+
+   - **The path read from the working directory**, and a run started
+     elsewhere mounting another file or none.
+   - **A link given as the path**, and the mount following it to another
+     file.
+
+.. comp_req:: A secret whose name or file cannot be used refuses the grants at it
+   :id: CREQ_GRANTS_REFUSES_BAD_SECRET
+   :derived_from: FEAT_TOOL_SECRET_OF_ITS_OWN
+   :allocated_to: COMP_GRANTS_READER
+   :ears_pattern: unwanted
+   :statement: If a grants file names a secret whose name is not a single plain part of a path or whose path is not a file that can be read, then Grants reader shall refuse it at that secret.
+
+   The name becomes a part of the path ``/run/secrets/<name>``, so it is
+   one plain part, as a folder's name is. The file is opened and closed and
+   nothing of it read (``DEC_TOOL_SECRET_AS_A_MOUNTED_FILE``).
+
+   Failure modes:
+
+   - **A name climbing out of** ``/run/secrets``, mounting the secret over
+     another path.
+   - **A missing file or a folder accepted**, and the run failing only when
+     the container is made.
+
+.. comp_req:: A manifest gives each tool the secrets it names and whether it asks for the network
+   :id: CREQ_PROJECT_READS_TOOL_SECRETS_AND_NETWORK
+   :derived_from: FEAT_TOOL_SECRET_OF_ITS_OWN, FEAT_TOOL_NETWORK_ASKED
+   :allocated_to: COMP_PROJECT_READER
+   :ears_pattern: event
+   :statement: When a manifest is read, Project reader shall give for each tool the secrets its entry names, sorted and each once, and whether it asks for the network, none and no where its entry says nothing.
+
+   ``DEC_TOOL_SECRET_GRANTED_AND_NAMED``, ``DEC_NETWORK_ASKED_BY_THE_TOOL``:
+   ``secrets`` is a list of names and ``network`` a boolean, beside the
+   tool's other keys. Sorted and each once, the secrets of two tools compare
+   as sets.
+
+   Failure modes:
+
+   - **A tool written as a string given the network**, and every tool of a
+     manifest written before this asking for it.
+   - **Secrets compared as written**, and two tools naming the same in
+     another order refused.
+
+.. comp_req:: Tools of one container asking for other secrets or network refuse the manifest
+   :id: CREQ_PROJECT_REFUSES_CONTAINER_DISAGREEING
+   :derived_from: FEAT_TOOL_SECRET_OF_ITS_OWN, FEAT_TOOL_NETWORK_ASKED
+   :allocated_to: COMP_PROJECT_READER
+   :ears_pattern: unwanted
+   :statement: If two tools running in one container name other secrets or differ in asking for the network, then Project reader shall refuse the manifest at the second tool, naming the first and the container.
+
+   A container is made once, with its mounts and its network, for all its
+   tools (``DEC_ONE_CONTAINER_PER_NAME``), as it sees the granted folders one
+   way.
+
+   Failure modes:
+
+   - **The second tool given the first one's secrets**, a tool never naming
+     the key reading it.
+   - **The second tool's asking taken**, and a tool asking for no network
+     given it, or one asking given none.
+
+.. comp_req:: A tool naming a secret the grants do not give refuses the run
+   :id: CREQ_RUNNER_REFUSES_UNGRANTED_SECRET
+   :derived_from: FEAT_TOOL_SECRET_OF_ITS_OWN
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If a tool a run's manifests name names a secret its grants do not give, then Runner shall refuse the run before any node runs and report it when checked, naming the tool and the secret.
+
+   ``DEC_TOOL_SECRET_GRANTED_AND_NAMED``, as a folder the grants do not
+   grant refuses the run (``CREQ_RUNNER_REFUSES_UNGRANTED_FOLDER``).
+
+   Failure modes:
+
+   - **The run started**, and the step that needs the key failing hours in.
+   - **The fault named in no check**, and a person learning of it only from
+     a refused run.
+
+.. comp_req:: A model offered a tool of a container holding a secret refuses the run
+   :id: CREQ_RUNNER_REFUSES_CALLED_SECRET
+   :derived_from: FEAT_TOOL_SECRET_OF_ITS_OWN
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If an instance of any workflow a run performs declares a call to a tool whose container holds a secret, then Runner shall refuse the run before any node runs and report it when checked, naming the instance, the tool and the container.
+
+   ``DEC_SECRET_CONTAINER_NEVER_CALLED``: any step in the container can read
+   the secret, so every tool of it is closed to calls. An invoked workflow's
+   containers are its own (``DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN``), so
+   each workflow's calls are checked against its own tools.
+
+   Failure modes:
+
+   - **Only the tool naming the secret refused**, and a run tool beside it
+     handing a model the file.
+   - **An invoked workflow left unchecked**, and a model three levels down
+     offered the key.
+
+.. comp_req:: A tool's step is handed the secrets its tool names and whether it asks for the network
+   :id: CREQ_RUNNER_HANDS_THE_TOOL_ITS_REACH
+   :derived_from: FEAT_TOOL_SECRET_OF_ITS_OWN, FEAT_TOOL_NETWORK_ASKED
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When the runner has a tool's step performed, Runner shall hand the sandbox the secrets that tool names and whether it asks for the network, with the container and the folders' views.
+
+   Failure modes:
+
+   - **Nothing handed**, and every container made with no secret and no
+     network whatever its tools ask.
+
+.. comp_req:: A container holds the granted secrets its tools name, read-only, and no other
+   :id: CREQ_SANDBOX_MOUNTS_NAMED_SECRETS
+   :derived_from: FEAT_TOOL_SECRET_OF_ITS_OWN
+   :allocated_to: COMP_SANDBOX
+   :ears_pattern: event
+   :statement: When a container is made for a step, Sandbox shall mount each granted secret the step names read-only at /run/secrets/<name> in it and mount no other secret.
+
+   ``DEC_TOOL_SECRET_AS_A_MOUNTED_FILE``: the file is bound as the trust file
+   is, outside ``/work``; the sandbox hands Docker its path and never reads
+   it. A secret the grants do not give, which the runner refuses before any
+   step, is the engine's failure here.
+
+   Failure modes:
+
+   - **Every granted secret in every container**, and a model's experiment
+     reading the app's key.
+   - **The file mounted writable**, and a step overwriting the key.
+
+.. comp_req:: A container gets the network only where its tools ask for it and the grants grant it
+   :id: CREQ_SANDBOX_NETWORK_WHERE_ASKED
+   :derived_from: FEAT_TOOL_NETWORK_ASKED
+   :allocated_to: COMP_SANDBOX
+   :ears_pattern: event
+   :statement: When a container is made for a step, Sandbox shall give it the bridge network, and join its Docker engine's container to it, only where the grants grant the network and the step asks for it.
+
+   ``DEC_NETWORK_ASKED_BY_THE_TOOL``. ``CREQ_SANDBOX_LOCKED_DOWN`` still holds:
+   no network unless granted. The proxy and the hosts still reach every
+   container (``CREQ_SANDBOX_STEPS_REACH_AS_GRANTED``); offline they reach
+   nothing.
+
+   Failure modes:
+
+   - **The grants' network given to every container**, and the commands a
+     model makes up fetching what they like.
+   - **A step asking given the network the grants do not grant.**
