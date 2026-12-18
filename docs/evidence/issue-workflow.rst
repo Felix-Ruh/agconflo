@@ -523,3 +523,33 @@ what the engine refused, and how the model's server can be set for it.
    The composed stages of ``DEC_ISSUE_WORKFLOW_GRAPH_NODE`` were not in
    this run; for a profile naming no graph they are the repository's byte
    for byte. Two runs of a sampled model, not a controlled comparison.
+
+.. evd:: With try offered to the experiment a whole run's checks settled at fewer attempts
+   :id: EVD_TRY_NODE_ON_A_FIXTURE
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
+   :observation: With try offered to the experiment, a run on the wrap fixture committed in 52 min with 554 requests; its 20 checks took 24 attempts and none settled nothing, where 16 had taken 31 with 2 settling nothing.
+
+   Run with ``fixtures/try.sh wrap`` on Strata from 96f45d0, the commit
+   giving the experiment ``try``, with the binary built from b1deb75, and
+   compared with the run of ``EVD_NARROW_NODES_ON_A_FIXTURE``: 71 min, 459
+   requests and 236 calls. Of this run's 344 calls, 171 were to ``try``,
+   110 to ``read``, 51 to ``list`` and 12 to ``search``, and one was refused
+   for its arguments. Every one of the 26 runs of the check stage - the
+   reproduction, 20 reviews and 5 rechecks - called ``try``, up to 23
+   times.
+
+   Of the 20 reviews, 9 confirmed their suspicion and 11 refuted it; 17
+   settled at their first attempt, 2 at their second and 1 at its third.
+   The reproduction and the 5 rechecks each settled at their first. Retries
+   were 76 of the requests, from 84: ``expect`` 21 (28 before), ``shows`` 9
+   (17), ``observed`` 6 (9), ``experiment`` 10 (9) and the edits' 15 (12).
+   All five fixes were made, and the fixes and their tests took 13
+   attempts over 10 edits, where before 12 over 10; 13 tests were added
+   and one left unchanged. Of the six changes to the code taken out again,
+   one made the checks fail, one fix did not, and four could not be taken
+   out alone.
+
+   This run's review found 20 suspicions where the other found 16. Two runs
+   of a sampled model, not a controlled comparison.

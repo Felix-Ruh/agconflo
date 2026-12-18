@@ -45,9 +45,11 @@ the local model, its stopgaps, and the flaws its runs have shown.
    clone's commits become one whose message ends with what the run measured.
    A step looking at the project may call ``read``, ``search`` and ``list``,
    commands the stage's manifest fixes, and ``graph`` where the profile
-   names a graph; no step is offered a shell
-   (``DEC_ISSUE_WORKFLOW_LOOKING_NODES``, ``DEC_ISSUE_WORKFLOW_GRAPH_NODE``),
-   and an experiment's command and the checks run as wired steps. Each stage
+   names a graph (``DEC_ISSUE_WORKFLOW_LOOKING_NODES``,
+   ``DEC_ISSUE_WORKFLOW_GRAPH_NODE``). Only the experiment is offered a
+   shell, ``try``, on the check's throwaway copy
+   (``DEC_ISSUE_WORKFLOW_EXPERIMENT_TRIES``), and its command and the
+   checks run as wired steps. Each stage
    runs from the run folder's copy, ``workflow/``, which ``compose.sh``
    makes for the profile and ``agconflo check`` checks before anything
    runs. How a stage's tools see the project is its

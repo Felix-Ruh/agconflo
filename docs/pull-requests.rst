@@ -476,3 +476,44 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    it. **Cannot be verified here:** that a decision first added to main was
    also decided there, rather than in a chat before. **Most likely to
    grow:** evidence and rules linked to their pull requests as well.
+
+.. pull_request:: Let the issue workflow's experiment try a command on its copy before it answers
+   :id: PR_134
+   :issues: Felix-Ruh/agconflo-issues#43
+
+   **Scope.** The check stage's experiment step, and no other, gets ``try``
+   (``DEC_ISSUE_WORKFLOW_EXPERIMENT_TRIES``), measured over a whole run on a
+   fixture. The plan was written on the issue on 2026-12-18, after the
+   maintainer's choice of 2026-12-17 and before plans were kept here, and is
+   recorded here as it stood.
+
+   **Build order.**
+
+   1. The node: ``try`` in the check stage only, a ``run`` tool taking
+      ``command`` on the check's copy in the stage's one container; the
+      experiment's calls and prompt; ``compose.sh`` adding ``graph`` after
+      ``list`` whatever follows. Verified by ``agconflo check`` of every
+      stage, plain and composed with a graph, and by the check stage alone
+      run on the ``wrap`` fixture on Strata.
+   2. The whole run on ``wrap``, against ``EVD_NARROW_NODES_ON_A_FIXTURE``
+      (16 checks, 31 attempts, 2 settling nothing), as evidence the decision
+      rests on.
+
+   **Pitfalls.**
+
+   1. A file a ``try`` call writes stays in the copy the wired run then
+      uses: so it was before Felix-Ruh/agconflo-issues#42, and the prompt
+      asks for ``probe_`` names.
+   2. ``compose.sh``'s exact match missing the experiment's calls, which end
+      in ``try``, and the check stage refused for having no looking step: a
+      prefix match.
+   3. A retry naming ``try``: a retry names no tool
+      (``DEC_RETRY_RESTATES_THE_ANSWER``).
+
+   **Tests.** ``agconflo check`` of every stage, plain and composed with a
+   graph; ``compose.sh``'s count of graph nodes, the experiment's included;
+   the understanding stage unchanged; the whole run on the fixture.
+
+   **Most likely wrong:** whether ``try`` lowers the attempts at all over
+   one run of a sampled model. **Cannot be verified here:** a comparison
+   with controlled sampling.
