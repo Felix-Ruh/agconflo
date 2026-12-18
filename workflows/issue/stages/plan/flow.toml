@@ -29,6 +29,11 @@ node_type = "changes"
 calls = ["read", "search", "list"]
 bindings = { task = "task", facts = "facts", approach = "approach" }
 
+[instances.requirements]
+node_type = "requirements"
+calls = ["read", "search", "list"]
+bindings = { task = "task", facts = "facts", approach = "approach", changes = "changes" }
+
 [instances.positive]
 node_type = "positive"
 bindings = { task = "task", approach = "approach", changes = "changes", notes = "notes" }
@@ -51,4 +56,4 @@ bindings = { facts = "facts", shown = "shown", approach = "approach", changes = 
 
 [instances.sheet]
 node_type = "sheet"
-bindings = { approach = "approach", rejected = "rejected", changes = "changes", positive = "positive", catching = "catching", negative = "negative", pitfalls = "pitfalls", assumed = "assumed" }
+bindings = { approach = "approach", rejected = "rejected", changes = "changes", requirements = "requirements", positive = "positive", catching = "catching", negative = "negative", pitfalls = "pitfalls", assumed = "assumed" }

@@ -38,6 +38,10 @@ output = "pitfalls"
 required = { facts = "note", shown = "note", approach = "approach", changes = "changes" }
 output = "assumed"
 
+[types.requirements]
+required = { task = "note", facts = "note", approach = "approach", changes = "changes" }
+output = "requirements"
+
 [types.sheet]
-required = { approach = "approach", rejected = "rejected", changes = "changes", positive = "positive", catching = "catching", negative = "negative", pitfalls = "pitfalls", assumed = "assumed" }
+required = { approach = "approach", rejected = "rejected", changes = "changes", requirements = "requirements", positive = "positive", catching = "catching", negative = "negative", pitfalls = "pitfalls", assumed = "assumed" }
 output = "note"

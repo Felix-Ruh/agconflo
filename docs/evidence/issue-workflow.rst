@@ -553,3 +553,169 @@ what the engine refused, and how the model's server can be set for it.
 
    This run's review found 20 suspicions where the other found 16. Two runs
    of a sampled model, not a controlled comparison.
+
+.. evd:: ubc writes no need
+   :id: EVD_UBC_WRITES_NO_NEED
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: TOOL_UBC
+   :observation: ubc 0.35.0 writes no need: its Cypher is read-only, none of its subcommands edits a document, and the six tools of its MCP server all read.
+
+   Read from ``ubc --help``, ``ubc query --help``, ``ubc agent --help`` and
+   ``ubc serve --help``, and from the tool list ``ubc serve mcp`` gave over
+   standard input: ``fetch_doc_page``, ``get_graph_schema``,
+   ``query_cypher``, ``resolve_reference``, ``search_docs`` and
+   ``search_references``. ``ubc agent audit`` gives a need's file and line
+   range, which an edit made by other means could start from.
+
+.. evd:: The issue workflow's tool image has Perl and no Python
+   :id: EVD_ISSUE_IMAGE_HAS_PERL_NOT_PYTHON
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE
+   :observation: The issue workflow's tool image has Perl 5.40.1 on its path and neither python3 nor lua.
+
+   Asked with ``command -v python3 perl lua`` and ``perl -v`` in a container
+   of the image ``prepare.sh`` built, the one ``.local`` names for this
+   machine's Docker daemon.
+
+.. evd:: A graph's folder is left out by its normalised path, and its namesakes are not
+   :id: EVD_GRAPH_FOLDER_LEFT_OUT_BY_PATH
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE
+   :observation: In the tool image realpath -m made docs/a.rst of ./docs/a.rst, src/../docs/a.rst and a symlink to it; rg -g '!/docs/**' and git ls-files ':(exclude)docs' left out docs and kept docsx.
+
+   A git repository holding ``docs/a.rst``, ``docs/src.rst``,
+   ``docsx/a.rst``, ``src/x.rs`` and ``link.rst`` linking to
+   ``docs/a.rst``, each holding one word, run in a container of the tool
+   image as the workflow's tools run. ``rg`` searching ``.`` found the word
+   in ``docsx/a.rst`` and ``src/x.rs`` only, the symlink skipped as ``rg``
+   skips one by default; ``git ls-files -co --exclude-standard -- .
+   ':(exclude)docs'`` listed ``docsx/a.rst``, ``link.rst`` and ``src/x.rs``.
+   ``../x`` stayed ``../x``.
+
+.. evd:: Agconflo's graph checks take under a second
+   :id: EVD_GRAPH_CHECKS_TIMED
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: TOOL_UBC
+   :observation: On Agconflo's graph, ubc check --deny warning took 0.04 s, ubc format --check of the whole project 0.34 s and the three Cypher gates 0.29 s.
+
+   Timed with ``/usr/bin/time`` on this machine, ubc's cache warm. In a tool
+   container ubc also fetches its licence over the network
+   (``EVD_UBC_CACHE_DOES_NOT_TRAVEL``). ubc's cache, ``docs/.ub_cache/``,
+   is ignored by git, so a check run in a run's clone adds nothing to its
+   diff.
+
+.. evd:: With the graph's documents refused the understanding stage asked the graph and named no need
+   :id: EVD_GRAPH_FILES_REFUSED_ON_AGCONFLO
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
+   :observation: Refused the graph's documents, the understand stage on Agconflo aimed 3 calls at them, all refused, where 32 reads went through before, and put 23 queries to the graph, not 8; its sheet then named no need.
+
+   The run of ``EVD_GRAPH_NODE_ON_AGCONFLO`` again, from 18ba84f composed
+   with Agconflo's ``GRAPH_FILES``: the stage alone on Strata, given
+   Felix-Ruh/agconflo-issues#41 and the README, in a clone with the
+   profile's copied files, origin and network. It took 461 s and 154
+   requests where that took 6 min and 117, with 140 reads, 57 searches and
+   4 lists. Two reads and one search were aimed at ``docs`` and refused with
+   the pointer to ``graph``.
+
+   19 of the 23 queries came from ``docs``, the step naming what describes
+   the behaviour, and the others from ``files`` (2), ``how`` and ``tests``.
+   Its answer named 8 doc comments in the code and no need: each item was to
+   start with ``path:line``, which a need read through the graph has none
+   of.
+
+.. evd:: Allowed a need's id, the understanding stage named the needs it found through the graph
+   :id: EVD_DOCS_NAME_NEEDS_ON_AGCONFLO
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
+   :observation: Allowed to name a need by its id, the understand stage on Agconflo named 5 needs and 3 doc comments as describing the behaviour, put 30 queries to the graph and aimed no call at its documents.
+
+   The run of ``EVD_GRAPH_FILES_REFUSED_ON_AGCONFLO`` again, from 0e9a6f2,
+   whose ``docs`` step may name a need by its id where ``graph`` is offered:
+   531 s and 119 requests, with 128 reads, 38 searches and 4 lists. Of the
+   30 queries ``docs`` put 17, ``tests`` 8, ``files`` 4 and ``users`` 1. The
+   needs named were a component requirement on what a resumed run counts,
+   the architecture of bounding calls by cost, the decision that a call cut
+   at its ceiling fails, a component requirement counting such a call, and
+   the usage of the model mapping's ``spend``.
+
+.. evd:: Three changes to Agconflo's graph were made through the need nodes, each at its first attempt
+   :id: EVD_NEED_NODES_ON_AGCONFLO
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
+   :observation: Three edit-stage runs on Agconflo reworded a statement, recorded a decision and linked an evidence through need nodes, each at its first attempt in 13 to 47 s; all 6 calls aimed at the documents were refused.
+
+   The edit stage alone on Strata, from 18ba84f composed with Agconflo's
+   keys, in a clone with the profile's copied files, origin and network,
+   each change committed before the next as ``run.sh`` commits them. Its
+   check was ``GRAPH_CHECK`` alone, the build left out. Each answered
+   ``NONE``.
+
+   - **A feature requirement's statement reworded** as asked: 8 requests,
+     one ``need_set``, 2 graph queries; a read, a search and a list aimed at
+     ``docs``, each refused.
+   - **A decision inserted** after a named one, with its status, date, pull
+     request, evidence and concern, and a body of two sentences: 25
+     requests, one ``need_insert``, 4 ``need_set``, 3 ``need_link``, 20
+     graph queries; a read and a list aimed at ``docs``, refused.
+   - **An evidence linked** to an existing decision: 17 requests, one
+     ``need_link``, 8 graph queries; a list aimed at ``docs``, refused.
+
+   Afterwards ``ubc check`` found no error and the Cypher gates passed, but
+   ``scripts/change-records.sh`` refused the reworded requirement, which no
+   change record named: the commit hook would have refused it, and the
+   graph check the nodes answered with did not run that script.
+
+.. evd:: A fixture run's planned negative test failed on the code before the change
+   :id: EVD_TEST_KINDS_ON_A_FIXTURE
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE
+   :observation: Of the three negative tests a wrap fixture run planned, one failed on the code before the change, a catching test the run never ran there; none of its nine planned tests fed an empty text or a width of 0.
+
+   The run of ``EVD_TRY_NODE_ON_A_FIXTURE``: its plan named three positive,
+   three catching and three negative tests. Its final tests were run, in the
+   tool image, against ``wrap`` as it stood at the fixture's base: 8 of the
+   17 failed. Of the negative ones, meant to pass before the change as after
+   it, ``two_words_that_overflow_only_with_the_space_are_broken`` failed,
+   asserting the very case the change put right; the other two passed. The
+   three catching tests failed there, as they should, but the run had shown
+   none of them failing, nor any negative one passing. The planned tests were
+   all cases of ordinary text, none an input the function takes apart from
+   it.
+
+.. evd:: The plan stage on Agconflo named the requirements its edits change and why
+   :id: EVD_PLAN_NAMES_REQUIREMENTS_ON_AGCONFLO
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
+   :observation: Composed with impact, the plan stage on Agconflo named a component requirement wrong against its parent and a decision changed for neither reason, after 10 graph queries and 6 impact runs; a whole run would stop with status 7.
+
+   The plan stage alone on Strata, from fa34706 composed with all of
+   Agconflo's keys, ``IMPACT`` among them, on the task and the facts of
+   ``EVD_DOCS_NAME_NEEDS_ON_AGCONFLO``, nothing shown by an experiment:
+   1537 s and 188 requests, with 149 reads, 66 searches, 14 graph queries
+   and 8 impact runs; one search aimed at the documents was refused. Its
+   requirements step took 13 requests and 315 s of the model's time, with
+   10 of the queries and 6 of the impact runs, and answered:
+
+   - ``CREQ_RUNNER_COUNTS_RECORDED_SPEND``: ``WRONG``, its clause that the
+     exchanges of invoked runs are not counted being false against its
+     parent ``FEAT_PRICED_CALLS_BOUNDED``, whose budget covers the whole
+     tree;
+   - ``DEC_CEILING_REACHED_FAILS``: ``NEITHER``, the planned edits
+     contradicting its clause that a call cut at its ceiling is not counted
+     again, with no parent it derives from.
+
+   The second ends a whole run with status 7, the maintainer's to decide:
+   the question the issue leaves open, whether a failed call's cost is
+   recorded with the failure. The step counted a decision among the
+   requirements, which the project changes by a decision superseding it,
+   approved by the maintainer as well.

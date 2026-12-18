@@ -740,3 +740,272 @@ elsewhere, and none of these changes them.
 
    Lost: three tries, the count ``lib/ask.lua`` had, which no decision of
    the issue workflow recorded.
+
+.. dec:: The issue workflow's looking nodes refuse a graph's documents and point to the graph
+   :id: DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_133
+   :supported_by: EVD_GRAPH_NODE_ON_AGCONFLO, EVD_GRAPH_FOLDER_LEFT_OUT_BY_PATH, EVD_GRAPH_FILES_REFUSED_ON_AGCONFLO, EVD_DOCS_NAME_NEEDS_ON_AGCONFLO
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow's looking nodes shall refuse each document of the graph a profile names with a pointer to the graph node.
+
+   With ``graph`` offered on Agconflo, the understanding stage still read
+   the graph's documents as files 32 times (``EVD_GRAPH_NODE_ON_AGCONFLO``).
+   The maintainer's words of 2026-12-18, on having ``read`` refuse them as
+   the chat's hook does: "yes, though that would also mean it needs a
+   seperate edit tool, which just takes a graph node id and a property and
+   a new value to update stuff and one to insert and one for connections"
+   (``DEC_ISSUE_WORKFLOW_NEED_NODES``).
+
+   A profile names the folder holding the documents in ``GRAPH_FILES``
+   (Agconflo's ``docs``). The three commands of every looking manifest
+   carry an empty ``hidden=""``, which ``compose.sh`` fills from it; empty,
+   they do what they do today. ``read`` normalises its path with
+   ``realpath -m`` first, so that ``./docs``, ``src/../docs`` and a symlink
+   into the folder are refused as well, with "docs/x.rst holds the
+   requirements graph: ask graph" and an example query. ``search`` and
+   ``list`` refuse a folder inside it, and for ``.`` leave it out and say so
+   in one line (``EVD_GRAPH_FOLDER_LEFT_OUT_BY_PATH``). ``GRAPH_FILES``
+   without ``GRAPH`` ends a run with status 2 before anything runs: it
+   would leave the model blind to the graph. Where ``graph`` is offered, an
+   item of the understanding stage's ``docs`` answer may name a need by its
+   id in place of a path and line, which a need read through the graph has
+   none of (``EVD_GRAPH_FILES_REFUSED_ON_AGCONFLO``); so allowed, it named
+   5 needs and aimed no call at the documents
+   (``EVD_DOCS_NAME_NEEDS_ON_AGCONFLO``).
+
+   Lost: the engine refusing folders, which would build a workflow's choice
+   into the engine (``RULE_ENGINE_KNOWS_NO_WORKFLOW``); guarded copies of
+   the three commands in a lib file, swapped in for the manifests' lines, two
+   copies of each command to drift apart; and leaving the folder out of
+   ``.`` without a word, after which a model looks for the documents
+   elsewhere.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_133``:
+   "yes, I approve and put all of them in."
+
+.. dec:: The issue workflow changes a graph through nodes that set a property, insert a need and link two
+   :id: DEC_ISSUE_WORKFLOW_NEED_NODES
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_133
+   :supported_by: EVD_NEED_NODES_ON_AGCONFLO
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow's edit step shall change the graph a profile names through three nodes, one setting a property of a need, one inserting a need and one linking two needs.
+
+   In the maintainer's words (``DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED``):
+   "a seperate edit tool, which just takes a graph node id and a property
+   and a new value to update stuff and one to insert and one for
+   connections". A step that cannot read the documents cannot copy an
+   edit's FIND lines from them either.
+
+   ``need_set (id, property, value)`` sets ``title``, ``content`` (the body)
+   or an option such as ``statement`` or a link, whose list it replaces,
+   adding an option the need lacks. ``need_insert (after, type, id,
+   title)`` writes a new directive holding only ``:id:`` after the need
+   ``after``, in its document, for the other two to fill. ``need_link (id,
+   link, target)`` adds ``target`` to the link once. They are tools the edit
+   step calls, each changing the clone at once, offered to that step alone
+   and only where the profile sets ``GRAPH_FILES``. There the step may
+   answer ``NONE`` when it made the change through them alone, an edit of a
+   file under the folder is refused when it is applied, and an edit's check
+   is ``BUILD`` and then the profile's graph check
+   (``DEC_NEED_NODES_ANSWER_WITH_THE_CHECK``).
+
+   Lost: a layout of the edit's answer for a graph change, applied by code
+   as a file edit is: a new need would arrive whole in one answer, and a
+   requirement with its links would fail the check of every attempt but the
+   last, since each is checked alone. An insert taking every field: a long
+   value of several parts for a small model to lay out. A document's path
+   in place of ``after``: the model knows needs from ``graph``, not where
+   they stand. The nodes in the check stage's experiment, which works on a
+   copy that is thrown away.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_133``:
+   "yes, I approve and put all of them in."
+
+.. dec:: The issue workflow's need nodes edit a directive through a Rust tool of the repository's own
+   :id: DEC_NEED_NODES_EDIT_BY_A_RUST_TOOL
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_133
+   :supported_by: EVD_UBC_WRITES_NO_NEED, EVD_ISSUE_IMAGE_HAS_PERL_NOT_PYTHON
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow's need nodes shall find a need's directive by its id under the profile's graph folder and edit it through a Rust tool built from the repository into the workflow's tool image.
+
+   The maintainer's words of 2026-12-18, on a Perl script proposed here
+   first because the tool image had Perl and no Python: "we could add
+   python, which would probably make sense. again, fit the engine to our
+   needs not work around with the stuff that exists"; told that it collides
+   with ``DEC_NO_PYTHON_IN_THE_REPOSITORY``: "then not", and "I guess that
+   was a requirement from me? but then shouldn't it be in Rust or something
+   else, not randomly perl, which is never used?"
+
+   A crate of the workspace, as ``crates/junit-to-needs`` is, whose binary
+   takes ``set``, ``insert``, ``link`` and ``delete``
+   (``DEC_NEED_NODES_DELETE_ONLY_THEIR_OWN``), and ``file`` for a file edit
+   (``DEC_FILE_EDIT_APPLIED_BY_THE_RUST_TOOL``), with their values as arguments,
+   never spliced into a command (``DEC_ARGUMENTS_NAMED_IN_ORDER``), and
+   which ``prepare.sh`` builds into the tool image with the pinned
+   toolchain. It refuses an id it finds no time or twice, a line end in any
+   value but ``content``, an id that already exists for an insert and an
+   ``after`` it cannot find, and leaves the file as it was when it refuses.
+   Its tests run with the workspace's, under the commit hook.
+
+   Lost: a Perl script put into the manifest's commands, a parser of
+   directives tested only by probes, in a language the repository uses
+   once, for ``lib/edit.lua``'s apply; Python, which the repository holds
+   none of (``DEC_NO_PYTHON_IN_THE_REPOSITORY``) and the tool image lacks
+   (``EVD_ISSUE_IMAGE_HAS_PERL_NOT_PYTHON``); and ubc, which writes no need
+   (``EVD_UBC_WRITES_NO_NEED``).
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_133``:
+   "yes, I approve and put all of them in", the tool applying a file edit
+   as well (``DEC_FILE_EDIT_APPLIED_BY_THE_RUST_TOOL``).
+
+.. dec:: The issue workflow applies a file edit through the same Rust tool
+   :id: DEC_FILE_EDIT_APPLIED_BY_THE_RUST_TOOL
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_133
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow's edit stage shall apply a file edit through the Rust tool its need nodes use, which changes the file only where the text to find stands in it exactly once.
+
+   ``lib/edit.lua`` applied an edit by a Perl program handed to the shell
+   inside single quotes, which no decision recorded and no test of the
+   workspace ran. The maintainer chose this part of ``PR_133``'s plan on
+   2026-12-18: "yes, I approve and put all of them in". What the apply does
+   stays as it was: an empty FIND creates a file that does not exist yet,
+   FIND standing in the file other than once is refused with the count, and
+   the answer says what was done, so ``DEC_EDIT_APPLIED_BY_ITS_STATUS`` reads
+   it as before. The repository then holds no Perl.
+
+   Lost: keeping the Perl, a second language for one program the crate can
+   hold with tests.
+
+.. dec:: A need that stood before a run changes only as its profile lets its type
+   :id: DEC_NEED_NODES_GUARD_WHAT_STOOD
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_133
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow's need nodes shall set a property of a need that stood before the run only where its profile lets that need's type be changed.
+
+   The maintainer asked on 2026-12-18: "which nodes should it actually be
+   able toedit? only the one it created on its own in the workflow?", and
+   on the recommendation below: "regarding delete and etit, I'd do it like
+   you recommended".
+
+   A need the run inserted takes anything. Of the needs that stood, the
+   profile names in ``GRAPH_KEPT`` the types that take only new links, and in
+   ``GRAPH_STATUS`` the fields still set on them. Agconflo keeps
+   ``stkh_req`` (changed only at its stakeholder's word), ``evd`` and
+   ``test_run`` (what was measured and run), ``rule`` and ``activity`` (the
+   maintainer's way of working), ``pull_request`` and ``dec``, whose
+   ``dec_status`` may still become ``superseded`` when a new decision
+   supersedes it. Requirements, architecture, components, test cases and
+   usages that stood may be changed, under the change procedure
+   (``DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE``). What stood is read from the
+   run's starting commit, which ``run.sh`` names in the clone as
+   ``refs/issue/base``.
+
+   Lost: only the needs the run inserted, which would leave a requirement an
+   issue has to change, and an existing decision a new evidence supports,
+   out of reach; and every need open to change, which nothing would keep
+   from rewording a measurement or a rule.
+
+.. dec:: A need is deleted only where the run inserted it
+   :id: DEC_NEED_NODES_DELETE_ONLY_THEIR_OWN
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_133
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow's need nodes shall delete only a need the run inserted itself.
+
+   The maintainer asked on 2026-12-18: "also, should it also be able to
+   delete nodes?", and approved the recommendation: "regarding delete and
+   etit, I'd do it like you recommended". ``need_delete (id)`` undoes an
+   insert gone wrong. A need that stood is retired as the project retires
+   one: a decision superseded by a new one, a requirement changed or
+   removed with its change record, a measurement kept as it was.
+
+   Lost: deleting any need, which would let a run drop what the project
+   keeps by design; and no delete, which would leave a wrong insert to be
+   filled in rather than taken back.
+
+.. dec:: A need node answers with its diff and the graph's check
+   :id: DEC_NEED_NODES_ANSWER_WITH_THE_CHECK
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_133
+   :supported_by: EVD_GRAPH_CHECKS_TIMED
+   :concerns: WORKFLOW_ISSUE
+   :statement: A need node of the issue workflow shall answer with the diff of the document it changed and the output of the graph check its profile names.
+
+   The profile names the check in ``GRAPH_CHECK``: for Agconflo, the graph's
+   documents formatted with ``ubc format``, which leaves every one but a
+   changed one as it was, then ``ubc check --deny warning`` and the Cypher
+   gates, under a second together on this machine
+   (``EVD_GRAPH_CHECKS_TIMED``). The answer is what the tool said, with the
+   need as it now stands, the check's output and status, and the diff of the
+   graph's documents since the last commit. A change the check fails is
+   kept, since a need just inserted fails it until the other nodes fill it;
+   the model reads the failure in the answer and goes on.
+
+   Lost: rolling back a change its check fails, under which an insert could
+   never stand; and no check, under which a fault shows only at the
+   attempt's check, one step later.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_133``:
+   "yes, I approve and put all of them in."
+
+.. dec:: The issue workflow changes a requirement by the project's change procedure
+   :id: DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_133
+   :supported_by: EVD_NEED_NODES_ON_AGCONFLO, EVD_PLAN_NAMES_REQUIREMENTS_ON_AGCONFLO
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall change an existing requirement only with the impact analysis and the change record its profile's change procedure asks for.
+
+   Put in scope by the maintainer on 2026-12-18 ("put all of them in"). On
+   Agconflo a requirement changes only because its parent changed or because
+   it is wrong against its parents (``RULE_NEVER_CHANGED_FOR_OTHER_WORK``),
+   named in the plan (``RULE_CHANGE_NAMED_IN_THE_PLAN``), with
+   ``scripts/impact.sh`` run and each of its rows given a verdict
+   (``RULE_CHANGE_IMPACT_ANALYSED``), and recorded as a decision in
+   ``docs/decisions/changes.rst`` resting on evidence of that analysis
+   (``RULE_CHANGE_RECORDED``), which ``scripts/change-records.sh`` holds.
+
+   - **A node:** a profile key ``IMPACT`` (Agconflo's runs ``sh
+     scripts/impact.sh "$1"`` and leaves out ubc's warning that it cannot
+     write its cache in a project it may only read) gives ``impact (id)`` to
+     the plan stage's looking steps and to the edit step, in the container
+     of the ``graph`` node, which reads the project.
+   - **The plan:** where ``IMPACT`` is set, the plan stage asks of each
+     existing requirement the approach changes what raised the change and
+     which of the two reasons holds. An answer naming neither, or no reason
+     at all, ends the run with a status of its own, saying why: the
+     maintainer's to decide (``RULE_WORKFLOW_STEP_STOPS_FOR_THE_MAINTAINER``).
+     Otherwise each changed requirement gets an edit of its own, made before
+     the other edits, recording the change as the profile's ``RECORD`` says:
+     on Agconflo the evidence, the analysis with a verdict for each row, and
+     the change record resting on it. A record is no change to the code: it
+     alone counts as no change made, and the revert proofs leave it in.
+   - **The check:** Agconflo's ``GRAPH_CHECK`` runs ``change-records.sh`` on
+     the staged clone as well, against the run's start with the new
+     ``--staged-since``, since a record made in an earlier edit stands in an
+     earlier commit; so a statement changed without its record shows in the
+     node's answer at once rather than in the gate at the end.
+     Without it, a statement reworded through ``need_set`` passed the graph
+     check and would have been refused only by the commit hook
+     (``EVD_NEED_NODES_ON_AGCONFLO``).
+
+   Lost: the commit hook's check alone, which fails a test edit's gate and
+   no code edit's build, and tells the model nothing of the procedure; a
+   stage of its own for the procedure, more steps for what the plan already
+   lists; and the procedure in the notes alone, which a model without a
+   node to run ``impact.sh`` cannot follow.
+
+   Approved by the maintainer on 2026-12-18: "yes I approve".

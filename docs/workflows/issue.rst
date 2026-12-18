@@ -33,20 +33,25 @@ the local model, its stopgaps, and the flaws its runs have shown.
    a clone of the project: ``understand`` (8 model steps, five looking at
    the project) on a project it cannot write to; the project's checks
    on the untouched code, which must pass; ``check`` (5 steps an attempt, up
-   to three) on the task's claim, which must show the defect; ``plan`` (8);
+   to three) on the task's claim, which must show the defect; ``plan`` (8,
+   and a ninth naming the requirements it changes where the profile names
+   an impact analysis);
    ``edit`` (1 step an attempt, up to three) for each planned edit, checked by
    the build command and kept as a commit, then for each planned test,
    checked by the project's checks; ``suspect`` (5) on the whole diff, the
    plan's unmeasured assumptions added to its list; ``check`` for each
    suspicion in a throwaway copy, and for each confirmed one, up to five,
    ``edit`` to put it right, ``edit`` for its test and ``check`` again; each
-   change taken out alone with the checks run, which must fail; the checks on
+   change taken out alone with the checks run, which must fail, save one
+   changing only the requirements graph, which no test runs; the checks on
    the final state, which must pass; and ``message`` (3), after which the
    clone's commits become one whose message ends with what the run measured.
    A step looking at the project may call ``read``, ``search`` and ``list``,
    commands the stage's manifest fixes, and ``graph`` where the profile
    names a graph (``DEC_ISSUE_WORKFLOW_LOOKING_NODES``,
-   ``DEC_ISSUE_WORKFLOW_GRAPH_NODE``). Only the experiment is offered a
+   ``DEC_ISSUE_WORKFLOW_GRAPH_NODE``); where it names the graph's folder as
+   well, its documents are read through ``graph`` alone. Only the
+   experiment is offered a
    shell, ``try``, on the check's throwaway copy
    (``DEC_ISSUE_WORKFLOW_EXPERIMENT_TRIES``), and its command and the
    checks run as wired steps. Each stage
@@ -60,7 +65,9 @@ the local model, its stopgaps, and the flaws its runs have shown.
 
    Run once per machine, and again when the pinned toolchain or
    ``Cargo.lock`` changes: ``cargo build``, then ``sh
-   workflows/issue/prepare.sh``, which builds the tool image and fetches the
+   workflows/issue/prepare.sh``, which builds the tool image, with the edit
+   step's tool ``workflow-edit`` built from ``crates/workflow-edit``
+   (``DEC_NEED_NODES_EDIT_BY_A_RUST_TOOL``), and fetches the
    crates; the tool steps have no network unless the profile grants it. The
    session-start hook runs it
    when needed (``DEC_EVERY_SESSION_PROVISIONED``). The crates go to
@@ -89,7 +96,28 @@ the local model, its stopgaps, and the flaws its runs have shown.
    sets ``AGCONFLO_DAEMON_CONFINED=true``, as dsh's does
    (``DEC_ENGINE_CONFINED_AS_GRANTED``); and ``GRAPH``, a command run in
    ``/work`` that answers the Cypher query given as ``$1`` from the
-   project's requirements graph (``DEC_ISSUE_WORKFLOW_GRAPH_NODE``); a
+   project's requirements graph (``DEC_ISSUE_WORKFLOW_GRAPH_NODE``), with
+   ``GRAPH_FILES``, the folder at the project's top holding that graph's
+   documents, which ``read``, ``search`` and ``list`` then refuse and leave
+   out of the whole project (``DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED``) and
+   the edit step changes through ``need_set``, ``need_insert``, ``need_link``
+   and ``need_delete`` (``DEC_ISSUE_WORKFLOW_NEED_NODES``), answering
+   ``NONE`` when no file changes; with it ``GRAPH_CHECK``, a command run in
+   ``/work`` after each of them and after a code edit's ``BUILD``
+   (``DEC_NEED_NODES_ANSWER_WITH_THE_CHECK``), and ``GRAPH_KEPT`` and
+   ``GRAPH_STATUS``, the types whose needs that stood at the run's start,
+   ``refs/issue/base`` in the clone, take only new links and the fields
+   still set on them (``DEC_NEED_NODES_GUARD_WHAT_STOOD``); and with those
+   ``IMPACT``, a command run in ``/work`` printing the impact analysis of the
+   requirement given as ``$1``, which the plan's and the edit's looking
+   steps may call as ``impact``, and ``RECORD``, a sentence saying how a
+   change of a requirement is recorded. Where ``IMPACT`` is set, the plan
+   names each requirement that stands which its edits change and why, a
+   change for neither reason the project allows, or for none named, ending
+   the run with status 7, and each such requirement's record is made before
+   the other edits, counting as no change made and left out of the revert
+   proofs
+   (``DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE``). A
    stage that cannot be composed or checked for the profile ends the run
    with status 2 before anything runs. ``--gate`` runs only the checks on
    the untouched clone, exiting 0 or 4, and needs no task.
@@ -106,7 +134,8 @@ the local model, its stopgaps, and the flaws its runs have shown.
    status 0 committed; 1 a stage failed; 2 a bad command line or a machine not
    prepared; 3 today's behaviour could not be shown as the task describes it;
    4 the checks fail before any change; 5 no change was made; 6 the checks
-   fail on the final state. Its commits are made as ``agconflo workflow``,
+   fail on the final state; 7 a requirement would change for neither reason
+   the project allows, the maintainer's to decide. Its commits are made as ``agconflo workflow``,
    unsigned and without the project's hooks (``DEC_WORKFLOW_RUN_COMMITS_UNSIGNED``),
    and never pushed (``RULE_WORKFLOW_RUN_NEVER_PUSHED``).
 
@@ -211,6 +240,34 @@ the local model, its stopgaps, and the flaws its runs have shown.
    A change is taken out by applying its patch backwards, which fails once a
    later edit touched the same lines, and the tests meant to catch the defect
    are never run on the unfixed code when they are written.
+
+.. flaw:: No test is asked for a failure mode the change adds or alters
+   :id: FLAW_NO_ERROR_PATH_TEST
+   :flaw_status: open
+   :seen_in: EVD_TEST_KINDS_ON_A_FIXTURE
+   :concerns: WORKFLOW_ISSUE
+
+   The plan asks for positive, catching and negative tests, the negative
+   being what must stay as it is beside the change. ``RULE_THREE_KINDS_OF_TEST``
+   asks for error-path tests as well, which nothing asks of the plan: the
+   refusals, limits and odd inputs the change adds or alters go untested
+   unless a negative test happens on one. Found on 2026-12-18, answering the
+   maintainer's question whether the flow makes sure of revert proofs and
+   of tests of the error behaviour; the maintainer's words on recording it:
+   "yes, but similar gaps probably exist because the workflow still isn't as
+   broken down as it could be. But that's for the rewrite".
+
+.. flaw:: No negative test is shown to pass without the change
+   :id: FLAW_NO_NEGATIVE_TEST_SHOWN_TO_PASS_BEFORE
+   :flaw_status: open
+   :seen_in: EVD_TEST_KINDS_ON_A_FIXTURE
+   :concerns: WORKFLOW_ISSUE
+
+   A negative test is to pass before the change as after it, which no step
+   runs: it is checked only on the changed code, so a catching test filed as
+   negative passes for one, as one did on a fixture. The counterpart of
+   ``FLAW_NO_TEST_SHOWN_TO_FAIL_WITHOUT_THE_CHANGE``, and for the rewrite
+   with it, in the maintainer's words above.
 
 .. flaw:: A verdict can contradict its own observation
    :id: FLAW_VERDICT_CONTRADICTS_ITS_OBSERVATION

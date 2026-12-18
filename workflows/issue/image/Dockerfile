@@ -1,6 +1,6 @@
 # The image the workflow's tool steps run in (WORKFLOW_ISSUE): the pinned Rust toolchain with rustfmt and
-# clippy, git, ripgrep, jq, cargo-nextest and Docker's command line. Cargo keeps its registry and build
-# output in the granted folder /work/cache, which prepare.sh fills and every run reuses.
+# clippy, git, ripgrep, jq, cargo-nextest, Docker's command line and workflow-edit. Cargo keeps its registry
+# and build output in the granted folder /work/cache, which prepare.sh fills and every run reuses.
 FROM rust@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e288aac99f327706f918a578
 
 RUN apt-get update \
@@ -11,6 +11,11 @@ RUN apt-get update \
 
 COPY cargo-nextest /usr/local/bin/cargo-nextest
 COPY --from=docker@sha256:4dda1d83098d4c558ba4699e172b396c85b8c1f93e2f7bd8ad58ab266d902b34 /usr/local/bin/docker /usr/local/bin/docker
+
+# The edit step's tool, built from crates/workflow-edit (DEC_NEED_NODES_EDIT_BY_A_RUST_TOOL).
+COPY workflow-edit /tmp/workflow-edit
+RUN rustc --edition 2024 -C opt-level=2 -o /usr/local/bin/workflow-edit /tmp/workflow-edit/main.rs \
+ && rm -rf /tmp/workflow-edit
 
 ENV CARGO_HOME=/work/cache/cargo \
     CARGO_TARGET_DIR=/work/cache/target \

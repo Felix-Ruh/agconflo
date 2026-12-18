@@ -167,7 +167,8 @@ M.forms.command = {
 -- An edit to one file: the text to find, which must stand in the file exactly once, and the
 -- text to put in its place. A new file has an empty FIND part.
 M.forms.edit = {
-  say = function()
+  say = function(spec)
+    local none = spec.none and (" If " .. spec.none .. ", answer with the single word NONE.") or ""
     return "Your answer is one edit to one file, in exactly this layout and nothing else:\n\n"
       .. "FILE: <path of the file, from the project folder>\n"
       .. "<<<<<<< FIND\n"
@@ -177,9 +178,12 @@ M.forms.edit = {
       .. ">>>>>>> END\n\n"
       .. "Copy the FIND lines character for character, indentation included. Keep the edit as "
       .. "small as the change allows. To create a new file, leave the FIND part empty. To add "
-      .. "lines, FIND the line they follow and repeat it at the top of the replacement."
+      .. "lines, FIND the line they follow and repeat it at the top of the replacement." .. none
   end,
-  read = function(text)
+  read = function(text, spec)
+    if spec.none and bare(text):upper() == "NONE" then
+      return "NONE"
+    end
     text = unfenced(text)
     local path, find, put = text:match("^%s*FILE:%s*([^\n]+)\n<<<<<<< FIND\n(.-)\n?=======\n(.-)\n?>>>>>>> END%s*$")
     if not path then
@@ -228,15 +232,28 @@ M.tools = {
   try = "try (command): runs a shell command on this check's throwaway copy of the project, in the "
     .. "folder /work where the project is the folder project, and gives back its exit status and "
     .. "what it printed",
+  need_set = "need_set (id, property, value): sets one property of the need with that id: its "
+    .. "title, its content (the body, as plain text), or an option such as statement or a link "
+    .. "list, which an empty value removes",
+  need_insert = "need_insert (after, type, id, title): inserts a new need of that type right "
+    .. "after the need after, holding its id alone, to be filled in with need_set and need_link",
+  need_link = "need_link (id, link, target): adds target to the need's link of that name, such "
+    .. "as supported_by, once",
+  need_delete = "need_delete (id): deletes a need this run inserted, and no other",
+  impact = "impact (id): the project's impact analysis of one requirement: what it answers to, "
+    .. "what depends on it, what shares its place and every text naming it",
 }
 
 -- The paragraph naming `tools`, a list of names, one a line, and saying that no other exists.
 function M.offer(tools)
   local named = {}
+  local changes = false
   for _, name in ipairs(tools) do
     named[#named + 1] = M.tools[name] or error("no such tool: " .. tostring(name))
+    changes = changes or name:find("^need_") ~= nil
   end
-  return "\n\nYou may look at the project with these tools, and no other tool exists:\n- "
+  local may = changes and "look at the project and change its requirements graph" or "look at the project"
+  return "\n\nYou may " .. may .. " with these tools, and no other tool exists:\n- "
     .. table.concat(named, "\n- ")
 end
 

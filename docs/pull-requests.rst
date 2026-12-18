@@ -517,3 +517,121 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely wrong:** whether ``try`` lowers the attempts at all over
    one run of a sampled model. **Cannot be verified here:** a comparison
    with controlled sampling.
+
+.. pull_request:: Give the issue workflow nodes that read and change a project's graph only through the graph
+   :id: PR_133
+   :issues: Felix-Ruh/agconflo-issues#44
+
+   **Scope.** On a profile naming its graph's documents, ``read``,
+   ``search`` and ``list`` refuse them (``DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED``)
+   and the edit step changes the graph through three nodes
+   (``DEC_ISSUE_WORKFLOW_NEED_NODES``, ``DEC_NEED_NODES_EDIT_BY_A_RUST_TOOL``,
+   ``DEC_NEED_NODES_ANSWER_WITH_THE_CHECK``).
+
+   The maintainer approved the plan on 2026-12-18 and put in all three
+   parts offered to be cut: "yes, I approve and put all of them in".
+
+   - The same crate applies the edit step's FIND and REPLACE edit too, in
+     place of the Perl in ``lib/edit.lua``
+     (``DEC_FILE_EDIT_APPLIED_BY_THE_RUST_TOOL``).
+   - The workflow follows the procedure for changing a requirement
+     (``DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE``, its design approved the same
+     day).
+   - Asked by the maintainer the same day and approved as recommended: a
+     fourth node deletes a need, but only one the run inserted
+     (``DEC_NEED_NODES_DELETE_ONLY_THEIR_OWN``), and a need that stood
+     before the run changes only as the profile lets its type
+     (``DEC_NEED_NODES_GUARD_WHAT_STOOD``).
+   - A whole run on an Agconflo issue whose change touches a requirement,
+     Felix-Ruh/agconflo-issues#41 unless the maintainer names another. Its
+     gate is the whole commit hook, so the run takes hours. Moved to
+     Felix-Ruh/agconflo-issues#45 on 2026-12-18: a decision a run records
+     fails the graph check without a pull request to be decided in, and
+     the maintainer ruled that the run opens its own. Asked whether this
+     pull request may be merged without it, the maintainer answered "yes".
+
+   **Build order.**
+
+   1. The refusal by ``read``, ``search`` and ``list``. Verified by the three
+      commands run in the tool image on a
+      fixture with a ``docs`` folder, by a plain composition staying the
+      repository's byte for byte, and by ``agconflo check`` of every stage,
+      plain and composed.
+   2. The crate editing a need's directive and applying a file edit, which
+      it refuses under the graph's folder, with its tests in the
+      workspace's suite, and ``prepare.sh`` building it into the tool image;
+      ``lib/edit.lua`` applies through it. Verified by
+      its tests and their revert proofs, by its binary run in the image on a
+      copy of Agconflo's ``docs`` with ``ubc check`` after each change, and
+      by a fixture run's edits applied as before.
+   3. The need nodes: their node types and fixed commands, ``GRAPH_CHECK``,
+      the prompts, ``NONE`` and the check after an edit. Verified by
+      ``agconflo check`` of every stage, plain and composed, and by each
+      node called through a stage.
+   4. The change procedure, once approved: ``IMPACT`` and its node, the
+      plan's question and its status, the planned record edits, and
+      ``change-records.sh`` in Agconflo's ``GRAPH_CHECK``. Verified by
+      ``agconflo check`` and by the plan stage on a task changing a
+      requirement.
+   5. The measurements, as evidence linked from the decisions.
+
+   **Measured.** Reading: the understanding stage on Agconflo with
+   Felix-Ruh/agconflo-issues#41's task again, against the 32 reads of the
+   documents and 8 queries of ``EVD_GRAPH_NODE_ON_AGCONFLO``. Changing: the
+   edit stage alone on Agconflo with three changes - a statement reworded, a
+   decision inserted with its links, an evidence linked - each passing the
+   graph check with no document edited as a file. Whole: the run on an
+   Agconflo issue, its requirement changed through the nodes with its
+   record, and the project's checks passing on the final state, now with
+   Felix-Ruh/agconflo-issues#45.
+
+   **Pitfalls.**
+
+   1. A path reaching the folder by another spelling - ``./docs``,
+      ``src/../docs``, a symlink - read anyway: normalised before the test
+      (``EVD_GRAPH_FOLDER_LEFT_OUT_BY_PATH``).
+   2. A folder of a like name, ``docsx``, left out with it: the exclusions
+      match the folder alone (measured).
+   3. An insert refused for failing a check it cannot pass yet: reported and
+      kept.
+   4. ubc's cache in the commit: ``docs/.ub_cache/`` is ignored by git.
+   5. ubc not running without its licence, which takes the network
+      (``EVD_UBC_CACHE_DOES_NOT_TRAVEL``): Agconflo's profile grants it, and
+      a profile without it gets the refusal in the node's answer.
+   6. ``ubc format`` changing more than the need: run on the one document,
+      whose diff the answer shows.
+   7. A quote, ``$`` or backtick in a value made shell: values are passed
+      as arguments, never spliced.
+   8. The experiment reading the documents through ``try``: accepted, the
+      one step with a shell, on a copy that is thrown away
+      (``DEC_ISSUE_WORKFLOW_EXPERIMENT_TRIES``).
+   9. A file edit under the folder written blind, now that the step cannot
+      read it: refused when it is applied.
+
+   **Tests.** Positive: each node changes exactly what it names, ``ubc
+   check`` passes once a need is whole, ``read``, ``search`` and ``list`` work
+   as before outside the folder, and a plain composition is unchanged.
+   Error paths, each because a hole in it is the issue again or a broken
+   graph:
+
+   - ``read`` refuses ``docs/x.rst``, ``./docs/x.rst``,
+     ``src/../docs/x.rst`` and a symlink into ``docs``;
+   - ``search`` and ``list`` refuse ``docs`` and leave it out of ``.``, but
+     not ``docsx``;
+   - ``need_set`` refuses an unknown id, an id found twice and a line end in
+     ``statement``, leaving the file byte for byte;
+   - ``need_insert`` refuses an id that exists and an unknown ``after``;
+   - ``need_link`` adds a target already there only once;
+   - a value with quotes, ``$``, backticks and ``'`` arrives byte for byte;
+   - a file edit under ``docs`` is refused when it is applied;
+   - ``GRAPH_FILES`` without ``GRAPH`` ends the run with status 2 before
+     anything runs.
+
+   **Most likely wrong:** the crate's reading of directive layouts beyond
+   those its tests hold, and whether the local model makes a change of
+   several calls right. **Cannot be verified here:** that a small model
+   gives each row of an impact analysis a verdict worth reading.
+   **Most likely to grow:** the procedure for changing a requirement.
+   **Estimate:** 6-7 h to build, a new crate with its markers and tests
+   among it, about 1 h of stage runs, and the whole run on Agconflo, hours
+   of waiting.

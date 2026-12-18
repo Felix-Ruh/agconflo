@@ -64,7 +64,8 @@ prepare_issue_workflow() {
     dir=workflows/issue
     cache=${AGCONFLO_ISSUE_CACHE:-$HOME/.cache/agconflo-issue}
     daemon=$(docker info --format '{{.ID}}')
-    stamp=$(cat Cargo.lock rust-toolchain.toml "$dir/image/Dockerfile" tools/cargo-nextest | sha256sum | cut -c1-64)
+    stamp=$(cat Cargo.lock rust-toolchain.toml "$dir/image/Dockerfile" tools/cargo-nextest crates/workflow-edit/src/*.rs |
+        sha256sum | cut -c1-64)
     image=$(cat "$dir/.local/image-$daemon" 2>/dev/null)
     if [ "$stamp" = "$(cat "$dir/.local/prepared-$daemon" 2>/dev/null)" ] && [ -n "$image" ] && [ -d "$cache/cargo" ] &&
         docker image inspect "$image" >/dev/null 2>&1; then

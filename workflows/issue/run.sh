@@ -41,7 +41,8 @@ agconflo=${agconflo:-$here/../../target/debug/agconflo}
 
 # The profile says how this project is built and checked; WORKFLOW_ISSUE names what it sets.
 IMAGE="" BUILD="" GATE="" NOTES="" CACHE="" STEP_SECONDS=600
-NETWORK=false HOSTS="" COPY="" ORIGIN="" ENGINE="" ENGINE_IMAGES="" GRAPH=""
+NETWORK=false HOSTS="" COPY="" ORIGIN="" ENGINE="" ENGINE_IMAGES="" GRAPH="" GRAPH_FILES="" GRAPH_CHECK=""
+GRAPH_KEPT="" GRAPH_STATUS="" IMPACT="" RECORD=""
 profile_dir=$(cd "$(dirname "$profile")" && pwd)
 # shellcheck disable=SC1090
 . "$profile"
@@ -270,6 +271,7 @@ git clone -q --no-hardlinks "$project" "$work" || exit 1
 [ -n "$base" ] || base=$(git -C "$project" rev-parse HEAD)
 git_w checkout -q -b issue/work "$base" || exit 1
 base=$(git_w rev-parse HEAD)
+git_w update-ref refs/issue/base "$base" || exit 1
 [ -z "$ORIGIN" ] || git_w remote set-url origin "$ORIGIN" || exit 1
 for file in $COPY; do
   mkdir -p "$work/$(dirname "$file")" && cp -p "$project/$file" "$work/$file" ||
@@ -278,9 +280,10 @@ done
 grants=$out/work/grants.toml
 write_grants "$grants"
 
-# The stages as this run runs them, with the profile's graph node (DEC_ISSUE_WORKFLOW_GRAPH_NODE), checked first.
+# The stages as this run runs them, with the profile's graph node (DEC_ISSUE_WORKFLOW_GRAPH_NODE) and its
+# folder refused (DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED), checked first.
 wf=$out/workflow
-sh "$here/compose.sh" "$wf" "$GRAPH" || { echo "run.sh: the stages could not be composed for this profile" >&2; exit 2; }
+sh "$here/compose.sh" "$wf" "$GRAPH" "$GRAPH_FILES" "$GRAPH_CHECK" "$GRAPH_KEPT" "$GRAPH_STATUS" "$IMPACT" || { echo "run.sh: the stages could not be composed for this profile" >&2; exit 2; }
 for checked in understand run check plan edit suspect message; do
   "$agconflo" check "$wf/stages/$checked/manifest.toml" --grants "$grants" > "$out/out/check-$checked.txt" 2>&1 ||
     { echo "run.sh: the $checked stage would be refused: $(cat "$out/out/check-$checked.txt")" >&2; exit 2; }
@@ -319,6 +322,12 @@ fi
 stage plan plan "$grants" task "$out/args/task.txt" facts "$out/out/understand.txt" \
   shown "$out/out/repro.txt" notes "$out/args/notes.txt" || finish 1 "the planning stage failed"
 
+# A requirement changed for neither reason the project allows, or for none named, is the maintainer's
+# to decide (DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE).
+items "$out/out/plan.txt" REQUIREMENTS > "$out/args/requirements.txt"
+unallowed=$(awk '/NEITHER/ || !/PARENT|WRONG/' "$out/args/requirements.txt" | head -n 1)
+[ -z "$unallowed" ] || finish 7 "a requirement would change for neither reason the project allows: $unallowed"
+
 # --- stage 2: build; the code first, then the tests ----------------------------------------
 
 {
@@ -330,11 +339,24 @@ stage plan plan "$grants" task "$out/args/task.txt" facts "$out/out/understand.t
   cat "$out/args/notes.txt"
 } > "$out/args/about-build.txt"
 
+# A code edit's check: the build, then the graph's own where the profile names one (DEC_ISSUE_WORKFLOW_NEED_NODES).
+build_check=$BUILD
+[ -z "$GRAPH_FILES" ] || build_check="( $BUILD ) && ( $GRAPH_CHECK )"
+
+# Each requirement the plan changes is recorded before it is changed (DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE).
 n=0
+while IFS= read -r requirement <&3; do
+  n=$((n + 1))
+  make_edit "record-$n" record "Record, through the need nodes and before the requirement itself is changed, the change of this requirement as the project's change procedure asks, running impact on it first: $requirement. $RECORD" \
+    "$out/args/about-build.txt" "$build_check"
+done 3< "$out/args/requirements.txt"
+
+# Only a change to the code counts as made: records alone change nothing the task asks.
+n=0 made=0
 items "$out/out/plan.txt" CHANGES > "$out/args/changes.txt"
 while IFS= read -r change <&3; do
   n=$((n + 1))
-  make_edit "change-$n" code "$change" "$out/args/about-build.txt" "$BUILD"
+  make_edit "change-$n" code "$change" "$out/args/about-build.txt" "$build_check"
 done 3< "$out/args/changes.txt"
 [ "$made" -gt 0 ] || finish 5 "none of the planned edits could be made"
 
@@ -405,7 +427,12 @@ done 3< "$out/args/suspicions.txt"
 uncaught=0
 sed -n '1!G;h;$p' "$out/commits.txt" > "$out/args/commits-newest-first.txt"
 while read -r c_kind c_hash c_label <&3; do
-  [ "$c_kind" = test ] && continue
+  case $c_kind in test | record) continue ;; esac
+  # An edit of the requirements graph alone is no change to the code, and no test runs the graph.
+  if [ -n "$GRAPH_FILES" ] && [ -z "$(git_w diff --name-only "$c_hash~1" "$c_hash" -- . ":(exclude)$GRAPH_FILES")" ]; then
+    echo "left in: $c_label changes only the requirements graph, which no test runs" >> "$out/proof.txt"
+    continue
+  fi
   git_w diff "$c_hash~1" "$c_hash" > "$out/args/$c_label.patch"
   if git_w apply -R "$out/args/$c_label.patch" 2>/dev/null; then
     status=$(run_command "revert-$c_label" "$GATE")
