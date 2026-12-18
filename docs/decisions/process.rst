@@ -169,27 +169,111 @@ were taken over.
    ``.claude/hooks/graph-files.sh``, a PreToolUse hook on Bash and Grep
    (``EVD_CLAUDE_CODE_PRETOOLUSE_REFUSES``), refuses a part of a command
    that runs ``grep``, ``sed``, ``awk``, ``cat``, ``head``, ``tail``, a
-   scripting language or the like on a path in the repository's own
-   ``docs/``, and a Grep searching there or searching above it for ``rst``
-   files, naming the query that answers instead. A path counts by where it
+   scripting language or the like on an ``.rst`` file or a folder in the
+   repository's own ``docs/``, its metamodel's own files left readable
+   (``DEC_GRAPH_FILES_HOOK_GUARDS_RST_ONLY``), and a Grep searching there,
+   or above it unless its type or glob keeps it to other files or its glob
+   leaves ``docs/`` out, naming the query that answers instead. A path
+   counts by where it
    leads: taken from the call's directory and any ``cd`` before it in the
    command, with ``.`` and ``..`` resolved, so a ``docs`` folder elsewhere
    is not refused (``EVD_GRAPH_FILES_HOOK_MATCHED_THE_WORD``) while the
    ``docs/`` of any checkout of the repository is - one holding
    ``docs/ubproject.toml`` and this hook - a clone an agent works in among
-   them. Text in single
-   quotes - a pattern, a query - is left out; text in double quotes is one
-   word, whatever ``;``, ``|``, ``&`` or brackets it holds, but for a ``$( )``
-   in it, which is a command of its own
-   (``EVD_GRAPH_FILES_HOOK_SPLIT_A_QUOTED_PATTERN``); a backslash keeps the
+   them. Text in single quotes is one word, and so is text in double quotes,
+   whatever ``;``, ``|``, ``&`` or brackets it holds, but for a ``$( )``
+   in the latter, which is a command of its own; a search tool's pattern, a
+   ``sed`` or ``awk`` script, code given by ``-c`` or ``-e`` and an option's
+   value count as no path, unless the option names a file
+   (``EVD_GRAPH_FILES_HOOK_SPLIT_A_QUOTED_PATTERN``,
+   ``DEC_GRAPH_FILES_HOOK_SKIPS_PATTERNS``); a backslash keeps the
    character after it from counting; a path starting with a
-   variable is refused if it has a ``docs`` folder in it, and from inside
-   ``docs/`` every word given to such a program counts as a path, a grep
-   pattern too. The Read tool stays allowed: an edit needs the text
-   it changes (``RULE_GRAPH_FILES_READ_ONLY_TO_EDIT``), and nothing before
+   variable is refused if it has a ``docs`` folder in it. A recursive search
+   - ``grep -r``, ``rg``, ``ag``, ``ack``, ``git grep``, ``find -exec`` - counts
+   by the folders it searches, the call's own where it names none, and one
+   holding or inside ``docs/`` is refused unless the search leaves it out;
+   ``xargs`` running such a program is refused, its paths not in the command
+   (``DEC_GRAPH_FILES_HOOK_REFUSES_SEARCHES_FROM_ABOVE``). The Read tool
+   stays allowed: an edit needs the text it changes
+   (``RULE_GRAPH_FILES_READ_ONLY_TO_EDIT``), and nothing before
    the call tells a read for an edit from a lookup. A script reading the
    files itself, and a workflow's steps, which run in containers, are not
    seen by it. Its self-test runs in the commit hook and CI. In the session
    that wrote it, it took effect at once and refused the agent's next command,
    a test loop whose quoted cases joined ``tail`` and ``docs`` across a pipe;
    that case is now in the self-test.
+
+.. dec:: The graph-files hook takes a pattern and an option's value for no path
+   :id: DEC_GRAPH_FILES_HOOK_SKIPS_PATTERNS
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_137
+   :supported_by: EVD_GRAPH_FILES_HOOK_HOLES_REMEASURED
+   :concerns: TOOL_CLAUDE_CODE
+   :statement: The graph-files hook shall judge a search tool's pattern and an option's value as no path unless the option names a file.
+
+   The first word after a search tool that is no option is its pattern,
+   unless ``-e``, ``--regexp``, ``-f`` or ``--file`` gives the pattern, and
+   ``sed``'s and ``awk``'s first such word is their script unless ``-e`` or
+   ``-f`` gives it. An option's value, the word after its ``=``, is a path
+   only for an option naming a file, ``--file=`` and the like. So a search
+   for the word ``docs`` in another file passes, and so does
+   ``--exclude-dir=docs``, which today is refused for the very folder it
+   leaves out (Felix-Ruh/agconflo-issues#27).
+
+   Lost: refusing on as now with a message naming the cause, which keeps
+   refusing what the rule does not ask refused and costs a reworded command
+   each time; and taking every word after a pattern as a path for every
+   tool alike, which reads ``grep -e x docs/a.rst`` wrongly.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_137``: "ok,
+   approved".
+
+.. dec:: The graph-files hook refuses a search from above the graph unless it leaves it out
+   :id: DEC_GRAPH_FILES_HOOK_REFUSES_SEARCHES_FROM_ABOVE
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_137
+   :supported_by: EVD_GRAPH_FILES_HOOK_HOLES_REMEASURED
+   :concerns: TOOL_CLAUDE_CODE
+   :statement: The graph-files hook shall refuse a recursive search of a folder holding the graph's documents unless the search leaves them out.
+
+   ``grep -r``, ``rg``, ``ag``, ``ack`` and ``git grep`` on a folder holding
+   ``docs/``, or on the call's own folder where no path is given, pass only
+   with ``--exclude-dir=docs``, ``-g '!docs'``, ``--ignore-dir docs`` or the
+   pathspec ``:!docs``, the tool's own way of leaving it out. ``find`` running
+   a reading tool by ``-exec``, ``-execdir`` or ``-ok`` from such a folder
+   passes only when it prunes ``docs``. ``xargs`` running a reading tool is
+   refused, since the paths it hands on are not in the command
+   (Felix-Ruh/agconflo-issues#26).
+
+   Lost: letting them through, the hole; refusing every recursive search
+   from above, which takes the excluding form from an agent too; and
+   ``xargs`` judged by its pipe's first command, which names no path in
+   ``git diff --name-only``.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_137``: "ok,
+   approved".
+
+.. dec:: The graph-files hook guards the graph's .rst documents and leaves the metamodel's files readable
+   :id: DEC_GRAPH_FILES_HOOK_GUARDS_RST_ONLY
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_137
+   :supported_by: EVD_GRAPH_FILES_HOOK_HOLES_REMEASURED
+   :concerns: TOOL_CLAUDE_CODE
+   :statement: The graph-files hook shall refuse a read of an rst file or a folder under the graph's documents and no other file there.
+
+   ``RULE_GRAPH_FILES_READ_ONLY_TO_EDIT`` calls a document of the graph an
+   ``.rst`` file under ``docs/``, and ``RULE_READ_THE_METAMODEL_AS_IT_STANDS``
+   asks an agent to read ``docs/schemas.json`` and ``docs/ubproject.toml``
+   before relying on them, which takes a search by id in a file of many
+   rules. A path naming a file there whose name does not end in ``.rst``
+   passes; a folder, and a glob not ending in another file's ending, are
+   refused (Felix-Ruh/agconflo-issues#30).
+
+   Lost: widening the rule to every file under ``docs/`` and reading the
+   metamodel with the Read tool only, which cannot find one rule among many.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_137``: "ok,
+   approved".
