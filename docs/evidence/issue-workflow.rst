@@ -607,3 +607,24 @@ what the engine refused, and how the model's server can be set for it.
    (``EVD_UBC_CACHE_DOES_NOT_TRAVEL``). ubc's cache, ``docs/.ub_cache/``,
    is ignored by git, so a check run in a run's clone adds nothing to its
    diff.
+
+.. evd:: With the graph's documents refused the understanding stage asked the graph and named no need
+   :id: EVD_GRAPH_FILES_REFUSED_ON_AGCONFLO
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
+   :observation: Refused the graph's documents, the understand stage on Agconflo aimed 3 calls at them, all refused, where 32 reads went through before, and put 23 queries to the graph, not 8; its sheet then named no need.
+
+   The run of ``EVD_GRAPH_NODE_ON_AGCONFLO`` again, from 18ba84f composed
+   with Agconflo's ``GRAPH_FILES``: the stage alone on Strata, given
+   Felix-Ruh/agconflo-issues#41 and the README, in a clone with the
+   profile's copied files, origin and network. It took 461 s and 154
+   requests where that took 6 min and 117, with 140 reads, 57 searches and
+   4 lists. Two reads and one search were aimed at ``docs`` and refused with
+   the pointer to ``graph``.
+
+   19 of the 23 queries came from ``docs``, the step naming what describes
+   the behaviour, and the others from ``files`` (2), ``how`` and ``tests``.
+   Its answer named 8 doc comments in the code and no need: each item was to
+   start with ``path:line``, which a need read through the graph has none
+   of.

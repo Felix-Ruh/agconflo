@@ -6,6 +6,12 @@ local offered = require('offered')
 
 local LOOK = " Look before you answer, and name nothing you have not opened and seen."
 
+-- Whether the steps may ask the project's requirements graph, whose needs a docs item names by id.
+local graphed = false
+for _, name in ipairs(offered) do
+  graphed = graphed or name == "graph"
+end
+
 local steps = {}
 
 function steps.asked()
@@ -120,7 +126,9 @@ function steps.docs()
     form = "list",
     most = 8,
     none = "nothing describes it",
-    item = "a path and line as `path:line`, then what the text there says",
+    item = graphed and "a path and line as `path:line`, or the id of a need of the requirements "
+        .. "graph, then what the text there says"
+      or "a path and line as `path:line`, then what the text there says",
     facts = {
       { "What the task asks for", given.asked },
       { "How the code behaves today", given.how },
