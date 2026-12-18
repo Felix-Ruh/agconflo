@@ -33,7 +33,9 @@ the local model, its stopgaps, and the flaws its runs have shown.
    a clone of the project: ``understand`` (8 model steps, five looking at
    the project) on a project it cannot write to; the project's checks
    on the untouched code, which must pass; ``check`` (5 steps an attempt, up
-   to three) on the task's claim, which must show the defect; ``plan`` (8,
+   to three) on the task's claim, which must show the defect; ``decide``
+   (2) on whether the task changes the project's files at all, a ``NONE``
+   ending the run (``DEC_ISSUE_WORKFLOW_DECIDES_TO_CHANGE``); ``plan`` (8,
    and a ninth naming the requirements it changes where the profile names
    an impact analysis);
    ``edit`` (1 step an attempt, up to three) for each planned edit, checked by
@@ -142,7 +144,8 @@ the local model, its stopgaps, and the flaws its runs have shown.
    prepared; 3 today's behaviour could not be shown as the task describes it;
    4 the checks fail before any change; 5 no change was made; 6 the checks
    fail on the final state; 7 a requirement would change for neither reason
-   the project allows, the maintainer's to decide. Its commits are made as ``agconflo workflow``,
+   the project allows, the maintainer's to decide; 8 the task changes
+   nothing, the run's reason given. Its commits are made as ``agconflo workflow``,
    unsigned and without the project's hooks (``DEC_WORKFLOW_RUN_COMMITS_UNSIGNED``),
    and never pushed (``RULE_WORKFLOW_RUN_NEVER_PUSHED``).
 

@@ -254,7 +254,7 @@ finish() {
     echo "## Journal"
     echo
     sed 's/^/    /' "$out/journal.txt"
-    for part in understand repro plan suspect; do
+    for part in understand repro decide plan suspect; do
       if [ -s "$out/out/$part.txt" ]; then
         echo
         echo "## $part"
@@ -299,7 +299,7 @@ write_grants "$grants"
 # folder refused (DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED), checked first.
 wf=$out/workflow
 sh "$here/compose.sh" "$wf" "$GRAPH" "$GRAPH_FILES" "$GRAPH_CHECK" "$GRAPH_KEPT" "$GRAPH_STATUS" "$IMPACT" || { echo "run.sh: the stages could not be composed for this profile" >&2; exit 2; }
-for checked in understand run check plan edit suspect message; do
+for checked in understand run check decide plan edit suspect message; do
   "$agconflo" check "$wf/stages/$checked/manifest.toml" --grants "$grants" > "$out/out/check-$checked.txt" 2>&1 ||
     { echo "run.sh: the $checked stage would be refused: $(cat "$out/out/check-$checked.txt")" >&2; exit 2; }
 done
@@ -332,6 +332,13 @@ verdict=$(field "$out/out/repro.txt" VERDICT)
 say "today's behaviour as the task describes it: $verdict"
 if [ "$kind" = defect ] && [ "$verdict" != confirmed ]; then
   finish 3 "the defect could not be shown by an experiment ($verdict)"
+fi
+
+# Whether the run changes the project at all; if not, it ends here (DEC_ISSUE_WORKFLOW_DECIDES_TO_CHANGE).
+stage decide decide "$grants" task "$out/args/task.txt" facts "$out/out/understand.txt" \
+  shown "$out/out/repro.txt" || finish 1 "the decision stage failed"
+if [ "$(field "$out/out/decide.txt" DECISION)" != CHANGE ]; then
+  finish 8 "nothing to change: $(field "$out/out/decide.txt" WHY)"
 fi
 
 stage plan plan "$grants" task "$out/args/task.txt" facts "$out/out/understand.txt" \

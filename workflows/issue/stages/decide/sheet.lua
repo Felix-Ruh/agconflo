@@ -1,0 +1,3 @@
+-- Code, no model: the decision and its reason as lines run.sh reads.
+local given, host = ...
+return host.text(host.output, "DECISION: " .. given.decision:render() .. "\nWHY: " .. given.why:render())
