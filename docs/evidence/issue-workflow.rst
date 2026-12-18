@@ -776,3 +776,55 @@ what the engine refused, and how the model's server can be set for it.
    base, each commit read verified, the CI passed again, the state read
    ``CLEAN`` and the merge went through as 7eba364. ``main``'s required
    signatures hold for every commit of a pull request, a squash merge too.
+
+.. evd:: A commit the workflow's app makes through GitHub's API reads verified
+   :id: EVD_APP_COMMIT_THROUGH_THE_API_VERIFIED
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE, TOOL_GH
+   :observation: A commit made through the REST git data API with the app's installation token and no author given read verified, its author agconflo-workflow[bot], its committer GitHub, an executable file's mode kept.
+
+   With a token from the app's key: a blob, whose sha was the one ``git
+   hash-object`` gives, a tree on ``main``'s holding it as ``100755``, a
+   commit on ``main`` (cf15a39), and the branch ``workflow/app-test`` made
+   at it. GitHub's answer read ``verified`` true, reason ``valid``. Making
+   the branch again was refused with 422, "Reference already exists";
+   moving it from a second commit back to the first with ``force`` false
+   was refused with 422, "Update is not a fast forward". The repository read
+   as the app gives every ``permissions`` field false, so whether the app
+   may write shows only on writing. GraphQL's ``createCommitOnBranch`` takes
+   its files as ``FileAddition``, which has ``path`` and ``contents`` and
+   no mode. A JWT of the app expiring 700 s ahead was refused as "too far in
+   the future", one expiring 540 s ahead taken. The branch was deleted.
+
+.. evd:: The workflow's app opens, comments on, edits and readies a pull request
+   :id: EVD_APP_ACTS_ON_ITS_PULL_REQUEST
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE, TOOL_GH
+   :observation: With an installation token of the app as GH_TOKEN, gh opened a draft pull request, found it by its body, commented on, edited and readied it, and read an issue; the pull request's author read app/agconflo-workflow.
+
+   Pull request 139, from ``workflow/app-test``: ``gh pr create --draft``,
+   ``gh pr list`` with ``run.sh``'s filter on a line of the body, ``gh pr
+   comment``, ``gh pr edit`` with a title and a body file and ``gh pr
+   ready`` all answered, and ``gh issue view`` read
+   Felix-Ruh/agconflo-issues#45. The CI ran on the app's commits: ``docs``
+   had passed and ``rust`` was running when the pull request read
+   ``BLOCKED``. The run was cancelled and the pull request closed unmerged.
+
+.. evd:: A run pushes its three commits as the workflow's app, each verified
+   :id: EVD_RUN_PUSHES_AS_THE_APP
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE, TOOL_GH
+   :observation: run.sh on issue 9999 against Felix-Ruh/agconflo as the app, its stages stand-ins, in a run of 24 s: three commits, each verified and the app's, GitHub's tree the clone's, its pull request edited and readied.
+
+   ``run.sh`` of #45's branch, ``--base`` ``main`` (7eba364), with a
+   stand-in ``agconflo`` answering the stages, an edit adding an executable
+   file and deleting ``workflows/issue/models.toml``, and Agconflo's
+   ``PULL_REQUEST_NEED`` recording the pull request's need. Pull request
+   141 read ready and the app's; its commits 4f5b149, f7f3ed3 and 0c3f943
+   read ``valid``; the file was ``100755`` and ``models.toml`` gone. A
+   first try, pull request 140, whose edit failed, ended with status 5 and
+   the app's comment on its draft. Both were closed unmerged and the branch
+   deleted.

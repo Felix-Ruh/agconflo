@@ -23,7 +23,7 @@ IMPACT='cd project && sh scripts/impact.sh "$1" > /tmp/impact.txt 2>&1; s=$?; gr
 TRACKER='gh issue view "$1" -R Felix-Ruh/agconflo-issues --json title,body,comments --jq ".title + \"\n\n\" + .body + ([.comments[] | \"\n\nA comment of \" + .createdAt[0:10] + \":\n\n\" + .body] | join(\"\"))"'
 PULL_REQUESTS="Felix-Ruh/agconflo"
 PULL_REQUEST_BASE="main"
-PUSH_URL="git@github.com:Felix-Ruh/agconflo.git"
+ACCOUNT=${AGCONFLO_WORKFLOW_ACCOUNT:-$HOME/.config/agconflo-workflow}
 CLOSES="Closes Felix-Ruh/agconflo-issues#@ISSUE@"
 PULL_REQUEST_NEED='cd project && if git grep -q -E "^   :id: PR_$1\$" -- docs/pull-requests.rst; then workflow-edit set docs "PR_$1" title "$2"; else last=$(git grep -h -o -E "^   :id: PR_[0-9]+\$" -- docs/pull-requests.rst | tail -n 1 | sed "s/.*:id: //") && workflow-edit insert docs "$last" pull_request "PR_$1" "$2" && workflow-edit set docs "PR_$1" issues "Felix-Ruh/agconflo-issues#$3" && workflow-edit set docs "PR_$1" content "$(printf "The plan its run made, as the plan stage wrote it::\n\n%s" "$(printf "%s\n" "$4" | sed "/./s/^/    /")")"; fi'
 DECIDED="A decision this run inserts has dec_status proposed, decided_on @DATE@ and decided_in PR_@PULL_REQUEST@."

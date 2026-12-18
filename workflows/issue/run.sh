@@ -47,7 +47,7 @@ agconflo=${agconflo:-$here/../../target/debug/agconflo}
 IMAGE="" BUILD="" GATE="" NOTES="" CACHE="" STEP_SECONDS=600
 NETWORK=false HOSTS="" COPY="" ORIGIN="" ENGINE="" ENGINE_IMAGES="" GRAPH="" GRAPH_FILES="" GRAPH_CHECK=""
 GRAPH_KEPT="" GRAPH_STATUS="" IMPACT="" RECORD="" TRACKER=""
-PULL_REQUESTS="" PULL_REQUEST_BASE="" PUSH_URL="" CLOSES="" PULL_REQUEST_NEED="" DECIDED=""
+PULL_REQUESTS="" PULL_REQUEST_BASE="" ACCOUNT="" CLOSES="" PULL_REQUEST_NEED="" DECIDED=""
 profile_dir=$(cd "$(dirname "$profile")" && pwd)
 # shellcheck disable=SC1090
 . "$profile"
@@ -57,10 +57,11 @@ for needed in IMAGE BUILD GATE NOTES; do
 done
 [ -z "$issue" ] || [ -n "$TRACKER" ] || { echo "run.sh: the profile names no TRACKER to read issue $issue from" >&2; exit 2; }
 if [ -n "$issue" ] && [ "$gate_only" = false ]; then
-  for needed in PULL_REQUESTS PULL_REQUEST_BASE PUSH_URL CLOSES; do
+  for needed in PULL_REQUESTS PULL_REQUEST_BASE CLOSES; do
     eval "value=\$$needed"
     [ -n "$value" ] || { echo "run.sh: a run on an issue opens a pull request, and the profile does not set $needed" >&2; exit 2; }
   done
+  command -v jq > /dev/null || { echo "run.sh: a run on an issue pushes through GitHub's API, which needs jq on this host" >&2; exit 2; }
 fi
 notes=$profile_dir/$NOTES
 [ -f "$notes" ] || { echo "run.sh: no such notes file: $notes" >&2; exit 2; }
@@ -108,10 +109,21 @@ rm -f "$out/.daemon-probe"
 mkdir -p "$out/out" "$out/records" "$out/args" "$out/work"
 started=$(date +%s)
 
+# as_account COMMAND...: COMMAND with a new token of the profile's GitHub App as GH_TOKEN, or as it is where the
+# profile names none (DEC_ISSUE_WORKFLOW_ACTS_AS_ITS_ACCOUNT); status 1 if no token can be made.
+as_account() {
+  [ -n "$ACCOUNT" ] || { "$@"; return; }
+  a_token=$(sh "$here/app-token.sh" "$ACCOUNT") || return 1
+  GH_TOKEN=$a_token "$@"
+  a_status=$?
+  a_token=""
+  return "$a_status"
+}
+
 # The issue's text from the project's tracker, read on the host, is the task (DEC_ISSUE_WORKFLOW_STARTED_ON_AN_ISSUE).
 if [ -n "$issue" ] && [ "$gate_only" = false ]; then
   task=$out/args/issue.txt
-  if ! sh -c "$TRACKER" sh "$issue" > "$task" 2> "$out/args/issue.err" || ! grep -q '[^[:space:]]' "$task"; then
+  if ! as_account sh -c "$TRACKER" sh "$issue" > "$task" 2> "$out/args/issue.err" || ! grep -q '[^[:space:]]' "$task"; then
     why=$(tail -n 3 "$out/args/issue.err")
     echo "run.sh: issue $issue could not be read from the tracker: ${why:-it printed no text}" >&2
     exit 2
@@ -256,10 +268,60 @@ pr_number="" pr_url="" plan_commit=""
 branch=workflow/issue-$issue
 closes=$(printf '%s' "$CLOSES" | sed "s/@ISSUE@/$issue/g")
 
-# push_branch LABEL: push the clone's HEAD to the run's branch, never rewriting it
-# (DEC_ISSUE_WORKFLOW_PUSHES_ONLY_ITS_BRANCH); with the host's login (DEC_ISSUE_WORKFLOW_LOGINS_WIRED).
+# api METHOD PATH [FILE]: one call of GitHub's REST API on the pull requests' repository as the run's account,
+# FILE the JSON it sends; prints GitHub's answer.
+api() {
+  if [ $# -ge 3 ]; then
+    as_account gh api -X "$1" "repos/$PULL_REQUESTS/$2" --input "$3"
+  else
+    as_account gh api -X "$1" "repos/$PULL_REQUESTS/$2"
+  fi
+}
+
+# The blobs a "git diff-tree -r -z" adds, and the tree request making its new tree on its old one.
+blobs_jq='split("\u0000") as $f | [range(0; ($f | length) - 1; 2) | $f[.] | split(" ")
+  | select(.[4] != "D" and .[1] != "160000") | .[3]] | unique | .[]'
+tree_jq='split("\u0000") as $f | {base_tree: $base, tree: [range(0; ($f | length) - 1; 2)
+  | ($f[.] | split(" ")) as $m | $f[. + 1] as $path
+  | (if $m[4] == "D" then ($m[0] | ltrimstr(":")) else $m[1] end) as $mode
+  | {path: $path, mode: $mode, type: (if $mode == "160000" then "commit" else "blob" end),
+     sha: (if $m[4] == "D" then null else $m[3] end)}]}'
+
+# push_branch LABEL: the clone's HEAD as one new commit on the run's branch, made through GitHub's API so that GitHub
+# signs it (DEC_WORKFLOW_RUN_COMMITS_AS_ITS_ACCOUNT); the first makes the branch, the others only fast-forward it
+# (DEC_ISSUE_WORKFLOW_PUSHES_ONLY_ITS_BRANCH). What went wrong is in out/push-LABEL.txt.
 push_branch() {
-  git_w push -q "$PUSH_URL" "HEAD:refs/heads/$branch" > "$out/out/push-$1.txt" 2>&1
+  p_dir=$out/args/push-$1 p_head=$(git_w rev-parse HEAD)
+  [ "$p_head" != "$pushed_head" ] || { say "pushed $1: nothing new"; return 0; }
+  mkdir -p "$p_dir" || return 1
+  {
+    p_tree=$(git_w rev-parse "HEAD^{tree}") &&
+      git_w diff-tree -r --no-renames -z "$pushed_tree" "$p_tree" > "$p_dir/changes" &&
+      jq -rRs "$blobs_jq" "$p_dir/changes" > "$p_dir/blobs" || return 1
+    while read -r p_blob <&3; do
+      { printf '{"encoding":"base64","content":"'; git_w cat-file blob "$p_blob" | base64 | tr -d '\n'; printf '"}'; } > "$p_dir/blob.json"
+      p_got=$(api POST git/blobs "$p_dir/blob.json" | jq -r '.sha // empty')
+      [ "$p_got" = "$p_blob" ] || { echo "the blob $p_blob came back as ${p_got:-nothing}"; return 1; }
+    done 3< "$p_dir/blobs"
+    if [ "$p_tree" != "$pushed_tree" ]; then
+      jq -Rs --arg base "$pushed_tree" "$tree_jq" "$p_dir/changes" > "$p_dir/tree.json" || return 1
+      p_got=$(api POST git/trees "$p_dir/tree.json" | jq -r '.sha // empty')
+      [ "$p_got" = "$p_tree" ] || { echo "the tree came back as ${p_got:-nothing}, not the clone's $p_tree"; return 1; }
+    fi
+    git_w log -1 --format=%B | jq -Rs --arg tree "$p_tree" --arg parent "$pushed" \
+      '{message: sub("\\s+$"; ""), tree: $tree, parents: [$parent]}' > "$p_dir/commit.json" || return 1
+    p_new=$(api POST git/commits "$p_dir/commit.json" | tee "$p_dir/commit-answer.json" | jq -r '.sha // empty')
+    [ -n "$p_new" ] || { echo "no commit was made"; return 1; }
+    if [ "$branch_made" = false ]; then
+      jq -n --arg ref "refs/heads/$branch" --arg sha "$p_new" '{ref: $ref, sha: $sha}' > "$p_dir/ref.json" &&
+        api POST git/refs "$p_dir/ref.json" > /dev/null || return 1
+    else
+      jq -n --arg sha "$p_new" '{sha: $sha, force: false}' > "$p_dir/ref.json" &&
+        api PATCH "git/refs/heads/$branch" "$p_dir/ref.json" > /dev/null || return 1
+    fi
+  } > "$out/out/push-$1.txt" 2>&1
+  pushed=$p_new pushed_tree=$p_tree pushed_head=$p_head branch_made=true
+  say "pushed $1 as $p_new, signed: $(jq -r '.verification.verified | tostring' "$p_dir/commit-answer.json")"
 }
 
 # pr_need TITLE: the pull request recorded as a need with the plan in the clone, as the profile says
@@ -277,7 +339,7 @@ pr_open() {
   push_branch open || return 1
   printf '%s\n\n%s\n' "$closes" "A run of the issue workflow opened this pull request. It pushes its plan and its work here, and merges nothing." \
     > "$out/args/pr-body.txt"
-  pr_url=$(gh pr create -R "$PULL_REQUESTS" --draft --base "$PULL_REQUEST_BASE" --head "$branch" \
+  pr_url=$(as_account gh pr create -R "$PULL_REQUESTS" --draft --base "$PULL_REQUEST_BASE" --head "$branch" \
     --title "The issue workflow's work on issue $issue" --body-file "$out/args/pr-body.txt" 2> "$out/out/pr-create.err" | tail -n 1)
   pr_number=${pr_url##*/}
   case $pr_number in '' | *[!0-9]*) pr_number=""; return 1 ;; esac
@@ -291,7 +353,7 @@ pr_told() {
     [ "$1" != 7 ] || printf '\nWhether the requirement changes is the maintainer'"'"'s to decide.\n'
     printf '\nIts report stays on the machine that ran it.\n'
   } > "$out/args/pr-comment.txt"
-  gh pr comment "$pr_number" -R "$PULL_REQUESTS" --body-file "$out/args/pr-comment.txt" > "$out/out/pr-comment.txt" 2>&1 ||
+  as_account gh pr comment "$pr_number" -R "$PULL_REQUESTS" --body-file "$out/args/pr-comment.txt" > "$out/out/pr-comment.txt" 2>&1 ||
     say "the pull request could not be told: $(tail -n 1 "$out/out/pr-comment.txt")"
 }
 
@@ -360,16 +422,18 @@ cp "$notes" "$out/args/notes.txt"
 : > "$out/edits.txt"
 : > "$out/commits.txt"
 
-# A run on an issue tries the logins and finds no branch or pull request of its own before any stage.
+# A run on an issue finds its base on GitHub and no branch or pull request of its own before any stage.
+pushed=$base pushed_tree=$(git_w rev-parse "$base^{tree}") pushed_head=$base branch_made=false
 if [ -n "$issue" ] && [ "$gate_only" = false ]; then
-  gh auth status > "$out/out/gh-auth.txt" 2>&1 ||
-    { echo "run.sh: gh is not logged in here: $(tail -n 2 "$out/out/gh-auth.txt")" >&2; exit 2; }
-  git ls-remote --heads "$PUSH_URL" "$branch" > "$out/out/branch.txt" 2>&1 ||
-    { echo "run.sh: $PUSH_URL cannot be reached: $(tail -n 2 "$out/out/branch.txt")" >&2; exit 2; }
-  [ ! -s "$out/out/branch.txt" ] || { echo "run.sh: the branch $branch exists already; a run on issue $issue may have one" >&2; exit 2; }
-  git_w push -q --dry-run "$PUSH_URL" "HEAD:refs/heads/$branch" > "$out/out/push-probe.txt" 2>&1 ||
-    { echo "run.sh: the run could not push to $PUSH_URL: $(tail -n 2 "$out/out/push-probe.txt")" >&2; exit 2; }
-  open=$(gh pr list -R "$PULL_REQUESTS" --state open --limit 200 --json number,body \
+  found=$(api GET "git/commits/$base" 2> "$out/out/base.err" | jq -r '.tree.sha // empty')
+  [ "$found" = "$pushed_tree" ] ||
+    { echo "run.sh: the base $base is not on $PULL_REQUESTS for the run's branch to start from: $(tail -n 2 "$out/out/base.err")" >&2; exit 2; }
+  api GET "git/matching-refs/heads/$branch" > "$out/out/branch.json" 2> "$out/out/branch.err" ||
+    { echo "run.sh: the branches of $PULL_REQUESTS could not be listed: $(tail -n 2 "$out/out/branch.err")" >&2; exit 2; }
+  mine=$(jq -r --arg ref "refs/heads/$branch" '.[] | select(.ref == $ref) | .ref' "$out/out/branch.json") ||
+    { echo "run.sh: the branches of $PULL_REQUESTS could not be read" >&2; exit 2; }
+  [ -z "$mine" ] || { echo "run.sh: the branch $branch exists already; a run on issue $issue may have one" >&2; exit 2; }
+  open=$(as_account gh pr list -R "$PULL_REQUESTS" --state open --limit 200 --json number,body \
     --jq ".[] | select(.body | split(\"\\n\") | map(rtrimstr(\"\\r\")) | index(\"$closes\")) | .number" 2> "$out/out/pr-list.err") ||
     { echo "run.sh: the open pull requests could not be listed: $(tail -n 2 "$out/out/pr-list.err")" >&2; exit 2; }
   [ -z "$open" ] || { echo "run.sh: pull request $open is open for issue $issue already" >&2; exit 2; }
@@ -608,9 +672,9 @@ result=committed
 if [ -n "$pr_number" ]; then
   push_branch work || finish 1 "the work could not be pushed: $(tail -n 2 "$out/out/push-work.txt")"
   printf '%s\n\n%s\n' "$closes" "$(cat "$out/message.txt")" > "$out/args/pr-body.txt"
-  gh pr edit "$pr_number" -R "$PULL_REQUESTS" --title "$subject" --body-file "$out/args/pr-body.txt" \
+  as_account gh pr edit "$pr_number" -R "$PULL_REQUESTS" --title "$subject" --body-file "$out/args/pr-body.txt" \
     > "$out/out/pr-edit.txt" 2>&1 || finish 1 "the pull request could not take the message: $(tail -n 2 "$out/out/pr-edit.txt")"
-  gh pr ready "$pr_number" -R "$PULL_REQUESTS" > "$out/out/pr-ready.txt" 2>&1 ||
+  as_account gh pr ready "$pr_number" -R "$PULL_REQUESTS" > "$out/out/pr-ready.txt" 2>&1 ||
     finish 1 "the pull request could not be marked ready: $(tail -n 2 "$out/out/pr-ready.txt")"
   say "pull request ready for review: $pr_url"
 fi

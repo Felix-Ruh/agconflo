@@ -463,25 +463,43 @@ elsewhere, and none of these changes them.
    commits are pushed to a pull request, whose unsigned commits ``main``
    refuses to merge (``EVD_UNSIGNED_COMMITS_BLOCK_THE_MERGE``).
 
-.. dec:: A workflow run commits as a GitHub account of its own, signed with its key
+.. dec:: A workflow run's pushed commits are made by GitHub as a GitHub App of its own, and signed
    :id: DEC_WORKFLOW_RUN_COMMITS_AS_ITS_ACCOUNT
    :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_135
    :supersedes: DEC_WORKFLOW_RUN_COMMITS_UNSIGNED
-   :supported_by: EVD_UNSIGNED_COMMITS_BLOCK_THE_MERGE
-   :concerns: WORKFLOW_ISSUE, TOOL_GIT
-   :statement: Agconflo's development workflows shall commit in a run's own clone as a GitHub account of their own, signed with that account's key and without the project's hooks.
+   :supported_by: EVD_UNSIGNED_COMMITS_BLOCK_THE_MERGE, EVD_APP_COMMIT_THROUGH_THE_API_VERIFIED, EVD_RUN_PUSHES_AS_THE_APP
+   :concerns: WORKFLOW_ISSUE, TOOL_GIT, TOOL_GH
+   :statement: Agconflo's development workflows shall make each commit a run pushes through GitHub's API as a GitHub App of their own, which GitHub signs, and commit in a run's own clone without the project's hooks.
 
    Asked on 2026-12-18 how a run's commits are to be made mergeable, since
    ``main`` refuses a pull request holding unsigned ones, the maintainer
    chose "A bot account" over the run's commits signed with the
    maintainer's key under the workflow's name, ``main``'s protection relaxed,
    and the commits re-signed by hand before a merge; and then: "you can set
-   that up pls; i can do what you cant".
+   that up pls; i can do what you cant". Then, the same day: "I don't want
+   to just do a normal one", for which the account became a GitHub App,
+   ``agconflo-workflow``, installed on Felix-Ruh/agconflo and
+   Felix-Ruh/agconflo-issues with contents, pull requests and issues to
+   read and write; and then: "can you then do the rest on your own?"
 
-   The work still never passes as the maintainer's: its author and
-   committer are the account, ``agconflo-workflow``, whose key signs it.
+   A commit GitHub makes through its REST git data API for the app's token,
+   no author given, is the app's and signed by GitHub
+   (``EVD_APP_COMMIT_THROUGH_THE_API_VERIFIED``); one pushed by ``git`` is
+   signed by no one. So ``run.sh`` commits in its clone as before, as
+   ``agconflo workflow`` and unsigned, and pushes a commit by uploading each
+   file it changes as a blob, making its tree on the last pushed one's and
+   checking it is the clone's, making the commit on the last pushed one, and
+   then making the branch or moving it forward. The work never passes as
+   the maintainer's: its author is ``agconflo-workflow[bot]``, its committer
+   and signer GitHub.
+
+   Lost: GraphQL's ``createCommitOnBranch``, signed as well, whose file
+   changes carry no mode, so an executable bit or a link would be lost; and
+   pushing the clone's commit by ``git`` to a ref of its own and having
+   GitHub make it again from its tree, a second ref made and deleted for
+   each push.
 
 .. dec:: The issue workflow's gate on Agconflo is the whole commit hook, failing where it would skip
    :id: DEC_AGCONFLO_GATE_IS_THE_WHOLE_HOOK
@@ -1163,8 +1181,9 @@ elsewhere, and none of these changes them.
    The finished work is the run's commits squashed onto the plan's commit,
    not onto the base, so nothing pushed is rewritten. Then the pull
    request's title, the need's title with it, and its description come from
-   the message stage, and it is marked ready. The commits are signed by the
-   workflow's account (``DEC_WORKFLOW_RUN_COMMITS_AS_ITS_ACCOUNT``), since
+   the message stage, and it is marked ready. The commits are made and
+   signed by GitHub as the workflow's app's
+   (``DEC_WORKFLOW_RUN_COMMITS_AS_ITS_ACCOUNT``), since
    ``main`` refuses a pull request holding unsigned ones
    (``EVD_UNSIGNED_COMMITS_BLOCK_THE_MERGE``).
 
@@ -1199,12 +1218,13 @@ elsewhere, and none of these changes them.
    :decided_on: 2026-12-18
    :decided_in: PR_135
    :concerns: WORKFLOW_ISSUE
-   :statement: The issue workflow shall push and reach the tracker only in wired steps with the host's login.
+   :statement: The issue workflow shall push and reach the tracker only in wired steps on the host, with its app's token or the host's login.
 
    ``run.sh`` pushes and calls ``gh`` on the host; no container a step runs
-   in gets a login, and no tool a model calls reaches one. The login is the
-   workflow's own account's where the profile names one
-   (``DEC_ISSUE_WORKFLOW_ACTS_AS_ITS_ACCOUNT``).
+   in gets a login, and no tool a model calls reaches one. The login is a
+   token of the workflow's own app where the profile names one
+   (``DEC_ISSUE_WORKFLOW_ACTS_AS_ITS_ACCOUNT``); the statement said "with
+   the host's login" alone until the app was wired, the same day.
 
    Lost: tool nodes a model calls, through which a model could push or
    open anything at any time.
@@ -1220,11 +1240,12 @@ elsewhere, and none of these changes them.
    :concerns: WORKFLOW_ISSUE, TOOL_GH
    :statement: The issue workflow shall push, open its pull request and file issues as the account it commits as, where its profile names one.
 
-   With ``DEC_WORKFLOW_RUN_COMMITS_AS_ITS_ACCOUNT``, the account that signs
-   a run's commits also pushes them, opens the run's pull request and files
-   what it finds. The maintainer then reviews and can approve the run's pull
-   request, which GitHub refuses for one's own, and nothing a run does on
-   GitHub passes as the maintainer's.
+   With ``DEC_WORKFLOW_RUN_COMMITS_AS_ITS_ACCOUNT``, the app a run's
+   commits are made as also pushes them, opens the run's pull request, reads
+   the tracker and files what it finds
+   (``EVD_APP_ACTS_ON_ITS_PULL_REQUEST``). The maintainer then reviews and
+   can approve the run's pull request, which GitHub refuses for one's own,
+   and nothing a run does on GitHub passes as the maintainer's.
 
    Lost: pushing and opening as the maintainer with the commits signed by
    the account, under which the pull request is the maintainer's own and
@@ -1232,23 +1253,50 @@ elsewhere, and none of these changes them.
 
    Approved by the maintainer on 2026-12-18: "also yet to both".
 
-.. dec:: The workflow's account's key and token are kept outside the repository
+.. dec:: The workflow's GitHub App's key is kept outside the repository
    :id: DEC_WORKFLOW_ACCOUNT_KEPT_OUTSIDE_THE_REPOSITORY
    :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_135
-   :concerns: WORKFLOW_ISSUE, TOOL_GIT, TOOL_GH
-   :statement: The issue workflow shall read its account's signing key and token from a folder outside the repository that its profile names.
+   :concerns: WORKFLOW_ISSUE, TOOL_GH
+   :statement: The issue workflow shall read its GitHub App's ids and private key from a folder outside the repository that its profile names.
 
    ``~/.config/agconflo-workflow`` on the maintainer's machine, readable by
-   the maintainer alone, holds the account's key: since the maintainer
-   wanted no ordinary account, the private key of a GitHub App,
-   ``agconflo-workflow``, from which ``run.sh`` makes its short-lived
-   tokens. The profile names the folder and the app's ids. ``run.sh`` uses
-   them in wired steps only (``DEC_ISSUE_WORKFLOW_LOGINS_WIRED``).
+   the maintainer alone, holds the app's private key, ``app.pem``, and
+   ``app.env`` with its client id and installation id; Agconflo's profile
+   names it as ``ACCOUNT``, or ``$AGCONFLO_WORKFLOW_ACCOUNT`` where set.
+   ``run.sh`` makes its tokens from them in wired steps only
+   (``DEC_ISSUE_WORKFLOW_LOGINS_WIRED``,
+   ``DEC_WORKFLOW_APP_TOKEN_FOR_EACH_CALL``).
 
    Lost: keeping them in the repository, which would publish them
    (``RULE_NO_SECRET_COMMITTED``); and the maintainer's own SSH agent and
    ``gh`` login, which act as the maintainer.
 
    Approved by the maintainer on 2026-12-18: "also yet to both".
+
+.. dec:: The issue workflow makes a new token of its app for each call to GitHub
+   :id: DEC_WORKFLOW_APP_TOKEN_FOR_EACH_CALL
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_135
+   :supported_by: EVD_APP_COMMIT_THROUGH_THE_API_VERIFIED
+   :concerns: WORKFLOW_ISSUE, TOOL_GH
+   :statement: The issue workflow shall make a new installation token of its GitHub App for each call to GitHub, from a token of the app dated a minute back and expiring nine minutes after it is made.
+
+   ``app-token.sh`` signs the app's token, a JWT, with the key by
+   ``openssl``, its issuer the client id; GitHub refused one expiring 700 s
+   ahead and took one expiring 540 s ahead. Issued 60 s back, it holds where
+   the machine's clock runs a little ahead of GitHub's. GitHub answers it
+   with an installation token valid an hour, which ``run.sh`` hands to
+   ``gh`` as ``GH_TOKEN`` for one call. A run takes hours, so a token kept
+   for it would expire; one made for each call never does, at one more
+   request each. The JWT reaches ``curl`` on its standard input, not on its
+   command line, which every user of the machine can read.
+
+   Lost: one token kept and renewed before its hour ends, which ``run.sh``
+   would hold and time across stages.
+
+   Decided by the agent under the maintainer's word of 2026-12-18, "can you
+   then do the rest on your own?", answered with "run.sh gets short-lived
+   tokens from the key".
