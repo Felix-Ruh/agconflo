@@ -699,3 +699,21 @@ run one. Several of these constrain each other, or a goal in
    without the other: a workflow can be run from its documents with no host
    written for it and still need them rewritten for each project, and a
    host written for one workflow can fit it to many projects.
+
+.. stkh_req:: A run asks its caller and goes on with the answer
+   :id: STKH_RUN_ASKS_ITS_CALLER
+   :stakeholder: user
+   :statement: Agconflo shall let a run ask whoever called it, a person or a program, over the process's standard streams and go on with the answer in the same run, keeping what its steps were working on.
+
+   The maintainer, on 2026-12-18: "I'd want to have the option for a tool
+   (which nodes can use), which takes user input from stdio, so when eg an
+   existing decision gets touched it doesn't just fail the whole flow, but
+   can get input from its caller [could be me, could be you, could be dsh
+   or anything else, thats why stdio]"; and, told that a person's step
+   already exists, "I'd still like for it to be stdio"
+   (Felix-Ruh/agconflo-issues#54).
+
+   It is separate from ``STKH_HUMAN_IN_RUN`` because either can hold
+   without the other: a person supplies a context to a run that ends its
+   process to wait and is answered from its record later, and a run asking
+   the program that called it has no person taking part.

@@ -2442,6 +2442,15 @@
           "title": "agconflo-core record::version_one_refused",
           "type": "test_run"
         },
+        "RUN_RUNNER_ANSWERED_IN_PLACE_COUNTS_ITS_SPEND_ONCE": {
+          "executes": [
+            "TEST_RUNNER_ANSWERED_IN_PLACE_COUNTS_ITS_SPEND_ONCE"
+          ],
+          "id": "RUN_RUNNER_ANSWERED_IN_PLACE_COUNTS_ITS_SPEND_ONCE",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::answered_in_place_counts_its_spend_once",
+          "type": "test_run"
+        },
         "RUN_RUNNER_ANSWERED_RUN_COUNTS_ITS_SPEND": {
           "executes": [
             "TEST_RUNNER_ANSWERED_RUN_COUNTS_ITS_SPEND"
@@ -2458,6 +2467,24 @@
           "id": "RUN_RUNNER_ANSWERED_RUN_HANDS_ON_ITS_RECORDED_BUDGET",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::answered_run_hands_on_its_recorded_budget",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_ANSWERS_AN_INVOKED_STEP_IN_PLACE": {
+          "executes": [
+            "TEST_RUNNER_ANSWERS_AN_INVOKED_STEP_IN_PLACE"
+          ],
+          "id": "RUN_RUNNER_ANSWERS_AN_INVOKED_STEP_IN_PLACE",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::answers_an_invoked_step_in_place",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_ANSWERS_IN_PLACE": {
+          "executes": [
+            "TEST_RUNNER_ANSWERS_IN_PLACE"
+          ],
+          "id": "RUN_RUNNER_ANSWERS_IN_PLACE",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::answers_in_place",
           "type": "test_run"
         },
         "RUN_RUNNER_ANSWERS_THE_AWAITED_STEP": {
@@ -2557,6 +2584,15 @@
           "id": "RUN_RUNNER_CHECK_RUNS_NOTHING",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::check_runs_nothing",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_CONTAINERS_GO_BEFORE_THE_RECORD": {
+          "executes": [
+            "TEST_RUNNER_CONTAINERS_GO_BEFORE_THE_RECORD"
+          ],
+          "id": "RUN_RUNNER_CONTAINERS_GO_BEFORE_THE_RECORD",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::containers_go_before_the_record",
           "type": "test_run"
         },
         "RUN_RUNNER_DOCKER_NOT_READY_REFUSED": {
@@ -2676,6 +2712,15 @@
           "title": "agconflo-runner runner::hand_answered_run_has_no_status",
           "type": "test_run"
         },
+        "RUN_RUNNER_HELD_RUN_KEEPS_ITS_COPY": {
+          "executes": [
+            "TEST_RUNNER_HELD_RUN_KEEPS_ITS_COPY"
+          ],
+          "id": "RUN_RUNNER_HELD_RUN_KEEPS_ITS_COPY",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::held_run_keeps_its_copy",
+          "type": "test_run"
+        },
         "RUN_RUNNER_INVOKED_FAILURE_FAILS_STEP": {
           "executes": [
             "TEST_RUNNER_INVOKED_FAILURE_FAILS_STEP"
@@ -2773,6 +2818,15 @@
           "id": "RUN_RUNNER_MODEL_CALLS_A_TOOL",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::model_calls_a_tool",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_MODEL_CALL_ANSWERED_IN_PLACE": {
+          "executes": [
+            "TEST_RUNNER_MODEL_CALL_ANSWERED_IN_PLACE"
+          ],
+          "id": "RUN_RUNNER_MODEL_CALL_ANSWERED_IN_PLACE",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::model_call_answered_in_place",
           "type": "test_run"
         },
         "RUN_RUNNER_MODEL_SEES_REPLAYED_RUN_AS_BEFORE": {
@@ -2881,6 +2935,15 @@
           "id": "RUN_RUNNER_RECURSION_STOPS_AT_BUDGET",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::recursion_stops_at_budget",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_REFUSED_ANSWER_KEEPS_THE_RUN_HELD": {
+          "executes": [
+            "TEST_RUNNER_REFUSED_ANSWER_KEEPS_THE_RUN_HELD"
+          ],
+          "id": "RUN_RUNNER_REFUSED_ANSWER_KEEPS_THE_RUN_HELD",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::refused_answer_keeps_the_run_held",
           "type": "test_run"
         },
         "RUN_RUNNER_REFUSED_START_TAKES_NOTHING": {

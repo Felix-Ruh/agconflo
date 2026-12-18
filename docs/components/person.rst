@@ -3,7 +3,9 @@ Components of a person in a run
 ===============================
 
 The requirements ``ARCH_PERSON`` allocates to the behaviour set and the script
-host, both defined in ``components/behaviour``. No component is added. Each
+host, both defined in ``components/behaviour``, and those ``ARCH_PERSON_ROUTES``
+and ``ARCH_PERSON_ANSWERED_IN_THE_SAME_RUN`` allocate besides to the runner and
+the command line. No component is added. Each
 title is the grammatical subject of the requirements allocated to it, and the
 gate in ``scripts/gates`` refuses a component requirement whose subject is
 anything else.
@@ -229,3 +231,84 @@ and how an activation is performed.
      name no edge enters.
    - **The choices printed to standard error**, where a script reading the
      step from standard output does not see them.
+
+.. comp_req:: The runner hands back the run it holds beside where it stopped
+   :id: CREQ_RUNNER_HANDS_BACK_THE_HELD_RUN
+   :derived_from: FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When it is asked to hand back the run it starts or resumes or answers, Runner shall hand it back beside where it stopped with its record file held and its containers kept until it is let go.
+
+   ``DEC_SCRIPTED_RUN_RETURNS_TO_AWAIT`` one level up: the run returns to
+   its caller at a person's step as before, and the caller holds what an
+   answer needs rather than reading it again. Let go, its containers are
+   removed before its record file is, so a process taking the file next
+   finds none of them.
+
+   Failure modes:
+
+   - **The containers removed at the stop.** The copies a step worked on are
+     gone when the answer comes (``EVD_HELD_RUN_LOSES_ITS_COPY``).
+   - **The record file let go while the run is held.** Another process
+     answers the same step, and the two go on from one record.
+   - **The containers left behind once it is let go**, or removed after the
+     file is free and while another process makes its own.
+
+.. comp_req:: A run handed back is answered in place
+   :id: CREQ_RUNNER_ANSWERS_IN_PLACE
+   :derived_from: FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When a run it handed back is answered, Runner shall answer the step the run awaits with the text or route given and drive it on in the same containers as an answer through its record file would be.
+
+   The answer is the one ``CREQ_RUNNER_ANSWERS`` and
+   ``CREQ_RUNNER_ANSWERS_WITH_ROUTE`` take, a step inside an invoked run
+   named by its path (``CREQ_RUNNER_INVOKED_STEP_AWAITED``), and the record
+   is kept after it as after any answer.
+
+   Failure modes:
+
+   - **The spending counted twice.** What the run spent before the answer is
+     counted again from its record, and the run stops short of its limit.
+   - **A model's request sent again.** A model's call to a person's node type
+     answered in place replays its activation from the record
+     (``DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD``), and a request sent twice is
+     paid twice.
+   - **A tool step performed again**, from a record earlier than the run's
+     latest.
+
+.. comp_req:: A refused answer leaves the run handed back held
+   :id: CREQ_RUNNER_REFUSED_ANSWER_KEEPS_THE_RUN
+   :derived_from: FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If an answer to a run it handed back is refused, then Runner shall leave the run held as it was, its record unchanged and the same step awaited.
+
+   So that its caller can answer again: a typo costs an answer, not the run
+   (``DEC_ANSWER_ENDS_AT_A_DOT``).
+
+   Failure modes:
+
+   - **The run let go with the refusal**, its containers removed and its
+     record file free, and the next answer has nothing to answer.
+   - **A record written for the refused answer.**
+   - **An invoked run's containers released by a refused answer** to a step
+     inside it, and the copies its steps worked on lost.
+
+.. comp_req:: An invoked run's containers are kept while it awaits
+   :id: CREQ_RUNNER_KEEPS_AN_AWAITING_INVOKED_RUN
+   :derived_from: FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: state
+   :statement: While an invoked run awaits a step, Runner shall keep the containers made for that run.
+
+   ``CREQ_RUNNER_RELEASES_INVOKED`` releases them once the run returns to
+   the step that invoked it. An invoked run awaiting a person has not
+   returned, and a step inside it answered in place goes on in them. Where
+   the process ends instead, the sandbox removes them with every other
+   (``CREQ_SANDBOX_REMOVED_AT_THE_END``).
+
+   Failure modes:
+
+   - **Released at the stop**, and a step inside an invoked run answered in
+     place finds the copies its run's steps worked on gone.

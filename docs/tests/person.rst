@@ -219,3 +219,104 @@ behaviour supplied by naming a person rather than by a script.
    Catches: an empty name taken as an instance; the choices printed to
    standard error; text demanded beside a route; text for a router's step
    taken.
+
+.. test_case:: A run handed back is answered in place twice and let go
+   :id: TEST_RUNNER_ANSWERS_IN_PLACE
+   :verifies: CREQ_RUNNER_HANDS_BACK_THE_HELD_RUN, CREQ_RUNNER_ANSWERS_IN_PLACE
+   :test_kind: positive
+   :coverage: full
+
+   A chain of two steps a person performs, started and handed back at the
+   first: its record file is held for as long as the run is, each answer in
+   place goes on to the next step and is kept in the record before it, and
+   the second completes the run. Let go, the file is free. A run held
+   through its record file and then resumed, or answered, with the run
+   handed back goes on to ask and is answered in place the same way.
+
+   Catches: the record file let go while the run is held.
+
+.. test_case:: A refused answer leaves the run handed back held
+   :id: TEST_RUNNER_REFUSED_ANSWER_KEEPS_THE_RUN_HELD
+   :verifies: CREQ_RUNNER_REFUSED_ANSWER_KEEPS_THE_RUN
+   :test_kind: error_path
+   :coverage: full
+
+   A run handed back at a person's step is answered for another instance,
+   without text, with a route for a step that is not a router's, and by a
+   path into a workflow it did not invoke: each is refused as an answer
+   through its record file is, the record's bytes as they were and its file
+   still held. The same run answered rightly then goes on.
+
+   Catches: the run let go with the refusal; a record written for the
+   refused answer.
+
+.. test_case:: A step inside an invoked run is answered in place in its own containers
+   :id: TEST_RUNNER_ANSWERS_AN_INVOKED_STEP_IN_PLACE
+   :verifies: CREQ_RUNNER_KEEPS_AN_AWAITING_INVOKED_RUN, CREQ_RUNNER_ANSWERS_IN_PLACE, CREQ_RUNNER_REFUSED_ANSWER_KEEPS_THE_RUN
+   :test_kind: positive
+   :coverage: full
+
+   An invoked workflow performs a tool step and then a person's. The run is
+   handed back awaiting that step by its path, nothing released; answers
+   naming it without its path, and by its path without text, are refused,
+   nothing released. Answered by its path, the run completes, the tool step
+   performed once in all, and the invoked run released once, at its return.
+
+   Catches: released at the stop; an invoked run's containers released by a
+   refused answer.
+
+.. test_case:: A model's call to a person answered in place sends no request twice
+   :id: TEST_RUNNER_MODEL_CALL_ANSWERED_IN_PLACE
+   :verifies: CREQ_RUNNER_ANSWERS_IN_PLACE
+   :test_kind: positive
+   :coverage: partial
+
+   A model calls a tool and then a person's node type, and the run is handed
+   back at the person's call and answered in place. The provider was sent
+   three requests in all, the third carrying both calls' results, and the
+   tool step was performed once.
+
+   Catches: a model's request sent again; a tool step performed again.
+
+.. test_case:: A run answered in place counts what it spent once
+   :id: TEST_RUNNER_ANSWERED_IN_PLACE_COUNTS_ITS_SPEND_ONCE
+   :verifies: CREQ_RUNNER_ANSWERS_IN_PLACE
+   :test_kind: error_path
+   :coverage: partial
+
+   A priced model's call before a person's step and another after it, two
+   spent for each. Handed back and answered in place under a spending limit
+   of 3, the run completes; under 2 the second call is refused for the
+   limit, so what was spent before the answer still counts.
+
+   Catches: the spending counted twice.
+
+.. test_case:: A copy written before a person's step is seen after its answer in place
+   :id: TEST_RUNNER_HELD_RUN_KEEPS_ITS_COPY
+   :verifies: CREQ_RUNNER_HANDS_BACK_THE_HELD_RUN
+   :test_kind: positive
+   :coverage: full
+
+   In containers of the test image, in the shape of
+   ``EVD_HELD_RUN_LOSES_ITS_COPY``: a step writes a mark into a copy of a
+   folder, a person's step follows, and a step after it reads the mark.
+   Handed back and answered in place, the last step reads the mark; the
+   run's containers are there while it is held and gone once it is let go,
+   and the folder itself was never written. Answered through its record file
+   instead, the last step finds no mark: the control.
+
+   Catches: the containers removed at the stop; the containers left behind
+   once it is let go.
+
+.. test_case:: A run's containers go before its record file is let go
+   :id: TEST_RUNNER_CONTAINERS_GO_BEFORE_THE_RECORD
+   :verifies: CREQ_RUNNER_HANDS_BACK_THE_HELD_RUN
+   :test_kind: positive
+   :coverage: partial
+
+   A stand-in container says, as it is dropped, whether the run's record
+   file is still held. A run handed back at a person's step keeps it until
+   the run is let go, and then it is dropped with the file still held; so is
+   a run answered through its record file and not handed back.
+
+   Catches: the containers removed after the file is free.

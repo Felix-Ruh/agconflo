@@ -153,8 +153,14 @@ impl RecordKeeper {
 
     /// Lets the record file go, and says which record it holds when that is
     /// not the latest handed over.
-    // @The file let go with which record it holds,IMPL_KEEPER_RELEASE,impl,[CREQ_KEEPER_TELLS_WHICH_IS_KEPT],[DEC_RECORD_NOT_KEPT_TOLD]
     pub fn release(self) -> Option<Unkept> {
+        self.unkept()
+    }
+
+    /// Which record the file holds when that is not the latest handed over,
+    /// the file still held.
+    // @Which record the file holds told,IMPL_KEEPER_RELEASE,impl,[CREQ_KEEPER_TELLS_WHICH_IS_KEPT],[DEC_RECORD_NOT_KEPT_TOLD]
+    pub fn unkept(&self) -> Option<Unkept> {
         (self.kept < self.handed).then(|| Unkept {
             file: self.file.clone(),
             holds: self.kept,

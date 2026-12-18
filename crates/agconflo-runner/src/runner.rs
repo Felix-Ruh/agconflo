@@ -394,23 +394,58 @@ pub async fn start(
     start_in(sources, record, arguments, Sandbox::new).await
 }
 
+/// [`start`], the run handed back held in this process beside where it
+/// stopped.
+pub async fn start_live(
+    sources: Sources<'_>,
+    record: &Path,
+    arguments: &[Argument],
+) -> Result<(Stopped, Live), Refusal> {
+    start_live_in(sources, record, arguments, Sandbox::new).await
+}
+
 /// [`start`], performing tool steps in the container `make` makes.
-// @A run started from what was read for it,IMPL_RUNNER_START,impl,[CREQ_RUNNER_STARTS, CREQ_RUNNER_REFUSED_START_TAKES_NOTHING, CREQ_RUNNER_HANDS_BACK_HOW, CREQ_RUNNER_BUDGET_ONLY_UNPRICED],[DEC_RUNNER_ON_ONE_THREAD, DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT]
 async fn start_in<C: Container>(
     sources: Sources<'_>,
     record: &Path,
     arguments: &[Argument],
     make: impl FnOnce(&Grants, &Path) -> C,
 ) -> Result<Stopped, Refusal> {
+    let (stopped, _) = start_live_in(sources, record, arguments, make).await?;
+    Ok(stopped)
+}
+
+/// [`start_live`], performing tool steps in the container `make` makes.
+// @A run started from what was read for it,IMPL_RUNNER_START,impl,[CREQ_RUNNER_STARTS, CREQ_RUNNER_REFUSED_START_TAKES_NOTHING, CREQ_RUNNER_HANDS_BACK_HOW, CREQ_RUNNER_BUDGET_ONLY_UNPRICED, CREQ_RUNNER_HANDS_BACK_THE_HELD_RUN],[DEC_RUNNER_ON_ONE_THREAD, DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT, DEC_PERSON_ANSWERED_FROM_STANDARD_INPUT]
+async fn start_live_in<C: Container>(
+    sources: Sources<'_>,
+    record: &Path,
+    arguments: &[Argument],
+    make: impl FnOnce(&Grants, &Path) -> C,
+) -> Result<(Stopped, Live<C>), Refusal> {
     let (projects, models) = read(sources)?;
-    let mut prepared = prepared(sources, &projects, record, make, Unreachable::GoesOn)?;
+    let prepared = prepared(sources, &projects, record, make, Unreachable::GoesOn)?;
     let projects = provided(projects, prepared.as_ref());
-    let project = projects.root();
     let mut source = IdSource::new();
-    let supplied = supplied(project.definition(), arguments, &mut source)?;
-    let mut kept = Kept::new(RecordKeeper::new_run(record).map_err(Refusal::Record)?);
+    let supplied = supplied(projects.root().definition(), arguments, &mut source)?;
+    let kept = Kept::new(RecordKeeper::new_run(record).map_err(Refusal::Record)?);
+    let mut live = Live {
+        record: record.to_owned(),
+        projects,
+        models,
+        prepared,
+        kept,
+    };
+    let Live {
+        projects,
+        models,
+        prepared,
+        kept,
+        ..
+    } = &mut live;
+    let project = projects.root();
     let behaviours = project.behaviours();
-    let budget = held_to(project, &models);
+    let budget = held_to(project, models);
     let outcome = run_scripted(
         project.definition(),
         &behaviours,
@@ -422,19 +457,17 @@ async fn start_in<C: Container>(
         |record| kept.keep(record),
     )
     .await;
-    let tree = Tree {
-        projects: &projects,
-        models: &models,
-    };
+    let tree = Tree { projects, models };
     let level = Level {
         project,
         record,
         budget,
     };
     let reached = tree
-        .settle(level, prepared.as_mut(), &mut kept, outcome, None)
+        .settle(level, prepared.as_mut(), kept, outcome, None)
         .await;
-    stopped(kept, reached)
+    let stopped = stopped(kept, reached)?;
+    Ok((stopped, live))
 }
 
 /// The run whose record `record` holds, resumed against the project `sources`
@@ -444,20 +477,49 @@ pub async fn resume(sources: Sources<'_>, record: &Path) -> Result<Stopped, Refu
     resume_in(sources, record, Sandbox::new).await
 }
 
+/// [`resume`], the run handed back held in this process beside where it
+/// stopped.
+pub async fn resume_live(sources: Sources<'_>, record: &Path) -> Result<(Stopped, Live), Refusal> {
+    resume_live_in(sources, record, Sandbox::new).await
+}
+
 /// [`resume`], performing tool steps in the container `make` makes.
-// @A run resumed from the record its file holds,IMPL_RUNNER_RESUME,impl,[CREQ_RUNNER_RESUMES, CREQ_RUNNER_HANDS_BACK_HOW],[DEC_RUNNER_ON_ONE_THREAD, DEC_NO_BUDGET_RECORDED]
 async fn resume_in<C: Container>(
     sources: Sources<'_>,
     record: &Path,
     make: impl FnOnce(&Grants, &Path) -> C,
 ) -> Result<Stopped, Refusal> {
+    let (stopped, _) = resume_live_in(sources, record, make).await?;
+    Ok(stopped)
+}
+
+/// [`resume_live`], performing tool steps in the container `make` makes.
+// @A run resumed from the record its file holds,IMPL_RUNNER_RESUME,impl,[CREQ_RUNNER_RESUMES, CREQ_RUNNER_HANDS_BACK_HOW, CREQ_RUNNER_HANDS_BACK_THE_HELD_RUN],[DEC_RUNNER_ON_ONE_THREAD, DEC_NO_BUDGET_RECORDED, DEC_PERSON_ANSWERED_FROM_STANDARD_INPUT]
+async fn resume_live_in<C: Container>(
+    sources: Sources<'_>,
+    record: &Path,
+    make: impl FnOnce(&Grants, &Path) -> C,
+) -> Result<(Stopped, Live<C>), Refusal> {
     let (projects, models) = read(sources)?;
-    let mut prepared = prepared(sources, &projects, record, make, Unreachable::GoesOn)?;
+    let prepared = prepared(sources, &projects, record, make, Unreachable::GoesOn)?;
     let projects = provided(projects, prepared.as_ref());
-    let project = projects.root();
     let (keeper, text) = RecordKeeper::resume(record).map_err(Refusal::Record)?;
     counted(&models, &text)?;
-    let mut kept = Kept::new(keeper);
+    let mut live = Live {
+        record: record.to_owned(),
+        projects,
+        models,
+        prepared,
+        kept: Kept::new(keeper),
+    };
+    let Live {
+        projects,
+        models,
+        prepared,
+        kept,
+        ..
+    } = &mut live;
+    let project = projects.root();
     let behaviours = project.behaviours();
     let outcome = resume_scripted(
         project.definition(),
@@ -469,19 +531,17 @@ async fn resume_in<C: Container>(
     )
     .await
     .map(|(outcome, _)| outcome);
-    let tree = Tree {
-        projects: &projects,
-        models: &models,
-    };
+    let tree = Tree { projects, models };
     let level = Level {
         project,
         record,
         budget: budget_in(&text).unwrap_or(None),
     };
     let reached = tree
-        .settle(level, prepared.as_mut(), &mut kept, outcome, None)
+        .settle(level, prepared.as_mut(), kept, outcome, None)
         .await;
-    stopped(kept, reached)
+    let stopped = stopped(kept, reached)?;
+    Ok((stopped, live))
 }
 
 /// The run whose record `record` holds, continued with `text` as the output of
@@ -504,8 +564,19 @@ pub async fn answer(
     answer_in(sources, record, instance, text, route, Sandbox::new).await
 }
 
+/// [`answer`], the run handed back held in this process beside where it
+/// stopped.
+pub async fn answer_live(
+    sources: Sources<'_>,
+    record: &Path,
+    instance: &str,
+    text: Option<&str>,
+    route: Option<&[String]>,
+) -> Result<(Stopped, Live), Refusal> {
+    answer_live_in(sources, record, instance, text, route, Sandbox::new).await
+}
+
 /// [`answer`], performing tool steps in the container `make` makes.
-// @A person's text answering the record its file holds,IMPL_RUNNER_ANSWER,impl,[CREQ_RUNNER_ANSWERS, CREQ_RUNNER_ANSWERS_WITH_ROUTE, CREQ_RUNNER_HANDS_BACK_HOW, CREQ_RUNNER_INVOKED_STEP_AWAITED],[DEC_ANSWER_ONCE_BY_THE_KEEPER, DEC_RUNNER_ON_ONE_THREAD, DEC_INVOKED_ENDING_SETTLES_THE_STEP, DEC_NO_BUDGET_RECORDED]
 async fn answer_in<C: Container>(
     sources: Sources<'_>,
     record: &Path,
@@ -514,65 +585,126 @@ async fn answer_in<C: Container>(
     route: Option<&[String]>,
     make: impl FnOnce(&Grants, &Path) -> C,
 ) -> Result<Stopped, Refusal> {
+    let (stopped, _) = answer_live_in(sources, record, instance, text, route, make).await?;
+    Ok(stopped)
+}
+
+/// [`answer_live`], performing tool steps in the container `make` makes.
+// @A person's text answering the record its file holds,IMPL_RUNNER_ANSWER,impl,[CREQ_RUNNER_ANSWERS, CREQ_RUNNER_HANDS_BACK_HOW, CREQ_RUNNER_HANDS_BACK_THE_HELD_RUN],[DEC_ANSWER_ONCE_BY_THE_KEEPER, DEC_RUNNER_ON_ONE_THREAD, DEC_NO_BUDGET_RECORDED, DEC_PERSON_ANSWERED_FROM_STANDARD_INPUT]
+async fn answer_live_in<C: Container>(
+    sources: Sources<'_>,
+    record: &Path,
+    instance: &str,
+    text: Option<&str>,
+    route: Option<&[String]>,
+    make: impl FnOnce(&Grants, &Path) -> C,
+) -> Result<(Stopped, Live<C>), Refusal> {
     let (projects, models) = read(sources)?;
-    let mut prepared = prepared(sources, &projects, record, make, Unreachable::GoesOn)?;
+    let prepared = prepared(sources, &projects, record, make, Unreachable::GoesOn)?;
     let projects = provided(projects, prepared.as_ref());
-    let project = projects.root();
     let (keeper, held) = RecordKeeper::resume(record).map_err(Refusal::Record)?;
     counted(&models, &held)?;
     let mut kept = Kept::new(keeper);
-    kept.latest = held.clone();
-    let tree = Tree {
-        projects: &projects,
-        models: &models,
+    kept.latest = held;
+    let mut live = Live {
+        record: record.to_owned(),
+        projects,
+        models,
+        prepared,
+        kept,
     };
-    let level = Level {
-        project,
-        record,
-        budget: budget_in(&held).unwrap_or(None),
-    };
+    let stopped = live.answer(instance, text, route).await?;
+    Ok((stopped, live))
+}
 
-    // A step inside an invoked run is answered only by the path the run
-    // awaits, found without running anything.
-    let path: Vec<String> = instance.split('/').map(str::to_owned).collect();
-    let awaited = tree.awaited_path(level, &held)?;
-    if (path.len() > 1 || awaited.len() > 1) && path != awaited {
-        return Err(Refusal::Run(ScriptedRefusal::NotAwaited {
-            answered: instance.to_owned(),
-            offered: (!awaited.is_empty()).then(|| awaited.join("/")),
-        }));
+/// A run held in this process: its record file held and its containers kept
+/// until it is dropped, which removes the containers before it lets the file
+/// go; the step it awaits is answered in place with [`Live::answer`].
+pub struct Live<C = Sandbox> {
+    record: PathBuf,
+    projects: Projects,
+    models: ModelMap,
+    prepared: Option<Prepared<C>>,
+    kept: Kept,
+}
+
+impl<C> fmt::Debug for Live<C> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Live")
+            .field("record", &self.record)
+            .finish_non_exhaustive()
     }
-    let (outcome, below) = match path.as_slice() {
-        [_, rest @ ..] if !rest.is_empty() => (
-            awaited_step(project.definition(), &held),
-            Some(Below {
-                path: rest,
-                text,
-                route,
-            }),
-        ),
-        _ => {
-            let behaviours = project.behaviours();
-            let outcome = answer_scripted(
-                project.definition(),
-                &behaviours,
-                models.roster(),
-                &held,
-                instance,
-                text,
-                route,
-                project.limits(),
-                |record| kept.keep(record),
-            )
-            .await
-            .map(|(outcome, _)| outcome);
-            (outcome, None)
+}
+
+impl<C: Container> Live<C> {
+    /// Where the run stopped once the step it awaits for `instance` is answered
+    /// with `text`, or for a router's step with `route`, as [`answer`] answers
+    /// the run a record file holds; or why the answer was refused, the run held as it was.
+    // @A held run answered in place and driven on,IMPL_RUNNER_LIVE_ANSWER,impl,[CREQ_RUNNER_ANSWERS, CREQ_RUNNER_ANSWERS_WITH_ROUTE, CREQ_RUNNER_INVOKED_STEP_AWAITED, CREQ_RUNNER_ANSWERS_IN_PLACE, CREQ_RUNNER_REFUSED_ANSWER_KEEPS_THE_RUN],[DEC_ANSWER_ONCE_BY_THE_KEEPER, DEC_INVOKED_ENDING_SETTLES_THE_STEP, DEC_PERSON_ANSWERED_FROM_STANDARD_INPUT]
+    pub async fn answer(
+        &mut self,
+        instance: &str,
+        text: Option<&str>,
+        route: Option<&[String]>,
+    ) -> Result<Stopped, Refusal> {
+        let Self {
+            record,
+            projects,
+            models,
+            prepared,
+            kept,
+        } = self;
+        let held = kept.latest.clone();
+        let project = projects.root();
+        let tree = Tree { projects, models };
+        let level = Level {
+            project,
+            record: record.as_path(),
+            budget: budget_in(&held).unwrap_or(None),
+        };
+
+        // A step inside an invoked run is answered only by the path the run
+        // awaits, found without running anything.
+        let path: Vec<String> = instance.split('/').map(str::to_owned).collect();
+        let awaited = tree.awaited_path(level, &held)?;
+        if (path.len() > 1 || awaited.len() > 1) && path != awaited {
+            return Err(Refusal::Run(ScriptedRefusal::NotAwaited {
+                answered: instance.to_owned(),
+                offered: (!awaited.is_empty()).then(|| awaited.join("/")),
+            }));
         }
-    };
-    let reached = tree
-        .settle(level, prepared.as_mut(), &mut kept, outcome, below)
-        .await;
-    stopped(kept, reached)
+        let (outcome, below) = match path.as_slice() {
+            [_, rest @ ..] if !rest.is_empty() => (
+                awaited_step(project.definition(), &held),
+                Some(Below {
+                    path: rest,
+                    text,
+                    route,
+                }),
+            ),
+            _ => {
+                let behaviours = project.behaviours();
+                let outcome = answer_scripted(
+                    project.definition(),
+                    &behaviours,
+                    models.roster(),
+                    &held,
+                    instance,
+                    text,
+                    route,
+                    project.limits(),
+                    |record| kept.keep(record),
+                )
+                .await
+                .map(|(outcome, _)| outcome);
+                (outcome, None)
+            }
+        };
+        let reached = tree
+            .settle(level, prepared.as_mut(), kept, outcome, below)
+            .await;
+        stopped(kept, reached)
+    }
 }
 
 /// Every reason a run of the project `sources` names would be refused that
@@ -1368,7 +1500,16 @@ impl<'p> Tree<'p> {
             let reached = self
                 .settle(inner, prepared.as_deref_mut(), &mut kept, outcome, next)
                 .await;
-            if let Some(prepared) = prepared {
+            // @An invoked run's containers kept while it awaits and released once it ends,IMPL_RUNNER_RELEASES_ENDED,impl,[CREQ_RUNNER_RELEASES_INVOKED, CREQ_RUNNER_KEEPS_AN_AWAITING_INVOKED_RUN],[DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN, DEC_PERSON_ANSWERED_FROM_STANDARD_INPUT]
+            if let Some(prepared) = prepared
+                && matches!(
+                    &reached,
+                    Ok(Reached {
+                        outcome: Ok(Outcome::Ended(_)),
+                        ..
+                    })
+                )
+            {
                 prepared.container.release(&record);
             }
             let reached = reached?;
@@ -1535,11 +1676,11 @@ fn awaited_step(definition: &WorkflowDefinition, record: &str) -> Result<Outcome
     }
 }
 
-/// How a run stopped, with its record keeper let go, its report beside it,
+/// How a run stopped, with which record `kept`'s file holds when not the latest,
 /// the engine's failure an awaited tool step was left for, and the path to a
 /// step awaited inside a run it invoked.
-fn stopped(kept: Kept, reached: Result<Reached<'_>, Refusal>) -> Result<Stopped, Refusal> {
-    let unkept = kept.keeper.release();
+fn stopped(kept: &Kept, reached: Result<Reached<'_>, Refusal>) -> Result<Stopped, Refusal> {
+    let unkept = kept.keeper.unkept();
     let reached = reached?;
     let unkept = unkept.or(reached.unkept);
     let outcome = reached.outcome.map_err(Refusal::Run)?;
@@ -2247,6 +2388,496 @@ fn answer_elsewhere_leaves_the_file() {
 
     assert_eq!(std::fs::read(&record).expect("the record"), before);
     RecordKeeper::resume(&record).expect("the file is free");
+}
+
+/// A chain of `first`, the two steps a person performs `second` and `third`,
+/// and `fourth` adding to what they made. Returns the manifest.
+#[cfg(test)]
+fn two_reviews(scratch: &Scratch) -> std::path::PathBuf {
+    let manifest = project(scratch, "review", 5);
+    scratch.write(
+        "flow.toml",
+        "name = \"chain\"\noutput = \"fourth\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.second]\nnode_type = \"review\"\nbindings = { before = \"first\" }\n\n[instances.third]\nnode_type = \"review\"\nbindings = { before = \"second\" }\n\n[instances.fourth]\nnode_type = \"add\"\nbindings = { before = \"third\" }\n",
+    );
+    manifest
+}
+
+#[cfg(test)]
+#[test]
+fn answers_in_place() {
+    let scratch = Scratch::new("answers_in_place");
+    let manifest = two_reviews(&scratch);
+    let record = scratch.path("run.toml");
+    let held = |record: &Path| {
+        matches!(
+            RecordKeeper::resume(record),
+            Err(KeeperRefusal::Held { .. })
+        )
+    };
+    let kept = || std::fs::read_to_string(&record).expect("the record");
+
+    // Handed back at the first step, its file held with it.
+    let (stopped, mut live) = runtime()
+        .block_on(start_live_in(
+            plain(&manifest),
+            &record,
+            &brief("x"),
+            |_, _| echoing(),
+        ))
+        .expect("it starts");
+    assert_eq!(awaiting(Ok(stopped)).instance(), "second");
+    assert!(held(&record));
+
+    // Each answer goes on to the next step, and is kept before it.
+    let step = awaiting(runtime().block_on(live.answer("second", Some("one"), None)));
+    assert_eq!(
+        (step.instance(), input(&step, "before").as_str()),
+        ("third", "one")
+    );
+    assert!(kept().contains("text = \"one\""), "{}", kept());
+    assert!(held(&record));
+    assert_eq!(
+        completed(runtime().block_on(live.answer("third", Some("two"), None))),
+        "two+c"
+    );
+    assert!(held(&record), "held until it is let go");
+    match runtime().block_on(live.answer("third", Some("again"), None)) {
+        Err(Refusal::Run(ScriptedRefusal::NotAwaited { offered: None, .. })) => {}
+        other => panic!("expected an answer to the ended run refused, got {other:?}"),
+    }
+    drop(live);
+    assert!(!held(&record));
+    assert!(kept().contains("two+c"), "{}", kept());
+
+    // Held through its record file, then resumed and handed back.
+    let resumed = scratch.path("resumed.toml");
+    awaiting(runtime().block_on(start(plain(&manifest), &resumed, &brief("x"))));
+    let (stopped, mut live) = runtime()
+        .block_on(resume_live_in(plain(&manifest), &resumed, |_, _| echoing()))
+        .expect("it resumes");
+    assert_eq!(awaiting(Ok(stopped)).instance(), "second");
+    assert!(held(&resumed));
+    awaiting(runtime().block_on(live.answer("second", Some("one"), None)));
+    assert_eq!(
+        completed(runtime().block_on(live.answer("third", Some("two"), None))),
+        "two+c"
+    );
+    drop(live);
+
+    // Answered through its record file, and handed back at the next step.
+    let answered = scratch.path("answered.toml");
+    awaiting(runtime().block_on(start(plain(&manifest), &answered, &brief("x"))));
+    let (stopped, mut live) = runtime()
+        .block_on(answer_live_in(
+            plain(&manifest),
+            &answered,
+            "second",
+            Some("one"),
+            None,
+            |_, _| echoing(),
+        ))
+        .expect("it is answered");
+    assert_eq!(awaiting(Ok(stopped)).instance(), "third");
+    assert!(held(&answered));
+    assert_eq!(
+        completed(runtime().block_on(live.answer("third", Some("two"), None))),
+        "two+c"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn refused_answer_keeps_the_run_held() {
+    let scratch = Scratch::new("refused_answer_keeps_the_run_held");
+    let manifest = two_reviews(&scratch);
+    let record = scratch.path("run.toml");
+    let (_, mut live) = runtime()
+        .block_on(start_live_in(
+            plain(&manifest),
+            &record,
+            &brief("x"),
+            |_, _| echoing(),
+        ))
+        .expect("it starts");
+    let before = std::fs::read(&record).expect("the record");
+
+    let elsewhere = runtime().block_on(live.answer("third", Some("t"), None));
+    assert!(
+        matches!(&elsewhere, Err(Refusal::Run(ScriptedRefusal::NotAwaited { offered: Some(offered), .. })) if offered == "second"),
+        "{elsewhere:?}"
+    );
+    let untexted = runtime().block_on(live.answer("second", None, None));
+    assert!(
+        matches!(
+            &untexted,
+            Err(Refusal::Run(ScriptedRefusal::TextMissing { .. }))
+        ),
+        "{untexted:?}"
+    );
+    let routed = runtime().block_on(live.answer("second", Some("t"), Some(&["third".to_owned()])));
+    assert!(
+        matches!(
+            &routed,
+            Err(Refusal::Run(ScriptedRefusal::RouteNotTaken { .. }))
+        ),
+        "{routed:?}"
+    );
+    let inside = runtime().block_on(live.answer("second/inner", Some("t"), None));
+    assert!(
+        matches!(&inside, Err(Refusal::Run(ScriptedRefusal::NotAwaited { offered: Some(offered), .. })) if offered == "second"),
+        "{inside:?}"
+    );
+    assert_eq!(std::fs::read(&record).expect("the record"), before);
+    assert!(matches!(
+        RecordKeeper::resume(&record),
+        Err(KeeperRefusal::Held { .. })
+    ));
+
+    // The same run, answered rightly, goes on.
+    let step = awaiting(runtime().block_on(live.answer("second", Some("one"), None)));
+    assert_eq!(step.instance(), "third");
+}
+
+#[cfg(test)]
+#[test]
+fn answers_an_invoked_step_in_place() {
+    let scratch = Scratch::new("answers_an_invoked_step_in_place");
+    let grants = granting(&scratch, "\"run\"");
+    stage(
+        &scratch,
+        "stage",
+        &[],
+        20,
+        &["review"],
+        "\n[tools]\nexec = \"run\"\n",
+    );
+    scratch.write("stage/types.toml", format!("{TYPES}{STAGED}{TOOL_TYPES}"));
+    scratch.write(
+        "stage/flow.toml",
+        "name = \"stage\"\noutput = \"s2\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.s1]\nnode_type = \"exec\"\nbindings = { command = \"first\" }\n\n[instances.s2]\nnode_type = \"review\"\nbindings = { before = \"s1\" }\n",
+    );
+    let manifest = invoking(&scratch, 30, "");
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: Some(&grants),
+    };
+    let record = scratch.path("run.toml");
+    let stand_in = echoing();
+
+    let (stopped, mut live) = runtime()
+        .block_on(start_live_in(sources, &record, &brief("x"), |_, _| {
+            stand_in.clone()
+        }))
+        .expect("it starts");
+    let (path, step) = awaiting_inside(Ok(stopped));
+    assert_eq!(
+        (path.as_slice(), step.instance()),
+        (&["second".to_owned()][..], "s2")
+    );
+    assert_eq!(
+        stand_in.released(),
+        Vec::<PathBuf>::new(),
+        "kept while it awaits"
+    );
+
+    match runtime().block_on(live.answer("s2", Some("ok"), None)) {
+        Err(Refusal::Run(ScriptedRefusal::NotAwaited { offered, .. })) => {
+            assert_eq!(offered.as_deref(), Some("second/s2"));
+        }
+        other => panic!("expected the bare instance refused, got {other:?}"),
+    }
+    match runtime().block_on(live.answer("second/s2", None, None)) {
+        Err(Refusal::Run(ScriptedRefusal::TextMissing { .. })) => {}
+        other => panic!("expected an answer without text refused, got {other:?}"),
+    }
+    assert_eq!(
+        stand_in.released(),
+        Vec::<PathBuf>::new(),
+        "kept after refusals"
+    );
+
+    assert_eq!(
+        completed(runtime().block_on(live.answer("second/s2", Some("ok"), None))),
+        "ok+c"
+    );
+    assert_eq!(steps(&stand_in), [Asked::Run("x+a+a".to_owned())]);
+    assert_eq!(
+        stand_in.released(),
+        [scratch.path("run.toml.invoked/2-second.toml")]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn model_call_answered_in_place() {
+    let scratch = Scratch::new("model_call_answered_in_place");
+    let grants = granting(&scratch, "\"run\"");
+    let flow = "name = \"asking\"\noutput = \"asker\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.asker]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\ncalls = [\"exec\", \"review\"]\n";
+    let manifest = tooled(
+        &scratch,
+        flow,
+        &["review"],
+        &[("exec", "run")],
+        "\n[limits]\nmodel_calls = 8\n",
+    );
+    let call = |id: &str, node_type: &str, arguments: &str| {
+        (id.to_owned(), node_type.to_owned(), arguments.to_owned())
+    };
+    let stub = Stub::replying(vec![
+        (
+            String::new(),
+            vec![call("c1", "exec", "{\"command\": \"x\"}")],
+        ),
+        (
+            String::new(),
+            vec![call("c2", "review", "{\"before\": \"q\"}")],
+        ),
+        ("done".to_owned(), Vec::new()),
+    ]);
+    let models = models(&scratch, "models.toml", &stub);
+    let sources = Sources {
+        manifest: &manifest,
+        models: Some(&models),
+        grants: Some(&grants),
+    };
+    let stand_in = exiting_3();
+
+    let (stopped, mut live) = runtime()
+        .block_on(start_live_in(
+            sources,
+            &scratch.path("run.toml"),
+            &brief("x"),
+            |_, _| stand_in.clone(),
+        ))
+        .expect("it starts");
+    let step = awaiting(Ok(stopped));
+    assert_eq!(step.node_type(), "review");
+    let answered = runtime().block_on(live.answer(step.instance(), Some("ok"), None));
+
+    assert_eq!(completed(answered), "done+b");
+    let bodies = stub.bodies();
+    assert_eq!(bodies.len(), 3, "no request sent twice");
+    assert_eq!(
+        tool_results(&bodies[2]),
+        [
+            ("c1".to_owned(), "exit status 3\nout\n".to_owned()),
+            ("c2".to_owned(), "ok".to_owned())
+        ]
+    );
+    assert_eq!(steps(&stand_in), [Asked::Run("x".to_owned())]);
+}
+
+#[cfg(test)]
+#[test]
+fn answered_in_place_counts_its_spend_once() {
+    let scratch = Scratch::new("answered_in_place_counts_its_spend_once");
+    let manifest = project(&scratch, "ask", 10);
+    scratch.write(
+        "flow.toml",
+        "name = \"chain\"\noutput = \"fourth\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.second]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\n\n[instances.third]\nnode_type = \"review\"\nbindings = { before = \"second\" }\n\n[instances.fourth]\nnode_type = \"ask\"\nbindings = { before = \"third\" }\n",
+    );
+    let answering = Stub::answering("M");
+    // One token each way at a million for a million: two for each call.
+    let answered = |name: &str, spend: u32| {
+        let mapping = scratch.write(
+            &format!("{name}-models.toml"),
+            format!(
+                "spend = {spend}\n\n[models]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\", price = {{ input = 1000000, output = 1000000 }} }}\n[roles]\nhelping = [\"helping\"]\n",
+                answering.base
+            ),
+        );
+        let sources = Sources {
+            manifest: &manifest,
+            models: Some(&mapping),
+            grants: None,
+        };
+        let (stopped, mut live) = runtime()
+            .block_on(start_live(
+                sources,
+                &scratch.path(&format!("{name}.toml")),
+                &brief("x"),
+            ))
+            .expect("it starts");
+        awaiting(Ok(stopped));
+        format!(
+            "{:?}",
+            runtime().block_on(live.answer("third", Some("fine"), None))
+        )
+    };
+
+    // The 2 spent before the answer leave room for the call after it under 3,
+    // counted once.
+    let stopped = answered("room", 3);
+    assert!(stopped.contains("Completed"), "{stopped}");
+    assert_eq!(answering.requests().len(), 2);
+
+    // Under 2 they leave none: counted at all.
+    let stopped = answered("spent", 2);
+    assert!(stopped.contains("SpendLimit"), "{stopped}");
+    assert_eq!(answering.requests().len(), 3);
+}
+
+#[cfg(test)]
+#[test]
+fn held_run_keeps_its_copy() {
+    needs_docker();
+    let scratch = Scratch::new("held_run_keeps_its_copy");
+    std::fs::create_dir_all(scratch.path("w")).expect("the folder");
+    let copy = "{ action = \"run\", container = \"w\", folders = { w = \"copy\" } }";
+    let (manifest, grants) = stepping(
+        &scratch,
+        &[
+            ("mark", copy, "echo marked > w/mark && echo wrote"),
+            ("look", copy, "cat w/mark 2>/dev/null || echo none"),
+        ],
+        "\n[instances.reviewed]\nnode_type = \"review\"\nbindings = { before = \"mark_done\" }\n",
+        "look_done",
+        &format!(
+            "image = \"{IMAGE}\"\nactions = [\"run\"]\n\n[folders.w]\npath = \"w\"\nwritable = true\n"
+        ),
+    );
+    // look runs after the person's step: its command waits on the review.
+    let flow = std::fs::read_to_string(scratch.path("flow.toml"))
+        .expect("the flow")
+        .replace(
+            "[instances.look_said]\nnode_type = \"look_says\"\nbindings = { before = \"first\" }",
+            "[instances.look_said]\nnode_type = \"look_says\"\nbindings = { before = \"reviewed\" }",
+        );
+    assert!(flow.contains("before = \"reviewed\" }\n\n[instances.look_done]"));
+    scratch.write("flow.toml", flow);
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: Some(&grants),
+    };
+
+    // Answered in place, the step after the person's sees the copy's mark.
+    let record = scratch.path("run.toml");
+    let (stopped, mut live) = runtime()
+        .block_on(start_live(sources, &record, &brief("x")))
+        .expect("it starts");
+    assert_eq!(awaiting(Ok(stopped)).instance(), "reviewed");
+    assert_ne!(labelled(&record), Vec::<String>::new(), "kept while held");
+    assert_eq!(
+        completed(runtime().block_on(live.answer("reviewed", Some("ok"), None))),
+        "exit status 0\nmarked\n"
+    );
+    drop(live);
+    assert_eq!(labelled(&record), Vec::<String>::new());
+    assert!(!scratch.path("w/mark").exists());
+
+    // The control: answered through its record file, the copy is new.
+    let apart = scratch.path("apart.toml");
+    awaiting(runtime().block_on(start(sources, &apart, &brief("x"))));
+    assert_eq!(
+        completed(runtime().block_on(answer(sources, &apart, "reviewed", Some("ok"), None))),
+        "exit status 0\nnone\n"
+    );
+    assert_eq!(labelled(&apart), Vec::<String>::new());
+}
+
+/// A container answering every step, which says as it is dropped whether the
+/// record file `record` was still held.
+#[cfg(test)]
+struct Telling {
+    record: PathBuf,
+    held: std::rc::Rc<std::cell::Cell<Option<bool>>>,
+}
+
+#[cfg(test)]
+impl Drop for Telling {
+    fn drop(&mut self) {
+        let held = matches!(
+            RecordKeeper::resume(&self.record),
+            Err(KeeperRefusal::Held { .. })
+        );
+        self.held.set(Some(held));
+    }
+}
+
+#[cfg(test)]
+impl Container for Telling {
+    fn ready(&self, _: &str) -> Result<(), NotReady> {
+        Ok(())
+    }
+    fn ready_docker(&self, _: &crate::Docker) -> Vec<NotReady> {
+        Vec::new()
+    }
+    fn read(&mut self, _: Environment<'_>, path: &str) -> Result<crate::Done, EngineFailure> {
+        self.run(Environment::new("", "", Path::new("")), path)
+    }
+    fn write(
+        &mut self,
+        _: Environment<'_>,
+        path: &str,
+        _: &str,
+    ) -> Result<crate::Done, EngineFailure> {
+        self.run(Environment::new("", "", Path::new("")), path)
+    }
+    fn run(&mut self, _: Environment<'_>, command: &str) -> Result<crate::Done, EngineFailure> {
+        Ok(crate::Done {
+            status: 0,
+            output: command.to_owned(),
+        })
+    }
+    fn run_fixed(
+        &mut self,
+        _: Environment<'_>,
+        command: &str,
+        _: &[String],
+    ) -> Result<crate::Done, EngineFailure> {
+        self.run(Environment::new("", "", Path::new("")), command)
+    }
+    fn release(&mut self, _: &Path) {}
+}
+
+#[cfg(test)]
+#[test]
+fn containers_go_before_the_record() {
+    let scratch = Scratch::new("containers_go_before_the_record");
+    let grants = granting(&scratch, "\"read\", \"run\"");
+    let manifest = tooled(
+        &scratch,
+        TOOL_FLOW,
+        &["review"],
+        &[("fetch", "read"), ("exec", "run")],
+        "",
+    );
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: Some(&grants),
+    };
+    let record = scratch.path("run.toml");
+    let held = std::rc::Rc::new(std::cell::Cell::new(None));
+    let telling = |held: &std::rc::Rc<_>| {
+        let held = std::rc::Rc::clone(held);
+        let record = record.clone();
+        move |_: &Grants, _: &Path| Telling { record, held }
+    };
+
+    // Held until the person answers, and let go once it is dropped.
+    let (stopped, live) = runtime()
+        .block_on(start_live_in(sources, &record, &brief("x"), telling(&held)))
+        .expect("it starts");
+    awaiting(Ok(stopped));
+    assert_eq!(held.get(), None, "the containers kept while it is held");
+    drop(live);
+    assert_eq!(held.get(), Some(true), "removed while the file was held");
+
+    // A run that is not handed back is let go the same way.
+    held.set(None);
+    let answered = runtime().block_on(answer_in(
+        sources,
+        &record,
+        "reviewed",
+        Some("ok"),
+        None,
+        telling(&held),
+    ));
+    assert_eq!(completed(answered), "ok");
+    assert_eq!(held.get(), Some(true));
 }
 
 #[cfg(test)]

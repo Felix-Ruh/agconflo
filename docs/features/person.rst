@@ -205,3 +205,45 @@ feature allocates to them.
    ``DEC_ROUTER_PASSES_ON_ITS_INPUTS``, which superseded the
    ``DEC_PERSON_ROUTE_IN_THE_ANSWER`` and ``DEC_ROUTER_OUTPUT_IS_ITS_DECISION``
    it was first built against.
+
+.. feat_req:: A person's step is answered from standard input in the same run
+   :id: FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :derived_from: STKH_RUN_ASKS_ITS_CALLER, STKH_HUMAN_IN_RUN
+   :ears_pattern: optional
+   :verification_method: test
+   :statement: Where a run takes its answers from standard input, Agconflo shall ask on standard error for each step a person performs and go on in the same process with the answer standard input gives.
+
+   ``STKH_RUN_ASKS_ITS_CALLER`` asks for a run that asks its caller over the
+   standard streams and goes on, and a person's step is how a workflow
+   already asks (``DEC_PERSON_ANSWERED_FROM_STANDARD_INPUT``). Its
+   containers, and the copies its steps worked on, are kept: an answer in a
+   later process finds them gone (``EVD_HELD_RUN_LOSES_ITS_COPY``).
+
+   It can be false while both parents hold. A tool of its own that asks over
+   the streams meets the first, and a person's step answered from its record
+   the second, which is the way that lost in
+   ``DEC_PERSON_ANSWERED_FROM_STANDARD_INPUT``.
+
+   Only where the caller asks for it: a caller that leaves its standard input
+   open and never writes to it would hold the run where it is held today.
+
+.. feat_arch:: A person's step answered in the same run splits between the runner and the command line
+   :id: ARCH_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :realises: FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :uses: COMP_RUNNER, COMP_COMMAND_LINE
+   :statement: Agconflo shall allocate a person's step answered in the same run to the runner and the command line.
+
+   - The runner answers for the run: handing back the run it holds beside
+     where it stopped, its record file held and its containers kept, and
+     answering it in place as an answer through its record file is.
+   - The command line answers for the streams: asking on standard error,
+     reading the answer to its dot line, asking again after a refusal, and
+     holding the run where its input ends.
+
+   The script host and the sandbox need nothing new: an answer in place is
+   the answer a record already takes, and the sandbox keeps a run's
+   containers until it is dropped or asked to release them.
+
+   The decisions this is built against are named here rather than linked:
+   ``DEC_PERSON_ANSWERED_FROM_STANDARD_INPUT``, ``DEC_ANSWER_ENDS_AT_A_DOT``
+   and ``DEC_UNANSWERED_STEP_HOLDS_THE_RUN``.
