@@ -1050,7 +1050,7 @@ grant a copy.
 
 .. dec:: A tool's secret is a file mounted read-only in its container
    :id: DEC_TOOL_SECRET_AS_A_MOUNTED_FILE
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_146
    :supported_by: EVD_SECRET_FILE_READ_BY_THE_STEP_USER
@@ -1072,9 +1072,12 @@ grant a copy.
    - **Standard input**: a write's text and a step's input already take it.
    - **A Docker secret**: Docker gives those to swarm services only.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_146``:
+   "ok, pls go ahead".
+
 .. dec:: The grants give a secret by name and a tool's entry names the ones it uses
    :id: DEC_TOOL_SECRET_GRANTED_AND_NAMED
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_146
    :statement: Agconflo shall take a secret from the grants file, as a name and the path of its file, and give it only to the tools whose manifest entry names it, the tools of one container naming the same.
@@ -1091,9 +1094,12 @@ grant a copy.
    name a workflow's node types; and the manifest naming the path, which
    would have a workflow name a file of the machine's.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_146``:
+   "ok, pls go ahead".
+
 .. dec:: No tool of a container holding a secret is offered to a model
    :id: DEC_SECRET_CONTAINER_NEVER_CALLED
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_146
    :supported_by: EVD_SECRET_FILE_READ_BY_THE_STEP_USER
@@ -1111,9 +1117,12 @@ grant a copy.
    the file; and refusing at the call, once the run has spent its steps
    and a model has asked for the key.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_146``:
+   "ok, pls go ahead".
+
 .. dec:: A container gets the network only where a tool of it asks and the grants grant it
    :id: DEC_NETWORK_ASKED_BY_THE_TOOL
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_146
    :supported_by: EVD_UBC_RESOLVES_GITHUB_ITSELF
@@ -1128,9 +1137,9 @@ grant a copy.
    without the network; a step needing it fails as it would offline. The
    proxy, the hosts and the trusted certificates still reach every
    container (``CREQ_SANDBOX_STEPS_REACH_AS_GRANTED``,
-   ``CREQ_SANDBOX_TRUSTS_GRANTED``); offline they reach nothing. The issue workflow's tools running ``ubc`` ask for it, since
-   ``ubc`` looks GitHub up before it answers
-   (``EVD_UBC_RESOLVES_GITHUB_ITSELF``).
+   ``CREQ_SANDBOX_TRUSTS_GRANTED``); offline they reach nothing. The issue
+   workflow's tools running ``ubc`` ask for it, since ``ubc`` looks GitHub
+   up before it answers (``EVD_UBC_RESOLVES_GITHUB_ITSELF``).
 
    Lost:
 
@@ -1140,3 +1149,6 @@ grant a copy.
      tool written later.
    - **Refusing a tool that asks where the grants grant none**: no workflow
      with such a tool could run offline.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_146``:
+   "ok, pls go ahead".
