@@ -505,9 +505,9 @@ fi
 plan_commit=$(git_w rev-parse HEAD)
 
 # A requirement changed for neither reason the project allows, or for none named, is the maintainer's
-# to decide (DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE).
+# to decide (DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE); the reason is its last word (DEC_ISSUE_WORKFLOW_REASON_AS_LAST_WORD).
 items "$out/out/plan.txt" REQUIREMENTS > "$out/args/requirements.txt"
-unallowed=$(awk '/NEITHER/ || !/PARENT|WRONG/' "$out/args/requirements.txt" | head -n 1)
+unallowed=$(awk 'NF && $NF != "PARENT" && $NF != "WRONG"' "$out/args/requirements.txt" | head -n 1)
 [ -z "$unallowed" ] || finish 7 "a requirement would change for neither reason the project allows: $unallowed"
 
 # --- stage 2: build; the code first, then the tests ----------------------------------------
