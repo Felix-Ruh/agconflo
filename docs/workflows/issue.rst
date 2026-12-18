@@ -136,7 +136,8 @@ the local model, its stopgaps, and the flaws its runs have shown.
    only forward (``DEC_WORKFLOW_RUN_COMMITS_AS_ITS_ACCOUNT``). A run that
    stops before that leaves its draft with a comment saying why
    (``DEC_ISSUE_WORKFLOW_LEAVES_A_FAILED_DRAFT``). The pushes and the
-   ``gh`` calls, the tracker's too, are ``run.sh``'s on the host
+   ``gh`` calls, and ``TRACKER``, ``TRACKER_SEARCH`` and ``FILE_ISSUE``,
+   are ``run.sh``'s on the host
    (``DEC_ISSUE_WORKFLOW_LOGINS_WIRED``), each with a new token of the app
    where ``ACCOUNT`` is set and with ``gh``'s login where not
    (``DEC_ISSUE_WORKFLOW_ACTS_AS_ITS_ACCOUNT``,

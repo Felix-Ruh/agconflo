@@ -651,7 +651,7 @@ write_issue() {
   stage "seek-$2" seek "$grants" finding "$w_finding" || { echo "untried|$2|the seek stage failed" >> "$out/issues.txt"; return; }
   w_title=$(field "$out/out/seek-$2.txt" TITLE)
   printf '%s\n' "$w_title" > "$out/args/title-$2.txt"
-  sh -c "$TRACKER_SEARCH" sh "$(field "$out/out/seek-$2.txt" WORDS)" > "$w_found" 2> "$out/out/found-$2.err" ||
+  as_account sh -c "$TRACKER_SEARCH" sh "$(field "$out/out/seek-$2.txt" WORDS)" > "$w_found" 2> "$out/out/found-$2.err" ||
     { echo "untried|$2|the tracker could not be searched: $(tail -n 1 "$out/out/found-$2.err")" >> "$out/issues.txt"; return; }
   [ -s "$w_found" ] || echo "(no issue was found)" > "$w_found"
   stage "match-$2" match "$grants" finding "$w_finding" found "$w_found" ||
@@ -686,10 +686,10 @@ write_issue() {
   echo "written|$2|$w_body|$w_title" >> "$out/issues.txt"
 }
 
-# file_issue N: the written issue filed by the profile's FILE_ISSUE on the host, with its logins
-# (DEC_ISSUE_WORKFLOW_LOGINS_WIRED); its number, or why it was refused, takes the place of its written line.
+# file_issue N: the written issue filed by the profile's FILE_ISSUE on the host as the run's account
+# (DEC_ISSUE_WORKFLOW_ACTS_AS_ITS_ACCOUNT); its number, or why it was refused, takes the place of its written line.
 file_issue() {
-  f_url=$(sh -c "$FILE_ISSUE" sh "$(cat "$out/args/title-$1.txt")" "$out/args/issue-$1.md" 2> "$out/out/file-$1.err" | tail -n 1)
+  f_url=$(as_account sh -c "$FILE_ISSUE" sh "$(cat "$out/args/title-$1.txt")" "$out/args/issue-$1.md" 2> "$out/out/file-$1.err" | tail -n 1)
   f_number=${f_url##*/}
   sed -i '$d' "$out/issues.txt"
   case $f_number in
