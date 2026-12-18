@@ -1092,6 +1092,15 @@
           "title": "agconflo-core lineage::reaches_each_once",
           "type": "test_run"
         },
+        "RUN_MODELS_ANSWERED_REFUSAL_NOT_SENT_AGAIN": {
+          "executes": [
+            "TEST_MODELS_ANSWERED_REFUSAL_NOT_SENT_AGAIN"
+          ],
+          "id": "RUN_MODELS_ANSWERED_REFUSAL_NOT_SENT_AGAIN",
+          "test_outcome": "passed",
+          "title": "agconflo-lua models::answered_refusal_not_sent_again",
+          "type": "test_run"
+        },
         "RUN_MODELS_ANSWER_AT_ITS_CEILING_FAILS": {
           "executes": [
             "TEST_MODELS_ANSWER_AT_ITS_CEILING_FAILS"
@@ -1209,6 +1218,33 @@
           "title": "agconflo-lua models::decision_sent_to_its_endpoint",
           "type": "test_run"
         },
+        "RUN_MODELS_DROPPED_DECISION_SENT_AGAIN": {
+          "executes": [
+            "TEST_MODELS_DROPPED_DECISION_SENT_AGAIN"
+          ],
+          "id": "RUN_MODELS_DROPPED_DECISION_SENT_AGAIN",
+          "test_outcome": "passed",
+          "title": "agconflo-lua models::dropped_decision_sent_again",
+          "type": "test_run"
+        },
+        "RUN_MODELS_DROPPED_REQUEST_SENT_AGAIN": {
+          "executes": [
+            "TEST_MODELS_DROPPED_REQUEST_SENT_AGAIN"
+          ],
+          "id": "RUN_MODELS_DROPPED_REQUEST_SENT_AGAIN",
+          "test_outcome": "passed",
+          "title": "agconflo-lua models::dropped_request_sent_again",
+          "type": "test_run"
+        },
+        "RUN_MODELS_DROPPED_REQUEST_TO_A_PRICED_MODEL_NOT_SENT_AGAIN": {
+          "executes": [
+            "TEST_MODELS_DROPPED_REQUEST_TO_A_PRICED_MODEL_NOT_SENT_AGAIN"
+          ],
+          "id": "RUN_MODELS_DROPPED_REQUEST_TO_A_PRICED_MODEL_NOT_SENT_AGAIN",
+          "test_outcome": "passed",
+          "title": "agconflo-lua models::dropped_request_to_a_priced_model_not_sent_again",
+          "type": "test_run"
+        },
         "RUN_MODELS_EXPLICIT_OPENAI_MARKS_THE_PROMPT_ONLY": {
           "executes": [
             "TEST_MODELS_EXPLICIT_OPENAI_MARKS_THE_PROMPT_ONLY"
@@ -1308,6 +1344,15 @@
           "title": "agconflo-lua models::refused_call_sent_as_made",
           "type": "test_run"
         },
+        "RUN_MODELS_REFUSED_CONNECTION_TO_A_PRICED_MODEL_SENT_AGAIN": {
+          "executes": [
+            "TEST_MODELS_REFUSED_CONNECTION_TO_A_PRICED_MODEL_SENT_AGAIN"
+          ],
+          "id": "RUN_MODELS_REFUSED_CONNECTION_TO_A_PRICED_MODEL_SENT_AGAIN",
+          "test_outcome": "passed",
+          "title": "agconflo-lua models::refused_connection_to_a_priced_model_sent_again",
+          "type": "test_run"
+        },
         "RUN_MODELS_REQUEST_TIMED": {
           "executes": [
             "TEST_MODELS_REQUEST_TIMED"
@@ -1342,6 +1387,15 @@
           "id": "RUN_MODELS_TOO_LONG_TOLD_APART",
           "test_outcome": "passed",
           "title": "agconflo-lua models::too_long_told_apart",
+          "type": "test_run"
+        },
+        "RUN_MODELS_UNANSWERED_REQUEST_FAILS_AFTER_ITS_TRIES": {
+          "executes": [
+            "TEST_MODELS_UNANSWERED_REQUEST_FAILS_AFTER_ITS_TRIES"
+          ],
+          "id": "RUN_MODELS_UNANSWERED_REQUEST_FAILS_AFTER_ITS_TRIES",
+          "test_outcome": "passed",
+          "title": "agconflo-lua models::unanswered_request_fails_after_its_tries",
           "type": "test_run"
         },
         "RUN_MODELS_UNMAPPED_ROLE_FAILS": {

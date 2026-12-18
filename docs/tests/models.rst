@@ -100,6 +100,75 @@ unless they are set where the script runs (``EVD_LUA_HOOK_PER_THREAD``).
 
    Catches: a decision's failure told without what failed beneath it.
 
+.. test_case:: A dropped request is sent again and answered
+   :id: TEST_MODELS_DROPPED_REQUEST_SENT_AGAIN
+   :verifies: CREQ_ROSTER_TRIES_AGAIN_UNANSWERED
+   :test_kind: positive
+   :coverage: partial
+
+   A stub closing the connection of its first request unanswered and
+   answering the second, the roster's waits a millisecond. The call is
+   answered, and the stub saw two requests.
+
+   Catches: a dropped request failed at once.
+
+.. test_case:: A dropped request to a priced model is not sent again
+   :id: TEST_MODELS_DROPPED_REQUEST_TO_A_PRICED_MODEL_NOT_SENT_AGAIN
+   :verifies: CREQ_ROSTER_TRIES_AGAIN_UNANSWERED
+   :test_kind: error_path
+   :coverage: partial
+
+   The same stub, the model priced. The call fails unanswered, and the stub
+   saw one request.
+
+   Catches: a priced request sent twice.
+
+.. test_case:: A refused connection to a priced model is tried again
+   :id: TEST_MODELS_REFUSED_CONNECTION_TO_A_PRICED_MODEL_SENT_AGAIN
+   :verifies: CREQ_ROSTER_TRIES_AGAIN_UNANSWERED
+   :test_kind: positive
+   :coverage: partial
+
+   A priced model at a port nothing listens on until a server binds it 30
+   ms on, the roster's one wait 200 ms. The call is answered by that
+   server: nothing was sent while the connection was refused.
+
+   Catches: a priced request never tried again, even where nothing was sent.
+
+.. test_case:: An answer with a status is not sent again
+   :id: TEST_MODELS_ANSWERED_REFUSAL_NOT_SENT_AGAIN
+   :verifies: CREQ_ROSTER_TRIES_AGAIN_UNANSWERED
+   :test_kind: error_path
+   :coverage: partial
+
+   A stub refusing with 400, then one refusing with 500. Each call fails with
+   its status, and each stub saw one request.
+
+   Catches: an answer with a status sent again.
+
+.. test_case:: A request never answered fails after its tries
+   :id: TEST_MODELS_UNANSWERED_REQUEST_FAILS_AFTER_ITS_TRIES
+   :verifies: CREQ_ROSTER_TRIES_AGAIN_UNANSWERED
+   :test_kind: error_path
+   :coverage: partial
+
+   A stub closing every connection unanswered, the roster's three waits a
+   millisecond. The call fails unanswered with its causes after four
+   requests.
+
+   Catches: no end to the tries; the failure without its causes.
+
+.. test_case:: A dropped decision is sent again and answered
+   :id: TEST_MODELS_DROPPED_DECISION_SENT_AGAIN
+   :verifies: CREQ_ROSTER_TRIES_AGAIN_UNANSWERED
+   :test_kind: positive
+   :coverage: partial
+
+   A decisions stub closing its first connection unanswered and answering the
+   second. The decision is made, and the stub saw two requests.
+
+   Catches: a decision's dropped request failed at once.
+
 .. test_case:: A model's answer comes back as a context of the type asked for
    :id: TEST_HOST_MODEL_ANSWER_IS_A_CONTEXT
    :verifies: CREQ_HOST_MODEL_ANSWER
