@@ -170,8 +170,9 @@ were taken over.
    (``EVD_CLAUDE_CODE_PRETOOLUSE_REFUSES``), refuses a part of a command
    that runs ``grep``, ``sed``, ``awk``, ``cat``, ``head``, ``tail``, a
    scripting language or the like on a path in the repository's own
-   ``docs/``, and a Grep searching there or searching above it for ``rst``
-   files, naming the query that answers instead. A path counts by where it
+   ``docs/``, and a Grep searching there, or above it unless its type or
+   glob keeps it to other files or its glob leaves ``docs/`` out, naming the
+   query that answers instead. A path counts by where it
    leads: taken from the call's directory and any ``cd`` before it in the
    command, with ``.`` and ``..`` resolved, so a ``docs`` folder elsewhere
    is not refused (``EVD_GRAPH_FILES_HOOK_MATCHED_THE_WORD``) while the
@@ -185,10 +186,14 @@ were taken over.
    (``EVD_GRAPH_FILES_HOOK_SPLIT_A_QUOTED_PATTERN``,
    ``DEC_GRAPH_FILES_HOOK_SKIPS_PATTERNS``); a backslash keeps the
    character after it from counting; a path starting with a
-   variable is refused if it has a ``docs`` folder in it, and from inside
-   ``docs/`` every word given to such a program counts as a path, a grep
-   pattern too. The Read tool stays allowed: an edit needs the text
-   it changes (``RULE_GRAPH_FILES_READ_ONLY_TO_EDIT``), and nothing before
+   variable is refused if it has a ``docs`` folder in it. A recursive search
+   - ``grep -r``, ``rg``, ``ag``, ``ack``, ``git grep``, ``find -exec`` - counts
+   by the folders it searches, the call's own where it names none, and one
+   holding or inside ``docs/`` is refused unless the search leaves it out;
+   ``xargs`` running such a program is refused, its paths not in the command
+   (``DEC_GRAPH_FILES_HOOK_REFUSES_SEARCHES_FROM_ABOVE``). The Read tool
+   stays allowed: an edit needs the text it changes
+   (``RULE_GRAPH_FILES_READ_ONLY_TO_EDIT``), and nothing before
    the call tells a read for an edit from a lookup. A script reading the
    files itself, and a workflow's steps, which run in containers, are not
    seen by it. Its self-test runs in the commit hook and CI. In the session
