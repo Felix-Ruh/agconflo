@@ -1066,6 +1066,14 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    :id: PR_146
    :issues: Felix-Ruh/agconflo-issues#51, Felix-Ruh/agconflo-issues#52
 
+   **Changed after the approval.** The usage needs came with the commits in
+   which each key took effect, ``[secrets]`` in the grants with the first and
+   both keys of a tool with the fourth, rather than all with the fifth. The
+   fourth also has the runner's test stand-in record what each step is handed
+   (``CREQ_RUNNER_HANDS_THE_TOOL_ITS_REACH``), a requirement the plan did not
+   name; and the record-goals workflow's tools ask for the network too, its
+   grants granting it.
+
    **Scope.** Two engine needs of the issue workflow as one run, planned
    together, both asked by the maintainer to be fixed next.
    Felix-Ruh/agconflo-issues#51: a tool is given a secret only it can use,
