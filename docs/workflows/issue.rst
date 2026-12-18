@@ -180,8 +180,11 @@ the local model, its stopgaps, and the flaws its runs have shown.
    requirement given as ``$1``, which the plan's and the edit's looking
    steps may call as ``impact``, and ``RECORD``, a sentence saying how a
    change of a requirement is recorded. Where ``IMPACT`` is set, the plan
-   names each requirement that stands which its edits change and why, a
-   change for neither reason the project allows, or for none named, ending
+   names each requirement that stands which its edits change and why, each
+   ending in its reason as one word in capitals, PARENT, WRONG or NEITHER,
+   which the step asks for again where it does not
+   (``DEC_ISSUE_WORKFLOW_REASON_AS_LAST_WORD``); a last word other than
+   PARENT and WRONG, a change for neither reason the project allows, ends
    the run with status 7, and each such requirement's record is made before
    the other edits, counting as no change made and left out of the revert
    proofs
