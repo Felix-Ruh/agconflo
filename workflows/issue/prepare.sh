@@ -16,6 +16,7 @@ context=$(mktemp -d)
 trap 'rm -rf "$context"' EXIT
 cp "$here/image/Dockerfile" "$context/Dockerfile"
 cp "$root/tools/cargo-nextest" "$context/cargo-nextest"
+cp -R "$root/crates/workflow-edit/src" "$context/workflow-edit"
 docker build -q --build-arg HTTP_PROXY --build-arg HTTPS_PROXY --build-arg NO_PROXY \
     --build-arg http_proxy --build-arg https_proxy --build-arg no_proxy -t agconflo-issue-tools "$context" >/dev/null
 mkdir -p "$here/.local"

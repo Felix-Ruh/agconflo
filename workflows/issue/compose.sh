@@ -25,6 +25,7 @@ esac
 escaped=$(printf '%s' "$graph" | sed 's/\\/\\\\/g; s/"/\\"/g')
 cat "$here/lib/graph.toml" >> "$into/lib/look.toml" || exit 2
 echo 'return { "read", "search", "list", "graph" }' > "$into/lib/offered.lua" || exit 2
+[ -z "$files" ] || printf 'return "%s"\n' "$files" > "$into/lib/hidden.lua" || exit 2
 for stage in understand plan check edit; do
   flow=$into/stages/$stage/flow.toml
   found=$(grep -c '^calls = \["read", "search", "list"[],]' "$flow")

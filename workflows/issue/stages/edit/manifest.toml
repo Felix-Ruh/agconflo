@@ -14,6 +14,7 @@ result = "result.lua"
 ask = "../../lib/ask.lua"
 blocks = "../../lib/blocks.lua"
 edit = "../../lib/edit.lua"
+hidden = "../../lib/hidden.lua"
 offered = "../../lib/offered.lua"
 attempts = "attempts.lua"
 

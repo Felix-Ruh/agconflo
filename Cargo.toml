@@ -6,6 +6,7 @@ members = [
     "crates/agconflo-lua",
     "crates/agconflo-runner",
     "crates/junit-to-needs",
+    "crates/workflow-edit",
 ]
 
 # Shared metadata. Member crates opt in with `field.workspace = true`.

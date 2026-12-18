@@ -537,6 +537,11 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    - The workflow follows the procedure for changing a requirement
      (``DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE``, proposed: its design is new
      and waits for approval).
+   - Asked by the maintainer the same day and approved as recommended: a
+     fourth node deletes a need, but only one the run inserted
+     (``DEC_NEED_NODES_DELETE_ONLY_THEIR_OWN``), and a need that stood
+     before the run changes only as the profile lets its type
+     (``DEC_NEED_NODES_GUARD_WHAT_STOOD``).
    - A whole run on an Agconflo issue whose change touches a requirement,
      Felix-Ruh/agconflo-issues#41 unless the maintainer names another. Its
      gate is the whole commit hook, so the run takes hours.

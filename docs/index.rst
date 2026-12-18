@@ -89,6 +89,7 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    code/agconflo-runner
    code/agconflo-cli
    code/junit-to-needs
+   code/workflow-edit
    code/scripts
    decisions/context
    decisions/workflow

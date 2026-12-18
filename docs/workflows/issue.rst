@@ -62,7 +62,9 @@ the local model, its stopgaps, and the flaws its runs have shown.
 
    Run once per machine, and again when the pinned toolchain or
    ``Cargo.lock`` changes: ``cargo build``, then ``sh
-   workflows/issue/prepare.sh``, which builds the tool image and fetches the
+   workflows/issue/prepare.sh``, which builds the tool image, with the edit
+   step's tool ``workflow-edit`` built from ``crates/workflow-edit``
+   (``DEC_NEED_NODES_EDIT_BY_A_RUST_TOOL``), and fetches the
    crates; the tool steps have no network unless the profile grants it. The
    session-start hook runs it
    when needed (``DEC_EVERY_SESSION_PROVISIONED``). The crates go to

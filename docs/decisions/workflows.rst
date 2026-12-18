@@ -837,7 +837,9 @@ elsewhere, and none of these changes them.
    else, not randomly perl, which is never used?"
 
    A crate of the workspace, as ``crates/junit-to-needs`` is, whose binary
-   takes ``set``, ``insert`` and ``link`` with their values as arguments,
+   takes ``set``, ``insert``, ``link`` and ``delete``
+   (``DEC_NEED_NODES_DELETE_ONLY_THEIR_OWN``), and ``file`` for a file edit
+   (``DEC_FILE_EDIT_APPLIED_BY_THE_RUST_TOOL``), with their values as arguments,
    never spliced into a command (``DEC_ARGUMENTS_NAMED_IN_ORDER``), and
    which ``prepare.sh`` builds into the tool image with the pinned
    toolchain. It refuses an id it finds no time or twice, a line end in any
@@ -875,6 +877,56 @@ elsewhere, and none of these changes them.
 
    Lost: keeping the Perl, a second language for one program the crate can
    hold with tests.
+
+.. dec:: A need that stood before a run changes only as its profile lets its type
+   :id: DEC_NEED_NODES_GUARD_WHAT_STOOD
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_133
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow's need nodes shall set a property of a need that stood before the run only where its profile lets that need's type be changed.
+
+   The maintainer asked on 2026-12-18: "which nodes should it actually be
+   able toedit? only the one it created on its own in the workflow?", and
+   on the recommendation below: "regarding delete and etit, I'd do it like
+   you recommended".
+
+   A need the run inserted takes anything. Of the needs that stood, the
+   profile names in ``GRAPH_KEPT`` the types that take only new links, and in
+   ``GRAPH_STATUS`` the fields still set on them. Agconflo keeps
+   ``stkh_req`` (changed only at its stakeholder's word), ``evd`` and
+   ``test_run`` (what was measured and run), ``rule`` and ``activity`` (the
+   maintainer's way of working), ``pull_request`` and ``dec``, whose
+   ``dec_status`` may still become ``superseded`` when a new decision
+   supersedes it. Requirements, architecture, components, test cases and
+   usages that stood may be changed, under the change procedure
+   (``DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE``). What stood is read from the
+   run's starting commit, which ``run.sh`` names in the clone as
+   ``refs/issue/base``.
+
+   Lost: only the needs the run inserted, which would leave a requirement an
+   issue has to change, and an existing decision a new evidence supports,
+   out of reach; and every need open to change, which nothing would keep
+   from rewording a measurement or a rule.
+
+.. dec:: A need is deleted only where the run inserted it
+   :id: DEC_NEED_NODES_DELETE_ONLY_THEIR_OWN
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_133
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow's need nodes shall delete only a need the run inserted itself.
+
+   The maintainer asked on 2026-12-18: "also, should it also be able to
+   delete nodes?", and approved the recommendation: "regarding delete and
+   etit, I'd do it like you recommended". ``need_delete (id)`` undoes an
+   insert gone wrong. A need that stood is retired as the project retires
+   one: a decision superseded by a new one, a requirement changed or
+   removed with its change record, a measurement kept as it was.
+
+   Lost: deleting any need, which would let a run drop what the project
+   keeps by design; and no delete, which would leave a wrong insert to be
+   filled in rather than taken back.
 
 .. dec:: A need node answers with its diff and the graph's check
    :id: DEC_NEED_NODES_ANSWER_WITH_THE_CHECK
