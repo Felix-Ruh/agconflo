@@ -1175,6 +1175,17 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    :id: PR_147
    :issues: Felix-Ruh/agconflo-issues#53
 
+   **Changed after the approval.** The sandbox's proxy variables became
+   one list the grants reader refuses settings by. Commit 3 found the
+   step's wrapper assigning ``t``, ``l`` and ``c``, which a setting of
+   those names would have reached the command as, and named the wrapper's
+   variables in capitals. ``FEAT_TOOL_OFFERED_WHERE_SET`` came with commit
+   2, which first reads ``when``. A commit of its own exports the types
+   ``PR_146`` left unnamed outside the crate. Commit 6's live stages were
+   cut for a stand-in model driving the stages through the engine, which
+   compared every request byte for byte with ``main``'s and called every
+   tool the settings reach (``EVD_STAGES_UNCHANGED_WITHOUT_COMPOSE``).
+
    **Scope.** Felix-Ruh/agconflo-issues#53, planned in one batch with
    Felix-Ruh/agconflo-issues#54 (``PR_148``), both before the issue
    workflow's rewrite into one run (Felix-Ruh/agconflo-issues#4). The
