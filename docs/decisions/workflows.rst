@@ -159,7 +159,8 @@ elsewhere, and none of these changes them.
    the step's tools with their parameters and says no other exists
    (``DEC_PROMPT_NAMES_ITS_TOOLS``); a retry names none
    (``DEC_RETRY_RESTATES_THE_ANSWER``); every other step says it offers
-   none. One list in ``lib/offered.lua`` names the nodes for the prompts.
+   none. A step's prompt names the nodes its step offers in the run
+   (``DEC_SCRIPT_READS_ITS_CALLS``).
 
    No step but the experiment tries things out. An edit learns from its
    attempts, each applied, built and checked by wired steps. The
@@ -198,14 +199,15 @@ elsewhere, and none of these changes them.
    still costs a request each time a model tries it, so the profile says
    whether there is one.
 
-   ``run.sh`` runs every stage from a copy in the run folder, ``workflow/``,
-   made by ``compose.sh``. Where ``GRAPH`` is set, the copy gains ``graph``
-   in the calls of each looking step, its node type from ``lib/graph.toml``,
-   its name in the prompts' list, and in each looking stage's manifest a
-   tool running the command with the query as ``$1``, in a container of its
-   own that sees the project read-only. Every composed stage is checked
-   with ``agconflo check`` before anything runs, and a command holding a
-   line end is refused.
+   Each looking step's calls name ``graph``, its node type from
+   ``lib/graph.toml``, and each looking stage's manifest a tool running
+   ``sh -c "$graph" graph "$1"`` in a container of its own that sees the
+   project read-only, ``run.sh`` handing it the profile's ``GRAPH`` as the
+   grants' setting ``graph`` (``DEC_TOOL_SETTINGS_IN_THE_GRANTS``). It is
+   offered only where that setting is set
+   (``DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET``), and a prompt names it
+   only then (``DEC_SCRIPT_READS_ITS_CALLS``). Every stage is checked with
+   ``agconflo check`` under the run's grants before anything runs.
 
    Agconflo's profile names ``cd project && tools/ubc query cypher
    --project docs --strict --no-cache "$1"``. ``--no-cache`` because the
@@ -801,8 +803,9 @@ elsewhere, and none of these changes them.
 
    A profile names the folder holding the documents in ``GRAPH_FILES``
    (Agconflo's ``docs``). The three commands of every looking manifest
-   carry an empty ``hidden=""``, which ``compose.sh`` fills from it; empty,
-   they do what they do today. ``read`` normalises its path with
+   read it as the grants' setting ``graph_files``
+   (``DEC_TOOL_SETTINGS_IN_THE_GRANTS``); empty, they do what they did
+   before. ``read`` normalises its path with
    ``realpath -m`` first, so that ``./docs``, ``src/../docs`` and a symlink
    into the folder are refused as well, with "docs/x.rst holds the
    requirements graph: ask graph" and an example query. ``search`` and

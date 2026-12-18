@@ -70,9 +70,12 @@ the local model, its stopgaps, and the flaws its runs have shown.
    shell, ``try``, on the check's throwaway copy
    (``DEC_ISSUE_WORKFLOW_EXPERIMENT_TRIES``), and its command and the
    checks run as wired steps. Each stage
-   runs from the run folder's copy, ``workflow/``, which ``compose.sh``
-   makes for the profile and ``agconflo check`` checks before anything
-   runs. How a stage's tools see the project is its
+   runs from the run folder's copy, ``workflow/``, its documents unchanged,
+   which ``agconflo check`` checks under the run's grants before anything
+   runs; the profile's graph keys reach the stages' tools as the grants'
+   settings, and the tools of a graph are offered only where they are set
+   (``DEC_TOOL_SETTINGS_IN_THE_GRANTS``,
+   ``DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET``). How a stage's tools see the project is its
    manifest's (``DEC_TOOL_NAMES_ITS_FOLDERS``), under one grants file making
    it writable: ``understand`` and ``plan`` read it, ``check`` and the
    checks' runs work on a copy their run throws away, and ``edit`` changes
@@ -189,8 +192,10 @@ the local model, its stopgaps, and the flaws its runs have shown.
    the other edits, counting as no change made and left out of the revert
    proofs
    (``DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE``). A
-   stage that cannot be composed or checked for the profile ends the run
-   with status 2 before anything runs. ``--gate`` runs only the checks on
+   stage that cannot be checked under the run's grants, or a profile
+   naming the graph's folder without ``GRAPH`` and ``GRAPH_CHECK`` or
+   ``IMPACT`` without that folder, ends the run with status 2 before
+   anything runs. ``--gate`` runs only the checks on
    the untouched clone, exiting 0 or 4, and needs no task.
    ``profiles/agconflo/profile.sh`` is Agconflo's own: its gate is the whole
    commit hook, failing where the hook would skip a gate

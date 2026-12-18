@@ -925,3 +925,23 @@ what the engine refused, and how the model's server can be set for it.
    Reqwest error: error sending request for url
    (http://127.0.0.1:9762/v1/chat/completions)", so the failure of
    ``EVD_MODEL_CALL_FAILED_DURING_A_START`` cannot be told from any of them.
+
+.. evd:: The stages run from their own documents sent the same requests as from compose.sh's copy
+   :id: EVD_STAGES_UNCHANGED_WITHOUT_COMPOSE
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE
+   :observation: Against a stand-in model, the understanding stage sent the same bytes from compose.sh's copy as from its own documents under settings, on wrap and on Agconflo; its first step with tools offered graph on Agconflo alone.
+
+   Both runs used ``run.sh`` with ``--models`` naming a stand-in endpoint
+   that answered the stage's first two steps and stopped the run at the
+   third, the first offering tools; ``main`` at 4911e56 against PR_147's
+   stages, the same ``agconflo`` binary. The three request bodies of each
+   pair compared equal with ``cmp``. The stand-in then called the tools
+   through the engine: on Agconflo ``graph`` answered its query, ``read``
+   of ``./docs/index.rst`` was refused naming the graph, and ``search`` of
+   ``.`` left ``docs`` out and said so; on ``wrap`` ``graph`` was refused
+   as not offered and nothing was left out. Run directly, the edit stage's
+   ``need_insert`` inserted a decision and ran the graph's check, which
+   refused it unfilled, ``need_delete`` took it out under the guard of
+   ``GRAPH_KEPT`` and ``GRAPH_STATUS``, and ``impact`` answered.

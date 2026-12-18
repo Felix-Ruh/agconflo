@@ -1,5 +1,4 @@
-
-# The node a looking step may call where the profile names a graph; compose.sh adds it (DEC_ISSUE_WORKFLOW_GRAPH_NODE).
+# The node a looking step may call, offered where the run's grants set graph (DEC_ISSUE_WORKFLOW_GRAPH_NODE).
 
 [types.graph]
 description = "Ask the project's requirements graph one Cypher query and get back the rows it returns as a table. query: the query, such as MATCH (n) WHERE n.title CONTAINS \"tool\" OR n.content CONTAINS \"tool\" RETURN n.id, n.type, n.title"

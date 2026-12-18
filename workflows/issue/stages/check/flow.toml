@@ -11,7 +11,7 @@ node_type = "given"
 # one attempt: an experiment, what it should show, the run, and whether it ran
 [instances.experiment]
 node_type = "experiment"
-calls = ["read", "search", "list", "try"]
+calls = ["read", "search", "list", "graph", "try"]
 bindings = { claim = "claim", about = "about", tried = { from = "more", input = "tried", first = { text = "" } } }
 
 [instances.expect]

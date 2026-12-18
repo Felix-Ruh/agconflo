@@ -1,7 +1,6 @@
 local given, host = ...
 local ask = require('ask')
 local attempts = require('attempts')
-local offered = require('offered')
 
 local facts = {
   { "The claim to check", given.claim },
@@ -15,11 +14,7 @@ if given.tried:render() ~= "" then
 end
 
 -- The looking nodes and try, which this step alone offers (DEC_ISSUE_WORKFLOW_EXPERIMENT_TRIES).
-local tools = {}
-for _, name in ipairs(offered) do
-  tools[#tools + 1] = name
-end
-tools[#tools + 1] = "try"
+local tools = host.calls
 
 return ask.step(host, {
   form = "command",
