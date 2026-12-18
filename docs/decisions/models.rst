@@ -640,3 +640,54 @@ not exist yet.
    answer for the script host to give for one guard; and every answer
    stopped at a limit failed, ceiling or not, which fails runs that worked
    before for a limit nobody set.
+
+.. dec:: A request that got no answer is sent again, after 5, 15 and 45 seconds
+   :id: DEC_MODEL_REQUEST_TRIED_AGAIN
+   :dec_status: proposed
+   :decided_on: 2026-12-18
+   :decided_in: PR_143
+   :supported_by: EVD_MODEL_CALL_FAILED_DURING_A_START, EVD_COLD_START_ANSWERED
+   :statement: Agconflo shall send a request to a model again that got no response, after waits of 5, 15 and 45 seconds, before failing its call, and to a priced model only where the request could not be sent.
+
+   No response: the connection refused, closed or reset before the
+   provider gave any status. An answer with a status, an error among them,
+   is the provider's and fails the call as before. The waits add up to 65
+   s, past the 34 to 52 s the local model took to start
+   (``EVD_COLD_START_ANSWERED``, ``EVD_MODEL_CALL_FAILED_DURING_A_START``).
+   A priced model may have been sent and charged for a request whose
+   connection then dropped, so it gets one again only where the connection
+   was refused. Chat calls and decisions alike.
+
+   Lost: failing at once, as today, which lost a stage of 36 minutes on
+   issue 41; the whole stage run again by ``run.sh``, which redoes every
+   call before; every failure tried again, a provider's refusal among
+   them, which fails slower and charges again; and trying until an answer
+   comes, which hangs a run on a server that is gone.
+
+.. dec:: A failed model call's message gives each of its causes
+   :id: DEC_MODEL_FAILURE_GIVES_ITS_CAUSES
+   :dec_status: proposed
+   :decided_on: 2026-12-18
+   :decided_in: PR_143
+   :supported_by: EVD_MODEL_FAILURE_WITHOUT_ITS_CAUSE
+   :statement: Agconflo shall give with a failed model call's message each cause its error carries.
+
+   A refused, a closed and a dropped connection read alike today
+   (``EVD_MODEL_FAILURE_WITHOUT_ITS_CAUSE``), so the failure on issue 41
+   cannot be told from any of them.
+
+   Lost: the top message alone, as today.
+
+.. dec:: A failed try of a request is reported, not recorded
+   :id: DEC_MODEL_FAILED_TRY_REPORTED
+   :dec_status: proposed
+   :decided_on: 2026-12-18
+   :decided_in: PR_143
+   :statement: Agconflo shall report each failed try of a request to a model on its standard error with its cause and the wait before the next, and keep no failed try in the run's record.
+
+   The record holds what a run was answered, and a try that got no answer
+   holds nothing to answer from on a resume; ``run.sh`` keeps each stage's
+   standard error in the run folder.
+
+   Lost: an event of its own in the record, which changes the record's
+   version and gives a resume an entry to skip.
