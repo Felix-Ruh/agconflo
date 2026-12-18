@@ -118,6 +118,27 @@ compacted, speaking with the maintainer, and its shell.
    minutes until the run ended, which this rule allows at the maintainer's
    word and at no one else's.
 
+.. rule:: A wake-up is set once, while something the agent started still runs
+   :id: RULE_ONE_WAKE_UP_WHILE_SOMETHING_RUNS
+   :during: ACT_TEST, ACT_WORKFLOW, ACT_COMMIT
+   :derived_from: STKH_SELF_HOSTING
+   :excepts: RULE_NO_BACKGROUND_POLLER
+   :concerns: TOOL_CLAUDE_CODE
+   :ears_pattern: event
+   :audience: chat
+   :authority: do
+   :checked: review
+   :statement: When it ends a turn while something it started still runs, An agent working in a chat shall set one wake-up that fires once, to keep its cache warm.
+
+   The maintainer's words of 2026-12-18, replacing the recurring watch of
+   45 minutes asked for the day before: "delete that watch, and only set
+   yourself a watch one time if something is still running and you end your
+   turn. then set it again manually if it wakes you. then it's always just
+   running when there is actually a reason to keep the cache warm". Woken
+   while the thing still runs, the agent ends its turn again and so sets
+   the next; nothing recurring is set, and nothing is set while nothing
+   runs.
+
 .. rule:: A long command's cost is weighed first
    :id: RULE_WEIGH_A_LONG_COMMAND
    :during: ACT_TEST, ACT_GATHER, ACT_WORKFLOW
