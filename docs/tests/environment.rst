@@ -898,3 +898,18 @@ image each step was asked in. No case reaches the network or a provider.
 
    Catches: a setting or ``when`` lost; the names kept twice or out of
    order.
+
+.. test_case:: A step's command reads the settings it is given, and another step of its container none
+   :id: TEST_SANDBOX_SETTINGS_HANDED_WHERE_NAMED
+   :verifies: CREQ_SANDBOX_HANDS_NAMED_SETTINGS
+   :test_kind: error_path
+   :coverage: full
+
+   With Docker: a step given ``graph``, a command over two lines holding
+   both quotes, and ``t`` and ``c``, prints ``t`` and ``c`` as given and
+   runs ``sh -c "$graph" graph "$1"`` with an argument holding quotes and
+   ``$e`` kept as data. A later step of the same container, given none,
+   finds none of the three set.
+
+   Catches: a setting left in the container; a setting overwritten by the
+   step's wrapper; a text or an argument read as other shell.

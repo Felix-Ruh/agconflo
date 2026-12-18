@@ -968,3 +968,23 @@ end are ``ARCH_TOOL_SECRETS``' and ``ARCH_TOOL_NETWORK_ASKED``'.
      variable.
    - **``when`` lost**, and a tool offered on a project that cannot serve
      it.
+
+.. comp_req:: A step's command is handed each setting its tool names as a variable of that name
+   :id: CREQ_SANDBOX_HANDS_NAMED_SETTINGS
+   :derived_from: FEAT_TOOL_SETTINGS
+   :allocated_to: COMP_SANDBOX
+   :ears_pattern: event
+   :statement: When a step is performed, Sandbox shall hand its command each setting its environment names as a variable of the setting's name holding its text, and no other setting.
+
+   ``DEC_SETTING_AS_AN_ENVIRONMENT_VARIABLE``: each is ``-e name=text`` on
+   the step's ``docker exec``, so another step of the same container sees
+   only its own. The step's wrapper names its own variables in capitals,
+   which no setting's name holds, so none is overwritten before the command
+   runs.
+
+   Failure modes:
+
+   - **A setting left in the container for its later steps**, and a tool
+     reading what it never named.
+   - **A setting overwritten by the wrapper**, such as ``t`` by its time
+     limit.

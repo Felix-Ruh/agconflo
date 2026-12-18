@@ -4089,6 +4089,15 @@
           "title": "agconflo-runner sandbox::secret_mounted_where_named",
           "type": "test_run"
         },
+        "RUN_SANDBOX_SETTINGS_HANDED_WHERE_NAMED": {
+          "executes": [
+            "TEST_SANDBOX_SETTINGS_HANDED_WHERE_NAMED"
+          ],
+          "id": "RUN_SANDBOX_SETTINGS_HANDED_WHERE_NAMED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::settings_handed_where_named",
+          "type": "test_run"
+        },
         "RUN_SANDBOX_STEP_HOME": {
           "executes": [
             "TEST_SANDBOX_STEP_HOME"
