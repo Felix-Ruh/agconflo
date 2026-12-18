@@ -998,8 +998,11 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
 
    **Changed after the approval.** The form of a failure's names, asked again
    once ``EVD_CHECK_NAMES_THE_JOINED_PATH`` showed the reason it was approved
-   for false (``DEC_INVOKED_NAMED_BY_ITS_FILE``); and the third commit built
-   before the second, which waited on that question.
+   for false (``DEC_INVOKED_NAMED_BY_ITS_FILE``); the third commit built
+   before the second, which waited on that question; and
+   Felix-Ruh/agconflo-issues#14 left open, its test found to stall rather
+   than run slow (``EVD_TEXT_KEPT_EXACTLY_STALLS``), which the minute does
+   not cure.
 
    **Scope.** Three defects analysed as one batch.
    Felix-Ruh/agconflo-issues#34: ``Sandbox`` removes its containers with

@@ -529,7 +529,10 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    (``EVD_DOCKER_TESTS_NEAR_THE_LIMIT``). A minute is three times the worst
    seen. The other crates start no container, and their limit stays what
    ``TEST_LINEAGE_DIAMONDS_ARE_LINEAR`` of ``agconflo-core`` relies on to
-   fail a walk that never ends rather than hang.
+   fail a walk that never ends rather than hang. A test that stalls, as
+   ``performer::text_kept_exactly`` did on CI past the minute
+   (``EVD_TEXT_KEPT_EXACTLY_STALLS``), is not the limit's to cure: it stays
+   Felix-Ruh/agconflo-issues#14's.
 
    Lost: 20 s for all, which fails the hook and CI on a busy Docker; a
    minute for all, which lets a hung test of the other crates hold a run

@@ -810,3 +810,22 @@ against.
    ``.config/nextest.toml`` says the slowest test takes under a second; the
    tests starting containers and engines take seconds to tens of seconds,
    by how loaded the machine's Docker is.
+
+.. evd:: A test that takes seconds ran past a minute on CI, stalled
+   :id: EVD_TEXT_KEPT_EXACTLY_STALLS
+   :concerns: TOOL_NEXTEST, TOOL_DOCKER
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :observation: On CI at 93821b5, performer::text_kept_exactly ran past 60 s and was killed, printing nothing, where it had taken 1.1 to 1.9 s on CI and 2.8 to 5.8 s on the development machine under load.
+
+   Felix-Ruh/agconflo-issues#14's test, on the first CI run giving
+   ``agconflo-runner`` a minute (``DEC_CONTAINER_TESTS_GIVEN_A_MINUTE``); the
+   runs before and after it, at ``d06500f`` and ``554178a``, passed. It
+   writes and reads eight texts, each step a ``docker exec -i`` under the
+   wrapper's own ``timeout``, so a command stalled inside the container
+   would have ended; what waits without a bound is the ``docker`` command
+   itself or the making of the container. A run of it killed at 20 s on the
+   development machine that morning left its container running for seven
+   hours (Felix-Ruh/agconflo-issues#50). A stall is not slowness, and no
+   limit cures it; which of the kills in ``EVD_DOCKER_TESTS_NEAR_THE_LIMIT``
+   were stalls is not known.
