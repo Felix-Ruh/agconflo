@@ -169,10 +169,12 @@ were taken over.
    ``.claude/hooks/graph-files.sh``, a PreToolUse hook on Bash and Grep
    (``EVD_CLAUDE_CODE_PRETOOLUSE_REFUSES``), refuses a part of a command
    that runs ``grep``, ``sed``, ``awk``, ``cat``, ``head``, ``tail``, a
-   scripting language or the like on a path in the repository's own
-   ``docs/``, and a Grep searching there, or above it unless its type or
-   glob keeps it to other files or its glob leaves ``docs/`` out, naming the
-   query that answers instead. A path counts by where it
+   scripting language or the like on an ``.rst`` file or a folder in the
+   repository's own ``docs/``, its metamodel's own files left readable
+   (``DEC_GRAPH_FILES_HOOK_GUARDS_RST_ONLY``), and a Grep searching there,
+   or above it unless its type or glob keeps it to other files or its glob
+   leaves ``docs/`` out, naming the query that answers instead. A path
+   counts by where it
    leads: taken from the call's directory and any ``cd`` before it in the
    command, with ``.`` and ``..`` resolved, so a ``docs`` folder elsewhere
    is not refused (``EVD_GRAPH_FILES_HOOK_MATCHED_THE_WORD``) while the

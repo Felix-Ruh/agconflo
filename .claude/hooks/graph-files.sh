@@ -132,6 +132,27 @@ parts() {
         }'
 }
 
+# Whether file name $1 may name a document of the graph or a folder of them: one ending in .rst, one
+# with no ending, or a glob whose ending is not another kind of file's (DEC_GRAPH_FILES_HOOK_GUARDS_RST_ONLY).
+graph_name() {
+    case $1 in *.rst | '') return 0 ;; esac
+    case $1 in *.*) ;; *) return 0 ;; esac
+    case ${1##*.} in *[*?[]*) return 0 ;; esac
+    return 1
+}
+
+# Whether absolute path $1 is a document of the graph or a folder holding them: under docs/, a folder, an
+# .rst file, or a name that may be one; the metamodel's own files are not.
+guarded() {
+    in_docs "$1" || return 1
+    [ -d "$1" ] && return 0
+    if [ -e "$1" ]; then
+        case $1 in *.rst) return 0 ;; esac
+        return 1
+    fi
+    graph_name "${1##*/}"
+}
+
 # guard_word DIR WORD: whether WORD, a path taken from directory DIR, leads into the graph's documents.
 guard_word() {
     g_plain=$(plain "$2")
@@ -139,8 +160,8 @@ guard_word() {
         */docs/*) ;;
         *) in_docs "$1" || return 1 ;;
     esac
-    case $g_plain in '$'*) return 0 ;; esac
-    in_docs "$(resolve "$1" "$2")"
+    case $g_plain in '$'*) graph_name "${g_plain##*/}"; return ;; esac
+    guarded "$(resolve "$1" "$2")"
 }
 
 # Whether absolute folder $1 holds the graph's documents, of this checkout or of the one it is.
@@ -185,7 +206,7 @@ judge_find() {
     [ -n "$f_starts" ] || f_starts=$nl$f_dir
     printf '%s\n' "$f_starts" | while IFS= read -r f_start; do
         [ -n "$f_start" ] || continue
-        if above "$f_start" || in_docs "$f_start"; then echo yes; break; fi
+        if above "$f_start" || guarded "$f_start"; then echo yes; break; fi
     done | grep -q yes
 }
 
@@ -261,7 +282,7 @@ judge() {
     [ -n "$j_folders" ] || j_folders=$nl$j_dir
     printf '%s\n' "$j_folders" | while IFS= read -r j_folder; do
         [ -n "$j_folder" ] || continue
-        if above "$j_folder" || in_docs "$j_folder"; then echo yes; break; fi
+        if above "$j_folder" || guarded "$j_folder"; then echo yes; break; fi
     done | grep -q yes
 }
 
@@ -287,23 +308,23 @@ looks_in_docs() {
     done
 }
 
-# Whether the Grep call on standard input, made in directory $1, searches the graph's documents: there,
-# or from above them unless its type or glob keeps it to other files or its glob leaves them out.
+# Whether the Grep call on standard input, made in directory $1, searches the graph's documents: one of
+# them, or a folder holding or inside them unless its type or glob keeps it to other files or leaves them out.
 greps_docs() {
     call=$(cat)
     path=$(printf '%s' "$call" | jq -r '.tool_input.path // ""')
     glob=$(printf '%s' "$call" | jq -r '.tool_input.glob // ""')
     type=$(printf '%s' "$call" | jq -r '.tool_input.type // ""')
     where=$(resolve "$1" "${path:-.}")
-    if in_docs "$where"; then
-        echo yes
+    if in_docs "$where" && ! [ -d "$where" ]; then
+        guarded "$where" && echo yes
         return
     fi
-    if above "$where"; then
+    if above "$where" || in_docs "$where"; then
         case $type:$glob in rst:* | *:*rst*) echo yes; return ;; esac
         [ -n "$type" ] && return
-        leaves_out glob "$glob" && return
-        case $glob in '' | '*' | '**' | '**/*' | '*.*' | '**/*.*') echo yes ;; esac
+        ! in_docs "$where" && leaves_out glob "$glob" && return
+        case $glob in '' | '*' | '**' | '**/*' | '*.*' | '**/*.*' | '!'*) echo yes ;; esac
     fi
 }
 
@@ -413,6 +434,15 @@ refuse	{"tool_name":"Bash","tool_input":{"command":"find docs -exec cat {} \\;"}
 refuse	{"tool_name":"Grep","tool_input":{"pattern":"x"}}
 refuse	{"tool_name":"Grep","tool_input":{"pattern":"x","glob":"*"}}
 refuse	{"tool_name":"Grep","tool_input":{"pattern":"x","path":"ROOT/.."}}
+refuse	{"tool_name":"Bash","tool_input":{"command":"cat docs/*"}}
+refuse	{"tool_name":"Bash","tool_input":{"command":"cat docs/process"}}
+refuse	{"tool_name":"Bash","tool_input":{"command":"grep -n x docs/process/*.rst"}}
+refuse	{"tool_name":"Bash","tool_input":{"command":"cat docs/*.rs?"}}
+refuse	{"tool_name":"Bash","tool_input":{"command":"cat \"$CLAUDE_PROJECT_DIR\"/docs/process"}}
+refuse	{"tool_name":"Grep","tool_input":{"pattern":"x","path":"docs","glob":"*"}}
+refuse	{"tool_name":"Grep","tool_input":{"pattern":"x","path":"docs","glob":"!docs/**"}}
+refuse	{"tool_name":"Grep","tool_input":{"pattern":"x","path":"docs/index.rst"}}
+refuse	{"tool_name":"Grep","tool_input":{"pattern":"x","glob":"!target/**"}}
 allow	{"tool_name":"Bash","tool_input":{"command":"tools/ubc query cypher --project docs --strict 'MATCH (n) RETURN n.id' | head -5"}}
 allow	{"tool_name":"Bash","tool_input":{"command":"( cd docs && ../tools/ubc check --deny warning 2>&1 | tail -1 )"}}
 allow	{"tool_name":"Bash","tool_input":{"command":"git diff -- docs | grep '^+'"}}
@@ -457,6 +487,15 @@ allow	{"tool_name":"Bash","tool_input":{"command":"git ls-files crates | xargs -
 allow	{"tool_name":"Grep","tool_input":{"pattern":"x","glob":"*.rs"}}
 allow	{"tool_name":"Grep","tool_input":{"pattern":"x","type":"rust"}}
 allow	{"tool_name":"Grep","tool_input":{"pattern":"x","glob":"!docs/**"}}
+allow	{"tool_name":"Bash","tool_input":{"command":"grep -n DEC_ docs/schemas.json"}}
+allow	{"tool_name":"Bash","tool_input":{"command":"python3 -c 'import json' docs/schemas.json"}}
+allow	{"tool_name":"Bash","tool_input":{"command":"cat docs/ubproject.toml docs/test-runs.json"}}
+allow	{"tool_name":"Bash","tool_input":{"command":"grep -n x docs/*.json"}}
+allow	{"tool_name":"Bash","tool_input":{"command":"grep -rn x docs/schemas.json"}}
+allow	{"tool_name":"Bash","tool_input":{"command":"cat \"$CLAUDE_PROJECT_DIR\"/docs/schemas.json"}}
+allow	{"tool_name":"Grep","tool_input":{"pattern":"x","path":"docs/schemas.json"}}
+allow	{"tool_name":"Grep","tool_input":{"pattern":"x","path":"docs","glob":"*.json"}}
+allow	{"tool_name":"Grep","tool_input":{"pattern":"x","path":"docs","type":"json"}}
 CASES
     return "$failures"
 }
