@@ -965,7 +965,7 @@ elsewhere, and none of these changes them.
    :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_133
-   :supported_by: EVD_NEED_NODES_ON_AGCONFLO
+   :supported_by: EVD_NEED_NODES_ON_AGCONFLO, EVD_PLAN_NAMES_REQUIREMENTS_ON_AGCONFLO
    :concerns: WORKFLOW_ISSUE
    :statement: The issue workflow shall change an existing requirement only with the impact analysis and the change record its profile's change procedure asks for.
 

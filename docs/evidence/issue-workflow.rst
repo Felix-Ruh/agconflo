@@ -690,3 +690,32 @@ what the engine refused, and how the model's server can be set for it.
    none of them failing, nor any negative one passing. The planned tests were
    all cases of ordinary text, none an input the function takes apart from
    it.
+
+.. evd:: The plan stage on Agconflo named the requirements its edits change and why
+   :id: EVD_PLAN_NAMES_REQUIREMENTS_ON_AGCONFLO
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
+   :observation: Composed with impact, the plan stage on Agconflo named a component requirement wrong against its parent and a decision changed for neither reason, after 10 graph queries and 6 impact runs; a whole run would stop with status 7.
+
+   The plan stage alone on Strata, from fa34706 composed with all of
+   Agconflo's keys, ``IMPACT`` among them, on the task and the facts of
+   ``EVD_DOCS_NAME_NEEDS_ON_AGCONFLO``, nothing shown by an experiment:
+   1537 s and 188 requests, with 149 reads, 66 searches, 14 graph queries
+   and 8 impact runs; one search aimed at the documents was refused. Its
+   requirements step took 13 requests and 315 s of the model's time, with
+   10 of the queries and 6 of the impact runs, and answered:
+
+   - ``CREQ_RUNNER_COUNTS_RECORDED_SPEND``: ``WRONG``, its clause that the
+     exchanges of invoked runs are not counted being false against its
+     parent ``FEAT_PRICED_CALLS_BOUNDED``, whose budget covers the whole
+     tree;
+   - ``DEC_CEILING_REACHED_FAILS``: ``NEITHER``, the planned edits
+     contradicting its clause that a call cut at its ceiling is not counted
+     again, with no parent it derives from.
+
+   The second ends a whole run with status 7, the maintainer's to decide:
+   the question the issue leaves open, whether a failed call's cost is
+   recorded with the failure. The step counted a decision among the
+   requirements, which the project changes by a decision superseding it,
+   approved by the maintainer as well.
