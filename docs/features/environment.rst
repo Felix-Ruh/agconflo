@@ -439,3 +439,29 @@ last, ``ARCH_TOOL_FOLDER_COPIES``.
    - The runner refuses an instance a tool naming ``when`` performs, and
      drops each call to such a tool whose setting has no text, in the
      workflow and in each it invokes.
+
+.. feat_req:: A script knows which tools its step offers in the run
+   :id: FEAT_SCRIPT_READS_ITS_CALLS
+   :derived_from: STKH_WORKFLOW_FITS_ITS_PROJECT
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a script performs a step, Agconflo shall let it read the names of the node types that step's model may call in that run.
+
+   The parent at the level of a script: a step's prompt names the tools it
+   offers, and the same script offers a graph on one project and none on
+   another (``DEC_SCRIPT_READS_ITS_CALLS``).
+
+   It can be false while the parent holds: a host offering each tool only
+   where its project has it, while the script's prompt names every tool
+   the workflow declares, runs the documents unchanged and tells the model
+   of tools it does not have.
+
+.. feat_arch:: A script's calls are given by the script host from the calls the runner left
+   :id: ARCH_SCRIPT_READS_ITS_CALLS
+   :realises: FEAT_SCRIPT_READS_ITS_CALLS
+   :uses: COMP_SCRIPT_HOST, COMP_RUNNER
+   :statement: Agconflo shall allocate letting a script read its step's calls to the script host and the runner.
+
+   - The runner leaves in each instance's calls the tools the run provides.
+   - The script host gives the script those calls as ``host.calls``, the
+     list it offers the model.

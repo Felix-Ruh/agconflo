@@ -545,3 +545,18 @@ The model roster
    - **The identifier made up.** The result pairs with no call.
    - **The text beside a call dropped.** Anthropic's format carries both, and
      the answer is the text (``CREQ_ROSTER_ANSWER_AS_SENT``).
+
+.. comp_req:: A script reads the node types its step's model may call
+   :id: CREQ_HOST_LISTS_ITS_CALLS
+   :derived_from: FEAT_SCRIPT_READS_ITS_CALLS
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When it runs a script, Script host shall give it host.calls, the names of the node types the activation's model may call, each once and in the order its instance declares them, and none for a call's own activation.
+
+   ``DEC_SCRIPT_READS_ITS_CALLS``: the list is the one the model is offered,
+   so a prompt naming the tools names those the model has.
+
+   Failure modes:
+
+   - **A list other than the offer**, and a prompt naming a tool the model
+     cannot call or leaving out one it can.

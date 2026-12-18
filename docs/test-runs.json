@@ -696,6 +696,15 @@
           "title": "agconflo-lua host::bad_questions_refused",
           "type": "test_run"
         },
+        "RUN_HOST_CALLS_LISTED": {
+          "executes": [
+            "TEST_HOST_CALLS_LISTED"
+          ],
+          "id": "RUN_HOST_CALLS_LISTED",
+          "test_outcome": "passed",
+          "title": "agconflo-lua host::calls_listed",
+          "type": "test_run"
+        },
         "RUN_HOST_CUT_CALL_COUNTED_THEN_FAILED": {
           "executes": [
             "TEST_HOST_CUT_CALL_COUNTED_THEN_FAILED"
