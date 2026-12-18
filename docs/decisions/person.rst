@@ -314,7 +314,7 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
 
 .. dec:: A signal while a run waits for an answer removes its containers and leaves it held
    :id: DEC_SIGNAL_WHILE_ASKING_LETS_THE_RUN_GO
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_149
    :supported_by: EVD_ASKING_RUN_LEFT_ITS_CONTAINERS_ON_A_SIGNAL
@@ -344,9 +344,12 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
    - **Leaving it to the next command**: a run nobody answers keeps its
      containers, and a Docker engine among them, for good.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_149``:
+   "ok, pls implement."
+
 .. dec:: A process that let its run go on a signal ends by that signal
    :id: DEC_ASKING_PROCESS_ENDS_BY_ITS_SIGNAL
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_149
    :supported_by: EVD_BASH_GOES_ON_AFTER_A_HANDLED_INTERRUPT
@@ -374,9 +377,12 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
    - **Nothing on standard error**: the person who pressed Ctrl-C would not
      learn the run is held and how to go on.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_149``:
+   "ok, pls implement."
+
 .. dec:: SIGINT, SIGTERM and SIGHUP stop a run waiting for an answer
    :id: DEC_SIGNALS_THAT_STOP_AN_ASKING_RUN
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_149
    :supported_by: EVD_ASKING_RUN_LEFT_ITS_CONTAINERS_ON_A_SIGNAL
@@ -396,9 +402,12 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
    - **SIGQUIT as well**: Ctrl-\\ stays the way to end the process at once,
      for a removal the container engine never finishes.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_149``:
+   "ok, pls implement."
+
 .. dec:: Signals are caught through signal-hook with their default kept outside the wait
    :id: DEC_SIGNALS_THROUGH_SIGNAL_HOOK
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_149
    :supported_by: EVD_SIGNAL_KEEPS_ITS_DEFAULT_OUTSIDE_THE_WAIT, EVD_INPUT_END_OUTRUNS_THE_SIGNAL, EVD_TOKIO_SIGNAL_HANDLER_STAYS
@@ -427,3 +436,6 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
    - **Reading the answer on the waiting thread**: a read restarts after a
      signal's handler returns, so the thread would wait on until the next
      line.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_149``:
+   "ok, pls implement."
