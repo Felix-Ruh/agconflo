@@ -395,3 +395,48 @@ and how an activation is performed.
      a caller that only left.
    - **The part read taken as the answer.**
    - **Waiting on** an input that has ended.
+
+.. comp_req:: A signal while the run asks lets it go and ends the process by that signal
+   :id: CREQ_COMMAND_LETS_THE_RUN_GO_ON_A_SIGNAL
+   :derived_from: FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: unwanted
+   :statement: If a signal to stop arrives while it waits for an answer on standard input, then Command line shall remove the run's containers, say which step its record awaits on standard error, and end by that signal.
+
+   ``DEC_SIGNAL_WHILE_ASKING_LETS_THE_RUN_GO``,
+   ``DEC_ASKING_PROCESS_ENDS_BY_ITS_SIGNAL``, and
+   ``DEC_SIGNALS_THAT_STOP_AN_ASKING_RUN`` for which signals stop it:
+   SIGINT, SIGTERM and SIGHUP. The run is let go as it is when
+   it stops another way, its containers, an invoked run's among them,
+   removed before its record file is freed; the record awaits the step
+   asked, which ``agconflo answer`` or ``agconflo resume`` goes on from. A
+   signal caught while the answer is read stops the run even when the answer
+   came first, and a second signal during the removal does not cut it
+   short. The line is lost, not the ending, where standard error is gone.
+
+   Failure modes:
+
+   - **The containers left running** until a command on the record runs
+     again, or for good.
+   - **An ordinary exit status**, after which a bash script goes on past
+     the Ctrl-C (``EVD_BASH_GOES_ON_AFTER_A_HANDLED_INTERRUPT``).
+   - **The signal lost to an answer or an input end** that came at the same
+     moment, and the run going on or held with its containers.
+   - **A panic writing the line**, ending with 101.
+
+.. comp_req:: A signal while the run performs a step ends the process at once
+   :id: CREQ_COMMAND_SIGNAL_DURING_A_STEP_AS_BEFORE
+   :derived_from: FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: state
+   :statement: While a run asking on standard input performs a step, Command line shall end at once on SIGINT, SIGTERM or SIGHUP, as it does without --answers-from-stdin.
+
+   ``DEC_SIGNALS_THROUGH_SIGNAL_HOOK``: the signals take their default
+   action wherever the run does not wait for an answer, and without the flag
+   nothing is registered. The containers a step was using are removed by
+   the next command on the record (``DEC_LEFTOVER_CONTAINERS_REMOVED``).
+
+   Failure modes:
+
+   - **The signal swallowed**, and the run going on through its step and
+     the steps after it.

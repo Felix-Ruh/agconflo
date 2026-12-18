@@ -1412,3 +1412,112 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    process it made a background job. **Most likely to grow:** a limit on
    how long a step waits, and a frame a program reads without parsing
    prose. **Estimate:** 4 h.
+
+.. pull_request:: Stop a run asking on standard input cleanly on a signal
+   :id: PR_149
+   :issues: Felix-Ruh/agconflo-issues#55
+
+   **Changed after the approval.** The waiting side is a library module of
+   the command line's crate, ``asking``, rather than part of its binary, so
+   that its unit test is one the test-run importer can name: it refuses a
+   test inside a binary (``DEC_IMPORT_WHOLE_OR_REFUSED``). The end-to-end
+   test of an input ending right after the signal does not force the order
+   ``EVD_INPUT_END_OUTRUNS_THE_SIGNAL`` measured: in the binary the signal
+   reaches the waiting thread first, so the flag read after an answer is
+   held by that unit test, whose revert proof fails it, and not by the
+   end-to-end test, whose does not. The probe's measurement is recorded
+   alone (``EVD_ASKING_RUN_LEAVES_NOTHING_ON_A_SIGNAL``).
+
+   **Scope.** Felix-Ruh/agconflo-issues#55, found reviewing ``PR_148``. A
+   run started, resumed or answered with ``--answers-from-stdin`` and sent
+   SIGINT, SIGTERM or SIGHUP while it waits for an answer removes its
+   containers, leaves its record awaiting the step, and ends by that signal
+   (``DEC_SIGNAL_WHILE_ASKING_LETS_THE_RUN_GO``,
+   ``DEC_ASKING_PROCESS_ENDS_BY_ITS_SIGNAL``,
+   ``DEC_SIGNALS_THAT_STOP_AN_ASKING_RUN``, ``DEC_SIGNALS_THROUGH_SIGNAL_HOOK``).
+   Today all three end it at once with its container and its copy left
+   (``EVD_ASKING_RUN_LEFT_ITS_CONTAINERS_ON_A_SIGNAL``). Out of scope: a
+   signal while a step runs, which ends the process at once as today, its
+   containers cleared by the next command on the record
+   (``DEC_LEFTOVER_CONTAINERS_REMOVED``); standard error's failures
+   elsewhere (Felix-Ruh/agconflo-issues#57); the connection a slow answer
+   leaves idle (Felix-Ruh/agconflo-issues#56). Cuttable: SIGHUP. Also on
+   this branch, as ``RULE_RECORD_AS_IT_HAPPENS`` asks: two rulings of the
+   maintainer's on how an agent in a chat works, given while this was
+   planned (``RULE_START_THROUGH_EVERY_ACTIVITY``,
+   ``RULE_OWN_FINDINGS_FIXED_BEFORE_THE_MERGE``).
+
+   **Requirements.** None changes. Added: two component requirements of the
+   command line, one letting the run go and ending by the signal while it
+   asks, one keeping a signal's default action while a step runs; the
+   usage of ``--answers-from-stdin`` says what Ctrl-C does while it asks.
+
+   **Build order.**
+
+   1. ``agconflo-cli``: the answer read on a thread of its own, the waiting
+      thread taking it from a channel; nothing else changes. Verified by the
+      command line's tests of ``PR_148``, unchanged.
+   2. ``agconflo-cli``: signal-hook pinned in the workspace; with the flag,
+      the three signals registered, a flag storing the signal first, then
+      their default armed outside the wait, then the iterator sending to the
+      same channel; on a signal while asking, the run let go, one line told,
+      the process ended by the signal. The requirements, test cases and
+      usage come with it. Verified by the tests below, each with its revert
+      proof.
+   3. The probe of ``EVD_ASKING_RUN_LEFT_ITS_CONTAINERS_ON_A_SIGNAL`` run
+      again, recorded as evidence: nothing left after each signal.
+
+   **Pitfalls.**
+
+   1. The input's end can reach the waiting thread before the signal does,
+      as a pipeline's writer killed by the same Ctrl-C closes it
+      (``EVD_INPUT_END_OUTRUNS_THE_SIGNAL``): the run would be held with
+      exit 3 and its containers left. The flag stored in the handler is read
+      after every answer and every end of input.
+   2. A signal while a step runs must still end the process at once: a
+      handler without the default kept would swallow it and the run would go
+      on. A test sends SIGTERM during a ``sleep`` step and times the end.
+   3. A signal as the wait ends: the waiting thread disarms the default
+      before it asks and arms it again before it reads the flag, and the
+      handler stores the flag before it reads whether to end, so one of the
+      two always acts. Reasoned, not testable by timing.
+   4. Standard error gone at the signal, with the terminal or with the
+      reader of a pipe killed by the same Ctrl-C: ``eprintln!`` would panic
+      and end with 101 (Felix-Ruh/agconflo-issues#57). The line is written
+      without panicking, and a test closes the reader before the signal.
+   5. A second Ctrl-C during the removal must not cut it short: the default
+      stays disarmed until the process ends by the signal. Ctrl-\\ ends it at
+      once if the container engine hangs.
+   6. Containers of an invoked run awaiting inside the run are kept while it
+      asks (``CREQ_RUNNER_KEEPS_AN_AWAITING_INVOKED_RUN``) and must go too.
+   7. Tests that cannot fail: each is proved by taking its wired-in part out
+      again.
+
+   **Tests.** All drive the binary with Docker, as ``PR_148``'s did.
+   Positive: SIGINT, SIGTERM and SIGHUP each sent while the run asks end the
+   process by that signal, leave no container, network or volume labelled
+   with the record, tell the step and ``agconflo answer`` on standard error,
+   and ``agconflo answer`` then completes the run. Edge: a step asked inside
+   an invoked workflow, whose run's containers go as well; a second SIGINT a
+   tenth of a second after the first. Error paths, each the way the change
+   fails unseen:
+
+   - SIGINT with the input closed right after it ends by the signal, nothing
+     left, where the input's end would hold the run with its containers
+     (pitfall 1);
+   - SIGTERM while a step runs ``sleep 30``, with the flag and without it,
+     ends the process by SIGTERM within seconds (pitfall 2);
+   - SIGINT with standard error's reader gone ends by SIGINT, not 101
+     (pitfall 4).
+
+   Revert proofs: the run not let go before the end; nothing registered;
+   the flag not read after an answer; the default not kept outside the
+   wait; exit 3 in place of the signal.
+
+   **Most likely wrong:** whether ending by the signal is what dsh wants
+   from a SIGTERM it sends; a caller that must tell an interrupted run from
+   a killed one reads the line on standard error. **Cannot be verified
+   here:** SIGHUP from a terminal actually closed, rather than sent by a
+   test; the race of pitfall 3. **Most likely to grow:** the same cleanup
+   for a signal while a step runs, which needs a step the runner can cut
+   short. **Estimate:** 3 h.

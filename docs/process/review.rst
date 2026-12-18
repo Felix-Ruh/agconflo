@@ -77,6 +77,24 @@ its verdict.
 
    A fix regresses. A fix to work already committed is a commit of its own.
 
+.. rule:: The change's own defects are fixed before its merge
+   :id: RULE_OWN_FINDINGS_FIXED_BEFORE_THE_MERGE
+   :during: ACT_REVIEW, ACT_COMMIT
+   :derived_from: STKH_SELF_HOSTING
+   :refines: RULE_REVIEW_THE_FIXES
+   :ears_pattern: ubiquitous
+   :audience: chat
+   :authority: never
+   :checked: review
+   :statement: An agent working in a chat shall merge no pull request while a defect of the change's own that a review confirmed is unfixed on its branch.
+
+   The maintainer, on 2026-12-18: "and of course fix the errors you find
+   before merging from now on." PR #148 was merged before its review by
+   hypotheses of every kind, and the defect of its own that review then
+   confirmed was filed for later (Felix-Ruh/agconflo-issues#55). A defect
+   the code had before the change is filed, not fixed, unless the task asks
+   for it.
+
 .. rule:: The review's split is reported honestly
    :id: RULE_REPORT_THE_REVIEW
    :during: ACT_REVIEW, ACT_REPORT

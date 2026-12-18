@@ -9,9 +9,9 @@ redesign of the run, and ``DEC_RUN_ENDS_ONE_WAY`` that a run awaiting a person
 is none of its four endings; these are the choices about the caller that makes
 both true.
 
-Six rest on measurements recorded in ``evidence/person`` and beside it. The
+Ten rest on measurements recorded in ``evidence/person`` and beside it. The
 other five are judgements between the alternatives each names. One of the
-eleven is superseded by a later one, and says so.
+fifteen is superseded by a later one, and says so.
 
 What they do not settle is named here. Beyond the command line's own way,
 its standard streams for a run started to be answered there, nothing below
@@ -311,3 +311,131 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
 
    Approved by the maintainer on 2026-12-18 with the plan of ``PR_148``:
    "ok, pls build with your recommendations."
+
+.. dec:: A signal while a run waits for an answer removes its containers and leaves it held
+   :id: DEC_SIGNAL_WHILE_ASKING_LETS_THE_RUN_GO
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_149
+   :supported_by: EVD_ASKING_RUN_LEFT_ITS_CONTAINERS_ON_A_SIGNAL, EVD_ASKING_RUN_LEAVES_NOTHING_ON_A_SIGNAL
+   :statement: Agconflo shall let go a run that a signal to stop finds waiting for an answer on standard input, its containers removed and its record awaiting the step, before the process ends.
+
+   Before ``DEC_PERSON_ANSWERED_FROM_STANDARD_INPUT`` a run held for a
+   person ended its process at once and left nothing running; a run asking
+   waits for as long as the person takes, and a Ctrl-C there left its
+   container and its copy until a command on its record ran again
+   (``EVD_ASKING_RUN_LEFT_ITS_CONTAINERS_ON_A_SIGNAL``). Letting the run go
+   is what the process does when the run stops another way: the sandbox
+   removes the containers, then the record file is freed
+   (``TEST_RUNNER_CONTAINERS_GO_BEFORE_THE_RECORD``). The record holds the run as
+   of its last answer, so ``agconflo answer`` or ``agconflo resume`` goes
+   on from the step asked. A signal while the run performs a step ends the
+   process as before, its containers cleared by the next command on the
+   record (``DEC_LEFTOVER_CONTAINERS_REMOVED``).
+
+   Lost:
+
+   - **Letting the run go on a signal at any point**: a step is a
+     ``docker`` call the runner waits for without yielding
+     (``crates/agconflo-runner/src/sandbox.rs``), so a handler could act
+     only once it returned, and a step cut short would have to be kept from
+     being taken as its tool's result: a change to the runner of its own,
+     for what ``DEC_LEFTOVER_CONTAINERS_REMOVED`` already accepts.
+   - **Leaving it to the next command**: a run nobody answers keeps its
+     containers, and a Docker engine among them, for good.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_149``:
+   "ok, pls implement."
+
+.. dec:: A process that let its run go on a signal ends by that signal
+   :id: DEC_ASKING_PROCESS_ENDS_BY_ITS_SIGNAL
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_149
+   :supported_by: EVD_BASH_GOES_ON_AFTER_A_HANDLED_INTERRUPT
+   :statement: Agconflo shall end a process that let its asking run go on a signal by that same signal, after one line on standard error naming the step and how to answer it.
+
+   A caller learns how a process ended from its status
+   (``DEC_EXIT_STATUS_PER_ENDING``), and a process ended by a signal is how
+   a shell tells an interruption from an ending. A bash script goes on
+   to its next command after a Ctrl-C whose command exited normally, with
+   any status, and stops only when the command ended by the signal
+   (``EVD_BASH_GOES_ON_AFTER_A_HANDLED_INTERRUPT``): so a Ctrl-C stops the
+   script around ``agconflo`` as it did before the run asked. The line
+   names the step and ``agconflo answer``, as the line of a held run does.
+   It is written so that a standard error gone with the terminal or the
+   reader of a pipe loses the line and not the ending
+   (Felix-Ruh/agconflo-issues#57).
+
+   Lost:
+
+   - **Exit 3 with the step on standard output, as a held run**: bash goes
+     on with its script after the Ctrl-C, so a script answering held runs
+     would ask the step again.
+   - **Exit 130 by an ordinary exit**: bash goes on as well; the number
+     reads like a signal's but is not one.
+   - **Nothing on standard error**: the person who pressed Ctrl-C would not
+     learn the run is held and how to go on.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_149``:
+   "ok, pls implement."
+
+.. dec:: SIGINT, SIGTERM and SIGHUP stop a run waiting for an answer
+   :id: DEC_SIGNALS_THAT_STOP_AN_ASKING_RUN
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_149
+   :supported_by: EVD_ASKING_RUN_LEFT_ITS_CONTAINERS_ON_A_SIGNAL
+   :statement: Agconflo shall take SIGINT, SIGTERM and SIGHUP as the signals to stop a run that waits for an answer on standard input.
+
+   SIGINT is a terminal's Ctrl-C; SIGTERM is what ``kill``, a supervisor or
+   a caller such as dsh sends to end a process; SIGHUP is what a process
+   gets when the terminal it asks on is closed. Each left the run's
+   container and copy behind
+   (``EVD_ASKING_RUN_LEFT_ITS_CONTAINERS_ON_A_SIGNAL``).
+
+   Lost:
+
+   - **SIGINT and SIGTERM alone, as Felix-Ruh/agconflo-issues#55 names
+     them**: a terminal closed while the run asks, the likeliest way a
+     person leaves one, would leave its containers.
+   - **SIGQUIT as well**: Ctrl-\\ stays the way to end the process at once,
+     for a removal the container engine never finishes.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_149``:
+   "ok, pls implement."
+
+.. dec:: Signals are caught through signal-hook with their default kept outside the wait
+   :id: DEC_SIGNALS_THROUGH_SIGNAL_HOOK
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_149
+   :supported_by: EVD_SIGNAL_KEEPS_ITS_DEFAULT_OUTSIDE_THE_WAIT, EVD_INPUT_END_OUTRUNS_THE_SIGNAL, EVD_TOKIO_SIGNAL_HANDLER_STAYS
+   :statement: Agconflo shall catch a signal to stop an asking run through signal-hook 0.4.6, registered only with --answers-from-stdin, its default action kept outside the wait and the answer read on a thread of its own.
+
+   signal-hook keeps the default action wherever a flag says so
+   (``flag::register_conditional_default``) and ends the process by the
+   signal when asked (``low_level::emulate_default_handler``), both without
+   ``unsafe``; outside the wait a signal ends the process at once, as
+   before, and inside it the process cleans up first and then ends by the
+   signal (``EVD_SIGNAL_KEEPS_ITS_DEFAULT_OUTSIDE_THE_WAIT``). The answer is
+   read on a thread so that the waiting thread can be woken by either. An
+   input ending at the same moment can arrive first
+   (``EVD_INPUT_END_OUTRUNS_THE_SIGNAL``), so a flag set in the handler
+   itself is read after every answer and every end of input. Without the
+   flag nothing is registered, and a run such as ``run.sh``'s is untouched.
+   Pinned exactly, with ``iterator`` the only feature, the newest release.
+
+   Lost:
+
+   - **tokio's signals**: their handler stays for the process's life with no
+     default kept (``EVD_TOKIO_SIGNAL_HANDLER_STAYS``), so a signal during a
+     tool step would wait for the step and the run would go on through it.
+   - **A handler of agconflo's own over libc**: the workspace forbids
+     ``unsafe`` code.
+   - **Reading the answer on the waiting thread**: a read restarts after a
+     signal's handler returns, so the thread would wait on until the next
+     line.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_149``:
+   "ok, pls implement."

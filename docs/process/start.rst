@@ -24,6 +24,35 @@ starts with names the query that lists them (``DEC_ONE_LINE_ENTRY``).
    from are read only to edit them (``RULE_GRAPH_FILES_READ_ONLY_TO_EDIT``),
    and a hook refuses a search of them.
 
+.. rule:: A task in a chat goes through every activity of the flow
+   :id: RULE_START_THROUGH_EVERY_ACTIVITY
+   :during: ACT_START
+   :derived_from: STKH_SELF_HOSTING
+   :after: RULE_START_FROM_THE_GRAPH
+   :ears_pattern: event
+   :audience: chat
+   :authority: do
+   :checked: review
+   :statement: When it starts a task, An agent working in a chat shall take the task through every activity in the order of their after links, as MATCH (a:activity)-[:after]->(b:activity) RETURN a.id, b.id lists them, however small the task.
+
+   The maintainer, on 2026-12-18, once a review of PR #148 by hypotheses of
+   every kind had run only after its merge: "you also should hold at least
+   to that top level of the flow"; and: "be sure (maybe you already did
+   before compaction) that it's made clear in the entry of the graph, that
+   even chat agents should uphold to the high level flow of the graph. (or
+   maybe som node linked to it, as it's not really relevant to agents in
+   the workflow, which might also read it)". The flow runs from starting,
+   setting up and gathering through planning, writing needs, implementing,
+   testing and reviewing to committing and reporting, and each activity's
+   rules say how
+   (``RULE_START_RULES_OF_THE_ACTIVITY``): a plan's uncertain details
+   settled by experiment, tests of every kind, a review by hypotheses
+   checked by running, the change's own defects fixed before its merge
+   (``RULE_OWN_FINDINGS_FIXED_BEFORE_THE_MERGE``). A workflow's step is one
+   activity and is given that activity's rules alone
+   (``RULE_STEP_GIVEN_THE_RULES_OF_ITS_ACTIVITY``), so this rule is a
+   chat's.
+
 .. rule:: The rules of an activity are asked for by its id
    :id: RULE_START_RULES_OF_THE_ACTIVITY
    :during: ACT_START

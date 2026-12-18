@@ -18,6 +18,7 @@ agconflo-core = { path = "../agconflo-core" }
 agconflo-lua = { path = "../agconflo-lua" }
 agconflo-runner = { path = "../agconflo-runner" }
 clap = { workspace = true }
+signal-hook = { workspace = true }
 tokio = { workspace = true }
 
 [dev-dependencies]

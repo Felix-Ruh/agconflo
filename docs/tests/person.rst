@@ -426,3 +426,95 @@ behaviour supplied by naming a person rather than by a script.
    none of the input read.
 
    Catches: a step the engine could not perform asked of the caller.
+
+.. test_case:: A run asking is let go on SIGINT, SIGTERM and SIGHUP and answered later
+   :id: TEST_COMMAND_ASKING_RUN_LET_GO_ON_A_SIGNAL
+   :verifies: CREQ_COMMAND_LETS_THE_RUN_GO_ON_A_SIGNAL
+   :test_kind: positive
+   :coverage: full
+
+   In containers of the test image, a tool step works in a copy of a folder
+   before a person's step. While the run asks, its container and its copy's
+   volume are there: the control. Each signal, in a run of its own, ends the
+   process by that signal, with nothing on standard output, the line naming
+   the step last on standard error, and no container, network or volume
+   labelled with a record of the test's; ``agconflo answer`` then completes
+   the run from its record.
+
+   Catches: the containers left running; an ordinary exit status.
+
+.. test_case:: A run asking inside an invoked workflow is let go with the invoked run's containers
+   :id: TEST_COMMAND_ASKING_RUN_LET_GO_INSIDE_AN_INVOKED_RUN
+   :verifies: CREQ_COMMAND_LETS_THE_RUN_GO_ON_A_SIGNAL
+   :test_kind: positive
+   :coverage: partial
+
+   The workflow's one tool step and the person's step are inside an
+   invoked workflow, whose run keeps its container while it asks
+   (``CREQ_RUNNER_KEEPS_AN_AWAITING_INVOKED_RUN``). SIGINT ends the process
+   by it, the line naming the step by its path, and nothing is left.
+
+   Catches: the containers left running.
+
+.. test_case:: A signal followed at once by the end of input lets the run go
+   :id: TEST_COMMAND_SIGNAL_WITH_THE_INPUT_ENDING_RIGHT_AFTER
+   :verifies: CREQ_COMMAND_LETS_THE_RUN_GO_ON_A_SIGNAL
+   :test_kind: positive
+   :coverage: partial
+
+   The run's input is the standard output of a shell that sends SIGINT and
+   ends, as a pipeline's writer killed by the same Ctrl-C does. The process
+   ends by SIGINT and nothing is left. Which of the two reaches the waiting
+   thread first is not forced: on this machine the signal does, so the
+   order ``EVD_INPUT_END_OUTRUNS_THE_SIGNAL`` measured is held by
+   ``TEST_ASKING_SIGNAL_BESIDE_AN_ANSWER_STOPS_THE_RUN`` instead.
+
+.. test_case:: A signal caught while an answer comes stops the run
+   :id: TEST_ASKING_SIGNAL_BESIDE_AN_ANSWER_STOPS_THE_RUN
+   :verifies: CREQ_COMMAND_LETS_THE_RUN_GO_ON_A_SIGNAL
+   :test_kind: error_path
+   :coverage: full
+
+   The waiting side alone, no signal registered: a signal's number stored
+   while the answer is read stops the run though the answer came first, and
+   a signal sent before the answer stops it too, each leaving the default
+   action off. The control: with no signal the answer is given, the default
+   action off while it was asked and on again once it came.
+
+   Catches: the signal lost to an answer or an input end.
+
+.. test_case:: A second signal during the removal does not cut it short
+   :id: TEST_COMMAND_SECOND_SIGNAL_DURING_THE_REMOVAL
+   :verifies: CREQ_COMMAND_LETS_THE_RUN_GO_ON_A_SIGNAL
+   :test_kind: error_path
+   :coverage: partial
+
+   Two SIGINTs sent one right after the other while the run asks: the
+   process ends by SIGINT once the line is told, and nothing is left.
+
+   Catches: the containers left running.
+
+.. test_case:: A run asking is let go on a signal when its standard error is gone
+   :id: TEST_COMMAND_SIGNAL_WITH_STANDARD_ERROR_GONE
+   :verifies: CREQ_COMMAND_LETS_THE_RUN_GO_ON_A_SIGNAL
+   :test_kind: error_path
+   :coverage: partial
+
+   The reader of the run's standard error stops once the step is asked, then
+   SIGINT is sent: the process ends by SIGINT, not with 101, and nothing is
+   left.
+
+   Catches: a panic writing the line.
+
+.. test_case:: A signal during a step ends the process at once, asking or not
+   :id: TEST_COMMAND_SIGNAL_DURING_A_STEP_ENDS_AT_ONCE
+   :verifies: CREQ_COMMAND_SIGNAL_DURING_A_STEP_AS_BEFORE
+   :test_kind: error_path
+   :coverage: full
+
+   A tool step runs ``sleep 30``. Once its container is there, SIGTERM ends
+   the process by SIGTERM within ten seconds and tells no line, in a run
+   with the flag and in one without; what it left is removed as a later
+   command on its record would.
+
+   Catches: the signal swallowed.

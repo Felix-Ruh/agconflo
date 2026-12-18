@@ -12,6 +12,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use agconflo_cli::asking::{Given, Waiting};
 use agconflo_core::{Activation, RunEnding};
 use agconflo_lua::{Outcome, ScriptedRefusal};
 use agconflo_runner::{Argument, Finding, Live, Refusal, Sources, Stopped};
@@ -182,16 +183,24 @@ async fn perform(command: Command) -> u8 {
                 Err(message) => return refused(&message),
             };
             if asking.answers_from_stdin {
+                let waiting = match waiting() {
+                    Ok(waiting) => waiting,
+                    Err(status) => return status,
+                };
                 let handed =
                     agconflo_runner::start_live(files.sources(), &files.record, &arguments).await;
-                return asked(handed).await;
+                return asked(handed, &waiting).await;
             }
             agconflo_runner::start(files.sources(), &files.record, &arguments).await
         }
         Command::Resume { files, asking } => {
             if asking.answers_from_stdin {
+                let waiting = match waiting() {
+                    Ok(waiting) => waiting,
+                    Err(status) => return status,
+                };
                 let handed = agconflo_runner::resume_live(files.sources(), &files.record).await;
-                return asked(handed).await;
+                return asked(handed, &waiting).await;
             }
             agconflo_runner::resume(files.sources(), &files.record).await
         }
@@ -221,6 +230,10 @@ async fn perform(command: Command) -> u8 {
                 }
             };
             if asking.answers_from_stdin {
+                let waiting = match waiting() {
+                    Ok(waiting) => waiting,
+                    Err(status) => return status,
+                };
                 let handed = agconflo_runner::answer_live(
                     files.sources(),
                     &files.record,
@@ -229,7 +242,7 @@ async fn perform(command: Command) -> u8 {
                     route.as_deref(),
                 )
                 .await;
-                return asked(handed).await;
+                return asked(handed, &waiting).await;
             }
             agconflo_runner::answer(
                 files.sources(),
@@ -259,17 +272,22 @@ fn refused_run(refusal: &Refusal) -> u8 {
 /// standard error and answered from standard input until it stops another way
 /// or the input ends first; then reported as [`report`] does, and its status.
 // @Each step a person performs asked for and answered from standard input,IMPL_MAIN_ASKED,impl,[CREQ_COMMAND_ANSWERS_FROM_STDIN, CREQ_COMMAND_ASKS_AGAIN_AFTER_A_REFUSAL, CREQ_COMMAND_HOLDS_THE_RUN_WHERE_INPUT_ENDS],[DEC_PERSON_ANSWERED_FROM_STANDARD_INPUT, DEC_UNANSWERED_STEP_HOLDS_THE_RUN, DEC_PERSON_ROUTE_IS_THE_ANSWER]
-async fn asked(handed: Result<(Stopped, Live), Refusal>) -> u8 {
+async fn asked(handed: Result<(Stopped, Live), Refusal>, waiting: &Waiting) -> u8 {
     let (mut stopped, mut live) = match handed {
         Ok(handed) => handed,
         Err(refusal) => return refused_run(&refusal),
     };
-    let mut input = std::io::stdin().lock();
     while let (Outcome::Awaiting(activation), None) = (&stopped.outcome, &stopped.engine) {
         let instance = path_of(&stopped.path, activation);
         let routes = stopped.routes.as_deref();
-        ask(&instance, activation, routes);
-        let answer = match answer_read(&mut input) {
+        let given = match waiting.answer(
+            || ask(&instance, activation, routes),
+            || answer_read(&mut std::io::stdin().lock()),
+        ) {
+            Ok(given) => given,
+            Err(signal) => return let_go(live, &instance, signal),
+        };
+        let answer = match given {
             Given::Answer(answer) => answer,
             Given::Ended { part, why } => {
                 let why =
@@ -334,13 +352,29 @@ fn ask(instance: &str, activation: &Activation, routes: Option<&[String]>) {
     );
 }
 
-/// What standard input gave for one answer.
-enum Given {
-    /// The answer.
-    Answer(String),
-    /// The input ended, or could not be read for the reason given, before the
-    /// line ending the answer; `part` when some of the answer had been read.
-    Ended { part: bool, why: Option<String> },
+/// A [`Waiting`] with each signal that stops an asking run registered, or the
+/// status of the refusal told when one cannot be.
+fn waiting() -> Result<Waiting, u8> {
+    Waiting::registered().map_err(|error| {
+        refused(&format!(
+            "the signals that stop a run asking on standard input cannot be caught: {error}"
+        ))
+    })
+}
+
+/// The run `live` holds let go once `signal` stopped it asking for `instance`,
+/// a line told on standard error and the process ended by `signal`; the
+/// status returned only if that signal cannot end it.
+// @An asking run let go and the process ended by the signal that stopped it,IMPL_MAIN_LET_GO,impl,[CREQ_COMMAND_LETS_THE_RUN_GO_ON_A_SIGNAL],[DEC_SIGNAL_WHILE_ASKING_LETS_THE_RUN_GO, DEC_ASKING_PROCESS_ENDS_BY_ITS_SIGNAL]
+fn let_go(live: Live, instance: &str, signal: i32) -> u8 {
+    drop(live);
+    let name = signal_hook::low_level::signal_name(signal).unwrap_or("a signal");
+    let told = format!(
+        "agconflo: stopped by {name} while asking for {instance}; the run's containers are removed, and it awaits a person for {instance}; answer it with `agconflo answer`\n"
+    );
+    let _ = std::io::stderr().write_all(told.as_bytes());
+    let _ = signal_hook::low_level::emulate_default_handler(signal);
+    AWAITING
 }
 
 /// One answer read from `input`: its lines up to one holding only `.`, each
