@@ -196,7 +196,7 @@ were taken over.
 
 .. dec:: The graph-files hook takes a pattern and an option's value for no path
    :id: DEC_GRAPH_FILES_HOOK_SKIPS_PATTERNS
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_137
    :supported_by: EVD_GRAPH_FILES_HOOK_HOLES_REMEASURED
@@ -217,9 +217,12 @@ were taken over.
    each time; and taking every word after a pattern as a path for every
    tool alike, which reads ``grep -e x docs/a.rst`` wrongly.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_137``: "ok,
+   approved".
+
 .. dec:: The graph-files hook refuses a search from above the graph unless it leaves it out
    :id: DEC_GRAPH_FILES_HOOK_REFUSES_SEARCHES_FROM_ABOVE
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_137
    :supported_by: EVD_GRAPH_FILES_HOOK_HOLES_REMEASURED
@@ -240,9 +243,12 @@ were taken over.
    ``xargs`` judged by its pipe's first command, which names no path in
    ``git diff --name-only``.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_137``: "ok,
+   approved".
+
 .. dec:: The graph-files hook guards the graph's .rst documents and leaves the metamodel's files readable
    :id: DEC_GRAPH_FILES_HOOK_GUARDS_RST_ONLY
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_137
    :supported_by: EVD_GRAPH_FILES_HOOK_HOLES_REMEASURED
@@ -259,3 +265,6 @@ were taken over.
 
    Lost: widening the rule to every file under ``docs/`` and reading the
    metamodel with the Read tool only, which cannot find one rule among many.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_137``: "ok,
+   approved".
