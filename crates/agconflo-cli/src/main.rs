@@ -264,12 +264,11 @@ async fn asked(handed: Result<(Stopped, Live), Refusal>) -> u8 {
         Ok(handed) => handed,
         Err(refusal) => return refused_run(&refusal),
     };
-    let mut input = std::io::stdin().lock();
     while let (Outcome::Awaiting(activation), None) = (&stopped.outcome, &stopped.engine) {
         let instance = path_of(&stopped.path, activation);
         let routes = stopped.routes.as_deref();
         ask(&instance, activation, routes);
-        let answer = match answer_read(&mut input) {
+        let answer = match answer_given() {
             Given::Answer(answer) => answer,
             Given::Ended { part, why } => {
                 let why =
@@ -332,6 +331,19 @@ fn ask(instance: &str, activation: &Activation, routes: Option<&[String]>) {
         "agconflo: the run asks a person for {instance}:\n{}agconflo: answer on standard input{how} ending with a line holding only .\n",
         awaited(instance, activation, routes)
     );
+}
+
+/// One answer read from standard input as [`answer_read`] reads it, on a
+/// thread of its own, the waiting thread taking it from a channel.
+fn answer_given() -> Given {
+    let (sender, given) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = sender.send(answer_read(&mut std::io::stdin().lock()));
+    });
+    given.recv().unwrap_or_else(|_| Given::Ended {
+        part: false,
+        why: Some("the thread reading it ended without it".to_owned()),
+    })
 }
 
 /// What standard input gave for one answer.
