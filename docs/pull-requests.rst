@@ -589,6 +589,78 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    one run of a sampled model. **Cannot be verified here:** a comparison
    with controlled sampling.
 
+.. pull_request:: Let the issue workflow file the defects it finds and does not put right
+   :id: PR_136
+   :issues: Felix-Ruh/agconflo-issues#46
+
+   **Scope.** A run on an issue files each defect it confirms and does not
+   put right as an issue of its own, after searching the tracker for it,
+   and names the issues it filed in its pull request
+   (Felix-Ruh/agconflo-issues#46). A run given a task file files nothing
+   and lists them in its report, as today. Builds on
+   Felix-Ruh/agconflo-issues#45: the tracker and the pull request.
+
+   The maintainer's words of 2026-12-18: "also file that the workflow
+   probably misses logic for filing found issues (which also need to be
+   filed correctly with gathering and validating the issue context, similar
+   to how the EpubTTS issues usually get created by the agent automatically
+   and filed when fining any)".
+
+   **Build order.**
+
+   1. Each confirmed suspicion checked again on a copy of the base, the
+      code before the change: confirmed there too, it is older than the
+      change and is filed, not put right, unless the task asks for it;
+      confirmed only after the change, it is put right as today, and filed
+      when past the cap of five. Verified by the stand-in ``agconflo`` on
+      a tiny project and by the check stage live on run 43's byte-width
+      suspicion, which predates its change.
+   2. For each finding to file: a step naming the words to search the
+      tracker for; the profile's ``TRACKER_SEARCH`` command run on them by
+      ``run.sh`` on the host; a step judging the issues found, answering a
+      number or ``NEW``; then the title and the body in the profile's
+      ``ISSUE_FORM``, from the claim, the experiment's real output and where
+      the run met it. Verified by ``agconflo check`` and the steps live on
+      run 43's sixth confirmed finding.
+   3. Filing, wired in ``run.sh`` with the host's login: the profile's
+      ``FILE_ISSUE`` command, at most three a run; the numbers, new or
+      found, in the report and in the pull request's description. Verified
+      by the stand-in with a stand-in ``gh``.
+   4. ``WORKFLOW_ISSUE``'s text; the whole run of
+      Felix-Ruh/agconflo-issues#45 shows it where it finds anything.
+
+   **Pitfalls.**
+
+   1. A defect filed twice by two runs or an agent: the search comes first,
+      and a match is named, not filed again.
+   2. A suspicion confirmed by an experiment that tests the wrong thing,
+      filed as fact: the issue quotes the experiment's command and output,
+      so a reader can see what was shown.
+   3. The tracker flooded by one run: three at most, the rest in the
+      report.
+   4. A defect older than the change put right inside it, widening the
+      change (run 43's byte widths): the base check tells the two apart.
+   5. The base copy left behind or written to: a worktree of the clone at
+      the base, read-only to the check's copy, removed with the run.
+   6. A model given the tracker's login: searching and filing are wired in
+      ``run.sh`` on the host (``DEC_ISSUE_WORKFLOW_LOGINS_WIRED``); a model
+      only writes the search words and the issue's text.
+
+   **Tests.** Positive: a finding older than the change filed and not put
+   right; one past the cap filed; a match found and named. Error paths:
+
+   - the search finding the same defect: no issue created, the number named;
+   - a refuted suspicion: nothing filed;
+   - a fourth finding: kept in the report only;
+   - filing refused by the tracker: the run goes on, the report says so;
+   - a task-file run: no search, no filing.
+
+   **Most likely wrong:** the local model's judgement that two reports are
+   the same defect. **Cannot be verified here:** a body worth the
+   maintainer's reading before a real run files one. **Most likely to
+   grow:** what else a run files, such as a limit of the workflow it met.
+   **Estimate:** 3 h to build, after Felix-Ruh/agconflo-issues#45.
+
 .. pull_request:: Give the issue workflow nodes that read and change a project's graph only through the graph
    :id: PR_133
    :issues: Felix-Ruh/agconflo-issues#44
