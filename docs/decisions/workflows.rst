@@ -1405,7 +1405,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: A plan names a changed requirement's reason as its last word, in capitals
    :id: DEC_ISSUE_WORKFLOW_REASON_AS_LAST_WORD
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_142
    :supported_by: EVD_WHOLE_RUN_ON_ISSUE_41
@@ -1423,3 +1423,7 @@ elsewhere, and none of these changes them.
    and a step of its own for each requirement asking the reason with the
    ``choice`` form, which needs a loop the plan stage lacks and is the one
    workflow's to settle with the maintainer.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_142``,
+   offered on its own ahead of the plan for Felix-Ruh/agconflo-issues#47:
+   "yea I approve."
