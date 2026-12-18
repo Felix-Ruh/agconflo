@@ -544,7 +544,11 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
      (``DEC_NEED_NODES_GUARD_WHAT_STOOD``).
    - A whole run on an Agconflo issue whose change touches a requirement,
      Felix-Ruh/agconflo-issues#41 unless the maintainer names another. Its
-     gate is the whole commit hook, so the run takes hours.
+     gate is the whole commit hook, so the run takes hours. Moved to
+     Felix-Ruh/agconflo-issues#45 on 2026-12-18: a decision a run records
+     fails the graph check without a pull request to be decided in, and
+     the maintainer ruled that the run opens its own. Asked whether this
+     pull request may be merged without it, the maintainer answered "yes".
 
    **Build order.**
 
@@ -578,7 +582,8 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    decision inserted with its links, an evidence linked - each passing the
    graph check with no document edited as a file. Whole: the run on an
    Agconflo issue, its requirement changed through the nodes with its
-   record, and the project's checks passing on the final state.
+   record, and the project's checks passing on the final state, now with
+   Felix-Ruh/agconflo-issues#45.
 
    **Pitfalls.**
 
