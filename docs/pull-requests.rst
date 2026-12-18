@@ -525,9 +525,12 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Scope.** On a profile naming its graph's documents, ``read``,
    ``search`` and ``list`` refuse them (``DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED``)
    and the edit step changes the graph through three nodes
-   (``DEC_ISSUE_WORKFLOW_NEED_NODES``, ``DEC_NEED_NODES_EDIT_BY_A_SCRIPT``,
+   (``DEC_ISSUE_WORKFLOW_NEED_NODES``, ``DEC_NEED_NODES_EDIT_BY_A_RUST_TOOL``,
    ``DEC_NEED_NODES_ANSWER_WITH_THE_CHECK``).
 
+   - **May be cut:** the same crate applying the edit step's FIND and
+     REPLACE edit too, in place of the Perl in ``lib/edit.lua``, so that the
+     repository holds no Perl; about 1 h more.
    - **Cut unless the maintainer wants it:** the procedure for changing a
      requirement (``scripts/impact.sh``, a change record for each changed
      statement). The plan stage may still plan a change record as a need to
@@ -544,11 +547,16 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
       fixture with a ``docs`` folder, by a plain composition staying the
       repository's byte for byte, and by ``agconflo check`` of every stage,
       plain and composed.
-   2. The need nodes: ``lib/need.pl``, their node types, ``GRAPH_CHECK``,
-      the prompts, ``NONE`` and the check after an edit. Verified by each
-      node run on a copy of Agconflo's ``docs`` with ``ubc check`` after it,
-      and by ``agconflo check``.
-   3. The measurements, as evidence linked from the decisions.
+   2. The crate editing a need's directive, with its tests in the
+      workspace's suite, and ``prepare.sh`` building it into the tool image.
+      Verified by its tests and their revert proofs, and by its binary run
+      in the image on a copy of Agconflo's ``docs`` with ``ubc check``
+      after each change.
+   3. The need nodes: their node types and fixed commands, ``GRAPH_CHECK``,
+      the prompts, ``NONE`` and the check after an edit. Verified by
+      ``agconflo check`` of every stage, plain and composed, and by each
+      node called through a stage.
+   4. The measurements, as evidence linked from the decisions.
 
    **Measured.** Reading: the understanding stage on Agconflo with
    Felix-Ruh/agconflo-issues#41's task again, against the 32 reads of the
@@ -599,9 +607,9 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    - ``GRAPH_FILES`` without ``GRAPH`` ends the run with status 2 before
      anything runs.
 
-   **Most likely wrong:** the Perl script on directive layouts beyond those
-   it is tried on, and whether the local model makes a change of several
-   calls right. **Cannot be verified here:** a whole run on a real Agconflo
-   issue, if it is cut. **Most likely to grow:** the procedure for changing
-   a requirement, cut above. **Estimate:** 3-4 h to build, and about 1 h of
-   stage runs.
+   **Most likely wrong:** the crate's reading of directive layouts beyond
+   those its tests hold, and whether the local model makes a change of
+   several calls right. **Cannot be verified here:** a whole run on a real
+   Agconflo issue, if it is cut. **Most likely to grow:** the procedure for
+   changing a requirement, cut above. **Estimate:** 4-5 h to build, a new
+   crate with its markers and tests among it, and about 1 h of stage runs.

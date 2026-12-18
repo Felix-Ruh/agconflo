@@ -813,26 +813,38 @@ elsewhere, and none of these changes them.
    they stand. The nodes in the check stage's experiment, which works on a
    copy that is thrown away.
 
-.. dec:: The issue workflow's need nodes edit a directive by a script of its own
-   :id: DEC_NEED_NODES_EDIT_BY_A_SCRIPT
+.. dec:: The issue workflow's need nodes edit a directive through a Rust tool of the repository's own
+   :id: DEC_NEED_NODES_EDIT_BY_A_RUST_TOOL
    :dec_status: proposed
    :decided_on: 2026-12-18
    :decided_in: PR_133
    :supported_by: EVD_UBC_WRITES_NO_NEED, EVD_ISSUE_IMAGE_HAS_PERL_NOT_PYTHON
    :concerns: WORKFLOW_ISSUE
-   :statement: The issue workflow's need nodes shall find a need's directive by its id under the profile's graph folder and edit it by a Perl script of the workflow's own.
+   :statement: The issue workflow's need nodes shall find a need's directive by its id under the profile's graph folder and edit it through a Rust tool built from the repository into the workflow's tool image.
 
-   ``lib/need.pl``, which ``compose.sh`` puts into the edit manifest's three
-   fixed commands, the values passed as ``$1`` onwards and never spliced
-   (``DEC_ARGUMENTS_NAMED_IN_ORDER``). It refuses an id it finds no time or
-   twice, a line end in any value but ``content``, an id that already
-   exists for an insert and an ``after`` it cannot find, and leaves the
-   file as it was when it refuses.
+   The maintainer's words of 2026-12-18, on a Perl script proposed here
+   first because the tool image had Perl and no Python: "we could add
+   python, which would probably make sense. again, fit the engine to our
+   needs not work around with the stuff that exists"; told that it collides
+   with ``DEC_NO_PYTHON_IN_THE_REPOSITORY``: "then not", and "I guess that
+   was a requirement from me? but then shouldn't it be in Rust or something
+   else, not randomly perl, which is never used?"
 
-   Lost: ubc, which writes no need (``EVD_UBC_WRITES_NO_NEED``); Python,
-   which the tool image lacks (``EVD_ISSUE_IMAGE_HAS_PERL_NOT_PYTHON``); and
-   a Rust helper, which would have to be built into the image and kept with
-   it.
+   A crate of the workspace, as ``crates/junit-to-needs`` is, whose binary
+   takes ``set``, ``insert`` and ``link`` with their values as arguments,
+   never spliced into a command (``DEC_ARGUMENTS_NAMED_IN_ORDER``), and
+   which ``prepare.sh`` builds into the tool image with the pinned
+   toolchain. It refuses an id it finds no time or twice, a line end in any
+   value but ``content``, an id that already exists for an insert and an
+   ``after`` it cannot find, and leaves the file as it was when it refuses.
+   Its tests run with the workspace's, under the commit hook.
+
+   Lost: a Perl script put into the manifest's commands, a parser of
+   directives tested only by probes, in a language the repository uses
+   once, for ``lib/edit.lua``'s apply; Python, which the repository holds
+   none of (``DEC_NO_PYTHON_IN_THE_REPOSITORY``) and the tool image lacks
+   (``EVD_ISSUE_IMAGE_HAS_PERL_NOT_PYTHON``); and ubc, which writes no need
+   (``EVD_UBC_WRITES_NO_NEED``).
 
 .. dec:: A need node answers with its diff and the graph's check
    :id: DEC_NEED_NODES_ANSWER_WITH_THE_CHECK
