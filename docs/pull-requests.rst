@@ -528,17 +528,18 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    (``DEC_ISSUE_WORKFLOW_NEED_NODES``, ``DEC_NEED_NODES_EDIT_BY_A_RUST_TOOL``,
    ``DEC_NEED_NODES_ANSWER_WITH_THE_CHECK``).
 
-   - **May be cut:** the same crate applying the edit step's FIND and
-     REPLACE edit too, in place of the Perl in ``lib/edit.lua``, so that the
-     repository holds no Perl; about 1 h more.
-   - **Cut unless the maintainer wants it:** the procedure for changing a
-     requirement (``scripts/impact.sh``, a change record for each changed
-     statement). The plan stage may still plan a change record as a need to
-     insert, but no node runs ``impact.sh``; a follow-up issue.
-   - **May be cut:** a whole run on an Agconflo issue. Its gate is the whole
-     commit hook, so each check takes minutes and the run hours; two stage
-     runs measure the change instead, and the rewrite's live run can do the
-     whole one.
+   The maintainer approved the plan on 2026-12-18 and put in all three
+   parts offered to be cut: "yes, I approve and put all of them in".
+
+   - The same crate applies the edit step's FIND and REPLACE edit too, in
+     place of the Perl in ``lib/edit.lua``
+     (``DEC_FILE_EDIT_APPLIED_BY_THE_RUST_TOOL``).
+   - The workflow follows the procedure for changing a requirement
+     (``DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE``, proposed: its design is new
+     and waits for approval).
+   - A whole run on an Agconflo issue whose change touches a requirement,
+     Felix-Ruh/agconflo-issues#41 unless the maintainer names another. Its
+     gate is the whole commit hook, so the run takes hours.
 
    **Build order.**
 
@@ -547,23 +548,31 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
       fixture with a ``docs`` folder, by a plain composition staying the
       repository's byte for byte, and by ``agconflo check`` of every stage,
       plain and composed.
-   2. The crate editing a need's directive, with its tests in the
-      workspace's suite, and ``prepare.sh`` building it into the tool image.
-      Verified by its tests and their revert proofs, and by its binary run
-      in the image on a copy of Agconflo's ``docs`` with ``ubc check``
-      after each change.
+   2. The crate editing a need's directive and applying a file edit, with
+      its tests in the workspace's suite, and ``prepare.sh`` building it
+      into the tool image; ``lib/edit.lua`` applies through it. Verified by
+      its tests and their revert proofs, by its binary run in the image on a
+      copy of Agconflo's ``docs`` with ``ubc check`` after each change, and
+      by a fixture run's edits applied as before.
    3. The need nodes: their node types and fixed commands, ``GRAPH_CHECK``,
       the prompts, ``NONE`` and the check after an edit. Verified by
       ``agconflo check`` of every stage, plain and composed, and by each
       node called through a stage.
-   4. The measurements, as evidence linked from the decisions.
+   4. The change procedure, once approved: ``IMPACT`` and its node, the
+      plan's question and its status, the planned record edits, and
+      ``change-records.sh`` in Agconflo's ``GRAPH_CHECK``. Verified by
+      ``agconflo check`` and by the plan stage on a task changing a
+      requirement.
+   5. The measurements, as evidence linked from the decisions.
 
    **Measured.** Reading: the understanding stage on Agconflo with
    Felix-Ruh/agconflo-issues#41's task again, against the 32 reads of the
    documents and 8 queries of ``EVD_GRAPH_NODE_ON_AGCONFLO``. Changing: the
    edit stage alone on Agconflo with three changes - a statement reworded, a
    decision inserted with its links, an evidence linked - each passing the
-   graph check with no document edited as a file.
+   graph check with no document edited as a file. Whole: the run on an
+   Agconflo issue, its requirement changed through the nodes with its
+   record, and the project's checks passing on the final state.
 
    **Pitfalls.**
 
@@ -609,7 +618,9 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
 
    **Most likely wrong:** the crate's reading of directive layouts beyond
    those its tests hold, and whether the local model makes a change of
-   several calls right. **Cannot be verified here:** a whole run on a real
-   Agconflo issue, if it is cut. **Most likely to grow:** the procedure for
-   changing a requirement, cut above. **Estimate:** 4-5 h to build, a new
-   crate with its markers and tests among it, and about 1 h of stage runs.
+   several calls right. **Cannot be verified here:** that a small model
+   gives each row of an impact analysis a verdict worth reading.
+   **Most likely to grow:** the procedure for changing a requirement.
+   **Estimate:** 6-7 h to build, a new crate with its markers and tests
+   among it, about 1 h of stage runs, and the whole run on Agconflo, hours
+   of waiting.
