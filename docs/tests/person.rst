@@ -332,7 +332,8 @@ behaviour supplied by naming a person rather than by a script.
    saying how the answer ends and shown as an awaited step is, and both are
    answered; the result alone is on standard output. The second answer
    holds a line ending in CRLF, a line ``..`` arriving as ``.``, ``...x`` as
-   ``..x`` and ``.y`` as ``y``, and ends at a dot line ending in CRLF.
+   ``..x`` and ``.y`` as ``y``, and ends at a dot line ending in CRLF. In
+   another run, a dot the input ends right after ends the last answer.
 
    Catches: the question on standard output; a leading dot kept; the line
    ending changed; a dot line ending in a carriage return read as text.

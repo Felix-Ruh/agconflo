@@ -1876,6 +1876,10 @@ fn answers_from_stdin() {
         "{err}"
     );
     assert_eq!(err.matches(ANSWER_ENDS).count(), 2, "{err}");
+
+    // A dot the input ends right after ends the last answer too.
+    let (status, out, err) = scratch.fed(&asking_run("ended.toml"), "one\n.\ntwo\n.");
+    assert_eq!((status, out.as_str()), (0, "two\n+c"), "{err}");
 }
 
 #[test]
