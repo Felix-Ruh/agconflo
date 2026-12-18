@@ -1214,7 +1214,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: The issue workflow pushes, opens its pull request and files issues as its own account
    :id: DEC_ISSUE_WORKFLOW_ACTS_AS_ITS_ACCOUNT
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_135
    :concerns: WORKFLOW_ISSUE, TOOL_GH
@@ -1230,20 +1230,25 @@ elsewhere, and none of these changes them.
    the account, under which the pull request is the maintainer's own and
    two identities act for one run.
 
+   Approved by the maintainer on 2026-12-18: "also yet to both".
+
 .. dec:: The workflow's account's key and token are kept outside the repository
    :id: DEC_WORKFLOW_ACCOUNT_KEPT_OUTSIDE_THE_REPOSITORY
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_135
    :concerns: WORKFLOW_ISSUE, TOOL_GIT, TOOL_GH
    :statement: The issue workflow shall read its account's signing key and token from a folder outside the repository that its profile names.
 
    ``~/.config/agconflo-workflow`` on the maintainer's machine, readable by
-   the maintainer alone, holds the SSH key that signs and pushes and the
-   token ``gh`` acts with; the profile names the folder and the account's
-   name and address. ``run.sh`` hands them to ``git`` and ``gh`` in wired
-   steps only (``DEC_ISSUE_WORKFLOW_LOGINS_WIRED``).
+   the maintainer alone, holds the account's key: since the maintainer
+   wanted no ordinary account, the private key of a GitHub App,
+   ``agconflo-workflow``, from which ``run.sh`` makes its short-lived
+   tokens. The profile names the folder and the app's ids. ``run.sh`` uses
+   them in wired steps only (``DEC_ISSUE_WORKFLOW_LOGINS_WIRED``).
 
    Lost: keeping them in the repository, which would publish them
    (``RULE_NO_SECRET_COMMITTED``); and the maintainer's own SSH agent and
    ``gh`` login, which act as the maintainer.
+
+   Approved by the maintainer on 2026-12-18: "also yet to both".
