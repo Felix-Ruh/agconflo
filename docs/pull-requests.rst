@@ -707,7 +707,7 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    among it, about 1 h of stage runs, and the whole run on Agconflo, hours
    of waiting.
 
-.. pull_request:: The issue workflow's work on issue 9999
+.. pull_request:: Fix it
    :id: PR_141
    :issues: Felix-Ruh/agconflo-issues#9999
 
