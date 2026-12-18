@@ -988,3 +988,70 @@ end are ``ARCH_TOOL_SECRETS``' and ``ARCH_TOOL_NETWORK_ASKED``'.
      reading what it never named.
    - **A setting overwritten by the wrapper**, such as ``t`` by its time
      limit.
+
+.. comp_req:: A tool's step is handed the settings its tool names with the texts the grants give
+   :id: CREQ_RUNNER_HANDS_THE_TOOL_ITS_SETTINGS
+   :derived_from: FEAT_TOOL_SETTINGS
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When the runner has a tool's step performed, Runner shall hand the sandbox each setting that tool names with the text the grants give it, and no other setting.
+
+   ``DEC_TOOL_SETTINGS_IN_THE_GRANTS``.
+
+   Failure modes:
+
+   - **Every setting handed to every tool**, and a command reading values
+     it never named.
+   - **A named setting dropped**, and its command running with an empty
+     variable.
+
+.. comp_req:: A setting a tool names that the grants do not give refuses the run
+   :id: CREQ_RUNNER_REFUSES_SETTING_NOT_GIVEN
+   :derived_from: FEAT_TOOL_SETTINGS
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If a tool a run's manifests name names a setting under settings or when that its grants do not give, then Runner shall refuse the run before any node runs and report it when checked, naming the tool and the setting.
+
+   ``DEC_TOOL_SETTINGS_IN_THE_GRANTS``: a project without what the setting
+   holds gives it as ``""``, so a misspelt name is refused rather than run
+   with an empty variable.
+
+   Failure modes:
+
+   - **A misspelt setting run as an empty one**, and a tool offered on
+     every project or a command running nothing.
+
+.. comp_req:: An instance performed by a tool offered only where its setting is set refuses the run
+   :id: CREQ_RUNNER_REFUSES_WHEN_PERFORMED
+   :derived_from: FEAT_TOOL_OFFERED_WHERE_SET
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If an instance of any workflow a run performs is of the node type of a tool naming a setting under when, then Runner shall refuse the run before any node runs and report it when checked, whatever the setting holds.
+
+   ``DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET``: such a tool may only be
+   called, so the runs with and without it run the same instances; refused
+   even where the setting is set, a workflow checked on one project does
+   not break on another.
+
+   Failure modes:
+
+   - **A run without the setting stopping at that instance**, after a run
+     with it passed its check.
+
+.. comp_req:: A call to a tool whose setting has no text is dropped from every workflow of the run
+   :id: CREQ_RUNNER_DROPS_UNPROVIDED_CALLS
+   :derived_from: FEAT_TOOL_OFFERED_WHERE_SET
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When a run is started or resumed or answered, Runner shall drop from the calls of every instance of the workflow and of each it invokes each tool naming a setting under when that the grants give no text.
+
+   ``DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET``: the model is sent the
+   calls that are left, and a script reads them
+   (``DEC_SCRIPT_READS_ITS_CALLS``).
+
+   Failure modes:
+
+   - **The tool still offered**, and a model calling a graph the project
+     does not have.
+   - **The drop made in the run's own workflow alone**, and an invoked
+     workflow's step offering it.

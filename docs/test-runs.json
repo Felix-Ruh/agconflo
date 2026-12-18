@@ -2559,6 +2559,15 @@
           "title": "agconflo-runner runner::docker_not_ready_refused",
           "type": "test_run"
         },
+        "RUN_RUNNER_DROPS_UNPROVIDED_CALLS_IN_INVOKED_WORKFLOWS": {
+          "executes": [
+            "TEST_RUNNER_DROPS_UNPROVIDED_CALLS_IN_INVOKED_WORKFLOWS"
+          ],
+          "id": "RUN_RUNNER_DROPS_UNPROVIDED_CALLS_IN_INVOKED_WORKFLOWS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::drops_unprovided_calls_in_invoked_workflows",
+          "type": "test_run"
+        },
         "RUN_RUNNER_EACH_PART_INVOKED_APART": {
           "executes": [
             "TEST_RUNNER_EACH_PART_INVOKED_APART"
@@ -2638,6 +2647,15 @@
           "id": "RUN_RUNNER_HANDS_THE_TOOL_ITS_REACH",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::hands_the_tool_its_reach",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_HANDS_THE_TOOL_ITS_SETTINGS": {
+          "executes": [
+            "TEST_RUNNER_HANDS_THE_TOOL_ITS_SETTINGS"
+          ],
+          "id": "RUN_RUNNER_HANDS_THE_TOOL_ITS_SETTINGS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::hands_the_tool_its_settings",
           "type": "test_run"
         },
         "RUN_RUNNER_HAND_ANSWERED_RUN_HAS_NO_STATUS": {
@@ -2775,6 +2793,15 @@
           "title": "agconflo-runner runner::no_budget_handed_on",
           "type": "test_run"
         },
+        "RUN_RUNNER_OFFERS_A_TOOL_ONLY_WHERE_SET": {
+          "executes": [
+            "TEST_RUNNER_OFFERS_A_TOOL_ONLY_WHERE_SET"
+          ],
+          "id": "RUN_RUNNER_OFFERS_A_TOOL_ONLY_WHERE_SET",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::offers_a_tool_only_where_set",
+          "type": "test_run"
+        },
         "RUN_RUNNER_PERFORMS_INVOKED": {
           "executes": [
             "TEST_RUNNER_PERFORMS_INVOKED"
@@ -2865,6 +2892,15 @@
           "title": "agconflo-runner runner::refuses_called_secret",
           "type": "test_run"
         },
+        "RUN_RUNNER_REFUSES_SETTING_NOT_GIVEN": {
+          "executes": [
+            "TEST_RUNNER_REFUSES_SETTING_NOT_GIVEN"
+          ],
+          "id": "RUN_RUNNER_REFUSES_SETTING_NOT_GIVEN",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::refuses_setting_not_given",
+          "type": "test_run"
+        },
         "RUN_RUNNER_REFUSES_UNGRANTED": {
           "executes": [
             "TEST_RUNNER_REFUSES_UNGRANTED"
@@ -2899,6 +2935,15 @@
           "id": "RUN_RUNNER_REFUSES_UNGRANTED_SECRET",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::refuses_ungranted_secret",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_REFUSES_WHEN_PERFORMED": {
+          "executes": [
+            "TEST_RUNNER_REFUSES_WHEN_PERFORMED"
+          ],
+          "id": "RUN_RUNNER_REFUSES_WHEN_PERFORMED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::refuses_when_performed",
           "type": "test_run"
         },
         "RUN_RUNNER_REFUSES_WITHOUT_GRANTS": {

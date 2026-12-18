@@ -17,7 +17,7 @@ use agconflo_lua::{
     resume_scripted, run_scripted, settle_scripted, supply_scripted,
 };
 
-use crate::grants::{Action, Grants, GrantsFault, View, read_grants};
+use crate::grants::{Action, Grants, GrantsFault, Setting, View, read_grants};
 use crate::keeper::{KeeperRefusal, RecordKeeper, Unkept};
 use crate::model_map::{ModelMap, ModelsFault, read_models};
 use crate::performer::{Container, parameters, perform, perform_fixed};
@@ -214,6 +214,22 @@ pub enum ToolFault {
         /// The container the tool runs in.
         container: String,
     },
+    /// The tool names a setting the grants do not give.
+    SettingNotGiven {
+        /// The tool's node type.
+        node_type: String,
+        /// The setting it names.
+        setting: String,
+    },
+    /// An instance is performed by a tool offered only where a setting is set.
+    WhenPerformed {
+        /// The instance.
+        instance: String,
+        /// The tool's node type.
+        node_type: String,
+        /// The setting the tool is offered with.
+        when: String,
+    },
     /// An image the run's tools run in cannot be used.
     NotReady(NotReady),
     /// A tool of a workflow the run may invoke, and why.
@@ -270,6 +286,18 @@ impl fmt::Display for ToolFault {
             } => write!(
                 f,
                 "the instance {instance} offers its model the tool {node_type}, which runs in the container {container} holding a secret; no model may be offered a tool of that container"
+            ),
+            Self::SettingNotGiven { node_type, setting } => write!(
+                f,
+                "the tool {node_type} names the setting {setting}, which the grants do not give; give it under [settings], as \"\" where the project has none"
+            ),
+            Self::WhenPerformed {
+                instance,
+                node_type,
+                when,
+            } => write!(
+                f,
+                "the instance {instance} is performed by the tool {node_type}, which is offered only where the setting {when} is set and so may only be called"
             ),
             Self::NotReady(why) => why.fmt(f),
             Self::Invoked { manifest, fault } => {
@@ -376,6 +404,7 @@ async fn start_in<C: Container>(
 ) -> Result<Stopped, Refusal> {
     let (projects, models) = read(sources)?;
     let mut prepared = prepared(sources, &projects, record, make, Unreachable::GoesOn)?;
+    let projects = provided(projects, prepared.as_ref());
     let project = projects.root();
     let mut source = IdSource::new();
     let supplied = supplied(project.definition(), arguments, &mut source)?;
@@ -424,6 +453,7 @@ async fn resume_in<C: Container>(
 ) -> Result<Stopped, Refusal> {
     let (projects, models) = read(sources)?;
     let mut prepared = prepared(sources, &projects, record, make, Unreachable::GoesOn)?;
+    let projects = provided(projects, prepared.as_ref());
     let project = projects.root();
     let (keeper, text) = RecordKeeper::resume(record).map_err(Refusal::Record)?;
     counted(&models, &text)?;
@@ -486,6 +516,7 @@ async fn answer_in<C: Container>(
 ) -> Result<Stopped, Refusal> {
     let (projects, models) = read(sources)?;
     let mut prepared = prepared(sources, &projects, record, make, Unreachable::GoesOn)?;
+    let projects = provided(projects, prepared.as_ref());
     let project = projects.root();
     let (keeper, held) = RecordKeeper::resume(record).map_err(Refusal::Record)?;
     counted(&models, &held)?;
@@ -766,6 +797,21 @@ enum Unreachable {
 struct Prepared<C> {
     container: C,
     image: String,
+    settings: Vec<Setting>,
+}
+
+/// `projects` with each call dropped to a tool naming a setting under `when` that the
+/// grants `prepared` came from give no text: all of them, where nothing was prepared.
+// @Calls to tools a run does not provide dropped from every workflow it reaches,IMPL_RUNNER_PROVIDED,impl,[CREQ_RUNNER_DROPS_UNPROVIDED_CALLS],[DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET]
+fn provided<C>(projects: Projects, prepared: Option<&Prepared<C>>) -> Projects {
+    let settings = prepared.map_or(&[][..], |prepared| prepared.settings.as_slice());
+    projects.offering(|tool| {
+        tool.when.as_ref().is_none_or(|when| {
+            settings
+                .iter()
+                .any(|setting| setting.name == *when && !setting.text.is_empty())
+        })
+    })
 }
 
 /// The containers a run's tool steps are performed in, made by `make` from the
@@ -797,6 +843,7 @@ fn prepared<C: Container>(
         Ok(Some(Prepared {
             container,
             image: grants.image().to_owned(),
+            settings: grants.settings().to_vec(),
         }))
     } else {
         Err(Refusal::Ungranted(faults))
@@ -885,6 +932,17 @@ fn ungranted(projects: &Projects, grants: &Grants, container: &impl Container) -
                     }));
                 }
             }
+            // @A setting a tool names given by the grants or refused,IMPL_RUNNER_SETTING_GIVEN,impl,[CREQ_RUNNER_REFUSES_SETTING_NOT_GIVEN],[DEC_TOOL_SETTINGS_IN_THE_GRANTS]
+            let named: std::collections::BTreeSet<&String> =
+                tool.settings.iter().chain(&tool.when).collect();
+            for setting in named {
+                if grants.setting(setting).is_none() {
+                    faults.push(within(ToolFault::SettingNotGiven {
+                        node_type: tool.node_type.clone(),
+                        setting: setting.clone(),
+                    }));
+                }
+            }
             let image = tool.image.as_deref().unwrap_or(grants.image());
             if !grants.allows_image(image) {
                 faults.push(within(ToolFault::ImageNotGranted {
@@ -913,6 +971,16 @@ fn ungranted(projects: &Projects, grants: &Grants, container: &impl Container) -
                         container: tool.container.clone(),
                     }));
                 }
+            }
+            // @A tool offered only where its setting is set performs no instance,IMPL_RUNNER_WHEN_ONLY_CALLED,impl,[CREQ_RUNNER_REFUSES_WHEN_PERFORMED],[DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET]
+            if let Some(tool) = project.tool(&instance.node_type)
+                && let Some(when) = &tool.when
+            {
+                faults.push(within(ToolFault::WhenPerformed {
+                    instance: instance.name.clone(),
+                    node_type: tool.node_type.clone(),
+                    when: when.clone(),
+                }));
             }
         }
     }
@@ -1069,10 +1137,20 @@ impl<'p> Tree<'p> {
                 let activation = activation.clone();
                 let instance = activation.instance().to_owned();
                 if let Some(tool) = project.tool(activation.node_type()) {
-                    let Some(Prepared { container, image }) = prepared.as_deref_mut() else {
+                    let Some(Prepared {
+                        container,
+                        image,
+                        settings,
+                    }) = prepared.as_deref_mut()
+                    else {
                         break Reached::here(level, outcome);
                     };
-                    // @A tool's step handed its secrets and its asking for the network,IMPL_RUNNER_HANDS_REACH,impl,[CREQ_RUNNER_HANDS_THE_TOOL_ITS_REACH],[DEC_TOOL_SECRET_GRANTED_AND_NAMED, DEC_NETWORK_ASKED_BY_THE_TOOL]
+                    // @A tool's step handed its secrets and settings and its asking for the network,IMPL_RUNNER_HANDS_REACH,impl,[CREQ_RUNNER_HANDS_THE_TOOL_ITS_REACH, CREQ_RUNNER_HANDS_THE_TOOL_ITS_SETTINGS],[DEC_TOOL_SECRET_GRANTED_AND_NAMED, DEC_NETWORK_ASKED_BY_THE_TOOL, DEC_SETTING_AS_AN_ENVIRONMENT_VARIABLE]
+                    let given: Vec<Setting> = settings
+                        .iter()
+                        .filter(|setting| tool.settings.contains(&setting.name))
+                        .cloned()
+                        .collect();
                     let environment = Environment::new(
                         &tool.container,
                         tool.image.as_deref().unwrap_or(image.as_str()),
@@ -1080,7 +1158,8 @@ impl<'p> Tree<'p> {
                     )
                     .seeing(&tool.folders)
                     .holding(&tool.secrets)
-                    .online(tool.network);
+                    .online(tool.network)
+                    .given(&given);
                     let performed = match &tool.fixed {
                         Some(fixed) => {
                             perform_fixed(fixed, environment, activation.inputs(), container)
@@ -3828,6 +3907,256 @@ fn hands_the_tool_its_reach() {
         stand_in.reaches(),
         [(Vec::new(), false), (vec!["github".to_owned()], true)]
     );
+}
+
+/// A grants file in `scratch` allowing reads and runs and giving `settings`, the lines of a
+/// `[settings]` table.
+#[cfg(test)]
+fn granting_settings(scratch: &Scratch, name: &str, settings: &str) -> std::path::PathBuf {
+    scratch.write(
+        name,
+        format!("image = \"{IMAGE}\"\nactions = [\"read\", \"run\"]\n\n[settings]\n{settings}"),
+    )
+}
+
+#[cfg(test)]
+#[test]
+fn hands_the_tool_its_settings() {
+    let scratch = Scratch::new("hands_the_tool_its_settings");
+    let grants = granting_settings(&scratch, "grants.toml", "graph = \"g\"\nother = \"o\"\n");
+    let manifest = tooled(
+        &scratch,
+        TOOL_FLOW,
+        &["review"],
+        &[
+            ("fetch", "read"),
+            ("exec", "{ action = \"run\", settings = [\"graph\"] }"),
+        ],
+        "",
+    );
+    let stand_in = echoing();
+    awaiting(runtime().block_on(start_in(
+        Sources {
+            manifest: &manifest,
+            models: None,
+            grants: Some(&grants),
+        },
+        &scratch.path("run.toml"),
+        &brief("x"),
+        |_, _| stand_in.clone(),
+    )));
+    assert_eq!(
+        stand_in.given(),
+        [Vec::new(), vec![("graph".to_owned(), "g".to_owned())]]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn refuses_setting_not_given() {
+    let scratch = Scratch::new("refuses_setting_not_given");
+    let grants = granting_settings(&scratch, "grants.toml", "graph = \"g\"\n");
+    let manifest = tooled(
+        &scratch,
+        TOOL_FLOW,
+        &["review"],
+        &[
+            (
+                "fetch",
+                "{ action = \"read\", settings = [\"graph\", \"graph_files\"] }",
+            ),
+            (
+                "exec",
+                "{ action = \"run\", settings = [\"impact\"], when = \"impact\" }",
+            ),
+        ],
+        "",
+    );
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: Some(&grants),
+    };
+    let expected = [
+        ToolFault::SettingNotGiven {
+            node_type: "fetch".to_owned(),
+            setting: "graph_files".to_owned(),
+        },
+        ToolFault::SettingNotGiven {
+            node_type: "exec".to_owned(),
+            setting: "impact".to_owned(),
+        },
+    ];
+
+    let record = scratch.path("run.toml");
+    match runtime().block_on(start_in(sources, &record, &brief("x"), |_, _| echoing())) {
+        Err(Refusal::Ungranted(faults)) => {
+            assert_eq!(faults[..2], expected);
+            assert_eq!(
+                faults[0].to_string(),
+                "the tool fetch names the setting graph_files, which the grants do not give; give it under [settings], as \"\" where the project has none"
+            );
+        }
+        other => panic!("expected the settings refused, got {other:?}"),
+    }
+    assert!(!record.exists());
+    let findings = check_in(sources, |_, _| echoing());
+    for fault in expected {
+        assert!(
+            findings
+                .iter()
+                .any(|found| matches!(found, Finding::Tool(found) if *found == fault)),
+            "{fault:?} in {findings:?}"
+        );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn refuses_when_performed() {
+    let scratch = Scratch::new("refuses_when_performed");
+    let grants = granting_settings(&scratch, "grants.toml", "graph = \"g\"\n");
+    let manifest = tooled(
+        &scratch,
+        TOOL_FLOW,
+        &["review"],
+        &[
+            ("fetch", "read"),
+            ("exec", "{ action = \"run\", when = \"graph\" }"),
+        ],
+        "",
+    );
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: Some(&grants),
+    };
+    let expected = ToolFault::WhenPerformed {
+        instance: "executed".to_owned(),
+        node_type: "exec".to_owned(),
+        when: "graph".to_owned(),
+    };
+
+    match runtime().block_on(start_in(
+        sources,
+        &scratch.path("run.toml"),
+        &brief("x"),
+        |_, _| echoing(),
+    )) {
+        Err(Refusal::Ungranted(faults)) => {
+            assert_eq!(faults, std::slice::from_ref(&expected));
+            assert_eq!(
+                faults[0].to_string(),
+                "the instance executed is performed by the tool exec, which is offered only where the setting graph is set and so may only be called"
+            );
+        }
+        other => panic!("expected the instance refused, got {other:?}"),
+    }
+    assert!(
+        check_in(sources, |_, _| echoing())
+            .iter()
+            .any(|found| matches!(found, Finding::Tool(found) if *found == expected))
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn offers_a_tool_only_where_set() {
+    let scratch = Scratch::new("offers_a_tool_only_where_set");
+    let flow = "name = \"asking\"\noutput = \"asker\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.asker]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\ncalls = [\"fetch\", \"exec\"]\n";
+    let manifest = tooled(
+        &scratch,
+        flow,
+        &["review"],
+        &[
+            ("fetch", FIXED_FETCH),
+            ("exec", "{ action = \"run\", when = \"graph\" }"),
+        ],
+        "\n[limits]\nmodel_calls = 8\n",
+    );
+    let offered = |settings: &str, run: &str| {
+        let stub = Stub::replying(vec![("done".to_owned(), Vec::new())]);
+        let models = models(&scratch, "models.toml", &stub);
+        let grants = granting_settings(&scratch, "grants.toml", settings);
+        let reached = runtime().block_on(start_in(
+            Sources {
+                manifest: &manifest,
+                models: Some(&models),
+                grants: Some(&grants),
+            },
+            &scratch.path(run),
+            &brief("x"),
+            |_, _| echoing(),
+        ));
+        completed(reached);
+        let sent: serde_json::Value = serde_json::from_str(&stub.bodies()[0]).expect("JSON");
+        sent["tools"]
+            .as_array()
+            .map(|tools| {
+                tools
+                    .iter()
+                    .map(|tool| {
+                        tool["function"]["name"]
+                            .as_str()
+                            .expect("a name")
+                            .to_owned()
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default()
+    };
+
+    assert_eq!(offered("graph = \"g\"\n", "set.toml"), ["fetch", "exec"]);
+    assert_eq!(offered("graph = \"\"\n", "empty.toml"), ["fetch"]);
+}
+
+#[cfg(test)]
+#[test]
+fn drops_unprovided_calls_in_invoked_workflows() {
+    let scratch = Scratch::new("drops_unprovided_calls_in_invoked_workflows");
+    stage(
+        &scratch,
+        "stage",
+        &["add"],
+        20,
+        &[],
+        "\n[tools]\nfetch = \"read\"\nexec = { action = \"run\", when = \"graph\" }\n",
+    );
+    scratch.write("stage/types.toml", format!("{TYPES}{STAGED}{TOOL_TYPES}"));
+    scratch.write(
+        "stage/flow.toml",
+        "name = \"stage\"\noutput = \"s1\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.s1]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\ncalls = [\"fetch\", \"exec\"]\n",
+    );
+    let outer = invoking(&scratch, 20, "");
+    let projects = read_projects(&outer).expect("the projects read");
+    assert_eq!(projects.each().count(), 2);
+    let set = |text: &str| Prepared {
+        container: echoing(),
+        image: IMAGE.to_owned(),
+        settings: vec![Setting {
+            name: "graph".to_owned(),
+            text: text.to_owned(),
+        }],
+    };
+    let calls = |projects: &Projects| {
+        projects
+            .each()
+            .last()
+            .expect("a project")
+            .definition()
+            .instances[1]
+            .calls
+            .clone()
+    };
+    assert_eq!(
+        calls(&provided(projects.clone(), Some(&set("g")))),
+        ["fetch", "exec"]
+    );
+    assert_eq!(
+        calls(&provided(projects.clone(), Some(&set("")))),
+        ["fetch"]
+    );
+    assert_eq!(calls(&provided::<StandIn>(projects, None)), ["fetch"]);
 }
 
 #[cfg(test)]

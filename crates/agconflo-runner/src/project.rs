@@ -208,6 +208,23 @@ impl Projects {
         self.root.parent().unwrap_or(Path::new(""))
     }
 
+    /// The same projects, each instance's calls left without the node types of
+    /// the tools `provided` says a run does not provide.
+    pub fn offering(mut self, provided: impl Fn(&Tool) -> bool) -> Self {
+        for project in self.read.values_mut() {
+            let absent: Vec<String> = project
+                .tools
+                .iter()
+                .filter(|tool| !provided(tool))
+                .map(|tool| tool.node_type.clone())
+                .collect();
+            for instance in &mut project.definition.instances {
+                instance.calls.retain(|call| !absent.contains(call));
+            }
+        }
+        self
+    }
+
     /// Every project: the one read first, then the others in the order of the
     /// files they resolve to.
     pub fn each(&self) -> impl Iterator<Item = &Project> {

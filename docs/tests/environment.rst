@@ -913,3 +913,69 @@ image each step was asked in. No case reaches the network or a provider.
 
    Catches: a setting left in the container; a setting overwritten by the
    step's wrapper; a text or an argument read as other shell.
+
+.. test_case:: A tool's step is handed the settings its tool names and no other
+   :id: TEST_RUNNER_HANDS_THE_TOOL_ITS_SETTINGS
+   :verifies: CREQ_RUNNER_HANDS_THE_TOOL_ITS_SETTINGS
+   :test_kind: positive
+   :coverage: full
+
+   Against the stand-in for the sandbox, under grants giving ``graph`` and
+   ``other``: the read step, naming none, is handed none; the run step,
+   naming ``graph``, is handed ``graph`` with its text and not ``other``.
+
+   Catches: every setting handed to every tool; a named setting dropped.
+
+.. test_case:: A setting a tool names that the grants do not give refuses the run, and a check reports it
+   :id: TEST_RUNNER_REFUSES_SETTING_NOT_GIVEN
+   :verifies: CREQ_RUNNER_REFUSES_SETTING_NOT_GIVEN
+   :test_kind: error_path
+   :coverage: full
+
+   Under grants giving ``graph`` alone: a read tool naming ``graph`` and
+   ``graph_files``, and a run tool naming ``impact`` under ``settings`` and
+   ``when``, refuse a start for ``graph_files`` and for ``impact`` once,
+   naming the tool, before a record file is made; a check reports both.
+
+   Catches: a misspelt setting run as an empty one; a setting named twice
+   reported twice.
+
+.. test_case:: An instance performed by a tool offered only where set refuses the run, its setting set or not
+   :id: TEST_RUNNER_REFUSES_WHEN_PERFORMED
+   :verifies: CREQ_RUNNER_REFUSES_WHEN_PERFORMED
+   :test_kind: error_path
+   :coverage: full
+
+   The chain's ``executed`` instance is of a run tool naming ``when =
+   "graph"``; under grants setting ``graph``, a start is refused naming the
+   instance, the tool and the setting, and a check reports it.
+
+   Catches: an instance a run without the setting could not perform let
+   through because the run checked had it.
+
+.. test_case:: A model is offered a tool only where the grants give its setting a text
+   :id: TEST_RUNNER_OFFERS_A_TOOL_ONLY_WHERE_SET
+   :verifies: CREQ_RUNNER_DROPS_UNPROVIDED_CALLS
+   :test_kind: error_path
+   :coverage: partial
+
+   A step calling ``fetch`` and ``exec``, ``exec`` naming ``when = "graph"``:
+   with ``graph`` set, the stub model is sent both as tools; with ``graph``
+   given ``""``, ``fetch`` alone.
+
+   Catches: a tool offered on a project that cannot serve it; the empty
+   text taken for a set one.
+
+.. test_case:: A call to a tool whose setting has no text is dropped in an invoked workflow too
+   :id: TEST_RUNNER_DROPS_UNPROVIDED_CALLS_IN_INVOKED_WORKFLOWS
+   :verifies: CREQ_RUNNER_DROPS_UNPROVIDED_CALLS
+   :test_kind: error_path
+   :coverage: partial
+
+   A workflow invoking a stage whose step calls ``fetch`` and ``exec``,
+   ``exec`` naming ``when = "graph"``: the stage's step keeps both calls
+   where ``graph`` is set, keeps ``fetch`` alone where it is ``""``, and
+   ``fetch`` alone where no grants were read. Not covered: the drop on
+   resuming and answering, which read the projects the same way.
+
+   Catches: the drop made in the run's own workflow alone.
