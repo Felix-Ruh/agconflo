@@ -1362,6 +1362,15 @@
           "title": "agconflo-lua models::unoffered_window_unmarked",
           "type": "test_run"
         },
+        "RUN_MODELS_UNREACHABLE_DECISIONS_ENDPOINT_NAMES_ITS_CAUSES": {
+          "executes": [
+            "TEST_MODELS_UNREACHABLE_DECISIONS_ENDPOINT_NAMES_ITS_CAUSES"
+          ],
+          "id": "RUN_MODELS_UNREACHABLE_DECISIONS_ENDPOINT_NAMES_ITS_CAUSES",
+          "test_outcome": "passed",
+          "title": "agconflo-lua models::unreachable_decisions_endpoint_names_its_causes",
+          "type": "test_run"
+        },
         "RUN_MODELS_UNREACHABLE_PROVIDER_HAS_NO_STATUS": {
           "executes": [
             "TEST_MODELS_UNREACHABLE_PROVIDER_HAS_NO_STATUS"

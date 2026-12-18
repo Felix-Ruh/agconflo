@@ -632,7 +632,10 @@ impl Roster {
                 None => ModelFailure::Provider {
                     role: role.to_owned(),
                     status: error.status().map(|status| status.as_u16()),
-                    message: error.to_string(),
+                    message: with_causes(
+                        error.to_string(),
+                        transport(&error).and_then(std::error::Error::source),
+                    ),
                 },
             }),
         }
@@ -694,7 +697,12 @@ impl Roster {
             .body(body)
             .send()
             .await
-            .map_err(|error| failed(None, error.to_string()))?;
+            .map_err(|error| {
+                failed(
+                    None,
+                    with_causes(error.to_string(), std::error::Error::source(&error)),
+                )
+            })?;
         let status = response.status();
         let text = response
             .text()
@@ -721,6 +729,36 @@ impl Roster {
             milliseconds,
         })
     }
+}
+
+/// The `reqwest` error a `genai` failure carries, where the call failed in
+/// reaching the provider rather than in what it answered.
+fn transport(error: &genai::Error) -> Option<&reqwest::Error> {
+    match error {
+        genai::Error::WebModelCall {
+            webc_error: genai::webc::Error::Reqwest(cause),
+            ..
+        }
+        | genai::Error::WebAdapterCall {
+            webc_error: genai::webc::Error::Reqwest(cause),
+            ..
+        } => Some(cause),
+        _ => None,
+    }
+}
+
+/// `message`, then each cause from `cause` down, a line of its own.
+// @A failure's causes in its message,IMPL_MODELS_CAUSES,impl,[CREQ_ROSTER_PROVIDER_FAILURE],[DEC_MODEL_FAILURE_GIVES_ITS_CAUSES]
+fn with_causes(
+    mut message: String,
+    mut cause: Option<&(dyn std::error::Error + 'static)>,
+) -> String {
+    while let Some(next) = cause {
+        message.push_str("\nCause: ");
+        message.push_str(&next.to_string());
+        cause = next.source();
+    }
+    message
 }
 
 /// One choice question a decision asks: the context whose rendering is its
@@ -1722,7 +1760,10 @@ fn unreachable_provider_has_no_status() {
         }) => {
             assert_eq!(role, "drafting");
             assert_eq!(status, None, "there was no answer to have a status");
-            assert!(!message.is_empty());
+            assert!(
+                message.contains("\nCause: ") && message.contains("Connection refused"),
+                "the message names what failed below the request: {message}"
+            );
         }
         other => panic!("expected the call to fail, got {other:?}"),
     }
@@ -2492,6 +2533,31 @@ fn decision_refusal_carried() {
                 message: body.to_owned(),
             })
         );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn unreachable_decisions_endpoint_names_its_causes() {
+    let roster = Roster::new(client_for(&nowhere())).map_decisions(
+        "routing",
+        "~stub/decider",
+        &nowhere(),
+        "the-key",
+    );
+    let mut source = IdSource::new();
+    let state = note(&mut source, "note", "state");
+    let verdict = question(&mut source, "verdict", "{}", &["accept", "revise"]);
+    match block(roster.decide("routing", &state, &[verdict])) {
+        Err(ModelFailure::Provider {
+            status: None,
+            message,
+            ..
+        }) => assert!(
+            message.contains("\nCause: ") && message.contains("Connection refused"),
+            "the message names what failed below the request: {message}"
+        ),
+        other => panic!("expected the decision to fail unanswered, got {other:?}"),
     }
 }
 

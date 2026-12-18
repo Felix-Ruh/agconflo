@@ -81,9 +81,24 @@ unless they are set where the script runs (``EVD_LUA_HOOK_PER_THREAD``).
    :coverage: partial
 
    A roster pointed at a port nothing listens on. The call fails carrying the
-   role and a message, and no status.
+   role and a message, and no status; the message gives the causes beneath
+   it, the refused connection among them
+   (``DEC_MODEL_FAILURE_GIVES_ITS_CAUSES``).
 
-   Catches: a provider that could not be reached given a status.
+   Catches: a provider that could not be reached given a status; a refused,
+   a closed and a dropped connection told in the same words.
+
+.. test_case:: A decisions endpoint that cannot be reached names the causes
+   :id: TEST_MODELS_UNREACHABLE_DECISIONS_ENDPOINT_NAMES_ITS_CAUSES
+   :verifies: CREQ_ROSTER_PROVIDER_FAILURE
+   :test_kind: error_path
+   :coverage: partial
+
+   A decision for a role mapped to a decisions model at a port nothing
+   listens on. It fails with no status, its message giving the causes
+   beneath it, the refused connection among them.
+
+   Catches: a decision's failure told without what failed beneath it.
 
 .. test_case:: A model's answer comes back as a context of the type asked for
    :id: TEST_HOST_MODEL_ANSWER_IS_A_CONTEXT
