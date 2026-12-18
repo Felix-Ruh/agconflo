@@ -1133,7 +1133,7 @@ elsewhere, and none of these changes them.
    :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_135
-   :supported_by: EVD_PLAN_TEXT_STANDS_IN_A_NEED
+   :supported_by: EVD_PLAN_TEXT_STANDS_IN_A_NEED, EVD_PLAN_NEED_FAILED_THE_FORMAT_CHECK
    :concerns: WORKFLOW_ISSUE
    :statement: The issue workflow shall write its plan into the need of its pull request where its profile names how.
 
@@ -1141,7 +1141,9 @@ elsewhere, and none of these changes them.
    the pull request as a need with the plan's sheet as a literal block,
    committed and pushed. A lone ``*`` or backtick in the plan breaks
    nothing (``EVD_PLAN_TEXT_STANDS_IN_A_NEED``); the literal block keeps its
-   lines apart.
+   lines apart. Agconflo's command indents the block two spaces with its
+   tabs expanded, as ``ubc format`` writes one, since the formatter cannot
+   run where the command does (``EVD_PLAN_NEED_FAILED_THE_FORMAT_CHECK``).
 
    Lost: the plan in the pull request's description alone, which no query
    reaches, as the maintainer ruled of plans on 2026-12-18.

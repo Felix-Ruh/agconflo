@@ -777,6 +777,45 @@ what the engine refused, and how the model's server can be set for it.
    ``CLEAN`` and the merge went through as 7eba364. ``main``'s required
    signatures hold for every commit of a pull request, a squash merge too.
 
+.. evd:: A whole run on issue 41 opened its pull request and stopped for the maintainer after its plan
+   :id: EVD_WHOLE_RUN_ON_ISSUE_41
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE
+   :observation: run.sh --issue 41 on Agconflo: understanding 360 s, reproduction 1552 s and confirmed, decide CHANGE, draft pull request 138 opened, the plan pushed in its need, then status 7 after 2822 s on reasons written in lower case.
+
+   Started at 13:39 with ``run.sh`` of 25e5e52 on the base 152538c, before
+   the workflow's app was wired: its two commits, 9b25f9b opening the
+   branch and 89d3390 holding the plan in ``PR_138``'s need, are unsigned
+   and were pushed with the maintainer's login, and the pull request is the
+   maintainer's.
+   ``decide`` took 7 s and the plan stage 846 s. The plan named three
+   requirements its edits change, each ending "wrong against its parent",
+   which ``run.sh``'s case-sensitive check read as no reason
+   (Felix-Ruh/agconflo-issues#48); so the run stopped with status 7 and its
+   comment on the draft asked the maintainer. Its plan commit failed the
+   ``docs`` check (``EVD_PLAN_NEED_FAILED_THE_FORMAT_CHECK``). A first run
+   that day ended in its reproduction stage on a dropped model connection
+   (Felix-Ruh/agconflo-issues#47).
+
+.. evd:: The plan's need as the profile wrote it failed the format check
+   :id: EVD_PLAN_NEED_FAILED_THE_FORMAT_CHECK
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE
+   :observation: 89d3390, the plan's commit of the run on issue 41, failed the docs check: ubc format would reformat docs/pull-requests.rst, whose literal block holding the plan was indented four spaces where it writes two.
+
+   On the same base in the tool image, ``PULL_REQUEST_NEED`` with that
+   run's plan left one file to reformat; with the block indented two
+   spaces, ``ubc format --check`` and ``ubc check`` passed, after the
+   retitling call too. A tab in a plan drew ``ubc check``'s warning "At
+   least one tab character in line" and a reformat, both gone with the
+   tabs expanded first. ``ubc format`` cannot run in the command's
+   container instead: with no network it answered "Not determined to be an
+   open source project". ``GRAPH_CHECK``, which the edit stages run,
+   formats the documents before checking them, so only the need's commit
+   was pushed unformatted.
+
 .. evd:: A commit the workflow's app makes through GitHub's API reads verified
    :id: EVD_APP_COMMIT_THROUGH_THE_API_VERIFIED
    :evd_kind: measurement
