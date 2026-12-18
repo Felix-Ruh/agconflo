@@ -171,3 +171,22 @@ and one through a shell script standing in for a process that asks.
    ``one line|and a second|``, then ``answer two|``, then ended. So a
    caller outside any terminal answers a process mid-run with the shell
    alone.
+
+The last was taken the same day, at ``f358e65``, once
+Felix-Ruh/agconflo-issues#54 was built: the first probe above, run again
+from the debug binary with ``--answers-from-stdin``.
+
+.. evd:: A run answered from standard input kept its copy across the person's step
+   :id: EVD_HELD_RUN_KEEPS_ITS_COPY_FROM_STDIN
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :observation: The workflow of EVD_HELD_RUN_LOSES_ITS_COPY, run with --answers-from-stdin and answered through a named pipe by a later shell command, kept one container while it asked, then completed with the copy's mark and left none.
+
+   ``agconflo run ... --answers-from-stdin < answers`` ran in the
+   background, its input a named pipe a shell held open with ``exec 3>
+   answers``. It asked for ``review`` on standard error and waited, one
+   container labelled with its record running. ``printf 'looked at
+   it\n.\n' >&3`` answered it, and the run exited 0 with ``look``'s
+   output, ``exit status 0`` and ``hello``: the text ``write`` had put in
+   its copy. Afterwards no container was labelled with the record, and the
+   project's folder held no ``mark``.

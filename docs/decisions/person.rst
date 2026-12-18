@@ -215,7 +215,7 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
    :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_148
-   :supported_by: EVD_HELD_RUN_LOSES_ITS_COPY, EVD_TOOL_STEP_TAKES_NO_CALLER_INPUT
+   :supported_by: EVD_HELD_RUN_LOSES_ITS_COPY, EVD_TOOL_STEP_TAKES_NO_CALLER_INPUT, EVD_HELD_RUN_KEEPS_ITS_COPY_FROM_STDIN
    :statement: Agconflo shall take the answer to each step a person performs from the process's standard input and go on with the run in the same process, in a run its command line starts, resumes or answers with --answers-from-stdin.
 
    The maintainer, on 2026-12-18: "I'd want to have the option for a tool

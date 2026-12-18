@@ -1301,6 +1301,22 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    :id: PR_148
    :issues: Felix-Ruh/agconflo-issues#54
 
+   **Changed after the approval.** An invoked run's containers are kept
+   while it awaits and released once it ends, where any stop released them
+   before, so that a step inside one answered in place keeps its copies too
+   (``CREQ_RUNNER_KEEPS_AN_AWAITING_INVOKED_RUN``). A run let go removes its
+   containers before it frees its record file, the reverse of ``main``'s
+   order, measured and pinned by a test. The usage came with commit 2, as
+   ``RULE_USAGE_CHANGES_WITH_THE_ENGINE`` asks, as
+   ``USE_COMMAND_ANSWERS_FROM_STDIN``, which ``USE_COMMAND_RUN`` and
+   ``USE_COMMAND_ANSWER`` name, and the probe's measurement is recorded
+   alone (``EVD_HELD_RUN_KEEPS_ITS_COPY_FROM_STDIN``); a commit of its own
+   adds a test that checking the records found missing. Settled while
+   building: an answer keeps each line's ending, its last included; a dot
+   line ending in CRLF, or one the input ends right after, ends it; a
+   router's names lose the blanks around them; and input that is not UTF-8
+   text holds the run as an ended one does.
+
    **Scope.** Felix-Ruh/agconflo-issues#54, planned in one batch with
    Felix-Ruh/agconflo-issues#53 (``PR_147``), both before the issue
    workflow's rewrite into one run (Felix-Ruh/agconflo-issues#4), as the
