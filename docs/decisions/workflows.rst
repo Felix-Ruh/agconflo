@@ -740,3 +740,116 @@ elsewhere, and none of these changes them.
 
    Lost: three tries, the count ``lib/ask.lua`` had, which no decision of
    the issue workflow recorded.
+
+.. dec:: The issue workflow's looking nodes refuse a graph's documents and point to the graph
+   :id: DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED
+   :dec_status: proposed
+   :decided_on: 2026-12-18
+   :decided_in: PR_133
+   :supported_by: EVD_GRAPH_NODE_ON_AGCONFLO, EVD_GRAPH_FOLDER_LEFT_OUT_BY_PATH
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow's looking nodes shall refuse each document of the graph a profile names with a pointer to the graph node.
+
+   With ``graph`` offered on Agconflo, the understanding stage still read
+   the graph's documents as files 32 times (``EVD_GRAPH_NODE_ON_AGCONFLO``).
+   The maintainer's words of 2026-12-18, on having ``read`` refuse them as
+   the chat's hook does: "yes, though that would also mean it needs a
+   seperate edit tool, which just takes a graph node id and a property and
+   a new value to update stuff and one to insert and one for connections"
+   (``DEC_ISSUE_WORKFLOW_NEED_NODES``).
+
+   A profile names the folder holding the documents in ``GRAPH_FILES``
+   (Agconflo's ``docs``). The three commands of every looking manifest
+   carry an empty ``hidden=""``, which ``compose.sh`` fills from it; empty,
+   they do what they do today. ``read`` normalises its path with
+   ``realpath -m`` first, so that ``./docs``, ``src/../docs`` and a symlink
+   into the folder are refused as well, with "docs/x.rst holds the
+   requirements graph: ask graph" and an example query. ``search`` and
+   ``list`` refuse a folder inside it, and for ``.`` leave it out and say so
+   in one line (``EVD_GRAPH_FOLDER_LEFT_OUT_BY_PATH``). ``GRAPH_FILES``
+   without ``GRAPH`` ends a run with status 2 before anything runs: it
+   would leave the model blind to the graph.
+
+   Lost: the engine refusing folders, which would build a workflow's choice
+   into the engine (``RULE_ENGINE_KNOWS_NO_WORKFLOW``); guarded copies of
+   the three commands in a lib file, swapped in for the manifests' lines, two
+   copies of each command to drift apart; and leaving the folder out of
+   ``.`` without a word, after which a model looks for the documents
+   elsewhere.
+
+.. dec:: The issue workflow changes a graph through nodes that set a property, insert a need and link two
+   :id: DEC_ISSUE_WORKFLOW_NEED_NODES
+   :dec_status: proposed
+   :decided_on: 2026-12-18
+   :decided_in: PR_133
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow's edit step shall change the graph a profile names through three nodes, one setting a property of a need, one inserting a need and one linking two needs.
+
+   In the maintainer's words (``DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED``):
+   "a seperate edit tool, which just takes a graph node id and a property
+   and a new value to update stuff and one to insert and one for
+   connections". A step that cannot read the documents cannot copy an
+   edit's FIND lines from them either.
+
+   ``need_set (id, property, value)`` sets ``title``, ``content`` (the body)
+   or an option such as ``statement`` or a link, whose list it replaces,
+   adding an option the need lacks. ``need_insert (after, type, id,
+   title)`` writes a new directive holding only ``:id:`` after the need
+   ``after``, in its document, for the other two to fill. ``need_link (id,
+   link, target)`` adds ``target`` to the link once. They are tools the edit
+   step calls, each changing the clone at once, offered to that step alone
+   and only where the profile sets ``GRAPH_FILES``. There the step may
+   answer ``NONE`` when it made the change through them alone, an edit of a
+   file under the folder is refused when it is applied, and an edit's check
+   is ``BUILD`` and then the profile's graph check
+   (``DEC_NEED_NODES_ANSWER_WITH_THE_CHECK``).
+
+   Lost: a layout of the edit's answer for a graph change, applied by code
+   as a file edit is: a new need would arrive whole in one answer, and a
+   requirement with its links would fail the check of every attempt but the
+   last, since each is checked alone. An insert taking every field: a long
+   value of several parts for a small model to lay out. A document's path
+   in place of ``after``: the model knows needs from ``graph``, not where
+   they stand. The nodes in the check stage's experiment, which works on a
+   copy that is thrown away.
+
+.. dec:: The issue workflow's need nodes edit a directive by a script of its own
+   :id: DEC_NEED_NODES_EDIT_BY_A_SCRIPT
+   :dec_status: proposed
+   :decided_on: 2026-12-18
+   :decided_in: PR_133
+   :supported_by: EVD_UBC_WRITES_NO_NEED, EVD_ISSUE_IMAGE_HAS_PERL_NOT_PYTHON
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow's need nodes shall find a need's directive by its id under the profile's graph folder and edit it by a Perl script of the workflow's own.
+
+   ``lib/need.pl``, which ``compose.sh`` puts into the edit manifest's three
+   fixed commands, the values passed as ``$1`` onwards and never spliced
+   (``DEC_ARGUMENTS_NAMED_IN_ORDER``). It refuses an id it finds no time or
+   twice, a line end in any value but ``content``, an id that already
+   exists for an insert and an ``after`` it cannot find, and leaves the
+   file as it was when it refuses.
+
+   Lost: ubc, which writes no need (``EVD_UBC_WRITES_NO_NEED``); Python,
+   which the tool image lacks (``EVD_ISSUE_IMAGE_HAS_PERL_NOT_PYTHON``); and
+   a Rust helper, which would have to be built into the image and kept with
+   it.
+
+.. dec:: A need node answers with its diff and the graph's check
+   :id: DEC_NEED_NODES_ANSWER_WITH_THE_CHECK
+   :dec_status: proposed
+   :decided_on: 2026-12-18
+   :decided_in: PR_133
+   :supported_by: EVD_GRAPH_CHECKS_TIMED
+   :concerns: WORKFLOW_ISSUE
+   :statement: A need node of the issue workflow shall answer with the diff of the document it changed and the output of the graph check its profile names.
+
+   The profile names the check in ``GRAPH_CHECK``: for Agconflo, the changed
+   document formatted with ``ubc format``, then ``ubc check --deny
+   warning`` and the Cypher gates, under a second together on this machine
+   (``EVD_GRAPH_CHECKS_TIMED``). A change the check fails is kept, since a
+   need just inserted fails it until the other nodes fill it; the model
+   reads the failure in the answer and goes on.
+
+   Lost: rolling back a change its check fails, under which an insert could
+   never stand; and no check, under which a fault shows only at the
+   attempt's check, one step later.

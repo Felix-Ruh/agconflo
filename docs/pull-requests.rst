@@ -517,3 +517,91 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely wrong:** whether ``try`` lowers the attempts at all over
    one run of a sampled model. **Cannot be verified here:** a comparison
    with controlled sampling.
+
+.. pull_request:: Give the issue workflow nodes that read and change a project's graph only through the graph
+   :id: PR_133
+   :issues: Felix-Ruh/agconflo-issues#44
+
+   **Scope.** On a profile naming its graph's documents, ``read``,
+   ``search`` and ``list`` refuse them (``DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED``)
+   and the edit step changes the graph through three nodes
+   (``DEC_ISSUE_WORKFLOW_NEED_NODES``, ``DEC_NEED_NODES_EDIT_BY_A_SCRIPT``,
+   ``DEC_NEED_NODES_ANSWER_WITH_THE_CHECK``).
+
+   - **Cut unless the maintainer wants it:** the procedure for changing a
+     requirement (``scripts/impact.sh``, a change record for each changed
+     statement). The plan stage may still plan a change record as a need to
+     insert, but no node runs ``impact.sh``; a follow-up issue.
+   - **May be cut:** a whole run on an Agconflo issue. Its gate is the whole
+     commit hook, so each check takes minutes and the run hours; two stage
+     runs measure the change instead, and the rewrite's live run can do the
+     whole one.
+
+   **Build order.**
+
+   1. The refusal, with the refusal of a file edit under the folder when it
+      is applied. Verified by the three commands run in the tool image on a
+      fixture with a ``docs`` folder, by a plain composition staying the
+      repository's byte for byte, and by ``agconflo check`` of every stage,
+      plain and composed.
+   2. The need nodes: ``lib/need.pl``, their node types, ``GRAPH_CHECK``,
+      the prompts, ``NONE`` and the check after an edit. Verified by each
+      node run on a copy of Agconflo's ``docs`` with ``ubc check`` after it,
+      and by ``agconflo check``.
+   3. The measurements, as evidence linked from the decisions.
+
+   **Measured.** Reading: the understanding stage on Agconflo with
+   Felix-Ruh/agconflo-issues#41's task again, against the 32 reads of the
+   documents and 8 queries of ``EVD_GRAPH_NODE_ON_AGCONFLO``. Changing: the
+   edit stage alone on Agconflo with three changes - a statement reworded, a
+   decision inserted with its links, an evidence linked - each passing the
+   graph check with no document edited as a file.
+
+   **Pitfalls.**
+
+   1. A path reaching the folder by another spelling - ``./docs``,
+      ``src/../docs``, a symlink - read anyway: normalised before the test
+      (``EVD_GRAPH_FOLDER_LEFT_OUT_BY_PATH``).
+   2. A folder of a like name, ``docsx``, left out with it: the exclusions
+      match the folder alone (measured).
+   3. An insert refused for failing a check it cannot pass yet: reported and
+      kept.
+   4. ubc's cache in the commit: ``docs/.ub_cache/`` is ignored by git.
+   5. ubc not running without its licence, which takes the network
+      (``EVD_UBC_CACHE_DOES_NOT_TRAVEL``): Agconflo's profile grants it, and
+      a profile without it gets the refusal in the node's answer.
+   6. ``ubc format`` changing more than the need: run on the one document,
+      whose diff the answer shows.
+   7. A quote, ``$`` or backtick in a value made shell: values are passed
+      as arguments, never spliced.
+   8. The experiment reading the documents through ``try``: accepted, the
+      one step with a shell, on a copy that is thrown away
+      (``DEC_ISSUE_WORKFLOW_EXPERIMENT_TRIES``).
+   9. A file edit under the folder written blind, now that the step cannot
+      read it: refused when it is applied.
+
+   **Tests.** Positive: each node changes exactly what it names, ``ubc
+   check`` passes once a need is whole, ``read``, ``search`` and ``list`` work
+   as before outside the folder, and a plain composition is unchanged.
+   Error paths, each because a hole in it is the issue again or a broken
+   graph:
+
+   - ``read`` refuses ``docs/x.rst``, ``./docs/x.rst``,
+     ``src/../docs/x.rst`` and a symlink into ``docs``;
+   - ``search`` and ``list`` refuse ``docs`` and leave it out of ``.``, but
+     not ``docsx``;
+   - ``need_set`` refuses an unknown id, an id found twice and a line end in
+     ``statement``, leaving the file byte for byte;
+   - ``need_insert`` refuses an id that exists and an unknown ``after``;
+   - ``need_link`` adds a target already there only once;
+   - a value with quotes, ``$``, backticks and ``'`` arrives byte for byte;
+   - a file edit under ``docs`` is refused when it is applied;
+   - ``GRAPH_FILES`` without ``GRAPH`` ends the run with status 2 before
+     anything runs.
+
+   **Most likely wrong:** the Perl script on directive layouts beyond those
+   it is tried on, and whether the local model makes a change of several
+   calls right. **Cannot be verified here:** a whole run on a real Agconflo
+   issue, if it is cut. **Most likely to grow:** the procedure for changing
+   a requirement, cut above. **Estimate:** 3-4 h to build, and about 1 h of
+   stage runs.

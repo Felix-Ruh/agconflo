@@ -553,3 +553,57 @@ what the engine refused, and how the model's server can be set for it.
 
    This run's review found 20 suspicions where the other found 16. Two runs
    of a sampled model, not a controlled comparison.
+
+.. evd:: ubc writes no need
+   :id: EVD_UBC_WRITES_NO_NEED
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: TOOL_UBC
+   :observation: ubc 0.35.0 writes no need: its Cypher is read-only, none of its subcommands edits a document, and the six tools of its MCP server all read.
+
+   Read from ``ubc --help``, ``ubc query --help``, ``ubc agent --help`` and
+   ``ubc serve --help``, and from the tool list ``ubc serve mcp`` gave over
+   standard input: ``fetch_doc_page``, ``get_graph_schema``,
+   ``query_cypher``, ``resolve_reference``, ``search_docs`` and
+   ``search_references``. ``ubc agent audit`` gives a need's file and line
+   range, which an edit made by other means could start from.
+
+.. evd:: The issue workflow's tool image has Perl and no Python
+   :id: EVD_ISSUE_IMAGE_HAS_PERL_NOT_PYTHON
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE
+   :observation: The issue workflow's tool image has Perl 5.40.1 on its path and neither python3 nor lua.
+
+   Asked with ``command -v python3 perl lua`` and ``perl -v`` in a container
+   of the image ``prepare.sh`` built, the one ``.local`` names for this
+   machine's Docker daemon.
+
+.. evd:: A graph's folder is left out by its normalised path, and its namesakes are not
+   :id: EVD_GRAPH_FOLDER_LEFT_OUT_BY_PATH
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE
+   :observation: In the tool image realpath -m made docs/a.rst of ./docs/a.rst, src/../docs/a.rst and a symlink to it; rg -g '!/docs/**' and git ls-files ':(exclude)docs' left out docs and kept docsx.
+
+   A git repository holding ``docs/a.rst``, ``docs/src.rst``,
+   ``docsx/a.rst``, ``src/x.rs`` and ``link.rst`` linking to
+   ``docs/a.rst``, each holding one word, run in a container of the tool
+   image as the workflow's tools run. ``rg`` searching ``.`` found the word
+   in ``docsx/a.rst`` and ``src/x.rs`` only, the symlink skipped as ``rg``
+   skips one by default; ``git ls-files -co --exclude-standard -- .
+   ':(exclude)docs'`` listed ``docsx/a.rst``, ``link.rst`` and ``src/x.rs``.
+   ``../x`` stayed ``../x``.
+
+.. evd:: Agconflo's graph checks take under a second
+   :id: EVD_GRAPH_CHECKS_TIMED
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: TOOL_UBC
+   :observation: On Agconflo's graph, ubc check --deny warning took 0.04 s, ubc format --check of the whole project 0.34 s and the three Cypher gates 0.29 s.
+
+   Timed with ``/usr/bin/time`` on this machine, ubc's cache warm. In a tool
+   container ubc also fetches its licence over the network
+   (``EVD_UBC_CACHE_DOES_NOT_TRAVEL``). ubc's cache, ``docs/.ub_cache/``,
+   is ignored by git, so a check run in a run's clone adds nothing to its
+   diff.
