@@ -95,6 +95,25 @@ its verdict.
    the code had before the change is filed, not fixed, unless the task asks
    for it.
 
+.. rule:: A review looks for what tests and probes left behind
+   :id: RULE_LOOK_FOR_LEFTOVERS
+   :during: ACT_REVIEW
+   :derived_from: STKH_SELF_HOSTING
+   :refines: RULE_HYPOTHESES_AS_DEFECTS
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: An agent shall look in its review for anything its tests, probes and runs left on the machine's Docker or in temporary folders once they ended, passed or failed.
+
+   PR #149's tests left two volumes each time one of them passed, and a
+   container and a volume each time one failed; its review looked only
+   after the merge and found 55 such objects
+   (Felix-Ruh/agconflo-issues#58). Listing what carries the
+   ``agconflo.record`` label, and the ``/tmp/agconflo-*`` folders, once the
+   tests have run finds them. A test killed at its limit leaves its own
+   (Felix-Ruh/agconflo-issues#50).
+
 .. rule:: The review's split is reported honestly
    :id: RULE_REPORT_THE_REVIEW
    :during: ACT_REVIEW, ACT_REPORT
