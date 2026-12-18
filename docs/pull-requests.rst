@@ -543,14 +543,15 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
 
    **Build order.**
 
-   1. The refusal, with the refusal of a file edit under the folder when it
-      is applied. Verified by the three commands run in the tool image on a
+   1. The refusal by ``read``, ``search`` and ``list``. Verified by the three
+      commands run in the tool image on a
       fixture with a ``docs`` folder, by a plain composition staying the
       repository's byte for byte, and by ``agconflo check`` of every stage,
       plain and composed.
-   2. The crate editing a need's directive and applying a file edit, with
-      its tests in the workspace's suite, and ``prepare.sh`` building it
-      into the tool image; ``lib/edit.lua`` applies through it. Verified by
+   2. The crate editing a need's directive and applying a file edit, which
+      it refuses under the graph's folder, with its tests in the
+      workspace's suite, and ``prepare.sh`` building it into the tool image;
+      ``lib/edit.lua`` applies through it. Verified by
       its tests and their revert proofs, by its binary run in the image on a
       copy of Agconflo's ``docs`` with ``ubc check`` after each change, and
       by a fixture run's edits applied as before.

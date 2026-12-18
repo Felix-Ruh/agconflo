@@ -41,7 +41,7 @@ agconflo=${agconflo:-$here/../../target/debug/agconflo}
 
 # The profile says how this project is built and checked; WORKFLOW_ISSUE names what it sets.
 IMAGE="" BUILD="" GATE="" NOTES="" CACHE="" STEP_SECONDS=600
-NETWORK=false HOSTS="" COPY="" ORIGIN="" ENGINE="" ENGINE_IMAGES="" GRAPH=""
+NETWORK=false HOSTS="" COPY="" ORIGIN="" ENGINE="" ENGINE_IMAGES="" GRAPH="" GRAPH_FILES=""
 profile_dir=$(cd "$(dirname "$profile")" && pwd)
 # shellcheck disable=SC1090
 . "$profile"
@@ -278,9 +278,10 @@ done
 grants=$out/work/grants.toml
 write_grants "$grants"
 
-# The stages as this run runs them, with the profile's graph node (DEC_ISSUE_WORKFLOW_GRAPH_NODE), checked first.
+# The stages as this run runs them, with the profile's graph node (DEC_ISSUE_WORKFLOW_GRAPH_NODE) and its
+# folder refused (DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED), checked first.
 wf=$out/workflow
-sh "$here/compose.sh" "$wf" "$GRAPH" || { echo "run.sh: the stages could not be composed for this profile" >&2; exit 2; }
+sh "$here/compose.sh" "$wf" "$GRAPH" "$GRAPH_FILES" || { echo "run.sh: the stages could not be composed for this profile" >&2; exit 2; }
 for checked in understand run check plan edit suspect message; do
   "$agconflo" check "$wf/stages/$checked/manifest.toml" --grants "$grants" > "$out/out/check-$checked.txt" 2>&1 ||
     { echo "run.sh: the $checked stage would be refused: $(cat "$out/out/check-$checked.txt")" >&2; exit 2; }

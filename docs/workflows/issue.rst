@@ -46,7 +46,9 @@ the local model, its stopgaps, and the flaws its runs have shown.
    A step looking at the project may call ``read``, ``search`` and ``list``,
    commands the stage's manifest fixes, and ``graph`` where the profile
    names a graph (``DEC_ISSUE_WORKFLOW_LOOKING_NODES``,
-   ``DEC_ISSUE_WORKFLOW_GRAPH_NODE``). Only the experiment is offered a
+   ``DEC_ISSUE_WORKFLOW_GRAPH_NODE``); where it names the graph's folder as
+   well, its documents are read through ``graph`` alone. Only the
+   experiment is offered a
    shell, ``try``, on the check's throwaway copy
    (``DEC_ISSUE_WORKFLOW_EXPERIMENT_TRIES``), and its command and the
    checks run as wired steps. Each stage
@@ -89,7 +91,10 @@ the local model, its stopgaps, and the flaws its runs have shown.
    sets ``AGCONFLO_DAEMON_CONFINED=true``, as dsh's does
    (``DEC_ENGINE_CONFINED_AS_GRANTED``); and ``GRAPH``, a command run in
    ``/work`` that answers the Cypher query given as ``$1`` from the
-   project's requirements graph (``DEC_ISSUE_WORKFLOW_GRAPH_NODE``); a
+   project's requirements graph (``DEC_ISSUE_WORKFLOW_GRAPH_NODE``), with
+   ``GRAPH_FILES``, the folder at the project's top holding that graph's
+   documents, which ``read``, ``search`` and ``list`` then refuse and leave
+   out of the whole project (``DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED``); a
    stage that cannot be composed or checked for the profile ends the run
    with status 2 before anything runs. ``--gate`` runs only the checks on
    the untouched clone, exiting 0 or 4, and needs no task.
