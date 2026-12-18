@@ -768,7 +768,7 @@ count() {
   echo "Measured by the workflow run that made this change:"
   echo "- before the change: $(field "$out/out/repro.txt" OBSERVED)"
   echo "- tests added: $(count '|test|done|' "$out/edits.txt")"
-  echo "- review: $(count '' "$out/review.txt" | tr -d ' ') suspicions checked by experiment," \
+  echo "- review: $(count '^[a-z]*|' "$out/review.txt") suspicions checked by experiment," \
     "$(count '^confirmed|' "$out/review.txt") confirmed, $(count '^untested|' "$out/review.txt") could not be tested"
   if [ -s "$out/findings.txt" ]; then
     echo "- defects found besides the task, not put right in this change: $(count '' "$out/findings.txt")"

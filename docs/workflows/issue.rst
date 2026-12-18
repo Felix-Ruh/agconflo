@@ -431,12 +431,14 @@ the local model, its stopgaps, and the flaws its runs have shown.
 
 .. flaw:: The commit message counts lines that are no suspicions
    :id: FLAW_MESSAGE_COUNTS_OTHER_LINES
-   :flaw_status: open
+   :flaw_status: fixed
    :seen_in: EVD_FIRST_FULL_RUN
    :concerns: WORKFLOW_ISSUE
 
    Its count of suspicions counts the lines of a file that also holds other
-   lines: 25 for 20.
+   lines: 25 for 20. Fixed by counting only the lines that hold a verdict,
+   once the review wrote more lines of its own beside them
+   (``DEC_ISSUE_WORKFLOW_FINDINGS_CHECKED_ON_THE_BASE``).
 
 .. flaw:: Documents are not looked at again after a fix
    :id: FLAW_DOCUMENTS_NOT_RECHECKED_AFTER_A_FIX
