@@ -466,6 +466,26 @@ held, and whether the metamodel takes the types and links that hold it.
    Each of 16 single weakenings of its replacement, run from a folder whose
    path held a blank and an ``&``, failed the cases that cover it.
 
+.. evd:: The graph-files hook let searches from above through and refused an exclusion of docs
+   :id: EVD_GRAPH_FILES_HOOK_HOLES_REMEASURED
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: TOOL_CLAUDE_CODE
+   :observation: At 152538c the graph-files hook let 8 reads of the graph through, recursive searches from the root, xargs and find -exec, and refused 4 calls reading none of it, an exclusion of docs among them.
+
+   Each call handed to the hook as it receives it, from the root of a clone
+   of 152538c. Let through, though they read the graph's documents:
+   ``grep -rn "MODEL_LOG" -I .``, ``grep -rn MODEL_LOG`` with no path, ``rg
+   MODEL_LOG``, ``rg MODEL_LOG .``, ``ag MODEL_LOG``, ``git grep -n
+   MODEL_LOG``, ``git diff --name-only | xargs grep -ln MODEL_LOG`` and
+   ``find . -name '*.rst' -exec grep -l MODEL_LOG {} +``. Refused, though they
+   read none: ``grep -rn MODEL_LOG --exclude-dir=docs .``, its ``docs`` taken
+   from after the ``=`` as a path; ``grep -rn "docs" .claude/settings.json``;
+   ``grep -n x docs/schemas.json`` and ``python3 -c '...' docs/schemas.json``.
+   ``jq '.' docs/schemas.json`` and ``wc -c docs/schemas.json`` passed, ``jq``
+   and ``wc`` being no tool the hook knows. Controls: ``grep -rn "MODEL_LOG"
+   docs`` refused, ``grep -rn MODEL_LOG crates`` passed.
+
 .. evd:: The issue workflow's limit of 30 model calls was recorded nowhere
    :id: EVD_CALL_LIMIT_RECORDED_NOWHERE
    :evd_kind: measurement

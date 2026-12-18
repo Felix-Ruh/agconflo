@@ -477,6 +477,77 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    also decided there, rather than in a chat before. **Most likely to
    grow:** evidence and rules linked to their pull requests as well.
 
+.. pull_request:: Close three holes of the graph-files hook: searches from above, a pattern named docs, the metamodel's files
+   :id: PR_137
+   :issues: Felix-Ruh/agconflo-issues#26, Felix-Ruh/agconflo-issues#27, Felix-Ruh/agconflo-issues#30
+
+   **Scope.** The hook guarding the graph's documents
+   (``DEC_GRAPH_FILES_GUARDED_BY_A_HOOK``) refuses what reads them and
+   nothing else (``EVD_GRAPH_FILES_HOOK_HOLES_REMEASURED``):
+
+   - a recursive search from a folder holding ``docs/`` is refused unless
+     it leaves ``docs/`` out, and ``xargs`` or ``find -exec`` handing paths
+     to a reading tool is judged too
+     (Felix-Ruh/agconflo-issues#26);
+   - a search tool's pattern and an option's value are no paths, so the
+     pattern ``docs`` and ``--exclude-dir=docs`` pass
+     (Felix-Ruh/agconflo-issues#27, and the false refusal of an exclusion
+     measured while planning);
+   - the metamodel's own files, ``schemas.json``, ``ubproject.toml`` and
+     ``test-runs.json``, may be read and searched by shell, as the rule's
+     ``.rst`` file says (Felix-Ruh/agconflo-issues#30).
+
+   **Build order.**
+
+   1. Patterns and option values: the first word after a search tool that
+      is not an option is its pattern, unless ``-e``, ``--regexp``, ``-f``
+      or ``--file`` gives it; ``sed``'s and ``awk``'s script likewise; an
+      option's value counts as a path only for an option that names a file.
+      Verified by planted calls in the self-test.
+   2. Searches from above: ``grep -r``, ``rg``, ``ag``, ``ack`` and ``git
+      grep`` on a folder holding ``docs/``, the call's own folder where no
+      path is given, are refused unless they exclude it in the tool's own
+      way; ``xargs`` running a reading tool is refused; ``find`` running one
+      by ``-exec``, ``-execdir`` or ``-ok`` from a folder holding ``docs/``
+      unless it prunes it. Verified by planted calls.
+   3. The metamodel's files: a path under ``docs/`` naming a file whose name
+      does not end in ``.rst`` is no document of the graph; a folder there,
+      or a glob not ending in such a file's ending, still is; the same for
+      Grep; ``DEC_GRAPH_FILES_GUARDED_BY_A_HOOK`` worded to the rule's
+      ``.rst`` file. Verified by planted calls.
+
+   **Pitfalls.**
+
+   1. A pattern given by ``-e`` while the first word is a path, ``grep -e x
+      docs/a.rst``: that word stays a path.
+   2. ``--file=docs/x.rst``, a pattern file read from the graph: an option
+      naming a file keeps its value a path.
+   3. ``--exclude-dir=docsx`` or ``-g '!docs/a'`` excluding something else:
+      only the whole folder counts as left out.
+   4. ``cat docs/*``: a glob that does not end in another file's ending is
+      the folder, refused.
+   5. ``ls docs/process``: ``ls`` reads no file and stays allowed;
+      ``cat docs/process``, a folder, stays refused.
+   6. A search of code through ``xargs``, ``git ls-files crates | xargs grep
+      x``, refused: one reworded command, ``grep -r x crates``, against a
+      read the hook cannot see.
+   7. ``git grep x -- crates``: a pathspec keeping it to code passes.
+
+   **Tests.** Positive: searches of ``crates``, the pattern ``docs`` in
+   ``.claude/settings.json``, ``grep -r x . --exclude-dir=docs``, ``rg x -g
+   '!docs'``, ``git grep x -- ':!docs'``, ``grep`` and ``python3`` on
+   ``docs/schemas.json``. Error paths, each a read of the graph the hook
+   lets through today or would after a careless change: ``grep -r x .``,
+   ``grep -r x`` from the root, ``rg x``, ``ag x``, ``git grep x``, each
+   from the root and from a folder above a clone; ``xargs grep``; ``find .
+   -exec grep``; ``grep -e x docs/a.rst``; ``grep --file=docs/x.rst x
+   crates``; ``--exclude-dir=docsx``; ``cat docs/*``; ``cat docs/process``.
+
+   **Most likely wrong:** a tool's option that takes a value read as the
+   pattern, shifting the pattern onto a path. **Cannot be verified here:**
+   every option of every tool. **Most likely to grow:** the list of tools,
+   as agents use others. **Estimate:** 2-3 h.
+
 .. pull_request:: Let the issue workflow's experiment try a command on its copy before it answers
    :id: PR_134
    :issues: Felix-Ruh/agconflo-issues#43
