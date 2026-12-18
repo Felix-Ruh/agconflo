@@ -962,7 +962,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: The issue workflow changes a requirement by the project's change procedure
    :id: DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_133
    :supported_by: EVD_NEED_NODES_ON_AGCONFLO
@@ -1002,3 +1002,5 @@ elsewhere, and none of these changes them.
    stage of its own for the procedure, more steps for what the plan already
    lists; and the procedure in the notes alone, which a model without a
    node to run ``impact.sh`` cannot follow.
+
+   Approved by the maintainer on 2026-12-18: "yes I approve".

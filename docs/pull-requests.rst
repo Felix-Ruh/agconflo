@@ -535,8 +535,8 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
      place of the Perl in ``lib/edit.lua``
      (``DEC_FILE_EDIT_APPLIED_BY_THE_RUST_TOOL``).
    - The workflow follows the procedure for changing a requirement
-     (``DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE``, proposed: its design is new
-     and waits for approval).
+     (``DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE``, its design approved the same
+     day).
    - Asked by the maintainer the same day and approved as recommended: a
      fourth node deletes a need, but only one the run inserted
      (``DEC_NEED_NODES_DELETE_ONLY_THEIR_OWN``), and a need that stood
