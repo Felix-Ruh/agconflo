@@ -83,7 +83,29 @@ the local model, its stopgaps, and the flaws its runs have shown.
    (``DEC_ISSUE_WORKFLOW_STARTED_ON_AN_ISSUE``): Agconflo's prints its title,
    body and dated comments from ``Felix-Ruh/agconflo-issues``, and an issue
    it cannot read, or reads as no text, ends the run with status 2 before
-   any stage runs.
+   any stage runs. A run on an issue opens a pull request of its own: the
+   profile sets ``PULL_REQUESTS``, the repository it is opened in,
+   ``PULL_REQUEST_BASE``, the branch it is opened against, ``PUSH_URL``, and
+   ``CLOSES``, the line naming the issue it closes with ``@ISSUE@`` for its
+   number; and it may set ``PULL_REQUEST_NEED``, a command run in ``/work``
+   in the tool image with no network, given the pull request's number, its
+   title, the issue's number and the plan, that records the pull request as
+   a need and on a second call retitles it
+   (``DEC_ISSUE_WORKFLOW_PLAN_IN_ITS_PULL_REQUEST``), and ``DECIDED``, a
+   sentence given to every edit with ``@PULL_REQUEST@`` and ``@DATE@``
+   filled (``DEC_ISSUE_WORKFLOW_DECISIONS_IN_ITS_PULL_REQUEST``). Before any
+   stage the run tries ``gh``'s login and a push, and ends with status 2
+   where its branch ``workflow/issue-N`` or an open pull request closing the
+   issue exists. Once ``decide`` answers ``CHANGE``, it pushes an empty
+   opening commit to that branch and opens a draft pull request
+   (``DEC_ISSUE_WORKFLOW_OPENS_ITS_PULL_REQUEST``); after the plan, the
+   plan's commit; at the end, its work as one commit on the plan's, after
+   which the pull request takes the message's subject and text and is
+   marked ready (``DEC_ISSUE_WORKFLOW_PUSHES_THREE_TIMES``). A run that
+   stops before that leaves its draft with a comment saying why
+   (``DEC_ISSUE_WORKFLOW_LEAVES_A_FAILED_DRAFT``). The pushes and the
+   ``gh`` calls are ``run.sh``'s on the host, with its logins
+   (``DEC_ISSUE_WORKFLOW_LOGINS_WIRED``).
    ``--out NEW/FOLDER`` names the run folder, by
    default a new one under ``$TMPDIR`` or ``/tmp`` that the journal's first
    line names, and one the Docker daemon cannot write as the caller sees it
@@ -146,8 +168,10 @@ the local model, its stopgaps, and the flaws its runs have shown.
    fail on the final state; 7 a requirement would change for neither reason
    the project allows, the maintainer's to decide; 8 the task changes
    nothing, the run's reason given. Its commits are made as ``agconflo workflow``,
-   unsigned and without the project's hooks (``DEC_WORKFLOW_RUN_COMMITS_UNSIGNED``),
-   and never pushed (``RULE_WORKFLOW_RUN_NEVER_PUSHED``).
+   unsigned and without the project's hooks (``DEC_WORKFLOW_RUN_COMMITS_UNSIGNED``);
+   a run given a task file pushes none, and a run on an issue pushes only to
+   its own pull request's branch and merges nothing
+   (``DEC_ISSUE_WORKFLOW_PUSHES_ONLY_ITS_BRANCH``).
 
    ``models.toml`` names the one model, the local model as Strata serves it
    at ``127.0.0.1:9932`` with its whole context
