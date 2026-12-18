@@ -270,3 +270,39 @@ to answer, and an existing one was taken only where it answered as well
    could see, since the memory lives outside it. A rule alone was the
    alternative, and a rule stops nobody who was not told it: these files
    grew by agents appending to them (``EVD_AGENT_FILES_MEASURED``).
+
+.. dec:: A pull request is a need, and each decision names the one it was made in
+   :id: DEC_PULL_REQUEST_IS_A_NEED_TYPE
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_132
+   :statement: Agconflo's requirements metamodel shall hold each pull request as a need of its own, which each decision made in it names by a link.
+
+   The maintainer's words of 2026-12-18, after a plan's decisions had been
+   written as a table on its issue: "also, you shouldn't document stuff in
+   text files; so your decisions should be documented in the graph. not the
+   issue or pr you can make a pr node in the graph and then link decisions,
+   so you can query them"; then "if the existing structure doesn't fit it
+   should be change to fit it instead of working around it"
+   (``RULE_EXTEND_THE_METAMODEL``); and "so you can also add a proposed one
+   or literally anything you think ist good for whats needed".
+
+   A ``pull_request`` is ``PR_`` and the pull request's number, titled as the
+   pull request is, with ``issues`` naming the issues it works on. Its body
+   holds the plan of the work - its scope, build order, pitfalls, tests and
+   what in it is most likely wrong - and a decision names the pull request it
+   was made in by ``decided_in``, at most one. A plan's decisions are written
+   as decisions before the maintainer approves them, ``proposed`` until then
+   (``DEC_DECISIONS_PROPOSED_UNTIL_APPROVED``), so what a piece of work
+   decided and why is one query, during the work and after it.
+
+   The alternatives lose:
+
+   - **An issue as the need.** An issue is worked on by several pull
+     requests - Felix-Ruh/agconflo-issues#12 by eight - and lives in the
+     maintainer's private repository, while a decision is made, reviewed and
+     merged in one pull request.
+   - **A field on the decision naming the pull request.** No need would hold
+     the plan, and finding a piece of work's decisions would match text.
+   - **The issue's and the pull request's own text,** where plans were kept
+     until this ruling, and where no query reaches.

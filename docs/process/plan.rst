@@ -157,6 +157,11 @@ decides itself rather than asking.
    :checked: review
    :statement: An agent shall lay out a plan's decisions as a table of the decision, the recommendation and the alternatives considered.
 
+   The table is how a plan's decisions are shown in a chat. They are kept as
+   proposed decisions in the graph (``RULE_PLAN_DECISIONS_PROPOSED``), each
+   with its alternatives and why each lost in its body, so the table's rows
+   are what a query of them returns.
+
 .. rule:: A plan reasons from the repository's numbers
    :id: RULE_PLAN_NUMBERS_FROM_THE_REPOSITORY
    :during: ACT_PLAN
@@ -233,6 +238,72 @@ decides itself rather than asking.
    :authority: do
    :checked: review
    :statement: An agent shall write a plan or a report in tables and short paragraphs with no padding.
+
+.. rule:: A piece of work's pull request is opened before its plan is written
+   :id: RULE_PULL_REQUEST_OPENED_FIRST
+   :during: ACT_PLAN
+   :derived_from: STKH_KNOWLEDGE_IN_THE_GRAPH
+   :ears_pattern: ubiquitous
+   :audience: chat
+   :authority: do
+   :checked: review
+   :statement: An agent shall open the pull request of a piece of work as a draft before it writes the work's plan.
+
+   The plan is the body of the pull request's need, whose id is the pull
+   request's number (``DEC_PULL_REQUEST_IS_A_NEED_TYPE``), and GitHub gives
+   the number only to a pull request it has. A branch with nothing to commit
+   yet gets an empty commit, which the squash merge takes away; the
+   description names the need and the query for its decisions.
+
+.. rule:: A plan is written in the need of its pull request
+   :id: RULE_PLAN_IN_ITS_PULL_REQUEST
+   :during: ACT_PLAN, ACT_RECORD
+   :derived_from: STKH_KNOWLEDGE_IN_THE_GRAPH
+   :refines: RULE_NO_NOTES_FILE
+   :after: RULE_PULL_REQUEST_OPENED_FIRST
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: An agent shall write a plan's scope, build order, pitfalls, tests and self-evaluation in the body of the need of the plan's pull request.
+
+   The maintainer ruled it on 2026-12-18 (``DEC_PULL_REQUEST_IS_A_NEED_TYPE``):
+   a plan written on the issue or in the pull request's description is text
+   no query reaches. The need is written on the work's branch, in
+   ``docs/pull-requests.rst``, and changes with the plan; the issue and the
+   description name it.
+
+.. rule:: A plan's decisions are recorded as proposed decisions
+   :id: RULE_PLAN_DECISIONS_PROPOSED
+   :during: ACT_PLAN, ACT_RECORD
+   :derived_from: STKH_KNOWLEDGE_IN_THE_GRAPH
+   :refines: RULE_RECORD_BY_KIND
+   :after: RULE_PLAN_IN_ITS_PULL_REQUEST
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: An agent shall record each decision of a plan as a proposed decision decided in the plan's pull request.
+
+   Written as any decision is, its alternatives and why each lost in its
+   body, before the plan is shown for approval, so that what the maintainer
+   approves is what the graph holds (``DEC_DECISIONS_PROPOSED_UNTIL_APPROVED``).
+   A decision the plan changes is superseded by a proposed one, as any is.
+
+.. rule:: An approval is recorded in the decisions it approves
+   :id: RULE_APPROVAL_ACCEPTS_THE_DECISIONS
+   :during: ACT_PLAN, ACT_RECORD
+   :derived_from: STKH_KNOWLEDGE_IN_THE_GRAPH
+   :refines: RULE_RULING_IN_THE_MAINTAINERS_WORDS
+   :after: RULE_PLAN_DECISIONS_PROPOSED
+   :ears_pattern: event
+   :audience: chat
+   :authority: do
+   :checked: review
+   :statement: When the maintainer approves a plan, An agent shall mark each decision the plan proposed accepted, dated the day of the approval and quoting it.
+
+   A decision the maintainer cut becomes ``rejected`` with the cut's words,
+   and one the maintainer changed is rewritten before it is accepted.
 
 .. rule:: A change of behaviour is analysed in a step that changes nothing
    :id: RULE_ANALYSE_BEFORE_CHANGING_BEHAVIOUR

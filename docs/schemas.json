@@ -22,7 +22,8 @@
     "type-workflow": { "properties": { "type": { "const": "workflow" } } },
     "type-flaw": { "properties": { "type": { "const": "flaw" } } },
     "type-stopgap": { "properties": { "type": { "const": "stopgap" } } },
-    "type-usage": { "properties": { "type": { "const": "usage" } } }
+    "type-usage": { "properties": { "type": { "const": "usage" } } },
+    "type-pull-request": { "properties": { "type": { "const": "pull_request" } } }
   },
   "schemas": [
     {
@@ -1014,6 +1015,59 @@
               "local": {
                 "$ref": "#/$defs/type-requirement"
               }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "pull-request-id-must-be-pr-and-its-number",
+      "severity": "violation",
+      "message": "The id names the pull request by its number, so that a decision's link leads to it (DEC_PULL_REQUEST_IS_A_NEED_TYPE).",
+      "select": {
+        "$ref": "#/$defs/type-pull-request"
+      },
+      "validate": {
+        "local": {
+          "properties": {
+            "id": {
+              "pattern": "^PR_[0-9]+$"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "dec-decided-in-must-point-at-a-pull-request",
+      "severity": "violation",
+      "message": "A decision is made in a pull request, whose need holds the plan it was part of (DEC_PULL_REQUEST_IS_A_NEED_TYPE).",
+      "select": {
+        "$ref": "#/$defs/type-dec"
+      },
+      "validate": {
+        "network": {
+          "decided_in": {
+            "items": {
+              "local": {
+                "$ref": "#/$defs/type-pull-request"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "dec-must-be-decided-in-at-most-one-pull-request",
+      "severity": "violation",
+      "message": "A decision is made once, in the pull request that first records it (DEC_PULL_REQUEST_IS_A_NEED_TYPE). Written as maxItems because minItems does NOT fire when the link is absent.",
+      "select": {
+        "$ref": "#/$defs/type-dec"
+      },
+      "validate": {
+        "local": {
+          "properties": {
+            "decided_in": {
+              "maxItems": 1
             }
           }
         }

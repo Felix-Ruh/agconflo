@@ -274,7 +274,7 @@ judge.
 
 .. dec:: A decision carries whether it is current
    :id: DEC_DECISIONS_CARRY_THEIR_STATUS
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-08-18
    :statement: Agconflo's requirements metamodel shall mark each decision accepted, superseded or rejected.
 
@@ -282,6 +282,24 @@ judge.
    the obligation living in a need's body, the detailed-design level - and a
    graph presenting a superseded decision as current would be worse than one
    that never recorded it.
+
+   Superseded on 2026-12-18 by ``DEC_DECISIONS_PROPOSED_UNTIL_APPROVED``,
+   which adds ``proposed``.
+
+.. dec:: A decision is proposed until the maintainer approves it
+   :id: DEC_DECISIONS_PROPOSED_UNTIL_APPROVED
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_132
+   :supersedes: DEC_DECISIONS_CARRY_THEIR_STATUS
+   :statement: Agconflo's requirements metamodel shall mark each decision proposed, accepted, superseded or rejected.
+
+   A plan's decisions are written into the graph before the maintainer has
+   approved them (``DEC_PULL_REQUEST_IS_A_NEED_TYPE``), and the graph must
+   not present them as taken: ``proposed`` until approved, then
+   ``accepted``, dated the day of the approval and quoting it. The reason of
+   ``DEC_DECISIONS_CARRY_THEIR_STATUS`` holds as it was written; this
+   decision adds the one value.
 
 .. dec:: Evidence says how it was obtained
    :id: DEC_EVIDENCE_SAYS_HOW_OBTAINED
