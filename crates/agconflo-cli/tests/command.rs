@@ -2218,22 +2218,26 @@ impl Scratch {
     }
 
     /// Each container, network and volume labelled with a record file in this
-    /// directory removed, as a later command on the record would remove them.
+    /// directory removed, as a later command on the record would remove them;
+    /// what docker cannot do is left, without a panic.
     fn cleared(&self) {
         let root = format!("{}/", self.root.display());
-        for (list, removal) in [
-            (["ps", "-a"], ["rm", "-f", "-v"]),
-            (["network", "ls"], ["network", "rm", "-f"]),
-            (["volume", "ls"], ["volume", "rm", "-f"]),
+        let quietly = |args: &[&str]| {
+            Command::new("docker")
+                .args(args)
+                .output()
+                .map(|output| String::from_utf8_lossy(&output.stdout).into_owned())
+                .unwrap_or_default()
+        };
+        for (list, named, removal) in [
+            (["ps", "-a"], "{{.ID}}", ["rm", "-f", "-v"]),
+            (["network", "ls"], "{{.ID}}", ["network", "rm", "-f"]),
+            (["volume", "ls"], "{{.Name}}", ["volume", "rm", "-f"]),
         ] {
+            let format = format!("{named} {{{{.Label \"agconflo.record\"}}}}");
             let mut args = list.to_vec();
-            args.extend([
-                "--filter",
-                "label=agconflo.record",
-                "--format",
-                "{{.ID}} {{.Label \"agconflo.record\"}}",
-            ]);
-            let listed = docker(&args);
+            args.extend(["--filter", "label=agconflo.record", "--format", &format]);
+            let listed = quietly(&args);
             let ids: Vec<&str> = listed
                 .lines()
                 .filter_map(|line| line.split_once(' '))
@@ -2243,9 +2247,19 @@ impl Scratch {
             if !ids.is_empty() {
                 let mut args = removal.to_vec();
                 args.extend(ids);
-                docker(&args);
+                quietly(&args);
             }
         }
+    }
+}
+
+/// What a test made on Docker under its scratch directory, cleared when this
+/// is dropped, whether the test passed or failed.
+struct Cleared<'a>(&'a Scratch);
+
+impl Drop for Cleared<'_> {
+    fn drop(&mut self) {
+        self.0.cleared();
     }
 }
 
@@ -2368,6 +2382,7 @@ fn asking_run_let_go_on_a_signal() {
     needs_docker();
     let scratch = Scratch::new("asking_run_let_go_on_a_signal");
     scratch.copying_project();
+    let _cleared = Cleared(&scratch);
     for (signal, number) in [("INT", 2), ("TERM", 15), ("HUP", 1)] {
         let record = format!("{signal}.toml");
         let mut asking = Asking::start(
@@ -2427,6 +2442,7 @@ fn asking_run_let_go_inside_an_invoked_run() {
         format!("image = \"{IMAGE}\"\nactions = [\"run\"]\n{FOLDER_W}"),
     );
     scratch.write("w/.keep", "");
+    let _cleared = Cleared(&scratch);
 
     let mut asking = Asking::start(
         &mut scratch.agconflo(&copying_run("run.toml", "echo ran", true)),
@@ -2454,6 +2470,7 @@ fn signal_with_the_input_ending_right_after() {
     needs_docker();
     let scratch = Scratch::new("signal_with_the_input_ending_right_after");
     scratch.copying_project();
+    let _cleared = Cleared(&scratch);
     // The run's input is the standard output of a shell that sends the signal
     // and ends, closing that input right after it.
     let mut sender = Command::new("sh")
@@ -2487,6 +2504,7 @@ fn second_signal_during_the_removal() {
     needs_docker();
     let scratch = Scratch::new("second_signal_during_the_removal");
     scratch.copying_project();
+    let _cleared = Cleared(&scratch);
     let mut asking = Asking::start(
         &mut scratch.agconflo(&copying_run("run.toml", "echo ran", true)),
         Stdio::piped(),
@@ -2506,13 +2524,17 @@ fn signal_with_standard_error_gone() {
     needs_docker();
     let scratch = Scratch::new("signal_with_standard_error_gone");
     scratch.copying_project();
-    let mut child = scratch
-        .agconflo(&copying_run("run.toml", "echo ran", true))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the run started");
+    let _cleared = Cleared(&scratch);
+    let mut running = Running(
+        scratch
+            .agconflo(&copying_run("run.toml", "echo ran", true))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("the run started"),
+    );
+    let child = &mut running.0;
     let mut stderr = std::io::BufReader::new(child.stderr.take().expect("its standard error"));
     let mut said = String::new();
     while !said.ends_with(ANSWER_ENDS) {
@@ -2523,7 +2545,7 @@ fn signal_with_standard_error_gone() {
 
     send("INT", child.id());
     assert_eq!(
-        ended_within(&mut child, Duration::from_secs(30)),
+        ended_within(child, Duration::from_secs(30)),
         Ended::Signal(2)
     );
     assert_eq!(scratch.left(), Vec::<String>::new());
@@ -2535,6 +2557,7 @@ fn signal_during_a_step_ends_at_once() {
     let scratch = Scratch::new("signal_during_a_step_ends_at_once");
     scratch.copying_project();
     for (record, asking) in [("asking.toml", true), ("plain.toml", false)] {
+        let cleared = Cleared(&scratch);
         let mut run = Asking::start(
             &mut scratch.agconflo(&copying_run(record, "sleep 30", asking)),
             Stdio::piped(),
@@ -2555,6 +2578,10 @@ fn signal_during_a_step_ends_at_once() {
         let (ended, _, err) = run.ended(Duration::from_secs(10));
         assert_eq!(ended, Ended::Signal(15), "{record}: {err}");
         assert!(!err.contains("stopped by"), "{err}");
-        scratch.cleared();
+
+        // What it left, as a later command on its record would clear it, is
+        // cleared, and nothing is left after.
+        drop(cleared);
+        assert_eq!(scratch.left(), Vec::<String>::new(), "{record}");
     }
 }

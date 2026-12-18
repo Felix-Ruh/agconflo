@@ -515,6 +515,8 @@ behaviour supplied by naming a person rather than by a script.
    A tool step runs ``sleep 30``. Once its container is there, SIGTERM ends
    the process by SIGTERM within ten seconds and tells no line, in a run
    with the flag and in one without; what it left is removed as a later
-   command on its record would.
+   command on its record would, and nothing labelled with a record file of
+   the test's is left after. The Docker tests of a run stopped while it
+   asks clear what they made the same way when they fail.
 
    Catches: the signal swallowed.
