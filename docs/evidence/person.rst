@@ -190,3 +190,77 @@ from the debug binary with ``--answers-from-stdin``.
    output, ``exit status 0`` and ``hello``: the text ``write`` had put in
    its copy. Afterwards no container was labelled with the record, and the
    project's folder held no ``mark``.
+
+The five below were taken on 2026-12-18 while planning
+Felix-Ruh/agconflo-issues#55: the first with the debug binary at
+``ac8bf17``, the next three with programs outside the repository, the last
+read from tokio's source.
+
+.. evd:: A run asking on standard input left its container and copy behind when a signal ended it
+   :id: EVD_ASKING_RUN_LEFT_ITS_CONTAINERS_ON_A_SIGNAL
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :observation: The workflow of EVD_HELD_RUN_LOSES_ITS_COPY, run with --answers-from-stdin and sent SIGINT, SIGTERM or SIGHUP while it asked, ended by the signal and left its container and copy's volume until the next agconflo answer.
+
+   Each signal went to the process group, as a terminal's Ctrl-C sends
+   SIGINT, once the step was asked on standard error. While it asked, one
+   container and one volume carried the record's label, and no network;
+   after the signal, the process had ended by it and the same two were
+   still there. ``agconflo answer --instance review --text ok`` then exited
+   0 and left none (``DEC_LEFTOVER_CONTAINERS_REMOVED``).
+
+.. evd:: A bash script went on after Ctrl-C when the command it ran exited instead of dying by the signal
+   :id: EVD_BASH_GOES_ON_AFTER_A_HANDLED_INTERRUPT
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :observation: A bash script whose command caught SIGINT and exited with 130 or with 3 ran its next command after a SIGINT to its process group; one whose command ended by the signal stopped, and dash stopped in all three cases.
+
+   The script was ``child; echo continued status $?``, run by ``bash -c``
+   (5.3.9) and ``dash -c`` (0.5.12) in a session of its own, the child a
+   Python program that caught SIGINT and either exited with 130, exited with
+   3, or restored the default action and sent itself the signal again. A
+   second later SIGINT went to the whole group. bash printed ``continued
+   status 130`` and ``continued status 3`` and exited 0; with the signal
+   raised again, bash itself ended by SIGINT. bash waits to see how its
+   command ended before it acts on a SIGINT of its own, and goes on when
+   the command exited normally.
+
+.. evd:: An input ending right after a signal reached the waiting thread before the signal did
+   :id: EVD_INPUT_END_OUTRUNS_THE_SIGNAL
+   :evd_kind: prototype
+   :observed_on: 2026-12-18
+   :observation: A prototype waiting on one channel for an answer read on a thread and for signals from signal-hook's iterator got SIGINT, SIGTERM and SIGHUP followed at once by its input's end as the end, while a handler's flag held the signal.
+
+   signal-hook 0.4.6, with ``flag::register_usize`` storing the signal's
+   number, ``flag::register_conditional_default``, and
+   ``iterator::Signals`` sending to the channel the reading thread sends
+   to. The Python driver sent each signal to the process group and then
+   closed the prototype's input, as a pipeline's writer killed by the same
+   Ctrl-C closes it. The main thread got an empty answer first in all three
+   runs and printed the flag: 2, 15 and 1. Two SIGINTs a tenth of a second
+   apart, the input closed after the second, arrived as the signal.
+
+.. evd:: A signal-hook default armed only outside a wait ended the process at once there and after cleanup inside it
+   :id: EVD_SIGNAL_KEEPS_ITS_DEFAULT_OUTSIDE_THE_WAIT
+   :evd_kind: prototype
+   :observed_on: 2026-12-18
+   :observation: In the prototype of EVD_INPUT_END_OUTRUNS_THE_SIGNAL, a SIGINT before its wait or after its answer ended it at once by SIGINT, and one during the wait ended it by SIGINT once its cleanup had run, through emulate_default_handler.
+
+   ``flag::register_conditional_default`` was armed by a flag set true
+   outside the wait and false inside it, and registered after the flag
+   recording the signal. Before the wait, the process ended by SIGINT with
+   nothing more printed; after the answer, the same. During the wait it
+   printed its cleanup's two lines, then
+   ``low_level::emulate_default_handler(2)`` ended it by SIGINT, and the
+   line after that call was never printed.
+
+.. evd:: tokio never removes a signal handler it has installed
+   :id: EVD_TOKIO_SIGNAL_HANDLER_STAYS
+   :evd_kind: vendor_doc
+   :observed_on: 2026-12-18
+   :observation: tokio 1.53.1 documents its signal listener, in src/signal/unix.rs, as installing a handler for the process that is never unregistered, with no way to keep or restore the signal's default action.
+
+   "Once a signal handler is registered with the process the underlying
+   libc signal handler is never unregistered." A process listening for
+   SIGINT through tokio while it waits for an answer would from then on
+   take every later SIGINT as a notification, during a tool step too.
