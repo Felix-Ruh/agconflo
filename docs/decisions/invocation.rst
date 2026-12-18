@@ -332,25 +332,36 @@ budget as the valve against recursion.
    reader of records for cost, or a person asking the record alone whether a
    run failed, is what would reopen it.
 
-.. dec:: An invoked workflow is named in a failure by the file its manifest is
+.. dec:: An invoked workflow is named in a failure by its file, from the folder of the run's first manifest
    :id: DEC_INVOKED_NAMED_BY_ITS_FILE
    :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_144
-   :supported_by: EVD_NESTED_FAILURE_NAMES_PATHS_AS_WRITTEN
-   :statement: Agconflo shall name an invoked workflow in the failure it hands its invoking step by the file its manifest resolves to.
+   :supported_by: EVD_NESTED_FAILURE_NAMES_PATHS_AS_WRITTEN, EVD_CHECK_NAMES_THE_JOINED_PATH, EVD_RECORD_REPLAYS_A_FAILURE_AS_WRITTEN
+   :statement: Agconflo shall name an invoked workflow in the failure it hands its invoking step by the file its manifest resolves to, as a path from the folder of the manifest the run was started with.
 
-   The file is the one ``agconflo check`` names and every manifest naming the
-   workflow shares, so each name of a failure passed up through several
-   invocations reads alike from wherever the run was started.
+   Every name of a failure passed up through several invocations is read from
+   that one folder, a file gets the same name whichever manifest names it,
+   and a ``..`` comes only for a workflow lying outside the folder. The
+   failure stays in the run's record, and in its output where a list keeps
+   it as an item's data, and a resume from any folder prints it as written
+   (``EVD_RECORD_REPLAYS_A_FAILURE_AS_WRITTEN``), so the names start from a
+   folder of the workflows, not from the one the run was started in. A check
+   names the joined path below (``EVD_CHECK_NAMES_THE_JOINED_PATH``).
 
    Lost: the path as the naming manifest writes it, as today, each relative
-   to another folder (``EVD_NESTED_FAILURE_NAMES_PATHS_AS_WRITTEN``); that
-   path joined to the naming manifest's folder, which reads from the start
-   folder but carries a ``..`` for each level climbed; and the instance's
-   path from the top, the form ``agconflo answer --instance`` takes, which
-   says where in the run but not which file to open, and could be added
-   beside the file later.
+   to another folder (``EVD_NESTED_FAILURE_NAMES_PATHS_AS_WRITTEN``); the
+   file's absolute path, readable from anywhere but long, putting the
+   machine's folders, a home folder's user name among them, into records,
+   outputs, prompts and whatever a workflow posts; the path joined to the
+   naming manifest's folder, as a check names it, which carries a ``..`` for
+   each level climbed and no longer resolves once a record is resumed from
+   another folder; and the instance's path from the top, the form
+   ``agconflo answer --instance`` takes, which says where in the run but not
+   which file to open, and could be added beside the file later.
 
-   Approved by the maintainer on 2026-12-18 with the plan of ``PR_144``:
-   "ok, approve".
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_144``,
+   "ok, approve", for the file's absolute path, on the reason that a check
+   names it, which ``EVD_CHECK_NAMES_THE_JOINED_PATH`` then showed false.
+   Asked again the same day, the maintainer chose "File, relative to top
+   (Recommended)".

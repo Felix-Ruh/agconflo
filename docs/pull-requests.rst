@@ -996,6 +996,11 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    :id: PR_144
    :issues: Felix-Ruh/agconflo-issues#34, Felix-Ruh/agconflo-issues#28, Felix-Ruh/agconflo-issues#14
 
+   **Changed after the approval.** The form of a failure's names, asked again
+   once ``EVD_CHECK_NAMES_THE_JOINED_PATH`` showed the reason it was approved
+   for false (``DEC_INVOKED_NAMED_BY_ITS_FILE``); and the third commit built
+   before the second, which waited on that question.
+
    **Scope.** Three defects analysed as one batch.
    Felix-Ruh/agconflo-issues#34: ``Sandbox`` removes its containers with
    ``docker rm -f`` and no ``-v``, so each Docker engine, tests' and runs'
@@ -1003,7 +1008,8 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    ``CREQ_SANDBOX_ENGINE_REMOVED`` (``EVD_ENGINE_REMOVAL_LEAVES_ITS_VOLUME``).
    Felix-Ruh/agconflo-issues#28: a failure through invoked workflows names
    each by its path as the naming manifest wrote it
-   (``EVD_NESTED_FAILURE_NAMES_PATHS_AS_WRITTEN``); it names the file instead
+   (``EVD_NESTED_FAILURE_NAMES_PATHS_AS_WRITTEN``); it names each by its file,
+   from the folder of the run's first manifest, instead
    (``DEC_INVOKED_NAMED_BY_ITS_FILE``). Felix-Ruh/agconflo-issues#14: the
    tests that start containers take up to 18 s on a busy Docker, killed at
    20 s (``EVD_DOCKER_TESTS_NEAR_THE_LIMIT``); they get a minute
@@ -1018,9 +1024,10 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
       reading an engine's volumes while it runs and finding none after its
       call stops; and by the count of dangling volumes before and after the
       runner's tests, Docker otherwise idle.
-   2. ``runner.rs`` names an invoked workflow by ``Invoked``'s resolved file.
-      Verified by a test three invocations deep, each name an existing
-      file, and the tests expecting the old names given the new.
+   2. ``runner.rs`` names an invoked workflow by ``Invoked``'s resolved file,
+      as a path from the folder of the run's first manifest. Verified by a
+      test three invocations deep, each name a file from that folder, and
+      the tests expecting the old names given the new.
    3. ``.config/nextest.toml``: an override killing tests of
       ``agconflo-runner`` and ``agconflo-cli`` after six periods of 10 s,
       its comment corrected. Verified by a test sleeping 25 s in each kind of
@@ -1042,8 +1049,9 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
 
    - the leftovers' clearing, a container of a stopped run removed with its
      volume, which is where a crashed run's engine goes;
-   - an invoked workflow named from a manifest in another folder: its file
-     still the one ``agconflo check`` names;
+   - a run whose first manifest lies two folders below the workflows it
+     invokes: each name climbs out with ``..`` as far as its file lies, not
+     as far as its naming manifest's path did;
    - a test of ``agconflo-core`` still killed at 20 s.
 
    **Most likely wrong:** whether a minute is enough on a slow CI runner;

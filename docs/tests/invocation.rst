@@ -474,14 +474,19 @@ that catches it, and where one is caught only in part the case says so.
 
    The same workflows, the attempt's script raising an error at the second
    attempt at the line b of the first loop. The run ends with its step
-   ``first`` failed, the failure naming each invoked manifest and node on the
-   way down and the script's error. The records of the invocations for a and
-   for b are kept, the first loop gathered a's result alone, and the second
-   loop was never started. Resumed, the run ends with the same failure and no
-   record file changes.
+   ``first`` failed, the failure naming each invoked workflow and node on the
+   way down and the script's error, the workflows ``each/manifest.toml`` and
+   ``retry/manifest.toml``, files from the first manifest's folder, though
+   ``each`` names the second ``../retry/manifest.toml``. The records of the
+   invocations for a and for b are kept, the first loop gathered a's result
+   alone, and the second loop was never started. Resumed, the run ends with
+   the same failure and no record file changes. Started from a manifest two
+   folders below the workflows, the names are ``../../each/manifest.toml``
+   and ``../../retry/manifest.toml``, both files from there.
 
    Catches: a failure two levels down handed on as a line's result, the next
-   loop started after it, a pass's records written again on resume.
+   loop started after it, a pass's records written again on resume, each
+   workflow named from another folder.
 
 .. test_case:: The command prints a step inside an invoked run by its path and answers it so
    :id: TEST_COMMAND_INVOKED_STEP_ANSWERED_BY_PATH

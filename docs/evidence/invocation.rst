@@ -172,3 +172,30 @@ development workflow's stage first ran invoked as a node.
    ``invoked.manifest``, the path as the naming manifest writes it, though
    the ``Invoked`` it reads also holds ``path``, the file the manifest
    resolves to, which every manifest naming it shares.
+
+.. evd:: A check names an invoked workflow by the joined path, not by its file
+   :id: EVD_CHECK_NAMES_THE_JOINED_PATH
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :observation: A fault two invoked workflows down was reported by agconflo check as in proj/mid/../check/manifest.toml when given proj/nested-manifest.toml, and with the absolute folder before it when given an absolute path.
+
+   Measured on ``d06500f``, whose naming is ``main``'s at ``af61d56``, with
+   the workflows of ``TEST_COMMAND_FAILED_ITEMS_RUN_END_TO_END`` in a folder
+   ``proj`` and ``look.lua`` named ``absent.lua`` in ``check``'s manifest. A
+   check names each workflow by ``Project``'s ``manifest``, the naming
+   manifest's folder as named joined to the path written there, so its names
+   follow the form the first manifest was given in.
+   ``EVD_NESTED_FAILURE_NAMES_PATHS_AS_WRITTEN`` saw absolute paths because
+   its probe was given one.
+
+.. evd:: A run's record keeps a failure's text, and a resume from another folder prints it as written
+   :id: EVD_RECORD_REPLAYS_A_FAILURE_AS_WRITTEN
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :observation: A failure kept as an item's data was written into the run's record and its output naming mid/manifest.toml and ../check/manifest.toml; resumed from another folder, the run printed the same text, both names unchanged.
+
+   Measured on ``d06500f`` with the same workflows run from the folder above
+   ``proj``, then resumed from a folder beside it. A name relative to the
+   folder a run was started from no longer resolves once its record is
+   resumed from another; a name from a folder of the workflows themselves
+   does.

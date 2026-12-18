@@ -1663,7 +1663,7 @@ fn failed_items_run_end_to_end() {
     let (status, out, err) = run("nested-manifest.toml", "nested.toml");
     assert_eq!(status, 0, "{err}");
     assert!(
-        out.contains("unchecked: the workflow mid/manifest.toml ended with the node look failed"),
+        out.contains("unchecked: the workflow mid/manifest.toml ended with the node look failed: the workflow check/manifest.toml ended with the node look failed: "),
         "{out}"
     );
     let nested = record("nested.toml");
