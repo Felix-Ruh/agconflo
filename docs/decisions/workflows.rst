@@ -788,6 +788,7 @@ elsewhere, and none of these changes them.
    :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_133
+   :supported_by: EVD_NEED_NODES_ON_AGCONFLO
    :concerns: WORKFLOW_ISSUE
    :statement: The issue workflow's edit step shall change the graph a profile names through three nodes, one setting a property of a need, one inserting a need and one linking two needs.
 
@@ -962,6 +963,7 @@ elsewhere, and none of these changes them.
    :dec_status: proposed
    :decided_on: 2026-12-18
    :decided_in: PR_133
+   :supported_by: EVD_NEED_NODES_ON_AGCONFLO
    :concerns: WORKFLOW_ISSUE
    :statement: The issue workflow shall change an existing requirement only with the impact analysis and the change record its profile's change procedure asks for.
 
@@ -989,6 +991,9 @@ elsewhere, and none of these changes them.
    - **The check:** Agconflo's ``GRAPH_CHECK`` runs ``change-records.sh`` on
      the staged clone as well, so a statement changed without its record
      shows in the node's answer at once rather than in the gate at the end.
+     Without it, a statement reworded through ``need_set`` passed the graph
+     check and would have been refused only by the commit hook
+     (``EVD_NEED_NODES_ON_AGCONFLO``).
 
    Lost: the commit hook's check alone, which fails a test edit's gate and
    no code edit's build, and tells the model nothing of the procedure; a

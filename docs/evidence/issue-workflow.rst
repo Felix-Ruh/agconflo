@@ -628,3 +628,31 @@ what the engine refused, and how the model's server can be set for it.
    Its answer named 8 doc comments in the code and no need: each item was to
    start with ``path:line``, which a need read through the graph has none
    of.
+
+.. evd:: Three changes to Agconflo's graph were made through the need nodes, each at its first attempt
+   :id: EVD_NEED_NODES_ON_AGCONFLO
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
+   :observation: Three edit-stage runs on Agconflo reworded a statement, recorded a decision and linked an evidence through need nodes, each at its first attempt in 13 to 47 s; all 6 calls aimed at the documents were refused.
+
+   The edit stage alone on Strata, from 18ba84f composed with Agconflo's
+   keys, in a clone with the profile's copied files, origin and network,
+   each change committed before the next as ``run.sh`` commits them. Its
+   check was ``GRAPH_CHECK`` alone, the build left out. Each answered
+   ``NONE``.
+
+   - **A feature requirement's statement reworded** as asked: 8 requests,
+     one ``need_set``, 2 graph queries; a read, a search and a list aimed at
+     ``docs``, each refused.
+   - **A decision inserted** after a named one, with its status, date, pull
+     request, evidence and concern, and a body of two sentences: 25
+     requests, one ``need_insert``, 4 ``need_set``, 3 ``need_link``, 20
+     graph queries; a read and a list aimed at ``docs``, refused.
+   - **An evidence linked** to an existing decision: 17 requests, one
+     ``need_link``, 8 graph queries; a list aimed at ``docs``, refused.
+
+   Afterwards ``ubc check`` found no error and the Cypher gates passed, but
+   ``scripts/change-records.sh`` refused the reworded requirement, which no
+   change record named: the commit hook would have refused it, and the
+   graph check the nodes answered with did not run that script.
