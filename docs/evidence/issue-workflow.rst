@@ -758,5 +758,21 @@ what the engine refused, and how the model's server can be set for it.
    ``required_signatures`` enabled and the checks ``rust`` and ``docs``;
    ``rulesets`` empty; ``delete_branch_on_merge`` false. The squash merges
    on main are committed by GitHub and verified (152538c, read the same
-   way), so a run's unsigned commits on its branch never reach main as they
-   are.
+   way). That a pull request holding unsigned commits could therefore be
+   merged was wrong: ``EVD_UNSIGNED_COMMITS_BLOCK_THE_MERGE``.
+
+.. evd:: Main refused to merge a pull request holding unsigned commits
+   :id: EVD_UNSIGNED_COMMITS_BLOCK_THE_MERGE
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE, TOOL_GIT
+   :observation: Pull request 137, its six commits unsigned and its checks passed, was BLOCKED: the base branch policy prohibits the merge; re-signed by rebase with its trees unchanged, it was CLEAN and merged.
+
+   Its commits were made in a clone whose git config held no signing key,
+   ``commit.gpgsign`` being set in the main checkout's own config alone.
+   ``gh pr merge --squash`` answered "the base branch policy prohibits the
+   merge" while ``rust`` and ``docs`` had passed; ``mergeStateStatus`` read
+   ``BLOCKED``. After ``git rebase --force-rebase --gpg-sign`` onto the same
+   base, each commit read verified, the CI passed again, the state read
+   ``CLEAN`` and the merge went through as 7eba364. ``main``'s required
+   signatures hold for every commit of a pull request, a squash merge too.
