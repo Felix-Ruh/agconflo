@@ -42,8 +42,21 @@ the local model, its stopgaps, and the flaws its runs have shown.
    the build command and kept as a commit, then for each planned test,
    checked by the project's checks; ``suspect`` (5) on the whole diff, the
    plan's unmeasured assumptions added to its list; ``check`` for each
-   suspicion in a throwaway copy, and for each confirmed one, up to five,
-   ``edit`` to put it right, ``edit`` for its test and ``check`` again; each
+   suspicion in a throwaway copy, and for each confirmed one ``check`` again
+   on a copy of the code before the change: confirmed there too, ``scope``
+   (1) asks whether the task asks for it, and if not it is kept in
+   ``findings.txt`` rather than put right
+   (``DEC_ISSUE_WORKFLOW_FINDINGS_CHECKED_ON_THE_BASE``); for each other
+   one, up to five and the rest kept in ``findings.txt`` too, ``edit`` to
+   put it right, ``edit`` for its test and ``check`` again; in a run on an
+   issue whose profile sets ``TRACKER_SEARCH`` and ``ISSUE_FORM``, for each
+   finding kept, ``seek`` (2) for its title and the words to search for,
+   the search run on the host, ``match`` (1) on whether an issue found is
+   the same defect (``DEC_ISSUE_WORKFLOW_SEARCHES_BEFORE_FILING``), and if
+   none is, ``section`` (1) for each part of ``ISSUE_FORM``, the
+   experiment's command and output and where the run met it added by the
+   run (``DEC_ISSUE_WORKFLOW_ISSUE_FORM_FROM_THE_PROFILE``), each outcome a
+   line of ``issues.txt``; each
    change taken out alone with the checks run, which must fail, save one
    changing only the requirements graph, which no test runs; the checks on
    the final state, which must pass; and ``message`` (3), after which the
@@ -98,11 +111,22 @@ the local model, its stopgaps, and the flaws its runs have shown.
    a need and on a second call retitles it
    (``DEC_ISSUE_WORKFLOW_PLAN_IN_ITS_PULL_REQUEST``), and ``DECIDED``, a
    sentence given to every edit with ``@PULL_REQUEST@`` and ``@DATE@``
-   filled (``DEC_ISSUE_WORKFLOW_DECISIONS_IN_ITS_PULL_REQUEST``). Before any
-   stage the run ends with status 2 where its base is not on GitHub, or
-   its branch ``workflow/issue-N`` or an open pull request closing the
-   issue exists. Once ``decide`` answers ``CHANGE``, it pushes an empty
-   opening commit as that branch's first and opens a draft pull request
+   filled (``DEC_ISSUE_WORKFLOW_DECISIONS_IN_ITS_PULL_REQUEST``). It may also
+   set ``TRACKER_SEARCH``, a command run on the host printing the issues the
+   words given as ``$1`` find, each as ``#N`` and its title on a line with
+   the start of its text below, ``ISSUE_FORM``, the parts of an issue,
+   each a heading, ``=`` and the question it answers, split by ``|``, and
+   ``FILE_ISSUE``, a command run on the host filing the issue titled ``$1``
+   with the body in the file ``$2`` and printing its address
+   (``DEC_ISSUE_WORKFLOW_FILES_WHAT_IT_LEAVES``): three are filed at most
+   (``DEC_ISSUE_WORKFLOW_THREE_ISSUES_A_RUN``), and the message names each
+   finding's outcome, an issue by its number or address alone, since the
+   issues' text is kept private.
+   Before any stage the run ends with status 2 where its base is not on
+   GitHub, or its branch ``workflow/issue-N`` or an open pull request
+   closing the issue exists. Once ``decide`` answers ``CHANGE``, it pushes
+   an empty opening commit as that branch's first and opens a draft pull
+   request
    (``DEC_ISSUE_WORKFLOW_OPENS_ITS_PULL_REQUEST``); after the plan, the
    plan's commit; at the end, its work as one commit on the plan's, after
    which the pull request takes the message's subject and text and is
@@ -112,7 +136,8 @@ the local model, its stopgaps, and the flaws its runs have shown.
    only forward (``DEC_WORKFLOW_RUN_COMMITS_AS_ITS_ACCOUNT``). A run that
    stops before that leaves its draft with a comment saying why
    (``DEC_ISSUE_WORKFLOW_LEAVES_A_FAILED_DRAFT``). The pushes and the
-   ``gh`` calls, the tracker's too, are ``run.sh``'s on the host
+   ``gh`` calls, and ``TRACKER``, ``TRACKER_SEARCH`` and ``FILE_ISSUE``,
+   are ``run.sh``'s on the host
    (``DEC_ISSUE_WORKFLOW_LOGINS_WIRED``), each with a new token of the app
    where ``ACCOUNT`` is set and with ``gh``'s login where not
    (``DEC_ISSUE_WORKFLOW_ACTS_AS_ITS_ACCOUNT``,
@@ -172,7 +197,8 @@ the local model, its stopgaps, and the flaws its runs have shown.
    stages as the run ran them), ``out/`` (each stage
    run's result), ``records/`` (what every step was shown, thought and
    answered, with each call's tokens and time),
-   ``edits.txt``, ``review.txt``, ``proof.txt``, ``message.txt`` and
+   ``edits.txt``, ``review.txt``, ``findings.txt``, ``issues.txt``,
+   ``proof.txt``, ``message.txt`` and
    ``work/project``, whose branch ``issue/work`` carries the commit. Exit
    status 0 committed; 1 a stage failed; 2 a bad command line or a machine not
    prepared; 3 today's behaviour could not be shown as the task describes it;
@@ -406,12 +432,14 @@ the local model, its stopgaps, and the flaws its runs have shown.
 
 .. flaw:: The commit message counts lines that are no suspicions
    :id: FLAW_MESSAGE_COUNTS_OTHER_LINES
-   :flaw_status: open
+   :flaw_status: fixed
    :seen_in: EVD_FIRST_FULL_RUN
    :concerns: WORKFLOW_ISSUE
 
    Its count of suspicions counts the lines of a file that also holds other
-   lines: 25 for 20.
+   lines: 25 for 20. Fixed by counting only the lines that hold a verdict,
+   once the review wrote more lines of its own beside them
+   (``DEC_ISSUE_WORKFLOW_FINDINGS_CHECKED_ON_THE_BASE``).
 
 .. flaw:: Documents are not looked at again after a fix
    :id: FLAW_DOCUMENTS_NOT_RECHECKED_AFTER_A_FIX

@@ -1001,6 +1001,106 @@ elsewhere, and none of these changes them.
    Approved by the maintainer on 2026-12-18 with the plan of ``PR_133``:
    "yes, I approve and put all of them in."
 
+.. dec:: The issue workflow files what it confirms and does not put right
+   :id: DEC_ISSUE_WORKFLOW_FILES_WHAT_IT_LEAVES
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_136
+   :supported_by: EVD_FINDINGS_LEFT_IN_THE_RUN_FOLDER
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall file each defect it confirms and does not put right as an issue of its own.
+
+   Asked by the maintainer on 2026-12-18: "also file that the workflow
+   probably misses logic for filing found issues (which also need to be
+   filed correctly with gathering and validating the issue context, similar
+   to how the EpubTTS issues usually get created by the agent automatically
+   and filed when fining any)". Filed: a defect older than the change, and
+   one the change made past the cap of five fixes. A run given a task file
+   files nothing and lists them in its report.
+
+   Lost: the report alone, where run 43's sixth confirmed defect stayed with
+   the run's folder.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_136``: "I
+   approve both."
+
+.. dec:: A confirmed suspicion is checked again on the code before the change
+   :id: DEC_ISSUE_WORKFLOW_FINDINGS_CHECKED_ON_THE_BASE
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_136
+   :supported_by: EVD_FINDINGS_LEFT_IN_THE_RUN_FOLDER
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall check each confirmed suspicion again on the code before the change.
+
+   The check stage runs the same claim on a worktree of the clone at the
+   base. Confirmed there too, the defect is older than the change: filed,
+   not put right, unless the task asks for it. Confirmed only after the
+   change, it is put right as now, and filed past the cap.
+
+   Lost: the model judging a defect's age by reading, a guess; and putting
+   right whatever is confirmed, under which run 43 widened its change to
+   the byte widths the code measured before it as well.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_136``: "I
+   approve both."
+
+.. dec:: The tracker is searched before a defect is filed
+   :id: DEC_ISSUE_WORKFLOW_SEARCHES_BEFORE_FILING
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_136
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall search the tracker for a defect before it files it and name a match in its place.
+
+   A step names the words to search for; ``run.sh`` runs the profile's
+   ``TRACKER_SEARCH`` command on them on the host, as the logins are used
+   by wired steps only; a second step judges what it found, answering a
+   matching issue's number or ``NEW``. A match is named in the report and
+   the pull request, and no issue is created.
+
+   Lost: a search node a model calls, which would take the host's login
+   into a step's container; commenting on the match, noise on an issue
+   already stated; and filing anyway for the maintainer to merge, the
+   duplicates the search exists to prevent.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_136``: "I
+   approve both."
+
+.. dec:: An issue is written in the form the profile names
+   :id: DEC_ISSUE_WORKFLOW_ISSUE_FORM_FROM_THE_PROFILE
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_136
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall write an issue in the form its profile names.
+
+   ``ISSUE_FORM`` is a sentence as ``RECORD`` is: on Agconflo the sections
+   its issues have, what is needed, what happens today with the real
+   output, where it was met, what is to decide and when it is done.
+
+   Lost: one form in the workflow, which fits Agconflo's issues about
+   workflows and not another project's about its code.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_136``: "I
+   approve both."
+
+.. dec:: A run files three issues at most
+   :id: DEC_ISSUE_WORKFLOW_THREE_ISSUES_A_RUN
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_136
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall file at most three issues in one run.
+
+   The rest are listed in the report and the pull request.
+
+   Lost: no cap, under which a confused run floods the tracker; and one,
+   which loses real findings where a run makes several.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_136``: "I
+   approve both."
+
 .. dec:: The issue workflow changes a requirement by the project's change procedure
    :id: DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE
    :dec_status: accepted

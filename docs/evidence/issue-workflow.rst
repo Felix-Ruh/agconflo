@@ -691,6 +691,20 @@ what the engine refused, and how the model's server can be set for it.
    all cases of ordinary text, none an input the function takes apart from
    it.
 
+.. evd:: A fixture run's confirmed defects past the cap and older than its change stayed in its folder
+   :id: EVD_FINDINGS_LEFT_IN_THE_RUN_FOLDER
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE
+   :observation: Run 43 confirmed 9 items of its review and put right 5, the cap; a sixth confirmed defect stayed in review.txt only, and a defect older than its change, byte widths, was put right inside the change.
+
+   The run of ``EVD_TRY_NODE_ON_A_FIXTURE``, read from its folder. The sixth
+   confirmed defect: three of the new tests still pass with the ``+ 1``
+   deleted. The byte widths: the old code measured ``line.len()`` as well,
+   and ``fix-3`` changed the condition to ``chars().count()`` inside the
+   change. Nothing of the run reached the issue tracker; the understanding's
+   and the reproduction's notes beyond the task stayed in its report.
+
 .. evd:: The plan stage on Agconflo named the requirements its edits change and why
    :id: EVD_PLAN_NAMES_REQUIREMENTS_ON_AGCONFLO
    :evd_kind: measurement

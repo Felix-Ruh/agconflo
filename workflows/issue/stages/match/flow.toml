@@ -1,0 +1,17 @@
+name = "match"
+output = "sheet"
+
+# what the run is handed: a defect it found, and the issues the tracker's search gave for it
+[instances.finding]
+node_type = "given"
+
+[instances.found]
+node_type = "given"
+
+[instances.same]
+node_type = "same"
+bindings = { finding = "finding", found = "found" }
+
+[instances.sheet]
+node_type = "sheet"
+bindings = { same = "same" }

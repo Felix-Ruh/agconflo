@@ -1,0 +1,18 @@
+name = "seek"
+output = "sheet"
+
+# what the run is handed: a defect it found, with what an experiment showed of it
+[instances.finding]
+node_type = "given"
+
+[instances.title]
+node_type = "title"
+bindings = { finding = "finding" }
+
+[instances.words]
+node_type = "words"
+bindings = { finding = "finding", title = "title" }
+
+[instances.sheet]
+node_type = "sheet"
+bindings = { title = "title", words = "words" }

@@ -1,0 +1,13 @@
+# Whether an issue the search found reports the same defect (DEC_ISSUE_WORKFLOW_SEARCHES_BEFORE_FILING).
+
+[types.given]
+required = { text = "note" }
+output = "note"
+
+[types.same]
+required = { finding = "note", found = "note" }
+output = "same"
+
+[types.sheet]
+required = { same = "same" }
+output = "note"

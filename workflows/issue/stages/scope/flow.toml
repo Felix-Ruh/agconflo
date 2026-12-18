@@ -1,0 +1,17 @@
+name = "scope"
+output = "sheet"
+
+# what the run is handed: the task, and a defect older than the change with what an experiment showed of it
+[instances.task]
+node_type = "given"
+
+[instances.finding]
+node_type = "given"
+
+[instances.asked]
+node_type = "asked"
+bindings = { task = "task", finding = "finding" }
+
+[instances.sheet]
+node_type = "sheet"
+bindings = { asked = "asked" }

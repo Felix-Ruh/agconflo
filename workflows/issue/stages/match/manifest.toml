@@ -1,0 +1,10 @@
+workflow = "flow.toml"
+types = ["types.toml"]
+
+[scripts]
+given = "../../lib/given.lua"
+same = "steps.lua"
+sheet = "sheet.lua"
+
+[modules]
+ask = "../../lib/ask.lua"
