@@ -75,7 +75,14 @@ the local model, its stopgaps, and the flaws its runs have shown.
    to ``.local/image-<id of the Docker daemon>``, one per daemon, since a
    checkout can be worked on through two - the machine's and a dsh
    session's - and each has its own images. Then ``sh workflows/issue/run.sh --task TASK.md --project PATH
-   --profile PROFILE.sh``; ``--out NEW/FOLDER`` names the run folder, by
+   --profile PROFILE.sh``, or ``--issue N`` in place of ``--task`` where the
+   profile sets ``TRACKER``, a command run on the host printing the issue
+   given as ``$1``, which is then the task
+   (``DEC_ISSUE_WORKFLOW_STARTED_ON_AN_ISSUE``): Agconflo's prints its title,
+   body and dated comments from ``Felix-Ruh/agconflo-issues``, and an issue
+   it cannot read, or reads as no text, ends the run with status 2 before
+   any stage runs.
+   ``--out NEW/FOLDER`` names the run folder, by
    default a new one under ``$TMPDIR`` or ``/tmp`` that the journal's first
    line names, and one the Docker daemon cannot write as the caller sees it
    is refused before anything runs (``EVD_RUN_FOLDER_UNSHARED_FAILS_LATE``).

@@ -1,5 +1,6 @@
 # How Agconflo itself is built and checked (WORKFLOW_ISSUE): its whole commit hook, failing where it skips a gate.
-# Read by run.sh, which sets profile_dir to this file's folder; the commands run in /work, the project at project.
+# Read by run.sh, which sets profile_dir to this file's folder; the commands run in /work, the project at project,
+# all but TRACKER, which runs on the host.
 IMAGE=$(cat "$profile_dir/../../.local/image-$(docker info --format '{{.ID}}' 2>/dev/null)" 2>/dev/null) \
   || { echo "profile: no tool image for this Docker daemon yet; run sh workflows/issue/prepare.sh first" >&2; exit 2; }
 BUILD="cd project && cargo build --workspace --all-targets --quiet"
@@ -19,4 +20,5 @@ GRAPH_CHECK='cd project && tools/ubc format --preview docs > /dev/null 2>&1; cd 
 GRAPH_KEPT="stkh_req dec evd test_run rule activity pull_request"
 GRAPH_STATUS="dec_status"
 IMPACT='cd project && sh scripts/impact.sh "$1" > /tmp/impact.txt 2>&1; s=$?; grep -v "^Could not use the project cache" /tmp/impact.txt; exit $s'
+TRACKER='gh issue view "$1" -R Felix-Ruh/agconflo-issues --json title,body,comments --jq ".title + \"\n\n\" + .body + ([.comments[] | \"\n\nA comment of \" + .createdAt[0:10] + \":\n\n\" + .body] | join(\"\"))"'
 RECORD="A change record is a decision inserted in docs/decisions/changes.rst, its id DEC_CHANGE_ and the requirement's subject, naming the requirement and stating how it is to read and why, resting by supported_by on an evidence inserted in docs/evidence/changes.rst, its id EVD_IMPACT_ and the same subject, whose body holds each row impact printed with a verdict: it holds as it stands, or it changes with the requirement in this run."

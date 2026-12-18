@@ -1,12 +1,12 @@
 #!/bin/sh
 # Work one task through the stages of this workflow in a clone of the project, or with --gate only its checks.
-# Usage: sh run.sh --task FILE --project DIR --profile FILE [--out DIR] [--base REV] [--models FILE]
+# Usage: sh run.sh (--task FILE | --issue N) --project DIR --profile FILE [--out DIR] [--base REV] [--models FILE]
 #                  [--agconflo BINARY] [--privileged-engine] [--gate]; WORKFLOW_ISSUE says the rest.
 
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
-task="" project="" profile="" out="" base="" models="" agconflo="" privileged=false gate_only=false
+task="" issue="" project="" profile="" out="" base="" models="" agconflo="" privileged=false gate_only=false
 while [ $# -gt 0 ]; do
   case $1 in
     --privileged-engine) privileged=true; shift; continue ;;
@@ -14,6 +14,7 @@ while [ $# -gt 0 ]; do
   esac
   case $1 in
     --task) task=$2 ;;
+    --issue) issue=$2 ;;
     --project) project=$2 ;;
     --profile) profile=$2 ;;
     --out) out=$2 ;;
@@ -25,12 +26,15 @@ while [ $# -gt 0 ]; do
   [ $# -ge 2 ] || { echo "run.sh: $1 needs a value" >&2; exit 2; }
   shift 2
 done
-for needed in task project profile; do
+for needed in project profile; do
   eval "value=\$$needed"
-  [ -n "$value" ] || [ "$needed.$gate_only" = task.true ] || { echo "run.sh: --$needed is required" >&2; exit 2; }
+  [ -n "$value" ] || { echo "run.sh: --$needed is required" >&2; exit 2; }
 done
+[ -z "$task" ] || [ -z "$issue" ] || { echo "run.sh: --task and --issue both name the task; give one" >&2; exit 2; }
+case $issue in *[!0-9]*) echo "run.sh: --issue takes an issue's number, not $issue" >&2; exit 2 ;; esac
+[ "$gate_only" = true ] || [ -n "$task$issue" ] || { echo "run.sh: --task or --issue is required" >&2; exit 2; }
 [ "${AGCONFLO_DAEMON_CONFINED:-}" = true ] && privileged=true
-[ "$gate_only" = true ] || [ -f "$task" ] || { echo "run.sh: no such task file: $task" >&2; exit 2; }
+[ "$gate_only" = true ] || [ -n "$issue" ] || [ -f "$task" ] || { echo "run.sh: no such task file: $task" >&2; exit 2; }
 [ -f "$profile" ] || { echo "run.sh: no such profile: $profile" >&2; exit 2; }
 [ -n "$out" ] && [ -e "$out" ] && { echo "run.sh: $out exists already; a run gets a folder of its own" >&2; exit 2; }
 git -C "$project" rev-parse --git-dir >/dev/null 2>&1 || { echo "run.sh: $project is not a git repository" >&2; exit 2; }
@@ -42,7 +46,7 @@ agconflo=${agconflo:-$here/../../target/debug/agconflo}
 # The profile says how this project is built and checked; WORKFLOW_ISSUE names what it sets.
 IMAGE="" BUILD="" GATE="" NOTES="" CACHE="" STEP_SECONDS=600
 NETWORK=false HOSTS="" COPY="" ORIGIN="" ENGINE="" ENGINE_IMAGES="" GRAPH="" GRAPH_FILES="" GRAPH_CHECK=""
-GRAPH_KEPT="" GRAPH_STATUS="" IMPACT="" RECORD=""
+GRAPH_KEPT="" GRAPH_STATUS="" IMPACT="" RECORD="" TRACKER=""
 profile_dir=$(cd "$(dirname "$profile")" && pwd)
 # shellcheck disable=SC1090
 . "$profile"
@@ -50,6 +54,7 @@ for needed in IMAGE BUILD GATE NOTES; do
   eval "value=\$$needed"
   [ -n "$value" ] || { echo "run.sh: the profile does not set $needed" >&2; exit 2; }
 done
+[ -z "$issue" ] || [ -n "$TRACKER" ] || { echo "run.sh: the profile names no TRACKER to read issue $issue from" >&2; exit 2; }
 notes=$profile_dir/$NOTES
 [ -f "$notes" ] || { echo "run.sh: no such notes file: $notes" >&2; exit 2; }
 case $NETWORK in true | false) ;; *) echo "run.sh: the profile sets NETWORK to $NETWORK, not true or false" >&2; exit 2 ;; esac
@@ -95,6 +100,16 @@ fi
 rm -f "$out/.daemon-probe"
 mkdir -p "$out/out" "$out/records" "$out/args" "$out/work"
 started=$(date +%s)
+
+# The issue's text from the project's tracker, read on the host, is the task (DEC_ISSUE_WORKFLOW_STARTED_ON_AN_ISSUE).
+if [ -n "$issue" ] && [ "$gate_only" = false ]; then
+  task=$out/args/issue.txt
+  if ! sh -c "$TRACKER" sh "$issue" > "$task" 2> "$out/args/issue.err" || ! grep -q '[^[:space:]]' "$task"; then
+    why=$(tail -n 3 "$out/args/issue.err")
+    echo "run.sh: issue $issue could not be read from the tracker: ${why:-it printed no text}" >&2
+    exit 2
+  fi
+fi
 
 say() {
   printf '%s +%4ss  %s\n' "$(date +%H:%M:%S)" "$(($(date +%s) - started))" "$*" | tee -a "$out/journal.txt" >&2
