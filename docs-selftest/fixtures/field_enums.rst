@@ -38,6 +38,7 @@ Fixture: field_enums
    :id: DEC_BAD_STATUS
    :dec_status: maybe
    :decided_on: 2026-08-18
+   :decided_in: PR_1
    :statement: Agconflo shall reject a decision status outside its value set.
 
 .. evd:: A kind outside its value set
@@ -50,3 +51,6 @@ Fixture: field_enums
    :id: RUN_BAD_OUTCOME
    :executes: TEST_BAD_ENUMS
    :test_outcome: flaky
+
+.. pull_request:: The pull request the decisions above were made in
+   :id: PR_1

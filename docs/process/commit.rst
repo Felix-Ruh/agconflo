@@ -260,7 +260,8 @@ How an agent makes a commit and a pull request, and who pushes and merges.
    ``changes`` for every change to a requirement, ``evidence/`` the
    measurements, ``process/`` the activities, tools and rules of work,
    ``workflows/`` each development workflow with its stopgaps and flaws,
-   ``usage/`` how a workflow is written and run.
+   ``usage/`` how a workflow is written and run, ``pull-requests.rst`` each
+   pull request with the plan of its work.
 
 .. rule:: Work happens in a clone, not a linked worktree
    :id: RULE_WORK_IN_A_CLONE
@@ -278,3 +279,19 @@ How an agent makes a commit and a pull request, and who pushes and merges.
    skip themselves and nothing says the work went unchecked. A clone whose
    origin is a local path is refused too, so a clone's origin is set to the
    repository on GitHub.
+
+.. rule:: No decision is merged while it is proposed
+   :id: RULE_NO_PROPOSED_DECISION_MERGED
+   :during: ACT_COMMIT
+   :derived_from: STKH_KNOWLEDGE_IN_THE_GRAPH
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: never
+   :checked: review
+   :statement: An agent shall merge no pull request that holds a decision still proposed.
+
+   A proposed decision is one the maintainer has not approved
+   (``DEC_DECISIONS_PROPOSED_UNTIL_APPROVED``); merged, main would hold a
+   choice nobody took. Before merging, ``MATCH (d:dec {dec_status:
+   "proposed"}) RETURN d.id`` answers no row. Not a gate: a plan's branch
+   holds proposed decisions by design until it is approved.

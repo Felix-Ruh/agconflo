@@ -41,6 +41,7 @@ Fixture: rule_mandatory_fields
 
 .. dec:: No statement, status or date
    :id: DEC_NO_FIELDS
+   :decided_in: PR_1
 
 .. evd:: No observation, kind or date
    :id: EVD_NO_FIELDS
@@ -56,3 +57,6 @@ Fixture: rule_mandatory_fields
 .. trace:: No code url
    :id: TRACE_NO_FIELDS
    :follows: DEC_NO_FIELDS
+
+.. pull_request:: The pull request the decisions above were made in
+   :id: PR_1

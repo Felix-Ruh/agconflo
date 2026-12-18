@@ -22,6 +22,7 @@ Fixture: rule_usage
    :id: DEC_US
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_1
    :statement: Agconflo shall name a workflow to the runner by a manifest.
 
 .. evd:: A measurement, used as a target no usage may concern
@@ -91,3 +92,6 @@ Fixture: rule_usage
    .. code-block:: toml
 
       workflow = "flow.toml"
+
+.. pull_request:: The pull request the decisions above were made in
+   :id: PR_1

@@ -20,6 +20,7 @@ Fixture: field_date_pattern
    :id: DEC_BAD_DATE
    :dec_status: accepted
    :decided_on: 17-08-2026
+   :decided_in: PR_1
    :statement: Agconflo shall reject a date that is not written as YYYY-MM-DD.
 
 .. evd:: A date with an unpadded month and day
@@ -27,3 +28,6 @@ Fixture: field_date_pattern
    :evd_kind: measurement
    :observed_on: 2026-8-7
    :observation: An unpadded month sorts wrongly as a string, which is why it is refused.
+
+.. pull_request:: The pull request the decisions above were made in
+   :id: PR_1

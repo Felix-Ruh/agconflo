@@ -50,6 +50,10 @@ Fixture: ok_workflow_knowledge
    :id: DEC_WO_PICK
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_1
    :supported_by: EVD_WO_SECOND
    :picks: FLAW_WO_TWICE
    :statement: Agconflo's development shall fix the flaw seen in both runs in this round.
+
+.. pull_request:: The pull request the decisions above were made in
+   :id: PR_1

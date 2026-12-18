@@ -11,6 +11,7 @@ the items it shapes.
    :id: DEC_FAILURES_NON_EXHAUSTIVE
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_39
    :statement: Agconflo shall mark a public failure type non-exhaustive unless a decision fixes the set of its variants.
 
    Failures are values (``STKH_TYPED_FAILURE``), and a caller matches on them.
@@ -29,6 +30,7 @@ the items it shapes.
    :id: DEC_ENGINE_IN_RUST
    :dec_status: accepted
    :decided_on: 2026-08-14
+   :decided_in: PR_96
    :concerns: TOOL_CARGO
    :statement: Agconflo shall be written in Rust, as a Cargo workspace whose core is a library with a strict public API and whose frontends are crates depending on it.
 
@@ -42,6 +44,7 @@ the items it shapes.
    :id: DEC_API_CHANGES_WITHOUT_WARNING
    :dec_status: accepted
    :decided_on: 2026-08-14
+   :decided_in: PR_96
    :statement: Agconflo's public API shall change without warning or deprecation until a release of it says otherwise.
 
    Stated in the README's status from the first commit, ``3e5f20e``:

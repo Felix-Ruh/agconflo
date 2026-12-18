@@ -72,6 +72,22 @@ starts with names the query that lists them (``DEC_ONE_LINE_ENTRY``).
    (``EVD_DSH_AGENT_EXPLORED_BEFORE_THE_GRAPH``). The issues repository is
    private, so its pages cannot be fetched without ``gh``.
 
+.. rule:: An issue's plans and decisions are found under its pull requests
+   :id: RULE_START_PLAN_FROM_ITS_PULL_REQUEST
+   :during: ACT_START, ACT_RESUME
+   :derived_from: STKH_GRAPH_QUERIED_FIRST
+   :after: RULE_START_ISSUE_FROM_ITS_REPOSITORY
+   :ears_pattern: event
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: When a task names an issue, An agent shall find the plans of its pull requests in the graph, as MATCH (p:pull_request) WHERE p.issues CONTAINS "issues#44" RETURN p.id, p.title, p.content finds issue 44's.
+
+   The decisions of one of them, proposed or taken, are ``MATCH
+   (d:dec)-[:decided_in]->(p:pull_request {id: "PR_132"}) RETURN d.id,
+   d.dec_status, d.statement`` (``DEC_PULL_REQUEST_IS_A_NEED_TYPE``). A
+   plan written before 2026-12-18 is on the issue.
+
 .. rule:: A development workflow named by a task is found as a need
    :id: RULE_START_WORKFLOW_FROM_ITS_NEED
    :during: ACT_START

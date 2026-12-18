@@ -73,6 +73,7 @@ Fixture: ok_chain
    :id: DEC_CHAIN_OLD
    :dec_status: superseded
    :decided_on: 2026-08-14
+   :decided_in: PR_1
    :statement: Agconflo shall build its requirements project with Sphinx and Python.
 
    Kept rather than deleted, and marked superseded rather than edited into the
@@ -82,6 +83,7 @@ Fixture: ok_chain
    :id: DEC_CHAIN
    :dec_status: accepted
    :decided_on: 2026-08-16
+   :decided_in: PR_1
    :supported_by: EVD_CHAIN
    :supersedes: DEC_CHAIN_OLD
    :statement: Agconflo shall build its requirements project with ubc and no Python.
@@ -117,3 +119,6 @@ Fixture: ok_chain
    :id: TRACE_CHAIN
    :follows: DEC_CHAIN, NOTE_CHAIN
    :code_url: https://example.invalid/src/lib.rs#L2
+
+.. pull_request:: The pull request the decisions above were made in
+   :id: PR_1

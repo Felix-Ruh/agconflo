@@ -11,6 +11,7 @@ judge.
    :id: DEC_EARS_SIX_PATTERNS
    :dec_status: accepted
    :decided_on: 2026-09-18
+   :decided_in: PR_5
    :supported_by: EVD_EARS_FIRST_DISTRIBUTION
    :statement: Agconflo's requirements project shall keep the six EARS patterns as the only values of ears_pattern.
 
@@ -48,6 +49,7 @@ judge.
    :id: DEC_REQUIREMENT_ANSWERS_TO_ITS_PARENTS
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_30
    :supported_by: EVD_AMENDMENTS_CAME_SIDEWAYS
    :statement: Agconflo's requirements project shall change an existing requirement only when its parents change or when it is found wrong against its own parents.
 
@@ -90,6 +92,7 @@ judge.
    :id: DEC_REQUIREMENT_CHANGES_RECORDED
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_31
    :supported_by: EVD_CHANGE_CHECK_FIRES
    :statement: Agconflo's requirements project shall record every change to an existing requirement as a decision supported by the impact analysis it rests on.
 
@@ -129,6 +132,7 @@ judge.
    :id: DEC_A_LEVEL_CARRIES_A_DECISION
    :dec_status: accepted
    :decided_on: 2026-08-17
+   :decided_in: PR_93
    :concerns: TOOL_UBC
    :statement: Agconflo's requirements metamodel shall have a level only where that level carries a decision the level above it cannot.
 
@@ -161,6 +165,7 @@ judge.
    :id: DEC_NO_LINK_DANGLES
    :dec_status: accepted
    :decided_on: 2026-08-17
+   :decided_in: PR_93
    :concerns: TOOL_UBC
    :statement: Agconflo's requirements metamodel shall have every link name a need that exists when the link is written.
 
@@ -180,6 +185,7 @@ judge.
    :id: DEC_IDS_CHOSEN_AND_WELL_FORMED
    :dec_status: accepted
    :decided_on: 2026-08-16
+   :decided_in: PR_100
    :concerns: TOOL_UBC
    :supported_by: EVD_UBC_ID_GENERATED_BY_DEFAULT, EVD_UBC_DEFAULT_ID_REGEX_UNANCHORED, EVD_UBC_PREFIX_NOT_ENFORCED
    :statement: Agconflo's requirements project shall refuse a need whose id is missing or is not its type's prefix followed by capitals, digits and underscores to its end.
@@ -197,6 +203,7 @@ judge.
    :id: DEC_STATEMENT_ONE_BOUNDED_LINE
    :dec_status: accepted
    :decided_on: 2026-08-17
+   :decided_in: PR_100
    :concerns: TOOL_UBC
    :supported_by: EVD_UBC_FIELD_VALUE_KEEPS_NEWLINE
    :statement: Agconflo's requirements project shall hold a statement and an observation to one line of 20 to 240 characters.
@@ -214,6 +221,7 @@ judge.
    :id: DEC_COMPONENT_IS_ITS_REQUIREMENTS_SUBJECT
    :dec_status: accepted
    :decided_on: 2026-08-17
+   :decided_in: PR_100
    :statement: Agconflo's requirements metamodel shall hold each component as a need whose title is the grammatical subject of every component requirement allocated to it.
 
    A component is an object rather than a level: nothing is derived from it,
@@ -226,6 +234,7 @@ judge.
    :id: DEC_STAKEHOLDER_THREE_VALUES
    :dec_status: accepted
    :decided_on: 2026-08-17
+   :decided_in: PR_100
    :statement: Agconflo's requirements metamodel shall name a stakeholder requirement's stakeholder as user, agent or maintainer.
 
    Someone running workflows, a model operating or authoring them, someone
@@ -239,6 +248,7 @@ judge.
    :id: DEC_VERIFICATION_METHOD_IS_A_KIND
    :dec_status: accepted
    :decided_on: 2026-08-17
+   :decided_in: PR_100
    :statement: Agconflo's requirements metamodel shall record for a feature requirement whether test, analysis, review or demonstration settles it, and leave the test itself to a test case.
 
    Choosing how a behaviour will be shown to hold is a decision about the
@@ -250,6 +260,7 @@ judge.
    :id: DEC_FREE_TEXT_WHERE_DECIDED_ELSEWHERE
    :dec_status: accepted
    :decided_on: 2026-08-17
+   :decided_in: PR_100
    :statement: Agconflo's requirements metamodel shall give no fixed value set to a field whose values another file or a tool decides.
 
    A component's ``crate`` follows the workspace members in ``Cargo.toml``,
@@ -262,6 +273,7 @@ judge.
    :id: DEC_COVERAGE_IS_A_FIELD
    :dec_status: accepted
    :decided_on: 2026-08-17
+   :decided_in: PR_100
    :concerns: TOOL_UBC
    :supported_by: EVD_UBC_NETWORK_BACK_IS_AND
    :statement: Agconflo's requirements metamodel shall say whether a test case verifies its requirement fully or in part in a field and not by two link types.
@@ -274,8 +286,9 @@ judge.
 
 .. dec:: A decision carries whether it is current
    :id: DEC_DECISIONS_CARRY_THEIR_STATUS
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-08-18
+   :decided_in: PR_100
    :statement: Agconflo's requirements metamodel shall mark each decision accepted, superseded or rejected.
 
    The project has reversed itself more than once - the Python toolchain,
@@ -283,10 +296,29 @@ judge.
    graph presenting a superseded decision as current would be worse than one
    that never recorded it.
 
+   Superseded on 2026-12-18 by ``DEC_DECISIONS_PROPOSED_UNTIL_APPROVED``,
+   which adds ``proposed``.
+
+.. dec:: A decision is proposed until the maintainer approves it
+   :id: DEC_DECISIONS_PROPOSED_UNTIL_APPROVED
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_132
+   :supersedes: DEC_DECISIONS_CARRY_THEIR_STATUS
+   :statement: Agconflo's requirements metamodel shall mark each decision proposed, accepted, superseded or rejected.
+
+   A plan's decisions are written into the graph before the maintainer has
+   approved them (``DEC_PULL_REQUEST_IS_A_NEED_TYPE``), and the graph must
+   not present them as taken: ``proposed`` until approved, then
+   ``accepted``, dated the day of the approval and quoting it. The reason of
+   ``DEC_DECISIONS_CARRY_THEIR_STATUS`` holds as it was written; this
+   decision adds the one value.
+
 .. dec:: Evidence says how it was obtained
    :id: DEC_EVIDENCE_SAYS_HOW_OBTAINED
    :dec_status: accepted
    :decided_on: 2026-08-18
+   :decided_in: PR_100
    :statement: Agconflo's requirements metamodel shall record of each piece of evidence whether it was measured, prototyped, read in a vendor's documentation or cited.
 
    How evidence was obtained is how it can be checked again. The four kinds
@@ -298,6 +330,7 @@ judge.
    :id: DEC_DATED_IN_FIELDS_OF_THEIR_OWN
    :dec_status: accepted
    :decided_on: 2026-08-18
+   :decided_in: PR_100
    :statement: Agconflo's requirements metamodel shall date a decision by when it was taken in decided_on and evidence by when it was observed in observed_on.
 
    When a decision was taken is not when it was committed, and is the date

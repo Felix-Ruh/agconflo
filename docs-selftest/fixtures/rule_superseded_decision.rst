@@ -28,4 +28,8 @@ Fixture: rule_superseded_decision
    :id: DEC_ORPHANED
    :dec_status: superseded
    :decided_on: 2026-08-14
+   :decided_in: PR_1
    :statement: Agconflo shall build its requirements project with Sphinx and Python.
+
+.. pull_request:: The pull request the decisions above were made in
+   :id: PR_1

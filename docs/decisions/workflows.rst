@@ -17,6 +17,7 @@ elsewhere, and none of these changes them.
    :id: DEC_WORKFLOWS_ON_A_WEAK_MODEL
    :dec_status: superseded
    :decided_on: 2026-09-27
+   :decided_in: PR_71
    :supported_by: EVD_JUDGE_WEIGHS_WHAT_WAS_RAISED
    :statement: Agconflo's development workflows shall be built and measured with deepseek-v4.1-flash for every model step, the judge's included.
 
@@ -33,6 +34,7 @@ elsewhere, and none of these changes them.
    :id: DEC_WORKFLOW_PER_KIND_OF_CHANGE
    :dec_status: accepted
    :decided_on: 2026-09-27
+   :decided_in: PR_71
    :supported_by: EVD_RECORD_GOALS_ON_TWO_PULL_REQUESTS
    :statement: Each development workflow shall serve one kind of pull request and be run unchanged on at least two past pull requests of that kind before it is relied on.
 
@@ -49,6 +51,7 @@ elsewhere, and none of these changes them.
    :id: DEC_ONE_QUESTION_PER_MODEL_STEP
    :dec_status: accepted
    :decided_on: 2026-09-27
+   :decided_in: PR_71
    :statement: Each model step of a development workflow shall ask one question and take its answer in a fixed form that a script checks before the answer is used.
 
    A weak model given several things to decide at once answered some of
@@ -64,6 +67,7 @@ elsewhere, and none of these changes them.
    :id: DEC_NO_TOOLS_FOR_MODEL_STEPS
    :dec_status: accepted
    :decided_on: 2026-09-27
+   :decided_in: PR_71
    :supported_by: EVD_WEAK_MODEL_WRITES_CALL_MARKUP, EVD_NO_TOOLS_NO_MARKUP
    :statement: A development workflow shall read, write and run through scripts and wired tool steps rather than through tools offered to a model.
 
@@ -79,6 +83,7 @@ elsewhere, and none of these changes them.
    :id: DEC_PROMPT_NAMES_ITS_TOOLS
    :dec_status: accepted
    :decided_on: 2026-09-27
+   :decided_in: PR_71
    :supported_by: EVD_WEAK_MODEL_WRITES_CALL_MARKUP, EVD_NO_TOOLS_NO_MARKUP
    :statement: Every prompt of a development workflow shall name each tool its step offers and say that no other exists, or say that the step offers none.
 
@@ -91,6 +96,7 @@ elsewhere, and none of these changes them.
    :id: DEC_MODEL_LOOKS_THROUGH_NARROW_NODES
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_131
    :supported_by: EVD_SHELL_CALLS_COUNTED
    :statement: A development workflow shall let a model look at the work only through nodes its step declares that each give one kind of context.
 
@@ -126,6 +132,7 @@ elsewhere, and none of these changes them.
    :id: DEC_ISSUE_WORKFLOW_LOOKING_NODES
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_131
    :supported_by: EVD_SHELL_CALLS_COUNTED, EVD_NARROW_NODES_ON_A_FIXTURE
    :concerns: WORKFLOW_ISSUE
    :statement: The issue workflow shall offer each step that looks at the project read, search and list, each a command its stage's manifest fixes, name them in the step's first asking, and offer no step a shell.
@@ -175,6 +182,7 @@ elsewhere, and none of these changes them.
    :id: DEC_ISSUE_WORKFLOW_GRAPH_NODE
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_131
    :supported_by: EVD_UBC_QUERY_WITHOUT_ITS_CACHE, EVD_GRAPH_NODE_ON_AGCONFLO
    :concerns: WORKFLOW_ISSUE
    :statement: The issue workflow shall offer its looking steps a node running a Cypher query by the command its profile names under GRAPH, and offer it nowhere when the profile names none.
@@ -216,6 +224,7 @@ elsewhere, and none of these changes them.
    :id: DEC_RETRY_INSIDE_A_LOOPED_STEP
    :dec_status: superseded
    :decided_on: 2026-09-27
+   :decided_in: PR_71
    :statement: A model step inside a loop shall check its own answer and ask again with the reasons within its activation, at most three times, rather than being sent back by a router of its own.
 
    A step sent back by its own validator and by the loop's judge would take
@@ -233,6 +242,7 @@ elsewhere, and none of these changes them.
    :id: DEC_JUDGED_STEPS_IN_THE_LOOP
    :dec_status: accepted
    :decided_on: 2026-09-27
+   :decided_in: PR_71
    :supported_by: EVD_JUDGED_STEP_OUTSIDE_THE_LOOP
    :statement: Every step whose output a development workflow's judge can find at fault shall run inside the loop the judge sends back into.
 
@@ -246,6 +256,7 @@ elsewhere, and none of these changes them.
    :id: DEC_ONE_GOAL_PER_PASS
    :dec_status: accepted
    :decided_on: 2026-09-27
+   :decided_in: PR_71
    :supported_by: EVD_RECORD_GOALS_ON_TWO_PULL_REQUESTS, EVD_JUDGE_STATE_PASSED_ON_ALIKE
    :statement: The record-goals workflow shall record its brief's goals one at a time in a single loop whose judge's output is the loop's state.
 
@@ -266,6 +277,7 @@ elsewhere, and none of these changes them.
    :id: DEC_REVIEW_ONE_KIND_PER_STEP
    :dec_status: accepted
    :decided_on: 2026-09-27
+   :decided_in: PR_71
    :supported_by: EVD_JUDGE_WEIGHS_WHAT_WAS_RAISED
    :statement: A development workflow's review shall ask for each kind of finding in a step of its own.
 
@@ -283,6 +295,7 @@ elsewhere, and none of these changes them.
    :id: DEC_JUDGE_QUOTES_ITS_RULE
    :dec_status: accepted
    :decided_on: 2026-09-27
+   :decided_in: PR_71
    :supported_by: EVD_JUDGE_WITHOUT_A_RULE_TO_QUOTE, EVD_JUDGE_WITH_A_POLICY
    :statement: A development workflow's judge shall count a finding as a defect only when it quotes, word for word, the sentence of the task, the project's rules or the workflow's review policy that the finding breaks.
 
@@ -299,6 +312,7 @@ elsewhere, and none of these changes them.
    :id: DEC_WORKFLOW_DOCUMENTS_GENERATED
    :dec_status: superseded
    :decided_on: 2026-09-27
+   :decided_in: PR_71
    :statement: The record-goals workflow's documents shall be changed by changing its generator and committed as the generator writes them.
 
    Its scripts share their helpers - the checks, the self-check loop, the
@@ -316,6 +330,7 @@ elsewhere, and none of these changes them.
    :id: DEC_WORKFLOW_SCRIPTS_SHARE_A_MODULE
    :dec_status: accepted
    :decided_on: 2026-10-07
+   :decided_in: PR_71
    :supersedes: DEC_WORKFLOW_DOCUMENTS_GENERATED
    :supported_by: EVD_SCRIPTS_REWRITTEN_ALIKE
    :statement: The record-goals workflow's documents shall be written by hand, the helpers its scripts share kept once in a module its scripts require.
@@ -338,6 +353,7 @@ elsewhere, and none of these changes them.
    :id: DEC_STAKEHOLDER_IN_THE_BRIEF
    :dec_status: accepted
    :decided_on: 2026-09-27
+   :decided_in: PR_71
    :supported_by: EVD_STAKEHOLDER_FROM_THE_DEFINITION, EVD_STAKEHOLDER_FROM_THE_BRIEF
    :statement: The record-goals workflow shall record each goal with the stakeholder its brief gives, and choose one by precedent only for a goal the brief gives none.
 
@@ -353,6 +369,7 @@ elsewhere, and none of these changes them.
    :id: DEC_CLOSING_WORD_NAMES_ITS_SET
    :dec_status: accepted
    :decided_on: 2026-09-27
+   :decided_in: PR_71
    :supported_by: EVD_CLOSING_WORDS_BANNED_OUTRIGHT, EVD_CLOSING_WORD_NAMES_ITS_SET
    :statement: A development workflow's judge shall count a closing word as a defect only when it names the set of options or mechanisms the sentence declares complete.
 
@@ -366,6 +383,7 @@ elsewhere, and none of these changes them.
    :id: DEC_WORKFLOWS_ON_THE_LOCAL_MODEL
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_94
    :supersedes: DEC_WORKFLOWS_ON_A_WEAK_MODEL
    :supported_by: EVD_SMALL_STEPS_ON_THE_LOCAL_MODEL, EVD_FIRST_FULL_RUN
    :concerns: TOOL_MODEL_SERVER
@@ -388,6 +406,7 @@ elsewhere, and none of these changes them.
    :id: DEC_WORKFLOW_RUN_COMMITS_UNSIGNED
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_98
    :concerns: WORKFLOW_ISSUE, TOOL_GIT
    :statement: Agconflo's development workflows shall commit in a run's own clone under the name agconflo workflow, unsigned and without the project's hooks.
 
@@ -404,6 +423,7 @@ elsewhere, and none of these changes them.
    :id: DEC_AGCONFLO_GATE_IS_THE_WHOLE_HOOK
    :dec_status: accepted
    :decided_on: 2026-12-13
+   :decided_in: PR_112
    :supported_by: EVD_GATE_RUNS_IN_A_TOOL_STEP, EVD_GATE_NEEDS_A_CONTAINER_ENGINE
    :concerns: WORKFLOW_ISSUE
    :statement: The issue workflow shall check Agconflo by running its commit hook on everything the run changed, and count as failed a run of it that skipped a gate for a tool, a grant or a toolchain it lacked.
@@ -428,6 +448,7 @@ elsewhere, and none of these changes them.
    :id: DEC_LOCAL_MODEL_PRICED_AT_NOTHING
    :dec_status: accepted
    :decided_on: 2026-12-13
+   :decided_in: PR_115
    :supported_by: EVD_CALL_LIMIT_RECORDED_NOWHERE, EVD_AGCONFLO_RUN_ENDED_AT_THE_CALL_LIMIT
    :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
    :statement: The issue workflow shall price the model its stages run on at nothing in its model mapping, and set no count of model calls in their manifests.
@@ -445,6 +466,7 @@ elsewhere, and none of these changes them.
    :id: DEC_LOCAL_STAGES_GIVE_NO_BUDGET
    :dec_status: accepted
    :decided_on: 2026-12-13
+   :decided_in: PR_116
    :supported_by: EVD_BUDGET_RECORDED_NOWHERE, EVD_AGCONFLO_RUN_ENDED_AT_THE_BUDGET
    :concerns: WORKFLOW_ISSUE
    :statement: The issue workflow shall give no budget in its stages' manifests.
@@ -463,6 +485,7 @@ elsewhere, and none of these changes them.
    :id: DEC_ISSUE_WORKFLOW_ON_TWO_PRESETS
    :dec_status: superseded
    :decided_on: 2026-12-15
+   :decided_in: PR_117
    :supported_by: EVD_STEP_OUTGREW_ITS_MODEL, EVD_SERVER_SWAPS_BETWEEN_REQUESTS, EVD_STEPS_PRESET_MEASURED
    :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
    :statement: The issue workflow shall map its role worker to the local server's preset for small steps, holding 65536 tokens, and then to its long preset of the same model, holding 409600, both on one device and priced at nothing.
@@ -493,6 +516,7 @@ elsewhere, and none of these changes them.
    :id: DEC_ISSUE_WORKFLOW_ON_STRATA
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_121
    :supersedes: DEC_ISSUE_WORKFLOW_ON_TWO_PRESETS
    :supported_by: EVD_STRATA_STEPS_MEASURED, EVD_STRATA_SLOTS_MEASURED, EVD_STAGE_ON_STRATA
    :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
@@ -534,6 +558,7 @@ elsewhere, and none of these changes them.
    :id: DEC_EDIT_APPLIED_BY_ITS_STATUS
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_120
    :supported_by: EVD_EXIT_STATUS_READ_FROM_TEXT, EVD_EDIT_STAGE_READS_PARTS
    :concerns: WORKFLOW_ISSUE
    :statement: The issue workflow's edit stage shall take an edit as applied when the command applying it exits 0, in deciding whether to run its check and in recording the attempt.
@@ -556,6 +581,7 @@ elsewhere, and none of these changes them.
    :id: DEC_DRIVER_STATUS_LEFT_TO_ONE_RUN
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_120
    :supported_by: EVD_EXIT_STATUS_READ_FROM_TEXT
    :concerns: WORKFLOW_ISSUE
    :statement: The issue workflow's driver shall read the exit status of the checks it runs out of the run stage's printed result until its checks are steps of one run.
@@ -577,6 +603,7 @@ elsewhere, and none of these changes them.
    :id: DEC_ISSUE_WORKFLOW_CEILING
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_127
    :supported_by: EVD_LONGEST_CALL_ON_STRATA, EVD_A_STEP_THOUGHT_TEN_MINUTES, EVD_STRATA_CUTS_AT_MAX_TOKENS
    :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
    :statement: The issue workflow shall give the model its stages run on a ceiling of 131072 tokens in its model mapping.
@@ -605,6 +632,7 @@ elsewhere, and none of these changes them.
    :id: DEC_RETRY_KEPT_INSIDE_THE_STEP
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_128
    :supersedes: DEC_RETRY_INSIDE_A_LOOPED_STEP
    :statement: A model step inside a loop shall check its own answer and ask again with the reasons within its activation rather than being sent back by a router of its own, as many times as its workflow decides.
 
@@ -618,6 +646,7 @@ elsewhere, and none of these changes them.
    :id: DEC_RETRY_RESTATES_THE_ANSWER
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_128
    :supported_by: EVD_RETRY_LOOKED_AGAIN_ON_ISSUE_2, EVD_RETRY_LOOKED_AGAIN_ON_A_FIXTURE, EVD_RESTATE_RETRY_ON_STRATA, EVD_RETRY_RESTATE_CHECKED, EVD_RESTATING_RETRY_ON_A_FIXTURE
    :concerns: WORKFLOW_ISSUE
    :statement: The issue workflow shall ask a step whose answer was refused for its form to say the same again in the form, shown the whole answer and the fault with any length measured, its instruction to use its tool left out.
@@ -654,6 +683,7 @@ elsewhere, and none of these changes them.
    :id: DEC_ISSUE_WORKFLOW_FIVE_TRIES
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_128
    :supported_by: EVD_RESTATE_RETRY_ON_STRATA, EVD_RESTATING_RETRY_ON_A_FIXTURE
    :concerns: WORKFLOW_ISSUE
    :statement: The issue workflow shall ask a model step at most five times for an answer in its form before the step fails.

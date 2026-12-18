@@ -64,7 +64,7 @@ title = "Test Case"
 prefix = "TEST_"
 
 [[needs.types]]
-# A choice not to be re-litigated (DEC_A_LEVEL_CARRIES_A_DECISION, DEC_DECISIONS_CARRY_THEIR_STATUS).
+# A choice not to be re-litigated (DEC_A_LEVEL_CARRIES_A_DECISION, DEC_DECISIONS_PROPOSED_UNTIL_APPROVED).
 directive = "dec"
 title = "Decision"
 prefix = "DEC_"
@@ -147,6 +147,12 @@ prefix = "STOPGAP_"
 directive = "usage"
 title = "Usage"
 prefix = "USE_"
+
+[[needs.types]]
+# A pull request, the plan of its work in its body (DEC_PULL_REQUEST_IS_A_NEED_TYPE).
+directive = "pull_request"
+title = "Pull Request"
+prefix = "PR_"
 
 # -----------------------------------------------------------------------------
 # Links, none dangling when written (DEC_NO_LINK_DANGLES); which types each joins is a schema rule.
@@ -252,6 +258,12 @@ outgoing = "specified by"
 incoming = "shown in use by"
 description = "A requirement saying what the engine does with what this usage shows."
 
+# DEC_PULL_REQUEST_IS_A_NEED_TYPE
+[needs.links.decided_in]
+outgoing = "decided in"
+incoming = "decided"
+description = "The pull request this decision was made in."
+
 # -----------------------------------------------------------------------------
 # Fields; an enum or a pattern refuses as a gate does (RULE_ENUM_IS_A_RULE, EVD_UBC_ENUM_MESSAGE_TRUNCATES).
 # -----------------------------------------------------------------------------
@@ -320,10 +332,10 @@ nullable = true
 schema = { type = "string", enum = ["passed", "failed"] }
 
 [needs.fields.dec_status]
-# DEC_DECISIONS_CARRY_THEIR_STATUS.
-description = "Whether this decision is current."
+# DEC_DECISIONS_PROPOSED_UNTIL_APPROVED.
+description = "Whether this decision is proposed or current."
 nullable = true
-schema = { type = "string", enum = ["accepted", "superseded", "rejected"] }
+schema = { type = "string", enum = ["proposed", "accepted", "superseded", "rejected"] }
 
 [needs.fields.evd_kind]
 # DEC_EVIDENCE_SAYS_HOW_OBTAINED.
@@ -396,6 +408,12 @@ schema = { type = "string" }
 description = "Where an author writes or types what this usage shows."
 nullable = true
 schema = { type = "string", enum = ["manifest", "models", "grants", "workflow", "types", "script", "command"] }
+
+[needs.fields.issues]
+# DEC_PULL_REQUEST_IS_A_NEED_TYPE
+description = "The issues this pull request works on, as Felix-Ruh/agconflo-issues#N, separated by a comma and a blank."
+nullable = true
+schema = { type = "string", pattern = "^Felix-Ruh/agconflo-issues#[0-9]+(, Felix-Ruh/agconflo-issues#[0-9]+)*$" }
 
 # -----------------------------------------------------------------------------
 # Test results, imported and committed (DEC_RUNS_COMMITTED, EVD_EXTERNAL_MISSING_WARNS).

@@ -23,6 +23,7 @@ arguments other than text are given.
    :id: DEC_RUNNER_CRATES
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_43
    :statement: Agconflo shall host a run from its documents in a library crate of its own, agconflo-runner, and give the command line a crate of its own, agconflo-cli, depending on it.
 
    Everything that hosting a run takes but the documents and the scripts is the
@@ -46,6 +47,7 @@ arguments other than text are given.
    :id: DEC_RUN_FROM_A_MANIFEST
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_43
    :statement: Agconflo shall take the documents, scripts and person-performed node types of a run from a manifest that names each of them by a path relative to the manifest's own directory.
 
    ``DEC_SCRIPTS_FROM_CALLER`` left the link between a node type and its script
@@ -71,6 +73,7 @@ arguments other than text are given.
    :id: DEC_MODULES_IN_THE_MANIFEST
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_79
    :statement: Agconflo shall read a run's modules from the files its manifest names under modules, each under the name its key gives.
 
    ``[modules]`` beside ``[scripts]``: a module is behaviour supplied with the
@@ -89,6 +92,7 @@ arguments other than text are given.
    :id: DEC_UNKNOWN_KEYS_REFUSED
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_43
    :statement: Agconflo shall refuse a manifest or a model mapping that holds a key it does not read, at that key.
 
    A workflow document passes over the keys it does not name, because the
@@ -102,6 +106,7 @@ arguments other than text are given.
    :id: DEC_MODELS_IN_A_FILE_OF_THEIR_OWN
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_43
    :statement: Agconflo shall read which model plays each role of a run from a model mapping file named when the run is asked for, apart from its manifest.
 
    Which provider a machine can reach, and with which credentials, is the
@@ -117,6 +122,7 @@ arguments other than text are given.
    :id: DEC_MODELS_NAMED_WITH_THEIR_PROVIDER
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_43
    :supported_by: EVD_GENAI_UNKNOWN_NAME_TO_OLLAMA, EVD_GENAI_NAMESPACE_ROUTES
    :statement: Agconflo shall refuse a model mapping naming a model without the provider namespace genai reads, such as openai:: or anthropic::.
 
@@ -138,6 +144,7 @@ arguments other than text are given.
    :id: DEC_KEYS_ONLY_BY_NAMED_VARIABLE
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_43
    :supported_by: EVD_GENAI_KEY_CHECKED_AT_CALL, EVD_GENAI_EMPTY_KEY_SENT
    :statement: Agconflo shall send a model a key only from an environment variable its model mapping names, and an empty key for a role whose mapping names none.
 
@@ -164,6 +171,7 @@ arguments other than text are given.
    :id: DEC_ARGUMENTS_AS_TEXT
    :dec_status: superseded
    :decided_on: 2026-09-25
+   :decided_in: PR_43
    :statement: Agconflo shall take each argument of a run a person asks for as text for one entry instance's parameter, and make it a context of the type that parameter declares.
 
    A person has text to give, and a text context is what they can give without
@@ -178,6 +186,7 @@ arguments other than text are given.
    :id: DEC_ARGUMENTS_AS_TEXT_PER_PARAMETER
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_67
    :supersedes: DEC_ARGUMENTS_AS_TEXT
    :statement: Agconflo shall take each argument of a run a person asks for as text for one instance's parameter, and make it a context of the type that parameter declares.
 
@@ -197,6 +206,7 @@ arguments other than text are given.
    :id: DEC_RECORD_REPLACED_BY_RENAME
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_43
    :supported_by: EVD_RENAME_REPLACES_RECORD
    :statement: Agconflo shall keep a run's latest record by writing it to a new file beside the record file and renaming that file over it.
 
@@ -215,6 +225,7 @@ arguments other than text are given.
    :id: DEC_RECORD_FILE_LOCKED
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_43
    :supported_by: EVD_FILE_LOCK_DIES_WITH_ITS_PROCESS, EVD_CREATE_NEW_ONE_WINNER
    :statement: Agconflo shall hold a record file for a run by taking an exclusive lock on a lock file beside it, which the operating system releases when the process holding it ends.
 
@@ -250,6 +261,7 @@ arguments other than text are given.
    :id: DEC_RECORD_NOT_KEPT_TOLD
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_43
    :supported_by: EVD_KEEP_CANNOT_STOP_A_RUN
    :statement: Agconflo shall report a record it could not write once the run has stopped, with the last record its file holds, rather than stop the run.
 
@@ -268,6 +280,7 @@ arguments other than text are given.
    :id: DEC_EXIT_STATUS_PER_ENDING
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_43
    :statement: Agconflo's command line shall exit with a status of its own for each way a run it was asked for stops.
 
    0 completed, 2 a command line it cannot read, 3 awaiting a person, 4
@@ -286,6 +299,7 @@ arguments other than text are given.
    :id: DEC_RESULT_ON_STANDARD_OUTPUT
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_43
    :statement: Agconflo's command line shall print a completed run's result, or the step a run awaits, to standard output and everything else it says to standard error.
 
    The result is what a person running a workflow wants to keep, and what a
@@ -301,6 +315,7 @@ arguments other than text are given.
    :id: DEC_COMMAND_LINE_THROUGH_CLAP
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_43
    :statement: Agconflo's command line shall read its arguments with clap.
 
    Four commands with their own flags, read by a person who types them, is
@@ -313,6 +328,7 @@ arguments other than text are given.
    :id: DEC_RUNNER_ON_ONE_THREAD
    :dec_status: accepted
    :decided_on: 2026-09-25
+   :decided_in: PR_43
    :statement: Agconflo shall give the runner's entry points as futures that are not Send, to be polled on the thread that runs them.
 
    A scripted run's future is not ``Send``: a Lua state is not

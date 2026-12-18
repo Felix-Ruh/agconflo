@@ -19,6 +19,7 @@ budget as the valve against recursion.
    :id: DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_90
    :supported_by: EVD_ANSWER_COST_FLAT
    :statement: Agconflo shall perform a node type that a workflow performs as a step the runner is handed and answers with the result of a run of that workflow.
 
@@ -42,6 +43,7 @@ budget as the valve against recursion.
    :id: DEC_INVOKED_NAMED_IN_THE_MANIFEST
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_90
    :statement: Agconflo shall take the node types that workflows perform, and the manifest of each workflow, from a workflows table of the manifest beside its scripts, persons and tools.
 
    The manifest already says what performs every node type
@@ -68,6 +70,7 @@ budget as the valve against recursion.
    :id: DEC_PARAMETER_NAMES_ITS_INSTANCE
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_90
    :supported_by: EVD_RUN_ENTRY_NAME_SHARED
    :statement: Agconflo shall fill the signature of an invoked workflow by taking each parameter of the invoking node type as the name of the instance of that workflow whose one unbound parameter it fills.
 
@@ -93,6 +96,7 @@ budget as the valve against recursion.
    :id: DEC_TEXT_ACROSS_AN_INVOCATION
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_90
    :statement: Agconflo shall give an invoked workflow the text of each input of the invoking step as the argument its parameter fills, and answer the invoking step with the text of the invoked run's result.
 
    Each side keeps its own identifiers. An identifier names one context in
@@ -118,6 +122,7 @@ budget as the valve against recursion.
    :id: DEC_INVOKED_RECORD_BESIDE_ITS_STEP
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_90
    :supported_by: EVD_CALL_ANSWER_COST_LINEAR
    :statement: Agconflo shall keep the record of an invoked run in a file of its own in a folder beside the invoking run's record and named after it, the file named by the number and instance of the invoking step.
 
@@ -146,6 +151,7 @@ budget as the valve against recursion.
    :id: DEC_ONE_BUDGET_FOR_AN_INVOCATION
    :dec_status: superseded
    :decided_on: 2026-12-12
+   :decided_in: PR_90
    :statement: Agconflo shall start an invoked run with the budget its invoking run has left or its own manifest's when that is smaller, and count every activation the invoked run spent against the invoking run's budget.
 
    ``STKH_STEP_BUDGET`` names the budget as the valve for the recursion that
@@ -173,6 +179,7 @@ budget as the valve against recursion.
    :id: DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION
    :dec_status: accepted
    :decided_on: 2026-12-13
+   :decided_in: PR_116
    :supersedes: DEC_ONE_BUDGET_FOR_AN_INVOCATION
    :supported_by: EVD_AGCONFLO_RUN_ENDED_AT_THE_BUDGET
    :statement: Agconflo shall start an invoked run with no budget where its invoking run has none, and otherwise with what that run has left or its own manifest's budget when smaller, counting what it spent against the invoking run's.
@@ -189,6 +196,7 @@ budget as the valve against recursion.
    :id: DEC_INVOKED_ENDING_SETTLES_THE_STEP
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_90
    :statement: Agconflo shall fail the step that invoked a run ending without its result, end the invoking run over its budget when the budget it handed on ran out, and stop the invoking run awaiting any step the invoked run awaits.
 
    An invoked run ends in one of four ways or stops awaiting someone, and
@@ -218,6 +226,7 @@ budget as the valve against recursion.
    :id: DEC_ONE_GRANT_FOR_AN_INVOCATION
    :dec_status: superseded
    :decided_on: 2026-12-12
+   :decided_in: PR_90
    :statement: Agconflo shall perform the tools of every workflow a run invokes within the grants and the containers of the run a person asked for, and call their models through that run's model mapping.
 
    The person granting is the one asking for the run
@@ -240,6 +249,7 @@ budget as the valve against recursion.
    :id: DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_123
    :supersedes: DEC_ONE_GRANT_FOR_AN_INVOCATION
    :supported_by: EVD_INVOKED_TOOL_RAN_IN_ITS_INVOKERS_IMAGE, EVD_NO_MANIFEST_INVOKES_A_WORKFLOW, EVD_ENGINE_COST_PER_CONTAINER
    :statement: Agconflo shall perform the tools of every workflow a run invokes within the grants of the run a person asked for and in containers of the invoked run's own, and call their models through that run's model mapping.
@@ -296,6 +306,7 @@ budget as the valve against recursion.
    :id: DEC_RUN_ENDING_FAILURE_UNRECORDED
    :dec_status: accepted
    :decided_on: 2026-12-17
+   :decided_in: PR_125
    :supported_by: EVD_FAILED_RUN_RECORDS_REMEASURED
    :statement: Agconflo shall keep out of a run's record a failure that ends the run, and what a step that failed spent elsewhere, leaving the record as it was before the step, so that a resume performs the step again and counts its spending once.
 

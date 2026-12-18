@@ -35,6 +35,7 @@ first context it starts from.
    :id: DEC_TWO_LAYERS
    :dec_status: accepted
    :decided_on: 2026-08-14
+   :decided_in: PR_11
    :statement: Agconflo shall define each node type once and build a workflow from instances of those types.
 
    A node type says what a kind of node needs and produces; a workflow says which
@@ -54,6 +55,7 @@ first context it starts from.
    :id: DEC_DECLARED_PARAMETERS
    :dec_status: superseded
    :decided_on: 2026-08-14
+   :decided_in: PR_11
    :statement: Agconflo shall have every node type declare the parameters it requires, the parameters it accepts and the global context types it reads.
 
    Three lists rather than one, and each is load-bearing. Required parameters are
@@ -74,6 +76,7 @@ first context it starts from.
    :id: DEC_BINDING_BY_PORT
    :dec_status: accepted
    :decided_on: 2026-08-14
+   :decided_in: PR_11
    :statement: Agconflo shall bind a parameter to the output of one named node instance rather than to a context identifier.
 
    A workflow is a definition instantiated many times, so the contexts it will
@@ -94,6 +97,7 @@ first context it starts from.
    :id: DEC_IMPLIED_CONTROL_EDGES
    :dec_status: superseded
    :decided_on: 2026-08-14
+   :decided_in: PR_11
    :statement: Agconflo shall treat a binding into a node as a control edge into that node.
 
    A node cannot run before the values it consumes exist, so the dependency is
@@ -115,6 +119,7 @@ first context it starts from.
    :id: DEC_ROUTING_SEPARATE_FROM_CONTROL
    :dec_status: superseded
    :decided_on: 2026-08-14
+   :decided_in: PR_11
    :statement: Agconflo shall route a context independently of the order in which nodes run.
 
    A context may be carried to a distant part of the graph, past nodes that never
@@ -132,6 +137,7 @@ first context it starts from.
    :id: DEC_BACK_EDGES_ALLOWED
    :dec_status: superseded
    :decided_on: 2026-08-14
+   :decided_in: PR_11
    :statement: Agconflo shall accept a workflow whose edges form a cycle.
 
    Retrying a step until a test passes is an ordinary pipeline, and a model that
@@ -154,6 +160,7 @@ first context it starts from.
    :id: DEC_WORKFLOW_SIGNATURE
    :dec_status: superseded
    :decided_on: 2026-08-14
+   :decided_in: PR_11
    :statement: Agconflo shall give a workflow a signature of typed entry parameters and exactly one designated output.
 
    A workflow is invocable as a node, and a caller can only wire to something
@@ -174,6 +181,7 @@ first context it starts from.
    :id: DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_67
    :supersedes: DEC_WORKFLOW_SIGNATURE
    :statement: Agconflo shall take a workflow's signature to be the typed parameters of its nodes that nothing binds and exactly one designated output.
 
@@ -200,6 +208,7 @@ first context it starts from.
    :id: DEC_REPETITION_BY_EDGES
    :dec_status: superseded
    :decided_on: 2026-09-26
+   :decided_in: PR_58
    :supersedes: DEC_BACK_EDGES_ALLOWED
    :statement: Agconflo shall accept a workflow whose edges form a cycle and repeat part of a workflow only by walking its edges again, with no loop construct.
 
@@ -226,6 +235,7 @@ first context it starts from.
    :id: DEC_ONE_GRAPH
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_58
    :supersedes: DEC_IMPLIED_CONTROL_EDGES, DEC_ROUTING_SEPARATE_FROM_CONTROL
    :statement: Agconflo shall keep a workflow as one graph whose edges carry contexts, and route a run by the edges a router walks the contexts it was given along, with no separate graph of control edges.
 
@@ -254,6 +264,7 @@ first context it starts from.
    :id: DEC_EVERY_INPUT_REQUIRED
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_58
    :supersedes: DEC_DECLARED_PARAMETERS, DEC_BINDING_IS_AWAITED
    :statement: Agconflo shall have every node type declare the parameters it requires and the global context types it reads and no optional parameter, a parameter with nothing to carry being given an empty context.
 
@@ -275,6 +286,7 @@ first context it starts from.
    :id: DEC_OPTIONAL_PARAMETERS_REFUSED
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_63
    :statement: Agconflo shall refuse a node type document that declares an optional list on a node type, at that list's key.
 
    With no optional parameters (``DEC_EVERY_INPUT_REQUIRED``), the ``optional``
@@ -295,6 +307,7 @@ first context it starts from.
    :id: DEC_ENTRY_MARK_REFUSED
    :dec_status: accepted
    :decided_on: 2026-09-26
+   :decided_in: PR_67
    :statement: Agconflo shall refuse a workflow document that marks an instance as an entry, at the key marking it.
 
    With a run's inputs the parameters nothing binds, on any instance
@@ -316,6 +329,7 @@ first context it starts from.
    :id: DEC_LIST_HANDLED_IN_ONE_NODE
    :dec_status: superseded
    :decided_on: 2026-09-26
+   :decided_in: PR_64
    :statement: Agconflo shall have a node handle each item of a list it is given within its own activation, with no edge that walks a list's items as passes of their own.
 
    Taken by the maintainer, when a workflow's research step had to look into
@@ -342,6 +356,7 @@ first context it starts from.
    :id: DEC_CYCLE_STARTED_BY_A_FIRST
    :dec_status: accepted
    :decided_on: 2026-10-04
+   :decided_in: PR_76
    :supersedes: DEC_REPETITION_BY_EDGES
    :supported_by: EVD_LOOP_FIRST_CONTEXT_UNCHECKED
    :statement: Agconflo shall accept a cycle in a workflow only when it passes through a binding declaring its first context, and repeat part of a workflow only by walking its edges again, with no loop construct.

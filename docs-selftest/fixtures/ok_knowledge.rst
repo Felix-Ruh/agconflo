@@ -42,6 +42,7 @@ Fixture: ok_knowledge
    :id: DEC_KO
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_1
    :supported_by: EVD_KO
    :concerns: TOOL_KO, COMP_KO
    :statement: Agconflo's development shall ask its graph through the tool with strict checking.
@@ -111,3 +112,6 @@ Fixture: ok_knowledge
    :authority: do
    :checked: review
    :statement: While a pull request is open, when a gate fails on it, An agent shall fix the cause before pushing again.
+
+.. pull_request:: The pull request the decisions above were made in
+   :id: PR_1

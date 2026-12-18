@@ -2,10 +2,10 @@
 warning[needs.invalid_field_value]
   --> (need)
       fixtures/field_enums.rst:37:4
-  DEC_BAD_STATUS:dec_status: "maybe" is not one of "accepted", "superseded" or "rejected" (dec_status/enum)
+  DEC_BAD_STATUS:dec_status: "maybe" is not one of "proposed", "accepted" or 2 other candidates (dec_status/enum)
 warning[needs.invalid_field_value]
   --> (need)
-      fixtures/field_enums.rst:43:4
+      fixtures/field_enums.rst:44:4
   EVD_BAD_KIND:evd_kind: "hearsay" is not one of "measurement", "prototype" or 2 other candidates (evd_kind/enum)
 warning[needs.invalid_field_value]
   --> (need)
@@ -21,7 +21,7 @@ warning[needs.invalid_field_value]
   FEAT_BAD_ENUMS:verification_method: "vibes" is not one of "test", "analysis" or 2 other candidates (verification_method/enum)
 warning[needs.invalid_field_value]
   --> (need)
-      fixtures/field_enums.rst:49:4
+      fixtures/field_enums.rst:50:4
   RUN_BAD_OUTCOME:test_outcome: "flaky" is not one of "passed" or "failed" (test_outcome/enum)
 warning[needs.invalid_field_value]
   --> (need)

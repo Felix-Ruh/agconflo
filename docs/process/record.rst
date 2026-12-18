@@ -153,23 +153,27 @@ thing in a new chat it'd just append it to a file again."
    chat is written as its need in that session; a context that is compacted
    or a session that ends loses what was only meant to be written.
 
-.. rule:: A plan and its progress live in the issue and the pull request
-   :id: RULE_PLANS_IN_THE_ISSUE
-   :during: ACT_RECORD, ACT_PLAN, ACT_REPORT
+.. rule:: The progress of a piece of work lives in its issue and its pull request
+   :id: RULE_PROGRESS_IN_THE_ISSUE
+   :during: ACT_RECORD, ACT_REPORT
    :derived_from: STKH_KNOWLEDGE_IN_THE_GRAPH
    :refines: RULE_NO_NOTES_FILE
    :ears_pattern: ubiquitous
    :audience: chat
    :authority: do
    :checked: review
-   :statement: An agent shall keep the plan and the progress of a piece of work in its issue and its pull request.
+   :statement: An agent shall keep the progress of a piece of work in its issue and its pull request.
 
-   A plan and how far it has got end when the work does, so they are not
-   knowledge to keep; they still have to survive a compaction, and a notes
-   file is where they went instead. The issue holds the approved plan, the
-   pull request's description what was done and checked. What outlives the
-   work - a measurement made on the way, a ruling given during it - is a need
-   (``RULE_RECORD_AS_IT_HAPPENS``).
+   How far a piece of work has got ends when the work does, so it is not
+   knowledge to keep; it still has to survive a compaction, and a notes file
+   is where it went instead. The issue says where the work stands, the pull
+   request's description what was done and checked. The plan and its
+   decisions are needs (``RULE_PLAN_IN_ITS_PULL_REQUEST``,
+   ``RULE_PLAN_DECISIONS_PROPOSED``): until 2026-12-18 this rule, then
+   ``RULE_PLANS_IN_THE_ISSUE``, kept the plan in the issue as well, and the
+   maintainer ruled it into the graph (``DEC_PULL_REQUEST_IS_A_NEED_TYPE``).
+   What outlives the work - a measurement made on the way, a ruling given
+   during it - is a need (``RULE_RECORD_AS_IT_HAPPENS``).
 
 .. rule:: The metamodel is extended where nothing fits
    :id: RULE_EXTEND_THE_METAMODEL

@@ -24,6 +24,7 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
    :id: DEC_PERSON_PERFORMS_AN_ACTIVATION
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_27
    :supported_by: EVD_WORK_INSIDE_AN_ACTIVATION_REPEATS, EVD_CORE_PARKS_FOR_A_PERSON
    :statement: Agconflo shall have a person take part in a run by performing an activation whole rather than by answering a call made from inside a script.
 
@@ -51,6 +52,7 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
    :id: DEC_PERSON_NAMED_BY_CALLER
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_27
    :statement: Agconflo shall take which node types a person performs from the caller starting a scripted run, beside the scripts it supplies, rather than from a node type's declaration.
 
    A judgement, and two decisions already taken make it. What performs a node
@@ -73,6 +75,7 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
    :id: DEC_SCRIPTED_RUN_RETURNS_TO_AWAIT
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_27
    :statement: Agconflo shall hand a scripted run's caller an activation a person performs by returning from the call that drives the run rather than by awaiting a function the caller supplies.
 
    A judgement, and it is ``DEC_RUN_IS_DRIVEN`` applied one level up: the run
@@ -97,6 +100,7 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
    :id: DEC_PERSON_SUPPLIES_TEXT
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_27
    :supported_by: EVD_RUN_ARGUMENTS_SHARE_IDENTIFIER
    :statement: Agconflo shall take a person's output as text and make it into a context of the activation's declared output type from the identifier source resumed with the run.
 
@@ -121,6 +125,7 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
    :id: DEC_PERSON_HOLDS_THE_RUN
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_27
    :supported_by: EVD_PARKED_ACTIVATION_HOLDS_OTHER_BRANCHES, EVD_RUN_STATE_DERIVABLE
    :statement: Agconflo shall keep a run to its one outstanding activation while a person performs it rather than offering another instance meanwhile.
 
@@ -147,6 +152,7 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
    :id: DEC_ANSWER_ONCE_BY_THE_KEEPER
    :dec_status: accepted
    :decided_on: 2026-09-24
+   :decided_in: PR_27
    :supported_by: EVD_ONE_RECORD_ANSWERED_TWICE
    :statement: Agconflo shall leave answering a record once to the caller that keeps it rather than detect a second answer to the same record.
 
@@ -169,6 +175,7 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
    :id: DEC_PERSON_ROUTE_IN_THE_ANSWER
    :dec_status: superseded
    :decided_on: 2026-09-26
+   :decided_in: PR_70
    :statement: Agconflo shall take the instances a person's answer to a router's step names as that router's route, given beside the answer's text, and refuse an answer that names none for a router's step or names some for any other.
 
    A router's output is its decision and the instances it names are where
@@ -189,6 +196,7 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
    :id: DEC_PERSON_ROUTE_IS_THE_ANSWER
    :dec_status: accepted
    :decided_on: 2026-10-06
+   :decided_in: PR_80
    :supersedes: DEC_PERSON_ROUTE_IN_THE_ANSWER
    :statement: Agconflo shall take a person's answer to a router's step as the instances it names and nothing else, and refuse an answer that gives text for a router's step or names instances for any other.
 

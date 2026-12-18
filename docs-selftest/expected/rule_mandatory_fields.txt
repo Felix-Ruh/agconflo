@@ -36,17 +36,17 @@ error[needs.schema_definition_violation]
     note: A decision with no status presents itself as current whether or not it is, and this project has reversed itself more than once - the Python toolchain, the obligation living in a need's body, the detailed-design level. The date is when the choice was taken, which is not when it was committed, and it is what orders a supersedes chain when the chain itself is incomplete.
 error[needs.schema_definition_violation]
   --> (need)
-      fixtures/rule_mandatory_fields.rst:45:4
+      fixtures/rule_mandatory_fields.rst:46:4
   EVD_NO_FIELDS:evd-must-have-an-observation-a-kind-and-a-date: "observation" is a required property (evd-must-have-an-observation-a-kind-and-a-date[38]/required)
     note: The kind is the same question as how the finding could be re-checked, and the date is what lets it be retired. Nearly all evidence here was measured against one pinned ubc, so an undated observation is one nobody can trust or refute later.
 error[needs.schema_definition_violation]
   --> (need)
-      fixtures/rule_mandatory_fields.rst:45:4
+      fixtures/rule_mandatory_fields.rst:46:4
   EVD_NO_FIELDS:evd-must-have-an-observation-a-kind-and-a-date: "evd_kind" is a required property (evd-must-have-an-observation-a-kind-and-a-date[38]/required)
     note: The kind is the same question as how the finding could be re-checked, and the date is what lets it be retired. Nearly all evidence here was measured against one pinned ubc, so an undated observation is one nobody can trust or refute later.
 error[needs.schema_definition_violation]
   --> (need)
-      fixtures/rule_mandatory_fields.rst:45:4
+      fixtures/rule_mandatory_fields.rst:46:4
   EVD_NO_FIELDS:evd-must-have-an-observation-a-kind-and-a-date: "observed_on" is a required property (evd-must-have-an-observation-a-kind-and-a-date[38]/required)
     note: The kind is the same question as how the finding could be re-checked, and the date is what lets it be retired. Nearly all evidence here was measured against one pinned ubc, so an undated observation is one nobody can trust or refute later.
 error[needs.schema_definition_violation]
@@ -66,12 +66,12 @@ error[needs.schema_definition_violation]
     note: Choosing how a behaviour will be shown to hold is what makes this a level of its own; the pattern decides which grammar the statement is held to.
 error[needs.schema_definition_violation]
   --> (need)
-      fixtures/rule_mandatory_fields.rst:48:4
+      fixtures/rule_mandatory_fields.rst:49:4
   IMPL_NO_FIELDS:impl-must-have-a-code-url: "code_url" is a required property (impl-must-have-a-code-url[44]/required)
     note: An implementation that does not say where its code is traces a requirement to nowhere. codelinks fills this from the marker's own location - measured visible to this rule, and missing when that is switched off - so an implementation without it was either written by hand or produced by a configuration that no longer records where code is.
 error[needs.schema_definition_violation]
   --> (need)
-      fixtures/rule_mandatory_fields.rst:52:4
+      fixtures/rule_mandatory_fields.rst:53:4
   RUN_NO_FIELDS:test-run-must-have-an-outcome: "test_outcome" is a required property (test-run-must-have-an-outcome[47]/required)
     note: A run that does not say how it went is the one thing a run is for. The value set is held by the field's own enum, which is why this rule only asks that it is there.
 error[needs.schema_definition_violation]
@@ -96,7 +96,7 @@ error[needs.schema_definition_violation]
     note: The kind carries the testing policy - property-based, positive, or error-path - and coverage says whether this case settles its requirement or only part of it.
 error[needs.schema_definition_violation]
   --> (need)
-      fixtures/rule_mandatory_fields.rst:56:4
+      fixtures/rule_mandatory_fields.rst:57:4
   TRACE_NO_FIELDS:trace-must-have-a-code-url: "code_url" is a required property (trace-must-have-a-code-url[52]/required)
     note: A trace that does not say where its code is links a decision to nowhere. codelinks fills this from the marker's own location, as it does for an implementation.
 Found 20 error(s).

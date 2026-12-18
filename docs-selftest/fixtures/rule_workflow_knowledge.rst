@@ -24,6 +24,7 @@ Fixture: rule_workflow_knowledge
    :id: DEC_WK
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_1
    :statement: Agconflo's development shall fix the worst flaw of a round.
 
 .. workflow:: A workflow whose id has the wrong prefix
@@ -102,5 +103,9 @@ Fixture: rule_workflow_knowledge
    :id: DEC_WK_WRONG_PICK
    :dec_status: accepted
    :decided_on: 2026-12-12
+   :decided_in: PR_1
    :picks: TOOL_WK
    :statement: Agconflo's development shall fix the worst flaw of a round.
+
+.. pull_request:: The pull request the decisions above were made in
+   :id: PR_1

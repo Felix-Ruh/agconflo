@@ -160,3 +160,4 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    usage/documents
    usage/scripts
    usage/commands
+   pull-requests

@@ -11,6 +11,7 @@ re-opening one means superseding it rather than quietly disagreeing with it.
    :id: DEC_COMPOSITION_BY_REFERENCE
    :dec_status: accepted
    :decided_on: 2026-08-14
+   :decided_in: PR_2
    :statement: Agconflo shall hold a composed context as ordered references to its parts rather than as copied text.
 
    Two reasons, and one that is explicitly not a reason.
@@ -41,6 +42,7 @@ re-opening one means superseding it rather than quietly disagreeing with it.
    :id: DEC_METADATA_TRANSFORMED
    :dec_status: accepted
    :decided_on: 2026-08-14
+   :decided_in: PR_2
    :statement: Agconflo shall derive a composed context's metadata from a declared transform rather than by inheritance.
 
    A transform declares how its parents' metadata combine into the output's own,
@@ -61,6 +63,7 @@ re-opening one means superseding it rather than quietly disagreeing with it.
    :id: DEC_CONTEXT_API
    :dec_status: accepted
    :decided_on: 2026-08-14
+   :decided_in: PR_2
    :statement: Agconflo shall expose a context's content through an API rather than through a public field.
 
    Rendering, fragments and lineage are operations, not a string field.
@@ -74,6 +77,7 @@ re-opening one means superseding it rather than quietly disagreeing with it.
    :id: DEC_IDENTITY_PER_ACTIVATION
    :dec_status: accepted
    :decided_on: 2026-08-14
+   :decided_in: PR_2
    :statement: Agconflo shall give every context instance an identifier unique to the activation that produced it.
 
    A fresh identifier per activation is what distinguishes one pass's inputs from
@@ -90,6 +94,7 @@ re-opening one means superseding it rather than quietly disagreeing with it.
    :id: DEC_CONTEXT_TYPING
    :dec_status: accepted
    :decided_on: 2026-08-14
+   :decided_in: PR_2
    :statement: Agconflo shall give every context a declared type that node code can read at run time.
 
    Nominal rather than structural, and the type earns its place three times over:
@@ -105,6 +110,7 @@ re-opening one means superseding it rather than quietly disagreeing with it.
    :id: DEC_NO_CONTENT_ADDRESSING
    :dec_status: accepted
    :decided_on: 2026-08-14
+   :decided_in: PR_2
    :statement: Agconflo shall identify a context by a generated identifier alone.
 
    A content hash alongside the identifier is wanted eventually, for caching,
@@ -121,6 +127,7 @@ re-opening one means superseding it rather than quietly disagreeing with it.
    :id: DEC_PREFIX_STORE
    :dec_status: superseded
    :decided_on: 2026-09-26
+   :decided_in: PR_58
    :statement: Agconflo shall keep for each model within a run every list of contexts a call to it has sent, and send a later call's order-free contexts led by the longest such list they contain, recording the order sent.
 
    A provider's prompt cache matches an exact prefix of bytes
