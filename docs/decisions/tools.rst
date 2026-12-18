@@ -9,9 +9,9 @@ it can change is kept to what the person running the workflow granted, as
 node types are tools and a person says what they may do, what confines them,
 and what a person is told when a tool could not be performed.
 
-Thirty-five rest on measurements recorded in ``evidence/tools`` and beside it.
-The other ten are judgements between the alternatives each names. Four of
-the forty-five are superseded by later ones, and say so.
+Thirty-six rest on measurements recorded in ``evidence/tools`` and beside it.
+The other thirteen are judgements between the alternatives each names. Four
+of the forty-nine are superseded by later ones, and say so.
 
 What they do not settle is named here. Nothing below decides a tool reached
 through MCP, a tool of any kind but the three actions, a network reachable
@@ -1152,3 +1152,118 @@ grant a copy.
 
    Approved by the maintainer on 2026-12-18 with the plan of ``PR_146``:
    "ok, pls go ahead".
+
+.. dec:: A project's values for a workflow's tools are settings the grants give by name
+   :id: DEC_TOOL_SETTINGS_IN_THE_GRANTS
+   :dec_status: proposed
+   :decided_on: 2026-12-18
+   :decided_in: PR_147
+   :statement: Agconflo shall take a run's settings from the grants file, each a name and a text, and hand a tool's command only the settings its manifest entry names.
+
+   The issue workflow runs on projects that differ in the commands its
+   tools run: Agconflo's graph query, its impact analysis, its graph's
+   check and the folder holding its documents. Today ``compose.sh``
+   rewrites a copy of the stages for each (Felix-Ruh/agconflo-issues#53);
+   the maintainer, on 2026-12-18: "Everything that would need "workarounds"
+   outside it should get new engine features instead." Split as a secret is
+   (``DEC_TOOL_SECRET_GRANTED_AND_NAMED``): what a run is given is the
+   person's, which tool reads it the workflow's. Every command takes the
+   grants, ``check`` included, so a check and a run given one grants file
+   see the same settings.
+   A tool naming a setting the grants do not give is refused, as one
+   naming a secret is; a setting may be given as the empty text.
+
+   Lost:
+
+   - **The command line**: ``resume`` and ``answer`` would need the
+     settings given again, or the record would keep them, a second place
+     for what the person gives beside the grants that ``check`` reads too.
+   - **A file of the project's**: the engine knows granted folders, not a
+     project, and a tool offered to a model would run a command that the
+     run's own edits of the project could change.
+   - **A manifest per project invoking the workflow, the tools its
+     caller's**: the tools a workflow runs would depend on who invokes it,
+     though a manifest two others name is read once
+     (``CREQ_PROJECT_READS_WORKFLOWS``).
+
+.. dec:: A tool's settings reach its command as environment variables of their names
+   :id: DEC_SETTING_AS_AN_ENVIRONMENT_VARIABLE
+   :dec_status: proposed
+   :decided_on: 2026-12-18
+   :decided_in: PR_147
+   :supported_by: EVD_SETTING_RUN_FROM_THE_ENVIRONMENT
+   :statement: Agconflo shall hand each setting a tool's manifest entry names to the tool's command as an environment variable of the setting's name, a name of lowercase letters, digits and underscores that the sandbox sets no variable by.
+
+   A setting's text reaches the command as the person wrote it, line ends
+   and quotes included, and a setting holding a command runs as one with
+   the model's arguments apart: ``sh -c "$graph" graph "$1"``
+   (``EVD_SETTING_RUN_FROM_THE_ENVIRONMENT``). Lowercase names stay clear
+   of ``HOME``, ``DOCKER_HOST``, ``SSL_CERT_FILE`` and ``PATH``; the
+   sandbox also sets ``http_proxy``, ``https_proxy`` and ``no_proxy`` where
+   the grants name a proxy (``CREQ_SANDBOX_STEPS_REACH_AS_GRANTED``), so
+   those three are refused as names, from the list the sandbox sets them
+   by. A setting is not a secret: handed to ``docker exec``, it stands in
+   the host's list of processes while the step runs
+   (``DEC_TOOL_SECRET_AS_A_MOUNTED_FILE``).
+
+   Lost:
+
+   - **Spliced into the command's text**: each value has to be escaped for
+     TOML and for the shell, as ``compose.sh`` does, and a line end is
+     refused.
+   - **Arguments after the model's**: a setting's position would move with
+     every parameter the node type gains.
+   - **A file mounted for each**: a mount per setting where a variable
+     carries the text, for values that are no secret.
+
+.. dec:: A tool is offered only where the setting its entry names under when is set
+   :id: DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET
+   :dec_status: proposed
+   :decided_on: 2026-12-18
+   :decided_in: PR_147
+   :statement: Agconflo shall offer a model a tool whose manifest entry names a setting under when only where the grants give that setting a text that is not empty, and refuse any instance performed by such a tool.
+
+   The issue workflow's ``read``, ``search`` and ``list`` read the folder
+   holding the graph's documents to refuse it where one is set and run
+   without it where none is (``DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED``),
+   while ``graph``, ``impact`` and the need nodes exist only where the
+   project has a graph. So naming a setting is not what makes a tool
+   absent: ``when`` says so. Such a tool can only be called, never be an
+   instance's node type, so a run without it runs every instance a run
+   with it does, and the two differ only in what a model is offered,
+   which its script reads (``DEC_SCRIPT_READS_ITS_CALLS``). ``check`` with
+   each grants file checks each.
+
+   Lost:
+
+   - **A tool absent wherever a setting it names is empty**: ``read``
+     would go with the graph's folder.
+   - **A call to a node type no tool performs dropped without a word**: a
+     misspelt call would never be offered, and no check would say so.
+   - **``check`` trying each set of settings by itself**: it would need a
+     text for each setting it sets, which only the person has.
+
+.. dec:: A script reads the calls its step offers from the host
+   :id: DEC_SCRIPT_READS_ITS_CALLS
+   :dec_status: proposed
+   :decided_on: 2026-12-18
+   :decided_in: PR_147
+   :statement: Agconflo shall give a script the names of the node types its step's model may call in the run, in the order its instance declares them, without those the run does not provide.
+
+   The issue workflow's prompts name the tools a step may use and say that
+   no other exists (``DEC_ISSUE_WORKFLOW_LOOKING_NODES``), and its plan asks
+   which requirements change only where ``impact`` is offered
+   (``DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE``). Three modules ``compose.sh``
+   writes for each run tell them today, ``lib/offered.lua``,
+   ``lib/changing.lua`` and ``lib/impacting.lua``. A step's calls are
+   declared on its own instance, so reading them shows the script nothing
+   that was not wired to it (``STKH_EXPLICIT_CONTEXT``), and they are the
+   very list the model is offered.
+
+   Lost:
+
+   - **Modules written for each run**: the rewriting this decision ends.
+   - **The settings handed to scripts**: a script would read the person's
+     commands, which are wired to no step.
+   - **A context given as the run's argument**: a second place for what the
+     grants already say, to be kept the same by hand.
