@@ -229,7 +229,7 @@ elsewhere, and none of these changes them.
    :dec_status: accepted
    :decided_on: 2026-12-17
    :decided_in: PR_134
-   :supported_by: EVD_NARROW_NODES_ON_A_FIXTURE
+   :supported_by: EVD_NARROW_NODES_ON_A_FIXTURE, EVD_TRY_NODE_ON_A_FIXTURE
    :concerns: WORKFLOW_ISSUE
    :statement: The issue workflow shall offer its experiment step, and no other step, a node that runs a command the step writes on the check's throwaway copy of the project.
 
@@ -252,6 +252,10 @@ elsewhere, and none of these changes them.
    unless it plainly runs. The experiment alone has it: its answer is a
    command run on that copy anyway, while an edit's tries would be made in
    the project it is changing.
+
+   Over a whole run on the fixture afterwards, every run of the check
+   stage called ``try``, and 20 checks took 24 attempts with none settling
+   nothing (``EVD_TRY_NODE_ON_A_FIXTURE``).
 
    Lost: five attempts in place of three, a value with no measurement
    behind it, each still written blind; and leaving it, at 2 of 16 checks
