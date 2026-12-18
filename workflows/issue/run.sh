@@ -48,6 +48,7 @@ IMAGE="" BUILD="" GATE="" NOTES="" CACHE="" STEP_SECONDS=600
 NETWORK=false HOSTS="" COPY="" ORIGIN="" ENGINE="" ENGINE_IMAGES="" GRAPH="" GRAPH_FILES="" GRAPH_CHECK=""
 GRAPH_KEPT="" GRAPH_STATUS="" IMPACT="" RECORD="" TRACKER=""
 PULL_REQUESTS="" PULL_REQUEST_BASE="" ACCOUNT="" CLOSES="" PULL_REQUEST_NEED="" DECIDED=""
+TRACKER_SEARCH="" ISSUE_FORM=""
 profile_dir=$(cd "$(dirname "$profile")" && pwd)
 # shellcheck disable=SC1090
 . "$profile"
@@ -377,7 +378,7 @@ finish() {
         sed 's/^/    /' "$out/out/$part.txt"
       fi
     done
-    for part in edits review findings proof; do
+    for part in edits review findings issues proof; do
       if [ -s "$out/$part.txt" ]; then
         echo
         echo "## $part"
@@ -427,7 +428,7 @@ make_base() {
 # folder refused (DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED), checked first.
 wf=$out/workflow
 sh "$here/compose.sh" "$wf" "$GRAPH" "$GRAPH_FILES" "$GRAPH_CHECK" "$GRAPH_KEPT" "$GRAPH_STATUS" "$IMPACT" || { echo "run.sh: the stages could not be composed for this profile" >&2; exit 2; }
-for checked in understand run check decide plan edit suspect scope message; do
+for checked in understand run check decide plan edit suspect scope seek match section message; do
   "$agconflo" check "$wf/stages/$checked/manifest.toml" --grants "$grants" > "$out/out/check-$checked.txt" 2>&1 ||
     { echo "run.sh: the $checked stage would be refused: $(cat "$out/out/check-$checked.txt")" >&2; exit 2; }
 done
@@ -638,6 +639,59 @@ while IFS= read -r suspicion <&3; do
     echo "  no fix could be made" >> "$out/review.txt"
   fi
 done 3< "$out/args/suspicions.txt"
+
+# --- findings: each searched for in the tracker and, where new, written as an issue ----------
+
+# write_issue KIND N TEXT: a title and search words, the tracker searched on the host, a match judged
+# (DEC_ISSUE_WORKFLOW_SEARCHES_BEFORE_FILING), and if new a section for each part of ISSUE_FORM
+# (DEC_ISSUE_WORKFLOW_ISSUE_FORM_FROM_THE_PROFILE); the outcome is a line of issues.txt.
+write_issue() {
+  w_finding=$out/args/finding-$2.txt w_found=$out/args/found-$2.txt w_body=$out/args/issue-$2.md
+  printf '%s\n' "$3" > "$w_finding"
+  stage "seek-$2" seek "$grants" finding "$w_finding" || { echo "untried|$2|the seek stage failed" >> "$out/issues.txt"; return; }
+  w_title=$(field "$out/out/seek-$2.txt" TITLE)
+  printf '%s\n' "$w_title" > "$out/args/title-$2.txt"
+  sh -c "$TRACKER_SEARCH" sh "$(field "$out/out/seek-$2.txt" WORDS)" > "$w_found" 2> "$out/out/found-$2.err" ||
+    { echo "untried|$2|the tracker could not be searched: $(tail -n 1 "$out/out/found-$2.err")" >> "$out/issues.txt"; return; }
+  [ -s "$w_found" ] || echo "(no issue was found)" > "$w_found"
+  stage "match-$2" match "$grants" finding "$w_finding" found "$w_found" ||
+    { echo "untried|$2|the match stage failed" >> "$out/issues.txt"; return; }
+  w_same=$(field "$out/out/match-$2.txt" SAME | tr -d '# ')
+  case $w_same in
+    '' | *[!0-9]*) ;;
+    *) if grep -q "^#$w_same " "$w_found"; then echo "found|$2|#$w_same|$w_title" >> "$out/issues.txt"; return; fi ;;
+  esac
+  : > "$w_body"
+  printf '%s\n' "$ISSUE_FORM" | tr '|' '\n' > "$out/args/form.txt"
+  w_i=0
+  while IFS= read -r w_part <&4; do
+    w_i=$((w_i + 1))
+    printf '%s\n' "${w_part#*=}" > "$out/args/question-$2-$w_i.txt"
+    stage "section-$2-$w_i" section "$grants" finding "$w_finding" title "$out/args/title-$2.txt" \
+      question "$out/args/question-$2-$w_i.txt" || { echo "untried|$2|a section could not be written" >> "$out/issues.txt"; return; }
+    printf '**%s** %s\n\n' "${w_part%%=*}" "$(cat "$out/out/section-$2-$w_i.txt")" >> "$w_body"
+  done 4< "$out/args/form.txt"
+  {
+    printf '**Shown by an experiment.**\n\n'
+    printf '    $ %s\n    expected: %s\n    observed: %s\n' "$(field "$out/out/review-$2.txt" COMMAND)" \
+      "$(field "$out/out/review-$2.txt" EXPECTED)" "$(field "$out/out/review-$2.txt" OBSERVED)"
+    [ "$1" != older ] || printf '    on the code before the change: %s\n' "$(field "$out/out/base-$2.txt" OBSERVED)"
+    printf '\n**Where it was met.** A run of the issue workflow on issue %s%s found it in the review of its change: ' \
+      "$issue" "${pr_url:+, in $pr_url,}"
+    case $1 in
+      older) printf 'the code had it before that change as well.\n' ;;
+      *) printf 'the change'"'"'s own, past the five such defects a run puts right.\n' ;;
+    esac
+  } >> "$w_body"
+  echo "written|$2|$w_body|$w_title" >> "$out/issues.txt"
+}
+
+: > "$out/issues.txt"
+if [ -n "$issue" ] && [ -n "$TRACKER_SEARCH" ] && [ -n "$ISSUE_FORM" ]; then
+  while IFS='|' read -r f_kind f_n f_text <&3; do
+    write_issue "$f_kind" "$f_n" "$f_text"
+  done 3< "$out/findings.txt"
+fi
 
 # --- proof: each change to the code taken out again; a test must then fail -----------------
 

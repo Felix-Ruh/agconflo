@@ -1,0 +1,3 @@
+-- Code, no model: the answer as a line run.sh reads.
+local given, host = ...
+return host.text(host.output, "SAME: " .. given.same:render())

@@ -48,7 +48,15 @@ the local model, its stopgaps, and the flaws its runs have shown.
    ``findings.txt`` rather than put right
    (``DEC_ISSUE_WORKFLOW_FINDINGS_CHECKED_ON_THE_BASE``); for each other
    one, up to five and the rest kept in ``findings.txt`` too, ``edit`` to
-   put it right, ``edit`` for its test and ``check`` again; each
+   put it right, ``edit`` for its test and ``check`` again; in a run on an
+   issue whose profile sets ``TRACKER_SEARCH`` and ``ISSUE_FORM``, for each
+   finding kept, ``seek`` (2) for its title and the words to search for,
+   the search run on the host, ``match`` (1) on whether an issue found is
+   the same defect (``DEC_ISSUE_WORKFLOW_SEARCHES_BEFORE_FILING``), and if
+   none is, ``section`` (1) for each part of ``ISSUE_FORM``, the
+   experiment's command and output and where the run met it added by the
+   run (``DEC_ISSUE_WORKFLOW_ISSUE_FORM_FROM_THE_PROFILE``), each outcome a
+   line of ``issues.txt``; each
    change taken out alone with the checks run, which must fail, save one
    changing only the requirements graph, which no test runs; the checks on
    the final state, which must pass; and ``message`` (3), after which the
@@ -103,10 +111,14 @@ the local model, its stopgaps, and the flaws its runs have shown.
    a need and on a second call retitles it
    (``DEC_ISSUE_WORKFLOW_PLAN_IN_ITS_PULL_REQUEST``), and ``DECIDED``, a
    sentence given to every edit with ``@PULL_REQUEST@`` and ``@DATE@``
-   filled (``DEC_ISSUE_WORKFLOW_DECISIONS_IN_ITS_PULL_REQUEST``). Before any
-   stage the run ends with status 2 where its base is not on GitHub, or
-   its branch ``workflow/issue-N`` or an open pull request closing the
-   issue exists. Once ``decide`` answers ``CHANGE``, it pushes an empty
+   filled (``DEC_ISSUE_WORKFLOW_DECISIONS_IN_ITS_PULL_REQUEST``). It may also
+   set ``TRACKER_SEARCH``, a command run on the host printing the issues the
+   words given as ``$1`` find, each as ``#N`` and its title on a line with
+   the start of its text below, and ``ISSUE_FORM``, the parts of an issue,
+   each a heading, ``=`` and the question it answers, split by ``|``.
+   Before any stage the run ends with status 2 where its base is not on
+   GitHub, or its branch ``workflow/issue-N`` or an open pull request
+   closing the issue exists. Once ``decide`` answers ``CHANGE``, it pushes an empty
    opening commit as that branch's first and opens a draft pull request
    (``DEC_ISSUE_WORKFLOW_OPENS_ITS_PULL_REQUEST``); after the plan, the
    plan's commit; at the end, its work as one commit on the plan's, after
@@ -177,7 +189,8 @@ the local model, its stopgaps, and the flaws its runs have shown.
    stages as the run ran them), ``out/`` (each stage
    run's result), ``records/`` (what every step was shown, thought and
    answered, with each call's tokens and time),
-   ``edits.txt``, ``review.txt``, ``findings.txt``, ``proof.txt``, ``message.txt`` and
+   ``edits.txt``, ``review.txt``, ``findings.txt``, ``issues.txt``,
+   ``proof.txt``, ``message.txt`` and
    ``work/project``, whose branch ``issue/work`` carries the commit. Exit
    status 0 committed; 1 a stage failed; 2 a bad command line or a machine not
    prepared; 3 today's behaviour could not be shown as the task describes it;
