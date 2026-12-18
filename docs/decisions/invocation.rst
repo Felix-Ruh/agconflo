@@ -334,7 +334,7 @@ budget as the valve against recursion.
 
 .. dec:: An invoked workflow is named in a failure by the file its manifest is
    :id: DEC_INVOKED_NAMED_BY_ITS_FILE
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_144
    :supported_by: EVD_NESTED_FAILURE_NAMES_PATHS_AS_WRITTEN
@@ -351,3 +351,6 @@ budget as the valve against recursion.
    path from the top, the form ``agconflo answer --instance`` takes, which
    says where in the run but not which file to open, and could be added
    beside the file later.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_144``:
+   "ok, approve".

@@ -517,7 +517,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
 .. dec:: Tests that start containers are killed after a minute, the others after 20 s
    :id: DEC_CONTAINER_TESTS_GIVEN_A_MINUTE
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_144
    :supported_by: EVD_DOCKER_TESTS_NEAR_THE_LIMIT, EVD_NEXTEST_TIMEOUT
@@ -535,3 +535,6 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    minute for all, which lets a hung test of the other crates hold a run
    three times as long; the runner's Docker tests run fewer at a time,
    which makes every run longer to spare a rare kill.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_144``:
+   "ok, approve".
