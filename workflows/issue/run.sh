@@ -222,10 +222,10 @@ sweep() {
   find "$1" -name 'probe_*' -not -path '*/.git/*' -prune -exec rm -rf {} + 2>/dev/null
 }
 
-# check_claim LABEL CLAIM_FILE ABOUT_FILE: check one claim by experiment; the stage's tool works on a
-# copy of the project as it stands, thrown away with its run.
+# check_claim LABEL CLAIM_FILE ABOUT_FILE [GRANTS]: check one claim by experiment; the stage's tool works
+# on a copy of the project as it stands, or of the one GRANTS names, thrown away with its run.
 check_claim() {
-  stage "$1" check "$grants" claim "$2" about "$3"
+  stage "$1" check "${4:-$grants}" claim "$2" about "$3"
 }
 
 # run_command LABEL COMMAND: run a command in a copy of the project; prints its exit status.
@@ -377,7 +377,7 @@ finish() {
         sed 's/^/    /' "$out/out/$part.txt"
       fi
     done
-    for part in edits review proof; do
+    for part in edits review findings proof; do
       if [ -s "$out/$part.txt" ]; then
         echo
         echo "## $part"
@@ -410,11 +410,24 @@ done
 grants=$out/work/grants.toml
 write_grants "$grants"
 
+# make_base: a clone of the code before the change, made once, for checking a finding on it with
+# base_grants (DEC_ISSUE_WORKFLOW_FINDINGS_CHECKED_ON_THE_BASE).
+base_grants=$out/base/grants.toml
+make_base() {
+  [ -f "$base_grants" ] && return 0
+  git clone -q --no-hardlinks "$work" "$out/base/project" && git -C "$out/base/project" checkout -q "$base" || return 1
+  [ -z "$ORIGIN" ] || git -C "$out/base/project" remote set-url origin "$ORIGIN" || return 1
+  for file in $COPY; do
+    mkdir -p "$out/base/project/$(dirname "$file")" && cp -p "$work/$file" "$out/base/project/$file" || return 1
+  done
+  write_grants "$base_grants"
+}
+
 # The stages as this run runs them, with the profile's graph node (DEC_ISSUE_WORKFLOW_GRAPH_NODE) and its
 # folder refused (DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED), checked first.
 wf=$out/workflow
 sh "$here/compose.sh" "$wf" "$GRAPH" "$GRAPH_FILES" "$GRAPH_CHECK" "$GRAPH_KEPT" "$GRAPH_STATUS" "$IMPACT" || { echo "run.sh: the stages could not be composed for this profile" >&2; exit 2; }
-for checked in understand run check decide plan edit suspect message; do
+for checked in understand run check decide plan edit suspect scope message; do
   "$agconflo" check "$wf/stages/$checked/manifest.toml" --grants "$grants" > "$out/out/check-$checked.txt" 2>&1 ||
     { echo "run.sh: the $checked stage would be refused: $(cat "$out/out/check-$checked.txt")" >&2; exit 2; }
 done
@@ -568,7 +581,18 @@ stage suspect suspect "$grants" task "$out/args/task.txt" facts "$out/out/unders
   items "$out/out/plan.txt" ASSUMED
 } | sed '/^$/d' > "$out/args/suspicions.txt"
 
+{
+  cat "$out/args/task.txt"
+  echo
+  echo "The project here is the code before the change below was made, and the claim is checked on it as it stands."
+  echo "The change, as a diff:"
+  cat "$out/args/diff.txt"
+} > "$out/args/about-base.txt"
+
+# Each confirmed suspicion checked again on the code before the change: one older than it, which the
+# task does not ask for, is kept to be filed rather than put right, as is one past the cap of five fixes.
 : > "$out/review.txt"
+: > "$out/findings.txt"
 n=0 fixes=0
 while IFS= read -r suspicion <&3; do
   n=$((n + 1))
@@ -579,19 +603,39 @@ while IFS= read -r suspicion <&3; do
     verdict=untested
   fi
   echo "$verdict|$suspicion" >> "$out/review.txt"
-  if [ "$verdict" = confirmed ] && [ "$fixes" -lt 5 ]; then
-    fixes=$((fixes + 1))
-    seen=$(field "$out/out/review-$n.txt" OBSERVED)
-    if make_edit "fix-$n" fix "Put right this defect, which a review of the change found: $suspicion An experiment showed: $seen" \
-      "$out/args/about-review.txt" "$GATE"; then
-      make_edit "fix-$n-test" test "Add a test that fails while this defect is there and passes now that it is put right: $suspicion" \
-        "$out/args/about-build.txt" "$GATE"
-      if check_claim "recheck-$n" "$out/args/suspicion-$n.txt" "$out/args/about-review.txt"; then
-        echo "  after the fix: $(field "$out/out/recheck-$n.txt" VERDICT)" >> "$out/review.txt"
-      fi
-    else
-      echo "  no fix could be made" >> "$out/review.txt"
+  [ "$verdict" = confirmed ] || continue
+  seen=$(field "$out/out/review-$n.txt" OBSERVED)
+  older=no
+  if ! make_base; then
+    echo "  the code before the change could not be set up; taken as the change's" >> "$out/review.txt"
+  elif check_claim "base-$n" "$out/args/suspicion-$n.txt" "$out/args/about-base.txt" "$base_grants" &&
+    [ "$(field "$out/out/base-$n.txt" VERDICT)" = confirmed ]; then
+    printf '%s\n\nAn experiment showed: %s\n' "$suspicion" "$seen" > "$out/args/finding-$n.txt"
+    if stage "scope-$n" scope "$grants" task "$out/args/task.txt" finding "$out/args/finding-$n.txt" &&
+      [ "$(field "$out/out/scope-$n.txt" ASKED)" = no ]; then
+      older=yes
     fi
+  fi
+  if [ "$older" = yes ]; then
+    echo "  older than the change and not asked for by the task: to be filed" >> "$out/review.txt"
+    printf 'older|%s|%s An experiment showed: %s\n' "$n" "$suspicion" "$seen" >> "$out/findings.txt"
+    continue
+  fi
+  if [ "$fixes" -ge 5 ]; then
+    echo "  past the cap of five fixes: to be filed" >> "$out/review.txt"
+    printf 'past-cap|%s|%s An experiment showed: %s\n' "$n" "$suspicion" "$seen" >> "$out/findings.txt"
+    continue
+  fi
+  fixes=$((fixes + 1))
+  if make_edit "fix-$n" fix "Put right this defect, which a review of the change found: $suspicion An experiment showed: $seen" \
+    "$out/args/about-review.txt" "$GATE"; then
+    make_edit "fix-$n-test" test "Add a test that fails while this defect is there and passes now that it is put right: $suspicion" \
+      "$out/args/about-build.txt" "$GATE"
+    if check_claim "recheck-$n" "$out/args/suspicion-$n.txt" "$out/args/about-review.txt"; then
+      echo "  after the fix: $(field "$out/out/recheck-$n.txt" VERDICT)" >> "$out/review.txt"
+    fi
+  else
+    echo "  no fix could be made" >> "$out/review.txt"
   fi
 done 3< "$out/args/suspicions.txt"
 

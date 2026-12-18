@@ -42,8 +42,13 @@ the local model, its stopgaps, and the flaws its runs have shown.
    the build command and kept as a commit, then for each planned test,
    checked by the project's checks; ``suspect`` (5) on the whole diff, the
    plan's unmeasured assumptions added to its list; ``check`` for each
-   suspicion in a throwaway copy, and for each confirmed one, up to five,
-   ``edit`` to put it right, ``edit`` for its test and ``check`` again; each
+   suspicion in a throwaway copy, and for each confirmed one ``check`` again
+   on a copy of the code before the change: confirmed there too, ``scope``
+   (1) asks whether the task asks for it, and if not it is kept in
+   ``findings.txt`` rather than put right
+   (``DEC_ISSUE_WORKFLOW_FINDINGS_CHECKED_ON_THE_BASE``); for each other
+   one, up to five and the rest kept in ``findings.txt`` too, ``edit`` to
+   put it right, ``edit`` for its test and ``check`` again; each
    change taken out alone with the checks run, which must fail, save one
    changing only the requirements graph, which no test runs; the checks on
    the final state, which must pass; and ``message`` (3), after which the
@@ -172,7 +177,7 @@ the local model, its stopgaps, and the flaws its runs have shown.
    stages as the run ran them), ``out/`` (each stage
    run's result), ``records/`` (what every step was shown, thought and
    answered, with each call's tokens and time),
-   ``edits.txt``, ``review.txt``, ``proof.txt``, ``message.txt`` and
+   ``edits.txt``, ``review.txt``, ``findings.txt``, ``proof.txt``, ``message.txt`` and
    ``work/project``, whose branch ``issue/work`` carries the commit. Exit
    status 0 committed; 1 a stage failed; 2 a bad command line or a machine not
    prepared; 3 today's behaviour could not be shown as the task describes it;
