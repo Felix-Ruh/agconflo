@@ -9,7 +9,7 @@ grant.
 .. usage:: A grants file says what a run's tools may reach
    :id: USE_GRANTS
    :written_in: grants
-   :specified_by: CREQ_GRANTS_READS, CREQ_GRANTS_READS_IMAGES, CREQ_GRANTS_READS_TMP_LIMIT, CREQ_GRANTS_READS_TRUST, CREQ_GRANTS_READS_DOCKER, CREQ_GRANTS_REFUSES_TAGGED_IMAGE, CREQ_GRANTS_REFUSES_TAGGED_IMAGES, CREQ_GRANTS_REFUSES_BAD_FOLDER, CREQ_GRANTS_REFUSES_BAD_TRUST, CREQ_GRANTS_REFUSES_BAD_DOCKER, CREQ_COMMAND_READS_GRANTS, CREQ_PERFORMER_REFUSES_PATH, CREQ_SANDBOX_LOCKED_DOWN, CREQ_SANDBOX_TIME_LIMIT, CREQ_SANDBOX_OUTPUT_LIMIT, CREQ_SANDBOX_TMP_LIMIT, CREQ_SANDBOX_TRUSTS_GRANTED, CREQ_SANDBOX_ENGINE_BESIDE, CREQ_SANDBOX_ENGINE_LOADED, CREQ_GRANTS_READS_REACH, CREQ_GRANTS_REFUSES_BAD_REACH, CREQ_SANDBOX_STEPS_REACH_AS_GRANTED, CREQ_GRANTS_READS_SECRETS, CREQ_GRANTS_REFUSES_BAD_SECRET
+   :specified_by: CREQ_GRANTS_READS, CREQ_GRANTS_READS_IMAGES, CREQ_GRANTS_READS_TMP_LIMIT, CREQ_GRANTS_READS_TRUST, CREQ_GRANTS_READS_DOCKER, CREQ_GRANTS_REFUSES_TAGGED_IMAGE, CREQ_GRANTS_REFUSES_TAGGED_IMAGES, CREQ_GRANTS_REFUSES_BAD_FOLDER, CREQ_GRANTS_REFUSES_BAD_TRUST, CREQ_GRANTS_REFUSES_BAD_DOCKER, CREQ_COMMAND_READS_GRANTS, CREQ_PERFORMER_REFUSES_PATH, CREQ_SANDBOX_LOCKED_DOWN, CREQ_SANDBOX_TIME_LIMIT, CREQ_SANDBOX_OUTPUT_LIMIT, CREQ_SANDBOX_TMP_LIMIT, CREQ_SANDBOX_TRUSTS_GRANTED, CREQ_SANDBOX_ENGINE_BESIDE, CREQ_SANDBOX_ENGINE_LOADED, CREQ_GRANTS_READS_REACH, CREQ_GRANTS_REFUSES_BAD_REACH, CREQ_SANDBOX_STEPS_REACH_AS_GRANTED, CREQ_GRANTS_READS_SECRETS, CREQ_GRANTS_REFUSES_BAD_SECRET, CREQ_GRANTS_READS_SETTINGS, CREQ_GRANTS_REFUSES_BAD_SETTING
    :concerns: TOOL_DOCKER
 
    Given with ``--grants`` to every command, ``check`` included. A folder is
@@ -19,7 +19,12 @@ grant.
    ``[secrets]`` names each secret a tool may be given and its file, kept
    outside any repository; the file must be one the caller can read, and is
    mounted read-only at ``/run/secrets/<name>`` in the containers of the
-   tools naming it (``USE_MANIFEST_TOOLS``). ``network = true`` lets the
+   tools naming it (``USE_MANIFEST_TOOLS``). ``[settings]`` gives a run
+   what differs between the projects a workflow runs on, such as the
+   command answering a query of a project's graph: each a name of lowercase
+   letters, digits and ``_``, and a text, handed to the commands of the
+   tools naming it as a variable of that name. A setting is no secret: it
+   stands in the machine's list of processes while a step runs. ``network = true`` lets the
    tools that ask for it reach the network, and no other tool.
    ``proxy`` and ``hosts``, beside ``network = true`` only, say how a step
    reaches out where the machine's only way is a proxy, as in dsh.
@@ -48,6 +53,10 @@ grant.
 
       [secrets]                            # none unless named
       github = "../keys/app.pem"           # a file, from this file's directory
+
+      [settings]                           # none unless named
+      graph = 'cd project && tools/ubc query cypher --project docs "$1"'
+      graph_files = "docs"                 # "" gives a setting no text
 
       [limits]                             # each optional
       seconds = 60                         # the time a command may run

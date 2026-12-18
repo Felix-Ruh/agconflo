@@ -398,6 +398,7 @@ struct Inner {
     runs: Vec<PathBuf>,
     views: Vec<std::collections::BTreeMap<String, crate::View>>,
     reaches: Vec<(Vec<String>, bool)>,
+    given: Vec<Vec<(String, String)>>,
     released: Vec<PathBuf>,
     images: Vec<String>,
 }
@@ -418,6 +419,7 @@ impl StandIn {
                 runs: Vec::new(),
                 views: Vec::new(),
                 reaches: Vec::new(),
+                given: Vec::new(),
                 released: Vec::new(),
                 images: Vec::new(),
             })),
@@ -488,6 +490,11 @@ impl StandIn {
         self.inner.borrow().reaches.clone()
     }
 
+    /// The settings every step asked for was handed, each a name and its text, in order.
+    pub(crate) fn given(&self) -> Vec<Vec<(String, String)>> {
+        self.inner.borrow().given.clone()
+    }
+
     /// The record file of every run whose containers were released, in order.
     pub(crate) fn released(&self) -> Vec<PathBuf> {
         self.inner.borrow().released.clone()
@@ -519,6 +526,12 @@ impl StandIn {
         inner
             .reaches
             .push((environment.secrets.to_vec(), environment.network));
+        let given = environment
+            .settings
+            .iter()
+            .map(|setting| (setting.name.clone(), setting.text.clone()))
+            .collect();
+        inner.given.push(given);
         (inner.answer)(&asked)
     }
 }

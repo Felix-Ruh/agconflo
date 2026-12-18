@@ -916,3 +916,142 @@ end are ``ARCH_TOOL_SECRETS``' and ``ARCH_TOOL_NETWORK_ASKED``'.
    - **The grants' network given to every container**, and the commands a
      model makes up fetching what they like.
    - **A step asking given the network the grants do not grant.**
+
+.. comp_req:: A grants file gives each setting it names by its name and its text
+   :id: CREQ_GRANTS_READS_SETTINGS
+   :derived_from: FEAT_TOOL_SETTINGS
+   :allocated_to: COMP_GRANTS_READER
+   :ears_pattern: event
+   :statement: When a grants file names settings, Grants reader shall give each by its name with its text as the file writes it, in the order written, and none unless it names some.
+
+   ``DEC_TOOL_SETTINGS_IN_THE_GRANTS``: ``[settings]`` holds a name and a
+   text each; the empty text is a setting given.
+
+   Failure modes:
+
+   - **A text trimmed or unescaped twice**, and a command given as a
+     setting running other shell than the person wrote.
+   - **A setting lost or found by the wrong name.**
+
+.. comp_req:: A setting whose name cannot be a variable of its own refuses the grants at it
+   :id: CREQ_GRANTS_REFUSES_BAD_SETTING
+   :derived_from: FEAT_TOOL_SETTINGS
+   :allocated_to: COMP_GRANTS_READER
+   :ears_pattern: unwanted
+   :statement: If a grants file names a setting whose name is not lowercase letters and digits and _ beginning with a letter or is a variable the sandbox sets itself, then Grants reader shall refuse it at that setting.
+
+   ``DEC_SETTING_AS_AN_ENVIRONMENT_VARIABLE``: the name becomes a variable
+   of the step's environment; the sandbox's own are taken from the list it
+   sets them by, so the two cannot drift apart.
+
+   Failure modes:
+
+   - **A setting named** ``http_proxy``, overriding the proxy for the tools
+     naming it.
+   - **A name no shell reads as a variable**, such as one holding a dash,
+     and a command never seeing its setting.
+
+.. comp_req:: A manifest gives each tool the settings it names and the one it is offered with
+   :id: CREQ_PROJECT_READS_TOOL_SETTINGS
+   :derived_from: FEAT_TOOL_SETTINGS, FEAT_TOOL_OFFERED_WHERE_SET
+   :allocated_to: COMP_PROJECT_READER
+   :ears_pattern: event
+   :statement: When a manifest is read, Project reader shall give for each tool the settings its entry names, sorted and each once, and the setting it names under when, none where its entry names none.
+
+   ``DEC_TOOL_SETTINGS_IN_THE_GRANTS``, ``DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET``:
+   ``settings`` is a list of names, ``when`` one name; neither need name
+   the other.
+
+   Failure modes:
+
+   - **A setting the entry names lost**, and its command reading an empty
+     variable.
+   - **``when`` lost**, and a tool offered on a project that cannot serve
+     it.
+
+.. comp_req:: A step's command is handed each setting its tool names as a variable of that name
+   :id: CREQ_SANDBOX_HANDS_NAMED_SETTINGS
+   :derived_from: FEAT_TOOL_SETTINGS
+   :allocated_to: COMP_SANDBOX
+   :ears_pattern: event
+   :statement: When a step is performed, Sandbox shall hand its command each setting its environment names as a variable of the setting's name holding its text, and no other setting.
+
+   ``DEC_SETTING_AS_AN_ENVIRONMENT_VARIABLE``: each is ``-e name=text`` on
+   the step's ``docker exec``, so another step of the same container sees
+   only its own. The step's wrapper names its own variables in capitals,
+   which no setting's name holds, so none is overwritten before the command
+   runs.
+
+   Failure modes:
+
+   - **A setting left in the container for its later steps**, and a tool
+     reading what it never named.
+   - **A setting overwritten by the wrapper**, such as ``t`` by its time
+     limit.
+
+.. comp_req:: A tool's step is handed the settings its tool names with the texts the grants give
+   :id: CREQ_RUNNER_HANDS_THE_TOOL_ITS_SETTINGS
+   :derived_from: FEAT_TOOL_SETTINGS
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When the runner has a tool's step performed, Runner shall hand the sandbox each setting that tool names with the text the grants give it, and no other setting.
+
+   ``DEC_TOOL_SETTINGS_IN_THE_GRANTS``.
+
+   Failure modes:
+
+   - **Every setting handed to every tool**, and a command reading values
+     it never named.
+   - **A named setting dropped**, and its command running with an empty
+     variable.
+
+.. comp_req:: A setting a tool names that the grants do not give refuses the run
+   :id: CREQ_RUNNER_REFUSES_SETTING_NOT_GIVEN
+   :derived_from: FEAT_TOOL_SETTINGS
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If a tool a run's manifests name names a setting under settings or when that its grants do not give, then Runner shall refuse the run before any node runs and report it when checked, naming the tool and the setting.
+
+   ``DEC_TOOL_SETTINGS_IN_THE_GRANTS``: a project without what the setting
+   holds gives it as ``""``, so a misspelt name is refused rather than run
+   with an empty variable.
+
+   Failure modes:
+
+   - **A misspelt setting run as an empty one**, and a tool offered on
+     every project or a command running nothing.
+
+.. comp_req:: An instance performed by a tool offered only where its setting is set refuses the run
+   :id: CREQ_RUNNER_REFUSES_WHEN_PERFORMED
+   :derived_from: FEAT_TOOL_OFFERED_WHERE_SET
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If an instance of any workflow a run performs is of the node type of a tool naming a setting under when, then Runner shall refuse the run before any node runs and report it when checked, whatever the setting holds.
+
+   ``DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET``: such a tool may only be
+   called, so the runs with and without it run the same instances; refused
+   even where the setting is set, a workflow checked on one project does
+   not break on another.
+
+   Failure modes:
+
+   - **A run without the setting stopping at that instance**, after a run
+     with it passed its check.
+
+.. comp_req:: A call to a tool whose setting has no text is dropped from every workflow of the run
+   :id: CREQ_RUNNER_DROPS_UNPROVIDED_CALLS
+   :derived_from: FEAT_TOOL_OFFERED_WHERE_SET
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When a run is started or resumed or answered, Runner shall drop from the calls of every instance of the workflow and of each it invokes each tool naming a setting under when that the grants give no text.
+
+   ``DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET``: the model is sent the
+   calls that are left, and a script reads them
+   (``DEC_SCRIPT_READS_ITS_CALLS``).
+
+   Failure modes:
+
+   - **The tool still offered**, and a model calling a graph the project
+     does not have.
+   - **The drop made in the run's own workflow alone**, and an invoked
+     workflow's step offering it.

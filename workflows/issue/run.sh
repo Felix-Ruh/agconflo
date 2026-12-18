@@ -68,6 +68,31 @@ notes=$profile_dir/$NOTES
 [ -f "$notes" ] || { echo "run.sh: no such notes file: $notes" >&2; exit 2; }
 case $NETWORK in true | false) ;; *) echo "run.sh: the profile sets NETWORK to $NETWORK, not true or false" >&2; exit 2 ;; esac
 
+# The graph's keys, handed to the stages' tools as the grants' settings (DEC_TOOL_SETTINGS_IN_THE_GRANTS).
+if [ -n "$IMPACT" ] && [ -z "$GRAPH_FILES" ]; then
+  echo "run.sh: the profile names an impact command without the graph's folder" >&2; exit 2
+fi
+if [ -n "$GRAPH_FILES" ]; then
+  [ -n "$GRAPH" ] || { echo "run.sh: the graph's folder $GRAPH_FILES is named without a command asking the graph" >&2; exit 2; }
+  [ -n "$GRAPH_CHECK" ] || { echo "run.sh: the graph's folder $GRAPH_FILES is named without a command checking the graph" >&2; exit 2; }
+  case $GRAPH_FILES in
+    . | .. | *[!A-Za-z0-9._-]*) echo "run.sh: the graph's folder is one folder at the project's top, not $GRAPH_FILES" >&2; exit 2 ;;
+  esac
+  case "$GRAPH_KEPT $GRAPH_STATUS" in
+    *[!a-z_\ ]*) echo "run.sh: the kept types and status fields are words of a-z and _, not $GRAPH_KEPT / $GRAPH_STATUS" >&2; exit 2 ;;
+  esac
+fi
+for key in GRAPH GRAPH_FILES GRAPH_CHECK GRAPH_KEPT GRAPH_STATUS IMPACT; do
+  eval "value=\$$key"
+  case $value in
+    *"'''"*) echo "run.sh: the profile's $key holds three single quotes, which a setting of the grants cannot hold" >&2; exit 2 ;;
+  esac
+  case $value in
+    "
+"*) echo "run.sh: the profile's $key begins with a line end, which a setting of the grants drops" >&2; exit 2 ;;
+  esac
+done
+
 # How tool steps reach out where the network is granted: the caller's proxy, and each of HOSTS as it resolves.
 proxy="" hosts=""
 if [ "$NETWORK" = true ]; then
@@ -159,6 +184,17 @@ write_grants() {
         echo "\"${pair%%=*}\" = \"${pair#*=}\""
       done
     fi
+    echo
+    echo '[settings]'
+    for key in GRAPH GRAPH_FILES GRAPH_CHECK GRAPH_KEPT GRAPH_STATUS IMPACT; do
+      eval "value=\$$key"
+      setting=$(printf '%s' "$key" | tr 'A-Z' 'a-z')
+      if [ -n "$value" ]; then
+        printf "%s = '''%s'''\n" "$setting" "$value"
+      else
+        echo "$setting = \"\""
+      fi
+    done
     echo
     echo '[limits]'
     echo "seconds = $STEP_SECONDS"
@@ -424,10 +460,10 @@ make_base() {
   write_grants "$base_grants"
 }
 
-# The stages as this run runs them, with the profile's graph node (DEC_ISSUE_WORKFLOW_GRAPH_NODE) and its
-# folder refused (DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED), checked first.
+# The stages as this run runs them, copied unchanged, each checked under the run's grants first; the graph's
+# tools are offered where its settings are set (DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET).
 wf=$out/workflow
-sh "$here/compose.sh" "$wf" "$GRAPH" "$GRAPH_FILES" "$GRAPH_CHECK" "$GRAPH_KEPT" "$GRAPH_STATUS" "$IMPACT" || { echo "run.sh: the stages could not be composed for this profile" >&2; exit 2; }
+mkdir -p "$wf" && cp -R "$here/stages" "$here/lib" "$wf/" || { echo "run.sh: the stages could not be copied into $wf" >&2; exit 2; }
 for checked in understand run check decide plan edit suspect scope seek match section message; do
   "$agconflo" check "$wf/stages/$checked/manifest.toml" --grants "$grants" > "$out/out/check-$checked.txt" 2>&1 ||
     { echo "run.sh: the $checked stage would be refused: $(cat "$out/out/check-$checked.txt")" >&2; exit 2; }

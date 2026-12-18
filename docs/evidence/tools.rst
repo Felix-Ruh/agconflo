@@ -886,3 +886,25 @@ feature, which ``EVD_TOOLS_LIVE_RUN`` records; its project needed no package.
    1234, ``cat`` gave ``Permission denied``. Docker made the mount point on
    the read-only root by itself. Measured while planning
    Felix-Ruh/agconflo-issues#51.
+
+.. evd:: A command handed as an environment variable runs as its text says, its arguments kept apart
+   :id: EVD_SETTING_RUN_FROM_THE_ENVIRONMENT
+   :concerns: TOOL_DOCKER
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :observation: Agconflo's GRAPH and IMPACT commands, handed with docker run -e and run as sh -c "$graph" graph "$1", answered a query holding quotes and an impact analysis; a value holding line ends, both quotes, a backslash and $ ran as its own text.
+
+   Taken on Linux, the container run as the caller's user with
+   ``HOME=/tmp`` and the project mounted read-only at ``/work/project``,
+   with Docker's default network, which ``ubc`` needs
+   (``EVD_UBC_RESOLVES_GITHUB_ITSELF``), and none of the flags above.
+   The query ``MATCH (w:workflow) WHERE w.title CONTAINS "issue" RETURN
+   w.id, w.path``, handed as ``$1``, returned ``WORKFLOW_ISSUE``; ``impact``
+   of ``DEC_ISSUE_WORKFLOW_GRAPH_NODE`` printed its directions. In the
+   pinned ``alpine``, a value of two lines holding ``'``, ``"``, ``\`` and
+   ``$HOME``, run as ``sh -c "$setting" s "$1"``, ran as that shell text,
+   and an argument holding a quote, a line end and ``$e`` reached it as
+   data. The commands are those ``workflows/issue/compose.sh`` writes into
+   the manifests on ``main`` at 4911e56, which refuses a command holding a
+   line end and escapes ``"`` and ``\`` for TOML first. Measured while
+   planning Felix-Ruh/agconflo-issues#53.

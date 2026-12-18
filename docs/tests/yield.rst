@@ -561,3 +561,15 @@ The whole feature
    the other way round: a script making two model calls, its run dropped while
    the second is held open, resumed from the last record handed over, makes
    only the second call, and the stub receives the first once in all.
+
+.. test_case:: A script reads the calls its step offers, each once and in order
+   :id: TEST_HOST_CALLS_LISTED
+   :verifies: CREQ_HOST_LISTS_ITS_CALLS
+   :test_kind: positive
+   :coverage: full
+
+   A step declaring the calls ``exec``, ``fetch`` and ``exec`` reads
+   ``exec`` and ``fetch`` from ``host.calls``; the step before it, declaring
+   none, reads an empty list.
+
+   Catches: the list missing or empty; a call listed twice; the order lost.

@@ -1,17 +1,12 @@
 local given, host = ...
 local ask = require('ask')
 local attempts = require('attempts')
-local offered = require('offered')
-local changing = require('changing')
-local impacting = require('impacting')
 
-local tools = {}
-for _, list in ipairs({ offered, changing, impacting }) do
-  for _, name in ipairs(list) do
-    tools[#tools + 1] = name
-  end
+-- Whether this step changes the requirements graph through the need nodes (DEC_ISSUE_WORKFLOW_NEED_NODES).
+local graph = false
+for _, name in ipairs(host.calls) do
+  graph = graph or name == "need_set"
 end
-local graph = #changing > 0
 
 local facts = {
   { "The change to make", given.change },
@@ -31,7 +26,7 @@ return ask.step(host, {
     .. "the change, and nothing else changes the project. Write code the way the file around it "
     .. "is written. A comment says what the code does, not what was changed or why.",
   none = graph and "you made the change through the need nodes alone and no file changes" or nil,
-  tools = tools,
+  tools = host.calls,
   look = " Before you answer, read the file with read, so that the lines you FIND are copied "
     .. "from the file as it stands now."
     .. (graph and (" The project's requirements graph is changed with need_set, need_insert, "

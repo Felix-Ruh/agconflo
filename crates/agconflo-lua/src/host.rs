@@ -543,6 +543,10 @@ fn host_functions(
     if let Some(declared) = activation.output() {
         host.raw_set("output", declared.as_str())?;
     }
+    // @The calls a step's model may make listed for its script,IMPL_HOST_CALLS,impl,[CREQ_HOST_LISTS_ITS_CALLS],[DEC_SCRIPT_READS_ITS_CALLS]
+    let callable =
+        lua.create_sequence_from(performing.callees.iter().map(|callee| callee.name.as_str()))?;
+    host.raw_set("calls", callable)?;
 
     let issuing = source.clone();
     host.raw_set(
@@ -1583,6 +1587,59 @@ bindings = { input = "s" }
     assert_eq!(
         rendered(run_with(&workflow(types, flow), &behaviours, None)),
         "verdict"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn calls_listed() {
+    let types = r#"
+[types.first]
+output = "note"
+
+[types.second]
+required = { before = "note" }
+output = "note"
+
+[types.fetch]
+required = { path = "note" }
+output = "note"
+
+[types.exec]
+required = { command = "note" }
+output = "note"
+"#;
+    let flow = r#"
+name = "calling"
+output = "s"
+
+[instances.f]
+node_type = "first"
+
+[instances.s]
+node_type = "second"
+bindings = { before = "f" }
+calls = ["exec", "fetch", "exec"]
+"#;
+    let listed = "\"[\" .. table.concat(host.calls, \",\") .. \"]\"";
+    let behaviours = Behaviours::new()
+        .define(
+            "first",
+            "f.lua",
+            &format!("local given, host = ...\nreturn host.text(host.output, {listed})"),
+        )
+        .define(
+            "second",
+            "s.lua",
+            &format!(
+                "local given, host = ...\nreturn host.text(host.output, given.before:render() .. {listed})"
+            ),
+        )
+        .person("fetch")
+        .person("exec");
+    assert_eq!(
+        rendered(run_with(&workflow(types, flow), &behaviours, None)),
+        "[][exec,fetch]"
     );
 }
 

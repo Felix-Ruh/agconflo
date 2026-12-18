@@ -682,3 +682,20 @@ run one. Several of these constrain each other, or a goal in
    without the other: a tool changing nothing it was not granted can still
    hand a model the key it was granted, and a key kept from every model says
    nothing of what a tool may change.
+
+.. stkh_req:: One workflow's documents run on projects that differ
+   :id: STKH_WORKFLOW_FITS_ITS_PROJECT
+   :stakeholder: user
+   :statement: Agconflo shall let one workflow's documents run unchanged on projects that differ in the commands their tools run and in the tools their steps are offered.
+
+   The issue workflow runs on Agconflo, which has a requirements graph, and
+   on projects without one, and a script has rewritten a copy of its
+   documents for each (Felix-Ruh/agconflo-issues#53). The maintainer, on 2026-12-18:
+   "Everything that would need "workarounds" outside it should get new
+   engine features instead"; and of this one, later that day: "I'll compact
+   after deciding that before building 53".
+
+   It is separate from ``STKH_RUN_FROM_DOCUMENTS`` because either can hold
+   without the other: a workflow can be run from its documents with no host
+   written for it and still need them rewritten for each project, and a
+   host written for one workflow can fit it to many projects.

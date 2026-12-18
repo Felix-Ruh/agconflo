@@ -1,6 +1,5 @@
-
-# The nodes the edit step changes a requirements graph through; compose.sh adds them where the profile
-# names the graph's folder (DEC_ISSUE_WORKFLOW_NEED_NODES).
+# The nodes the edit step changes a requirements graph through, offered where the run's grants set
+# graph_files (DEC_ISSUE_WORKFLOW_NEED_NODES).
 
 [types.need_set]
 description = "Set one property of the need with this id in the project's requirements graph. property: title, content (the need's body, as plain text), or an option such as statement or a link such as supported_by, whose whole list the value replaces; an empty value removes an option. Answers with the graph's check and the change."

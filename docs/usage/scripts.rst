@@ -97,3 +97,20 @@ output (``DEC_USAGE_IS_A_NEED_TYPE``).
       if not printed then return host.text(host.output, 'did not run') end
       local status = tonumber(line:parts()[2]:render())
       return host.text(host.output, status == 0 and 'passed' or printed:render())
+
+.. usage:: A script reads the tools its step offers
+   :id: USE_SCRIPT_CALLS
+   :written_in: script
+   :specified_by: CREQ_HOST_LISTS_ITS_CALLS, CREQ_RUNNER_DROPS_UNPROVIDED_CALLS
+
+   ``host.calls`` lists the node types the step's model may call in this
+   run, each once in the order its instance declares them: without a tool
+   offered only where a setting is set that this run's grants leave empty
+   (``USE_MANIFEST_TOOL_COMMAND``), and empty for a step declaring none.
+
+   .. code-block:: lua
+
+      local given, host = ...
+      local offered = table.concat(host.calls, ', ')
+      local prompt = host.text(host.output, "You may call: " .. offered .. "\n\n" .. given.task:render())
+      return host.complete('looking', prompt)

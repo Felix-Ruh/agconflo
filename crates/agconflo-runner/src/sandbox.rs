@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
-use crate::grants::{CommandLimits, Docker, Folder, Grants, Secret, View};
+use crate::grants::{CommandLimits, Docker, Folder, Grants, Secret, Setting, View};
 
 /// The label every container a run makes carries, with the run's record file
 /// as its value.
@@ -28,6 +28,13 @@ const OWN_USER_BESIDE_ROOT: &str = "65534:65534";
 
 /// Where each granted secret a container holds is mounted, under its name.
 const SECRETS: &str = "/run/secrets";
+
+/// The variables a container is given the grants' proxy in.
+pub(crate) const PROXY_VARIABLES: [&str; 4] =
+    ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"];
+
+/// The variables a container is given the names it reaches directly in, past the proxy.
+pub(crate) const DIRECT_VARIABLES: [&str; 2] = ["NO_PROXY", "no_proxy"];
 
 /// Where the grants' trust file is mounted in each container.
 const TRUST: &str = "/etc/agconflo/trust.pem";
@@ -50,15 +57,15 @@ const IMAGE_NAME: &str = "io.containerd.image.name";
 /// last halves, a line after it when `/tmp` is full, and the command's status
 /// alone to standard error.
 // @The command under timeout and its status alone on standard error,TRACE_SANDBOX_WRAPPER,trace,[],[DEC_COMMAND_WRAPPED, DEC_OUTPUT_KEEPS_BOTH_ENDS, DEC_TMP_LIMITED_BY_GRANTS]
-const WRAPPER: &str = r#"t=$1 l=$2 c=$3; shift 3
-timeout -s KILL "$t" sh -c "$c" sh "$@" >/tmp/out 2>&1
-s=$?
+const WRAPPER: &str = r#"T=$1 L=$2 C=$3; shift 3
+timeout -s KILL "$T" sh -c "$C" sh "$@" >/tmp/out 2>&1
+S=$?
 kill -KILL -1 2>/dev/null
-n=$(wc -c </tmp/out)
-if [ "$n" -le "$l" ]; then cat /tmp/out; else h=$((l / 2)); head -c "$h" /tmp/out; printf "\n[%d bytes cut]\n" $((n - l)); tail -c $((l - h)) /tmp/out; fi
+N=$(wc -c </tmp/out)
+if [ "$N" -le "$L" ]; then cat /tmp/out; else H=$((L / 2)); head -c "$H" /tmp/out; printf "\n[%d bytes cut]\n" $((N - L)); tail -c $((L - H)) /tmp/out; fi
 if set -- $(df -P /tmp 2>/dev/null | tail -n 1) && [ "${4:-1}" = 0 ]; then printf "\n[/tmp is full: what the command printed may have been lost]\n"; fi
 rm -f /tmp/out
-echo "$s" >&2"#;
+echo "$S" >&2"#;
 
 /// A read step's command: the file named by its argument, to standard output.
 const READ: &str = r#"cat -- "$1""#;
@@ -170,6 +177,8 @@ pub struct Environment<'e> {
     pub secrets: &'e [String],
     /// Whether it asks for the network the grants grant.
     pub network: bool,
+    /// The settings its step's command is handed, each as a variable of its name.
+    pub settings: &'e [Setting],
 }
 
 /// No folder seen otherwise than granted.
@@ -187,6 +196,7 @@ impl<'e> Environment<'e> {
             folders: &AS_GRANTED,
             secrets: &[],
             network: false,
+            settings: &[],
         }
     }
 
@@ -203,6 +213,11 @@ impl<'e> Environment<'e> {
     /// The same environment, asking for the network where `network` says so.
     pub fn online(self, network: bool) -> Self {
         Self { network, ..self }
+    }
+
+    /// The same environment, its step's command handed `settings`.
+    pub fn given(self, settings: &'e [Setting]) -> Self {
+        Self { settings, ..self }
     }
 }
 
@@ -502,6 +517,15 @@ impl Sandbox {
         let trust = format!("SSL_CERT_FILE={TRUST}");
         if self.trust.is_some() {
             args.extend(["-e", &trust]);
+        }
+        // @Each setting the step is given as a variable of its name,IMPL_SANDBOX_SETTINGS,impl,[CREQ_SANDBOX_HANDS_NAMED_SETTINGS],[DEC_SETTING_AS_AN_ENVIRONMENT_VARIABLE]
+        let settings: Vec<String> = environment
+            .settings
+            .iter()
+            .map(|setting| format!("{}={}", setting.name, setting.text))
+            .collect();
+        for setting in &settings {
+            args.extend(["-e", setting]);
         }
         args.extend([
             "-w", "/work", &container, "sh", "-c", WRAPPER, "wrapper", &seconds, &output, script,
@@ -850,10 +874,10 @@ impl Sandbox {
                 Some(engine) => format!("localhost,127.0.0.1,{engine}"),
                 None => "localhost,127.0.0.1".to_owned(),
             };
-            for name in ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"] {
+            for name in PROXY_VARIABLES {
                 args.extend(["-e".to_owned(), format!("{name}={proxy}")]);
             }
-            for name in ["NO_PROXY", "no_proxy"] {
+            for name in DIRECT_VARIABLES {
                 args.extend(["-e".to_owned(), format!("{name}={direct}")]);
             }
         }
@@ -2663,6 +2687,45 @@ fn secret_mounted_where_named() {
         Err(failure) => assert_eq!(failure.message, "the secret search is not granted"),
         Ok(done) => panic!("expected the secret refused, got {done:?}"),
     }
+}
+
+#[cfg(test)]
+#[test]
+fn settings_handed_where_named() {
+    needs_docker();
+    let scratch = Scratch::new("sandbox_settings_handed_where_named");
+    let grants = crate::grants::read_grants(&scratch.write(
+        "grants.toml",
+        format!("image = \"{IMAGE}\"\nactions = [\"run\"]\n"),
+    ))
+    .expect("the grants");
+    let record = scratch.path("run.toml");
+    let mut sandbox = Sandbox::new(&grants, &record);
+    let setting = |name: &str, text: &str| Setting {
+        name: name.to_owned(),
+        text: text.to_owned(),
+    };
+    // A command over two lines, quoting; and names the step's wrapper once used for its own.
+    let given = [
+        setting("graph", "x='it'\"'\"'s'\nprintf '%s|%s\\n' \"$x\" \"$1\""),
+        setting("t", "kept"),
+        setting("c", "kept too"),
+    ];
+
+    let handed = done(sandbox.run_fixed_in(
+        Environment::new("w", IMAGE, &record).given(&given),
+        "printf '%s|%s\\n' \"$t\" \"$c\"; sh -c \"$graph\" graph \"$1\"",
+        &["a \"b\" $e".to_owned()],
+    ));
+    assert_eq!(handed.status, 0);
+    assert_eq!(handed.output, "kept|kept too\nit's|a \"b\" $e\n");
+
+    // Another step of the same container, given none, sees none.
+    let bare = done(sandbox.run_in(
+        Environment::new("w", IMAGE, &record),
+        "echo \"${graph-unset} ${t-unset} ${c-unset}\"",
+    ));
+    assert_eq!(bare.output, "unset unset unset\n");
 }
 
 #[cfg(test)]

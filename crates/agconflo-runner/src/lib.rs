@@ -29,7 +29,7 @@ mod testing;
 
 pub use grants::{
     Action, CommandLimits, Docker, DockerFault, Folder, FolderFault, Grants, GrantsFault,
-    ReachFault, View, read_grants,
+    ReachFault, Secret, SecretFault, Setting, View, read_grants,
 };
 pub use keeper::{KeeperRefusal, RecordKeeper, Unkept};
 pub use model_map::{ModelMap, ModelsFault, read_models};

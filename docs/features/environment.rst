@@ -380,3 +380,88 @@ last, ``ARCH_TOOL_FOLDER_COPIES``.
    - The runner hands the sandbox each step's asking.
    - The sandbox gives a container the network where its tools ask and the
      grants grant it, and none elsewhere.
+
+.. feat_req:: A tool's command reads the settings the person gives the run, by the names its entry uses
+   :id: FEAT_TOOL_SETTINGS
+   :derived_from: STKH_WORKFLOW_FITS_ITS_PROJECT, STKH_TOOL_ENVIRONMENT
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a person's grants give a setting and a tool's manifest entry names it, Agconflo shall hand that tool's command the setting's text under its name, and refuse a run whose tools name a setting the grants do not give.
+
+   The first parent at the level of a tool: what differs between projects
+   reaches the tools that need it from the grants, the documents unchanged
+   (``DEC_TOOL_SETTINGS_IN_THE_GRANTS``); the second: it is part of the
+   environment the person grants, as a variable
+   (``DEC_SETTING_AS_AN_ENVIRONMENT_VARIABLE``).
+
+   It can be false while both parents hold: a host handing every setting
+   to every tool fits the workflow to its project and names each tool's
+   environment from the grants, while a command reads values it never
+   named.
+
+.. feat_arch:: A setting is given by the grants reader, named by the project reader, checked by the runner and handed on by the sandbox
+   :id: ARCH_TOOL_SETTINGS
+   :realises: FEAT_TOOL_SETTINGS
+   :uses: COMP_GRANTS_READER, COMP_PROJECT_READER, COMP_RUNNER, COMP_SANDBOX
+   :statement: Agconflo shall allocate handing a tool its settings to the grants reader, the project reader, the runner and the sandbox.
+
+   - The grants reader reads each setting's name and text, or refuses its
+     name.
+   - The project reader reads the settings a tool's entry names.
+   - The runner refuses a setting the grants do not give, and hands the
+     sandbox each step's settings.
+   - The sandbox gives each to the step's command as a variable of its name.
+
+.. feat_req:: A tool is offered to a model only in the runs that give it its setting
+   :id: FEAT_TOOL_OFFERED_WHERE_SET
+   :derived_from: STKH_WORKFLOW_FITS_ITS_PROJECT
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a tool's manifest entry names a setting under when, Agconflo shall offer that tool to a model only where the person's grants give that setting a text, and refuse a run any instance of which that tool performs.
+
+   The parent at the level of a step: the same documents offer a project's
+   graph where it has one and nothing where it has none
+   (``DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET``); a tool that can only be
+   called leaves every instance of the workflow running either way.
+
+   It can be false while the parent holds: a host offering every tool on
+   every project, each answering that it has nothing to give, runs the
+   documents unchanged, while a model is offered tools that cannot help it.
+
+.. feat_arch:: A tool offered where set is read by the project reader and offered by the runner
+   :id: ARCH_TOOL_OFFERED_WHERE_SET
+   :realises: FEAT_TOOL_OFFERED_WHERE_SET
+   :uses: COMP_PROJECT_READER, COMP_RUNNER
+   :statement: Agconflo shall allocate offering a tool only where its setting is set to the project reader and the runner.
+
+   - The project reader reads the setting a tool's entry names under
+     ``when``.
+   - The runner refuses an instance a tool naming ``when`` performs, and
+     drops each call to such a tool whose setting has no text, in the
+     workflow and in each it invokes.
+
+.. feat_req:: A script knows which tools its step offers in the run
+   :id: FEAT_SCRIPT_READS_ITS_CALLS
+   :derived_from: STKH_WORKFLOW_FITS_ITS_PROJECT
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a script performs a step, Agconflo shall let it read the names of the node types that step's model may call in that run.
+
+   The parent at the level of a script: a step's prompt names the tools it
+   offers, and the same script offers a graph on one project and none on
+   another (``DEC_SCRIPT_READS_ITS_CALLS``).
+
+   It can be false while the parent holds: a host offering each tool only
+   where its project has it, while the script's prompt names every tool
+   the workflow declares, runs the documents unchanged and tells the model
+   of tools it does not have.
+
+.. feat_arch:: A script's calls are given by the script host from the calls the runner left
+   :id: ARCH_SCRIPT_READS_ITS_CALLS
+   :realises: FEAT_SCRIPT_READS_ITS_CALLS
+   :uses: COMP_SCRIPT_HOST, COMP_RUNNER
+   :statement: Agconflo shall allocate letting a script read its step's calls to the script host and the runner.
+
+   - The runner leaves in each instance's calls the tools the run provides.
+   - The script host gives the script those calls as ``host.calls``, the
+     list it offers the model.

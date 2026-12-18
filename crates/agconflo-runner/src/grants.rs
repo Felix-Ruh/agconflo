@@ -23,6 +23,7 @@ use std::fmt;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
+use crate::sandbox::{DIRECT_VARIABLES, PROXY_VARIABLES};
 use crate::text::{FileFault, KeyFault, Place, Toml, path, read_text};
 
 /// What a tool does: reads a file, writes one, or runs a command.
@@ -121,6 +122,15 @@ pub struct Secret {
     pub path: PathBuf,
 }
 
+/// One setting: the name a tool's entry names it by, and its text.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Setting {
+    /// The name a tool's entry names it by, and its command reads it as.
+    pub name: String,
+    /// Its text, as the file writes it.
+    pub text: String,
+}
+
 /// The limits every step's command runs under.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CommandLimits {
@@ -172,11 +182,22 @@ pub struct Grants {
     actions: Vec<Action>,
     trust: Option<PathBuf>,
     secrets: Vec<Secret>,
+    settings: Vec<Setting>,
     limits: CommandLimits,
     docker: Option<Docker>,
 }
 
 impl Grants {
+    /// The settings, in the order the file names them.
+    pub fn settings(&self) -> &[Setting] {
+        &self.settings
+    }
+
+    /// The setting named `name`, if the file gives one.
+    pub fn setting(&self, name: &str) -> Option<&Setting> {
+        self.settings.iter().find(|setting| setting.name == name)
+    }
+
     /// The secrets, in the order the file names them.
     pub fn secrets(&self) -> &[Secret] {
         &self.secrets
@@ -326,6 +347,15 @@ pub enum GrantsFault {
         /// Why it is refused.
         fault: SecretFault,
     },
+    /// A setting's name cannot be a variable a command reads it by.
+    Setting {
+        /// Where the setting is named.
+        place: Place,
+        /// The setting's name.
+        name: String,
+        /// Whether the sandbox sets a variable of that name itself.
+        taken: bool,
+    },
     /// The Docker engine is granted in a way it cannot be made.
     Docker {
         /// Where the fault is.
@@ -448,6 +478,19 @@ impl fmt::Display for GrantsFault {
                     "{place}: the secret {name} is granted {path}, which cannot be read as a file: {message}"
                 ),
             },
+            Self::Setting { place, name, taken } => {
+                if *taken {
+                    write!(
+                        f,
+                        "{place}: the setting {name} is named as a variable the sandbox sets itself"
+                    )
+                } else {
+                    write!(
+                        f,
+                        "{place}: the setting name {name:?} is not lowercase letters, digits and _ beginning with a letter"
+                    )
+                }
+            }
             Self::Docker { place, fault } => match fault {
                 DockerFault::Unconfined => write!(
                     f,
@@ -503,7 +546,7 @@ pub fn read_grants(grants: &Path) -> Result<Grants, GrantsFault> {
         top,
         &[
             "image", "images", "network", "proxy", "hosts", "actions", "folders", "trust",
-            "secrets", "limits", "docker",
+            "secrets", "settings", "limits", "docker",
         ],
     )
     .map_err(at)?;
@@ -570,6 +613,16 @@ pub fn read_grants(grants: &Path) -> Result<Grants, GrantsFault> {
         }
     }
 
+    let mut settings = Vec::new();
+    if let Some(item) = root.get("settings") {
+        let under = key("settings");
+        let table = toml.table(item, &under).map_err(at)?;
+        for (name, item) in table.iter() {
+            let named = table.get_key_value(name).and_then(|(k, _)| k.span());
+            settings.push(setting(&toml, &under, name, named, item)?);
+        }
+    }
+
     let mut limits = CommandLimits::default();
     if let Some(item) = root.get("limits") {
         let under = key("limits");
@@ -604,8 +657,44 @@ pub fn read_grants(grants: &Path) -> Result<Grants, GrantsFault> {
         actions,
         trust,
         secrets,
+        settings,
         limits,
         docker,
+    })
+}
+
+/// The setting `name`, whose key is at `named`, read from `item` under `under` - or refused at
+/// its name where that is not lowercase letters, digits and `_` beginning with a letter, or is
+/// a variable the sandbox sets itself.
+// @A setting named as a variable no step's environment already holds,IMPL_GRANTS_SETTING,impl,[CREQ_GRANTS_READS_SETTINGS, CREQ_GRANTS_REFUSES_BAD_SETTING],[DEC_TOOL_SETTINGS_IN_THE_GRANTS, DEC_SETTING_AS_AN_ENVIRONMENT_VARIABLE]
+fn setting(
+    toml: &Toml<'_>,
+    under: &[String],
+    name: &str,
+    named: Option<std::ops::Range<usize>>,
+    item: &toml_edit::Item,
+) -> Result<Setting, GrantsFault> {
+    let lowercase = name.starts_with(|c: char| c.is_ascii_lowercase())
+        && name
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
+    let taken = PROXY_VARIABLES
+        .iter()
+        .chain(DIRECT_VARIABLES.iter())
+        .any(|variable| *variable == name);
+    if !lowercase || taken {
+        return Err(GrantsFault::Setting {
+            place: toml.place(named),
+            name: name.to_owned(),
+            taken,
+        });
+    }
+    let text = toml
+        .string(item, &path(under, name))
+        .map_err(|(place, fault)| GrantsFault::Grants { place, fault })?;
+    Ok(Setting {
+        name: name.to_owned(),
+        text: text.to_owned(),
     })
 }
 
@@ -1483,6 +1572,102 @@ fn secret_refused() {
     assert!(
         shown.contains("the secret github is granted keys, which cannot be read as a file"),
         "{shown}"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn settings_read() {
+    let scratch = Scratch::new("grants_settings_read");
+    let text = "cd project && x='it''s' \\\n  printf \"%s|\" \"$1\"\n";
+    let grants = read_grants(&scratch.write(
+        "grants.toml",
+        format!("image = \"{IMAGE}\"\n[settings]\ngraph = '''{text}'''\ngraph_files = \"docs\"\nimpact2 = \"\"\n"),
+    ))
+    .expect("the grants read");
+    let named: Vec<_> = grants
+        .settings()
+        .iter()
+        .map(|setting| (setting.name.as_str(), setting.text.as_str()))
+        .collect();
+    assert_eq!(
+        named,
+        [("graph", text), ("graph_files", "docs"), ("impact2", "")]
+    );
+    assert_eq!(
+        grants
+            .setting("graph_files")
+            .map(|setting| setting.text.as_str()),
+        Some("docs")
+    );
+    assert_eq!(grants.setting("graph_check"), None);
+
+    let grants = read_grants(&scratch.write("grants.toml", format!("image = \"{IMAGE}\"\n")))
+        .expect("the grants read");
+    assert!(grants.settings().is_empty());
+}
+
+#[cfg(test)]
+#[test]
+fn setting_refused() {
+    let scratch = Scratch::new("grants_setting_refused");
+    for (name, taken) in [
+        ("Graph", false),
+        ("graph-files", false),
+        ("\"1st\"", false),
+        ("\"\"", false),
+        ("_graph", false),
+        ("http_proxy", true),
+        ("no_proxy", true),
+    ] {
+        match refused(
+            &scratch,
+            &format!("image = \"{IMAGE}\"\n[settings]\n{name} = \"x\"\n"),
+        ) {
+            GrantsFault::Setting {
+                place,
+                taken: found,
+                ..
+            } => {
+                assert_eq!((place.line, place.column), (3, 1), "{name}");
+                assert_eq!(found, taken, "{name}");
+            }
+            other => panic!("expected the name {name} refused, got {other:?}"),
+        }
+    }
+
+    match refused(
+        &scratch,
+        &format!("image = \"{IMAGE}\"\n[settings]\ngraph = 1\n"),
+    ) {
+        GrantsFault::Grants {
+            place,
+            fault: KeyFault::WrongKind { key, .. },
+        } => {
+            assert_eq!(place.line, 3);
+            assert_eq!(key, ["settings", "graph"]);
+        }
+        other => panic!("expected a number refused as a setting's text, got {other:?}"),
+    }
+    let shown = |name: &str| {
+        refused(
+            &scratch,
+            &format!("image = \"{IMAGE}\"\n[settings]\n{name} = \"x\"\n"),
+        )
+        .to_string()
+    };
+    assert!(
+        shown("Graph").contains(
+            "the setting name \"Graph\" is not lowercase letters, digits and _ beginning with a letter"
+        ),
+        "{}",
+        shown("Graph")
+    );
+    assert!(
+        shown("https_proxy")
+            .contains("the setting https_proxy is named as a variable the sandbox sets itself"),
+        "{}",
+        shown("https_proxy")
     );
 }
 

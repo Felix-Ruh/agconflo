@@ -1,6 +1,5 @@
-
-# The node the plan's and the edit's looking steps run a requirement's impact analysis through; compose.sh
-# adds it where the profile names one (DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE).
+# The node the plan's and the edit's looking steps run a requirement's impact analysis through, offered
+# where the run's grants set impact (DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE).
 
 [types.impact]
 description = "Run the project's impact analysis of one requirement, by its id: what it answers to, what depends on it, what shares its place, and every text naming it, each a row that a change of the requirement has to answer."

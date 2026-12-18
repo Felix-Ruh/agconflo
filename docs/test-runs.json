@@ -615,6 +615,24 @@
           "title": "agconflo-runner grants::secret_refused",
           "type": "test_run"
         },
+        "RUN_GRANTS_SETTINGS_READ": {
+          "executes": [
+            "TEST_GRANTS_SETTINGS_READ"
+          ],
+          "id": "RUN_GRANTS_SETTINGS_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-runner grants::settings_read",
+          "type": "test_run"
+        },
+        "RUN_GRANTS_SETTING_REFUSED": {
+          "executes": [
+            "TEST_GRANTS_SETTING_REFUSED"
+          ],
+          "id": "RUN_GRANTS_SETTING_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner grants::setting_refused",
+          "type": "test_run"
+        },
         "RUN_GRANTS_TAGGED_IMAGES_REFUSED": {
           "executes": [
             "TEST_GRANTS_TAGGED_IMAGES_REFUSED"
@@ -676,6 +694,15 @@
           "id": "RUN_HOST_BAD_QUESTIONS_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-lua host::bad_questions_refused",
+          "type": "test_run"
+        },
+        "RUN_HOST_CALLS_LISTED": {
+          "executes": [
+            "TEST_HOST_CALLS_LISTED"
+          ],
+          "id": "RUN_HOST_CALLS_LISTED",
+          "test_outcome": "passed",
+          "title": "agconflo-lua host::calls_listed",
           "type": "test_run"
         },
         "RUN_HOST_CUT_CALL_COUNTED_THEN_FAILED": {
@@ -1803,6 +1830,15 @@
           "title": "agconflo-runner project::reads_tool_secrets_and_network",
           "type": "test_run"
         },
+        "RUN_PROJECT_READS_TOOL_SETTINGS_AND_WHEN": {
+          "executes": [
+            "TEST_PROJECT_READS_TOOL_SETTINGS_AND_WHEN"
+          ],
+          "id": "RUN_PROJECT_READS_TOOL_SETTINGS_AND_WHEN",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::reads_tool_settings_and_when",
+          "type": "test_run"
+        },
         "RUN_PROJECT_READS_WHAT_IT_NAMES": {
           "executes": [
             "TEST_PROJECT_READS_WHAT_IT_NAMES"
@@ -2532,6 +2568,15 @@
           "title": "agconflo-runner runner::docker_not_ready_refused",
           "type": "test_run"
         },
+        "RUN_RUNNER_DROPS_UNPROVIDED_CALLS_IN_INVOKED_WORKFLOWS": {
+          "executes": [
+            "TEST_RUNNER_DROPS_UNPROVIDED_CALLS_IN_INVOKED_WORKFLOWS"
+          ],
+          "id": "RUN_RUNNER_DROPS_UNPROVIDED_CALLS_IN_INVOKED_WORKFLOWS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::drops_unprovided_calls_in_invoked_workflows",
+          "type": "test_run"
+        },
         "RUN_RUNNER_EACH_PART_INVOKED_APART": {
           "executes": [
             "TEST_RUNNER_EACH_PART_INVOKED_APART"
@@ -2611,6 +2656,15 @@
           "id": "RUN_RUNNER_HANDS_THE_TOOL_ITS_REACH",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::hands_the_tool_its_reach",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_HANDS_THE_TOOL_ITS_SETTINGS": {
+          "executes": [
+            "TEST_RUNNER_HANDS_THE_TOOL_ITS_SETTINGS"
+          ],
+          "id": "RUN_RUNNER_HANDS_THE_TOOL_ITS_SETTINGS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::hands_the_tool_its_settings",
           "type": "test_run"
         },
         "RUN_RUNNER_HAND_ANSWERED_RUN_HAS_NO_STATUS": {
@@ -2748,6 +2802,15 @@
           "title": "agconflo-runner runner::no_budget_handed_on",
           "type": "test_run"
         },
+        "RUN_RUNNER_OFFERS_A_TOOL_ONLY_WHERE_SET": {
+          "executes": [
+            "TEST_RUNNER_OFFERS_A_TOOL_ONLY_WHERE_SET"
+          ],
+          "id": "RUN_RUNNER_OFFERS_A_TOOL_ONLY_WHERE_SET",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::offers_a_tool_only_where_set",
+          "type": "test_run"
+        },
         "RUN_RUNNER_PERFORMS_INVOKED": {
           "executes": [
             "TEST_RUNNER_PERFORMS_INVOKED"
@@ -2838,6 +2901,15 @@
           "title": "agconflo-runner runner::refuses_called_secret",
           "type": "test_run"
         },
+        "RUN_RUNNER_REFUSES_SETTING_NOT_GIVEN": {
+          "executes": [
+            "TEST_RUNNER_REFUSES_SETTING_NOT_GIVEN"
+          ],
+          "id": "RUN_RUNNER_REFUSES_SETTING_NOT_GIVEN",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::refuses_setting_not_given",
+          "type": "test_run"
+        },
         "RUN_RUNNER_REFUSES_UNGRANTED": {
           "executes": [
             "TEST_RUNNER_REFUSES_UNGRANTED"
@@ -2872,6 +2944,15 @@
           "id": "RUN_RUNNER_REFUSES_UNGRANTED_SECRET",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::refuses_ungranted_secret",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_REFUSES_WHEN_PERFORMED": {
+          "executes": [
+            "TEST_RUNNER_REFUSES_WHEN_PERFORMED"
+          ],
+          "id": "RUN_RUNNER_REFUSES_WHEN_PERFORMED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::refuses_when_performed",
           "type": "test_run"
         },
         "RUN_RUNNER_REFUSES_WITHOUT_GRANTS": {
@@ -4060,6 +4141,15 @@
           "id": "RUN_SANDBOX_SECRET_MOUNTED_WHERE_NAMED",
           "test_outcome": "passed",
           "title": "agconflo-runner sandbox::secret_mounted_where_named",
+          "type": "test_run"
+        },
+        "RUN_SANDBOX_SETTINGS_HANDED_WHERE_NAMED": {
+          "executes": [
+            "TEST_SANDBOX_SETTINGS_HANDED_WHERE_NAMED"
+          ],
+          "id": "RUN_SANDBOX_SETTINGS_HANDED_WHERE_NAMED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::settings_handed_where_named",
           "type": "test_run"
         },
         "RUN_SANDBOX_STEP_HOME": {

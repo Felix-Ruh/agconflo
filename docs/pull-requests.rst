@@ -1170,3 +1170,129 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    verified here:** a confined daemon of dsh's kind mounting a file outside
    the run folder. **Most likely to grow:** the hosts one tool may reach,
    for a search that needs one host alone. **Estimate:** 4-5 h.
+
+.. pull_request:: Fit a workflow to its project without rewriting its documents
+   :id: PR_147
+   :issues: Felix-Ruh/agconflo-issues#53
+
+   **Changed after the approval.** The sandbox's proxy variables became
+   one list the grants reader refuses settings by. Commit 3 found the
+   step's wrapper assigning ``t``, ``l`` and ``c``, which a setting of
+   those names would have reached the command as, and named the wrapper's
+   variables in capitals. ``FEAT_TOOL_OFFERED_WHERE_SET`` came with commit
+   2, which first reads ``when``. A commit of its own exports the types
+   ``PR_146`` left unnamed outside the crate. Commit 6's live stages were
+   cut for a stand-in model driving the stages through the engine, which
+   compared every request byte for byte with ``main``'s and called every
+   tool the settings reach (``EVD_STAGES_UNCHANGED_WITHOUT_COMPOSE``).
+
+   **Scope.** Felix-Ruh/agconflo-issues#53, planned in one batch with
+   Felix-Ruh/agconflo-issues#54 (``PR_148``), both before the issue
+   workflow's rewrite into one run (Felix-Ruh/agconflo-issues#4). The
+   maintainer, on 2026-12-18: "Everything that would need "workarounds"
+   outside it should get new engine features instead." The grants give a
+   run settings by name (``DEC_TOOL_SETTINGS_IN_THE_GRANTS``); a tool's
+   command reads those its entry names as environment variables
+   (``DEC_SETTING_AS_AN_ENVIRONMENT_VARIABLE``); a tool whose entry names a
+   setting under ``when`` is offered only where that setting is set
+   (``DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET``); and a script reads the
+   calls its step offers (``DEC_SCRIPT_READS_ITS_CALLS``). The issue
+   workflow then runs its stages from its own documents on Agconflo and on
+   a project without a graph, and ``compose.sh`` goes. Out of scope: the
+   rewrite; settings a script reads; a manifest declaring its settings.
+   Cuttable: commit 6's live stage runs, leaving its checks.
+
+   **Requirements.** None changes: no statement names ``compose.sh``. The
+   bodies of ``DEC_ISSUE_WORKFLOW_GRAPH_NODE``,
+   ``DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED`` and
+   ``DEC_ISSUE_WORKFLOW_LOOKING_NODES`` and the need ``WORKFLOW_ISSUE`` say
+   how ``compose.sh`` does it, and are rewritten with commit 6. Added: a
+   stakeholder requirement holding the maintainer's goal that one
+   workflow's documents run on projects that differ; a feature each for
+   the settings, a tool offered where set and a script reading its calls;
+   and component requirements for the grants reader, the project reader,
+   the sandbox, the runner and the script host. ``STKH_TOOL_COMMAND_FIXED``
+   still holds: a model fills in the arguments alone; the command is the
+   workflow's and the setting the person's, as the project's own script,
+   which Agconflo's fixed ``impact`` command runs, already is.
+
+   **Build order.**
+
+   1. ``grants.rs``: ``[settings]``, each a name of lowercase letters,
+      digits and ``_``, none the sandbox sets a variable by, and a text.
+      Verified by the grants reader's tests, a fault per key.
+   2. ``project.rs``: a tool entry's ``settings``, a list of names, and
+      ``when``, one name. Verified by the project reader's tests.
+   3. ``sandbox.rs``: a step's environment carries its tool's settings,
+      each ``-e name=text`` on its ``docker exec``. Verified by Docker
+      tests of two tools in one container.
+   4. ``runner.rs``: ``check`` and a start refuse a setting a tool names
+      that the grants do not give, and an instance performed by a tool
+      naming ``when``; a run drops each call to a tool whose ``when``
+      setting is empty, in each workflow it invokes; each step is handed
+      its tool's settings. Verified by runner tests with a stand-in model,
+      whose requests show the tools offered, and by ``agconflo check``.
+   5. The script host: ``host.calls``, the node types the step's model may
+      call, in the order its instance declares them. Verified by host
+      tests. ``USE_GRANTS``, ``USE_MANIFEST_TOOLS`` and a new usage need of
+      ``host.calls`` come with the commit in which each takes effect.
+   6. The issue workflow: ``run.sh`` writes the profile's six graph keys
+      into the grants as settings, empty where unset, and refuses the
+      combinations of them ``compose.sh`` refused; the stages' documents hold
+      ``graph``, ``impact`` and the need nodes with ``when``, their
+      commands reading settings, and ``read``, ``search`` and ``list`` read
+      ``graph_files``; the four ``lib`` modules go and the scripts read
+      ``host.calls``; ``compose.sh`` goes, ``run.sh`` copying the stages
+      unchanged. Verified by ``agconflo check`` of every stage under
+      Agconflo's grants and a fixture's, ``run.sh --gate`` on Agconflo,
+      and the understanding stage live on Agconflo, the graph queried and
+      its documents refused, and on the ``wrap`` fixture, its first prompt
+      the same bytes as one composed before.
+
+   **Pitfalls.**
+
+   1. A secret given as a setting stands in the host's list of processes
+      while a step runs; ``USE_GRANTS`` says a secret goes under
+      ``[secrets]``.
+   2. A script naming a tool its step is not offered tells the model of a
+      tool it cannot call. After commit 6 no script requires the removed
+      modules, which a search shows.
+   3. The profile checks ``compose.sh`` made are lost: a graph folder
+      without a graph command, which would leave the model blind to the
+      graph, is refused by ``run.sh`` before anything runs. A command
+      holding a line end is fine as a setting.
+   4. Grants changed between a start and a resume: the tools run the new
+      settings, as they would a new image; the record holds neither.
+   5. An invoked workflow's calls left undropped: the drop is tested in an
+      invoked workflow.
+   6. A setting named as a variable the sandbox sets would override the
+      proxy for that tool: such names are refused, from the sandbox's own
+      list.
+   7. Tests that cannot fail: each is proved by taking its wired-in part out
+      again.
+
+   **Tests.** Positive: settings read from the grants and a tool's entry; a
+   tool sees the settings it names, their text byte for byte; a call to a
+   tool whose setting is set is offered and in ``host.calls``. Error paths,
+   each the way the change fails unseen:
+
+   - a tool naming a setting the grants do not give is refused by
+     ``check`` and a start, naming both, where it would run with an empty
+     command;
+   - an instance performed by a tool naming ``when`` is refused, even where
+     its setting is set, where a run without the setting would stop at it;
+   - a call to a tool whose ``when`` setting is empty is neither sent to
+     the model nor in ``host.calls``, in an invoked workflow as well: the
+     absence the feature exists for;
+   - a tool not naming a setting has no variable of it, beside one that
+     names it in the same container;
+   - names refused: uppercase, a dash, empty, ``http_proxy``; a value that
+     is not text.
+
+   **Most likely wrong:** whether the grants are where a project's values
+   belong rather than the command line; the first decision says why not
+   there. **Cannot be verified here:** a confined daemon of dsh's kind
+   handing ``-e`` on. **Most likely to grow:** a manifest declaring its
+   settings with what each means, so that ``check`` can name one the
+   grants give and no tool reads. **Estimate:** 5-6 h, with 30 min of the
+   local model for the live stages.

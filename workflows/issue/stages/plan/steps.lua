@@ -2,16 +2,10 @@
 -- it makes, which is its own.
 local given, host = ...
 local ask = require('ask')
-local offered = require('offered')
-local impacting = require('impacting')
-
--- The looking steps' tools: those the stage looks with, and the impact analysis where offered.
-local looking = {}
-for _, name in ipairs(offered) do
-  looking[#looking + 1] = name
-end
-for _, name in ipairs(impacting) do
-  looking[#looking + 1] = name
+-- Whether this step may run the project's impact analysis (DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE).
+local impacting = false
+for _, name in ipairs(host.calls) do
+  impacting = impacting or name == "impact"
 end
 
 local TEST = "a name for the test, a colon, then what it sets up, what it runs and what it checks"
@@ -29,7 +23,7 @@ function steps.approach()
     },
     question = "What is the smallest change to the code that does what the task asks, and "
       .. "nothing else? One sentence naming what is changed and where.",
-    tools = looking,
+    tools = host.calls,
     look = " You may read the code first.",
   }
 end
@@ -64,14 +58,14 @@ function steps.changes()
       .. "example that the change would otherwise leave false. One item for one place; two "
       .. "places in one file are two items. No tests here: they are planned on their own. Name "
       .. "only what has to change.",
-    tools = looking,
+    tools = host.calls,
     look = " Read the code first.",
   }
 end
 
 -- Asked only where an impact analysis is offered (DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE).
 function steps.requirements()
-  if #impacting == 0 then
+  if not impacting then
     return nil
   end
   return {
@@ -91,7 +85,7 @@ function steps.requirements()
       .. "edits planned change: a statement, a pattern, a verification method or a link that "
       .. "places it? A requirement changes only because a requirement it derives from changed "
       .. "or because it is wrong against its own parents; say which, or NEITHER.",
-    tools = looking,
+    tools = host.calls,
     look = " Ask the graph for the requirements the edits touch, and run impact on each.",
   }
 end
