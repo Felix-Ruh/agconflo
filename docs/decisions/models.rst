@@ -643,7 +643,7 @@ not exist yet.
 
 .. dec:: A request that got no answer is sent again, after 5, 15 and 45 seconds
    :id: DEC_MODEL_REQUEST_TRIED_AGAIN
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_143
    :supported_by: EVD_MODEL_CALL_FAILED_DURING_A_START, EVD_COLD_START_ANSWERED
@@ -664,9 +664,12 @@ not exist yet.
    them, which fails slower and charges again; and trying until an answer
    comes, which hangs a run on a server that is gone.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_143``:
+   "I approve the decisions".
+
 .. dec:: A failed model call's message gives each of its causes
    :id: DEC_MODEL_FAILURE_GIVES_ITS_CAUSES
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_143
    :supported_by: EVD_MODEL_FAILURE_WITHOUT_ITS_CAUSE
@@ -678,9 +681,12 @@ not exist yet.
 
    Lost: the top message alone, as today.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_143``:
+   "I approve the decisions".
+
 .. dec:: A failed try of a request is reported, not recorded
    :id: DEC_MODEL_FAILED_TRY_REPORTED
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_143
    :statement: Agconflo shall report each failed try of a request to a model on its standard error with its cause and the wait before the next, and keep no failed try in the run's record.
@@ -691,3 +697,6 @@ not exist yet.
 
    Lost: an event of its own in the record, which changes the record's
    version and gives a resume an entry to skip.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_143``:
+   "I approve the decisions".
