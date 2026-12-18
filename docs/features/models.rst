@@ -21,7 +21,8 @@ what comes back are true of every call - and two ``unwanted``; of the two
 added for what calls cost, one of each, and of the two added for what steps
 cost, one of each. Of the four added for a role played by models in order, two
 are ``ubiquitous``, one ``unwanted`` and one ``optional``. The one added for a
-call's reasoning and time is ``ubiquitous``.
+call's reasoning and time is ``ubiquitous``, and the one for a request that got
+no answer ``unwanted``.
 
 The feature's architecture follows them. It realises those five requirements
 and names the components they are divided between, which are defined in
@@ -119,6 +120,20 @@ steps, ``ARCH_STEP_COST``, the four of a role's models in order,
    bounded by what its calls cost instead (``FEAT_PRICED_CALLS_BOUNDED``), and
    one priced at nothing by neither; revised under
    ``DEC_CHANGE_MODEL_CALLS_LIMITED``.
+
+.. feat_req:: A request that got no answer is sent again before its call fails
+   :id: FEAT_MODEL_REQUEST_TRIED_AGAIN
+   :derived_from: STKH_ENGINE_FROM_WORKFLOW_NEEDS
+   :ears_pattern: unwanted
+   :verification_method: test
+   :statement: If a request to a model gets no response, then Agconflo shall send it again after a wait before failing its call.
+
+   The issue workflow lost a stage of 36 minutes to one call that got no
+   answer while the local model was starting
+   (``EVD_MODEL_CALL_FAILED_DURING_A_START``); the parent gives the engine
+   what a workflow run has shown it needs. It can be false while the parent
+   holds: a call failing on the first dropped connection still gives every
+   capability named before, and loses the stage all the same.
 
 .. feat_req:: A failed model call says which failure it was
    :id: FEAT_MODEL_FAILURE_CARRIED

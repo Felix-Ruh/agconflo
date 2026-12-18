@@ -26,6 +26,8 @@ pub struct Roster {
     spending: std::sync::Arc<std::sync::Mutex<Spending>>,
     /// The devices models are loaded on, shared by every clone.
     gate: std::sync::Arc<Gate>,
+    /// The waits before each further try of a request that got no answer.
+    waits: Vec<std::time::Duration>,
 }
 
 /// One model the caller defined: what kind it is and how it is reached, and
@@ -197,7 +199,15 @@ impl Roster {
             http: std::sync::OnceLock::new(),
             spending: std::sync::Arc::default(),
             gate: std::sync::Arc::default(),
+            waits: WAITS.to_vec(),
         }
+    }
+
+    /// The same roster, a request that got no answer sent again after each of
+    /// `waits` in turn, and failed once they are spent.
+    pub fn waiting(mut self, waits: &[std::time::Duration]) -> Self {
+        self.waits = waits.to_vec();
+        self
     }
 
     /// The same roster, with the chat model `name` defined as the model the
@@ -580,9 +590,30 @@ impl Roster {
         if let Some(ceiling) = model.ceiling {
             options = options.with_max_tokens(ceiling);
         }
-        let sent = std::time::Instant::now();
-        let result = self.client.exec_chat(called, request, Some(&options)).await;
-        let milliseconds = elapsed_milliseconds(sent);
+        let priced = model.price.is_some_and(|price| !price.free());
+        let mut tried = 0;
+        let (result, milliseconds) = loop {
+            let sent = std::time::Instant::now();
+            let result = self
+                .client
+                .exec_chat(called, request.clone(), Some(&options))
+                .await;
+            let milliseconds = elapsed_milliseconds(sent);
+            let again = match &result {
+                Err(error) => transport(error)
+                    .filter(|cause| unanswered(cause, priced))
+                    .map(|cause| with_causes(cause.to_string(), std::error::Error::source(cause))),
+                Ok(_) => None,
+            };
+            match (again, self.waits.get(tried)) {
+                (Some(causes), Some(&wait)) => {
+                    tried_again(name, role, wait, &causes);
+                    tokio::time::sleep(wait).await;
+                    tried += 1;
+                }
+                _ => break (result, milliseconds),
+            }
+        };
         match result {
             Ok(response) => {
                 let tokens = match (
@@ -632,7 +663,10 @@ impl Roster {
                 None => ModelFailure::Provider {
                     role: role.to_owned(),
                     status: error.status().map(|status| status.as_u16()),
-                    message: error.to_string(),
+                    message: with_causes(
+                        error.to_string(),
+                        transport(&error).and_then(std::error::Error::source),
+                    ),
                 },
             }),
         }
@@ -684,17 +718,34 @@ impl Roster {
             status,
             message,
         };
-        let sent = std::time::Instant::now();
-        let response = self
-            .http
-            .get_or_init(reqwest::Client::new)
-            .post(format!("{}decisions", decider.endpoint))
-            .bearer_auth(&decider.key)
-            .header(reqwest::header::CONTENT_TYPE, "application/json")
-            .body(body)
-            .send()
-            .await
-            .map_err(|error| failed(None, error.to_string()))?;
+        let priced = model.price.is_some_and(|price| !price.free());
+        let mut sent;
+        let mut tried = 0;
+        let response = loop {
+            sent = std::time::Instant::now();
+            let sending = self
+                .http
+                .get_or_init(reqwest::Client::new)
+                .post(format!("{}decisions", decider.endpoint))
+                .bearer_auth(&decider.key)
+                .header(reqwest::header::CONTENT_TYPE, "application/json")
+                .body(body.clone())
+                .send()
+                .await;
+            let error = match sending {
+                Ok(response) => break response,
+                Err(error) => error,
+            };
+            let causes = with_causes(error.to_string(), std::error::Error::source(&error));
+            match self.waits.get(tried) {
+                Some(&wait) if unanswered(&error, priced) => {
+                    tried_again(name, role, wait, &causes);
+                    tokio::time::sleep(wait).await;
+                    tried += 1;
+                }
+                _ => return Err(failed(None, causes)),
+            }
+        };
         let status = response.status();
         let text = response
             .text()
@@ -721,6 +772,61 @@ impl Roster {
             milliseconds,
         })
     }
+}
+
+/// The `reqwest` error a `genai` failure carries, where the call failed in
+/// reaching the provider rather than in what it answered.
+fn transport(error: &genai::Error) -> Option<&reqwest::Error> {
+    match error {
+        genai::Error::WebModelCall {
+            webc_error: genai::webc::Error::Reqwest(cause),
+            ..
+        }
+        | genai::Error::WebAdapterCall {
+            webc_error: genai::webc::Error::Reqwest(cause),
+            ..
+        } => Some(cause),
+        _ => None,
+    }
+}
+
+/// The waits before each further try of a request that got no answer.
+// @Three more tries after 5 15 and 45 seconds,IMPL_MODELS_WAITS,impl,[CREQ_ROSTER_TRIES_AGAIN_UNANSWERED],[DEC_MODEL_REQUEST_TRIED_AGAIN]
+const WAITS: [std::time::Duration; 3] = [
+    std::time::Duration::from_secs(5),
+    std::time::Duration::from_secs(15),
+    std::time::Duration::from_secs(45),
+];
+
+/// Whether a request that failed with `error` got no response and may be sent again: any such to
+/// a model that costs nothing, only a refused connection to one that does.
+// @A request sent again only when unanswered,IMPL_MODELS_UNANSWERED,impl,[CREQ_ROSTER_TRIES_AGAIN_UNANSWERED],[DEC_MODEL_REQUEST_TRIED_AGAIN]
+fn unanswered(error: &reqwest::Error, priced: bool) -> bool {
+    error.status().is_none() && (error.is_connect() || (!priced && error.is_request()))
+}
+
+/// Say on standard error that a request to `model` for `role` got no answer, why, and when it goes again.
+// @A failed try told on standard error,IMPL_MODELS_TRIED_AGAIN,impl,[CREQ_ROSTER_TRIES_AGAIN_UNANSWERED],[DEC_MODEL_FAILED_TRY_REPORTED]
+fn tried_again(model: &str, role: &str, wait: std::time::Duration, causes: &str) {
+    eprintln!(
+        "agconflo: a request to the model {model} for {role} got no answer, sent again in {} s: {}",
+        wait.as_secs_f64(),
+        causes.replace('\n', " ")
+    );
+}
+
+/// `message`, then each cause from `cause` down, a line of its own.
+// @A failure's causes in its message,IMPL_MODELS_CAUSES,impl,[CREQ_ROSTER_PROVIDER_FAILURE],[DEC_MODEL_FAILURE_GIVES_ITS_CAUSES]
+fn with_causes(
+    mut message: String,
+    mut cause: Option<&(dyn std::error::Error + 'static)>,
+) -> String {
+    while let Some(next) = cause {
+        message.push_str("\nCause: ");
+        message.push_str(&next.to_string());
+        cause = next.source();
+    }
+    message
 }
 
 /// One choice question a decision asks: the context whose rendering is its
@@ -1300,6 +1406,10 @@ impl Stub {
                 }
                 drop(log);
                 let reply = if repeat { &replies[0] } else { &replies[index] };
+                if reply.dropped {
+                    drop(connection);
+                    continue;
+                }
                 std::thread::sleep(reply.delay);
                 let status = reply.refused.as_ref().map_or(status, |(status, _)| *status);
                 let reply = if let Some(body) = &refusal {
@@ -1350,6 +1460,7 @@ pub(crate) struct Reply {
     reasoning: Option<String>,
     delay: std::time::Duration,
     cut: bool,
+    dropped: bool,
 }
 
 #[cfg(test)]
@@ -1364,6 +1475,15 @@ impl Reply {
             reasoning: None,
             delay: std::time::Duration::ZERO,
             cut: false,
+            dropped: false,
+        }
+    }
+
+    /// No reply: the connection closed once the request is read.
+    pub(crate) fn dropped() -> Self {
+        Self {
+            dropped: true,
+            ..Self::text("")
         }
     }
 
@@ -1712,7 +1832,9 @@ fn provider_failure_carried() {
 #[cfg(test)]
 #[test]
 fn unreachable_provider_has_no_status() {
-    let roster = Roster::new(client_for(&nowhere())).map("drafting", "openai::m");
+    let roster = Roster::new(client_for(&nowhere()))
+        .map("drafting", "openai::m")
+        .waiting(&QUICK);
     let prompt = note(&mut IdSource::new(), "note", "question");
     match block(roster.call("drafting", &prompt)) {
         Err(ModelFailure::Provider {
@@ -1722,10 +1844,123 @@ fn unreachable_provider_has_no_status() {
         }) => {
             assert_eq!(role, "drafting");
             assert_eq!(status, None, "there was no answer to have a status");
-            assert!(!message.is_empty());
+            assert!(
+                message.contains("\nCause: ") && message.contains("Connection refused"),
+                "the message names what failed below the request: {message}"
+            );
         }
         other => panic!("expected the call to fail, got {other:?}"),
     }
+}
+
+/// Waits short enough for a test, as many as a roster's own.
+#[cfg(test)]
+const QUICK: [std::time::Duration; 3] = [std::time::Duration::from_millis(1); 3];
+
+/// A call for `drafting` to `stub`, its model priced or not, with quick waits.
+#[cfg(test)]
+fn call_at(stub: &Stub, priced: bool) -> Result<String, ModelFailure> {
+    let mut roster = Roster::new(client_for(&stub.base))
+        .map("drafting", "openai::m")
+        .waiting(&QUICK);
+    if priced {
+        let price = Price {
+            input: 1.0,
+            output: 1.0,
+        };
+        roster = roster.priced("openai::m", price);
+    }
+    let prompt = note(&mut IdSource::new(), "note", "question");
+    block(roster.call("drafting", &prompt))
+}
+
+#[cfg(test)]
+#[test]
+fn dropped_request_sent_again() {
+    let stub = Stub::replying(vec![Reply::dropped(), Reply::text("answered")]);
+    assert_eq!(call_at(&stub, false).as_deref(), Ok("answered"));
+    assert_eq!(stub.requests().len(), 2, "the dropped request went again");
+}
+
+#[cfg(test)]
+#[test]
+fn dropped_request_to_a_priced_model_not_sent_again() {
+    let stub = Stub::replying(vec![Reply::dropped(), Reply::text("answered")]);
+    match call_at(&stub, true) {
+        Err(ModelFailure::Provider { status: None, .. }) => {}
+        other => panic!("expected the call to fail unanswered, got {other:?}"),
+    }
+    assert_eq!(
+        stub.requests().len(),
+        1,
+        "a request that may be charged goes once"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn refused_connection_to_a_priced_model_sent_again() {
+    let base = nowhere();
+    let address = base
+        .trim_start_matches("http://")
+        .trim_end_matches("/v1/")
+        .to_owned();
+    let late = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        let listener = std::net::TcpListener::bind(&address).expect("the port again");
+        let (mut connection, _) = listener.accept().expect("the second try");
+        read_request(&mut connection).expect("a request");
+        let reply = Reply::text("late").openai().to_string();
+        write!(
+            connection,
+            "HTTP/1.1 200 Stub\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{reply}",
+            reply.len()
+        )
+        .expect("the reply");
+    });
+    let price = Price {
+        input: 1.0,
+        output: 1.0,
+    };
+    let roster = Roster::new(client_for(&base))
+        .map("drafting", "openai::m")
+        .priced("openai::m", price)
+        .waiting(&[std::time::Duration::from_millis(200)]);
+    let prompt = note(&mut IdSource::new(), "note", "question");
+    assert_eq!(
+        block(roster.call("drafting", &prompt)).as_deref(),
+        Ok("late"),
+        "nothing was sent while the connection was refused, so it goes again"
+    );
+    late.join().expect("the late server");
+}
+
+#[cfg(test)]
+#[test]
+fn answered_refusal_not_sent_again() {
+    for status in [400, 500] {
+        let stub = Stub::refusing(status, r#"{"error":{"message":"no","type":"stub"}}"#);
+        match call_at(&stub, false) {
+            Err(ModelFailure::Provider { status: got, .. }) => assert_eq!(got, Some(status)),
+            other => panic!("expected the call to fail with {status}, got {other:?}"),
+        }
+        assert_eq!(stub.requests().len(), 1, "a status is an answer");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn unanswered_request_fails_after_its_tries() {
+    let stub = Stub::replying((0..4).map(|_| Reply::dropped()).collect());
+    match call_at(&stub, false) {
+        Err(ModelFailure::Provider {
+            status: None,
+            message,
+            ..
+        }) => assert!(message.contains("\nCause: "), "{message}"),
+        other => panic!("expected the call to fail unanswered, got {other:?}"),
+    }
+    assert_eq!(stub.requests().len(), 4, "the request and its three tries");
 }
 
 #[cfg(test)]
@@ -2493,6 +2728,47 @@ fn decision_refusal_carried() {
             })
         );
     }
+}
+
+#[cfg(test)]
+#[test]
+fn unreachable_decisions_endpoint_names_its_causes() {
+    let roster = Roster::new(client_for(&nowhere()))
+        .map_decisions("routing", "~stub/decider", &nowhere(), "the-key")
+        .waiting(&QUICK);
+    let mut source = IdSource::new();
+    let state = note(&mut source, "note", "state");
+    let verdict = question(&mut source, "verdict", "{}", &["accept", "revise"]);
+    match block(roster.decide("routing", &state, &[verdict])) {
+        Err(ModelFailure::Provider {
+            status: None,
+            message,
+            ..
+        }) => assert!(
+            message.contains("\nCause: ") && message.contains("Connection refused"),
+            "the message names what failed below the request: {message}"
+        ),
+        other => panic!("expected the decision to fail unanswered, got {other:?}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn dropped_decision_sent_again() {
+    let stub = Stub::replying(vec![
+        Reply::dropped(),
+        Reply::decision(
+            r#"{"verdict":{"type":"choice","choice":"accept","probabilities":{"accept":1,"revise":0},"confidence":1}}"#,
+        ),
+    ]);
+    let mut source = IdSource::new();
+    let state = note(&mut source, "note", "state");
+    let verdict = question(&mut source, "verdict", "{}", &["accept", "revise"]);
+    let roster = deciding_at(&stub).waiting(&QUICK);
+    let decided =
+        block(roster.decide("routing", &state, &[verdict])).expect("decided on the second try");
+    assert_eq!(decided.chosen[0].choice, "accept");
+    assert_eq!(stub.requests().len(), 2);
 }
 
 #[cfg(test)]

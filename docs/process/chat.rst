@@ -139,24 +139,6 @@ compacted, speaking with the maintainer, and its shell.
    the next; nothing recurring is set, and nothing is set while nothing
    runs.
 
-.. rule:: The table closing a turn names what runs and when the agent is woken
-   :id: RULE_TABLE_NAMES_WHAT_RUNS
-   :during: ACT_REPORT
-   :derived_from: STKH_SELF_HOSTING
-   :after: RULE_ONE_WAKE_UP_WHILE_SOMETHING_RUNS
-   :concerns: TOOL_CLAUDE_CODE
-   :ears_pattern: event
-   :audience: chat
-   :authority: do
-   :checked: review
-   :statement: When it ends a turn while something it started still runs, An agent working in a chat shall name in the table closing its message what runs and when its wake-up fires.
-
-   The maintainer's words of 2026-12-18, of the table of the issues, their
-   state, next step and estimate that closes the agent's turns: "also add to
-   the eta table when some measurement is currently running in the
-   bnackground andyou'll get waked yourself". The row of the work the
-   running thing belongs to says what runs and the wake-up's time.
-
 .. rule:: A long command's cost is weighed first
    :id: RULE_WEIGH_A_LONG_COMMAND
    :during: ACT_TEST, ACT_GATHER, ACT_WORKFLOW

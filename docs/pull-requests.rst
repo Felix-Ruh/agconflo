@@ -927,3 +927,67 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    word in capitals. **Cannot be verified here:** a whole run reaching the
    edits, which the next run on an issue shows. **Most likely to grow:**
    other list steps whose items end in a keyword. **Estimate:** 1.5-2 h.
+
+.. pull_request:: Have a model call survive a connection the model's server drops
+   :id: PR_143
+   :issues: Felix-Ruh/agconflo-issues#47
+
+   **Scope.** The first run on Felix-Ruh/agconflo-issues#41 lost a stage of
+   36 minutes to one model call that got no answer while the local model
+   was starting (``EVD_MODEL_CALL_FAILED_DURING_A_START``). A start alone
+   does not fail a call (``EVD_COLD_START_ANSWERED``), and the failure's
+   message does not say what did (``EVD_MODEL_FAILURE_WITHOUT_ITS_CAUSE``).
+   So: a request that got no response is sent again after 5, 15 and 45 s,
+   to a priced model only where it could not be sent
+   (``DEC_MODEL_REQUEST_TRIED_AGAIN``); a failed call's message gives its
+   causes (``DEC_MODEL_FAILURE_GIVES_ITS_CAUSES``); each failed try is
+   written to standard error and not recorded
+   (``DEC_MODEL_FAILED_TRY_REPORTED``). New requirements, no existing one
+   changed: a feature requirement under ``STKH_ENGINE_FROM_WORKFLOW_NEEDS``
+   and a component requirement of ``COMP_MODEL_ROSTER`` beside
+   ``CREQ_ROSTER_PROVIDER_FAILURE``, which still holds for a call failing
+   after its tries.
+
+   **Build order.**
+
+   1. The causes: ``ModelFailure::Provider``'s message walks its error's
+      sources. Verified by a roster test against a port nothing listens on,
+      the message naming the refusal.
+   2. The tries, in ``Roster::send_to`` and ``Roster::decide``: a failure
+      with no status whose source is a transport error is tried again after
+      the waits, the waits a field of the roster that tests set to
+      milliseconds; a priced model only on a refused connection. Verified
+      by roster tests against a stub server.
+   3. The requirements, their markers and ``WORKFLOW_ISSUE``'s text; and
+      the one-step workflow against a server closing its first connection.
+
+   **Pitfalls.**
+
+   1. A request charged twice: a priced model is tried again only where
+      the connection was refused, before anything was sent.
+   2. A provider's refusal tried again: anything with a status, a 400 for
+      length or a 500, fails as before; too long keeps its own path.
+   3. A run hanging on a server that is gone: three tries, 65 s of waits,
+      then the call fails with its causes.
+   4. The waits slowing the tests: they are the roster's to set.
+   5. The error's type: ``genai`` wraps ``reqwest``'s error, found by its
+      sources; one ``reqwest`` in ``Cargo.lock``, so its type is the
+      roster's own.
+
+   **Tests.** Positive: a server refusing, then answering: the call
+   answered on its second try, one line on standard error. Error paths,
+   each because it is how a call fails wrongly or charges twice:
+
+   - a server closing the connection on its first request, then answering:
+     answered, an unpriced model;
+   - the same for a priced model: fails at once, nothing sent again;
+   - a 500 and a 400: no second request;
+   - nothing listening ever: four requests, then the failure with its
+     causes;
+   - a decision's request refused once: answered on its second try.
+
+   **Most likely wrong:** whether the failure on issue 41 was a transport
+   error at all; the causes will say the next time. **Cannot be verified
+   here:** that failure itself, which did not happen again. **Most likely
+   to grow:** a stopped model's start, should one take longer than 65 s.
+   **Estimate:** 2-3 h.

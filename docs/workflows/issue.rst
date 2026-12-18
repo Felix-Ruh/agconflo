@@ -221,7 +221,10 @@ the local model, its stopgaps, and the flaws its runs have shown.
    (``DEC_WORKFLOWS_ON_THE_LOCAL_MODEL``, ``DEC_ISSUE_WORKFLOW_ON_STRATA``),
    each of its answers ending at 131,072 tokens
    (``DEC_ISSUE_WORKFLOW_CEILING``). The machine starts Strata on the first request, which then waits up to a
-   minute, and stops it after ten idle minutes.
+   minute, and stops it after ten idle minutes. A request that gets no
+   answer is sent again after 5, 15 and 45 s, one line on the stage's
+   standard error each (``DEC_MODEL_REQUEST_TRIED_AGAIN``), so a start that
+   drops a call does not fail the stage.
    ``fixtures/`` holds small projects with a task each, for trying a change:
    ``sh workflows/issue/fixtures/try.sh FIXTURE NEW/FOLDER`` makes the
    fixture a repository in ``NEW/FOLDER/source`` and runs the workflow on it

@@ -82,6 +82,27 @@ component requirement whose subject is anything else.
    - **Failed without the role.** A caller mapping several cannot tell which to
      add.
 
+.. comp_req:: A request that got no answer is sent again after each wait
+   :id: CREQ_ROSTER_TRIES_AGAIN_UNANSWERED
+   :derived_from: FEAT_MODEL_REQUEST_TRIED_AGAIN
+   :allocated_to: COMP_MODEL_ROSTER
+   :ears_pattern: unwanted
+   :statement: If a request to a model gets no response, then Model roster shall send it again after each of its waits in turn, to a priced model only where the connection was refused, and fail the call once the waits are spent.
+
+   No response: the connection refused, closed or reset before any status.
+   The waits are 5, 15 and 45 s (``DEC_MODEL_REQUEST_TRIED_AGAIN``), and each
+   failed try is told on standard error (``DEC_MODEL_FAILED_TRY_REPORTED``).
+
+   Failure modes:
+
+   - **A dropped request failed at once.** A stage of a run is lost to a
+     server that was starting.
+   - **A priced request sent twice.** One the provider may have read and
+     charged for goes again.
+   - **An answer with a status sent again.** A refusal fails slower and is
+     charged again.
+   - **No end to the tries.** A run hangs on a server that is gone.
+
 .. comp_req:: A provider's failure is carried as values
    :id: CREQ_ROSTER_PROVIDER_FAILURE
    :derived_from: FEAT_MODEL_FAILURE_CARRIED

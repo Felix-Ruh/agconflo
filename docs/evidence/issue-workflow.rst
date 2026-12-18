@@ -881,3 +881,47 @@ what the engine refused, and how the model's server can be set for it.
    first try, pull request 140, whose edit failed, ended with status 5 and
    the app's comment on its draft. Both were closed unmerged and the branch
    deleted.
+
+.. evd:: A model call that started the stopped local model failed 31 s in
+   :id: EVD_MODEL_CALL_FAILED_DURING_A_START
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE
+   :observation: In the first run on issue 41, the call made at 13:37:29 started the local model, stopped after ten idle minutes, and failed at 13:38:00 with "error sending request"; the model answered from 13:38:21, its load having taken 45 s.
+
+   Read from the run's files and the user journal. The experiment before
+   the call had hung until its step's limit, and the record was last
+   written at 13:37:29. ``strata-qwen4-proxy.socket`` holds
+   ``127.0.0.1:9932``; its proxy service waits for ``strata-qwen4.service``,
+   of ``Type=notify`` with 15 minutes to start, which logged "Starting" at
+   13:37:29 and "Started" at 13:38:21. The stage failed with status 5 after
+   2140 s (Felix-Ruh/agconflo-issues#47). What cut the call is not in either
+   log (``EVD_MODEL_FAILURE_WITHOUT_ITS_CAUSE``).
+
+.. evd:: Sent to the stopped local model, a request is answered once it has started
+   :id: EVD_COLD_START_ANSWERED
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE
+   :observation: Sent to the stopped local model, a request by curl was answered after 35.4 s, and the run on issue 41's decide stage through the engine finished in 41 s, the model starting in 34 s; again warm, 5 s.
+
+   ``curl`` at 15:00 with a one-token request, and ``agconflo run`` of the
+   stage's composed manifest at 15:10:37, while ``strata-qwen4.service``
+   was still stopping after its idle time; it started again at 15:10:38 and
+   reported started at 15:11:12. Neither request failed, so the start of a
+   stopped model alone does not fail a call.
+
+.. evd:: A connection refused, closed or dropped fails a model call with the same words
+   :id: EVD_MODEL_FAILURE_WITHOUT_ITS_CAUSE
+   :evd_kind: measurement
+   :observed_on: 2026-12-18
+   :concerns: WORKFLOW_ISSUE
+   :observation: A model call to no server, to one closing each connection at once and to one closing it after reading the request each failed within a second with "error sending request for url", the cause not given.
+
+   One step of ``lib/ask.lua`` run by ``agconflo`` against a models file
+   naming ``127.0.0.1:9762``: nothing listening there, then a server
+   closing each connection on accepting it, then one closing it after
+   reading the request. Each failed with the same message, ending "Cause:
+   Reqwest error: error sending request for url
+   (http://127.0.0.1:9762/v1/chat/completions)", so the failure of
+   ``EVD_MODEL_CALL_FAILED_DURING_A_START`` cannot be told from any of them.
