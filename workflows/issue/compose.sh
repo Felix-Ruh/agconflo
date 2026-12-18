@@ -1,14 +1,21 @@
 #!/bin/sh
 # Copy the stages and lib into OUT, given GRAPH offering every looking step a graph node running it, and
 # given FILES and CHECK the looking nodes refusing that folder and the edit step changing it through nodes.
-# Usage: sh compose.sh OUT [GRAPH [FILES CHECK KEPT STATUS]]; DEC_ISSUE_WORKFLOW_GRAPH_NODE says the rest.
+# Usage: sh compose.sh OUT [GRAPH [FILES CHECK KEPT STATUS [IMPACT]]]; DEC_ISSUE_WORKFLOW_GRAPH_NODE says the rest.
 
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
-[ $# -ge 1 ] || { echo "usage: sh compose.sh OUT [GRAPH [FILES CHECK KEPT STATUS]]" >&2; exit 2; }
-into=$1 graph=${2:-} files=${3:-} check=${4:-} kept=${5:-} status=${6:-}
+[ $# -ge 1 ] || { echo "usage: sh compose.sh OUT [GRAPH [FILES CHECK KEPT STATUS [IMPACT]]]" >&2; exit 2; }
+into=$1 graph=${2:-} files=${3:-} check=${4:-} kept=${5:-} status=${6:-} impact=${7:-}
 [ -e "$into" ] && { echo "compose.sh: $into exists already" >&2; exit 2; }
+if [ -n "$impact" ]; then
+  [ -n "$files" ] || { echo "compose.sh: an impact command is named without the graph's folder" >&2; exit 2; }
+  case $impact in
+    *"
+"*) echo "compose.sh: the impact command holds a line end" >&2; exit 2 ;;
+  esac
+fi
 if [ -n "$files" ]; then
   [ -n "$graph" ] || { echo "compose.sh: the graph's folder $files is named without a command asking the graph" >&2; exit 2; }
   case $files in
@@ -63,3 +70,19 @@ FILES=$files CHECK=$check KEPT=$kept STATUS=$status awk '{
   print out line
 }' "$here/lib/need-tools.toml" >> "$edit/manifest.toml" || exit 2
 echo "return { $nodes }" > "$into/lib/changing.lua" || exit 2
+[ -n "$impact" ] || exit 0
+
+# The impact node of the plan's and the edit's looking steps (DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE).
+plan=$into/stages/plan
+found=$(grep -c '^calls = \["read", "search", "list", "graph"\]$' "$plan/flow.toml")
+[ "$found" = 3 ] || { echo "compose.sh: the plan stage has not the three looking steps to offer impact" >&2; exit 2; }
+sed -i 's/^calls = \["read", "search", "list", "graph"\]$/calls = ["read", "search", "list", "graph", "impact"]/' "$plan/flow.toml" || exit 2
+sed -i 's/^\(calls = \["read", "search", "list", "graph", '"$nodes"'\)\]$/\1, "impact"]/' "$edit/flow.toml" || exit 2
+grep -q '"need_delete", "impact"\]$' "$edit/flow.toml" || { echo "compose.sh: the edit step cannot be offered impact" >&2; exit 2; }
+escaped=$(printf '%s' "$impact" | sed 's/\\/\\\\/g; s/"/\\"/g')
+for stage in plan edit; do
+  cat "$here/lib/impact.toml" >> "$into/stages/$stage/types.toml" || exit 2
+  printf 'impact = { action = "run", command = "%s", arguments = ["id"], container = "graph", folders = { project = "read-only" } }\n' \
+    "$escaped" >> "$into/stages/$stage/manifest.toml" || exit 2
+done
+echo 'return { "impact" }' > "$into/lib/impacting.lua" || exit 2

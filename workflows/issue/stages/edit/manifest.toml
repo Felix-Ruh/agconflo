@@ -16,6 +16,7 @@ blocks = "../../lib/blocks.lua"
 edit = "../../lib/edit.lua"
 hidden = "../../lib/hidden.lua"
 changing = "../../lib/changing.lua"
+impacting = "../../lib/impacting.lua"
 offered = "../../lib/offered.lua"
 attempts = "attempts.lua"
 

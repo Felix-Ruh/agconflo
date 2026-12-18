@@ -3,13 +3,13 @@ local ask = require('ask')
 local attempts = require('attempts')
 local offered = require('offered')
 local changing = require('changing')
+local impacting = require('impacting')
 
 local tools = {}
-for _, name in ipairs(offered) do
-  tools[#tools + 1] = name
-end
-for _, name in ipairs(changing) do
-  tools[#tools + 1] = name
+for _, list in ipairs({ offered, changing, impacting }) do
+  for _, name in ipairs(list) do
+    tools[#tools + 1] = name
+  end
 end
 local graph = #changing > 0
 

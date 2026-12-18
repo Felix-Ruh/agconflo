@@ -230,11 +230,16 @@ case ${1:-} in
         git rev-parse -q --verify HEAD > /dev/null || { echo "change-records: no HEAD yet - skipped"; exit 0; }
         check HEAD INDEX
         ;;
+    --staged-since)
+        cd "$root" || exit 2
+        git rev-parse -q --verify "${2:-}^{commit}" > /dev/null || { echo "change-records: no revision ${2:-}" >&2; exit 2; }
+        check "$2" INDEX
+        ;;
     --selftest)
         selftest
         ;;
     ''|-*)
-        echo "usage: sh scripts/change-records.sh --staged | <base-revision> | --selftest" >&2
+        echo "usage: sh scripts/change-records.sh --staged | --staged-since <base-revision> | <base-revision> | --selftest" >&2
         exit 2
         ;;
     *)

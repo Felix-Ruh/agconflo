@@ -978,21 +978,26 @@ elsewhere, and none of these changes them.
    ``docs/decisions/changes.rst`` resting on evidence of that analysis
    (``RULE_CHANGE_RECORDED``), which ``scripts/change-records.sh`` holds.
 
-   - **A node:** a profile key ``IMPACT`` (Agconflo's ``cd project && sh
-     scripts/impact.sh "$1"``) gives ``impact (id)`` to the plan stage's
-     looking steps and to the edit step, in a container of its own reading
-     the project, as ``graph`` is given.
+   - **A node:** a profile key ``IMPACT`` (Agconflo's runs ``sh
+     scripts/impact.sh "$1"`` and leaves out ubc's warning that it cannot
+     write its cache in a project it may only read) gives ``impact (id)`` to
+     the plan stage's looking steps and to the edit step, in the container
+     of the ``graph`` node, which reads the project.
    - **The plan:** where ``IMPACT`` is set, the plan stage asks of each
      existing requirement the approach changes what raised the change and
-     which of the two reasons holds. An answer naming neither ends the run
-     with a status of its own, saying why: the maintainer's to decide
-     (``RULE_WORKFLOW_STEP_STOPS_FOR_THE_MAINTAINER``). Otherwise each
-     changed requirement adds to the planned edits its evidence, the
-     analysis with a verdict for each row, and its change record resting on
-     that evidence.
+     which of the two reasons holds. An answer naming neither, or no reason
+     at all, ends the run with a status of its own, saying why: the
+     maintainer's to decide (``RULE_WORKFLOW_STEP_STOPS_FOR_THE_MAINTAINER``).
+     Otherwise each changed requirement gets an edit of its own, made before
+     the other edits, recording the change as the profile's ``RECORD`` says:
+     on Agconflo the evidence, the analysis with a verdict for each row, and
+     the change record resting on it. A record is no change to the code: it
+     alone counts as no change made, and the revert proofs leave it in.
    - **The check:** Agconflo's ``GRAPH_CHECK`` runs ``change-records.sh`` on
-     the staged clone as well, so a statement changed without its record
-     shows in the node's answer at once rather than in the gate at the end.
+     the staged clone as well, against the run's start with the new
+     ``--staged-since``, since a record made in an earlier edit stands in an
+     earlier commit; so a statement changed without its record shows in the
+     node's answer at once rather than in the gate at the end.
      Without it, a statement reworded through ``need_set`` passed the graph
      check and would have been refused only by the commit hook
      (``EVD_NEED_NODES_ON_AGCONFLO``).

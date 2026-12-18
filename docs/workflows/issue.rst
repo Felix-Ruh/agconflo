@@ -33,7 +33,9 @@ the local model, its stopgaps, and the flaws its runs have shown.
    a clone of the project: ``understand`` (8 model steps, five looking at
    the project) on a project it cannot write to; the project's checks
    on the untouched code, which must pass; ``check`` (5 steps an attempt, up
-   to three) on the task's claim, which must show the defect; ``plan`` (8);
+   to three) on the task's claim, which must show the defect; ``plan`` (8,
+   and a ninth naming the requirements it changes where the profile names
+   an impact analysis);
    ``edit`` (1 step an attempt, up to three) for each planned edit, checked by
    the build command and kept as a commit, then for each planned test,
    checked by the project's checks; ``suspect`` (5) on the whole diff, the
@@ -104,7 +106,17 @@ the local model, its stopgaps, and the flaws its runs have shown.
    (``DEC_NEED_NODES_ANSWER_WITH_THE_CHECK``), and ``GRAPH_KEPT`` and
    ``GRAPH_STATUS``, the types whose needs that stood at the run's start,
    ``refs/issue/base`` in the clone, take only new links and the fields
-   still set on them (``DEC_NEED_NODES_GUARD_WHAT_STOOD``); a
+   still set on them (``DEC_NEED_NODES_GUARD_WHAT_STOOD``); and with those
+   ``IMPACT``, a command run in ``/work`` printing the impact analysis of the
+   requirement given as ``$1``, which the plan's and the edit's looking
+   steps may call as ``impact``, and ``RECORD``, a sentence saying how a
+   change of a requirement is recorded. Where ``IMPACT`` is set, the plan
+   names each requirement that stands which its edits change and why, a
+   change for neither reason the project allows, or for none named, ending
+   the run with status 7, and each such requirement's record is made before
+   the other edits, counting as no change made and left out of the revert
+   proofs
+   (``DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE``). A
    stage that cannot be composed or checked for the profile ends the run
    with status 2 before anything runs. ``--gate`` runs only the checks on
    the untouched clone, exiting 0 or 4, and needs no task.
@@ -121,7 +133,8 @@ the local model, its stopgaps, and the flaws its runs have shown.
    status 0 committed; 1 a stage failed; 2 a bad command line or a machine not
    prepared; 3 today's behaviour could not be shown as the task describes it;
    4 the checks fail before any change; 5 no change was made; 6 the checks
-   fail on the final state. Its commits are made as ``agconflo workflow``,
+   fail on the final state; 7 a requirement would change for neither reason
+   the project allows, the maintainer's to decide. Its commits are made as ``agconflo workflow``,
    unsigned and without the project's hooks (``DEC_WORKFLOW_RUN_COMMITS_UNSIGNED``),
    and never pushed (``RULE_WORKFLOW_RUN_NEVER_PUSHED``).
 

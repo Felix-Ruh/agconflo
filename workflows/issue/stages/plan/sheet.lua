@@ -10,10 +10,15 @@ local function listed(text)
   return "- " .. table.concat(items, "\n- ")
 end
 
-return host.text(host.output, table.concat({
+local parts = {
   "APPROACH: " .. given.approach:render(),
   "REJECTED:\n" .. listed(given.rejected:render()),
   "CHANGES:\n" .. listed(given.changes:render()),
+}
+if given.requirements:render() ~= "" then
+  parts[#parts + 1] = "REQUIREMENTS:\n" .. listed(given.requirements:render())
+end
+return host.text(host.output, table.concat(parts, "\n") .. "\n" .. table.concat({
   "POSITIVE:\n" .. listed(given.positive:render()),
   "CATCHING:\n" .. listed(given.catching:render()),
   "NEGATIVE:\n" .. listed(given.negative:render()),

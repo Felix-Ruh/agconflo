@@ -240,6 +240,8 @@ M.tools = {
   need_link = "need_link (id, link, target): adds target to the need's link of that name, such "
     .. "as supported_by, once",
   need_delete = "need_delete (id): deletes a need this run inserted, and no other",
+  impact = "impact (id): the project's impact analysis of one requirement: what it answers to, "
+    .. "what depends on it, what shares its place and every text naming it",
 }
 
 -- The paragraph naming `tools`, a list of names, one a line, and saying that no other exists.
