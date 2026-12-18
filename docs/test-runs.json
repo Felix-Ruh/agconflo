@@ -1821,6 +1821,15 @@
           "title": "agconflo-runner project::reads_tool_secrets_and_network",
           "type": "test_run"
         },
+        "RUN_PROJECT_READS_TOOL_SETTINGS_AND_WHEN": {
+          "executes": [
+            "TEST_PROJECT_READS_TOOL_SETTINGS_AND_WHEN"
+          ],
+          "id": "RUN_PROJECT_READS_TOOL_SETTINGS_AND_WHEN",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::reads_tool_settings_and_when",
+          "type": "test_run"
+        },
         "RUN_PROJECT_READS_WHAT_IT_NAMES": {
           "executes": [
             "TEST_PROJECT_READS_WHAT_IT_NAMES"

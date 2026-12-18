@@ -883,3 +883,18 @@ image each step was asked in. No case reaches the network or a provider.
 
    Catches: a setting overriding the proxy; a name no command reads as a
    variable.
+
+.. test_case:: A manifest gives each tool its settings, sorted and each once, and the one it is offered with
+   :id: TEST_PROJECT_READS_TOOL_SETTINGS_AND_WHEN
+   :verifies: CREQ_PROJECT_READS_TOOL_SETTINGS
+   :test_kind: positive
+   :coverage: full
+
+   A run tool naming ``graph_files``, ``graph`` and ``graph`` again, and
+   ``when = "graph"``, gives ``graph`` and ``graph_files`` and ``graph``; a
+   read tool naming one setting gives it and no ``when``; a tool written as
+   its action alone gives neither. ``settings`` written as one string and
+   ``when`` as a list are refused as the wrong kind, at their keys.
+
+   Catches: a setting or ``when`` lost; the names kept twice or out of
+   order.

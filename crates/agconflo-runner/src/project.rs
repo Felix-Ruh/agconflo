@@ -359,6 +359,10 @@ pub struct Tool {
     pub secrets: Vec<String>,
     /// Whether it asks for the network.
     pub network: bool,
+    /// The settings its command is handed, sorted and each once.
+    pub settings: Vec<String>,
+    /// The setting without whose text it is offered to no model, if it names one.
+    pub when: Option<String>,
 }
 
 /// A run tool's command as its manifest entry fixes it, and the parameters
@@ -998,6 +1002,9 @@ fn tools(manifest: &Manifest) -> Result<Vec<Tool>, ProjectFault> {
             let mut secrets = written.secrets.clone();
             secrets.sort();
             secrets.dedup();
+            let mut settings = written.settings.clone();
+            settings.sort();
+            settings.dedup();
             Ok(Tool {
                 node_type: written.node_type.clone(),
                 action,
@@ -1011,6 +1018,8 @@ fn tools(manifest: &Manifest) -> Result<Vec<Tool>, ProjectFault> {
                 folders,
                 secrets,
                 network: written.network,
+                settings,
+                when: written.when.clone(),
             })
         })
         .collect::<Result<Vec<_>, ProjectFault>>()?;
@@ -1130,6 +1139,8 @@ struct WrittenTool {
     folders: Vec<(String, String, Place)>,
     secrets: Vec<String>,
     network: bool,
+    settings: Vec<String>,
+    when: Option<String>,
 }
 
 /// A manifest's values, with its paths as it writes them, and where it names
@@ -1295,6 +1306,8 @@ fn written_tool(
             folders: Vec::new(),
             secrets: Vec::new(),
             network: false,
+            settings: Vec::new(),
+            when: None,
         });
     }
     let entry = toml.table(item, &key).map_err(|(place, _)| {
@@ -1319,6 +1332,8 @@ fn written_tool(
             "folders",
             "secrets",
             "network",
+            "settings",
+            "when",
         ],
     )?;
     let action = toml
@@ -1349,6 +1364,15 @@ fn written_tool(
         Some(item) => toml.boolean(item, &path(&key, "network"))?,
         None => false,
     };
+    // @A tool's settings and the one it is offered only with read from its entry,IMPL_PROJECT_TOOL_SETTINGS,impl,[CREQ_PROJECT_READS_TOOL_SETTINGS],[DEC_TOOL_SETTINGS_IN_THE_GRANTS, DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET]
+    let settings = match entry.get("settings") {
+        Some(item) => toml.strings(item, &path(&key, "settings"))?,
+        None => Vec::new(),
+    };
+    let when = match entry.get("when") {
+        Some(item) => Some(toml.string(item, &path(&key, "when"))?.to_owned()),
+        None => None,
+    };
     let optional = |name: &str| -> Result<Option<(String, Place)>, (Place, KeyFault)> {
         entry
             .get(name)
@@ -1369,6 +1393,8 @@ fn written_tool(
         folders,
         secrets,
         network,
+        settings,
+        when,
     })
 }
 
@@ -1892,6 +1918,8 @@ fn reads_tools() {
         folders: BTreeMap::new(),
         secrets: Vec::new(),
         network: false,
+        settings: Vec::new(),
+        when: None,
     };
     assert_eq!(
         project.tools(),
@@ -2446,6 +2474,51 @@ fn reads_tool_secrets_and_network() {
     );
     assert_eq!(reach("fetch"), Some((Vec::new(), false)));
     assert_eq!(reach("save"), Some((Vec::new(), false)));
+}
+
+#[cfg(test)]
+#[test]
+fn reads_tool_settings_and_when() {
+    let scratch = Scratch::new("reads_tool_settings_and_when");
+    let manifest = with_tools(
+        &scratch,
+        "fetch = { action = \"read\", settings = [\"graph_files\"] }\nsave = \"write\"\nexec = { action = \"run\", settings = [\"graph_files\", \"graph\", \"graph\"], when = \"graph\" }\n",
+        "",
+    );
+
+    let project = read_project(&manifest).expect("the project reads");
+
+    let given = |node_type: &str| {
+        project
+            .tool(node_type)
+            .map(|tool| (tool.settings.clone(), tool.when.clone()))
+    };
+    assert_eq!(
+        given("exec"),
+        Some((
+            vec!["graph".to_owned(), "graph_files".to_owned()],
+            Some("graph".to_owned())
+        ))
+    );
+    assert_eq!(given("fetch"), Some((vec!["graph_files".to_owned()], None)));
+    assert_eq!(given("save"), Some((Vec::new(), None)));
+
+    for (entry, key) in [
+        (
+            "exec = { action = \"run\", settings = \"graph\" }\n",
+            "settings",
+        ),
+        ("exec = { action = \"run\", when = [\"graph\"] }\n", "when"),
+    ] {
+        let manifest = with_tools(&scratch, entry, "");
+        match read_project(&manifest) {
+            Err(ProjectFault::Manifest {
+                fault: KeyFault::WrongKind { key: found, .. },
+                ..
+            }) => assert_eq!(found, ["tools", "exec", key]),
+            other => panic!("expected {key} refused as the wrong kind, got {other:?}"),
+        }
+    }
 }
 
 #[cfg(test)]

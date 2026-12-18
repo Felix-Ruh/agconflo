@@ -950,3 +950,21 @@ end are ``ARCH_TOOL_SECRETS``' and ``ARCH_TOOL_NETWORK_ASKED``'.
      naming it.
    - **A name no shell reads as a variable**, such as one holding a dash,
      and a command never seeing its setting.
+
+.. comp_req:: A manifest gives each tool the settings it names and the one it is offered with
+   :id: CREQ_PROJECT_READS_TOOL_SETTINGS
+   :derived_from: FEAT_TOOL_SETTINGS, FEAT_TOOL_OFFERED_WHERE_SET
+   :allocated_to: COMP_PROJECT_READER
+   :ears_pattern: event
+   :statement: When a manifest is read, Project reader shall give for each tool the settings its entry names, sorted and each once, and the setting it names under when, none where its entry names none.
+
+   ``DEC_TOOL_SETTINGS_IN_THE_GRANTS``, ``DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET``:
+   ``settings`` is a list of names, ``when`` one name; neither need name
+   the other.
+
+   Failure modes:
+
+   - **A setting the entry names lost**, and its command reading an empty
+     variable.
+   - **``when`` lost**, and a tool offered on a project that cannot serve
+     it.

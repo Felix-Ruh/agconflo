@@ -92,7 +92,7 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A manifest fixes the command a run tool runs
    :id: USE_MANIFEST_TOOL_COMMAND
    :written_in: manifest
-   :specified_by: CREQ_PROJECT_READS_FIXED_COMMAND, CREQ_PROJECT_REFUSES_FIXED_COMMAND, CREQ_RUNNER_REFUSES_UNPASSED_PARAMETER, CREQ_PERFORMER_RUNS_FIXED_COMMAND, CREQ_SANDBOX_ARGUMENTS_APART
+   :specified_by: CREQ_PROJECT_READS_FIXED_COMMAND, CREQ_PROJECT_REFUSES_FIXED_COMMAND, CREQ_RUNNER_REFUSES_UNPASSED_PARAMETER, CREQ_PERFORMER_RUNS_FIXED_COMMAND, CREQ_SANDBOX_ARGUMENTS_APART, CREQ_PROJECT_READS_TOOL_SETTINGS
    :concerns: TOOL_DOCKER
 
    A ``run`` tool given ``command`` runs that command and no other, by ``sh
@@ -105,10 +105,18 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
    status, then what was printed. ``agconflo check`` names a parameter
    left out.
 
+   What differs between the projects a workflow runs on comes from the
+   grants' settings (``USE_GRANTS``): ``settings`` names those a tool's
+   command is handed, each as a variable of its name, and a setting holding
+   a command runs as ``sh -c "$graph" graph "$1"``. A tool naming a setting
+   under ``when`` is offered to a model only where the grants give that
+   setting a text, and no instance may be performed by it.
+
    .. code-block:: toml
 
       [tools]
       search = { action = "run", command = 'cd project && rg -n -e "$1" -- "$2"', arguments = ["pattern", "folder"] }
+      graph = { action = "run", command = 'sh -c "$graph" graph "$1"', arguments = ["query"], settings = ["graph"], when = "graph" }
 
 .. usage:: A manifest names the node types other workflows perform
    :id: USE_MANIFEST_WORKFLOWS

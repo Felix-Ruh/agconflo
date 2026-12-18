@@ -411,3 +411,31 @@ last, ``ARCH_TOOL_FOLDER_COPIES``.
    - The runner refuses a setting the grants do not give, and hands the
      sandbox each step's settings.
    - The sandbox gives each to the step's command as a variable of its name.
+
+.. feat_req:: A tool is offered to a model only in the runs that give it its setting
+   :id: FEAT_TOOL_OFFERED_WHERE_SET
+   :derived_from: STKH_WORKFLOW_FITS_ITS_PROJECT
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a tool's manifest entry names a setting under when, Agconflo shall offer that tool to a model only where the person's grants give that setting a text, and refuse a run any instance of which that tool performs.
+
+   The parent at the level of a step: the same documents offer a project's
+   graph where it has one and nothing where it has none
+   (``DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET``); a tool that can only be
+   called leaves every instance of the workflow running either way.
+
+   It can be false while the parent holds: a host offering every tool on
+   every project, each answering that it has nothing to give, runs the
+   documents unchanged, while a model is offered tools that cannot help it.
+
+.. feat_arch:: A tool offered where set is read by the project reader and offered by the runner
+   :id: ARCH_TOOL_OFFERED_WHERE_SET
+   :realises: FEAT_TOOL_OFFERED_WHERE_SET
+   :uses: COMP_PROJECT_READER, COMP_RUNNER
+   :statement: Agconflo shall allocate offering a tool only where its setting is set to the project reader and the runner.
+
+   - The project reader reads the setting a tool's entry names under
+     ``when``.
+   - The runner refuses an instance a tool naming ``when`` performs, and
+     drops each call to such a tool whose setting has no text, in the
+     workflow and in each it invokes.
