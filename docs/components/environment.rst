@@ -18,7 +18,8 @@ and the sandbox, the nine after them ``ARCH_TOOL_CONTAINERS``', allocated to
 the grants reader, the sandbox and the runner, and the last three
 ``ARCH_TOOL_REACH``'s. Those of a folder seen otherwise than granted are
 ``ARCH_TOOL_FOLDERS``', and those of a copy ``ARCH_TOOL_FOLDER_COPIES``',
-each beside the requirement of its component that it narrows.
+each beside the requirement of its component that it narrows. Those at the
+end are ``ARCH_TOOL_SECRETS``'.
 
 .. comp_req:: A manifest gives each tool the image and the container its entry names
    :id: CREQ_PROJECT_READS_TOOL_ENVIRONMENT
@@ -759,3 +760,39 @@ each beside the requirement of its component that it narrows.
      other going direct and failing.
    - **The engine reached through the proxy**, and a step's ``docker``
      failing wherever a proxy is granted.
+
+.. comp_req:: A grants file gives each secret it names by its name and its file
+   :id: CREQ_GRANTS_READS_SECRETS
+   :derived_from: FEAT_TOOL_SECRET_OF_ITS_OWN
+   :allocated_to: COMP_GRANTS_READER
+   :ears_pattern: event
+   :statement: When a grants file names secrets, Grants reader shall give each by its name with its file's path, read relative to the grants file's directory with any link resolved, and none unless it names some.
+
+   ``DEC_TOOL_SECRET_GRANTED_AND_NAMED``: ``[secrets]`` holds a name and a
+   path each. The path is the file itself, as a trust file's is, so what is
+   mounted is the file the grants name and not whatever a link names later.
+
+   Failure modes:
+
+   - **The path read from the working directory**, and a run started
+     elsewhere mounting another file or none.
+   - **A link given as the path**, and the mount following it to another
+     file.
+
+.. comp_req:: A secret whose name or file cannot be used refuses the grants at it
+   :id: CREQ_GRANTS_REFUSES_BAD_SECRET
+   :derived_from: FEAT_TOOL_SECRET_OF_ITS_OWN
+   :allocated_to: COMP_GRANTS_READER
+   :ears_pattern: unwanted
+   :statement: If a grants file names a secret whose name is not a single plain part of a path or whose path is not a file that can be read, then Grants reader shall refuse it at that secret.
+
+   The name becomes a part of the path ``/run/secrets/<name>``, so it is
+   one plain part, as a folder's name is. The file is opened and closed and
+   nothing of it read (``DEC_TOOL_SECRET_AS_A_MOUNTED_FILE``).
+
+   Failure modes:
+
+   - **A name climbing out of** ``/run/secrets``, mounting the secret over
+     another path.
+   - **A missing file or a folder accepted**, and the run failing only when
+     the container is made.

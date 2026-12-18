@@ -111,6 +111,16 @@ pub struct Folder {
     pub writable: bool,
 }
 
+/// One granted secret: the name a tool's entry names it by and its file's
+/// path, any link in it resolved.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Secret {
+    /// The name a tool's entry names it by.
+    pub name: String,
+    /// Its file's path.
+    pub path: PathBuf,
+}
+
 /// The limits every step's command runs under.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CommandLimits {
@@ -161,11 +171,22 @@ pub struct Grants {
     hosts: Vec<(String, IpAddr)>,
     actions: Vec<Action>,
     trust: Option<PathBuf>,
+    secrets: Vec<Secret>,
     limits: CommandLimits,
     docker: Option<Docker>,
 }
 
 impl Grants {
+    /// The secrets, in the order the file names them.
+    pub fn secrets(&self) -> &[Secret] {
+        &self.secrets
+    }
+
+    /// The secret named `name`, if the file gives one.
+    pub fn secret(&self, name: &str) -> Option<&Secret> {
+        self.secrets.iter().find(|secret| secret.name == name)
+    }
+
     /// The image, as the file names it: the one a tool naming none runs in.
     pub fn image(&self) -> &str {
         &self.image
@@ -296,6 +317,15 @@ pub enum GrantsFault {
         /// Why it cannot be read.
         message: String,
     },
+    /// A secret is refused.
+    Secret {
+        /// Where the secret, or its path, is named.
+        place: Place,
+        /// The secret's name.
+        name: String,
+        /// Why it is refused.
+        fault: SecretFault,
+    },
     /// The Docker engine is granted in a way it cannot be made.
     Docker {
         /// Where the fault is.
@@ -309,6 +339,21 @@ pub enum GrantsFault {
         place: Place,
         /// What it is.
         fault: ReachFault,
+    },
+}
+
+/// Why a granted secret is refused.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum SecretFault {
+    /// Its name is not a single plain part of a path.
+    Name,
+    /// Its path is not a file that can be read.
+    Unreadable {
+        /// The path, as the file writes it.
+        path: String,
+        /// Why it cannot be read.
+        message: String,
     },
 }
 
@@ -393,6 +438,16 @@ impl fmt::Display for GrantsFault {
                 f,
                 "{place}: the trust file {path} cannot be read: {message}"
             ),
+            Self::Secret { place, name, fault } => match fault {
+                SecretFault::Name => write!(
+                    f,
+                    "{place}: the secret name {name:?} is not one plain part of a path"
+                ),
+                SecretFault::Unreadable { path, message } => write!(
+                    f,
+                    "{place}: the secret {name} is granted {path}, which cannot be read as a file: {message}"
+                ),
+            },
             Self::Docker { place, fault } => match fault {
                 DockerFault::Unconfined => write!(
                     f,
@@ -448,7 +503,7 @@ pub fn read_grants(grants: &Path) -> Result<Grants, GrantsFault> {
         top,
         &[
             "image", "images", "network", "proxy", "hosts", "actions", "folders", "trust",
-            "limits", "docker",
+            "secrets", "limits", "docker",
         ],
     )
     .map_err(at)?;
@@ -505,6 +560,16 @@ pub fn read_grants(grants: &Path) -> Result<Grants, GrantsFault> {
         None => None,
     };
 
+    let mut secrets = Vec::new();
+    if let Some(item) = root.get("secrets") {
+        let under = key("secrets");
+        let table = toml.table(item, &under).map_err(at)?;
+        for (name, item) in table.iter() {
+            let named = table.get_key_value(name).and_then(|(k, _)| k.span());
+            secrets.push(secret(&toml, directory, &under, name, named, item)?);
+        }
+    }
+
     let mut limits = CommandLimits::default();
     if let Some(item) = root.get("limits") {
         let under = key("limits");
@@ -538,6 +603,7 @@ pub fn read_grants(grants: &Path) -> Result<Grants, GrantsFault> {
         hosts,
         actions,
         trust,
+        secrets,
         limits,
         docker,
     })
@@ -728,6 +794,53 @@ fn trust(
             Err(error) => Err(refused(error.to_string())),
         },
         Err(error) => Err(refused(error.to_string())),
+    }
+}
+
+/// The secret `name`, whose key is at `named`, read from `item` under `under`,
+/// its path from `directory` with any link resolved - or refused at its name or its path.
+// @A secret named as one part of a path and granted a file that can be read,IMPL_GRANTS_SECRET,impl,[CREQ_GRANTS_READS_SECRETS, CREQ_GRANTS_REFUSES_BAD_SECRET],[DEC_TOOL_SECRET_GRANTED_AND_NAMED, DEC_TOOL_SECRET_AS_A_MOUNTED_FILE]
+fn secret(
+    toml: &Toml<'_>,
+    directory: &Path,
+    under: &[String],
+    name: &str,
+    named: Option<std::ops::Range<usize>>,
+    item: &toml_edit::Item,
+) -> Result<Secret, GrantsFault> {
+    let refused = |place, fault| GrantsFault::Secret {
+        place,
+        name: name.to_owned(),
+        fault,
+    };
+    if !plain(name) {
+        return Err(refused(toml.place(named), SecretFault::Name));
+    }
+    let written = toml
+        .string(item, &path(under, name))
+        .map_err(|(place, fault)| GrantsFault::Grants { place, fault })?;
+    let unreadable = |message: String| {
+        refused(
+            toml.place(item.span()),
+            SecretFault::Unreadable {
+                path: written.to_owned(),
+                message,
+            },
+        )
+    };
+    let file = std::fs::canonicalize(directory.join(written))
+        .map_err(|error| unreadable(error.to_string()))?;
+    let file = unverbatim(file);
+    match std::fs::metadata(&file) {
+        Ok(metadata) if !metadata.is_file() => Err(unreadable("it is not a file".to_owned())),
+        Ok(_) => match std::fs::File::open(&file) {
+            Ok(_) => Ok(Secret {
+                name: name.to_owned(),
+                path: file,
+            }),
+            Err(error) => Err(unreadable(error.to_string())),
+        },
+        Err(error) => Err(unreadable(error.to_string())),
     }
 }
 
@@ -1264,6 +1377,113 @@ fn trust_refused() {
         }
         other => panic!("expected a number refused as the trust file, got {other:?}"),
     }
+}
+
+#[cfg(test)]
+#[test]
+fn secrets_read() {
+    let scratch = Scratch::new("grants_secrets_read");
+    scratch.write("keys/app.pem", "dummy");
+    scratch.write("keys/search.key", "dummy");
+    let app = std::fs::canonicalize(scratch.path("keys/app.pem")).expect("the file");
+    let search = std::fs::canonicalize(scratch.path("keys/search.key")).expect("the file");
+
+    let grants = read_grants(&scratch.write(
+        "grants.toml",
+        format!("image = \"{IMAGE}\"\n[secrets]\ngithub = \"keys/app.pem\"\nsearch = \"keys/search.key\"\n"),
+    ))
+    .expect("the grants read");
+    let named: Vec<_> = grants
+        .secrets()
+        .iter()
+        .map(|secret| (secret.name.as_str(), secret.path.clone()))
+        .collect();
+    assert_eq!(named, [("github", app.clone()), ("search", search)]);
+    assert_eq!(
+        grants.secret("github").map(|secret| &secret.path),
+        Some(&app)
+    );
+    assert_eq!(grants.secret("other"), None);
+
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink("keys/app.pem", scratch.path("link.pem")).expect("a link");
+        let grants = read_grants(&scratch.write(
+            "grants.toml",
+            format!("image = \"{IMAGE}\"\n[secrets]\ngithub = \"link.pem\"\n"),
+        ))
+        .expect("the grants read");
+        assert_eq!(
+            grants.secret("github").map(|secret| &secret.path),
+            Some(&app)
+        );
+    }
+
+    let grants = read_grants(&scratch.write("grants.toml", format!("image = \"{IMAGE}\"\n")))
+        .expect("the grants read");
+    assert!(grants.secrets().is_empty());
+}
+
+#[cfg(test)]
+#[test]
+fn secret_refused() {
+    let scratch = Scratch::new("grants_secret_refused");
+    scratch.write("keys/app.pem", "dummy");
+
+    for written in ["nowhere.pem", "keys"] {
+        match refused(
+            &scratch,
+            &format!("image = \"{IMAGE}\"\n[secrets]\ngithub = \"{written}\"\n"),
+        ) {
+            GrantsFault::Secret {
+                place,
+                name,
+                fault: SecretFault::Unreadable { path, message },
+            } => {
+                assert_eq!((place.line, place.column), (3, 10));
+                assert_eq!((name.as_str(), path.as_str()), ("github", written));
+                assert!(!message.is_empty());
+            }
+            other => panic!("expected {written} refused as the secret, got {other:?}"),
+        }
+    }
+
+    for name in ["\"a/b\"", "\"..\"", "\"\""] {
+        match refused(
+            &scratch,
+            &format!("image = \"{IMAGE}\"\n[secrets]\n{name} = \"keys/app.pem\"\n"),
+        ) {
+            GrantsFault::Secret {
+                place,
+                fault: SecretFault::Name,
+                ..
+            } => assert_eq!((place.line, place.column), (3, 1)),
+            other => panic!("expected the name {name} refused, got {other:?}"),
+        }
+    }
+
+    match refused(
+        &scratch,
+        &format!("image = \"{IMAGE}\"\n[secrets]\ngithub = 1\n"),
+    ) {
+        GrantsFault::Grants {
+            place,
+            fault: KeyFault::WrongKind { key, .. },
+        } => {
+            assert_eq!(place.line, 3);
+            assert_eq!(key, ["secrets", "github"]);
+        }
+        other => panic!("expected a number refused as a secret's path, got {other:?}"),
+    }
+    let shown = refused(
+        &scratch,
+        &format!("image = \"{IMAGE}\"\n[secrets]\ngithub = \"keys\"\n"),
+    )
+    .to_string();
+    assert!(
+        shown.contains("the secret github is granted keys, which cannot be read as a file"),
+        "{shown}"
+    );
 }
 
 #[cfg(test)]

@@ -720,3 +720,32 @@ image each step was asked in. No case reaches the network or a provider.
 
    Catches: a run started whose engine cannot be made; a check that passes
    for it; an engine asked about where none is granted.
+
+.. test_case:: A grants file gives each secret it names with its file's path
+   :id: TEST_GRANTS_SECRETS_READ
+   :verifies: CREQ_GRANTS_READS_SECRETS
+   :test_kind: positive
+   :coverage: full
+
+   A grants file naming two secrets in a folder beside it gives both, in
+   order, each with its file's resolved path, and gives one by its name and
+   none by another; naming a link gives the file's path, not the link's. A
+   grants file naming none gives none.
+
+   Catches: the path read from the working directory; a link given as the
+   path; a secret lost or found by the wrong name.
+
+.. test_case:: A secret that is missing, a folder or wrongly named refuses the grants at it
+   :id: TEST_GRANTS_SECRET_REFUSED
+   :verifies: CREQ_GRANTS_REFUSES_BAD_SECRET
+   :test_kind: error_path
+   :coverage: partial
+
+   A secret granted a missing file or a folder is refused at its path,
+   naming the secret and the path; one named ``a/b``, ``..`` or nothing is
+   refused at its name; one given a number is refused as the wrong kind; and
+   the message names the secret and its path.
+
+   Catches: a name climbing out of ``/run/secrets``; a missing file or a
+   folder accepted and failing only as the container is made. Not covered: a
+   file the caller cannot read, which a test run as root could open.
