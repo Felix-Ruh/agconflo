@@ -380,3 +380,34 @@ last, ``ARCH_TOOL_FOLDER_COPIES``.
    - The runner hands the sandbox each step's asking.
    - The sandbox gives a container the network where its tools ask and the
      grants grant it, and none elsewhere.
+
+.. feat_req:: A tool's command reads the settings the person gives the run, by the names its entry uses
+   :id: FEAT_TOOL_SETTINGS
+   :derived_from: STKH_WORKFLOW_FITS_ITS_PROJECT, STKH_TOOL_ENVIRONMENT
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a person's grants give a setting and a tool's manifest entry names it, Agconflo shall hand that tool's command the setting's text under its name, and refuse a run whose tools name a setting the grants do not give.
+
+   The first parent at the level of a tool: what differs between projects
+   reaches the tools that need it from the grants, the documents unchanged
+   (``DEC_TOOL_SETTINGS_IN_THE_GRANTS``); the second: it is part of the
+   environment the person grants, as a variable
+   (``DEC_SETTING_AS_AN_ENVIRONMENT_VARIABLE``).
+
+   It can be false while both parents hold: a host handing every setting
+   to every tool fits the workflow to its project and names each tool's
+   environment from the grants, while a command reads values it never
+   named.
+
+.. feat_arch:: A setting is given by the grants reader, named by the project reader, checked by the runner and handed on by the sandbox
+   :id: ARCH_TOOL_SETTINGS
+   :realises: FEAT_TOOL_SETTINGS
+   :uses: COMP_GRANTS_READER, COMP_PROJECT_READER, COMP_RUNNER, COMP_SANDBOX
+   :statement: Agconflo shall allocate handing a tool its settings to the grants reader, the project reader, the runner and the sandbox.
+
+   - The grants reader reads each setting's name and text, or refuses its
+     name.
+   - The project reader reads the settings a tool's entry names.
+   - The runner refuses a setting the grants do not give, and hands the
+     sandbox each step's settings.
+   - The sandbox gives each to the step's command as a variable of its name.

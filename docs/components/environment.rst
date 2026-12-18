@@ -916,3 +916,37 @@ end are ``ARCH_TOOL_SECRETS``' and ``ARCH_TOOL_NETWORK_ASKED``'.
    - **The grants' network given to every container**, and the commands a
      model makes up fetching what they like.
    - **A step asking given the network the grants do not grant.**
+
+.. comp_req:: A grants file gives each setting it names by its name and its text
+   :id: CREQ_GRANTS_READS_SETTINGS
+   :derived_from: FEAT_TOOL_SETTINGS
+   :allocated_to: COMP_GRANTS_READER
+   :ears_pattern: event
+   :statement: When a grants file names settings, Grants reader shall give each by its name with its text as the file writes it, in the order written, and none unless it names some.
+
+   ``DEC_TOOL_SETTINGS_IN_THE_GRANTS``: ``[settings]`` holds a name and a
+   text each; the empty text is a setting given.
+
+   Failure modes:
+
+   - **A text trimmed or unescaped twice**, and a command given as a
+     setting running other shell than the person wrote.
+   - **A setting lost or found by the wrong name.**
+
+.. comp_req:: A setting whose name cannot be a variable of its own refuses the grants at it
+   :id: CREQ_GRANTS_REFUSES_BAD_SETTING
+   :derived_from: FEAT_TOOL_SETTINGS
+   :allocated_to: COMP_GRANTS_READER
+   :ears_pattern: unwanted
+   :statement: If a grants file names a setting whose name is not lowercase letters and digits and _ beginning with a letter or is a variable the sandbox sets itself, then Grants reader shall refuse it at that setting.
+
+   ``DEC_SETTING_AS_AN_ENVIRONMENT_VARIABLE``: the name becomes a variable
+   of the step's environment; the sandbox's own are taken from the list it
+   sets them by, so the two cannot drift apart.
+
+   Failure modes:
+
+   - **A setting named** ``http_proxy``, overriding the proxy for the tools
+     naming it.
+   - **A name no shell reads as a variable**, such as one holding a dash,
+     and a command never seeing its setting.

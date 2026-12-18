@@ -29,6 +29,13 @@ const OWN_USER_BESIDE_ROOT: &str = "65534:65534";
 /// Where each granted secret a container holds is mounted, under its name.
 const SECRETS: &str = "/run/secrets";
 
+/// The variables a container is given the grants' proxy in.
+pub(crate) const PROXY_VARIABLES: [&str; 4] =
+    ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"];
+
+/// The variables a container is given the names it reaches directly in, past the proxy.
+pub(crate) const DIRECT_VARIABLES: [&str; 2] = ["NO_PROXY", "no_proxy"];
+
 /// Where the grants' trust file is mounted in each container.
 const TRUST: &str = "/etc/agconflo/trust.pem";
 
@@ -850,10 +857,10 @@ impl Sandbox {
                 Some(engine) => format!("localhost,127.0.0.1,{engine}"),
                 None => "localhost,127.0.0.1".to_owned(),
             };
-            for name in ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"] {
+            for name in PROXY_VARIABLES {
                 args.extend(["-e".to_owned(), format!("{name}={proxy}")]);
             }
-            for name in ["NO_PROXY", "no_proxy"] {
+            for name in DIRECT_VARIABLES {
                 args.extend(["-e".to_owned(), format!("{name}={direct}")]);
             }
         }

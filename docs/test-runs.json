@@ -615,6 +615,24 @@
           "title": "agconflo-runner grants::secret_refused",
           "type": "test_run"
         },
+        "RUN_GRANTS_SETTINGS_READ": {
+          "executes": [
+            "TEST_GRANTS_SETTINGS_READ"
+          ],
+          "id": "RUN_GRANTS_SETTINGS_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-runner grants::settings_read",
+          "type": "test_run"
+        },
+        "RUN_GRANTS_SETTING_REFUSED": {
+          "executes": [
+            "TEST_GRANTS_SETTING_REFUSED"
+          ],
+          "id": "RUN_GRANTS_SETTING_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner grants::setting_refused",
+          "type": "test_run"
+        },
         "RUN_GRANTS_TAGGED_IMAGES_REFUSED": {
           "executes": [
             "TEST_GRANTS_TAGGED_IMAGES_REFUSED"

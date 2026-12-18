@@ -855,3 +855,31 @@ image each step was asked in. No case reaches the network or a provider.
 
    Catches: the grants' network in every container; a container asking
    given the network the grants do not grant.
+
+.. test_case:: A grants file gives each setting it names with its text as written
+   :id: TEST_GRANTS_SETTINGS_READ
+   :verifies: CREQ_GRANTS_READS_SETTINGS
+   :test_kind: positive
+   :coverage: full
+
+   A grants file naming three settings gives them in order: one a
+   multi-line literal holding quotes, a backslash and ``$1``, byte for byte;
+   one ``docs``; one the empty text. One is found by its name and none by
+   another. A grants file naming none gives none.
+
+   Catches: a text trimmed or unescaped; a setting lost or found by the
+   wrong name; the empty text taken for no setting.
+
+.. test_case:: A setting named as no variable of its own refuses the grants at it
+   :id: TEST_GRANTS_SETTING_REFUSED
+   :verifies: CREQ_GRANTS_REFUSES_BAD_SETTING
+   :test_kind: error_path
+   :coverage: full
+
+   Settings named ``Graph``, ``graph-files``, ``1st``, nothing and
+   ``_graph`` are refused at their name as no such name; ``http_proxy`` and
+   ``no_proxy`` as variables the sandbox sets; one given a number as the
+   wrong kind; the message of each kind of name names the setting.
+
+   Catches: a setting overriding the proxy; a name no command reads as a
+   variable.
