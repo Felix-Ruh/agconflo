@@ -857,7 +857,7 @@ fn engine_failure_told() {
         std::thread::sleep(Duration::from_millis(50));
     };
     std::thread::sleep(Duration::from_millis(1500));
-    docker(&["rm", "-f", &container]);
+    docker(&["rm", "-f", "-v", &container]);
     let output = running.wait_with_output().expect("the run ended");
 
     let out = String::from_utf8(output.stdout).expect("text");

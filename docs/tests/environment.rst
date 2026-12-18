@@ -566,15 +566,18 @@ image each step was asked in. No case reaches the network or a provider.
    :test_kind: positive
    :coverage: full
 
-   With Docker: a network and a volume labelled with the run's record file,
-   as a killed run would leave them, and a network labelled with another
-   run's, exist before the first step. After it, the run's only network and
-   volume are its engine's, beside two containers; once the sandbox is
-   dropped no container, network or volume carries the label, and the other
-   run's network is still there.
+   With Docker: a network, a volume and a stopped container of the engine
+   image labelled with the run's record file, as a killed run would leave
+   them, and a network labelled with another run's, exist before the first
+   step. After it, the run's only network and volume are its engine's, beside
+   two containers of the engine image, each with its ``/var/lib/docker``
+   volume, and the killed run's container's is gone; once the sandbox is
+   dropped no container, network or volume carries the label, the two
+   containers' volumes are gone, and the other run's network is still there.
 
    Catches: a network or volume left; a killed run's left; another run's
-   removed.
+   removed; the volume the engine image declares left behind each engine,
+   killed or not (Felix-Ruh/agconflo-issues#34).
 
 .. test_case:: An engine that cannot be made, does not start or cannot be loaded is the engine's failure
    :id: TEST_SANDBOX_ENGINE_FAILURE_REPORTED

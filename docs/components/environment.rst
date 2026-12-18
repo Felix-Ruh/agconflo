@@ -646,6 +646,9 @@ each beside the requirement of its component that it narrows.
 
    - **A network or volume left** after every call, and the machine filling
      with them.
+   - **The volume the engine's image declares left**, ``/var/lib/docker``,
+     which a container's removal takes only when asked to
+     (``EVD_ENGINE_REMOVAL_LEAVES_ITS_VOLUME``).
    - **A killed run's network left**, and the next call refused for its name.
    - **Another run's network or volume removed.**
 
