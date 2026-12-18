@@ -49,7 +49,7 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A run asks for each step a person performs and takes the answer from standard input
    :id: USE_COMMAND_ANSWERS_FROM_STDIN
    :written_in: command
-   :specified_by: CREQ_COMMAND_ANSWERS_FROM_STDIN, CREQ_COMMAND_READS_THE_ANSWER_TO_ITS_DOT, CREQ_COMMAND_ASKS_AGAIN_AFTER_A_REFUSAL, CREQ_COMMAND_HOLDS_THE_RUN_WHERE_INPUT_ENDS
+   :specified_by: CREQ_COMMAND_ANSWERS_FROM_STDIN, CREQ_COMMAND_READS_THE_ANSWER_TO_ITS_DOT, CREQ_COMMAND_ASKS_AGAIN_AFTER_A_REFUSAL, CREQ_COMMAND_HOLDS_THE_RUN_WHERE_INPUT_ENDS, CREQ_COMMAND_LETS_THE_RUN_GO_ON_A_SIGNAL
 
    ``--answers-from-stdin`` on ``run``, ``resume`` or ``answer``. Each step
    is asked on standard error; its answer is the lines written to standard
@@ -57,7 +57,9 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
    with one more, and a router's step takes one instance a line. The run
    goes on in the same process, its containers and copies kept for as long
    as the answer takes. Where standard input ends first, the run is held
-   as without the flag. A named pipe lets later commands answer it.
+   as without the flag. Ctrl-C, or SIGTERM or SIGHUP, while it asks removes
+   the run's containers and leaves it held for ``agconflo answer``. A
+   named pipe lets later commands answer it.
 
    .. code-block:: sh
 

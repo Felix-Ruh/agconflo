@@ -3,6 +3,15 @@
   "versions": {
     "": {
       "needs": {
+        "RUN_ASKING_SIGNAL_BESIDE_AN_ANSWER_STOPS_THE_RUN": {
+          "executes": [
+            "TEST_ASKING_SIGNAL_BESIDE_AN_ANSWER_STOPS_THE_RUN"
+          ],
+          "id": "RUN_ASKING_SIGNAL_BESIDE_AN_ANSWER_STOPS_THE_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-cli asking::signal_beside_an_answer_stops_the_run",
+          "type": "test_run"
+        },
         "RUN_BEHAVIOURS_CALLEE_WITHOUT_BEHAVIOUR_REFUSED": {
           "executes": [
             "TEST_BEHAVIOURS_CALLEE_WITHOUT_BEHAVIOUR_REFUSED"
@@ -172,6 +181,24 @@
           "id": "RUN_COMMAND_ANSWERS_FROM_STDIN",
           "test_outcome": "passed",
           "title": "agconflo-cli::command answers_from_stdin",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_ASKING_RUN_LET_GO_INSIDE_AN_INVOKED_RUN": {
+          "executes": [
+            "TEST_COMMAND_ASKING_RUN_LET_GO_INSIDE_AN_INVOKED_RUN"
+          ],
+          "id": "RUN_COMMAND_ASKING_RUN_LET_GO_INSIDE_AN_INVOKED_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command asking_run_let_go_inside_an_invoked_run",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_ASKING_RUN_LET_GO_ON_A_SIGNAL": {
+          "executes": [
+            "TEST_COMMAND_ASKING_RUN_LET_GO_ON_A_SIGNAL"
+          ],
+          "id": "RUN_COMMAND_ASKING_RUN_LET_GO_ON_A_SIGNAL",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command asking_run_let_go_on_a_signal",
           "type": "test_run"
         },
         "RUN_COMMAND_BRANCHES_MEET_END_TO_END": {
@@ -424,6 +451,42 @@
           "id": "RUN_COMMAND_SCRIPT_READS_EXIT_STATUS",
           "test_outcome": "passed",
           "title": "agconflo-cli::command script_reads_exit_status",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_SECOND_SIGNAL_DURING_THE_REMOVAL": {
+          "executes": [
+            "TEST_COMMAND_SECOND_SIGNAL_DURING_THE_REMOVAL"
+          ],
+          "id": "RUN_COMMAND_SECOND_SIGNAL_DURING_THE_REMOVAL",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command second_signal_during_the_removal",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_SIGNAL_DURING_A_STEP_ENDS_AT_ONCE": {
+          "executes": [
+            "TEST_COMMAND_SIGNAL_DURING_A_STEP_ENDS_AT_ONCE"
+          ],
+          "id": "RUN_COMMAND_SIGNAL_DURING_A_STEP_ENDS_AT_ONCE",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command signal_during_a_step_ends_at_once",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_SIGNAL_WITH_STANDARD_ERROR_GONE": {
+          "executes": [
+            "TEST_COMMAND_SIGNAL_WITH_STANDARD_ERROR_GONE"
+          ],
+          "id": "RUN_COMMAND_SIGNAL_WITH_STANDARD_ERROR_GONE",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command signal_with_standard_error_gone",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_SIGNAL_WITH_THE_INPUT_ENDING_RIGHT_AFTER": {
+          "executes": [
+            "TEST_COMMAND_SIGNAL_WITH_THE_INPUT_ENDING_RIGHT_AFTER"
+          ],
+          "id": "RUN_COMMAND_SIGNAL_WITH_THE_INPUT_ENDING_RIGHT_AFTER",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command signal_with_the_input_ending_right_after",
           "type": "test_run"
         },
         "RUN_COMMAND_TOOL_KEPT_TO_ITS_GRANT": {

@@ -2153,3 +2153,408 @@ fn engine_failure_held_when_asking() {
     let offset = std::io::Seek::stream_position(&mut handle).expect("the offset");
     assert_eq!(offset, 0);
 }
+
+/// `first` says its brief, `ran` runs it in a copy of the folder `w`, and a
+/// person reviews what it gave as `second`, the result.
+const RUN_THEN_REVIEW: &str = "name = \"ran\"\noutput = \"second\"\n\n[instances.first]\nnode_type = \"say\"\n\n[instances.ran]\nnode_type = \"exec\"\nbindings = { command = \"first\" }\n\n[instances.second]\nnode_type = \"review\"\nbindings = { before = \"ran\" }\n";
+
+/// The run tool working in a copy of the granted folder `w`.
+const COPYING_TOOL: &str =
+    "exec = { action = \"run\", container = \"w\", folders = { w = \"copy\" } }\n";
+
+/// The grants' folder table of `w`.
+const FOLDER_W: &str = "\n[folders.w]\npath = \"w\"\nwritable = true\n";
+
+/// `run` of the tests' manifest with the grants, its record in `record` and
+/// the command `brief` its tool runs, asking on standard error where `asking`.
+fn copying_run<'a>(record: &'a str, brief: &'a str, asking: bool) -> Vec<&'a str> {
+    let mut args = vec![
+        "run",
+        "manifest.toml",
+        "--record",
+        record,
+        "--grants",
+        "grants.toml",
+        "--arg",
+        "first",
+        "brief",
+        brief,
+    ];
+    if asking {
+        args.push("--answers-from-stdin");
+    }
+    args
+}
+
+impl Scratch {
+    /// A project whose run tool works in a copy of `w` before a person reviews
+    /// what it gave.
+    fn copying_project(&self) {
+        self.tool_project(RUN_THEN_REVIEW, COPYING_TOOL, "\"run\"", FOLDER_W);
+        self.write("w/.keep", "");
+    }
+
+    /// Each container, network and volume labelled with a record file in this
+    /// directory, as its kind and the label.
+    fn left(&self) -> Vec<String> {
+        let root = format!("{}/", self.root.display());
+        let mut left = Vec::new();
+        for kind in [["ps", "-a"], ["network", "ls"], ["volume", "ls"]] {
+            let mut args = kind.to_vec();
+            args.extend([
+                "--filter",
+                "label=agconflo.record",
+                "--format",
+                "{{.Label \"agconflo.record\"}}",
+            ]);
+            left.extend(
+                docker(&args)
+                    .lines()
+                    .filter(|label| label.starts_with(&root))
+                    .map(|label| format!("{} {label}", kind[0])),
+            );
+        }
+        left
+    }
+
+    /// Each container, network and volume labelled with a record file in this
+    /// directory removed, as a later command on the record would remove them.
+    fn cleared(&self) {
+        let root = format!("{}/", self.root.display());
+        for (list, removal) in [
+            (["ps", "-a"], ["rm", "-f", "-v"]),
+            (["network", "ls"], ["network", "rm", "-f"]),
+            (["volume", "ls"], ["volume", "rm", "-f"]),
+        ] {
+            let mut args = list.to_vec();
+            args.extend([
+                "--filter",
+                "label=agconflo.record",
+                "--format",
+                "{{.ID}} {{.Label \"agconflo.record\"}}",
+            ]);
+            let listed = docker(&args);
+            let ids: Vec<&str> = listed
+                .lines()
+                .filter_map(|line| line.split_once(' '))
+                .filter(|(_, label)| label.starts_with(&root))
+                .map(|(id, _)| id)
+                .collect();
+            if !ids.is_empty() {
+                let mut args = removal.to_vec();
+                args.extend(ids);
+                docker(&args);
+            }
+        }
+    }
+}
+
+/// How a process ended.
+#[derive(Debug, PartialEq, Eq)]
+enum Ended {
+    /// Ended by the signal of this number.
+    Signal(i32),
+    /// Exited with this status.
+    Status(i32),
+}
+
+/// How `child` ended, waited for up to `within`; killed, and the test failed,
+/// when it has not ended by then.
+fn ended_within(child: &mut Child, within: Duration) -> Ended {
+    use std::os::unix::process::ExitStatusExt;
+    let started = Instant::now();
+    loop {
+        if let Some(status) = child.try_wait().expect("the process waited for") {
+            return match status.signal() {
+                Some(signal) => Ended::Signal(signal),
+                None => Ended::Status(status.code().expect("a status")),
+            };
+        }
+        if started.elapsed() > within {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("the process did not end within {within:?}");
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// `signal`, as `kill` names it, sent to the process `pid` alone.
+fn send(signal: &str, pid: u32) {
+    let sent = Command::new("kill")
+        .args([format!("-{signal}"), pid.to_string()])
+        .status()
+        .expect("kill ran");
+    assert!(sent.success(), "SIG{signal} was not sent");
+}
+
+/// A run of the binary asking on standard error, which is collected as it
+/// comes; killed when it is dropped.
+struct Asking {
+    child: Child,
+    err: Arc<Mutex<String>>,
+}
+
+impl Asking {
+    /// `command` started with `input` as its standard input.
+    fn start(command: &mut Command, input: Stdio) -> Self {
+        let mut child = command
+            .stdin(input)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("the run started");
+        let mut stderr = child.stderr.take().expect("its standard error");
+        let err = Arc::new(Mutex::new(String::new()));
+        let collected = Arc::clone(&err);
+        std::thread::spawn(move || {
+            let mut chunk = [0u8; 4096];
+            while let Ok(read) = stderr.read(&mut chunk) {
+                if read == 0 {
+                    break;
+                }
+                let text = String::from_utf8_lossy(&chunk[..read]).into_owned();
+                collected.lock().expect("the text").push_str(&text);
+            }
+        });
+        Self { child, err }
+    }
+
+    /// Waits until its standard error holds `text`, for up to thirty seconds.
+    fn until(&self, text: &str) {
+        let started = Instant::now();
+        while !self.err.lock().expect("the text").contains(text) {
+            assert!(
+                started.elapsed() < Duration::from_secs(30),
+                "it never said {text:?}: {}",
+                self.err.lock().expect("the text")
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+
+    /// How it ended, waited for up to `within`, with its standard output and
+    /// standard error.
+    fn ended(&mut self, within: Duration) -> (Ended, String, String) {
+        let ended = ended_within(&mut self.child, within);
+        let mut out = String::new();
+        if let Some(mut stdout) = self.child.stdout.take() {
+            stdout
+                .read_to_string(&mut out)
+                .expect("text on standard output");
+        }
+        std::thread::sleep(Duration::from_millis(100));
+        let err = self.err.lock().expect("the text").clone();
+        (ended, out, err)
+    }
+}
+
+impl Drop for Asking {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+/// What a run stopped while it asks for `instance` says on standard error.
+fn stopped_by(signal: &str, instance: &str) -> String {
+    format!(
+        "agconflo: stopped by SIG{signal} while asking for {instance}; the run's containers are removed, and it awaits a person for {instance}; answer it with `agconflo answer`\n"
+    )
+}
+
+#[test]
+fn asking_run_let_go_on_a_signal() {
+    needs_docker();
+    let scratch = Scratch::new("asking_run_let_go_on_a_signal");
+    scratch.copying_project();
+    for (signal, number) in [("INT", 2), ("TERM", 15), ("HUP", 1)] {
+        let record = format!("{signal}.toml");
+        let mut asking = Asking::start(
+            &mut scratch.agconflo(&copying_run(&record, "echo ran", true)),
+            Stdio::piped(),
+        );
+        asking.until(ANSWER_ENDS);
+        let left = scratch.left();
+        assert!(
+            left.iter().any(|left| left.starts_with("ps "))
+                && left.iter().any(|left| left.starts_with("volume ")),
+            "the control: its container and copy are there while it asks: {left:?}"
+        );
+
+        send(signal, asking.child.id());
+        let (ended, out, err) = asking.ended(Duration::from_secs(30));
+        assert_eq!(ended, Ended::Signal(number), "{err}");
+        assert_eq!(out, "");
+        assert!(err.ends_with(&stopped_by(signal, "second")), "{err}");
+        assert_eq!(scratch.left(), Vec::<String>::new(), "{err}");
+
+        // Its record awaits the step asked, which a later command answers.
+        let (status, out, err) = scratch.ran(&[
+            "answer",
+            "manifest.toml",
+            "--record",
+            &record,
+            "--grants",
+            "grants.toml",
+            "--instance",
+            "second",
+            "--text",
+            "ok",
+        ]);
+        assert_eq!((status, out.as_str()), (0, "ok"), "{err}");
+    }
+}
+
+#[test]
+fn asking_run_let_go_inside_an_invoked_run() {
+    needs_docker();
+    let scratch = Scratch::new("asking_run_let_go_inside_an_invoked_run");
+    invoking(&scratch, "note", "review");
+    scratch.write("stage/types.toml", format!("{TYPES}\n{TOOL_TYPES}"));
+    scratch.write(
+        "stage/flow.toml",
+        "name = \"stage\"\noutput = \"last\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.ran]\nnode_type = \"exec\"\nbindings = { command = \"first\" }\n\n[instances.last]\nnode_type = \"review\"\nbindings = { before = \"ran\" }\n",
+    );
+    scratch.write(
+        "stage/manifest.toml",
+        format!(
+            "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 10\npersons = [\"review\"]\n\n[scripts]\nbegin = \"begin.lua\"\nadd = \"add.lua\"\n\n[tools]\n{COPYING_TOOL}"
+        ),
+    );
+    scratch.write(
+        "grants.toml",
+        format!("image = \"{IMAGE}\"\nactions = [\"run\"]\n{FOLDER_W}"),
+    );
+    scratch.write("w/.keep", "");
+
+    let mut asking = Asking::start(
+        &mut scratch.agconflo(&copying_run("run.toml", "echo ran", true)),
+        Stdio::piped(),
+    );
+    asking.until(ANSWER_ENDS);
+    // The control: the workflow's one tool step is the invoked run's, whose
+    // container and copy are there while it asks.
+    let left = scratch.left();
+    assert!(
+        left.iter().any(|left| left.starts_with("ps "))
+            && left.iter().any(|left| left.starts_with("volume ")),
+        "{left:?}"
+    );
+
+    send("INT", asking.child.id());
+    let (ended, _, err) = asking.ended(Duration::from_secs(30));
+    assert_eq!(ended, Ended::Signal(2), "{err}");
+    assert!(err.ends_with(&stopped_by("INT", "second/last")), "{err}");
+    assert_eq!(scratch.left(), Vec::<String>::new(), "{err}");
+}
+
+#[test]
+fn signal_with_the_input_ending_right_after() {
+    needs_docker();
+    let scratch = Scratch::new("signal_with_the_input_ending_right_after");
+    scratch.copying_project();
+    // The run's input is the standard output of a shell that sends the signal
+    // and ends, closing that input right after it.
+    let mut sender = Command::new("sh")
+        .args(["-c", "read pid && kill -INT \"$pid\""])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("the shell started");
+    let input = sender.stdout.take().expect("its standard output");
+
+    let mut asking = Asking::start(
+        &mut scratch.agconflo(&copying_run("run.toml", "echo ran", true)),
+        Stdio::from(input),
+    );
+    asking.until(ANSWER_ENDS);
+    writeln!(
+        sender.stdin.take().expect("its standard input"),
+        "{}",
+        asking.child.id()
+    )
+    .expect("the process named");
+    assert!(sender.wait().expect("the shell ended").success());
+
+    let (ended, _, err) = asking.ended(Duration::from_secs(30));
+    assert_eq!(ended, Ended::Signal(2), "{err}");
+    assert_eq!(scratch.left(), Vec::<String>::new(), "{err}");
+}
+
+#[test]
+fn second_signal_during_the_removal() {
+    needs_docker();
+    let scratch = Scratch::new("second_signal_during_the_removal");
+    scratch.copying_project();
+    let mut asking = Asking::start(
+        &mut scratch.agconflo(&copying_run("run.toml", "echo ran", true)),
+        Stdio::piped(),
+    );
+    asking.until(ANSWER_ENDS);
+
+    send("INT", asking.child.id());
+    send("INT", asking.child.id());
+    let (ended, _, err) = asking.ended(Duration::from_secs(30));
+    assert_eq!(ended, Ended::Signal(2), "{err}");
+    assert!(err.ends_with(&stopped_by("INT", "second")), "{err}");
+    assert_eq!(scratch.left(), Vec::<String>::new(), "{err}");
+}
+
+#[test]
+fn signal_with_standard_error_gone() {
+    needs_docker();
+    let scratch = Scratch::new("signal_with_standard_error_gone");
+    scratch.copying_project();
+    let mut child = scratch
+        .agconflo(&copying_run("run.toml", "echo ran", true))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the run started");
+    let mut stderr = std::io::BufReader::new(child.stderr.take().expect("its standard error"));
+    let mut said = String::new();
+    while !said.ends_with(ANSWER_ENDS) {
+        let read = std::io::BufRead::read_line(&mut stderr, &mut said).expect("its standard error");
+        assert!(read > 0, "it never asked: {said}");
+    }
+    drop(stderr);
+
+    send("INT", child.id());
+    assert_eq!(
+        ended_within(&mut child, Duration::from_secs(30)),
+        Ended::Signal(2)
+    );
+    assert_eq!(scratch.left(), Vec::<String>::new());
+}
+
+#[test]
+fn signal_during_a_step_ends_at_once() {
+    needs_docker();
+    let scratch = Scratch::new("signal_during_a_step_ends_at_once");
+    scratch.copying_project();
+    for (record, asking) in [("asking.toml", true), ("plain.toml", false)] {
+        let mut run = Asking::start(
+            &mut scratch.agconflo(&copying_run(record, "sleep 30", asking)),
+            Stdio::piped(),
+        );
+        let started = Instant::now();
+        while !scratch.left().iter().any(|left| left.starts_with("ps ")) {
+            assert!(
+                started.elapsed() < Duration::from_secs(20),
+                "the step never started"
+            );
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        std::thread::sleep(Duration::from_millis(500));
+
+        // Ended by the signal at once, as without asking, the step's thirty
+        // seconds not waited for.
+        send("TERM", run.child.id());
+        let (ended, _, err) = run.ended(Duration::from_secs(10));
+        assert_eq!(ended, Ended::Signal(15), "{record}: {err}");
+        assert!(!err.contains("stopped by"), "{err}");
+        scratch.cleared();
+    }
+}
