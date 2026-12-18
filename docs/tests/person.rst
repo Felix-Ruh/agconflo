@@ -320,3 +320,108 @@ behaviour supplied by naming a person rather than by a script.
    a run answered through its record file and not handed back.
 
    Catches: the containers removed after the file is free.
+
+.. test_case:: Two steps a person performs are answered from standard input in one process
+   :id: TEST_COMMAND_ANSWERS_FROM_STDIN
+   :verifies: CREQ_COMMAND_ANSWERS_FROM_STDIN, CREQ_COMMAND_READS_THE_ANSWER_TO_ITS_DOT, FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :test_kind: positive
+   :coverage: full
+
+   Run as a caller would, through a pipe: both steps of a chain of two are
+   asked on standard error, each between the line naming it and the line
+   saying how the answer ends and shown as an awaited step is, and both are
+   answered; the result alone is on standard output. The second answer
+   holds a line ending in CRLF, a line ``..`` arriving as ``.``, ``...x`` as
+   ``..x`` and ``.y`` as ``y``, and ends at a dot line ending in CRLF.
+
+   Catches: the question on standard output; a leading dot kept; the line
+   ending changed; a dot line ending in a carriage return read as text.
+
+.. test_case:: A router's step is answered from standard input after a refused name
+   :id: TEST_COMMAND_ROUTER_ANSWERED_FROM_STDIN
+   :verifies: CREQ_COMMAND_ASKS_AGAIN_AFTER_A_REFUSAL, CREQ_COMMAND_READS_THE_ANSWER_TO_ITS_DOT
+   :test_kind: error_path
+   :coverage: full
+
+   A router a person performs is asked with the instances it routes to and
+   how its answer is written. A name no edge enters is refused, said so on
+   standard error, and the step asked again; then a name with blanks around
+   it, beside an empty line, routes the run, which completes. An answer
+   naming nothing routes it nowhere, and the run ends stuck.
+
+   Catches: the run ended on a misspelt route; asked again without saying
+   why; a router's name read with its blanks.
+
+.. test_case:: A resumed and an answered run go on to ask on standard error
+   :id: TEST_COMMAND_RESUMED_AND_ANSWERED_ASK_ON_STDIN
+   :verifies: CREQ_COMMAND_ANSWERS_FROM_STDIN
+   :test_kind: positive
+   :coverage: full
+
+   A run held at its first step without the flag is resumed with it, and
+   both steps are asked and answered; another, answered from the command
+   line with it, is asked only the second.
+
+.. test_case:: Standard input ending before an answer holds the run
+   :id: TEST_COMMAND_INPUT_ENDING_HOLDS_THE_RUN
+   :verifies: CREQ_COMMAND_HOLDS_THE_RUN_WHERE_INPUT_ENDS
+   :test_kind: error_path
+   :coverage: full
+
+   Input ending inside the second answer: exit status 3, the second step on
+   standard output exactly as without the flag, standard error saying the
+   input ended and the part read is dropped, and ``agconflo answer`` then
+   completes the run from its record. Input ending before anything holds
+   the run at its first step and says nothing of a part; input that is not
+   UTF-8 text holds it saying it cannot be read.
+
+   Catches: the run failed or refused; the part read taken as the answer;
+   waiting on.
+
+.. test_case:: Without the flag a run reads none of its standard input
+   :id: TEST_COMMAND_INPUT_UNREAD_WITHOUT_THE_FLAG
+   :verifies: CREQ_COMMAND_ANSWERS_FROM_STDIN
+   :test_kind: error_path
+   :coverage: full
+
+   A run reaching a person's step with an answer waiting in a file as its
+   standard input exits 3 having read none of it: the file's offset, which
+   the process shares, has not moved. With the flag the same input is read
+   to its end: the control.
+
+   Catches: standard input read without the flag.
+
+.. test_case:: A step inside an invoked workflow is asked by its path
+   :id: TEST_COMMAND_INVOKED_STEP_ANSWERED_FROM_STDIN
+   :verifies: CREQ_COMMAND_ANSWERS_FROM_STDIN
+   :test_kind: positive
+   :coverage: partial
+
+   A person's step inside an invoked workflow is asked as ``second/last``
+   and answered from standard input, and the run completes with the answer.
+
+   Catches: a step inside an invoked workflow asked by its own name.
+
+.. test_case:: A tool step's command reads none of the answers on standard input
+   :id: TEST_COMMAND_TOOL_STEP_TAKES_NO_ANSWER
+   :verifies: FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :test_kind: positive
+   :coverage: partial
+
+   In containers of the test image, a tool step runs ``cat`` before a
+   person's step, with the answer waiting on standard input. ``cat`` reads
+   nothing, the person's step gets the answer, and the run completes, its
+   containers gone: ``EVD_TOOL_STEP_TAKES_NO_CALLER_INPUT`` still holds.
+
+.. test_case:: A step the engine could not perform is held when asking
+   :id: TEST_COMMAND_ENGINE_FAILURE_HELD_WHEN_ASKING
+   :verifies: CREQ_COMMAND_ANSWERS_FROM_STDIN
+   :test_kind: error_path
+   :coverage: partial
+
+   With the flag and an answer waiting in a file as its standard input, a
+   tool step's container is removed while it runs. The run is held at that
+   step as without the flag, the engine's failure told, nothing asked, and
+   none of the input read.
+
+   Catches: a step the engine could not perform asked of the caller.

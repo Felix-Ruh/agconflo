@@ -165,6 +165,15 @@
           "title": "agconflo-cli::command answered_in_a_new_process",
           "type": "test_run"
         },
+        "RUN_COMMAND_ANSWERS_FROM_STDIN": {
+          "executes": [
+            "TEST_COMMAND_ANSWERS_FROM_STDIN"
+          ],
+          "id": "RUN_COMMAND_ANSWERS_FROM_STDIN",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command answers_from_stdin",
+          "type": "test_run"
+        },
         "RUN_COMMAND_BRANCHES_MEET_END_TO_END": {
           "executes": [
             "TEST_COMMAND_BRANCHES_MEET_END_TO_END"
@@ -190,6 +199,15 @@
           "id": "RUN_COMMAND_EACH_PART_RUN_END_TO_END",
           "test_outcome": "passed",
           "title": "agconflo-cli::command each_part_run_end_to_end",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_ENGINE_FAILURE_HELD_WHEN_ASKING": {
+          "executes": [
+            "TEST_COMMAND_ENGINE_FAILURE_HELD_WHEN_ASKING"
+          ],
+          "id": "RUN_COMMAND_ENGINE_FAILURE_HELD_WHEN_ASKING",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command engine_failure_held_when_asking",
           "type": "test_run"
         },
         "RUN_COMMAND_ENGINE_FAILURE_TOLD": {
@@ -273,6 +291,24 @@
           "title": "agconflo-cli::command held_record_refused",
           "type": "test_run"
         },
+        "RUN_COMMAND_INPUT_ENDING_HOLDS_THE_RUN": {
+          "executes": [
+            "TEST_COMMAND_INPUT_ENDING_HOLDS_THE_RUN"
+          ],
+          "id": "RUN_COMMAND_INPUT_ENDING_HOLDS_THE_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command input_ending_holds_the_run",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_INPUT_UNREAD_WITHOUT_THE_FLAG": {
+          "executes": [
+            "TEST_COMMAND_INPUT_UNREAD_WITHOUT_THE_FLAG"
+          ],
+          "id": "RUN_COMMAND_INPUT_UNREAD_WITHOUT_THE_FLAG",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command input_unread_without_the_flag",
+          "type": "test_run"
+        },
         "RUN_COMMAND_INVOKED_STEP_ANSWERED_BY_PATH": {
           "executes": [
             "TEST_COMMAND_INVOKED_STEP_ANSWERED_BY_PATH"
@@ -280,6 +316,15 @@
           "id": "RUN_COMMAND_INVOKED_STEP_ANSWERED_BY_PATH",
           "test_outcome": "passed",
           "title": "agconflo-cli::command invoked_step_answered_by_path",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_INVOKED_STEP_ANSWERED_FROM_STDIN": {
+          "executes": [
+            "TEST_COMMAND_INVOKED_STEP_ANSWERED_FROM_STDIN"
+          ],
+          "id": "RUN_COMMAND_INVOKED_STEP_ANSWERED_FROM_STDIN",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command invoked_step_answered_from_stdin",
           "type": "test_run"
         },
         "RUN_COMMAND_INVOKED_WORKFLOW_RUNS": {
@@ -354,6 +399,24 @@
           "title": "agconflo-cli::command resumed_after_a_kill",
           "type": "test_run"
         },
+        "RUN_COMMAND_RESUMED_AND_ANSWERED_ASK_ON_STDIN": {
+          "executes": [
+            "TEST_COMMAND_RESUMED_AND_ANSWERED_ASK_ON_STDIN"
+          ],
+          "id": "RUN_COMMAND_RESUMED_AND_ANSWERED_ASK_ON_STDIN",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command resumed_and_answered_ask_on_stdin",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_ROUTER_ANSWERED_FROM_STDIN": {
+          "executes": [
+            "TEST_COMMAND_ROUTER_ANSWERED_FROM_STDIN"
+          ],
+          "id": "RUN_COMMAND_ROUTER_ANSWERED_FROM_STDIN",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command router_answered_from_stdin",
+          "type": "test_run"
+        },
         "RUN_COMMAND_SCRIPT_READS_EXIT_STATUS": {
           "executes": [
             "TEST_COMMAND_SCRIPT_READS_EXIT_STATUS"
@@ -370,6 +433,15 @@
           "id": "RUN_COMMAND_TOOL_KEPT_TO_ITS_GRANT",
           "test_outcome": "passed",
           "title": "agconflo-cli::command tool_kept_to_its_grant",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_TOOL_STEP_TAKES_NO_ANSWER": {
+          "executes": [
+            "TEST_COMMAND_TOOL_STEP_TAKES_NO_ANSWER"
+          ],
+          "id": "RUN_COMMAND_TOOL_STEP_TAKES_NO_ANSWER",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command tool_step_takes_no_answer",
           "type": "test_run"
         },
         "RUN_COMMAND_UNKEPT_RECORD_TOLD": {

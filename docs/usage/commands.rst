@@ -21,6 +21,8 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
 
    ``--arg`` gives an instance's parameter that nothing binds a text,
    ``--arg-file`` a file's text, each as instance, parameter, value.
+   ``--answers-from-stdin`` answers its steps in the same process
+   (``USE_COMMAND_ANSWERS_FROM_STDIN``).
 
    .. code-block:: sh
 
@@ -35,12 +37,36 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
    workflow; ``--text`` or ``--text-file``; for a router's step ``--route``
    once for each instance of the branch and no text, ``--route ""`` for
    none. A tool step the engine could not perform is answered the same way.
+   With ``--answers-from-stdin``, the steps after it are asked
+   (``USE_COMMAND_ANSWERS_FROM_STDIN``).
 
    .. code-block:: sh
 
       agconflo answer manifest.toml --record run.toml --models models.toml --instance review --text "Approved."
       agconflo answer manifest.toml --record run.toml --models models.toml --instance router --route drafter
       agconflo answer manifest.toml --record run.toml --models models.toml --instance check/experiment --text-file found.txt
+
+.. usage:: A run asks for each step a person performs and takes the answer from standard input
+   :id: USE_COMMAND_ANSWERS_FROM_STDIN
+   :written_in: command
+   :specified_by: CREQ_COMMAND_ANSWERS_FROM_STDIN, CREQ_COMMAND_READS_THE_ANSWER_TO_ITS_DOT, CREQ_COMMAND_ASKS_AGAIN_AFTER_A_REFUSAL, CREQ_COMMAND_HOLDS_THE_RUN_WHERE_INPUT_ENDS
+
+   ``--answers-from-stdin`` on ``run``, ``resume`` or ``answer``. Each step
+   is asked on standard error; its answer is the lines written to standard
+   input up to one holding only ``.``, a line beginning with ``.`` written
+   with one more, and a router's step takes one instance a line. The run
+   goes on in the same process, its containers and copies kept for as long
+   as the answer takes. Where standard input ends first, the run is held
+   as without the flag. A named pipe lets later commands answer it.
+
+   .. code-block:: sh
+
+      agconflo run manifest.toml --record run.toml --models models.toml --arg claim text "the script exits 0" --answers-from-stdin
+      printf 'Approved.\n.\n' | agconflo resume manifest.toml --record run.toml --models models.toml --answers-from-stdin
+      mkfifo answers
+      agconflo run manifest.toml --record run.toml --answers-from-stdin < answers > out.txt &
+      exec 3> answers
+      printf 'Approved.\n.\n' >&3
 
 .. usage:: A run is resumed from its record file
    :id: USE_COMMAND_RESUME

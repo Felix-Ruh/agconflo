@@ -1801,3 +1801,351 @@ fn failed_pass_run_end_to_end() {
     assert!(err.contains("the node work failed"), "{err}");
     assert!(err.contains("pass 2 breaks"), "{err}");
 }
+
+impl Scratch {
+    /// The binary run to its end with `args` and `input` on its standard
+    /// input: its status, standard output and standard error.
+    fn fed(&self, args: &[&str], input: impl AsRef<[u8]>) -> (i32, String, String) {
+        let mut child = self
+            .agconflo(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("the binary started");
+        let mut stdin = child.stdin.take().expect("its standard input");
+        let input = input.as_ref().to_vec();
+        let writer = std::thread::spawn(move || {
+            let _ = stdin.write_all(&input);
+        });
+        let output = child.wait_with_output().expect("the binary ended");
+        writer.join().expect("the input written");
+        (
+            output.status.code().expect("an exit status"),
+            String::from_utf8(output.stdout).expect("text on standard output"),
+            String::from_utf8(output.stderr).expect("text on standard error"),
+        )
+    }
+}
+
+/// `first` begins, a person reviews it as `second` and that as `third`, and
+/// `fourth` adds.
+const TWO_REVIEWS: &str = "name = \"reviews\"\noutput = \"fourth\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.second]\nnode_type = \"review\"\nbindings = { before = \"first\" }\n\n[instances.third]\nnode_type = \"review\"\nbindings = { before = \"second\" }\n\n[instances.fourth]\nnode_type = \"add\"\nbindings = { before = \"third\" }\n";
+
+/// The line that closes the asking for a step that is not a router's.
+const ANSWER_ENDS: &str = "agconflo: answer on standard input, ending with a line holding only .\n";
+
+/// `run` of the tests' manifest from the brief `x`, its record in `record`,
+/// asking on standard error.
+fn asking_run(record: &str) -> [&str; 9] {
+    [
+        "run",
+        "manifest.toml",
+        "--record",
+        record,
+        "--arg",
+        "first",
+        "brief",
+        "x",
+        "--answers-from-stdin",
+    ]
+}
+
+#[test]
+fn answers_from_stdin() {
+    let scratch = Scratch::new("answers_from_stdin");
+    scratch.project(TWO_REVIEWS, 10);
+
+    // Both steps answered in one process, the result alone on standard
+    // output; a leading dot is taken off, and a line of a dot and CRLF ends.
+    let (status, out, err) = scratch.fed(
+        &asking_run("run.toml"),
+        "one\n.\ntwo\r\n..\n...x\n.y\n.\r\n",
+    );
+    assert_eq!((status, out.as_str()), (0, "two\r\n.\n..x\ny\n+c"), "{err}");
+    assert!(
+        err.contains(&format!(
+            "agconflo: the run asks a person for second:\ninstance: second\nproduces: note\ninput before (note):\nx\n{ANSWER_ENDS}"
+        )),
+        "{err}"
+    );
+    assert!(
+        err.contains(&format!(
+            "agconflo: the run asks a person for third:\ninstance: third\nproduces: note\ninput before (note):\none\n\n{ANSWER_ENDS}"
+        )),
+        "{err}"
+    );
+    assert_eq!(err.matches(ANSWER_ENDS).count(), 2, "{err}");
+}
+
+#[test]
+fn router_answered_from_stdin() {
+    let scratch = Scratch::new("router_answered_from_stdin");
+    scratch.write(
+        "types.toml",
+        "[types.begin]\nrequired = { brief = \"note\" }\noutput = \"note\"\n\n[types.route]\nrequired = { before = \"note\" }\nroutes = true\n\n[types.add]\nrequired = { before = \"note\" }\noutput = \"note\"\n",
+    );
+    for (file, text) in SCRIPTS {
+        scratch.write(file, text);
+    }
+    scratch.write(
+        "flow.toml",
+        "name = \"routed\"\noutput = \"a\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.r]\nnode_type = \"route\"\nbindings = { before = \"first\" }\nbranches = { a = [\"a\"], b = [\"b\"] }\n\n[instances.a]\nnode_type = \"add\"\nbindings = { before = { from = \"r\", input = \"before\" } }\n\n[instances.b]\nnode_type = \"add\"\nbindings = { before = { from = \"r\", input = \"before\" } }\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 10\npersons = [\"route\"]\n\n[scripts]\nbegin = \"begin.lua\"\nadd = \"add.lua\"\n",
+    );
+    let asked = "agconflo: the run asks a person for r:\ninstance: r\nroutes to: a b\ninput before (note):\nx\nagconflo: answer on standard input with one instance a line of those it routes to, or none, ending with a line holding only .\n";
+
+    // A name no edge enters is refused and the step asked again; then a name
+    // with blanks around it, beside an empty line, routes the run.
+    let (status, out, err) = scratch.fed(&asking_run("run.toml"), "nowhere\n.\n\n a \n.\n");
+    assert_eq!((status, out.as_str()), (0, "x+c"), "{err}");
+    assert_eq!(err.matches(asked).count(), 2, "{err}");
+    let refused = err.find("agconflo: refused: ").expect("the refusal told");
+    assert!(err[refused..].contains("; answer again\n"), "{err}");
+    assert!(
+        err[refused..].starts_with("agconflo: refused: ") && err[refused..].contains("nowhere"),
+        "{err}"
+    );
+
+    // No name at all routes it nowhere, and the run ends stuck.
+    let (status, out, err) = scratch.fed(&asking_run("nowhere.toml"), ".\n");
+    assert_eq!((status, out.as_str()), (7, ""), "{err}");
+}
+
+#[test]
+fn resumed_and_answered_ask_on_stdin() {
+    let scratch = Scratch::new("resumed_and_answered_ask_on_stdin");
+    scratch.project(TWO_REVIEWS, 10);
+    let held = |record: &str| {
+        let (status, _, err) = scratch.ran(&asking_run(record)[..8]);
+        assert_eq!(status, 3, "{err}");
+    };
+
+    // Held, then resumed asking: both steps asked and answered.
+    held("resumed.toml");
+    let (status, out, err) = scratch.fed(
+        &[
+            "resume",
+            "manifest.toml",
+            "--record",
+            "resumed.toml",
+            "--answers-from-stdin",
+        ],
+        "one\n.\ntwo\n.\n",
+    );
+    assert_eq!((status, out.as_str()), (0, "two\n+c"), "{err}");
+    assert_eq!(err.matches(ANSWER_ENDS).count(), 2, "{err}");
+
+    // Held, then answered from the command line asking: the next step asked.
+    held("answered.toml");
+    let (status, out, err) = scratch.fed(
+        &[
+            "answer",
+            "manifest.toml",
+            "--record",
+            "answered.toml",
+            "--instance",
+            "second",
+            "--text",
+            "one",
+            "--answers-from-stdin",
+        ],
+        "two\n.\n",
+    );
+    assert_eq!((status, out.as_str()), (0, "two\n+c"), "{err}");
+    assert!(
+        err.contains("agconflo: the run asks a person for third:\n")
+            && !err.contains("for second:"),
+        "{err}"
+    );
+}
+
+#[test]
+fn input_ending_holds_the_run() {
+    let scratch = Scratch::new("input_ending_holds_the_run");
+    scratch.project(TWO_REVIEWS, 10);
+
+    // Ended inside the second answer: held at that step as without asking,
+    // the part read dropped, and answered later through its record file.
+    let (status, out, err) = scratch.fed(&asking_run("run.toml"), "one\n.\ntwo\nmo");
+    assert_eq!(status, 3, "{err}");
+    assert_eq!(
+        out,
+        "instance: third\nproduces: note\ninput before (note):\none\n\n"
+    );
+    assert!(
+        err.contains("agconflo: standard input ended before a whole answer for third; the part read is dropped\n"),
+        "{err}"
+    );
+    assert!(
+        err.contains(
+            "agconflo: the run awaits a person for third; answer it with `agconflo answer`"
+        ),
+        "{err}"
+    );
+    let (status, out, err) = scratch.ran(&[
+        "answer",
+        "manifest.toml",
+        "--record",
+        "run.toml",
+        "--instance",
+        "third",
+        "--text",
+        "two",
+    ]);
+    assert_eq!((status, out.as_str()), (0, "two+c"), "{err}");
+
+    // Ended before anything: held at the first step, nothing said dropped.
+    let (status, out, err) = scratch.fed(&asking_run("empty.toml"), "");
+    assert_eq!(status, 3, "{err}");
+    assert!(out.starts_with("instance: second\n"), "{out}");
+    assert!(
+        err.contains("agconflo: standard input ended before a whole answer for second\n"),
+        "{err}"
+    );
+
+    // Input that is not UTF-8 text cannot be read: held, saying so.
+    let (status, out, err) = scratch.fed(&asking_run("bytes.toml"), b"one\n.\n\xff\n.\n");
+    assert_eq!(status, 3, "{err}");
+    assert!(out.starts_with("instance: third\n"), "{out}");
+    assert!(
+        err.contains(
+            "agconflo: standard input ended before a whole answer for third, as it cannot be read: "
+        ),
+        "{err}"
+    );
+}
+
+#[test]
+fn input_unread_without_the_flag() {
+    let scratch = Scratch::new("input_unread_without_the_flag");
+    scratch.project(TWO_REVIEWS, 10);
+    let input = scratch.write("input.txt", "one\n.\n");
+    // The child shares the file's offset with this handle, so what it reads
+    // moves the offset here.
+    let read_by = |args: &[&str]| {
+        let file = std::fs::File::open(&input).expect("the input");
+        let status = scratch
+            .agconflo(args)
+            .stdin(Stdio::from(file.try_clone().expect("a second handle")))
+            .output()
+            .expect("the binary ran")
+            .status
+            .code();
+        let mut handle = &file;
+        let offset = std::io::Seek::stream_position(&mut handle).expect("the offset");
+        (status, offset)
+    };
+
+    assert_eq!(read_by(&asking_run("run.toml")[..8]), (Some(3), 0));
+    // The control: asking, the same input is read to its end.
+    assert_eq!(read_by(&asking_run("asked.toml")), (Some(3), 6));
+}
+
+#[test]
+fn invoked_step_answered_from_stdin() {
+    let scratch = Scratch::new("invoked_step_answered_from_stdin");
+    invoking(&scratch, "note", "review");
+    let (status, out, err) = scratch.fed(&asking_run("run.toml"), "ok\n.\n");
+    assert_eq!((status, out.as_str()), (0, "ok\n+c"), "{err}");
+    assert!(
+        err.contains("agconflo: the run asks a person for second/last:\ninstance: second/last\n"),
+        "{err}"
+    );
+}
+
+#[test]
+fn tool_step_takes_no_answer() {
+    needs_docker();
+    let scratch = Scratch::new("tool_step_takes_no_answer");
+    scratch.tool_project(
+        "name = \"ran\"\noutput = \"second\"\n\n[instances.first]\nnode_type = \"say\"\n\n[instances.ran]\nnode_type = \"exec\"\nbindings = { command = \"first\" }\n\n[instances.second]\nnode_type = \"review\"\nbindings = { before = \"ran\" }\n",
+        "exec = \"run\"\n",
+        "\"run\"",
+        "",
+    );
+    let (status, out, err) = scratch.fed(
+        &[
+            "run",
+            "manifest.toml",
+            "--record",
+            "run.toml",
+            "--grants",
+            "grants.toml",
+            "--arg",
+            "first",
+            "brief",
+            "cat; echo done",
+            "--answers-from-stdin",
+        ],
+        "answer\n.\n",
+    );
+    assert_eq!((status, out.as_str()), (0, "answer\n"), "{err}");
+    assert!(
+        err.contains("input before (note):\nexit status 0\ndone\n\n"),
+        "{err}"
+    );
+    assert_eq!(labelled(&scratch.path("run.toml")), Vec::<String>::new());
+}
+
+#[test]
+fn engine_failure_held_when_asking() {
+    needs_docker();
+    let scratch = Scratch::new("engine_failure_held_when_asking");
+    scratch.tool_project(RUN_BRIEF, "exec = \"run\"\n", "\"run\"", "");
+    let record = scratch.path("run.toml");
+    let input = scratch.write("input.txt", "answer\n.\n");
+    let file = std::fs::File::open(&input).expect("the input");
+
+    let running = scratch
+        .agconflo(&[
+            "run",
+            "manifest.toml",
+            "--record",
+            "run.toml",
+            "--grants",
+            "grants.toml",
+            "--arg",
+            "first",
+            "brief",
+            "sleep 5; echo slept",
+            "--answers-from-stdin",
+        ])
+        .stdin(Stdio::from(file.try_clone().expect("a second handle")))
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the run started");
+    let started = Instant::now();
+    let container = loop {
+        if let Some(container) = labelled(&record).pop() {
+            break container;
+        }
+        assert!(
+            started.elapsed() < Duration::from_secs(10),
+            "no container was made"
+        );
+        std::thread::sleep(Duration::from_millis(50));
+    };
+    std::thread::sleep(Duration::from_millis(1500));
+    docker(&["rm", "-f", "-v", &container]);
+    let output = running.wait_with_output().expect("the run ended");
+
+    // Held as without asking: the step and the engine's failure told, nothing
+    // asked and nothing read.
+    let out = String::from_utf8(output.stdout).expect("text");
+    let err = String::from_utf8(output.stderr).expect("text");
+    assert_eq!(output.status.code(), Some(3), "{err}");
+    assert_eq!(
+        out,
+        "instance: ran\nproduces: note\ninput command (note):\nsleep 5; echo slept\n"
+    );
+    assert!(err.contains("container engine failed"), "{err}");
+    assert!(!err.contains("asks a person"), "{err}");
+    let mut handle = &file;
+    let offset = std::io::Seek::stream_position(&mut handle).expect("the offset");
+    assert_eq!(offset, 0);
+}

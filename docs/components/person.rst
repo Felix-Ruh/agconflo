@@ -312,3 +312,86 @@ and how an activation is performed.
 
    - **Released at the stop**, and a step inside an invoked run answered in
      place finds the copies its run's steps worked on gone.
+
+.. comp_req:: The command line asks on standard error and answers from standard input
+   :id: CREQ_COMMAND_ANSWERS_FROM_STDIN
+   :derived_from: FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: optional
+   :statement: Where a run is started or resumed or answered with --answers-from-stdin, Command line shall ask on standard error for each step a person performs and answer the run the runner handed back with what standard input gives.
+
+   Asked as ``DEC_ANSWER_ENDS_AT_A_DOT`` says: a line naming the step by its
+   path, the step as standard output shows an awaited one, and a line
+   saying how the answer is written and ends. Standard output keeps the
+   result, or the step a run is held at (``CREQ_COMMAND_RESULT_ON_STDOUT``).
+   A step the container engine could not perform is held as without the
+   flag: it waits on the engine, not on an answer.
+
+   Failure modes:
+
+   - **Standard input read without the flag**, and a caller that leaves it
+     open holds the run where it was held before.
+   - **The question on standard output**, read by a script as the result.
+   - **A step the engine could not perform asked of the caller.**
+   - **A step inside an invoked workflow asked by its own name**, which the
+     run refuses as an answer.
+
+.. comp_req:: An answer from standard input ends at a line holding only a dot
+   :id: CREQ_COMMAND_READS_THE_ANSWER_TO_ITS_DOT
+   :derived_from: FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: event
+   :statement: When it reads an answer from standard input, Command line shall take the lines before one holding only a dot, each with its line ending as given and one leading dot taken off.
+
+   ``DEC_ANSWER_ENDS_AT_A_DOT``. A dot line ending in a carriage return ends
+   it too, and so does a dot the input ends right after. For a router's step
+   each line names an instance, blanks around it dropped, and an empty line
+   names none (``DEC_PERSON_ROUTE_IS_THE_ANSWER``).
+
+   Failure modes:
+
+   - **A leading dot kept**, and a caller writing a line of a dot as ``..``
+     gets two.
+   - **The line ending changed**, and the run holds bytes the caller did not
+     write (``CREQ_HOST_TAKES_PERSON_TEXT``).
+   - **A dot line ending in a carriage return read as text**, and the answer
+     runs on into the next.
+   - **A router's name read with its blanks**, and refused.
+
+.. comp_req:: A refused answer is told and its step asked again
+   :id: CREQ_COMMAND_ASKS_AGAIN_AFTER_A_REFUSAL
+   :derived_from: FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: unwanted
+   :statement: If the run refuses an answer read from standard input, then Command line shall say why on standard error and ask for the same step again.
+
+   A typo costs an answer, not the run (``DEC_ANSWER_ENDS_AT_A_DOT``), and
+   the run handed back is still held
+   (``CREQ_RUNNER_REFUSED_ANSWER_KEEPS_THE_RUN``). A refusal of the run
+   rather than of the answer is reported as without the flag.
+
+   Failure modes:
+
+   - **The run ended on a misspelt route**, with exit status 4.
+   - **Asked again without saying why**, and the caller writes the same
+     answer.
+
+.. comp_req:: Standard input ending before an answer holds the run
+   :id: CREQ_COMMAND_HOLDS_THE_RUN_WHERE_INPUT_ENDS
+   :derived_from: FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: unwanted
+   :statement: If standard input ends before a whole answer, then Command line shall drop the part read and report the run as awaiting that step as it does without --answers-from-stdin.
+
+   ``DEC_UNANSWERED_STEP_HOLDS_THE_RUN``: the step on standard output, exit
+   status 3, and the record kept after the last answer, so that ``agconflo
+   answer`` goes on from there. Standard error says the input ended, and
+   that the part read is dropped where there was one. Input that is not
+   UTF-8 text holds the run the same way, saying it cannot be read.
+
+   Failure modes:
+
+   - **The run failed or refused**, and the hours before the step lost for
+     a caller that only left.
+   - **The part read taken as the answer.**
+   - **Waiting on** an input that has ended.
