@@ -867,3 +867,63 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely to grow:** what happens on review: the maintainer's
    approval accepting the run's decisions, and a run answering review
    comments. **Estimate:** 3-4 h to build, the whole run hours of waiting.
+
+.. pull_request:: Have a plan name a changed requirement's reason so that the issue workflow reads it right
+   :id: PR_142
+   :issues: Felix-Ruh/agconflo-issues#48
+
+   **Scope.** The plan stage's ``requirements`` step asks each item to end
+   in PARENT, WRONG or NEITHER, and nothing checks that it does; ``run.sh``
+   then stops with status 7 on any item holding ``NEITHER`` or neither
+   ``PARENT`` nor ``WRONG`` in capitals. So the whole run on
+   Felix-Ruh/agconflo-issues#41 stopped on items ending "wrong against its
+   parent" (``EVD_WHOLE_RUN_ON_ISSUE_41``). The ``list`` form of
+   ``lib/ask.lua`` is given the words its items must end with and asks
+   again where one does not, and ``run.sh`` reads that last word alone
+   (``DEC_ISSUE_WORKFLOW_REASON_AS_LAST_WORD``). Out of scope: a step of its
+   own for each requirement's reason, which the one workflow replacing the
+   chained stages is to settle with the maintainer
+   (``RULE_UNIFIED_WORKFLOW_PLANNED_TOGETHER``).
+
+   **Build order.**
+
+   1. ``forms.list`` takes ``ends``, the words an item must end with,
+      matched as written after a closing full stop and emphasis are
+      dropped: an item ending otherwise is refused naming the words, and
+      asked again as any refused answer is. The ``requirements`` step names
+      PARENT, WRONG and NEITHER. Verified by a one-step workflow against a
+      stub model server, as ``EVD_RETRY_RESTATE_CHECKED`` was.
+   2. ``run.sh`` reads each requirement's last word: NEITHER, or any word
+      but PARENT and WRONG, ends the run with status 7; NEITHER within an
+      item's text no longer does. Verified by the stand-in ``agconflo``.
+   3. ``WORKFLOW_ISSUE``'s text on the step and the check.
+
+   **Pitfalls.**
+
+   1. The word written "WRONG." or "**WRONG**": read bare, the stop and the
+      emphasis dropped, its case kept.
+   2. Another list step refusing what it took before: ``ends`` is read only
+      where a step names it.
+   3. A model that never writes the word in capitals: the step fails after
+      its five tries (``DEC_ISSUE_WORKFLOW_FIVE_TRIES``) and the run with
+      status 1, telling its draft, rather than stopping for the maintainer
+      on a question the model never put.
+
+   **Tests.** Positive: items ending PARENT, WRONG and NEITHER read as
+   written; a plan naming only PARENT and WRONG going on to the edits.
+   Error paths, each because it is how a run stops wrongly or goes on
+   wrongly:
+
+   - an item ending "wrong against its parent", the run on issue 41's,
+     refused, and its retry ending WRONG kept;
+   - an item ending "neither" in lower case refused, not read as a stop or
+     as no reason;
+   - NEITHER within an item ending PARENT: the run goes on;
+   - five unusable answers: the step fails with the last fault;
+   - a last word other than the three reaching ``run.sh``, as a plan
+     written by hand could: status 7, as today.
+
+   **Most likely wrong:** whether the local model, told again, writes the
+   word in capitals. **Cannot be verified here:** a whole run reaching the
+   edits, which the next run on an issue shows. **Most likely to grow:**
+   other list steps whose items end in a keyword. **Estimate:** 1.5-2 h.

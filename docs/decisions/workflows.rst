@@ -1402,3 +1402,28 @@ elsewhere, and none of these changes them.
    Decided by the agent under the maintainer's word of 2026-12-18, "can you
    then do the rest on your own?", answered with "run.sh gets short-lived
    tokens from the key".
+
+.. dec:: A plan names a changed requirement's reason as its last word, in capitals
+   :id: DEC_ISSUE_WORKFLOW_REASON_AS_LAST_WORD
+   :dec_status: accepted
+   :decided_on: 2026-12-18
+   :decided_in: PR_142
+   :supported_by: EVD_WHOLE_RUN_ON_ISSUE_41
+   :concerns: WORKFLOW_ISSUE
+   :statement: The issue workflow shall have its plan end each requirement it changes with its reason as one word in capitals, PARENT, WRONG or NEITHER, and ask again where it does not.
+
+   The ``list`` form checks the last word of each item where a step names
+   the words it may be, and ``run.sh`` reads that word alone. Capitals,
+   because the words stand in prose too: "wrong against its parent" holds
+   both.
+
+   Lost: matching the words anywhere in an item in any case, which reads
+   "wrong against its parent" as WRONG and PARENT both; the last word in
+   any case, which reads it as PARENT, the reason the model did not mean;
+   and a step of its own for each requirement asking the reason with the
+   ``choice`` form, which needs a loop the plan stage lacks and is the one
+   workflow's to settle with the maintainer.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_142``,
+   offered on its own ahead of the plan for Felix-Ruh/agconflo-issues#47:
+   "yea I approve."
