@@ -706,3 +706,20 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Estimate:** 6-7 h to build, a new crate with its markers and tests
    among it, about 1 h of stage runs, and the whole run on Agconflo, hours
    of waiting.
+
+.. pull_request:: The issue workflow's work on issue 9999
+   :id: PR_141
+   :issues: Felix-Ruh/agconflo-issues#9999
+
+   The plan its run made, as the plan stage wrote it::
+
+       APPROACH: change a
+       REJECTED:
+       - keep it
+       CHANGES:
+       - src/a.txt: change a
+       POSITIVE:
+       CATCHING:
+       NEGATIVE:
+       PITFALLS:
+       ASSUMED:
