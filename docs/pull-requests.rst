@@ -1539,5 +1539,5 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Tests.** The step test asserts that nothing labelled with a record
    file of its own is left. Revert proofs: volumes listed by ``.ID`` again,
    and the guard clearing nothing, each fail it. Two tests made to fail, by
-   a run not let go, left nothing, where the same failure left 13 objects
-   before.
+   a run not let go, left nothing, where the same failure left a container
+   and a volume for each of them before.
