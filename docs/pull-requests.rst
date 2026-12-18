@@ -1521,3 +1521,23 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    test; the race of pitfall 3. **Most likely to grow:** the same cleanup
    for a signal while a step runs, which needs a step the runner can cut
    short. **Estimate:** 3 h.
+
+.. pull_request:: Clear what the asking tests make on Docker, passed or failed
+   :id: PR_150
+   :issues: Felix-Ruh/agconflo-issues#58
+
+   **Scope.** Felix-Ruh/agconflo-issues#58, a defect of ``PR_149``'s own
+   tests found after its merge, built without a plan round, as the
+   maintainer asked on 2026-12-18: "you can for this one skip the deep
+   analysis and decisions, as you already have the context. still review."
+   The helper clearing what ``TEST_COMMAND_SIGNAL_DURING_A_STEP_ENDS_AT_ONCE``
+   leaves lists volumes by name, where it listed them by an id they lack and
+   removed none; the six Docker tests of ``PR_149`` clear what they made
+   when they end, passed or failed. Recorded beside it:
+   ``RULE_LOOK_FOR_LEFTOVERS``. No requirement or decision changes.
+
+   **Tests.** The step test asserts that nothing labelled with a record
+   file of its own is left. Revert proofs: volumes listed by ``.ID`` again,
+   and the guard clearing nothing, each fail it. Two tests made to fail, by
+   a run not let go, left nothing, where the same failure left a container
+   and a volume for each of them before.
