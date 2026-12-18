@@ -1012,7 +1012,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: The issue workflow is started on an issue by its number
    :id: DEC_ISSUE_WORKFLOW_STARTED_ON_AN_ISSUE
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_135
    :concerns: WORKFLOW_ISSUE
@@ -1028,9 +1028,12 @@ elsewhere, and none of these changes them.
    an agent writing the task file, which the maintainer ruled out: "You
    shouldn't be involved in the workflow".
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_135``: "I
+   approve both."
+
 .. dec:: The issue workflow decides whether it changes the repository
    :id: DEC_ISSUE_WORKFLOW_DECIDES_TO_CHANGE
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_135
    :concerns: WORKFLOW_ISSUE
@@ -1048,9 +1051,12 @@ elsewhere, and none of these changes them.
    alone, which says nothing of a feature or of a task the code already
    does.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_135``: "I
+   approve both."
+
 .. dec:: The issue workflow opens one draft pull request before it plans
    :id: DEC_ISSUE_WORKFLOW_OPENS_ITS_PULL_REQUEST
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_135
    :concerns: WORKFLOW_ISSUE
@@ -1067,6 +1073,9 @@ elsewhere, and none of these changes them.
    its need and for hours nothing would show; and a pull request for each
    run, under which two runs on one issue open two.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_135``: "I
+   approve both."
+
 .. dec:: The issue workflow pushes to its own pull request's branch and merges nothing
    :id: DEC_ISSUE_WORKFLOW_PUSHES_ONLY_ITS_BRANCH
    :dec_status: accepted
@@ -1080,7 +1089,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: The issue workflow writes its plan in its pull request's need
    :id: DEC_ISSUE_WORKFLOW_PLAN_IN_ITS_PULL_REQUEST
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_135
    :supported_by: EVD_PLAN_TEXT_STANDS_IN_A_NEED
@@ -1096,9 +1105,12 @@ elsewhere, and none of these changes them.
    Lost: the plan in the pull request's description alone, which no query
    reaches, as the maintainer ruled of plans on 2026-12-18.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_135``: "I
+   approve both."
+
 .. dec:: The issue workflow's decisions are decided in its pull request
    :id: DEC_ISSUE_WORKFLOW_DECISIONS_IN_ITS_PULL_REQUEST
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_135
    :supported_by: EVD_RUN_DECISION_NEEDS_A_PULL_REQUEST
@@ -1113,9 +1125,12 @@ elsewhere, and none of these changes them.
    before the pull request has a number, and would have the tool know
    Agconflo's metamodel.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_135``: "I
+   approve both."
+
 .. dec:: The issue workflow pushes three times
    :id: DEC_ISSUE_WORKFLOW_PUSHES_THREE_TIMES
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_135
    :supported_by: EVD_ONLY_MAIN_REQUIRES_SIGNATURES
@@ -1131,9 +1146,12 @@ elsewhere, and none of these changes them.
    Lost: pushing each edit's commit, unchecked states with a CI run each;
    and pushing only at the end, with nothing to see for hours.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_135``: "I
+   approve both."
+
 .. dec:: A pull request of a failed run stays a draft saying why
    :id: DEC_ISSUE_WORKFLOW_LEAVES_A_FAILED_DRAFT
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_135
    :concerns: WORKFLOW_ISSUE
@@ -1147,9 +1165,12 @@ elsewhere, and none of these changes them.
    list; and pushing the partial work, unchecked code one click from a
    merge.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_135``: "I
+   approve both."
+
 .. dec:: The issue workflow's logins are used by wired steps only
    :id: DEC_ISSUE_WORKFLOW_LOGINS_WIRED
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_135
    :concerns: WORKFLOW_ISSUE
@@ -1160,3 +1181,6 @@ elsewhere, and none of these changes them.
 
    Lost: tool nodes a model calls, through which a model could push or
    open anything at any time.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_135``: "I
+   approve both."
