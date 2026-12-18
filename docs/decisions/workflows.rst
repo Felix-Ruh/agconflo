@@ -1003,7 +1003,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: The issue workflow files what it confirms and does not put right
    :id: DEC_ISSUE_WORKFLOW_FILES_WHAT_IT_LEAVES
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_136
    :supported_by: EVD_FINDINGS_LEFT_IN_THE_RUN_FOLDER
@@ -1021,9 +1021,12 @@ elsewhere, and none of these changes them.
    Lost: the report alone, where run 43's sixth confirmed defect stayed with
    the run's folder.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_136``: "I
+   approve both."
+
 .. dec:: A confirmed suspicion is checked again on the code before the change
    :id: DEC_ISSUE_WORKFLOW_FINDINGS_CHECKED_ON_THE_BASE
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_136
    :supported_by: EVD_FINDINGS_LEFT_IN_THE_RUN_FOLDER
@@ -1039,9 +1042,12 @@ elsewhere, and none of these changes them.
    right whatever is confirmed, under which run 43 widened its change to
    the byte widths the code measured before it as well.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_136``: "I
+   approve both."
+
 .. dec:: The tracker is searched before a defect is filed
    :id: DEC_ISSUE_WORKFLOW_SEARCHES_BEFORE_FILING
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_136
    :concerns: WORKFLOW_ISSUE
@@ -1058,9 +1064,12 @@ elsewhere, and none of these changes them.
    already stated; and filing anyway for the maintainer to merge, the
    duplicates the search exists to prevent.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_136``: "I
+   approve both."
+
 .. dec:: An issue is written in the form the profile names
    :id: DEC_ISSUE_WORKFLOW_ISSUE_FORM_FROM_THE_PROFILE
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_136
    :concerns: WORKFLOW_ISSUE
@@ -1073,9 +1082,12 @@ elsewhere, and none of these changes them.
    Lost: one form in the workflow, which fits Agconflo's issues about
    workflows and not another project's about its code.
 
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_136``: "I
+   approve both."
+
 .. dec:: A run files three issues at most
    :id: DEC_ISSUE_WORKFLOW_THREE_ISSUES_A_RUN
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-18
    :decided_in: PR_136
    :concerns: WORKFLOW_ISSUE
@@ -1085,6 +1097,9 @@ elsewhere, and none of these changes them.
 
    Lost: no cap, under which a confused run floods the tracker; and one,
    which loses real findings where a run makes several.
+
+   Approved by the maintainer on 2026-12-18 with the plan of ``PR_136``: "I
+   approve both."
 
 .. dec:: The issue workflow changes a requirement by the project's change procedure
    :id: DEC_ISSUE_WORKFLOW_CHANGE_PROCEDURE

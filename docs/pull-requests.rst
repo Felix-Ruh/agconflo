@@ -626,8 +626,10 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
       ``FILE_ISSUE`` command, at most three a run; the numbers, new or
       found, in the report and in the pull request's description. Verified
       by the stand-in with a stand-in ``gh``.
-   4. ``WORKFLOW_ISSUE``'s text; the whole run of
-      Felix-Ruh/agconflo-issues#45 shows it where it finds anything.
+   4. ``WORKFLOW_ISSUE``'s text, and the body of
+      ``RULE_ISSUES_IN_THE_PRIVATE_REPOSITORY``, which says a step of a
+      workflow files none; the whole run of Felix-Ruh/agconflo-issues#45
+      shows it where it finds anything.
 
    **Pitfalls.**
 
