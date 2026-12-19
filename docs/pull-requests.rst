@@ -1859,3 +1859,14 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    field it needs may be missing. **Cannot be verified here:** a label on
    an element of a workflow some editor wrote. **Most likely to grow:** the
    kinds printed, once sections and endings exist.
+
+   **Changed from the plan.** The command-line test prints a workflow
+   invoking one that ends in a person's step, not a router and a loop; a
+   test was added for a workflow invoking itself, which ``check`` lets pass
+   and whose printout would otherwise never end, so a workflow already on
+   the way to itself is named with ``again`` and not printed again. The
+   printout also names, under an instance invoking a workflow, the instance
+   each parameter fills, which check 2 needs to follow an arrow into a
+   loop. ``from_folder`` of the runner became public, so the printout names
+   an invoked workflow as a failure does. A writer test for a label on
+   ``either`` and on ``failure`` was added in review.
