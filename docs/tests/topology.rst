@@ -443,3 +443,53 @@ together.
    Catches: a routed input written as its source's name alone, which reads back
    as a binding of the router's output (``DEC_ROUTED_INPUT_BOUND_BY_TABLE``); an
    unchanged table rewritten and its comment lost.
+
+.. test_case:: A label is read from an instance and from every table form of a binding
+   :id: TEST_READER_LABEL_READ
+   :verifies: CREQ_READER_READS_LABEL
+   :test_kind: error_path
+   :coverage: full
+
+   An instance labelled, and a binding labelled in each of its table forms:
+   ``from`` and ``label`` alone, a router's input, a back edge with a first
+   context, one taken part by part, ``either`` and ``failure``, beside a
+   plain name: each label read as written, and the table of ``from`` and
+   ``label`` read as the plain binding it labels, with no input. Refused: a
+   label that is a number on the instance and an array on a binding, each
+   at its key; a table holding a label and no ``from``; a table of ``from``
+   alone, which still needs its input.
+
+   Catches: a label not read from one of the forms, a plain binding
+   labelled read as a router's input, and a label of the wrong kind read.
+
+.. test_case:: A label is written beside what it labels and removed with its key alone
+   :id: TEST_WRITER_LABELS_WRITTEN
+   :verifies: CREQ_WRITER_WRITES_LABEL
+   :test_kind: positive
+   :coverage: full
+
+   A document with a labelled instance, a comment beside its label, and a
+   labelled binding beside a plain one is written back unchanged byte for
+   byte; the plain binding changed leaves the labelled one as it was. A
+   label changed keeps its comment; a binding's label removed makes it a
+   plain name again; a binding labelled anew is written as a table; an
+   instance's label removed takes its key alone; a new instance carries its
+   label and its binding's. The document reads back as the definition.
+
+   Catches: a label dropped as a binding beside it is written, a labelled
+   binding written as a plain name, an instance's label left behind or
+   removed with more than its key.
+
+.. test_case:: A label on either and on failure is written with the binding's form
+   :id: TEST_WRITER_LABELLED_ALTERNATIVES_AND_FAILURES_WRITTEN
+   :verifies: CREQ_WRITER_WRITES_LABEL
+   :test_kind: positive
+   :coverage: partial
+
+   A binding naming alternatives and one taking a failure, each labelled,
+   are written back unchanged byte for byte; one of the alternatives
+   changed and the failure's label changed, each is written in its own
+   form with its label, and the document reads back as the definition.
+
+   Catches: a label lost where a binding is written as ``either`` or as
+   ``failure`` rather than as ``from``.

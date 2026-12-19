@@ -321,3 +321,44 @@ anything else.
 
    Must write, unrefused: a definition carrying every wiring defect a document can
    express.
+
+.. comp_req:: A label on an instance or a binding is read as the text it is
+   :id: CREQ_READER_READS_LABEL
+   :derived_from: FEAT_LABELS_KEPT
+   :allocated_to: COMP_TOPOLOGY_READER
+   :ears_pattern: event
+   :statement: When an instance's table or a binding's table holds label, Topology reader shall read its text as that instance's or binding's label.
+
+   A binding's table of ``from`` and ``label`` alone is the plain binding it
+   labels, needing no ``input``; a label beside ``input``, ``first``,
+   ``each``, ``either`` or ``failure`` labels that binding as it is.
+
+   Failure modes:
+
+   - **A label that is not a text read as one.** Refused where it is
+     written, as any value of the wrong kind is.
+   - **A plain binding labelled read as a router's input.** A table of
+     ``from`` alone needs its ``input``; one with ``label`` does not.
+   - **A table holding a label and no source read.** Its ``from`` is still
+     needed.
+
+.. comp_req:: A label is written beside what it labels
+   :id: CREQ_WRITER_WRITES_LABEL
+   :derived_from: FEAT_LABELS_KEPT
+   :allocated_to: COMP_TOPOLOGY_WRITER
+   :ears_pattern: event
+   :statement: When Topology writer writes a definition, Topology writer shall write each instance's and binding's label as label and remove one the definition no longer holds.
+
+   A labelled binding is written as a table, its label beside what it
+   binds; one whose label is removed and that has nothing else to say
+   goes back to a plain name. A label unchanged is left as it is written,
+   with what is around it (``CREQ_WRITER_KEEPS_UNREAD``).
+
+   Failure modes:
+
+   - **A label dropped when a binding beside it changes.** Each binding is
+     written whole, its label with it.
+   - **A labelled binding written as a plain name.** The label would be
+     lost at the next read.
+   - **An instance's label removed with more than its key.** Its other keys
+     and comments stay.

@@ -2163,6 +2163,15 @@
           "title": "agconflo-core reader::first_read",
           "type": "test_run"
         },
+        "RUN_READER_LABEL_READ": {
+          "executes": [
+            "TEST_READER_LABEL_READ"
+          ],
+          "id": "RUN_READER_LABEL_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::label_read",
+          "type": "test_run"
+        },
         "RUN_READER_LISTS_KEPT_APART": {
           "executes": [
             "TEST_READER_LISTS_KEPT_APART"
@@ -5608,6 +5617,24 @@
           "id": "RUN_WRITER_FIRST_WRITTEN",
           "test_outcome": "passed",
           "title": "agconflo-core writer::first_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_LABELLED_ALTERNATIVES_AND_FAILURES_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_LABELLED_ALTERNATIVES_AND_FAILURES_WRITTEN"
+          ],
+          "id": "RUN_WRITER_LABELLED_ALTERNATIVES_AND_FAILURES_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::labelled_alternatives_and_failures_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_LABELS_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_LABELS_WRITTEN"
+          ],
+          "id": "RUN_WRITER_LABELS_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::labels_written",
           "type": "test_run"
         },
         "RUN_WRITER_PASS_FAILURE_WRITTEN": {

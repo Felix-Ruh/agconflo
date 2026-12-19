@@ -106,3 +106,25 @@ about how each is realised are recorded as decisions instead.
    calling as well, and asks that all of it be one interface. It is recorded
    now so that the yield and the tools above are built against it, though what
    it covers is expected to be built later.
+
+.. stkh_req:: A workflow's elements say what they were built from
+   :id: STKH_ELEMENTS_LABELLED
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow's author label each step and each binding of its documents with what it was built from.
+
+   A workflow built from a requirement drawn step by step, as the one
+   development workflow is from its planning board, can be held to it only
+   where each element says which part of the requirement it builds; a name
+   chosen for reading cannot carry that as well. Shown on 2026-12-20 for
+   that workflow (``DEC_PLANNING_BOARD_IS_THE_REQUIREMENT``), and written
+   for any.
+
+.. stkh_req:: A program can read the structure a run would follow
+   :id: STKH_STRUCTURE_SHOWN
+   :stakeholder: user
+   :statement: Agconflo shall show a program the structure a run of a workflow would follow, every workflow it invokes included.
+
+   A check holding a workflow to what it was built from has to read what
+   the engine would run, as the engine reads it; reading the documents
+   again itself, it could read them otherwise. Shown on 2026-12-20 for the
+   one development workflow's check against its board.
