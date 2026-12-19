@@ -1870,3 +1870,62 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    loop. ``from_folder`` of the runner became public, so the printout names
    an invoked workflow as a failure does. A writer test for a label on
    ``either`` and on ``failure`` was added in review.
+
+.. pull_request:: Group a workflow document's instances into sections
+   :id: PR_156
+   :issues: Felix-Ruh/agconflo-issues#64
+
+   **Scope.** Feature 5 of ``PR_154``. A workflow document may declare
+   sections, ``[sections.<name>]`` with an optional ``title``, ``within``
+   naming the section holding it, and ``label``; an instance names the
+   section it lies in with ``section``. The engine reads them apart from
+   the definition a run follows (``DEC_SECTIONS_READ_APART``), so a run is
+   unchanged by them and the writer keeps them as it keeps any key it does
+   not read; ``agconflo check`` refuses an instance or a section naming a
+   section that is not there, sections holding one another in a circle, a
+   section holding nothing, and a key a section's table does not take; and
+   ``check --structure`` prints them, each instance with its section. Out
+   of scope: a binding's place, which the instances it joins give.
+
+   **Requirements.** Added: a goal of grouping a workflow's steps as a
+   person draws them; the features of sections read and checked, and of
+   sections printed; the topology reader reading them, the check refusing
+   faulty ones, and the command line printing them. None changes.
+
+   **Build order.**
+
+   1. ``agconflo-core``: ``read_sections`` reading a workflow document's
+      sections and each instance's section, every fault at its key, and
+      ``section_defects`` naming each faulty section or reference.
+      Verified by the reader's tests and the defects' tests, and a writer
+      test keeping sections through a change of the definition.
+   2. ``agconflo-runner`` and ``agconflo-cli``: the project keeping each
+      document's sections, ``check`` reporting their defects for the
+      workflow and every workflow it invokes, ``--structure`` printing
+      them. Verified by the command line's tests.
+
+   **Pitfalls.**
+
+   1. A section read into the definition would change the run model every
+      run, record and resume rests on, for what runs by nothing: read apart.
+   2. The writer removing the sections it does not know: it keeps every key
+      it does not read (``CREQ_WRITER_KEEPS_UNREAD``), held by a test.
+   3. An instance's ``section`` passed over by the definition's reader, as
+      every key it does not read is, and read by ``read_sections`` alone:
+      the two readings must name the same instances.
+   4. Sections in a circle: found by following ``within`` from each, with
+      the circle named once.
+
+   **Tests.** Positive: sections nested three deep, titled and labelled,
+   instances in each, read and printed; a document with no sections read as
+   before. Error paths, at length: an instance naming a section not there;
+   a section within one not there; two sections within each other; a
+   section holding no instance and no section; a key a section's table does
+   not take; a title or a ``within`` of the wrong kind; each refused by
+   ``check`` naming the section or instance, in the workflow invoked as in
+   the first; and nothing printed by ``--structure`` then.
+
+   **Most likely wrong:** whether a section holding nothing must be
+   refused; the board has none, and an editor may want one empty for a
+   while. **Cannot be verified here:** sections a person's editor writes.
+   **Most likely to grow:** what a section may say beside its title.
