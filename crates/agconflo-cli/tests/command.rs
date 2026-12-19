@@ -2217,6 +2217,23 @@ impl Scratch {
         left
     }
 
+    /// Whether a step's own container runs for a record in this directory: not
+    /// the helper filling a folder's copy, which bears the record's label alone.
+    fn step_running(&self) -> bool {
+        let root = format!("{}/", self.root.display());
+        docker(&[
+            "ps",
+            "--filter",
+            "label=agconflo.record",
+            "--filter",
+            "label=agconflo.container",
+            "--format",
+            "{{.Label \"agconflo.record\"}}",
+        ])
+        .lines()
+        .any(|label| label.starts_with(&root))
+    }
+
     /// Each container, network and volume labelled with a record file in this
     /// directory removed, as a later command on the record would remove them;
     /// what docker cannot do is left, without a panic.
@@ -2563,7 +2580,7 @@ fn signal_during_a_step_ends_at_once() {
             Stdio::piped(),
         );
         let started = Instant::now();
-        while !scratch.left().iter().any(|left| left.starts_with("ps ")) {
+        while !scratch.step_running() {
             assert!(
                 started.elapsed() < Duration::from_secs(20),
                 "the step never started"
