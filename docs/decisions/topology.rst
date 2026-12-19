@@ -9,8 +9,10 @@ These are the choices the loading slice is written against.
 Unlike the decisions about what a workflow is, the first two here rest on
 measurements, and ``evidence/topology`` holds them. Each was taken against a
 named release, so re-opening either starts with re-measuring it. The next two are
-judgements that follow from decisions already taken. The last rests on
-measurements again, taken when the writer was about to be built on them.
+judgements that follow from decisions already taken. The fifth rests on
+measurements again, taken when the writer was about to be built on them, and
+the sixth is a judgement made so that a workflow can be held to what it was
+built from.
 
 .. dec:: Topology is stored as TOML
    :id: DEC_TOPOLOGY_IN_TOML
@@ -177,3 +179,30 @@ measurements again, taken when the writer was about to be built on them.
    a binding names its parameter. The order that does carry meaning is a node type's
    parameters (``DEC_DECLARED_PARAMETERS``), and those are in type documents,
    which are not written here.
+
+.. dec:: An instance and a binding carry a label the engine reads and runs by nothing
+   :id: DEC_LABEL_ON_INSTANCES_AND_BINDINGS
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_155
+   :statement: Agconflo shall read a label written as the text of a label key on an instance's table or a binding's table, keep it with that instance or binding, and run by nothing it says.
+
+   So that a workflow can be held to what it was built from element by
+   element, as the one development workflow to its planning board
+   (``DEC_PLANNING_BOARD_IS_THE_REQUIREMENT``), each element says what it
+   builds, and the engine, which reads it, prints it with the structure
+   (``DEC_STRUCTURE_PRINTED_BY_CHECK``). A binding written as a plain name
+   is labelled in its table form, ``{ from = "x", label = "..." }``. The
+   label is any text: the engine knows nothing of what it names
+   (``RULE_ENGINE_KNOWS_NO_WORKFLOW``).
+
+   The alternatives lose:
+
+   - **A comment naming the need.** Nothing reads a comment, so a check
+     would have to read the documents again itself, and could read them
+     otherwise than the engine does.
+   - **A key the engine passes over, as it does any other.** The writer
+     keeps such keys, but nothing carries them to a check: the structure
+     printed holds what the engine read.
+   - **A key named for a requirements graph, as ``need``.** The engine would
+     know of the graph that one workflow is checked against.

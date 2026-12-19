@@ -1781,3 +1781,81 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Cannot be verified here:** how the features read together in a
    workflow of 92 steps, until stage 4 builds it. **Most likely to grow:**
    endings, which reach the record, a resume and the command line.
+
+.. pull_request:: Label a workflow's elements and print the structure the engine would run
+   :id: PR_155
+   :issues: Felix-Ruh/agconflo-issues#65, Felix-Ruh/agconflo-issues#66
+
+   **Scope.** Features 6 and 7 of ``PR_154``, which check 2 rests on. An
+   instance and a binding of a workflow document may carry a ``label``, a
+   text the engine reads, keeps and prints but runs by nothing
+   (``DEC_LABEL_ON_INSTANCES_AND_BINDINGS``); the writer writes it. ``agconflo
+   check --structure`` prints, where nothing would refuse a run, the
+   structure the engine would run as JSON: every instance with its node
+   type, its kind and its label, every binding with its source and label,
+   every router's branches, and every invoked workflow nested under the
+   instance invoking it (``DEC_STRUCTURE_PRINTED_BY_CHECK``). Out of scope:
+   refusing a key a workflow document holds and the engine does not read,
+   which Felix-Ruh/agconflo-issues#65 asked; a workflow document passes
+   over such keys on purpose, for the writer keeps them for whoever wrote
+   them (``DEC_UNKNOWN_KEYS_REFUSED``, ``CREQ_WRITER_KEEPS_UNREAD``), so the
+   work is designed around it (``RULE_COLLISION_ON_ITS_OWN_TERMS``): a
+   misspelt label is found by check 2 as an element without one. Out of
+   scope as well: sections, which ``PR_154``'s feature 5 adds and the
+   structure will print then.
+
+   **Requirements.** Added: a goal of labelling a workflow's elements and
+   one of showing the structure a run would follow; the features beneath;
+   the topology reader reading a label, the topology writer writing it, and
+   the command line printing the structure. None changes.
+
+   **Build order.**
+
+   1. ``agconflo-core``: ``label`` on an instance and on a binding, read
+      from an instance's table and from a binding's table, which may then
+      hold ``from`` and ``label`` alone; written by the writer and removed
+      where the definition holds none. Verified by the reader's and the
+      writer's tests, a round trip keeping every label.
+   2. ``agconflo-cli`` and ``agconflo-runner``: ``check --structure``
+      printing the JSON from the projects ``read_projects`` resolves, the
+      usage and the requirements with it. Verified by the command line's
+      tests on a workflow invoking one holding a loop and a person's
+      router.
+
+   **Pitfalls.**
+
+   1. A binding written as a plain name cannot hold a key: labelling it
+      needs its table form, ``{ from = "x", label = "..." }``, which today
+      means a router's input and needs ``input``; the reader must read
+      ``from`` with ``label`` alone as the plain binding it labels.
+   2. The writer dropping a key it was not told of, as it once dropped
+      ``either``: a round trip of a document holding every kind of labelled
+      binding, and a rewrite changing one binding beside a labelled one.
+   3. A structure printed for a workflow ``check`` refuses: nothing is
+      printed on standard output then, and the refusal is reported as
+      ``check`` reports it.
+   4. An invoked workflow named by a path a reader cannot follow: each is
+      printed with its manifest as the file relative to the top manifest's
+      folder, as a failure names it (``PR_144``).
+   5. A model step told from code by its document: the engine cannot, both
+      are scripts, so the kind printed is what the documents declare
+      (script, router, person, person's router, tool, invoked workflow), and
+      check 3 tells a model's step by its script.
+
+   **Tests.** Positive: a label on an instance, on a binding by name of its
+   source, on a router's input, on a back edge, on a binding taking parts,
+   and on ``either``, each read and kept through a round trip; the
+   structure of a workflow invoking one holding a loop and a person's
+   router, printed as JSON with every label, branch and nested invocation.
+   Error paths, at length: a label that is not a text refused at its key; a
+   binding table holding ``label`` alone, with no source, refused; the
+   writer asked to remove a label removing that key alone, the comment
+   beside it kept; ``--structure`` on a workflow ``check`` refuses prints
+   nothing on standard output and exits as ``check`` does; a document
+   holding a key the engine does not read is still passed over and kept by
+   the writer, as before.
+
+   **Most likely wrong:** the JSON's shape, until check 2 reads it; a
+   field it needs may be missing. **Cannot be verified here:** a label on
+   an element of a workflow some editor wrote. **Most likely to grow:** the
+   kinds printed, once sections and endings exist.

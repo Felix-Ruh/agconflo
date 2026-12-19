@@ -8,7 +8,7 @@ told which documents make up a workflow and which models its roles are played
 by, how it keeps a run's record, and what it tells the person when the run
 stops.
 
-Five rest on measurements recorded in ``evidence/runner``. The other nine
+Five rest on measurements recorded in ``evidence/runner``. The other twelve
 are judgements between the alternatives each names. One closes a question ``DEC_SCRIPTS_FROM_CALLER`` left
 open on purpose: how a caller that reads files links a node type to its
 script.
@@ -339,3 +339,27 @@ arguments other than text are given.
    threads.
 
    The command line polls them on a current-thread runtime.
+
+.. dec:: The structure a run would follow is printed by check, as JSON
+   :id: DEC_STRUCTURE_PRINTED_BY_CHECK
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_155
+   :statement: Agconflo's command line shall print the structure a run of a manifest would follow, with every workflow it invokes, as JSON when check is given --structure and nothing would refuse the run.
+
+   ``check`` already reads the manifest and every workflow it invokes as a
+   run would, and refuses what a run would refuse; printing what it read
+   keeps one reading for both. The JSON holds each instance's name, node
+   type, kind and label, each binding's parameter, source and label, each
+   router's branches, and under each instance invoking a workflow that
+   workflow's structure, its manifest named by its file relative to the top
+   manifest's folder, as a failure names it.
+
+   The alternatives lose:
+
+   - **A command of its own.** It would read the documents as ``check``
+     does, or differ from it.
+   - **A library the check links.** The check would depend on the engine's
+     own types, and only a program written in Rust could use it.
+   - **The structure printed where check refuses.** A check comparing it
+     with a requirement would compare a workflow no run would follow.
