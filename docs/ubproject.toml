@@ -154,6 +154,30 @@ directive = "pull_request"
 title = "Pull Request"
 prefix = "PR_"
 
+[[needs.types]]
+# One block of a workflow's planning board (DEC_BOARD_ELEMENTS_AS_NEEDS).
+directive = "step"
+title = "Step"
+prefix = "STEP_"
+
+[[needs.types]]
+# One section of a workflow's planning board: a phase, a loop or a group (DEC_BOARD_ELEMENTS_AS_NEEDS).
+directive = "part"
+title = "Part"
+prefix = "PART_"
+
+[[needs.types]]
+# One arrow of a workflow's planning board (DEC_BOARD_ELEMENTS_AS_NEEDS).
+directive = "flow"
+title = "Flow"
+prefix = "FLOW_"
+
+[[needs.types]]
+# One text of a workflow's planning board beside its blocks (DEC_BOARD_ELEMENTS_AS_NEEDS).
+directive = "mark"
+title = "Mark"
+prefix = "MARK_"
+
 # -----------------------------------------------------------------------------
 # Links, none dangling when written (DEC_NO_LINK_DANGLES); which types each joins is a schema rule.
 # -----------------------------------------------------------------------------
@@ -263,6 +287,22 @@ description = "A requirement saying what the engine does with what this usage sh
 outgoing = "decided in"
 incoming = "decided"
 description = "The pull request this decision was made in."
+
+# DEC_BOARD_ELEMENTS_AS_NEEDS
+[needs.links.within]
+outgoing = "within"
+incoming = "holds"
+description = "The section of the planning board this element lies in."
+
+[needs.links.leaves]
+outgoing = "leaves"
+incoming = "left by"
+description = "The block or section of the planning board this arrow starts from."
+
+[needs.links.enters]
+outgoing = "enters"
+incoming = "entered by"
+description = "The block or section of the planning board this arrow ends at."
 
 # -----------------------------------------------------------------------------
 # Fields; an enum or a pattern refuses as a gate does (RULE_ENUM_IS_A_RULE, EVD_UBC_ENUM_MESSAGE_TRUNCATES).
@@ -414,6 +454,36 @@ schema = { type = "string", enum = ["manifest", "models", "grants", "workflow", 
 description = "The issues this pull request works on, as Felix-Ruh/agconflo-issues#N, separated by a comma and a blank."
 nullable = true
 schema = { type = "string", pattern = "^Felix-Ruh/agconflo-issues#[0-9]+(, Felix-Ruh/agconflo-issues#[0-9]+)*$" }
+
+[needs.fields.board]
+# DEC_BOARD_ELEMENTS_AS_NEEDS
+description = "The id of this element on its workflow's planning board."
+nullable = true
+schema = { type = "string", pattern = "^e[0-9]+$" }
+
+[needs.fields.step_kind]
+# What a block's shape and colour say on the board's legend (DEC_BOARD_ELEMENTS_AS_NEEDS).
+description = "Who answers this step: the model, code, a tool, GitHub or a person; a fork or an ask routes."
+nullable = true
+schema = { type = "string", enum = ["model", "code", "tool", "github", "person", "model_fork", "code_fork", "ask"] }
+
+[needs.fields.part_kind]
+# DEC_BOARD_ELEMENTS_AS_NEEDS; a suggested loop is one of the splits the agent proposed, drawn blue.
+description = "Whether this section is a phase, a loop over a list, a loop the agent suggested, or a group."
+nullable = true
+schema = { type = "string", enum = ["phase", "for_each", "suggested_for_each", "group"] }
+
+[needs.fields.flow_kind]
+# What an arrow's label, dash and colour say on the board's legend (DEC_BOARD_ELEMENTS_AS_NEEDS).
+description = "Whether this arrow hands something on, only orders, hands on from further back, or is taken only in a run that asks."
+nullable = true
+schema = { type = "string", enum = ["hands_on", "orders", "from_back", "asks"] }
+
+[needs.fields.carries]
+# DEC_BOARD_ELEMENTS_AS_NEEDS
+description = "The label of this arrow on the board: what it hands on."
+nullable = true
+schema = { type = "string" }
 
 # -----------------------------------------------------------------------------
 # Test results, imported and committed (DEC_RUNS_COMMITTED, EVD_EXTERNAL_MISSING_WARNS).
