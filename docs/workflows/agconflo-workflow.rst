@@ -143,3 +143,113 @@ it, and the maintainer's rulings on it.
    network, so the workflow's containers cannot reach it; the maintainer
    chose an instance of Agconflo's own on 2026-12-19 over opening dsh's.
    How the research tool reaches it is settled by experiment.
+
+.. dec:: A phase or a group of the board is a section of one workflow document
+   :id: DEC_BOARD_PHASE_IS_A_SECTION
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_154
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall build each phase and group of its board as a named section of the workflow document holding its steps.
+
+   Seven of the board's arrows run from a step of one phase to a step of
+   another, and eight from phase to phase; a section of one document, which
+   the engine reads but does not run by, keeps each of them one binding.
+
+   The alternatives lose:
+
+   - **A workflow invoked for each phase.** An invoked workflow takes its
+     inputs as parameters and gives one output, so the seven arrows between
+     phases' steps would each become a parameter, a binding to it and the
+     output the step before feeds: three elements where the board draws one.
+   - **A document of its own for each phase.** A workflow is one document
+     today, and a group within a phase, as the tests' four kinds within the
+     build, would still need a section.
+
+.. dec:: An arrow carrying several things is one binding for each
+   :id: DEC_BOARD_ARROW_IS_ITS_BINDINGS
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_154
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall build an arrow of its board as one binding for each thing its label names between the arrow's two ends, each binding labelled with the arrow.
+
+   A label names what an arrow hands on, its things split by commas and
+   after the route it is taken on, as "test wrong: why" or "the edit, the
+   verdict, the whole history". An arrow leaving a router hands on the
+   router's inputs, and a binding reads one input of a router
+   (``USE_ROUTED_INPUT``), so "the edit, the verdict, the whole history" is
+   three bindings; an arrow that only orders is one. Check 2 counts them.
+
+   The alternatives lose:
+
+   - **One composition made by the step before.** A router makes no
+     output, and an arrow from phase to phase hands on what several steps
+     made, so neither could compose them.
+   - **One binding for an arrow, whatever it carries.** A step is given
+     what it reads by name; a binding carrying three things would make the
+     step take them apart again, which the board does not draw.
+
+.. dec:: An arrow from phase to phase is the bindings between their steps carrying what it names
+   :id: DEC_BOARD_PHASE_ARROW_IS_ITS_BINDINGS
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_154
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall build an arrow of its board from one phase to another as the bindings from the earlier phase's steps to the later phase's steps carrying what the arrow names, each labelled with the arrow.
+
+   The board draws what a phase hands on to a later one as one dashed arrow
+   down its right side ("the issue, facts, what repro showed"), not one
+   arrow for each step reading it, so check 2 holds each binding between
+   the two phases to name one of those things and each of them to be
+   carried at least once.
+
+   The alternatives lose:
+
+   - **An arrow for each step reading it, drawn on the board.** The
+     maintainer asked for the board to be "mainly the graph and clear
+     things"; the long dashed arrows were drawn to keep it so.
+
+.. dec:: The board's endings are the workflow's, given their status by its launcher
+   :id: DEC_BOARD_ENDINGS_GIVEN_STATUS_BY_THE_LAUNCHER
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_154
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall end each run at a named ending of its own, its launcher exiting with the status the board writes beside that ending.
+
+   "ends 3" means today's behaviour was not shown, while ``agconflo``
+   exits 3 where a step awaits a person (``DEC_EXIT_STATUS_PER_ENDING``),
+   which a run of this workflow also does; the two would be one status.
+   The engine ends the run at the named ending and says which; the
+   launcher, which also makes the run's clone and grants, gives the status.
+
+   The alternatives lose:
+
+   - **The workflow's statuses given by the engine.** They would collide
+     with Agconflo's own, as 3 does.
+   - **A step failing on purpose for each ending.** A failure is not an
+     ending; the run would read as broken where it decided as designed.
+
+.. dec:: The arrows of the board that only order stay arrows
+   :id: DEC_BOARD_ORDERING_ARROWS_STAY
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_154
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall build each arrow of its board that hands on nothing as a binding that orders its two steps and hands on nothing.
+
+   Eight arrows of the board carry no label, as the maintainer chose on
+   2026-12-18 for the ones that only order ("just leave it empty for the
+   order only ones"). The board is the requirement
+   (``DEC_PLANNING_BOARD_IS_THE_REQUIREMENT``), so they stay, and the engine
+   gains a binding that orders alone.
+
+   The alternatives lose:
+
+   - **Dropping them.** It changes the board, which is the maintainer's to
+     do, and the two steps could then run in either order, as the baseline
+     before the reproduction.
+   - **A binding whose context the later step ignores.** A step would read
+     a context only to be ordered, which its script must then not use: an
+     order hidden in data, as #4's first plan warned.

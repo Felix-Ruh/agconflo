@@ -1544,7 +1544,7 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
 
 .. pull_request:: Replace the issue and record-goals workflows with one workflow built as the board draws it
    :id: PR_151
-   :issues: Felix-Ruh/agconflo-issues#2, Felix-Ruh/agconflo-issues#4, Felix-Ruh/agconflo-issues#35, Felix-Ruh/agconflo-issues#36, Felix-Ruh/agconflo-issues#37, Felix-Ruh/agconflo-issues#38, Felix-Ruh/agconflo-issues#59
+   :issues: Felix-Ruh/agconflo-issues#2, Felix-Ruh/agconflo-issues#4, Felix-Ruh/agconflo-issues#35, Felix-Ruh/agconflo-issues#36, Felix-Ruh/agconflo-issues#37, Felix-Ruh/agconflo-issues#38, Felix-Ruh/agconflo-issues#59, Felix-Ruh/agconflo-issues#60, Felix-Ruh/agconflo-issues#61, Felix-Ruh/agconflo-issues#62, Felix-Ruh/agconflo-issues#63, Felix-Ruh/agconflo-issues#64, Felix-Ruh/agconflo-issues#65, Felix-Ruh/agconflo-issues#66
 
    **Scope.** One workflow, ``workflows/agconflo-workflow``, replaces the
    issue workflow's chained stages and the record-goals workflow, built one
@@ -1685,3 +1685,99 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    its lines, since a snapshot is not an export. Before the first commit
    of this work could be made, the hook's test run failed on a flaky test
    of ``PR_149``'s, fixed first in ``PR_152``.
+
+.. pull_request:: Map every construct of the board to one construct of the engine
+   :id: PR_154
+   :issues: Felix-Ruh/agconflo-issues#4, Felix-Ruh/agconflo-issues#60, Felix-Ruh/agconflo-issues#61, Felix-Ruh/agconflo-issues#62, Felix-Ruh/agconflo-issues#63, Felix-Ruh/agconflo-issues#64, Felix-Ruh/agconflo-issues#65, Felix-Ruh/agconflo-issues#66
+
+   **Scope.** Stage 2 of ``PR_151``: for every construct the planning board
+   draws, the one construct of the workflow's documents it is built as, so
+   that check 2 can hold the built workflow to the board element by
+   element; and for each the engine lacks, a feature filed in terms that
+   hold for any workflow (``RULE_ENGINE_LIMIT_IS_A_FINDING``), then planned
+   and built in a pull request of its own into the integration branch, as
+   ``DEC_PLANNING_BOARD_IS_THE_REQUIREMENT`` asks. This pull request holds
+   the mapping and its decisions; the features' plans are their own.
+
+   **What the board draws, counted on its needs.** 92 steps: model steps,
+   code, tool steps, GitHub steps and persons, 8 model forks, 5 code forks,
+   7 asks. 28 parts: 7 phases, 2 groups, 19 loops, 6 of them with an arrow
+   back that adds items. 132 flows: 68 between steps of one part, 15
+   entering a loop, 20 leaving a section from a step inside it, 7 between
+   phases, 8 from phase to phase, 8 that only order; several carry more
+   than one thing ("the edit, its diff, the history so far"). 20 marks:
+   endings ("ends 4", "then: the run fails"), routes ("no: next", "yes:
+   kept for filing") and four notes.
+
+   **The mapping, as far as the engine reaches today.** A model step, code,
+   a tool step, a GitHub step, a person: one instance each. A model fork: a
+   router whose script asks the model and routes by its answer, one
+   instance (measured on 2026-12-19, ``USE_SCRIPT_COMPLETE``). A code fork:
+   a router. A loop: an instance taking its list part by part
+   (``USE_EACH``), the loop's contents the workflow it invokes once for each
+   part where they are more than one step; parts run one after another
+   (``DEC_EACH_PART_ON_A_PASS``), and Felix-Ruh/agconflo-issues#11 keeps in
+   order the parts writing a shared folder, so the implementation loop
+   needs nothing more. An arrow into a loop: a binding of the loop's
+   instance, its parameter named for the step it enters
+   (``USE_MANIFEST_WORKFLOWS``). An arrow between steps of one document: a
+   binding.
+
+   **What the engine lacks, each filed and to be built:** 1 as
+   Felix-Ruh/agconflo-issues#60, 2 as #61, 3 as #62, 4 as #63, 5 as #64, 6
+   as #65 and 7 as #66.
+
+   1. An ask's default: a person's router takes a declared route where the
+      run does not answer from standard input, rather than holding it.
+   2. A loop whose parts add parts: one round for the parts each round's
+      results name, ending on a round that adds none, within a cap.
+   3. Endings of a workflow: an invoked workflow ends at one of several
+      named endings, and the instance invoking it routes on which; the top
+      workflow's ending is the run's result. An arrow leaving a loop from a
+      step inside it, and the board's endings, need it.
+   4. A binding that only orders: the instance after it runs once the
+      instance before has, taking nothing from it.
+   5. Sections of a workflow document: its instances grouped in named
+      sections, nested, which the engine reads, checks and prints but does
+      not run by, so that a phase or a group of the board is one.
+   6. Labels: each instance, binding and section naming the need of the
+      board it builds, read and printed by the engine; with it, a key a
+      workflow document holds and the engine does not read is refused, as
+      ``DEC_UNKNOWN_KEYS_REFUSED`` refuses one in a manifest (an unknown key
+      on an instance was accepted without a word on 2026-12-19).
+   7. The structure printed: ``agconflo`` printing the instances, bindings,
+      routes, sections and labels of a workflow and every workflow it
+      invokes, for check 2.
+
+   **Decisions to settle here**, each with alternatives and a probe where a
+   measurement can settle it: where a phase is (a section, a document of
+   its own, a workflow invoked); how an arrow carrying several things is
+   built (one composition, or one binding for each); how an arrow from
+   phase to phase is built (the bindings between the two phases' steps
+   that carry what its label names); how the board's endings reach the
+   caller's exit status (the engine's ending printed, and the launcher
+   giving the status, since Agconflo's own 3 means a step awaits a person,
+   ``DEC_EXIT_STATUS_PER_ENDING``); whether the arrows that only order
+   stay, which changes the board.
+
+   **Build order.** The mapping's decisions recorded and the seven
+   features filed. Then each feature in a pull request of its own, its plan
+   in its need, in the order the workflow's phases need them: labels and
+   the structure printed first, as check 2 rests on them; then sections,
+   endings, the ask's default, the growing loop and the binding that only
+   orders.
+
+   **Pitfalls.**
+
+   1. A feature shaped for this workflow alone: each is filed and built for
+      any workflow (``RULE_ENGINE_KNOWS_NO_WORKFLOW``).
+   2. A mapping with exceptions: every construct maps one way, or check 2
+      cannot hold it.
+   3. An arrow counted twice: an arrow into a loop is one binding of the
+      loop's instance, not also one inside it.
+
+   **Most likely wrong:** the count of features; a probe may show one of
+   them unnecessary, as for the ordered loop and the model fork.
+   **Cannot be verified here:** how the features read together in a
+   workflow of 92 steps, until stage 4 builds it. **Most likely to grow:**
+   endings, which reach the record, a resume and the command line.
