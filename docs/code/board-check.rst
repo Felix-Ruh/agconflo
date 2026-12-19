@@ -21,7 +21,8 @@ does there.
    other element is one need naming it in ``board``: a block a ``step``,
    whose ``step_kind`` its shape and colour give as the legend draws them; a
    section a ``part``, ``suggested_for_each`` where blue, ``phase`` where no
-   section holds it, ``for_each`` where its title begins "For each", else
+   section holds it, ``for_each`` where its title begins "For each" or
+   "Each", else
    ``group``; an arrow a ``flow``, ``asks`` where coloured as the legend's
    asking arrow, ``from_back`` where dashed, ``orders`` where unlabelled,
    else ``hands_on``, ``carries`` its label, ``leaves`` and ``enters`` its

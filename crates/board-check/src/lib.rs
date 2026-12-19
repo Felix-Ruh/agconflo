@@ -344,7 +344,10 @@ fn expected(
                 "suggested_for_each"
             } else if section.is_none() {
                 "phase"
-            } else if element.field("text").starts_with("For each") {
+            } else if ["For each ", "Each "]
+                .iter()
+                .any(|loop_title| element.field("text").starts_with(loop_title))
+            {
                 "for_each"
             } else {
                 "group"
@@ -825,6 +828,69 @@ mod tests {
         let said = compare(&board, &needs()).expect("it reads");
         one(&said, "e13: lies across the edge of the section e11");
         one(&said, "e13 STEP_WHAT: within");
+    }
+
+    #[test]
+    fn a_section_titled_for_each_or_each_is_a_loop_and_any_other_a_group() {
+        let board = normalize(
+            r##"{"id":"e1","data":{"type":"container","text":"3 · Build","x":0,"y":0,"w":900,"h":900}}
+{"id":"e2","data":{"type":"container","text":"Each failed test (new)","x":10,"y":10,"w":200,"h":200}}
+{"id":"e3","data":{"type":"container","text":"Tests: four kinds","x":300,"y":10,"w":200,"h":200}}
+{"id":"e4","data":{"type":"container","text":"For each case","x":600,"y":10,"w":200,"h":200}}"##,
+        )
+        .expect("it normalizes");
+        let part = |id: &str, board: &str, title: &str, text: &str, kind: &str, within: Value| {
+            need(
+                id,
+                "part",
+                board,
+                json!({"title": title, "content": text, "part_kind": kind, "within": within}),
+            )
+        };
+        let needs = |failed: &str| {
+            json!([
+                part(
+                    "PART_BUILD",
+                    "e1",
+                    "3 · Build",
+                    "3 · Build",
+                    "phase",
+                    json!([])
+                ),
+                part(
+                    "PART_FAILED",
+                    "e2",
+                    "Each failed test",
+                    "Each failed test (new)",
+                    failed,
+                    json!(["e1"])
+                ),
+                part(
+                    "PART_TESTS",
+                    "e3",
+                    "Tests: four kinds",
+                    "Tests: four kinds",
+                    "group",
+                    json!(["e1"])
+                ),
+                part(
+                    "PART_CASE",
+                    "e4",
+                    "For each case",
+                    "For each case",
+                    "for_each",
+                    json!(["e1"])
+                ),
+            ])
+        };
+        assert_eq!(
+            compare(&board, &needs("for_each")).expect("it reads"),
+            Vec::<String>::new()
+        );
+        one(
+            &compare(&board, &needs("group")).expect("it reads"),
+            "e2 PART_FAILED: part_kind",
+        );
     }
 
     #[test]

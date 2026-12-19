@@ -111,7 +111,7 @@ text beside them a mark, each arrow a flow, every one naming its element in
 .. part:: Each failed test
    :id: PART_TESTS_EACH_FAILED_TEST
    :board: e244
-   :part_kind: group
+   :part_kind: for_each
    :within: PART_TESTS
 
    Each failed test (new)
