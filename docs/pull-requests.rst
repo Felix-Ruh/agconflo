@@ -1541,3 +1541,147 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    and the guard clearing nothing, each fail it. Two tests made to fail, by
    a run not let go, left nothing, where the same failure left a container
    and a volume for each of them before.
+
+.. pull_request:: Replace the issue and record-goals workflows with one workflow built as the board draws it
+   :id: PR_151
+   :issues: Felix-Ruh/agconflo-issues#2, Felix-Ruh/agconflo-issues#4, Felix-Ruh/agconflo-issues#35, Felix-Ruh/agconflo-issues#36, Felix-Ruh/agconflo-issues#37, Felix-Ruh/agconflo-issues#38, Felix-Ruh/agconflo-issues#59
+
+   **Scope.** One workflow, ``workflows/agconflo-workflow``, replaces the
+   issue workflow's chained stages and the record-goals workflow, built one
+   to one as the planning board drawn with the maintainer
+   (https://claude.ai/artifact/L4GNe7sCvkFbupgfmLiqQf) draws it. The board
+   is the requirement, in the maintainer's words of 2026-12-19: "that board
+   is now the requirement. And the engine is built for the requirements. So
+   may question was how to make sure that it *doesn't* differ, and to
+   validate/test that it doesn't". Where the engine cannot express what the
+   board draws, the engine gains the feature; the board is not changed to
+   fit the engine. The maintainer's rulings are on
+   Felix-Ruh/agconflo-issues#4, entries 1 to 30.
+
+   **How the work is merged.** Every pull request of the work targets this
+   one's branch, ``step/agconflo-workflow/integration``, and is merged there
+   once checked; this pull request is merged into ``main`` only with the
+   maintainer's ok: "don't merge the PR for this whole workflow, unless I
+   give the ok, even if it's finished", and "work on this whole
+   implementation on a seperate branch, so you can do prs to that and merge
+   those automatically, just not into main". Decisions made on the way stay
+   proposed until the maintainer accepts them together before that merge,
+   which ``RULE_NO_PROPOSED_DECISION_MERGED`` then holds.
+
+   **How the build is shown to be the board.** Four checks, each tested by
+   making every kind of drift it is to catch:
+
+   1. The board against the graph: each node and each arrow of the board,
+      and each text beside them, maps to exactly one need, and each such
+      need to one element of the board. The maintainer: "be sure to have a
+      script in the end, which for each arrow in the graph and for each
+      node, proves there is a 1:1 mapping and everything really got into
+      the requirements."
+   2. The graph against the structure the engine would run, both ways.
+   3. Each model step's question, the rules of its activity, and each
+      limit against the decision naming its value.
+   4. Model-free runs on a stub model take every arrow and reach every
+      ending.
+
+   **Stages**, each a pull request into this branch: the board as
+   requirements and check 1 (``PR_153``); the engine features the board
+   needs; checks 2 and 3; the workflow, phase by phase; check 4; live runs
+   on the local model, the two fixtures and then
+   Felix-Ruh/agconflo-issues#41; the old workflows removed.
+
+.. pull_request:: Wait for the step's own container before signalling during a step
+   :id: PR_152
+   :issues: Felix-Ruh/agconflo-issues#59
+
+   **Scope.** Felix-Ruh/agconflo-issues#59, which blocked commits on this
+   work's branches: ``TEST_COMMAND_SIGNAL_DURING_A_STEP_ENDS_AT_ONCE``
+   waited for any container labelled with its record, and the short-lived
+   container filling a folder's copy bears that label too, so under load
+   the signal could end ``agconflo`` before the step's own container was
+   made, and the container made afterwards was left running. The test now
+   waits for a running container labelled ``agconflo.container`` as well.
+   No requirement or decision changes.
+
+   **Tests.** The test binary run 12 at once: with the old wait 1 of 36
+   runs failed, leaving the step's container and its copy volume; with the
+   new one 0 of 108, and nothing labelled was left after either.
+
+.. pull_request:: Record the planning board as requirements, checked one to one
+   :id: PR_153
+   :issues: Felix-Ruh/agconflo-issues#4
+
+   **Scope.** Stage 1 of ``PR_151``. Every element of the planning board
+   but its legend and headings becomes one need of the graph: its blocks,
+   its sections, its arrows and the texts beside them. A normalized
+   snapshot of the board is kept in the repository, and a tool of the
+   workspace proves the snapshot and those needs map one to one, both
+   ways, in the commit hook and CI; run on a fresh export of the board from
+   a chat, it proves the board itself. The board is recorded as it stands
+   (``DEC_BOARD_RECORDED_AS_IT_STANDS``): what the engine needs to read it
+   is the next stage's. Also here, the maintainer's rulings of
+   Felix-Ruh/agconflo-issues#4 that the board does not draw, as accepted
+   decisions quoting them.
+
+   **Requirements.** None of the engine's changes. The metamodel gains four
+   need types, three links and four fields.
+
+   **Build order.**
+
+   1. The metamodel: the types ``step``, ``part``, ``flow`` and ``mark``;
+      the links ``within``, ``leaves`` and ``enters``; the fields
+      ``step_kind``, ``part_kind``, ``flow_kind`` and ``board``; their
+      schema rules, each with a fixture failing without it. Verified by
+      ``docs-selftest/`` and ``ubc config``.
+   2. The tool ``board-check``: ``normalize`` turns the board's export into
+      the snapshot, ``compare`` sets the snapshot against the needs and
+      names every element without its need, need without its element, and
+      difference of kind, text, section, end or label. Wired into the hook
+      and CI by ``scripts/board-check.sh``. Verified by its tests.
+   3. The snapshot ``docs/board.json`` and the needs, generated once from
+      the export of the board, in ``docs/workflows/agconflo-workflow.rst``
+      with ``WORKFLOW_AGCONFLO``. Verified by ``compare`` finding nothing,
+      on the snapshot and on a fresh export.
+
+   **Pitfalls.**
+
+   1. The legend's samples counted as steps: everything inside the
+      legend's section, and the headings above the graph, are left out by
+      rule, and a test holds it.
+   2. A section found by geometry: an element belongs to the smallest
+      section enclosing it; one straddling two edges belongs to none of
+      them and is named as such.
+   3. Markup in a block's text: ``**`` and the marker " (new)" are dropped
+      from a title, and the rest of the text kept whole.
+   4. The board changed by the maintainer between an export and a commit:
+      ``compare`` run on a fresh export at the end of every stage, not only
+      on the snapshot.
+   5. A need's id repeated where two blocks share a title, as the four
+      "Write the test" do: qualified by their section.
+
+   **Tests.** Positive: the real snapshot and needs compare clean; a
+   normalized export normalized again is unchanged. Error paths, each a
+   drift the check exists to catch, made on a copy and expected refused,
+   naming both sides: an element without a need; a need without an
+   element; two needs for one element; a block's kind or colour changed; a
+   title or text changed; an element moved into another section; an
+   arrow's end moved; a label changed; an arrow made dashed or pink; a
+   text beside a block changed; a legend sample given a need; an export
+   missing a field ``normalize`` needs.
+
+   **Most likely wrong:** which element a text beside a block belongs to,
+   taken from geometry. **Cannot be verified here:** how the board renders
+   what the snapshot holds. **Most likely to grow:** the schema rules'
+   fixtures.
+
+   **Changed from the plan.** Two arrows of the board end at a text
+   ("ends 0: committed", "then: the run fails"), so an arrow may start or
+   end at a mark as well as a step or a part, and the two rules holding its
+   ends are named for an element of the board. Before the snapshot was
+   taken, the board gained the maintainer's rulings it did not draw yet: a
+   seventh hypothesis branch, Cost; the rules and decisions of the change
+   in place of the rules linked to the changed files; the gut check on the
+   one model. The test that a normalized export normalized again is
+   unchanged became one that an export normalizes the same in any order of
+   its lines, since a snapshot is not an export. Before the first commit
+   of this work could be made, the hook's test run failed on a flaky test
+   of ``PR_149``'s, fixed first in ``PR_152``.

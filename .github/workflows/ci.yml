@@ -230,6 +230,12 @@ jobs:
         id: gates
         run: sh scripts/cypher-gates.sh
 
+      # The planning board's snapshot and the needs recording it map one to
+      # one (DEC_BOARD_SNAPSHOT_KEPT); licence-gated like the gates' queries.
+      - name: Board check
+        id: board
+        run: sh scripts/board-check.sh
+
       # The review reports: proved on their fixtures like the gates, then their
       # rows in docs/ printed for whoever reviews the change. Rows never fail
       # this step; a report query that no longer fires on its fixture, or that
@@ -304,6 +310,7 @@ jobs:
           failure() && (steps.check.outcome == 'failure'
           || steps.format.outcome == 'failure'
           || steps.gates.outcome == 'failure'
+          || steps.board.outcome == 'failure'
           || steps.reports.outcome == 'failure'
           || steps.licence.outcome == 'failure'
           || steps.trace.outcome == 'failure')

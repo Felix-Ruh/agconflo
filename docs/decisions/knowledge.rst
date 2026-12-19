@@ -345,3 +345,96 @@ to answer, and an existing one was taken only where it answered as well
      superseded changes it without deciding it again.
    - **No link for the decisions of before.** No rule could then require
      the link, and a query by pull request would miss most of the graph.
+
+.. dec:: Each element of a workflow's planning board is a need of its own
+   :id: DEC_BOARD_ELEMENTS_AS_NEEDS
+   :dec_status: proposed
+   :decided_on: 2026-12-19
+   :decided_in: PR_153
+   :statement: Agconflo's requirements metamodel shall hold each block, section, arrow and text of a workflow's planning board as a need of its own, naming its element on the board.
+
+   The planning board of the one workflow is its requirement
+   (``DEC_PLANNING_BOARD_IS_THE_REQUIREMENT``), and the maintainer asked for
+   a script that "for each arrow in the graph and for each node, proves
+   there is a 1:1 mapping and everything really got into the
+   requirements". So each element is one need, found by the element's id
+   in its ``board`` field: a block is a ``step``, its kind in
+   ``step_kind``; a section a ``part``, its kind in ``part_kind``; an arrow
+   a ``flow``, its kind in ``flow_kind``, the block, section or text it
+   starts and ends at by ``leaves`` and ``enters``, since two arrows of the
+   board end at a text; a text beside them a ``mark``. Each names the
+   section holding it by ``within``.
+
+   The alternatives lose:
+
+   - **An arrow as a link between two steps.** A link carries no label, and
+     an arrow's label is what it hands on; nor could a check name an arrow
+     that has no counterpart.
+   - **The board's export kept as a file alone.** The requirement would
+     stand outside the graph, which no query reaches
+     (``DEC_WORKFLOW_KNOWLEDGE_IN_THE_GRAPH``).
+   - **An existing type.** A ``usage`` shows how a document is written, a
+     ``workflow`` a whole workflow; neither is one step of it.
+
+.. dec:: A normalized snapshot of a planning board is kept beside its needs
+   :id: DEC_BOARD_SNAPSHOT_KEPT
+   :dec_status: proposed
+   :decided_on: 2026-12-19
+   :decided_in: PR_153
+   :statement: Agconflo's requirements project shall keep a normalized snapshot of each workflow's planning board beside its needs, checked against them at every commit.
+
+   The board lives in an artifact a chat reaches and the commit hook and CI
+   do not. The snapshot holds what the check compares - each element's id,
+   kind, colour, text, place and size, and an arrow's ends, label and dash
+   - and none of the artifact's notices. A chat agent exports the board,
+   normalizes it and commits the snapshot after every change of the board,
+   and runs the check on the fresh export at the end of every stage, so a
+   change the maintainer made between two commits is found.
+
+   The alternatives lose:
+
+   - **The check run from a chat alone.** Nothing would hold the needs to
+     the board between two such runs, and a commit could drift from it
+     unseen.
+   - **No snapshot, the needs alone.** Nothing would show what the board
+     drew when a need was written.
+
+.. dec:: A planning board is checked against its needs by a tool of the workspace
+   :id: DEC_BOARD_CHECKED_BY_A_WORKSPACE_TOOL
+   :dec_status: proposed
+   :decided_on: 2026-12-19
+   :decided_in: PR_153
+   :statement: Agconflo shall check a planning board's snapshot against its needs with a tool of its own workspace.
+
+   ``board-check``, beside ``junit-to-needs`` and ``workflow-edit``: it
+   normalizes an export into the snapshot, and compares a snapshot with
+   the needs ``ubc query cypher --format json`` gives, both ways, naming
+   every difference.
+
+   The alternatives lose:
+
+   - **A shell script with jq.** Which section an element lies in is
+     geometry, and a difference is worth naming with both sides; both are
+     long in jq and short in Rust, where they are tested like the rest.
+   - **Python.** None is in the repository (``DEC_NO_PYTHON_IN_THE_REPOSITORY``).
+   - **ubc's schema rules alone.** They read needs, never the board.
+
+.. dec:: A planning board is recorded as it stands
+   :id: DEC_BOARD_RECORDED_AS_IT_STANDS
+   :dec_status: proposed
+   :decided_on: 2026-12-19
+   :decided_in: PR_153
+   :statement: Agconflo's requirements project shall record a planning board as it stands and leave what the engine needs to run it to features of the engine.
+
+   Where a block, an arrow or a text does not say enough for the engine to
+   run it, the engine gains what reads it as drawn; the board is not
+   redrawn for the engine, as the maintainer ruled
+   (``DEC_PLANNING_BOARD_IS_THE_REQUIREMENT``). What the board draws only as
+   a text beside a fork - "no: next", "stop: ends 3" - is recorded as the
+   text it is, a ``mark``, and read as the fork's route.
+
+   The alternatives lose:
+
+   - **The board completed for the engine first.** A router for every
+     snowball, a step for every item's result: the requirement would be
+     changed to fit the engine, the one thing ruled out.

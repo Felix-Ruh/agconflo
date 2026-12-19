@@ -1,0 +1,117 @@
+# exit: 1
+warning[needs.invalid_field_value]
+  --> (need)
+      fixtures/rule_board.rst:88:4
+  FLOW_RB_BAD_KIND:flow_kind: "jumps" is not one of "hands_on", "orders" or 2 other candidates (flow_kind/enum)
+warning[needs.invalid_field_value]
+  --> (need)
+      fixtures/rule_board.rst:77:4
+  PART_RB_BAD_KIND:part_kind: "chapter" is not one of "phase", "for_each" or 2 other candidates (part_kind/enum)
+warning[needs.invalid_field_value]
+  --> (need)
+      fixtures/rule_board.rst:56:4
+  STEP_RB_BAD_BOARD:board: "element-14" does not match "^e[0-9]+$" (board/pattern)
+warning[needs.invalid_field_value]
+  --> (need)
+      fixtures/rule_board.rst:67:4
+  STEP_RB_BAD_KIND:step_kind: "robot" is not one of "model", "code" or 6 other candidates (step_kind/enum)
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_board.rst:40:4
+  ARROW_RB_PREFIX:id: "ARROW_RB_PREFIX" does not match "^FLOW_" (flow-id-must-start-with-flow[86]/properties/id/pattern)
+    note: An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_board.rst:29:4
+  BLOCK_RB_PREFIX:id: "BLOCK_RB_PREFIX" does not match "^STEP_" (step-id-must-start-with-step[84]/properties/id/pattern)
+    note: An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_board.rst:149:4
+  FLOW_RB_ENTERS_TWO:enters: ["STEP_RB","STEP_RB_TWO"] has more than 1 item (flow-enters-one-end[98]/properties/enters/maxItems)
+    note: An arrow has one end (DEC_BOARD_ELEMENTS_AS_NEEDS). Written as maxItems because minItems does NOT fire when the link is absent.
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_board.rst:142:4
+  FLOW_RB_LEAVES_TWO:leaves: ["STEP_RB","STEP_RB_TWO"] has more than 1 item (flow-leaves-one-end[97]/properties/leaves/maxItems)
+    note: An arrow has one start (DEC_BOARD_ELEMENTS_AS_NEEDS). Written as maxItems because minItems does NOT fire when the link is absent.
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_board.rst:82:4
+  FLOW_RB_NO_KIND:flow-must-say-its-kind: "flow_kind" is a required property (flow-must-say-its-kind[91]/required)
+    note: Whether an arrow hands on, orders, comes from further back or is taken only in a run that asks is what its label, dash and colour say (DEC_BOARD_ELEMENTS_AS_NEEDS).
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_board.rst:111:4
+  MARK_RB_IN_TWO_PARTS:within: ["PART_RB","PART_RB_NO_KIND"] has more than 1 item (board-element-lies-within-at-most-one-part[94]/properties/within/maxItems)
+    note: An element lies in the one smallest section enclosing it (DEC_BOARD_ELEMENTS_AS_NEEDS). Written as maxItems because minItems does NOT fire when the link is absent.
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_board.rst:73:4
+  PART_RB_NO_KIND:part-must-say-its-kind: "part_kind" is a required property (part-must-say-its-kind[90]/required)
+    note: Whether a section is a phase, a loop or a group is what the board says of it (DEC_BOARD_ELEMENTS_AS_NEEDS).
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_board.rst:35:4
+  SECTION_RB_PREFIX:id: "SECTION_RB_PREFIX" does not match "^PART_" (part-id-must-start-with-part[85]/properties/id/pattern)
+    note: An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_board.rst:51:4
+  STEP_RB_NO_BOARD:board-element-must-name-its-element: "board" is a required property (board-element-must-name-its-element[88]/required)
+    note: A need of the planning board is found on the board by its element's id, and the board's check maps the two by it (DEC_BOARD_ELEMENTS_AS_NEEDS).
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_board.rst:62:4
+  STEP_RB_NO_KIND:step-must-say-its-kind: "step_kind" is a required property (step-must-say-its-kind[89]/required)
+    note: Who answers a step is what its shape and colour say on the board (DEC_BOARD_ELEMENTS_AS_NEEDS).
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_board.rst:47:4
+  TEXT_RB_PREFIX:id: "TEXT_RB_PREFIX" does not match "^MARK_" (mark-id-must-start-with-mark[87]/properties/id/pattern)
+    note: An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_board.rst:135:4
+  FLOW_RB_ENTERS_A_PULL_REQUEST:enters/PR_1: "pull_request" is not one of "step", "part" or "mark" (flow-must-enter-an-element-of-the-board[96]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_board.rst:135:4
+  FLOW_RB_ENTERS_A_PULL_REQUEST:enters: Too few valid links of type 'enters' (0 < 1) / nok: PR_1 (flow-must-enter-an-element-of-the-board[96]/contains_too_few)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_board.rst:129:4
+  FLOW_RB_ENTERS_NOTHING:enters: Too few valid links of type 'enters' (0 < 1) (flow-must-enter-an-element-of-the-board[96]/contains_too_few)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_board.rst:122:4
+  FLOW_RB_LEAVES_A_PULL_REQUEST:leaves/PR_1: "pull_request" is not one of "step", "part" or "mark" (flow-must-leave-an-element-of-the-board[95]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_board.rst:122:4
+  FLOW_RB_LEAVES_A_PULL_REQUEST:leaves: Too few valid links of type 'leaves' (0 < 1) / nok: PR_1 (flow-must-leave-an-element-of-the-board[95]/contains_too_few)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_board.rst:116:4
+  FLOW_RB_LEAVES_NOTHING:leaves: Too few valid links of type 'leaves' (0 < 1) (flow-must-leave-an-element-of-the-board[95]/contains_too_few)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_board.rst:106:4
+  MARK_RB_IN_A_PULL_REQUEST:within/PR_1: "part" was expected (board-element-lies-within-parts-only[93]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_board.rst:100:4
+  STEP_RB_IN_A_PULL_REQUEST:within/PR_1: "part" was expected (step-must-lie-within-a-part[92]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_board.rst:100:4
+  STEP_RB_IN_A_PULL_REQUEST:within: Too few valid links of type 'within' (0 < 1) / nok: PR_1 (step-must-lie-within-a-part[92]/contains_too_few)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_board.rst:100:4
+  STEP_RB_IN_A_PULL_REQUEST:within/PR_1: "part" was expected (board-element-lies-within-parts-only[93]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_board.rst:95:4
+  STEP_RB_NOWHERE:within: Too few valid links of type 'within' (0 < 1) (step-must-lie-within-a-part[92]/contains_too_few)
+Found 22 error(s), 4 warning(s).

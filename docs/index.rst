@@ -90,6 +90,7 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    code/agconflo-cli
    code/junit-to-needs
    code/workflow-edit
+   code/board-check
    code/scripts
    decisions/context
    decisions/workflow
@@ -155,6 +156,8 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    process/learning
    workflows/issue
    workflows/record-goals
+   workflows/agconflo-workflow
+   workflows/agconflo-board
    usage/manifest
    usage/models
    usage/grants

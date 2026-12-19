@@ -23,7 +23,13 @@
     "type-flaw": { "properties": { "type": { "const": "flaw" } } },
     "type-stopgap": { "properties": { "type": { "const": "stopgap" } } },
     "type-usage": { "properties": { "type": { "const": "usage" } } },
-    "type-pull-request": { "properties": { "type": { "const": "pull_request" } } }
+    "type-pull-request": { "properties": { "type": { "const": "pull_request" } } },
+    "type-step": { "properties": { "type": { "const": "step" } } },
+    "type-part": { "properties": { "type": { "const": "part" } } },
+    "type-flow": { "properties": { "type": { "const": "flow" } } },
+    "type-mark": { "properties": { "type": { "const": "mark" } } },
+    "type-board-element": { "properties": { "type": { "enum": ["step", "part", "flow", "mark"] } } },
+    "type-board-end": { "properties": { "type": { "enum": ["step", "part", "mark"] } } }
   },
   "schemas": [
     {
@@ -1078,6 +1084,135 @@
           }
         }
       }
+    },
+    {
+      "id": "step-id-must-start-with-step",
+      "severity": "violation",
+      "message": "An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.",
+      "select": { "$ref": "#/$defs/type-step" },
+      "validate": { "local": { "properties": { "id": { "pattern": "^STEP_" } } } }
+    },
+    {
+      "id": "part-id-must-start-with-part",
+      "severity": "violation",
+      "message": "An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.",
+      "select": { "$ref": "#/$defs/type-part" },
+      "validate": { "local": { "properties": { "id": { "pattern": "^PART_" } } } }
+    },
+    {
+      "id": "flow-id-must-start-with-flow",
+      "severity": "violation",
+      "message": "An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.",
+      "select": { "$ref": "#/$defs/type-flow" },
+      "validate": { "local": { "properties": { "id": { "pattern": "^FLOW_" } } } }
+    },
+    {
+      "id": "mark-id-must-start-with-mark",
+      "severity": "violation",
+      "message": "An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.",
+      "select": { "$ref": "#/$defs/type-mark" },
+      "validate": { "local": { "properties": { "id": { "pattern": "^MARK_" } } } }
+    },
+    {
+      "id": "board-element-must-name-its-element",
+      "severity": "violation",
+      "message": "A need of the planning board is found on the board by its element's id, and the board's check maps the two by it (DEC_BOARD_ELEMENTS_AS_NEEDS).",
+      "select": { "$ref": "#/$defs/type-board-element" },
+      "validate": { "local": { "required": ["board"] } }
+    },
+    {
+      "id": "step-must-say-its-kind",
+      "severity": "violation",
+      "message": "Who answers a step is what its shape and colour say on the board (DEC_BOARD_ELEMENTS_AS_NEEDS).",
+      "select": { "$ref": "#/$defs/type-step" },
+      "validate": { "local": { "required": ["step_kind"] } }
+    },
+    {
+      "id": "part-must-say-its-kind",
+      "severity": "violation",
+      "message": "Whether a section is a phase, a loop or a group is what the board says of it (DEC_BOARD_ELEMENTS_AS_NEEDS).",
+      "select": { "$ref": "#/$defs/type-part" },
+      "validate": { "local": { "required": ["part_kind"] } }
+    },
+    {
+      "id": "flow-must-say-its-kind",
+      "severity": "violation",
+      "message": "Whether an arrow hands on, orders, comes from further back or is taken only in a run that asks is what its label, dash and colour say (DEC_BOARD_ELEMENTS_AS_NEEDS).",
+      "select": { "$ref": "#/$defs/type-flow" },
+      "validate": { "local": { "required": ["flow_kind"] } }
+    },
+    {
+      "id": "step-must-lie-within-a-part",
+      "severity": "violation",
+      "message": "Every block of the board lies in a phase at least (DEC_BOARD_ELEMENTS_AS_NEEDS). Presence and purity.",
+      "select": { "$ref": "#/$defs/type-step" },
+      "validate": {
+        "network": {
+          "within": {
+            "contains": { "local": { "$ref": "#/$defs/type-part" } },
+            "minContains": 1,
+            "items": { "local": { "$ref": "#/$defs/type-part" } }
+          }
+        }
+      }
+    },
+    {
+      "id": "board-element-lies-within-parts-only",
+      "severity": "violation",
+      "message": "Only a section of the board holds an element (DEC_BOARD_ELEMENTS_AS_NEEDS). Purity, for the elements a phase need not hold.",
+      "select": { "$ref": "#/$defs/type-board-element" },
+      "validate": { "network": { "within": { "items": { "local": { "$ref": "#/$defs/type-part" } } } } }
+    },
+    {
+      "id": "board-element-lies-within-at-most-one-part",
+      "severity": "violation",
+      "message": "An element lies in the one smallest section enclosing it (DEC_BOARD_ELEMENTS_AS_NEEDS). Written as maxItems because minItems does NOT fire when the link is absent.",
+      "select": { "$ref": "#/$defs/type-board-element" },
+      "validate": { "local": { "properties": { "within": { "maxItems": 1 } } } }
+    },
+    {
+      "id": "flow-must-leave-an-element-of-the-board",
+      "severity": "violation",
+      "message": "An arrow starts at a block, a section or a text of the board, as drawn (DEC_BOARD_ELEMENTS_AS_NEEDS). Presence and purity.",
+      "select": { "$ref": "#/$defs/type-flow" },
+      "validate": {
+        "network": {
+          "leaves": {
+            "contains": { "local": { "$ref": "#/$defs/type-board-end" } },
+            "minContains": 1,
+            "items": { "local": { "$ref": "#/$defs/type-board-end" } }
+          }
+        }
+      }
+    },
+    {
+      "id": "flow-must-enter-an-element-of-the-board",
+      "severity": "violation",
+      "message": "An arrow ends at a block, a section or a text of the board, as drawn (DEC_BOARD_ELEMENTS_AS_NEEDS). Presence and purity.",
+      "select": { "$ref": "#/$defs/type-flow" },
+      "validate": {
+        "network": {
+          "enters": {
+            "contains": { "local": { "$ref": "#/$defs/type-board-end" } },
+            "minContains": 1,
+            "items": { "local": { "$ref": "#/$defs/type-board-end" } }
+          }
+        }
+      }
+    },
+    {
+      "id": "flow-leaves-one-end",
+      "severity": "violation",
+      "message": "An arrow has one start (DEC_BOARD_ELEMENTS_AS_NEEDS). Written as maxItems because minItems does NOT fire when the link is absent.",
+      "select": { "$ref": "#/$defs/type-flow" },
+      "validate": { "local": { "properties": { "leaves": { "maxItems": 1 } } } }
+    },
+    {
+      "id": "flow-enters-one-end",
+      "severity": "violation",
+      "message": "An arrow has one end (DEC_BOARD_ELEMENTS_AS_NEEDS). Written as maxItems because minItems does NOT fire when the link is absent.",
+      "select": { "$ref": "#/$defs/type-flow" },
+      "validate": { "local": { "properties": { "enters": { "maxItems": 1 } } } }
     }
   ]
 }
