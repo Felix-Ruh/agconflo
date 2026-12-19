@@ -1672,3 +1672,16 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    taken from geometry. **Cannot be verified here:** how the board renders
    what the snapshot holds. **Most likely to grow:** the schema rules'
    fixtures.
+
+   **Changed from the plan.** Two arrows of the board end at a text
+   ("ends 0: committed", "then: the run fails"), so an arrow may start or
+   end at a mark as well as a step or a part, and the two rules holding its
+   ends are named for an element of the board. Before the snapshot was
+   taken, the board gained the maintainer's rulings it did not draw yet: a
+   seventh hypothesis branch, Cost; the rules and decisions of the change
+   in place of the rules linked to the changed files; the gut check on the
+   one model. The test that a normalized export normalized again is
+   unchanged became one that an export normalizes the same in any order of
+   its lines, since a snapshot is not an export. Before the first commit
+   of this work could be made, the hook's test run failed on a flaky test
+   of ``PR_149``'s, fixed first in ``PR_152``.
