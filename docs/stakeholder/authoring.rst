@@ -128,3 +128,14 @@ about how each is realised are recorded as decisions instead.
    the engine would run, as the engine reads it; reading the documents
    again itself, it could read them otherwise. Shown on 2026-12-20 for the
    one development workflow's check against its board.
+
+.. stkh_req:: A workflow's steps are grouped as a person draws them
+   :id: STKH_SECTIONS_AS_DRAWN
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow's author group its steps into named sections, nested, as a person draws them, without changing how it runs.
+
+   A workflow of many steps is drawn in phases and groups within them, as
+   the one development workflow's board is, with arrows crossing them
+   freely; a workflow invoked for each would turn every arrow crossing one
+   into three elements. Shown on 2026-12-20 for that workflow
+   (``DEC_BOARD_PHASE_IS_A_SECTION``), and written for any.

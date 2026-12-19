@@ -18,6 +18,7 @@ mod reader;
 mod record;
 mod run;
 mod scheduler;
+mod sections;
 mod wiring;
 mod workflow;
 mod writer;
@@ -31,7 +32,8 @@ pub use context::{Context, ContextType, InvalidTypeName};
 pub use defect::{PassFailureFault, WiringDefect};
 pub use id::{ContextId, IdSource, SourceExhausted};
 pub use reader::{
-    FaultKind, NodeTypeDocument, ReadFault, WorkflowDocument, read_node_types, read_workflow,
+    FaultKind, NodeTypeDocument, ReadFault, WorkflowDocument, read_node_types, read_sections,
+    read_workflow,
 };
 pub use record::{
     Divergence, RecordFault, RecordFaultKind, ResumeRefusal, budget_in, spent_in, tokens_in,
@@ -42,6 +44,7 @@ pub use run::{
     Step, Tokens,
 };
 pub use scheduler::Activation;
+pub use sections::{Section, SectionDefect, Sections, section_defects};
 pub use wiring::validate_wiring;
 pub use workflow::{
     Binding, Branch, NodeInstance, NodeType, Parameter, Produces, Source, WorkflowDefinition,

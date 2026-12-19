@@ -493,3 +493,63 @@ together.
 
    Catches: a label lost where a binding is written as ``either`` or as
    ``failure`` rather than as ``from``.
+
+.. test_case:: Sections nested three deep are read with each instance's section
+   :id: TEST_READER_SECTIONS_READ
+   :verifies: CREQ_READER_READS_SECTIONS
+   :test_kind: error_path
+   :coverage: full
+
+   Three sections, each within the one before, the first titled and
+   labelled, and two of three instances naming theirs: each read as
+   written, in order, while the definition a run follows reads the same
+   document's three instances; a document without sections reads as none.
+   Refused at its key: a key a section's table does not take, a ``within``
+   that is a number, ``sections`` that is not a table, and an instance's
+   ``section`` that is an array.
+
+   Catches: a section or an instance's section not read, and a misspelt
+   key or a value of the wrong kind read as nothing.
+
+.. test_case:: Sound sections have no defect
+   :id: TEST_SECTIONS_SOUND_SECTIONS_HAVE_NO_DEFECT
+   :verifies: CREQ_SECTIONS_DEFECTS_NAMED
+   :test_kind: positive
+   :coverage: partial
+
+   Sections nested three deep, each holding an instance or a section, and
+   no sections at all: no defect; an instance's section found, and none for
+   an instance in no section.
+
+   Catches: sound sections refused, which would make every sectioned
+   workflow unrunnable.
+
+.. test_case:: Every fault of a document's sections is named
+   :id: TEST_SECTIONS_SECTION_DEFECTS_NAMED
+   :verifies: CREQ_SECTIONS_DEFECTS_NAMED
+   :test_kind: error_path
+   :coverage: full
+
+   An instance in a section not declared, a section within one not
+   declared, three sections each within the next, and a section holding
+   nothing: each named, the circle once from its section written first, in
+   that order; a section within itself named as a circle of one; the
+   circle's sentence read as it is shown.
+
+   Catches: a fault missed, a circle named once for each of its sections,
+   a section within itself passed.
+
+.. test_case:: The writer keeps a document's sections and its instances' sections
+   :id: TEST_WRITER_SECTIONS_KEPT_BY_THE_WRITER
+   :verifies: CREQ_WRITER_KEEPS_UNREAD
+   :test_kind: positive
+   :coverage: partial
+
+   A document with a titled and labelled section, a comment beside its
+   title, and three instances in it: a binding changed and an instance
+   removed, the section is written back as it was, comment and all, the two
+   instances left still name it, and the document reads back as the
+   definition.
+
+   Catches: the writer removing what it does not read, which would lose a
+   workflow's sections the first time an editor changes it.

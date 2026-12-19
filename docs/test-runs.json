@@ -2289,6 +2289,15 @@
           "title": "agconflo-core reader::routes_read",
           "type": "test_run"
         },
+        "RUN_READER_SECTIONS_READ": {
+          "executes": [
+            "TEST_READER_SECTIONS_READ"
+          ],
+          "id": "RUN_READER_SECTIONS_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::sections_read",
+          "type": "test_run"
+        },
         "RUN_READER_STANDING_REFUSED": {
           "executes": [
             "TEST_READER_STANDING_REFUSED"
@@ -5205,6 +5214,24 @@
           "title": "agconflo-lua scripted::workflows_run_to_completion",
           "type": "test_run"
         },
+        "RUN_SECTIONS_SECTION_DEFECTS_NAMED": {
+          "executes": [
+            "TEST_SECTIONS_SECTION_DEFECTS_NAMED"
+          ],
+          "id": "RUN_SECTIONS_SECTION_DEFECTS_NAMED",
+          "test_outcome": "passed",
+          "title": "agconflo-core sections::section_defects_named",
+          "type": "test_run"
+        },
+        "RUN_SECTIONS_SOUND_SECTIONS_HAVE_NO_DEFECT": {
+          "executes": [
+            "TEST_SECTIONS_SOUND_SECTIONS_HAVE_NO_DEFECT"
+          ],
+          "id": "RUN_SECTIONS_SOUND_SECTIONS_HAVE_NO_DEFECT",
+          "test_outcome": "passed",
+          "title": "agconflo-core sections::sound_sections_have_no_defect",
+          "type": "test_run"
+        },
         "RUN_WIRING_AGREEING_WIRES_PASS": {
           "executes": [
             "TEST_WIRING_AGREEING_WIRES_PASS"
@@ -5689,6 +5716,15 @@
           "id": "RUN_WRITER_ROUTED_INPUT_WRITTEN",
           "test_outcome": "passed",
           "title": "agconflo-core writer::routed_input_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_SECTIONS_KEPT_BY_THE_WRITER": {
+          "executes": [
+            "TEST_WRITER_SECTIONS_KEPT_BY_THE_WRITER"
+          ],
+          "id": "RUN_WRITER_SECTIONS_KEPT_BY_THE_WRITER",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::sections_kept_by_the_writer",
           "type": "test_run"
         },
         "RUN_WRITER_UNCHANGED_DOCUMENT_IS_BYTE_IDENTICAL": {

@@ -283,3 +283,17 @@ requirement for when authoring lands.
    workflows differing only in their labels run alike. A binding written as
    a plain name carries a label in its table form, ``{ from = "x", label =
    "..." }``, which is then the same binding.
+
+.. feat_req:: Sections are read and checked, and run by nothing
+   :id: FEAT_SECTIONS_READ_AND_CHECKED
+   :derived_from: STKH_SECTIONS_AS_DRAWN
+   :ears_pattern: ubiquitous
+   :verification_method: test
+   :statement: Agconflo shall read the sections a workflow document declares and the section each of its instances names, refuse faulty ones before a run, and run by none of them.
+
+   Read apart from the definition a run follows
+   (``DEC_SECTIONS_READ_APART``): a section's table takes an optional
+   ``title``, ``within`` naming the section holding it, and ``label``; an
+   instance names its section with ``section``. Faulty: a section named
+   that is not declared, sections within one another in a circle, a section
+   holding nothing.

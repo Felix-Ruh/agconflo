@@ -1195,6 +1195,37 @@ fn labelled_alternatives_and_failures_written() {
 }
 
 #[test]
+fn sections_kept_by_the_writer() {
+    let text = "name = \"w\"\noutput = \"b\"\n\n[sections.plan]\ntitle = \"2 · Plan\"   # the phase\nlabel = \"PART_PLAN\"\n\n[instances.a]\nnode_type = \"source\"\nsection = \"plan\"\n\n[instances.b]\nnode_type = \"sink\"\nsection = \"plan\"\nbindings = { input = \"a\" }\n\n[instances.c]\nnode_type = \"source\"\nsection = \"plan\"\n";
+    let catalogue = catalogue();
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+
+    // A binding changed and an instance removed: the sections and every instance's section kept,
+    // comment and all, but the removed instance's, which goes with it.
+    definition.instances[1].bindings[0].source = "c".to_owned();
+    definition.instances.remove(0);
+    write_workflow(&mut document, &definition).expect("it writes");
+    let written = document.to_string();
+    assert!(
+        written.contains(
+            "[sections.plan]\ntitle = \"2 · Plan\"   # the phase\nlabel = \"PART_PLAN\"\n"
+        ),
+        "{written}"
+    );
+    assert!(!written.contains("[instances.a]"), "{written}");
+    let sections = crate::read_sections("w.toml", &written).expect("it reads");
+    assert_eq!(
+        sections.placed,
+        [
+            ("b".to_owned(), "plan".to_owned()),
+            ("c".to_owned(), "plan".to_owned())
+        ]
+    );
+    assert_eq!(read_back(&document, &catalogue), definition);
+}
+
+#[test]
 fn routed_input_written() {
     let catalogue = TypeCatalogue::gather(vec![node_type_document(
         "types.toml",
