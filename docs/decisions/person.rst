@@ -9,9 +9,9 @@ redesign of the run, and ``DEC_RUN_ENDS_ONE_WAY`` that a run awaiting a person
 is none of its four endings; these are the choices about the caller that makes
 both true.
 
-Ten rest on measurements recorded in ``evidence/person`` and beside it. The
-other five are judgements between the alternatives each names. One of the
-fifteen is superseded by a later one, and says so.
+Eleven rest on measurements recorded in ``evidence/person`` and beside it.
+The other five are judgements between the alternatives each names. One of
+the sixteen is superseded by a later one, and says so.
 
 What they do not settle is named here. Beyond the command line's own way,
 its standard streams for a run started to be answered there, nothing below

@@ -281,3 +281,20 @@ from the debug binary.
    ``agconflo: stopped by SIGHUP while asking for review;`` for SIGHUP and
    named ``agconflo answer``. ``agconflo answer --instance review --text
    ok`` exited 0 for each of the three.
+
+Taken on 2026-12-19 at ``1884061``, while mapping the one development
+workflow's planning board onto the engine (``PR_154``):
+
+.. evd:: A run reaching a person's router held itself, with nothing to say what to take
+   :id: EVD_PERSON_ROUTER_HOLDS_A_RUN_NOBODY_ANSWERS
+   :evd_kind: measurement
+   :observed_on: 2026-12-19
+   :observation: A run started without --answers-from-stdin that reached a person's router printed the step and its routes and exited 3, awaiting a person; no key of a workflow document declared a route to take instead.
+
+   A workflow of a script giving a claim, a person's router ``fork`` with
+   the branches ``yes`` and ``no``, a script on each and a step taking
+   either: ``agconflo check`` found nothing, and ``agconflo run`` printed
+   ``instance: fork`` and ``routes to: ya na`` and "the run awaits a person
+   for fork; answer it with ``agconflo answer``", exit 3. The readers of a
+   workflow document and of the project read no key that would name a
+   route for a run nobody answers.
