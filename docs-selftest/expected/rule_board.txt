@@ -73,27 +73,27 @@ error[needs.schema_definition_violation]
 error[needs.schema_network_violation]
   --> (need)
       fixtures/rule_board.rst:135:4
-  FLOW_RB_ENTERS_A_PULL_REQUEST:enters/PR_1: "pull_request" is not one of "step" or "part" (flow-must-enter-a-step-or-part[96]/local_fail)
+  FLOW_RB_ENTERS_A_PULL_REQUEST:enters/PR_1: "pull_request" is not one of "step", "part" or "mark" (flow-must-enter-an-element-of-the-board[96]/local_fail)
 error[needs.schema_network_violation]
   --> (need)
       fixtures/rule_board.rst:135:4
-  FLOW_RB_ENTERS_A_PULL_REQUEST:enters: Too few valid links of type 'enters' (0 < 1) / nok: PR_1 (flow-must-enter-a-step-or-part[96]/contains_too_few)
+  FLOW_RB_ENTERS_A_PULL_REQUEST:enters: Too few valid links of type 'enters' (0 < 1) / nok: PR_1 (flow-must-enter-an-element-of-the-board[96]/contains_too_few)
 error[needs.schema_network_violation]
   --> (need)
       fixtures/rule_board.rst:129:4
-  FLOW_RB_ENTERS_NOTHING:enters: Too few valid links of type 'enters' (0 < 1) (flow-must-enter-a-step-or-part[96]/contains_too_few)
+  FLOW_RB_ENTERS_NOTHING:enters: Too few valid links of type 'enters' (0 < 1) (flow-must-enter-an-element-of-the-board[96]/contains_too_few)
 error[needs.schema_network_violation]
   --> (need)
       fixtures/rule_board.rst:122:4
-  FLOW_RB_LEAVES_A_PULL_REQUEST:leaves/PR_1: "pull_request" is not one of "step" or "part" (flow-must-leave-a-step-or-part[95]/local_fail)
+  FLOW_RB_LEAVES_A_PULL_REQUEST:leaves/PR_1: "pull_request" is not one of "step", "part" or "mark" (flow-must-leave-an-element-of-the-board[95]/local_fail)
 error[needs.schema_network_violation]
   --> (need)
       fixtures/rule_board.rst:122:4
-  FLOW_RB_LEAVES_A_PULL_REQUEST:leaves: Too few valid links of type 'leaves' (0 < 1) / nok: PR_1 (flow-must-leave-a-step-or-part[95]/contains_too_few)
+  FLOW_RB_LEAVES_A_PULL_REQUEST:leaves: Too few valid links of type 'leaves' (0 < 1) / nok: PR_1 (flow-must-leave-an-element-of-the-board[95]/contains_too_few)
 error[needs.schema_network_violation]
   --> (need)
       fixtures/rule_board.rst:116:4
-  FLOW_RB_LEAVES_NOTHING:leaves: Too few valid links of type 'leaves' (0 < 1) (flow-must-leave-a-step-or-part[95]/contains_too_few)
+  FLOW_RB_LEAVES_NOTHING:leaves: Too few valid links of type 'leaves' (0 < 1) (flow-must-leave-an-element-of-the-board[95]/contains_too_few)
 error[needs.schema_network_violation]
   --> (need)
       fixtures/rule_board.rst:106:4

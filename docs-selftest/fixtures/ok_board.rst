@@ -3,9 +3,9 @@ Fixture: ok_board
 =================
 
 .. The control for rule_board: a phase holding a loop, a step in each, an
-   arrow handing on between them and one leaving the loop, and a text beside
-   them, every link and field as intended, so this file's golden records no
-   diagnostics.
+   arrow handing on between them, one leaving the loop, a text beside them
+   and an arrow ending at it, as the board draws two, every link and field
+   as intended, so this file's golden records no diagnostics.
 
 .. part:: Understand and reproduce
    :id: PART_OB_PHASE
@@ -53,3 +53,10 @@ Fixture: ok_board
    :id: MARK_OB_NEXT
    :board: e7
    :within: PART_OB_PHASE
+
+.. flow:: What matters here? to no: next
+   :id: FLOW_OB_TO_A_TEXT
+   :board: e8
+   :flow_kind: orders
+   :leaves: STEP_OB_WHAT_MATTERS
+   :enters: MARK_OB_NEXT

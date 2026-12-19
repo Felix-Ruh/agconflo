@@ -157,6 +157,7 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    workflows/issue
    workflows/record-goals
    workflows/agconflo-workflow
+   workflows/agconflo-board
    usage/manifest
    usage/models
    usage/grants

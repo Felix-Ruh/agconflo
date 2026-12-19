@@ -360,8 +360,9 @@ to answer, and an existing one was taken only where it answered as well
    requirements". So each element is one need, found by the element's id
    in its ``board`` field: a block is a ``step``, its kind in
    ``step_kind``; a section a ``part``, its kind in ``part_kind``; an arrow
-   a ``flow``, its kind in ``flow_kind``, the steps or parts it joins by
-   ``leaves`` and ``enters``; a text beside them a ``mark``. Each names the
+   a ``flow``, its kind in ``flow_kind``, the block, section or text it
+   starts and ends at by ``leaves`` and ``enters``, since two arrows of the
+   board end at a text; a text beside them a ``mark``. Each names the
    section holding it by ``within``.
 
    The alternatives lose:

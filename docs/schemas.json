@@ -29,7 +29,7 @@
     "type-flow": { "properties": { "type": { "const": "flow" } } },
     "type-mark": { "properties": { "type": { "const": "mark" } } },
     "type-board-element": { "properties": { "type": { "enum": ["step", "part", "flow", "mark"] } } },
-    "type-board-end": { "properties": { "type": { "enum": ["step", "part"] } } }
+    "type-board-end": { "properties": { "type": { "enum": ["step", "part", "mark"] } } }
   },
   "schemas": [
     {
@@ -1171,9 +1171,9 @@
       "validate": { "local": { "properties": { "within": { "maxItems": 1 } } } }
     },
     {
-      "id": "flow-must-leave-a-step-or-part",
+      "id": "flow-must-leave-an-element-of-the-board",
       "severity": "violation",
-      "message": "An arrow starts at a block or a section of the board (DEC_BOARD_ELEMENTS_AS_NEEDS). Presence and purity.",
+      "message": "An arrow starts at a block, a section or a text of the board, as drawn (DEC_BOARD_ELEMENTS_AS_NEEDS). Presence and purity.",
       "select": { "$ref": "#/$defs/type-flow" },
       "validate": {
         "network": {
@@ -1186,9 +1186,9 @@
       }
     },
     {
-      "id": "flow-must-enter-a-step-or-part",
+      "id": "flow-must-enter-an-element-of-the-board",
       "severity": "violation",
-      "message": "An arrow ends at a block or a section of the board (DEC_BOARD_ELEMENTS_AS_NEEDS). Presence and purity.",
+      "message": "An arrow ends at a block, a section or a text of the board, as drawn (DEC_BOARD_ELEMENTS_AS_NEEDS). Presence and purity.",
       "select": { "$ref": "#/$defs/type-flow" },
       "validate": {
         "network": {

@@ -297,12 +297,12 @@ description = "The section of the planning board this element lies in."
 [needs.links.leaves]
 outgoing = "leaves"
 incoming = "left by"
-description = "The block or section of the planning board this arrow starts from."
+description = "The block, section or text of the planning board this arrow starts from."
 
 [needs.links.enters]
 outgoing = "enters"
 incoming = "entered by"
-description = "The block or section of the planning board this arrow ends at."
+description = "The block, section or text of the planning board this arrow ends at."
 
 # -----------------------------------------------------------------------------
 # Fields; an enum or a pattern refuses as a gate does (RULE_ENUM_IS_A_RULE, EVD_UBC_ENUM_MESSAGE_TRUNCATES).
