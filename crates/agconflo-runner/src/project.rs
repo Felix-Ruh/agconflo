@@ -37,8 +37,8 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 
 use agconflo_core::{
-    ContextType, ReadFault, RepeatedTypes, TypeCatalogue, WorkflowDefinition, read_node_types,
-    read_workflow,
+    ContextType, ReadFault, RepeatedTypes, Sections, TypeCatalogue, WorkflowDefinition,
+    read_node_types, read_sections, read_workflow,
 };
 use agconflo_lua::{Behaviours, Limits};
 
@@ -59,6 +59,7 @@ pub struct Project {
     invoked: Vec<Invoked>,
     budget: Option<usize>,
     limits: Limits,
+    sections: Sections,
 }
 
 impl Project {
@@ -100,6 +101,12 @@ impl Project {
     /// The node types a person performs, in the order the manifest lists them.
     pub fn persons(&self) -> &[String] {
         &self.persons
+    }
+
+    /// The sections its workflow document declares, and the section each instance names, read
+    /// apart from the definition a run follows.
+    pub fn sections(&self) -> &Sections {
+        &self.sections
     }
 
     /// The node types a tool performs, each with its action, in the order the
@@ -916,6 +923,7 @@ fn read_one(manifest: &Path, named: &str) -> Result<Project, ProjectFault> {
     let text = beside(&written.workflow)?;
     let (definition, _) =
         read_workflow(&written.workflow, &text, &catalogue).map_err(ProjectFault::Document)?;
+    let sections = read_sections(&written.workflow, &text).map_err(ProjectFault::Document)?;
     let scripts = written
         .scripts
         .into_iter()
@@ -947,6 +955,7 @@ fn read_one(manifest: &Path, named: &str) -> Result<Project, ProjectFault> {
         invoked,
         budget: written.budget,
         limits: written.limits,
+        sections,
     })
 }
 

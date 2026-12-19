@@ -362,3 +362,39 @@ anything else.
      lost at the next read.
    - **An instance's label removed with more than its key.** Its other keys
      and comments stay.
+
+.. comp_req:: A document's sections are read apart from its definition
+   :id: CREQ_READER_READS_SECTIONS
+   :derived_from: FEAT_SECTIONS_READ_AND_CHECKED
+   :allocated_to: COMP_TOPOLOGY_READER
+   :ears_pattern: event
+   :statement: When a workflow document declares sections or an instance names its section, Topology reader shall read each section's name, title, holding section and label and each instance's section apart from the definition.
+
+   The definition a run follows reads the same document and passes
+   ``sections`` and ``section`` over, as it does any key it does not read
+   (``DEC_SECTIONS_READ_APART``); the writer keeps them
+   (``CREQ_WRITER_KEEPS_UNREAD``).
+
+   Failure modes:
+
+   - **A key a section's table does not take read as nothing.** Refused at
+     the key, as a misspelt ``withn`` would otherwise leave a section at the
+     top.
+   - **A title, a ``within`` or a ``section`` of the wrong kind read.**
+     Refused where it is written.
+
+.. comp_req:: Every fault of a document's sections is named
+   :id: CREQ_SECTIONS_DEFECTS_NAMED
+   :derived_from: FEAT_SECTIONS_READ_AND_CHECKED
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :ears_pattern: unwanted
+   :statement: If a document's sections are faulty, then Wiring validator shall name each instance or section naming a section not declared, each circle of sections once and each section holding nothing.
+
+   Failure modes:
+
+   - **A circle named once for each of its sections.** Named once, from
+     its section written first.
+   - **A section within itself missed.** A circle of one.
+   - **Only the first fault named.** Each is, for the reason the validator
+     names every wiring defect: fixing one to learn of the next is a round
+     trip.

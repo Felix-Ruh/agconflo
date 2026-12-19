@@ -1365,6 +1365,76 @@ fn structure_of_a_workflow_invoking_itself_ends() {
 }
 
 #[test]
+fn sections_checked_and_printed() {
+    let scratch = Scratch::new("sections_checked_and_printed");
+    invoking(&scratch, "note", "review");
+    scratch.write(
+        "flow.toml",
+        "name = \"invoking\"\noutput = \"third\"\n\n[sections.understand]\ntitle = \"1 · Understand\"\nlabel = \"PART_UNDERSTAND\"\n\n[sections.group]\nwithin = \"understand\"\n\n[instances.first]\nnode_type = \"begin\"\nsection = \"understand\"\n\n[instances.second]\nnode_type = \"staged\"\nsection = \"group\"\nbindings = { first = \"first\" }\n\n[instances.third]\nnode_type = \"add\"\nbindings = { before = \"second\" }\n",
+    );
+    scratch.write(
+        "stage/flow.toml",
+        "name = \"stage\"\noutput = \"last\"\n\n[sections.inner]\ntitle = \"Inside\"\n\n[instances.first]\nnode_type = \"begin\"\nsection = \"inner\"\n\n[instances.last]\nnode_type = \"review\"\nbindings = { before = \"first\" }\n",
+    );
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON on standard output");
+    assert_eq!(
+        printed["sections"],
+        serde_json::json!([
+            { "name": "understand", "title": "1 · Understand", "within": null, "label": "PART_UNDERSTAND" },
+            { "name": "group", "title": null, "within": "understand", "label": null },
+        ])
+    );
+    let placed: Vec<&serde_json::Value> = printed["instances"]
+        .as_array()
+        .expect("its instances")
+        .iter()
+        .map(|instance| &instance["section"])
+        .collect();
+    assert_eq!(
+        placed,
+        [
+            &serde_json::Value::from("understand"),
+            &serde_json::Value::from("group"),
+            &serde_json::Value::Null
+        ]
+    );
+    let invoked = &printed["instances"][1]["invokes"];
+    assert_eq!(invoked["sections"][0]["name"], "inner");
+    assert_eq!(invoked["instances"][0]["section"], "inner");
+}
+
+#[test]
+fn faulty_sections_refused_by_check() {
+    let scratch = Scratch::new("faulty_sections_refused_by_check");
+    invoking(&scratch, "note", "review");
+    scratch.write(
+        "stage/flow.toml",
+        "name = \"stage\"\noutput = \"last\"\n\n[sections.empty]\ntitle = \"Nothing\"\n\n[instances.first]\nnode_type = \"begin\"\nsection = \"gone\"\n\n[instances.last]\nnode_type = \"review\"\nbindings = { before = \"first\" }\n",
+    );
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
+    assert_eq!((status, out.as_str()), (4, ""), "{err}");
+    assert!(
+        err.contains("in the workflow stage/manifest.toml: the instance 'first' lies in the section 'gone', which the document does not declare"),
+        "{err}"
+    );
+    assert!(
+        err.contains("in the workflow stage/manifest.toml: the section 'empty' holds no instance and no section"),
+        "{err}"
+    );
+
+    // A key a section's table does not take refuses the document at that key.
+    scratch.write(
+        "stage/flow.toml",
+        "name = \"stage\"\noutput = \"last\"\n\n[sections.inner]\ntitel = \"Inside\"\n\n[instances.first]\nnode_type = \"begin\"\nsection = \"inner\"\n\n[instances.last]\nnode_type = \"review\"\nbindings = { before = \"first\" }\n",
+    );
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml"]);
+    assert_eq!((status, out.as_str()), (4, ""), "{err}");
+    assert!(err.contains("titel"), "{err}");
+}
+
+#[test]
 fn structure_not_printed_where_check_refuses() {
     let scratch = Scratch::new("structure_not_printed_where_check_refuses");
     invoking(&scratch, "note", "review");

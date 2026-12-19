@@ -664,3 +664,32 @@ catches it.
 
    Catches: the structure of a workflow no run would follow printed, which
    a check comparing it with a requirement would pass on.
+
+.. test_case:: Sections are checked and printed, in the workflow invoked as in the first
+   :id: TEST_COMMAND_SECTIONS_CHECKED_AND_PRINTED
+   :verifies: CREQ_COMMAND_PRINTS_SECTIONS
+   :test_kind: positive
+   :coverage: full
+
+   A workflow with a titled and labelled section and a section within it,
+   two of its three instances placed, invoking a workflow with a section of
+   its own: ``check --structure`` exits 0 and prints each workflow's
+   sections with their titles, holding sections and labels, and each
+   instance's section, none for the instance placed in none.
+
+   Catches: sections left out of the printout, an instance's section
+   printed wrong, or an invoked workflow's sections left out.
+
+.. test_case:: check refuses faulty sections, naming the workflow invoked
+   :id: TEST_COMMAND_FAULTY_SECTIONS_REFUSED_BY_CHECK
+   :verifies: CREQ_RUNNER_CHECKS_SECTIONS
+   :test_kind: error_path
+   :coverage: full
+
+   An invoked workflow with an instance in a section not declared and a
+   section holding nothing: ``check --structure`` exits 4, prints nothing
+   on standard output, and names both faults in that workflow. A section's
+   table with a misspelt key refuses the document, naming the key.
+
+   Catches: an invoked workflow's sections not checked, and a misspelt key
+   of a section read as nothing.

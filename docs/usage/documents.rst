@@ -63,6 +63,29 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       label = "STEP_EXPERIMENT"
       bindings = { claim = { from = "claim", label = "FLOW_CLAIM_TO_EXPERIMENT" } }
 
+.. usage:: A workflow's instances are grouped into sections
+   :id: USE_SECTIONS
+   :written_in: workflow
+   :specified_by: CREQ_READER_READS_SECTIONS, CREQ_SECTIONS_DEFECTS_NAMED, CREQ_RUNNER_CHECKS_SECTIONS
+
+   Each section under ``sections`` takes an optional ``title``, ``within``
+   naming the section holding it, and ``label``; an instance names its own
+   with ``section``. A run follows the bindings alone; ``agconflo check``
+   refuses a section named that is not declared, sections within one
+   another in a circle, and a section holding nothing.
+
+   .. code-block:: toml
+
+      [sections.plan]
+      title = "2 · Plan"
+
+      [sections.each_decision]
+      within = "plan"
+
+      [instances.decide]
+      node_type = "decide"
+      section = "each_decision"
+
 .. usage:: A router's node type declares that it routes and no output
    :id: USE_ROUTER_TYPE
    :written_in: types

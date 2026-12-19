@@ -11,6 +11,7 @@ use toml_edit::{Document, DocumentMut, Item, TableLike, Value};
 
 use crate::catalogue::TypeCatalogue;
 use crate::context::{ContextType, InvalidTypeName};
+use crate::sections::{Section, Sections};
 use crate::workflow::{
     Binding, Branch, NodeInstance, NodeType, Parameter, Produces, Source, WorkflowDefinition,
 };
@@ -315,6 +316,49 @@ pub fn read_workflow(
         crlf: text.contains("\r\n"),
     };
     Ok((definition, document))
+}
+
+/// The sections a workflow document declares under `sections`, each a table of an optional
+/// `title`, `within` and `label`, and the `section` each instance names; a key a section's table
+/// does not take, or a value of the wrong kind, refused where it is written.
+// @A workflow document's sections read apart from its definition,IMPL_READER_SECTIONS,impl,[CREQ_READER_READS_SECTIONS],[DEC_SECTIONS_READ_APART]
+pub fn read_sections(document: &str, text: &str) -> Result<Sections, ReadFault> {
+    let reading = Reading { document, text };
+    let parsed = reading.parse()?;
+    let mut read = Sections::default();
+    if let Some(item) = parsed.get("sections") {
+        for (name, written) in reading.table(item, &["sections"])?.iter() {
+            let key = ["sections", name];
+            let table = reading.table(written, &key)?;
+            reading.only(table, &key, &["title", "within", "label"])?;
+            let text = |name: &str| -> Result<Option<String>, ReadFault> {
+                table
+                    .get(name)
+                    .map(|item| {
+                        reading
+                            .string(item, &[&key[..], &[name]].concat())
+                            .map(str::to_owned)
+                    })
+                    .transpose()
+            };
+            read.sections.push(Section {
+                name: name.to_owned(),
+                title: text("title")?,
+                within: text("within")?,
+                label: text("label")?,
+            });
+        }
+    }
+    if let Some(item) = parsed.get("instances") {
+        for (instance, written) in reading.table(item, &["instances"])?.iter() {
+            let key = ["instances", instance];
+            if let Some(section) = reading.table(written, &key)?.get("section") {
+                let section = reading.string(section, &[&key[..], &["section"]].concat())?;
+                read.placed.push((instance.to_owned(), section.to_owned()));
+            }
+        }
+    }
+    Ok(read)
 }
 
 /// One document being read: what its caller calls it, and its text, which is
@@ -2760,5 +2804,103 @@ fn label_read() {
         FaultKind::MissingKey {
             key: key(&["instances", "next", "bindings", "input", "input"])
         }
+    );
+}
+
+#[test]
+fn sections_read() {
+    let key = |parts: &[&str]| {
+        parts
+            .iter()
+            .map(|&part| part.to_owned())
+            .collect::<Vec<_>>()
+    };
+    // Nested three deep, titled and labelled, each instance naming its own; the definition a run
+    // follows reads the same document and passes the sections over.
+    let text = "name = \"w\"\n\n[sections.plan]\ntitle = \"2 · Plan\"\nlabel = \"PART_PLAN\"\n\n[sections.each]\nwithin = \"plan\"\n\n[sections.inner]\nwithin = \"each\"\n\n[instances.decide]\nnode_type = \"sink\"\nsection = \"plan\"\n\n[instances.try]\nnode_type = \"source\"\nsection = \"inner\"\n\n[instances.loose]\nnode_type = \"source\"\n";
+    let read = read_sections("w.toml", text).expect("it reads");
+    assert_eq!(
+        read.sections,
+        [
+            Section {
+                name: "plan".to_owned(),
+                title: Some("2 · Plan".to_owned()),
+                within: None,
+                label: Some("PART_PLAN".to_owned())
+            },
+            Section {
+                name: "each".to_owned(),
+                title: None,
+                within: Some("plan".to_owned()),
+                label: None
+            },
+            Section {
+                name: "inner".to_owned(),
+                title: None,
+                within: Some("each".to_owned()),
+                label: None
+            },
+        ]
+    );
+    assert_eq!(
+        read.placed,
+        [
+            ("decide".to_owned(), "plan".to_owned()),
+            ("try".to_owned(), "inner".to_owned())
+        ]
+    );
+    let (definition, _) = read_workflow("w.toml", text, &catalogue()).expect("it reads");
+    assert_eq!(definition.instances.len(), 3);
+    assert_eq!(
+        read_sections("w.toml", "name = \"w\"\n").expect("it reads"),
+        Sections::default()
+    );
+
+    // A key a section's table does not take, and values of the wrong kind, refused where written.
+    let refused = |text: &str| {
+        let fault = read_sections("w.toml", text).expect_err("refused");
+        (fault.line(), fault.kind().clone())
+    };
+    assert_eq!(
+        refused("[sections.plan]\nlayer = 2\n"),
+        (
+            2,
+            FaultKind::UnknownKey {
+                key: key(&["sections", "plan", "layer"])
+            }
+        )
+    );
+    assert_eq!(
+        refused("[sections.plan]\nwithin = 3\n"),
+        (
+            2,
+            FaultKind::WrongType {
+                key: key(&["sections", "plan", "within"]),
+                expected: "string",
+                found: "integer"
+            }
+        )
+    );
+    assert_eq!(
+        refused("sections = 3\n"),
+        (
+            1,
+            FaultKind::WrongType {
+                key: key(&["sections"]),
+                expected: "table",
+                found: "integer"
+            }
+        )
+    );
+    assert_eq!(
+        refused("[instances.a]\nnode_type = \"sink\"\nsection = [\"plan\"]\n"),
+        (
+            3,
+            FaultKind::WrongType {
+                key: key(&["instances", "a", "section"]),
+                expected: "string",
+                found: "array"
+            }
+        )
     );
 }

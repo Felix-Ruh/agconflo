@@ -625,3 +625,30 @@ component requirement whose subject is anything else.
 
    - **The structure of a workflow no run would follow printed**, and a
      check comparing it with a requirement passing on it.
+
+.. comp_req:: check --structure prints each document's sections
+   :id: CREQ_COMMAND_PRINTS_SECTIONS
+   :derived_from: FEAT_STRUCTURE_PRINTED
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: event
+   :statement: When check is given --structure and nothing would refuse a run, Command line shall print each workflow's sections with their titles, holding sections and labels, and each instance's section.
+
+   Failure modes:
+
+   - **The sections of an invoked workflow left out**, printed for the
+     first workflow alone.
+
+.. comp_req:: check refuses a workflow whose sections are faulty
+   :id: CREQ_RUNNER_CHECKS_SECTIONS
+   :derived_from: FEAT_SECTIONS_READ_AND_CHECKED
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If the sections of a workflow a run would follow or invoke are faulty, then Runner shall report each fault from check, naming the invoked workflow it is in.
+
+   A document whose sections cannot be read is refused as a document is,
+   at the key at fault.
+
+   Failure modes:
+
+   - **The sections of an invoked workflow not checked**, as a workflow's
+     wiring would be.

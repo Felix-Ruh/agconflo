@@ -11,8 +11,8 @@ measurements, and ``evidence/topology`` holds them. Each was taken against a
 named release, so re-opening either starts with re-measuring it. The next two are
 judgements that follow from decisions already taken. The fifth rests on
 measurements again, taken when the writer was about to be built on them, and
-the sixth is a judgement made so that a workflow can be held to what it was
-built from.
+the sixth and seventh are judgements made so that a workflow can be held to
+what it was built from.
 
 .. dec:: Topology is stored as TOML
    :id: DEC_TOPOLOGY_IN_TOML
@@ -206,3 +206,27 @@ built from.
      printed holds what the engine read.
    - **A key named for a requirements graph, as ``need``.** The engine would
      know of the graph that one workflow is checked against.
+
+.. dec:: A workflow document's sections are read apart from the definition a run follows
+   :id: DEC_SECTIONS_READ_APART
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_156
+   :statement: Agconflo shall read a workflow document's sections and each instance's section apart from the workflow definition a run follows, checking and printing them without running by them.
+
+   A section groups instances as a person draws them, a phase or a group
+   of a planning board, and nothing a run does depends on it. Read apart,
+   the run model every run, record and resume rests on is unchanged, and
+   the writer, which keeps every key it does not read
+   (``CREQ_WRITER_KEEPS_UNREAD``), keeps them as written.
+
+   The alternatives lose:
+
+   - **Sections in the definition.** Every place a definition is built
+     would carry them, the writer would have to write them, and a run would
+     hold what it never uses.
+   - **A workflow invoked for each section.** Each binding crossing a
+     section would become a parameter, a binding to it and an output
+     (``DEC_BOARD_PHASE_IS_A_SECTION``).
+   - **A document for each section.** A workflow is one document, and a
+     section within a section would still need a key.
