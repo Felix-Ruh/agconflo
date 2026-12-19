@@ -40,6 +40,9 @@ enum Command {
         /// The grants file, for a workflow whose manifest names tools.
         #[arg(long)]
         grants: Option<PathBuf>,
+        /// Print the structure a run would follow as JSON, where nothing would refuse it.
+        #[arg(long)]
+        structure: bool,
     },
     /// Starts a new run, keeping its record in a file that must not exist yet.
     Run {
@@ -165,12 +168,16 @@ async fn perform(command: Command) -> u8 {
             manifest,
             models,
             grants,
+            structure,
         } => {
-            return checked(Sources {
-                manifest: &manifest,
-                models: models.as_deref(),
-                grants: grants.as_deref(),
-            });
+            return checked(
+                Sources {
+                    manifest: &manifest,
+                    models: models.as_deref(),
+                    grants: grants.as_deref(),
+                },
+                structure,
+            );
         }
         Command::Run {
             files,
@@ -446,8 +453,10 @@ fn read(path: &Path) -> Result<String, String> {
     String::from_utf8(bytes).map_err(|_| format!("{}: is not UTF-8 text", path.display()))
 }
 
-/// What a check found reported, and its status.
-fn checked(sources: Sources<'_>) -> u8 {
+/// What a check found reported, and its status; with `structure`, where nothing was found, the
+/// structure a run would follow printed on standard output as well.
+// @A check reported and the structure printed where it passed,IMPL_MAIN_CHECKED,impl,[CREQ_COMMAND_PRINTS_STRUCTURE, CREQ_COMMAND_STRUCTURE_ONLY_WHERE_CHECKED],[DEC_STRUCTURE_PRINTED_BY_CHECK]
+fn checked(sources: Sources<'_>, structure: bool) -> u8 {
     let findings = agconflo_runner::check(sources);
     for finding in &findings {
         match finding {
@@ -455,12 +464,20 @@ fn checked(sources: Sources<'_>) -> u8 {
             _ => eprintln!("agconflo: {finding}"),
         }
     }
-    if findings.is_empty() {
-        eprintln!("agconflo: nothing found that would refuse a run");
-        COMPLETED
-    } else {
-        REFUSED
+    if !findings.is_empty() {
+        return REFUSED;
     }
+    if structure {
+        match agconflo_cli::structure::printed(sources.manifest) {
+            Ok(printed) => println!("{printed}"),
+            Err(fault) => {
+                eprintln!("agconflo: {fault}");
+                return REFUSED;
+            }
+        }
+    }
+    eprintln!("agconflo: nothing found that would refuse a run");
+    COMPLETED
 }
 
 /// A refusal reported, and its status.

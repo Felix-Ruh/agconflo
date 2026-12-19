@@ -100,6 +100,10 @@ pub struct Binding {
     /// several and carries whichever of them was made on a pass; empty otherwise.
     // @A binding naming alternative sources,TRACE_WORKFLOW_ALTERNATIVES,trace,[],[DEC_ALTERNATIVES_IN_ONE_BINDING]
     pub alternatives: Vec<Source>,
+    /// The text labelling the binding with what it was built from, when it has one; nothing
+    /// the engine does depends on it.
+    // @A binding's label kept and run by nothing,TRACE_WORKFLOW_BINDING_LABEL,trace,[],[DEC_LABEL_ON_INSTANCES_AND_BINDINGS]
+    pub label: Option<String>,
 }
 
 /// One source a binding names among several: an instance whose output it carries,
@@ -163,6 +167,10 @@ pub struct NodeInstance {
     /// its pass, handed to the bindings taking it; `None` when a failure ends the run.
     // @An instance's failure as its pass's result,TRACE_WORKFLOW_INSTANCE_FAILED,trace,[],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE]
     pub failed: Option<ContextType>,
+    /// The text labelling the instance with what it was built from, when it has one; nothing
+    /// the engine does depends on it.
+    // @An instance's label kept and run by nothing,TRACE_WORKFLOW_INSTANCE_LABEL,trace,[],[DEC_LABEL_ON_INSTANCES_AND_BINDINGS]
+    pub label: Option<String>,
 }
 
 impl NodeInstance {
@@ -277,11 +285,13 @@ pub(crate) fn instance(name: &str, node_type: &str, bindings: &[(&str, &str)]) -
                 failed: None,
                 failure: false,
                 alternatives: Vec::new(),
+                label: None,
             })
             .collect(),
         calls: Vec::new(),
         branches: Vec::new(),
         failed: None,
+        label: None,
     }
 }
 
@@ -299,6 +309,7 @@ impl NodeInstance {
             failed: None,
             failure: false,
             alternatives: Vec::new(),
+            label: None,
         });
         self
     }
@@ -357,6 +368,7 @@ impl NodeInstance {
             failed: None,
             failure: false,
             alternatives: sources.collect(),
+            label: None,
         });
         self
     }
@@ -385,6 +397,7 @@ impl NodeInstance {
             failed: None,
             failure: first.failure,
             alternatives: sources.collect(),
+            label: None,
         });
         self
     }

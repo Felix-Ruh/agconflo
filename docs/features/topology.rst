@@ -271,3 +271,15 @@ requirement for when authoring lands.
      written.
    - ``DEC_DOCUMENT_KEEPS_ITS_ORDER``: why the writer appends what it adds, and
      why what it writes is compared by name.
+
+.. feat_req:: A label on an instance or a binding is kept with it
+   :id: FEAT_LABELS_KEPT
+   :derived_from: STKH_ELEMENTS_LABELLED
+   :ears_pattern: ubiquitous
+   :verification_method: test
+   :statement: Agconflo shall keep the label written on an instance or a binding of a workflow document with that instance or binding, through reading and writing the document.
+
+   Kept, and run by nothing (``DEC_LABEL_ON_INSTANCES_AND_BINDINGS``): two
+   workflows differing only in their labels run alike. A binding written as
+   a plain name carries a label in its table form, ``{ from = "x", label =
+   "..." }``, which is then the same binding.

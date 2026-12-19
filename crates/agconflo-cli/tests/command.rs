@@ -1264,6 +1264,121 @@ fn invoking(scratch: &Scratch, output: &str, last_type: &str) {
 }
 
 #[test]
+fn structure_printed() {
+    let scratch = Scratch::new("structure_printed");
+    invoking(&scratch, "note", "review");
+    scratch.write(
+        "flow.toml",
+        "name = \"invoking\"\noutput = \"third\"\n\n[instances.first]\nnode_type = \"begin\"\nlabel = \"STEP_FIRST\"\n\n[instances.second]\nnode_type = \"staged\"\nbindings = { first = { from = \"first\", label = \"FLOW_INTO_THE_STAGE\" } }\n\n[instances.third]\nnode_type = \"add\"\nbindings = { before = \"second\" }\n",
+    );
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    assert!(
+        err.contains("nothing found that would refuse a run"),
+        "{err}"
+    );
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON on standard output");
+
+    assert_eq!(
+        (
+            &printed["manifest"],
+            &printed["workflow"],
+            &printed["output"]
+        ),
+        (&"manifest.toml".into(), &"invoking".into(), &"third".into())
+    );
+    let instances = printed["instances"].as_array().expect("its instances");
+    let named: Vec<(&str, &str, Option<&str>)> = instances
+        .iter()
+        .map(|instance| {
+            (
+                instance["name"].as_str().expect("a name"),
+                instance["kind"].as_str().expect("a kind"),
+                instance["label"].as_str(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        named,
+        [
+            ("first", "script", Some("STEP_FIRST")),
+            ("second", "workflow", None),
+            ("third", "script", None),
+        ]
+    );
+
+    // The binding into the invoked workflow, labelled, and which instance of it the parameter fills;
+    // the invoked workflow under it, named by its file from the top manifest's folder.
+    let second = &instances[1];
+    assert_eq!(second["bindings"][0]["label"], "FLOW_INTO_THE_STAGE");
+    assert_eq!(second["bindings"][0]["sources"][0]["instance"], "first");
+    assert_eq!(second["fills"][0]["parameter"], "first");
+    assert_eq!(second["fills"][0]["instance"], "first");
+    let invoked = &second["invokes"];
+    assert_eq!(invoked["manifest"], "stage/manifest.toml");
+    assert_eq!(invoked["workflow"], "stage");
+    let inner: Vec<(&str, &str)> = invoked["instances"]
+        .as_array()
+        .expect("its instances")
+        .iter()
+        .map(|instance| {
+            (
+                instance["name"].as_str().expect("a name"),
+                instance["kind"].as_str().expect("a kind"),
+            )
+        })
+        .collect();
+    assert_eq!(inner, [("first", "script"), ("last", "person")]);
+    assert_eq!(
+        instances[2]["bindings"][0]["label"],
+        serde_json::Value::Null
+    );
+}
+
+#[test]
+fn structure_of_a_workflow_invoking_itself_ends() {
+    let scratch = Scratch::new("structure_of_a_workflow_invoking_itself_ends");
+    scratch.write(
+        "types.toml",
+        "[types.begin]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.again]\nrequired = { first = \"note\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"self\"\noutput = \"first\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.second]\nnode_type = \"again\"\nbindings = { first = \"first\" }\n",
+    );
+    scratch.write(
+        "begin.lua",
+        "local given, host = ...\nreturn host.text(host.output, given.text:render())\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 10\n\n[scripts]\nbegin = \"begin.lua\"\n\n[workflows]\nagain = \"manifest.toml\"\n",
+    );
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON on standard output");
+    // Named where it invokes itself, and not printed again.
+    assert_eq!(
+        printed["instances"][1]["invokes"],
+        serde_json::json!({ "manifest": "manifest.toml", "workflow": "self", "again": true })
+    );
+}
+
+#[test]
+fn structure_not_printed_where_check_refuses() {
+    let scratch = Scratch::new("structure_not_printed_where_check_refuses");
+    invoking(&scratch, "note", "review");
+    scratch.write(
+        "stage/flow.toml",
+        "name = \"stage\"\noutput = \"last\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.last]\nnode_type = \"review\"\nbindings = { before = \"gone\" }\n",
+    );
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
+    assert_eq!((status, out.as_str()), (4, ""), "{err}");
+    assert!(err.contains("gone"), "{err}");
+    assert!(!err.contains("nothing found"), "{err}");
+}
+
+#[test]
 fn invoked_step_answered_by_path() {
     let scratch = Scratch::new("invoked_step_answered_by_path");
     invoking(&scratch, "note", "review");

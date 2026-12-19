@@ -161,6 +161,13 @@ fn write_instance(written: &mut dyn TableLike, instance: &NodeInstance) {
             written.remove("failed");
         }
     }
+    // @An instance's label written as label,IMPL_WRITER_INSTANCE_LABEL,impl,[CREQ_WRITER_WRITES_LABEL],[DEC_LABEL_ON_INSTANCES_AND_BINDINGS]
+    match &instance.label {
+        Some(label) => set_value(written, "label", Value::from(label.as_str())),
+        None => {
+            written.remove("label");
+        }
+    }
 }
 
 /// The branches of one instance made to be exactly `branches`: ones naming the
@@ -266,13 +273,17 @@ fn bound(binding: &Binding) -> Value {
         }
         let mut table = InlineTable::new();
         table.insert("either", Value::Array(either));
-        return Value::InlineTable(table);
+        return labelled(table, binding);
     }
     // @A binding taking an instance's failure written as failure,IMPL_WRITER_FAILURE_SOURCE,impl,[CREQ_WRITER_WRITES],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE]
     if binding.failure {
-        return Value::InlineTable(failure_of(&binding.source));
+        return labelled(failure_of(&binding.source), binding);
     }
-    if binding.input.is_none() && binding.first.is_none() && !binding.each {
+    if binding.input.is_none()
+        && binding.first.is_none()
+        && !binding.each
+        && binding.label.is_none()
+    {
         return Value::from(binding.source.as_str());
     }
     let mut table = InlineTable::new();
@@ -291,6 +302,15 @@ fn bound(binding: &Binding) -> Value {
     // @What a failed part is written beside each,IMPL_WRITER_FAILED,impl,[CREQ_WRITER_WRITES],[DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING]
     if let Some(failed) = &binding.failed {
         table.insert("failed", Value::from(failed.as_str()));
+    }
+    labelled(table, binding)
+}
+
+/// `table`, a binding written as a table, with the binding's label as `label` where it has one.
+// @A binding's label written beside what it binds,IMPL_WRITER_BINDING_LABEL,impl,[CREQ_WRITER_WRITES_LABEL],[DEC_LABEL_ON_INSTANCES_AND_BINDINGS]
+fn labelled(mut table: InlineTable, binding: &Binding) -> Value {
+    if let Some(label) = &binding.label {
+        table.insert("label", Value::from(label.as_str()));
     }
     Value::InlineTable(table)
 }
@@ -380,6 +400,9 @@ fn new_instance(instance: &NodeInstance) -> Item {
     }
     if let Some(failed) = &instance.failed {
         table.insert("failed", Item::Value(Value::from(failed.as_str())));
+    }
+    if let Some(label) = &instance.label {
+        table.insert("label", Item::Value(Value::from(label.as_str())));
     }
     Item::Table(table)
 }
@@ -680,6 +703,7 @@ fn apply(definition: &mut WorkflowDefinition, change: &Change) {
                         failed: None,
                         failure: false,
                         alternatives: Vec::new(),
+                        label: None,
                     });
                 }
                 definition.instances.insert(wire % (count + 1), added);
@@ -706,6 +730,7 @@ fn apply(definition: &mut WorkflowDefinition, change: &Change) {
                     failed: None,
                     failure: false,
                     alternatives: Vec::new(),
+                    label: None,
                 });
             }
         }
@@ -993,6 +1018,7 @@ bindings = { input = \"a\" }
         failed: None,
         failure: false,
         alternatives: Vec::new(),
+        label: None,
     });
     let beside = |parameter: &str, first: Option<&str>, each: bool| Binding {
         parameter: parameter.to_owned(),
@@ -1007,6 +1033,7 @@ bindings = { input = \"a\" }
             input: None,
             failure: false,
         }],
+        label: None,
     };
     definition.instances[1]
         .bindings
@@ -1023,6 +1050,7 @@ bindings = { input = \"a\" }
         failed: Some(crate::workflow::context_type("unchecked")),
         failure: false,
         alternatives: Vec::new(),
+        label: None,
     });
     definition.instances[1].bindings.push(Binding {
         parameter: "broken".to_owned(),
@@ -1033,6 +1061,7 @@ bindings = { input = \"a\" }
         failed: None,
         failure: true,
         alternatives: Vec::new(),
+        label: None,
     });
     definition.designated_outputs = vec!["a".to_owned(), "b".to_owned()];
 
@@ -1069,6 +1098,100 @@ bindings = { input = \"a\" }
         ]
     );
     assert_eq!(document.to_string(), before, "the document was edited");
+}
+
+#[test]
+fn labels_written() {
+    let text = "\
+name = \"w\"
+output = \"b\"
+
+[instances.a]
+node_type = \"source\"
+label = \"STEP_A\"   # what a builds
+
+[instances.b]
+node_type = \"sink\"
+bindings = { input = { from = \"a\", label = \"FLOW_A_TO_B\" }, hint = \"a\" }
+";
+    let catalogue = catalogue();
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+    let written = |document: &mut WorkflowDocument, definition: &WorkflowDefinition| {
+        write_workflow(document, definition).expect("it writes");
+        document.to_string()
+    };
+
+    // Unchanged, the text is left as it is, the labels and the comment with them; a binding
+    // changed beside a labelled one leaves that one's label alone.
+    assert_eq!(written(&mut document, &definition), text);
+    definition.instances[1].bindings[1].source = "b".to_owned();
+    let changed = written(&mut document, &definition);
+    assert!(
+        changed.contains(
+            "bindings = { input = { from = \"a\", label = \"FLOW_A_TO_B\" }, hint = \"b\" }"
+        ),
+        "{changed}"
+    );
+
+    // A label changed keeps the comment beside it; a binding's label removed leaves it a name, and
+    // one given a label anew is written as a table.
+    definition.instances[0].label = Some("STEP_A_AGAIN".to_owned());
+    definition.instances[1].bindings[0].label = None;
+    definition.instances[1].bindings[1].label = Some("FLOW_B".to_owned());
+    let changed = written(&mut document, &definition);
+    assert!(
+        changed.contains("label = \"STEP_A_AGAIN\"   # what a builds"),
+        "{changed}"
+    );
+    assert!(
+        changed
+            .contains("bindings = { input = \"a\", hint = { from = \"b\", label = \"FLOW_B\" } }"),
+        "{changed}"
+    );
+
+    // An instance's label removed takes its key alone; a new instance carries its own.
+    definition.instances[0].label = None;
+    let mut added = instance("c", "sink", &[("input", "a")]);
+    added.label = Some("STEP_C".to_owned());
+    added.bindings[0].label = Some("FLOW_A_TO_C".to_owned());
+    definition.instances.push(added);
+    let changed = written(&mut document, &definition);
+    assert!(
+        changed.contains("[instances.a]\nnode_type = \"source\"\n\n[instances.b]"),
+        "{changed}"
+    );
+    assert!(
+        changed.contains("[instances.c]\nnode_type = \"sink\"\nbindings = { input = { from = \"a\", label = \"FLOW_A_TO_C\" } }\nlabel = \"STEP_C\""),
+        "{changed}"
+    );
+    assert_eq!(read_back(&document, &catalogue), definition);
+}
+
+#[test]
+fn labelled_alternatives_and_failures_written() {
+    let text = "name = \"w\"\noutput = \"b\"\n\n[instances.a]\nnode_type = \"source\"\n\n[instances.b]\nnode_type = \"sink\"\nbindings = { input = { either = [\"a\", \"c\"], label = \"E\" }, hint = { failure = \"a\", label = \"F\" } }\n";
+    let catalogue = catalogue();
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+
+    // Unchanged, both are left as written; a source changed and a label changed each keep the
+    // binding's label and form.
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert_eq!(document.to_string(), text);
+    definition.instances[1].bindings[0].alternatives[0].instance = "d".to_owned();
+    definition.instances[1].bindings[1].label = Some("F2".to_owned());
+    write_workflow(&mut document, &definition).expect("it writes");
+    let written = document.to_string();
+    assert!(
+        written.contains("input = { either = [\"a\", \"d\"], label = \"E\" }"),
+        "{written}"
+    );
+    assert!(
+        written.contains("hint = { failure = \"a\", label = \"F2\" }"),
+        "{written}"
+    );
+    assert_eq!(read_back(&document, &catalogue), definition);
 }
 
 #[test]

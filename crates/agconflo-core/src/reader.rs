@@ -414,7 +414,21 @@ impl<'t> Reading<'t> {
             calls: self.calls(table, &key)?,
             branches: self.branches(table, &key)?,
             failed,
+            label: self.label(table, &key)?,
         })
+    }
+
+    /// The text of the `label` key of an instance's or a binding's table written under `key`,
+    /// or `None` when it has none; any other kind of value is refused where it is written.
+    // @A label read as the text it is,IMPL_READER_LABEL,impl,[CREQ_READER_READS_LABEL],[DEC_LABEL_ON_INSTANCES_AND_BINDINGS]
+    fn label(&self, table: &dyn TableLike, key: &[&str]) -> Result<Option<String>, ReadFault> {
+        table
+            .get("label")
+            .map(|label| {
+                self.string(label, &[key, &["label"]].concat())
+                    .map(str::to_owned)
+            })
+            .transpose()
     }
 
     /// The branches an instance declares under `branches`, a table keying the
@@ -612,8 +626,8 @@ impl<'t> Reading<'t> {
     }
 
     /// One binding, written under `key` as `parameter = source`: the instance's name, a table of
-    /// `from` and any of `input`, `first`, `each` and `failed` (`input` needed where neither `first`
-    /// nor `each` is), or a table holding `either` alone or `failure` alone.
+    /// `from` and any of `input`, `first`, `each`, `failed` and `label` (`input` needed where none of
+    /// `first`, `each` and `label` is), or a table holding `either` or `failure`, and any `label`.
     // @A binding read as an output or a router's input,IMPL_READER_ROUTED_INPUT,impl,[CREQ_READER_READS_ROUTED_INPUT],[DEC_ROUTED_INPUT_BOUND_BY_TABLE]
     fn binding(&self, parameter: &str, source: &Item, key: &[&str]) -> Result<Binding, ReadFault> {
         let at = [key, &[parameter]].concat();
@@ -627,6 +641,7 @@ impl<'t> Reading<'t> {
                 failed: None,
                 failure: false,
                 alternatives: Vec::new(),
+                label: None,
             });
         }
         let Some(table) = source.as_table_like() else {
@@ -637,7 +652,7 @@ impl<'t> Reading<'t> {
         }
         // @A binding taking an instance's failure read from failure,IMPL_READER_FAILURE_SOURCE,impl,[CREQ_READER_READS_PASS_FAILURE],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE]
         if let Some(failure) = table.get("failure") {
-            self.only(table, &at, &["failure"])?;
+            self.only(table, &at, &["failure", "label"])?;
             return Ok(Binding {
                 parameter: parameter.to_owned(),
                 source: self
@@ -649,15 +664,22 @@ impl<'t> Reading<'t> {
                 failed: None,
                 failure: true,
                 alternatives: Vec::new(),
+                label: self.label(table, &at)?,
             });
         }
-        self.only(table, &at, &["from", "input", "first", "each", "failed"])?;
+        self.only(
+            table,
+            &at,
+            &["from", "input", "first", "each", "failed", "label"],
+        )?;
         let from = self.needed(source, table, &at, "from")?;
         // @Whether a binding is taken part by part read from it,IMPL_READER_EACH,impl,[CREQ_READER_READS_EACH],[DEC_EACH_DECLARED_ON_THE_BINDING]
         let each = self.flag(table, &at, "each")?;
         let failed = self.failed(table, &at, each)?;
         let input = if table.contains_key("input")
-            || !(table.contains_key("first") || table.contains_key("each"))
+            || !["first", "each", "label"]
+                .iter()
+                .any(|key| table.contains_key(key))
         {
             let input = self.needed(source, table, &at, "input")?;
             Some(
@@ -678,6 +700,7 @@ impl<'t> Reading<'t> {
             failed,
             failure: false,
             alternatives: Vec::new(),
+            label: self.label(table, &at)?,
         })
     }
 
@@ -713,7 +736,7 @@ impl<'t> Reading<'t> {
         either: &Item,
         key: &[&str],
     ) -> Result<Binding, ReadFault> {
-        self.only(table, key, &["either"])?;
+        self.only(table, key, &["either", "label"])?;
         let at = [key, &["either"]].concat();
         let Some(array) = either.as_array() else {
             return Err(self.wrong_type(either.span(), &at, "array", either.type_name()));
@@ -737,6 +760,7 @@ impl<'t> Reading<'t> {
             failed: None,
             failure: first.failure,
             alternatives: rest.to_vec(),
+            label: self.label(table, key)?,
         })
     }
 
@@ -1066,11 +1090,13 @@ impl Written {
                             failed: None,
                             failure: false,
                             alternatives: Vec::new(),
+                            label: None,
                         })
                         .collect(),
                     calls: written.calls.clone(),
                     branches: Vec::new(),
                     failed: None,
+                    label: None,
                 })
                 .collect(),
             designated_outputs: self.output.iter().cloned().collect(),
@@ -2638,6 +2664,101 @@ fn pass_failure_read() {
         )),
         FaultKind::UnknownKey {
             key: key(&["instances", "w", "bindings", "input", "either", "input"]),
+        }
+    );
+}
+
+#[test]
+fn label_read() {
+    let key = |parts: &[&str]| {
+        parts
+            .iter()
+            .map(|&part| part.to_owned())
+            .collect::<Vec<_>>()
+    };
+    let read = |text: &str| read_workflow("w.toml", text, &catalogue());
+
+    // On the instance, and on a binding in each of its table forms, a label is read as written;
+    // a table of `from` and `label` alone is the plain binding it labels, with no input needed.
+    let text = "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\nlabel = \"STEP_NEXT\"\nbindings = { input = { from = \"a\", label = \"plain\" }, hint = { from = \"r\", input = \"draft\", label = \"routed\" }, more = { from = \"next\", first = { text = \"\" }, label = \"back\" }, part = { from = \"s\", each = true, label = \"each\" }, one = { either = [\"x\", \"y\"], label = \"either\" }, fail = { failure = \"z\", label = \"failure\" }, bare = \"b\" }\n";
+    let (definition, _) = read(text).expect("it reads");
+    let instance = &definition.instances[0];
+    assert_eq!(instance.label.as_deref(), Some("STEP_NEXT"));
+    let labels: Vec<(&str, &str, Option<&str>, Option<&str>)> = instance
+        .bindings
+        .iter()
+        .map(|b| {
+            (
+                b.parameter.as_str(),
+                b.source.as_str(),
+                b.input.as_deref(),
+                b.label.as_deref(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        labels,
+        [
+            ("input", "a", None, Some("plain")),
+            ("hint", "r", Some("draft"), Some("routed")),
+            ("more", "next", None, Some("back")),
+            ("part", "s", None, Some("each")),
+            ("one", "x", None, Some("either")),
+            ("fail", "z", None, Some("failure")),
+            ("bare", "b", None, None),
+        ]
+    );
+    assert!(instance.bindings[3].each && instance.bindings[5].failure);
+    assert_eq!(instance.bindings[2].first.as_deref(), Some(""));
+
+    // A key the engine does not read is still passed over beside a label, kept for whoever wrote it.
+    let (definition, _) = read(
+        "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\nnote = \"for an editor\"\nlabel = \"L\"\n",
+    )
+    .expect("it reads");
+    assert_eq!(definition.instances[0].label.as_deref(), Some("L"));
+
+    // A label other than a text is refused where it is written; a table holding a label and no
+    // source still needs its `from`, and one with `from` alone still needs its input.
+    let refused = |instance: &str| {
+        let fault = read(&format!(
+            "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\n{instance}\n"
+        ))
+        .expect_err("refused");
+        (fault.line(), fault.kind().clone())
+    };
+    assert_eq!(
+        refused("label = 3"),
+        (
+            5,
+            FaultKind::WrongType {
+                key: key(&["instances", "next", "label"]),
+                expected: "string",
+                found: "integer"
+            }
+        )
+    );
+    assert_eq!(
+        refused("bindings = { input = { from = \"a\", label = [\"x\"] } }"),
+        (
+            5,
+            FaultKind::WrongType {
+                key: key(&["instances", "next", "bindings", "input", "label"]),
+                expected: "string",
+                found: "array"
+            }
+        )
+    );
+    assert_eq!(
+        refused("bindings = { input = { label = \"x\" } }").1,
+        FaultKind::MissingKey {
+            key: key(&["instances", "next", "bindings", "input", "from"])
+        }
+    );
+    assert_eq!(
+        refused("bindings = { input = { from = \"a\" } }").1,
+        FaultKind::MissingKey {
+            key: key(&["instances", "next", "bindings", "input", "input"])
         }
     );
 }

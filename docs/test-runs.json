@@ -489,6 +489,33 @@
           "title": "agconflo-cli::command signal_with_the_input_ending_right_after",
           "type": "test_run"
         },
+        "RUN_COMMAND_STRUCTURE_NOT_PRINTED_WHERE_CHECK_REFUSES": {
+          "executes": [
+            "TEST_COMMAND_STRUCTURE_NOT_PRINTED_WHERE_CHECK_REFUSES"
+          ],
+          "id": "RUN_COMMAND_STRUCTURE_NOT_PRINTED_WHERE_CHECK_REFUSES",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command structure_not_printed_where_check_refuses",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_STRUCTURE_OF_A_WORKFLOW_INVOKING_ITSELF_ENDS": {
+          "executes": [
+            "TEST_COMMAND_STRUCTURE_OF_A_WORKFLOW_INVOKING_ITSELF_ENDS"
+          ],
+          "id": "RUN_COMMAND_STRUCTURE_OF_A_WORKFLOW_INVOKING_ITSELF_ENDS",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command structure_of_a_workflow_invoking_itself_ends",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_STRUCTURE_PRINTED": {
+          "executes": [
+            "TEST_COMMAND_STRUCTURE_PRINTED"
+          ],
+          "id": "RUN_COMMAND_STRUCTURE_PRINTED",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command structure_printed",
+          "type": "test_run"
+        },
         "RUN_COMMAND_TOOL_KEPT_TO_ITS_GRANT": {
           "executes": [
             "TEST_COMMAND_TOOL_KEPT_TO_ITS_GRANT"
@@ -2161,6 +2188,15 @@
           "id": "RUN_READER_FIRST_READ",
           "test_outcome": "passed",
           "title": "agconflo-core reader::first_read",
+          "type": "test_run"
+        },
+        "RUN_READER_LABEL_READ": {
+          "executes": [
+            "TEST_READER_LABEL_READ"
+          ],
+          "id": "RUN_READER_LABEL_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::label_read",
           "type": "test_run"
         },
         "RUN_READER_LISTS_KEPT_APART": {
@@ -5608,6 +5644,24 @@
           "id": "RUN_WRITER_FIRST_WRITTEN",
           "test_outcome": "passed",
           "title": "agconflo-core writer::first_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_LABELLED_ALTERNATIVES_AND_FAILURES_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_LABELLED_ALTERNATIVES_AND_FAILURES_WRITTEN"
+          ],
+          "id": "RUN_WRITER_LABELLED_ALTERNATIVES_AND_FAILURES_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::labelled_alternatives_and_failures_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_LABELS_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_LABELS_WRITTEN"
+          ],
+          "id": "RUN_WRITER_LABELS_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::labels_written",
           "type": "test_run"
         },
         "RUN_WRITER_PASS_FAILURE_WRITTEN": {

@@ -19,10 +19,8 @@ agconflo-lua = { path = "../agconflo-lua" }
 agconflo-runner = { path = "../agconflo-runner" }
 clap = { workspace = true }
 signal-hook = { workspace = true }
-tokio = { workspace = true }
-
-[dev-dependencies]
 serde_json = { workspace = true }
+tokio = { workspace = true }
 
 # `unsafe_code = "forbid"` and clippy's `all` group, from the workspace. Without
 # this table a member crate inherits none of them, silently.

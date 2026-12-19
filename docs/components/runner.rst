@@ -591,3 +591,37 @@ component requirement whose subject is anything else.
      a file the person never named.
    - **A file created before the command line is read**, a record file or a
      lock, left behind by a typo.
+
+.. comp_req:: check --structure prints the structure as JSON
+   :id: CREQ_COMMAND_PRINTS_STRUCTURE
+   :derived_from: FEAT_STRUCTURE_PRINTED
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: event
+   :statement: When check is given --structure and nothing would refuse a run, Command line shall print the structure of the manifest's workflow and of every workflow it invokes as JSON on standard output.
+
+   Each instance with its name, node type, kind and label, its bindings
+   with their sources, first context, parts taken, failed type and label,
+   its branches and calls; under an instance invoking a workflow, which
+   instance each parameter fills and that workflow's structure. A workflow
+   already printed on the way to it is named and not printed again, as one
+   invoking itself would never end. Standard error says what ``check``
+   says.
+
+   Failure modes:
+
+   - **An invoked workflow named by an absolute path**, which differs from
+     machine to machine and from what a failure names.
+   - **A workflow invoking itself printed for ever.** The printout stops
+     with ``again``.
+
+.. comp_req:: The structure is printed only where check finds nothing
+   :id: CREQ_COMMAND_STRUCTURE_ONLY_WHERE_CHECKED
+   :derived_from: FEAT_STRUCTURE_PRINTED
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: unwanted
+   :statement: If check is given --structure and something would refuse a run, then Command line shall print nothing on standard output and report and exit as check does.
+
+   Failure modes:
+
+   - **The structure of a workflow no run would follow printed**, and a
+     check comparing it with a requirement passing on it.

@@ -264,3 +264,17 @@ defined in ``components/runner`` with the requirements allocated to them.
    - ``DEC_ARGUMENTS_AS_TEXT``, ``DEC_RUNNER_ON_ONE_THREAD``: the runner.
    - ``DEC_EXIT_STATUS_PER_ENDING``, ``DEC_RESULT_ON_STANDARD_OUTPUT``,
      ``DEC_COMMAND_LINE_THROUGH_CLAP``: the command line.
+
+.. feat_req:: The structure a run would follow is printed for a program
+   :id: FEAT_STRUCTURE_PRINTED
+   :derived_from: STKH_STRUCTURE_SHOWN
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When asked to check a manifest with its structure printed, Agconflo shall print the instances, bindings, branches and labels of its workflow and of every workflow it invokes as JSON, where nothing would refuse a run.
+
+   Printed from what ``check`` read, as a run would read it
+   (``DEC_STRUCTURE_PRINTED_BY_CHECK``): an instance's kind is what the
+   manifest makes of its node type, a workflow invoked, a tool, a person's
+   step or router, a router or a script, and a workflow invoked is printed
+   under the instance invoking it, named by its file from the top
+   manifest's folder, with the instance each parameter fills.

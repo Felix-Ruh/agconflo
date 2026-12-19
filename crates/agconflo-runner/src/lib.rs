@@ -40,7 +40,7 @@ pub use project::{
 };
 pub use runner::{
     Argument, Finding, Live, NoBudget, Refusal, Sources, Stopped, ToolFault, answer, answer_live,
-    check, resume, resume_live, start, start_live,
+    check, from_folder, resume, resume_live, start, start_live,
 };
 pub use sandbox::{Done, EngineFailure, Environment, NotReady, SHARED, Sandbox};
 pub use text::{FileFault, KeyFault, Place};
