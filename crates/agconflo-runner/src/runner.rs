@@ -1609,7 +1609,7 @@ fn invoked_folder(record: &Path) -> PathBuf {
 /// The resolved `file` as a path from the resolved `folder`, a `..` for each
 /// of `folder`'s folders it lies outside; `file` itself where they share no root.
 // @An invoked workflow named by its file from the first manifest's folder,IMPL_RUNNER_NAMED_FROM_THE_FIRST,impl,[CREQ_RUNNER_SETTLES_INVOKED_ENDING],[DEC_INVOKED_NAMED_BY_ITS_FILE]
-fn from_folder(file: &Path, folder: &Path) -> PathBuf {
+pub fn from_folder(file: &Path, folder: &Path) -> PathBuf {
     let file: Vec<Component> = file.components().collect();
     let folder: Vec<Component> = folder.components().collect();
     let shared = file.iter().zip(&folder).take_while(|(a, b)| a == b).count();

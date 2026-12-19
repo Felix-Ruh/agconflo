@@ -489,6 +489,33 @@
           "title": "agconflo-cli::command signal_with_the_input_ending_right_after",
           "type": "test_run"
         },
+        "RUN_COMMAND_STRUCTURE_NOT_PRINTED_WHERE_CHECK_REFUSES": {
+          "executes": [
+            "TEST_COMMAND_STRUCTURE_NOT_PRINTED_WHERE_CHECK_REFUSES"
+          ],
+          "id": "RUN_COMMAND_STRUCTURE_NOT_PRINTED_WHERE_CHECK_REFUSES",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command structure_not_printed_where_check_refuses",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_STRUCTURE_OF_A_WORKFLOW_INVOKING_ITSELF_ENDS": {
+          "executes": [
+            "TEST_COMMAND_STRUCTURE_OF_A_WORKFLOW_INVOKING_ITSELF_ENDS"
+          ],
+          "id": "RUN_COMMAND_STRUCTURE_OF_A_WORKFLOW_INVOKING_ITSELF_ENDS",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command structure_of_a_workflow_invoking_itself_ends",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_STRUCTURE_PRINTED": {
+          "executes": [
+            "TEST_COMMAND_STRUCTURE_PRINTED"
+          ],
+          "id": "RUN_COMMAND_STRUCTURE_PRINTED",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command structure_printed",
+          "type": "test_run"
+        },
         "RUN_COMMAND_TOOL_KEPT_TO_ITS_GRANT": {
           "executes": [
             "TEST_COMMAND_TOOL_KEPT_TO_ITS_GRANT"

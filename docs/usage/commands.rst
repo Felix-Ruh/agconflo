@@ -8,11 +8,17 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A workflow is checked without running it
    :id: USE_COMMAND_CHECK
    :written_in: command
-   :specified_by: CREQ_RUNNER_CHECKS, CREQ_RUNNER_CHECKS_TOOLS, CREQ_RUNNER_CHECKS_TOOL_ENVIRONMENT, CREQ_RUNNER_CHECKS_INVOKED
+   :specified_by: CREQ_RUNNER_CHECKS, CREQ_RUNNER_CHECKS_TOOLS, CREQ_RUNNER_CHECKS_TOOL_ENVIRONMENT, CREQ_RUNNER_CHECKS_INVOKED, CREQ_COMMAND_PRINTS_STRUCTURE
+
+   ``--structure`` prints, where nothing would refuse a run, the structure
+   it would follow as JSON on standard output: each instance with its kind
+   and ``label``, each binding with its sources and ``label``, each router's
+   branches, and each invoked workflow under the instance invoking it.
 
    .. code-block:: sh
 
       agconflo check manifest.toml --models models.toml --grants grants.toml
+      agconflo check manifest.toml --models models.toml --grants grants.toml --structure > structure.json
 
 .. usage:: A run is started with a new record file and its arguments
    :id: USE_COMMAND_RUN

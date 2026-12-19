@@ -46,6 +46,23 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       calls = ["sh"]
       bindings = { claim = "claim" }
 
+.. usage:: An instance and a binding are labelled with what they were built from
+   :id: USE_LABEL
+   :written_in: workflow
+   :specified_by: CREQ_READER_READS_LABEL, CREQ_WRITER_WRITES_LABEL
+
+   ``label`` on an instance, or in a binding's table, is any text; the
+   engine keeps and prints it (``USE_COMMAND_CHECK``) and runs by nothing it
+   says. A binding written as a name is labelled in its table form, ``from``
+   and ``label``.
+
+   .. code-block:: toml
+
+      [instances.experiment]
+      node_type = "experiment"
+      label = "STEP_EXPERIMENT"
+      bindings = { claim = { from = "claim", label = "FLOW_CLAIM_TO_EXPERIMENT" } }
+
 .. usage:: A router's node type declares that it routes and no output
    :id: USE_ROUTER_TYPE
    :written_in: types

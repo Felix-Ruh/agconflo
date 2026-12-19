@@ -618,3 +618,49 @@ catches it.
 
    Catches: a missing record file taken as a default path; a file created
    before the command line is read.
+
+.. test_case:: check --structure prints a workflow and the one it invokes, labels and all
+   :id: TEST_COMMAND_STRUCTURE_PRINTED
+   :verifies: CREQ_COMMAND_PRINTS_STRUCTURE
+   :test_kind: positive
+   :coverage: partial
+
+   A workflow of a script, an instance invoking a workflow of a script and
+   a person's step, and a script, its first instance and the binding into
+   the invoked workflow labelled: ``check --structure`` exits 0, says on
+   standard error that nothing would refuse a run, and prints JSON naming
+   the manifest as given, each instance with its kind and label, the
+   labelled binding with its source, which instance of the invoked workflow
+   the parameter fills, and the invoked workflow by its file from the top
+   manifest's folder, with its script and its person's step.
+
+   Catches: a kind told wrong, a label not printed, an invoked workflow
+   named by an absolute path or left out.
+
+.. test_case:: The structure of a workflow invoking itself ends
+   :id: TEST_COMMAND_STRUCTURE_OF_A_WORKFLOW_INVOKING_ITSELF_ENDS
+   :verifies: CREQ_COMMAND_PRINTS_STRUCTURE
+   :test_kind: error_path
+   :coverage: partial
+
+   A manifest whose workflows table names the manifest itself, which
+   ``check`` lets pass: ``check --structure`` exits 0 and prints the
+   invoked workflow as its manifest, its name and ``again``, not its
+   instances.
+
+   Catches: a printout following the workflow into itself until the stack
+   runs out.
+
+.. test_case:: check --structure prints nothing where check refuses
+   :id: TEST_COMMAND_STRUCTURE_NOT_PRINTED_WHERE_CHECK_REFUSES
+   :verifies: CREQ_COMMAND_STRUCTURE_ONLY_WHERE_CHECKED
+   :test_kind: error_path
+   :coverage: full
+
+   An invoked workflow binding an instance that is not there: ``check
+   --structure`` exits 4, names the missing instance on standard error,
+   prints nothing on standard output and does not say that nothing would
+   refuse a run.
+
+   Catches: the structure of a workflow no run would follow printed, which
+   a check comparing it with a requirement would pass on.

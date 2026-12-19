@@ -1,0 +1,113 @@
+//! The structure a run of a manifest would follow, as JSON: every instance, binding and branch of
+//! its workflow, and under each instance invoking a workflow, that workflow's own.
+
+use agconflo_core::{Binding, NodeInstance};
+use agconflo_runner::{Project, Projects, from_folder};
+use serde_json::{Value, json};
+use std::path::Path;
+
+// @The structure printed from what check read,IMPL_STRUCTURE_PRINTED,impl,[CREQ_COMMAND_PRINTS_STRUCTURE],[DEC_STRUCTURE_PRINTED_BY_CHECK, DEC_LABEL_ON_INSTANCES_AND_BINDINGS]
+/// The structure of the projects one manifest reaches, its workflow first: the top project named
+/// as the manifest was given, each invoked one by its file from the top manifest's folder.
+pub fn structure(projects: &Projects) -> Value {
+    let root = projects.root();
+    workflow(projects, root, root.manifest(), &mut Vec::new())
+}
+
+/// One project's workflow, `chain` the files of the workflows invoking it; one already on the
+/// chain is named and not printed again, as a workflow invoking itself would never end.
+fn workflow(projects: &Projects, project: &Project, named: &str, chain: &mut Vec<String>) -> Value {
+    let definition = project.definition();
+    if chain.iter().any(|file| file == named) {
+        return json!({ "manifest": named, "workflow": definition.name, "again": true });
+    }
+    chain.push(named.to_owned());
+    let instances: Vec<Value> = definition
+        .instances
+        .iter()
+        .map(|instance| self::instance(projects, project, instance, chain))
+        .collect();
+    chain.pop();
+    json!({
+        "manifest": named,
+        "workflow": definition.name,
+        "output": definition.designated_outputs.first(),
+        "instances": instances,
+    })
+}
+
+/// What the manifest makes of a node type: a workflow it invokes, a tool, a person's step or
+/// router, a router or a script.
+fn kind(project: &Project, node_type: &str) -> &'static str {
+    let routes = project
+        .definition()
+        .node_types
+        .iter()
+        .any(|declared| declared.name == node_type && declared.routes());
+    if project.invoking(node_type).is_some() {
+        "workflow"
+    } else if project.tool(node_type).is_some() {
+        "tool"
+    } else if project.persons().iter().any(|person| person == node_type) {
+        if routes { "person_router" } else { "person" }
+    } else if routes {
+        "router"
+    } else {
+        "script"
+    }
+}
+
+fn instance(
+    projects: &Projects,
+    project: &Project,
+    instance: &NodeInstance,
+    chain: &mut Vec<String>,
+) -> Value {
+    let mut printed = json!({
+        "name": instance.name,
+        "node_type": instance.node_type,
+        "kind": kind(project, &instance.node_type),
+        "label": instance.label,
+        "bindings": instance.bindings.iter().map(binding).collect::<Vec<_>>(),
+        "branches": instance.branches.iter().map(|branch| json!({
+            "name": branch.name,
+            "instances": branch.instances,
+        })).collect::<Vec<_>>(),
+        "calls": instance.calls,
+        "failed": instance.failed.as_ref().map(|failed| failed.as_str()),
+    });
+    if let Some(invoked) = project.invoking(&instance.node_type) {
+        let named = from_folder(invoked.path(), projects.folder());
+        let named = named.to_string_lossy();
+        printed["fills"] = invoked
+            .fills()
+            .iter()
+            .map(|(parameter, inside, its)| {
+                json!({ "parameter": parameter, "instance": inside, "its_parameter": its })
+            })
+            .collect();
+        printed["invokes"] = workflow(projects, projects.of(invoked), &named, chain);
+    }
+    printed
+}
+
+fn binding(binding: &Binding) -> Value {
+    json!({
+        "parameter": binding.parameter,
+        "sources": binding.sources().into_iter().map(|(instance, input, failure)| json!({
+            "instance": instance,
+            "input": input,
+            "failure": failure,
+        })).collect::<Vec<_>>(),
+        "first": binding.first,
+        "each": binding.each,
+        "failed": binding.failed.as_ref().map(|failed| failed.as_str()),
+        "label": binding.label,
+    })
+}
+
+/// The structure of the manifest at `manifest` as JSON text, or why it could not be read.
+pub fn printed(manifest: &Path) -> Result<String, String> {
+    let projects = agconflo_runner::read_projects(manifest).map_err(|fault| fault.to_string())?;
+    serde_json::to_string_pretty(&structure(&projects)).map_err(|fault| fault.to_string())
+}
