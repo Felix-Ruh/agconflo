@@ -1544,7 +1544,7 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
 
 .. pull_request:: Replace the issue and record-goals workflows with one workflow built as the board draws it
    :id: PR_151
-   :issues: Felix-Ruh/agconflo-issues#2, Felix-Ruh/agconflo-issues#4, Felix-Ruh/agconflo-issues#35, Felix-Ruh/agconflo-issues#36, Felix-Ruh/agconflo-issues#37, Felix-Ruh/agconflo-issues#38, Felix-Ruh/agconflo-issues#59
+   :issues: Felix-Ruh/agconflo-issues#2, Felix-Ruh/agconflo-issues#4, Felix-Ruh/agconflo-issues#35, Felix-Ruh/agconflo-issues#36, Felix-Ruh/agconflo-issues#37, Felix-Ruh/agconflo-issues#38, Felix-Ruh/agconflo-issues#59, Felix-Ruh/agconflo-issues#60, Felix-Ruh/agconflo-issues#61, Felix-Ruh/agconflo-issues#62, Felix-Ruh/agconflo-issues#63, Felix-Ruh/agconflo-issues#64, Felix-Ruh/agconflo-issues#65, Felix-Ruh/agconflo-issues#66
 
    **Scope.** One workflow, ``workflows/agconflo-workflow``, replaces the
    issue workflow's chained stages and the record-goals workflow, built one
@@ -1688,7 +1688,7 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
 
 .. pull_request:: Map every construct of the board to one construct of the engine
    :id: PR_154
-   :issues: Felix-Ruh/agconflo-issues#4
+   :issues: Felix-Ruh/agconflo-issues#4, Felix-Ruh/agconflo-issues#60, Felix-Ruh/agconflo-issues#61, Felix-Ruh/agconflo-issues#62, Felix-Ruh/agconflo-issues#63, Felix-Ruh/agconflo-issues#64, Felix-Ruh/agconflo-issues#65, Felix-Ruh/agconflo-issues#66
 
    **Scope.** Stage 2 of ``PR_151``: for every construct the planning board
    draws, the one construct of the workflow's documents it is built as, so
@@ -1723,7 +1723,9 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    (``USE_MANIFEST_WORKFLOWS``). An arrow between steps of one document: a
    binding.
 
-   **What the engine lacks, each to be filed and built.**
+   **What the engine lacks, each filed and to be built:** 1 as
+   Felix-Ruh/agconflo-issues#60, 2 as #61, 3 as #62, 4 as #63, 5 as #64, 6
+   as #65 and 7 as #66.
 
    1. An ask's default: a person's router takes a declared route where the
       run does not answer from standard input, rather than holding it.
