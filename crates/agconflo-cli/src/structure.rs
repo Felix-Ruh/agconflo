@@ -6,7 +6,7 @@ use agconflo_runner::{Project, Projects, from_folder};
 use serde_json::{Value, json};
 use std::path::Path;
 
-// @The structure printed from what check read,IMPL_STRUCTURE_PRINTED,impl,[CREQ_COMMAND_PRINTS_STRUCTURE],[DEC_STRUCTURE_PRINTED_BY_CHECK, DEC_LABEL_ON_INSTANCES_AND_BINDINGS]
+// @The structure printed from what check read,IMPL_STRUCTURE_PRINTED,impl,[CREQ_COMMAND_PRINTS_STRUCTURE, CREQ_COMMAND_PRINTS_SECTIONS],[DEC_STRUCTURE_PRINTED_BY_CHECK, DEC_LABEL_ON_INSTANCES_AND_BINDINGS, DEC_SECTIONS_READ_APART]
 /// The structure of the projects one manifest reaches, its workflow first: the top project named
 /// as the manifest was given, each invoked one by its file from the top manifest's folder.
 pub fn structure(projects: &Projects) -> Value {
@@ -28,10 +28,24 @@ fn workflow(projects: &Projects, project: &Project, named: &str, chain: &mut Vec
         .map(|instance| self::instance(projects, project, instance, chain))
         .collect();
     chain.pop();
+    let sections: Vec<Value> = project
+        .sections()
+        .sections
+        .iter()
+        .map(|section| {
+            json!({
+                "name": section.name,
+                "title": section.title,
+                "within": section.within,
+                "label": section.label,
+            })
+        })
+        .collect();
     json!({
         "manifest": named,
         "workflow": definition.name,
         "output": definition.designated_outputs.first(),
+        "sections": sections,
         "instances": instances,
     })
 }
@@ -68,6 +82,7 @@ fn instance(
         "node_type": instance.node_type,
         "kind": kind(project, &instance.node_type),
         "label": instance.label,
+        "section": project.sections().of(&instance.name),
         "bindings": instance.bindings.iter().map(binding).collect::<Vec<_>>(),
         "branches": instance.branches.iter().map(|branch| json!({
             "name": branch.name,

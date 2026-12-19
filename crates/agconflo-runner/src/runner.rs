@@ -9,8 +9,8 @@ use std::path::{Component, Path, PathBuf};
 use std::pin::Pin;
 
 use agconflo_core::{
-    Activation, Arguments, Context, IdSource, RunEnding, Step, WiringDefect, WorkflowDefinition,
-    budget_in, spent_in, tokens_in, validate_wiring,
+    Activation, Arguments, Context, IdSource, RunEnding, SectionDefect, Step, WiringDefect,
+    WorkflowDefinition, budget_in, section_defects, spent_in, tokens_in, validate_wiring,
 };
 use agconflo_lua::{
     BehaviourFault, CameOut, Elsewhere, Outcome, ScriptFailure, ScriptedRefusal, answer_scripted,
@@ -317,6 +317,8 @@ pub enum Finding {
     Models(ModelsFault),
     /// The workflow's wiring is defective.
     Wiring(WiringDefect),
+    /// The workflow document's sections are faulty.
+    Sections(SectionDefect),
     /// A script cannot run.
     Script(BehaviourFault),
     /// The manifest names a tool, and no grants were given.
@@ -342,6 +344,7 @@ impl fmt::Display for Finding {
             Self::Project(fault) => fault.fmt(f),
             Self::Models(fault) => fault.fmt(f),
             Self::Wiring(defect) => defect.fmt(f),
+            Self::Sections(defect) => defect.fmt(f),
             Self::Script(fault) => fault.fmt(f),
             Self::NoGrants => f.write_str(NO_GRANTS),
             Self::Grants(fault) => fault.fmt(f),
@@ -759,6 +762,13 @@ fn check_in<C: Container>(
                 validate_wiring(definition)
                     .into_iter()
                     .map(Finding::Wiring)
+                    .map(within),
+            );
+            // @A document's faulty sections refused by check,IMPL_RUNNER_CHECKS_SECTIONS,impl,[CREQ_RUNNER_CHECKS_SECTIONS],[DEC_SECTIONS_READ_APART]
+            findings.extend(
+                section_defects(project.sections())
+                    .into_iter()
+                    .map(Finding::Sections)
                     .map(within),
             );
             findings.extend(

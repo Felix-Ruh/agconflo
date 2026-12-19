@@ -291,6 +291,15 @@
           "title": "agconflo-cli::command failure_on_standard_error",
           "type": "test_run"
         },
+        "RUN_COMMAND_FAULTY_SECTIONS_REFUSED_BY_CHECK": {
+          "executes": [
+            "TEST_COMMAND_FAULTY_SECTIONS_REFUSED_BY_CHECK"
+          ],
+          "id": "RUN_COMMAND_FAULTY_SECTIONS_REFUSED_BY_CHECK",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command faulty_sections_refused_by_check",
+          "type": "test_run"
+        },
         "RUN_COMMAND_FIXED_COMMAND_END_TO_END": {
           "executes": [
             "TEST_COMMAND_FIXED_COMMAND_END_TO_END"
@@ -460,6 +469,15 @@
           "id": "RUN_COMMAND_SECOND_SIGNAL_DURING_THE_REMOVAL",
           "test_outcome": "passed",
           "title": "agconflo-cli::command second_signal_during_the_removal",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_SECTIONS_CHECKED_AND_PRINTED": {
+          "executes": [
+            "TEST_COMMAND_SECTIONS_CHECKED_AND_PRINTED"
+          ],
+          "id": "RUN_COMMAND_SECTIONS_CHECKED_AND_PRINTED",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command sections_checked_and_printed",
           "type": "test_run"
         },
         "RUN_COMMAND_SIGNAL_DURING_A_STEP_ENDS_AT_ONCE": {
