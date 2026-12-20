@@ -2322,3 +2322,31 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    the ending and giving the status, until stage 4 builds it. **Most
    likely to grow:** the record and the runner, as endings cross an
    invocation and a resume.
+
+   **Changed from the plan.** The command line's line telling the ending
+   and the runner's check of an ending's output type came in build step 1,
+   which needed both to compile and to be checked. Three requirements the
+   plan did not name changed, each with its record:
+   ``FEAT_WIRING_ONE_DESIGNATED_OUTPUT`` (step 1), and
+   ``FEAT_BEHAVIOUR_ONE_CONTEXT`` and ``CREQ_HOST_ONE_CONTEXT`` (step 3), a
+   name after the one context being no second output; step 1's own
+   ``FEAT_RUN_ENDS_AT_A_NAMED_ENDING``, ``CREQ_RUN_ENDS_AT_AN_ENDING`` and
+   ``CREQ_VALIDATOR_ENDINGS_RESOLVE`` were restated in step 2 for an ending
+   passed on, two endings passing on two endings of one instance being no
+   defect, a shape the board's top workflow needs. Refused beyond the
+   plan, each found while building and tested: an ending beside a router's
+   input, which nothing read; one beside an input or a failure, which the
+   writer would drop; an instance with endings as the workflow's output,
+   reported before with a false sentence. The record holds each output's
+   ending on its event besides the run's at its top. A finished record
+   naming at its top an ending its events do not reach resumes to the one
+   they reach rather than being refused, the top read as a string and
+   written again. ``rounds`` stays refused on a loop through a step with
+   endings, a fork of them; the board's failed-tests loop goes back
+   through "any failed?", so it is a routed loop and needs none.
+   Measured through the binary, the shape of
+   ``EVD_INVOKED_ENDING_EARLY_FAILS`` runs: invoked once for each of
+   ``go stop go``, the list stops at "stop" and the run ends at the ending
+   passing it on. Cost on a 400-step chain without endings: ``check`` +3%,
+   ``run`` +2%. Build step 1's commit message counts seven new tests where
+   there are six.
