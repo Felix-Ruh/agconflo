@@ -2037,6 +2037,57 @@ fn asking_run(record: &str) -> [&str; 9] {
 }
 
 #[test]
+fn default_taken_where_nobody_answers_and_told() {
+    let scratch = Scratch::new("default_taken_where_nobody_answers_and_told");
+    invoking(&scratch, "note", "review");
+    // Inside the invoked workflow, a person's router whose default goes on to its last step.
+    scratch.write(
+        "stage/flow.toml",
+        "name = \"stage\"\noutput = \"last\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.choose]\nnode_type = \"stop\"\nbindings = { before = \"first\" }\nbranches = { on = [\"last\"], off = [] }\ndefault = \"on\"\n\n[instances.last]\nnode_type = \"add\"\nbindings = { before = { from = \"choose\", input = \"before\" } }\n",
+    );
+    scratch.write(
+        "stage/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 10\npersons = [\"stop\"]\n\n[scripts]\nbegin = \"begin.lua\"\nadd = \"add.lua\"\n",
+    );
+
+    // Without the flag the run goes past the router on its default, and says so.
+    let (status, out, err) = scratch.ran(&[
+        "run",
+        "manifest.toml",
+        "--record",
+        "run.toml",
+        "--arg",
+        "first",
+        "brief",
+        "x",
+    ]);
+    assert_eq!(status, 0, "{out}{err}");
+    assert!(
+        err.contains("agconflo: second/choose was answered with its default, on, as the run does not answer from standard input"),
+        "{err}"
+    );
+
+    // With it the run asks at the same step, and goes where the answer says.
+    let (status, out, err) = scratch.fed(&asking_run("asked.toml"), "last\n.\n");
+    assert_eq!(status, 0, "{out}{err}");
+    assert!(
+        err.contains("agconflo: the run asks a person for second/choose"),
+        "{err}"
+    );
+    assert!(!err.contains("answered with its default"), "{err}");
+
+    // The structure printed names the router's default.
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON on standard output");
+    assert_eq!(
+        printed["instances"][1]["invokes"]["instances"][1]["default"],
+        "on"
+    );
+    assert_eq!(printed["instances"][0]["default"], serde_json::Value::Null);
+}
+
+#[test]
 fn answers_from_stdin() {
     let scratch = Scratch::new("answers_from_stdin");
     scratch.project(TWO_REVIEWS, 10);

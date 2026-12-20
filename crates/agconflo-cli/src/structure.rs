@@ -6,7 +6,7 @@ use agconflo_runner::{Project, Projects, from_folder};
 use serde_json::{Value, json};
 use std::path::Path;
 
-// @The structure printed from what check read,IMPL_STRUCTURE_PRINTED,impl,[CREQ_COMMAND_PRINTS_STRUCTURE, CREQ_COMMAND_PRINTS_SECTIONS],[DEC_STRUCTURE_PRINTED_BY_CHECK, DEC_LABEL_ON_INSTANCES_AND_BINDINGS, DEC_SECTIONS_READ_APART]
+// @The structure printed from what check read,IMPL_STRUCTURE_PRINTED,impl,[CREQ_COMMAND_PRINTS_STRUCTURE, CREQ_COMMAND_PRINTS_SECTIONS],[DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS, DEC_STRUCTURE_PRINTED_BY_CHECK, DEC_LABEL_ON_INSTANCES_AND_BINDINGS, DEC_SECTIONS_READ_APART]
 /// The structure of the projects one manifest reaches, its workflow first: the top project named
 /// as the manifest was given, each invoked one by its file from the top manifest's folder.
 pub fn structure(projects: &Projects) -> Value {
@@ -90,6 +90,7 @@ fn instance(
         })).collect::<Vec<_>>(),
         "calls": instance.calls,
         "failed": instance.failed.as_ref().map(|failed| failed.as_str()),
+        "default": instance.default,
     });
     if let Some(invoked) = project.invoking(&instance.node_type) {
         let named = from_folder(invoked.path(), projects.folder());

@@ -492,6 +492,12 @@ fn refused(message: &str) -> u8 {
 /// run awaits, with the engine's failure.
 // @The result or the awaited step alone on standard output,IMPL_MAIN_REPORT,impl,[CREQ_COMMAND_RESULT_ON_STDOUT, CREQ_COMMAND_FAILURE_ON_STDERR, CREQ_COMMAND_UNKEPT_RECORD_TOLD, CREQ_COMMAND_TELLS_ENGINE_FAILURE],[DEC_RESULT_ON_STANDARD_OUTPUT, DEC_ENGINE_FAILURE_LEAVES_THE_STEP]
 fn report(stopped: &Stopped) -> u8 {
+    // @Each default taken told on standard error,IMPL_MAIN_DEFAULTS_TOLD,impl,[CREQ_COMMAND_TELLS_THE_DEFAULTS],[DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS]
+    for (step, branch) in &stopped.defaults_taken {
+        eprintln!(
+            "agconflo: {step} was answered with its default, {branch}, as the run does not answer from standard input"
+        );
+    }
     match &stopped.outcome {
         Outcome::Ended(RunEnding::Completed(result)) => print(&result.render()),
         Outcome::Awaiting(activation) => {

@@ -1929,3 +1929,78 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    refused; the board has none, and an editor may want one empty for a
    while. **Cannot be verified here:** sections a person's editor writes.
    **Most likely to grow:** what a section may say beside its title.
+
+.. pull_request:: Let a person's router take a declared default where nobody answers
+   :id: PR_157
+   :issues: Felix-Ruh/agconflo-issues#60
+
+   **Scope.** Feature 1 of ``PR_154``. The instance of a person's router
+   may declare ``default``, the name of one of its branches. A run started,
+   resumed or answered without ``--answers-from-stdin`` that reaches such a
+   step takes that branch as the person's answer, records it as any route
+   answered, and goes on, where today it holds the run with exit 3; a run
+   answering from standard input asks as before
+   (``DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS``). The run says which default
+   it took: the runner hands back each step answered so, and the command
+   line tells it on standard error. ``agconflo check`` refuses a default
+   naming no branch of its instance, and one on an instance no person
+   answers. Out of scope: a default for a person's step that is not a
+   router, which no workflow needs: the board's steps taking a caller's
+   words are reached only through an ask's routes.
+
+   **Requirements.** Added: the goal of a run nobody watches going on past
+   a step its caller would otherwise be asked; the feature of a default
+   taken there; the topology reader and writer reading and writing it, the
+   runner taking it and refusing a faulty one, and the command line telling
+   it. None changes: ``CREQ_RUNNER_ANSWERS`` and the held run's answer
+   stand, the default being answered through them.
+
+   **Build order.**
+
+   1. ``agconflo-core``: ``default`` on an instance, read and written.
+      Verified by the reader's and the writer's tests.
+   2. ``agconflo-runner``: the start, resume and answer that hold a run
+      answering each awaited person's router declaring a default with that
+      branch, through the held run, until a step without one or the end;
+      the defaults taken handed back; ``check`` refusing a faulty default.
+      Verified by the runner's tests, nested inside an invoked workflow too.
+   3. ``agconflo-cli``: each default taken told on standard error; usage.
+      Verified by the command line's tests, with and without the flag.
+
+   **Pitfalls.**
+
+   1. A default taken in a run answering from standard input, which would
+      take the ask away from its caller: only the entry points that do not
+      hold the run take it, and a test answers from standard input past a
+      step declaring one.
+   2. A default answered as text: a router takes a route, the instances of
+      the branch, as ``--route`` gives them.
+   3. A loop of defaults that never ends: each answer is a step of the run,
+      counted against its budget as any.
+   4. A default inside an invoked workflow answered at the top: the
+      awaited step's path is answered, as ``agconflo answer`` answers it.
+   5. A resume taking a default again: the record holds the route, and a
+      resume replays it without asking anything.
+
+   **Tests.** Positive: a run without the flag going past a person's router
+   on its default to completion, the record holding the route; the same
+   inside an invoked workflow; a resume of the record replaying it.
+   Error paths, at length: a run with the flag asking at the same step and
+   taking the route given, not the default; a router without a default
+   still holding the run with exit 3; ``check`` refusing a default naming
+   no branch and one on a router no person answers; a default that is not
+   a text refused at its key.
+
+   **Most likely wrong:** whether a default should be refused on a script's
+   router, where it would never be taken; it is, so a misplaced one is
+   found. **Cannot be verified here:** a caller other than the command line
+   reading the defaults handed back. **Most likely to grow:** a default for
+   a person's step that is not a router, if a workflow needs one.
+
+   **Changed from the plan.** The three steps were built and committed as
+   one, the commit hook comparing the committed test runs with the runs of
+   every test present. The runner hands back two fields where one was
+   planned: the default the awaited step declares, which a run answering
+   from standard input offers, and the defaults taken on the way. A test of
+   a default taken after an answer was added, its entry point otherwise
+   unproven.

@@ -168,6 +168,13 @@ fn write_instance(written: &mut dyn TableLike, instance: &NodeInstance) {
             written.remove("label");
         }
     }
+    // @A router's default branch written as default,IMPL_WRITER_DEFAULT,impl,[CREQ_WRITER_WRITES_DEFAULT],[DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS]
+    match &instance.default {
+        Some(default) => set_value(written, "default", Value::from(default.as_str())),
+        None => {
+            written.remove("default");
+        }
+    }
 }
 
 /// The branches of one instance made to be exactly `branches`: ones naming the
@@ -403,6 +410,9 @@ fn new_instance(instance: &NodeInstance) -> Item {
     }
     if let Some(label) = &instance.label {
         table.insert("label", Item::Value(Value::from(label.as_str())));
+    }
+    if let Some(default) = &instance.default {
+        table.insert("default", Item::Value(Value::from(default.as_str())));
     }
     Item::Table(table)
 }
@@ -1189,6 +1199,40 @@ fn labelled_alternatives_and_failures_written() {
     );
     assert!(
         written.contains("hint = { failure = \"a\", label = \"F2\" }"),
+        "{written}"
+    );
+    assert_eq!(read_back(&document, &catalogue), definition);
+}
+
+#[test]
+fn default_written() {
+    let text = "name = \"w\"\n\n[instances.ask]\nnode_type = \"sink\"\ndefault = \"stop\"   # as before\nbranches = { stop = [], again = [\"ask\"] }\n";
+    let catalogue = catalogue();
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert_eq!(document.to_string(), text);
+
+    // Changed, it keeps its comment; removed, it takes its key alone; a new instance carries one.
+    definition.instances[0].default = Some("again".to_owned());
+    write_workflow(&mut document, &definition).expect("it writes");
+    let written = document.to_string();
+    assert!(
+        written.contains("default = \"again\"   # as before"),
+        "{written}"
+    );
+    definition.instances[0].default = None;
+    let mut added = instance("other", "sink", &[]);
+    added.default = Some("stop".to_owned());
+    definition.instances.push(added);
+    write_workflow(&mut document, &definition).expect("it writes");
+    let written = document.to_string();
+    assert!(
+        written.contains("[instances.ask]\nnode_type = \"sink\"\nbranches = "),
+        "{written}"
+    );
+    assert!(
+        written.contains("[instances.other]\nnode_type = \"sink\"\ndefault = \"stop\""),
         "{written}"
     );
     assert_eq!(read_back(&document, &catalogue), definition);

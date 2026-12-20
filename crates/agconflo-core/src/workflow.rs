@@ -171,6 +171,10 @@ pub struct NodeInstance {
     /// the engine does depends on it.
     // @An instance's label kept and run by nothing,TRACE_WORKFLOW_INSTANCE_LABEL,trace,[],[DEC_LABEL_ON_INSTANCES_AND_BINDINGS]
     pub label: Option<String>,
+    /// The branch a person's router takes where its run is not answered from standard input,
+    /// when its instance declares one.
+    // @A router's default branch kept with its instance,TRACE_WORKFLOW_DEFAULT,trace,[],[DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS]
+    pub default: Option<String>,
 }
 
 impl NodeInstance {
@@ -292,6 +296,7 @@ pub(crate) fn instance(name: &str, node_type: &str, bindings: &[(&str, &str)]) -
         branches: Vec::new(),
         failed: None,
         label: None,
+        default: None,
     }
 }
 

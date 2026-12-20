@@ -398,3 +398,29 @@ anything else.
    - **Only the first fault named.** Each is, for the reason the validator
      names every wiring defect: fixing one to learn of the next is a round
      trip.
+
+.. comp_req:: An instance's default is read as the branch it names
+   :id: CREQ_READER_READS_DEFAULT
+   :derived_from: FEAT_DEFAULT_TAKEN_WHERE_NOBODY_ANSWERS
+   :allocated_to: COMP_TOPOLOGY_READER
+   :ears_pattern: event
+   :statement: When an instance's table holds default, Topology reader shall read its text as the branch that instance's router takes where nobody answers.
+
+   Whether that branch exists, and whether a person performs the router,
+   is ``check``'s to say (``CREQ_RUNNER_CHECKS_DEFAULTS``).
+
+   Failure modes:
+
+   - **A default of the wrong kind read.** Refused where it is written.
+
+.. comp_req:: An instance's default is written as default
+   :id: CREQ_WRITER_WRITES_DEFAULT
+   :derived_from: FEAT_DEFAULT_TAKEN_WHERE_NOBODY_ANSWERS
+   :allocated_to: COMP_TOPOLOGY_WRITER
+   :ears_pattern: event
+   :statement: When Topology writer writes a definition, Topology writer shall write each instance's default as default and remove one the definition no longer holds.
+
+   Failure modes:
+
+   - **A default dropped as its instance is written**, and a run that went
+     on holding itself after an editor's change.

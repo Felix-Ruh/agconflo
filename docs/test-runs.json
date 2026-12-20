@@ -219,6 +219,15 @@
           "title": "agconflo-cli::command commands_reach_the_runner",
           "type": "test_run"
         },
+        "RUN_COMMAND_DEFAULT_TAKEN_WHERE_NOBODY_ANSWERS_AND_TOLD": {
+          "executes": [
+            "TEST_COMMAND_DEFAULT_TAKEN_WHERE_NOBODY_ANSWERS_AND_TOLD"
+          ],
+          "id": "RUN_COMMAND_DEFAULT_TAKEN_WHERE_NOBODY_ANSWERS_AND_TOLD",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command default_taken_where_nobody_answers_and_told",
+          "type": "test_run"
+        },
         "RUN_COMMAND_EACH_PART_RUN_END_TO_END": {
           "executes": [
             "TEST_COMMAND_EACH_PART_RUN_END_TO_END"
@@ -2127,6 +2136,15 @@
           "title": "agconflo-core reader::calls_read_in_order",
           "type": "test_run"
         },
+        "RUN_READER_DEFAULT_READ": {
+          "executes": [
+            "TEST_READER_DEFAULT_READ"
+          ],
+          "id": "RUN_READER_DEFAULT_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::default_read",
+          "type": "test_run"
+        },
         "RUN_READER_EACH_READ": {
           "executes": [
             "TEST_READER_EACH_READ"
@@ -2793,6 +2811,24 @@
           "title": "agconflo-runner runner::containers_go_before_the_record",
           "type": "test_run"
         },
+        "RUN_RUNNER_DEFAULTS_THAT_CANNOT_BE_TAKEN_REFUSED_BY_CHECK": {
+          "executes": [
+            "TEST_RUNNER_DEFAULTS_THAT_CANNOT_BE_TAKEN_REFUSED_BY_CHECK"
+          ],
+          "id": "RUN_RUNNER_DEFAULTS_THAT_CANNOT_BE_TAKEN_REFUSED_BY_CHECK",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::defaults_that_cannot_be_taken_refused_by_check",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_DEFAULT_TAKEN_AFTER_AN_ANSWER": {
+          "executes": [
+            "TEST_RUNNER_DEFAULT_TAKEN_AFTER_AN_ANSWER"
+          ],
+          "id": "RUN_RUNNER_DEFAULT_TAKEN_AFTER_AN_ANSWER",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::default_taken_after_an_answer",
+          "type": "test_run"
+        },
         "RUN_RUNNER_DOCKER_NOT_READY_REFUSED": {
           "executes": [
             "TEST_RUNNER_DOCKER_NOT_READY_REFUSED"
@@ -3079,6 +3115,15 @@
           "id": "RUN_RUNNER_PERFORMS_TOOL_STEPS",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::performs_tool_steps",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_PERSON_ROUTER_TAKES_ITS_DEFAULT_WHERE_NOBODY_ANSWERS": {
+          "executes": [
+            "TEST_RUNNER_PERSON_ROUTER_TAKES_ITS_DEFAULT_WHERE_NOBODY_ANSWERS"
+          ],
+          "id": "RUN_RUNNER_PERSON_ROUTER_TAKES_ITS_DEFAULT_WHERE_NOBODY_ANSWERS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::person_router_takes_its_default_where_nobody_answers",
           "type": "test_run"
         },
         "RUN_RUNNER_PERSON_ROUTES": {
@@ -5644,6 +5689,15 @@
           "id": "RUN_WRITER_CALLS_READ_BACK",
           "test_outcome": "passed",
           "title": "agconflo-core writer::calls_read_back",
+          "type": "test_run"
+        },
+        "RUN_WRITER_DEFAULT_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_DEFAULT_WRITTEN"
+          ],
+          "id": "RUN_WRITER_DEFAULT_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::default_written",
           "type": "test_run"
         },
         "RUN_WRITER_EACH_WRITTEN": {

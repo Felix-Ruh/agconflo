@@ -9,9 +9,9 @@ redesign of the run, and ``DEC_RUN_ENDS_ONE_WAY`` that a run awaiting a person
 is none of its four endings; these are the choices about the caller that makes
 both true.
 
-Ten rest on measurements recorded in ``evidence/person`` and beside it. The
-other five are judgements between the alternatives each names. One of the
-fifteen is superseded by a later one, and says so.
+Eleven rest on measurements recorded in ``evidence/person`` and beside it.
+The other five are judgements between the alternatives each names. One of
+the sixteen is superseded by a later one, and says so.
 
 What they do not settle is named here. Beyond the command line's own way,
 its standard streams for a run started to be answered there, nothing below
@@ -439,3 +439,34 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
 
    Approved by the maintainer on 2026-12-18 with the plan of ``PR_149``:
    "ok, pls implement."
+
+.. dec:: A person's router declaring a default takes it where nobody answers
+   :id: DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_157
+   :supported_by: EVD_PERSON_ROUTER_HOLDS_A_RUN_NOBODY_ANSWERS
+   :statement: Agconflo shall answer a person's router whose instance declares a default branch with that branch where the run is not answering from standard input, and record it as any route answered.
+
+   The maintainer ruled on 2026-12-18 that asking the caller "should really
+   just be the exception, and also be turned off and then just fail like it
+   did before", each ask's default the exit drawn solid beside it; a run
+   started without ``--answers-from-stdin`` held itself at such a step
+   instead (``EVD_PERSON_ROUTER_HOLDS_A_RUN_NOBODY_ANSWERS``). The default
+   is a branch of the router's instance, ``default = "<branch>"``, taken by
+   the entry points that do not hold a run, through the held run's own
+   answer, so the record holds the route as if a person had given it and a
+   resume replays it; a run answering from standard input asks as before.
+   ``DEC_PERSON_HOLDS_THE_RUN`` stands: the step is still one activation,
+   answered before any other.
+
+   The alternatives lose:
+
+   - **A ``when`` naming the asking mode on the step**, taken only where a
+     run asks: the step would not run at all elsewhere, and what follows it
+     would need its route from somewhere else.
+   - **The workflow told by an argument whether its caller answers**, a
+     script routing on it: every ask would be two steps, and each workflow
+     would pass the argument down to every one it invokes.
+   - **A default chosen by the command line**: the default belongs to the
+     workflow, which a run started by another caller follows too.

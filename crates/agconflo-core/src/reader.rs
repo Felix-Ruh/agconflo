@@ -459,7 +459,21 @@ impl<'t> Reading<'t> {
             branches: self.branches(table, &key)?,
             failed,
             label: self.label(table, &key)?,
+            default: self.default(table, &key)?,
         })
+    }
+
+    /// The branch named by the `default` key of an instance's table written under `key`, or
+    /// `None` when it has none; any other kind of value is refused where it is written.
+    // @A router's default branch read from its instance,IMPL_READER_DEFAULT,impl,[CREQ_READER_READS_DEFAULT],[DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS]
+    fn default(&self, table: &dyn TableLike, key: &[&str]) -> Result<Option<String>, ReadFault> {
+        table
+            .get("default")
+            .map(|default| {
+                self.string(default, &[key, &["default"]].concat())
+                    .map(str::to_owned)
+            })
+            .transpose()
     }
 
     /// The text of the `label` key of an instance's or a binding's table written under `key`,
@@ -1141,6 +1155,7 @@ impl Written {
                     branches: Vec::new(),
                     failed: None,
                     label: None,
+                    default: None,
                 })
                 .collect(),
             designated_outputs: self.output.iter().cloned().collect(),
@@ -2898,6 +2913,43 @@ fn sections_read() {
             3,
             FaultKind::WrongType {
                 key: key(&["instances", "a", "section"]),
+                expected: "string",
+                found: "array"
+            }
+        )
+    );
+}
+
+#[test]
+fn default_read() {
+    // A person's router's default is read as the branch it names; whether that branch exists, and
+    // whether a person answers the router, is the check's to say.
+    let text = "name = \"w\"\n\n[instances.ask]\nnode_type = \"sink\"\ndefault = \"stop\"\nbranches = { stop = [], again = [\"ask\"] }\n";
+    let (definition, _) = read_workflow("w.toml", text, &catalogue()).expect("it reads");
+    assert_eq!(definition.instances[0].default.as_deref(), Some("stop"));
+    let (definition, _) = read_workflow(
+        "w.toml",
+        "name = \"w\"\n\n[instances.ask]\nnode_type = \"sink\"\n",
+        &catalogue(),
+    )
+    .expect("it reads");
+    assert_eq!(definition.instances[0].default, None);
+    let fault = read_workflow(
+        "w.toml",
+        "name = \"w\"\n\n[instances.ask]\nnode_type = \"sink\"\ndefault = [\"stop\"]\n",
+        &catalogue(),
+    )
+    .expect_err("refused");
+    assert_eq!(
+        (fault.line(), fault.kind().clone()),
+        (
+            5,
+            FaultKind::WrongType {
+                key: vec![
+                    "instances".to_owned(),
+                    "ask".to_owned(),
+                    "default".to_owned()
+                ],
                 expected: "string",
                 found: "array"
             }
