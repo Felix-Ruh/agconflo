@@ -105,6 +105,24 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       branches = { again = ["baseline"], stop = ["ends_4"] }
       default = "stop"
 
+.. usage:: An instance names the instances it comes after
+   :id: USE_AFTER
+   :written_in: workflow
+   :specified_by: CREQ_READER_READS_AFTER, CREQ_SCHEDULER_WAITS_FOR_ORDERS
+
+   ``after`` on an instance lists instances it comes after, each a name, or
+   a table of ``from`` and ``label`` (``USE_LABEL``). The instance runs on a
+   pass once each has made the pass paired with it, as a binding of its
+   output would wait, and is given nothing of theirs; after a router, it
+   runs where a route names it, and the router's branch names it.
+
+   .. code-block:: toml
+
+      [instances.repro]
+      node_type = "repro"
+      bindings = { claim = "understand" }
+      after = ["baseline", { from = "candidates", label = "FLOW_CANDIDATES_TO_REPRO" }]
+
 .. usage:: A router's node type declares that it routes and no output
    :id: USE_ROUTER_TYPE
    :written_in: types

@@ -260,3 +260,17 @@ that the record amended.
 
    Catches: a missing budget refused; a missing budget read as nought; some
    number written in place of none.
+
+.. test_case:: A record whose events break an order is refused on resume
+   :id: TEST_RECORD_ORDER_KEPT_BY_THE_EVENTS
+   :verifies: CREQ_RECORD_REFUSES_DIVERGENCE
+   :test_kind: error_path
+   :coverage: partial
+
+   The shape ``EVD_AFTER_PASSED_OVER`` measured, ``b`` after ``a``: its
+   record resumes. A record of the same shape without the order, ``b``'s
+   event first, is refused against the workflow with it, at report 0, the
+   run offering ``a`` (``DEC_ORDER_KEPT_BY_THE_EVENTS``).
+
+   Catches: a record breaking an order resumed, the order kept by a run
+   and not checked of its record.

@@ -12,7 +12,8 @@ named release, so re-opening either starts with re-measuring it. The next two ar
 judgements that follow from decisions already taken. The fifth rests on
 measurements again, taken when the writer was about to be built on them, and
 the sixth and seventh are judgements made so that a workflow can be held to
-what it was built from.
+what it was built from. The eighth, a judgement too, is how an instance names
+the instances it comes after.
 
 .. dec:: Topology is stored as TOML
    :id: DEC_TOPOLOGY_IN_TOML
@@ -230,3 +231,32 @@ what it was built from.
      (``DEC_BOARD_PHASE_IS_A_SECTION``).
    - **A document for each section.** A workflow is one document, and a
      section within a section would still need a key.
+
+.. dec:: An instance names the instances it comes after in a list of its own, apart from its bindings
+   :id: DEC_ORDER_WRITTEN_AS_AFTER
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_158
+   :statement: Agconflo shall read the instances an instance comes after from an after array on its table, each entry a name or a table of from and label, and hold them apart from its bindings.
+
+   An order fills no parameter, and a binding is keyed by the parameter it
+   fills (``DEC_NAMES_AS_KEYS``). Held apart in the definition as well,
+   each place that walks an instance's bindings goes on finding parameters
+   alone, and the places an order has to reach are named where it is built:
+   the passes, the cycles, a router's edges, readiness and the writer. An
+   entry is labelled as a binding is (``DEC_LABEL_ON_INSTANCES_AND_BINDINGS``),
+   in its table form.
+
+   The alternatives lose:
+
+   - **A binding with no parameter.** A binding's key is its parameter, so
+     an order would need a made-up one, which a type could declare.
+   - **A binding marked as an order in the definition.** The engine's code
+     reads a binding's parameter in more than forty places, among them the
+     checks of declared and repeated parameters, the record's inputs and
+     the writer's table; each would have to pass an order over, and one
+     that did not would hand a step an order as an input or refuse it as
+     undeclared.
+   - **A table keyed by the instance, as** ``after = { a = {} }``. It says
+     no more than the array for an order without a label, and reads as a
+     binding.

@@ -374,3 +374,35 @@ requirement whose subject is anything else.
    - **A defect about an unknown name reports nothing.** The name the author
      typed is exactly what has to be echoed back, even though it resolves to
      nothing - and especially then.
+
+.. comp_req:: An order naming nothing is a defect
+   :id: CREQ_VALIDATOR_ORDER_RESOLVES
+   :derived_from: FEAT_ORDER_KEPT
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :ears_pattern: unwanted
+   :statement: If an instance comes after an instance the definition does not carry, then Wiring validator shall report a defect naming both as written.
+
+   An order naming nothing would wait for ever, and the run would end
+   without its output and without saying why.
+
+   Failure modes:
+
+   - **Not asked**, and the run ending quiescent where a misspelt name was
+     the cause.
+   - **Reported as a binding naming nothing**, which names a parameter the
+     order does not fill.
+
+.. comp_req:: An instance named twice among those one comes after is a defect
+   :id: CREQ_VALIDATOR_ORDER_ONCE
+   :derived_from: FEAT_ORDER_KEPT
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :ears_pattern: unwanted
+   :statement: If an instance names one instance more than once among those it comes after, then Wiring validator shall report one defect naming both.
+
+   Run, the second order changes nothing; written, it is a slip, and a
+   check holding a workflow to what it was built from would count one
+   order where two were written.
+
+   Failure modes:
+
+   - **Reported once for each repetition**, where one name was repeated.

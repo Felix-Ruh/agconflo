@@ -534,3 +534,40 @@ The third, a binding into an entry node, is closed: there are no entry nodes
    the only thing tying the defect to what the author typed. A defect reporting
    the place without it says a wire is broken without saying what it was meant to
    point at.
+
+.. test_case:: An order naming nothing is reported with the name as written
+   :id: TEST_WIRING_UNRESOLVED_ORDER_REPORTED
+   :verifies: CREQ_VALIDATOR_ORDER_RESOLVES
+   :test_kind: error_path
+   :coverage: full
+
+   ``b`` comes after ``a`` and after ``ghost``: one defect, for ``ghost``,
+   saying "the node 'b' comes after 'ghost', which this workflow does not
+   carry".
+
+   Catches: a misspelt order waiting for ever; the order beside it
+   reported too.
+
+.. test_case:: An instance named three times among those one comes after is one defect
+   :id: TEST_WIRING_REPEATED_ORDER_REPORTED
+   :verifies: CREQ_VALIDATOR_ORDER_ONCE
+   :test_kind: error_path
+   :coverage: full
+
+   ``b`` comes after ``a`` three times: one defect naming ``b`` and ``a``.
+
+   Catches: a repetition passed over; one defect for each repetition.
+
+.. test_case:: An instance only ordered after a router is entered by one of its edges
+   :id: TEST_WIRING_ORDERS_ENTER_A_ROUTERS_BRANCHES
+   :verifies: CREQ_VALIDATOR_BRANCHES
+   :test_kind: error_path
+   :coverage: partial
+
+   ``y`` comes after the router ``r`` and reads nothing of it. ``r``'s
+   branch naming ``y`` is sound, and so is one naming ``y`` beside ``n``,
+   which takes ``r``'s input; ``r`` with no branch naming ``y`` has an edge
+   into ``y`` that none of its branches names.
+
+   Catches: an order not counted as an edge out of the router, refusing the
+   branch that names its instance.

@@ -13,7 +13,7 @@ use crate::catalogue::TypeCatalogue;
 use crate::context::{ContextType, InvalidTypeName};
 use crate::sections::{Section, Sections};
 use crate::workflow::{
-    Binding, Branch, NodeInstance, NodeType, Parameter, Produces, Source, WorkflowDefinition,
+    After, Binding, Branch, NodeInstance, NodeType, Parameter, Produces, Source, WorkflowDefinition,
 };
 
 /// The node types one document declares, under the name its caller gave the
@@ -460,7 +460,51 @@ impl<'t> Reading<'t> {
             failed,
             label: self.label(table, &key)?,
             default: self.default(table, &key)?,
+            after: self.after(table, &key)?,
         })
+    }
+
+    /// The instances an instance comes after, under `after` in the instance's table written
+    /// under `key`: an array of names, or of tables of `from` and any `label`, in the order
+    /// written, or none when it has no such key. Anything else is refused where it is written.
+    // @An instance's orders read from after,IMPL_READER_AFTER,impl,[CREQ_READER_READS_AFTER],[DEC_ORDER_WRITTEN_AS_AFTER]
+    fn after(&self, table: &dyn TableLike, key: &[&str]) -> Result<Vec<After>, ReadFault> {
+        let Some(item) = table.get("after") else {
+            return Ok(Vec::new());
+        };
+        let key = [key, &["after"]].concat();
+        let Some(array) = item.as_array() else {
+            return Err(self.wrong_type(item.span(), &key, "array", item.type_name()));
+        };
+        array
+            .iter()
+            .map(|entry| {
+                if let Some(name) = entry.as_str() {
+                    return Ok(After {
+                        instance: name.to_owned(),
+                        label: None,
+                    });
+                }
+                let Some(order) = entry.as_inline_table() else {
+                    return Err(self.wrong_type(
+                        entry.span(),
+                        &key,
+                        "string or table",
+                        entry.type_name(),
+                    ));
+                };
+                let order: &dyn TableLike = order;
+                self.only(order, &key, &["from", "label"])?;
+                let at = [&key[..], &["from"]].concat();
+                let from = order.get("from").ok_or_else(|| {
+                    self.fault(entry.span(), FaultKind::MissingKey { key: path(&at) })
+                })?;
+                Ok(After {
+                    instance: self.string(from, &at)?.to_owned(),
+                    label: self.label(order, &key)?,
+                })
+            })
+            .collect()
     }
 
     /// The branch named by the `default` key of an instance's table written under `key`, or
@@ -1156,6 +1200,7 @@ impl Written {
                     failed: None,
                     label: None,
                     default: None,
+                    after: Vec::new(),
                 })
                 .collect(),
             designated_outputs: self.output.iter().cloned().collect(),
@@ -2954,5 +2999,95 @@ fn default_read() {
                 found: "array"
             }
         )
+    );
+}
+
+#[test]
+fn after_read() {
+    let key = |parts: &[&str]| {
+        parts
+            .iter()
+            .map(|&part| part.to_owned())
+            .collect::<Vec<_>>()
+    };
+    let read = |text: &str| read_workflow("w.toml", text, &catalogue());
+    let order = |instance: &str, label: Option<&str>| After {
+        instance: instance.to_owned(),
+        label: label.map(str::to_owned),
+    };
+
+    // Names and labelled tables in the order written, apart from the bindings; whether each names
+    // an instance is the validator's to say.
+    let text = "name = \"w\"\n\n[instances.repro]\nnode_type = \"sink\"\nbindings = { input = \"a\" }\nafter = [\"baseline\", { from = \"loop\", label = \"FLOW_LOOP_TO_REPRO\" }, \"ghost\"]\n";
+    let (definition, _) = read(text).expect("it reads");
+    let instance = &definition.instances[0];
+    assert_eq!(
+        instance.after,
+        [
+            order("baseline", None),
+            order("loop", Some("FLOW_LOOP_TO_REPRO")),
+            order("ghost", None)
+        ]
+    );
+    assert_eq!(instance.bindings.len(), 1);
+    let (definition, _) =
+        read("name = \"w\"\n\n[instances.a]\nnode_type = \"sink\"\n").expect("it reads");
+    assert_eq!(definition.instances[0].after, []);
+
+    // Anything else refused where it is written.
+    let refused = |after: &str| {
+        let fault = read(&format!(
+            "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\n{after}\n"
+        ))
+        .expect_err("refused");
+        (fault.line(), fault.kind().clone())
+    };
+    let at = key(&["instances", "next", "after"]);
+    assert_eq!(
+        refused("after = \"a\""),
+        (
+            5,
+            FaultKind::WrongType {
+                key: at.clone(),
+                expected: "array",
+                found: "string"
+            }
+        )
+    );
+    assert_eq!(
+        refused("after = [3]").1,
+        FaultKind::WrongType {
+            key: at.clone(),
+            expected: "string or table",
+            found: "integer"
+        }
+    );
+    assert_eq!(
+        refused("after = [{ label = \"L\" }]").1,
+        FaultKind::MissingKey {
+            key: key(&["instances", "next", "after", "from"])
+        }
+    );
+    assert_eq!(
+        refused("after = [{ from = \"a\", input = \"x\" }]").1,
+        FaultKind::UnknownKey {
+            key: key(&["instances", "next", "after", "input"])
+        }
+    );
+    assert_eq!(
+        refused("after = [{ from = 3 }]").1,
+        FaultKind::WrongType {
+            key: key(&["instances", "next", "after", "from"]),
+            expected: "string",
+            found: "integer"
+        }
+    );
+    assert_eq!(
+        refused("after = [{ from = \"a\", label = 3 }]").1,
+        FaultKind::WrongType {
+            key: key(&["instances", "next", "after", "label"]),
+            expected: "string",
+            found: "integer"
+        }
     );
 }

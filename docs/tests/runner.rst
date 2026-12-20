@@ -693,3 +693,21 @@ catches it.
 
    Catches: an invoked workflow's sections not checked, and a misspelt key
    of a section read as nothing.
+
+.. test_case:: An order is run, printed and refused through the command line
+   :id: TEST_COMMAND_ORDERS_RUN_CHECKED_AND_PRINTED
+   :verifies: CREQ_COMMAND_PRINTS_STRUCTURE, CREQ_SCHEDULER_WAITS_FOR_ORDERS, CREQ_VALIDATOR_ORDER_RESOLVES
+   :test_kind: error_path
+   :coverage: partial
+
+   ``b``, written before ``a``, comes after it, the order labelled:
+   ``agconflo run`` exits 0 with the joined result and records ``first``,
+   ``a``, ``b``, ``third``, where without the order it records ``b``
+   before ``a``; ``check --structure`` prints ``b``'s order with its label
+   and none for ``a``. Ordered after ``gone``, ``check`` exits 4 naming it
+   and printing nothing, and ``run`` exits 4 writing no record.
+
+   Catches: the engine's parts each right and the binary running the
+   document's order; orders left out of the printout or their labels lost;
+   an order naming nothing let through to a run that ends without its
+   output.

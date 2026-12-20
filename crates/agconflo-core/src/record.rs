@@ -2134,6 +2134,62 @@ proptest! {
 
 #[cfg(test)]
 #[test]
+fn order_kept_by_the_events() {
+    // The shape measured: b and a read nothing, b written first, c joining them. Made with b
+    // after a, the record resumes; made without, b's event first, it is refused against the
+    // workflow ordering b after a, at b, where the run offers a.
+    let shape = |ordered: bool| {
+        let types = vec![
+            node_type("Src", &[], "note"),
+            node_type("Pair", &[("left", "note"), ("right", "note")], "note"),
+        ];
+        let b = instance("b", "Src", &[]);
+        let b = if ordered { b.coming_after(&["a"]) } else { b };
+        let instances = vec![
+            b,
+            instance("a", "Src", &[]),
+            instance("c", "Pair", &[("left", "a"), ("right", "b")]),
+        ];
+        definition(types, instances, &["c"])
+    };
+    let record_of = |workflow: &WorkflowDefinition| {
+        let mut source = IdSource::new();
+        let mut run =
+            Run::<()>::start(workflow, Arguments::new(), 10, &mut source).expect("starts");
+        let (answered, _) = drive(&mut run, &mut source, &mut |_, _| {});
+        let walked: Vec<String> = answered.into_iter().map(|(name, _, _)| name).collect();
+        (run.record(&source), walked)
+    };
+    let ordered = shape(true);
+    let (record, walked) = record_of(&ordered);
+    assert_eq!(walked, ["a", "b", "c"]);
+    assert!(
+        Run::<()>::resume(&ordered, &record).is_ok(),
+        "the control resumes"
+    );
+    let (broken, walked) = record_of(&shape(false));
+    assert_eq!(walked, ["b", "a", "c"]);
+    match Run::<()>::resume(&ordered, &broken) {
+        Err(ResumeRefusal::Diverged {
+            report,
+            instance,
+            divergence,
+        }) => {
+            assert_eq!((report, instance.as_str()), (0, "b"));
+            assert_eq!(
+                divergence,
+                Divergence::OtherOffered {
+                    offered: "a".to_owned()
+                }
+            );
+        }
+        Err(other) => panic!("expected a divergence, got {other:?}"),
+        Ok(_) => panic!("expected a divergence, and it resumed"),
+    }
+}
+
+#[cfg(test)]
+#[test]
 fn diverged_record_refused() {
     // The measured shape: x and y entries, s bound to x, t bound to s - and the
     // same with s bound to y.

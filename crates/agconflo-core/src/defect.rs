@@ -240,6 +240,29 @@ pub enum WiringDefect {
         /// The instance whose failure it takes.
         source: String,
     },
+    /// An instance comes after an instance the definition does not carry.
+    // @An order naming nothing as a defect,TRACE_DEFECT_UNRESOLVED_ORDER,trace,[],[DEC_ORDER_WAITS_AS_A_BINDING]
+    UnresolvedOrder {
+        /// The instance coming after it.
+        instance: String,
+        /// The name that resolved to nothing, as it was written.
+        unresolved: String,
+    },
+    /// An instance names one instance more than once among those it comes after, reported once
+    /// for the name.
+    // @An order written twice as a defect,TRACE_DEFECT_REPEATED_ORDER,trace,[],[DEC_ORDER_WRITTEN_AS_AFTER]
+    RepeatedOrder {
+        /// The instance coming after it.
+        instance: String,
+        /// The instance named more than once.
+        repeated: String,
+    },
+    /// An instance comes after itself, so it can never run.
+    // @An instance ordered after itself as a defect,TRACE_DEFECT_ORDERED_AFTER_ITSELF,trace,[],[DEC_ORDER_WAITS_AS_A_BINDING]
+    OrderedAfterItself {
+        /// The instance.
+        instance: String,
+    },
 }
 
 /// Why an instance's failure cannot be its pass's result.
@@ -282,7 +305,10 @@ impl WiringDefect {
             | Self::EachOfFailed { instance, .. }
             | Self::PassFailureUnfit { instance, .. }
             | Self::PassFailureUntaken { instance }
-            | Self::FailureUndeclared { instance, .. } => Some(instance),
+            | Self::FailureUndeclared { instance, .. }
+            | Self::UnresolvedOrder { instance, .. }
+            | Self::RepeatedOrder { instance, .. }
+            | Self::OrderedAfterItself { instance } => Some(instance),
             Self::CycleUnstarted { instances } => instances.first().map(String::as_str),
             Self::Unpaired(unpaired) => Some(&unpaired.instance),
             Self::UnsoundAlternatives(unsound) => Some(&unsound.instance),
@@ -323,7 +349,10 @@ impl WiringDefect {
             | Self::CycleUnstarted { .. }
             | Self::PassFailureUnfit { .. }
             | Self::PassFailureUntaken { .. }
-            | Self::Unpaired(_) => None,
+            | Self::Unpaired(_)
+            | Self::UnresolvedOrder { .. }
+            | Self::RepeatedOrder { .. }
+            | Self::OrderedAfterItself { .. } => None,
         }
     }
 
@@ -547,6 +576,21 @@ impl fmt::Display for WiringDefect {
                 f,
                 "'{parameter}' of the node '{instance}' takes the failure of '{source}', which does not say what its failure is with failed = \"<type>\""
             ),
+            Self::UnresolvedOrder {
+                instance,
+                unresolved,
+            } => write!(
+                f,
+                "the node '{instance}' comes after '{unresolved}', which this workflow does not carry"
+            ),
+            Self::RepeatedOrder { instance, repeated } => write!(
+                f,
+                "the node '{instance}' names '{repeated}' more than once among the nodes it comes after"
+            ),
+            Self::OrderedAfterItself { instance } => write!(
+                f,
+                "the node '{instance}' comes after itself, so it can never run"
+            ),
         }
     }
 }
@@ -601,7 +645,10 @@ proptest! {
                 | WiringDefect::CycleUnstarted { .. }
                 | WiringDefect::PassFailureUnfit { .. }
                 | WiringDefect::PassFailureUntaken { .. }
-                | WiringDefect::Unpaired(_) => continue,
+                | WiringDefect::Unpaired(_)
+                | WiringDefect::UnresolvedOrder { .. }
+                | WiringDefect::RepeatedOrder { .. }
+                | WiringDefect::OrderedAfterItself { .. } => continue,
             }
 
             let (Some(named), Some(parameter)) = (defect.instance(), defect.parameter()) else {

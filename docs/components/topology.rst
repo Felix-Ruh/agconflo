@@ -424,3 +424,39 @@ anything else.
 
    - **A default dropped as its instance is written**, and a run that went
      on holding itself after an editor's change.
+
+.. comp_req:: An instance's after is read as the instances it comes after
+   :id: CREQ_READER_READS_AFTER
+   :derived_from: FEAT_ORDER_KEPT
+   :allocated_to: COMP_TOPOLOGY_READER
+   :ears_pattern: event
+   :statement: When an instance's table holds after, Topology reader shall read each entry as an instance that instance comes after, with the label the entry gives.
+
+   An entry is an instance's name, or a table of ``from`` and an optional
+   ``label`` (``DEC_ORDER_WRITTEN_AS_AFTER``). Whether the name is an
+   instance of the workflow is the validator's to say
+   (``CREQ_VALIDATOR_ORDER_RESOLVES``).
+
+   Failure modes:
+
+   - **An after of the wrong kind read**, a value not an array, an entry
+     neither a name nor a table, or a table without ``from`` or with a key
+     it does not take. Each is refused where it is written.
+   - **An order read as a binding**, which would hand the step a context
+     it declares no parameter for.
+
+.. comp_req:: An instance's orders are written as after
+   :id: CREQ_WRITER_WRITES_AFTER
+   :derived_from: FEAT_ORDER_KEPT
+   :allocated_to: COMP_TOPOLOGY_WRITER
+   :ears_pattern: event
+   :statement: When Topology writer writes a definition, Topology writer shall write each instance's orders as after and remove the key where the instance has none.
+
+   A list naming the same instances with the same labels in the same order
+   is left as it is written; another is written whole, an order with a
+   label as a table of ``from`` and ``label``.
+
+   Failure modes:
+
+   - **Orders dropped or left behind as an instance is written**, and a run
+     that ordered its steps otherwise after an editor's change.

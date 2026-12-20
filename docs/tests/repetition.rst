@@ -523,3 +523,32 @@ from.
 
    Catches: the engine's parts each right and the binary still ending the
    run; an invoked run's spending lost with its failure.
+
+.. test_case:: An order on a cycle nothing starts is reported, and one a first context starts is not
+   :id: TEST_WIRING_ORDER_CYCLE_REPORTED
+   :verifies: CREQ_VALIDATOR_ORDER_CYCLE_STARTED
+   :test_kind: error_path
+   :coverage: full
+
+   Reported: an instance after itself, as one coming after itself; two
+   instances each after the other; an order closing a cycle through a
+   binding declaring no first context; an order on a router whose input
+   its instance takes with a first context. Not reported: the binding back
+   declaring a first context, the instance ordered on the cycle running on
+   its passes.
+
+   Catches: cycles followed through bindings alone; an instance after
+   itself said to read its own output.
+
+.. test_case:: An instance whose orders and inputs share no pass is reported with each one's passes
+   :id: TEST_WIRING_UNPAIRED_ORDERS_REPORTED
+   :verifies: CREQ_VALIDATOR_ORDERS_PAIRED
+   :test_kind: error_path
+   :coverage: full
+
+   ``y`` and ``z`` on two branches of one router: ``j``, after both, and
+   ``k``, reading ``y`` and after ``z``, are each reported, the orders
+   named apart from the inputs, with "the inputs and orders of 'k'" and
+   "after 'z' on" the passes of ``z``.
+
+   Catches: orders left out of the pairing; an order named as a parameter.

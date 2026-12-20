@@ -135,6 +135,17 @@ impl Binding {
     }
 }
 
+/// One instance another comes after: the instance it names, and what labels the order.
+// @An order naming the instance it comes after,TRACE_WORKFLOW_AFTER,trace,[],[DEC_ORDER_WRITTEN_AS_AFTER]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct After {
+    /// The instance it comes after.
+    pub instance: String,
+    /// The text labelling the order with what it was built from, when it has one; nothing the
+    /// engine does depends on it.
+    pub label: Option<String>,
+}
+
 /// One branch a router's instance declares: its name, and the instances a
 /// route taking it names, as the workflow lists them.
 // @A router's branch named with the instances it takes,TRACE_WORKFLOW_BRANCH,trace,[],[DEC_ROUTER_BRANCHES_DECLARED]
@@ -175,19 +186,24 @@ pub struct NodeInstance {
     /// when its instance declares one.
     // @A router's default branch kept with its instance,TRACE_WORKFLOW_DEFAULT,trace,[],[DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS]
     pub default: Option<String>,
+    /// The instances this one comes after, in the order the workflow lists them, each waited for
+    /// as a binding of its output would be and handing on nothing.
+    // @An instance's orders held apart from its bindings,TRACE_WORKFLOW_ORDERS,trace,[],[DEC_ORDER_WRITTEN_AS_AFTER, DEC_ORDER_WAITS_AS_A_BINDING]
+    pub after: Vec<After>,
 }
 
 impl NodeInstance {
-    /// Whether a binding of this instance names `source` among its sources: an
-    /// edge from `source` enters it.
-    // @An edge from any source a binding names,TRACE_WORKFLOW_READS_FROM,trace,[],[DEC_ALTERNATIVES_IN_ONE_BINDING]
+    /// Whether a binding of this instance names `source` among its sources, or the instance
+    /// comes after it: an edge from `source` enters it.
+    // @An edge from any source a binding names or an order,TRACE_WORKFLOW_READS_FROM,trace,[],[DEC_ALTERNATIVES_IN_ONE_BINDING, DEC_ORDER_WAITS_AS_A_BINDING]
     pub fn reads_from(&self, source: &str) -> bool {
-        self.bindings.iter().any(|binding| {
-            binding
-                .sources()
-                .iter()
-                .any(|(named, _, _)| *named == source)
-        })
+        self.after.iter().any(|after| after.instance == source)
+            || self.bindings.iter().any(|binding| {
+                binding
+                    .sources()
+                    .iter()
+                    .any(|(named, _, _)| *named == source)
+            })
     }
 }
 
@@ -297,6 +313,7 @@ pub(crate) fn instance(name: &str, node_type: &str, bindings: &[(&str, &str)]) -
         failed: None,
         label: None,
         default: None,
+        after: Vec::new(),
     }
 }
 
@@ -404,6 +421,15 @@ impl NodeInstance {
             alternatives: sources.collect(),
             label: None,
         });
+        self
+    }
+
+    /// The same instance, also coming after `instances`, each unlabelled.
+    pub(crate) fn coming_after(mut self, instances: &[&str]) -> Self {
+        self.after.extend(instances.iter().map(|&instance| After {
+            instance: instance.to_owned(),
+            label: None,
+        }));
         self
     }
 

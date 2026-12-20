@@ -38,8 +38,10 @@ standing.
 The last two, taken the same day on measurements of those three, supersede the
 decision that a run gives a wired parameter its first context, and where the
 pairing is checked: a binding's first context is declared in the workflow, so
-a node whose inputs share no pass is a defect of the wiring. The last of all,
+a node whose inputs share no pass is a defect of the wiring. The one after it,
 taken on 2026-12-17, restates that one once a binding may name alternatives.
+The last two, taken on 2026-12-20, are about an instance ordered after another
+that hands it nothing: what it waits for, and what a run's record keeps of it.
 
 What this slice does not settle is as load-bearing as what it does, so it is
 named here rather than left to be inferred. Nothing below decides whether node
@@ -802,3 +804,60 @@ to leave every one of them open.
    met the same way, each loop a workflow of its own. Each shape runs so, and
    the issue workflow written so, its lists' loops holding a loop for each
    item, passes a check (``EVD_LOOPS_COMPOSED_BY_INVOCATION``).
+
+.. dec:: An order between two instances waits as a binding of the earlier one's output would and hands on nothing
+   :id: DEC_ORDER_WAITS_AS_A_BINDING
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_158
+   :supported_by: EVD_AFTER_PASSED_OVER
+   :statement: Agconflo shall run an instance on a pass only once each instance it comes after has made the pass paired with it, as a binding of that instance's output would wait, and give it nothing of theirs.
+
+   An order is an edge of a workflow that carries nothing, so its passes
+   are worked out as a binding's are (``DEC_PASS_CLOCKS``): an instance
+   ordered after a step runs on that step's passes; after a router, on
+   those on which it takes a branch naming the instance; after an instance
+   taking a list part by part, once its parts are gathered. The board's
+   arrows that only order (``DEC_BOARD_ORDERING_ARROWS_STAY``) keep their
+   order on every pass of a loop, and the checks for cycles and pairing
+   reach an order as they reach a binding: a cycle an order closes that no
+   first context starts is refused, and so is an instance whose orders and
+   inputs share no pass (``DEC_UNPAIRED_IS_WIRING``). What the requirements
+   say of a router's edges holds of an order; what they say of bindings and
+   inputs does not reach it, and an order has requirements of its own.
+
+   The alternatives lose:
+
+   - **A binding whose context the later step ignores.** It is refused
+     unless the step's type declares a parameter for it
+     (``EVD_AFTER_PASSED_OVER``), and then it is an order hidden in data
+     the step's script must leave unread.
+   - **After any pass of the earlier step.** On a loop's second pass the
+     later step would run on the earlier one's first, the mispairing
+     ``EVD_PASSES_MISPAIRED_ACROSS_A_BRANCH`` measured for contexts.
+   - **After the earlier step's latest pass.** Which pass is the latest when
+     the later step is offered would turn on the order the scheduler finds
+     instances in, which ``DEC_PASS_CLOCKS`` keeps out of what a step gets.
+   - **A node type that passes the order on.** An element the board does
+     not draw between every two steps it orders
+     (``DEC_BOARD_RECORDED_AS_IT_STANDS``).
+
+.. dec:: A run's record keeps an order by the order of its events alone
+   :id: DEC_ORDER_KEPT_BY_THE_EVENTS
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_158
+   :statement: Agconflo shall keep no more of an order in a run's record than the order its events were accepted in, a resume refusing a record whose events break an order.
+
+   A record writes its events in the order the run accepted them, so the
+   earlier step's output stands before the later step's. A resume hands
+   each recorded event to the run in turn (``CREQ_RECORD_REFUSES_DIVERGENCE``),
+   and the run offers the later step only once its order is kept, so a
+   record whose events break the order is refused as one the workflow would
+   not have produced. The record stays at version 13.
+
+   The alternatives lose:
+
+   - **Each event naming the passes it came after.** It restates what the
+     events' order shows, and moves the record to version 14, which every
+     reader of a record and its tests would follow.

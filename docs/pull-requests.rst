@@ -2004,3 +2004,115 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    from standard input offers, and the defaults taken on the way. A test of
    a default taken after an answer was added, its entry point otherwise
    unproven.
+
+.. pull_request:: Order a step after another without handing it anything
+   :id: PR_158
+   :issues: Felix-Ruh/agconflo-issues#63
+
+   **Scope.** Feature 4 of ``PR_154``. An instance may name, under
+   ``after``, instances it comes after. It runs on a pass only once each of
+   them has made the pass its own pairs with, as a binding of their output
+   would wait: an output; for an instance taking a list part by part, the
+   gathering of its parts; for a router, a route naming the instance. It
+   is given nothing of theirs (``DEC_ORDER_WAITS_AS_A_BINDING``). The list
+   is written on the instance apart from its bindings, each entry a name
+   or a table of ``from`` and ``label`` (``DEC_ORDER_WRITTEN_AS_AFTER``).
+   The record holds nothing new: its events show the order kept, and a
+   resume refuses a record whose events break it
+   (``DEC_ORDER_KEPT_BY_THE_EVENTS``). ``agconflo check`` refuses an order
+   naming no instance, one naming an instance twice, a cycle an order
+   closes that no first context starts, and an instance whose orders and
+   inputs share no pass; ``--structure`` prints each instance's orders.
+   Today an ``after`` key is passed over without a word and the instance
+   may run first (``EVD_AFTER_PASSED_OVER``).
+
+   Of the board's eight arrows that only order, five join two instances,
+   one is the route of the fork "any failed?" into the review it names,
+   built as an order on the router, and two end at an ending, which is
+   Felix-Ruh/agconflo-issues#62's. Out of scope: orders in the definitions
+   the property tests generate, whose oracle would have to learn them;
+   targeted tests cover each shape instead.
+
+   **Requirements.** Added: the goal of an author ordering two steps that
+   share no data; the feature of an order kept; the topology reader and
+   writer reading and writing ``after``; the scheduler waiting for an
+   instance's orders before its activation and its gathering; the
+   validator refusing an order naming no instance or one twice, a cycle an
+   order closes, and orders sharing no pass with the inputs; the command
+   printing them. None changes. An order is an edge into its instance that
+   carries nothing, so the requirements on a router's edges
+   (``CREQ_VALIDATOR_BRANCHES``, ``CREQ_RUN_WALKS_ROUTED``) hold of it as
+   written, while those on bindings and inputs do not reach it.
+
+   **Build order.**
+
+   1. ``agconflo-core``: ``after`` on an instance, read and written; the
+      passes worked out with orders among an instance's edges, and cycles
+      followed through them; the scheduler waiting for them; an order
+      counted as an edge out of the instance it names; the validator's
+      defects; the usage. Verified by the reader's, the writer's, the
+      scheduler's, the validator's and the record's tests.
+   2. ``agconflo-cli``: ``--structure`` printing each instance's orders; a
+      run through the command line keeping an order its document's order
+      contradicts; ``check`` naming each defect. Verified by the command
+      line's tests.
+
+   **Pitfalls.**
+
+   1. An order passed over where an edge is walked: the routes a router
+      may take, both the run's refusal of a route naming an instance no
+      edge enters and the routes the runner offers a person; the cycles;
+      the pairing. Each has a test.
+   2. An empty list gathered before its instance's orders are kept: a
+      gathering waits for them as an activation does.
+   3. An order handed on as an input: an activation carries one context
+      for each parameter, and a test asserts nothing more.
+   4. An order kept by any pass: on a loop's second pass the later step
+      waits for the earlier one's second, not its first.
+   5. An order on a router released by any route: it waits for a route
+      naming its instance, which runs on those passes only.
+   6. An order on a list taken part by part released by its first part: it
+      waits for the gathering.
+   7. Orders dropped or left behind when an editor writes a definition
+      back into its document.
+   8. A defect naming an order as if it were a parameter.
+
+   **Tests.** Positive: the shape measured, run with its instances in the
+   document's order and reversed, the later step made after the earlier
+   each time; an order inside a loop, paired pass by pass; an order on a
+   router; one on a list taken part by part; a resume of the record.
+   Error paths, at length: ``check`` refusing an order naming no instance,
+   which would otherwise wait for ever and end the run without its output;
+   one naming an instance twice; an instance after itself and a cycle of
+   two orders, neither of which could ever run; an order whose passes
+   share none with the inputs', which would pair contexts of two passes;
+   an empty list gathered only once its order is kept; a router's other
+   branch never releasing the ordered instance; a record whose earlier
+   event is moved after the later one refused on resume, showing the order
+   checked and not only kept; an ``after`` that is not an array, and an
+   entry that is neither a name nor a table of ``from`` and ``label``,
+   refused at its key.
+
+   **Most likely wrong:** that an order after an instance declaring its
+   failure waits for its output alone, as a binding of its output does; a
+   step ordered after one that may fail might want either. **Cannot be
+   verified here:** how check 2 holds the board's six orders, until stage
+   3 builds it. **Most likely to grow:** the validator's defects, if an
+   order that a binding already implies should be said.
+
+   **Changed from the plan.** An instance after itself is a defect of its
+   own: the cycle defect would have said it "reads its own output". Two
+   lines written beside an order for symmetry were left out, no test being
+   able to fail without them: an order's own check for a cycle no router is
+   on, which resolves through the cycle's binding, a cycle of orders alone
+   being refused; and an instance stalled where an order's passes never
+   start, which is never offered anyway. A test of an order on passes other
+   than its instance's own was added, after two revert proofs of the pairing
+   passed without it. The unpaired defect says "orders" where an instance
+   has orders alone. The record's test resumes a record made without the
+   order against the workflow with it, rather than one whose events were
+   moved. The body of ``CREQ_COMMAND_PRINTS_STRUCTURE`` and
+   ``USE_COMMAND_CHECK`` list the orders printed, the usage also the
+   default and the sections it had left out; the introductions of
+   ``features/topology`` and ``evidence/repetition`` were brought up to
+   date.

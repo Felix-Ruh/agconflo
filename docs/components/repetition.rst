@@ -399,3 +399,41 @@ passes enclosing them is read from the pass the activation belongs to.
      failing a pass still ending the run.
    - **No record after the failure**, and a resume performing the pass
      again.
+
+.. comp_req:: An order on a cycle nothing starts is a defect
+   :id: CREQ_VALIDATOR_ORDER_CYCLE_STARTED
+   :derived_from: FEAT_ORDER_KEPT
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :ears_pattern: unwanted
+   :statement: If an order is on a cycle of instances no binding declaring a first context starts, then Wiring validator shall report a defect naming those instances.
+
+   An order declares no first context, so a cycle it is on starts only
+   where a binding on it declares one, as ``CREQ_VALIDATOR_CYCLE_STARTED``
+   asks of bindings alone. An instance after itself is such a cycle, of
+   one, and is said as an instance coming after itself.
+
+   Failure modes:
+
+   - **Cycles followed through bindings alone**, and two instances each
+     after the other passing a check and never running.
+   - **An instance after itself said to read its own output**, which it
+     does not.
+
+.. comp_req:: An instance whose orders and inputs share no pass is a defect
+   :id: CREQ_VALIDATOR_ORDERS_PAIRED
+   :derived_from: FEAT_ORDER_KEPT
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :ears_pattern: unwanted
+   :statement: If the passes an instance's orders are kept on and its inputs come on share no pass, then Wiring validator shall report a defect naming that instance and the passes of each.
+
+   The passes of an order are worked out as a binding's
+   (``DEC_ORDER_WAITS_AS_A_BINDING``) and chosen among with the instance's
+   inputs, as ``CREQ_VALIDATOR_REPORTS_UNPAIRED`` chooses among inputs
+   alone.
+
+   Failure modes:
+
+   - **Orders left out of the pairing**, and an instance after two
+     branches of one router running on neither's passes, or on the
+     wrong one's.
+   - **An order named as if it were a parameter.**
