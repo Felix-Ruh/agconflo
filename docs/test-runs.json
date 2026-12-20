@@ -2316,6 +2316,15 @@
           "title": "agconflo-core reader::reads_what_is_written",
           "type": "test_run"
         },
+        "RUN_READER_ROUNDS_READ": {
+          "executes": [
+            "TEST_READER_ROUNDS_READ"
+          ],
+          "id": "RUN_READER_ROUNDS_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::rounds_read",
+          "type": "test_run"
+        },
         "RUN_READER_ROUTED_INPUT_READ": {
           "executes": [
             "TEST_READER_ROUTED_INPUT_READ"
@@ -4170,6 +4179,78 @@
           "title": "agconflo-core run::result_is_the_designated_context",
           "type": "test_run"
         },
+        "RUN_RUN_ROUNDS_END_AT_THEIR_CAP": {
+          "executes": [
+            "TEST_RUN_ROUNDS_END_AT_THEIR_CAP"
+          ],
+          "id": "RUN_RUN_ROUNDS_END_AT_THEIR_CAP",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::rounds_end_at_their_cap",
+          "type": "test_run"
+        },
+        "RUN_RUN_ROUNDS_KEEP_A_FAILED_ITEM": {
+          "executes": [
+            "TEST_RUN_ROUNDS_KEEP_A_FAILED_ITEM"
+          ],
+          "id": "RUN_RUN_ROUNDS_KEEP_A_FAILED_ITEM",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::rounds_keep_a_failed_item",
+          "type": "test_run"
+        },
+        "RUN_RUN_ROUNDS_OF_A_LIST_STEP_LISTING_EVERYTHING_AGAIN": {
+          "executes": [
+            "TEST_RUN_ROUNDS_OF_A_LIST_STEP_LISTING_EVERYTHING_AGAIN"
+          ],
+          "id": "RUN_RUN_ROUNDS_OF_A_LIST_STEP_LISTING_EVERYTHING_AGAIN",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::rounds_of_a_list_step_listing_everything_again",
+          "type": "test_run"
+        },
+        "RUN_RUN_ROUNDS_OTHER_THAN_RECORDED_REFUSED": {
+          "executes": [
+            "TEST_RUN_ROUNDS_OTHER_THAN_RECORDED_REFUSED"
+          ],
+          "id": "RUN_RUN_ROUNDS_OTHER_THAN_RECORDED_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::rounds_other_than_recorded_refused",
+          "type": "test_run"
+        },
+        "RUN_RUN_ROUNDS_READ_TWICE_BY_A_BINDING_DECLARING_ITS_FIRST": {
+          "executes": [
+            "TEST_RUN_ROUNDS_READ_TWICE_BY_A_BINDING_DECLARING_ITS_FIRST"
+          ],
+          "id": "RUN_RUN_ROUNDS_READ_TWICE_BY_A_BINDING_DECLARING_ITS_FIRST",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::rounds_read_twice_by_a_binding_declaring_its_first",
+          "type": "test_run"
+        },
+        "RUN_RUN_ROUNDS_RESUMED": {
+          "executes": [
+            "TEST_RUN_ROUNDS_RESUMED"
+          ],
+          "id": "RUN_RUN_ROUNDS_RESUMED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::rounds_resumed",
+          "type": "test_run"
+        },
+        "RUN_RUN_ROUNDS_UNTIL_A_LIST_IS_EMPTY": {
+          "executes": [
+            "TEST_RUN_ROUNDS_UNTIL_A_LIST_IS_EMPTY"
+          ],
+          "id": "RUN_RUN_ROUNDS_UNTIL_A_LIST_IS_EMPTY",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::rounds_until_a_list_is_empty",
+          "type": "test_run"
+        },
+        "RUN_RUN_ROUNDS_WITH_AN_EMPTY_FIRST_LIST": {
+          "executes": [
+            "TEST_RUN_ROUNDS_WITH_AN_EMPTY_FIRST_LIST"
+          ],
+          "id": "RUN_RUN_ROUNDS_WITH_AN_EMPTY_FIRST_LIST",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::rounds_with_an_empty_first_list",
+          "type": "test_run"
+        },
         "RUN_RUN_ROUTED_INTO_AN_ALTERNATIVE": {
           "executes": [
             "TEST_RUN_ROUTED_INTO_AN_ALTERNATIVE"
@@ -5664,6 +5745,24 @@
           "title": "agconflo-core wiring::resolving_outputs_pass",
           "type": "test_run"
         },
+        "RUN_WIRING_ROUNDS_OFF_A_CYCLE_REPORTED": {
+          "executes": [
+            "TEST_WIRING_ROUNDS_OFF_A_CYCLE_REPORTED"
+          ],
+          "id": "RUN_WIRING_ROUNDS_OFF_A_CYCLE_REPORTED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::rounds_off_a_cycle_reported",
+          "type": "test_run"
+        },
+        "RUN_WIRING_ROUNDS_TWICE_ON_A_CYCLE_REPORTED": {
+          "executes": [
+            "TEST_WIRING_ROUNDS_TWICE_ON_A_CYCLE_REPORTED"
+          ],
+          "id": "RUN_WIRING_ROUNDS_TWICE_ON_A_CYCLE_REPORTED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::rounds_twice_on_a_cycle_reported",
+          "type": "test_run"
+        },
         "RUN_WIRING_ROUTED_INPUT_CHECKED": {
           "executes": [
             "TEST_WIRING_ROUTED_INPUT_CHECKED"
@@ -5914,6 +6013,15 @@
           "id": "RUN_WRITER_REMOVALS_LEAVE_NOTHING_BEHIND",
           "test_outcome": "passed",
           "title": "agconflo-core writer::removals_leave_nothing_behind",
+          "type": "test_run"
+        },
+        "RUN_WRITER_ROUNDS_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_ROUNDS_WRITTEN"
+          ],
+          "id": "RUN_WRITER_ROUNDS_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::rounds_written",
           "type": "test_run"
         },
         "RUN_WRITER_ROUTED_INPUT_WRITTEN": {

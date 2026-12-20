@@ -76,7 +76,11 @@ is said on the binding that carries it.
    :derived_from: STKH_EACH_ITEM
    :ears_pattern: event
    :verification_method: test
-   :statement: When every part an instance takes part by part on a pass has its pass's output, Agconflo shall give whatever reads that instance's output those outputs composed in the parts' order.
+   :statement: When every part an instance takes part by part on a pass has its pass's output, Agconflo shall give whatever reads that instance's output those outputs composed in the parts' order, after every earlier round's where it takes them in rounds.
+
+   Its last clause was added for rounds
+   (``DEC_CHANGE_EACH_RESULTS_COMPOSED_ROUNDS``): each round gives every
+   part's output so far (``DEC_ROUNDS_GIVE_EVERY_PART_SO_FAR``).
 
    The parent's last clause: the results come back as one list. Composed under
    the type the instance's node type declares, joined as the list was
@@ -187,3 +191,36 @@ is said on the binding that carries it.
    ``DEC_ITEM_FAILURE_IS_ITS_OWN`` both. An architecture of its own rather
    than more for ``ARCH_EACH_FAILED_ITEM`` to realise, as these came in a
    later commit of the same work.
+
+.. feat_req:: A list taken in rounds is gone round until a round's list has no part
+   :id: FEAT_ROUNDS_UNTIL_NOTHING_NEW
+   :derived_from: STKH_ITEMS_NAMED_BY_RESULTS
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a binding takes its list part by part in rounds, Agconflo shall run the cycle through its instance and that list's source a round a pass until a round's list has no part or the rounds reach their cap.
+
+   Written ``rounds = N`` beside ``each = true``
+   (``DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING``), on a cycle through the
+   list's source that a first context starts. The list step says what is
+   new (``DEC_ROUNDS_END_ON_AN_EMPTY_LIST``); each round gives every part's
+   output so far; what reads the rounds from off their cycle is given the
+   last output of what it reads once they have ended
+   (``DEC_ROUNDS_READ_ONCE_ENDED``). Rounds off such a cycle, and two on
+   one, are refused before the run.
+
+.. feat_arch:: Rounds are read with the binding, found by the clock and run by the scheduler
+   :id: ARCH_ROUNDS
+   :realises: FEAT_ROUNDS_UNTIL_NOTHING_NEW
+   :uses: COMP_TOPOLOGY_READER, COMP_TOPOLOGY_WRITER, COMP_WIRING_VALIDATOR, COMP_RUN_SCHEDULER
+   :statement: Agconflo shall allocate running a list in rounds to the topology reader, the topology writer, the wiring validator and the run scheduler.
+
+   - The topology reader and writer read and write ``rounds`` beside
+     ``each``.
+   - The wiring validator refuses rounds off a cycle through the list's
+     source that a first context starts, and two on one cycle.
+   - The run scheduler ends the rounds, gathers every part so far, and holds
+     what reads them from off their cycle until they have ended.
+
+   The run, its record and the script host need nothing more: a round's
+   activations and gatherings are any run's
+   (``DEC_ROUNDS_KEPT_BY_THE_RECORD_AS_IT_IS``).

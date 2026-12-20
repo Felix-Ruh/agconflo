@@ -720,6 +720,19 @@ fn check_cycles_started(definition: &WorkflowDefinition, defects: &mut Vec<Wirin
 // @Inputs sharing no pass found by the validator,IMPL_WIRING_PAIRED,impl,[CREQ_VALIDATOR_REPORTS_UNPAIRED, CREQ_VALIDATOR_REPORTS_SHARED_SOURCES],[DEC_UNPAIRED_IS_WIRING, DEC_ALTERNATIVES_IN_ONE_BINDING]
 fn check_pairing(definition: &WorkflowDefinition, defects: &mut Vec<WiringDefect>) {
     let clocks = Clocks::new(definition);
+    // @Rounds off a cycle found by the validator,IMPL_WIRING_ROUNDS_ON_A_CYCLE,impl,[CREQ_VALIDATOR_ROUNDS_ON_A_CYCLE],[DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
+    for (instance, parameter) in clocks.unround() {
+        defects.push(WiringDefect::RoundsOffACycle {
+            instance: instance.clone(),
+            parameter: parameter.clone(),
+        });
+    }
+    // @Lists taken in rounds twice on one cycle found by the validator,IMPL_WIRING_ROUNDS_ONCE_ON_A_CYCLE,impl,[CREQ_VALIDATOR_ROUNDS_ONCE_ON_A_CYCLE],[DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
+    for bindings in clocks.rounds_twice() {
+        defects.push(WiringDefect::RoundsTwiceOnACycle {
+            bindings: bindings.clone(),
+        });
+    }
     for unpaired in clocks.unpaired() {
         defects.push(WiringDefect::Unpaired(unpaired.clone()));
     }
@@ -3149,4 +3162,131 @@ fn orders_enter_a_routers_branches() {
         }]
     );
     assert_eq!(validate_wiring(&workflow(&[("both", &["y", "n"])])), vec![]);
+}
+
+#[cfg(test)]
+#[test]
+fn rounds_off_a_cycle_reported() {
+    // `look` takes `candidates`' list in rounds; `candidates` reads back `back`, of `look` or of a
+    // router going round, with its first context declared or not.
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type(
+            "Candidates",
+            &[("brief", "note"), ("more", "found")],
+            "item",
+        ),
+        node_type("Look", &[("item", "item")], "found"),
+        node_type("Route", &[("x", "found")], "note").routing(),
+    ];
+    let shape = |back: Option<NodeInstance>, router: bool| {
+        let mut look = instance("look", "Look", &[("item", "candidates")]).each("item");
+        look.bindings[0].rounds = Some(3);
+        let mut instances = vec![instance("seed", "Src", &[]), look];
+        instances.extend(back);
+        if router {
+            instances.push(
+                instance("again", "Route", &[("x", "look")])
+                    .branching(&[("round", &["candidates"])]),
+            );
+        }
+        definition(types.clone(), instances, &["look"])
+    };
+    let rounds_off = vec![WiringDefect::RoundsOffACycle {
+        instance: "look".to_owned(),
+        parameter: "item".to_owned(),
+    }];
+
+    // The measured shape is sound.
+    let back = instance(
+        "candidates",
+        "Candidates",
+        &[("brief", "seed"), ("more", "look")],
+    )
+    .first("more", "");
+    assert_eq!(validate_wiring(&shape(Some(back), false)), vec![]);
+
+    // No way back: the list step reads its brief alone, its `more` given as an argument.
+    let alone = instance("candidates", "Candidates", &[("brief", "seed")]);
+    let defects = validate_wiring(&shape(Some(alone), false));
+    assert_eq!(defects, rounds_off);
+    assert_eq!(
+        defects[0].to_string(),
+        "'item' of the node 'look' takes its list in rounds, which go round a cycle through the node and the list's source that a first context starts and no router is on, and there is no such cycle"
+    );
+
+    // The way back through a router: a loop of its own, not rounds.
+    let routed = instance("candidates", "Candidates", &[("brief", "seed")])
+        .taking("more", "again", "x")
+        .first("more", "");
+    assert_eq!(validate_wiring(&shape(Some(routed), true)), rounds_off);
+
+    // A way back no first context starts is the cycle defect, and rounds are not asked of it.
+    let unstarted = instance(
+        "candidates",
+        "Candidates",
+        &[("brief", "seed"), ("more", "look")],
+    );
+    assert!(matches!(
+        validate_wiring(&shape(Some(unstarted), false)).as_slice(),
+        [WiringDefect::CycleUnstarted { .. }]
+    ));
+}
+
+#[cfg(test)]
+#[test]
+fn rounds_twice_on_a_cycle_reported() {
+    // `candidates` lists, `look` takes that list in rounds, `sift` takes what `look` gives back
+    // in rounds too or whole, and `candidates` reads `sift` back.
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type(
+            "Candidates",
+            &[("brief", "note"), ("more", "found")],
+            "item",
+        ),
+        node_type("Look", &[("item", "item")], "found"),
+        node_type("Sift", &[("found", "found")], "found"),
+    ];
+    let shape = |sifted: Option<u64>| {
+        let mut look = instance("look", "Look", &[("item", "candidates")]).each("item");
+        look.bindings[0].rounds = Some(3);
+        let mut sift = instance("sift", "Sift", &[("found", "look")]);
+        if let Some(cap) = sifted {
+            sift = sift.each("found");
+            sift.bindings[0].rounds = Some(cap);
+        }
+        let candidates = instance(
+            "candidates",
+            "Candidates",
+            &[("brief", "seed"), ("more", "sift")],
+        )
+        .first("more", "");
+        definition(
+            types.clone(),
+            vec![instance("seed", "Src", &[]), candidates, look, sift],
+            &["sift"],
+        )
+    };
+
+    // One defect naming both, in the definition's order, as a person reads it.
+    let defects = validate_wiring(&shape(Some(2)));
+    assert_eq!(
+        defects,
+        [WiringDefect::RoundsTwiceOnACycle {
+            bindings: vec![
+                ("look".to_owned(), "item".to_owned()),
+                ("sift".to_owned(), "found".to_owned()),
+            ],
+        }]
+    );
+    assert_eq!(
+        defects[0].to_string(),
+        "'item' of the node 'look' and 'found' of the node 'sift' take their lists in rounds on one cycle, which goes round in the rounds of one binding alone"
+    );
+    assert_eq!(defects[0].instance(), Some("look"));
+    assert_eq!(defects[0].parameter(), None);
+
+    // The control: the second list taken whole.
+    assert_eq!(validate_wiring(&shape(None)), vec![]);
 }

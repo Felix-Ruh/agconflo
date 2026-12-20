@@ -3019,3 +3019,62 @@ changed.
      and its evidence quote the statement as it was;
      ``DEC_RUN_ENDING_FAILURE_UNRECORDED`` names its failure mode, which
      holds, and now says a pass's failure taken is recorded as an item's is.
+
+.. dec:: Restated: the results of a list taken in rounds are every round's
+   :id: DEC_CHANGE_EACH_RESULTS_COMPOSED_ROUNDS
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_159
+   :supported_by: EVD_IMPACT_EACH_RESULTS_COMPOSED_ROUNDS
+   :statement: Agconflo's requirements project shall state FEAT_EACH_RESULTS_COMPOSED as giving every earlier round's outputs before a pass's where the parts are taken in rounds because its parent asks for every item's result in one list.
+
+   Old: "When every part an instance takes part by part on a pass has its
+   pass's output, Agconflo shall give whatever reads that instance's output
+   those outputs composed in the parts' order." New: "When every part an
+   instance takes part by part on a pass has its pass's output, Agconflo
+   shall give whatever reads that instance's output those outputs composed
+   in the parts' order, after every earlier round's where it takes them in
+   rounds."
+
+   Raised by Felix-Ruh/agconflo-issues#61, which is context and not the
+   argument: a list taken in rounds is made by its list step a round at a
+   time, each round naming items the earlier ones did not. The
+   justification is the second. ``STKH_EACH_ITEM`` asks that the step run
+   once for each item of a list an earlier step made and that the results
+   come back as one list in the items' order. In rounds that list is every
+   round's items, so its results are every round's; composed of a pass's
+   outputs alone, what reads the instance would be given the last round's
+   and lose the rest. A list taken once is one round, and the statement
+   says of it what it said.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_EACH_RESULTS_COMPOSED_ROUNDS``):
+
+   - Up, ``STKH_EACH_ITEM``: the justification; unchanged.
+   - Down: ``CREQ_SCHEDULER_GIVES_EVERY_ROUND`` and its marker
+     ``IMPL_SCHEDULER_ROUNDS_SO_FAR`` are new, the added clause said of the
+     scheduler. ``CREQ_RUN_GATHERS``, ``CREQ_RUN_GATHERING_UNCOUNTED``,
+     ``CREQ_RUN_NO_GATHERING_WITHOUT_PROGRESS``, ``CREQ_HOST_GATHERS`` and
+     ``CREQ_RUNNER_GATHERS_BEFORE_THE_AWAITED`` are unaffected: they hand
+     over and compose the gathering the scheduler names, whatever parts it
+     holds. ``CREQ_RECORD_HOLDS_GATHERINGS`` is unaffected: a round's
+     gathering is written with its composition and taken on resume where
+     the run would compose those very parts, the earlier rounds' among them
+     (``DEC_ROUNDS_KEPT_BY_THE_RECORD_AS_IT_IS``). ``ARCH_EACH_RESULTS`` is
+     unaffected, the rounds being ``ARCH_ROUNDS``' to allocate.
+     ``IMPL_SCHEDULER_GATHERED`` now also keeps a round's parts beneath its
+     marker; the other markers are unchanged. The sixteen test cases hold,
+     no binding in them taking its list in rounds, and their runs are run
+     again. ``USE_EACH`` is unaffected, ``USE_ROUNDS`` new beside it.
+   - Sideways, the 181 requirements of the runner, the script host, the
+     workflow run, the run record and the run scheduler: unaffected but the
+     scheduler's. ``CREQ_SCHEDULER_ENDS_THE_ROUNDS`` and
+     ``CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED`` are new beside it.
+     ``CREQ_SCHEDULER_OFFERS_AGAIN`` holds, a cycle in rounds having no pass
+     past their end. ``CREQ_SCHEDULER_GIVES_ONE_PASS`` and
+     ``CREQ_SCHEDULER_READS_ENCLOSING_PASS`` hold, an instance reading the
+     rounds from off their cycle running on the passes enclosing the
+     cycle's. ``FEAT_EACH_NOT_A_LIST_REFUSED``, sharing its architecture, is
+     unaffected: a round's list is refused as any list is.
+   - Text: ``DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE`` and
+     ``FEAT_EACH_FAILED_ITEM_KEPT`` say a failed item is given back in its
+     part's place, which holds in every round; ``PR_159`` names the change.

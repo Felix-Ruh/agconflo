@@ -279,7 +279,10 @@ rounds, its results naming the items of the next round.
    no router (``DEC_BOARD_RECORDED_AS_IT_STANDS``); built so, the cycle
    runs for ever (``EVD_ROUNDS_NEVER_END``). The binding already says which
    input is a list (``DEC_EACH_DECLARED_ON_THE_BINDING``), and the cap is a
-   value each loop sets for itself, quality first (#4's ruling 16).
+   value each loop sets for itself, quality first (#4's ruling 16). One
+   binding's rounds go round a cycle: two on one cycle are refused, whose
+   cap and whose list end it being unsaid, as the review of ``PR_159``
+   found them run with one cap and the other's earlier rounds lost.
 
    The alternatives lose:
 
@@ -335,18 +338,22 @@ rounds, its results naming the items of the next round.
    - **A composition of every round given only after the end.** The steps
      on the cycle would still see one round at a time.
 
-.. dec:: What reads the rounds from off their cycle runs once they have ended
+.. dec:: What reads the rounds from off their cycle is given them once they have ended
    :id: DEC_ROUNDS_READ_ONCE_ENDED
    :dec_status: proposed
    :decided_on: 2026-12-20
    :decided_in: PR_159
    :supported_by: EVD_ROUNDS_NEVER_END
-   :statement: Agconflo shall run an instance off the rounds' cycle that reads or comes after an instance on it once the rounds have ended, giving it that instance's last output.
+   :statement: Agconflo shall give an instance off the rounds' cycle that reads an instance on it that instance's last output on one pass once the rounds have ended, and keep an order after one only then.
 
    On the passes enclosing the cycle, as an input made on enclosing passes
    is read (``DEC_PASS_CLOCKS``): once at the top of a workflow. The board's
    steps after its loops (the decision, the run of all new tests, the
-   evidence recorded) each take the loop's results once.
+   evidence recorded) each take the loop's results once. A binding
+   declaring its first context gives it on the pass before, as any does
+   (``DEC_FIRST_CONTEXT_DECLARED``); the review of ``PR_159`` found such a
+   binding given the rounds' output on every pass, its instance run until
+   the budget was spent.
 
    The alternatives lose:
 

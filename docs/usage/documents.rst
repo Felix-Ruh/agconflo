@@ -191,9 +191,9 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    An edge going back repeats part of a workflow. ``first`` beside ``from``
    is the text read on the first pass, of the parameter's type; ``--arg``
    gives no parameter a binding holds. A loop no router ends is stopped by
-   the budget. A loop inside another, or after one, is a workflow of its own
-   invoked as a node (``USE_MANIFEST_WORKFLOWS``); in one graph it is a wiring
-   defect.
+   the budget, or by its rounds (``USE_ROUNDS``). A loop inside another, or
+   after one, is a workflow of its own invoked as a node
+   (``USE_MANIFEST_WORKFLOWS``); in one graph it is a wiring defect.
 
    .. code-block:: toml
 
@@ -237,6 +237,35 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       [instances.check]
       node_type = "check"
       bindings = { claim = { from = "split", each = true, failed = "unchecked" }, about = "task" }
+
+.. usage:: A list is gone through in rounds until a round's list has no part
+   :id: USE_ROUNDS
+   :written_in: workflow
+   :specified_by: CREQ_READER_READS_ROUNDS, CREQ_VALIDATOR_ROUNDS_ON_A_CYCLE, CREQ_VALIDATOR_ROUNDS_ONCE_ON_A_CYCLE, CREQ_SCHEDULER_ENDS_THE_ROUNDS, CREQ_SCHEDULER_GIVES_EVERY_ROUND, CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED
+
+   ``rounds = N`` beside ``each = true`` goes round the loop through the
+   instance and the step making its list, which reads back what the rounds
+   gave, its first context declared (``USE_LOOP_FIRST``), and lists only
+   what is new. The rounds end on a round after the first whose list has no
+   part, or after N. Each round gives every part's output so far; a step
+   off the loop reading a step on it is given that step's last output once
+   the rounds have ended, and one coming after it runs then. Refused:
+   ``rounds`` without ``each`` or below 1, on no such loop or one a router
+   is on, and two on one loop.
+
+   .. code-block:: toml
+
+      [instances.candidates]
+      node_type = "candidates"
+      bindings = { brief = "understand", seen = { from = "look", first = { text = "" } } }
+
+      [instances.look]
+      node_type = "what_matters"
+      bindings = { item = { from = "candidates", each = true, rounds = 5 } }
+
+      [instances.decide]
+      node_type = "decide"
+      bindings = { facts = "look" }
 
 .. usage:: A step's failure is declared on its instance and taken as its pass's result
    :id: USE_PASS_FAILURE

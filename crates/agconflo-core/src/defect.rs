@@ -263,6 +263,21 @@ pub enum WiringDefect {
         /// The instance.
         instance: String,
     },
+    /// A binding takes its list in rounds, and its instance and that list's source are on no one
+    /// cycle a first context starts, with no router on it.
+    // @Rounds off a cycle as a defect,TRACE_DEFECT_ROUNDS_OFF_A_CYCLE,trace,[],[DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
+    RoundsOffACycle {
+        /// The instance consuming the binding.
+        instance: String,
+        /// The parameter it fills.
+        parameter: String,
+    },
+    /// More than one binding takes its list in rounds on one cycle.
+    // @Two lists taken in rounds on one cycle as a defect,TRACE_DEFECT_ROUNDS_TWICE_ON_A_CYCLE,trace,[],[DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
+    RoundsTwiceOnACycle {
+        /// Each binding as its instance and the parameter it fills, in the definition's order.
+        bindings: Vec<(String, String)>,
+    },
 }
 
 /// Why an instance's failure cannot be its pass's result.
@@ -308,8 +323,12 @@ impl WiringDefect {
             | Self::FailureUndeclared { instance, .. }
             | Self::UnresolvedOrder { instance, .. }
             | Self::RepeatedOrder { instance, .. }
-            | Self::OrderedAfterItself { instance } => Some(instance),
+            | Self::OrderedAfterItself { instance }
+            | Self::RoundsOffACycle { instance, .. } => Some(instance),
             Self::CycleUnstarted { instances } => instances.first().map(String::as_str),
+            Self::RoundsTwiceOnACycle { bindings } => {
+                bindings.first().map(|(instance, _)| instance.as_str())
+            }
             Self::Unpaired(unpaired) => Some(&unpaired.instance),
             Self::UnsoundAlternatives(unsound) => Some(&unsound.instance),
             Self::SignatureOutputs { .. }
@@ -331,11 +350,13 @@ impl WiringDefect {
             | Self::EachUnfit { parameter, .. }
             | Self::FailedUnfit { parameter, .. }
             | Self::EachOfFailed { parameter, .. }
-            | Self::FailureUndeclared { parameter, .. } => Some(parameter),
+            | Self::FailureUndeclared { parameter, .. }
+            | Self::RoundsOffACycle { parameter, .. } => Some(parameter),
             Self::UnsoundAlternatives(unsound) => Some(&unsound.parameter),
-            Self::RouterDesignated { .. } | Self::RouterCalled { .. } | Self::EachTwice { .. } => {
-                None
-            }
+            Self::RouterDesignated { .. }
+            | Self::RouterCalled { .. }
+            | Self::EachTwice { .. }
+            | Self::RoundsTwiceOnACycle { .. } => None,
             Self::UnresolvedNodeType { .. }
             | Self::RepeatedInstance { .. }
             | Self::SignatureOutputs { .. }
@@ -591,6 +612,24 @@ impl fmt::Display for WiringDefect {
                 f,
                 "the node '{instance}' comes after itself, so it can never run"
             ),
+            Self::RoundsOffACycle {
+                instance,
+                parameter,
+            } => write!(
+                f,
+                "'{parameter}' of the node '{instance}' takes its list in rounds, which go round a cycle through the node and the list's source that a first context starts and no router is on, and there is no such cycle"
+            ),
+            Self::RoundsTwiceOnACycle { bindings } => {
+                let named: Vec<String> = bindings
+                    .iter()
+                    .map(|(instance, parameter)| format!("'{parameter}' of the node '{instance}'"))
+                    .collect();
+                write!(
+                    f,
+                    "{} take their lists in rounds on one cycle, which goes round in the rounds of one binding alone",
+                    named.join(" and ")
+                )
+            }
         }
     }
 }
@@ -628,10 +667,12 @@ proptest! {
                 | WiringDefect::FailedUnfit { .. }
                 | WiringDefect::EachOfFailed { .. }
                 | WiringDefect::FailureUndeclared { .. }
+                | WiringDefect::RoundsOffACycle { .. }
                 | WiringDefect::UnsoundAlternatives(_) => {}
                 WiringDefect::RouterDesignated { .. }
                 | WiringDefect::RouterCalled { .. }
-                | WiringDefect::EachTwice { .. } => continue,
+                | WiringDefect::EachTwice { .. }
+                | WiringDefect::RoundsTwiceOnACycle { .. } => continue,
                 WiringDefect::UnresolvedNodeType { .. }
                 | WiringDefect::RepeatedInstance { .. }
                 | WiringDefect::SignatureOutputs { .. }

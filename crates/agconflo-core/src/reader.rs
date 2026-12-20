@@ -136,6 +136,17 @@ pub enum FaultKind {
         /// The key, from the top of the document down.
         key: Vec<String>,
     },
+    /// A binding takes a list in rounds without taking its source part by part. The place is the
+    /// key `rounds`.
+    RoundsWithoutEach {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
+    /// A binding's most rounds is a whole number below 1. The place is the key `rounds`.
+    RoundsNotPositive {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
     /// A node type declares its output standing, which no output is: an
     /// instance reads a context made outside its passes from the pass it
     /// belongs to. The place is the key declaring it.
@@ -195,6 +206,16 @@ impl fmt::Display for FaultKind {
             Self::FailedWithoutEach { key } => write!(
                 f,
                 "'{}' says what a failed part is, and only a binding taking its source part by part, with each = true, has parts",
+                key.join(".")
+            ),
+            Self::RoundsWithoutEach { key } => write!(
+                f,
+                "'{}' takes a list in rounds, and only a binding taking its source part by part, with each = true, takes a list",
+                key.join(".")
+            ),
+            Self::RoundsNotPositive { key } => write!(
+                f,
+                "'{}' is below 1, and the most rounds there may be is a whole number from 1 up",
                 key.join(".")
             ),
             Self::EntryMarked { key } => write!(
@@ -744,6 +765,7 @@ impl<'t> Reading<'t> {
                 failure: false,
                 alternatives: Vec::new(),
                 label: None,
+                rounds: None,
             });
         }
         let Some(table) = source.as_table_like() else {
@@ -767,17 +789,21 @@ impl<'t> Reading<'t> {
                 failure: true,
                 alternatives: Vec::new(),
                 label: self.label(table, &at)?,
+                rounds: None,
             });
         }
         self.only(
             table,
             &at,
-            &["from", "input", "first", "each", "failed", "label"],
+            &[
+                "from", "input", "first", "each", "failed", "label", "rounds",
+            ],
         )?;
         let from = self.needed(source, table, &at, "from")?;
         // @Whether a binding is taken part by part read from it,IMPL_READER_EACH,impl,[CREQ_READER_READS_EACH],[DEC_EACH_DECLARED_ON_THE_BINDING]
         let each = self.flag(table, &at, "each")?;
         let failed = self.failed(table, &at, each)?;
+        let rounds = self.rounds(table, &at, each)?;
         let input = if table.contains_key("input")
             || !["first", "each", "label"]
                 .iter()
@@ -803,7 +829,43 @@ impl<'t> Reading<'t> {
             failure: false,
             alternatives: Vec::new(),
             label: self.label(table, &at)?,
+            rounds,
         })
+    }
+
+    /// The most rounds the binding written as `binding` under `key` takes its list in, its
+    /// `rounds`, or `None` when it has none; refused at the key unless the binding is `each` and
+    /// the value a whole number from 1 up.
+    // @A binding's rounds read from it,IMPL_READER_ROUNDS,impl,[CREQ_READER_READS_ROUNDS],[DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
+    fn rounds(
+        &self,
+        binding: &dyn TableLike,
+        key: &[&str],
+        each: bool,
+    ) -> Result<Option<u64>, ReadFault> {
+        let Some((written, rounds)) = binding.get_key_value("rounds") else {
+            return Ok(None);
+        };
+        let at = [key, &["rounds"]].concat();
+        if !each {
+            return Err(self.fault(
+                written.span(),
+                FaultKind::RoundsWithoutEach { key: path(&at) },
+            ));
+        }
+        let Some(cap) = rounds.as_integer() else {
+            return Err(self.wrong_type(rounds.span(), &at, "integer", rounds.type_name()));
+        };
+        u64::try_from(cap)
+            .ok()
+            .filter(|&cap| cap > 0)
+            .map(Some)
+            .ok_or_else(|| {
+                self.fault(
+                    rounds.span(),
+                    FaultKind::RoundsNotPositive { key: path(&at) },
+                )
+            })
     }
 
     /// The type of a failed part the binding written as `binding` under `key` declares, its
@@ -863,6 +925,7 @@ impl<'t> Reading<'t> {
             failure: first.failure,
             alternatives: rest.to_vec(),
             label: self.label(table, key)?,
+            rounds: None,
         })
     }
 
@@ -1193,6 +1256,7 @@ impl Written {
                             failure: false,
                             alternatives: Vec::new(),
                             label: None,
+                            rounds: None,
                         })
                         .collect(),
                     calls: written.calls.clone(),
@@ -3089,5 +3153,65 @@ fn after_read() {
             expected: "string",
             found: "integer"
         }
+    );
+}
+
+#[test]
+fn rounds_read() {
+    let key = |parts: &[&str]| {
+        parts
+            .iter()
+            .map(|&part| part.to_owned())
+            .collect::<Vec<_>>()
+    };
+    let read = |binding: &str| {
+        read_workflow(
+            "w.toml",
+            &format!(
+                "name = \"w\"\n\n[instances.look]\nnode_type = \"sink\"\nbindings = {{ input = {binding} }}\n"
+            ),
+            &catalogue(),
+        )
+    };
+
+    // Beside each, the most rounds is read and no input needed; a binding without it has none.
+    let (definition, _) = read("{ from = \"list\", each = true, rounds = 3 }").expect("it reads");
+    assert_eq!(definition.instances[0].bindings[0].rounds, Some(3));
+    assert!(definition.instances[0].bindings[0].each);
+    let (definition, _) = read("{ from = \"list\", each = true }").expect("it reads");
+    assert_eq!(definition.instances[0].bindings[0].rounds, None);
+
+    // Without each, from 0 down, and of another kind: refused at the key.
+    let at = key(&["instances", "look", "bindings", "input", "rounds"]);
+    let refused = |binding: &str| read(binding).expect_err("refused").kind().clone();
+    assert_eq!(
+        refused("{ from = \"list\", rounds = 3 }"),
+        FaultKind::RoundsWithoutEach { key: at.clone() }
+    );
+    for cap in ["0", "-1"] {
+        assert_eq!(
+            refused(&format!(
+                "{{ from = \"list\", each = true, rounds = {cap} }}"
+            )),
+            FaultKind::RoundsNotPositive { key: at.clone() },
+            "{cap}"
+        );
+    }
+    assert_eq!(
+        refused("{ from = \"list\", each = true, rounds = \"3\" }"),
+        FaultKind::WrongType {
+            key: at.clone(),
+            expected: "integer",
+            found: "string"
+        }
+    );
+    let said = |binding: &str| read(binding).expect_err("refused").kind().to_string();
+    assert_eq!(
+        said("{ from = \"list\", rounds = 3 }"),
+        "'instances.look.bindings.input.rounds' takes a list in rounds, and only a binding taking its source part by part, with each = true, takes a list"
+    );
+    assert_eq!(
+        said("{ from = \"list\", each = true, rounds = 0 }"),
+        "'instances.look.bindings.input.rounds' is below 1, and the most rounds there may be is a whole number from 1 up"
     );
 }

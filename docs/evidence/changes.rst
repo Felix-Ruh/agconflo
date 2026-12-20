@@ -1042,3 +1042,23 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    ``decisions/changes.rst``; ``DEC_RUN_ENDING_FAILURE_UNRECORDED`` in
    ``decisions/invocation.rst``; and two lines of its impact analysis in
    ``evidence/changes.rst``.
+
+.. evd:: The impact of the results of a list taken in rounds being every round's
+   :id: EVD_IMPACT_EACH_RESULTS_COMPOSED_ROUNDS
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :observation: FEAT_EACH_RESULTS_COMPOSED answers to 1 need, has 50 below it by link, 181 requirements sharing its component and 1 feature requirement sharing its architecture, and is named on 3 lines outside its definition.
+
+   ``sh scripts/impact.sh FEAT_EACH_RESULTS_COMPOSED``, on 1171633 with the
+   needs of Felix-Ruh/agconflo-issues#61's first build step written. Above
+   it: ``STKH_EACH_ITEM``. Below: seven component requirements,
+   ``CREQ_SCHEDULER_GIVES_EVERY_ROUND`` among them; ``ARCH_EACH_RESULTS``;
+   nine markers, ``IMPL_SCHEDULER_ROUNDS_SO_FAR`` among them; sixteen test
+   cases with their runs; and ``USE_EACH``. Beside it: every requirement
+   allocated to ``COMP_RUNNER`` (54), ``COMP_SCRIPT_HOST`` (58),
+   ``COMP_WORKFLOW_RUN`` (32), ``COMP_RUN_RECORD`` (23) and
+   ``COMP_RUN_SCHEDULER`` (14), and ``FEAT_EACH_NOT_A_LIST_REFUSED``, which
+   ``ARCH_EACH_RESULTS`` also realises. The lines:
+   ``DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE`` in ``decisions/items.rst``,
+   ``FEAT_EACH_FAILED_ITEM_KEPT`` in ``features/items.rst`` and ``PR_159``
+   in ``pull-requests.rst``.
