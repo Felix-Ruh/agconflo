@@ -601,7 +601,7 @@ component requirement whose subject is anything else.
 
    Each instance with its name, node type, kind and label, its bindings
    with their sources, first context, parts taken, failed type and label,
-   its branches and calls; under an instance invoking a workflow, which
+   its branches, its default and its calls; under an instance invoking a workflow, which
    instance each parameter fills and that workflow's structure. A workflow
    already printed on the way to it is named and not printed again, as one
    invoking itself would never end. Standard error says what ``check``

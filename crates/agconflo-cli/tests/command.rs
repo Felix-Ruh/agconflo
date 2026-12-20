@@ -2075,6 +2075,16 @@ fn default_taken_where_nobody_answers_and_told() {
         "{err}"
     );
     assert!(!err.contains("answered with its default"), "{err}");
+
+    // The structure printed names the router's default.
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON on standard output");
+    assert_eq!(
+        printed["instances"][1]["invokes"]["instances"][1]["default"],
+        "on"
+    );
+    assert_eq!(printed["instances"][0]["default"], serde_json::Value::Null);
 }
 
 #[test]

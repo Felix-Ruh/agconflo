@@ -571,7 +571,8 @@ behaviour supplied by naming a person rather than by a script.
    ``agconflo run`` without the flag exits 0 and tells on standard error
    that ``second/choose`` was answered with its default; with
    ``--answers-from-stdin`` it asks at ``second/choose``, follows the route
-   given and tells no default.
+   given and tells no default; and ``check --structure`` prints the
+   router's default, and none for an instance declaring none.
 
    Catches: a default nested in an invoked workflow not taken or not told,
    or taken in a run that asks.
