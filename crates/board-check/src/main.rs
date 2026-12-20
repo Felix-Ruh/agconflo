@@ -1,12 +1,12 @@
 //! `normalize EXPORT` prints a board's snapshot; `compare SNAPSHOT NEEDS` each difference from its
-//! needs; `built NEEDS STRUCTURE [--complete]` each from the structure the workflow is built as.
+//! needs; `built NEEDS STRUCTURE [--complete] [--root DIR]` each from the workflow built as.
 //! Exit status: 0 none; 1 differences; 2 a malformed command or input.
 
 use std::process::ExitCode;
 
 const USAGE: &str = "usage: board-check normalize EXPORT
        board-check compare SNAPSHOT|EXPORT NEEDS
-       board-check built NEEDS STRUCTURE [--complete]";
+       board-check built NEEDS STRUCTURE [--complete] [--root DIR]";
 
 /// A JSON file read, an empty one as nothing.
 fn json(path: &str) -> Result<serde_json::Value, String> {
@@ -17,9 +17,21 @@ fn json(path: &str) -> Result<serde_json::Value, String> {
     serde_json::from_str(&text).map_err(|error| format!("{path}: {error}"))
 }
 
-/// Each refusal of the built workflow printed, then each phase waiting for its section.
-fn built(needs: &str, structure: &str, complete: bool) -> Result<bool, String> {
-    let report = board_check::built::compare_built(&json(needs)?, &json(structure)?, complete)?;
+/// Each refusal of the built workflow printed, then each phase waiting for its section; `flags`
+/// `--complete`, and `--root` the top manifest's folder its scripts are read from.
+fn built(needs: &str, structure: &str, flags: &[&str]) -> Result<bool, String> {
+    let (mut complete, mut root) = (false, std::path::PathBuf::from("."));
+    let mut flags = flags.iter();
+    while let Some(flag) = flags.next() {
+        match *flag {
+            "--complete" => complete = true,
+            "--root" => root = flags.next().ok_or(USAGE)?.into(),
+            _ => return Err(USAGE.to_owned()),
+        }
+    }
+    let script = |path: &str| std::fs::read_to_string(root.join(path)).ok();
+    let report =
+        board_check::built::compare_built(&json(needs)?, &json(structure)?, complete, &script)?;
     for line in report.refused.iter().chain(&report.waiting) {
         println!("{line}");
     }
@@ -62,8 +74,7 @@ fn main() -> ExitCode {
             }
             Ok(said.is_empty())
         }),
-        ["built", needs, structure] => built(needs, structure, false),
-        ["built", needs, structure, "--complete"] => built(needs, structure, true),
+        ["built", needs, structure, flags @ ..] => built(needs, structure, flags),
         _ => Err(USAGE.to_owned()),
     };
     match outcome {

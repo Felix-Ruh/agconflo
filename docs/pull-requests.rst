@@ -1544,7 +1544,7 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
 
 .. pull_request:: Replace the issue and record-goals workflows with one workflow built as the board draws it
    :id: PR_151
-   :issues: Felix-Ruh/agconflo-issues#2, Felix-Ruh/agconflo-issues#4, Felix-Ruh/agconflo-issues#35, Felix-Ruh/agconflo-issues#36, Felix-Ruh/agconflo-issues#37, Felix-Ruh/agconflo-issues#38, Felix-Ruh/agconflo-issues#59, Felix-Ruh/agconflo-issues#60, Felix-Ruh/agconflo-issues#61, Felix-Ruh/agconflo-issues#62, Felix-Ruh/agconflo-issues#63, Felix-Ruh/agconflo-issues#64, Felix-Ruh/agconflo-issues#65, Felix-Ruh/agconflo-issues#66
+   :issues: Felix-Ruh/agconflo-issues#2, Felix-Ruh/agconflo-issues#4, Felix-Ruh/agconflo-issues#35, Felix-Ruh/agconflo-issues#36, Felix-Ruh/agconflo-issues#37, Felix-Ruh/agconflo-issues#38, Felix-Ruh/agconflo-issues#59, Felix-Ruh/agconflo-issues#60, Felix-Ruh/agconflo-issues#61, Felix-Ruh/agconflo-issues#62, Felix-Ruh/agconflo-issues#63, Felix-Ruh/agconflo-issues#64, Felix-Ruh/agconflo-issues#65, Felix-Ruh/agconflo-issues#66, Felix-Ruh/agconflo-issues#69
 
    **Scope.** One workflow, ``workflows/agconflo-workflow``, replaces the
    issue workflow's chained stages and the record-goals workflow, built one
@@ -2453,3 +2453,84 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    need. Measured through the binary on the real graph: the seven phases
    wait, 268 needs, the 272 less the four notes, in 4 ms; the script adds
    0.14 s to a commit.
+
+.. pull_request:: Check each model step's question and the rules it is given
+   :id: PR_162
+   :issues: Felix-Ruh/agconflo-issues#4
+
+   **Scope.** Stage 3 of ``PR_151``, check 3's first half: each model step
+   of the one workflow asks the question the graph records for it word for
+   word, and is given the rules of its activity. A question is a need of
+   its own, linked to its step and its activity
+   (``DEC_BOARD_QUESTION_IS_A_NEED``); the step's script holds it
+   (``DEC_BOARD_QUESTION_ASKED_WORD_FOR_WORD``); the rules come as a global
+   context the step's node type reads (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``),
+   and so does the issue's text, which the board's description says reaches
+   most model steps undrawn (``DEC_BOARD_ISSUE_TEXT_A_GLOBAL``). ``board-check
+   built`` holds both, phase by phase, beside check 2
+   (``DEC_BUILT_CONTENT_CHECKED_WITH_THE_STRUCTURE``), and tells a model step
+   from a code step by whether its script asks a model. Out of scope: each
+   limit against its decision, check 3's second half, a pull request of
+   its own; supplying globals to a run, which nothing does today, measured
+   and filed as Felix-Ruh/agconflo-issues#69 and built before stage 4.
+
+   **Requirements.** ``CREQ_COMMAND_PRINTS_STRUCTURE``'s body and
+   ``USE_COMMAND_CHECK`` gain each instance's script and its node type's
+   globals; its statement stands. The metamodel gains the type
+   ``question``, the link ``asked_at`` and ``during`` from a question.
+
+   **Build order.**
+
+   1. The plan and its decisions.
+   2. The metamodel: ``question``, ``asked_at``, ``during`` for a
+      question, their schema rules, each with a fixture failing without
+      it. Verified by ``docs-selftest/``.
+   3. ``agconflo-cli``: each instance printed with its script's file and
+      its node type's globals. Verified by the command line's test.
+   4. ``board-check built --root DIR``: the questions read with the
+      needs, each script read from the top manifest's folder, and the
+      checks. Verified by its tests, each damaging the sample.
+   5. ``scripts/built-check.sh`` querying the questions too. Verified by
+      its run on the real graph.
+
+   **Pitfalls.**
+
+   1. A question wrapped otherwise in the script than in the graph:
+      compared with every run of blanks taken as one.
+   2. A question asked at a code step, or at two steps: refused by the
+      schema rules.
+   3. A model step whose phase is not built yet held to a question: it
+      waits, as check 2's needs do.
+   4. A script naming the question's text in a comment only, so the model
+      is never asked it: not caught here; check 4's stub runs see the
+      prompt sent.
+   5. A global's name for an activity spelt otherwise: one rule makes it,
+      ``rules_`` and the activity's id without ``ACT_`` in lower case.
+
+   **Tests.** Positive: the sample with questions, scripts and globals
+   clean; a question wrapped across lines matching. Error paths, each a
+   drift the check exists to catch: a question reworded in the script; a
+   model step no question is asked at, or two; a node type reading no
+   global of its activity's rules, or another activity's; a model step
+   whose script asks no model, and a code step whose script asks one; a
+   script the structure names that cannot be read; each schema rule's
+   offender.
+
+   **Most likely wrong:** telling a script that asks a model by
+   ``host.complete`` and ``host.decide`` in its text, which a module
+   required by it could do instead. **Cannot be verified here:** the
+   globals given to a run, until Felix-Ruh/agconflo-issues#69. **Most
+   likely to grow:** the questions themselves, one for each of the 48
+   model steps, written in stage 4.
+
+   **Changed from the plan.** The review found the top workflow's scripts
+   looked for in its manifest's folder a second time where the top
+   manifest is given with its folder, since the printout names the top
+   manifest as given and an invoked one from the top manifest's folder;
+   the top workflow's scripts are read at ``--root`` itself, with a test
+   that failed before the fix. Refused beyond the plan: a label naming a
+   question, and a model step whose instance names no script. A question
+   is no need to build, so it neither waits nor is refused as unbuilt.
+   Measured through the script on the real graph: no question is recorded
+   yet, every phase waits, and a structure building one real model step
+   with a script refuses it as one no question is asked at.

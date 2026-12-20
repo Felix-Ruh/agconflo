@@ -29,7 +29,9 @@
     "type-flow": { "properties": { "type": { "const": "flow" } } },
     "type-mark": { "properties": { "type": { "const": "mark" } } },
     "type-board-element": { "properties": { "type": { "enum": ["step", "part", "flow", "mark"] } } },
-    "type-board-end": { "properties": { "type": { "enum": ["step", "part", "mark"] } } }
+    "type-board-end": { "properties": { "type": { "enum": ["step", "part", "mark"] } } },
+    "type-question": { "properties": { "type": { "const": "question" } } },
+    "type-model-step": { "properties": { "type": { "const": "step" }, "step_kind": { "enum": ["model", "model_fork"] } }, "required": ["step_kind"] }
   },
   "schemas": [
     {
@@ -1213,6 +1215,57 @@
       "message": "An arrow has one end (DEC_BOARD_ELEMENTS_AS_NEEDS). Written as maxItems because minItems does NOT fire when the link is absent.",
       "select": { "$ref": "#/$defs/type-flow" },
       "validate": { "local": { "properties": { "enters": { "maxItems": 1 } } } }
+    },
+    {
+      "id": "question-id-must-start-with-question",
+      "severity": "violation",
+      "message": "An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.",
+      "select": { "$ref": "#/$defs/type-question" },
+      "validate": { "local": { "properties": { "id": { "pattern": "^QUESTION_" } } } }
+    },
+    {
+      "id": "question-must-be-asked-at-a-model-step",
+      "severity": "violation",
+      "message": "A question is what a model is asked at one step, which a model or a model fork of the board is (DEC_BOARD_QUESTION_IS_A_NEED). Presence and purity.",
+      "select": { "$ref": "#/$defs/type-question" },
+      "validate": {
+        "network": {
+          "asked_at": {
+            "contains": { "local": { "$ref": "#/$defs/type-model-step" } },
+            "minContains": 1,
+            "items": { "local": { "$ref": "#/$defs/type-model-step" } }
+          }
+        }
+      }
+    },
+    {
+      "id": "question-asked-at-one-step",
+      "severity": "violation",
+      "message": "A question is one step's, which check 3 holds that step's script to (DEC_BOARD_QUESTION_ASKED_WORD_FOR_WORD). Written as maxItems because minItems does NOT fire when the link is absent.",
+      "select": { "$ref": "#/$defs/type-question" },
+      "validate": { "local": { "properties": { "asked_at": { "maxItems": 1 } } } }
+    },
+    {
+      "id": "question-must-be-asked-during-an-activity",
+      "severity": "violation",
+      "message": "A step is given the rules of the activity its question names, and of none other (DEC_BOARD_RULES_GIVEN_AS_GLOBALS). Presence and purity.",
+      "select": { "$ref": "#/$defs/type-question" },
+      "validate": {
+        "network": {
+          "during": {
+            "contains": { "local": { "$ref": "#/$defs/type-activity" } },
+            "minContains": 1,
+            "items": { "local": { "$ref": "#/$defs/type-activity" } }
+          }
+        }
+      }
+    },
+    {
+      "id": "question-during-one-activity",
+      "severity": "violation",
+      "message": "A step's node type reads the global of one activity's rules (DEC_BOARD_RULES_GIVEN_AS_GLOBALS). Written as maxItems because minItems does NOT fire when the link is absent.",
+      "select": { "$ref": "#/$defs/type-question" },
+      "validate": { "local": { "properties": { "during": { "maxItems": 1 } } } }
     }
   ]
 }

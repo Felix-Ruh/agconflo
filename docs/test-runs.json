@@ -498,6 +498,15 @@
           "title": "agconflo-cli::command router_answered_from_stdin",
           "type": "test_run"
         },
+        "RUN_COMMAND_SCRIPTS_AND_GLOBALS_PRINTED": {
+          "executes": [
+            "TEST_COMMAND_SCRIPTS_AND_GLOBALS_PRINTED"
+          ],
+          "id": "RUN_COMMAND_SCRIPTS_AND_GLOBALS_PRINTED",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command scripts_and_globals_printed",
+          "type": "test_run"
+        },
         "RUN_COMMAND_SCRIPT_READS_EXIT_STATUS": {
           "executes": [
             "TEST_COMMAND_SCRIPT_READS_EXIT_STATUS"

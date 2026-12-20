@@ -178,6 +178,12 @@ directive = "mark"
 title = "Mark"
 prefix = "MARK_"
 
+[[needs.types]]
+# The question a model step of a workflow's planning board asks (DEC_BOARD_QUESTION_IS_A_NEED).
+directive = "question"
+title = "Question"
+prefix = "QUESTION_"
+
 # -----------------------------------------------------------------------------
 # Links, none dangling when written (DEC_NO_LINK_DANGLES); which types each joins is a schema rule.
 # -----------------------------------------------------------------------------
@@ -244,7 +250,7 @@ description = "The earlier decision this one replaces."
 [needs.links.during]
 outgoing = "during"
 incoming = "governed by"
-description = "An activity this rule applies during."
+description = "An activity this rule applies during, or whose rules the step asking this question is given."
 
 [needs.links.after]
 outgoing = "after"
@@ -303,6 +309,12 @@ description = "The block, section or text of the planning board this arrow start
 outgoing = "enters"
 incoming = "entered by"
 description = "The block, section or text of the planning board this arrow ends at."
+
+# DEC_BOARD_QUESTION_IS_A_NEED
+[needs.links.asked_at]
+outgoing = "asked at"
+incoming = "asks"
+description = "The model step of a planning board this question is asked at."
 
 # -----------------------------------------------------------------------------
 # Fields; an enum or a pattern refuses as a gate does (RULE_ENUM_IS_A_RULE, EVD_UBC_ENUM_MESSAGE_TRUNCATES).

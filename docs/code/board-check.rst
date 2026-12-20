@@ -58,6 +58,14 @@ does there.
    fills, at the arrow's end or within it. Leaving a fork, a router's
    branch names the instance it goes on to, or the binding takes one of
    the fork's endings. A mark not a note is built by at least one element.
+   A model step's instance names its script, read from the folder of the
+   top manifest given with ``--root``, or for an invoked workflow from its
+   manifest's folder there, which asks a model, ``host.complete``
+   or ``host.decide`` in its text, and holds the body of the one question
+   asked at the step, each run of blanks taken as one; its node type reads
+   the global ``rules_`` and the question's activity without ``ACT_`` in
+   lower case. A code step's script asks no model. A label naming a
+   question is refused.
    A need is held once the section of its phase is declared, an arrow once
    both its ends' are, every need with ``--complete``; the others wait,
    counted for each phase.
