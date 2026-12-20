@@ -334,8 +334,8 @@ what the engine refused, and how the model's server can be set for it.
    for thinking. Prompts of 32k, 143k and 294k tokens were read at 6,269,
    5,715 and 5,039 tok/s at 409600, 6,229, 5,690 and 5,021 at 614400, and
    6,169, 5,536 and 4,986 at 1048576; a follow-up turn of the 210k agent
-   conversation took 5.3, 5.2 and 6.3 s. Generation spread 10 to 15 % between runs of one size and
-   showed no trend: 179, 174 and 180 tok/s on an 8,000-token prompt, 125,
+   conversation took 5.3, 5.2 and 6.3 s. Generation spread 10 to 15 %
+   between runs of one size and showed no trend: 179, 174 and 180 tok/s on an 8,000-token prompt, 125,
    144 and 133 at 294k. Experts held in graphics memory: 4,459, 4,198 and
    4,006; pinned memory for the window: 4.0, 6.0 and 10.3 GiB. A start took
    24 to 30 s at 409600 and 614400, 62 to 140 s at 1048576. At 1048576 a

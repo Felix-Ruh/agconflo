@@ -1587,7 +1587,8 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
       replaced by the stub's, and assert that the replacement happened.
    3. The stub reports one token each way today; usage it reports must
       reach what the step knows, or the tests prove nothing. The mapping
-      reverted to 409600 must fail them.
+      reverted to 409600 must fail the positive and the defect-catching
+      test, and one larger than the window the error-path test.
    4. Strata takes a request whose prompt and answer fit in all but 8 tokens
       of its window and shortens a longer answer to the room left: a step
       known in those last 8 tokens is still sent on, and refused, as before.
