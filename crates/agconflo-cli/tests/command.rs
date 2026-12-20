@@ -1448,6 +1448,85 @@ fn structure_not_printed_where_check_refuses() {
     assert!(!err.contains("nothing found"), "{err}");
 }
 
+/// `first` begins; `b`, written before `a`, adds to it, and with `after` comes after `a`, which
+/// adds to it too; `third` joins them.
+fn ordered(after: &str) -> String {
+    format!(
+        "name = \"ordered\"\noutput = \"third\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.b]\nnode_type = \"add\"\nbindings = {{ before = \"first\" }}\n{after}\n\n[instances.a]\nnode_type = \"add\"\nbindings = {{ before = \"first\" }}\n\n[instances.third]\nnode_type = \"join\"\nbindings = {{ before = \"b\", start = \"a\" }}\n"
+    )
+}
+
+/// The instances whose events the record in `file` holds, in order.
+fn recorded(scratch: &Scratch, file: &str) -> Vec<String> {
+    let text = std::fs::read_to_string(scratch.path(file)).expect("the record");
+    let mut events = Vec::new();
+    let mut in_event = false;
+    for line in text.lines() {
+        if line.starts_with('[') {
+            in_event = line == "[[event]]";
+        } else if in_event && let Some(name) = line.strip_prefix("instance = \"") {
+            events.push(name.trim_end_matches('"').to_owned());
+        }
+    }
+    events
+}
+
+#[test]
+fn orders_run_checked_and_printed() {
+    let scratch = Scratch::new("orders_run_checked_and_printed");
+    let run = |record: &str| {
+        scratch.ran(&[
+            "run",
+            "manifest.toml",
+            "--record",
+            record,
+            "--arg",
+            "first",
+            "brief",
+            "x",
+        ])
+    };
+
+    // The run keeps the order its document's order contradicts; without it, b comes first.
+    scratch.project(
+        &ordered("after = [{ from = \"a\", label = \"FLOW_A_TO_B\" }]"),
+        20,
+    );
+    let (status, out, err) = run("ordered.toml");
+    assert_eq!((status, out.as_str()), (0, "x+c/x+c"), "{err}");
+    assert_eq!(
+        recorded(&scratch, "ordered.toml"),
+        ["first", "a", "b", "third"]
+    );
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON on standard output");
+    assert_eq!(
+        printed["instances"][1]["after"],
+        serde_json::json!([{ "instance": "a", "label": "FLOW_A_TO_B" }])
+    );
+    assert_eq!(printed["instances"][2]["after"], serde_json::json!([]));
+    scratch.project(&ordered(""), 20);
+    let (status, _, err) = run("control.toml");
+    assert_eq!(status, 0, "{err}");
+    assert_eq!(
+        recorded(&scratch, "control.toml"),
+        ["first", "b", "a", "third"]
+    );
+
+    // An order naming nothing is refused by check and by a run, which writes no record.
+    scratch.project(&ordered("after = [\"gone\"]"), 20);
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
+    assert_eq!((status, out.as_str()), (4, ""), "{err}");
+    assert!(
+        err.contains("the node 'b' comes after 'gone', which this workflow does not carry"),
+        "{err}"
+    );
+    let (status, _, err) = run("refused.toml");
+    assert_eq!(status, 4, "{err}");
+    assert!(!scratch.path("refused.toml").exists());
+}
+
 #[test]
 fn invoked_step_answered_by_path() {
     let scratch = Scratch::new("invoked_step_answered_by_path");

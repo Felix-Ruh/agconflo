@@ -11,9 +11,11 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
    :specified_by: CREQ_RUNNER_CHECKS, CREQ_RUNNER_CHECKS_TOOLS, CREQ_RUNNER_CHECKS_TOOL_ENVIRONMENT, CREQ_RUNNER_CHECKS_INVOKED, CREQ_COMMAND_PRINTS_STRUCTURE
 
    ``--structure`` prints, where nothing would refuse a run, the structure
-   it would follow as JSON on standard output: each instance with its kind
-   and ``label``, each binding with its sources and ``label``, each router's
-   branches, and each invoked workflow under the instance invoking it.
+   it would follow as JSON on standard output: each instance with its
+   kind, ``label``, ``section``, ``default`` and the instances it comes
+   ``after``, each binding with its sources and ``label``, each router's
+   branches, each workflow's sections, and each invoked workflow under the
+   instance invoking it.
 
    .. code-block:: sh
 

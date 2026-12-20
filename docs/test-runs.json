@@ -417,6 +417,15 @@
           "title": "agconflo-cli::command module_shared",
           "type": "test_run"
         },
+        "RUN_COMMAND_ORDERS_RUN_CHECKED_AND_PRINTED": {
+          "executes": [
+            "TEST_COMMAND_ORDERS_RUN_CHECKED_AND_PRINTED"
+          ],
+          "id": "RUN_COMMAND_ORDERS_RUN_CHECKED_AND_PRINTED",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command orders_run_checked_and_printed",
+          "type": "test_run"
+        },
         "RUN_COMMAND_PERSON_ROUTES": {
           "executes": [
             "TEST_COMMAND_PERSON_ROUTES"
