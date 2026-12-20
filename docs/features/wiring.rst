@@ -89,10 +89,13 @@ nothing about it prevents a run; and a cycle is not a defect at all
    :derived_from: STKH_WORKFLOW_AS_NODE
    :ears_pattern: unwanted
    :verification_method: test
-   :statement: If a workflow designates no output or designates more than one, then Agconflo shall reject that workflow.
+   :statement: If a workflow designates no output and names no endings or designates more than one output, then Agconflo shall reject that workflow.
+
+   Its endings were added as a result declared by its author
+   (``DEC_CHANGE_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS``).
 
    A workflow is invocable as a node, and a caller wires to its signature
-   (``DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS``). A signature missing its result is not something
+   (``DEC_SIGNATURE_WITH_ENDINGS``). A signature missing its result is not something
    a caller can bind to; two results would make the one-output rule false at the
    composite level while holding at every node inside it.
 
@@ -139,7 +142,7 @@ nothing about it prevents a run; and a cycle is not a defect at all
    :statement: If the output a workflow designates names no instance of that workflow, then Agconflo shall reject that workflow.
 
    A caller wires to a workflow's signature
-   (``DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS``), and
+   (``DEC_SIGNATURE_WITH_ENDINGS``), and
    the designated output is the result it binds to. A designation naming an
    instance the workflow does not have is a result that will never be produced.
 
@@ -329,7 +332,7 @@ nothing about it prevents a run; and a cycle is not a defect at all
    - ``DEC_NAMES_AS_KEYS``: why a shared instance name and a parameter bound
      twice reach the validator only in a definition built by other means than
      reading a document.
-   - ``DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS``, superseding
+   - ``DEC_SIGNATURE_WITH_ENDINGS``, superseding
      ``DEC_WORKFLOW_SIGNATURE``: the parameters nothing binds and one designated
      output are a definition's shape, and the designated output is checked here.
    - ``DEC_BACK_EDGES_ALLOWED``: a cycle is legal, so nothing here looks for a

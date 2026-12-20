@@ -137,10 +137,13 @@ requirement whose subject is anything else.
    :derived_from: FEAT_WIRING_ONE_DESIGNATED_OUTPUT
    :allocated_to: COMP_WIRING_VALIDATOR
    :ears_pattern: unwanted
-   :statement: If a definition designates no output or designates more than one, then Wiring validator shall report a defect naming that definition.
+   :statement: If a definition designates no output and names no endings or designates more than one output, then Wiring validator shall report a defect naming that definition.
+
+   Its endings were added as its parent's were
+   (``DEC_CHANGE_VALIDATOR_ONE_OUTPUT_ENDINGS``).
 
    A workflow is wired into another workflow through its signature
-   (``DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS``), so a definition that declares no result, or
+   (``DEC_SIGNATURE_WITH_ENDINGS``), so a definition that declares no result, or
    several, cannot be composed and is malformed on its own terms.
 
    Failure modes:

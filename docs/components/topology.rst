@@ -138,7 +138,7 @@ anything else.
      without a word, and its script would find them missing
      (``DEC_OPTIONAL_PARAMETERS_REFUSED``).
    - **An entry mark read past.** No instance is an entry
-     (``DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS``), so a document still marking one
+     (``DEC_SIGNATURE_WITH_ENDINGS``), so a document still marking one
      says something untrue, and the writer would keep it there
      (``DEC_ENTRY_MARK_REFUSED``).
    - **A standing declaration read past.** No output stands

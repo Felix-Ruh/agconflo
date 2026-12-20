@@ -196,7 +196,7 @@ component requirement whose subject is anything else.
    :statement: If a parameter of a workflow that nothing binds is not given exactly one context of its declared type, then Workflow run shall refuse to start a run of that workflow.
 
    Changed by ``DEC_CHANGE_RUN_ENTRY_SOURCE_EXACT``. The parameters nothing
-   binds are the workflow's signature (``DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS``),
+   binds are the workflow's signature (``DEC_SIGNATURE_WITH_ENDINGS``),
    read from the wiring on every instance. Arguments are addressed by the
    instance and parameter each fills (``DEC_ARGUMENTS_PER_PARAMETER``), so this
    is a question about pairs rather than about names, and two instances

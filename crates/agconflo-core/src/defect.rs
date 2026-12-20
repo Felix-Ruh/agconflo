@@ -79,6 +79,85 @@ pub enum WiringDefect {
         /// The instance name that resolved to nothing, as it was written.
         unresolved: String,
     },
+    /// The definition designates an output beside the endings it names in its place.
+    // @An output beside endings as a defect,TRACE_DEFECT_ENDINGS_BESIDE_OUTPUT,trace,[],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
+    EndingsBesideOutput {
+        /// The definition.
+        definition: String,
+    },
+    /// An ending of the definition names no instance of it.
+    // @An ending naming nothing as a defect,TRACE_DEFECT_UNRESOLVED_ENDING,trace,[],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
+    UnresolvedEnding {
+        /// The definition.
+        definition: String,
+        /// The ending.
+        ending: String,
+        /// The instance name that resolved to nothing, as it was written.
+        unresolved: String,
+    },
+    /// An ending of the definition names a router, which makes no output to end a run with.
+    // @An ending on a router as a defect,TRACE_DEFECT_ROUTER_ENDING,trace,[],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW, DEC_ROUTER_PASSES_ON_ITS_INPUTS]
+    RouterEnding {
+        /// The definition.
+        definition: String,
+        /// The ending.
+        ending: String,
+        /// The router it names.
+        router: String,
+    },
+    /// A binding takes the output of an instance whose node type declares endings without naming
+    /// the one it takes, or names one that node type does not declare.
+    // @A binding's ending unnamed or undeclared as a defect,TRACE_DEFECT_ENDING_UNFIT,trace,[],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+    EndingUnfit {
+        /// The instance consuming the binding.
+        instance: String,
+        /// The parameter it fills.
+        parameter: String,
+        /// The instance whose output it takes.
+        source: String,
+        /// The ending it names, if it names one.
+        named: Option<String>,
+    },
+    /// An ending of the definition passes on an invoked instance's output without naming which of
+    /// its node type's endings, or names one it does not declare.
+    // @A workflow's ending passed on unnamed or undeclared as a defect,TRACE_DEFECT_PASSED_ENDING_UNFIT,trace,[],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
+    PassedEndingUnfit {
+        /// The definition.
+        definition: String,
+        /// The workflow's ending.
+        ending: String,
+        /// The instance whose output it passes on.
+        instance: String,
+        /// The ending of that instance it names, if it names one.
+        named: Option<String>,
+    },
+    /// The definition designates as its output an instance whose node type declares endings, so
+    /// a run would end at each without saying which.
+    // @An output ending in several ways as a defect,TRACE_DEFECT_OUTPUT_WITH_ENDINGS,trace,[],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+    OutputWithEndings {
+        /// The definition.
+        definition: String,
+        /// The instance it designates.
+        instance: String,
+    },
+    /// An ending a node type declares, reached by an instance of it, that no binding takes and
+    /// no ending of the workflow passes on.
+    // @An ending nothing takes as a defect,TRACE_DEFECT_ENDING_UNTAKEN,trace,[],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+    EndingUntaken {
+        /// The instance reaching it.
+        instance: String,
+        /// The ending.
+        ending: String,
+    },
+    /// More than one ending of the definition names one instance, whose output would end a run
+    /// at either.
+    // @Endings on one instance as a defect,TRACE_DEFECT_ENDINGS_ON_ONE_INSTANCE,trace,[],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
+    EndingsOnOneInstance {
+        /// The instance.
+        instance: String,
+        /// The endings naming it, in the order the definition names them.
+        endings: Vec<String>,
+    },
     /// An instance declares a call to a node type the definition does not carry;
     /// it carries no parameter.
     UnresolvedCall {
@@ -292,6 +371,8 @@ pub enum PassFailureFault {
     PartByPart,
     /// It is the workflow's output, whose failure fails the run.
     Output,
+    /// Its node type declares endings, whose branches its output takes.
+    Endings,
 }
 
 impl WiringDefect {
@@ -324,7 +405,10 @@ impl WiringDefect {
             | Self::UnresolvedOrder { instance, .. }
             | Self::RepeatedOrder { instance, .. }
             | Self::OrderedAfterItself { instance }
-            | Self::RoundsOffACycle { instance, .. } => Some(instance),
+            | Self::RoundsOffACycle { instance, .. }
+            | Self::EndingsOnOneInstance { instance, .. }
+            | Self::EndingUnfit { instance, .. }
+            | Self::EndingUntaken { instance, .. } => Some(instance),
             Self::CycleUnstarted { instances } => instances.first().map(String::as_str),
             Self::RoundsTwiceOnACycle { bindings } => {
                 bindings.first().map(|(instance, _)| instance.as_str())
@@ -333,7 +417,12 @@ impl WiringDefect {
             Self::UnsoundAlternatives(unsound) => Some(&unsound.instance),
             Self::SignatureOutputs { .. }
             | Self::UnresolvedOutput { .. }
-            | Self::RouterDesignated { .. } => None,
+            | Self::RouterDesignated { .. }
+            | Self::EndingsBesideOutput { .. }
+            | Self::UnresolvedEnding { .. }
+            | Self::RouterEnding { .. }
+            | Self::PassedEndingUnfit { .. }
+            | Self::OutputWithEndings { .. } => None,
         }
     }
 
@@ -351,7 +440,8 @@ impl WiringDefect {
             | Self::FailedUnfit { parameter, .. }
             | Self::EachOfFailed { parameter, .. }
             | Self::FailureUndeclared { parameter, .. }
-            | Self::RoundsOffACycle { parameter, .. } => Some(parameter),
+            | Self::RoundsOffACycle { parameter, .. }
+            | Self::EndingUnfit { parameter, .. } => Some(parameter),
             Self::UnsoundAlternatives(unsound) => Some(&unsound.parameter),
             Self::RouterDesignated { .. }
             | Self::RouterCalled { .. }
@@ -373,7 +463,14 @@ impl WiringDefect {
             | Self::Unpaired(_)
             | Self::UnresolvedOrder { .. }
             | Self::RepeatedOrder { .. }
-            | Self::OrderedAfterItself { .. } => None,
+            | Self::OrderedAfterItself { .. }
+            | Self::EndingsBesideOutput { .. }
+            | Self::UnresolvedEnding { .. }
+            | Self::RouterEnding { .. }
+            | Self::EndingsOnOneInstance { .. }
+            | Self::PassedEndingUnfit { .. }
+            | Self::OutputWithEndings { .. }
+            | Self::EndingUntaken { .. } => None,
         }
     }
 
@@ -440,6 +537,13 @@ impl fmt::Display for WiringDefect {
             ),
             Self::SignatureOutputs {
                 definition,
+                designated: 0,
+            } => write!(
+                f,
+                "the workflow '{definition}' designates no output and names no endings, where it needs one output or its endings"
+            ),
+            Self::SignatureOutputs {
+                definition,
                 designated,
             } => write!(
                 f,
@@ -452,6 +556,76 @@ impl fmt::Display for WiringDefect {
                 f,
                 "the workflow '{definition}' designates '{unresolved}' as its output, which this workflow does not carry"
             ),
+            Self::EndingsBesideOutput { definition } => write!(
+                f,
+                "the workflow '{definition}' designates an output beside the endings it names in its place"
+            ),
+            Self::UnresolvedEnding {
+                definition,
+                ending,
+                unresolved,
+            } => write!(
+                f,
+                "the workflow '{definition}' ends at '{ending}' with the output of '{unresolved}', which this workflow does not carry"
+            ),
+            Self::RouterEnding {
+                definition,
+                ending,
+                router,
+            } => write!(
+                f,
+                "the workflow '{definition}' ends at '{ending}' with the output of the router '{router}', and a router makes none"
+            ),
+            Self::EndingUnfit {
+                instance,
+                parameter,
+                source,
+                named,
+            } => match named {
+                None => write!(
+                    f,
+                    "'{parameter}' of the node '{instance}' takes the output of '{source}', which ends in several ways, without naming the one it takes"
+                ),
+                Some(named) => write!(
+                    f,
+                    "'{parameter}' of the node '{instance}' takes the output '{source}' makes ending at '{named}', which its node type does not declare"
+                ),
+            },
+            Self::PassedEndingUnfit {
+                definition,
+                ending,
+                instance,
+                named,
+            } => match named {
+                None => write!(
+                    f,
+                    "the workflow '{definition}' ends at '{ending}' with the output of '{instance}', which ends in several ways, without naming the one it passes on"
+                ),
+                Some(named) => write!(
+                    f,
+                    "the workflow '{definition}' ends at '{ending}' when '{instance}' ends at '{named}', which its node type does not declare"
+                ),
+            },
+            Self::OutputWithEndings {
+                definition,
+                instance,
+            } => write!(
+                f,
+                "the workflow '{definition}' designates '{instance}' its output, which ends in several ways; name the workflow's endings in place of its output"
+            ),
+            Self::EndingUntaken { instance, ending } => write!(
+                f,
+                "the node '{instance}' can end at '{ending}', and nothing takes what it makes there nor ends the workflow there"
+            ),
+            Self::EndingsOnOneInstance { instance, endings } => {
+                let named: Vec<String> =
+                    endings.iter().map(|ending| format!("'{ending}'")).collect();
+                write!(
+                    f,
+                    "the endings {} all end with the output of the node '{instance}', so a run reaching it could not tell which",
+                    named.join(" and ")
+                )
+            }
             Self::UnresolvedCall {
                 instance,
                 unresolved,
@@ -576,6 +750,9 @@ impl fmt::Display for WiringDefect {
                     PassFailureFault::PartByPart => {
                         "takes a list part by part, and an item's failure is said on the binding taking the parts, with failed beside each"
                     }
+                    PassFailureFault::Endings => {
+                        "ends in several named ways, each a branch its output is taken on"
+                    }
                     PassFailureFault::Output => {
                         "is the workflow's output, and a run's result is what it made, so a failure there fails the run"
                     }
@@ -668,6 +845,7 @@ proptest! {
                 | WiringDefect::EachOfFailed { .. }
                 | WiringDefect::FailureUndeclared { .. }
                 | WiringDefect::RoundsOffACycle { .. }
+                | WiringDefect::EndingUnfit { .. }
                 | WiringDefect::UnsoundAlternatives(_) => {}
                 WiringDefect::RouterDesignated { .. }
                 | WiringDefect::RouterCalled { .. }
@@ -689,7 +867,14 @@ proptest! {
                 | WiringDefect::Unpaired(_)
                 | WiringDefect::UnresolvedOrder { .. }
                 | WiringDefect::RepeatedOrder { .. }
-                | WiringDefect::OrderedAfterItself { .. } => continue,
+                | WiringDefect::OrderedAfterItself { .. }
+                | WiringDefect::EndingsBesideOutput { .. }
+                | WiringDefect::UnresolvedEnding { .. }
+                | WiringDefect::RouterEnding { .. }
+                | WiringDefect::EndingsOnOneInstance { .. }
+                | WiringDefect::PassedEndingUnfit { .. }
+                | WiringDefect::OutputWithEndings { .. }
+                | WiringDefect::EndingUntaken { .. } => continue,
             }
 
             let (Some(named), Some(parameter)) = (defect.instance(), defect.parameter()) else {

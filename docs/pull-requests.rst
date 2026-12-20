@@ -2221,3 +2221,132 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    holds as that largest number, and now refuses it. A line of the reader
    no test could fail without was left out. ``USE_LOOP_FIRST`` names the
    rounds beside the budget as what stops a loop no router ends.
+
+.. pull_request:: Let a workflow end in one of several named ways
+   :id: PR_160
+   :issues: Felix-Ruh/agconflo-issues#62
+
+   **Scope.** Feature 3 of ``PR_154``. The board ends its run at named
+   endings ("ends 0: committed" to "ends 8"), most on a fork's route
+   inside a phase, each phase a workflow the top one invokes; and three
+   forks inside a "for each" leave it by another way than its results.
+   Today a workflow ending early fails the step invoking it, and the run
+   (``EVD_INVOKED_ENDING_EARLY_FAILS``). Here a workflow declares
+   ``endings`` in place of ``output``, each a name and the instance whose
+   output, or an invoked instance's named ending, ends a run there
+   (``DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW``); a run ends at the first
+   made (``DEC_RUN_ENDS_AT_A_NAMED_ENDING``). A node type declares
+   ``endings`` beside its output; its instance makes its output and takes
+   one of them on each pass, and a binding names the one it takes
+   (``DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE``). A part of a list ending
+   other than at its node type's first ending stops the list
+   (``DEC_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST``). A script returns its
+   ending after its output (``DEC_SCRIPT_RETURNS_ITS_ENDING``); an invoked
+   run's ending is its invoking step's. The result stays alone on standard
+   output, the ending named on standard error and in the record
+   (``DEC_ENDING_NAMED_BESIDE_THE_RESULT``), at record version 14.
+   ``agconflo check`` refuses ``output`` beside ``endings``, an ending
+   naming nothing or a router, a binding by name of an instance with
+   endings or naming one its node type lacks, an ending nothing takes
+   and the workflow does not pass on, endings on a router's node type, a
+   person's step with endings, and a node type invoking a workflow whose
+   endings differ from its own. ``--structure`` prints them. Out of
+   scope: an ending's exit status, the launcher's
+   (``DEC_BOARD_ENDINGS_GIVEN_STATUS_BY_THE_LAUNCHER``).
+
+   **Requirements.** Added: the goal of a workflow ending in one of
+   several named ways; its features for the workflow's endings, a node
+   type's, and a part's ending stopping its list; the reader, writer,
+   validator, clock, scheduler, run, record, script host, runner and
+   command line requirements for each. Changed, each with its change
+   record: ``CREQ_VALIDATOR_ONE_OUTPUT``, which reports a definition
+   designating no output, as one with endings does, and is wrong for its
+   parents where a workflow ends in named ways. Superseded:
+   ``DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS``, whose "exactly one designated
+   output" becomes one designated output or the endings declared, on
+   ``EVD_INVOKED_ENDING_EARLY_FAILS``. Kept: ``DEC_RUN_ENDS_ONE_WAY``, an
+   ending reached being a completion, and ``CREQ_RUN_COMPLETES``, which
+   says what a run with one designated output does.
+
+   **Build order.**
+
+   1. ``agconflo-core``, a workflow's endings: read, written and checked;
+      a run ending at the first made, named in ``RunEnding``; the record
+      at version 14. Verified by the reader's, writer's, validator's,
+      run's and record's tests.
+   2. ``agconflo-core``, a node type's endings: read and checked; the
+      clock and scheduler routing on them, a binding naming one, an ending
+      passed on; a part ending elsewhere stopping its list. Verified by
+      the same, and the scheduler's.
+   3. ``agconflo-lua`` and ``agconflo-runner``: a script returning its
+      ending; an invoked run's ending its invoking step's; ``check``
+      holding an invoking node type to its workflow's endings. Verified by
+      the host's and runner's tests.
+   4. ``agconflo-cli``: the ending told and the structure printed; the
+      measured shapes run through the binary. Verified by the command
+      line's tests.
+
+   **Pitfalls.**
+
+   1. Two endings made on one pass, or one made after another: the first
+      ends the run, and a resume ends at the same.
+   2. An ending passed on from an invoked instance completing the run
+      only on the passes that instance took it.
+   3. A part ending elsewhere: no later part runs, no gathering is made,
+      and the record's resume stops the list alike.
+   4. A binding by name of an instance with endings, whose reader would
+      run on every ending: refused.
+   5. Records at version 13 no longer resumed: refused with the version,
+      as each move of the version has been.
+   6. A workflow without endings changed in any way: its run, record and
+      standard output stay as they are, but for the record's version.
+   7. An ending's output of another type than the workflow's node type
+      declares, through an invocation.
+   8. "then: the run fails" taken as an ending: it stays a failure.
+
+   **Tests.** Positive: the measured shapes, a phase ending early and
+   its invoking workflow going on along that ending or passing it on as
+   its own; a run ending at each of two endings; both in the document's
+   order and reversed; a resume of each record; a script returning its
+   ending. Error paths, at length: each of ``check``'s refusals above, as
+   a person reads it, since each would otherwise end a run quiescent or
+   route a reader on an ending it never took; a script returning an
+   ending its node type lacks, or none, failing its step; a part ending
+   elsewhere, no later part run; a record of another version, or whose
+   recorded ending the run would not reach, refused on resume; a
+   workflow without endings giving the same standard output as before.
+
+   **Most likely wrong:** a part ending elsewhere stopping its list,
+   where a loop might want every part run first; the board's three such
+   loops want the first. **Cannot be verified here:** a launcher reading
+   the ending and giving the status, until stage 4 builds it. **Most
+   likely to grow:** the record and the runner, as endings cross an
+   invocation and a resume.
+
+   **Changed from the plan.** The command line's line telling the ending
+   and the runner's check of an ending's output type came in build step 1,
+   which needed both to compile and to be checked. Three requirements the
+   plan did not name changed, each with its record:
+   ``FEAT_WIRING_ONE_DESIGNATED_OUTPUT`` (step 1), and
+   ``FEAT_BEHAVIOUR_ONE_CONTEXT`` and ``CREQ_HOST_ONE_CONTEXT`` (step 3), a
+   name after the one context being no second output; step 1's own
+   ``FEAT_RUN_ENDS_AT_A_NAMED_ENDING``, ``CREQ_RUN_ENDS_AT_AN_ENDING`` and
+   ``CREQ_VALIDATOR_ENDINGS_RESOLVE`` were restated in step 2 for an ending
+   passed on, two endings passing on two endings of one instance being no
+   defect, a shape the board's top workflow needs. Refused beyond the
+   plan, each found while building and tested: an ending beside a router's
+   input, which nothing read; one beside an input or a failure, which the
+   writer would drop; an instance with endings as the workflow's output,
+   reported before with a false sentence. The record holds each output's
+   ending on its event besides the run's at its top. A finished record
+   naming at its top an ending its events do not reach resumes to the one
+   they reach rather than being refused, the top read as a string and
+   written again. ``rounds`` stays refused on a loop through a step with
+   endings, a fork of them; the board's failed-tests loop goes back
+   through "any failed?", so it is a routed loop and needs none.
+   Measured through the binary, the shape of
+   ``EVD_INVOKED_ENDING_EARLY_FAILS`` runs: invoked once for each of
+   ``go stop go``, the list stops at "stop" and the run ends at the ending
+   passing it on. Cost on a 400-step chain without endings: ``check`` +3%,
+   ``run`` +2%. Build step 1's commit message counts seven new tests where
+   there are six.

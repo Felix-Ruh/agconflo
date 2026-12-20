@@ -1669,6 +1669,124 @@ fn rounds_run_checked_and_printed() {
 }
 
 #[test]
+fn endings_told() {
+    // `gate` sends its argument to `done` or, for "stop", to `early`, each an ending of the
+    // workflow; `after`, reading `done`, would run if the run went on.
+    let scratch = Scratch::new("endings_told");
+    scratch.write(
+        "gate.lua",
+        "local given, host = ...\nif given.x:render() == \"stop\" then host.route({ \"early\" }) else host.route({ \"done\" }) end\n",
+    );
+    for step in ["done", "early", "after"] {
+        scratch.write(
+            &format!("{step}.lua"),
+            format!(
+                "local given, host = ...\nreturn host.text(host.output, \"{step} \" .. given.x:render())\n"
+            ),
+        );
+    }
+    scratch.write(
+        "types.toml",
+        "[types.gate]\nrequired = { x = \"note\" }\nroutes = true\n\n[types.done]\nrequired = { x = \"note\" }\noutput = \"note\"\n\n[types.early]\nrequired = { x = \"note\" }\noutput = \"note\"\n\n[types.after]\nrequired = { x = \"note\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"ends\"\nendings = { finished = \"done\", early = { from = \"early\", label = \"MARK_EARLY\" } }\n\n[instances.gate]\nnode_type = \"gate\"\nbranches = { go = [\"done\"], stop = [\"early\"] }\n\n[instances.done]\nnode_type = \"done\"\nbindings = { x = { from = \"gate\", input = \"x\" } }\n\n[instances.early]\nnode_type = \"early\"\nbindings = { x = { from = \"gate\", input = \"x\" } }\n\n[instances.after]\nnode_type = \"after\"\nbindings = { x = \"done\" }\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\ngate = \"gate.lua\"\ndone = \"done.lua\"\nearly = \"early.lua\"\nafter = \"after.lua\"\n",
+    );
+    for (argument, ending, result) in [
+        ("go", "finished", "done go"),
+        ("stop", "early", "early stop"),
+    ] {
+        let record = format!("{argument}.toml");
+        let (status, out, err) = scratch.ran(&[
+            "run",
+            "manifest.toml",
+            "--record",
+            &record,
+            "--arg",
+            "gate",
+            "x",
+            argument,
+        ]);
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+        assert!(
+            err.contains(&format!("agconflo: the run ended at {ending}")),
+            "{err}"
+        );
+        let written = std::fs::read_to_string(scratch.path(&record)).expect("the record");
+        assert_eq!(top(&written, "ending"), ending);
+        let (status, out, err) = scratch.ran(&["resume", "manifest.toml", "--record", &record]);
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+        assert!(err.contains(&format!("the run ended at {ending}")), "{err}");
+    }
+
+    // Invoked by a workflow whose node type gives back the endings' type and declares them,
+    // passing both on, it checks; of another type, or declaring none, it is refused.
+    scratch.write(
+        "outer/seed.lua",
+        "local given, host = ...\nreturn host.text(host.output, \"go\")\n",
+    );
+    scratch.write(
+        "outer/flow.toml",
+        "name = \"outer\"\nendings = { finished = { from = \"run\", ending = \"finished\" }, early = { from = \"run\", ending = \"early\" } }\n\n[instances.seed]\nnode_type = \"seed\"\n\n[instances.run]\nnode_type = \"ends\"\nbindings = { gate = \"seed\" }\n",
+    );
+    scratch.write(
+        "outer/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[workflows]\nends = \"../manifest.toml\"\n\n[scripts]\nseed = \"seed.lua\"\n",
+    );
+    for (output, endings, status, said) in [
+        ("note", "endings = [\"early\", \"finished\"]\n", 0, ""),
+        (
+            "item",
+            "endings = [\"early\", \"finished\"]\n",
+            4,
+            "its output is of the type item",
+        ),
+        (
+            "note",
+            "",
+            4,
+            "it declares no endings, and the workflow ends at 'finished', 'early'",
+        ),
+    ] {
+        scratch.write(
+            "outer/types.toml",
+            format!("[types.seed]\nrequired = {{}}\noutput = \"note\"\n\n[types.ends]\nrequired = {{ gate = \"note\" }}\noutput = \"{output}\"\n{endings}"),
+        );
+        let (checked, _, err) = scratch.ran(&["check", "outer/manifest.toml"]);
+        assert_eq!(checked, status, "{output} {endings}: {err}");
+        assert!(err.contains(said), "{err}");
+    }
+
+    // A workflow with one output prints no ending, and its record names none.
+    scratch.write(
+        "flow.toml",
+        "name = \"one\"\noutput = \"done\"\n\n[instances.gate]\nnode_type = \"gate\"\nbranches = { go = [\"done\"], stop = [\"early\"] }\n\n[instances.done]\nnode_type = \"done\"\nbindings = { x = { from = \"gate\", input = \"x\" } }\n\n[instances.early]\nnode_type = \"early\"\nbindings = { x = { from = \"gate\", input = \"x\" } }\n",
+    );
+    let (status, out, err) = scratch.ran(&[
+        "run",
+        "manifest.toml",
+        "--record",
+        "one.toml",
+        "--arg",
+        "gate",
+        "x",
+        "go",
+    ]);
+    assert_eq!(
+        (status, out.as_str(), err.contains("ended at")),
+        (0, "done go", false),
+        "{err}"
+    );
+    let written = std::fs::read_to_string(scratch.path("one.toml")).expect("the record");
+    assert!(!written.contains("ending ="), "{written}");
+}
+
+#[test]
 fn invoked_step_answered_by_path() {
     let scratch = Scratch::new("invoked_step_answered_by_path");
     invoking(&scratch, "note", "review");
@@ -3056,5 +3174,117 @@ fn signal_during_a_step_ends_at_once() {
         // cleared, and nothing is left after.
         drop(cleared);
         assert_eq!(scratch.left(), Vec::<String>::new(), "{record}");
+    }
+}
+
+#[test]
+fn node_endings_run_through_the_binary() {
+    // The shape measured for Felix-Ruh/agconflo-issues#62: `run` invokes `inner/` once for each
+    // word, each run ending at `done` or, for "stop", at `early`; `after` takes the words done,
+    // and the workflow ends at `all_done` with it or at `stopped`, passing `early` on.
+    let scratch = Scratch::new("node_endings_run_through_the_binary");
+    scratch.write(
+        "inner/gate.lua",
+        "local given, host = ...\nif given.x:render() == \"stop\" then host.route({ \"early\" }) else host.route({ \"done\" }) end\n",
+    );
+    for step in ["done", "early"] {
+        scratch.write(
+            &format!("inner/{step}.lua"),
+            format!(
+                "local given, host = ...\nreturn host.text(host.output, \"{step} \" .. given.x:render())\n"
+            ),
+        );
+    }
+    scratch.write(
+        "inner/types.toml",
+        "[types.gate]\nrequired = { x = \"note\" }\nroutes = true\n\n[types.done]\nrequired = { x = \"note\" }\noutput = \"note\"\n\n[types.early]\nrequired = { x = \"note\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        "inner/flow.toml",
+        "name = \"inner\"\nendings = { done = \"done\", early = \"early\" }\n\n[instances.gate]\nnode_type = \"gate\"\nbranches = { go = [\"done\"], stop = [\"early\"] }\n\n[instances.done]\nnode_type = \"done\"\nbindings = { x = { from = \"gate\", input = \"x\" } }\n\n[instances.early]\nnode_type = \"early\"\nbindings = { x = { from = \"gate\", input = \"x\" } }\n",
+    );
+    scratch.write(
+        "inner/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\ngate = \"gate.lua\"\ndone = \"done.lua\"\nearly = \"early.lua\"\n",
+    );
+    scratch.write(
+        "split.lua",
+        "local given, host = ...\nlocal parts = {}\nfor word in given.text:render():gmatch(\"%S+\") do parts[#parts + 1] = host.text(host.output, word) end\nreturn host.compose(host.output, parts, \" \")\n",
+    );
+    scratch.write(
+        "after.lua",
+        "local given, host = ...\nreturn host.text(host.output, \"after: \" .. given.x:render())\n",
+    );
+    scratch.write(
+        "types.toml",
+        "[types.split]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.inner]\nrequired = { gate = \"note\" }\noutput = \"note\"\nendings = [\"done\", \"early\"]\n\n[types.after]\nrequired = { x = \"note\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"each\"\nendings = { all_done = \"after\", stopped = { from = \"run\", ending = \"early\" } }\n\n[instances.split]\nnode_type = \"split\"\n\n[instances.run]\nnode_type = \"inner\"\nbindings = { gate = { from = \"split\", each = true } }\n\n[instances.after]\nnode_type = \"after\"\nbindings = { x = { from = \"run\", ending = \"done\" } }\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 40\n\n[workflows]\ninner = \"inner/manifest.toml\"\n\n[scripts]\nsplit = \"split.lua\"\nafter = \"after.lua\"\n",
+    );
+
+    // Printed: the workflow's endings, the one passed on among them, a node type's endings, the
+    // ending a binding takes, and the invoked workflow's endings.
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("the structure is JSON");
+    assert_eq!(
+        printed["endings"][1],
+        serde_json::json!({ "name": "stopped", "instance": "run", "ending": "early", "label": null })
+    );
+    assert_eq!(
+        printed["instances"][1]["endings"],
+        serde_json::json!(["done", "early"])
+    );
+    assert_eq!(
+        printed["instances"][2]["bindings"][0]["sources"][0]["ending"],
+        "done"
+    );
+    assert_eq!(
+        printed["instances"][1]["invokes"]["endings"][1]["name"],
+        "early"
+    );
+
+    // Every word done: gathered and ended at `all_done`. "stop" second: the list stops there, the
+    // third word never invoked, and the run ends at `stopped` with what it made. Each resumes alike.
+    for (words, ending, result, invoked) in [
+        ("go go go", "all_done", "after: done go done go done go", 3),
+        ("go stop go", "stopped", "early stop", 2),
+    ] {
+        let record = format!("{}.toml", words.replace(' ', "-"));
+        let (status, out, err) = scratch.ran(&[
+            "run",
+            "manifest.toml",
+            "--record",
+            &record,
+            "--arg",
+            "split",
+            "text",
+            words,
+        ]);
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+        assert!(
+            err.contains(&format!("agconflo: the run ended at {ending}")),
+            "{err}"
+        );
+        let written = std::fs::read_to_string(scratch.path(&record)).expect("the record");
+        assert_eq!(top(&written, "ending"), ending);
+        let runs = std::fs::read_dir(scratch.path(&format!("{record}.invoked")))
+            .expect("the invoked runs' folder")
+            .filter(|entry| {
+                entry
+                    .as_ref()
+                    .is_ok_and(|entry| entry.path().extension().is_some_and(|e| e == "toml"))
+            })
+            .count();
+        assert_eq!(runs, invoked, "{words}");
+        let (status, out, err) = scratch.ran(&["resume", "manifest.toml", "--record", &record]);
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+        assert!(err.contains(&format!("the run ended at {ending}")), "{err}");
     }
 }

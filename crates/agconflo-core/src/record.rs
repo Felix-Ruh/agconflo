@@ -26,15 +26,15 @@ use crate::run::{
 use crate::workflow::WorkflowDefinition;
 
 /// The version of the record this module writes, and the only one it reads.
-// @Records at version 13,TRACE_RECORD_VERSION,trace,[],[DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_THE_MODEL, DEC_NO_BUDGET_RECORDED, DEC_RECORD_HOLDS_REASONING_AND_TIME, DEC_RECORD_HOLDS_GATHERINGS, DEC_FAILED_ITEM_RECORDED, DEC_PASS_FAILURE_RECORDED]
-const VERSION: &str = "13";
+// @Records at version 14,TRACE_RECORD_VERSION,trace,[],[DEC_ENDING_NAMED_BESIDE_THE_RESULT, DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_THE_MODEL, DEC_NO_BUDGET_RECORDED, DEC_RECORD_HOLDS_REASONING_AND_TIME, DEC_RECORD_HOLDS_GATHERINGS, DEC_FAILED_ITEM_RECORDED, DEC_PASS_FAILURE_RECORDED]
+const VERSION: &str = "14";
 
 /// What a record says of a source that has issued every identifier it has.
 const EXHAUSTED: &str = "exhausted";
 
 /// The keys a record holds at its top, and nothing else.
-const TOP: [&str; 8] = [
-    "version", "budget", "spent", "source", "argument", "first", "event", "context",
+const TOP: [&str; 9] = [
+    "version", "budget", "spent", "source", "ending", "argument", "first", "event", "context",
 ];
 
 /// Why a record was not resumed, asked in the order a caller fixes them.
@@ -349,6 +349,10 @@ impl<'a, F> Run<'a, F> {
             record["budget"] = value(budget.to_string());
         }
         record["spent"] = value(state.spent.to_string());
+        // @The ending a run reached written at its top,IMPL_RECORD_ENDING,impl,[CREQ_RECORD_NAMES_THE_ENDING],[DEC_ENDING_NAMED_BESIDE_THE_RESULT]
+        if let Some(crate::RunEnding::CompletedAt { ending, .. }) = self.result() {
+            record["ending"] = value(ending);
+        }
         record["source"] = value(match source.position() {
             Some(next) => next.to_string(),
             None => EXHAUSTED.to_owned(),
@@ -496,6 +500,12 @@ impl<'a, F> Run<'a, F> {
                         }));
                     }
                     match &recorded.what {
+                        // @An output's recorded ending reported on replay,IMPL_RECORD_REPLAYS_ENDING,impl,[CREQ_RECORD_HOLDS_THE_ENDING_REACHED],[DEC_ENDING_NAMED_BESIDE_THE_RESULT]
+                        Happened::Output {
+                            context,
+                            ending: Some(ending),
+                            ..
+                        } => run.produced_ending(read.contexts[context].clone(), ending),
                         Happened::Output { context, .. } => {
                             run.produced(read.contexts[context].clone())
                         }
@@ -727,12 +737,20 @@ fn written_event(event: &Event) -> Table {
 
     let mut entry = Table::new();
     match event {
-        Event::Output { activation, output } => {
+        Event::Output {
+            activation,
+            output,
+            ending,
+        } => {
             entry["instance"] = value(activation.instance());
             if let Some(call) = activation.call() {
                 entry["performing"] = value(call);
             }
             entry["output"] = value(id(output));
+            // @An output's ending written with it,IMPL_RECORD_OUTPUT_ENDING,impl,[CREQ_RECORD_HOLDS_THE_ENDING_REACHED],[DEC_ENDING_NAMED_BESIDE_THE_RESULT]
+            if let Some(ending) = ending {
+                entry["ending"] = value(ending);
+            }
             entry["inputs"] = value(inputs(activation.inputs()));
         }
         // @A router's route written as its entry,IMPL_RECORD_ROUTES,impl,[CREQ_RECORD_HOLDS_ROUTES],[DEC_ROUTE_RECORDED_ALONE]
@@ -892,6 +910,7 @@ enum Happened {
     Output {
         context: ContextId,
         inputs: Vec<(String, ContextId)>,
+        ending: Option<String>,
     },
     /// The instances a router named, and its activation's inputs ordered by
     /// parameter.
@@ -993,6 +1012,9 @@ impl<'t> Reading<'t> {
             .map(|budget| self.count(budget, "budget"))
             .transpose()?;
         let spent = self.count(self.needed(top, None, &["spent"])?, "spent")?;
+        if let Some(ending) = top.get("ending") {
+            self.string(ending, &["ending"])?;
+        }
         let source = self.needed(top, None, &["source"])?;
         let source = match self.string(source, &["source"])? {
             EXHAUSTED => None,
@@ -1098,14 +1120,22 @@ impl<'t> Reading<'t> {
             self.only(
                 event,
                 &["event", at],
-                &["instance", "performing", "output", "inputs"],
+                &["instance", "performing", "output", "ending", "inputs"],
             )?;
             let written = self.needed(event, place, &["event", at, "inputs"])?;
             let mut inputs = inputs_of(written, &["event", at, "inputs"])?;
             inputs.sort_by(|a, b| a.0.cmp(&b.0));
+            let ending = event
+                .get("ending")
+                .map(|ending| {
+                    self.string(ending, &["event", at, "ending"])
+                        .map(str::to_owned)
+                })
+                .transpose()?;
             Happened::Output {
                 context: known(output, &["event", at, "output"])?,
                 inputs,
+                ending,
             }
         } else if event.get("route").is_some() {
             self.only(event, &["event", at], &["instance", "route", "inputs"])?;
@@ -1696,6 +1726,9 @@ fn answer(source: &mut IdSource, activation: &crate::Activation) -> Context {
 fn ending(ending: &crate::RunEnding<()>) -> String {
     match ending {
         crate::RunEnding::Completed(result) => format!("completed {:?}", result.id()),
+        crate::RunEnding::CompletedAt { ending, result } => {
+            format!("completed at {ending} {:?}", result.id())
+        }
         crate::RunEnding::NodeFailed { instance, .. } => format!("failed {instance}"),
         crate::RunEnding::BudgetExceeded { budget } => format!("budget {budget}"),
         crate::RunEnding::Quiescent { waiting } => format!("quiescent {waiting:?}"),
@@ -4316,12 +4349,12 @@ fn pass_failure_recorded_and_resumed() {
     }
 
     // A record of the version before is refused as another version, not as a divergence.
-    let older = finished.replacen("version = \"13\"", "version = \"12\"", 1);
+    let older = finished.replacen("version = \"14\"", "version = \"13\"", 1);
     match Run::<()>::resume(&workflow, &older) {
         Err(ResumeRefusal::Unreadable(fault)) => assert_eq!(
             fault.kind(),
             &RecordFaultKind::Version {
-                found: "12".to_owned()
+                found: "13".to_owned()
             }
         ),
         other => panic!("{:?}", other.map(|_| ())),

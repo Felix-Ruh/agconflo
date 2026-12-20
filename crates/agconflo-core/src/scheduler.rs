@@ -36,6 +36,9 @@ pub(crate) struct Passes {
     /// Every instance declaring its failure, whose passes each take the branch of its output
     /// or of its failure.
     failing: HashSet<String>,
+    /// Every instance whose node type declares endings, whose passes each take the branch of the
+    /// ending reached.
+    ending: HashSet<String>,
     /// Every instance an activation of its own was accepted for.
     activated: HashSet<String>,
     /// The instances gathered since an activation's output or route was last
@@ -81,6 +84,16 @@ impl Passes {
             .filter(|instance| instance.failed.is_some())
             .map(|instance| instance.name.clone())
             .collect();
+        let ending = definition
+            .instances
+            .iter()
+            .filter(|instance| {
+                definition.node_types.iter().any(|declared| {
+                    declared.name == instance.node_type && !declared.endings.is_empty()
+                })
+            })
+            .map(|instance| instance.name.clone())
+            .collect();
         let clocks = Clocks::new(definition);
         let rounds = definition
             .instances
@@ -115,6 +128,7 @@ impl Passes {
             firsts,
             each,
             failing,
+            ending,
             rounds,
             ..Self::default()
         }
@@ -185,6 +199,31 @@ impl Passes {
         }
     }
 
+    /// Record that `activation`, whose node type declares endings, produced `output` at the
+    /// ending `at`: its next pass, on that ending's branch; taken part by part, its next part's,
+    /// or past the first ending its pass's, no later part taken and nothing gathered.
+    // @An ending reached held as its instance's route and a part ending elsewhere ending the pass,IMPL_SCHEDULER_ENDING_REACHED,impl,[CREQ_SCHEDULER_GIVES_THE_ENDING_TAKEN, CREQ_SCHEDULER_PART_ENDING_ELSEWHERE],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE, DEC_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST]
+    pub(crate) fn produced_at(&mut self, activation: &Activation, output: &Context, at: usize) {
+        let instance = activation.instance.clone();
+        if self.each.contains_key(&instance) {
+            if at == 0 {
+                self.produced(activation, output);
+                return;
+            }
+            self.activated.insert(instance.clone());
+            self.gathered_since.clear();
+            self.items.remove(&instance);
+        } else {
+            self.activated.insert(instance.clone());
+            self.gathered_since.clear();
+        }
+        self.outputs
+            .entry(instance.clone())
+            .or_default()
+            .push(output.clone());
+        self.routes.entry(instance).or_default().push(Some(at));
+    }
+
     /// Record that `activation`, of an instance declaring its failure, failed with `failure` as
     /// its instance's next pass, on that instance's branch of failures.
     // @A failure held as its instance's next pass on its branch of failures,IMPL_SCHEDULER_PASS_FAILED,impl,[CREQ_SCHEDULER_GIVES_PASS_FAILURE],[DEC_PASS_FAILURE_A_BRANCH, DEC_PASS_CLOCKS]
@@ -217,6 +256,12 @@ impl Passes {
             .entry(instance.to_owned())
             .or_default()
             .push(composed.clone());
+        if self.ending.contains(instance) {
+            self.routes
+                .entry(instance.to_owned())
+                .or_default()
+                .push(Some(0));
+        }
     }
 
     /// Record that `activation`, a router's own, took `branch` as its
@@ -237,6 +282,11 @@ impl Passes {
     /// The latest output of `instance`, when it has produced one.
     pub(crate) fn latest(&self, instance: &str) -> Option<&Context> {
         self.outputs.get(instance).and_then(|made| made.last())
+    }
+
+    /// The branch `instance` took on its latest pass, when it took one.
+    pub(crate) fn last_taken(&self, instance: &str) -> Option<usize> {
+        self.routes.get(instance)?.last().copied().flatten()
     }
 
     /// Whether `instance` has had an activation of its own accepted.
@@ -367,7 +417,7 @@ impl Passes {
             if paths[first].len() == depth + 1 {
                 // Sources are exclusive, so the one whose path ends here is alone.
                 return match sources[first] {
-                    (source, Some(input), _) if source == router => self
+                    (source, Some(input), _, _) if source == router => self
                         .given
                         .get(router)?
                         .get(pass)?
@@ -375,8 +425,8 @@ impl Passes {
                         .find(|(parameter, _)| parameter == input)
                         .map(|(_, given)| given),
                     // An instance declaring its failure: what it made or failed with on that pass.
-                    (source, None, _) if source == router => self.made(source, pass),
-                    (source, _, _) => self.made(source, self.counted(router, on, pass)),
+                    (source, None, _, _) if source == router => self.made(source, pass),
+                    (source, _, _, _) => self.made(source, self.counted(router, on, pass)),
                 };
             }
             pass = self.counted(router, on, pass);
@@ -514,7 +564,7 @@ pub(crate) fn next_activation(
 /// The activation `instance` may have now, or `None`: for its next pass once each parameter its
 /// node type declares has a context of that pass, bound or an argument, and each order it has is
 /// kept for it, giving nothing; never for an instance on no pass, once on the run's one pass.
-// @Readiness and the activation it carries,IMPL_SCHEDULER_READY,impl,[CREQ_SCHEDULER_READY_WHEN_BOUND, CREQ_SCHEDULER_ACTIVATION_CARRIES, CREQ_SCHEDULER_OFFERS_AGAIN, CREQ_SCHEDULER_WAITS_FOR_ORDERS],[DEC_EVERY_INPUT_REQUIRED, DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS, DEC_PASS_CLOCKS, DEC_ORDER_WAITS_AS_A_BINDING]
+// @Readiness and the activation it carries,IMPL_SCHEDULER_READY,impl,[CREQ_SCHEDULER_READY_WHEN_BOUND, CREQ_SCHEDULER_ACTIVATION_CARRIES, CREQ_SCHEDULER_OFFERS_AGAIN, CREQ_SCHEDULER_WAITS_FOR_ORDERS],[DEC_EVERY_INPUT_REQUIRED, DEC_SIGNATURE_WITH_ENDINGS, DEC_PASS_CLOCKS, DEC_ORDER_WAITS_AS_A_BINDING]
 pub(crate) fn activation_for(
     definition: &WorkflowDefinition,
     arguments: &Arguments,

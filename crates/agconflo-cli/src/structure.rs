@@ -6,7 +6,7 @@ use agconflo_runner::{Project, Projects, from_folder};
 use serde_json::{Value, json};
 use std::path::Path;
 
-// @The structure printed from what check read,IMPL_STRUCTURE_PRINTED,impl,[CREQ_COMMAND_PRINTS_STRUCTURE, CREQ_COMMAND_PRINTS_SECTIONS],[DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS, DEC_STRUCTURE_PRINTED_BY_CHECK, DEC_LABEL_ON_INSTANCES_AND_BINDINGS, DEC_SECTIONS_READ_APART, DEC_ORDER_WRITTEN_AS_AFTER, DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
+// @The structure printed from what check read,IMPL_STRUCTURE_PRINTED,impl,[CREQ_COMMAND_PRINTS_STRUCTURE, CREQ_COMMAND_PRINTS_SECTIONS],[DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS, DEC_STRUCTURE_PRINTED_BY_CHECK, DEC_LABEL_ON_INSTANCES_AND_BINDINGS, DEC_SECTIONS_READ_APART, DEC_ORDER_WRITTEN_AS_AFTER, DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING, DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW, DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
 /// The structure of the projects one manifest reaches, its workflow first: the top project named
 /// as the manifest was given, each invoked one by its file from the top manifest's folder.
 pub fn structure(projects: &Projects) -> Value {
@@ -45,6 +45,12 @@ fn workflow(projects: &Projects, project: &Project, named: &str, chain: &mut Vec
         "manifest": named,
         "workflow": definition.name,
         "output": definition.designated_outputs.first(),
+        "endings": definition.endings.iter().map(|ending| json!({
+            "name": ending.name,
+            "instance": ending.instance,
+            "ending": ending.ending,
+            "label": ending.label,
+        })).collect::<Vec<_>>(),
         "sections": sections,
         "instances": instances,
     })
@@ -81,6 +87,12 @@ fn instance(
         "name": instance.name,
         "node_type": instance.node_type,
         "kind": kind(project, &instance.node_type),
+        "endings": project
+            .definition()
+            .node_types
+            .iter()
+            .find(|declared| declared.name == instance.node_type)
+            .map_or(&[][..], |declared| declared.endings.as_slice()),
         "label": instance.label,
         "section": project.sections().of(&instance.name),
         "bindings": instance.bindings.iter().map(binding).collect::<Vec<_>>(),
@@ -114,10 +126,11 @@ fn instance(
 fn binding(binding: &Binding) -> Value {
     json!({
         "parameter": binding.parameter,
-        "sources": binding.sources().into_iter().map(|(instance, input, failure)| json!({
+        "sources": binding.sources().into_iter().map(|(instance, input, failure, ending)| json!({
             "instance": instance,
             "input": input,
             "failure": failure,
+            "ending": ending,
         })).collect::<Vec<_>>(),
         "first": binding.first,
         "each": binding.each,

@@ -183,7 +183,7 @@ together.
    once as ``entry = true`` inline before it, since the key is refused
    whatever it holds. The same instance unmarked reads - the control.
 
-   There are no entry instances (``DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS``), and
+   There are no entry instances (``DEC_SIGNATURE_WITH_ENDINGS``), and
    the reader reads past keys it does not know, so a mark it no longer read
    would stay in the document saying something untrue
    (``DEC_ENTRY_MARK_REFUSED``). Catches: an entry mark read past; the fault

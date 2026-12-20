@@ -67,6 +67,12 @@ pub enum ScriptFailure {
         /// What it returned: `nothing`, a Lua type's name, or how many values.
         found: String,
     },
+    /// The script of a step whose node type declares endings returned something other than
+    /// exactly one context and the name of the ending reached.
+    NotContextAndEnding {
+        /// What it returned: `nothing`, `one context`, Lua types' names, or how many values.
+        found: String,
+    },
     /// A router's script returned something, where a router makes no context
     /// and its script returns nothing.
     RouterReturned {
@@ -195,6 +201,10 @@ impl fmt::Display for ScriptFailure {
             Self::NotOneContext { found } => {
                 write!(f, "the script returned {found} rather than one context")
             }
+            Self::NotContextAndEnding { found } => write!(
+                f,
+                "the script returned {found} rather than one context and the name of the ending it reached"
+            ),
             Self::RouterReturned { found } => write!(
                 f,
                 "the script of a router returned {found}: a router makes no context, so its script returns nothing and names where its run goes on to through host.route"
@@ -370,13 +380,17 @@ pub(crate) struct Performing {
     /// Whether the activation is a router's own, whose script names where its
     /// run goes on to.
     pub(crate) routes: bool,
+    /// Whether the activation is the own of an instance whose node type declares endings, whose
+    /// script returns the ending it reached after its output.
+    pub(crate) endings: bool,
 }
 
-/// What a script produced: its one output, or for a router's own activation,
-/// which produces no context, the instances it named, in the order named.
+/// What a script produced: its one output, with the ending it reached where its node type
+/// declares endings, or for a router's own activation, which produces no context, the
+/// instances it named, in the order named.
 #[derive(Clone, Debug)]
 pub(crate) enum Produced {
-    Output(Context),
+    Output(Context, Option<String>),
     Routed(Vec<String>),
 }
 
@@ -406,6 +420,7 @@ pub(crate) async fn perform(
     lua.set_memory_limit(limits.memory).map_err(raised)?;
     let calls = Rc::new(Calls::default());
     let routes = performing.routes;
+    let endings = performing.endings;
     let route: Rc<RefCell<Option<Vec<String>>>> = Rc::default();
     let require = require_function(&lua, performing.modules.clone()).map_err(raised)?;
     lua.globals().raw_set("require", require).map_err(raised)?;
@@ -445,7 +460,11 @@ pub(crate) async fn perform(
             .map(Produced::Routed)
             .ok_or(ScriptFailure::NoRoute);
     }
-    one_context(returned).map(Produced::Output)
+    if endings {
+        return context_and_ending(returned)
+            .map(|(output, ending)| Produced::Output(output, Some(ending)));
+    }
+    one_context(returned).map(|output| Produced::Output(output, None))
 }
 
 /// The Lua half of `require`, given the function compiling the module supplied
@@ -1378,6 +1397,43 @@ fn one_context(values: LuaMultiValue) -> Result<Context, ScriptFailure> {
         },
         [one] => not_one(one.type_name().to_owned()),
         several => not_one(format!("{} values", several.len())),
+    }
+}
+
+/// The one context `values` holds and the name after it of the ending reached, or a failure
+/// saying what they held instead: nothing, one context, Lua types' names, or how many values.
+// @A context and the ending reached returned by the script,IMPL_HOST_CONTEXT_AND_ENDING,impl,[CREQ_HOST_TAKES_THE_ENDING_RETURNED],[DEC_SCRIPT_RETURNS_ITS_ENDING]
+fn context_and_ending(values: LuaMultiValue) -> Result<(Context, String), ScriptFailure> {
+    let not = |found: String| Err(ScriptFailure::NotContextAndEnding { found });
+    let values: Vec<LuaValue> = values.into_iter().collect();
+    let context = |value: &LuaValue| match value {
+        LuaValue::UserData(handed) => handed
+            .borrow::<Handed>()
+            .ok()
+            .map(|handed| handed.0.clone()),
+        _ => None,
+    };
+    match values.as_slice() {
+        [] => not("nothing".to_owned()),
+        [one] if context(one).is_some() => not("one context".to_owned()),
+        [one] => not(one.type_name().to_owned()),
+        [first, LuaValue::String(name)] if context(first).is_some() => match name.to_str() {
+            Ok(name) => Ok((
+                context(first).expect("matched as a context"),
+                name.to_owned(),
+            )),
+            Err(_) => not("a context and a string that is not UTF-8".to_owned()),
+        },
+        [first, second] if context(first).is_some() => not(format!(
+            "a context and a value of the Lua type {}",
+            second.type_name()
+        )),
+        [first, second] => not(format!(
+            "values of the Lua types {} and {}",
+            first.type_name(),
+            second.type_name()
+        )),
+        several => not(format!("{} values", several.len())),
     }
 }
 

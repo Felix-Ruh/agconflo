@@ -3078,3 +3078,261 @@ changed.
    - Text: ``DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE`` and
      ``FEAT_EACH_FAILED_ITEM_KEPT`` say a failed item is given back in its
      part's place, which holds in every round; ``PR_159`` names the change.
+
+.. dec:: Restated: a workflow naming its endings is not rejected for designating no output
+   :id: DEC_CHANGE_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_160
+   :supported_by: EVD_IMPACT_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS
+   :statement: Agconflo's requirements project shall state FEAT_WIRING_ONE_DESIGNATED_OUTPUT as accepting a workflow naming its endings in place of an output because its parent asks only that a workflow's result be declared.
+
+   Old: "If a workflow designates no output or designates more than one,
+   then Agconflo shall reject that workflow." New: "If a workflow
+   designates no output and names no endings or designates more than one
+   output, then Agconflo shall reject that workflow."
+
+   Raised by Felix-Ruh/agconflo-issues#62, which is context and not the
+   argument. The justification is the second. ``STKH_WORKFLOW_AS_NODE``
+   asks that a workflow be invocable as a node, and the requirement's own
+   body says what it guards against: a result decided by the engine rather
+   than declared by its author. A workflow naming its endings declares its
+   result, each ending's instance named by its author; rejecting it asks
+   more than the parent needs, and keeps from being invoked a workflow the
+   parent asks to be invocable.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS``):
+
+   - Up, ``STKH_WORKFLOW_AS_NODE``: the justification; unchanged.
+   - Down: ``CREQ_VALIDATOR_ONE_OUTPUT`` changes in its own record;
+     ``ARCH_WIRING`` unaffected; ``IMPL_WIRING_SIGNATURE`` gains the
+     endings beneath its marker; ``TEST_WIRING_LEGAL_SIGNATURES_PASS`` and
+     ``TEST_WIRING_SIGNATURE_WITHOUT_ONE_OUTPUT_IS_REPORTED`` hold, no
+     definition in them naming endings, and their runs are run again;
+     ``TEST_WIRING_ENDINGS_CHECKED`` is new.
+   - Sideways, the 31 requirements of the wiring validator: unaffected but
+     ``CREQ_VALIDATOR_ENDINGS_RESOLVE``, new beside it, and
+     ``CREQ_VALIDATOR_OUTPUT_RESOLVES``, which resolves a single designated
+     output, as it does. The nine features ``ARCH_WIRING`` also realises:
+     unaffected.
+   - Text: ``FEAT_WIRING_OUTPUT_RESOLVES`` and ``ARCH_WIRING`` name it on
+     one output's terms, which hold for a workflow designating one.
+
+.. dec:: Restated: a definition naming its endings is not reported for designating no output
+   :id: DEC_CHANGE_VALIDATOR_ONE_OUTPUT_ENDINGS
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_160
+   :supported_by: EVD_IMPACT_VALIDATOR_ONE_OUTPUT_ENDINGS
+   :statement: Agconflo's requirements project shall state CREQ_VALIDATOR_ONE_OUTPUT as reporting no definition that names its endings in place of an output because its parent now says so.
+
+   Old: "If a definition designates no output or designates more than one,
+   then Wiring validator shall report a defect naming that definition."
+   New: "If a definition designates no output and names no endings or
+   designates more than one output, then Wiring validator shall report a
+   defect naming that definition."
+
+   The justification is the first: its parent,
+   ``FEAT_WIRING_ONE_DESIGNATED_OUTPUT``, changed
+   (``DEC_CHANGE_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS``), and this is the
+   parent's sentence said of the validator. Its two failure modes stand.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_VALIDATOR_ONE_OUTPUT_ENDINGS``):
+
+   - Up: changed above; ``STKH_WORKFLOW_AS_NODE`` unchanged.
+   - Down: as for the parent; the message for no output now names the
+     endings too, which no test case quotes.
+   - Sideways, the 31 requirements of the wiring validator: as for the
+     parent.
+   - Text: the marker in ``wiring.rs`` names it, and holds;
+     ``CREQ_VALIDATOR_OUTPUT_RESOLVES`` refers several designations to it,
+     which holds; ``PR_160`` names the change; the introduction of
+     ``tests/wiring.rst`` names a failure mode it keeps.
+
+.. dec:: Restated: a run ends at an ending passed on only where its instance reached that ending
+   :id: DEC_CHANGE_RUN_ENDS_AT_A_NAMED_ENDING_PASSED_ON
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_160
+   :supported_by: EVD_IMPACT_RUN_ENDS_AT_A_NAMED_ENDING_PASSED_ON
+   :statement: Agconflo's requirements project shall state FEAT_RUN_ENDS_AT_A_NAMED_ENDING as ending a run at the output an ending names because its parent asks a workflow to go on according to the way reached.
+
+   Old: "When an instance one of a workflow's endings names makes its output,
+   Agconflo shall end the run at that ending, its output the run's result and
+   the ending named with it." New: "When an instance makes the output one of
+   a workflow's endings names, Agconflo shall end the run at that ending, its
+   output the run's result and the ending named with it."
+
+   Raised by build step 2 of Felix-Ruh/agconflo-issues#62, which is context
+   and not the argument. The justification is the second.
+   ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS`` asks that a workflow invoking another
+   go on according to the way it ended. An ending passing on the way a step
+   reached, ``{ from = "check", ending = "fail" }``, is made only where
+   ``check`` reached ``fail``; as written, the run ended there whatever
+   ``check`` reached, the way reached lost. Committed in build step 1 of the
+   same pull request, and changed before it was merged.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_RUN_ENDS_AT_A_NAMED_ENDING_PASSED_ON``):
+
+   - Up, ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``: the justification; unchanged.
+   - Down: ``CREQ_RUN_ENDS_AT_AN_ENDING`` and
+     ``CREQ_VALIDATOR_ENDINGS_RESOLVE`` change in their own records;
+     ``CREQ_READER_READS_ENDINGS`` gains ``ending`` in its body, its
+     statement holding; the writer's, record's and command line's
+     requirements and ``ARCH_ENDINGS`` hold; ``IMPL_READER_ENDINGS`` and
+     ``IMPL_WRITER_ENDINGS`` read and write ``ending``,
+     ``IMPL_RUN_ENDING_PASSED_ON`` is new, the other markers hold; the six
+     test cases of build step 1 hold, none naming an ending passed on, and
+     their runs are run again; three test cases are new; ``USE_ENDINGS``
+     gains the form.
+   - Sideways, the 141 requirements of its six components: unaffected but
+     five of build step 2's, new beside it; its other two are the run
+     scheduler's.
+   - Text: none.
+
+.. dec:: Restated: two endings passing on two endings of one instance are no defect
+   :id: DEC_CHANGE_VALIDATOR_ENDINGS_RESOLVE_PASSED_ON
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_160
+   :supported_by: EVD_IMPACT_VALIDATOR_ENDINGS_RESOLVE_PASSED_ON
+   :statement: Agconflo's requirements project shall state CREQ_VALIDATOR_ENDINGS_RESOLVE as reporting two endings on one instance only where they name one ending of it because its parent now says so.
+
+   Old: "... or an instance another ending names ..." New: "... or an
+   instance and ending of it another ending names ...", the rest unchanged.
+
+   The justification is the first: its parent,
+   ``FEAT_RUN_ENDS_AT_A_NAMED_ENDING``, changed
+   (``DEC_CHANGE_RUN_ENDS_AT_A_NAMED_ENDING_PASSED_ON``). Two endings passing
+   on two endings of one instance name two outputs a run tells apart; only
+   two naming one ending of it, or both none, leave a run unable to say
+   which. As written, two endings passing on ``pass`` and ``fail`` of one
+   step were refused, run through ``agconflo check``; the board's top
+   workflow is to pass on phase 1's "ends 3" and "ends 4" in that shape.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_VALIDATOR_ENDINGS_RESOLVE_PASSED_ON``):
+
+   - Up: changed above; ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS`` unchanged.
+   - Down: ``IMPL_WIRING_ENDINGS`` counts endings by instance and ending;
+     ``TEST_WIRING_ENDINGS_CHECKED`` holds, its two endings on one instance
+     naming no ending of it, and its run is run again;
+     ``TEST_WIRING_NODE_ENDINGS_CHECKED`` is new; ``USE_ENDINGS`` says it.
+   - Sideways, the 32 requirements of the wiring validator: unaffected but
+     ``CREQ_VALIDATOR_NODE_ENDINGS_TAKEN``, new beside it.
+   - Text: the marker in ``wiring.rs`` holds; the verdicts of
+     ``DEC_CHANGE_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS`` name it new, which
+     holds; ``USE_ENDINGS`` names it among those specifying it, which holds.
+
+.. dec:: Restated: the run ends at an ending passed on only where its instance reached it
+   :id: DEC_CHANGE_RUN_ENDS_AT_AN_ENDING_PASSED_ON
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_160
+   :supported_by: EVD_IMPACT_RUN_ENDS_AT_AN_ENDING_PASSED_ON
+   :statement: Agconflo's requirements project shall state CREQ_RUN_ENDS_AT_AN_ENDING as ending a run when the output an ending names is produced because its parent now says so.
+
+   Old: "When the instance one of a workflow's endings names has produced its
+   output, ..." New: "When the instance one of a workflow's endings names has
+   produced the output that ending names, ...", the rest unchanged.
+
+   The justification is the first: its parent,
+   ``FEAT_RUN_ENDS_AT_A_NAMED_ENDING``, changed
+   (``DEC_CHANGE_RUN_ENDS_AT_A_NAMED_ENDING_PASSED_ON``), and this is the
+   parent's sentence said of the workflow run.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_RUN_ENDS_AT_AN_ENDING_PASSED_ON``):
+
+   - Up: changed above; ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS`` unchanged.
+   - Down: ``IMPL_RUN_ENDS_AT_AN_ENDING`` holds;
+     ``IMPL_RUN_ENDING_PASSED_ON`` is new;
+     ``TEST_RUN_RUNS_END_AT_THEIR_ENDINGS`` and
+     ``TEST_RUN_RUNS_AT_THEIR_ENDINGS_RESUMED`` hold, no ending passed on in
+     them, and their runs are run again;
+     ``TEST_RUN_READERS_TAKE_THE_ENDING_REACHED`` is new.
+   - Sideways, the 36 requirements of the workflow run: unaffected but
+     ``CREQ_RUN_TAKES_THE_ENDING_REACHED``, new beside it.
+   - Text: the two markers in ``run.rs`` and ``USE_ENDINGS`` name it, and
+     hold.
+
+.. dec:: Restated: a node whose type declares endings returns the ending's name after its context
+   :id: DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT_ENDINGS
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_160
+   :supported_by: EVD_IMPACT_BEHAVIOUR_ONE_CONTEXT_ENDINGS
+   :statement: Agconflo's requirements project shall state FEAT_BEHAVIOUR_ONE_CONTEXT as taking an ending's name after the one context because its parent restricts a node to one output and a name is none.
+
+   Old: "If the script of a node whose type declares an output returns
+   anything other than exactly one context that the run accepts or the
+   script of one whose type declares none returns anything, then Agconflo
+   shall fail that activation." New: "If a node's script returns other than
+   one context the run accepts and an ending's name where its type has
+   endings or that context alone where it has only an output or anything
+   where it has none, then Agconflo shall fail that activation."
+
+   Raised by build step 3 of Felix-Ruh/agconflo-issues#62
+   (``DEC_SCRIPT_RETURNS_ITS_ENDING``), which is context and not the
+   argument. The justification is the second. ``STKH_ONE_OUTPUT`` restricts
+   a node to exactly one output; an ending's name is not an output, but the
+   way its one output is taken, so failing a node for returning one asks
+   more than the parent needs. The failure modes the body names, a value
+   taken or turned into a context without a word, stay refused: the name
+   must be a string, after exactly one context, and one the type declares.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_BEHAVIOUR_ONE_CONTEXT_ENDINGS``):
+
+   - Up, ``STKH_ONE_OUTPUT``: the justification; unchanged.
+   - Down: ``CREQ_HOST_ONE_CONTEXT`` changes in its own record;
+     ``CREQ_HOST_OUTPUT_REFUSAL_CARRIED`` and ``ARCH_BEHAVIOUR`` hold; the
+     markers hold, ``IMPL_HOST_CONTEXT_AND_ENDING`` new beside
+     ``IMPL_HOST_ONE_CONTEXT``; the four test cases hold, none naming a node
+     type with endings, and their runs are run again; ``USE_SCRIPT`` holds
+     for a node type without endings, ``USE_NODE_ENDINGS`` saying the rest.
+   - Sideways, the 58 requirements of the script host and the six features
+     ``ARCH_BEHAVIOUR`` realises: unaffected but
+     ``CREQ_HOST_TAKES_THE_ENDING_RETURNED``, new beside it.
+   - Text: ``DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT`` and two impact analyses name
+     it as it was then, which is history.
+
+.. dec:: Restated: the script host takes an ending's name after the one context
+   :id: DEC_CHANGE_HOST_ONE_CONTEXT_ENDINGS
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_160
+   :supported_by: EVD_IMPACT_HOST_ONE_CONTEXT_ENDINGS
+   :statement: Agconflo's requirements project shall state CREQ_HOST_ONE_CONTEXT as taking an ending's name after the one context because its parent now says so.
+
+   Old: "If the script of a node type that declares an output returns
+   anything other than exactly one context or the script of one that
+   declares none returns anything, then Script host shall fail that
+   activation naming what was returned." New: "If a script returns other
+   than one context and an ending's name for a node type with endings or one
+   context for another with an output or nothing for one with none, then
+   Script host shall fail that activation naming what was returned."
+
+   The justification is the first: its parent,
+   ``FEAT_BEHAVIOUR_ONE_CONTEXT``, changed
+   (``DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT_ENDINGS``), and this is the parent's
+   sentence said of the script host. Its failure modes stand.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_HOST_ONE_CONTEXT_ENDINGS``):
+
+   - Up: changed above; ``STKH_ONE_OUTPUT`` unchanged.
+   - Down: ``IMPL_HOST_ONE_CONTEXT`` and
+     ``IMPL_HOST_ROUTER_RETURNS_NOTHING`` hold;
+     ``TEST_HOST_NOT_ONE_CONTEXT_FAILS`` holds and its run is run again;
+     ``USE_SCRIPT`` holds as for the parent.
+   - Sideways, the 59 requirements of the script host: unaffected but
+     ``CREQ_HOST_TAKES_THE_ENDING_RETURNED``, new beside it.
+   - Text: the two markers in ``host.rs``,
+     ``CREQ_HOST_TAKES_THE_ENDING_RETURNED`` and ``CREQ_HOST_ROUTE_NAMED``'s
+     body, and ``USE_SCRIPT``, which hold; a line each of
+     ``DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT``, ``DEC_CHANGE_HOST_ONE_CONTEXT``
+     and their impact analyses, which are history.

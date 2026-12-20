@@ -1,0 +1,94 @@
+===============================
+A workflow ending in named ways
+===============================
+
+A workflow ending in one of several ways it names, the run saying which
+(``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``). Each ending is a name and the instance
+whose output ends a run there; a workflow names its endings in place of its one
+output. A node type names endings too, and a step of it takes one of them as a
+fork takes a branch.
+
+.. feat_req:: A run ends at the first of its workflow's endings made, named
+   :id: FEAT_RUN_ENDS_AT_A_NAMED_ENDING
+   :derived_from: STKH_WORKFLOW_ENDS_IN_NAMED_WAYS
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When an instance makes the output one of a workflow's endings names, Agconflo shall end the run at that ending, its output the run's result and the ending named with it.
+
+   Written ``endings = { committed = "push", not_shown = "report" }`` in place
+   of ``output`` (``DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW``). An ending may pass
+   on one an instance reaches, ``{ from = "check", ending = "fail" }``
+   (``FEAT_NODE_ENDS_IN_NAMED_WAYS``), made only where that instance reached
+   it. The first ending made ends the run, whatever has not run
+   (``DEC_RUN_ENDS_AT_A_NAMED_ENDING``); the result stands alone on standard
+   output, the ending named on standard error and in the record
+   (``DEC_ENDING_NAMED_BESIDE_THE_RESULT``). An ending naming nothing, a
+   router, or an instance and ending another names, and an output beside
+   endings, are refused before the run.
+
+.. feat_arch:: Endings are read with the workflow, checked by the validator and reached by the run
+   :id: ARCH_ENDINGS
+   :realises: FEAT_RUN_ENDS_AT_A_NAMED_ENDING
+   :uses: COMP_TOPOLOGY_READER, COMP_TOPOLOGY_WRITER, COMP_WIRING_VALIDATOR, COMP_WORKFLOW_RUN, COMP_RUN_RECORD, COMP_COMMAND_LINE
+   :statement: Agconflo shall allocate ending a run at a named ending to the topology reader and writer, the wiring validator, the workflow run, the run record and the command line.
+
+   - The topology reader and writer read and write ``endings``.
+   - The wiring validator refuses an ending that cannot end a run.
+   - The workflow run ends at the first ending made.
+   - The run record names the ending reached, and the command line tells it.
+
+.. feat_req:: A step ends at one of its node type's endings, and what takes that ending reads it
+   :id: FEAT_NODE_ENDS_IN_NAMED_WAYS
+   :derived_from: STKH_WORKFLOW_ENDS_IN_NAMED_WAYS
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When an instance whose node type declares endings makes its output at one of them, Agconflo shall give that output to what takes that ending of it and to nothing else reading it.
+
+   Written ``endings = ["pass", "fail"]`` beside ``output`` in the node type,
+   and ``{ from = "check", ending = "fail" }`` in a binding, in ``either``, or
+   in a workflow's ending passing it on (``DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE``).
+   A script returns the ending after its output
+   (``DEC_SCRIPT_RETURNS_ITS_ENDING``); a node type invoking a workflow
+   declares that workflow's endings, and its step reaches the one the run
+   ended at. Refused before the run: a binding of such an instance naming no
+   ending or one its node type lacks, an ending nothing takes or passes on,
+   such an instance as the workflow's output, endings on a router's type or
+   a person's, endings other than the invoked workflow's, a failure declared
+   beside endings, and an ending beside a router's input.
+
+.. feat_req:: A part of a list ending other than at its node type's first ending stops the list
+   :id: FEAT_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST
+   :derived_from: STKH_WORKFLOW_ENDS_IN_NAMED_WAYS
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a part an instance takes part by part ends at another than its node type's first ending, Agconflo shall run no later part of that list and give that part's output to what takes the ending it reached.
+
+   ``DEC_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST``. Parts ending at the first
+   ending are gathered as any (``FEAT_EACH_RESULTS_COMPOSED``); a pass a part
+   ended elsewhere gathers nothing.
+
+.. feat_arch:: A node type's endings are read and checked as branches, routed by the scheduler and held by the record
+   :id: ARCH_NODE_ENDINGS
+   :realises: FEAT_NODE_ENDS_IN_NAMED_WAYS, FEAT_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST
+   :uses: COMP_TOPOLOGY_READER, COMP_TOPOLOGY_WRITER, COMP_WIRING_VALIDATOR, COMP_RUN_SCHEDULER, COMP_WORKFLOW_RUN, COMP_RUN_RECORD
+   :statement: Agconflo shall allocate a node type's endings to the topology reader and writer, the wiring validator, the run scheduler, the workflow run and the run record.
+
+   - The topology reader and writer read and write a node type's endings and
+     the ending a binding takes.
+   - The wiring validator refuses an ending no run could take.
+   - The run scheduler gives an output to the readers of the ending reached,
+     and stops a list at a part ending elsewhere.
+   - The workflow run takes an output only with an ending its node type
+     declares, and the run record holds that ending.
+
+.. feat_arch:: A step reaches its ending by its script or by the workflow it invokes
+   :id: ARCH_ENDINGS_REACHED
+   :realises: FEAT_NODE_ENDS_IN_NAMED_WAYS
+   :uses: COMP_SCRIPT_HOST, COMP_RUNNER, COMP_PROJECT_READER
+   :statement: Agconflo shall allocate reaching a node type's ending to the script host, the runner and the project reader.
+
+   - The script host takes the ending a script returns after its output
+     (``DEC_SCRIPT_RETURNS_ITS_ENDING``).
+   - The runner takes an invoked run's ending as its step's, and the project
+     reader holds an invoking node type to its workflow's endings and refuses
+     endings on a person's step.

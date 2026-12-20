@@ -332,6 +332,14 @@ pub struct Elsewhere<'a> {
 pub enum CameOut<'a> {
     /// It produced this text, the step's output.
     Text(&'a str),
+    /// It produced this text, the step's output, reaching this ending.
+    // @An invoked run's ending carried as its step's,TRACE_SCRIPTED_CAME_OUT_AT_AN_ENDING,trace,[],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+    TextAt {
+        /// The text.
+        text: &'a str,
+        /// The ending reached.
+        ending: &'a str,
+    },
     /// It failed, for this reason.
     Failed(&'a str),
     /// It failed for a reason that is the whole run's, such as its spending limit.
@@ -493,10 +501,12 @@ async fn drive(
         }
 
         match perform_activation(&mut run, &activation, &mut env).await {
-            performed @ (Performed::Output(_) | Performed::Routed(_)) => {
+            performed @ (Performed::Output(..) | Performed::Routed(_)) => {
                 let reported = match performed {
                     Performed::Routed(route) => run.routed(route),
-                    Performed::Output(output) => run.produced(output),
+                    // @A step's output reported with the ending its script returned,IMPL_SCRIPTED_ENDING_REPORTED,impl,[CREQ_HOST_TAKES_THE_ENDING_RETURNED],[DEC_SCRIPT_RETURNS_ITS_ENDING]
+                    Performed::Output(output, Some(ending)) => run.produced_ending(output, &ending),
+                    Performed::Output(output, None) => run.produced(output),
                     Performed::Stopped(_) => unreachable!("matched as an output or a route"),
                 };
                 if let Err(refusal) = reported {
@@ -531,8 +541,9 @@ struct Env<'e> {
 
 /// How performing an activation came out.
 enum Performed {
-    /// Its output, not yet reported to the run.
-    Output(Context),
+    /// Its output and the ending it reached, where its node type declares endings, not yet
+    /// reported to the run.
+    Output(Context, Option<String>),
     /// A router's route, not yet reported to the run.
     Routed(Vec<String>),
     /// The run cannot go on from it as it would from an output.
@@ -601,6 +612,10 @@ fn perform_activation<'f>(
                     && env.definition.node_types.iter().any(|declared| {
                         declared.name == activation.node_type() && declared.routes()
                     }),
+                endings: activation.call().is_none()
+                    && env.definition.node_types.iter().any(|declared| {
+                        declared.name == activation.node_type() && !declared.endings.is_empty()
+                    }),
             };
 
         let source = env.source.clone();
@@ -633,7 +648,7 @@ fn perform_activation<'f>(
 
         match (stop, performed) {
             (Some(stop), _) => Performed::Stopped(stop),
-            (None, Ok(host::Produced::Output(output))) => Performed::Output(output),
+            (None, Ok(host::Produced::Output(output, ending))) => Performed::Output(output, ending),
             (None, Ok(host::Produced::Routed(route))) => Performed::Routed(route),
             (None, Err(failure)) => Performed::Stopped(Stop::Failed(failure)),
         }
@@ -676,7 +691,7 @@ async fn serve(
                 return stopping(Stop::Awaiting(called));
             }
             match perform_activation(run, &called, env).await {
-                Performed::Output(output) => match run.produced(output.clone()) {
+                Performed::Output(output, _) => match run.produced(output.clone()) {
                     Ok(()) => {
                         (env.keep)(run.record(&env.source.borrow()));
                         host::Given::Output(output)
@@ -763,13 +778,17 @@ fn answered(
     let refusing = |refusal: fn(String) -> ScriptedRefusal| Err(refusal(instance.to_owned()));
     // The step's output made from `supplied`, of the type the activation
     // declares, and reported.
-    let produce = |run: &mut Run<'_, ScriptFailure>, supplied: &Supplied| {
+    let produce = |run: &mut Run<'_, ScriptFailure>, supplied: &Supplied, ending: Option<&str>| {
         let Some(declared) = activation.output() else {
             unreachable!("a node type that does not route declares an output");
         };
-        match made(&mut lent.source.borrow_mut(), declared, supplied) {
-            Err(exhausted) => Err(ScriptFailure::SourceExhausted(exhausted)),
-            Ok(output) => Ok(run.produced(output)),
+        match (
+            made(&mut lent.source.borrow_mut(), declared, supplied),
+            ending,
+        ) {
+            (Err(exhausted), _) => Err(ScriptFailure::SourceExhausted(exhausted)),
+            (Ok(output), Some(ending)) => Ok(run.produced_ending(output, ending)),
+            (Ok(output), None) => Ok(run.produced(output)),
         }
     };
     let reported = match given {
@@ -787,7 +806,8 @@ fn answered(
             (false, None, None) => {
                 return refusing(|instance| ScriptedRefusal::TextMissing { instance });
             }
-            (false, None, Some(text)) => match produce(run, &Supplied::Text(text.to_owned())) {
+            (false, None, Some(text)) => match produce(run, &Supplied::Text(text.to_owned()), None)
+            {
                 Err(failure) => return Ok(Answered::Failed(failure)),
                 Ok(reported) => reported,
             },
@@ -796,13 +816,18 @@ fn answered(
             if routes {
                 return refusing(|instance| ScriptedRefusal::TextForRouter { instance });
             }
-            match produce(run, supplied) {
+            match produce(run, supplied, None) {
                 Err(failure) => return Ok(Answered::Failed(failure)),
                 Ok(reported) => reported,
             }
         }
         Given::Elsewhere(elsewhere) => {
-            if routes && matches!(elsewhere.came_out, CameOut::Text(_)) {
+            if routes
+                && matches!(
+                    elsewhere.came_out,
+                    CameOut::Text(_) | CameOut::TextAt { .. }
+                )
+            {
                 return refusing(|instance| ScriptedRefusal::TextForRouter { instance });
             }
             if let Err(NothingOutstanding) =
@@ -822,10 +847,17 @@ fn answered(
                     }));
                 }
                 CameOut::OverBudget => return Ok(Answered::OverBudget),
-                CameOut::Text(text) => match produce(run, &Supplied::Text(text.to_owned())) {
+                CameOut::Text(text) => match produce(run, &Supplied::Text(text.to_owned()), None) {
                     Err(failure) => return Ok(Answered::Failed(failure)),
                     Ok(reported) => reported,
                 },
+                // @An invoked run's ending taken as its step's,IMPL_SCRIPTED_ENDING_ELSEWHERE,impl,[CREQ_RUNNER_PASSES_THE_INVOKED_ENDING],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+                CameOut::TextAt { text, ending } => {
+                    match produce(run, &Supplied::Text(text.to_owned()), Some(ending)) {
+                        Err(failure) => return Ok(Answered::Failed(failure)),
+                        Ok(reported) => reported,
+                    }
+                }
             }
         }
     };
@@ -2812,7 +2844,8 @@ fn run_refusal_answered() {
         keep: &mut keep,
     };
     match block(perform_activation(&mut run, &activation, &mut env)) {
-        Performed::Output(output) => assert_eq!(output.render(), "done"),
+        Performed::Output(output, None) => assert_eq!(output.render(), "done"),
+        Performed::Output(_, Some(ending)) => panic!("expected no ending, got {ending}"),
         Performed::Routed(route) => panic!("expected the run to go on, got {route:?}"),
         Performed::Stopped(_) => panic!("expected the run to go on, and it stopped"),
     }
@@ -5062,4 +5095,225 @@ fn pass_failure_settled_elsewhere() {
         }
     );
     assert!(kept.is_empty(), "{kept:?}");
+}
+
+/// `judge` ends at `pass` or `fail`; `ok` takes `pass`, and the workflow ends at `fine` with
+/// `ok`'s output or at `broken` where `judge` failed, passed on.
+#[cfg(test)]
+const ENDINGS_TYPES: &str = "\
+[types.begin]
+required = { brief = \"note\" }
+output = \"note\"
+
+[types.judge]
+required = { x = \"note\" }
+output = \"note\"
+endings = [\"pass\", \"fail\"]
+
+[types.take]
+required = { input = \"note\" }
+output = \"note\"
+";
+
+#[cfg(test)]
+const ENDINGS_FLOW: &str = "\
+name = \"judged\"
+endings = { fine = \"ok\", broken = { from = \"judge\", ending = \"fail\" } }
+
+[instances.g]
+node_type = \"begin\"
+
+[instances.judge]
+node_type = \"judge\"
+bindings = { x = \"g\" }
+
+[instances.ok]
+node_type = \"take\"
+bindings = { input = { from = \"judge\", ending = \"pass\" } }
+";
+
+/// The scripts of [`ENDINGS_FLOW`], `judge`'s returning what the brief names, or `judge` by a
+/// person.
+#[cfg(test)]
+fn endings_behaviours(person: bool) -> Behaviours {
+    let behaviours = Behaviours::new()
+        .define(
+            "begin",
+            "begin.lua",
+            "local given, host = ...\nreturn host.text(host.output, given.brief:render())",
+        )
+        .define(
+            "take",
+            "take.lua",
+            "local given, host = ...\nreturn host.text(host.output, 'took ' .. given.input:render())",
+        );
+    if person {
+        return behaviours.person("judge");
+    }
+    behaviours.define(
+        "judge",
+        "judge.lua",
+        "local given, host = ...\nlocal brief = given.x:render()\nlocal made = host.text(host.output, 'judged ' .. brief)\nif brief == 'good' then return made, 'pass' end\nif brief == 'bad' then return made, 'fail' end\nif brief == 'none' then return made end\nif brief == 'number' then return made, 7 end\nreturn made, brief",
+    )
+}
+
+/// The ending a run completed at and its result, or a panic naming how it ended instead.
+#[cfg(test)]
+fn completed_at(ending: Result<Outcome, ScriptedRefusal>) -> (String, String) {
+    match ending {
+        Ok(Outcome::Ended(RunEnding::CompletedAt { ending, result })) => {
+            (ending, result.render().into_owned())
+        }
+        other => panic!("expected the run to complete at an ending, got {other:?}"),
+    }
+}
+
+/// `flow` over [`ENDINGS_TYPES`] run with [`endings_behaviours`] on `brief` until it stops,
+/// with every record it handed over.
+#[cfg(test)]
+fn judged_until_it_stops(
+    types: &str,
+    flow: &str,
+    brief: &str,
+    person: bool,
+) -> (Result<Outcome, ScriptedRefusal>, Vec<String>) {
+    let definition = workflow(types, flow);
+    let mut source = IdSource::new();
+    let brief = note(&mut source, "note", brief);
+    let mut records = Vec::new();
+    let outcome = block(run_scripted(
+        &definition,
+        &endings_behaviours(person),
+        &offline(),
+        Arguments::new().supply("g", "brief", brief),
+        &mut source,
+        20,
+        SMALL,
+        |record| records.push(record),
+    ));
+    (outcome, records)
+}
+
+#[cfg(test)]
+#[test]
+fn endings_returned_by_scripts() {
+    // The ending a script returns after its output routes the step: `pass` to `ok` and the
+    // ending `fine`, `fail` passed on as `broken`; the record holds the ending reached.
+    let (outcome, records) = judged_until_it_stops(ENDINGS_TYPES, ENDINGS_FLOW, "good", false);
+    assert_eq!(
+        completed_at(outcome),
+        ("fine".to_owned(), "took judged good".to_owned())
+    );
+    assert!(
+        records
+            .last()
+            .expect("records were handed over")
+            .contains("ending = \"pass\""),
+        "{records:?}"
+    );
+    let (outcome, _) = judged_until_it_stops(ENDINGS_TYPES, ENDINGS_FLOW, "bad", false);
+    assert_eq!(
+        completed_at(outcome),
+        ("broken".to_owned(), "judged bad".to_owned())
+    );
+
+    // No ending, one the node type lacks, or a number in its place: the step fails, saying so.
+    for (brief, said) in [
+        (
+            "none",
+            "the script returned one context rather than one context and the name of the ending it reached",
+        ),
+        (
+            "number",
+            "the script returned a context and a value of the Lua type integer rather than one context and the name of the ending it reached",
+        ),
+        (
+            "maybe",
+            "the run refused the output: judge was reported ending at 'maybe', and its node type declares the endings 'pass', 'fail'",
+        ),
+    ] {
+        let (outcome, _) = judged_until_it_stops(ENDINGS_TYPES, ENDINGS_FLOW, brief, false);
+        let (instance, failure) = failed(outcome);
+        assert_eq!(
+            (instance.as_str(), failure.to_string()),
+            ("judge", said.to_owned())
+        );
+    }
+
+    // An ending returned by the script of a node type declaring none: two values, as before.
+    let plain_types = ENDINGS_TYPES.replace("endings = [\"pass\", \"fail\"]\n", "");
+    let plain = "name = \"plain\"\noutput = \"judge\"\n\n[instances.g]\nnode_type = \"begin\"\n\n[instances.judge]\nnode_type = \"judge\"\nbindings = { x = \"g\" }\n";
+    let (outcome, _) = judged_until_it_stops(&plain_types, plain, "good", false);
+    let (_, failure) = failed(outcome);
+    assert_eq!(
+        failure,
+        ScriptFailure::NotOneContext {
+            found: "2 values".to_owned()
+        }
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn endings_settled_elsewhere() {
+    // A step performed elsewhere that came out at an ending takes it, as an invoked run does;
+    // one that came out at none, or at one its node type lacks, fails.
+    let definition = workflow(ENDINGS_TYPES, ENDINGS_FLOW);
+    let behaviours = endings_behaviours(true);
+    let (outcome, records) = judged_until_it_stops(ENDINGS_TYPES, ENDINGS_FLOW, "good", true);
+    let Ok(Outcome::Awaiting(awaited)) = outcome else {
+        panic!("the run awaits judge: {outcome:?}")
+    };
+    assert_eq!(awaited.instance(), "judge");
+    let latest = records.last().expect("a record").clone();
+    let settle = |came_out: CameOut<'_>| {
+        block(settle_scripted(
+            &definition,
+            &behaviours,
+            &offline(),
+            &latest,
+            "judge",
+            Elsewhere {
+                activations: 2,
+                place: "elsewhere",
+                came_out,
+            },
+            SMALL,
+            |_| {},
+        ))
+        .map(|(outcome, _)| outcome)
+    };
+    assert_eq!(
+        completed_at(settle(CameOut::TextAt {
+            text: "it passed",
+            ending: "pass"
+        })),
+        ("fine".to_owned(), "took it passed".to_owned())
+    );
+    assert_eq!(
+        completed_at(settle(CameOut::TextAt {
+            text: "it failed",
+            ending: "fail"
+        })),
+        ("broken".to_owned(), "it failed".to_owned())
+    );
+    for (came_out, said) in [
+        (
+            CameOut::Text("no ending"),
+            "the run refused the output: judge was reported ending at none of its endings, and its node type declares the endings 'pass', 'fail'",
+        ),
+        (
+            CameOut::TextAt {
+                text: "odd",
+                ending: "maybe",
+            },
+            "the run refused the output: judge was reported ending at 'maybe', and its node type declares the endings 'pass', 'fail'",
+        ),
+    ] {
+        let (instance, failure) = failed(settle(came_out));
+        assert_eq!(
+            (instance.as_str(), failure.to_string()),
+            ("judge", said.to_owned())
+        );
+    }
 }

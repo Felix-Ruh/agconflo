@@ -200,8 +200,9 @@ that catches it, and where one is caught only in part the case says so.
    workflow; one naming an instance with two unbound parameters; one of a
    type whose name differs from the unbound parameter's only in case; a
    parameter of the signature no parameter fills; an output of another type
-   than the designated one. A manifest with two mismatches names both. A
-   manifest matching in every respect is read.
+   than the designated one; endings declared where the workflow names none,
+   read as a sentence. A manifest with two mismatches names both. A manifest
+   matching in every respect is read.
 
    Catches: a parameter filling an instance with two unbound parameters, a
    type compared by its rendering, an unfilled parameter found only at the

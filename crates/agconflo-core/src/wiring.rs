@@ -45,6 +45,8 @@ pub fn validate_wiring(definition: &WorkflowDefinition) -> Vec<WiringDefect> {
     check_signature(definition, &mut defects);
     check_output_resolves(definition, &instances, &mut defects);
     check_output_not_a_router(definition, &instances, &declarations, &mut defects);
+    check_endings(definition, &instances, &declarations, &mut defects);
+    check_node_endings(definition, &instances, &declarations, &mut defects);
 
     // Passes are worked out from bindings that resolve, so they are asked of
     // a definition whose wiring is otherwise sound, and pairing of one whose
@@ -149,7 +151,7 @@ fn check_bindings(
         if bound_more_than_once(instance, binding, &bound_twice, defects) {
             continue;
         }
-        for (named, input, failure) in binding.sources() {
+        for (named, input, failure, _) in binding.sources() {
             let Some(source) = instances.get(named) else {
                 defects.push(WiringDefect::UnresolvedInstance {
                     instance: instance.name.clone(),
@@ -315,7 +317,7 @@ fn check_failure_taken(
         return;
     };
     // Beside an output, a failure comes as its own type, which tells it apart.
-    let beside_output = binding.sources().iter().any(|&(_, _, failure)| !failure);
+    let beside_output = binding.sources().iter().any(|&(_, _, failure, _)| !failure);
     if !beside_output && *failed != parameter.context_type {
         defects.push(WiringDefect::ContextTypeDisagreement {
             instance: instance.name.clone(),
@@ -598,11 +600,18 @@ fn check_pass_failure(
     let declared = declarations.get(instance.node_type.as_str());
     let fault = if declared.is_some_and(|declared| declared.routes()) {
         Some(PassFailureFault::Router)
+    } else if declared.is_some_and(|declared| !declared.endings.is_empty()) {
+        Some(PassFailureFault::Endings)
     } else if declared.and_then(|declared| declared.output()) == Some(failed) {
         Some(PassFailureFault::LikeItsOutput)
     } else if instance.bindings.iter().any(|binding| binding.each) {
         Some(PassFailureFault::PartByPart)
-    } else if definition.designated_outputs.contains(&instance.name) {
+    } else if definition.designated_outputs.contains(&instance.name)
+        || definition
+            .endings
+            .iter()
+            .any(|ending| ending.instance == instance.name)
+    {
         Some(PassFailureFault::Output)
     } else {
         None
@@ -619,7 +628,7 @@ fn check_pass_failure(
             binding
                 .sources()
                 .iter()
-                .any(|&(source, _, failure)| failure && source == instance.name)
+                .any(|&(source, _, failure, _)| failure && source == instance.name)
         })
     });
     if !taken {
@@ -637,16 +646,164 @@ pub(crate) fn portable(name: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }
 
-/// The definition designates exactly one output: counted rather than tested for
-/// absence, and checked in the walk with everything else.
-// @Exactly one designated output,IMPL_WIRING_SIGNATURE,impl,[CREQ_VALIDATOR_ONE_OUTPUT],[DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS]
+/// The definition designates exactly one output, or none beside the endings it names in its
+/// place: counted rather than tested for absence, and checked in the walk with everything else.
+// @Exactly one designated output or endings in its place,IMPL_WIRING_SIGNATURE,impl,[CREQ_VALIDATOR_ONE_OUTPUT],[DEC_SIGNATURE_WITH_ENDINGS, DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
 fn check_signature(definition: &WorkflowDefinition, defects: &mut Vec<WiringDefect>) {
     let designated = definition.designated_outputs.len();
+    if !definition.endings.is_empty() {
+        if designated > 0 {
+            defects.push(WiringDefect::EndingsBesideOutput {
+                definition: definition.name.clone(),
+            });
+        }
+        return;
+    }
     if designated != 1 {
         defects.push(WiringDefect::SignatureOutputs {
             definition: definition.name.clone(),
             designated,
         });
+    }
+}
+
+/// Each ending of `definition` names one of its instances, no router, and no instance and ending
+/// of it another names, each fault reported as written, in the order the definition names them.
+// @Each ending resolved to an instance of its own that makes an output,IMPL_WIRING_ENDINGS,impl,[CREQ_VALIDATOR_ENDINGS_RESOLVE],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
+fn check_endings(
+    definition: &WorkflowDefinition,
+    instances: &HashMap<&str, &NodeInstance>,
+    declarations: &HashMap<&str, &NodeType>,
+    defects: &mut Vec<WiringDefect>,
+) {
+    let mut on: Vec<(&str, Option<&str>, Vec<String>)> = Vec::new();
+    for ending in &definition.endings {
+        let Some(instance) = instances.get(ending.instance.as_str()) else {
+            defects.push(WiringDefect::UnresolvedEnding {
+                definition: definition.name.clone(),
+                ending: ending.name.clone(),
+                unresolved: ending.instance.clone(),
+            });
+            continue;
+        };
+        if declarations
+            .get(instance.node_type.as_str())
+            .is_some_and(|declared| declared.routes())
+        {
+            defects.push(WiringDefect::RouterEnding {
+                definition: definition.name.clone(),
+                ending: ending.name.clone(),
+                router: ending.instance.clone(),
+            });
+        }
+        let passed = ending.ending.as_deref();
+        match on
+            .iter_mut()
+            .find(|(named, at, _)| *named == ending.instance && *at == passed)
+        {
+            Some((_, _, endings)) => endings.push(ending.name.clone()),
+            None => on.push((ending.instance.as_str(), passed, vec![ending.name.clone()])),
+        }
+    }
+    for (instance, _, endings) in on {
+        if endings.len() > 1 {
+            defects.push(WiringDefect::EndingsOnOneInstance {
+                instance: instance.to_owned(),
+                endings,
+            });
+        }
+    }
+}
+
+/// Each binding, alternative and workflow ending taking an instance with endings names one it
+/// declares, none names one elsewhere, and no such instance is the output; every ending declared
+/// is taken or passed on. Routers and instances named nowhere are not looked at.
+// @A node type's endings each named where taken and taken somewhere,IMPL_WIRING_NODE_ENDINGS,impl,[CREQ_VALIDATOR_NODE_ENDINGS_TAKEN],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE, DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
+fn check_node_endings(
+    definition: &WorkflowDefinition,
+    instances: &HashMap<&str, &NodeInstance>,
+    declarations: &HashMap<&str, &NodeType>,
+    defects: &mut Vec<WiringDefect>,
+) {
+    let endings_of = |name: &str| -> &[String] {
+        instances
+            .get(name)
+            .and_then(|instance| declarations.get(instance.node_type.as_str()))
+            .map_or(&[], |declared| declared.endings.as_slice())
+    };
+    let fits = |source: &str, named: Option<&str>| {
+        let declared = endings_of(source);
+        match named {
+            None => declared.is_empty(),
+            Some(named) => declared.iter().any(|ending| ending == named),
+        }
+    };
+    // Whether `name` is an instance whose node type does not route.
+    let checked = |name: &str| {
+        instances
+            .get(name)
+            .and_then(|instance| declarations.get(instance.node_type.as_str()))
+            .is_some_and(|declared| !declared.routes())
+    };
+    let mut taken: HashSet<(String, String)> = HashSet::new();
+    for instance in &definition.instances {
+        for binding in &instance.bindings {
+            for (source, input, failure, named) in binding.sources() {
+                if input.is_some() || failure || !checked(source) {
+                    continue;
+                }
+                if !fits(source, named) {
+                    defects.push(WiringDefect::EndingUnfit {
+                        instance: instance.name.clone(),
+                        parameter: binding.parameter.clone(),
+                        source: source.to_owned(),
+                        named: named.map(str::to_owned),
+                    });
+                } else if let Some(named) = named {
+                    taken.insert((source.to_owned(), named.to_owned()));
+                }
+            }
+        }
+    }
+    for ending in &definition.endings {
+        if !checked(&ending.instance) {
+            continue;
+        }
+        if !fits(&ending.instance, ending.ending.as_deref()) {
+            defects.push(WiringDefect::PassedEndingUnfit {
+                definition: definition.name.clone(),
+                ending: ending.name.clone(),
+                instance: ending.instance.clone(),
+                named: ending.ending.clone(),
+            });
+        } else if let Some(named) = &ending.ending {
+            taken.insert((ending.instance.clone(), named.clone()));
+        }
+    }
+    // @An output ending in several ways refused,IMPL_WIRING_OUTPUT_WITH_ENDINGS,impl,[CREQ_VALIDATOR_NODE_ENDINGS_TAKEN],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+    for output in &definition.designated_outputs {
+        let endings = endings_of(output);
+        if !endings.is_empty() {
+            defects.push(WiringDefect::OutputWithEndings {
+                definition: definition.name.clone(),
+                instance: output.clone(),
+            });
+            taken.extend(
+                endings
+                    .iter()
+                    .map(|ending| (output.clone(), ending.clone())),
+            );
+        }
+    }
+    for instance in &definition.instances {
+        for ending in endings_of(&instance.name) {
+            if !taken.contains(&(instance.name.clone(), ending.clone())) {
+                defects.push(WiringDefect::EndingUntaken {
+                    instance: instance.name.clone(),
+                    ending: ending.clone(),
+                });
+            }
+        }
     }
 }
 
@@ -683,7 +840,7 @@ fn check_cycles_started(definition: &WorkflowDefinition, defects: &mut Vec<Wirin
                 if (ordered
                     || consumer.bindings.iter().any(|binding| {
                         binding.first.is_none()
-                            && binding.sources().iter().any(|(s, _, _)| *s == at)
+                            && binding.sources().iter().any(|(s, _, _, _)| *s == at)
                     }))
                     && reached.insert(consumer.name.as_str())
                 {
@@ -745,7 +902,7 @@ fn check_pairing(definition: &WorkflowDefinition, defects: &mut Vec<WiringDefect
 // Bare functions named after their test cases.
 
 #[cfg(test)]
-use crate::workflow::{DEFINITION_NAME, definition, instance, node_type};
+use crate::workflow::{DEFINITION_NAME, definition, ending_at, instance, node_type};
 #[cfg(test)]
 use proptest::collection::vec;
 #[cfg(test)]
@@ -3289,4 +3446,312 @@ fn rounds_twice_on_a_cycle_reported() {
 
     // The control: the second list taken whole.
     assert_eq!(validate_wiring(&shape(None)), vec![]);
+}
+
+#[cfg(test)]
+#[test]
+fn endings_checked() {
+    // `gate` routes `seed` to `done` or `early`; `marked` declares its failure.
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Take", &[("input", "note")], "note"),
+        node_type("Route", &[("input", "note")], "note").routing(),
+    ];
+    let shape = |endings: &[(&str, &str)]| {
+        let workflow = definition(
+            types.clone(),
+            vec![
+                instance("seed", "Src", &[]),
+                instance("gate", "Route", &[("input", "seed")])
+                    .branching(&[("go", &["done"]), ("stop", &["early"])]),
+                instance("done", "Take", &[]).taking("input", "gate", "input"),
+                instance("early", "Take", &[]).taking("input", "gate", "input"),
+            ],
+            &[],
+        );
+        ending_at(workflow, endings)
+    };
+    let named = |defect: &WiringDefect| defect.to_string();
+
+    // Sound: two endings, no output; and the control, one output and no endings.
+    assert_eq!(
+        validate_wiring(&shape(&[("done", "done"), ("early", "early")])),
+        vec![]
+    );
+    let mut one = shape(&[]);
+    one.designated_outputs = vec!["done".to_owned()];
+    assert_eq!(validate_wiring(&one), vec![]);
+
+    // Neither an output nor endings.
+    let defects = validate_wiring(&shape(&[]));
+    assert_eq!(
+        defects.iter().map(named).collect::<Vec<_>>(),
+        [
+            "the workflow 'workflow' designates no output and names no endings, where it needs one output or its endings"
+        ]
+    );
+
+    // An output beside endings; an ending naming nothing, a router, and two on one instance,
+    // all at once and in the order named.
+    let mut beside = shape(&[("done", "done")]);
+    beside.designated_outputs = vec!["done".to_owned()];
+    assert_eq!(
+        validate_wiring(&beside),
+        [WiringDefect::EndingsBesideOutput {
+            definition: DEFINITION_NAME.to_owned()
+        }]
+    );
+    let defects = validate_wiring(&shape(&[
+        ("lost", "nowhere"),
+        ("routed", "gate"),
+        ("done", "done"),
+        ("finished", "done"),
+    ]));
+    assert_eq!(
+        defects,
+        [
+            WiringDefect::UnresolvedEnding {
+                definition: DEFINITION_NAME.to_owned(),
+                ending: "lost".to_owned(),
+                unresolved: "nowhere".to_owned(),
+            },
+            WiringDefect::RouterEnding {
+                definition: DEFINITION_NAME.to_owned(),
+                ending: "routed".to_owned(),
+                router: "gate".to_owned(),
+            },
+            WiringDefect::EndingsOnOneInstance {
+                instance: "done".to_owned(),
+                endings: vec!["done".to_owned(), "finished".to_owned()],
+            },
+        ]
+    );
+    assert_eq!(
+        defects.iter().map(named).collect::<Vec<_>>(),
+        [
+            "the workflow 'workflow' ends at 'lost' with the output of 'nowhere', which this workflow does not carry",
+            "the workflow 'workflow' ends at 'routed' with the output of the router 'gate', and a router makes none",
+            "the endings 'done' and 'finished' all end with the output of the node 'done', so a run reaching it could not tell which",
+        ]
+    );
+    assert_eq!(
+        named(&WiringDefect::EndingsBesideOutput {
+            definition: DEFINITION_NAME.to_owned()
+        }),
+        "the workflow 'workflow' designates an output beside the endings it names in its place"
+    );
+
+    // A failure declared on an ending's instance is refused as on the output's.
+    let mut failing = shape(&[("done", "done"), ("early", "early")]);
+    failing.instances[2] = failing.instances[2].clone().failed_as("lost");
+    assert!(
+        validate_wiring(&failing).iter().any(|defect| matches!(
+            defect,
+            WiringDefect::PassFailureUnfit {
+                fault: PassFailureFault::Output,
+                ..
+            }
+        )),
+        "{:?}",
+        validate_wiring(&failing)
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn node_endings_checked() {
+    // `check` ends at `pass` or `fail`; `ok` takes `pass`, and `fail` is passed on as the
+    // workflow's `broken`.
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Check", &[("input", "note")], "note").ending_in(&["pass", "fail"]),
+        node_type("Take", &[("input", "note")], "note"),
+    ];
+    let shape = |ok: NodeInstance, passed: Option<&str>| {
+        let workflow = definition(
+            types.clone(),
+            vec![
+                instance("seed", "Src", &[]),
+                instance("check", "Check", &[("input", "seed")]),
+                ok,
+            ],
+            &[],
+        );
+        let mut workflow = ending_at(workflow, &[("fine", "ok"), ("broken", "check")]);
+        workflow.endings[1].ending = passed.map(str::to_owned);
+        workflow
+    };
+    let ok = || instance("ok", "Take", &[]).at_ending("input", "check", "pass");
+    let named =
+        |defects: &[WiringDefect]| defects.iter().map(ToString::to_string).collect::<Vec<_>>();
+
+    // Sound.
+    assert_eq!(validate_wiring(&shape(ok(), Some("fail"))), vec![]);
+
+    // A binding by name, and one naming an ending not declared: each one defect; `pass` then
+    // taken by nothing.
+    let by_name = validate_wiring(&shape(
+        instance("ok", "Take", &[("input", "check")]),
+        Some("fail"),
+    ));
+    assert_eq!(
+        named(&by_name),
+        [
+            "'input' of the node 'ok' takes the output of 'check', which ends in several ways, without naming the one it takes",
+            "the node 'check' can end at 'pass', and nothing takes what it makes there nor ends the workflow there",
+        ]
+    );
+    let undeclared = validate_wiring(&shape(
+        instance("ok", "Take", &[]).at_ending("input", "check", "maybe"),
+        Some("fail"),
+    ));
+    assert_eq!(
+        undeclared[0],
+        WiringDefect::EndingUnfit {
+            instance: "ok".to_owned(),
+            parameter: "input".to_owned(),
+            source: "check".to_owned(),
+            named: Some("maybe".to_owned()),
+        }
+    );
+    assert_eq!(
+        undeclared[0].to_string(),
+        "'input' of the node 'ok' takes the output 'check' makes ending at 'maybe', which its node type does not declare"
+    );
+
+    // The workflow's ending passing on none, or one not declared; `fail` then taken by nothing.
+    for (passed, said) in [
+        (
+            None,
+            "the workflow 'workflow' ends at 'broken' with the output of 'check', which ends in several ways, without naming the one it passes on",
+        ),
+        (
+            Some("maybe"),
+            "the workflow 'workflow' ends at 'broken' when 'check' ends at 'maybe', which its node type does not declare",
+        ),
+    ] {
+        let defects = validate_wiring(&shape(ok(), passed));
+        assert_eq!(
+            named(&defects),
+            [
+                said,
+                "the node 'check' can end at 'fail', and nothing takes what it makes there nor ends the workflow there",
+            ]
+        );
+    }
+
+    // An ending taken where its node type declares none.
+    let mut none = shape(ok(), Some("fail"));
+    none.node_types[1].endings.clear();
+    assert!(
+        validate_wiring(&none)
+            .iter()
+            .any(|defect| matches!(defect, WiringDefect::EndingUnfit { named: Some(_), .. })),
+        "{:?}",
+        validate_wiring(&none)
+    );
+
+    // A failure declared on an instance whose node type declares endings.
+    let mut failing = shape(ok(), Some("fail"));
+    failing.instances[1] = failing.instances[1].clone().failed_as("lost");
+    assert!(
+        validate_wiring(&failing).iter().any(|defect| matches!(
+            defect,
+            WiringDefect::PassFailureUnfit {
+                fault: PassFailureFault::Endings,
+                ..
+            }
+        )),
+        "{:?}",
+        validate_wiring(&failing)
+    );
+
+    // Two endings of the workflow passing on two endings of one instance: sound; on one ending
+    // of it, the endings on one instance.
+    let passed = |first: &str, second: &str| {
+        let workflow = definition(
+            types.clone(),
+            vec![
+                instance("seed", "Src", &[]),
+                instance("check", "Check", &[("input", "seed")]),
+            ],
+            &[],
+        );
+        let mut workflow = ending_at(workflow, &[("ok", "check"), ("bad", "check")]);
+        workflow.endings[0].ending = Some(first.to_owned());
+        workflow.endings[1].ending = Some(second.to_owned());
+        workflow
+    };
+    assert_eq!(validate_wiring(&passed("pass", "fail")), vec![]);
+    assert_eq!(
+        named(&validate_wiring(&passed("fail", "fail"))),
+        [
+            "the endings 'ok' and 'bad' all end with the output of the node 'check', so a run reaching it could not tell which",
+            "the node 'check' can end at 'pass', and nothing takes what it makes there nor ends the workflow there",
+        ]
+    );
+
+    // Designated the output, an instance with endings is one defect, its endings not untaken.
+    let output = definition(
+        types.clone(),
+        vec![
+            instance("seed", "Src", &[]),
+            instance("check", "Check", &[("input", "seed")]),
+        ],
+        &["check"],
+    );
+    assert_eq!(
+        named(&validate_wiring(&output)),
+        [
+            "the workflow 'workflow' designates 'check' its output, which ends in several ways; name the workflow's endings in place of its output"
+        ]
+    );
+
+    // An ending named of a router: the router's one defect, no other.
+    let mut types = types.clone();
+    types.push(node_type("Route", &[("x", "note")], "note").routing());
+    let router = definition(
+        types.clone(),
+        vec![
+            instance("seed", "Src", &[]),
+            instance("r", "Route", &[("x", "seed")]).branching(&[("go", &["t"])]),
+            instance("t", "Take", &[]).at_ending("input", "r", "pass"),
+        ],
+        &["t"],
+    );
+    let defects = validate_wiring(&router);
+    assert_eq!(defects.len(), 1, "{defects:?}");
+    assert!(
+        matches!(defects[0], WiringDefect::RouterOutputTaken { .. }),
+        "{defects:?}"
+    );
+
+    // Alternatives beneath a router, one an ending of a step on its branch: the ending they
+    // leave uncovered named.
+    let mut nested = definition(
+        types,
+        vec![
+            instance("seed", "Src", &[]),
+            instance("r", "Route", &[("x", "seed")]).branching(&[("go", &["x"]), ("no", &["y"])]),
+            instance("x", "Check", &[]).taking("input", "r", "x"),
+            instance("y", "Take", &[]).taking("input", "r", "x"),
+            instance("v", "Take", &[]).at_ending("input", "x", "fail"),
+            instance("w", "Take", &[]).at_ending("input", "x", "pass"),
+        ],
+        &["w"],
+    );
+    nested.instances[5].bindings[0]
+        .alternatives
+        .push(crate::workflow::Source {
+            instance: "y".to_owned(),
+            input: None,
+            failure: false,
+            ending: None,
+        });
+    assert_eq!(
+        named(&validate_wiring(&nested)),
+        [
+            "'input' of the node 'w' is given whichever of its sources was made on a pass, and the branch 'fail' of the router 'x' makes none of them: the ending 'pass' of 'x' on the passes on which 'x' ended at 'pass', 'y' on the passes on which 'r' takes 'no'"
+        ]
+    );
 }

@@ -290,6 +290,13 @@ pub enum Mismatch {
         /// The designated output's type.
         invoked: String,
     },
+    /// The node type's endings are not those the invoked workflow names.
+    Endings {
+        /// The node type's endings, in the order it declares them.
+        declared: Vec<String>,
+        /// The workflow's endings, in the order it names them.
+        invoked: Vec<String>,
+    },
 }
 
 impl fmt::Display for Mismatch {
@@ -333,6 +340,19 @@ impl fmt::Display for Mismatch {
                     "it declares no output, and the workflow's designated output is of the type {invoked}"
                 ),
             },
+            Self::Endings { declared, invoked } => {
+                let ours = if declared.is_empty() {
+                    "it declares no endings".to_owned()
+                } else {
+                    format!("it declares the endings '{}'", declared.join("', '"))
+                };
+                let theirs = if invoked.is_empty() {
+                    "the workflow names none".to_owned()
+                } else {
+                    format!("the workflow ends at '{}'", invoked.join("', '"))
+                };
+                write!(f, "{ours}, and {theirs}")
+            }
         }
     }
 }
@@ -550,6 +570,13 @@ pub enum ProjectFault {
         /// What it is named as performed by second.
         second: &'static str,
     },
+    /// A node type the manifest names as performed by a person declares endings.
+    PersonWithEndings {
+        /// Where it is named as performed by a person.
+        place: Place,
+        /// The node type.
+        node_type: String,
+    },
     /// Node types the manifest names under workflows do not match the
     /// workflows performing them: every mismatch.
     Mismatched(Vec<Mismatched>),
@@ -655,6 +682,10 @@ impl fmt::Display for ProjectFault {
             } => write!(
                 f,
                 "{place}: {node_type} is named as performed by {first} and by {second}; a node type is performed one way"
+            ),
+            Self::PersonWithEndings { place, node_type } => write!(
+                f,
+                "{place}: {node_type} is named as performed by a person and declares endings, and a person's answer names no ending"
             ),
             Self::Mismatched(mismatched) => {
                 let each: Vec<String> = mismatched.iter().map(ToString::to_string).collect();
@@ -832,8 +863,17 @@ fn matched(
             });
         }
     }
-    if let [designated] = workflow.designated_outputs.as_slice()
-        && let Some(made) = workflow
+    // @Each ending's output held to the invoking node type's as the one output is,IMPL_PROJECT_ENDINGS_OUTPUT,impl,[CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION],[DEC_SIGNATURE_WITH_ENDINGS]
+    let ends: Vec<&String> = match workflow.designated_outputs.as_slice() {
+        [designated] => vec![designated],
+        _ => workflow
+            .endings
+            .iter()
+            .map(|ending| &ending.instance)
+            .collect(),
+    };
+    for designated in ends {
+        if let Some(made) = workflow
             .instances
             .iter()
             .find(|instance| instance.name == *designated)
@@ -844,11 +884,28 @@ fn matched(
                     .find(|node_type| node_type.name == instance.node_type)
             })
             .and_then(|node_type| node_type.output())
-        && declared.output() != Some(made)
-    {
-        mismatches.push(Mismatch::Output {
-            declared: declared.output().map(|output| output.as_str().to_owned()),
-            invoked: made.as_str().to_owned(),
+            && declared.output() != Some(made)
+        {
+            mismatches.push(Mismatch::Output {
+                declared: declared.output().map(|output| output.as_str().to_owned()),
+                invoked: made.as_str().to_owned(),
+            });
+        }
+    }
+    // @An invoking node type's endings held to its workflow's,IMPL_PROJECT_ENDINGS_HELD,impl,[CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+    let invoked_endings: Vec<String> = workflow
+        .endings
+        .iter()
+        .map(|ending| ending.name.clone())
+        .collect();
+    let mut ours: Vec<&String> = declared.endings.iter().collect();
+    let mut theirs: Vec<&String> = invoked_endings.iter().collect();
+    ours.sort();
+    theirs.sort();
+    if ours != theirs {
+        mismatches.push(Mismatch::Endings {
+            declared: declared.endings.clone(),
+            invoked: invoked_endings,
         });
     }
     if mismatches.is_empty() {
@@ -924,6 +981,18 @@ fn read_one(manifest: &Path, named: &str) -> Result<Project, ProjectFault> {
     let (definition, _) =
         read_workflow(&written.workflow, &text, &catalogue).map_err(ProjectFault::Document)?;
     let sections = read_sections(&written.workflow, &text).map_err(ProjectFault::Document)?;
+    // @A person's step with endings refused,IMPL_PROJECT_PERSON_ENDINGS,impl,[CREQ_PROJECT_REFUSES_PERSON_ENDINGS],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+    if let Some((node_type, place)) = written.named_persons.iter().find(|(node_type, _)| {
+        definition
+            .node_types
+            .iter()
+            .any(|declared| declared.name == *node_type && !declared.endings.is_empty())
+    }) {
+        return Err(ProjectFault::PersonWithEndings {
+            place: place.clone(),
+            node_type: node_type.clone(),
+        });
+    }
     let scripts = written
         .scripts
         .into_iter()
@@ -2900,6 +2969,23 @@ fn mismatched_invocation_refused() {
         })]
     );
 
+    // Endings declared where the workflow names none, said as a sentence.
+    let endings = mismatches(
+        "[types.below]\nrequired = { claim = \"note\" }\noutput = \"note\"\nendings = [\"a\", \"b\"]\n",
+        "",
+    );
+    assert_eq!(
+        endings,
+        [below(Mismatch::Endings {
+            declared: vec!["a".to_owned(), "b".to_owned()],
+            invoked: Vec::new(),
+        })]
+    );
+    assert_eq!(
+        endings[0].2.to_string(),
+        "it declares the endings 'a', 'b', and the workflow names none"
+    );
+
     // An instance with two parameters nothing binds.
     invoking(&scratch, BELOW, "");
     below_two(&scratch);
@@ -2940,6 +3026,45 @@ fn mismatched_invocation_refused() {
 
     // The control: matching in every respect.
     read_projects(&invoking(&scratch, BELOW, "")).expect("a matching invocation is read");
+}
+
+#[cfg(test)]
+#[test]
+fn person_with_endings_refused() {
+    // A node type a person performs declaring endings is refused where the person is named; the
+    // same without endings is read.
+    let scratch = Scratch::new("person_with_endings_refused");
+    let asked = |endings: &str| {
+        let manifest = invoking(
+            &scratch,
+            &format!(
+                "{BELOW}\n[types.asked]\nrequired = {{ text = \"note\" }}\noutput = \"note\"\n{endings}"
+            ),
+            "persons = [\"asked\"]\n",
+        );
+        let flow = std::fs::read_to_string(scratch.path("flow.toml")).expect("the flow");
+        scratch.write(
+            "flow.toml",
+            format!("{flow}\n[instances.ask]\nnode_type = \"asked\"\nbindings = {{ text = \"start\" }}\n"),
+        );
+        read_projects(&manifest)
+    };
+    match asked("endings = [\"yes\", \"no\"]\n") {
+        Err(fault @ ProjectFault::PersonWithEndings { .. }) => {
+            let ProjectFault::PersonWithEndings { place, node_type } = &fault else {
+                unreachable!("matched above")
+            };
+            assert_eq!((node_type.as_str(), place.line), ("asked", 4));
+            assert!(
+                fault.to_string().ends_with(
+                    "asked is named as performed by a person and declares endings, and a person's answer names no ending"
+                ),
+                "{fault}"
+            );
+        }
+        other => panic!("expected the person's endings refused, got {other:?}"),
+    }
+    asked("").expect("a person's step without endings is read");
 }
 
 /// The workflow below given an instance `pair` with two parameters nothing
