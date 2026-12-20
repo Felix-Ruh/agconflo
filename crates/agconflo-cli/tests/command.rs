@@ -1406,6 +1406,41 @@ fn structure_of_a_workflow_invoking_itself_ends() {
 }
 
 #[test]
+fn scripts_and_globals_printed() {
+    let scratch = Scratch::new("scripts_and_globals_printed");
+    scratch.write(
+        "types.toml",
+        "[types.begin]\nrequired = { text = \"note\" }\nglobals = [\"rules_implement\", \"issue\"]\noutput = \"note\"\n\n[types.review]\nrequired = { first = \"note\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"read\"\noutput = \"second\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.second]\nnode_type = \"review\"\nbindings = { first = \"first\" }\n",
+    );
+    scratch.write(
+        "steps/begin.lua",
+        "local given, host = ...\nreturn host.text(host.output, given.text:render())\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 10\npersons = [\"review\"]\n\n[scripts]\nbegin = \"steps/begin.lua\"\n",
+    );
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON on standard output");
+    // The script's file as the manifest writes it and the globals its node type reads, in order;
+    // a person's step with no script and no globals.
+    let first = &printed["instances"][0];
+    assert_eq!(first["script"], "steps/begin.lua");
+    assert_eq!(
+        first["globals"],
+        serde_json::json!(["rules_implement", "issue"])
+    );
+    let second = &printed["instances"][1];
+    assert_eq!(second["script"], serde_json::Value::Null);
+    assert_eq!(second["globals"], serde_json::json!([]));
+}
+
+#[test]
 fn sections_checked_and_printed() {
     let scratch = Scratch::new("sections_checked_and_printed");
     invoking(&scratch, "note", "review");

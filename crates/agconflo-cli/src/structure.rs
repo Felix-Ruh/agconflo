@@ -77,24 +77,33 @@ fn kind(project: &Project, node_type: &str) -> &'static str {
     }
 }
 
-/// One instance as printed; a tool's with the secrets its tool names and whether it asks for the
-/// network, one invoking a workflow with what each parameter fills and that workflow's structure.
+/// One instance as printed, with its node type's globals and its script's file as its manifest
+/// writes it; a tool's with its secrets and network, one invoking a workflow with what each
+/// parameter fills and that workflow's structure.
 fn instance(
     projects: &Projects,
     project: &Project,
     instance: &NodeInstance,
     chain: &mut Vec<String>,
 ) -> Value {
+    let declared = project
+        .definition()
+        .node_types
+        .iter()
+        .find(|declared| declared.name == instance.node_type);
     let mut printed = json!({
         "name": instance.name,
         "node_type": instance.node_type,
         "kind": kind(project, &instance.node_type),
-        "endings": project
-            .definition()
-            .node_types
+        "endings": declared.map_or(&[][..], |declared| declared.endings.as_slice()),
+        "globals": declared.map_or(Vec::new(), |declared| {
+            declared.globals.iter().map(|global| global.as_str()).collect()
+        }),
+        "script": project
+            .scripts()
             .iter()
-            .find(|declared| declared.name == instance.node_type)
-            .map_or(&[][..], |declared| declared.endings.as_slice()),
+            .find(|script| script.node_type == instance.node_type)
+            .map(|script| script.file.as_str()),
         "label": instance.label,
         "section": project.sections().of(&instance.name),
         "bindings": instance.bindings.iter().map(binding).collect::<Vec<_>>(),

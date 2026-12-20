@@ -727,3 +727,18 @@ catches it.
 
    Catches: a tool's secrets or network left out of the printout, which
    would let a step holding a key pass for one holding none.
+
+.. test_case:: check --structure prints each instance's script and its node type's globals
+   :id: TEST_COMMAND_SCRIPTS_AND_GLOBALS_PRINTED
+   :verifies: CREQ_COMMAND_PRINTS_STRUCTURE
+   :test_kind: positive
+   :coverage: partial
+
+   A script in ``steps/`` whose node type reads the globals
+   ``rules_implement`` and ``issue``, and a person's step: ``check
+   --structure`` exits 0 and prints the script's instance with ``script =
+   "steps/begin.lua"`` and both globals in their order, and the person's
+   with no script and no globals.
+
+   Catches: a script's file or a node type's globals left out of the
+   printout, which a check of each step's question and rules reads.
