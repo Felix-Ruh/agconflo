@@ -179,7 +179,9 @@ it, and the maintainer's rulings on it.
    verdict, the whole history". An arrow leaving a router hands on the
    router's inputs, and a binding reads one input of a router
    (``USE_ROUTED_INPUT``), so "the edit, the verdict, the whole history" is
-   three bindings; an arrow that only orders is one. Check 2 counts them.
+   three bindings; an arrow that only orders is one. Check 2 holds each to
+   the arrow's ends, not to a count the label does not give
+   (``DEC_BUILT_ARROW_JOINS_ITS_ENDS``).
 
    The alternatives lose:
 
@@ -200,9 +202,9 @@ it, and the maintainer's rulings on it.
 
    The board draws what a phase hands on to a later one as one dashed arrow
    down its right side ("the issue, facts, what repro showed"), not one
-   arrow for each step reading it, so check 2 holds each binding between
-   the two phases to name one of those things and each of them to be
-   carried at least once.
+   arrow for each step reading it, so each binding between the two phases
+   carries one of those things and each of them is carried at least once;
+   check 2 holds each to the arrow's ends (``DEC_BUILT_ARROW_JOINS_ITS_ENDS``).
 
    The alternatives lose:
 
@@ -253,3 +255,95 @@ it, and the maintainer's rulings on it.
    - **A binding whose context the later step ignores.** A step would read
      a context only to be ordered, which its script must then not use: an
      order hidden in data, as #4's first plan warned.
+
+.. dec:: A loop of the board is an instance invoking a workflow of its contents
+   :id: DEC_BOARD_LOOP_IS_AN_INVOKED_WORKFLOW
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_161
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall build each loop of its board as one instance taking its list part by part and invoking a workflow that holds the loop's contents, the instance labelled with the loop.
+
+   ``PR_154`` planned a loop of one step as that step's instance taking
+   the list itself. Then the loop is built by no element of its own,
+   where check 2 holds each need to one: 11 of the board's 19 loops hold
+   one step, and two of those steps are forks, "the same defect?" and
+   "breaks it?", which built as routers run part by part only inside a
+   workflow (``USE_EACH``). One form serves all 19.
+
+   The alternatives lose:
+
+   - **A section for a loop whose steps sit in the workflow taking its
+     list.** Two forms for one construct, the one taken by whether a fork
+     is inside, and the two loops of one fork would invoke all the same.
+   - **The step's instance taking the list, as planned.** The loop would
+     be built by nothing.
+
+.. dec:: A fork of the board is a router or a step with endings
+   :id: DEC_BOARD_FORK_ROUTES_OR_ENDS
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_161
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall build each model or code fork of its board as a router whose branches are its routes or as a step whose node type names endings that are its routes.
+
+   A route leaving the loop its fork is in, "code wrong" out of "Each
+   failed test", ends the loop's workflow there, and a workflow's ending
+   names no router (``USE_ENDINGS``); a route that only orders, "any
+   failed?" into the review, is a router's branch an order names
+   (``USE_AFTER``), and an order follows no ending. Which a fork is
+   follows from where its routes go, and check 2 takes either.
+
+   The alternatives lose:
+
+   - **Routers alone.** A route leaving its workflow could not be built.
+   - **Steps with endings alone.** A route that only orders could not be
+     built, and an ask is a person's router, whose step names no endings
+     (``USE_NODE_ENDINGS``).
+
+.. dec:: A GitHub step of the board is a tool holding a secret
+   :id: DEC_BOARD_GITHUB_STEP_HOLDS_A_SECRET
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_161
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall build each GitHub step of its board as a tool naming a secret and each tool step as a tool naming none.
+
+   The board's legend draws a GitHub step "as the app, in a wired step no
+   model can call": the app's key is a granted secret, and no model is
+   offered any tool of a container holding one (``USE_MANIFEST_TOOLS``); a
+   tool step "runs a command in the sandbox". The structure printed names
+   each tool's secrets, so check 2 tells the two apart.
+
+   The alternatives lose:
+
+   - **One kind for both.** A GitHub step built without the key would pass
+     check 2 and fail its first run.
+   - **A name the node type keeps for GitHub steps.** A name holds nothing
+     the engine enforces.
+
+.. dec:: Every element of the built workflow is labelled with the needs it builds
+   :id: DEC_BOARD_ELEMENTS_LABELLED_BY_THEIR_NEEDS
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_161
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall label each instance, binding, order, section and ending it is built of with the ids of the needs of its board that the element builds, separated by spaces.
+
+   A label is any text (``DEC_LABEL_ON_INSTANCES_AND_BINDINGS``), so it
+   names needs by their ids. A step and a section of the board are one
+   element each. An arrow into a loop is a binding of the loop's instance
+   and the parameter it fills inside, several elements for one arrow. And
+   three pairs of marks name one ending, once as a fork's exit where
+   nobody is asked and once as its ask's route: "neither: ends 7" and
+   "stop: ends 7", "NONE: ends 8" and "agree: ends 8", "none in 3 tries:
+   ends 5" and "stop: ends 5". A run that asks nobody takes the ask's
+   default (``USE_DEFAULT``), so both reach one ending, labelled with both.
+   A note beside a loop, "**Net:** ...", is built by nothing.
+
+   The alternatives lose:
+
+   - **One need to a label.** The paired marks could not both be built.
+   - **A table of the correspondence kept beside the workflow.** One more
+     file to keep true, where a label travels with its element into the
+     structure printed.
