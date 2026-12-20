@@ -553,3 +553,27 @@ together.
 
    Catches: the writer removing what it does not read, which would lose a
    workflow's sections the first time an editor changes it.
+
+.. test_case:: An instance's default is read as the branch it names
+   :id: TEST_READER_DEFAULT_READ
+   :verifies: CREQ_READER_READS_DEFAULT
+   :test_kind: error_path
+   :coverage: full
+
+   An instance declaring ``default = "stop"`` is read with that default,
+   one declaring none with none, and a default that is an array is refused
+   at its key.
+
+   Catches: a default not read, or one of the wrong kind read.
+
+.. test_case:: An instance's default is written, changed and removed with its key alone
+   :id: TEST_WRITER_DEFAULT_WRITTEN
+   :verifies: CREQ_WRITER_WRITES_DEFAULT
+   :test_kind: positive
+   :coverage: full
+
+   A default with a comment beside it is written back unchanged byte for
+   byte; changed, it keeps its comment; removed, it takes its key alone; a
+   new instance carries its own; the document reads back as the definition.
+
+   Catches: a default dropped or left behind as its instance is written.

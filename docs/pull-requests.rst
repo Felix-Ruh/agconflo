@@ -1996,3 +1996,11 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    found. **Cannot be verified here:** a caller other than the command line
    reading the defaults handed back. **Most likely to grow:** a default for
    a person's step that is not a router, if a workflow needs one.
+
+   **Changed from the plan.** The three steps were built and committed as
+   one, the commit hook comparing the committed test runs with the runs of
+   every test present. The runner hands back two fields where one was
+   planned: the default the awaited step declares, which a run answering
+   from standard input offers, and the defaults taken on the way. A test of
+   a default taken after an answer was added, its entry point otherwise
+   unproven.

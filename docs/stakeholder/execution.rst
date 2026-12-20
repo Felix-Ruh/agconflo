@@ -717,3 +717,14 @@ run one. Several of these constrain each other, or a goal in
    without the other: a person supplies a context to a run that ends its
    process to wait and is answered from its record later, and a run asking
    the program that called it has no person taking part.
+
+.. stkh_req:: A run nobody answers goes on where its workflow says
+   :id: STKH_DEFAULT_WHERE_NOBODY_ANSWERS
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow say which way a run goes at a step that would ask its caller, for a run whose caller does not answer.
+
+   Asking the caller is the exception, the maintainer ruled on 2026-12-18:
+   it "should really just be the exception, and also be turned off and then
+   just fail like it did before". A run nobody watches should go on as it
+   would without the ask, not hold itself for an answer that will not come
+   (``EVD_PERSON_ROUTER_HOLDS_A_RUN_NOBODY_ANSWERS``).

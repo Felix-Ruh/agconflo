@@ -247,3 +247,14 @@ feature allocates to them.
    The decisions this is built against are named here rather than linked:
    ``DEC_PERSON_ANSWERED_FROM_STANDARD_INPUT``, ``DEC_ANSWER_ENDS_AT_A_DOT``
    and ``DEC_UNANSWERED_STEP_HOLDS_THE_RUN``.
+
+.. feat_req:: A person's router's default is taken where nobody answers
+   :id: FEAT_DEFAULT_TAKEN_WHERE_NOBODY_ANSWERS
+   :derived_from: STKH_DEFAULT_WHERE_NOBODY_ANSWERS
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a run not answering from standard input reaches a person's router whose instance declares a default branch, Agconflo shall take that branch as the person's answer and go on.
+
+   ``DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS``: taken by a run started,
+   resumed or answered without ``--answers-from-stdin``, recorded as any
+   route answered, and said; a run answering from standard input asks.

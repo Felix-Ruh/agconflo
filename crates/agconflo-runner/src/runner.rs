@@ -67,6 +67,12 @@ pub struct Stopped {
     /// each invoking step above it, outermost first; empty for a step of the
     /// run's own.
     pub path: Vec<String>,
+    /// For a person's router awaited whose instance declares a default, that branch and the
+    /// instances it goes on to; `None` otherwise.
+    pub default: Option<(String, Vec<String>)>,
+    /// Each step the run answered with its default on the way here, by its path, with the
+    /// branch taken, first first; empty for a run answering from standard input.
+    pub defaults_taken: Vec<(String, String)>,
 }
 
 /// Why a run was not started, resumed or answered. Nothing ran for any of them.
@@ -319,6 +325,8 @@ pub enum Finding {
     Wiring(WiringDefect),
     /// The workflow document's sections are faulty.
     Sections(SectionDefect),
+    /// An instance's default can never be taken.
+    Default(DefaultFault),
     /// A script cannot run.
     Script(BehaviourFault),
     /// The manifest names a tool, and no grants were given.
@@ -345,6 +353,7 @@ impl fmt::Display for Finding {
             Self::Models(fault) => fault.fmt(f),
             Self::Wiring(defect) => defect.fmt(f),
             Self::Sections(defect) => defect.fmt(f),
+            Self::Default(fault) => fault.fmt(f),
             Self::Script(fault) => fault.fmt(f),
             Self::NoGrants => f.write_str(NO_GRANTS),
             Self::Grants(fault) => fault.fmt(f),
@@ -414,8 +423,8 @@ async fn start_in<C: Container>(
     arguments: &[Argument],
     make: impl FnOnce(&Grants, &Path) -> C,
 ) -> Result<Stopped, Refusal> {
-    let (stopped, _) = start_live_in(sources, record, arguments, make).await?;
-    Ok(stopped)
+    let (stopped, mut live) = start_live_in(sources, record, arguments, make).await?;
+    defaulted(stopped, &mut live).await
 }
 
 /// [`start_live`], performing tool steps in the container `make` makes.
@@ -492,8 +501,8 @@ async fn resume_in<C: Container>(
     record: &Path,
     make: impl FnOnce(&Grants, &Path) -> C,
 ) -> Result<Stopped, Refusal> {
-    let (stopped, _) = resume_live_in(sources, record, make).await?;
-    Ok(stopped)
+    let (stopped, mut live) = resume_live_in(sources, record, make).await?;
+    defaulted(stopped, &mut live).await
 }
 
 /// [`resume_live`], performing tool steps in the container `make` makes.
@@ -588,8 +597,8 @@ async fn answer_in<C: Container>(
     route: Option<&[String]>,
     make: impl FnOnce(&Grants, &Path) -> C,
 ) -> Result<Stopped, Refusal> {
-    let (stopped, _) = answer_live_in(sources, record, instance, text, route, make).await?;
-    Ok(stopped)
+    let (stopped, mut live) = answer_live_in(sources, record, instance, text, route, make).await?;
+    defaulted(stopped, &mut live).await
 }
 
 /// [`answer_live`], performing tool steps in the container `make` makes.
@@ -769,6 +778,12 @@ fn check_in<C: Container>(
                 section_defects(project.sections())
                     .into_iter()
                     .map(Finding::Sections)
+                    .map(within),
+            );
+            findings.extend(
+                faulty_defaults(project)
+                    .into_iter()
+                    .map(Finding::Default)
                     .map(within),
             );
             findings.extend(
@@ -1698,13 +1713,130 @@ fn stopped(kept: &Kept, reached: Result<Reached<'_>, Refusal>) -> Result<Stopped
         Outcome::Awaiting(activation) => routes_from(reached.awaiting_in, activation),
         Outcome::Ended(_) => None,
     };
+    let default = match (&outcome, &routes, &reached.engine) {
+        (Outcome::Awaiting(activation), Some(_), None) => {
+            default_of(reached.awaiting_in, activation)
+        }
+        _ => None,
+    };
     Ok(Stopped {
         outcome,
         unkept,
         engine: reached.engine,
         routes,
         path: reached.path,
+        default,
+        defaults_taken: Vec::new(),
     })
+}
+
+/// Why an instance's default can never be taken.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DefaultFault {
+    /// The default names no branch of its instance.
+    NoSuchBranch {
+        /// The instance.
+        instance: String,
+        /// The branch it names.
+        default: String,
+    },
+    /// The instance is no router a person answers.
+    NoPersonRoutes {
+        /// The instance.
+        instance: String,
+    },
+}
+
+impl fmt::Display for DefaultFault {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NoSuchBranch { instance, default } => write!(
+                f,
+                "the instance '{instance}' takes '{default}' where nobody answers, which is none of its branches"
+            ),
+            Self::NoPersonRoutes { instance } => write!(
+                f,
+                "the instance '{instance}' declares a default, which only a router a person performs takes"
+            ),
+        }
+    }
+}
+
+/// Every default of `project`'s workflow that could never be taken: one naming no branch of its
+/// instance, and one on an instance that is not a router a person performs.
+// @A default that could never be taken refused by check,IMPL_RUNNER_CHECKS_DEFAULTS,impl,[CREQ_RUNNER_CHECKS_DEFAULTS],[DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS]
+fn faulty_defaults(project: &Project) -> Vec<DefaultFault> {
+    let definition = project.definition();
+    let mut faults = Vec::new();
+    for instance in &definition.instances {
+        let Some(default) = &instance.default else {
+            continue;
+        };
+        let routes = definition
+            .node_types
+            .iter()
+            .any(|declared| declared.name == instance.node_type && declared.routes());
+        let person = project.persons().contains(&instance.node_type);
+        if !(routes && person) {
+            faults.push(DefaultFault::NoPersonRoutes {
+                instance: instance.name.clone(),
+            });
+        } else if !instance
+            .branches
+            .iter()
+            .any(|branch| &branch.name == default)
+        {
+            faults.push(DefaultFault::NoSuchBranch {
+                instance: instance.name.clone(),
+                default: default.clone(),
+            });
+        }
+    }
+    faults
+}
+
+/// The branch the instance of a router's awaited `activation` declares as its default, with the
+/// instances it goes on to; `None` where it declares none, or names no branch it has.
+// @A router's declared default found with the instances it goes on to,IMPL_RUNNER_DEFAULT_OF,impl,[CREQ_RUNNER_TAKES_THE_DEFAULT],[DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS]
+fn default_of(
+    definition: &WorkflowDefinition,
+    activation: &Activation,
+) -> Option<(String, Vec<String>)> {
+    let instance = definition
+        .instances
+        .iter()
+        .find(|instance| instance.name == activation.instance())?;
+    let default = instance.default.as_ref()?;
+    let branch = instance
+        .branches
+        .iter()
+        .find(|branch| &branch.name == default)?;
+    Some((default.clone(), branch.instances.clone()))
+}
+
+/// `stopped`, or where it awaits a person's router declaring a default, where the run stops once
+/// that step, and each such step after it, is answered with its default through `live`.
+// @Each awaited default taken in a run not answering from standard input,IMPL_RUNNER_DEFAULTS_TAKEN,impl,[CREQ_RUNNER_TAKES_THE_DEFAULT, CREQ_RUNNER_TELLS_THE_DEFAULTS_TAKEN],[DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS]
+async fn defaulted<C: Container>(
+    mut stopped: Stopped,
+    live: &mut Live<C>,
+) -> Result<Stopped, Refusal> {
+    let mut taken = Vec::new();
+    while let (Outcome::Awaiting(activation), Some((branch, route))) =
+        (&stopped.outcome, stopped.default.clone())
+    {
+        let path: Vec<String> = stopped
+            .path
+            .iter()
+            .cloned()
+            .chain(std::iter::once(activation.instance().to_owned()))
+            .collect();
+        let path = path.join("/");
+        stopped = live.answer(&path, None, Some(&route)).await?;
+        taken.push((path, branch));
+    }
+    stopped.defaults_taken = taken;
+    Ok(stopped)
 }
 
 /// For a router's own activation, every instance an edge out of it enters, in
@@ -1850,6 +1982,8 @@ fn completed(stopped: Result<Stopped, Refusal>) -> String {
             engine: None,
             routes: _,
             path: _,
+            default: _,
+            defaults_taken: _,
         }) => result.render().into_owned(),
         other => panic!("expected the run to complete with its record kept, got {other:?}"),
     }
@@ -2354,6 +2488,8 @@ fn answers_the_awaited_step() {
             engine: None,
             routes: _,
             path: _,
+            default: _,
+            defaults_taken: _,
         }) => assert_eq!(activation.instance(), "second"),
         other => panic!("expected the run to await a person, got {other:?}"),
     }
@@ -3054,6 +3190,8 @@ fn endings_handed_back() {
             engine: None,
             routes: _,
             path: _,
+            default: _,
+            defaults_taken: _,
         })
     ));
     match run("broken", 5, "fails.toml") {
@@ -3067,6 +3205,8 @@ fn endings_handed_back() {
             engine: None,
             routes: _,
             path: _,
+            default: _,
+            defaults_taken: _,
         }) => {
             assert_eq!(instance, "second");
             assert!(message.contains("broke here"), "{message}");
@@ -3081,6 +3221,8 @@ fn endings_handed_back() {
             engine: None,
             routes: _,
             path: _,
+            default: _,
+            defaults_taken: _,
         })
     ));
 
@@ -3102,6 +3244,8 @@ fn endings_handed_back() {
             engine: None,
             routes: _,
             path: _,
+            default: _,
+            defaults_taken: _,
         }) => assert_eq!(waiting, ["third"]),
         other => panic!("expected the run stuck, got {other:?}"),
     }
@@ -3122,6 +3266,8 @@ fn endings_handed_back() {
             engine: None,
             routes: _,
             path: _,
+            default: _,
+            defaults_taken: _,
         }) => {
             assert_eq!(result.render(), "x+a+c+c");
             assert_eq!(unkept.holds, 0);
@@ -3221,6 +3367,8 @@ fn awaiting(stopped: Result<Stopped, Refusal>) -> Activation {
             engine: None,
             routes: _,
             path: _,
+            default: _,
+            defaults_taken: _,
         }) => activation,
         other => panic!("expected the run to await a step, got {other:?}"),
     }
@@ -3355,7 +3503,7 @@ proptest! {
         let stopped = runtime().block_on(start_in(sources, &scratch.path("run.toml"), &brief("x"), |_, _| stand_in.clone()));
 
         match stopped {
-            Ok(Stopped { outcome: Outcome::Ended(RunEnding::Completed(result)), unkept: None, engine: None , routes: _, path: _ }) => {
+            Ok(Stopped { outcome: Outcome::Ended(RunEnding::Completed(result)), unkept: None, engine: None , routes: _, path: _, default: _, defaults_taken: _ }) => {
                 prop_assert_eq!(result.render(), text);
                 prop_assert_eq!(result.declared_type().as_str(), "note");
             }
@@ -3460,6 +3608,8 @@ fn tool_steps_count_against_budget() {
                 engine: None,
                 routes: _,
                 path: _,
+                default: _,
+                defaults_taken: _,
             })
         ),
         "{stopped:?}"
@@ -4084,6 +4234,8 @@ fn engine_failure_leaves_the_step() {
             engine: Some(EngineFailure { message }),
             routes: _,
             path: _,
+            default: _,
+            defaults_taken: _,
         }) => {
             assert_eq!(activation.instance(), "executed");
             assert_eq!(message, "the engine went away");
@@ -5152,6 +5304,8 @@ fn unreachable_engine_not_refused() {
             engine: Some(engine),
             routes: _,
             path: _,
+            default: _,
+            defaults_taken: _,
         }) => {
             assert_eq!(engine, failure);
             activation.instance().to_owned()
@@ -5504,6 +5658,196 @@ fn person_routes() {
     assert_eq!(completed(answered), "x+a+c");
 }
 
+/// `person_routes`' project, its router `second` declaring `default`, its routes to `third`,
+/// the output, and to `fourth`.
+#[cfg(test)]
+fn defaulting(scratch: &Scratch, default: &str) -> PathBuf {
+    let manifest = project(scratch, "add", 10);
+    scratch.write(
+        "types.toml",
+        format!("{TYPES}\n[types.choose]\nrequired = {{ before = \"note\" }}\nroutes = true\n"),
+    );
+    scratch.write(
+        "flow.toml",
+        format!("name = \"routed\"\noutput = \"third\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.second]\nnode_type = \"choose\"\nbindings = {{ before = \"first\" }}\nbranches = {{ third = [\"third\"], fourth = [\"fourth\"] }}\n{default}\n\n[instances.third]\nnode_type = \"add\"\nbindings = {{ before = {{ from = \"second\", input = \"before\" }} }}\n\n[instances.fourth]\nnode_type = \"add\"\nbindings = {{ before = {{ from = \"second\", input = \"before\" }} }}\n"),
+    );
+    let text = std::fs::read_to_string(&manifest).expect("the manifest");
+    std::fs::write(
+        &manifest,
+        text.replace("persons = [\"review\"]", "persons = [\"choose\"]"),
+    )
+    .expect("the manifest");
+    manifest
+}
+
+#[cfg(test)]
+#[test]
+fn person_router_takes_its_default_where_nobody_answers() {
+    let scratch = Scratch::new("person_router_takes_its_default_where_nobody_answers");
+    let manifest = defaulting(&scratch, "default = \"third\"");
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: None,
+    };
+    let record = scratch.path("run.toml");
+
+    // Started without asking, the run goes past the router on its default, saying so.
+    let stopped = runtime()
+        .block_on(start(sources, &record, &brief("x")))
+        .expect("it starts");
+    assert_eq!(
+        stopped.defaults_taken,
+        [("second".to_owned(), "third".to_owned())]
+    );
+    assert_eq!(completed(Ok(stopped)), "x+a+c");
+
+    // The record holds the route as any answered: a resume replays it and asks nothing.
+    let resumed = runtime().block_on(resume(sources, &record));
+    assert_eq!(completed(resumed), "x+a+c");
+
+    // A run held at the router, as one asking leaves it, resumed without asking takes the default.
+    let later = scratch.path("later.toml");
+    let (stopped, live) = runtime()
+        .block_on(start_live(sources, &later, &brief("x")))
+        .expect("it starts");
+    assert!(
+        matches!(&stopped.outcome, Outcome::Awaiting(_)),
+        "{stopped:?}"
+    );
+    drop(live);
+    let resumed = runtime()
+        .block_on(resume(sources, &later))
+        .expect("it resumes");
+    assert_eq!(
+        resumed.defaults_taken,
+        [("second".to_owned(), "third".to_owned())]
+    );
+    assert_eq!(completed(Ok(resumed)), "x+a+c");
+
+    // Held in this process, as a run answering from standard input is, it asks: the default is
+    // offered, not taken, and the route given is the one followed.
+    let held = scratch.path("held.toml");
+    let (stopped, mut live) = runtime()
+        .block_on(start_live(sources, &held, &brief("x")))
+        .expect("it starts");
+    assert!(
+        matches!(&stopped.outcome, Outcome::Awaiting(step) if step.instance() == "second"),
+        "{stopped:?}"
+    );
+    assert_eq!(
+        stopped.default,
+        Some(("third".to_owned(), vec!["third".to_owned()]))
+    );
+    assert!(stopped.defaults_taken.is_empty());
+    let answered = runtime().block_on(live.answer("second", None, Some(&["fourth".to_owned()])));
+    let Ok(Stopped {
+        outcome: Outcome::Ended(RunEnding::Quiescent { .. }),
+        ..
+    }) = answered
+    else {
+        panic!("the run went on to fourth, which is not its output: {answered:?}")
+    };
+}
+
+#[cfg(test)]
+#[test]
+fn default_taken_after_an_answer() {
+    let scratch = Scratch::new("default_taken_after_an_answer");
+    let manifest = defaulting(&scratch, "default = \"third\"");
+    // A person's step `rev` before the router, which a person answers with text.
+    let flow = scratch.path("flow.toml");
+    let text = std::fs::read_to_string(&flow).expect("the flow");
+    let text = text
+        .replace(
+            "[instances.second]\nnode_type = \"choose\"\nbindings = { before = \"first\" }",
+            "[instances.rev]\nnode_type = \"review\"\nbindings = { before = \"first\" }\n\n[instances.second]\nnode_type = \"choose\"\nbindings = { before = \"rev\" }",
+        );
+    std::fs::write(&flow, text).expect("the flow");
+    let text = std::fs::read_to_string(&manifest).expect("the manifest");
+    std::fs::write(
+        &manifest,
+        text.replace(
+            "persons = [\"choose\"]",
+            "persons = [\"review\", \"choose\"]",
+        ),
+    )
+    .expect("the manifest");
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: None,
+    };
+    let record = scratch.path("run.toml");
+
+    // Held at the step with no default, as before.
+    let stopped = runtime()
+        .block_on(start(sources, &record, &brief("x")))
+        .expect("it starts");
+    assert!(
+        matches!(&stopped.outcome, Outcome::Awaiting(step) if step.instance() == "rev"),
+        "{stopped:?}"
+    );
+    assert!(stopped.defaults_taken.is_empty());
+
+    // Answered without asking, the run takes the router's default after the answer.
+    let answered = runtime()
+        .block_on(answer(sources, &record, "rev", Some("ok"), None))
+        .expect("it is answered");
+    assert_eq!(
+        answered.defaults_taken,
+        [("second".to_owned(), "third".to_owned())]
+    );
+    assert_eq!(completed(Ok(answered)), "ok+c");
+}
+
+#[cfg(test)]
+#[test]
+fn defaults_that_cannot_be_taken_refused_by_check() {
+    let scratch = Scratch::new("defaults_that_cannot_be_taken_refused_by_check");
+    let manifest = defaulting(&scratch, "default = \"gone\"");
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: None,
+    };
+    let said: Vec<String> = check(sources).iter().map(ToString::to_string).collect();
+    assert_eq!(
+        said,
+        ["the instance 'second' takes 'gone' where nobody answers, which is none of its branches"]
+    );
+
+    // On a router no person performs, a default could never be taken either.
+    let text = std::fs::read_to_string(&manifest).expect("the manifest");
+    std::fs::write(
+        &manifest,
+        text.replace("persons = [\"choose\"]", "persons = [\"review\"]"),
+    )
+    .expect("the manifest");
+    scratch.write(
+        "choose.lua",
+        "local given, host = ...\nhost.route({ \"third\" })\n",
+    );
+    let text = std::fs::read_to_string(&manifest).expect("the manifest");
+    std::fs::write(
+        &manifest,
+        text.replace("[scripts]\n", "[scripts]\nchoose = \"choose.lua\"\n"),
+    )
+    .expect("the manifest");
+    let manifest_flow = scratch.path("flow.toml");
+    let flow = std::fs::read_to_string(&manifest_flow).expect("the flow");
+    std::fs::write(
+        &manifest_flow,
+        flow.replace("default = \"gone\"", "default = \"third\""),
+    )
+    .expect("the flow");
+    let said: Vec<String> = check(sources).iter().map(ToString::to_string).collect();
+    assert_eq!(
+        said,
+        ["the instance 'second' declares a default, which only a router a person performs takes"]
+    );
+}
+
 #[cfg(test)]
 #[test]
 fn person_routes_into_an_alternative() {
@@ -5670,6 +6014,8 @@ fn awaiting_inside(stopped: Result<Stopped, Refusal>) -> (Vec<String>, Activatio
             engine: None,
             routes: _,
             path,
+            default: _,
+            defaults_taken: _,
         }) => (path, activation),
         other => panic!("expected the run to await a step, got {other:?}"),
     }

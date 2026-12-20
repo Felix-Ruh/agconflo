@@ -440,3 +440,61 @@ and how an activation is performed.
 
    - **The signal swallowed**, and the run going on through its step and
      the steps after it.
+
+.. comp_req:: A run not answering from standard input takes each default it reaches
+   :id: CREQ_RUNNER_TAKES_THE_DEFAULT
+   :derived_from: FEAT_DEFAULT_TAKEN_WHERE_NOBODY_ANSWERS
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When a run not held in the process reaches a person's router whose instance declares a default branch, Runner shall answer it with that branch's instances and drive the run on.
+
+   A run not held is one started, resumed or answered through ``start``,
+   ``resume`` or ``answer``, as the command line does without
+   ``--answers-from-stdin``. Through the held run's own answer (``CREQ_RUNNER_ANSWERS_IN_PLACE``), by
+   the step's path inside an invoked workflow, so the record holds the
+   route and a resume replays it. A run handed back held, as one answering
+   from standard input is, is handed back at the step with its default
+   offered and not taken.
+
+   Failure modes:
+
+   - **A default taken in a run that asks**, the ask taken from its caller.
+   - **A resume of a held run not taking it**, holding the run again.
+   - **A default answered as text**, where a router takes a route.
+
+.. comp_req:: The defaults taken are handed back with the run
+   :id: CREQ_RUNNER_TELLS_THE_DEFAULTS_TAKEN
+   :derived_from: FEAT_DEFAULT_TAKEN_WHERE_NOBODY_ANSWERS
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When a run took defaults on the way to where it stopped, Runner shall hand back each step it answered so, by its path, with the branch taken, in order.
+
+   Failure modes:
+
+   - **A default taken unseen**, a run going where nobody chose without a
+     word.
+
+.. comp_req:: check refuses a default that could never be taken
+   :id: CREQ_RUNNER_CHECKS_DEFAULTS
+   :derived_from: FEAT_DEFAULT_TAKEN_WHERE_NOBODY_ANSWERS
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If an instance declares a default naming none of its branches or is no router a person performs, then Runner shall report it from check, naming the instance.
+
+   Failure modes:
+
+   - **A default naming no branch passed**, and the run holding itself
+     where its author meant it to go on.
+   - **A default on a script's router passed**, which nothing would ever
+     take.
+
+.. comp_req:: The command line tells each default taken
+   :id: CREQ_COMMAND_TELLS_THE_DEFAULTS
+   :derived_from: FEAT_DEFAULT_TAKEN_WHERE_NOBODY_ANSWERS
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: event
+   :statement: When the runner hands back defaults a run took, Command line shall tell each step and the branch taken on standard error.
+
+   Failure modes:
+
+   - **Told on standard output**, among the result a script reads.

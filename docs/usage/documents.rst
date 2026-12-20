@@ -86,6 +86,25 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       node_type = "decide"
       section = "each_decision"
 
+.. usage:: A person's router names the branch a run nobody answers takes
+   :id: USE_DEFAULT
+   :written_in: workflow
+   :specified_by: CREQ_READER_READS_DEFAULT, CREQ_RUNNER_TAKES_THE_DEFAULT, CREQ_RUNNER_CHECKS_DEFAULTS
+
+   ``default`` on the instance of a router a person performs names one of
+   its branches. A run started, resumed or answered without
+   ``--answers-from-stdin`` takes it there, says so on standard error, and
+   goes on; a run with the flag asks as any person's step
+   (``USE_COMMAND_ANSWERS_FROM_STDIN``).
+
+   .. code-block:: toml
+
+      [instances.ask_gate_fails]
+      node_type = "ask"
+      bindings = { failed = "baseline" }
+      branches = { again = ["baseline"], stop = ["ends_4"] }
+      default = "stop"
+
 .. usage:: A router's node type declares that it routes and no output
    :id: USE_ROUTER_TYPE
    :written_in: types

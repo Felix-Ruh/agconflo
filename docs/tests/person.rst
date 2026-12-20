@@ -520,3 +520,58 @@ behaviour supplied by naming a person rather than by a script.
    asks clear what they made the same way when they fail.
 
    Catches: the signal swallowed.
+
+.. test_case:: A person's router takes its default where nobody answers, and asks where held
+   :id: TEST_RUNNER_PERSON_ROUTER_TAKES_ITS_DEFAULT_WHERE_NOBODY_ANSWERS
+   :verifies: CREQ_RUNNER_TAKES_THE_DEFAULT, CREQ_RUNNER_TELLS_THE_DEFAULTS_TAKEN
+   :test_kind: error_path
+   :coverage: full
+
+   A router a person performs, its default the branch to the output.
+   Started without being held, the run completes past it and hands back
+   the step and branch taken; a resume of its record completes alike. A run
+   held at the router, as one asking leaves it, resumed without being held
+   takes the default. Held in this process, the run is handed back at the
+   router with the default offered and none taken, and answered with the
+   other branch it goes there.
+
+   Catches: a default not taken by start or resume, taken in a run that
+   asks, or taken unsaid.
+
+.. test_case:: A default is taken after an answer given without asking
+   :id: TEST_RUNNER_DEFAULT_TAKEN_AFTER_AN_ANSWER
+   :verifies: CREQ_RUNNER_TAKES_THE_DEFAULT
+   :test_kind: positive
+   :coverage: partial
+
+   A person's text step before the router: the run held at it, answered
+   without being held, goes on to take the router's default and completes.
+
+   Catches: a default not taken by the answer's entry point.
+
+.. test_case:: check refuses a default naming no branch and one no person takes
+   :id: TEST_RUNNER_DEFAULTS_THAT_CANNOT_BE_TAKEN_REFUSED_BY_CHECK
+   :verifies: CREQ_RUNNER_CHECKS_DEFAULTS
+   :test_kind: error_path
+   :coverage: full
+
+   A person's router whose default names a branch it does not have, then
+   the same router performed by a script with a default naming one it has:
+   ``check`` names each, and nothing else.
+
+   Catches: a default that could never be taken passed.
+
+.. test_case:: A default taken inside an invoked workflow is told, and a run asking asks
+   :id: TEST_COMMAND_DEFAULT_TAKEN_WHERE_NOBODY_ANSWERS_AND_TOLD
+   :verifies: CREQ_COMMAND_TELLS_THE_DEFAULTS, CREQ_RUNNER_TAKES_THE_DEFAULT
+   :test_kind: positive
+   :coverage: partial
+
+   A person's router with a default inside a workflow the run invokes:
+   ``agconflo run`` without the flag exits 0 and tells on standard error
+   that ``second/choose`` was answered with its default; with
+   ``--answers-from-stdin`` it asks at ``second/choose``, follows the route
+   given and tells no default.
+
+   Catches: a default nested in an invoked workflow not taken or not told,
+   or taken in a run that asks.
