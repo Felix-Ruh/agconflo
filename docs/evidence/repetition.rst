@@ -14,8 +14,10 @@ The fourth was taken live once that decision was built. The two after it were
 taken the same day at ``6d84dcf``, before deciding where a loop's first context
 comes from: one ran the ``agconflo`` command over the fourth's workflow, the
 other read every first context the repository and the first development
-workflow give. The last was taken live once that was decided and built, at
-``84676b1``.
+workflow give. The seventh was taken live once that was decided and built, at
+``84676b1``. The three after it were taken on 2026-12-17, before and after a
+step's failure was made the result of its pass. The last, taken on 2026-12-20,
+is of an instance naming another it comes after.
 
 .. evd:: A join after a branch some passes skip is given contexts of two passes
    :id: EVD_PASSES_MISPAIRED_ACROSS_A_BRANCH
@@ -263,3 +265,18 @@ workflow give. The last was taken live once that was decided and built, at
    workflow was refused before the record was read. With the workflow as it
    was before, the record relabelled version 12, ``agconflo resume`` said
    "the run takes no such failure of an item there", exit 4.
+
+.. evd:: An after key on an instance was passed over and the instance ran first
+   :id: EVD_AFTER_PASSED_OVER
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :observation: On the integration branch at dca0d98, agconflo check found nothing in a workflow whose instance b declared after = ["a"], and agconflo run made b before a; bound as a parameter b's type lacks, check refused it, exit 4.
+
+   A probe workflow without a model: ``b`` and ``a``, each a script reading
+   nothing, ``b`` written first and declaring ``after = ["a"]``, and ``c``
+   joining their outputs. ``agconflo check`` said "nothing found that would
+   refuse a run", exit 0, and the record of ``agconflo run`` held the
+   events of ``b``, ``a`` and ``c`` in that order. Written as
+   ``bindings = { after = "a" }`` instead, ``check`` said "'after' is bound
+   on the node 'b', and its type declares no such parameter", exit 4, as
+   Felix-Ruh/agconflo-issues#63 measured on 2026-12-19.
