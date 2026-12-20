@@ -2437,3 +2437,19 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    first phase with a fork meets first. **Cannot be verified here:** that
    stage 4's build fits them, nor which grants ``check`` is given there.
    **Most likely to grow:** the kinds table, as the engine gains forms.
+
+   **Changed from the plan.** With the workflow's manifest present,
+   ``scripts/built-check.sh`` stops with exit 2 saying it is not wired
+   yet, rather than printing the structure: the models and grants
+   ``check`` is given are stage 4's to settle, and nothing exists to test
+   them on. An arrow is held to enter its end only where the phases of
+   both its ends are built: building the tests' sample showed an arrow
+   passed out of a loop by its workflow's ending existing before the phase
+   it enters, which would otherwise be refused. A need not built waits on
+   the first phase of its ends not built. Tests beyond the plan: an
+   instance labelled with an arrow, a workflow printed ``again``, a part
+   built twice, a step named by an ending alone, and an invoked workflow
+   followed to what makes its output, which the board's snowball loops
+   need. Measured through the binary on the real graph: the seven phases
+   wait, 268 needs, the 272 less the four notes, in 4 ms; the script adds
+   0.14 s to a commit.
