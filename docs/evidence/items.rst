@@ -137,3 +137,24 @@ Measurements behind ``STKH_EACH_ITEM`` and the decisions of
    the step reading them. With each item's workflow invoked from a workflow
    of one step, 11, the failed item counting 2 though both of its runs'
    records say 0.
+
+.. evd:: A list step, a step over its list and an arrow back ran without end, and the step after them never ran
+   :id: EVD_ROUNDS_NEVER_END
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :observation: On the integration branch at bfad351, two model-free probes of a list step fed back from inside a loop over its list, or from a step after it, ran until stopped by hand, 5,638 and 1,154 activations, and their designated step never ran.
+
+   The shapes of the one workflow's six loops whose results name new items
+   (Felix-Ruh/agconflo-issues#61), with no router: ``candidates`` lists
+   items, ``look`` takes its list part by part, and ``candidates`` reads
+   back, its first context declared, what ``look`` gave back, or what a
+   step ``answer`` after it made of that; ``decide``, the output, reads
+   ``look`` or ``answer``. Items ``a b``; a and b name c, c names d, d
+   nothing. ``agconflo check`` found nothing to refuse. A run of scripts
+   alone has no budget (``USE_MANIFEST``), and each ran at full load for
+   ten minutes and for seventeen seconds, its record growing to 7,892 and
+   1,483 events, until its process was ended; ``decide``, written after
+   the others, was never offered, a step of the cycle always ready before
+   it. Given nothing new, the probe's ``candidates`` listed the first items
+   again; listing nothing, it would have been given an empty gathering and
+   listed nothing again for ever, no step able to end the cycle.
