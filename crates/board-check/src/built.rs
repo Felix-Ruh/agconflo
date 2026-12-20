@@ -10,12 +10,15 @@ struct Need {
     kind: String,
     sort: String,
     note: bool,
+    content: String,
     within: Option<String>,
     leaves: Option<String>,
     enters: Option<String>,
+    asked_at: Option<String>,
+    during: Option<String>,
 }
 
-/// The needs by id, each row's first `within`, `leaves` and `enters`.
+/// The needs by id, each row's first `within`, `leaves`, `enters`, `asked_at` and `during`.
 fn needs_of(query: &Value) -> Result<BTreeMap<String, Need>, String> {
     let rows = query.as_array().ok_or("the needs are no JSON array")?;
     let mut needs = BTreeMap::new();
@@ -41,9 +44,12 @@ fn needs_of(query: &Value) -> Result<BTreeMap<String, Need>, String> {
                 kind,
                 sort,
                 note,
+                content: text("content").unwrap_or_default(),
                 within: first("within"),
                 leaves: first("leaves"),
                 enters: first("enters"),
+                asked_at: first("asked_at"),
+                during: first("during"),
             },
         );
     }
@@ -68,6 +74,8 @@ struct Instance {
     endings: bool,
     default: bool,
     secrets: bool,
+    globals: Vec<String>,
+    script: Option<String>,
     section: Option<String>,
     branches: Vec<String>,
     invokes: Option<usize>,
@@ -229,6 +237,12 @@ impl Built {
             endings: !listed(printed, "endings").is_empty(),
             default: text(printed, "default").is_some(),
             secrets: !listed(&printed["tool"], "secrets").is_empty(),
+            globals: listed(printed, "globals")
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect(),
+            script: text(printed, "script"),
             section: text(printed, "section"),
             branches,
             invokes: None,
@@ -400,6 +414,7 @@ struct Checking<'a> {
     needs: &'a BTreeMap<String, Need>,
     built: &'a Built,
     named: BTreeMap<&'a str, Vec<Element>>,
+    script: &'a dyn Fn(&str) -> Option<String>,
     said: Vec<String>,
 }
 
@@ -459,6 +474,9 @@ impl Checking<'_> {
                 match self.needs.get(id) {
                     None => self.said.push(format!(
                         "{described}: labelled {id}, which names no need of the board"
+                    )),
+                    Some(need) if need.kind == "question" => self.said.push(format!(
+                        "{described}: labelled {id}, a question, which no element builds"
                     )),
                     Some(need) if need.note => self.said.push(format!(
                         "{described}: labelled {id}, a note, which nothing builds"
@@ -541,6 +559,95 @@ impl Checking<'_> {
                 );
                 self.said.push(format!(
                     "{id}: a step, built twice, by {first} and {second}"
+                ));
+            }
+        }
+    }
+
+    // @A model step asking its question and given its activity's rules,TRACE_BUILT_ASKS,trace,[],[DEC_BUILT_CONTENT_CHECKED_WITH_THE_STRUCTURE, DEC_BOARD_QUESTION_ASKED_WORD_FOR_WORD, DEC_BOARD_RULES_GIVEN_AS_GLOBALS]
+    /// A model step's script asking a model and its one question word for word, and its node type
+    /// reading the global of the question's activity; a code step's script asking no model.
+    fn asks(&mut self, id: &str, need: &Need, elements: &[Element]) {
+        let model = matches!(need.sort.as_str(), "model" | "model_fork");
+        let code = matches!(need.sort.as_str(), "code" | "code_fork");
+        let instances: Vec<usize> = elements
+            .iter()
+            .filter_map(|element| match element {
+                Element::Instance(index) => Some(*index),
+                _ => None,
+            })
+            .collect();
+        let ([index], true) = (instances.as_slice(), model || code) else {
+            return;
+        };
+        let (built, needs, sort) = (self.built, self.needs, &need.sort);
+        let instance = &built.instances[*index];
+        let described = built.describe(Element::Instance(*index));
+        let read = instance.script.as_ref().map(|file| {
+            let manifest = &built.workflows[instance.workflow].manifest;
+            let path = match manifest.rsplit_once('/') {
+                Some((folder, _)) if instance.workflow != 0 => format!("{folder}/{file}"),
+                _ => file.clone(),
+            };
+            ((self.script)(&path), path)
+        });
+        let asks_a_model =
+            |script: &str| script.contains("host.complete(") || script.contains("host.decide(");
+        match (&read, model) {
+            (None, true) => self.said.push(format!(
+                "{id}: a {sort} step, built by {described}, which names no script"
+            )),
+            (Some((None, path)), _) => self.said.push(format!(
+                "{id}: built by {described}, whose script {path} cannot be read"
+            )),
+            (Some((Some(script), _)), true) if !asks_a_model(script) => self.said.push(format!(
+                "{id}: a {sort} step, built by {described}, whose script asks no model"
+            )),
+            (Some((Some(script), _)), false) if asks_a_model(script) => self.said.push(format!(
+                "{id}: a {sort} step, built by {described}, whose script asks a model"
+            )),
+            _ => {}
+        }
+        if !model {
+            return;
+        }
+        let questions: Vec<(&String, &Need)> = needs
+            .iter()
+            .filter(|(_, question)| {
+                question.kind == "question" && question.asked_at.as_deref() == Some(id)
+            })
+            .collect();
+        let (question_id, question) = match questions.as_slice() {
+            [one] => *one,
+            [] => {
+                self.said
+                    .push(format!("{id}: a {sort} step no question is asked at"));
+                return;
+            }
+            [first, second, ..] => {
+                let (first, second) = (first.0, second.0);
+                self.said.push(format!(
+                    "{id}: asked at by two questions, {first} and {second}"
+                ));
+                return;
+            }
+        };
+        let words = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+        if let Some((Some(script), _)) = &read {
+            if !words(script).contains(&words(&question.content)) {
+                self.said.push(format!(
+                    "{id}: built by {described}, whose script does not ask {question_id} word for word"
+                ));
+            }
+        }
+        if let Some(activity) = &question.during {
+            let global = format!(
+                "rules_{}",
+                activity.trim_start_matches("ACT_").to_lowercase()
+            );
+            if !instance.globals.contains(&global) {
+                self.said.push(format!(
+                    "{id}: built by {described}, whose node type reads no global {global}"
                 ));
             }
         }
@@ -767,7 +874,12 @@ pub struct Report {
 // @A built workflow and its board's needs compared both ways,TRACE_BUILT_COMPARE,trace,[],[DEC_BUILT_CHECKED_BY_THE_BOARD_TOOL, DEC_BUILT_CHECKED_PHASE_BY_PHASE, NOTE_BUILT_CHECK_EXPECTED]
 /// The needs the graph's query gives set against the structure `check --structure` printed:
 /// every need of a phase whose section is declared held, every need with `complete`.
-pub fn compare_built(query: &Value, structure: &Value, complete: bool) -> Result<Report, String> {
+pub fn compare_built(
+    query: &Value,
+    structure: &Value,
+    complete: bool,
+    script: &dyn Fn(&str) -> Option<String>,
+) -> Result<Report, String> {
     let needs = needs_of(query)?;
     let built = Built::read(structure)?;
     let mut named: BTreeMap<&str, Vec<Element>> = BTreeMap::new();
@@ -782,6 +894,7 @@ pub fn compare_built(query: &Value, structure: &Value, complete: bool) -> Result
         needs: &needs,
         built: &built,
         named,
+        script,
         said: Vec::new(),
     };
     checking.elements();
@@ -810,7 +923,7 @@ pub fn compare_built(query: &Value, structure: &Value, complete: bool) -> Result
         .collect();
     let mut waiting: BTreeMap<String, usize> = BTreeMap::new();
     for (id, need) in &needs {
-        if need.note {
+        if need.note || need.kind == "question" {
             continue;
         }
         let elements = checking.named.get(id.as_str()).cloned().unwrap_or_default();
@@ -837,7 +950,10 @@ pub fn compare_built(query: &Value, structure: &Value, complete: bool) -> Result
             continue;
         }
         match need.kind.as_str() {
-            "step" => checking.step(id, need, &elements),
+            "step" => {
+                checking.step(id, need, &elements);
+                checking.asks(id, need, &elements);
+            }
             "part" => checking.part(id, need, &elements),
             "flow" => checking.flow(id, need, &elements, unbuilt.is_none()),
             _ => {}
@@ -915,7 +1031,60 @@ mod tests {
             flow("FLOW_ONE_TWO", "from_back", "PART_ONE", "PART_TWO"),
             flow("FLOW_READ_RUN", "orders", "STEP_READ", "STEP_RUN"),
             flow("FLOW_RUN_DONE", "orders", "STEP_RUN", "MARK_DONE"),
+            question(
+                "QUESTION_THINK",
+                "Which edit makes the change?",
+                "STEP_THINK",
+                "ACT_IMPLEMENT"
+            ),
+            question(
+                "QUESTION_FORK",
+                "Does the change go on to its items?",
+                "STEP_FORK",
+                "ACT_REVIEW"
+            ),
+            question(
+                "QUESTION_EACH",
+                "What in this item matters for the task?",
+                "STEP_EACH",
+                "ACT_GATHER"
+            ),
         ])
+    }
+
+    fn question(id: &str, content: &str, asked_at: &str, during: &str) -> Value {
+        json!({"id": id, "type": "question", "content": content, "asked_at": [asked_at], "during": [during]})
+    }
+
+    /// The sample's scripts by their path from the top manifest's folder: the model steps' asking
+    /// their questions, one wrapped otherwise than its need, and the code fork's asking no model.
+    fn scripts() -> BTreeMap<String, String> {
+        [
+            ("think.lua", "local given, host = ...\nlocal asked = [[Which edit makes\n  the change?]]\nreturn host.complete('implementing', host.text(host.output, asked))\n"),
+            ("fork.lua", "local given, host = ...\nreturn host.decide('reviewing', 'Does the change go on to its items?', host.branches)\n"),
+            ("stopped.lua", "local given, host = ...\nreturn host.text(host.output, 'stopped')\n"),
+            ("loop/each.lua", "local given, host = ...\nreturn host.complete('gathering', host.text(host.output, 'What in this item matters for the task?'))\n"),
+            ("loop/judge.lua", "local given, host = ...\nreturn host.text(host.output, 'fine'), 'fine'\n"),
+        ]
+        .into_iter()
+        .map(|(path, text)| (path.to_owned(), text.to_owned()))
+        .collect()
+    }
+
+    /// The comparison of `needs` and `structure`, each script read from `scripts`.
+    fn check_with(
+        needs: &Value,
+        structure: &Value,
+        complete: bool,
+        scripts: &BTreeMap<String, String>,
+    ) -> Result<Report, String> {
+        compare_built(needs, structure, complete, &|path| {
+            scripts.get(path).cloned()
+        })
+    }
+
+    fn check(needs: &Value, structure: &Value, complete: bool) -> Result<Report, String> {
+        check_with(needs, structure, complete, &scripts())
     }
 
     fn source(instance: &str) -> Value {
@@ -941,8 +1110,12 @@ mod tests {
         let mut read = instance("read", "tool", "STEP_READ", "one");
         read["tool"] = json!({"secrets": ["github"], "network": true});
         let mut think = instance("think", "script", "STEP_THINK", "one");
+        think["script"] = json!("think.lua");
+        think["globals"] = json!(["issue", "rules_implement"]);
         think["bindings"] = json!([binding("issue", json!([source("read")]), "FLOW_READ_THINK")]);
         let mut fork = instance("fork", "router", "STEP_FORK", "one");
+        fork["script"] = json!("fork.lua");
+        fork["globals"] = json!(["rules_review"]);
         fork["bindings"] = json!([binding(
             "thought",
             json!([source("think")]),
@@ -958,10 +1131,14 @@ mod tests {
         let mut hint = instance("hint", "person", "STEP_HINT", "one");
         hint["bindings"] = json!([binding("why", routed("why", "ask"), "FLOW_ASK_HINT")]);
         let mut stopped = instance("stopped", "script", "MARK_STOP", "one");
+        stopped["script"] = json!("stopped.lua");
         stopped["after"] = json!([{"instance": "ask", "label": "MARK_STOP"}]);
         let mut each = instance("each", "script", "STEP_EACH", "");
+        each["script"] = json!("each.lua");
+        each["globals"] = json!(["rules_gather"]);
         each["bindings"] = json!([]);
         let mut judge = instance("judge", "script", "STEP_JUDGE", "");
+        judge["script"] = json!("judge.lua");
         judge["endings"] = json!(["fine", "wrong"]);
         judge["bindings"] = json!([binding(
             "answer",
@@ -1032,7 +1209,7 @@ mod tests {
     }
 
     fn refused(structure: &Value) -> Vec<String> {
-        compare_built(&needs(), structure, false)
+        check(&needs(), structure, false)
             .expect("the inputs read")
             .refused
     }
@@ -1053,19 +1230,13 @@ mod tests {
 
     #[test]
     fn a_sound_build_compares_clean() {
-        assert_eq!(
-            compare_built(&needs(), &structure(), false),
-            Ok(Report::default())
-        );
-        assert_eq!(
-            compare_built(&needs(), &structure(), true),
-            Ok(Report::default())
-        );
+        assert_eq!(check(&needs(), &structure(), false), Ok(Report::default()));
+        assert_eq!(check(&needs(), &structure(), true), Ok(Report::default()));
     }
 
     #[test]
     fn nothing_built_waits_and_fails_only_complete() {
-        let empty = compare_built(&needs(), &json!({}), false).expect("it reads");
+        let empty = check(&needs(), &json!({}), false).expect("it reads");
         assert_eq!(empty.refused, Vec::<String>::new());
         assert_eq!(
             empty.waiting,
@@ -1074,7 +1245,7 @@ mod tests {
                 "PART_TWO: not built yet, 5 needs of the board wait for its section",
             ]
         );
-        let complete = compare_built(&needs(), &Value::Null, true).expect("it reads");
+        let complete = check(&needs(), &Value::Null, true).expect("it reads");
         assert_eq!(complete.refused.len(), 25, "{:#?}", complete.refused);
         one(&complete.refused, "STEP_RUN: nothing builds this step");
         one(&complete.refused, "FLOW_RUN_DONE: nothing builds this flow");
@@ -1099,13 +1270,13 @@ mod tests {
             .as_array_mut()
             .expect("endings")
             .remove(0);
-        let report = compare_built(&needs(), &partial, false).expect("it reads");
+        let report = check(&needs(), &partial, false).expect("it reads");
         assert_eq!(report.refused, Vec::<String>::new());
         assert_eq!(
             report.waiting,
             ["PART_TWO: not built yet, 7 needs of the board wait for its section"]
         );
-        let complete = compare_built(&needs(), &partial, true).expect("it reads");
+        let complete = check(&needs(), &partial, true).expect("it reads");
         one(&complete.refused, "STEP_RUN: nothing builds this step");
         one(
             &complete.refused,
@@ -1325,17 +1496,17 @@ mod tests {
     #[test]
     fn inputs_that_are_none_are_refused() {
         assert!(
-            compare_built(&json!({}), &structure(), false)
+            check(&json!({}), &structure(), false)
                 .expect_err("no array")
                 .contains("no JSON array")
         );
         assert!(
-            compare_built(&json!([{"type": "step"}]), &structure(), false)
+            check(&json!([{"type": "step"}]), &structure(), false)
                 .expect_err("no id")
                 .contains("without an id")
         );
         assert!(
-            compare_built(&needs(), &json!({"workflow": "top"}), false)
+            check(&needs(), &json!({"workflow": "top"}), false)
                 .expect_err("no manifest")
                 .contains("without its manifest")
         );
@@ -1358,6 +1529,113 @@ mod tests {
         one(
             &said,
             "FLOW_FORK_EACH: built by manifest.toml: loop's binding item, which does not enter STEP_EACH",
+        );
+    }
+
+    #[test]
+    fn a_model_step_asking_otherwise_than_its_question_is_refused() {
+        let mut reworded = scripts();
+        reworded.insert(
+            "think.lua".to_owned(),
+            "local given, host = ...\nreturn host.complete('implementing', host.text(host.output, 'Which edit makes a change?'))\n".to_owned(),
+        );
+        let said = check_with(&needs(), &structure(), false, &reworded)
+            .expect("it reads")
+            .refused;
+        one(
+            &said,
+            "STEP_THINK: built by manifest.toml: the instance think, whose script does not ask QUESTION_THINK word for word",
+        );
+
+        let mut asked_nothing = needs();
+        asked_nothing
+            .as_array_mut()
+            .expect("needs")
+            .retain(|need| need["id"] != "QUESTION_EACH");
+        let said = check(&asked_nothing, &structure(), false)
+            .expect("it reads")
+            .refused;
+        one(&said, "STEP_EACH: a model step no question is asked at");
+
+        let mut asked_twice = needs();
+        asked_twice.as_array_mut().expect("needs").push(question(
+            "QUESTION_EACH_AGAIN",
+            "What matters?",
+            "STEP_EACH",
+            "ACT_GATHER",
+        ));
+        let said = check(&asked_twice, &structure(), false)
+            .expect("it reads")
+            .refused;
+        one(
+            &said,
+            "STEP_EACH: asked at by two questions, QUESTION_EACH and QUESTION_EACH_AGAIN",
+        );
+
+        let said = damaged(|structure| {
+            at(structure, "think")["label"] = json!("STEP_THINK QUESTION_THINK")
+        });
+        one(
+            &said,
+            "manifest.toml: the instance think: labelled QUESTION_THINK, a question, which no element builds",
+        );
+    }
+
+    #[test]
+    fn a_top_manifest_named_with_its_folder_has_its_scripts_at_the_root() {
+        let mut structure = structure();
+        structure["manifest"] = json!("workflows/top/manifest.toml");
+        assert_eq!(check(&needs(), &structure, false), Ok(Report::default()));
+    }
+
+    #[test]
+    fn a_model_step_given_no_rules_of_its_activity_is_refused() {
+        let said = damaged(|structure| at(structure, "think")["globals"] = json!(["issue"]));
+        one(
+            &said,
+            "STEP_THINK: built by manifest.toml: the instance think, whose node type reads no global rules_implement",
+        );
+        let said =
+            damaged(|structure| at(structure, "fork")["globals"] = json!(["rules_implement"]));
+        one(
+            &said,
+            "STEP_FORK: built by manifest.toml: the instance fork, whose node type reads no global rules_review",
+        );
+    }
+
+    #[test]
+    fn a_script_asking_a_model_against_its_kind_or_unread_is_refused() {
+        let mut swapped = scripts();
+        swapped.insert(
+            "loop/each.lua".to_owned(),
+            "local given, host = ...\nreturn host.text(host.output, 'What in this item matters for the task?')\n".to_owned(),
+        );
+        swapped.insert(
+            "loop/judge.lua".to_owned(),
+            "local given, host = ...\nreturn host.decide('judging', 'fine?', host.branches)\n"
+                .to_owned(),
+        );
+        let said = check_with(&needs(), &structure(), false, &swapped)
+            .expect("it reads")
+            .refused;
+        one(
+            &said,
+            "STEP_EACH: a model step, built by loop/manifest.toml: the instance each, whose script asks no model",
+        );
+        one(
+            &said,
+            "STEP_JUDGE: a code_fork step, built by loop/manifest.toml: the instance judge, whose script asks a model",
+        );
+
+        let said = damaged(|structure| at(structure, "each")["script"] = json!("gone.lua"));
+        one(
+            &said,
+            "STEP_EACH: built by loop/manifest.toml: the instance each, whose script loop/gone.lua cannot be read",
+        );
+        let said = damaged(|structure| at(structure, "think")["script"] = Value::Null);
+        one(
+            &said,
+            "STEP_THINK: a model step, built by manifest.toml: the instance think, which names no script",
         );
     }
 
