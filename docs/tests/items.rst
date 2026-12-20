@@ -742,3 +742,26 @@ checked.
 
    Catches: the rounds' results given on every pass after their end, the
    step run until the budget was spent (found by the review of ``PR_159``).
+
+.. test_case:: Both measured loops in rounds run, print and are refused through the command line
+   :id: TEST_COMMAND_ROUNDS_RUN_CHECKED_AND_PRINTED
+   :verifies: FEAT_ROUNDS_UNTIL_NOTHING_NEW, FEAT_EACH_RESULTS_COMPOSED, CREQ_COMMAND_PRINTS_STRUCTURE
+   :test_kind: positive
+   :coverage: full
+
+   With ``agconflo run`` and scripts alone, the brief ``a b`` and ``look``
+   naming ``c`` for ``a`` and ``b`` and ``d`` for ``c``. Fed back from
+   inside the loop, its cap 5: the run exits 0 deciding on all four looks
+   in order, ten activations spent and three gatherings recorded, and a
+   resume of the finished record gives the same. Fed back from the step
+   answering after the loop, its cap 2: the run exits 0 deciding on the
+   first three, eight activations and two gatherings. ``check
+   --structure`` prints the cap on ``look``'s binding and none on
+   ``candidates``'. Rounds without ``each``, of 0, and with no way back
+   are each refused by ``check`` with exit 4, nothing printed and the
+   message read, and by a run, which writes no record.
+
+   Catches: the engine's parts each right and the binary running a loop
+   in rounds for ever, as the measured runs did
+   (``EVD_ROUNDS_NEVER_END``); the cap left out of the printout check 2
+   compares with the board.

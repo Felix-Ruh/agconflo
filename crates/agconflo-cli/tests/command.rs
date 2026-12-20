@@ -1527,6 +1527,147 @@ fn orders_run_checked_and_printed() {
     assert!(!scratch.path("refused.toml").exists());
 }
 
+/// The scripts of `rounds_run_checked_and_printed`: `candidates` lists its brief's names, then
+/// the names the results so far call new and none looked at; `look` says what it looked at and,
+/// for a, b and c, the name it found new; `answer` passes what it is given on; `decide` decides.
+const ROUNDS_SCRIPTS: [(&str, &str); 4] = [
+    (
+        "candidates.lua",
+        "local given, host = ...\nlocal more = given.more:render()\nlocal names = {}\nif more == \"\" then\n  for name in given.brief:render():gmatch(\"%S+\") do names[#names + 1] = name end\nelse\n  local seen = {}\n  for name in more:gmatch(\"looked at (%a)\") do seen[name] = true end\n  for name in more:gmatch(\"new: (%a)\") do\n    if not seen[name] then seen[name] = true; names[#names + 1] = name end\n  end\nend\nlocal parts = {}\nfor _, name in ipairs(names) do parts[#parts + 1] = host.text(\"item\", name) end\nreturn host.compose(host.output, parts, \" \")\n",
+    ),
+    (
+        "look.lua",
+        "local given, host = ...\nlocal item = given.item:render()\nlocal next = ({ a = \"c\", b = \"c\", c = \"d\" })[item]\nreturn host.text(host.output, \"looked at \" .. item .. (next and (\"; new: \" .. next) or \"\"))\n",
+    ),
+    (
+        "answer.lua",
+        "local given, host = ...\nreturn host.text(host.output, given.said:render())\n",
+    ),
+    (
+        "decide.lua",
+        "local given, host = ...\nreturn host.text(host.output, \"decided on: \" .. given.facts:render())\n",
+    ),
+];
+
+/// A loop in rounds: `candidates` reads `back` from `back_from`, its first context declared,
+/// `look` takes its list with `look_binding`, `answer` reads `look`, and `decide` reads `facts`.
+fn rounds_flow(back_from: &str, look_binding: &str, facts: &str) -> String {
+    format!(
+        "name = \"rounds\"\noutput = \"decide\"\n\n[instances.candidates]\nnode_type = \"candidates\"\nbindings = {{ more = {back_from} }}\n\n[instances.look]\nnode_type = \"look\"\nbindings = {{ item = {look_binding} }}\n\n[instances.answer]\nnode_type = \"answer\"\nbindings = {{ said = \"look\" }}\n\n[instances.decide]\nnode_type = \"decide\"\nbindings = {{ facts = \"{facts}\" }}\n"
+    )
+}
+
+#[test]
+fn rounds_run_checked_and_printed() {
+    let scratch = Scratch::new("rounds_run_checked_and_printed");
+    for (file, text) in ROUNDS_SCRIPTS {
+        scratch.write(file, text);
+    }
+    scratch.write(
+        "types.toml",
+        "[types.candidates]\nrequired = { brief = \"note\", more = \"found\" }\noutput = \"item\"\n\n[types.look]\nrequired = { item = \"item\" }\noutput = \"found\"\n\n[types.answer]\nrequired = { said = \"found\" }\noutput = \"found\"\n\n[types.decide]\nrequired = { facts = \"found\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 40\n\n[scripts]\ncandidates = \"candidates.lua\"\nlook = \"look.lua\"\nanswer = \"answer.lua\"\ndecide = \"decide.lua\"\n",
+    );
+    let run = |record: &str| {
+        scratch.ran(&[
+            "run",
+            "manifest.toml",
+            "--record",
+            record,
+            "--arg",
+            "candidates",
+            "brief",
+            "a b",
+        ])
+    };
+    let record = |file: &str| std::fs::read_to_string(scratch.path(file)).expect("the record");
+    let back = |from: &str| format!("{{ from = \"{from}\", first = {{ text = \"\" }} }}");
+    let taken = |rounds: &str| format!("{{ from = \"candidates\", each = true{rounds} }}");
+
+    // Fed back from inside the loop: a b, then c, then d, then nothing new; decide given all
+    // four once, after the rounds, and a resume of the finished record the same.
+    scratch.write(
+        "flow.toml",
+        rounds_flow(&back("look"), &taken(", rounds = 5"), "look"),
+    );
+    let all = "decided on: looked at a; new: c looked at b; new: c looked at c; new: d looked at d";
+    let (status, out, err) = run("inside.toml");
+    assert_eq!((status, out.as_str()), (0, all), "{err}");
+    let inside = record("inside.toml");
+    assert_eq!(
+        top(&inside, "spent"),
+        "10",
+        "four lists, four looks, then answer and decide off the loop"
+    );
+    assert_eq!(inside.matches("gathered = ").count(), 3);
+    let (status, out, err) = scratch.ran(&["resume", "manifest.toml", "--record", "inside.toml"]);
+    assert_eq!((status, out.as_str()), (0, all), "{err}");
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON on standard output");
+    assert_eq!(printed["instances"][1]["bindings"][0]["rounds"], 5);
+    assert_eq!(
+        printed["instances"][0]["bindings"][0]["rounds"],
+        serde_json::Value::Null
+    );
+
+    // Fed back from the step answering after the loop, which always finds one more: ended by
+    // the cap of two, decide given the second answer.
+    scratch.write(
+        "flow.toml",
+        rounds_flow(&back("answer"), &taken(", rounds = 2"), "answer"),
+    );
+    let (status, out, err) = run("after.toml");
+    assert_eq!(
+        (status, out.as_str()),
+        (
+            0,
+            "decided on: looked at a; new: c looked at b; new: c looked at c; new: d"
+        ),
+        "{err}"
+    );
+    let after = record("after.toml");
+    assert_eq!(
+        top(&after, "spent"),
+        "8",
+        "two rounds of three steps and decide"
+    );
+    assert_eq!(after.matches("gathered = ").count(), 2);
+
+    // Refused by check and by a run, which writes no record: rounds without each, of 0, and on
+    // no loop through the list's source.
+    for (flow, said) in [
+        (
+            rounds_flow(
+                &back("look"),
+                "{ from = \"candidates\", rounds = 5 }",
+                "look",
+            ),
+            "'instances.look.bindings.item.rounds' takes a list in rounds, and only a binding taking its source part by part",
+        ),
+        (
+            rounds_flow(&back("look"), &taken(", rounds = 0"), "look"),
+            "'instances.look.bindings.item.rounds' is below 1",
+        ),
+        (
+            rounds_flow(&back("look"), &taken(", rounds = 5"), "look")
+                .replace(&format!("{{ more = {} }}", back("look")), "{}"),
+            "'item' of the node 'look' takes its list in rounds, which go round a cycle through the node and the list's source",
+        ),
+    ] {
+        scratch.write("flow.toml", flow);
+        let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
+        assert_eq!((status, out.as_str()), (4, ""), "{err}");
+        assert!(err.contains(said), "{err}");
+        let (status, _, err) = run("refused.toml");
+        assert_eq!(status, 4, "{err}");
+        assert!(!scratch.path("refused.toml").exists());
+    }
+}
+
 #[test]
 fn invoked_step_answered_by_path() {
     let scratch = Scratch::new("invoked_step_answered_by_path");

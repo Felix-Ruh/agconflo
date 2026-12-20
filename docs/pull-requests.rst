@@ -2201,3 +2201,23 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    the cap stops them either way. **Cannot be verified here:** how a model
    step lists only what is new, until a live run. **Most likely to grow:**
    the clock, if rounds are ever wanted on a router's branch.
+
+   **Changed from the plan.** ``rounds`` on a binding not taken part by
+   part is refused by the reader at its key, as ``failed`` is, rather than
+   by the validator; ``check`` still refuses it. The cap ends the rounds
+   once every instance of the cycle has run that many passes, not once the
+   list's instance has: built so first, the step answering after the loop
+   on the cycle had not yet answered the last round, and the instances of
+   the cycle are offered no pass past the cap. The review of the first
+   build step found three defects, each fixed with a test failing without
+   the fix: two lists taken in rounds on one cycle ran under the later cap,
+   the earlier one's rounds given back one at a time, and are now a defect
+   (``CREQ_VALIDATOR_ROUNDS_ONCE_ON_A_CYCLE``); a reader whose binding from
+   the cycle declares its first context was given the rounds' output on
+   every pass after their end and ran until the budget was spent, and now
+   has its first context on the first pass and the rounds' result on one
+   (``DEC_ROUNDS_READ_ONCE_ENDED`` and its requirement say "given once"
+   rather than "runs once"); the writer wrote a cap past what a document
+   holds as that largest number, and now refuses it. A line of the reader
+   no test could fail without was left out. ``USE_LOOP_FIRST`` names the
+   rounds beside the budget as what stops a loop no router ends.

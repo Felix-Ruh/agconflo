@@ -6,7 +6,7 @@ use agconflo_runner::{Project, Projects, from_folder};
 use serde_json::{Value, json};
 use std::path::Path;
 
-// @The structure printed from what check read,IMPL_STRUCTURE_PRINTED,impl,[CREQ_COMMAND_PRINTS_STRUCTURE, CREQ_COMMAND_PRINTS_SECTIONS],[DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS, DEC_STRUCTURE_PRINTED_BY_CHECK, DEC_LABEL_ON_INSTANCES_AND_BINDINGS, DEC_SECTIONS_READ_APART, DEC_ORDER_WRITTEN_AS_AFTER]
+// @The structure printed from what check read,IMPL_STRUCTURE_PRINTED,impl,[CREQ_COMMAND_PRINTS_STRUCTURE, CREQ_COMMAND_PRINTS_SECTIONS],[DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS, DEC_STRUCTURE_PRINTED_BY_CHECK, DEC_LABEL_ON_INSTANCES_AND_BINDINGS, DEC_SECTIONS_READ_APART, DEC_ORDER_WRITTEN_AS_AFTER, DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
 /// The structure of the projects one manifest reaches, its workflow first: the top project named
 /// as the manifest was given, each invoked one by its file from the top manifest's folder.
 pub fn structure(projects: &Projects) -> Value {
@@ -121,6 +121,7 @@ fn binding(binding: &Binding) -> Value {
         })).collect::<Vec<_>>(),
         "first": binding.first,
         "each": binding.each,
+        "rounds": binding.rounds,
         "failed": binding.failed.as_ref().map(|failed| failed.as_str()),
         "label": binding.label,
     })

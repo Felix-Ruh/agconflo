@@ -462,6 +462,15 @@
           "title": "agconflo-cli::command resumed_and_answered_ask_on_stdin",
           "type": "test_run"
         },
+        "RUN_COMMAND_ROUNDS_RUN_CHECKED_AND_PRINTED": {
+          "executes": [
+            "TEST_COMMAND_ROUNDS_RUN_CHECKED_AND_PRINTED"
+          ],
+          "id": "RUN_COMMAND_ROUNDS_RUN_CHECKED_AND_PRINTED",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command rounds_run_checked_and_printed",
+          "type": "test_run"
+        },
         "RUN_COMMAND_ROUTER_ANSWERED_FROM_STDIN": {
           "executes": [
             "TEST_COMMAND_ROUTER_ANSWERED_FROM_STDIN"
