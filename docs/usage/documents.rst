@@ -68,10 +68,14 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A node type names the ways its step ends, and a binding takes one
    :id: USE_NODE_ENDINGS
    :written_in: workflow
-   :specified_by: CREQ_READER_READS_NODE_ENDINGS, CREQ_VALIDATOR_NODE_ENDINGS_TAKEN, CREQ_SCHEDULER_GIVES_THE_ENDING_TAKEN, CREQ_SCHEDULER_PART_ENDING_ELSEWHERE, CREQ_RUN_TAKES_THE_ENDING_REACHED
+   :specified_by: CREQ_READER_READS_NODE_ENDINGS, CREQ_VALIDATOR_NODE_ENDINGS_TAKEN, CREQ_SCHEDULER_GIVES_THE_ENDING_TAKEN, CREQ_SCHEDULER_PART_ENDING_ELSEWHERE, CREQ_RUN_TAKES_THE_ENDING_REACHED, CREQ_HOST_TAKES_THE_ENDING_RETURNED, CREQ_RUNNER_PASSES_THE_INVOKED_ENDING, CREQ_PROJECT_REFUSES_PERSON_ENDINGS
 
    ``endings = ["fixed", "code_wrong"]`` beside ``output`` in a node type
-   names the ways a step of it ends, one reached with each output. A binding
+   names the ways a step of it ends, one reached with each output: its
+   script returns the ending's name after its output, ``return
+   host.text(host.output, verdict), "code_wrong"``; a node type invoking a
+   workflow declares that workflow's endings, and its step reaches the one
+   the run ended at; a person's step has none. A binding
    of its instance names the ending it takes, ``{ from, ending }``, in its
    table or in ``either``, and so does a workflow's ending passing it on.
    Taken part by part, a part ending at another than the first ending stops

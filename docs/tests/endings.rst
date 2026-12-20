@@ -96,9 +96,10 @@ checked.
    output alone on standard output, says on standard error that the run
    ended there, and its record names the ending at its top; a resume of the
    finished record gives the same. Invoked by a workflow whose node type
-   gives back the endings' type it checks, and of another type ``check``
-   exits 4. A workflow with one output prints no ending, and its record names
-   none.
+   gives back the endings' type and declares them, passing both on, it
+   checks; of another type, or declaring none, ``check`` exits 4 naming the
+   mismatch. A workflow with one output prints no ending, and its record
+   names none.
 
    Catches: the ending printed on standard output with the result; a
    workflow with endings ended as quiescent; a record a launcher cannot read
@@ -217,3 +218,58 @@ checked.
 
    Catches: a loop through such a step taken as a cycle no router is on, its
    readers given its output on every pass.
+
+.. test_case:: A script returns its ending after its output
+   :id: TEST_SCRIPTED_ENDINGS_RETURNED_BY_SCRIPTS
+   :verifies: CREQ_HOST_TAKES_THE_ENDING_RETURNED, CREQ_HOST_ONE_CONTEXT, FEAT_BEHAVIOUR_ONE_CONTEXT
+   :test_kind: error_path
+   :coverage: full
+
+   ``judge`` ends at ``pass`` or ``fail`` as its script returns after its
+   output: at ``pass`` the run ends at ``fine`` through ``ok``, the record
+   holding the ending; at ``fail`` at ``broken``, passed on. A script
+   returning no ending, a number in its place, or one its node type lacks
+   fails the step, each failure read as a sentence; a script of a node type
+   without endings returning one fails as two values, as before.
+
+   Catches: the name dropped; a second value taken without a word; an
+   ending the node type lacks taken.
+
+.. test_case:: A step performed elsewhere takes the ending it came out at
+   :id: TEST_SCRIPTED_ENDINGS_SETTLED_ELSEWHERE
+   :verifies: CREQ_RUNNER_PASSES_THE_INVOKED_ENDING
+   :test_kind: error_path
+   :coverage: partial
+
+   ``judge`` settled as come out at ``pass`` ends the run at ``fine``, at
+   ``fail`` at ``broken``; come out at no ending, or at one its node type
+   lacks, the step fails, saying so.
+
+   Catches: the ending dropped where the step is settled.
+
+.. test_case:: An invoked run's ending is its step's
+   :id: TEST_RUNNER_INVOKED_ENDING_PASSED_ON
+   :verifies: CREQ_RUNNER_PASSES_THE_INVOKED_ENDING, FEAT_NODE_ENDS_IN_NAMED_WAYS
+   :test_kind: positive
+   :coverage: full
+
+   A workflow invokes one ending at ``done`` or ``early``, its node type
+   declaring both, and ``check`` finds nothing. At ``done`` ``after`` is
+   given what it made and the run ends at ``fine``; at ``early`` it ends at
+   ``stopped``, the ending passed on; each record names the run's ending at
+   its top and holds the step's beside its output.
+
+   Catches: the invoked run's ending dropped or taken for the invoking
+   run's own.
+
+.. test_case:: A person's step with endings is refused
+   :id: TEST_PROJECT_PERSON_WITH_ENDINGS_REFUSED
+   :verifies: CREQ_PROJECT_REFUSES_PERSON_ENDINGS
+   :test_kind: error_path
+   :coverage: full
+
+   A node type a person performs declaring endings is refused at the
+   manifest's line naming the person, read as a sentence; the same without
+   endings is read.
+
+   Catches: the step read, every answer then refused for reaching no ending.

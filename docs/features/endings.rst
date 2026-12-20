@@ -47,10 +47,14 @@ fork takes a branch.
    Written ``endings = ["pass", "fail"]`` beside ``output`` in the node type,
    and ``{ from = "check", ending = "fail" }`` in a binding, in ``either``, or
    in a workflow's ending passing it on (``DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE``).
-   Refused before the run: a binding of such an instance naming no ending or
-   one its node type lacks, an ending nothing takes or passes on, such an
-   instance as the workflow's output, endings on a router's type, a failure
-   declared beside endings, and an ending beside a router's input.
+   A script returns the ending after its output
+   (``DEC_SCRIPT_RETURNS_ITS_ENDING``); a node type invoking a workflow
+   declares that workflow's endings, and its step reaches the one the run
+   ended at. Refused before the run: a binding of such an instance naming no
+   ending or one its node type lacks, an ending nothing takes or passes on,
+   such an instance as the workflow's output, endings on a router's type or
+   a person's, endings other than the invoked workflow's, a failure declared
+   beside endings, and an ending beside a router's input.
 
 .. feat_req:: A part of a list ending other than at its node type's first ending stops the list
    :id: FEAT_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST
@@ -76,3 +80,15 @@ fork takes a branch.
      and stops a list at a part ending elsewhere.
    - The workflow run takes an output only with an ending its node type
      declares, and the run record holds that ending.
+
+.. feat_arch:: A step reaches its ending by its script or by the workflow it invokes
+   :id: ARCH_ENDINGS_REACHED
+   :realises: FEAT_NODE_ENDS_IN_NAMED_WAYS
+   :uses: COMP_SCRIPT_HOST, COMP_RUNNER, COMP_PROJECT_READER
+   :statement: Agconflo shall allocate reaching a node type's ending to the script host, the runner and the project reader.
+
+   - The script host takes the ending a script returns after its output
+     (``DEC_SCRIPT_RETURNS_ITS_ENDING``).
+   - The runner takes an invoked run's ending as its step's, and the project
+     reader holds an invoking node type to its workflow's endings and refuses
+     endings on a person's step.

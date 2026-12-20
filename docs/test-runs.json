@@ -1992,6 +1992,15 @@
           "title": "agconflo-runner project::paths_from_the_manifest",
           "type": "test_run"
         },
+        "RUN_PROJECT_PERSON_WITH_ENDINGS_REFUSED": {
+          "executes": [
+            "TEST_PROJECT_PERSON_WITH_ENDINGS_REFUSED"
+          ],
+          "id": "RUN_PROJECT_PERSON_WITH_ENDINGS_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::person_with_endings_refused",
+          "type": "test_run"
+        },
         "RUN_PROJECT_READS_FIXED_COMMAND": {
           "executes": [
             "TEST_PROJECT_READS_FIXED_COMMAND"
@@ -3025,6 +3034,15 @@
           "id": "RUN_RUNNER_HELD_RUN_KEEPS_ITS_COPY",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::held_run_keeps_its_copy",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_INVOKED_ENDING_PASSED_ON": {
+          "executes": [
+            "TEST_RUNNER_INVOKED_ENDING_PASSED_ON"
+          ],
+          "id": "RUN_RUNNER_INVOKED_ENDING_PASSED_ON",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::invoked_ending_passed_on",
           "type": "test_run"
         },
         "RUN_RUNNER_INVOKED_FAILURE_FAILS_STEP": {
@@ -5077,6 +5095,24 @@
           "id": "RUN_SCRIPTED_EACH_PART_SCRIPTED",
           "test_outcome": "passed",
           "title": "agconflo-lua scripted::each_part_scripted",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_ENDINGS_RETURNED_BY_SCRIPTS": {
+          "executes": [
+            "TEST_SCRIPTED_ENDINGS_RETURNED_BY_SCRIPTS"
+          ],
+          "id": "RUN_SCRIPTED_ENDINGS_RETURNED_BY_SCRIPTS",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::endings_returned_by_scripts",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_ENDINGS_SETTLED_ELSEWHERE": {
+          "executes": [
+            "TEST_SCRIPTED_ENDINGS_SETTLED_ELSEWHERE"
+          ],
+          "id": "RUN_SCRIPTED_ENDINGS_SETTLED_ELSEWHERE",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::endings_settled_elsewhere",
           "type": "test_run"
         },
         "RUN_SCRIPTED_EXCHANGES_REPORTED_BEFORE_CALLS": {

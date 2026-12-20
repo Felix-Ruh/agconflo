@@ -193,8 +193,9 @@ grammatical subject of the requirements allocated to it, as the gate in
    ``DEC_PARAMETER_NAMES_ITS_INSTANCE``. They match when each parameter names
    an instance of the invoked workflow with exactly one unbound parameter, of
    the parameter's type; when every unbound parameter of that workflow is so
-   named; and when the node type's output is of the type of that workflow's
-   designated output. The signature is every parameter of
+   named; when the node type's output is of the type of that workflow's
+   designated output; and when it declares the endings that workflow names,
+   in any order (``DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE``). The signature is every parameter of
    the invoked workflow's instances that nothing binds
    (``DEC_SIGNATURE_WITH_ENDINGS``), and its output the type the
    node type of its designated instance declares. A workflow designating no

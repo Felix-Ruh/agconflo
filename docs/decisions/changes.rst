@@ -3258,3 +3258,81 @@ changed.
      ``CREQ_RUN_TAKES_THE_ENDING_REACHED``, new beside it.
    - Text: the two markers in ``run.rs`` and ``USE_ENDINGS`` name it, and
      hold.
+
+.. dec:: Restated: a node whose type declares endings returns the ending's name after its context
+   :id: DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT_ENDINGS
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_160
+   :supported_by: EVD_IMPACT_BEHAVIOUR_ONE_CONTEXT_ENDINGS
+   :statement: Agconflo's requirements project shall state FEAT_BEHAVIOUR_ONE_CONTEXT as taking an ending's name after the one context because its parent restricts a node to one output and a name is none.
+
+   Old: "If the script of a node whose type declares an output returns
+   anything other than exactly one context that the run accepts or the
+   script of one whose type declares none returns anything, then Agconflo
+   shall fail that activation." New: "If a node's script returns other than
+   one context the run accepts and an ending's name where its type has
+   endings or that context alone where it has only an output or anything
+   where it has none, then Agconflo shall fail that activation."
+
+   Raised by build step 3 of Felix-Ruh/agconflo-issues#62
+   (``DEC_SCRIPT_RETURNS_ITS_ENDING``), which is context and not the
+   argument. The justification is the second. ``STKH_ONE_OUTPUT`` restricts
+   a node to exactly one output; an ending's name is not an output, but the
+   way its one output is taken, so failing a node for returning one asks
+   more than the parent needs. The failure modes the body names, a value
+   taken or turned into a context without a word, stay refused: the name
+   must be a string, after exactly one context, and one the type declares.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_BEHAVIOUR_ONE_CONTEXT_ENDINGS``):
+
+   - Up, ``STKH_ONE_OUTPUT``: the justification; unchanged.
+   - Down: ``CREQ_HOST_ONE_CONTEXT`` changes in its own record;
+     ``CREQ_HOST_OUTPUT_REFUSAL_CARRIED`` and ``ARCH_BEHAVIOUR`` hold; the
+     markers hold, ``IMPL_HOST_CONTEXT_AND_ENDING`` new beside
+     ``IMPL_HOST_ONE_CONTEXT``; the four test cases hold, none naming a node
+     type with endings, and their runs are run again; ``USE_SCRIPT`` holds
+     for a node type without endings, ``USE_NODE_ENDINGS`` saying the rest.
+   - Sideways, the 58 requirements of the script host and the six features
+     ``ARCH_BEHAVIOUR`` realises: unaffected but
+     ``CREQ_HOST_TAKES_THE_ENDING_RETURNED``, new beside it.
+   - Text: ``DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT`` and two impact analyses name
+     it as it was then, which is history.
+
+.. dec:: Restated: the script host takes an ending's name after the one context
+   :id: DEC_CHANGE_HOST_ONE_CONTEXT_ENDINGS
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_160
+   :supported_by: EVD_IMPACT_HOST_ONE_CONTEXT_ENDINGS
+   :statement: Agconflo's requirements project shall state CREQ_HOST_ONE_CONTEXT as taking an ending's name after the one context because its parent now says so.
+
+   Old: "If the script of a node type that declares an output returns
+   anything other than exactly one context or the script of one that
+   declares none returns anything, then Script host shall fail that
+   activation naming what was returned." New: "If a script returns other
+   than one context and an ending's name for a node type with endings or one
+   context for another with an output or nothing for one with none, then
+   Script host shall fail that activation naming what was returned."
+
+   The justification is the first: its parent,
+   ``FEAT_BEHAVIOUR_ONE_CONTEXT``, changed
+   (``DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT_ENDINGS``), and this is the parent's
+   sentence said of the script host. Its failure modes stand.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_HOST_ONE_CONTEXT_ENDINGS``):
+
+   - Up: changed above; ``STKH_ONE_OUTPUT`` unchanged.
+   - Down: ``IMPL_HOST_ONE_CONTEXT`` and
+     ``IMPL_HOST_ROUTER_RETURNS_NOTHING`` hold;
+     ``TEST_HOST_NOT_ONE_CONTEXT_FAILS`` holds and its run is run again;
+     ``USE_SCRIPT`` holds as for the parent.
+   - Sideways, the 59 requirements of the script host: unaffected but
+     ``CREQ_HOST_TAKES_THE_ENDING_RETURNED``, new beside it.
+   - Text: the two markers in ``host.rs``,
+     ``CREQ_HOST_TAKES_THE_ENDING_RETURNED`` and ``CREQ_HOST_ROUTE_NAMED``'s
+     body, and ``USE_SCRIPT``, which hold; a line each of
+     ``DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT``, ``DEC_CHANGE_HOST_ONE_CONTEXT``
+     and their impact analyses, which are history.

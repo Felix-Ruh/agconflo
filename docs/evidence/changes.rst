@@ -1141,3 +1141,36 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    test cases with two runs, and ``USE_ENDINGS``. Beside it: every
    requirement allocated to ``COMP_WORKFLOW_RUN``. The lines: the two
    markers in ``run.rs``, and ``USE_ENDINGS`` in ``usage/documents.rst``.
+
+.. evd:: The impact of a node's script returning an ending's name after its context
+   :id: EVD_IMPACT_BEHAVIOUR_ONE_CONTEXT_ENDINGS
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :observation: FEAT_BEHAVIOUR_ONE_CONTEXT answers to 1 need, has 15 below it by link, 58 requirements sharing its component and 6 feature requirements sharing its architecture, and is named on 3 lines outside its definition.
+
+   ``sh scripts/impact.sh FEAT_BEHAVIOUR_ONE_CONTEXT``, on 5ce4a26 with the
+   needs of Felix-Ruh/agconflo-issues#62's third build step written. Above
+   it: ``STKH_ONE_OUTPUT``. Below: ``CREQ_HOST_ONE_CONTEXT``,
+   ``CREQ_HOST_OUTPUT_REFUSAL_CARRIED``, ``ARCH_BEHAVIOUR``, three markers,
+   four test cases with their runs, and ``USE_SCRIPT``. Beside it: every
+   requirement allocated to ``COMP_SCRIPT_HOST``, and the six other
+   features ``ARCH_BEHAVIOUR`` realises. The lines:
+   ``DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT`` in ``decisions/changes.rst``, and
+   two impact analyses in ``evidence/changes.rst``.
+
+.. evd:: The impact of the script host taking an ending's name after the one context
+   :id: EVD_IMPACT_HOST_ONE_CONTEXT_ENDINGS
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :observation: CREQ_HOST_ONE_CONTEXT answers to 2 needs, has 5 below it by link and 59 requirements sharing its component, and is named on 9 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_HOST_ONE_CONTEXT``, on 5ce4a26 with the same
+   needs written. Above it: ``FEAT_BEHAVIOUR_ONE_CONTEXT`` and
+   ``STKH_ONE_OUTPUT``. Below: two markers,
+   ``TEST_HOST_NOT_ONE_CONTEXT_FAILS`` with its run, and ``USE_SCRIPT``.
+   Beside it: every requirement allocated to ``COMP_SCRIPT_HOST``. The
+   lines: two markers in ``host.rs``; ``CREQ_HOST_TAKES_THE_ENDING_RETURNED``
+   in ``components/endings.rst`` and ``CREQ_HOST_ROUTE_NAMED`` in
+   ``components/routing.rst``; two lines each in ``decisions/changes.rst``
+   and ``evidence/changes.rst``; and ``USE_SCRIPT`` in
+   ``usage/scripts.rst``.

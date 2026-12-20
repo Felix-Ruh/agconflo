@@ -213,3 +213,51 @@ What each component does for a workflow ending in one of several named ways
 
    - **An ending dropped**, a resume refusing the output without one.
    - **A resume taking a part ending elsewhere for one gathered.**
+
+.. comp_req:: A script's ending is taken from what it returns after its output
+   :id: CREQ_HOST_TAKES_THE_ENDING_RETURNED
+   :derived_from: FEAT_NODE_ENDS_IN_NAMED_WAYS
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When the script of a step whose node type declares endings returns one context and a name, Script host shall report the context as the step's output and the name as the ending it reached.
+
+   ``DEC_SCRIPT_RETURNS_ITS_ENDING``. Anything else returned fails the step
+   (``CREQ_HOST_ONE_CONTEXT``), and a name its node type lacks is refused by
+   the run (``CREQ_RUN_TAKES_THE_ENDING_REACHED``). A call's step has no
+   ending.
+
+   Failure modes:
+
+   - **The name dropped**, the step failing for reaching none.
+   - **A step without endings given one**, its script's second value taken.
+
+.. comp_req:: An invoked run's ending is its step's
+   :id: CREQ_RUNNER_PASSES_THE_INVOKED_ENDING
+   :derived_from: FEAT_NODE_ENDS_IN_NAMED_WAYS
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When a run a step invokes ends at one of its workflow's endings, Runner shall settle that step with the run's result as its output at the ending of that name.
+
+   A completion at the designated output settles it with no ending
+   (``CREQ_RUNNER_SETTLES_INVOKED_ENDING`` for the rest).
+
+   Failure modes:
+
+   - **The ending dropped**, the step failing for reaching none, or taken
+     as reaching its first.
+   - **The invoked run's ending taken for the invoking run's own.**
+
+.. comp_req:: A person's step with endings is refused
+   :id: CREQ_PROJECT_REFUSES_PERSON_ENDINGS
+   :derived_from: FEAT_NODE_ENDS_IN_NAMED_WAYS
+   :allocated_to: COMP_PROJECT_READER
+   :ears_pattern: unwanted
+   :statement: If a node type a manifest names as performed by a person declares endings, then Project reader shall refuse the manifest where the person is named.
+
+   A person's answer is a text or a route and names no ending; refused, as
+   ``PR_160`` planned, rather than read without one.
+
+   Failure modes:
+
+   - **The step read**, every answer then refused by the run for reaching
+     no ending.

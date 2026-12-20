@@ -192,7 +192,7 @@ nothing to it (``DEC_BEHAVIOUR_OWN_CRATE``).
    :derived_from: FEAT_BEHAVIOUR_ONE_CONTEXT
    :allocated_to: COMP_SCRIPT_HOST
    :ears_pattern: unwanted
-   :statement: If the script of a node type that declares an output returns anything other than exactly one context or the script of one that declares none returns anything, then Script host shall fail that activation naming what was returned.
+   :statement: If a script returns other than one context and an ending's name for a node type with endings or one context for another with an output or nothing for one with none, then Script host shall fail that activation naming what was returned.
 
    Failure modes, each one a script's author would otherwise not hear about:
 
@@ -211,7 +211,9 @@ nothing to it (``DEC_BEHAVIOUR_OWN_CRATE``).
    A router's node type declares no output (``DEC_ROUTER_DECLARES_NO_OUTPUT``),
    and its script names its route through ``host.route`` and returns nothing.
    Revised under ``DEC_CHANGE_HOST_ONE_CONTEXT``: it had asked one context of
-   every script.
+   every script. Revised again under ``DEC_CHANGE_HOST_ONE_CONTEXT_ENDINGS``:
+   a step whose node type declares endings returns the ending's name after
+   its context (``CREQ_HOST_TAKES_THE_ENDING_RETURNED``).
 
 .. comp_req:: An output the run refuses fails the activation
    :id: CREQ_HOST_OUTPUT_REFUSAL_CARRIED

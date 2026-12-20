@@ -1724,27 +1724,42 @@ fn endings_told() {
         assert!(err.contains(&format!("the run ended at {ending}")), "{err}");
     }
 
-    // Invoked by a workflow whose node type gives back the endings' type, it checks; of
-    // another type, it is refused as a workflow designating one output would be.
+    // Invoked by a workflow whose node type gives back the endings' type and declares them,
+    // passing both on, it checks; of another type, or declaring none, it is refused.
     scratch.write(
         "outer/seed.lua",
         "local given, host = ...\nreturn host.text(host.output, \"go\")\n",
     );
     scratch.write(
         "outer/flow.toml",
-        "name = \"outer\"\noutput = \"run\"\n\n[instances.seed]\nnode_type = \"seed\"\n\n[instances.run]\nnode_type = \"ends\"\nbindings = { gate = \"seed\" }\n",
+        "name = \"outer\"\nendings = { finished = { from = \"run\", ending = \"finished\" }, early = { from = \"run\", ending = \"early\" } }\n\n[instances.seed]\nnode_type = \"seed\"\n\n[instances.run]\nnode_type = \"ends\"\nbindings = { gate = \"seed\" }\n",
     );
     scratch.write(
         "outer/manifest.toml",
         "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[workflows]\nends = \"../manifest.toml\"\n\n[scripts]\nseed = \"seed.lua\"\n",
     );
-    for (output, status) in [("note", 0), ("item", 4)] {
+    for (output, endings, status, said) in [
+        ("note", "endings = [\"early\", \"finished\"]\n", 0, ""),
+        (
+            "item",
+            "endings = [\"early\", \"finished\"]\n",
+            4,
+            "its output is of the type item",
+        ),
+        (
+            "note",
+            "",
+            4,
+            "it declares no endings, and the workflow ends at 'finished', 'early'",
+        ),
+    ] {
         scratch.write(
             "outer/types.toml",
-            format!("[types.seed]\nrequired = {{}}\noutput = \"note\"\n\n[types.ends]\nrequired = {{ gate = \"note\" }}\noutput = \"{output}\"\n"),
+            format!("[types.seed]\nrequired = {{}}\noutput = \"note\"\n\n[types.ends]\nrequired = {{ gate = \"note\" }}\noutput = \"{output}\"\n{endings}"),
         );
         let (checked, _, err) = scratch.ran(&["check", "outer/manifest.toml"]);
-        assert_eq!(checked, status, "{output}: {err}");
+        assert_eq!(checked, status, "{output} {endings}: {err}");
+        assert!(err.contains(said), "{err}");
     }
 
     // A workflow with one output prints no ending, and its record names none.

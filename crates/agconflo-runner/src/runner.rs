@@ -1251,10 +1251,11 @@ enum Performed<'p> {
     Stopped(Reached<'p>),
 }
 
-/// How an invoked run came out, owned: its result's text, a failure, one that is the whole run's,
-/// or the budget handed on to it run out.
+/// How an invoked run came out, owned: its result's text, with the ending it reached where it
+/// ended at one, a failure, one that is the whole run's, or the budget handed on to it run out.
 enum Came {
     Text(String),
+    TextAt(String, String),
     Failed(String),
     FailedForTheRun(String),
     OverBudget,
@@ -1373,6 +1374,7 @@ impl<'p> Tree<'p> {
                 unkept_below = unkept_below.or(inner_unkept);
                 let came_out = match &came {
                     Came::Text(text) => CameOut::Text(text),
+                    Came::TextAt(text, ending) => CameOut::TextAt { text, ending },
                     Came::Failed(reason) => CameOut::Failed(reason),
                     Came::FailedForTheRun(reason) => CameOut::FailedForTheRun(reason),
                     Came::OverBudget => CameOut::OverBudget,
@@ -1553,8 +1555,10 @@ impl<'p> Tree<'p> {
             let manifest = manifest.display();
             let failed = matches!(ending, RunEnding::NodeFailed { .. });
             let came_out = match ending {
-                RunEnding::Completed(result) | RunEnding::CompletedAt { result, .. } => {
-                    Came::Text(result.render().into_owned())
+                RunEnding::Completed(result) => Came::Text(result.render().into_owned()),
+                // @An invoked run's ending passed on as its step's,IMPL_RUNNER_PASSES_THE_ENDING,impl,[CREQ_RUNNER_PASSES_THE_INVOKED_ENDING],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+                RunEnding::CompletedAt { ending, result } => {
+                    Came::TextAt(result.render().into_owned(), ending)
                 }
                 // @An invoked run's failure that is the whole run's settled as the run's,IMPL_RUNNER_RUNS_FAILURE_CROSSES,impl,[CREQ_RUNNER_RUNS_FAILURE_CROSSES],[DEC_ITEM_FAILURE_IS_ITS_OWN]
                 RunEnding::NodeFailed { instance, failure } => {
@@ -7843,4 +7847,92 @@ fn awaited_inside_after_a_gathering_not_yet_made() {
         None,
     ));
     assert_eq!(completed(answered), "seen both");
+}
+
+/// A workflow invoking `inner/`, which ends at `done` or `early` as its gate routes, its node
+/// type declaring both: `after` takes `done`, and the workflow ends at `fine` with it, or at
+/// `stopped` passing on `early`. Returns the manifest.
+#[cfg(test)]
+fn invoking_endings(scratch: &Scratch) -> std::path::PathBuf {
+    scratch.write(
+        "inner/types.toml",
+        "[types.gate]\nrequired = { x = \"note\" }\nroutes = true\n\n[types.done]\nrequired = { x = \"note\" }\noutput = \"note\"\n\n[types.early]\nrequired = { x = \"note\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        "inner/flow.toml",
+        "name = \"inner\"\nendings = { done = \"done\", early = \"early\" }\n\n[instances.gate]\nnode_type = \"gate\"\nbranches = { go = [\"done\"], stop = [\"early\"] }\n\n[instances.done]\nnode_type = \"done\"\nbindings = { x = { from = \"gate\", input = \"x\" } }\n\n[instances.early]\nnode_type = \"early\"\nbindings = { x = { from = \"gate\", input = \"x\" } }\n",
+    );
+    scratch.write(
+        "inner/gate.lua",
+        "local given, host = ...\nif given.x:render() == \"stop\" then host.route({ \"early\" }) else host.route({ \"done\" }) end\n",
+    );
+    scratch.write(
+        "inner/done.lua",
+        "local given, host = ...\nreturn host.text(host.output, \"done \" .. given.x:render())\n",
+    );
+    scratch.write(
+        "inner/early.lua",
+        "local given, host = ...\nreturn host.text(host.output, \"early \" .. given.x:render())\n",
+    );
+    scratch.write(
+        "inner/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\ngate = \"gate.lua\"\ndone = \"done.lua\"\nearly = \"early.lua\"\n",
+    );
+    scratch.write(
+        "types.toml",
+        "[types.seed]\nrequired = { brief = \"note\" }\noutput = \"note\"\n\n[types.inner]\nrequired = { gate = \"note\" }\noutput = \"note\"\nendings = [\"done\", \"early\"]\n\n[types.after]\nrequired = { x = \"note\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"outer\"\nendings = { fine = \"after\", stopped = { from = \"run\", ending = \"early\" } }\n\n[instances.first]\nnode_type = \"seed\"\n\n[instances.run]\nnode_type = \"inner\"\nbindings = { gate = \"first\" }\n\n[instances.after]\nnode_type = \"after\"\nbindings = { x = { from = \"run\", ending = \"done\" } }\n",
+    );
+    scratch.write(
+        "seed.lua",
+        "local given, host = ...\nreturn host.text(host.output, given.brief:render())\n",
+    );
+    scratch.write(
+        "after.lua",
+        "local given, host = ...\nreturn host.text(host.output, \"after: \" .. given.x:render())\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 20\n\n[scripts]\nseed = \"seed.lua\"\nafter = \"after.lua\"\n\n[workflows]\ninner = \"inner/manifest.toml\"\n",
+    )
+}
+
+#[cfg(test)]
+#[test]
+fn invoked_ending_passed_on() {
+    // The ending the invoked run reached is its step's: at `done`, `after` is given what it made
+    // and the run ends at `fine`; at `early`, the run ends at `stopped` with it, passed on. The
+    // record holds the step's ending beside its output.
+    let scratch = Scratch::new("invoked_ending_passed_on");
+    let manifest = invoking_endings(&scratch);
+    let findings = check(plain(&manifest));
+    assert!(findings.is_empty(), "{findings:?}");
+    for (given, ending, result, reached) in [
+        ("go", "fine", "after: done go", "done"),
+        ("stop", "stopped", "early stop", "early"),
+    ] {
+        let record = scratch.path(&format!("{given}.toml"));
+        let arguments = [Argument {
+            instance: "first".to_owned(),
+            parameter: "brief".to_owned(),
+            text: given.to_owned(),
+        }];
+        match runtime().block_on(start(plain(&manifest), &record, &arguments)) {
+            Ok(Stopped {
+                outcome:
+                    Outcome::Ended(RunEnding::CompletedAt {
+                        ending: at,
+                        result: made,
+                    }),
+                ..
+            }) => assert_eq!((at.as_str(), made.render().as_ref()), (ending, result)),
+            other => panic!("expected the run to end at {ending}, got {other:?}"),
+        }
+        let text = std::fs::read_to_string(&record).expect("the record");
+        assert_eq!(top_value(&text, "ending"), ending);
+        assert!(text.contains(&format!("ending = \"{reached}\"")), "{text}");
+    }
 }
