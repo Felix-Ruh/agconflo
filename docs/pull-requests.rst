@@ -2259,8 +2259,14 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    type's, and a part's ending stopping its list; the reader, writer,
    validator, clock, scheduler, run, record, script host, runner and
    command line requirements for each. Changed, each with its change
-   record if its parents call for it: ``CREQ_RUN_COMPLETES``, which ends a
-   run on one designated output, and those of the record's version.
+   record: ``CREQ_VALIDATOR_ONE_OUTPUT``, which reports a definition
+   designating no output, as one with endings does, and is wrong for its
+   parents where a workflow ends in named ways. Superseded:
+   ``DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS``, whose "exactly one designated
+   output" becomes one designated output or the endings declared, on
+   ``EVD_INVOKED_ENDING_EARLY_FAILS``. Kept: ``DEC_RUN_ENDS_ONE_WAY``, an
+   ending reached being a completion, and ``CREQ_RUN_COMPLETES``, which
+   says what a run with one designated output does.
 
    **Build order.**
 
