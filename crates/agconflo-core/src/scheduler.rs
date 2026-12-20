@@ -41,6 +41,11 @@ pub(crate) struct Passes {
     /// The instances gathered since an activation's output or route was last
     /// accepted.
     gathered_since: HashSet<String>,
+    /// Each instance taking its list in rounds, with its binding's parameter, the most rounds and
+    /// every instance of their cycle.
+    rounds: HashMap<String, (NodeInstance, String, u64, Vec<String>)>,
+    /// For each of those, the outputs of every part of the rounds gathered so far, in order.
+    so_far: HashMap<String, Vec<Context>>,
 }
 
 /// The outputs of every part of one pass of an instance taken part by part,
@@ -76,13 +81,85 @@ impl Passes {
             .filter(|instance| instance.failed.is_some())
             .map(|instance| instance.name.clone())
             .collect();
+        let clocks = Clocks::new(definition);
+        let rounds = definition
+            .instances
+            .iter()
+            .filter_map(|instance| {
+                let rounds = clocks
+                    .rounds_of(&instance.name)
+                    .filter(|rounds| rounds.instance == instance.name)?;
+                let members = definition
+                    .instances
+                    .iter()
+                    .filter(|member| {
+                        clocks
+                            .rounds_of(&member.name)
+                            .is_some_and(|theirs| theirs.instance == instance.name)
+                    })
+                    .map(|member| member.name.clone())
+                    .collect();
+                Some((
+                    instance.name.clone(),
+                    (
+                        instance.clone(),
+                        rounds.parameter.clone(),
+                        rounds.cap,
+                        members,
+                    ),
+                ))
+            })
+            .collect();
         Self {
-            clocks: Clocks::new(definition),
+            clocks,
             firsts,
             each,
             failing,
+            rounds,
             ..Self::default()
         }
+    }
+
+    /// Whether the rounds the instance `rounds` takes its list in have ended: a pass after the
+    /// first whose list is there and has no part, or every instance of their cycle has run as many
+    /// passes as the most rounds.
+    // @Rounds ended by an empty list after the first or by their cap,IMPL_SCHEDULER_ROUNDS_ENDED,impl,[CREQ_SCHEDULER_ENDS_THE_ROUNDS],[DEC_ROUNDS_END_ON_AN_EMPTY_LIST]
+    fn ended(&self, rounds: &str) -> bool {
+        let Some((node, parameter, cap, members)) = self.rounds.get(rounds) else {
+            return false;
+        };
+        let pass = self.runs(rounds);
+        if pass == 0 {
+            return false;
+        }
+        let capped = |member: &String| u64::try_from(self.runs(member)).unwrap_or(u64::MAX) >= *cap;
+        if members.iter().all(capped) {
+            return true;
+        }
+        node.bindings
+            .iter()
+            .find(|binding| binding.parameter == *parameter)
+            .and_then(|binding| self.input(node, binding, pass))
+            .is_some_and(|list| list.parts().is_empty())
+    }
+
+    /// The instance whose rounds `source` is on, where `instance` is off their cycle.
+    fn off_rounds(&self, instance: &str, source: &str) -> Option<&str> {
+        let rounds = self.clocks.rounds_of(source)?;
+        self.clocks
+            .rounds_of(instance)
+            .is_none_or(|own| own.instance != rounds.instance)
+            .then_some(rounds.instance.as_str())
+    }
+
+    /// Whether `instance` runs no pass `pass`: past the most rounds of its cycle, or, for the
+    /// instance taking its list in them, once they have ended.
+    // @No pass run past the rounds' end,IMPL_SCHEDULER_ROUNDS_STOPPED,impl,[CREQ_SCHEDULER_ENDS_THE_ROUNDS],[DEC_ROUNDS_END_ON_AN_EMPTY_LIST]
+    fn past_the_rounds(&self, instance: &str, pass: usize) -> bool {
+        self.clocks.rounds_of(instance).is_some_and(|rounds| {
+            u64::try_from(pass).unwrap_or(u64::MAX) >= rounds.cap
+                || (rounds.instance == instance && self.ended(instance))
+        })
     }
 
     /// Record that `activation`, an instance's own, produced `output` as its
@@ -128,7 +205,13 @@ impl Passes {
     /// as its instance's next pass.
     // @The composition of a pass's parts held as its instance's next pass,IMPL_SCHEDULER_GATHERED,impl,[CREQ_RUN_GATHERS],[DEC_EACH_PART_ON_A_PASS, DEC_NO_GATHERING_WITHOUT_PROGRESS]
     pub(crate) fn gathered(&mut self, instance: &str, composed: &Context) {
-        self.items.remove(instance);
+        let parts = self.items.remove(instance).unwrap_or_default();
+        if self.rounds.contains_key(instance) {
+            self.so_far
+                .entry(instance.to_owned())
+                .or_default()
+                .extend(parts);
+        }
         self.gathered_since.insert(instance.to_owned());
         self.outputs
             .entry(instance.to_owned())
@@ -238,6 +321,9 @@ impl Passes {
     /// instance declaring its failure, has taken a branch naming `instance` on that pass.
     // @An order kept once its instance has made the pass paired with it,IMPL_SCHEDULER_ORDER_KEPT,impl,[CREQ_SCHEDULER_WAITS_FOR_ORDERS],[DEC_ORDER_WAITS_AS_A_BINDING, DEC_PASS_CLOCKS]
     fn kept(&self, instance: &NodeInstance, source: &str, pass: usize) -> Option<()> {
+        if let Some(rounds) = self.off_rounds(&instance.name, source) {
+            return (self.ended(rounds) && self.latest(source).is_some()).then_some(());
+        }
         let edge = self.clocks.order(&instance.name, source);
         let mine = self.clocks.of(&instance.name);
         let carried = self.pass_of(mine, pass, edge)?;
@@ -319,6 +405,12 @@ impl Passes {
             carried -= 1;
         }
         let source = binding.source.as_str();
+        // @What reads rounds from off their cycle given its source's last output once ended,IMPL_SCHEDULER_ROUNDS_READ_ONCE,impl,[CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED],[DEC_ROUNDS_READ_ONCE_ENDED]
+        if let Some(rounds) = self.off_rounds(&instance.name, source) {
+            return (carried == 0 && self.ended(rounds))
+                .then(|| self.latest(source))
+                .flatten();
+        }
         let branches = match edge {
             Clock::Given(inner) => match inner.as_ref() {
                 Clock::Branch { router, branches } if router == source => Some(branches),
@@ -439,6 +531,9 @@ pub(crate) fn activation_for(
         Clock::Once if pass > 0 => return None,
         _ => {}
     }
+    if passes.past_the_rounds(&instance.name, pass) {
+        return None;
+    }
 
     let mut inputs = Vec::new();
     for parameter in &declared.required {
@@ -500,6 +595,9 @@ pub(crate) fn next_gathering(
             Clock::Once if pass > 0 => return None,
             _ => {}
         }
+        if passes.past_the_rounds(&instance.name, pass) {
+            return None;
+        }
         let mut list = None;
         for parameter in &declared.required {
             let context = match instance
@@ -526,6 +624,11 @@ pub(crate) fn next_gathering(
         if parts.len() < list.parts().len() {
             return None;
         }
+        // @Every part of every round so far gathered,IMPL_SCHEDULER_ROUNDS_SO_FAR,impl,[CREQ_SCHEDULER_GIVES_EVERY_ROUND],[DEC_ROUNDS_GIVE_EVERY_PART_SO_FAR]
+        let parts = match passes.so_far.get(&instance.name) {
+            Some(earlier) => earlier.iter().cloned().chain(parts).collect(),
+            None => parts,
+        };
         Some(Gathering {
             instance: instance.name.clone(),
             parts,

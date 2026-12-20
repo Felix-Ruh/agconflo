@@ -81,6 +81,16 @@ fn unwritable_shapes(definition: &WorkflowDefinition) -> Vec<UnwritableShape> {
                     parameter: binding.parameter.clone(),
                 });
             }
+            // @Rounds a document cannot hold refused,IMPL_WRITER_ROUNDS_UNFIT,impl,[CREQ_WRITER_WRITES_ROUNDS],[DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
+            if binding
+                .rounds
+                .is_some_and(|cap| cap == 0 || i64::try_from(cap).is_err() || !binding.each)
+            {
+                shapes.push(UnwritableShape::RoundsUnfit {
+                    instance: instance.name.clone(),
+                    parameter: binding.parameter.clone(),
+                });
+            }
             // @A failure taken beside what a document cannot write with it refused,IMPL_WRITER_BESIDE_FAILURE,impl,[CREQ_WRITER_UNWRITABLE_REFUSED],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE]
             let beside = binding.failure
                 && (binding.input.is_some()
@@ -320,6 +330,7 @@ fn bound(binding: &Binding) -> Value {
         && binding.first.is_none()
         && !binding.each
         && binding.label.is_none()
+        && binding.rounds.is_none()
     {
         return Value::from(binding.source.as_str());
     }
@@ -339,6 +350,13 @@ fn bound(binding: &Binding) -> Value {
     // @What a failed part is written beside each,IMPL_WRITER_FAILED,impl,[CREQ_WRITER_WRITES],[DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING]
     if let Some(failed) = &binding.failed {
         table.insert("failed", Value::from(failed.as_str()));
+    }
+    // @A binding's rounds written beside each,IMPL_WRITER_ROUNDS,impl,[CREQ_WRITER_WRITES_ROUNDS],[DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
+    if let Some(rounds) = binding.rounds {
+        table.insert(
+            "rounds",
+            Value::from(i64::try_from(rounds).unwrap_or(i64::MAX)),
+        );
     }
     labelled(table, binding)
 }
@@ -531,6 +549,14 @@ pub enum UnwritableShape {
         /// The parameter it fills.
         parameter: String,
     },
+    /// A binding takes a list in rounds without taking it part by part, or with a number of rounds
+    /// the reader refuses, where a document writes `rounds` from 1 up beside `each`.
+    RoundsUnfit {
+        /// The instance binding it.
+        instance: String,
+        /// The parameter it fills.
+        parameter: String,
+    },
     /// A binding takes an instance's failure with an input, a first context, `each` or `failed`,
     /// where a document writes `failure` alone.
     BesideFailure {
@@ -585,6 +611,13 @@ impl fmt::Display for UnwritableShape {
             } => write!(
                 f,
                 "'{parameter}' of '{instance}' says what a failed part is without being taken part by part, where a document writes failed only beside each = true"
+            ),
+            Self::RoundsUnfit {
+                instance,
+                parameter,
+            } => write!(
+                f,
+                "'{parameter}' of '{instance}' takes a list in rounds without being taken part by part, or in a number of rounds no document holds, where a document writes rounds from 1 up beside each = true"
             ),
             Self::BesideFailure {
                 instance,
@@ -747,6 +780,7 @@ fn apply(definition: &mut WorkflowDefinition, change: &Change) {
                         failure: false,
                         alternatives: Vec::new(),
                         label: None,
+                        rounds: None,
                     });
                 }
                 definition.instances.insert(wire % (count + 1), added);
@@ -774,6 +808,7 @@ fn apply(definition: &mut WorkflowDefinition, change: &Change) {
                     failure: false,
                     alternatives: Vec::new(),
                     label: None,
+                    rounds: None,
                 });
             }
         }
@@ -1062,6 +1097,7 @@ bindings = { input = \"a\" }
         failure: false,
         alternatives: Vec::new(),
         label: None,
+        rounds: None,
     });
     let beside = |parameter: &str, first: Option<&str>, each: bool| Binding {
         parameter: parameter.to_owned(),
@@ -1077,6 +1113,7 @@ bindings = { input = \"a\" }
             failure: false,
         }],
         label: None,
+        rounds: None,
     };
     definition.instances[1]
         .bindings
@@ -1094,6 +1131,7 @@ bindings = { input = \"a\" }
         failure: false,
         alternatives: Vec::new(),
         label: None,
+        rounds: None,
     });
     definition.instances[1].bindings.push(Binding {
         parameter: "broken".to_owned(),
@@ -1105,6 +1143,7 @@ bindings = { input = \"a\" }
         failure: true,
         alternatives: Vec::new(),
         label: None,
+        rounds: None,
     });
     definition.designated_outputs = vec!["a".to_owned(), "b".to_owned()];
 
@@ -1304,6 +1343,54 @@ fn after_written() {
         "{written}"
     );
     assert_eq!(read_back(&document, &catalogue), definition);
+}
+
+#[test]
+fn rounds_written() {
+    let text = "name = \"w\"\n\n[instances.look]\nnode_type = \"sink\"\nbindings = { input = { from = \"list\", each = true, rounds = 3 } }\n";
+    let catalogue = catalogue();
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert_eq!(document.to_string(), text);
+
+    // Changed, it is written beside each; removed, the binding stays taken part by part.
+    definition.instances[0].bindings[0].rounds = Some(5);
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert!(
+        document
+            .to_string()
+            .contains("input = { from = \"list\", each = true, rounds = 5 }"),
+        "{document}"
+    );
+    assert_eq!(read_back(&document, &catalogue), definition);
+    definition.instances[0].bindings[0].rounds = None;
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert!(
+        document
+            .to_string()
+            .contains("input = { from = \"list\", each = true }"),
+        "{document}"
+    );
+
+    // No round, more than a document holds, or rounds without each, is not written, the document
+    // left as it was.
+    let before = document.to_string();
+    let shape = UnwritableShape::RoundsUnfit {
+        instance: "look".to_owned(),
+        parameter: "input".to_owned(),
+    };
+    for (rounds, each) in [(0, true), (u64::MAX, true), (2, false)] {
+        definition.instances[0].bindings[0].rounds = Some(rounds);
+        definition.instances[0].bindings[0].each = each;
+        let refused = write_workflow(&mut document, &definition).expect_err("it is refused");
+        assert_eq!(refused.shapes(), std::slice::from_ref(&shape), "{rounds}");
+        assert_eq!(document.to_string(), before);
+    }
+    assert_eq!(
+        shape.to_string(),
+        "'input' of 'look' takes a list in rounds without being taken part by part, or in a number of rounds no document holds, where a document writes rounds from 1 up beside each = true"
+    );
 }
 
 #[test]

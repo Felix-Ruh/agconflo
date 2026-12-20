@@ -728,3 +728,20 @@ run one. Several of these constrain each other, or a goal in
    just fail like it did before". A run nobody watches should go on as it
    would without the ask, not hold itself for an answer that will not come
    (``EVD_PERSON_ROUTER_HOLDS_A_RUN_NOBODY_ANSWERS``).
+
+.. stkh_req:: A step runs again for the items its results name
+   :id: STKH_ITEMS_NAMED_BY_RESULTS
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow run a step again for the items its earlier results name until they name none, within a limit the workflow sets.
+
+   Going through a list can turn up more to go through: a file read names a
+   caller nobody listed, a test written shows a case nobody thought of, an
+   answer asks one more query. The maintainer approved six such loops for
+   the one development workflow on 2026-12-18, each to stop "when a round
+   brings nothing new", with a cap set for quality first
+   (Felix-Ruh/agconflo-issues#4, entries 17 to 19). Built as drawn, such a
+   loop ran for ever (``EVD_ROUNDS_NEVER_END``).
+
+   It is separate from ``STKH_EACH_ITEM`` because either can hold without
+   the other: a list gone through once leaves what its results name, and
+   rounds could go through the items one at a time by hand.

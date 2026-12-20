@@ -391,3 +391,117 @@ one of its bindings carries (``ARCH_EACH_ITEM``).
 
    - **Settled as an ordinary failure**, and a binding keeping failed items
      swallowing the spending limit item after item.
+
+.. comp_req:: A binding's rounds is read as the most rounds it takes its list in
+   :id: CREQ_READER_READS_ROUNDS
+   :derived_from: FEAT_ROUNDS_UNTIL_NOTHING_NEW
+   :allocated_to: COMP_TOPOLOGY_READER
+   :ears_pattern: event
+   :statement: When a binding's table holds rounds, Topology reader shall read its whole number as the most rounds that binding takes its list in.
+
+   Refused where it is written: beside no ``each = true``, as ``failed`` is,
+   and a number below 1, or not a whole number.
+
+   Failure modes:
+
+   - **Rounds read without each**, and a binding that takes no list said to
+     take one in rounds.
+   - **A cap of 0 read**, rounds that could never run one.
+
+.. comp_req:: A binding's rounds is written beside each
+   :id: CREQ_WRITER_WRITES_ROUNDS
+   :derived_from: FEAT_ROUNDS_UNTIL_NOTHING_NEW
+   :allocated_to: COMP_TOPOLOGY_WRITER
+   :ears_pattern: event
+   :statement: When Topology writer writes a definition, Topology writer shall write each binding's most rounds as rounds beside each and refuse to write one the reader would refuse.
+
+   Failure modes:
+
+   - **Rounds dropped as a binding is written**, and a loop that ran for
+     ever after an editor's change.
+   - **Rounds written that cannot be read back**, without ``each``, of 0,
+     or past the largest whole number a document holds, which the review of
+     ``PR_159`` found written as that number.
+
+.. comp_req:: Rounds end on an empty list after the first or at their cap
+   :id: CREQ_SCHEDULER_ENDS_THE_ROUNDS
+   :derived_from: FEAT_ROUNDS_UNTIL_NOTHING_NEW
+   :allocated_to: COMP_RUN_SCHEDULER
+   :ears_pattern: event
+   :statement: When a list taken in rounds has no part on a pass after the first or every instance of their cycle has run as many passes as their cap, Run scheduler shall offer no instance of that cycle a further pass.
+
+   ``DEC_ROUNDS_END_ON_AN_EMPTY_LIST``. The first pass is a round whatever
+   its list, its empty list gathered as any. No item is judged new or old.
+
+   Failure modes:
+
+   - **Ended at the cap before the cycle's last round is through**, the
+     step after the loop on the cycle not yet run on it.
+   - **A step of the cycle run past the cap**, its activation spent on a
+     round that never comes.
+   - **Not ended on an empty list**, and the cycle gone round for ever.
+
+.. comp_req:: Each round of a list taken in rounds gives every part so far
+   :id: CREQ_SCHEDULER_GIVES_EVERY_ROUND
+   :derived_from: FEAT_EACH_RESULTS_COMPOSED, FEAT_ROUNDS_UNTIL_NOTHING_NEW
+   :allocated_to: COMP_RUN_SCHEDULER
+   :ears_pattern: event
+   :statement: When every part of a round of a list taken in rounds has its output, Run scheduler shall name for gathering the outputs of every part of every round so far in order.
+
+   ``DEC_ROUNDS_GIVE_EVERY_PART_SO_FAR``. A failed part kept as its output
+   is among them.
+
+   Failure modes:
+
+   - **A round's parts alone gathered**, and the step answering after the
+     loop given one round's facts.
+
+.. comp_req:: What reads rounds from off their cycle is given them once they have ended
+   :id: CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED
+   :derived_from: FEAT_ROUNDS_UNTIL_NOTHING_NEW
+   :allocated_to: COMP_RUN_SCHEDULER
+   :ears_pattern: ubiquitous
+   :statement: Run scheduler shall give a binding from an instance on a cycle in rounds to one off it that instance's last output on one pass once the rounds have ended, and keep an order after one only then.
+
+   ``DEC_ROUNDS_READ_ONCE_ENDED``. On the passes enclosing the cycle's: once,
+   at the top of a workflow. A binding declaring its first context gives it
+   on the pass before (``CREQ_SCHEDULER_GIVES_FIRST``).
+
+   Failure modes:
+
+   - **Given on the first round**, or never while the cycle goes round, as
+     measured (``EVD_ROUNDS_NEVER_END``).
+   - **Given on every pass after the end**, its instance run until the
+     budget is spent, as the review of ``PR_159`` found where the binding
+     declared its first context.
+   - **An order from off the cycle kept by the first round.**
+
+.. comp_req:: Rounds off a cycle through their list's source are a defect
+   :id: CREQ_VALIDATOR_ROUNDS_ON_A_CYCLE
+   :derived_from: FEAT_ROUNDS_UNTIL_NOTHING_NEW
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :ears_pattern: unwanted
+   :statement: If a binding takes its list in rounds and its instance and that list's source are on no one cycle with no router on it that a first context starts, then Wiring validator shall report a defect naming that binding.
+
+   A cycle no first context starts is the cycle defect, asked first.
+
+   Failure modes:
+
+   - **Rounds with no way back let through**, a list gone through once.
+   - **Rounds through a router taken**, a loop the router already ends.
+
+.. comp_req:: Two lists taken in rounds on one cycle are a defect
+   :id: CREQ_VALIDATOR_ROUNDS_ONCE_ON_A_CYCLE
+   :derived_from: FEAT_ROUNDS_UNTIL_NOTHING_NEW
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :ears_pattern: unwanted
+   :statement: If more than one binding takes its list in rounds on one cycle, then Wiring validator shall report one defect naming those bindings.
+
+   ``DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING``: one binding's rounds go
+   round a cycle.
+
+   Failure modes:
+
+   - **Two let through**, as the review of ``PR_159`` found: the cycle run
+     under the later binding's cap, and the earlier binding's rounds given
+     back one at a time.

@@ -104,6 +104,10 @@ pub struct Binding {
     /// the engine does depends on it.
     // @A binding's label kept and run by nothing,TRACE_WORKFLOW_BINDING_LABEL,trace,[],[DEC_LABEL_ON_INSTANCES_AND_BINDINGS]
     pub label: Option<String>,
+    /// The most rounds the cycle through the instance and the list it takes part by part may
+    /// run, when the binding takes that list in rounds; `None` otherwise.
+    // @A binding taking its list in rounds with their cap,TRACE_WORKFLOW_ROUNDS,trace,[],[DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
+    pub rounds: Option<u64>,
 }
 
 /// One source a binding names among several: an instance whose output it carries,
@@ -306,6 +310,7 @@ pub(crate) fn instance(name: &str, node_type: &str, bindings: &[(&str, &str)]) -
                 failure: false,
                 alternatives: Vec::new(),
                 label: None,
+                rounds: None,
             })
             .collect(),
         calls: Vec::new(),
@@ -332,6 +337,7 @@ impl NodeInstance {
             failure: false,
             alternatives: Vec::new(),
             label: None,
+            rounds: None,
         });
         self
     }
@@ -391,6 +397,7 @@ impl NodeInstance {
             failure: false,
             alternatives: sources.collect(),
             label: None,
+            rounds: None,
         });
         self
     }
@@ -420,6 +427,7 @@ impl NodeInstance {
             failure: first.failure,
             alternatives: sources.collect(),
             label: None,
+            rounds: None,
         });
         self
     }

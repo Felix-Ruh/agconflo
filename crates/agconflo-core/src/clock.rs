@@ -150,6 +150,15 @@ type Named = Vec<(String, Clock)>;
 /// after, with its passes.
 type Edges = Vec<(String, Clock)>;
 
+/// The rounds a cycle runs in: the instance taking its list in them, the parameter that list
+/// fills, and the most rounds there may be.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Rounds {
+    pub(crate) instance: String,
+    pub(crate) parameter: String,
+    pub(crate) cap: u64,
+}
+
 /// The passes of every instance of one definition.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Clocks {
@@ -168,6 +177,14 @@ pub(crate) struct Clocks {
     /// Every binding whose sources are not alternatives, in the definition's
     /// order.
     unsound: Vec<UnsoundAlternatives>,
+    /// The rounds of each instance on a cycle run in rounds, by the instance.
+    rounds: HashMap<String, Rounds>,
+    /// Every binding taking its list in rounds off a cycle through that list's source that a
+    /// first context starts, by its instance and parameter, in the definition's order.
+    unround: Vec<(String, String)>,
+    /// For each cycle more than one binding takes its list in rounds on, those bindings by their
+    /// instance and parameter, in the definition's order.
+    twice: Vec<Vec<(String, String)>>,
 }
 
 impl Clocks {
@@ -220,6 +237,23 @@ impl Clocks {
     /// Every binding whose sources are not alternatives.
     pub(crate) fn unsound(&self) -> &[UnsoundAlternatives] {
         &self.unsound
+    }
+
+    /// The rounds the cycle `instance` is on runs in, if it runs in rounds.
+    pub(crate) fn rounds_of(&self, instance: &str) -> Option<&Rounds> {
+        self.rounds.get(instance)
+    }
+
+    /// Every binding taking its list in rounds off a cycle a first context starts through its
+    /// source, as its instance and parameter.
+    pub(crate) fn unround(&self) -> &[(String, String)] {
+        &self.unround
+    }
+
+    /// The bindings taking their lists in rounds on each cycle more than one does, as their
+    /// instance and parameter.
+    pub(crate) fn rounds_twice(&self) -> &[Vec<(String, String)>] {
+        &self.twice
     }
 
     /// The path of each source of the binding filling `parameter` of
@@ -275,6 +309,12 @@ struct Work<'d> {
     /// Bindings whose sources are not alternatives, with each source as named
     /// and its passes, and what is wrong.
     unsound: HashMap<(String, String), (Named, AlternativesFault)>,
+    /// The rounds of each instance on a cycle run in rounds.
+    rounds: HashMap<&'d str, Rounds>,
+    /// Bindings taking their list in rounds off a cycle through its source a first starts.
+    unround: Vec<(String, String)>,
+    /// The bindings taking their lists in rounds on each cycle more than one does.
+    twice: Vec<Vec<(String, String)>>,
 }
 
 impl<'d> Work<'d> {
@@ -303,9 +343,73 @@ impl<'d> Work<'d> {
             unpaired: HashMap::new(),
             paths: HashMap::new(),
             unsound: HashMap::new(),
+            rounds: HashMap::new(),
+            unround: Vec::new(),
+            twice: Vec::new(),
         };
         work.cycles = work.find_cycles();
+        work.find_rounds();
         work
+    }
+
+    /// The cycles run in rounds: for each binding taking its list part by part in rounds, every
+    /// instance of the cycle a first context starts through it and its source, or the binding
+    /// kept as off such a cycle; and the bindings of each cycle more than one goes round.
+    // @The cycle through a list taken in rounds found,IMPL_CLOCK_ROUNDS,impl,[CREQ_VALIDATOR_ROUNDS_ON_A_CYCLE, CREQ_VALIDATOR_ROUNDS_ONCE_ON_A_CYCLE, CREQ_SCHEDULER_ENDS_THE_ROUNDS],[DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
+    fn find_rounds(&mut self) {
+        let mut on: Vec<(&'d str, Vec<(String, String)>)> = Vec::new();
+        for instance in &self.definition.instances {
+            for binding in &instance.bindings {
+                let (true, Some(cap)) = (binding.each, binding.rounds) else {
+                    continue;
+                };
+                let started = |name: &str| {
+                    self.cycles
+                        .get(name)
+                        .filter(|(_, clock)| matches!(clock, Clock::Cycle(_)))
+                        .map(|(first, _)| *first)
+                };
+                let first = started(&instance.name)
+                    .filter(|first| started(&binding.source) == Some(*first));
+                let named = (instance.name.clone(), binding.parameter.clone());
+                let Some(first) = first else {
+                    self.unround.push(named);
+                    continue;
+                };
+                match on.iter_mut().find(|(cycle, _)| *cycle == first) {
+                    Some((_, bindings)) => bindings.push(named),
+                    None => on.push((first, vec![named])),
+                }
+                let members: Vec<&'d str> = self
+                    .cycles
+                    .iter()
+                    .filter(|(_, (theirs, _))| *theirs == first)
+                    .map(|(member, _)| *member)
+                    .collect();
+                for member in members {
+                    self.rounds.insert(
+                        member,
+                        Rounds {
+                            instance: instance.name.clone(),
+                            parameter: binding.parameter.clone(),
+                            cap,
+                        },
+                    );
+                }
+            }
+        }
+        self.twice = on
+            .into_iter()
+            .filter(|(_, bindings)| bindings.len() > 1)
+            .map(|(_, bindings)| bindings)
+            .collect();
+    }
+
+    /// Whether `instance` is off the cycle run in the rounds `of`.
+    fn off(&self, instance: &str, of: &Rounds) -> bool {
+        self.rounds
+            .get(instance)
+            .is_none_or(|own| own.instance != of.instance)
     }
 
     /// The instance carrying `name`, the first when several do.
@@ -430,6 +534,14 @@ impl<'d> Work<'d> {
         let Some(named) = self.instance(source) else {
             return Clock::Never;
         };
+        // From off a cycle run in rounds, its source is read once they have ended, on the passes
+        // enclosing the cycle's.
+        // @What reads rounds from off their cycle on its enclosing passes,IMPL_CLOCK_ROUNDS_READ_ONCE,impl,[CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED],[DEC_ROUNDS_READ_ONCE_ENDED, DEC_PASS_CLOCKS]
+        if let Some(rounds) = self.rounds.get(source)
+            && self.off(&instance.name, rounds)
+        {
+            return Clock::Once;
+        }
         if named.failed.is_some() {
             return Clock::Branch {
                 router: source.to_owned(),
@@ -891,6 +1003,13 @@ impl<'d> Work<'d> {
             unpaired,
             paths: self.paths,
             unsound,
+            rounds: self
+                .rounds
+                .into_iter()
+                .map(|(member, rounds)| (member.to_owned(), rounds))
+                .collect(),
+            unround: self.unround,
+            twice: self.twice,
         }
     }
 

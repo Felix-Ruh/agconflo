@@ -6615,3 +6615,369 @@ fn gathering_waits_for_its_order() {
         ["seed|", "split|", "late|", "gathered work", "out|all"]
     );
 }
+
+// --- a list taken in rounds ---------------------------------------------------------
+
+/// The measured shapes: `candidates` lists items from `seed` and what it reads back, `look` takes
+/// that list part by part in at most `cap` rounds, and `decide`, written first, reads `look`; with
+/// `answering`, `answer` reads `look` and is what `candidates` and `decide` read instead.
+#[cfg(test)]
+fn rounds_shape(cap: u64, answering: bool) -> WorkflowDefinition {
+    let back = if answering { "answer" } else { "look" };
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type(
+            "Candidates",
+            &[("brief", "note"), ("more", "found")],
+            "item",
+        ),
+        node_type("Look", &[("item", "item")], "found"),
+        node_type("Answer", &[("said", "found")], "found"),
+        node_type("Decide", &[("facts", "found")], "note"),
+    ];
+    let mut look = instance("look", "Look", &[("item", "candidates")]).each("item");
+    look.bindings[0].rounds = Some(cap);
+    let mut instances = vec![
+        instance("decide", "Decide", &[("facts", back)]),
+        instance("seed", "Src", &[]),
+        instance(
+            "candidates",
+            "Candidates",
+            &[("brief", "seed"), ("more", back)],
+        )
+        .first("more", ""),
+        look,
+    ];
+    if answering {
+        instances.push(instance("answer", "Answer", &[("said", "look")]));
+    }
+    definition(types, instances, &["decide"])
+}
+
+/// [`rounds_recorded`] with its records dropped.
+#[cfg(test)]
+fn rounds_walked(
+    workflow: &WorkflowDefinition,
+    lists: &[&[&str]],
+    failing: Option<&str>,
+) -> (Vec<String>, Option<String>, RunEnding<Infallible>) {
+    rounds_recorded(workflow, lists, failing, &mut Vec::new())
+}
+
+/// `workflow` run to its end, `candidates` given `lists` in turn and every other activation its
+/// first input's text after its name: what happened, what `decide` was given and the ending, with
+/// the record before each step pushed onto `records`.
+#[cfg(test)]
+fn rounds_recorded(
+    workflow: &WorkflowDefinition,
+    lists: &[&[&str]],
+    failing: Option<&str>,
+    records: &mut Vec<String>,
+) -> (Vec<String>, Option<String>, RunEnding<Infallible>) {
+    let mut source = IdSource::new();
+    let mut run =
+        Run::<Infallible>::start(workflow, Arguments::new(), 100, &mut source).expect("sound");
+    let (mut walked, mut decided, mut listed) = (Vec::new(), None, 0);
+    loop {
+        records.push(run.record(&source));
+        match run.step() {
+            Step::Ended(ending) => return (walked, decided, ending),
+            Step::Gather(instance) => {
+                walked.push(format!("gathered {instance}"));
+                run.gather(&mut source).expect("due");
+            }
+            Step::Activate(activation) => {
+                let name = activation.instance().to_owned();
+                walked.push(name.clone());
+                let given = activation
+                    .inputs()
+                    .first()
+                    .map(|(_, context)| context.render().into_owned())
+                    .unwrap_or_default();
+                if name == "decide" {
+                    decided = Some(given.clone());
+                }
+                if name == "look" && failing == Some(given.as_str()) {
+                    run.fail_item("missed", &mut source).expect("declared");
+                    continue;
+                }
+                let declared = activation.output().expect("no router here").clone();
+                let made = if name == "candidates" {
+                    let items: Vec<Context> = lists
+                        .get(listed)
+                        .copied()
+                        .unwrap_or(&[])
+                        .iter()
+                        .map(|&item| {
+                            Context::text(&mut source, context_type("item"), item).expect("issues")
+                        })
+                        .collect();
+                    listed += 1;
+                    Context::compose(&mut source, declared, &items, " ").expect("issues")
+                } else {
+                    Context::text(&mut source, declared, format!("{name}({given})"))
+                        .expect("issues")
+                };
+                run.produced(made).expect("declared");
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn rounds_until_a_list_is_empty() {
+    // a and b, then c, then d, then nothing: three rounds, each giving every part so far, and
+    // decide given all four once the rounds have ended; baseline, ordered after look and
+    // written before everything, runs then too.
+    let mut workflow = rounds_shape(5, false);
+    workflow
+        .instances
+        .insert(0, instance("baseline", "Src", &[]).coming_after(&["look"]));
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let (walked, decided, ending) =
+        rounds_walked(&workflow, &[&["a", "b"], &["c"], &["d"], &[]], None);
+    assert!(matches!(ending, RunEnding::Completed(_)), "{ending:?}");
+    assert_eq!(
+        walked,
+        [
+            "seed",
+            "candidates",
+            "look",
+            "look",
+            "gathered look",
+            "candidates",
+            "look",
+            "gathered look",
+            "candidates",
+            "look",
+            "gathered look",
+            "candidates",
+            "baseline",
+            "decide"
+        ]
+    );
+    assert_eq!(decided.as_deref(), Some("look(a) look(b) look(c) look(d)"));
+
+    // Written in the reverse order, the same, but decide is offered before baseline and its
+    // output, the run's, completes the run.
+    workflow.instances.reverse();
+    let (reversed, again, _) = rounds_walked(&workflow, &[&["a", "b"], &["c"], &["d"], &[]], None);
+    let mut expected = walked;
+    expected.retain(|step| step != "baseline");
+    assert_eq!((reversed, again), (expected, decided));
+}
+
+#[cfg(test)]
+#[test]
+fn rounds_end_at_their_cap() {
+    // Fed back from a step after the loop, which always names something: two rounds, the cap,
+    // and decide given the answer of the second; candidates runs no third time. The same written
+    // in the reverse order.
+    let workflow = rounds_shape(2, true);
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let lists: &[&[&str]] = &[&["q1"], &["q2"], &["q3"]];
+    let mut reversed = workflow.clone();
+    reversed.instances.reverse();
+    let (walked, decided, ending) = rounds_walked(&workflow, lists, None);
+    let (walked_reversed, decided_reversed, _) = rounds_walked(&reversed, lists, None);
+    assert_eq!((&walked_reversed, &decided_reversed), (&walked, &decided));
+    assert!(matches!(ending, RunEnding::Completed(_)), "{ending:?}");
+    assert_eq!(
+        walked,
+        [
+            "seed",
+            "candidates",
+            "look",
+            "gathered look",
+            "answer",
+            "candidates",
+            "look",
+            "gathered look",
+            "answer",
+            "decide"
+        ]
+    );
+    assert_eq!(decided.as_deref(), Some("answer(look(q1) look(q2))"));
+}
+
+#[cfg(test)]
+#[test]
+fn rounds_with_an_empty_first_list() {
+    // An empty first list is gathered empty, as any list is; the next pass lists nothing new
+    // either, and decide is given the empty gathering.
+    let workflow = rounds_shape(5, false);
+    let (walked, decided, ending) = rounds_walked(&workflow, &[&[], &[]], None);
+    assert!(matches!(ending, RunEnding::Completed(_)), "{ending:?}");
+    assert_eq!(
+        walked,
+        [
+            "seed",
+            "candidates",
+            "gathered look",
+            "candidates",
+            "decide"
+        ]
+    );
+    assert_eq!(decided.as_deref(), Some(""));
+}
+
+#[cfg(test)]
+#[test]
+fn rounds_of_a_list_step_listing_everything_again() {
+    // A list step listing the same items each time is ended by the cap, every round kept; with
+    // decide written last, the list step is not run a fourth time first.
+    let mut workflow = rounds_shape(3, false);
+    workflow.instances.rotate_left(1);
+    let (walked, decided, ending) =
+        rounds_walked(&workflow, &[&["a"], &["a"], &["a"], &["a"]], None);
+    assert!(matches!(ending, RunEnding::Completed(_)), "{ending:?}");
+    assert_eq!(walked.iter().filter(|step| *step == "look").count(), 3);
+    assert_eq!(
+        walked.iter().filter(|step| *step == "candidates").count(),
+        3
+    );
+    assert_eq!(decided.as_deref(), Some("look(a) look(a) look(a)"));
+}
+
+#[cfg(test)]
+#[test]
+fn rounds_resumed() {
+    // Every record a run in rounds hands over resumes, in both measured shapes: one taken
+    // mid-round offers what the run did next, and the last ends as the run did.
+    let ended_by_a_list: &[&[&str]] = &[&["a", "b"], &["c"], &["d"], &[]];
+    let ended_by_the_cap: &[&[&str]] = &[&["q1"], &["q2"], &["q3"]];
+    for (workflow, lists) in [
+        (rounds_shape(5, false), ended_by_a_list),
+        (rounds_shape(2, true), ended_by_the_cap),
+    ] {
+        let mut records = Vec::new();
+        let (walked, decided, _) = rounds_recorded(&workflow, lists, None, &mut records);
+        let gathers = walked
+            .iter()
+            .position(|step| step == "gathered look")
+            .expect("a round gathered");
+        for (at, record) in records.iter().enumerate() {
+            let (mut run, _) = Run::<Infallible>::resume(&workflow, record).expect("it resumes");
+            let next = match run.step() {
+                Step::Activate(activation) => activation.instance().to_owned(),
+                Step::Gather(instance) => format!("gathered {instance}"),
+                Step::Ended(RunEnding::Completed(output)) => {
+                    assert_eq!(at, records.len() - 1, "ended early");
+                    let decided = decided.as_deref().expect("decide ran");
+                    assert_eq!(output.render(), format!("decide({decided})"));
+                    continue;
+                }
+                Step::Ended(ending) => panic!("record {at}: {ending:?}"),
+            };
+            // A record taken while an activation was outstanding offers it again.
+            let expected = walked.get(at).expect("a step for each record");
+            assert_eq!(&next, expected, "record {at}");
+            if at == gathers + 1 {
+                let answering = workflow.instances.iter().any(|node| node.name == "answer");
+                let goes_on = if answering { "answer" } else { "candidates" };
+                assert_eq!(expected, goes_on, "the first round goes on");
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn rounds_keep_a_failed_item() {
+    // c fails in the second round and is kept in its place as the failure the binding declares.
+    let mut workflow = rounds_shape(5, false);
+    workflow.instances[3].bindings[0].failed = Some(context_type("missed"));
+    let (_, decided, ending) = rounds_walked(&workflow, &[&["a"], &["c"], &[]], Some("c"));
+    assert!(matches!(ending, RunEnding::Completed(_)), "{ending:?}");
+    assert_eq!(decided.as_deref(), Some("look(a) missed"));
+}
+
+#[cfg(test)]
+#[test]
+fn rounds_other_than_recorded_refused() {
+    use crate::record::{Divergence, ResumeRefusal};
+    // A record of two rounds ended by their cap, resumed where the cap would end them sooner or
+    // later: refused at the first report the run would not have made, naming what it offers.
+    let mut records = Vec::new();
+    let lists: &[&[&str]] = &[&["q1"], &["q2"], &["q3"]];
+    rounds_recorded(&rounds_shape(2, true), lists, None, &mut records);
+    let last = records.last().expect("a record");
+    for (cap, report, recorded, offered) in [
+        (1, 5, "candidates", "decide"),
+        (3, 9, "decide", "candidates"),
+    ] {
+        match Run::<Infallible>::resume(&rounds_shape(cap, true), last) {
+            Err(ResumeRefusal::Diverged {
+                report: at,
+                instance,
+                divergence: Divergence::OtherOffered { offered: instead },
+            }) => assert_eq!(
+                (at, instance.as_str(), instead.as_str()),
+                (report, recorded, offered)
+            ),
+            other => panic!("cap {cap}: expected a divergence, got {other:?}"),
+        }
+    }
+
+    // Rounds ended by an empty list before any cap resume alike under a cap they never reach.
+    let lists: &[&[&str]] = &[&["a", "b"], &["c"], &["d"], &[]];
+    let mut records = Vec::new();
+    rounds_recorded(&rounds_shape(5, false), lists, None, &mut records);
+    let last = records.last().expect("a record");
+    for cap in [4, 9] {
+        let workflow = rounds_shape(cap, false);
+        let (mut run, _) = Run::<Infallible>::resume(&workflow, last)
+            .unwrap_or_else(|refused| panic!("cap {cap}: {refused:?}"));
+        assert!(
+            matches!(run.step(), Step::Ended(RunEnding::Completed(_))),
+            "cap {cap}"
+        );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn rounds_read_twice_by_a_binding_declaring_its_first() {
+    // decide's binding from the loop declares its first context, and out reads decide and look:
+    // decide runs on its first pass with that context, then once with every round's results.
+    let mut workflow = rounds_shape(5, false);
+    workflow.instances[0] = workflow.instances[0].clone().first("facts", "");
+    workflow.node_types.push(node_type(
+        "Out",
+        &[("decided", "note"), ("facts", "found")],
+        "note",
+    ));
+    workflow.instances.push(instance(
+        "out",
+        "Out",
+        &[("decided", "decide"), ("facts", "look")],
+    ));
+    workflow.designated_outputs = vec!["out".to_owned()];
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let (walked, decided, ending) = rounds_walked(&workflow, &[&["a"], &["b"], &["c"], &[]], None);
+    assert_eq!(
+        walked,
+        [
+            "decide",
+            "seed",
+            "candidates",
+            "look",
+            "gathered look",
+            "candidates",
+            "look",
+            "gathered look",
+            "candidates",
+            "look",
+            "gathered look",
+            "candidates",
+            "decide",
+            "out"
+        ]
+    );
+    assert_eq!(decided.as_deref(), Some("look(a) look(b) look(c)"));
+    let RunEnding::Completed(output) = ending else {
+        panic!("{ending:?}")
+    };
+    assert_eq!(output.render(), "out(decide())");
+}

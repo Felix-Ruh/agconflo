@@ -13,9 +13,9 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
    ``--structure`` prints, where nothing would refuse a run, the structure
    it would follow as JSON on standard output: each instance with its
    kind, ``label``, ``section``, ``default`` and the instances it comes
-   ``after``, each binding with its sources and ``label``, each router's
-   branches, each workflow's sections, and each invoked workflow under the
-   instance invoking it.
+   ``after``, each binding with its sources, the ``rounds`` it takes its
+   list in and ``label``, each router's branches, each workflow's
+   sections, and each invoked workflow under the instance invoking it.
 
    .. code-block:: sh
 

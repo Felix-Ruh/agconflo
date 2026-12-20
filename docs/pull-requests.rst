@@ -2116,3 +2116,108 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    default and the sections it had left out; the introductions of
    ``features/topology`` and ``evidence/repetition`` were brought up to
    date.
+
+.. pull_request:: Run a step again for the items its results name, until none are new
+   :id: PR_159
+   :issues: Felix-Ruh/agconflo-issues#61
+
+   **Scope.** Feature 2 of ``PR_154``. Six loops of the board are a list
+   step, a "for each" over its list and an arrow back into the list step,
+   from a step inside the loop or, for research, from the step answering
+   after it, with no router. Built as drawn, the arrow back is a binding of
+   the list step declaring its first context, and the run never ends
+   (``EVD_ROUNDS_NEVER_END``). The binding taking the list part by part
+   declares ``rounds = N`` (``DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING``):
+   the cycle through it and its list step is then run in rounds, one a
+   pass, ending on a pass after the first whose list has no part, or once
+   N rounds have run; what is new is the list step's to say
+   (``DEC_ROUNDS_END_ON_AN_EMPTY_LIST``). On each pass the instance gives
+   every part's output of every round so far, in order
+   (``DEC_ROUNDS_GIVE_EVERY_PART_SO_FAR``). An instance off the cycle
+   reading one on it, or ordered after one, runs once the rounds have
+   ended, given that instance's last output
+   (``DEC_ROUNDS_READ_ONCE_ENDED``). The record holds nothing new
+   (``DEC_ROUNDS_KEPT_BY_THE_RECORD_AS_IT_IS``). ``agconflo check``
+   refuses ``rounds`` on a binding not taken part by part, and rounds whose
+   instance is on no cycle through its list's source that a first context
+   starts; the reader refuses a ``rounds`` that is not a positive number;
+   ``--structure`` prints it. Out of scope: rounds on a cycle a router is
+   on, which no loop of the board is.
+
+   **Requirements.** Added: the goal of a step run again for the items its
+   results name; its feature; the reader and writer reading and writing
+   ``rounds``; the scheduler ending the rounds, giving every part so far,
+   and running what reads them from off the cycle once they have ended;
+   the validator's two defects; the command printing it. Changed, each with
+   its change record: ``FEAT_EACH_RESULTS_COMPOSED``, wrong for an instance
+   in rounds, whose parents (``STKH_EACH_ITEM``, the results given back as
+   one list in the items' order) want every round's results, the step
+   answering after the loop answering from all of them.
+
+   **Build order.**
+
+   1. ``agconflo-core``: ``rounds`` read and written; the clock giving an
+      edge from off the cycle into it the cycle's enclosing passes; the
+      scheduler ending the rounds, composing every part so far, and holding
+      what reads them from off the cycle until the end; the validator; the
+      changed requirement; the usage. Verified by the reader's, writer's,
+      run's, validator's and record's tests.
+   2. ``agconflo-cli``: ``--structure`` printing the cap; both measured
+      shapes run through the binary to their end. Verified by the command
+      line's tests.
+
+   **Pitfalls.**
+
+   1. Rounds that never end because a list step lists again what it
+      listed: the cap ends them, and the tests hold a list step doing so.
+   2. A step off the cycle run on the first round, or starved while the
+      cycle runs, the measured faults: it waits for the end, then runs once.
+   3. An empty first list: the first pass gathers an empty composition, as
+      any list does, and the rounds end on the next pass with nothing new.
+   4. The end seen by the steps of the cycle: on the last pass the
+      instance makes nothing, so nothing on the cycle runs again.
+   5. The cap counting activations or parts rather than rounds.
+   6. A failed item in a round kept as its part's output and composed with
+      the others.
+   7. A resume: the end follows from the record, which holds the rounds'
+      gatherings, so a resume of a finished record ends alike and one
+      taken mid-round goes on.
+   8. An order from off the cycle (Felix-Ruh/agconflo-issues#63) kept by
+      the end, not by the first round.
+
+   **Tests.** Positive: the measured shape fed back from inside the loop,
+   ``a b``, then ``c``, then ``d``, then nothing: three rounds, ``decide``
+   given all four results once; the shape fed back from a step after the
+   loop, ended by its cap of two, ``decide`` given the last answer; both in
+   the document's order and reversed; a resume of each record. Error paths,
+   at length: an empty first list; a list step listing everything again,
+   ended by the cap; a failed item in a round; ``check`` refusing rounds on
+   a binding not taken part by part and rounds on no cycle; the reader
+   refusing a cap of 0, of -1 and of a text; a record whose rounds differ
+   refused on resume.
+
+   **Most likely wrong:** leaving what is new to the list step, where an
+   engine comparing texts would end rounds a careless list step would not;
+   the cap stops them either way. **Cannot be verified here:** how a model
+   step lists only what is new, until a live run. **Most likely to grow:**
+   the clock, if rounds are ever wanted on a router's branch.
+
+   **Changed from the plan.** ``rounds`` on a binding not taken part by
+   part is refused by the reader at its key, as ``failed`` is, rather than
+   by the validator; ``check`` still refuses it. The cap ends the rounds
+   once every instance of the cycle has run that many passes, not once the
+   list's instance has: built so first, the step answering after the loop
+   on the cycle had not yet answered the last round, and the instances of
+   the cycle are offered no pass past the cap. The review of the first
+   build step found three defects, each fixed with a test failing without
+   the fix: two lists taken in rounds on one cycle ran under the later cap,
+   the earlier one's rounds given back one at a time, and are now a defect
+   (``CREQ_VALIDATOR_ROUNDS_ONCE_ON_A_CYCLE``); a reader whose binding from
+   the cycle declares its first context was given the rounds' output on
+   every pass after their end and ran until the budget was spent, and now
+   has its first context on the first pass and the rounds' result on one
+   (``DEC_ROUNDS_READ_ONCE_ENDED`` and its requirement say "given once"
+   rather than "runs once"); the writer wrote a cap past what a document
+   holds as that largest number, and now refuses it. A line of the reader
+   no test could fail without was left out. ``USE_LOOP_FIRST`` names the
+   rounds beside the budget as what stops a loop no router ends.
