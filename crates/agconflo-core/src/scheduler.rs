@@ -233,6 +233,22 @@ impl Passes {
         self.outputs.get(instance)?.get(pass)
     }
 
+    /// Something once the order of `instance` after `source` is kept for its pass `pass`, and
+    /// `None` while it is not: `source` has made the pass paired with it, or for a router or an
+    /// instance declaring its failure, has taken a branch naming `instance` on that pass.
+    // @An order kept once its instance has made the pass paired with it,IMPL_SCHEDULER_ORDER_KEPT,impl,[CREQ_SCHEDULER_WAITS_FOR_ORDERS],[DEC_ORDER_WAITS_AS_A_BINDING, DEC_PASS_CLOCKS]
+    fn kept(&self, instance: &NodeInstance, source: &str, pass: usize) -> Option<()> {
+        let edge = self.clocks.order(&instance.name, source);
+        let mine = self.clocks.of(&instance.name);
+        let carried = self.pass_of(mine, pass, edge)?;
+        match edge {
+            Clock::Branch { router, branches } if router == source => {
+                self.taking(source, branches, carried).map(|_| ())
+            }
+            _ => self.made(source, carried).map(|_| ()),
+        }
+    }
+
     /// The context a binding of `instance` naming several sources gives on pass
     /// `carried` of its own passes, `edge`: that of the one source made, found
     /// by following the routes down its routers; `None` while one is not taken.
@@ -403,13 +419,10 @@ pub(crate) fn next_activation(
         .find_map(|instance| activation_for(definition, arguments, passes, instance))
 }
 
-/// The activation `instance` may have now, or `None` when it may not activate.
-///
-/// It is offered for its next pass once every parameter its node type
-/// declares has a context of that pass: a bound one what its binding carries
-/// for the pass, one nothing binds its argument. An instance on no pass is
-/// never offered, and one on the run's one pass once.
-// @Readiness and the activation it carries,IMPL_SCHEDULER_READY,impl,[CREQ_SCHEDULER_READY_WHEN_BOUND, CREQ_SCHEDULER_ACTIVATION_CARRIES, CREQ_SCHEDULER_OFFERS_AGAIN],[DEC_EVERY_INPUT_REQUIRED, DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS, DEC_PASS_CLOCKS]
+/// The activation `instance` may have now, or `None`: for its next pass once each parameter its
+/// node type declares has a context of that pass, bound or an argument, and each order it has is
+/// kept for it, giving nothing; never for an instance on no pass, once on the run's one pass.
+// @Readiness and the activation it carries,IMPL_SCHEDULER_READY,impl,[CREQ_SCHEDULER_READY_WHEN_BOUND, CREQ_SCHEDULER_ACTIVATION_CARRIES, CREQ_SCHEDULER_OFFERS_AGAIN, CREQ_SCHEDULER_WAITS_FOR_ORDERS],[DEC_EVERY_INPUT_REQUIRED, DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS, DEC_PASS_CLOCKS, DEC_ORDER_WAITS_AS_A_BINDING]
 pub(crate) fn activation_for(
     definition: &WorkflowDefinition,
     arguments: &Arguments,
@@ -439,6 +452,9 @@ pub(crate) fn activation_for(
         };
         inputs.push((parameter.name.clone(), context.clone()));
     }
+    for after in &instance.after {
+        passes.kept(instance, &after.instance, pass)?;
+    }
 
     // @The part of the next part's pass given for a binding taken part by part,IMPL_SCHEDULER_EACH_PART,impl,[CREQ_SCHEDULER_GIVES_EACH_PART],[DEC_EACH_PART_ON_A_PASS]
     if let Some(each) = passes.each.get(&instance.name) {
@@ -457,10 +473,10 @@ pub(crate) fn activation_for(
     })
 }
 
-/// The first gathering due, in the definition's order: an instance taken part by part whose
-/// list of its next pass is there and has an output for each part, and that has not been gathered
-/// since an activation's output or route was last accepted. `None` when no gathering is due.
-// @A gathering due once every part has its output,IMPL_SCHEDULER_GATHERING_DUE,impl,[CREQ_RUN_GATHERS, CREQ_RUN_NO_GATHERING_WITHOUT_PROGRESS],[DEC_EACH_PART_ON_A_PASS, DEC_GATHERED_WITH_THE_LIST_SEPARATOR, DEC_NO_GATHERING_WITHOUT_PROGRESS]
+/// The first gathering due, in the definition's order: an instance taken part by part whose list
+/// of its next pass has an output for each part and whose orders are kept for that pass, not
+/// gathered since an output or a route was last accepted. `None` when no gathering is due.
+// @A gathering due once every part has its output,IMPL_SCHEDULER_GATHERING_DUE,impl,[CREQ_RUN_GATHERS, CREQ_RUN_NO_GATHERING_WITHOUT_PROGRESS, CREQ_SCHEDULER_WAITS_FOR_ORDERS],[DEC_EACH_PART_ON_A_PASS, DEC_GATHERED_WITH_THE_LIST_SEPARATOR, DEC_NO_GATHERING_WITHOUT_PROGRESS, DEC_ORDER_WAITS_AS_A_BINDING]
 pub(crate) fn next_gathering(
     definition: &WorkflowDefinition,
     arguments: &Arguments,
@@ -499,6 +515,9 @@ pub(crate) fn next_gathering(
             }
         }
         let list = list?;
+        for after in &instance.after {
+            passes.kept(instance, &after.instance, pass)?;
+        }
         let parts = passes
             .items
             .get(&instance.name)
@@ -1102,6 +1121,7 @@ fn unpaired_inputs_reported() {
                     "the passes on which 'r' takes 'za'".to_owned()
                 ),
             ],
+            orders: Vec::new(),
         }]
     );
 
@@ -1196,6 +1216,7 @@ fn unpaired_inputs_reported() {
                     "the passes of the cycle through 'y'".to_owned()
                 ),
             ],
+            orders: Vec::new(),
         }]
     );
 }

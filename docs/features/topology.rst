@@ -3,9 +3,10 @@ Reading and writing a workflow
 ==============================
 
 The second feature of the engine: a workflow and the node types it is built from,
-read from documents and written back to them. Every requirement here derives from
-``STKH_TOPOLOGY_AS_DATA`` or ``STKH_MACHINE_AUTHORING``, and each is written
-against the decisions in ``decisions/topology`` rather than re-opening them - the
+read from documents and written back to them. Every requirement here but the
+last three derives from ``STKH_TOPOLOGY_AS_DATA`` or ``STKH_MACHINE_AUTHORING``,
+and each is written against the decisions in ``decisions/topology`` rather than
+re-opening them - the
 format is TOML, every name is a table key, node types live in documents of their
 own, a workflow names its output with one optional key, and a document keeps its
 own order when it is written.
@@ -297,3 +298,18 @@ requirement for when authoring lands.
    instance names its section with ``section``. Faulty: a section named
    that is not declared, sections within one another in a circle, a section
    holding nothing.
+
+.. feat_req:: An instance runs after those it comes after and is given nothing of theirs
+   :id: FEAT_ORDER_KEPT
+   :derived_from: STKH_ORDER_WITHOUT_DATA
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When an instance names instances it comes after, Agconflo shall run it on a pass only once each of them has made the pass paired with it, giving it nothing of theirs.
+
+   Written as ``after`` on the instance, apart from its bindings
+   (``DEC_ORDER_WRITTEN_AS_AFTER``), and paired as a binding of the earlier
+   instance's output would be (``DEC_ORDER_WAITS_AS_A_BINDING``): an
+   instance's output, the gathering of one taking a list part by part, a
+   router's route naming the instance. An order that cannot be kept, naming
+   no instance, closing a cycle nothing starts or sharing no pass with the
+   instance's inputs, is refused before the run.

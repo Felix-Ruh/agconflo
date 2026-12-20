@@ -548,3 +548,28 @@ component requirement whose subject is anything else.
 
    Must pass unreported: an output composed of its inputs, of their parts, and of
    new contexts from the run's one source.
+
+.. comp_req:: An instance waits for the instances it comes after and is given nothing of theirs
+   :id: CREQ_SCHEDULER_WAITS_FOR_ORDERS
+   :derived_from: FEAT_ORDER_KEPT
+   :allocated_to: COMP_RUN_SCHEDULER
+   :ears_pattern: ubiquitous
+   :statement: Run scheduler shall offer an instance's activation or gathering on a pass only once each instance it comes after has made the pass paired with it.
+
+   The pass paired with it is worked out as a binding's would be
+   (``DEC_ORDER_WAITS_AS_A_BINDING``): made means an output; for an
+   instance taking a list part by part, the gathering of its parts; for a
+   router, a route naming the instance. An activation carries one context
+   for each parameter its node type declares
+   (``CREQ_SCHEDULER_ACTIVATION_CARRIES``), so an order adds none.
+
+   Failure modes:
+
+   - **Kept by any pass of the earlier instance.** On a loop's second pass
+     the later instance runs on the earlier one's first.
+   - **A gathering handed over before the order is kept.** A list with no
+     parts is gathered at once, before an instance it comes after has run.
+   - **An order on a router kept by any route.** The instance runs on a
+     pass whose route named another.
+   - **An order on a list kept by its first part.**
+   - **The order handed on as an input.**

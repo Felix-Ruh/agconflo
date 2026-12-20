@@ -8,7 +8,7 @@ use std::fmt;
 use toml_edit::{Array, InlineTable, Item, Table, TableLike, Value};
 
 use crate::reader::WorkflowDocument;
-use crate::workflow::{Binding, Branch, NodeInstance, WorkflowDefinition};
+use crate::workflow::{After, Binding, Branch, NodeInstance, WorkflowDefinition};
 
 /// Puts `definition` into `document`, or refuses to write it at all, naming
 /// every shape it holds that a workflow document cannot express.
@@ -154,6 +154,7 @@ fn write_instance(written: &mut dyn TableLike, instance: &NodeInstance) {
     write_bindings(written, &instance.bindings);
     write_calls(written, &instance.calls);
     write_branches(written, &instance.branches);
+    write_after(written, &instance.after);
     // @An instance's failure type written as failed,IMPL_WRITER_INSTANCE_FAILED,impl,[CREQ_WRITER_WRITES],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE]
     match &instance.failed {
         Some(failed) => set_value(written, "failed", Value::from(failed.as_str())),
@@ -229,6 +230,35 @@ fn write_calls(written: &mut dyn TableLike, calls: &[String]) {
         return;
     }
     set_value(written, "calls", Value::Array(array(calls)));
+}
+
+/// The orders of one instance made to be exactly `after`, in their order: a list naming the
+/// same instances with the same labels is left alone however it is written, another replaced
+/// whole, and none removes the key.
+// @An instance's orders written as after,IMPL_WRITER_AFTER,impl,[CREQ_WRITER_WRITES_AFTER],[DEC_ORDER_WRITTEN_AS_AFTER]
+fn write_after(written: &mut dyn TableLike, after: &[After]) {
+    if after.is_empty() {
+        written.remove("after");
+        return;
+    }
+    set_value(written, "after", Value::Array(orders(after)));
+}
+
+/// `after` as an array: an unlabelled order as the instance's name, a labelled one as a table
+/// of `from` and `label`.
+fn orders(after: &[After]) -> Array {
+    after
+        .iter()
+        .map(|order| match &order.label {
+            None => Value::from(order.instance.as_str()),
+            Some(label) => {
+                let mut table = InlineTable::new();
+                table.insert("from", Value::from(order.instance.as_str()));
+                table.insert("label", Value::from(label.as_str()));
+                Value::InlineTable(table)
+            }
+        })
+        .collect()
 }
 
 /// The bindings of one instance made to be exactly `bindings`.
@@ -413,6 +443,9 @@ fn new_instance(instance: &NodeInstance) -> Item {
     }
     if let Some(default) = &instance.default {
         table.insert("default", Item::Value(Value::from(default.as_str())));
+    }
+    if !instance.after.is_empty() {
+        table.insert("after", Item::Value(Value::Array(orders(&instance.after))));
     }
     Item::Table(table)
 }
@@ -1233,6 +1266,41 @@ fn default_written() {
     );
     assert!(
         written.contains("[instances.other]\nnode_type = \"sink\"\ndefault = \"stop\""),
+        "{written}"
+    );
+    assert_eq!(read_back(&document, &catalogue), definition);
+}
+
+#[test]
+fn after_written() {
+    let text = "name = \"w\"\n\n[instances.repro]\nnode_type = \"sink\"\nafter = [ \"baseline\", { label = \"L\", from = \"loop\" } ]   # as drawn\n";
+    let catalogue = catalogue();
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert_eq!(document.to_string(), text);
+
+    // Changed, the list is written whole and keeps its comment, a labelled order as a table.
+    definition.instances[0].after[1].instance = "each".to_owned();
+    write_workflow(&mut document, &definition).expect("it writes");
+    let written = document.to_string();
+    assert!(
+        written.contains("after = [\"baseline\", { from = \"each\", label = \"L\" }]   # as drawn"),
+        "{written}"
+    );
+
+    // Removed, the key goes alone; a new instance carries its own.
+    definition.instances[0].after.clear();
+    let added = instance("other", "sink", &[]).coming_after(&["repro"]);
+    definition.instances.push(added);
+    write_workflow(&mut document, &definition).expect("it writes");
+    let written = document.to_string();
+    assert!(
+        written.contains("[instances.repro]\nnode_type = \"sink\"\n\n[instances.other]"),
+        "{written}"
+    );
+    assert!(
+        written.contains("[instances.other]\nnode_type = \"sink\"\nafter = [\"repro\"]"),
         "{written}"
     );
     assert_eq!(read_back(&document, &catalogue), definition);

@@ -139,3 +139,16 @@ about how each is realised are recorded as decisions instead.
    freely; a workflow invoked for each would turn every arrow crossing one
    into three elements. Shown on 2026-12-20 for that workflow
    (``DEC_BOARD_PHASE_IS_A_SECTION``), and written for any.
+
+.. stkh_req:: A step runs after another that hands it nothing
+   :id: STKH_ORDER_WITHOUT_DATA
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow's author order one step after another that hands it nothing.
+
+   Some steps must run in an order their data does not imply: the project's
+   checks on the untouched code before the reproduction, the revert proofs
+   before the final gate. The maintainer kept such arrows on the one
+   development workflow's board, unlabelled, on 2026-12-18: "just leave it
+   empty for the order only ones" (``DEC_BOARD_ORDERING_ARROWS_STAY``). An
+   order carried in data the later step must ignore hides it where a reader
+   of the workflow does not look for it.

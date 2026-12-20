@@ -577,3 +577,35 @@ together.
    new instance carries its own; the document reads back as the definition.
 
    Catches: a default dropped or left behind as its instance is written.
+
+.. test_case:: An instance's after is read as the instances it comes after, and nothing else
+   :id: TEST_READER_AFTER_READ
+   :verifies: CREQ_READER_READS_AFTER
+   :test_kind: error_path
+   :coverage: full
+
+   ``after = ["baseline", { from = "loop", label = "..." }, "ghost"]`` is
+   read as three orders in that order, the second labelled, the bindings
+   beside it unchanged; an instance without it has none. Refused where
+   written: an ``after`` that is a string, an entry that is a number, a
+   table without ``from``, a table with ``input``, a ``from`` or a
+   ``label`` that is not a text.
+
+   Catches: orders not read, or read with their labels lost; a mistyped
+   order passed over where a person meant it.
+
+.. test_case:: An instance's orders are written, changed and removed with their key alone
+   :id: TEST_WRITER_AFTER_WRITTEN
+   :verifies: CREQ_WRITER_WRITES_AFTER
+   :test_kind: positive
+   :coverage: full
+
+   A list written with spaces, its table's keys in another order and a
+   comment beside it is written back byte for byte; an order changed
+   writes the list whole and keeps the comment, the labelled order as a
+   table of ``from`` and ``label``; the list emptied takes its key alone; a
+   new instance carries its own; the document reads back as the
+   definition.
+
+   Catches: orders dropped or left behind as an instance is written; a
+   list rewritten that had not changed.

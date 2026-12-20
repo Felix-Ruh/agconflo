@@ -47,6 +47,6 @@ pub use scheduler::Activation;
 pub use sections::{Section, SectionDefect, Sections, section_defects};
 pub use wiring::validate_wiring;
 pub use workflow::{
-    Binding, Branch, NodeInstance, NodeType, Parameter, Produces, Source, WorkflowDefinition,
+    After, Binding, Branch, NodeInstance, NodeType, Parameter, Produces, Source, WorkflowDefinition,
 };
 pub use writer::{UnwritableDefinition, UnwritableShape, write_workflow};

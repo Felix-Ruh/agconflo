@@ -3491,6 +3491,7 @@ fn unpaired_run_refused() {
                     "the passes on which 'r' takes 'on'".to_owned()
                 ),
             ],
+            orders: Vec::new(),
         })])
     );
     assert_eq!(
@@ -6343,4 +6344,274 @@ fn pass_failure_in_a_plain_cycle_goes_on() {
         "{ending:?}"
     );
     assert_eq!(given, ["start", "made", "a broke", "made", "made"]);
+}
+
+// --- an instance ordered after another -------------------------------------------
+
+/// What a run of `workflow` driven to completion did in order: each activation as its instance and
+/// parameters, each gathering as `gathered <instance>`; answered with fresh outputs, `list` for the
+/// instance it names, and a router's k-th activation with the k-th route `routes` names for it.
+#[cfg(test)]
+fn walked(
+    workflow: &WorkflowDefinition,
+    list: Option<(&str, Context)>,
+    routes: &[(&str, &[&str])],
+    source: &mut IdSource,
+) -> Vec<String> {
+    let mut run = Run::<Infallible>::start(workflow, Arguments::new(), 50, source).expect("sound");
+    let mut list = list;
+    let mut taken: HashMap<String, usize> = HashMap::new();
+    let mut walked = Vec::new();
+    loop {
+        match run.step() {
+            Step::Ended(ending) => {
+                assert!(matches!(ending, RunEnding::Completed(_)), "{ending:?}");
+                return walked;
+            }
+            Step::Gather(instance) => {
+                walked.push(format!("gathered {instance}"));
+                run.gather(source)
+                    .expect("a gathering was just handed over");
+            }
+            Step::Activate(activation) => {
+                let name = activation.instance().to_owned();
+                let given: Vec<&str> = activation
+                    .inputs()
+                    .iter()
+                    .map(|(parameter, _)| parameter.as_str())
+                    .collect();
+                walked.push(format!("{name}|{}", given.join(",")));
+                let Some(declared) = activation.output() else {
+                    let at = taken.entry(name.clone()).or_default();
+                    let (_, route) = routes
+                        .iter()
+                        .filter(|(router, _)| *router == name)
+                        .nth(*at)
+                        .expect("a route for each pass of the router");
+                    *at += 1;
+                    run.routed(route.iter().map(|&named| named.to_owned()).collect())
+                        .expect("the route is accepted");
+                    continue;
+                };
+                let made = if list.as_ref().is_some_and(|(named, _)| *named == name) {
+                    list.take().expect("just found").1
+                } else {
+                    Context::text(source, declared.clone(), "made").expect("a fresh source issues")
+                };
+                run.produced(made).expect("an output of the declared type");
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn ordered_after_another() {
+    // The shape measured: b and a read nothing, b written first and coming after a, and c
+    // joining them; in the document's order and reversed.
+    let shape = |ordered: bool, reversed: bool| {
+        let types = vec![
+            node_type("Src", &[], "note"),
+            node_type("Pair", &[("left", "note"), ("right", "note")], "note"),
+        ];
+        let b = instance("b", "Src", &[]);
+        let b = if ordered { b.coming_after(&["a"]) } else { b };
+        let mut instances = vec![
+            b,
+            instance("a", "Src", &[]),
+            instance("c", "Pair", &[("left", "a"), ("right", "b")]),
+        ];
+        if reversed {
+            instances.reverse();
+        }
+        definition(types, instances, &["c"])
+    };
+    let walk = |workflow: &WorkflowDefinition| walked(workflow, None, &[], &mut IdSource::new());
+
+    // a comes first either way, and b is given nothing of it.
+    for reversed in [false, true] {
+        assert_eq!(walk(&shape(true, reversed)), ["a|", "b|", "c|left,right"]);
+    }
+    // The control: with no order, b written first comes first.
+    assert_eq!(walk(&shape(false, false)), ["b|", "a|", "c|left,right"]);
+}
+
+#[cfg(test)]
+#[test]
+fn ordered_pass_by_pass() {
+    // y, written first, comes after x, which the router r sends round twice: y runs after each
+    // pass of x, never twice on one.
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Take", &[("input", "note")], "note"),
+        node_type("Route", &[("x", "note")], "note").routing(),
+    ];
+    let instances = vec![
+        instance("y", "Src", &[]).coming_after(&["x"]),
+        instance("x", "Take", &[])
+            .taking("input", "r", "x")
+            .first("input", ""),
+        instance("r", "Route", &[("x", "x")]).branching(&[("again", &["x"]), ("done", &["out"])]),
+        instance("out", "Take", &[]).taking("input", "r", "x"),
+    ];
+    let workflow = definition(types, instances, &["out"]);
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let routes: &[(&str, &[&str])] = &[("r", &["x"]), ("r", &["x"]), ("r", &["out"])];
+    assert_eq!(
+        walked(&workflow, None, routes, &mut IdSource::new()),
+        [
+            "x|input",
+            "y|",
+            "r|x",
+            "x|input",
+            "y|",
+            "r|x",
+            "x|input",
+            "y|",
+            "r|x",
+            "out|input"
+        ]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn ordered_after_a_router() {
+    // y comes after the router r and takes nothing of it: it runs where r takes the branch naming
+    // it, which the run accepts, and not where r takes the other.
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Take", &[("input", "note")], "note"),
+        node_type("Route", &[("x", "note")], "note").routing(),
+    ];
+    let instances = vec![
+        instance("s", "Src", &[]),
+        instance("r", "Route", &[("x", "s")]).branching(&[("go", &["y"]), ("stop", &["n"])]),
+        instance("y", "Src", &[]).coming_after(&["r"]),
+        instance("n", "Take", &[]).taking("input", "r", "x"),
+        instance("out", "Take", &[]).either("input", &[("y", None), ("n", None)]),
+    ];
+    let workflow = definition(types, instances, &["out"]);
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    assert_eq!(
+        walked(&workflow, None, &[("r", &["y"])], &mut IdSource::new()),
+        ["s|", "r|x", "y|", "out|input"]
+    );
+    assert_eq!(
+        walked(&workflow, None, &[("r", &["n"])], &mut IdSource::new()),
+        ["s|", "r|x", "n|input", "out|input"]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn ordered_on_passes_of_another() {
+    // A loop of x round the router r, w on r's branch back. y reads every pass of x and comes
+    // after s, made once: y runs on each pass, the order kept by s's one pass. z, written before
+    // w, comes after w and runs after each of w's own passes.
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Take", &[("input", "note")], "note"),
+        node_type("Route", &[("x", "note")], "note").routing(),
+    ];
+    let instances = vec![
+        instance("s", "Src", &[]),
+        instance("z", "Src", &[]).coming_after(&["w"]),
+        instance("y", "Take", &[("input", "x")]).coming_after(&["s"]),
+        instance("x", "Take", &[])
+            .taking("input", "r", "x")
+            .first("input", ""),
+        instance("r", "Route", &[("x", "x")])
+            .branching(&[("again", &["x", "w"]), ("done", &["out"])]),
+        instance("w", "Take", &[]).taking("input", "r", "x"),
+        instance("out", "Take", &[]).taking("input", "r", "x"),
+    ];
+    let workflow = definition(types, instances, &["out"]);
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let routes: &[(&str, &[&str])] = &[("r", &["x", "w"]), ("r", &["x", "w"]), ("r", &["out"])];
+    assert_eq!(
+        walked(&workflow, None, routes, &mut IdSource::new()),
+        [
+            "s|",
+            "x|input",
+            "y|input",
+            "r|x",
+            "x|input",
+            "y|input",
+            "r|x",
+            "x|input",
+            "y|input",
+            "r|x",
+            "w|input",
+            "z|",
+            "w|input",
+            "z|",
+            "out|input"
+        ]
+    );
+}
+
+/// `split` making a list of items, `work` taking it part by part and coming after `later`, and
+/// `out` reading what `work` gives back; each written first in turn, `later` its own.
+#[cfg(test)]
+fn ordered_list(
+    first: crate::workflow::NodeInstance,
+    later: Option<crate::workflow::NodeInstance>,
+) -> WorkflowDefinition {
+    let types = vec![
+        node_type("Src", &[], "item"),
+        node_type("Note", &[], "note"),
+        node_type("Work", &[("item", "item")], "done"),
+        node_type("All", &[("all", "done")], "done"),
+    ];
+    let work = instance("work", "Work", &[("item", "split")]).each("item");
+    let work = match &later {
+        Some(later) => work.coming_after(&[later.name.as_str()]),
+        None => work,
+    };
+    let mut instances = vec![first, instance("split", "Src", &[])];
+    instances.extend(later);
+    instances.push(work);
+    instances.push(instance("out", "All", &[("all", "work")]));
+    definition(types, instances, &["out"])
+}
+
+#[cfg(test)]
+#[test]
+fn ordered_after_a_list() {
+    // z, written first, comes after work, which takes a list of two part by part: z waits for the
+    // gathering, not for the first part.
+    let workflow = ordered_list(instance("z", "Note", &[]).coming_after(&["work"]), None);
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let mut source = IdSource::new();
+    let made = list(&mut source, 2, " | ");
+    assert_eq!(
+        walked(&workflow, Some(("split", made)), &[], &mut source),
+        [
+            "split|",
+            "work|item",
+            "work|item",
+            "gathered work",
+            "z|",
+            "out|all"
+        ]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn gathering_waits_for_its_order() {
+    // work, over an empty list, comes after late: its gathering, which would otherwise come before
+    // any activation, waits for late.
+    let workflow = ordered_list(
+        instance("seed", "Note", &[]),
+        Some(instance("late", "Note", &[])),
+    );
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let mut source = IdSource::new();
+    let made = list(&mut source, 0, " | ");
+    assert_eq!(
+        walked(&workflow, Some(("split", made)), &[], &mut source),
+        ["seed|", "split|", "late|", "gathered work", "out|all"]
+    );
 }

@@ -40,20 +40,34 @@ pub struct Unpaired {
     /// Each parameter a binding fills, with the passes its contexts come on,
     /// in the order the instance binds them.
     pub inputs: Vec<(String, String)>,
+    /// Each instance it comes after, with the passes that order is kept on, in the order the
+    /// instance lists them.
+    // @An instance's orders named beside its inputs,TRACE_CLOCK_UNPAIRED_ORDERS,trace,[],[DEC_ORDER_WAITS_AS_A_BINDING]
+    pub orders: Vec<(String, String)>,
 }
 
 impl fmt::Display for Unpaired {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let inputs: Vec<String> = self
+        let mut named: Vec<String> = self
             .inputs
             .iter()
             .map(|(parameter, passes)| format!("'{parameter}' on {passes}"))
             .collect();
+        named.extend(
+            self.orders
+                .iter()
+                .map(|(instance, passes)| format!("after '{instance}' on {passes}")),
+        );
+        let what = match (self.inputs.is_empty(), self.orders.is_empty()) {
+            (_, true) => "inputs",
+            (true, false) => "orders",
+            (false, false) => "inputs and orders",
+        };
         write!(
             f,
-            "the inputs of '{}' come on passes no one of which encloses the others, so no activation of it could be given one pass's contexts: {}",
+            "the {what} of '{}' come on passes no one of which encloses the others, so no activation of it could be given one pass's contexts: {}",
             self.instance,
-            inputs.join(", ")
+            named.join(", ")
         )
     }
 }
@@ -132,6 +146,10 @@ type Path = Vec<(String, Vec<usize>)>;
 /// Each source of a binding as named, with its passes.
 type Named = Vec<(String, Clock)>;
 
+/// Each binding of an instance by the parameter it fills, or each order by the instance it comes
+/// after, with its passes.
+type Edges = Vec<(String, Clock)>;
+
 /// The passes of every instance of one definition.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Clocks {
@@ -140,6 +158,8 @@ pub(crate) struct Clocks {
     /// The passes each binding carries contexts on, by its instance and the
     /// parameter it fills.
     edges: HashMap<(String, String), Clock>,
+    /// The passes each order is kept on, by its instance and the instance it comes after.
+    orders: HashMap<(String, String), Clock>,
     /// Every instance whose inputs cannot be paired, in the definition's order.
     unpaired: Vec<Unpaired>,
     /// The path of each source of a binding naming several, in the binding's
@@ -181,6 +201,14 @@ impl Clocks {
     pub(crate) fn edge(&self, instance: &str, parameter: &str) -> &Clock {
         self.edges
             .get(&(instance.to_owned(), parameter.to_owned()))
+            .unwrap_or(&Clock::Never)
+    }
+
+    /// The passes the order of `instance` after `source` is kept on: none for an order the
+    /// definition does not carry.
+    pub(crate) fn order(&self, instance: &str, source: &str) -> &Clock {
+        self.orders
+            .get(&(instance.to_owned(), source.to_owned()))
             .unwrap_or(&Clock::Never)
     }
 
@@ -233,13 +261,15 @@ struct Work<'d> {
     of: HashMap<String, Clock>,
     /// Each binding's clock, once its instance's is worked out.
     edges: HashMap<(String, String), Clock>,
+    /// Each order's clock, once its instance's is worked out.
+    orders: HashMap<(String, String), Clock>,
     /// The instances being worked out, innermost last.
     visiting: Vec<String>,
     /// The outermost of those reached again while being worked out: what is
     /// worked out beneath it until it is done is provisional.
     reached_again: Option<usize>,
-    /// Instances whose inputs cannot be paired, with each binding's passes.
-    unpaired: HashMap<String, Vec<(String, Clock)>>,
+    /// Instances whose inputs cannot be paired, with each binding's passes and each order's.
+    unpaired: HashMap<String, (Edges, Edges)>,
     /// The path of each source of each binding naming several.
     paths: HashMap<(String, String), Vec<Path>>,
     /// Bindings whose sources are not alternatives, with each source as named
@@ -267,6 +297,7 @@ impl<'d> Work<'d> {
             cycles: HashMap::new(),
             of: HashMap::new(),
             edges: HashMap::new(),
+            orders: HashMap::new(),
             visiting: Vec::new(),
             reached_again: None,
             unpaired: HashMap::new(),
@@ -291,16 +322,22 @@ impl<'d> Work<'d> {
             && !self.routers.contains(binding.source.as_str())
     }
 
-    /// Every instance `from`'s output reaches through such bindings.
+    /// Every instance `from`'s output reaches through such bindings, and through orders after
+    /// an instance that does not route.
+    // @Cycles followed through orders as through bindings,IMPL_CLOCK_ORDERS_IN_CYCLES,impl,[CREQ_SCHEDULER_WAITS_FOR_ORDERS],[DEC_ORDER_WAITS_AS_A_BINDING]
     fn reach(&self, from: &str) -> HashSet<&'d str> {
         let mut reached = HashSet::new();
         let mut pending = vec![from.to_owned()];
         while let Some(at) = pending.pop() {
             for consumer in &self.definition.instances {
-                if consumer
-                    .bindings
-                    .iter()
-                    .any(|b| self.plain(b) && b.source == at)
+                let ordered = consumer.after.iter().any(|after| {
+                    after.instance == at && !self.routers.contains(after.instance.as_str())
+                });
+                if (ordered
+                    || consumer
+                        .bindings
+                        .iter()
+                        .any(|b| self.plain(b) && b.source == at))
                     && reached.insert(consumer.name.as_str())
                 {
                     pending.push(consumer.name.clone());
@@ -594,16 +631,27 @@ impl<'d> Work<'d> {
             let clock = self.edge(instance, &binding.parameter);
             inputs.push((binding.parameter.clone(), clock));
         }
+        // Each order is kept on the passes a binding of its instance's output would carry.
+        // @An instance's orders among the edges its passes are chosen from,IMPL_CLOCK_ORDERS_PAIRED,impl,[CREQ_SCHEDULER_WAITS_FOR_ORDERS, CREQ_VALIDATOR_ORDERS_PAIRED],[DEC_ORDER_WAITS_AS_A_BINDING, DEC_PASS_CLOCKS]
+        let mut orders: Vec<(String, Clock)> = Vec::new();
+        for after in &instance.after {
+            if orders.iter().any(|(named, _)| *named == after.instance) {
+                continue;
+            }
+            let clock = self.source_clock(instance, &after.instance, false);
+            orders.push((after.instance.clone(), clock));
+        }
+        let every: Vec<(String, Clock)> = inputs.iter().chain(&orders).cloned().collect();
 
-        let clock = if inputs.is_empty() {
+        let clock = if every.is_empty() {
             Clock::Once
-        } else if inputs.iter().any(|(_, clock)| *clock == Clock::Never) {
+        } else if every.iter().any(|(_, clock)| *clock == Clock::Never) {
             Clock::Never
         } else {
             let mut found = None;
-            for (_, candidate) in &inputs {
+            for (_, candidate) in &every {
                 let mut all = true;
-                for (_, other) in &inputs {
+                for (_, other) in &every {
                     if !self.encloses(other, candidate) {
                         all = false;
                         break;
@@ -616,7 +664,7 @@ impl<'d> Work<'d> {
             }
             let found = match found {
                 Some(clock) => Some(clock),
-                None => self.shared(&inputs),
+                None => self.shared(&every),
             };
             match found {
                 Some(clock) => clock,
@@ -624,9 +672,10 @@ impl<'d> Work<'d> {
                     // Refused when the run starts: the first input's passes
                     // keep what reads it from stalling and hiding the refusal.
                     if self.reached_again.is_none_or(|at| at >= depth) {
-                        self.unpaired.insert(name.to_owned(), inputs.clone());
+                        self.unpaired
+                            .insert(name.to_owned(), (inputs.clone(), orders.clone()));
                     }
-                    inputs
+                    every
                         .iter()
                         .map(|(_, clock)| clock.clone())
                         .find(|clock| *clock != Clock::Once)
@@ -644,6 +693,9 @@ impl<'d> Work<'d> {
         self.of.insert(name.to_owned(), clock.clone());
         for (parameter, edge) in inputs {
             self.edges.insert((name.to_owned(), parameter), edge);
+        }
+        for (source, order) in orders {
+            self.orders.insert((name.to_owned(), source), order);
         }
         clock
     }
@@ -789,18 +841,26 @@ impl<'d> Work<'d> {
     fn finish(self) -> Clocks {
         let mut unpaired = Vec::new();
         for instance in &self.definition.instances {
-            let Some(inputs) = self.unpaired.get(&instance.name) else {
+            let Some((inputs, orders)) = self.unpaired.get(&instance.name) else {
                 continue;
             };
-            if !inputs.iter().all(|(_, clock)| self.starts(clock)) {
+            if !inputs
+                .iter()
+                .chain(orders)
+                .all(|(_, clock)| self.starts(clock))
+            {
                 continue;
             }
+            let described = |named: &[(String, Clock)]| -> Vec<(String, String)> {
+                named
+                    .iter()
+                    .map(|(name, clock)| (name.clone(), self.describe(clock)))
+                    .collect()
+            };
             unpaired.push(Unpaired {
                 instance: instance.name.clone(),
-                inputs: inputs
-                    .iter()
-                    .map(|(parameter, clock)| (parameter.clone(), self.describe(clock)))
-                    .collect(),
+                inputs: described(inputs),
+                orders: described(orders),
             });
         }
         let mut unsound = Vec::new();
@@ -827,6 +887,7 @@ impl<'d> Work<'d> {
         Clocks {
             of: self.of,
             edges: self.edges,
+            orders: self.orders,
             unpaired,
             paths: self.paths,
             unsound,

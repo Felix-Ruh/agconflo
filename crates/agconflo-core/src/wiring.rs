@@ -35,6 +35,7 @@ pub fn validate_wiring(definition: &WorkflowDefinition) -> Vec<WiringDefect> {
             continue;
         }
         check_instance(instance, &declarations, &instances, &shared, &mut defects);
+        check_orders(instance, &instances, &mut defects);
         check_calls(instance, &declarations, &mut defects);
         check_branches(instance, definition, &declarations, &mut defects);
         check_each(instance, &declarations, &mut defects);
@@ -182,6 +183,40 @@ fn check_bindings(
                     );
                 }
             }
+        }
+    }
+}
+
+/// The instances `instance` comes after: each one the definition carries, other than itself,
+/// and named once - a defect for each that is not, a name named more than once reported once.
+// @Every order resolved and named once and none after itself,IMPL_WIRING_ORDERS,impl,[CREQ_VALIDATOR_ORDER_RESOLVES, CREQ_VALIDATOR_ORDER_ONCE, CREQ_VALIDATOR_ORDER_CYCLE_STARTED],[DEC_ORDER_WAITS_AS_A_BINDING, DEC_ORDER_WRITTEN_AS_AFTER]
+fn check_orders(
+    instance: &NodeInstance,
+    instances: &HashMap<&str, &NodeInstance>,
+    defects: &mut Vec<WiringDefect>,
+) {
+    let twice = repeated(instance.after.iter().map(|after| after.instance.as_str()));
+    let mut looked_at = HashSet::new();
+    for after in &instance.after {
+        let named = after.instance.as_str();
+        if !looked_at.insert(named) {
+            continue;
+        }
+        if twice.contains(named) {
+            defects.push(WiringDefect::RepeatedOrder {
+                instance: instance.name.clone(),
+                repeated: named.to_owned(),
+            });
+        }
+        if named == instance.name {
+            defects.push(WiringDefect::OrderedAfterItself {
+                instance: instance.name.clone(),
+            });
+        } else if !instances.contains_key(named) {
+            defects.push(WiringDefect::UnresolvedOrder {
+                instance: instance.name.clone(),
+                unresolved: named.to_owned(),
+            });
         }
     }
 }
@@ -634,20 +669,23 @@ fn check_output_resolves(
     }
 }
 
-/// Every cycle of `definition` that no binding declaring its first context is
-/// on: each set of instances reaching one another through bindings declaring
-/// none, one instance reading its own output among them, reported once with its
-/// instances in the definition's order.
-// @A cycle nothing starts found,IMPL_WIRING_CYCLE_STARTED,impl,[CREQ_VALIDATOR_CYCLE_STARTED],[DEC_CYCLE_STARTED_BY_A_FIRST]
+/// Every cycle of `definition` no binding declaring its first context is on: each set of
+/// instances reaching one another through orders and bindings declaring none, one instance
+/// reading its own output among them, reported once with its instances in the definition's order.
+// @A cycle nothing starts found,IMPL_WIRING_CYCLE_STARTED,impl,[CREQ_VALIDATOR_CYCLE_STARTED, CREQ_VALIDATOR_ORDER_CYCLE_STARTED],[DEC_CYCLE_STARTED_BY_A_FIRST, DEC_ORDER_WAITS_AS_A_BINDING]
 fn check_cycles_started(definition: &WorkflowDefinition, defects: &mut Vec<WiringDefect>) {
     let reach = |from: &str| -> HashSet<&str> {
         let mut reached = HashSet::new();
         let mut pending = vec![from];
         while let Some(at) = pending.pop() {
             for consumer in &definition.instances {
-                if consumer.bindings.iter().any(|binding| {
-                    binding.first.is_none() && binding.sources().iter().any(|(s, _, _)| *s == at)
-                }) && reached.insert(consumer.name.as_str())
+                let ordered = consumer.after.iter().any(|after| after.instance == at);
+                if (ordered
+                    || consumer.bindings.iter().any(|binding| {
+                        binding.first.is_none()
+                            && binding.sources().iter().any(|(s, _, _)| *s == at)
+                    }))
+                    && reached.insert(consumer.name.as_str())
                 {
                     pending.push(consumer.name.as_str());
                 }
@@ -2885,4 +2923,230 @@ fn pass_failure_alternatives_covered() {
         validate_wiring(&wired(&[("x", true), ("x", false), ("y", false)])),
         vec![]
     );
+}
+
+/// The node types the orders' tests use: a source, a step reading one note, and a router.
+#[cfg(test)]
+fn order_types() -> Vec<NodeType> {
+    vec![
+        node_type("Src", &[], "note"),
+        node_type("Take", &[("input", "note")], "note"),
+        node_type("Route", &[("x", "note")], "note").routing(),
+    ]
+}
+
+#[cfg(test)]
+#[test]
+fn unresolved_order_reported() {
+    // b comes after a and after a name nothing carries: the second alone is a defect.
+    let workflow = definition(
+        order_types(),
+        vec![
+            instance("a", "Src", &[]),
+            instance("b", "Src", &[]).coming_after(&["a", "ghost"]),
+        ],
+        &["b"],
+    );
+    let defects = validate_wiring(&workflow);
+    assert_eq!(
+        defects,
+        [WiringDefect::UnresolvedOrder {
+            instance: "b".to_owned(),
+            unresolved: "ghost".to_owned()
+        }]
+    );
+    assert_eq!(
+        defects[0].to_string(),
+        "the node 'b' comes after 'ghost', which this workflow does not carry"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn repeated_order_reported() {
+    // a named three times among the instances b comes after: one defect for the name.
+    let workflow = definition(
+        order_types(),
+        vec![
+            instance("a", "Src", &[]),
+            instance("b", "Src", &[]).coming_after(&["a", "a", "a"]),
+        ],
+        &["b"],
+    );
+    let defects = validate_wiring(&workflow);
+    assert_eq!(
+        defects,
+        [WiringDefect::RepeatedOrder {
+            instance: "b".to_owned(),
+            repeated: "a".to_owned()
+        }]
+    );
+    assert_eq!(
+        defects[0].to_string(),
+        "the node 'b' names 'a' more than once among the nodes it comes after"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn order_cycle_reported() {
+    let workflow = |instances: Vec<NodeInstance>| definition(order_types(), instances, &["a"]);
+
+    // An instance after itself.
+    let defects = validate_wiring(&workflow(vec![
+        instance("a", "Src", &[]).coming_after(&["a"]),
+    ]));
+    assert_eq!(
+        defects,
+        [WiringDefect::OrderedAfterItself {
+            instance: "a".to_owned()
+        }]
+    );
+    assert_eq!(
+        defects[0].to_string(),
+        "the node 'a' comes after itself, so it can never run"
+    );
+
+    // Two instances each after the other, and an order closing a cycle through a binding that
+    // declares no first context: neither can start.
+    let cycle = |instances: &[&str]| {
+        vec![WiringDefect::CycleUnstarted {
+            instances: instances.iter().map(|&name| name.to_owned()).collect(),
+        }]
+    };
+    assert_eq!(
+        validate_wiring(&workflow(vec![
+            instance("a", "Src", &[]).coming_after(&["b"]),
+            instance("b", "Src", &[]).coming_after(&["a"]),
+        ])),
+        cycle(&["a", "b"])
+    );
+    assert_eq!(
+        validate_wiring(&workflow(vec![
+            instance("a", "Take", &[("input", "x")]),
+            instance("x", "Src", &[]).coming_after(&["a"]),
+        ])),
+        cycle(&["a", "x"])
+    );
+    // An order on a router whose input the instance takes with a first context: the order has
+    // none, so the cycle through the router cannot start either.
+    assert_eq!(
+        validate_wiring(&definition(
+            order_types(),
+            vec![
+                instance("a", "Take", &[])
+                    .taking("input", "r", "x")
+                    .first("input", "")
+                    .coming_after(&["r"]),
+                instance("r", "Route", &[("x", "a")])
+                    .branching(&[("again", &["a"]), ("done", &["out"])]),
+                instance("out", "Take", &[]).taking("input", "r", "x"),
+            ],
+            &["out"],
+        )),
+        cycle(&["a", "r"])
+    );
+
+    // The control: the binding back declaring a first context starts the cycle, the order on it
+    // kept on the cycle's passes.
+    let started = workflow(vec![
+        instance("a", "Take", &[("input", "x")]).first("input", ""),
+        instance("x", "Src", &[]).coming_after(&["a"]),
+    ]);
+    assert_eq!(validate_wiring(&started), vec![]);
+    let clocks = Clocks::new(&started);
+    let through_a = crate::clock::Clock::Cycle("a".to_owned());
+    assert_eq!((clocks.of("a"), clocks.of("x")), (&through_a, &through_a));
+}
+
+#[cfg(test)]
+#[test]
+fn unpaired_orders_reported() {
+    // y and z are on two branches of one router: j, after both, and k, reading y and after z,
+    // have no pass to run on.
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Take", &[("input", "note")], "note"),
+        node_type("Draft", &[("brief", "note"), ("feedback", "note")], "note"),
+        node_type("Route", &[("draft", "note")], "note").routing(),
+    ];
+    let workflow = definition(
+        types,
+        vec![
+            instance("b", "Src", &[]),
+            instance("d", "Draft", &[("brief", "b")])
+                .taking("feedback", "r", "draft")
+                .first("feedback", ""),
+            instance("r", "Route", &[("draft", "d")]).branching(&[
+                ("back", &["d"]),
+                ("ya", &["d", "y"]),
+                ("za", &["d", "z"]),
+            ]),
+            instance("y", "Take", &[]).taking("input", "r", "draft"),
+            instance("z", "Take", &[]).taking("input", "r", "draft"),
+            instance("j", "Src", &[]).coming_after(&["y", "z"]),
+            instance("k", "Take", &[("input", "y")]).coming_after(&["z"]),
+        ],
+        &["b"],
+    );
+    let on = |branch: &str| format!("the passes on which 'r' takes '{branch}'");
+    let defects = validate_wiring(&workflow);
+    assert_eq!(
+        defects,
+        [
+            WiringDefect::Unpaired(crate::Unpaired {
+                instance: "j".to_owned(),
+                inputs: vec![],
+                orders: vec![("y".to_owned(), on("ya")), ("z".to_owned(), on("za"))],
+            }),
+            WiringDefect::Unpaired(crate::Unpaired {
+                instance: "k".to_owned(),
+                inputs: vec![("input".to_owned(), on("ya"))],
+                orders: vec![("z".to_owned(), on("za"))],
+            }),
+        ]
+    );
+    assert_eq!(
+        defects[1].to_string(),
+        "the inputs and orders of 'k' come on passes no one of which encloses the others, so no activation of it could be given one pass's contexts: 'input' on the passes on which 'r' takes 'ya', after 'z' on the passes on which 'r' takes 'za'"
+    );
+    assert!(
+        defects[0]
+            .to_string()
+            .starts_with("the orders of 'j' come on passes no one of which encloses the others"),
+        "{}",
+        defects[0]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn orders_enter_a_routers_branches() {
+    // y comes after the router r: r's branch naming y is sound, a router naming no branch for it
+    // has an edge into y none of its branches names, and one naming y beside n, which reads r,
+    // sound again.
+    let workflow = |branches: &[(&str, &[&str])]| {
+        definition(
+            order_types(),
+            vec![
+                instance("s", "Src", &[]),
+                instance("r", "Route", &[("x", "s")]).branching(branches),
+                instance("y", "Src", &[]).coming_after(&["r"]),
+                instance("n", "Take", &[]).taking("input", "r", "x"),
+            ],
+            &["s"],
+        )
+    };
+    assert_eq!(
+        validate_wiring(&workflow(&[("go", &["y"]), ("stop", &["n"])])),
+        vec![]
+    );
+    assert_eq!(
+        validate_wiring(&workflow(&[("stop", &["n"])])),
+        [WiringDefect::InstanceInNoBranch {
+            instance: "r".to_owned(),
+            entered: "y".to_owned()
+        }]
+    );
+    assert_eq!(validate_wiring(&workflow(&[("both", &["y", "n"])])), vec![]);
 }
