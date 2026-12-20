@@ -1,0 +1,41 @@
+# exit: 1
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_question.rst:38:4
+  ASK_RQ_PREFIX:id: "ASK_RQ_PREFIX" does not match "^QUESTION_" (question-id-must-start-with-question[99]/properties/id/pattern)
+    note: An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_question.rst:58:4
+  QUESTION_RQ_AT_TWO:asked_at: ["STEP_RQ","STEP_RQ_FORK"] has more than 1 item (question-asked-at-one-step[101]/properties/asked_at/maxItems)
+    note: A question is one step's, which check 3 holds that step's script to (DEC_BOARD_QUESTION_ASKED_WORD_FOR_WORD). Written as maxItems because minItems does NOT fire when the link is absent.
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_question.rst:78:4
+  QUESTION_RQ_DURING_TWO:during: ["ACT_RQ_IMPLEMENT","ACT_RQ_REVIEW"] has more than 1 item (question-during-one-activity[103]/properties/during/maxItems)
+    note: A step's node type reads the global of one activity's rules (DEC_BOARD_RULES_GIVEN_AS_GLOBALS). Written as maxItems because minItems does NOT fire when the link is absent.
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_question.rst:45:4
+  QUESTION_RQ_AT_CODE:asked_at/STEP_RQ_CODE: "code" is not one of "model" or "model_fork" (question-must-be-asked-at-a-model-step[100]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_question.rst:45:4
+  QUESTION_RQ_AT_CODE:asked_at: Too few valid links of type 'asked_at' (0 < 1) / nok: STEP_RQ_CODE (question-must-be-asked-at-a-model-step[100]/contains_too_few)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_question.rst:52:4
+  QUESTION_RQ_AT_NOTHING:asked_at: Too few valid links of type 'asked_at' (0 < 1) (question-must-be-asked-at-a-model-step[100]/contains_too_few)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_question.rst:71:4
+  QUESTION_RQ_DURING_A_STEP:during/STEP_RQ_FORK: "activity" was expected (question-must-be-asked-during-an-activity[102]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_question.rst:71:4
+  QUESTION_RQ_DURING_A_STEP:during: Too few valid links of type 'during' (0 < 1) / nok: STEP_RQ_FORK (question-must-be-asked-during-an-activity[102]/contains_too_few)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_question.rst:65:4
+  QUESTION_RQ_DURING_NOTHING:during: Too few valid links of type 'during' (0 < 1) (question-must-be-asked-during-an-activity[102]/contains_too_few)
+Found 9 error(s).
