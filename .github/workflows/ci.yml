@@ -236,6 +236,12 @@ jobs:
         id: board
         run: sh scripts/board-check.sh
 
+      # The one workflow as built held to its board's needs
+      # (DEC_BUILT_CHECKED_BY_THE_BOARD_TOOL); licence-gated likewise.
+      - name: Built check
+        id: built
+        run: sh scripts/built-check.sh
+
       # The review reports: proved on their fixtures like the gates, then their
       # rows in docs/ printed for whoever reviews the change. Rows never fail
       # this step; a report query that no longer fires on its fixture, or that
@@ -311,6 +317,7 @@ jobs:
           || steps.format.outcome == 'failure'
           || steps.gates.outcome == 'failure'
           || steps.board.outcome == 'failure'
+          || steps.built.outcome == 'failure'
           || steps.reports.outcome == 'failure'
           || steps.licence.outcome == 'failure'
           || steps.trace.outcome == 'failure')

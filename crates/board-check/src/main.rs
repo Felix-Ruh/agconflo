@@ -1,11 +1,30 @@
-//! `board-check normalize EXPORT` prints the snapshot of a planning board's export; `board-check
-//! compare SNAPSHOT NEEDS` prints each difference between a snapshot, or an export, and the needs
-//! the graph's query gives. Exit status: 0 none; 1 differences; 2 a malformed command or input.
+//! `normalize EXPORT` prints a board's snapshot; `compare SNAPSHOT NEEDS` each difference from its
+//! needs; `built NEEDS STRUCTURE [--complete]` each from the structure the workflow is built as.
+//! Exit status: 0 none; 1 differences; 2 a malformed command or input.
 
 use std::process::ExitCode;
 
 const USAGE: &str = "usage: board-check normalize EXPORT
-       board-check compare SNAPSHOT|EXPORT NEEDS";
+       board-check compare SNAPSHOT|EXPORT NEEDS
+       board-check built NEEDS STRUCTURE [--complete]";
+
+/// A JSON file read, an empty one as nothing.
+fn json(path: &str) -> Result<serde_json::Value, String> {
+    let text = read(path)?;
+    if text.trim().is_empty() {
+        return Ok(serde_json::Value::Null);
+    }
+    serde_json::from_str(&text).map_err(|error| format!("{path}: {error}"))
+}
+
+/// Each refusal of the built workflow printed, then each phase waiting for its section.
+fn built(needs: &str, structure: &str, complete: bool) -> Result<bool, String> {
+    let report = board_check::built::compare_built(&json(needs)?, &json(structure)?, complete)?;
+    for line in report.refused.iter().chain(&report.waiting) {
+        println!("{line}");
+    }
+    Ok(report.refused.is_empty())
+}
 
 fn read(path: &str) -> Result<String, String> {
     std::fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))
@@ -20,7 +39,7 @@ fn board(path: &str) -> Result<serde_json::Value, String> {
     }
 }
 
-// @A snapshot printed or compared and the outcome told by its status,TRACE_MAIN_COMMANDS,trace,[],[DEC_BOARD_CHECKED_BY_A_WORKSPACE_TOOL, DEC_BOARD_SNAPSHOT_KEPT]
+// @A snapshot printed or compared and the outcome told by its status,TRACE_MAIN_COMMANDS,trace,[],[DEC_BOARD_CHECKED_BY_A_WORKSPACE_TOOL, DEC_BOARD_SNAPSHOT_KEPT, DEC_BUILT_CHECKED_BY_THE_BOARD_TOOL]
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -43,6 +62,8 @@ fn main() -> ExitCode {
             }
             Ok(said.is_empty())
         }),
+        ["built", needs, structure] => built(needs, structure, false),
+        ["built", needs, structure, "--complete"] => built(needs, structure, true),
         _ => Err(USAGE.to_owned()),
     };
     match outcome {

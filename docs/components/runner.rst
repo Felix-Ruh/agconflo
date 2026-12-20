@@ -604,9 +604,10 @@ component requirement whose subject is anything else.
    type, kind, its node type's endings and label, its bindings with their
    sources and the ending each takes, first context, parts taken, rounds,
    failed type and label, its branches, its default, its calls, and the
-   instances it comes after with their labels; under an instance invoking a
-   workflow, which
-   instance each parameter fills and that workflow's structure. A workflow
+   instances it comes after with their labels; for a tool's instance, the
+   secrets its tool names and whether it asks for the network; under an
+   instance invoking a workflow, which instance each parameter fills and
+   that workflow's structure. A workflow
    already printed on the way to it is named and not printed again, as one
    invoking itself would never end. Standard error says what ``check``
    says.

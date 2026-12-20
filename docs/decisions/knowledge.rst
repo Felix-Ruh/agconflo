@@ -438,3 +438,70 @@ to answer, and an existing one was taken only where it answered as well
    - **The board completed for the engine first.** A router for every
      snowball, a step for every item's result: the requirement would be
      changed to fit the engine, the one thing ruled out.
+
+.. dec:: The built workflow is checked against its board's needs by the board's tool
+   :id: DEC_BUILT_CHECKED_BY_THE_BOARD_TOOL
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_161
+   :statement: Agconflo shall check the structure agconflo check prints of its one development workflow against the needs of its planning board with the workspace tool that checks the board.
+
+   ``board-check built NEEDS STRUCTURE`` reads the needs as the board check
+   does and the structure ``check --structure`` prints, which is what the
+   engine read as a run would (``DEC_STRUCTURE_PRINTED_BY_CHECK``), and
+   names every difference both ways. What it holds each need to is
+   ``NOTE_BUILT_CHECK_EXPECTED``.
+
+   The alternatives lose:
+
+   - **A crate of its own.** The needs would be read by two programs.
+   - **Cypher gates.** They read the graph and no structure.
+   - **The workflow's documents read by the check.** A second reading
+     beside the engine's, which could differ from it.
+
+.. dec:: The built workflow is held to its board phase by phase until complete
+   :id: DEC_BUILT_CHECKED_PHASE_BY_PHASE
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_161
+   :statement: Agconflo's check of its one development workflow shall hold every need within a phase whose section the workflow declares, and with --complete every need, and name each other need not built.
+
+   The workflow is built a phase in each pull request, so until a phase's
+   section is declared its needs are named, not refused: the hook and CI
+   hold every phase built so far and none not yet begun. An element no
+   need names, or one built otherwise than its need says, is refused from
+   the start. The hook and CI give ``--complete`` once the last phase is
+   merged, a change recorded then.
+
+   The alternatives lose:
+
+   - **Every need held from the start.** Every commit would be refused
+     until the last phase.
+   - **A need not built only reported.** A step taken out of a built
+     phase would pass.
+   - **The phases built listed by hand.** One more value to keep true,
+     where the section is the build's own.
+
+.. dec:: An arrow is checked as built where each element labelled with it joins its ends
+   :id: DEC_BUILT_ARROW_JOINS_ITS_ENDS
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_161
+   :statement: Agconflo's check of its one development workflow shall hold each arrow of its board built by at least one element labelled with it, each joining the arrow's two ends, and leave the number of them to the build.
+
+   ``DEC_BOARD_ARROW_IS_ITS_BINDINGS`` built an arrow as one binding for
+   each thing its label names, and had check 2 count them; the labels do
+   not say how many. Of the 27 arrows leaving a fork, 16 write no "route:
+   things" but a route alone, "CHANGE" or "a hint", or things alone; and
+   "obvious errors, if any" is one thing with a comma in it. An element
+   joins an end where it is the end's element or, for a part, one within
+   it; through an instance invoking a workflow, also the instance inside
+   whose output or ending it gives, or whose parameter it fills. Leaving a
+   fork, a router's branch names the instance the arrow goes on to, or the
+   binding takes one of the fork's endings.
+
+   The alternatives lose:
+
+   - **The things counted, split at commas.** It miscounts as measured.
+   - **A number on each arrow's need.** Check 1 holds a need to the
+     board's text, which gives no number.

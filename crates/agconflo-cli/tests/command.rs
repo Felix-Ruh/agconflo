@@ -1074,6 +1074,47 @@ fn fixed_command_end_to_end() {
     assert!(!scratch.path("run.toml").exists());
 }
 
+#[test]
+fn tools_printed_with_their_secrets() {
+    needs_docker();
+    let scratch = Scratch::new("tools_printed_with_their_secrets");
+    scratch.tool_project(
+        "name = \"pushed\"\noutput = \"pushed\"\n\n[instances.first]\nnode_type = \"say\"\n\n[instances.fetched]\nnode_type = \"fetch\"\nbindings = { path = \"first\" }\n\n[instances.pushed]\nnode_type = \"exec\"\nbindings = { command = \"fetched\" }\n",
+        "fetch = \"read\"\nexec = { action = \"run\", container = \"github\", secrets = [\"key\"], network = true }\n",
+        "\"read\", \"run\"",
+        "network = true\n\n[secrets]\nkey = \"key.pem\"\n",
+    );
+    scratch.write("key.pem", "a dummy, no key");
+    let (status, out, err) = scratch.ran(&[
+        "check",
+        "manifest.toml",
+        "--grants",
+        "grants.toml",
+        "--structure",
+    ]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON on standard output");
+    let tool = |name: &str| {
+        printed["instances"]
+            .as_array()
+            .expect("its instances")
+            .iter()
+            .find(|instance| instance["name"] == name)
+            .expect("the instance")["tool"]
+            .clone()
+    };
+    // A tool naming a secret and the network, a tool naming neither, and a script, printed with no tool.
+    assert_eq!(
+        tool("pushed"),
+        serde_json::json!({ "secrets": ["key"], "network": true })
+    );
+    assert_eq!(
+        tool("fetched"),
+        serde_json::json!({ "secrets": [], "network": false })
+    );
+    assert_eq!(tool("first"), serde_json::Value::Null);
+}
+
 /// A second image by its digest, present on a machine running these tests.
 const PYTHON: &str =
     "python@sha256:cea0e6040540fb2b965b6e7fb5ffa00871e632eef63719f0ea54bca189ce14a6";

@@ -2350,3 +2350,106 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    passing it on. Cost on a 400-step chain without endings: ``check`` +3%,
    ``run`` +2%. Build step 1's commit message counts seven new tests where
    there are six.
+
+.. pull_request:: Check the built workflow against its board, element by element
+   :id: PR_161
+   :issues: Felix-Ruh/agconflo-issues#4
+
+   **Scope.** Stage 3 of ``PR_151``, check 2: the structure ``agconflo
+   check --structure`` prints of ``workflows/agconflo-workflow`` held to
+   the needs recording its planning board, both ways, by ``board-check
+   built`` (``DEC_BUILT_CHECKED_BY_THE_BOARD_TOOL``), in the commit hook
+   and CI. Every element of the build is labelled with the needs it builds
+   (``DEC_BOARD_ELEMENTS_LABELLED_BY_THEIR_NEEDS``); the check names each
+   need nothing builds, each element no need names, and each built
+   otherwise than its need says: a step's kind, a part's form, what holds
+   it, an arrow's ends and route. A phase's needs are held once its section
+   is declared, all of them with ``--complete``
+   (``DEC_BUILT_CHECKED_PHASE_BY_PHASE``), so the hook holds stage 4's
+   phases as they come and, today, names all seven not built. Out of
+   scope: check 3, each model step's question, the rules it is given and
+   each limit, a pull request of its own after this one, with what reaches
+   a model step undrawn ("the issue's text reaches most model steps and is
+   not drawn each time", the board's description); the engine's behaviour
+   along each arrow, check 4's.
+
+   **Decisions.** How three constructs are built, settled on the board's
+   needs where ``PR_154`` left them open: every loop an instance invoking
+   a workflow of its contents (``DEC_BOARD_LOOP_IS_AN_INVOKED_WORKFLOW``),
+   since 11 of the 19 hold one step and two of those a fork; a fork a
+   router or a step with endings (``DEC_BOARD_FORK_ROUTES_OR_ENDS``); a
+   GitHub step a tool naming a secret (``DEC_BOARD_GITHUB_STEP_HOLDS_A_SECRET``).
+   And how an arrow is held: by its ends, not by a count of its things
+   (``DEC_BUILT_ARROW_JOINS_ITS_ENDS``), which 16 of the 27 labels leaving a
+   fork do not give; the bodies of ``DEC_BOARD_ARROW_IS_ITS_BINDINGS`` and
+   ``DEC_BOARD_PHASE_ARROW_IS_ITS_BINDINGS``, which said check 2 counts
+   them, say so.
+
+   **Requirements.** ``CREQ_COMMAND_PRINTS_STRUCTURE``'s body and
+   ``USE_COMMAND_CHECK`` gain a tool's secrets and network, printed so a
+   GitHub step is told from a tool step; its statement stands.
+
+   **Build order.**
+
+   1. The plan and its decisions.
+   2. ``agconflo-cli``: each tool instance printed with its secrets and
+      whether it asks for the network. Verified by the command line's
+      structure test.
+   3. ``board-check built NEEDS STRUCTURE [--complete]``: the
+      correspondence ``NOTE_BUILT_CHECK_EXPECTED`` sets out, both ways.
+      Verified by its tests, each damaging a sound sample of the board's
+      shapes.
+   4. ``scripts/built-check.sh``, in the hook and CI's docs job beside the
+      board check: the needs queried, the workflow's structure printed
+      where its manifest exists and empty where not. Verified by its run
+      on the real needs, every phase named not built, and on a damaged
+      copy.
+
+   **Pitfalls.**
+
+   1. A label naming a need of the wrong kind, a binding labelled with a
+      step: refused as built otherwise than its need.
+   2. A step inside a loop's workflow placed by its section alone: with
+      none, the instance invoking that workflow holds it.
+   3. A workflow invoking itself, printed with ``again``: followed once.
+   4. A need named in two labels where it may be built once, a step or a
+      part: refused as built twice.
+   5. A whole phase removed passing as not built: ``--complete`` holds it
+      once stage 4 ends, and each phase's own pull request holds it until
+      then.
+   6. A note taken for a route: a mark beginning "**Net:**" is built by
+      nothing, and one labelled is refused.
+
+   **Tests.** Positive: a sample of every construct sound, both ways
+   clean; an empty structure naming every phase not built and passing;
+   the same failing with ``--complete``. Error paths, each a drift the
+   check exists to catch, made on the sample and expected refused naming
+   the need and the element: a step missing from a built phase; an
+   instance unlabelled, or labelled with no need or a note; a step built
+   twice; each kind changed, a script for a tool, a tool without its
+   secret for a GitHub step, an ask without its default, a fork that
+   routes nothing; a step in another section; a loop not invoking a
+   workflow or taking no list part by part; an arrow built by nothing, one
+   joining other ends, one leaving a fork by no route; an order built as a
+   binding; a mark built by nothing; a structure that is not one.
+
+   **Most likely wrong:** the rules for routes and marks, which stage 4's
+   first phase with a fork meets first. **Cannot be verified here:** that
+   stage 4's build fits them, nor which grants ``check`` is given there.
+   **Most likely to grow:** the kinds table, as the engine gains forms.
+
+   **Changed from the plan.** With the workflow's manifest present,
+   ``scripts/built-check.sh`` stops with exit 2 saying it is not wired
+   yet, rather than printing the structure: the models and grants
+   ``check`` is given are stage 4's to settle, and nothing exists to test
+   them on. An arrow is held to enter its end only where the phases of
+   both its ends are built: building the tests' sample showed an arrow
+   passed out of a loop by its workflow's ending existing before the phase
+   it enters, which would otherwise be refused. A need not built waits on
+   the first phase of its ends not built. Tests beyond the plan: an
+   instance labelled with an arrow, a workflow printed ``again``, a part
+   built twice, a step named by an ending alone, and an invoked workflow
+   followed to what makes its output, which the board's snowball loops
+   need. Measured through the binary on the real graph: the seven phases
+   wait, 268 needs, the 272 less the four notes, in 4 ms; the script adds
+   0.14 s to a commit.

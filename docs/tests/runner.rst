@@ -711,3 +711,19 @@ catches it.
    document's order; orders left out of the printout or their labels lost;
    an order naming nothing let through to a run that ends without its
    output.
+
+.. test_case:: check --structure prints each tool with its secrets and network
+   :id: TEST_COMMAND_TOOLS_PRINTED_WITH_THEIR_SECRETS
+   :verifies: CREQ_COMMAND_PRINTS_STRUCTURE
+   :test_kind: positive
+   :coverage: partial
+
+   A script, a ``read`` tool naming nothing, and a ``run`` tool in a
+   container of its own naming the secret ``key`` and the network, both
+   granted: ``check --structure`` exits 0 and prints the run tool's
+   instance with ``tool`` holding ``secrets = ["key"]`` and ``network =
+   true``, the read tool's with no secret and ``false``, and the script's
+   with no ``tool``.
+
+   Catches: a tool's secrets or network left out of the printout, which
+   would let a step holding a key pass for one holding none.

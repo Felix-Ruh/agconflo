@@ -4,9 +4,11 @@ Code in board-check
 
 The code of the tool proving a workflow's planning board and the needs
 recording it map one to one (``DEC_BOARD_CHECKED_BY_A_WORKSPACE_TOOL``), run
-by ``scripts/board-check.sh``. The tool is development tooling and meets no
-component requirement, so each of its markers is a trace
-(``DEC_TRACE_MARKERS``), placed on the item that follows the decision::
+by ``scripts/board-check.sh``, and holding the workflow as built to those
+needs (``DEC_BUILT_CHECKED_BY_THE_BOARD_TOOL``). The tool is development
+tooling and meets no component requirement, so each of its markers is a
+trace (``DEC_TRACE_MARKERS``), placed on the item that follows the
+decision::
 
   // @<title>,<TRACE id>,trace,[],[<decision ids>]
 
@@ -31,6 +33,34 @@ does there.
    and ``within`` the smallest section holding it whole; one lying across a
    section's edge is named. A text is placed by its corner, a block and a
    section by their box.
+
+.. code_note:: What board-check built expects of each need
+   :id: NOTE_BUILT_CHECK_EXPECTED
+
+   Each instance, binding, order, section and ending of the structure
+   ``check --structure`` prints names in its ``label`` the ids of the needs
+   it builds, separated by blanks; one naming nothing, an id no need has,
+   or a note's, a mark beginning "**Net:**", is refused. A step is built by
+   exactly one instance, and by an ending besides where its text names
+   one: a model or code step a script, a tool step a tool naming no
+   secret, a GitHub step a tool naming one, a person step a person's step,
+   a model or code fork a router or a step whose node type names endings,
+   an ask a person's router with a default. A phase or a group is built by
+   one section; a loop by one instance invoking a workflow and taking one
+   list part by part. An instance is held by its section, else by the
+   instance invoking its workflow, a section by the one it is within, else
+   the same, each compared with the part the board draws it within. An
+   arrow is built by bindings, or orders where it only orders, and by
+   endings passing it out of a workflow or ending the run at the text it
+   enters, which the ending names too; each starts where what it reads is
+   made, followed through an invoked workflow's output or the ending
+   taken, and ends where it is given, followed through the parameter it
+   fills, at the arrow's end or within it. Leaving a fork, a router's
+   branch names the instance it goes on to, or the binding takes one of
+   the fork's endings. A mark not a note is built by at least one element.
+   A need is held once the section of its phase is declared, an arrow once
+   both its ends' are, every need with ``--complete``; the others wait,
+   counted for each phase.
 
 .. src-trace::
    :project: board-check
