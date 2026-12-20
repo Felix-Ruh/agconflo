@@ -3150,3 +3150,111 @@ changed.
      ``CREQ_VALIDATOR_OUTPUT_RESOLVES`` refers several designations to it,
      which holds; ``PR_160`` names the change; the introduction of
      ``tests/wiring.rst`` names a failure mode it keeps.
+
+.. dec:: Restated: a run ends at an ending passed on only where its instance reached that ending
+   :id: DEC_CHANGE_RUN_ENDS_AT_A_NAMED_ENDING_PASSED_ON
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_160
+   :supported_by: EVD_IMPACT_RUN_ENDS_AT_A_NAMED_ENDING_PASSED_ON
+   :statement: Agconflo's requirements project shall state FEAT_RUN_ENDS_AT_A_NAMED_ENDING as ending a run at the output an ending names because its parent asks a workflow to go on according to the way reached.
+
+   Old: "When an instance one of a workflow's endings names makes its output,
+   Agconflo shall end the run at that ending, its output the run's result and
+   the ending named with it." New: "When an instance makes the output one of
+   a workflow's endings names, Agconflo shall end the run at that ending, its
+   output the run's result and the ending named with it."
+
+   Raised by build step 2 of Felix-Ruh/agconflo-issues#62, which is context
+   and not the argument. The justification is the second.
+   ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS`` asks that a workflow invoking another
+   go on according to the way it ended. An ending passing on the way a step
+   reached, ``{ from = "check", ending = "fail" }``, is made only where
+   ``check`` reached ``fail``; as written, the run ended there whatever
+   ``check`` reached, the way reached lost. Committed in build step 1 of the
+   same pull request, and changed before it was merged.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_RUN_ENDS_AT_A_NAMED_ENDING_PASSED_ON``):
+
+   - Up, ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``: the justification; unchanged.
+   - Down: ``CREQ_RUN_ENDS_AT_AN_ENDING`` and
+     ``CREQ_VALIDATOR_ENDINGS_RESOLVE`` change in their own records;
+     ``CREQ_READER_READS_ENDINGS`` gains ``ending`` in its body, its
+     statement holding; the writer's, record's and command line's
+     requirements and ``ARCH_ENDINGS`` hold; ``IMPL_READER_ENDINGS`` and
+     ``IMPL_WRITER_ENDINGS`` read and write ``ending``,
+     ``IMPL_RUN_ENDING_PASSED_ON`` is new, the other markers hold; the six
+     test cases of build step 1 hold, none naming an ending passed on, and
+     their runs are run again; three test cases are new; ``USE_ENDINGS``
+     gains the form.
+   - Sideways, the 141 requirements of its six components: unaffected but
+     five of build step 2's, new beside it; its other two are the run
+     scheduler's.
+   - Text: none.
+
+.. dec:: Restated: two endings passing on two endings of one instance are no defect
+   :id: DEC_CHANGE_VALIDATOR_ENDINGS_RESOLVE_PASSED_ON
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_160
+   :supported_by: EVD_IMPACT_VALIDATOR_ENDINGS_RESOLVE_PASSED_ON
+   :statement: Agconflo's requirements project shall state CREQ_VALIDATOR_ENDINGS_RESOLVE as reporting two endings on one instance only where they name one ending of it because its parent now says so.
+
+   Old: "... or an instance another ending names ..." New: "... or an
+   instance and ending of it another ending names ...", the rest unchanged.
+
+   The justification is the first: its parent,
+   ``FEAT_RUN_ENDS_AT_A_NAMED_ENDING``, changed
+   (``DEC_CHANGE_RUN_ENDS_AT_A_NAMED_ENDING_PASSED_ON``). Two endings passing
+   on two endings of one instance name two outputs a run tells apart; only
+   two naming one ending of it, or both none, leave a run unable to say
+   which. As written, two endings passing on ``pass`` and ``fail`` of one
+   step were refused, run through ``agconflo check``; the board's top
+   workflow is to pass on phase 1's "ends 3" and "ends 4" in that shape.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_VALIDATOR_ENDINGS_RESOLVE_PASSED_ON``):
+
+   - Up: changed above; ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS`` unchanged.
+   - Down: ``IMPL_WIRING_ENDINGS`` counts endings by instance and ending;
+     ``TEST_WIRING_ENDINGS_CHECKED`` holds, its two endings on one instance
+     naming no ending of it, and its run is run again;
+     ``TEST_WIRING_NODE_ENDINGS_CHECKED`` is new; ``USE_ENDINGS`` says it.
+   - Sideways, the 32 requirements of the wiring validator: unaffected but
+     ``CREQ_VALIDATOR_NODE_ENDINGS_TAKEN``, new beside it.
+   - Text: the marker in ``wiring.rs`` holds; the verdicts of
+     ``DEC_CHANGE_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS`` name it new, which
+     holds; ``USE_ENDINGS`` names it among those specifying it, which holds.
+
+.. dec:: Restated: the run ends at an ending passed on only where its instance reached it
+   :id: DEC_CHANGE_RUN_ENDS_AT_AN_ENDING_PASSED_ON
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_160
+   :supported_by: EVD_IMPACT_RUN_ENDS_AT_AN_ENDING_PASSED_ON
+   :statement: Agconflo's requirements project shall state CREQ_RUN_ENDS_AT_AN_ENDING as ending a run when the output an ending names is produced because its parent now says so.
+
+   Old: "When the instance one of a workflow's endings names has produced its
+   output, ..." New: "When the instance one of a workflow's endings names has
+   produced the output that ending names, ...", the rest unchanged.
+
+   The justification is the first: its parent,
+   ``FEAT_RUN_ENDS_AT_A_NAMED_ENDING``, changed
+   (``DEC_CHANGE_RUN_ENDS_AT_A_NAMED_ENDING_PASSED_ON``), and this is the
+   parent's sentence said of the workflow run.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_RUN_ENDS_AT_AN_ENDING_PASSED_ON``):
+
+   - Up: changed above; ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS`` unchanged.
+   - Down: ``IMPL_RUN_ENDS_AT_AN_ENDING`` holds;
+     ``IMPL_RUN_ENDING_PASSED_ON`` is new;
+     ``TEST_RUN_RUNS_END_AT_THEIR_ENDINGS`` and
+     ``TEST_RUN_RUNS_AT_THEIR_ENDINGS_RESUMED`` hold, no ending passed on in
+     them, and their runs are run again;
+     ``TEST_RUN_READERS_TAKE_THE_ENDING_REACHED`` is new.
+   - Sideways, the 36 requirements of the workflow run: unaffected but
+     ``CREQ_RUN_TAKES_THE_ENDING_REACHED``, new beside it.
+   - Text: the two markers in ``run.rs`` and ``USE_ENDINGS`` name it, and
+     hold.

@@ -324,10 +324,10 @@ impl<'d> Work<'d> {
             .iter()
             .filter(|instance| {
                 instance.failed.is_some()
-                    || definition
-                        .node_types
-                        .iter()
-                        .any(|declared| declared.name == instance.node_type && declared.routes())
+                    || definition.node_types.iter().any(|declared| {
+                        declared.name == instance.node_type
+                            && (declared.routes() || !declared.endings.is_empty())
+                    })
             })
             .map(|instance| instance.name.as_str())
             .collect();
@@ -415,6 +415,19 @@ impl<'d> Work<'d> {
     /// The instance carrying `name`, the first when several do.
     fn instance(&self, name: &str) -> Option<&'d NodeInstance> {
         self.definition.instances.iter().find(|i| i.name == name)
+    }
+
+    /// The endings the node type of the instance `name` declares, none for an instance or node
+    /// type the definition does not carry.
+    fn endings_of(&self, name: &str) -> &'d [String] {
+        self.instance(name)
+            .and_then(|instance| {
+                self.definition
+                    .node_types
+                    .iter()
+                    .find(|declared| declared.name == instance.node_type)
+            })
+            .map_or(&[], |declared| declared.endings.as_slice())
     }
 
     /// Whether `instance` takes `binding`'s source's output from an instance
@@ -518,7 +531,7 @@ impl<'d> Work<'d> {
             // first context among them.
             return clock.clone();
         }
-        let inner = self.source_clock(instance, source, binding.failure);
+        let inner = self.source_clock(instance, source, binding.failure, binding.ending.as_deref());
         if binding.first.is_some() {
             Clock::Given(Box::new(inner))
         } else {
@@ -530,7 +543,13 @@ impl<'d> Work<'d> {
     /// router's taking a branch naming `instance`; one declaring its failure, those it made its
     /// output on, or failed on where `failure`; any other's own; none for no instance.
     // @An instance declaring its failure a router of two branches,IMPL_CLOCK_FAILURE_BRANCHES,impl,[CREQ_SCHEDULER_GIVES_PASS_FAILURE],[DEC_PASS_FAILURE_A_BRANCH]
-    fn source_clock(&mut self, instance: &NodeInstance, source: &str, failure: bool) -> Clock {
+    fn source_clock(
+        &mut self,
+        instance: &NodeInstance,
+        source: &str,
+        failure: bool,
+        ending: Option<&str>,
+    ) -> Clock {
         let Some(named) = self.instance(source) else {
             return Clock::Never;
         };
@@ -541,6 +560,28 @@ impl<'d> Work<'d> {
             && self.off(&instance.name, rounds)
         {
             return Clock::Once;
+        }
+        // An instance whose node type declares endings routes to the one it reaches: a binding
+        // naming one lies on its passes, and one naming none on every pass.
+        // @An instance with endings a router of its endings,IMPL_CLOCK_ENDING_BRANCHES,impl,[CREQ_SCHEDULER_GIVES_THE_ENDING_TAKEN],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+        let endings = if self.routers.contains(source) {
+            self.endings_of(source)
+        } else {
+            &[]
+        };
+        if !endings.is_empty() {
+            let branches = match ending {
+                Some(taken) => endings
+                    .iter()
+                    .position(|declared| declared == taken)
+                    .into_iter()
+                    .collect(),
+                None => (0..endings.len()).collect(),
+            };
+            return Clock::Branch {
+                router: source.to_owned(),
+                branches,
+            };
         }
         if named.failed.is_some() {
             return Clock::Branch {
@@ -576,13 +617,14 @@ impl<'d> Work<'d> {
         self.unsound.remove(&key);
         let mut named = Vec::new();
         let mut clocks = Vec::new();
-        for (source, input, failure) in binding.sources() {
-            named.push(match input {
-                Some(input) => format!("the input '{input}' of '{source}'"),
-                None if failure => format!("the failure of '{source}'"),
-                None => format!("'{source}'"),
+        for (source, input, failure, ending) in binding.sources() {
+            named.push(match (input, ending) {
+                (Some(input), _) => format!("the input '{input}' of '{source}'"),
+                (None, Some(ending)) => format!("the ending '{ending}' of '{source}'"),
+                (None, None) if failure => format!("the failure of '{source}'"),
+                (None, None) => format!("'{source}'"),
             });
-            clocks.push(self.source_clock(instance, source, failure));
+            clocks.push(self.source_clock(instance, source, failure, ending));
         }
         if clocks.contains(&Clock::Never) {
             return Clock::Never;
@@ -679,7 +721,11 @@ impl<'d> Work<'d> {
                 .collect();
             if under.is_empty() {
                 let router = paths[0][depth].0.clone();
+                let endings = self.endings_of(&router);
                 let name = match self.instance(&router) {
+                    Some(_) if !endings.is_empty() => {
+                        endings.get(branch).cloned().unwrap_or_default()
+                    }
                     Some(declared) if declared.failed.is_some() => {
                         ["output", "failure"][branch.min(1)].to_owned()
                     }
@@ -695,7 +741,11 @@ impl<'d> Work<'d> {
                 continue;
             }
             let next = &under[0][depth + 1].0;
+            let endings = self.endings_of(next).len();
             let every: Vec<usize> = self.instance(next).map_or_else(Vec::new, |router| {
+                if endings > 0 {
+                    return (0..endings).collect();
+                }
                 if router.failed.is_some() {
                     return vec![0, 1];
                 }
@@ -750,7 +800,7 @@ impl<'d> Work<'d> {
             if orders.iter().any(|(named, _)| *named == after.instance) {
                 continue;
             }
-            let clock = self.source_clock(instance, &after.instance, false);
+            let clock = self.source_clock(instance, &after.instance, false, None);
             orders.push((after.instance.clone(), clock));
         }
         let every: Vec<(String, Clock)> = inputs.iter().chain(&orders).cloned().collect();
@@ -1022,6 +1072,18 @@ impl<'d> Work<'d> {
                 format!("a first context declared, then {}", self.describe(inner))
             }
             Clock::Cycle(first) => format!("the passes of the cycle through '{first}'"),
+            Clock::Branch { router, branches } if !self.endings_of(router).is_empty() => {
+                let endings = self.endings_of(router);
+                let named: Vec<String> = branches
+                    .iter()
+                    .filter_map(|&position| endings.get(position))
+                    .map(|ending| format!("'{ending}'"))
+                    .collect();
+                format!(
+                    "the passes on which '{router}' ended at {}",
+                    named.join(" or ")
+                )
+            }
             Clock::Branch { router, branches }
                 if self
                     .instance(router)

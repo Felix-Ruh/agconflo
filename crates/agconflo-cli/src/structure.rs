@@ -114,10 +114,11 @@ fn instance(
 fn binding(binding: &Binding) -> Value {
     json!({
         "parameter": binding.parameter,
-        "sources": binding.sources().into_iter().map(|(instance, input, failure)| json!({
+        "sources": binding.sources().into_iter().map(|(instance, input, failure, ending)| json!({
             "instance": instance,
             "input": input,
             "failure": failure,
+            "ending": ending,
         })).collect::<Vec<_>>(),
         "first": binding.first,
         "each": binding.each,

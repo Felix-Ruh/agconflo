@@ -500,6 +500,12 @@ impl<'a, F> Run<'a, F> {
                         }));
                     }
                     match &recorded.what {
+                        // @An output's recorded ending reported on replay,IMPL_RECORD_REPLAYS_ENDING,impl,[CREQ_RECORD_HOLDS_THE_ENDING_REACHED],[DEC_ENDING_NAMED_BESIDE_THE_RESULT]
+                        Happened::Output {
+                            context,
+                            ending: Some(ending),
+                            ..
+                        } => run.produced_ending(read.contexts[context].clone(), ending),
                         Happened::Output { context, .. } => {
                             run.produced(read.contexts[context].clone())
                         }
@@ -731,12 +737,20 @@ fn written_event(event: &Event) -> Table {
 
     let mut entry = Table::new();
     match event {
-        Event::Output { activation, output } => {
+        Event::Output {
+            activation,
+            output,
+            ending,
+        } => {
             entry["instance"] = value(activation.instance());
             if let Some(call) = activation.call() {
                 entry["performing"] = value(call);
             }
             entry["output"] = value(id(output));
+            // @An output's ending written with it,IMPL_RECORD_OUTPUT_ENDING,impl,[CREQ_RECORD_HOLDS_THE_ENDING_REACHED],[DEC_ENDING_NAMED_BESIDE_THE_RESULT]
+            if let Some(ending) = ending {
+                entry["ending"] = value(ending);
+            }
             entry["inputs"] = value(inputs(activation.inputs()));
         }
         // @A router's route written as its entry,IMPL_RECORD_ROUTES,impl,[CREQ_RECORD_HOLDS_ROUTES],[DEC_ROUTE_RECORDED_ALONE]
@@ -896,6 +910,7 @@ enum Happened {
     Output {
         context: ContextId,
         inputs: Vec<(String, ContextId)>,
+        ending: Option<String>,
     },
     /// The instances a router named, and its activation's inputs ordered by
     /// parameter.
@@ -1105,14 +1120,22 @@ impl<'t> Reading<'t> {
             self.only(
                 event,
                 &["event", at],
-                &["instance", "performing", "output", "inputs"],
+                &["instance", "performing", "output", "ending", "inputs"],
             )?;
             let written = self.needed(event, place, &["event", at, "inputs"])?;
             let mut inputs = inputs_of(written, &["event", at, "inputs"])?;
             inputs.sort_by(|a, b| a.0.cmp(&b.0));
+            let ending = event
+                .get("ending")
+                .map(|ending| {
+                    self.string(ending, &["event", at, "ending"])
+                        .map(str::to_owned)
+                })
+                .transpose()?;
             Happened::Output {
                 context: known(output, &["event", at, "output"])?,
                 inputs,
+                ending,
             }
         } else if event.get("route").is_some() {
             self.only(event, &["event", at], &["instance", "route", "inputs"])?;

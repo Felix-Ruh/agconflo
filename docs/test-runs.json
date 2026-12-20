@@ -2298,6 +2298,15 @@
           "title": "agconflo-core reader::malformed_calls_located",
           "type": "test_run"
         },
+        "RUN_READER_NODE_ENDINGS_READ": {
+          "executes": [
+            "TEST_READER_NODE_ENDINGS_READ"
+          ],
+          "id": "RUN_READER_NODE_ENDINGS_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::node_endings_read",
+          "type": "test_run"
+        },
         "RUN_READER_OPTIONAL_PARAMETERS_REFUSED": {
           "executes": [
             "TEST_READER_OPTIONAL_PARAMETERS_REFUSED"
@@ -3531,6 +3540,15 @@
           "title": "agconflo-core run::alternative_taken_part_by_part_gives_its_gathering",
           "type": "test_run"
         },
+        "RUN_RUN_AN_ENDING_REPORTED_UNFIT_IS_REFUSED": {
+          "executes": [
+            "TEST_RUN_AN_ENDING_REPORTED_UNFIT_IS_REFUSED"
+          ],
+          "id": "RUN_RUN_AN_ENDING_REPORTED_UNFIT_IS_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::an_ending_reported_unfit_is_refused",
+          "type": "test_run"
+        },
         "RUN_RUN_ARGUMENTS_SHARING_AN_IDENTIFIER_ARE_REFUSED": {
           "executes": [
             "TEST_RUN_ARGUMENTS_SHARING_AN_IDENTIFIER_ARE_REFUSED"
@@ -3565,6 +3583,24 @@
           "id": "RUN_RUN_ARGUMENT_OF_WRONG_TYPE_IS_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-core run::argument_of_wrong_type_is_refused",
+          "type": "test_run"
+        },
+        "RUN_RUN_A_LOOP_THROUGH_AN_ENDING_GOES_ROUND": {
+          "executes": [
+            "TEST_RUN_A_LOOP_THROUGH_AN_ENDING_GOES_ROUND"
+          ],
+          "id": "RUN_RUN_A_LOOP_THROUGH_AN_ENDING_GOES_ROUND",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_loop_through_an_ending_goes_round",
+          "type": "test_run"
+        },
+        "RUN_RUN_A_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST": {
+          "executes": [
+            "TEST_RUN_A_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST"
+          ],
+          "id": "RUN_RUN_A_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_part_ending_elsewhere_stops_its_list",
           "type": "test_run"
         },
         "RUN_RUN_BAD_ROUTE_REFUSED": {
@@ -4150,6 +4186,15 @@
           "id": "RUN_RUN_QUIESCENT_NAMES_ONLY_UNPRODUCED",
           "test_outcome": "passed",
           "title": "agconflo-core run::quiescent_names_only_unproduced",
+          "type": "test_run"
+        },
+        "RUN_RUN_READERS_TAKE_THE_ENDING_REACHED": {
+          "executes": [
+            "TEST_RUN_READERS_TAKE_THE_ENDING_REACHED"
+          ],
+          "id": "RUN_RUN_READERS_TAKE_THE_ENDING_REACHED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::readers_take_the_ending_reached",
           "type": "test_run"
         },
         "RUN_RUN_REFUSAL_CARRIES_EVERY_DEFECT": {
@@ -5718,6 +5763,15 @@
           "title": "agconflo-core wiring::name_defects_reported_together",
           "type": "test_run"
         },
+        "RUN_WIRING_NODE_ENDINGS_CHECKED": {
+          "executes": [
+            "TEST_WIRING_NODE_ENDINGS_CHECKED"
+          ],
+          "id": "RUN_WIRING_NODE_ENDINGS_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::node_endings_checked",
+          "type": "test_run"
+        },
         "RUN_WIRING_NO_DEFECT_IS_REPORTED_TWICE": {
           "executes": [
             "TEST_WIRING_NO_DEFECT_IS_REPORTED_TWICE"
@@ -6058,6 +6112,15 @@
           "id": "RUN_WRITER_LABELS_WRITTEN",
           "test_outcome": "passed",
           "title": "agconflo-core writer::labels_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_NODE_ENDINGS_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_NODE_ENDINGS_WRITTEN"
+          ],
+          "id": "RUN_WRITER_NODE_ENDINGS_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::node_endings_written",
           "type": "test_run"
         },
         "RUN_WRITER_PASS_FAILURE_WRITTEN": {

@@ -103,3 +103,117 @@ checked.
    Catches: the ending printed on standard output with the result; a
    workflow with endings ended as quiescent; a record a launcher cannot read
    the ending from.
+
+.. test_case:: A node type's endings and the ending a binding takes are read
+   :id: TEST_READER_NODE_ENDINGS_READ
+   :verifies: CREQ_READER_READS_NODE_ENDINGS, CREQ_READER_READS_ENDINGS
+   :test_kind: error_path
+   :coverage: full
+
+   A node type's endings in the order written, none without the key; a
+   binding's table, an ``either`` source and a workflow's ending each naming
+   an ending, the binding then needing no ``input``. Endings on a router's
+   type and one named twice are refused at the key, an ``endings`` not an
+   array as a wrong type, and an ending beside a router's ``input`` at the
+   ending, each message read as a sentence.
+
+   Catches: the ending passed over in any of the three places; endings on a
+   router read; an ending beside an input kept.
+
+.. test_case:: The ending a binding takes is written back, and never beside an input or a failure
+   :id: TEST_WRITER_NODE_ENDINGS_WRITTEN
+   :verifies: CREQ_WRITER_WRITES_NODE_ENDINGS
+   :test_kind: positive
+   :coverage: full
+
+   A binding, an alternative and a workflow's ending each naming an ending
+   are written back byte for byte, then each changed and written anew, read
+   back as the definition; the binding's ending taken out, it is written as
+   its source's name alone. An ending beside an input, and an alternative's
+   beside a failure, are refused as two unwritable shapes, the document left
+   as it was.
+
+   Catches: an ending dropped or written as the definition no longer holds
+   it; a document written that its reader refuses or reads otherwise.
+
+.. test_case:: An ending no run could take is a defect
+   :id: TEST_WIRING_NODE_ENDINGS_CHECKED
+   :verifies: CREQ_VALIDATOR_NODE_ENDINGS_TAKEN, CREQ_VALIDATOR_ENDINGS_RESOLVE, CREQ_VALIDATOR_PASS_FAILURE_FITS
+   :test_kind: error_path
+   :coverage: full
+
+   A step ending at ``pass`` or ``fail``, ``pass`` taken by a binding and
+   ``fail`` passed on as the workflow's ending, reports nothing, nor do two
+   workflow endings passing on its two endings. A binding by name, one naming
+   an ending not declared, a workflow's ending passing on none or one not
+   declared, and an ending taken where none is declared are each a defect,
+   with the ending left untaken beside it, read as sentences. Two workflow
+   endings passing on one ending are the endings on one instance; the step
+   designated the output is one defect, its endings not reported untaken; a
+   failure declared beside endings is refused. An ending named of a router
+   is the router's one defect; alternatives beneath a router, one an ending
+   of a step on its branch, name the ending they leave uncovered.
+
+   Catches: a binding by name of an instance with endings let through; an
+   ending nothing takes; the output an instance with endings; two endings
+   passing on two endings of one instance refused; a router's fault
+   reported twice; an uncovered ending named by nothing.
+
+.. test_case:: Readers take the ending reached, and an ending passed on ends the run there
+   :id: TEST_RUN_READERS_TAKE_THE_ENDING_REACHED
+   :verifies: CREQ_SCHEDULER_GIVES_THE_ENDING_TAKEN, CREQ_RUN_ENDS_AT_AN_ENDING, CREQ_RECORD_HOLDS_THE_ENDING_REACHED, FEAT_NODE_ENDS_IN_NAMED_WAYS, FEAT_RUN_ENDS_AT_A_NAMED_ENDING
+   :test_kind: positive
+   :coverage: full
+
+   ``check`` ends at ``pass`` or ``fail``; ``ok`` takes ``pass``, ``bad``
+   takes ``fail``, and the workflow ends at ``fine`` with ``ok``'s output or
+   at ``broken`` where ``check`` failed, passed on. At ``pass`` ``ok`` runs
+   and the run ends at ``fine``, the record holding the ending; at ``fail``
+   it ends at ``broken`` with ``check``'s output, ``bad`` never run; both in
+   the document's order and reversed. Two workflow endings passing on each
+   of ``check``'s end the run at the one ``check`` reached.
+
+   Catches: a reader of one ending run on another's pass; an ending passed
+   on made on any ending of its instance; the ending left out of the record.
+
+.. test_case:: An output reported with no ending or one not declared is refused
+   :id: TEST_RUN_AN_ENDING_REPORTED_UNFIT_IS_REFUSED
+   :verifies: CREQ_RUN_TAKES_THE_ENDING_REACHED
+   :test_kind: error_path
+   :coverage: full
+
+   An ending reported for a step whose node type declares none, and for a
+   step with endings an output reported with none or with one not declared,
+   are each refused, the message read as a sentence, and the step offered
+   again.
+
+   Catches: an output without its ending taken; an ending its node type
+   lacks taken.
+
+.. test_case:: A part ending elsewhere stops its list, and the run resumes alike
+   :id: TEST_RUN_A_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST
+   :verifies: CREQ_SCHEDULER_PART_ENDING_ELSEWHERE, CREQ_RECORD_HOLDS_THE_ENDING_REACHED, FEAT_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST
+   :test_kind: positive
+   :coverage: full
+
+   ``judge`` takes ``a b c`` part by part, each ending at ``fixed`` or
+   ``code_wrong``. Every part at ``fixed``: gathered, and ``next`` given
+   them all. ``b`` at ``code_wrong``: ``c`` never run, nothing gathered,
+   ``wrong`` given what ``b`` made, and the run ends there; every record of
+   that run resumes to what it did next.
+
+   Catches: a later part run; the parts before it gathered; a resume taking
+   the part ending elsewhere for one gathered.
+
+.. test_case:: A loop through a step's ending goes round until it ends otherwise
+   :id: TEST_RUN_A_LOOP_THROUGH_AN_ENDING_GOES_ROUND
+   :verifies: CREQ_SCHEDULER_GIVES_THE_ENDING_TAKEN
+   :test_kind: positive
+   :coverage: full
+
+   ``judge`` ends at ``again``, which ``work`` takes and ``judge`` reads
+   back, or at ``done``, which the output takes: ``work`` runs on the passes
+   ``judge`` ended at ``again`` alone, twice, and the output once.
+
+   Catches: a loop through such a step taken as a cycle no router is on, its
+   readers given its output on every pass.

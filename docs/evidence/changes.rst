@@ -1095,3 +1095,49 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    marker in ``wiring.rs``; ``CREQ_VALIDATOR_OUTPUT_RESOLVES``'s body in
    ``components/wiring.rst``; ``PR_160``; and the introduction of
    ``tests/wiring.rst``.
+
+.. evd:: The impact of a run ending at an ending passed on only where its instance reached it
+   :id: EVD_IMPACT_RUN_ENDS_AT_A_NAMED_ENDING_PASSED_ON
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :observation: FEAT_RUN_ENDS_AT_A_NAMED_ENDING answers to 1 need, has 31 below it by link, 141 requirements sharing its component and no feature requirement sharing its architecture, and is named on no line outside its definition.
+
+   ``sh scripts/impact.sh FEAT_RUN_ENDS_AT_A_NAMED_ENDING``, on 3a46e3c with
+   the needs of Felix-Ruh/agconflo-issues#62's second build step written.
+   Above it: ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``. Below: its six component
+   requirements, ``ARCH_ENDINGS``, eight markers,
+   ``IMPL_RUN_ENDING_PASSED_ON`` among them, nine test cases with six runs,
+   and ``USE_ENDINGS``. Beside it: every requirement allocated to the
+   command line, the topology reader and writer, the wiring validator, the
+   workflow run and the run record.
+
+.. evd:: The impact of two endings passing on two endings of one instance being no defect
+   :id: EVD_IMPACT_VALIDATOR_ENDINGS_RESOLVE_PASSED_ON
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :observation: CREQ_VALIDATOR_ENDINGS_RESOLVE answers to 2 needs, has 5 below it by link and 32 requirements sharing its component, and is named on 3 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_VALIDATOR_ENDINGS_RESOLVE``, on 3a46e3c with
+   the same needs written. Above it: ``FEAT_RUN_ENDS_AT_A_NAMED_ENDING`` and
+   ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``. Below: the marker
+   ``IMPL_WIRING_ENDINGS``, ``TEST_WIRING_ENDINGS_CHECKED`` with its run,
+   ``TEST_WIRING_NODE_ENDINGS_CHECKED`` and ``USE_ENDINGS``. Beside it:
+   every requirement allocated to ``COMP_WIRING_VALIDATOR``. The lines: the
+   marker in ``wiring.rs``; the verdicts of
+   ``DEC_CHANGE_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS`` in
+   ``decisions/changes.rst``; and ``USE_ENDINGS`` in
+   ``usage/documents.rst``.
+
+.. evd:: The impact of the run ending at an ending passed on only where its instance reached it
+   :id: EVD_IMPACT_RUN_ENDS_AT_AN_ENDING_PASSED_ON
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :observation: CREQ_RUN_ENDS_AT_AN_ENDING answers to 2 needs, has 8 below it by link and 36 requirements sharing its component, and is named on 3 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_RUN_ENDS_AT_AN_ENDING``, on 3a46e3c with the
+   same needs written. Above it: ``FEAT_RUN_ENDS_AT_A_NAMED_ENDING`` and
+   ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``. Below: the markers
+   ``IMPL_RUN_ENDS_AT_AN_ENDING`` and ``IMPL_RUN_ENDING_PASSED_ON``, three
+   test cases with two runs, and ``USE_ENDINGS``. Beside it: every
+   requirement allocated to ``COMP_WORKFLOW_RUN``. The lines: the two
+   markers in ``run.rs``, and ``USE_ENDINGS`` in ``usage/documents.rst``.

@@ -477,6 +477,17 @@ pub enum OutputRefusal {
         /// The router the output was reported for.
         instance: String,
     },
+    /// An output was reported without the ending reached, for an instance whose node type
+    /// declares endings, or with one its node type does not declare.
+    // @An output's ending checked against its node type's,TRACE_RUN_ENDING_REFUSED,trace,[],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+    EndingUnfit {
+        /// The instance the output was reported for.
+        instance: String,
+        /// The ending reported, if one was.
+        reported: Option<String>,
+        /// The endings its node type declares, in their order.
+        declared: Vec<String>,
+    },
     /// Instances to go on to were named for an activation that is not a
     /// router's own.
     NotARouter {
@@ -551,6 +562,25 @@ impl fmt::Display for OutputRefusal {
                 f,
                 "{instance} is a router, which produces no context, and an output was reported for it; report the instances it names instead"
             ),
+            Self::EndingUnfit {
+                instance,
+                reported,
+                declared,
+            } => {
+                let reached = match reported {
+                    Some(ending) => format!("at '{ending}'"),
+                    None => "at none of its endings".to_owned(),
+                };
+                let declared = if declared.is_empty() {
+                    "no endings".to_owned()
+                } else {
+                    format!("the endings '{}'", declared.join("', '"))
+                };
+                write!(
+                    f,
+                    "{instance} was reported ending {reached}, and its node type declares {declared}"
+                )
+            }
             Self::NotARouter { instance } => write!(
                 f,
                 "{instance} was reported naming instances to go on to, and its activation is not a router's own"
@@ -1189,6 +1219,8 @@ pub(crate) enum Event {
     Output {
         activation: Activation,
         output: Context,
+        /// The ending it reached, for an instance whose node type declares endings.
+        ending: Option<String>,
     },
     /// The instances a router's own activation named, accepted.
     Routed {
@@ -1611,7 +1643,15 @@ impl<'a, F> Run<'a, F> {
     /// output goes to it alone.
     // @An output is checked before it is recorded,IMPL_RUN_PRODUCED,impl,[CREQ_RUN_REFUSES_UNDECLARED_OUTPUT, CREQ_RUN_REFUSES_HELD_IDENTIFIER, CREQ_RUN_REFUSES_SHARED_OUTPUT_IDENTIFIER, CREQ_RUN_REFUSED_OUTPUT_OUTSTANDING, CREQ_RUN_CALL_OUTPUT_TO_CALLER],[DEC_REFUSED_OUTPUT_OUTSTANDING, DEC_CALL_IS_AN_ACTIVATION]
     pub fn produced(&mut self, context: Context) -> Result<(), OutputRefusal> {
-        self.accept(context)
+        self.accept(context, None)
+    }
+
+    /// Report what the outstanding activation of an instance whose node type declares endings
+    /// produced, and the ending it reached; refused as [`Run::produced`] is, and where its node
+    /// type declares no such ending.
+    // @An output reported with the ending it reached,IMPL_RUN_PRODUCED_ENDING,impl,[CREQ_RUN_TAKES_THE_ENDING_REACHED],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+    pub fn produced_ending(&mut self, context: Context, ending: &str) -> Result<(), OutputRefusal> {
+        self.accept(context, Some(ending))
     }
 
     /// Report the instances the outstanding activation of a router named for
@@ -1682,6 +1722,15 @@ impl<'a, F> Run<'a, F> {
                 .node_types
                 .iter()
                 .any(|declared| declared.name == activation.node_type() && declared.routes())
+    }
+
+    /// The endings `node_type` declares, none for one the definition does not carry.
+    fn endings_of(&self, node_type: &str) -> &'a [String] {
+        self.definition
+            .node_types
+            .iter()
+            .find(|declared| declared.name == node_type)
+            .map_or(&[], |declared| declared.endings.as_slice())
     }
 
     /// The branches `router`'s instance declares.
@@ -1755,7 +1804,7 @@ impl<'a, F> Run<'a, F> {
     }
 
     /// An output checked and accepted.
-    fn accept(&mut self, context: Context) -> Result<(), OutputRefusal> {
+    fn accept(&mut self, context: Context, ending: Option<&str>) -> Result<(), OutputRefusal> {
         let outstanding = self
             .outstanding
             .as_ref()
@@ -1769,6 +1818,28 @@ impl<'a, F> Run<'a, F> {
             Some(declared) if !self.routes(activation) => declared,
             _ => return Err(OutputRefusal::RouterOutput { instance }),
         };
+        // An instance's own activation reaches one of the endings its node type declares, and
+        // any other none.
+        let endings = if activation.call().is_none() {
+            self.endings_of(activation.node_type())
+        } else {
+            &[]
+        };
+        let reached = match ending {
+            Some(named) => endings.iter().position(|declared| declared == named),
+            None => None,
+        };
+        let fits = match ending {
+            None => endings.is_empty(),
+            Some(_) => reached.is_some(),
+        };
+        if !fits {
+            return Err(OutputRefusal::EndingUnfit {
+                instance,
+                reported: ending.map(str::to_owned),
+                declared: endings.to_vec(),
+            });
+        }
         if context.declared_type() != declared {
             return Err(OutputRefusal::UndeclaredType {
                 instance,
@@ -1808,11 +1879,15 @@ impl<'a, F> Run<'a, F> {
         self.held.extend(done.contexts);
         self.held.extend(brought);
         if done.activation.call().is_none() {
-            self.passes.produced(&done.activation, &context);
+            match reached {
+                Some(at) => self.passes.produced_at(&done.activation, &context, at),
+                None => self.passes.produced(&done.activation, &context),
+            }
         }
         self.log.push(Event::Output {
             activation: done.activation,
             output: context,
+            ending: ending.map(str::to_owned),
         });
         self.settled_exchanges.push(done.exchanges);
         self.outstanding = self.suspended.take();
@@ -2038,6 +2113,23 @@ impl<'a, F> Run<'a, F> {
         if !self.definition.endings.is_empty() {
             return self.definition.endings.iter().find_map(|ending| {
                 let result = self.passes.latest(&ending.instance)?.clone();
+                // @An ending passed on reached only where its instance reached it,IMPL_RUN_ENDING_PASSED_ON,impl,[CREQ_RUN_ENDS_AT_AN_ENDING],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
+                if let Some(passed) = &ending.ending {
+                    let node_type = self
+                        .definition
+                        .instances
+                        .iter()
+                        .find(|instance| instance.name == ending.instance)?
+                        .node_type
+                        .as_str();
+                    let at = self
+                        .endings_of(node_type)
+                        .iter()
+                        .position(|declared| declared == passed)?;
+                    if self.passes.last_taken(&ending.instance) != Some(at) {
+                        return None;
+                    }
+                }
                 Some(RunEnding::CompletedAt {
                     ending: ending.name.clone(),
                     result,
@@ -5835,10 +5927,10 @@ fn item_failure_kept_in_its_place() {
         .collect();
     assert_eq!(failed, [("item 1".to_owned(), "it broke".to_owned())]);
     assert!(
-        !run.log
-            .iter()
-            .any(|event| matches!(event, Event::Output { activation, output }
-            if activation.instance() == "work" && output.declared_type().as_str() == "lost")),
+        !run.log.iter().any(
+            |event| matches!(event, Event::Output { activation, output, .. }
+            if activation.instance() == "work" && output.declared_type().as_str() == "lost")
+        ),
         "the failure is no output"
     );
 }
@@ -7116,4 +7208,312 @@ fn runs_at_their_endings_resumed() {
     };
     assert_eq!(ending, "early");
     assert!(run.record(&IdSource::new()).contains("ending = \"early\""));
+}
+
+// --- a node type's endings ----------------------------------------------------------------
+
+/// `check` ends at `pass` or `fail`; `ok` takes what it makes at `pass` and `bad` at `fail`;
+/// the workflow ends at `fine` with `ok`'s output, or at `broken` where `check` fails, passed on.
+#[cfg(test)]
+fn node_endings_shape() -> WorkflowDefinition {
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Check", &[("input", "note")], "note").ending_in(&["pass", "fail"]),
+        node_type("Take", &[("input", "note")], "note"),
+    ];
+    let workflow = definition(
+        types,
+        vec![
+            instance("seed", "Src", &[]),
+            instance("check", "Check", &[("input", "seed")]),
+            instance("ok", "Take", &[]).at_ending("input", "check", "pass"),
+            instance("bad", "Take", &[]).at_ending("input", "check", "fail"),
+        ],
+        &[],
+    );
+    let mut workflow = crate::workflow::ending_at(workflow, &[("fine", "ok"), ("broken", "check")]);
+    workflow.endings[1].ending = Some("fail".to_owned());
+    workflow
+}
+
+/// `workflow` run to its end, each instance `reach` names reporting that ending and every
+/// other its name after its first input's text, and each list `list` makes its parts: what
+/// ran, the ending and every record on the way.
+#[cfg(test)]
+fn reaching(
+    workflow: &WorkflowDefinition,
+    reach: &[(&str, &str)],
+    list: &[&str],
+) -> (Vec<String>, RunEnding<Infallible>, Vec<String>) {
+    let mut source = IdSource::new();
+    let mut run =
+        Run::<Infallible>::start(workflow, Arguments::new(), 40, &mut source).expect("sound");
+    let (mut walked, mut records) = (Vec::new(), Vec::new());
+    loop {
+        records.push(run.record(&source));
+        match run.step() {
+            Step::Ended(ending) => return (walked, ending, records),
+            Step::Gather(instance) => {
+                walked.push(format!("gathered {instance}"));
+                run.gather(&mut source).expect("due");
+            }
+            Step::Activate(activation) => {
+                let name = activation.instance().to_owned();
+                let given = activation
+                    .inputs()
+                    .first()
+                    .map(|(_, context)| context.render().into_owned())
+                    .unwrap_or_default();
+                walked.push(format!("{name}({given})"));
+                let declared = activation.output().expect("no router here").clone();
+                let made = if name == "list" {
+                    let parts: Vec<Context> = list
+                        .iter()
+                        .map(|&part| {
+                            Context::text(&mut source, context_type("item"), part).expect("issues")
+                        })
+                        .collect();
+                    Context::compose(&mut source, declared, &parts, " ").expect("issues")
+                } else {
+                    Context::text(&mut source, declared, format!("{name}({given})"))
+                        .expect("issues")
+                };
+                let at = reach
+                    .iter()
+                    .find(|(who, _)| *who == name || *who == given)
+                    .map(|(_, ending)| *ending);
+                match at {
+                    Some(ending) => run.produced_ending(made, ending),
+                    None => run.produced(made),
+                }
+                .expect("accepted");
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn readers_take_the_ending_reached() {
+    // At `pass`, `ok` is given what `check` made and the run ends at `fine`; at `fail`, the
+    // ending passed on ends the run at `broken` with `check`'s output, `bad` never run. The same
+    // written in the reverse order.
+    let workflow = node_endings_shape();
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let mut reversed = workflow.clone();
+    reversed.instances.reverse();
+    for workflow in [&workflow, &reversed] {
+        let (walked, ending, records) = reaching(workflow, &[("check", "pass")], &[]);
+        assert_eq!(walked, ["seed()", "check(seed())", "ok(check(seed()))"]);
+        let RunEnding::CompletedAt { ending, result } = ending else {
+            panic!("{ending:?}")
+        };
+        assert_eq!(
+            (ending.as_str(), result.render().as_ref()),
+            ("fine", "ok(check(seed()))")
+        );
+        assert!(
+            records
+                .last()
+                .expect("a record")
+                .contains("ending = \"pass\""),
+            "the output's ending recorded"
+        );
+        let (walked, ending, _) = reaching(workflow, &[("check", "fail")], &[]);
+        assert_eq!(walked, ["seed()", "check(seed())"]);
+        let RunEnding::CompletedAt { ending, result } = ending else {
+            panic!("{ending:?}")
+        };
+        assert_eq!(
+            (ending.as_str(), result.render().as_ref()),
+            ("broken", "check(seed())")
+        );
+    }
+
+    // Two endings of the workflow passing on each of `check`'s: the run ends at the one whose
+    // ending `check` reached, whichever is named first.
+    let mut both = workflow.clone();
+    both.instances.truncate(2);
+    both.endings[0].instance = "check".to_owned();
+    both.endings[0].ending = Some("pass".to_owned());
+    assert_eq!(validate_wiring(&both), Vec::new());
+    for (reached, expected) in [("pass", "fine"), ("fail", "broken")] {
+        let (_, ending, _) = reaching(&both, &[("check", reached)], &[]);
+        assert!(
+            matches!(&ending, RunEnding::CompletedAt { ending, .. } if ending == expected),
+            "{ending:?}"
+        );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn an_ending_reported_unfit_is_refused() {
+    // Reported without an ending, or with one its node type does not declare, an output of
+    // `check` is refused and stays outstanding; an ending reported for `seed`, which declares
+    // none, is refused too.
+    let workflow = node_endings_shape();
+    let mut source = IdSource::new();
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), 10, &mut source).expect("sound");
+    let note = |source: &mut IdSource, text: &str| {
+        Context::text(source, context_type("note"), text).expect("issues")
+    };
+    let Step::Activate(_) = run.step() else {
+        panic!("seed offered")
+    };
+    let refused = run
+        .produced_ending(note(&mut source, "seed"), "pass")
+        .expect_err("seed declares no ending");
+    assert_eq!(
+        refused.to_string(),
+        "seed was reported ending at 'pass', and its node type declares no endings"
+    );
+    run.produced(note(&mut source, "seed")).expect("accepted");
+    let Step::Activate(activation) = run.step() else {
+        panic!("check offered")
+    };
+    assert_eq!(activation.instance(), "check");
+    for (ending, said) in [
+        (
+            None,
+            "check was reported ending at none of its endings, and its node type declares the endings 'pass', 'fail'",
+        ),
+        (
+            Some("maybe"),
+            "check was reported ending at 'maybe', and its node type declares the endings 'pass', 'fail'",
+        ),
+    ] {
+        let made = note(&mut source, "check");
+        let refused = match ending {
+            Some(ending) => run.produced_ending(made, ending),
+            None => run.produced(made),
+        }
+        .expect_err("refused");
+        assert_eq!(refused.to_string(), said);
+        let Step::Activate(again) = run.step() else {
+            panic!("check offered again")
+        };
+        assert_eq!(again.instance(), "check");
+    }
+}
+
+/// `list` makes a list `judge` takes part by part, each part ending at `fixed` or
+/// `code_wrong`; `next` takes the parts gathered at `fixed`, `wrong` a part ending at
+/// `code_wrong`, and each ends the workflow.
+#[cfg(test)]
+fn judged_shape() -> WorkflowDefinition {
+    let types = vec![
+        node_type("List", &[], "item"),
+        node_type("Judge", &[("item", "item")], "note").ending_in(&["fixed", "code_wrong"]),
+        node_type("Take", &[("input", "note")], "note"),
+    ];
+    let workflow = definition(
+        types,
+        vec![
+            instance("list", "List", &[]),
+            instance("judge", "Judge", &[("item", "list")]).each("item"),
+            instance("next", "Take", &[]).at_ending("input", "judge", "fixed"),
+            instance("wrong", "Take", &[]).at_ending("input", "judge", "code_wrong"),
+        ],
+        &[],
+    );
+    crate::workflow::ending_at(workflow, &[("done", "next"), ("wrong", "wrong")])
+}
+
+#[cfg(test)]
+#[test]
+fn a_part_ending_elsewhere_stops_its_list() {
+    // Every part at `fixed`: gathered, and `next` given them all. `b` at `code_wrong`: `c` never
+    // run, nothing gathered, and `wrong` given what `b` made.
+    let workflow = judged_shape();
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let fixed = [("a", "fixed"), ("b", "fixed"), ("c", "fixed")];
+    let (walked, ending, _) = reaching(&workflow, &fixed, &["a", "b", "c"]);
+    assert_eq!(
+        walked,
+        [
+            "list()",
+            "judge(a)",
+            "judge(b)",
+            "judge(c)",
+            "gathered judge",
+            "next(judge(a) judge(b) judge(c))"
+        ]
+    );
+    assert!(
+        matches!(ending, RunEnding::CompletedAt { ref ending, .. } if ending == "done"),
+        "{ending:?}"
+    );
+
+    let stopped = [("a", "fixed"), ("b", "code_wrong"), ("c", "fixed")];
+    let (walked, ending, records) = reaching(&workflow, &stopped, &["a", "b", "c"]);
+    assert_eq!(
+        walked,
+        ["list()", "judge(a)", "judge(b)", "wrong(judge(b))"]
+    );
+    let RunEnding::CompletedAt { ending, result } = ending else {
+        panic!("{ending:?}")
+    };
+    assert_eq!(
+        (ending.as_str(), result.render().as_ref()),
+        ("wrong", "wrong(judge(b))")
+    );
+
+    // Every record of the stopped run resumes to what it did next, the last to its ending.
+    for (at, record) in records.iter().enumerate() {
+        let (mut run, _) = Run::<Infallible>::resume(&workflow, record).expect("it resumes");
+        match run.step() {
+            Step::Activate(activation) => {
+                assert!(walked[at].starts_with(activation.instance()), "record {at}");
+            }
+            Step::Ended(RunEnding::CompletedAt { ending, .. }) => {
+                assert_eq!((at, ending.as_str()), (records.len() - 1, "wrong"));
+            }
+            other => panic!("record {at}: {other:?}"),
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn a_loop_through_an_ending_goes_round() {
+    // `judge` ends at `again`, which `work` takes and `judge` reads back, or at `done`, which
+    // `out` takes: `work` runs on the passes `judge` ended at `again` alone, and `out` once.
+    let types = vec![
+        node_type("Judge", &[("input", "note")], "note").ending_in(&["again", "done"]),
+        node_type("Work", &[("input", "note")], "note"),
+    ];
+    let workflow = definition(
+        types,
+        vec![
+            instance("judge", "Judge", &[("input", "work")]).first("input", "start"),
+            instance("work", "Work", &[]).at_ending("input", "judge", "again"),
+            instance("out", "Work", &[]).at_ending("input", "judge", "done"),
+        ],
+        &["out"],
+    );
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let reach = [
+        ("start", "again"),
+        ("work(judge(start))", "again"),
+        ("work(judge(work(judge(start))))", "done"),
+    ];
+    let (walked, ending, _) = reaching(&workflow, &reach, &[]);
+    assert_eq!(
+        walked,
+        [
+            "judge(start)",
+            "work(judge(start))",
+            "judge(work(judge(start)))",
+            "work(judge(work(judge(start))))",
+            "judge(work(judge(work(judge(start)))))",
+            "out(judge(work(judge(work(judge(start))))))",
+        ]
+    );
+    assert!(
+        matches!(&ending, RunEnding::Completed(result)
+            if result.render() == "out(judge(work(judge(work(judge(start))))))"),
+        "{ending:?}"
+    );
 }

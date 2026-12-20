@@ -52,17 +52,49 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    :specified_by: CREQ_READER_READS_ENDINGS, CREQ_VALIDATOR_ENDINGS_RESOLVE, CREQ_RUN_ENDS_AT_AN_ENDING, CREQ_RECORD_NAMES_THE_ENDING, CREQ_COMMAND_TELLS_THE_ENDING
 
    ``endings`` keys each ending's name to the instance whose output ends a
-   run there, or to a table of ``from`` and ``label``; a workflow names
-   them or ``output``, not both. A run ends at the first ending made: its
-   output alone on standard output, ``the run ended at <name>`` on standard
-   error, exit status 0, and ``ending = "<name>"`` at the top of its record,
-   where a script reads it. Refused: an ending naming no instance, a router,
-   or an instance another names.
+   run there, or to a table of ``from``, ``ending`` and ``label``, where
+   ``ending`` passes on one that instance reaches (``USE_NODE_ENDINGS``); a
+   workflow names them or ``output``, not both. A run ends at the first
+   ending made: its output alone on standard output, ``the run ended at
+   <name>`` on standard error, exit status 0, and ``ending = "<name>"`` at
+   the top of its record, where a script reads it. Refused: an ending naming
+   no instance, a router, or an instance and ending another names.
 
    .. code-block:: toml
 
       name = "fix"
       endings = { committed = "push", not_shown = { from = "report", label = "MARK_STOP_ENDS_3" } }
+
+.. usage:: A node type names the ways its step ends, and a binding takes one
+   :id: USE_NODE_ENDINGS
+   :written_in: workflow
+   :specified_by: CREQ_READER_READS_NODE_ENDINGS, CREQ_VALIDATOR_NODE_ENDINGS_TAKEN, CREQ_SCHEDULER_GIVES_THE_ENDING_TAKEN, CREQ_SCHEDULER_PART_ENDING_ELSEWHERE, CREQ_RUN_TAKES_THE_ENDING_REACHED
+
+   ``endings = ["fixed", "code_wrong"]`` beside ``output`` in a node type
+   names the ways a step of it ends, one reached with each output. A binding
+   of its instance names the ending it takes, ``{ from, ending }``, in its
+   table or in ``either``, and so does a workflow's ending passing it on.
+   Taken part by part, a part ending at another than the first ending stops
+   the list: no later part runs, nothing is gathered, and that part's output
+   goes to that ending's readers. A step with endings is a fork of them: a
+   loop through it goes round on the ending leading back, and takes no
+   ``rounds`` (``USE_ROUNDS``). Refused: a binding naming no ending or one
+   not declared, an ending nothing takes, an instance with endings as the
+   output, endings on a router's type, ``failed`` beside endings, and
+   ``ending`` beside ``input``.
+
+   .. code-block:: toml
+
+      name = "tests"
+      endings = { passed = "next", code_wrong = { from = "judge", ending = "code_wrong" } }
+
+      [instances.judge]
+      node_type = "judge"
+      bindings = { test = { from = "failed", each = true } }
+
+      [instances.next]
+      node_type = "next"
+      bindings = { tests = { from = "judge", ending = "fixed" } }
 
 .. usage:: An instance and a binding are labelled with what they were built from
    :id: USE_LABEL

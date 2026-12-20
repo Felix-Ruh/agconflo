@@ -36,6 +36,10 @@ pub struct NodeType {
     pub globals: Vec<ContextType>,
     /// What a node of this type produces for each activation.
     pub produces: Produces,
+    /// The endings a node of this type reaches, one on each activation with its output, in the
+    /// order declared; none for one that ends one way.
+    // @A node type's endings declared beside its output,TRACE_WORKFLOW_NODE_ENDINGS,trace,[],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+    pub endings: Vec<String>,
 }
 
 /// What a node of one type produces for each activation: one output of a
@@ -108,6 +112,10 @@ pub struct Binding {
     /// run, when the binding takes that list in rounds; `None` otherwise.
     // @A binding taking its list in rounds with their cap,TRACE_WORKFLOW_ROUNDS,trace,[],[DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
     pub rounds: Option<u64>,
+    /// The ending of `source` whose output it carries, where its node type declares endings;
+    /// `None` otherwise.
+    // @A binding naming the ending of its source it takes,TRACE_WORKFLOW_BINDING_ENDING,trace,[],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+    pub ending: Option<String>,
 }
 
 /// One source a binding names among several: an instance whose output it carries,
@@ -121,21 +129,31 @@ pub struct Source {
     pub input: Option<String>,
     /// Whether it carries the instance's failure rather than its output.
     pub failure: bool,
+    /// The ending of that instance whose output it carries, where the instance's node type
+    /// declares endings.
+    pub ending: Option<String>,
 }
 
 impl Binding {
-    /// Every source the binding names, each an instance, the input of it taken, if any, and
-    /// whether its failure is taken: `source` first, then the alternatives in order.
-    pub fn sources(&self) -> Vec<(&str, Option<&str>, bool)> {
-        std::iter::once((self.source.as_str(), self.input.as_deref(), self.failure))
-            .chain(self.alternatives.iter().map(|alternative| {
-                (
-                    alternative.instance.as_str(),
-                    alternative.input.as_deref(),
-                    alternative.failure,
-                )
-            }))
-            .collect()
+    /// Every source the binding names, each an instance, the input of it taken, if any, whether
+    /// its failure is taken, and the ending whose output is: `source` first, then the
+    /// alternatives in order.
+    pub fn sources(&self) -> Vec<(&str, Option<&str>, bool, Option<&str>)> {
+        std::iter::once((
+            self.source.as_str(),
+            self.input.as_deref(),
+            self.failure,
+            self.ending.as_deref(),
+        ))
+        .chain(self.alternatives.iter().map(|alternative| {
+            (
+                alternative.instance.as_str(),
+                alternative.input.as_deref(),
+                alternative.failure,
+                alternative.ending.as_deref(),
+            )
+        }))
+        .collect()
     }
 }
 
@@ -159,6 +177,9 @@ pub struct Ending {
     pub name: String,
     /// The instance whose output ends a run there.
     pub instance: String,
+    /// The ending of that instance whose output ends a run there, where its node type declares
+    /// endings: an ending passed on.
+    pub ending: Option<String>,
     /// The text labelling the ending with what it was built from, when it has one; nothing the
     /// engine does depends on it.
     pub label: Option<String>,
@@ -220,7 +241,7 @@ impl NodeInstance {
                 binding
                     .sources()
                     .iter()
-                    .any(|(named, _, _)| *named == source)
+                    .any(|(named, _, _, _)| *named == source)
             })
     }
 }
@@ -262,6 +283,7 @@ pub(crate) fn node_type(name: &str, required: &[(&str, &str)], output: &str) -> 
         required: parameters(required),
         globals: Vec::new(),
         produces: Produces::Output(context_type(output)),
+        endings: Vec::new(),
     }
 }
 
@@ -276,6 +298,12 @@ impl NodeType {
     /// The same declaration, as a router's, which declares no output.
     pub(crate) fn routing(mut self) -> Self {
         self.produces = Produces::Route;
+        self
+    }
+
+    /// The same declaration, ending at `endings` in that order.
+    pub(crate) fn ending_in(mut self, endings: &[&str]) -> Self {
+        self.endings = endings.iter().map(|&ending| ending.to_owned()).collect();
         self
     }
 
@@ -327,6 +355,7 @@ pub(crate) fn instance(name: &str, node_type: &str, bindings: &[(&str, &str)]) -
                 alternatives: Vec::new(),
                 label: None,
                 rounds: None,
+                ending: None,
             })
             .collect(),
         calls: Vec::new(),
@@ -354,6 +383,25 @@ impl NodeInstance {
             alternatives: Vec::new(),
             label: None,
             rounds: None,
+            ending: None,
+        });
+        self
+    }
+
+    /// The same instance, binding `parameter` to what `source` makes ending at `ending`.
+    pub(crate) fn at_ending(mut self, parameter: &str, source: &str, ending: &str) -> Self {
+        self.bindings.push(Binding {
+            parameter: parameter.to_owned(),
+            source: source.to_owned(),
+            input: None,
+            first: None,
+            each: false,
+            failed: None,
+            failure: false,
+            alternatives: Vec::new(),
+            label: None,
+            rounds: None,
+            ending: Some(ending.to_owned()),
         });
         self
     }
@@ -401,6 +449,7 @@ impl NodeInstance {
             instance: instance.to_owned(),
             input: input.map(str::to_owned),
             failure: false,
+            ending: None,
         });
         let first = sources.next().expect("a binding names at least one source");
         self.bindings.push(Binding {
@@ -414,6 +463,7 @@ impl NodeInstance {
             alternatives: sources.collect(),
             label: None,
             rounds: None,
+            ending: None,
         });
         self
     }
@@ -431,6 +481,7 @@ impl NodeInstance {
             instance: instance.to_owned(),
             input: None,
             failure,
+            ending: None,
         });
         let first = sources.next().expect("a binding names at least one source");
         self.bindings.push(Binding {
@@ -444,6 +495,7 @@ impl NodeInstance {
             alternatives: sources.collect(),
             label: None,
             rounds: None,
+            ending: None,
         });
         self
     }
@@ -503,6 +555,7 @@ pub(crate) fn ending_at(
         .map(|&(name, instance)| Ending {
             name: name.to_owned(),
             instance: instance.to_owned(),
+            ending: None,
             label: None,
         })
         .collect();
