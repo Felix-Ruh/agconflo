@@ -599,10 +599,13 @@ component requirement whose subject is anything else.
    :ears_pattern: event
    :statement: When check is given --structure and nothing would refuse a run, Command line shall print the structure of the manifest's workflow and of every workflow it invokes as JSON on standard output.
 
-   Each instance with its name, node type, kind and label, its bindings
-   with their sources, first context, parts taken, rounds, failed type and
-   label, its branches, its default, its calls, and the instances it comes
-   after with their labels; under an instance invoking a workflow, which
+   Each workflow's output or its endings, each with the instance, the
+   ending of it passed on and the label. Each instance with its name, node
+   type, kind, its node type's endings and label, its bindings with their
+   sources and the ending each takes, first context, parts taken, rounds,
+   failed type and label, its branches, its default, its calls, and the
+   instances it comes after with their labels; under an instance invoking a
+   workflow, which
    instance each parameter fills and that workflow's structure. A workflow
    already printed on the way to it is named and not printed again, as one
    invoking itself would never end. Standard error says what ``check``

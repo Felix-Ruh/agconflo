@@ -273,3 +273,21 @@ checked.
    endings is read.
 
    Catches: the step read, every answer then refused for reaching no ending.
+
+.. test_case:: A list invoked part by part stops at a part ending elsewhere, through the binary
+   :id: TEST_COMMAND_NODE_ENDINGS_RUN_THROUGH_THE_BINARY
+   :verifies: CREQ_COMMAND_PRINTS_STRUCTURE, CREQ_RUNNER_PASSES_THE_INVOKED_ENDING, CREQ_COMMAND_TELLS_THE_ENDING, FEAT_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST, FEAT_NODE_ENDS_IN_NAMED_WAYS
+   :test_kind: positive
+   :coverage: full
+
+   The shape ``EVD_INVOKED_ENDING_EARLY_FAILS`` measured failing: ``run``
+   invokes a workflow ending at ``done`` or, for "stop", at ``early``, once
+   for each word. ``check --structure`` prints the workflow's endings with
+   the one passed on, the node type's endings, the ending a binding takes
+   and the invoked workflow's endings. With ``agconflo run``, "go go go" is
+   gathered and ends at ``all_done``; "go stop go" stops at "stop", two runs
+   invoked and the third word never, and ends at ``stopped`` with what it
+   made; each record names its ending, and each resumes alike.
+
+   Catches: a later part run past one ending elsewhere; the invoked run's
+   ending dropped; an ending left out of the printout.

@@ -426,6 +426,15 @@
           "title": "agconflo-cli::command module_shared",
           "type": "test_run"
         },
+        "RUN_COMMAND_NODE_ENDINGS_RUN_THROUGH_THE_BINARY": {
+          "executes": [
+            "TEST_COMMAND_NODE_ENDINGS_RUN_THROUGH_THE_BINARY"
+          ],
+          "id": "RUN_COMMAND_NODE_ENDINGS_RUN_THROUGH_THE_BINARY",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command node_endings_run_through_the_binary",
+          "type": "test_run"
+        },
         "RUN_COMMAND_ORDERS_RUN_CHECKED_AND_PRINTED": {
           "executes": [
             "TEST_COMMAND_ORDERS_RUN_CHECKED_AND_PRINTED"
