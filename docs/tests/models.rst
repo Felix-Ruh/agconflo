@@ -622,6 +622,46 @@ unless they are set where the script runs (``EVD_LUA_HOOK_PER_THREAD``).
    Catches: a context of 0 or a fraction read; a decisions model's context
    read and ignored.
 
+.. test_case:: The issue workflow's own mapping gives its model the server's whole context
+   :id: TEST_MODEL_MAP_ISSUE_WORKFLOW_MAPPING_READ
+   :verifies: CREQ_MODEL_MAP_READS_CONTEXTS
+   :test_kind: positive
+   :coverage: partial
+
+   ``workflows/issue/models.toml`` as the repository holds it, its endpoint
+   replaced by a stub's: the role worker goes first to ``local``, which holds
+   1048576 tokens with a ceiling of 131072
+   (``DEC_ISSUE_WORKFLOW_AT_NATIVE_CONTEXT``).
+
+   Catches: the mapping left at another context than the server's.
+
+.. test_case:: A step of the issue workflow goes on past 409600 tokens
+   :id: TEST_MODEL_MAP_ISSUE_WORKFLOW_STEP_GROWS_PAST_409600
+   :verifies: CREQ_ROSTER_FIRST_THAT_FITS
+   :test_kind: positive
+   :coverage: partial
+
+   Through the issue workflow's own mapping, a model call whose first
+   answer, a call to a tool, says it took 500,000 tokens sends its second
+   request to ``local`` and completes; the stub was sent two requests.
+
+   Catches: a step cut off at 409600 tokens while the server holds 1048576,
+   as with the mapping before ``DEC_ISSUE_WORKFLOW_AT_NATIVE_CONTEXT``.
+
+.. test_case:: A step of the issue workflow that took the whole window sends nothing more
+   :id: TEST_MODEL_MAP_ISSUE_WORKFLOW_STEP_OUTGROWS_ITS_WINDOW
+   :verifies: CREQ_ROSTER_FIRST_THAT_FITS
+   :test_kind: error_path
+   :coverage: partial
+
+   Through the issue workflow's own mapping, a model call whose first
+   answer, a call to a tool, says it took 1048576 tokens fails its step as
+   outgrown, naming the role worker and 1048576, and the stub was sent
+   one request: no model of the role is tried after ``local``.
+
+   Catches: a mapping giving ``local`` more than the server holds, under
+   which the step sends a request the server has no room for.
+
 .. test_case:: A mapping gives each chat model's device
    :id: TEST_MODEL_MAP_DEVICES_READ
    :verifies: CREQ_MODEL_MAP_READS_DEVICES
