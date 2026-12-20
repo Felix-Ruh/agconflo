@@ -579,6 +579,15 @@
           "title": "agconflo-cli::command structure_printed",
           "type": "test_run"
         },
+        "RUN_COMMAND_TOOLS_PRINTED_WITH_THEIR_SECRETS": {
+          "executes": [
+            "TEST_COMMAND_TOOLS_PRINTED_WITH_THEIR_SECRETS"
+          ],
+          "id": "RUN_COMMAND_TOOLS_PRINTED_WITH_THEIR_SECRETS",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command tools_printed_with_their_secrets",
+          "type": "test_run"
+        },
         "RUN_COMMAND_TOOL_KEPT_TO_ITS_GRANT": {
           "executes": [
             "TEST_COMMAND_TOOL_KEPT_TO_ITS_GRANT"

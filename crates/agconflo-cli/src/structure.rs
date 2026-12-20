@@ -77,6 +77,8 @@ fn kind(project: &Project, node_type: &str) -> &'static str {
     }
 }
 
+/// One instance as printed; a tool's with the secrets its tool names and whether it asks for the
+/// network, one invoking a workflow with what each parameter fills and that workflow's structure.
 fn instance(
     projects: &Projects,
     project: &Project,
@@ -108,6 +110,9 @@ fn instance(
             "label": after.label,
         })).collect::<Vec<_>>(),
     });
+    if let Some(tool) = project.tool(&instance.node_type) {
+        printed["tool"] = json!({ "secrets": tool.secrets, "network": tool.network });
+    }
     if let Some(invoked) = project.invoking(&instance.node_type) {
         let named = from_folder(invoked.path(), projects.folder());
         let named = named.to_string_lossy();
