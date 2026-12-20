@@ -598,7 +598,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: The issue workflow runs on the local model as Strata serves it, at its whole context
    :id: DEC_ISSUE_WORKFLOW_ON_STRATA
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-17
    :decided_in: PR_121
    :supersedes: DEC_ISSUE_WORKFLOW_ON_TWO_PRESETS
@@ -638,9 +638,13 @@ elsewhere, and none of these changes them.
    33 to 70 s whenever a request outgrew it, for a few per cent; and
    llama-server's two presets, at less than half the speed.
 
+   Superseded by ``DEC_ISSUE_WORKFLOW_AT_NATIVE_CONTEXT``: the same server
+   holds the model's native length since 2026-12-20, and the mapping
+   follows it.
+
 .. dec:: The issue workflow runs on the local model as Strata serves it, at its native context of 1048576 tokens
    :id: DEC_ISSUE_WORKFLOW_AT_NATIVE_CONTEXT
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-20
    :decided_in: PR_163
    :supersedes: DEC_ISSUE_WORKFLOW_ON_STRATA
@@ -669,6 +673,9 @@ elsewhere, and none of these changes them.
    Lost: keeping 409600, which no longer matches the server and cuts steps
    off at 40 % of what it holds; 614400, the maintainer's fallback should
    the machine stutter, which the mapping would then follow.
+
+   Approved by the maintainer on 2026-12-20 with the plan of ``PR_163``:
+   "I also approve it for agconflo".
 
 .. dec:: The edit stage takes an edit as applied when the command applying it exits 0
    :id: DEC_EDIT_APPLIED_BY_ITS_STATUS
