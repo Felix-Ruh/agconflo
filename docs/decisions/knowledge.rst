@@ -505,3 +505,41 @@ to answer, and an existing one was taken only where it answered as well
    - **The things counted, split at commas.** It miscounts as measured.
    - **A number on each arrow's need.** Check 1 holds a need to the
      board's text, which gives no number.
+
+.. dec:: A model step's question is a need of its own
+   :id: DEC_BOARD_QUESTION_IS_A_NEED
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_162
+   :statement: Agconflo's requirements metamodel shall hold the question a model step of a workflow's board asks as a need of its own, linked to its step and to the activity whose rules the step is given.
+
+   A block of the board says what its step does, "model: one edit to one
+   file", and check 1 holds the step's need to that text; the question
+   the model is asked is longer, and written when the step is built. A
+   ``question`` names its step by ``asked_at`` and its activity by
+   ``during``, as a rule names one.
+
+   The alternatives lose:
+
+   - **A field on the step's need.** A field holds one line, and the need's
+     body is check 1's.
+   - **The question in the workflow alone.** No query would reach it, and
+     check 3 would hold the script to nothing.
+
+.. dec:: Each model step's script and node type are checked with the structure
+   :id: DEC_BUILT_CONTENT_CHECKED_WITH_THE_STRUCTURE
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_162
+   :statement: Agconflo's check of its one development workflow shall hold each model step's script to its question and its node type to the global of its activity's rules, phase by phase with the rest of the check.
+
+   ``board-check built`` reads each script the structure names, from the
+   top manifest's folder it is given, and holds a step only once its
+   phase is built (``DEC_BUILT_CHECKED_PHASE_BY_PHASE``). A model step's
+   script asks a model and a code step's does not, which tells the two
+   apart where the structure prints both as scripts.
+
+   The alternatives lose:
+
+   - **A command of its own.** The phases' gating would be written twice.
+   - **Cypher gates.** They read no script.

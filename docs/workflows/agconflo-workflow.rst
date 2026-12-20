@@ -347,3 +347,72 @@ it, and the maintainer's rulings on it.
    - **A table of the correspondence kept beside the workflow.** One more
      file to keep true, where a label travels with its element into the
      structure printed.
+
+.. dec:: A model step asks its question word for word as the graph holds it
+   :id: DEC_BOARD_QUESTION_ASKED_WORD_FOR_WORD
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_162
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall have each model step's script hold the question the graph records for that step word for word.
+
+   The plan the maintainer approved in a chat on 2026-12-19 had check 3
+   compare "each model step's question word for word from its need", which
+   ``PR_151`` records as "each model step's question, the rules of its
+   activity, and each limit against the decision naming its value". The
+   question is a need (``DEC_BOARD_QUESTION_IS_A_NEED``) and the script
+   holds the same text,
+   compared with each run of blanks taken as one, so either may wrap its
+   lines as it likes.
+
+   The alternatives lose:
+
+   - **A module generated from the graph, required by every script.** A
+     generated file committed, and a generator kept beside the check.
+   - **The script reading its question during the run.** A script reads no
+     file, and the graph a run reaches is that of the project it works on,
+     not Agconflo's.
+
+.. dec:: A model step is given its activity's rules as a global context
+   :id: DEC_BOARD_RULES_GIVEN_AS_GLOBALS
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_162
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall give each model step the rules of its question's activity as a global context its node type reads, named rules_ and the activity's id without ACT_ in lower case.
+
+   ``RULE_STEP_GIVEN_THE_RULES_OF_ITS_ACTIVITY`` asks it, and the board
+   draws no step giving rules. A global context is the engine's way for a
+   step to read what is not wired to it (``DEC_DECLARED_PARAMETERS``);
+   supplying it is Felix-Ruh/agconflo-issues#69. The 16 activities each
+   give a step of a workflow between 2 and 35 rules, those whose audience
+   is ``all`` or ``workflow``, measured on 2026-12-20.
+
+   The alternatives lose:
+
+   - **A step querying the rules, bound to each model step.** An instance
+     and 48 arrows the board does not draw, into every loop's workflow as
+     parameters.
+   - **The rules written into each question.** Fixed when written,
+     Agconflo's own where another project is worked on, and untrue once a
+     rule changes.
+
+.. dec:: The issue's text reaches the model steps as a global context
+   :id: DEC_BOARD_ISSUE_TEXT_A_GLOBAL
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_162
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall give the issue's text to each model step reading it as a global context its node type reads.
+
+   The board's description says: "The issue's text reaches most model
+   steps and is not drawn each time." It is a heading, which check 1
+   leaves out (``NOTE_BOARD_CHECK_EXPECTED``), so no need recorded it
+   until this one. Where the global comes from is
+   Felix-Ruh/agconflo-issues#69's to settle.
+
+   The alternatives lose:
+
+   - **A binding from "Read the issue" to each model step reading it.**
+     Arrows the board says it does not draw, each entering a loop's
+     workflow as a parameter, and every one refused by check 2.
