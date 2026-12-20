@@ -1553,7 +1553,9 @@ impl<'p> Tree<'p> {
             let manifest = manifest.display();
             let failed = matches!(ending, RunEnding::NodeFailed { .. });
             let came_out = match ending {
-                RunEnding::Completed(result) => Came::Text(result.render().into_owned()),
+                RunEnding::Completed(result) | RunEnding::CompletedAt { result, .. } => {
+                    Came::Text(result.render().into_owned())
+                }
                 // @An invoked run's failure that is the whole run's settled as the run's,IMPL_RUNNER_RUNS_FAILURE_CROSSES,impl,[CREQ_RUNNER_RUNS_FAILURE_CROSSES],[DEC_ITEM_FAILURE_IS_ITS_OWN]
                 RunEnding::NodeFailed { instance, failure } => {
                     let reason = format!(

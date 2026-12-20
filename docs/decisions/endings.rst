@@ -4,8 +4,9 @@ Decisions on a workflow's named endings
 
 How a workflow ends in one of several named ways, and how the instance
 invoking it goes on along the one reached (Felix-Ruh/agconflo-issues#62).
-All six were taken on 2026-12-20 in ``PR_160``, on the measurement of
-``EVD_INVOKED_ENDING_EARLY_FAILS``.
+All seven were taken on 2026-12-20 in ``PR_160``, on the measurement of
+``EVD_INVOKED_ENDING_EARLY_FAILS``; the last supersedes the signature of one
+designated output.
 
 .. dec:: A workflow names its endings, each by what ends a run there
    :id: DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW
@@ -141,3 +142,25 @@ All six were taken on 2026-12-20 in ``PR_160``, on the measurement of
      Agconflo's own, 3 for a step awaiting a person.
    - **Standard error alone.** A launcher would parse text written for a
      person.
+
+.. dec:: A workflow's signature is its unbound parameters and one output or its endings
+   :id: DEC_SIGNATURE_WITH_ENDINGS
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_160
+   :supersedes: DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS
+   :supported_by: EVD_INVOKED_ENDING_EARLY_FAILS
+   :statement: Agconflo shall take a workflow's signature to be the typed parameters of its nodes that nothing binds and exactly one designated output or the endings it names in its place.
+
+   The parameters are as ``DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS`` read them.
+   Its "exactly one designated output" made a workflow ending early fail the
+   step invoking it (``EVD_INVOKED_ENDING_EARLY_FAILS``); a workflow naming
+   its endings declares its result as one designating an output does, each
+   ending's instance named by its author, and a caller binds to each ending
+   (``DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE``).
+
+   The alternative loses:
+
+   - **The endings kept outside the signature,** the workflow still
+     designating one output and saying its ending beside it. Which output a
+     workflow ends with would then differ from what its signature says.

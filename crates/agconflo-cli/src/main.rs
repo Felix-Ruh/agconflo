@@ -500,6 +500,11 @@ fn report(stopped: &Stopped) -> u8 {
     }
     match &stopped.outcome {
         Outcome::Ended(RunEnding::Completed(result)) => print(&result.render()),
+        // @The ending reached told beside the result,IMPL_MAIN_ENDING_TOLD,impl,[CREQ_COMMAND_TELLS_THE_ENDING],[DEC_ENDING_NAMED_BESIDE_THE_RESULT]
+        Outcome::Ended(RunEnding::CompletedAt { ending, result }) => {
+            print(&result.render());
+            eprintln!("agconflo: the run ended at {ending}");
+        }
         Outcome::Awaiting(activation) => {
             let instance = path_of(&stopped.path, activation);
             print(&awaited(&instance, activation, stopped.routes.as_deref()));
@@ -538,7 +543,7 @@ fn status(stopped: &Stopped) -> u8 {
         return NOT_KEPT;
     }
     match &stopped.outcome {
-        Outcome::Ended(RunEnding::Completed(_)) => COMPLETED,
+        Outcome::Ended(RunEnding::Completed(_) | RunEnding::CompletedAt { .. }) => COMPLETED,
         Outcome::Awaiting(_) => AWAITING,
         Outcome::Ended(RunEnding::NodeFailed { .. }) => NODE_FAILED,
         Outcome::Ended(RunEnding::BudgetExceeded { .. }) => BUDGET_EXCEEDED,

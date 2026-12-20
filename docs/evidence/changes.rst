@@ -1062,3 +1062,36 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    ``DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE`` in ``decisions/items.rst``,
    ``FEAT_EACH_FAILED_ITEM_KEPT`` in ``features/items.rst`` and ``PR_159``
    in ``pull-requests.rst``.
+
+.. evd:: The impact of a workflow with endings no longer rejected for designating no output
+   :id: EVD_IMPACT_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :observation: FEAT_WIRING_ONE_DESIGNATED_OUTPUT answers to 1 need, has 8 below it by link, 31 requirements sharing its component and 9 feature requirements sharing its architecture, and is named on 2 lines outside its definition.
+
+   ``sh scripts/impact.sh FEAT_WIRING_ONE_DESIGNATED_OUTPUT``, on 60b3de8
+   with the needs of Felix-Ruh/agconflo-issues#62's first build step
+   written. Above it: ``STKH_WORKFLOW_AS_NODE``. Below:
+   ``CREQ_VALIDATOR_ONE_OUTPUT``, ``ARCH_WIRING``, the marker
+   ``IMPL_WIRING_SIGNATURE``, and ``TEST_WIRING_ENDINGS_CHECKED``,
+   ``TEST_WIRING_LEGAL_SIGNATURES_PASS`` and
+   ``TEST_WIRING_SIGNATURE_WITHOUT_ONE_OUTPUT_IS_REPORTED``, two with their
+   runs. Beside it: every requirement allocated to
+   ``COMP_WIRING_VALIDATOR``, and the nine other features ``ARCH_WIRING``
+   realises. The lines: ``FEAT_WIRING_OUTPUT_RESOLVES``'s body and
+   ``ARCH_WIRING``'s, in ``features/wiring.rst``.
+
+.. evd:: The impact of a definition with endings no longer reported for designating no output
+   :id: EVD_IMPACT_VALIDATOR_ONE_OUTPUT_ENDINGS
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :observation: CREQ_VALIDATOR_ONE_OUTPUT answers to 2 needs, has 6 below it by link and 31 requirements sharing its component, and is named on 4 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_VALIDATOR_ONE_OUTPUT``, on 60b3de8 with the
+   same needs written. Above it: ``FEAT_WIRING_ONE_DESIGNATED_OUTPUT`` and
+   ``STKH_WORKFLOW_AS_NODE``. Below: the marker ``IMPL_WIRING_SIGNATURE``
+   and the three test cases, two with their runs. Beside it: every
+   requirement allocated to ``COMP_WIRING_VALIDATOR``. The lines: the
+   marker in ``wiring.rs``; ``CREQ_VALIDATOR_OUTPUT_RESOLVES``'s body in
+   ``components/wiring.rst``; ``PR_160``; and the introduction of
+   ``tests/wiring.rst``.

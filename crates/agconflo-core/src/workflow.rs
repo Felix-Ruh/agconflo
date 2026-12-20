@@ -150,6 +150,20 @@ pub struct After {
     pub label: Option<String>,
 }
 
+/// One way a workflow ends: its name, the instance whose output ends a run there, and what
+/// labels it.
+// @An ending naming the instance whose output ends a run there,TRACE_WORKFLOW_ENDING,trace,[],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Ending {
+    /// The name the workflow gives the ending.
+    pub name: String,
+    /// The instance whose output ends a run there.
+    pub instance: String,
+    /// The text labelling the ending with what it was built from, when it has one; nothing the
+    /// engine does depends on it.
+    pub label: Option<String>,
+}
+
 /// One branch a router's instance declares: its name, and the instances a
 /// route taking it names, as the workflow lists them.
 // @A router's branch named with the instances it takes,TRACE_WORKFLOW_BRANCH,trace,[],[DEC_ROUTER_BRANCHES_DECLARED]
@@ -226,6 +240,8 @@ pub struct WorkflowDefinition {
     pub instances: Vec<NodeInstance>,
     /// The instances whose output this workflow designates as its own.
     pub designated_outputs: Vec<String>,
+    /// The ways this workflow ends, in place of a designated output, in the order it names them.
+    pub endings: Vec<Ending>,
 }
 
 // --- test builders -----------------------------------------------------------
@@ -471,5 +487,24 @@ pub(crate) fn definition(
         node_types,
         instances,
         designated_outputs: designated.iter().map(|&name| name.to_owned()).collect(),
+        endings: Vec::new(),
     }
+}
+
+/// `workflow` ending at `endings`, each a name and its instance, in place of its output.
+#[cfg(test)]
+pub(crate) fn ending_at(
+    mut workflow: WorkflowDefinition,
+    endings: &[(&str, &str)],
+) -> WorkflowDefinition {
+    workflow.designated_outputs.clear();
+    workflow.endings = endings
+        .iter()
+        .map(|&(name, instance)| Ending {
+            name: name.to_owned(),
+            instance: instance.to_owned(),
+            label: None,
+        })
+        .collect();
+    workflow
 }

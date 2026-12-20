@@ -21,7 +21,9 @@ those: a node type document still declaring optional parameters is refused
 rather than read without them. The next was the maintainer's too: a list is
 handled item by item inside one node; it was superseded on 2026-12-17, when a
 workflow was shown to need a step run once for each item
-(``DEC_EACH_PART_ON_A_PASS``).
+(``DEC_EACH_PART_ON_A_PASS``). The signature of exactly one output was
+superseded on 2026-12-20, when a workflow was shown to need to end in named
+ways (``DEC_SIGNATURE_WITH_ENDINGS``).
 
 None of those rests on a measurement, and none carries evidence. They are
 judgements about a model, and the honest record of a judgement is its reasoning
@@ -179,7 +181,7 @@ first context it starts from.
 
 .. dec:: A workflow's signature is what nothing in it binds
    :id: DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-09-26
    :decided_in: PR_67
    :supersedes: DEC_WORKFLOW_SIGNATURE

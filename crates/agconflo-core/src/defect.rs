@@ -79,6 +79,41 @@ pub enum WiringDefect {
         /// The instance name that resolved to nothing, as it was written.
         unresolved: String,
     },
+    /// The definition designates an output beside the endings it names in its place.
+    // @An output beside endings as a defect,TRACE_DEFECT_ENDINGS_BESIDE_OUTPUT,trace,[],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
+    EndingsBesideOutput {
+        /// The definition.
+        definition: String,
+    },
+    /// An ending of the definition names no instance of it.
+    // @An ending naming nothing as a defect,TRACE_DEFECT_UNRESOLVED_ENDING,trace,[],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
+    UnresolvedEnding {
+        /// The definition.
+        definition: String,
+        /// The ending.
+        ending: String,
+        /// The instance name that resolved to nothing, as it was written.
+        unresolved: String,
+    },
+    /// An ending of the definition names a router, which makes no output to end a run with.
+    // @An ending on a router as a defect,TRACE_DEFECT_ROUTER_ENDING,trace,[],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW, DEC_ROUTER_PASSES_ON_ITS_INPUTS]
+    RouterEnding {
+        /// The definition.
+        definition: String,
+        /// The ending.
+        ending: String,
+        /// The router it names.
+        router: String,
+    },
+    /// More than one ending of the definition names one instance, whose output would end a run
+    /// at either.
+    // @Endings on one instance as a defect,TRACE_DEFECT_ENDINGS_ON_ONE_INSTANCE,trace,[],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
+    EndingsOnOneInstance {
+        /// The instance.
+        instance: String,
+        /// The endings naming it, in the order the definition names them.
+        endings: Vec<String>,
+    },
     /// An instance declares a call to a node type the definition does not carry;
     /// it carries no parameter.
     UnresolvedCall {
@@ -324,7 +359,8 @@ impl WiringDefect {
             | Self::UnresolvedOrder { instance, .. }
             | Self::RepeatedOrder { instance, .. }
             | Self::OrderedAfterItself { instance }
-            | Self::RoundsOffACycle { instance, .. } => Some(instance),
+            | Self::RoundsOffACycle { instance, .. }
+            | Self::EndingsOnOneInstance { instance, .. } => Some(instance),
             Self::CycleUnstarted { instances } => instances.first().map(String::as_str),
             Self::RoundsTwiceOnACycle { bindings } => {
                 bindings.first().map(|(instance, _)| instance.as_str())
@@ -333,7 +369,10 @@ impl WiringDefect {
             Self::UnsoundAlternatives(unsound) => Some(&unsound.instance),
             Self::SignatureOutputs { .. }
             | Self::UnresolvedOutput { .. }
-            | Self::RouterDesignated { .. } => None,
+            | Self::RouterDesignated { .. }
+            | Self::EndingsBesideOutput { .. }
+            | Self::UnresolvedEnding { .. }
+            | Self::RouterEnding { .. } => None,
         }
     }
 
@@ -373,7 +412,11 @@ impl WiringDefect {
             | Self::Unpaired(_)
             | Self::UnresolvedOrder { .. }
             | Self::RepeatedOrder { .. }
-            | Self::OrderedAfterItself { .. } => None,
+            | Self::OrderedAfterItself { .. }
+            | Self::EndingsBesideOutput { .. }
+            | Self::UnresolvedEnding { .. }
+            | Self::RouterEnding { .. }
+            | Self::EndingsOnOneInstance { .. } => None,
         }
     }
 
@@ -440,6 +483,13 @@ impl fmt::Display for WiringDefect {
             ),
             Self::SignatureOutputs {
                 definition,
+                designated: 0,
+            } => write!(
+                f,
+                "the workflow '{definition}' designates no output and names no endings, where it needs one output or its endings"
+            ),
+            Self::SignatureOutputs {
+                definition,
                 designated,
             } => write!(
                 f,
@@ -452,6 +502,35 @@ impl fmt::Display for WiringDefect {
                 f,
                 "the workflow '{definition}' designates '{unresolved}' as its output, which this workflow does not carry"
             ),
+            Self::EndingsBesideOutput { definition } => write!(
+                f,
+                "the workflow '{definition}' designates an output beside the endings it names in its place"
+            ),
+            Self::UnresolvedEnding {
+                definition,
+                ending,
+                unresolved,
+            } => write!(
+                f,
+                "the workflow '{definition}' ends at '{ending}' with the output of '{unresolved}', which this workflow does not carry"
+            ),
+            Self::RouterEnding {
+                definition,
+                ending,
+                router,
+            } => write!(
+                f,
+                "the workflow '{definition}' ends at '{ending}' with the output of the router '{router}', and a router makes none"
+            ),
+            Self::EndingsOnOneInstance { instance, endings } => {
+                let named: Vec<String> =
+                    endings.iter().map(|ending| format!("'{ending}'")).collect();
+                write!(
+                    f,
+                    "the endings {} all end with the output of the node '{instance}', so a run reaching it could not tell which",
+                    named.join(" and ")
+                )
+            }
             Self::UnresolvedCall {
                 instance,
                 unresolved,
@@ -689,7 +768,11 @@ proptest! {
                 | WiringDefect::Unpaired(_)
                 | WiringDefect::UnresolvedOrder { .. }
                 | WiringDefect::RepeatedOrder { .. }
-                | WiringDefect::OrderedAfterItself { .. } => continue,
+                | WiringDefect::OrderedAfterItself { .. }
+                | WiringDefect::EndingsBesideOutput { .. }
+                | WiringDefect::UnresolvedEnding { .. }
+                | WiringDefect::RouterEnding { .. }
+                | WiringDefect::EndingsOnOneInstance { .. } => continue,
             }
 
             let (Some(named), Some(parameter)) = (defect.instance(), defect.parameter()) else {

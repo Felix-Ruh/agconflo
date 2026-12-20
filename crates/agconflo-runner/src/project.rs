@@ -832,8 +832,17 @@ fn matched(
             });
         }
     }
-    if let [designated] = workflow.designated_outputs.as_slice()
-        && let Some(made) = workflow
+    // @Each ending's output held to the invoking node type's as the one output is,IMPL_PROJECT_ENDINGS_OUTPUT,impl,[CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION],[DEC_SIGNATURE_WITH_ENDINGS]
+    let ends: Vec<&String> = match workflow.designated_outputs.as_slice() {
+        [designated] => vec![designated],
+        _ => workflow
+            .endings
+            .iter()
+            .map(|ending| &ending.instance)
+            .collect(),
+    };
+    for designated in ends {
+        if let Some(made) = workflow
             .instances
             .iter()
             .find(|instance| instance.name == *designated)
@@ -844,12 +853,13 @@ fn matched(
                     .find(|node_type| node_type.name == instance.node_type)
             })
             .and_then(|node_type| node_type.output())
-        && declared.output() != Some(made)
-    {
-        mismatches.push(Mismatch::Output {
-            declared: declared.output().map(|output| output.as_str().to_owned()),
-            invoked: made.as_str().to_owned(),
-        });
+            && declared.output() != Some(made)
+        {
+            mismatches.push(Mismatch::Output {
+                declared: declared.output().map(|output| output.as_str().to_owned()),
+                invoked: made.as_str().to_owned(),
+            });
+        }
     }
     if mismatches.is_empty() {
         Ok(fills)

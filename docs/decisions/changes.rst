@@ -3078,3 +3078,75 @@ changed.
    - Text: ``DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE`` and
      ``FEAT_EACH_FAILED_ITEM_KEPT`` say a failed item is given back in its
      part's place, which holds in every round; ``PR_159`` names the change.
+
+.. dec:: Restated: a workflow naming its endings is not rejected for designating no output
+   :id: DEC_CHANGE_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_160
+   :supported_by: EVD_IMPACT_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS
+   :statement: Agconflo's requirements project shall state FEAT_WIRING_ONE_DESIGNATED_OUTPUT as accepting a workflow naming its endings in place of an output because its parent asks only that a workflow's result be declared.
+
+   Old: "If a workflow designates no output or designates more than one,
+   then Agconflo shall reject that workflow." New: "If a workflow
+   designates no output and names no endings or designates more than one
+   output, then Agconflo shall reject that workflow."
+
+   Raised by Felix-Ruh/agconflo-issues#62, which is context and not the
+   argument. The justification is the second. ``STKH_WORKFLOW_AS_NODE``
+   asks that a workflow be invocable as a node, and the requirement's own
+   body says what it guards against: a result decided by the engine rather
+   than declared by its author. A workflow naming its endings declares its
+   result, each ending's instance named by its author; rejecting it asks
+   more than the parent needs, and keeps from being invoked a workflow the
+   parent asks to be invocable.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS``):
+
+   - Up, ``STKH_WORKFLOW_AS_NODE``: the justification; unchanged.
+   - Down: ``CREQ_VALIDATOR_ONE_OUTPUT`` changes in its own record;
+     ``ARCH_WIRING`` unaffected; ``IMPL_WIRING_SIGNATURE`` gains the
+     endings beneath its marker; ``TEST_WIRING_LEGAL_SIGNATURES_PASS`` and
+     ``TEST_WIRING_SIGNATURE_WITHOUT_ONE_OUTPUT_IS_REPORTED`` hold, no
+     definition in them naming endings, and their runs are run again;
+     ``TEST_WIRING_ENDINGS_CHECKED`` is new.
+   - Sideways, the 31 requirements of the wiring validator: unaffected but
+     ``CREQ_VALIDATOR_ENDINGS_RESOLVE``, new beside it, and
+     ``CREQ_VALIDATOR_OUTPUT_RESOLVES``, which resolves a single designated
+     output, as it does. The nine features ``ARCH_WIRING`` also realises:
+     unaffected.
+   - Text: ``FEAT_WIRING_OUTPUT_RESOLVES`` and ``ARCH_WIRING`` name it on
+     one output's terms, which hold for a workflow designating one.
+
+.. dec:: Restated: a definition naming its endings is not reported for designating no output
+   :id: DEC_CHANGE_VALIDATOR_ONE_OUTPUT_ENDINGS
+   :dec_status: proposed
+   :decided_on: 2026-12-20
+   :decided_in: PR_160
+   :supported_by: EVD_IMPACT_VALIDATOR_ONE_OUTPUT_ENDINGS
+   :statement: Agconflo's requirements project shall state CREQ_VALIDATOR_ONE_OUTPUT as reporting no definition that names its endings in place of an output because its parent now says so.
+
+   Old: "If a definition designates no output or designates more than one,
+   then Wiring validator shall report a defect naming that definition."
+   New: "If a definition designates no output and names no endings or
+   designates more than one output, then Wiring validator shall report a
+   defect naming that definition."
+
+   The justification is the first: its parent,
+   ``FEAT_WIRING_ONE_DESIGNATED_OUTPUT``, changed
+   (``DEC_CHANGE_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS``), and this is the
+   parent's sentence said of the validator. Its two failure modes stand.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_VALIDATOR_ONE_OUTPUT_ENDINGS``):
+
+   - Up: changed above; ``STKH_WORKFLOW_AS_NODE`` unchanged.
+   - Down: as for the parent; the message for no output now names the
+     endings too, which no test case quotes.
+   - Sideways, the 31 requirements of the wiring validator: as for the
+     parent.
+   - Text: the marker in ``wiring.rs`` names it, and holds;
+     ``CREQ_VALIDATOR_OUTPUT_RESOLVES`` refers several designations to it,
+     which holds; ``PR_160`` names the change; the introduction of
+     ``tests/wiring.rst`` names a failure mode it keeps.

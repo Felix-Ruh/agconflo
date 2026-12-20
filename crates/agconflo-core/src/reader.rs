@@ -13,7 +13,8 @@ use crate::catalogue::TypeCatalogue;
 use crate::context::{ContextType, InvalidTypeName};
 use crate::sections::{Section, Sections};
 use crate::workflow::{
-    After, Binding, Branch, NodeInstance, NodeType, Parameter, Produces, Source, WorkflowDefinition,
+    After, Binding, Branch, Ending, NodeInstance, NodeType, Parameter, Produces, Source,
+    WorkflowDefinition,
 };
 
 /// The node types one document declares, under the name its caller gave the
@@ -147,6 +148,11 @@ pub enum FaultKind {
         /// The key, from the top of the document down.
         key: Vec<String>,
     },
+    /// A workflow names both its endings and an output. The place is the key `output`.
+    EndingsBesideOutput {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
     /// A node type declares its output standing, which no output is: an
     /// instance reads a context made outside its passes from the pass it
     /// belongs to. The place is the key declaring it.
@@ -216,6 +222,11 @@ impl fmt::Display for FaultKind {
             Self::RoundsNotPositive { key } => write!(
                 f,
                 "'{}' is below 1, and the most rounds there may be is a whole number from 1 up",
+                key.join(".")
+            ),
+            Self::EndingsBesideOutput { key } => write!(
+                f,
+                "'{}' names the workflow's one output beside 'endings', which name the ways it ends in its place; remove one of them",
                 key.join(".")
             ),
             Self::EntryMarked { key } => write!(
@@ -324,12 +335,24 @@ pub fn read_workflow(
     if let Some(output) = parsed.get("output") {
         designated_outputs.push(reading.string(output, &["output"])?.to_owned());
     }
+    let endings = reading.endings(parsed.as_table())?;
+    if !endings.is_empty()
+        && let Some((written, _)) = parsed.get_key_value("output")
+    {
+        return Err(reading.fault(
+            written.span(),
+            FaultKind::EndingsBesideOutput {
+                key: vec!["output".to_owned()],
+            },
+        ));
+    }
 
     let definition = WorkflowDefinition {
         name,
         node_types: catalogue.node_types().to_vec(),
         instances,
         designated_outputs,
+        endings,
     };
     let document = WorkflowDocument {
         document: document.to_owned(),
@@ -526,6 +549,44 @@ impl<'t> Reading<'t> {
                 })
             })
             .collect()
+    }
+
+    /// The ways the workflow written as `root` ends, under `endings`, each keyed by its name to the
+    /// instance whose output ends a run there or a table of `from` and `label`, in the order
+    /// written; none without the key. A value of another kind is refused where it is written.
+    // @A workflow's endings read in the order written,IMPL_READER_ENDINGS,impl,[CREQ_READER_READS_ENDINGS],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
+    fn endings(&self, root: &dyn TableLike) -> Result<Vec<Ending>, ReadFault> {
+        let Some(item) = root.get("endings") else {
+            return Ok(Vec::new());
+        };
+        let mut endings = Vec::new();
+        for (name, entry) in self.table(item, &["endings"])?.iter() {
+            let key = ["endings", name];
+            let ending = if let Some(instance) = entry.as_str() {
+                Ending {
+                    name: name.to_owned(),
+                    instance: instance.to_owned(),
+                    label: None,
+                }
+            } else if let Some(table) = entry.as_table_like() {
+                self.only(table, &key, &["from", "label"])?;
+                let from = self.needed(entry, table, &key, "from")?;
+                Ending {
+                    name: name.to_owned(),
+                    instance: self.string(from, &["endings", name, "from"])?.to_owned(),
+                    label: self.label(table, &key)?,
+                }
+            } else {
+                return Err(self.wrong_type(
+                    entry.span(),
+                    &key,
+                    "string or table",
+                    entry.type_name(),
+                ));
+            };
+            endings.push(ending);
+        }
+        Ok(endings)
     }
 
     /// The branch named by the `default` key of an instance's table written under `key`, or
@@ -1268,6 +1329,7 @@ impl Written {
                 })
                 .collect(),
             designated_outputs: self.output.iter().cloned().collect(),
+            endings: Vec::new(),
         }
     }
 }
@@ -1624,6 +1686,7 @@ bindings = { input = \"a\" }
                 instance("b", "sink", &[("input", "a")]),
             ],
             designated_outputs: vec!["b".to_owned()],
+            endings: Vec::new(),
         }
     );
 }
@@ -1641,6 +1704,7 @@ fn empty_documents_read() {
             node_types: catalogue.node_types().to_vec(),
             instances: Vec::new(),
             designated_outputs: Vec::new(),
+            endings: Vec::new(),
         }
     );
     // A wiring question, and the one the validator refuses for its signature
@@ -3214,4 +3278,75 @@ fn rounds_read() {
         said("{ from = \"list\", each = true, rounds = 0 }"),
         "'instances.look.bindings.input.rounds' is below 1, and the most rounds there may be is a whole number from 1 up"
     );
+}
+
+#[test]
+fn endings_read() {
+    let read = |top: &str| {
+        read_workflow(
+            "w.toml",
+            &format!(
+                "name = \"w\"\n{top}\n\n[instances.a]\nnode_type = \"source\"\n\n[instances.b]\nnode_type = \"sink\"\nbindings = {{ input = \"a\" }}\n"
+            ),
+            &catalogue(),
+        )
+    };
+    let ending = |name: &str, instance: &str, label: Option<&str>| Ending {
+        name: name.to_owned(),
+        instance: instance.to_owned(),
+        label: label.map(str::to_owned),
+    };
+
+    // Inline, and as a table of their own, in the order written, a label kept; no output.
+    for top in [
+        "endings = { done = \"b\", early = { from = \"a\", label = \"MARK_EARLY\" } }",
+        "\n[endings]\ndone = \"b\"\nearly = { from = \"a\", label = \"MARK_EARLY\" }",
+    ] {
+        let (definition, _) = read(top).expect("it reads");
+        assert_eq!(
+            definition.endings,
+            [
+                ending("done", "b", None),
+                ending("early", "a", Some("MARK_EARLY"))
+            ],
+            "{top}"
+        );
+        assert!(definition.designated_outputs.is_empty());
+    }
+    let (definition, _) = read("output = \"b\"").expect("it reads");
+    assert!(definition.endings.is_empty());
+
+    // Beside an output, refused at `output`; an entry of another kind, or a table without
+    // `from` or holding another key, refused where it is written.
+    let refused = |top: &str| read(top).expect_err("refused");
+    let fault = refused("output = \"b\"\nendings = { done = \"b\" }");
+    assert_eq!(
+        fault.kind(),
+        &FaultKind::EndingsBesideOutput {
+            key: vec!["output".to_owned()]
+        }
+    );
+    assert_eq!(
+        fault.kind().to_string(),
+        "'output' names the workflow's one output beside 'endings', which name the ways it ends in its place; remove one of them"
+    );
+    assert!(matches!(
+        refused("endings = { done = 3 }").kind(),
+        FaultKind::WrongType {
+            expected: "string or table",
+            ..
+        }
+    ));
+    assert!(matches!(
+        refused("endings = { done = { label = \"x\" } }").kind(),
+        FaultKind::MissingKey { .. }
+    ));
+    assert!(matches!(
+        refused("endings = { done = { from = \"b\", each = true } }").kind(),
+        FaultKind::UnknownKey { .. }
+    ));
+    assert!(matches!(
+        refused("endings = \"b\"").kind(),
+        FaultKind::WrongType { .. }
+    ));
 }

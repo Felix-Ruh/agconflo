@@ -745,3 +745,20 @@ run one. Several of these constrain each other, or a goal in
    It is separate from ``STKH_EACH_ITEM`` because either can hold without
    the other: a list gone through once leaves what its results name, and
    rounds could go through the items one at a time by hand.
+
+.. stkh_req:: A workflow ends in one of several named ways
+   :id: STKH_WORKFLOW_ENDS_IN_NAMED_WAYS
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow end in one of several ways it names, saying which it reached, and let a workflow invoking it go on according to that way.
+
+   A workflow can stop by design before its last step: the reproduction
+   does not show the defect, nothing needs changing, a test shows the code
+   wrong. The one development workflow the maintainer approved on
+   2026-12-18 draws seven such endings, "ends 0: committed" to "ends 8",
+   most inside a phase that another workflow invokes
+   (Felix-Ruh/agconflo-issues#4). Ended so today, the step invoking it
+   failed, and the run with it (``EVD_INVOKED_ENDING_EARLY_FAILS``).
+
+   It is separate from ``STKH_WORKFLOW_AS_NODE`` because either can hold
+   without the other: a workflow ending one way can be invoked, and a
+   workflow ending in named ways would be worth having run alone.

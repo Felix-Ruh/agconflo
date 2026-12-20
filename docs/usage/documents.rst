@@ -46,6 +46,24 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       calls = ["sh"]
       bindings = { claim = "claim" }
 
+.. usage:: A workflow names the ways it ends in place of its one output
+   :id: USE_ENDINGS
+   :written_in: workflow
+   :specified_by: CREQ_READER_READS_ENDINGS, CREQ_VALIDATOR_ENDINGS_RESOLVE, CREQ_RUN_ENDS_AT_AN_ENDING, CREQ_RECORD_NAMES_THE_ENDING, CREQ_COMMAND_TELLS_THE_ENDING
+
+   ``endings`` keys each ending's name to the instance whose output ends a
+   run there, or to a table of ``from`` and ``label``; a workflow names
+   them or ``output``, not both. A run ends at the first ending made: its
+   output alone on standard output, ``the run ended at <name>`` on standard
+   error, exit status 0, and ``ending = "<name>"`` at the top of its record,
+   where a script reads it. Refused: an ending naming no instance, a router,
+   or an instance another names.
+
+   .. code-block:: toml
+
+      name = "fix"
+      endings = { committed = "push", not_shown = { from = "report", label = "MARK_STOP_ENDS_3" } }
+
 .. usage:: An instance and a binding are labelled with what they were built from
    :id: USE_LABEL
    :written_in: workflow

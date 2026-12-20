@@ -8,7 +8,7 @@ use std::fmt;
 use toml_edit::{Array, InlineTable, Item, Table, TableLike, Value};
 
 use crate::reader::WorkflowDocument;
-use crate::workflow::{After, Binding, Branch, NodeInstance, WorkflowDefinition};
+use crate::workflow::{After, Binding, Branch, Ending, NodeInstance, WorkflowDefinition};
 
 /// Puts `definition` into `document`, or refuses to write it at all, naming
 /// every shape it holds that a workflow document cannot express.
@@ -37,8 +37,64 @@ pub fn write_workflow(
             root.remove("output");
         }
     }
+    write_endings(root, &definition.endings);
     write_instances(root, &definition.instances);
     Ok(())
+}
+
+/// `endings` written under `endings` in `root`, left as written where the document holds them
+/// already, and removed where there are none.
+// @A workflow's endings written in place of its output,IMPL_WRITER_ENDINGS,impl,[CREQ_WRITER_WRITES_ENDINGS],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
+fn write_endings(root: &mut dyn TableLike, endings: &[Ending]) {
+    if endings.is_empty() {
+        root.remove("endings");
+        return;
+    }
+    if root
+        .get("endings")
+        .is_some_and(|written| written_endings(written) == endings)
+    {
+        return;
+    }
+    let mut table = InlineTable::new();
+    for ending in endings {
+        let value = match &ending.label {
+            None => Value::from(ending.instance.as_str()),
+            Some(label) => {
+                let mut entry = InlineTable::new();
+                entry.insert("from", Value::from(ending.instance.as_str()));
+                entry.insert("label", Value::from(label.as_str()));
+                Value::InlineTable(entry)
+            }
+        };
+        table.insert(&ending.name, value);
+    }
+    root.insert("endings", Item::Value(Value::InlineTable(table)));
+}
+
+/// The endings `item` holds as a workflow document writes them, in the order written.
+fn written_endings(item: &Item) -> Vec<Ending> {
+    let Some(table) = item.as_table_like() else {
+        return Vec::new();
+    };
+    table
+        .iter()
+        .filter_map(|(name, entry)| {
+            let (instance, label) = match entry.as_str() {
+                Some(instance) => (instance, None),
+                None => {
+                    let entry = entry.as_table_like()?;
+                    let label = entry.get("label").and_then(Item::as_str);
+                    (entry.get("from")?.as_str()?, label.map(str::to_owned))
+                }
+            };
+            Some(Ending {
+                name: name.to_owned(),
+                instance: instance.to_owned(),
+                label,
+            })
+        })
+        .collect()
 }
 
 /// Every shape `definition` holds that a workflow document cannot express, each named once: two
@@ -115,6 +171,10 @@ fn unwritable_shapes(definition: &WorkflowDefinition) -> Vec<UnwritableShape> {
         shapes.push(UnwritableShape::SeveralOutputs {
             designated: definition.designated_outputs.clone(),
         });
+    }
+    // @An output beside endings refused,IMPL_WRITER_ENDINGS_BESIDE_OUTPUT,impl,[CREQ_WRITER_WRITES_ENDINGS],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
+    if !definition.endings.is_empty() && !definition.designated_outputs.is_empty() {
+        shapes.push(UnwritableShape::EndingsBesideOutput);
     }
     shapes
 }
@@ -570,6 +630,8 @@ pub enum UnwritableShape {
         /// Every instance it designates, in its order.
         designated: Vec<String>,
     },
+    /// An output designated beside the endings named in its place, where a document holds one.
+    EndingsBesideOutput,
 }
 
 impl fmt::Display for UnwritableDefinition {
@@ -631,6 +693,10 @@ impl fmt::Display for UnwritableShape {
                 "{} outputs are designated ('{}'), where a document names one",
                 designated.len(),
                 designated.join("', '")
+            ),
+            Self::EndingsBesideOutput => write!(
+                f,
+                "an output is designated beside the endings named in its place, where a document holds one of them"
             ),
         }
     }
@@ -1390,6 +1456,52 @@ fn rounds_written() {
     assert_eq!(
         shape.to_string(),
         "'input' of 'look' takes a list in rounds without being taken part by part, or in a number of rounds no document holds, where a document writes rounds from 1 up beside each = true"
+    );
+}
+
+#[test]
+fn endings_written() {
+    // A table of its own, with a comment, is written back byte for byte.
+    let text = "name = \"w\"\n\n[endings]   # the ways out\ndone = \"b\"\nearly = { from = \"a\", label = \"MARK_EARLY\" }\n\n[instances.a]\nnode_type = \"source\"\n\n[instances.b]\nnode_type = \"sink\"\nbindings = { input = \"a\" }\n";
+    let catalogue = catalogue();
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert_eq!(document.to_string(), text);
+
+    // One taken out and the labelled one renamed: written anew with its label, and read back as
+    // the definition.
+    definition.endings.remove(0);
+    definition.endings[0].name = "stopped".to_owned();
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert!(
+        document
+            .to_string()
+            .contains("endings = { stopped = { from = \"a\", label = \"MARK_EARLY\" } }"),
+        "{document}"
+    );
+    assert_eq!(read_back(&document, &catalogue), definition);
+
+    // None left, and an output in their place: the key goes and `output` is written.
+    definition.endings.clear();
+    definition.designated_outputs = vec!["b".to_owned()];
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert!(!document.to_string().contains("endings"), "{document}");
+    assert_eq!(read_back(&document, &catalogue), definition);
+
+    // An output beside endings is refused, the document left as it was.
+    let before = document.to_string();
+    definition.endings = vec![Ending {
+        name: "done".to_owned(),
+        instance: "b".to_owned(),
+        label: None,
+    }];
+    let refused = write_workflow(&mut document, &definition).expect_err("it is refused");
+    assert_eq!(refused.shapes(), [UnwritableShape::EndingsBesideOutput]);
+    assert_eq!(document.to_string(), before);
+    assert_eq!(
+        UnwritableShape::EndingsBesideOutput.to_string(),
+        "an output is designated beside the endings named in its place, where a document holds one of them"
     );
 }
 

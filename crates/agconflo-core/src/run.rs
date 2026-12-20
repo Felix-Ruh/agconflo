@@ -210,7 +210,7 @@ impl std::error::Error for SignatureFault {}
 /// once each, every parameter and every argument looked at: in the
 /// definition's order, then the arguments that matched nothing in the order
 /// supplied, a parameter a binding fills among them.
-// @A run whose inputs are not each given does not start,IMPL_RUN_SIGNATURE,impl,[CREQ_RUN_REFUSES_UNFILLED_SIGNATURE],[DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS, DEC_FIRST_CONTEXT_DECLARED]
+// @A run whose inputs are not each given does not start,IMPL_RUN_SIGNATURE,impl,[CREQ_RUN_REFUSES_UNFILLED_SIGNATURE],[DEC_SIGNATURE_WITH_ENDINGS, DEC_FIRST_CONTEXT_DECLARED]
 fn signature_faults(definition: &WorkflowDefinition, arguments: &Arguments) -> Vec<SignatureFault> {
     let mut faults = Vec::new();
     let mut matched: Vec<(&str, &str)> = Vec::new();
@@ -1053,6 +1053,15 @@ impl InProgress {
 pub enum RunEnding<F> {
     /// The designated instance produced, and this is what it produced.
     Completed(Context),
+    /// The run completed at one of the endings its workflow names: that ending, and what its
+    /// instance produced.
+    // @A completion at a named ending,TRACE_RUN_COMPLETED_AT,trace,[],[DEC_RUN_ENDS_AT_A_NAMED_ENDING, DEC_RUN_ENDS_ONE_WAY]
+    CompletedAt {
+        /// The ending's name.
+        ending: String,
+        /// What its instance produced.
+        result: Context,
+    },
     /// The caller reported an activation as failed.
     NodeFailed {
         /// The instance whose activation failed.
@@ -1340,8 +1349,8 @@ impl<'a, F> Run<'a, F> {
     /// quiescence. An activation is counted and numbered once when first offered; a gathering never.
     // @Completion then a gathering then the budget then a call then quiescence,IMPL_RUN_STEP,impl,[CREQ_RUN_COMPLETES, CREQ_RUN_STOPS_AT_BUDGET, CREQ_RUN_UNCOUNTED_WITHOUT_A_BUDGET, CREQ_RUN_ENDS_QUIESCENT, CREQ_RUN_CALL_OFFERED, CREQ_RUN_NUMBERS_ACTIVATIONS, CREQ_RUN_GATHERS, CREQ_RUN_GATHERING_UNCOUNTED],[DEC_CALL_IS_AN_ACTIVATION, DEC_INVOKED_RECORD_BESIDE_ITS_STEP, DEC_STEPS_BOUNDED_BY_PRICE_OR_COUNT, DEC_GATHERING_UNCOUNTED]
     pub fn step(&mut self) -> Step<F> {
-        if let Some(result) = self.result() {
-            return Step::Ended(RunEnding::Completed(result));
+        if let Some(ending) = self.result() {
+            return Step::Ended(ending);
         }
 
         if let Some(outstanding) = &self.outstanding {
@@ -2021,11 +2030,25 @@ impl<'a, F> Run<'a, F> {
         self.held.contains_key(&id)
     }
 
-    /// The context the designated instance produced, when it has.
+    /// The context the designated instance produced, when it has; for a workflow naming its
+    /// endings, the first ending whose instance has produced, with what it produced.
     // @Completion is the designated output alone,TRACE_RUN_RESULT,trace,[],[DEC_COMPLETION_IS_DESIGNATED_OUTPUT]
-    fn result(&self) -> Option<Context> {
+    pub(crate) fn result(&self) -> Option<RunEnding<F>> {
+        // @A run ended at the first ending made,IMPL_RUN_ENDS_AT_AN_ENDING,impl,[CREQ_RUN_ENDS_AT_AN_ENDING],[DEC_RUN_ENDS_AT_A_NAMED_ENDING]
+        if !self.definition.endings.is_empty() {
+            return self.definition.endings.iter().find_map(|ending| {
+                let result = self.passes.latest(&ending.instance)?.clone();
+                Some(RunEnding::CompletedAt {
+                    ending: ending.name.clone(),
+                    result,
+                })
+            });
+        }
         let designated = self.definition.designated_outputs.first()?;
-        self.passes.latest(designated).cloned()
+        self.passes
+            .latest(designated)
+            .cloned()
+            .map(RunEnding::Completed)
     }
 
     /// Every instance that never activated, in the order the definition
@@ -6980,4 +7003,117 @@ fn rounds_read_twice_by_a_binding_declaring_its_first() {
         panic!("{ending:?}")
     };
     assert_eq!(output.render(), "out(decide())");
+}
+
+// --- a workflow's named endings -------------------------------------------------------
+
+/// `seed`, then `gate` routing to `done` or `early` and each ending there; `after`, reading
+/// `done`, comes after it and would run if the run went on.
+#[cfg(test)]
+fn endings_shape() -> WorkflowDefinition {
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Take", &[("input", "note")], "note"),
+        node_type("Route", &[("input", "note")], "note").routing(),
+    ];
+    let workflow = definition(
+        types,
+        vec![
+            instance("seed", "Src", &[]),
+            instance("gate", "Route", &[("input", "seed")])
+                .branching(&[("go", &["done"]), ("stop", &["early"])]),
+            instance("done", "Take", &[]).taking("input", "gate", "input"),
+            instance("early", "Take", &[]).taking("input", "gate", "input"),
+            instance("after", "Take", &[("input", "done")]),
+        ],
+        &[],
+    );
+    crate::workflow::ending_at(workflow, &[("done", "done"), ("early", "early")])
+}
+
+/// `workflow` run with `gate` taking `route`: what ran, the ending and every record on the way.
+#[cfg(test)]
+fn ended(
+    workflow: &WorkflowDefinition,
+    route: &str,
+) -> (Vec<String>, RunEnding<Infallible>, Vec<String>) {
+    let mut source = IdSource::new();
+    let mut run =
+        Run::<Infallible>::start(workflow, Arguments::new(), 20, &mut source).expect("sound");
+    let (mut walked, mut records) = (Vec::new(), Vec::new());
+    loop {
+        records.push(run.record(&source));
+        match run.step() {
+            Step::Ended(ending) => return (walked, ending, records),
+            Step::Gather(_) => panic!("no list here"),
+            Step::Activate(activation) => {
+                let name = activation.instance().to_owned();
+                walked.push(name.clone());
+                if name == "gate" {
+                    run.routed(vec![route.to_owned()]).expect("a branch");
+                    continue;
+                }
+                let declared = activation.output().expect("not a router").clone();
+                run.produced(Context::text(&mut source, declared, name).expect("issues"))
+                    .expect("declared");
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn runs_end_at_their_endings() {
+    // Each route ends the run at its ending, with that instance's output, before `after` runs;
+    // the same written in the reverse order. The last record names the ending.
+    let workflow = endings_shape();
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let mut reversed = workflow.clone();
+    reversed.instances.reverse();
+    for (route, at) in [("done", "done"), ("early", "early")] {
+        for workflow in [&workflow, &reversed] {
+            let (walked, ending, records) = ended(workflow, route);
+            assert_eq!(walked, ["seed", "gate", at], "{route}");
+            let RunEnding::CompletedAt { ending, result } = ending else {
+                panic!("{ending:?}")
+            };
+            assert_eq!((ending.as_str(), result.render().as_ref()), (at, at));
+            let last = records.last().expect("a record");
+            assert!(last.contains(&format!("ending = \"{at}\"")), "{last}");
+            assert!(
+                records[..records.len() - 1]
+                    .iter()
+                    .all(|record| !record.contains("ending =")),
+                "named only once ended"
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn runs_at_their_endings_resumed() {
+    // Every record of a run ending at `early` resumes to what the run did next, and the finished
+    // one ends there again; a record naming another ending is resumed to the one the run reaches.
+    let workflow = endings_shape();
+    let (walked, _, records) = ended(&workflow, "early");
+    for (at, record) in records.iter().enumerate() {
+        let (mut run, _) = Run::<Infallible>::resume(&workflow, record).expect("it resumes");
+        match run.step() {
+            Step::Activate(activation) => assert_eq!(activation.instance(), walked[at]),
+            Step::Ended(RunEnding::CompletedAt { ending, .. }) => {
+                assert_eq!((at, ending.as_str()), (records.len() - 1, "early"));
+            }
+            other => panic!("record {at}: {other:?}"),
+        }
+    }
+    let last = records.last().expect("a record");
+    let renamed = last.replace("ending = \"early\"", "ending = \"done\"");
+    assert_ne!(&renamed, last);
+    let (mut run, _) = Run::<Infallible>::resume(&workflow, &renamed).expect("it resumes");
+    let Step::Ended(RunEnding::CompletedAt { ending, .. }) = run.step() else {
+        panic!("ended")
+    };
+    assert_eq!(ending, "early");
+    assert!(run.record(&IdSource::new()).contains("ending = \"early\""));
 }

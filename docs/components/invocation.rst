@@ -196,7 +196,7 @@ grammatical subject of the requirements allocated to it, as the gate in
    named; and when the node type's output is of the type of that workflow's
    designated output. The signature is every parameter of
    the invoked workflow's instances that nothing binds
-   (``DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS``), and its output the type the
+   (``DEC_SIGNATURE_WITH_ENDINGS``), and its output the type the
    node type of its designated instance declares. A workflow designating no
    output, or several, is refused by its own wiring check before this one is
    asked. Every mismatch of a manifest is named, not only the first.

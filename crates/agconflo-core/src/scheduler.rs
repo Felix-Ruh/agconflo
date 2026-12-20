@@ -514,7 +514,7 @@ pub(crate) fn next_activation(
 /// The activation `instance` may have now, or `None`: for its next pass once each parameter its
 /// node type declares has a context of that pass, bound or an argument, and each order it has is
 /// kept for it, giving nothing; never for an instance on no pass, once on the run's one pass.
-// @Readiness and the activation it carries,IMPL_SCHEDULER_READY,impl,[CREQ_SCHEDULER_READY_WHEN_BOUND, CREQ_SCHEDULER_ACTIVATION_CARRIES, CREQ_SCHEDULER_OFFERS_AGAIN, CREQ_SCHEDULER_WAITS_FOR_ORDERS],[DEC_EVERY_INPUT_REQUIRED, DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS, DEC_PASS_CLOCKS, DEC_ORDER_WAITS_AS_A_BINDING]
+// @Readiness and the activation it carries,IMPL_SCHEDULER_READY,impl,[CREQ_SCHEDULER_READY_WHEN_BOUND, CREQ_SCHEDULER_ACTIVATION_CARRIES, CREQ_SCHEDULER_OFFERS_AGAIN, CREQ_SCHEDULER_WAITS_FOR_ORDERS],[DEC_EVERY_INPUT_REQUIRED, DEC_SIGNATURE_WITH_ENDINGS, DEC_PASS_CLOCKS, DEC_ORDER_WAITS_AS_A_BINDING]
 pub(crate) fn activation_for(
     definition: &WorkflowDefinition,
     arguments: &Arguments,
