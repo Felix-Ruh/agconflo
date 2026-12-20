@@ -2522,3 +2522,15 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    globals given to a run, until Felix-Ruh/agconflo-issues#69. **Most
    likely to grow:** the questions themselves, one for each of the 48
    model steps, written in stage 4.
+
+   **Changed from the plan.** The review found the top workflow's scripts
+   looked for in its manifest's folder a second time where the top
+   manifest is given with its folder, since the printout names the top
+   manifest as given and an invoked one from the top manifest's folder;
+   the top workflow's scripts are read at ``--root`` itself, with a test
+   that failed before the fix. Refused beyond the plan: a label naming a
+   question, and a model step whose instance names no script. A question
+   is no need to build, so it neither waits nor is refused as unbuilt.
+   Measured through the script on the real graph: no question is recorded
+   yet, every phase waits, and a structure building one real model step
+   with a script refuses it as one no question is asked at.
