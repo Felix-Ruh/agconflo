@@ -2099,3 +2099,20 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    verified here:** how check 2 holds the board's six orders, until stage
    3 builds it. **Most likely to grow:** the validator's defects, if an
    order that a binding already implies should be said.
+
+   **Changed from the plan.** An instance after itself is a defect of its
+   own: the cycle defect would have said it "reads its own output". Two
+   lines written beside an order for symmetry were left out, no test being
+   able to fail without them: an order's own check for a cycle no router is
+   on, which resolves through the cycle's binding, a cycle of orders alone
+   being refused; and an instance stalled where an order's passes never
+   start, which is never offered anyway. A test of an order on passes other
+   than its instance's own was added, after two revert proofs of the pairing
+   passed without it. The unpaired defect says "orders" where an instance
+   has orders alone. The record's test resumes a record made without the
+   order against the workflow with it, rather than one whose events were
+   moved. The body of ``CREQ_COMMAND_PRINTS_STRUCTURE`` and
+   ``USE_COMMAND_CHECK`` list the orders printed, the usage also the
+   default and the sections it had left out; the introductions of
+   ``features/topology`` and ``evidence/repetition`` were brought up to
+   date.
