@@ -435,7 +435,7 @@ elsewhere, and none of these changes them.
    The maintainer's words of 2026-12-12: "For the local model see the ~
    memories, I want to use the Q4 version with the Q6 table, as configured for
    dsh." The model the development machine serves, as
-   ``workflows/issue/models.toml`` names it (``DEC_ISSUE_WORKFLOW_ON_STRATA``).
+   ``workflows/issue/models.toml`` names it (``DEC_ISSUE_WORKFLOW_AT_NATIVE_CONTEXT``).
 
    What ``DEC_WORKFLOWS_ON_A_WEAK_MODEL`` held still holds: a workflow is there
    to make a small model do what it could not do in one call, so its worth is
