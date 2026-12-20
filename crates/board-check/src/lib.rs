@@ -4,6 +4,8 @@
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
+pub mod built;
+
 /// The fields of an element the snapshot keeps; the rest of an export is the artifact's own.
 const KEPT: [&str; 12] = [
     "type", "kind", "color", "text", "x", "y", "w", "h", "from", "to", "label", "dash",
