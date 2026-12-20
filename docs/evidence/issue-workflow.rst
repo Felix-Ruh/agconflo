@@ -951,6 +951,21 @@ what the engine refused, and how the model's server can be set for it.
    reported started at 15:11:12. Neither request failed, so the start of a
    stopped model alone does not fail a call.
 
+.. evd:: Sent to the stopped local model at 1048576 tokens, a call by agconflo is answered once it has started
+   :id: EVD_COLD_START_ANSWERED_AT_NATIVE_CONTEXT
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :concerns: WORKFLOW_ISSUE
+   :observation: One step asking the role worker through the issue workflow's own mapping at 1048576 tokens, run by agconflo with the model stopped, ended with status 0 after 34.5 s, its call taking 34,440 ms, 32 tokens in and 24 out.
+
+   A workflow of one ``ask`` step, written outside the repository, run by
+   ``agconflo run`` with ``--models workflows/issue/models.toml`` at 15:50:52,
+   ``agconflo check`` having found nothing that would refuse it first.
+   ``strata-qwen4.service`` logged "Starting" at 15:50:52 and "Started" at
+   15:51:26, its engine at ``--max-context 1048576``. The start took 34 s,
+   where the starts measured for ``EVD_STRATA_WHOLE_CONTEXT_MEASURED`` took
+   62 to 140 s; what makes the difference was not measured.
+
 .. evd:: A connection refused, closed or dropped fails a model call with the same words
    :id: EVD_MODEL_FAILURE_WITHOUT_ITS_CAUSE
    :evd_kind: measurement

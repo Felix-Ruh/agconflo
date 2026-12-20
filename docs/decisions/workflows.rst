@@ -648,7 +648,7 @@ elsewhere, and none of these changes them.
    :decided_on: 2026-12-20
    :decided_in: PR_163
    :supersedes: DEC_ISSUE_WORKFLOW_ON_STRATA
-   :supported_by: EVD_LOCAL_MODEL_NATIVE_CONTEXT, EVD_STRATA_WHOLE_CONTEXT_MEASURED
+   :supported_by: EVD_LOCAL_MODEL_NATIVE_CONTEXT, EVD_STRATA_WHOLE_CONTEXT_MEASURED, EVD_COLD_START_ANSWERED_AT_NATIVE_CONTEXT
    :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
    :statement: The issue workflow shall map its role worker to one model, the local model as Strata serves it on the development machine with 1048576 tokens of context, one request at a time, on one device and priced at nothing.
 
@@ -666,9 +666,11 @@ elsewhere, and none of these changes them.
    409600, 614400 and 1048576 (``EVD_STRATA_WHOLE_CONTEXT_MEASURED``): the
    same speed on requests up to about 300,000 tokens and four of four facts
    found across a prompt of a million; the cost is 10 % fewer experts in
-   graphics memory, 6 GiB more pinned memory and a start of 62 to 140 s
-   instead of 24 to 30. The rest of ``DEC_ISSUE_WORKFLOW_ON_STRATA`` holds:
-   one request at a time, the server's sampling, priced at nothing.
+   graphics memory, 6 GiB more pinned memory and a start of 34 to 140 s
+   instead of 24 to 30, which a call waits through
+   (``EVD_COLD_START_ANSWERED_AT_NATIVE_CONTEXT``). The rest of
+   ``DEC_ISSUE_WORKFLOW_ON_STRATA`` holds: one request at a time, the
+   server's sampling, priced at nothing.
 
    Lost: keeping 409600, which no longer matches the server and cuts steps
    off at 40 % of what it holds; 614400, the maintainer's fallback should

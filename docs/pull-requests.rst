@@ -1578,7 +1578,7 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
 
    **Pitfalls.**
 
-   1. A start of the server at 1048576 takes 62 to 140 s instead of 24 to
+   1. A start of the server at 1048576 takes 34 to 140 s instead of 24 to
       30 (``EVD_STRATA_WHOLE_CONTEXT_MEASURED``), and a call that met a start
       once failed after 31 s (``EVD_MODEL_CALL_FAILED_DURING_A_START``): the
       live check sends its first call to a stopped server.
