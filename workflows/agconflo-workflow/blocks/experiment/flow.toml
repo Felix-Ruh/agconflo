@@ -1,0 +1,54 @@
+# One claim settled by running something: a command found or given, what it should show said before it
+# runs, and what it showed read after (DEC_BOARD_BLOCK_OF_SEVERAL_QUESTIONS).
+name = "experiment"
+output = "result"
+
+[instances.find]
+node_type = "find"
+label = "QUESTION_EXPERIMENT"
+calls = ["read", "search", "list", "graph", "try"]
+
+[instances.find.bindings]
+tried = { from = "settled", ending = "again", first = { text = "" } }
+
+[instances.expect]
+node_type = "expect"
+label = "QUESTION_EXPECTED"
+bindings = { what = { from = "find", input = "what" }, command = "find" }
+
+[instances.run]
+node_type = "run"
+bindings = { command = "find" }
+
+[instances.carried_out]
+node_type = "carried_out"
+label = "QUESTION_CARRIED_OUT"
+bindings = { what = { from = "find", input = "what" }, command = "find", ran = "run" }
+
+# What a command broken down printed says nothing, so it is read only where the experiment was carried out.
+[instances.seen]
+node_type = "seen"
+label = "QUESTION_SEEN"
+bindings = { what = { from = "find", input = "what" }, command = "find", ran = { from = "carried_out", input = "ran", ending = "yes" } }
+
+[instances.shown]
+node_type = "shown"
+label = "QUESTION_SHOWN"
+bindings = { what = { from = "find", input = "what" }, command = "find", expected = "expect", ran = { from = "carried_out", input = "ran", ending = "yes" }, seen = "seen" }
+
+[instances.settled]
+node_type = "settled"
+
+[instances.settled.bindings]
+what = { from = "find", input = "what" }
+tried = { from = "find", input = "tried" }
+command = "find"
+expected = "expect"
+ran = "run"
+carried_out = { either = [{ from = "carried_out", ending = "yes" }, { from = "carried_out", ending = "no" }] }
+seen = { from = "seen", otherwise = { text = "" } }
+shown = { from = "shown", otherwise = { text = "" } }
+
+[instances.result]
+node_type = "result"
+bindings = { what = { from = "find", input = "what" }, tried = { from = "settled", ending = "done" } }

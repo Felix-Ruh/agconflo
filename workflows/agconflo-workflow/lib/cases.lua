@@ -1,0 +1,59 @@
+-- What the four kinds of test share: the cases of a later round, and writing one test.
+local ask = require('ask')
+local sheet = require('sheet')
+local M = {}
+
+-- The text a kind's list step is given in place of tests written, on its first round.
+local FIRST = "(no test written yet)"
+
+-- The cases noticed while the tests of the rounds so far were written and not yet listed; nothing on the
+-- first round, whose cases a model names.
+function M.noticed(host, written)
+  if written:render() == FIRST then
+    return nil
+  end
+  local listed, items = {}, {}
+  for _, test in ipairs(written:parts()) do
+    listed[sheet.field(test, "CASE")] = true
+  end
+  for _, test in ipairs(written:parts()) do
+    local case = sheet.field(test, "NOTICED")
+    if case ~= "" and not listed[case] then
+      listed[case] = true
+      items[#items + 1] = case
+    end
+  end
+  return sheet.list(host, items)
+end
+
+-- The edit answering spec, applied and built by the tool apply_test, which takes back one that is refused or
+-- does not build, then committed; as a sheet of FILE, COMMIT, KIND and CASE, or of WHY where no try held.
+function M.write(host, spec, kind, case)
+  local committed
+  spec.form = "edit"
+  spec.may_fail = true
+  spec.holds = function(edit)
+    local status, said = sheet.ran(host.call("apply_test", { edit = edit }))
+    if status ~= 0 then
+      return "with it the project was not as it has to be, so everything it changed was taken back, needs of the "
+        .. "graph included. What was said:\n" .. sheet.clip(said, 4000), true
+    end
+    committed = host.call("commit_the_edit", { kind = kind, what = case }):render():match("%x+")
+  end
+  spec.look = "Read the tests it goes beside first, and copy the lines you FIND from the file as read shows it now, "
+    .. "without its line numbers. Where the project's requirements graph has a need for each test, insert the "
+    .. "test's with need_insert, need_set and need_link before you answer."
+  local edit, why = ask.ask(host, spec)
+  if not edit then
+    return sheet.make(host, { { "KIND", kind }, { "CASE", case }, { "WHY NONE WAS WRITTEN", why } })
+  end
+  return sheet.make(host, {
+    { "COMMIT", committed or "(nothing had to change)" },
+    { "KIND", kind },
+    { "FILE", edit:match("^FILE: ([^\n]+)") },
+    { "CASE", case },
+    { "EDIT", edit },
+  })
+end
+
+return M

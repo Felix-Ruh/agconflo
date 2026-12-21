@@ -1,5 +1,5 @@
-//! `workflow-edit file|set|insert|link|delete <values>...` makes one edit to a file or to a need of
-//! a requirements graph and prints what it did. Exit status: 0 done or nothing to do; 3 refused,
+//! `workflow-edit file|edit|set|insert|link|delete <values>...` makes one edit to a file or to a need
+//! of a requirements graph and prints what it did. Exit status: 0 done or nothing to do; 3 refused,
 //! every file left as it was; 2 a malformed command line.
 
 mod file;
@@ -14,6 +14,7 @@ use std::path::Path;
 use std::process::{Command, ExitCode};
 
 const USAGE: &str = "usage: workflow-edit file [--refuse FOLDER] PATH FIND PUT
+       workflow-edit edit [--refuse FOLDER] BLOCK
        workflow-edit set [GUARD] FOLDER ID PROPERTY VALUE
        workflow-edit insert FOLDER AFTER TYPE ID TITLE
        workflow-edit link FOLDER ID LINK TARGET
@@ -49,7 +50,7 @@ fn run(root: &Path, args: &[OsString]) -> Result<Result<String, String>, String>
     let (command, rest) = args.split_first().ok_or("no command given")?;
     let mut values = Vec::with_capacity(rest.len());
     for (at, value) in rest.iter().enumerate() {
-        if command.to_str() == Some("file") {
+        if matches!(command.to_str(), Some("file" | "edit")) {
             break;
         }
         let text = value
@@ -59,10 +60,7 @@ fn run(root: &Path, args: &[OsString]) -> Result<Result<String, String>, String>
     }
     match command.to_str() {
         Some("file") => {
-            let (refused, values) = match rest {
-                [flag, folder, values @ ..] if flag == "--refuse" => (Some(folder), values),
-                _ => (None, rest),
-            };
+            let (refused, values) = refusing(rest)?;
             let [path, find, put] = values else {
                 return Err(format!(
                     "file takes PATH, FIND and PUT, not {} values",
@@ -70,9 +68,6 @@ fn run(root: &Path, args: &[OsString]) -> Result<Result<String, String>, String>
                 ));
             };
             let path = path.to_str().ok_or("the path is not UTF-8")?;
-            let refused = refused
-                .map(|folder| folder.to_str().ok_or("the folder is not UTF-8"))
-                .transpose()?;
             Ok(file::apply(
                 root,
                 path,
@@ -80,6 +75,13 @@ fn run(root: &Path, args: &[OsString]) -> Result<Result<String, String>, String>
                 put.as_bytes(),
                 refused,
             ))
+        }
+        Some("edit") => {
+            let (refused, values) = refusing(rest)?;
+            let [block] = values else {
+                return Err(format!("edit takes one BLOCK, not {} values", values.len()));
+            };
+            Ok(file::apply_block(root, block.as_bytes(), refused))
         }
         Some(name @ ("set" | "insert" | "link" | "delete")) => {
             let (base, kept, status, values) = guarded(&values)?;
@@ -118,6 +120,17 @@ fn run(root: &Path, args: &[OsString]) -> Result<Result<String, String>, String>
             Ok(done.map(said))
         }
         _ => Err(format!("no command {}", command.to_string_lossy())),
+    }
+}
+
+/// The folder `--refuse` leading `values` names, and the values after it.
+fn refusing(values: &[OsString]) -> Result<(Option<&str>, &[OsString]), String> {
+    match values {
+        [flag, folder, rest @ ..] if flag == "--refuse" => {
+            let folder = folder.to_str().ok_or("the folder is not UTF-8")?;
+            Ok((Some(folder), rest))
+        }
+        _ => Ok((None, values)),
     }
 }
 

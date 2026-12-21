@@ -1,0 +1,18 @@
+# The decisions a change needs, and of each the ways it could go: a list of lists.
+name = "decisions_to_make"
+output = "alternatives"
+
+[instances.known]
+node_type = "known"
+
+[instances.decisions]
+node_type = "decisions"
+label = "QUESTION_DECISIONS"
+calls = ["read", "search", "list", "graph"]
+bindings = { known = "known" }
+
+[instances.alternatives]
+node_type = "alternatives"
+label = "QUESTION_ALTERNATIVES"
+calls = ["read", "search", "list", "graph"]
+bindings = { decision = { from = "decisions", each = true }, known = "known" }

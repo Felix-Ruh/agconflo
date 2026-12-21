@@ -227,11 +227,25 @@ M.edit = {
     if is_none(text, spec) then
       return "NONE"
     end
-    local path, find, put =
-      unfenced(text):match("^%s*FILE:%s*([^\n]+)\n<<<<<<< FIND\n(.-)\n?=======\n(.-)\n?>>>>>>> END%s*$")
-    if not path then
+    -- The one block of the answer, whatever stands around it, each mark a line of its own.
+    local path, rest = ("\n" .. text):match("\nFILE:[ \t]*([^\n]+)\n<<<<<<< FIND(\n.*)$")
+    local close = rest and (rest .. "\n"):find("\n>>>>>>> END[^\n]*\n")
+    if not close then
       return nil, "it was not in the layout FILE / <<<<<<< FIND / ======= / >>>>>>> END"
     end
+    if rest:find("\n<<<<<<< FIND\n", close, true) then
+      return nil, "it held more than one edit"
+    end
+    local body = rest:sub(1, close)
+    local middle = body:find("\n=======\n", 1, true)
+    if not middle then
+      return nil, "no line of just ======= stood between the lines to find and those replacing them"
+    end
+    if body:find("\n=======\n", middle + 1, true) then
+      return nil, "it held more than one line of just =======, so where the lines to find end cannot be told; "
+        .. "leave such a line of the file out of the edit"
+    end
+    local find, put = body:sub(2, middle - 1), body:sub(middle + 9, close - 1)
     path = trim(path):gsub("^`+", ""):gsub("`+$", "")
     if path == "" or path:find("^/") or path:find("%.%.") or path:find("%s") then
       return nil, "the path was empty, absolute, held `..` or held a space"

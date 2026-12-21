@@ -1,0 +1,36 @@
+# The tools a model looks at the project with (DEC_MODEL_LOOKS_THROUGH_NARROW_NODES).
+
+[types.read]
+description = "Read one file of the project with its lines numbered. path: the file's path from the project's folder, such as src/lib.rs. lines: the lines to show as FIRST-LAST, such as 40-80, or empty for the whole file."
+required = { path = "text", lines = "text" }
+output = "text"
+
+[types.search]
+description = "Search the project's files for a regular expression, as ripgrep reads it, and get back each matching line as path:line:text. pattern: the expression. folder: the folder or file to search, from the project's folder, or . for the whole project."
+required = { pattern = "text", folder = "text" }
+output = "text"
+
+[types.list]
+description = "List the files in a folder of the project and in every folder within it, one path a line, from the project's folder. folder: the folder, such as src, or . for the whole project."
+required = { folder = "text" }
+output = "text"
+
+[types.history]
+description = "Show the commits that last changed lines of a file, each with its message and what it changed there. path: the file's path from the project's folder. lines: the lines as FIRST-LAST, such as 40-80, or empty for the whole file."
+required = { path = "text", lines = "text" }
+output = "text"
+
+[types.graph]
+description = "Ask the project's requirements graph one Cypher query and get back the rows it returns as a table. query: the query, such as MATCH (n) WHERE n.title CONTAINS \"tool\" OR n.content CONTAINS \"tool\" RETURN n.id, n.type, n.title"
+required = { query = "text" }
+output = "text"
+
+[types.impact]
+description = "Run the project's impact analysis of one requirement, by its id: what it answers to, what depends on it, what shares its place, and every text naming it, each a row that a change of the requirement has to answer."
+required = { id = "text" }
+output = "text"
+
+[types.try]
+description = "Run one shell command with sh -c in a throwaway copy of the project, in its own folder, and get back its exit status and what it printed, start and end where that is long."
+required = { command = "text" }
+output = "text"

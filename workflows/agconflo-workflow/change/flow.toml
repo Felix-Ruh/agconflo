@@ -31,12 +31,14 @@ applied = { from = "apply", label = "FLOW_APPLY_TO_CHECK" }
 [instances.passed]
 node_type = "passed"
 label = "STEP_PASSED"
+uses = ["diff_now"]
 
 [instances.passed.bindings]
 checked = { from = "check", label = "FLOW_CHECK_TO_PASSED" }
 applied = { from = "check", input = "applied", label = "FLOW_APPLY_TO_CHECK FLOW_CHECK_TO_PASSED" }
 edit = { from = "edit", label = "FLOW_EDIT_TO_APPLY FLOW_APPLY_TO_CHECK FLOW_CHECK_TO_PASSED" }
 history = { from = "edit", input = "history", label = "FLOW_EDIT_TO_APPLY FLOW_APPLY_TO_CHECK FLOW_CHECK_TO_PASSED" }
+hint = { from = "edit", input = "hint", label = "FLOW_THE_HINT_FOR_THE_EDIT_TO_EDIT FLOW_EDIT_TO_APPLY FLOW_APPLY_TO_CHECK FLOW_CHECK_TO_PASSED" }
 
 [instances.ask_no_edit_passed]
 node_type = "ask_no_edit_passed"

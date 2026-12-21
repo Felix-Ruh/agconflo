@@ -1,0 +1,16 @@
+# What a finding is called and the words an issue about it would hold.
+name = "seek_n"
+output = "sought"
+
+[instances.title]
+node_type = "title"
+label = "QUESTION_FINDING_TITLE"
+
+[instances.words]
+node_type = "words"
+label = "QUESTION_FINDING_WORDS"
+bindings = { finding = { from = "title", input = "finding" } }
+
+[instances.sought]
+node_type = "sought"
+bindings = { title = "title", words = "words" }

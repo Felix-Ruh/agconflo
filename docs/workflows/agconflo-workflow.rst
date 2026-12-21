@@ -674,3 +674,183 @@ it, and the maintainer's rulings on it.
    than the items' five (``DEC_BOARD_ITEM_ROUNDS``): each case adds a test
    the project keeps and runs from then on. Open to change once a run has
    measured it.
+
+.. dec:: Named fields and lists are what the workflow's steps hand on
+   :id: DEC_BOARD_SHEETS_AND_LISTS
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall hand on what a step found out as a composition of named fields, or as a list of such.
+
+   The board's arrows carry several things under one name, "its list", "the
+   findings kept", "the edit, its diff, the history so far". A composition
+   of ``NAME:`` and what goes under it reads as headed text to a model and a
+   person, and field by field to a script, each field still the context it
+   was made as (``lib/sheet.lua``). It crosses into an invoked workflow with
+   its parts by Felix-Ruh/agconflo-issues#74.
+
+   The alternatives lose:
+
+   - **Text taken apart by its marks**, as the issue workflow's ``KEY:
+     value`` lines are: a field holding such a line of its own is read as
+     another, and what a field came from is lost.
+   - **A context type for each thing handed on.** Some sixty types, and an
+     invoked workflow for every place where two steps ask alike of
+     different things.
+
+.. dec:: A tool of the workflow runs a file
+   :id: DEC_BOARD_COMMANDS_ARE_FILES
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall run each tool as a script of its folder commands, which a run is granted read-only, and take what is the project's own from the settings.
+
+   The issue workflow wrote the commands of ``read``, ``search``, ``list``
+   and ``graph`` into four manifests, each a line of up to 900 characters
+   and none tested but by a run. Here 37 manifests name them as ``sh
+   workflow/look.sh read "$1" "$2"``, and
+   ``commands/test/project_cases.sh`` holds each script to what it does on a
+   project of its own.
+
+   The alternative loses:
+
+   - **The commands in the image.** Each change of one would need the image
+     built again, and a run would not show which it used.
+
+.. dec:: Every step of the work is a commit saying its kind
+   :id: DEC_BOARD_STEP_COMMITTED_BY_ITS_KIND
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall commit each edit of its work by itself in the run's clone, its subject saying which kind of edit it is.
+
+   "Run it twice" takes the change out and leaves its tests in, the count of
+   a test's fixes is held against three, "revert-label" proves changes and
+   passes over texts, and the review is told what each test is for. All four
+   read it from the subjects, ``wip change: ...``, ``wip negative test:
+   ...``, ``wip fix: ...``; the last commit replaces them, and they stay at
+   ``refs/agconflo/work``.
+
+   The alternative loses:
+
+   - **The kinds handed from step to step.** A tool would be given lists it
+     has to match with the commits again, and the board draws no arrow from
+     the tests to "revert-label".
+
+.. dec:: The project's own checks are one of the new tests' results
+   :id: DEC_BOARD_GATE_AMONG_THE_RESULTS
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall run every new test by its own command and then the project's whole gate, and take the gate as one more result.
+
+   The board says "All new tests run together (GATE)" and hands on "each
+   result", while a gate gives one status and one log. A test that stood
+   before and fails now is a failed test too, judged as any other: is it the
+   test or the code?
+
+   The alternatives lose:
+
+   - **The gate's log taken apart into tests.** Its form is each project's
+     own.
+   - **The new tests alone.** A regression an old test shows would first be
+     seen by the last gate, which ends the run.
+
+.. dec:: A change the checks do not need is told, and does not end the run
+   :id: DEC_BOARD_UNCAUGHT_CHANGE_TOLD
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall say in the message of its work how many of its changes the project's checks did not catch once taken out, or could not be taken out alone.
+
+   The board says of "revert-label" that the gate "must fail", and draws
+   nothing for one that passes. Four of six changes could not be taken out
+   alone in one run (``EVD_TRY_NODE_ON_A_FIXTURE``), and nothing is left to
+   do at that point but to file or to end. A gate that could not run is
+   told apart from one that failed.
+
+   The alternative loses:
+
+   - **The run ending there.** Hours of work, reviewed and passing, thrown
+     away for a missing test, which the reader of the pull request can
+     judge.
+
+.. dec:: One claim is given three commands to settle it
+   :id: DEC_EXPERIMENT_ATTEMPTS
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall try at most 3 commands to settle one claim, and one alone where the command is given.
+
+   As the issue workflow does, whose 20 checks of one run took 24 attempts
+   and left none unsettled (``EVD_TRY_NODE_ON_A_FIXTURE``). A command given,
+   by the step setting an experiment right or for the code before the
+   change, would show the same a second time.
+
+.. dec:: A name common to many files is not followed
+   :id: DEC_COMMON_NAME_LEFT_OUT
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall leave a name that stands in more than 12 of a project's files out of its search for what a change touches.
+
+   Each file found is an item a model looks at. Of the 1356 names Agconflo's
+   own code defines with an underscore or a capital inside, counted on
+   2026-12-21 over its 368 files outside the graph, 1347 stand in at most 12
+   files; the other nine are words such as ``is_empty``, ``as_str`` and
+   ``node_type``, in up to 57. The review looks for a caller no list held
+   (``MARK_NET_THE_REVIEW_S_REGRESSIONS_BRANCH_CATCHES``).
+
+.. dec:: Three pages of a search are read
+   :id: DEC_PAGES_READ_PER_SEARCH
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall read the first 3 pages a search of the web finds that no earlier search of the same round found.
+
+   Each page is a model step of its own, and a search that misses is made
+   again by "one more query", up to five rounds
+   (``DEC_BOARD_QUERY_ROUNDS``). Open to change once runs show how often the
+   page that answers came later.
+
+.. dec:: The Rust tool reads an edit as a model writes it
+   :id: DEC_EDIT_BLOCK_READ_BY_THE_RUST_TOOL
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_EDIT_SEPARATOR_IN_A_HEADING
+   :statement: Agconflo's workflow-edit shall apply an edit from the one block of text a model step answers with, each mark in it a line of its own, and refuse one whose marks it cannot tell.
+
+   ``workflow-edit edit BLOCK`` beside ``file PATH FIND PUT``: the board
+   draws "apply" as one tool given the edit, and a tool is handed its inputs
+   as they are (``DEC_ARGUMENTS_NAMED_IN_ORDER``), so nothing stands between
+   the answer and the command that could take it apart.
+
+   The alternative loses:
+
+   - **The block taken apart in shell.** Three texts with any content, held
+     by quoting and one pattern, tested by no test of the workspace.
+
+.. dec:: No edit reaches into git's own folder
+   :id: DEC_EDIT_LEAVES_GIT_ALONE
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO, WORKFLOW_ISSUE
+   :statement: Agconflo's workflow-edit shall refuse an edit of a file that lies in a folder named .git, by its name or through a link.
+
+   A line of ``.git/config`` names a program git runs, ``core.fsmonitor``
+   among them, and the commands pushing the work run git beside the app's
+   key. A model writes where it is told to, and what tells it may come from
+   a page of the web or an issue. The commands holding the key also run git
+   on a clone of their own (``DEC_GITHUB_REACHED_FROM_A_CONTAINER``); this
+   keeps the clone's git as the launcher made it for every other step.

@@ -5,4 +5,3 @@ output = "what_matters_here"
 [instances.what_matters_here]
 node_type = "what_matters_here"
 label = "STEP_WHAT_MATTERS_HERE"
-calls = ["read", "search", "list", "graph"]

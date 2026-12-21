@@ -1,0 +1,17 @@
+# Today's behaviour shown by an experiment, or not.
+name = "repro"
+
+[endings]
+shown = { from = "judged", ending = "shown" }
+not_shown = { from = "judged", ending = "not_shown" }
+
+[instances.what]
+node_type = "what"
+
+[instances.experiment]
+node_type = "experiment"
+bindings = { what = "what" }
+
+[instances.judged]
+node_type = "judged"
+bindings = { result = "experiment" }

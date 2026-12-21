@@ -1,0 +1,25 @@
+# The commit's message: its subject, what was wrong before, what the change does about it.
+name = "message"
+output = "message"
+
+[instances.known]
+node_type = "known"
+
+[instances.subject]
+node_type = "subject"
+label = "QUESTION_MESSAGE_SUBJECT"
+bindings = { known = "known" }
+
+[instances.problem]
+node_type = "problem"
+label = "QUESTION_MESSAGE_PROBLEM"
+bindings = { known = "known" }
+
+[instances.change]
+node_type = "change"
+label = "QUESTION_MESSAGE_CHANGE"
+bindings = { known = "known", problem = "problem" }
+
+[instances.message]
+node_type = "message"
+bindings = { subject = "subject", problem = "problem", change = "change" }

@@ -5,4 +5,4 @@ output = "what_does_it_say"
 [instances.what_does_it_say]
 node_type = "what_does_it_say"
 label = "STEP_WHAT_DOES_IT_SAY"
-uses = ["web_search", "web_page"]
+uses = ["web_page"]

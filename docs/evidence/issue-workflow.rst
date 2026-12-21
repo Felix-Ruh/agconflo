@@ -1000,3 +1000,16 @@ what the engine refused, and how the model's server can be set for it.
    ``need_insert`` inserted a decision and ran the graph's check, which
    refused it unfilled, ``need_delete`` took it out under the guard of
    ``GRAPH_KEPT`` and ``GRAPH_STATUS``, and ``impact`` answered.
+
+.. evd:: The issue workflow's edit form splits a heading's underline
+   :id: EVD_EDIT_SEPARATOR_IN_A_HEADING
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: Given an edit finding "Title" underlined by ten equals signs, the issue workflow's form ended the text to find after three of them and put the other seven at the start of the replacement.
+
+   ``forms.edit.read`` of ``workflows/issue/lib/ask.lua`` at dc8165b, run by
+   itself under Lua 5.4. Its pattern takes the first seven equals signs
+   before a line end for the mark between the two texts, wherever in a line
+   they stand. The edit is then refused, since the text it is left to find
+   is not in the file as it stands, or it leaves a broken heading. No run is
+   known to have met it.

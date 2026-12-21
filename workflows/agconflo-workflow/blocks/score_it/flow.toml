@@ -1,0 +1,16 @@
+# How likely a hypothesis is and how much harm it would do.
+name = "score_it"
+output = "score"
+
+[instances.likelihood]
+node_type = "likelihood"
+label = "QUESTION_LIKELIHOOD"
+
+[instances.harm]
+node_type = "harm"
+label = "QUESTION_HARM"
+bindings = { hypothesis = { from = "likelihood", input = "hypothesis" }, work = { from = "likelihood", input = "work" } }
+
+[instances.score]
+node_type = "score"
+bindings = { hypothesis = { from = "likelihood", input = "hypothesis" }, likelihood = "likelihood", harm = "harm" }

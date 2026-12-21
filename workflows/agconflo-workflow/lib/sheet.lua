@@ -1,5 +1,5 @@
 -- A sheet: named fields handed on as one context, which a person or a model reads as headed text and
--- a script reads field by field, each still the context its step was given.
+-- a script reads field by field, each still the context its step was given. A list: items, a part each.
 local M = {}
 
 local KIND = "text"
@@ -9,15 +9,18 @@ local function context(host, value)
 end
 
 -- The sheet of `fields`, { name, context or text } in order, the names in capitals without a colon.
+-- A field without a value is left out.
 function M.make(host, fields)
   local parts = {}
   for _, field in ipairs(fields) do
-    parts[#parts + 1] = host.compose(KIND, { host.text(KIND, field[1]), context(host, field[2]) }, ":\n")
+    if field[2] ~= nil then
+      parts[#parts + 1] = host.compose(KIND, { host.text(KIND, field[1]), context(host, field[2]) }, ":\n")
+    end
   end
   return host.compose(host.output, parts, "\n\n")
 end
 
--- The contexts of a sheet by their names.
+-- The contexts of a sheet by their names; none for a text.
 function M.read(sheet)
   local fields = {}
   for _, part in ipairs(sheet:parts()) do
@@ -29,13 +32,37 @@ function M.read(sheet)
   return fields
 end
 
--- A list as one context, an item a part, for a loop to take part by part.
+-- One field of a sheet as text, "" where the sheet has none of the name.
+function M.field(sheet, name)
+  local value = M.read(sheet)[name]
+  return value and value:render() or ""
+end
+
+-- A list as one context, an item a part, for a loop to take part by part: texts a line each, sheets
+-- with a blank line between them.
 function M.list(host, items, kind)
-  local parts = {}
+  local parts, apart = {}, "\n"
   for _, item in ipairs(items) do
     parts[#parts + 1] = context(host, item)
+    apart = type(item) == "string" and apart or "\n\n"
   end
-  return host.compose(kind or host.output, parts, "\n")
+  return host.compose(kind or host.output, parts, apart)
+end
+
+-- The items of several lists as one list of contexts, in order.
+function M.items(...)
+  local items = {}
+  for _, list in ipairs({ ... }) do
+    for _, item in ipairs(list:parts()) do
+      items[#items + 1] = item
+    end
+  end
+  return items
+end
+
+-- What an item written "what: why" is about: the text before its first colon and blank, or all of it.
+function M.about(item)
+  return ((item:match("^(.-):%s") or item):gsub("^`", ""):gsub("`$", ""))
 end
 
 -- What a command gave back: its exit status and what it printed, or no status and its text where
@@ -48,13 +75,15 @@ function M.ran(given)
   return tonumber(line:parts()[2]:render()), printed:render()
 end
 
--- `text` cut to its start and its end, saying how much is left out.
+-- `text` cut to its start and its end, no letter cut in two, saying how much is left out.
 function M.clip(text, most)
   if #text <= most then
     return text
   end
   local half = most // 2
-  return text:sub(1, half) .. "\n[... " .. (#text - most) .. " characters left out ...]\n" .. text:sub(-half)
+  local head = text:sub(1, half):gsub("[\xC0-\xFF][\x80-\xBF]*$", "")
+  local tail = text:sub(-half):gsub("^[\x80-\xBF]+", "")
+  return head .. "\n[... " .. (#text - #head - #tail) .. " bytes left out ...]\n" .. tail
 end
 
 return M

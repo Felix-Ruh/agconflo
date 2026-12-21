@@ -1,0 +1,13 @@
+local given, host = ...
+local ask = require('ask')
+
+return ask.step(host, {
+  form = "paragraph",
+  limit = 2000,
+  issue = given.issue,
+  rules = given.rules_gather,
+  facts = { { "The item", given.item } },
+  question = [[Look at this one item. What in it bears on what the issue asks: what it does today, what it
+    promises to others, and what would have to stay true of it once the issue is done? Say what you saw
+    there, with the line or the need it stands in. If nothing in it bears on the issue, say so.]],
+})

@@ -21,7 +21,7 @@ node_type = "each_issue_found"
 label = "PART_FINDINGS_EACH_ISSUE_FOUND"
 
 [instances.each_issue_found.bindings]
-issue = { from = "search", each = true, label = "FLOW_SEARCH_TO_THE_SAME_DEFECT" }
+issue_text = { from = "search", each = true, label = "FLOW_SEARCH_TO_THE_SAME_DEFECT" }
 finding = { from = "seek_n", input = "finding", label = "FLOW_REVIEW_TO_FINDINGS FLOW_SEEK_N_TO_SEARCH FLOW_SEARCH_TO_THE_SAME_DEFECT" }
 
 [instances.section_n_i]

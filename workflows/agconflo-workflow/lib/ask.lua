@@ -16,6 +16,9 @@ local NO_TOOLS = "This step offers no tools: answer from what is shown here."
 
 local KEEP = "It holds what is needed"
 
+-- What a model writes where it calls a tool in words instead of calling it.
+local MARKUP = { "<tool_call", "<function=", "<invoke", "DSML" }
+
 -- The paragraph naming the tools a step offers, `named` their lines, no other existing.
 local function offer(named, look)
   return "You may look at the project with these tools, and no other tool exists:\n- "
@@ -27,9 +30,18 @@ local function flowed(text)
   return (text:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", ""))
 end
 
--- The answer to spec.question, read in spec.form, asked again with the fault named where it cannot
--- be read or spec.holds finds one; the step fails after the last try. spec.rules is given in every
--- prompt, spec.issue and spec.facts ({ heading, context or text } in order) where there are any.
+local function holds_markup(text)
+  for _, mark in ipairs(MARKUP) do
+    if text:find(mark, 1, true) then
+      return true
+    end
+  end
+  return false
+end
+
+-- The answer to spec.question, given spec.rules, issue and facts ({ heading, context or text }), read in
+-- spec.form. One that cannot be read, or that spec.holds names a fault of, and true beside it where another
+-- answer is wanted, is asked again; at last the step fails, or with spec.may_fail gives nothing and the fault.
 function M.ask(host, spec)
   local form = forms[spec.form] or error("no such form: " .. tostring(spec.form))
   local kind = "text"
@@ -46,8 +58,11 @@ function M.ask(host, spec)
     put(parts, "## The rules this step keeps")
     put(parts, spec.rules)
     for _, fact in ipairs(spec.facts or {}) do
-      put(parts, "## " .. fact[1])
-      put(parts, fact[2])
+      if fact[2] ~= nil then
+        put(parts, "## " .. fact[1])
+        local empty = (type(fact[2]) == "string" and fact[2] or fact[2]:render()) == ""
+        put(parts, empty and "(none)" or fact[2])
+      end
     end
     put(parts, "## What is asked")
     put(parts, flowed(spec.question))
@@ -58,26 +73,35 @@ function M.ask(host, spec)
     return host.compose(kind, parts, "\n\n")
   end
   -- The tools and how to use them, said on the first try alone (DEC_RETRY_RESTATES_THE_ANSWER).
-  local offered = spec.tools and #spec.tools > 0 and spec.tools or nil
-  local asking = prompt(offered)
-  local again = offered and prompt(nil) or asking
-  local why
+  local offered = #host.calls > 0 and host.calls or nil
+  local whole = prompt(offered)
+  local again = offered and prompt(nil) or whole
+  local asking, why = whole, nil
   for _ = 1, TRIES do
-    local answer = host.complete(spec.role or "worker", asking, kind)
-    local value, wrong = form.read(answer:render(), spec)
-    if value ~= nil and spec.holds then
-      wrong = spec.holds(value)
+    local said = host.complete(spec.role or "worker", asking, kind):render()
+    local value, wrong, other
+    if spec.form ~= "edit" and holds_markup(said) then
+      wrong = "it was a tool call written out as text, not the answer asked for"
+    else
+      value, wrong = form.read(said, spec)
+      if value ~= nil and spec.holds then
+        wrong, other = spec.holds(value)
+      end
     end
     if value ~= nil and not wrong then
       return value
     end
     why = wrong
+    local then_what = ". Say the same again in the form asked for. " .. KEEP
+      .. (offered and ", so do not look at the project again." or ".")
     asking = host.compose(kind, {
-      again,
-      host.text(kind, "## Your last answer could not be used\nIt was:\n" .. answer:render()),
-      host.text(kind, "The fault: " .. wrong .. ". Say the same again in the form asked for. " .. KEEP
-        .. (offered and ", so do not look at the project again." or ".")),
+      other and whole or again,
+      host.text(kind, "## Your last answer could not be used\nIt was:\n" .. said),
+      host.text(kind, "The fault: " .. wrong .. (other and "\nGive an answer without that fault." or then_what)),
     }, "\n\n")
+  end
+  if spec.may_fail then
+    return nil, why
   end
   error("no usable answer after " .. TRIES .. " tries: " .. why)
 end

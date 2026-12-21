@@ -1,0 +1,21 @@
+# The tools a model changes the project's requirements graph with (DEC_NEED_NODES_EDIT_BY_A_RUST_TOOL).
+
+[types.need_set]
+description = "Set one property of the need with this id in the project's requirements graph. property: title, content (the need's body, as plain text), or an option such as statement or a link such as supported_by, whose whole list the value replaces; an empty value removes an option. Answers with the graph's check and the change."
+required = { id = "text", property = "text", value = "text" }
+output = "text"
+
+[types.need_insert]
+description = "Insert a new need into the project's requirements graph right after the need after, in its document, holding only its id: fill it in with need_set and need_link. type: the need's type, such as dec. Answers with the graph's check and the change."
+required = { after = "text", type = "text", id = "text", title = "text" }
+output = "text"
+
+[types.need_link]
+description = "Add target to the link of this name, such as supported_by, of the need with this id, once. Answers with the graph's check and the change."
+required = { id = "text", link = "text", target = "text" }
+output = "text"
+
+[types.need_delete]
+description = "Delete a need this run inserted; a need that stood before the run is never deleted. Answers with the graph's check and the change."
+required = { id = "text" }
+output = "text"

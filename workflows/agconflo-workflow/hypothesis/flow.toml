@@ -28,6 +28,7 @@ calls = ["read", "search", "list", "graph"]
 [instances.experiment_or_code.bindings]
 seen = { from = "confirmed", ending = "yes", label = "FLOW_CONFIRMED_TO_EXPERIMENT_OR_CODE" }
 fixed = { from = "review_n", input = "fixed", label = "FLOW_FIX_THE_EXPERIMENT_TO_REVIEW_N FLOW_REVIEW_N_TO_CONFIRMED FLOW_CONFIRMED_TO_EXPERIMENT_OR_CODE" }
+change = { from = "review_n", input = "change", label = "FLOW_BUILD_TO_REVIEW FLOW_REVIEW_N_TO_CONFIRMED FLOW_CONFIRMED_TO_EXPERIMENT_OR_CODE" }
 
 [instances.fix_the_experiment]
 node_type = "fix_the_experiment"
@@ -37,6 +38,7 @@ calls = ["read", "search", "list", "graph", "try"]
 [instances.fix_the_experiment.bindings]
 why = { either = [{ from = "experiment_or_code", ending = "experiment_wrong" }, "why_the_experiment_is_wrong"], label = "FLOW_EXPERIMENT_OR_CODE_TO_FIX_THE_EXPERIMENT FLOW_WHY_THE_EXPERIMENT_IS_WRONG_TO_FIX_THE_EXPERIMENT" }
 seen = { from = "experiment_or_code", input = "seen", label = "FLOW_CONFIRMED_TO_EXPERIMENT_OR_CODE FLOW_EXPERIMENT_OR_CODE_TO_FIX_THE_EXPERIMENT" }
+fixed = { from = "experiment_or_code", input = "fixed", label = "FLOW_FIX_THE_EXPERIMENT_TO_REVIEW_N FLOW_REVIEW_N_TO_CONFIRMED FLOW_CONFIRMED_TO_EXPERIMENT_OR_CODE FLOW_EXPERIMENT_OR_CODE_TO_FIX_THE_EXPERIMENT" }
 
 [instances.base_n]
 node_type = "base_n"
