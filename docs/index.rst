@@ -168,6 +168,7 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    workflows/record-goals
    workflows/agconflo-workflow
    workflows/agconflo-board
+   workflows/agconflo-questions
    usage/manifest
    usage/models
    usage/grants

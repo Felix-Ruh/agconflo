@@ -1422,11 +1422,16 @@ fn scripts_and_globals_printed() {
     );
     scratch.write(
         "manifest.toml",
-        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 10\npersons = [\"review\"]\n\n[scripts]\nbegin = \"steps/begin.lua\"\n",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 10\npersons = [\"review\"]\n\n[modules]\nask = \"lib/ask.lua\"\n\n[scripts]\nbegin = \"steps/begin.lua\"\n",
     );
+    scratch.write("lib/ask.lua", "return {}\n");
     let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
     assert_eq!(status, 0, "{err}");
     let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON on standard output");
+    assert_eq!(
+        printed["modules"],
+        serde_json::json!([{ "name": "ask", "file": "lib/ask.lua" }])
+    );
     // The script's file as the manifest writes it and the globals its node type reads, in order;
     // a person's step with no script and no globals.
     let first = &printed["instances"][0];

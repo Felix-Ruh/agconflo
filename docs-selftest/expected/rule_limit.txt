@@ -1,0 +1,27 @@
+# exit: 1
+warning[needs.invalid_field_value]
+  --> (need)
+      fixtures/rule_limit.rst:37:4
+  DEC_RL_VALUE_NONE:value: "0" does not match "^[1-9][0-9]*$" (value/pattern)
+warning[needs.invalid_field_value]
+  --> (need)
+      fixtures/rule_limit.rst:28:4
+  DEC_RL_VALUE_NO_NUMBER:value: "three" does not match "^[1-9][0-9]*$" (value/pattern)
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_limit.rst:63:4
+  DEC_RL_NO_VALUE:bounded-element-must-be-given-a-value: "value" is a required property (bounded-element-must-be-given-a-value[104]/required)
+    note: A decision bounding an element of a workflow's board says to what, which check 3 holds the build to (DEC_BUILT_LIMIT_HELD_TO_ITS_DECISION).
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_limit.rst:54:4
+  DEC_RL_BOUNDS_A_TEXT:bounds/MARK_RL: "mark" is not one of "step" or "part" (limit-must-bound-a-step-or-a-part[103]/local_fail)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_limit.rst:54:4
+  DEC_RL_BOUNDS_A_TEXT:bounds: Too few valid links of type 'bounds' (0 < 1) / nok: MARK_RL (limit-must-bound-a-step-or-a-part[103]/contains_too_few)
+error[needs.schema_network_violation]
+  --> (need)
+      fixtures/rule_limit.rst:46:4
+  DEC_RL_BOUNDS_NOTHING:bounds: Too few valid links of type 'bounds' (0 < 1) (limit-must-bound-a-step-or-a-part[103]/contains_too_few)
+Found 4 error(s), 2 warning(s).

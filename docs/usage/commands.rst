@@ -21,9 +21,9 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
    ``secrets`` and ``network``, each binding with its sources and
    the ``ending`` each takes, the ``rounds`` it takes its list in and
    ``label``, each router's branches, each workflow's ``output`` or
-   ``endings``, its sections and its ``globals``, each ``type`` with the
-   ``instance`` supplying it or null, and each invoked workflow under the
-   instance invoking it.
+   ``endings``, its sections, its ``modules`` and its ``globals``, each
+   ``type`` with the ``instance`` supplying it or null, and each invoked
+   workflow under the instance invoking it.
 
    .. code-block:: sh
 
