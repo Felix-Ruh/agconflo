@@ -3767,3 +3767,124 @@ fn a_list_taken_short_is_told() {
     assert!(out.contains("filed a filed b filed c"), "{out}");
     assert_eq!(count(&err), 0, "{err}");
 }
+
+#[test]
+fn every_kind_of_ending_in_one_workflow() {
+    // `change` judges three rules at most, going past broken ones and ending at an unreadable one,
+    // reviews after them, and asks a person to stop with the broken ones or go on to `mend`; `all`
+    // invokes it for each change, going past a stopped one.
+    let scratch = Scratch::new("every_kind_of_ending_in_one_workflow");
+    let change = |default: &str| {
+        scripted(
+            &scratch,
+            "change",
+            "[types.rules]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.judge]\nrequired = { rule = \"note\" }\noutput = \"note\"\nendings = [\"kept_to\", \"broken\", \"unreadable\"]\n\n[types.review]\noutput = \"note\"\n\n[types.ask]\nrequired = { broken = \"note\", review = \"note\" }\nroutes = true\n\n[types.mend]\nrequired = { broken = \"note\", review = \"note\" }\noutput = \"note\"\n",
+            &format!(
+                "name = \"change\"\n\n[endings]\nmended = \"mend\"\nstopped = {{ from = \"ask\", branch = \"stop\", input = \"broken\" }}\nunreadable = {{ from = \"judge\", ending = \"unreadable\" }}\n\n[instances.rules]\nnode_type = \"rules\"\n\n[instances.judge]\nnode_type = \"judge\"\nbindings = {{ rule = {{ from = \"rules\", each = true, most = 3, goes_on = [\"broken\"] }} }}\n\n[instances.review]\nnode_type = \"review\"\nafter = [{{ from = \"judge\", ending = \"kept_to\" }}]\n\n[instances.ask]\nnode_type = \"ask\"\nbindings = {{ broken = {{ from = \"judge\", ending = \"broken\" }}, review = \"review\" }}\nbranches = {{ stop = [], go_on = [\"mend\"] }}\n{default}\n\n[instances.mend]\nnode_type = \"mend\"\nbindings = {{ broken = {{ from = \"ask\", input = \"broken\" }}, review = {{ from = \"ask\", input = \"review\" }} }}\n"
+            ),
+            "persons = [\"ask\"]",
+            &[
+                ("rules", SPLIT),
+                (
+                    "judge",
+                    "local given, host = ...\nlocal rule = given.rule:render()\nlocal at = rule:find(\"?\", 1, true) and \"unreadable\" or (rule:find(\"!\", 1, true) and \"broken\" or \"kept_to\")\nreturn host.text(host.output, rule), at\n",
+                ),
+                (
+                    "review",
+                    "local given, host = ...\nreturn host.text(host.output, \"reviewed\")\n",
+                ),
+                (
+                    "mend",
+                    "local given, host = ...\nreturn host.text(host.output, given.review:render() .. \", mended \" .. given.broken:render())\n",
+                ),
+            ],
+        );
+    };
+    let started = |record: &str, rules: &str| {
+        let run = ["run", "change/manifest.toml", "--record", record];
+        scratch.ran(&[&run[..], &["--arg", "rules", "text", rules]].concat())
+    };
+    let left = |taken: usize, of: usize| {
+        format!("judge took the first {taken} of the {of} parts of its list, the most it takes")
+    };
+
+    // Asked, and answered each way; where a rule could not be read nothing after it is judged,
+    // nothing reviewed and nobody asked.
+    change("");
+    for (record, route, result, ending) in [
+        ("stop.toml", "stop", "b! c!", "stopped"),
+        ("mend.toml", "mend", "reviewed, mended b! c!", "mended"),
+        ("go_on.toml", "go_on", "reviewed, mended b! c!", "mended"),
+    ] {
+        let (status, out, err) = started(record, "a b! c! d! e");
+        assert_eq!(status, 3, "{err}");
+        assert!(
+            out.contains("routes to: mend stop\ninput broken (note):\nb! c!\n"),
+            "{out}"
+        );
+        assert!(err.contains(&left(3, 5)), "{err}");
+        let mut answer = vec!["answer", "change/manifest.toml", "--record", record];
+        answer.extend(["--instance", "ask", "--route", route]);
+        let (status, out, err) = scratch.ran(&answer);
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+        assert!(err.contains(&format!("the run ended at {ending}")), "{err}");
+        assert!(err.contains(&left(3, 5)), "{err}");
+        let (status, out, err) =
+            scratch.ran(&["resume", "change/manifest.toml", "--record", record]);
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+    }
+    let (status, out, err) = started("unread.toml", "a b? c!");
+    assert_eq!((status, out.as_str()), (0, "b?"), "{err}");
+    assert!(err.contains("the run ended at unreadable"), "{err}");
+    assert_eq!(
+        recorded(&scratch, "unread.toml"),
+        ["rules", "judge", "judge"]
+    );
+
+    // For each of four changes, nobody answering: a stopped change is gone past and an unreadable
+    // one is not.
+    change("default = \"stop\"");
+    scripted(
+        &scratch,
+        "all",
+        "[types.changes]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.change]\nrequired = { rules = \"note\" }\noutput = \"note\"\nendings = [\"mended\", \"stopped\", \"unreadable\"]\n\n[types.report]\nrequired = { stopped = \"note\" }\noutput = \"note\"\n",
+        "name = \"all\"\n\n[endings]\nreported = \"report\"\nunreadable = { from = \"change\", ending = \"unreadable\" }\n\n[instances.changes]\nnode_type = \"changes\"\n\n[instances.change]\nnode_type = \"change\"\nbindings = { rules = { from = \"changes\", each = true, goes_on = [\"stopped\"] } }\n\n[instances.report]\nnode_type = \"report\"\nbindings = { stopped = { from = \"change\", ending = \"stopped\" } }\n",
+        "[workflows]\nchange = \"../change/manifest.toml\"",
+        &[
+            (
+                "changes",
+                "local given, host = ...\nlocal parts = {}\nfor change in given.text:render():gmatch(\"[^/]+\") do parts[#parts + 1] = host.text(host.output, change) end\nreturn host.compose(host.output, parts, \" / \")\n",
+            ),
+            (
+                "report",
+                "local given, host = ...\nreturn host.text(host.output, \"stopped at \" .. given.stopped:render())\n",
+            ),
+        ],
+    );
+    for (record, changes, result, ending) in [
+        (
+            "all.toml",
+            "a!/b/c d! e f!",
+            "stopped at a! /  / d!",
+            "reported",
+        ),
+        ("one.toml", "a!/b?/c", "b?", "unreadable"),
+    ] {
+        let run = ["run", "all/manifest.toml", "--record", record];
+        let (status, out, err) =
+            scratch.ran(&[&run[..], &["--arg", "changes", "text", changes]].concat());
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+        assert!(err.contains(&format!("the run ended at {ending}")), "{err}");
+        assert!(
+            err.contains("change/ask was answered with its default, stop"),
+            "{err}"
+        );
+        assert_eq!(
+            err.contains(&format!("change/{}", left(3, 4))),
+            record == "all.toml",
+            "{err}"
+        );
+        let (status, out, err) = scratch.ran(&["resume", "all/manifest.toml", "--record", record]);
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+    }
+}

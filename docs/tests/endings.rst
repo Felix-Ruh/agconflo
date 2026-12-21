@@ -685,6 +685,20 @@ checked.
    Catches: an ending passed on made where the list was stopped; half of what
    a gathering makes taken.
 
+.. test_case:: An ending a list goes on at meets what was made elsewhere
+   :id: TEST_RUN_ENDINGS_GONE_ON_AT_MEET_ALTERNATIVES
+   :verifies: CREQ_SCHEDULER_GIVES_ENDINGS_GONE_ON, CREQ_SCHEDULER_GIVES_WHICHEVER, CREQ_SCHEDULER_LIST_NEVER_STOPS
+   :test_kind: positive
+   :coverage: partial
+
+   One binding names ``kept``, where the list goes on, beside ``halted``,
+   where it stops: it is given the parts kept, or the part that halted it. Of
+   a list no ending stops, itself on a router's branch, it is given the parts
+   kept, none among them, or what the branch beside it made. Each record
+   resumes alike.
+
+   Catches: the first ending's parts given where alternatives meet.
+
 .. test_case:: Any lists round a loop are sorted by their endings pass by pass
    :id: TEST_RUN_A_LIST_IS_SORTED_BY_ITS_ENDINGS
    :verifies: FEAT_LIST_GOES_ON_AT_NAMED_ENDINGS, CREQ_SCHEDULER_LIST_GOES_ON, CREQ_SCHEDULER_GIVES_ENDINGS_GONE_ON, CREQ_RECORD_HOLDS_ENDINGS_GONE_ON
@@ -843,3 +857,19 @@ checked.
 
    Catches: a list inside an invoked run cut unseen; one told once in the
    process that took it and not beside the result.
+
+.. test_case:: One workflow with every kind of ending, alone and invoked for each item, through the binary
+   :id: TEST_COMMAND_EVERY_KIND_OF_ENDING_IN_ONE_WORKFLOW
+   :verifies: FEAT_LIST_GOES_ON_AT_NAMED_ENDINGS, FEAT_RUN_ENDS_ON_A_BRANCH, FEAT_BRANCH_TAKEN_BY_NAME, FEAT_ORDER_AFTER_AN_ENDING, FEAT_LIST_TAKEN_SHORT, FEAT_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST, CREQ_RUNNER_TAKES_THE_DEFAULT
+   :test_kind: positive
+   :coverage: full
+
+   The rules of a change are judged, three at most, going on past broken
+   ones; a review comes after them where all were judged; a person asked about
+   the broken ones stops the workflow with them or goes on, naming an instance
+   or a branch. Each way ends as said, tells the rules left, and resumes to the
+   same. A rule that cannot be read ends it there, nothing reviewed and nobody
+   asked. Invoked for each of four changes with nobody answering, a stopped
+   change is gone past, and an unreadable one ends the run.
+
+   Catches: the four working alone and not beside one another.

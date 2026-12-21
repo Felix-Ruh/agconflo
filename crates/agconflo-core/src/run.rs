@@ -8627,3 +8627,71 @@ fn a_list_is_taken_no_further_than_its_most() {
         resumed_alike(&workflow, &reach, list, &records);
     }
 }
+
+#[cfg(test)]
+#[test]
+fn endings_gone_on_at_meet_alternatives() {
+    // `last` reads whichever was made: what `judge` kept where its list was gone through, or the
+    // part that halted it; then, `judge` never halted and itself on a branch of `gate`, what it
+    // kept or what `other` made on the branch beside it.
+    let source = |instance: &str, ending: Option<&str>| crate::workflow::Source {
+        instance: instance.to_owned(),
+        input: None,
+        failure: false,
+        ending: ending.map(str::to_owned),
+    };
+    let types = |endings: &[&str]| {
+        vec![
+            node_type("Src", &[], "note"),
+            node_type("List", &[], "item"),
+            node_type("Judge", &[("item", "item")], "note").ending_in(endings),
+            node_type("Take", &[("input", "note")], "note"),
+            node_type("Route", &[("v", "note")], "note").routing(),
+        ]
+    };
+    let judge = || instance("judge", "Judge", &[("item", "list")]).going_on("item", &["kept"]);
+    let mut last = instance("last", "Take", &[]).at_ending("input", "judge", "kept");
+    last.bindings[0].alternatives = vec![source("judge", Some("halted"))];
+    let halting = definition(
+        types(&["none", "kept", "halted"]),
+        vec![instance("list", "List", &[]), judge(), last.clone()],
+        &["last"],
+    );
+    last.bindings[0].alternatives = vec![source("other", None)];
+    let on_a_branch = definition(
+        types(&["none", "kept"]),
+        vec![
+            instance("seed", "Src", &[]),
+            instance("gate", "Route", &[("v", "seed")])
+                .branching(&[("sort", &["list"]), ("not", &["other"])]),
+            instance("list", "List", &[]).coming_after(&["gate"]),
+            judge(),
+            instance("other", "Take", &[]).taking("input", "gate", "v"),
+            last,
+        ],
+        &["last"],
+    );
+    let reach = |gate: &'static str| {
+        let items = [("a", "none"), ("b", "kept"), ("x", "halted")];
+        items
+            .into_iter()
+            .chain([("gate", gate)])
+            .collect::<Vec<_>>()
+    };
+    for (workflow, gate, list, given) in [
+        (&halting, "", &["b", "a", "b"][..], "judge(b) judge(b)"),
+        (&halting, "", &["b", "x", "b"][..], "judge(x)"),
+        (&on_a_branch, "sort", &["a", "b"][..], "judge(b)"),
+        (&on_a_branch, "sort", &["a"][..], ""),
+        (&on_a_branch, "not", &["a", "b"][..], "other(seed())"),
+    ] {
+        assert_eq!(validate_wiring(workflow), Vec::new());
+        let (_, ending, records) = reaching(workflow, &reach(gate), list);
+        let expected = format!("last({given})");
+        assert!(
+            matches!(&ending, RunEnding::Completed(result) if result.render() == expected),
+            "{ending:?}"
+        );
+        resumed_alike(workflow, &reach(gate), list, &records);
+    }
+}

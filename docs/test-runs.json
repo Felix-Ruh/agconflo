@@ -318,6 +318,15 @@
           "title": "agconflo-cli::command every_item_judged_two_workflows_deep",
           "type": "test_run"
         },
+        "RUN_COMMAND_EVERY_KIND_OF_ENDING_IN_ONE_WORKFLOW": {
+          "executes": [
+            "TEST_COMMAND_EVERY_KIND_OF_ENDING_IN_ONE_WORKFLOW"
+          ],
+          "id": "RUN_COMMAND_EVERY_KIND_OF_ENDING_IN_ONE_WORKFLOW",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command every_kind_of_ending_in_one_workflow",
+          "type": "test_run"
+        },
         "RUN_COMMAND_EXIT_STATUS_PER_ENDING": {
           "executes": [
             "TEST_COMMAND_EXIT_STATUS_PER_ENDING"
@@ -4060,6 +4069,15 @@
           "id": "RUN_RUN_EMPTY_LIST_GATHERS_WITHOUT_ACTIVATION",
           "test_outcome": "passed",
           "title": "agconflo-core run::empty_list_gathers_without_activation",
+          "type": "test_run"
+        },
+        "RUN_RUN_ENDINGS_GONE_ON_AT_MEET_ALTERNATIVES": {
+          "executes": [
+            "TEST_RUN_ENDINGS_GONE_ON_AT_MEET_ALTERNATIVES"
+          ],
+          "id": "RUN_RUN_ENDINGS_GONE_ON_AT_MEET_ALTERNATIVES",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::endings_gone_on_at_meet_alternatives",
           "type": "test_run"
         },
         "RUN_RUN_EXCHANGES_HELD_WITH_THEIR_ACTIVATION": {
