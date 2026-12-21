@@ -140,7 +140,8 @@ is "no test" "$status:$said" "1:there is no test to run"
 is "the clone is left alone" "$(g status --porcelain)$(g rev-parse HEAD)" "$one"
 is "no copy is left" "$(ls "$work/tmp")" ""
 
-export gate='cd project && sh gate.sh'
+mkdir profile && echo 'cd project && sh gate.sh' > profile/gate.sh
+export gate='sh profile/gate.sh'
 run gate
 is "the gate passes" "$status:$said" "0:all passed"
 printf '%s' "$(block tests/two.sh '' '. src/sum.sh; [ "$(add_numbers 0 0)" = 1 ]')" > "$work/edit"

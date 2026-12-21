@@ -1,0 +1,22 @@
+again
+.
+hint
+.
+Look for x.log.1 after it.
+.
+allow_it
+.
+I want it said.
+.
+hint
+.
+Say it in a comment.
+.
+test_is_wrong
+.
+It is renamed once.
+.
+experiment_is_wrong
+.
+It timed nothing.
+.

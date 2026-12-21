@@ -33,12 +33,13 @@ field() {
   printf '%s\n' "$2" | awk -v name="$1:" 'on { print; exit } $0 == name { on = 1 }'
 }
 
-# copied: a copy of the clone as it is committed and stands, at the same path each time so that what was built
-# there before is used again, its folder in $copy; removed when the command ends.
+# copied: a copy of the clone as it stands, the profile beside it as in /work, at the same path each time so that
+# what was built there before is used again, its folder in $copy; removed when the command ends.
 copied() {
   copy=$tmp/copy/project
   rm -rf "$tmp/copy"
   mkdir -p "$tmp/copy" && cp -a "$clone" "$copy" || stop "the project could not be copied"
+  [ ! -d "$clone/../profile" ] || ln -s "$(cd "$clone/." && cd .. && pwd)/profile" "$tmp/copy/profile"
 }
 
 # run_in FOLDER COMMAND: its output in $scratch/out, its status in $status.

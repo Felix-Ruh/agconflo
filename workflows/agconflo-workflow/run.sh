@@ -136,7 +136,7 @@ models=${models:-$here/models.toml}
 agconflo=${agconflo:-$here/../../target/debug/agconflo}
 [ -x "$agconflo" ] || refuse "no agconflo binary at $agconflo (cargo build, or --agconflo)"
 
-IMAGE="" CACHE="" STEP_SECONDS=600 HOSTS="" COPY="" ORIGIN="" ENGINE="" ENGINE_IMAGES=""
+IMAGE="" CACHE="" STEP_SECONDS=600 HOSTS="" COPY="" ORIGIN="" ENGINE="" ENGINE_IMAGES="" SEARCH=true
 TRACKER="" REPOSITORY="" BASE_BRANCH="" ACCOUNT="" ACTIVITIES="" RULES=""
 SETTINGS="BUILD GATE RENEW GENERATED GRAPH GRAPH_FILES GRAPH_CHECK GRAPH_KEPT GRAPH_STATUS IMPACT MARKERS_IN REQUIREMENTS_AMONG
 NEEDS_NAMING RULES_OF_THE_CHANGE DECISIONS_OF_THE_CHANGE RECORD_EVIDENCE RECORD_OF_A_CHANGE FORM_OF_AN_ISSUE"
@@ -218,10 +218,12 @@ done
 # The workflow and the profile as this run uses them, whatever becomes of the checkout.
 (cd "$here" && tar -cf - --exclude=./.local .) | tar -xf - -C "$out/workflow" && mkdir -p "$out/profile" &&
   cp -R "$profile_dir/." "$out/profile/" && cp "$models" "$out/models.toml" || refuse "the workflow could not be copied into $out"
+# A profile's own commands take the place of the workflow's of the same name.
+[ ! -d "$out/profile/commands" ] || cp "$out/profile/commands"/* "$out/workflow/commands/" || refuse "the profile's commands could not be copied"
 
 searched=""
 if [ "$gate_only" = false ]; then
-  searched=$(sh "$here/search/start.sh") || refuse "the search service could not be started"
+  [ "$SEARCH" = false ] || searched=$(sh "$here/search/start.sh") || refuse "the search service could not be started"
   # shellcheck disable=SC1091
   . "$ACCOUNT/app.env"
 fi
