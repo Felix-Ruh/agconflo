@@ -113,6 +113,7 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    decisions/invocation
    decisions/items
    decisions/endings
+   decisions/globals
    decisions/code
    decisions/toolchain
    decisions/requirements
@@ -140,6 +141,7 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    evidence/invocation
    evidence/items
    evidence/endings
+   evidence/globals
    evidence/knowledge
    evidence/issue-workflow
    process/activities

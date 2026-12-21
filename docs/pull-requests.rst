@@ -2604,3 +2604,103 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    maintainer's other use of the machine. **Cannot be verified here:** a
    step that really grows past 409600 tokens, a run of minutes a request.
    **Most likely to grow:** the 614400 fallback. **Estimate:** 1.5 h.
+
+.. pull_request:: Supply a run with the global contexts its node types read
+   :id: PR_165
+   :issues: Felix-Ruh/agconflo-issues#69
+
+   **Scope.** A node type may declare the global context types it reads, and
+   nothing supplies them: every step reading one runs without it and nobody
+   is told (``EVD_GLOBAL_READ_AS_NOTHING``). Here a workflow document's
+   ``[globals]`` table names the instance whose output supplies a type, and
+   each other global its nodes read is an argument of its run
+   (``DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT``), given with ``--global``
+   and ``--global-file`` (``DEC_GLOBAL_GIVEN_BY_ITS_TYPE``). An invoked
+   workflow that does not supply one it needs is handed the invoking run's,
+   through any depth, without its being written at each level
+   (``DEC_GLOBAL_HANDED_ON_BY_THE_INVOKING_RUN``). A global has one context
+   for a run, so what supplies it makes one output
+   (``DEC_GLOBAL_ONE_CONTEXT_A_RUN``), and its readers wait for it
+   (``DEC_GLOBAL_WAITED_FOR``). A step is given it as an input named by its
+   type, recorded as one (``DEC_GLOBAL_GIVEN_AS_AN_INPUT``); the record holds
+   those given to the run (``DEC_GLOBAL_ARGUMENTS_RECORDED_APART``). Scripts,
+   persons, routers, tools fixing their command and steps a model calls read
+   globals alike; a tool whose command is not handed one its node type reads
+   is refused. ``agconflo check`` names what a run must be given, and
+   ``--structure`` where each global comes from
+   (``DEC_GLOBAL_NEEDS_TOLD_BY_CHECK``). Out of scope: a supplier on a loop,
+   on a router's branch or with endings, which is refused.
+
+   **Refused before anything runs.** By ``check`` and ``run``: a ``[globals]``
+   entry naming no instance, an instance making another type or a router, or
+   a type nothing in the workflow reads; a supplier that could make no output
+   or more than one; one that waits on a reader of its own global; a node type
+   two of whose inputs would share a name; a node type invoking a workflow and
+   declaring a global that workflow does not need; a tool not handed a global
+   its node type reads. By ``run``: a global not given and supplied by
+   nothing, one given that nothing reads, one an instance supplies given too,
+   and one given twice.
+
+   **Requirements.** Added: the goal of a context many steps read without a
+   wire to each; its features for a global given, handed on, refused and
+   told; the reader, writer, validator, scheduler, run, record, project
+   reader, runner and command line requirements for each. No statement
+   changes. Three bodies say nothing supplies a global and are brought up to
+   date: ``ARCH_RUN``, ``CREQ_SCHEDULER_ACTIVATION_CARRIES`` and
+   ``CREQ_COMMAND_PRINTS_STRUCTURE``; ``TEST_SCHEDULER_GLOBALS_ARE_NOT_GIVEN``,
+   which holds that an activation carries no global, gives way to one holding
+   that it carries each it reads.
+
+   **Build order.**
+
+   1. This plan, its decisions and the measurement.
+   2. ``agconflo-core``: ``[globals]`` read, written and checked. Verified by
+      the reader's, writer's and validator's tests.
+   3. ``agconflo-core``: readers waiting for a global and given it, a called
+      step too; a run's global arguments held to its signature; the record.
+      Verified by the scheduler's, run's, record's and script host's tests.
+   4. ``agconflo-runner``: what an invoked workflow needs read into the node
+      type invoking it, and given to its run; tools. Verified by the project
+      reader's and runner's tests.
+   5. ``agconflo-cli``: the flags, what ``check`` names, the structure; the
+      measured shapes run through the binary; the cost. Verified by the
+      command line's tests.
+
+   **Pitfalls.**
+
+   1. An empty list gathered before the global its instance reads is there:
+      a gathering waits as an activation does.
+   2. A supplier waiting on a reader through an order, a list in rounds, an
+      invoked workflow or a call: the run would stop with nothing to do. Each
+      is followed.
+   3. A supplier on the run's one pass that is still a fork, by a failure or
+      endings of its own: the run's one pass alone does not refuse it.
+   4. A router handing on its inputs: a global among them is no input a
+      binding may take from it.
+   5. Two inputs of one name in a script's table and a record's, the second
+      written over the first: refused, for an invoking node type too, whose
+      parameters are named by instances of the invoked workflow.
+   6. A workflow invoking itself: what it needs is worked out until nothing
+      more is found, not by following it for ever.
+   7. A model's call dropped where a setting is empty taking the only reader
+      of a global with it: a run given that global would be refused on one
+      project and not on another.
+   8. An invoked run resumed from its record: it is given nothing anew, and
+      its record holds what it was given.
+   9. A workflow without globals changed in its run, record or cost.
+
+   **Tests.** Positive: a global from an argument and from an instance, read
+   on every pass of a loop, in rounds, by each part of a list, by a called
+   step and two workflows deep, the supplier written after its readers; one
+   context under one identifier in each; a run resumed from every record it
+   kept, the invoked runs' among them; a fixed tool, a person and a router
+   given one. Error paths, at length, since each was silent: every refusal
+   above, as a person reads it, naming the type and where it is read; a
+   record given another global, or none, refused on resume. Through the
+   binary: the measured shapes run, checked, printed and refused.
+
+   **Most likely wrong:** refusing a supplier on a branch every path of
+   which makes it, which clocks do not tell from one left out. **Cannot be
+   verified here:** a model reading one, until a live run. **Most likely to
+   grow:** which instances may supply a global, as the clocks learn more of
+   loops and forks.
