@@ -94,7 +94,7 @@ budget as the valve against recursion.
 
 .. dec:: Text crosses between an invoking run and the run it invoked
    :id: DEC_TEXT_ACROSS_AN_INVOCATION
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-12
    :decided_in: PR_90
    :statement: Agconflo shall give an invoked workflow the text of each input of the invoking step as the argument its parameter fills, and answer the invoking step with the text of the invoked run's result.
@@ -117,6 +117,9 @@ budget as the valve against recursion.
    ``DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER`` rejected. A workflow shown to need
    the parts of an invoked result rather than its text is the evidence that
    would reopen it.
+
+   Superseded by ``DEC_PARTS_ACROSS_AN_INVOCATION``, which keeps each side's
+   identifiers its own and has the parts cross with the text.
 
 .. dec:: An invoked run's record is a file of its own beside the invoking run's
    :id: DEC_INVOKED_RECORD_BESIDE_ITS_STEP
@@ -365,3 +368,53 @@ budget as the valve against recursion.
    names it, which ``EVD_CHECK_NAMES_THE_JOINED_PATH`` then showed false.
    Asked again the same day, the maintainer chose "File, relative to top
    (Recommended)".
+
+.. dec:: A context crosses an invocation made anew on the other side, with its parts
+   :id: DEC_PARTS_ACROSS_AN_INVOCATION
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_173
+   :supersedes: DEC_TEXT_ACROSS_AN_INVOCATION
+   :supported_by: EVD_PARTS_GONE_ACROSS_AN_INVOCATION, EVD_CROSSING_COST
+   :statement: Agconflo shall hand each input of an invoking step to the invoked run and that run's result back as contexts made anew from the receiving run's source, parts of parts included, each of the type it had.
+
+   ``DEC_TEXT_ACROSS_AN_INVOCATION`` named what would reopen it, a workflow
+   shown to need the parts of an invoked result, and one was: a step asking
+   several questions is a workflow of its own
+   (``DEC_BOARD_BLOCK_OF_SEVERAL_QUESTIONS``) that gives back a list whose
+   items are lists, and hands what it found on as named parts
+   (Felix-Ruh/agconflo-issues#74). As text the first was refused and the
+   second lost with nobody told (``EVD_PARTS_GONE_ACROSS_AN_INVOCATION``).
+
+   What it was chosen for stands: each side keeps its own identifiers, for a
+   run resumes with a source of its own (``DEC_RECORD_CARRIES_THE_SOURCE``).
+   So a context does not cross itself; one like it is made there, under an
+   identifier of that run's. It renders to the text that crossed before, byte
+   for byte, so a model and a person are shown what they were. Its type is
+   the one both sides were checked to declare
+   (``CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION``), its parts' types their
+   own. Provenance stays chained: the invoking step's answer names the
+   invoked run's record (``DEC_INVOKED_RECORD_BESIDE_ITS_STEP``), whose
+   arguments and result have the shape of what the invoking run holds, so
+   what a part was made from stands in the same place there.
+
+   A person's answer and an argument given on the command line are texts as
+   before (``DEC_PERSON_SUPPLIES_TEXT``,
+   ``DEC_ARGUMENTS_AS_TEXT_PER_PARAMETER``).
+
+   The alternatives lose:
+
+   - **The contexts themselves handed across.** Both runs would share one
+     source of identifiers, which has the core know of invocations
+     (``DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER``).
+   - **One level of parts.** The items of the list that was needed are lists.
+   - **Parts crossing only where an author asks for them.** Without them a
+     script loses what it was handed and nobody is told, and where a context
+     has parts nothing is gained by leaving them behind.
+   - **A context coming back to the run it came from taken as that run's
+     own.** A list handed through a workflow on every pass of a loop would be
+     recorded once and not on each pass (``EVD_CROSSING_COST``). It needs the
+     invoked run's arguments read back and paired with the step's inputs, on
+     a resume too, where text crossed once a pass as well and fields of a few
+     hundred bytes cost an eighth more than they did. It can follow without a
+     script seeing it; a run held up by its records would bring it.

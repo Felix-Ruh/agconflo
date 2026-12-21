@@ -2871,3 +2871,84 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    local model judge. **Cannot be verified here:** the field names, until
    the engine prints them. **Most likely to grow:** the questions, as runs
    show which are answered badly. **Estimate:** 30 min, by ``PR_162``.
+
+.. pull_request:: Keep a composition's parts across an invocation
+   :id: PR_173
+
+   **Scope.** What a step hands to a workflow it invokes, and what that
+   workflow gives back, crosses as the text it renders to: a list made inside
+   is refused where it is taken part by part outside, and a script reading
+   the parts of what it was handed finds none and is told nothing
+   (``EVD_PARTS_GONE_ACROSS_AN_INVOCATION``). Here each context crosses with
+   its parts, parts of parts included, each of the type it had
+   (``DEC_PARTS_ACROSS_AN_INVOCATION``): an input for a parameter, a global
+   handed on, and the result, at an ending or not. It renders to the text
+   that crossed before. The branch stands on ``PR_165``, whose handing on of
+   globals it changes, and is merged after it. Out of scope: a person's
+   answer and what the command line takes, which are texts; a failure, which
+   is its reason; an argument taken part by part inside, which is
+   Felix-Ruh/agconflo-issues#73's; and a context coming back to the run it
+   came from taken as that run's own (``EVD_CROSSING_COST``).
+
+   **Requirements.** Added: the feature of parts kept across an invocation,
+   its architecture, and three component requirements: the context value
+   makes a context anew from another source, the script host makes the output
+   of a step performed elsewhere so, and the runner carries contexts both
+   ways. No statement changes. ``CREQ_RUNNER_PERFORMS_INVOKED``,
+   ``CREQ_RUNNER_HANDS_ON_GLOBALS`` and ``FEAT_GLOBAL_HANDED_ON`` say that
+   text crosses, and it does; their bodies, and every other naming the
+   decision superseded, are brought up to date.
+
+   **Build order.**
+
+   1. This plan, its decision and the measurements.
+   2. ``agconflo-core``: a context made anew from another source. Verified by
+      the context value's tests.
+   3. ``agconflo-lua`` and ``agconflo-runner``: a step settled with the
+      context the invoked run made, so that its list is taken part by part.
+      Verified by the script host's and the runner's tests.
+   4. ``agconflo-runner``: inputs and globals handed on so. Verified by the
+      runner's and the command line's tests, the measured shapes through the
+      binary, and the cost again.
+
+   **Pitfalls.**
+
+   1. A context held at two places made anew at each: one whose parts each
+      hold the one below twice, thirty deep, is thirty-one contexts and would
+      become a billion. Each is made once.
+   2. A nesting followed through the call stack: 100,000 levels end the
+      process (``NOTE_CONTEXT_NO_RECURSION``).
+   3. The result reported as the invoked run made it: its identifiers are
+      ones the invoking run holds, and it is refused, or ones that run's
+      source issues later, and the step after is.
+   4. Contexts told apart by identifier while made anew: a composition of two
+      sources' contexts would lose one of them.
+   5. A run stopped between the invoked run's end and the invoking run's
+      record of it: the result is made anew a second time, and has to come
+      out under the same identifiers.
+   6. A record of an invoked run begun before this change, holding a text
+      where the invoking step has a composition: resumed as it is.
+   7. A result with no part taken for a text: an empty list runs nothing and
+      is refused nowhere.
+   8. A source running out part way through a composition: the step fails
+      saying so, and nothing half made is reported.
+   9. A workflow handing only texts across changed in its records or cost.
+
+   **Tests.** Positive: any composition, its types and separators drawn at
+   random, handed through an invoked workflow and compared part by part, its
+   text byte for byte; a list of lists made inside, each item handed to a
+   workflow that takes its parts part by part; a composition handed two
+   workflows deep, as an input and as a global; a result at an ending; an
+   empty list; a call a model makes, which is answered with the text. Resumed
+   from every record a run kept, the invoked runs' as they then stood, each
+   reaching the same record. Error paths: a text where a list is taken is
+   refused as before; a part of another type than the reader takes is refused
+   naming the reader; a source with too few identifiers left fails the step
+   and leaves the record as it was; a router's step settled with a context is
+   refused with nothing spent. Through the binary: the measured shapes run.
+
+   **Most likely wrong:** leaving a context that comes back a new one, should
+   a loop hand many short parts through a workflow on many passes. **Cannot be
+   verified here:** a model's lists crossing, until a live run. **Most likely
+   to grow:** what ``check`` says of a list that crosses: one holding failed
+   items, taken part by part outside, is refused only when it is reported.
