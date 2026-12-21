@@ -1442,3 +1442,38 @@ it, and the maintainer's rulings on it.
      items, and one that forgets takes a whole sentence for a path.
    - **Two questions, one for the names and one for each text.** It would
      double the steps for what one line holds.
+
+.. dec:: The runs without a model are answered question by question, as a scenario says
+   :id: DEC_SCENARIOS_ANSWER_BY_QUESTION
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall be run on its fixture with a stand-in for the model that knows each question by its text and answers what a scenario says for it.
+
+   The runs of ``DEC_RUNS_HELD_TO_THE_BOARD`` have to take the ways a model
+   takes seldom: a test judged wrong three times, an experiment to be
+   fixed, a finding found filed already. ``scenarios.sh`` runs each scenario
+   of the rotate fixture through the launcher, so the grants, the tools in
+   their containers, the project's checks and git are the real ones; GitHub
+   and the web are stand-ins among the profile's commands, and
+   ``workflow-stub model`` answers. A scenario gives answers to a question's
+   id, in order, each where the prompt holds a text or always; what it does
+   not give comes from ``base.json``, which works the issue straight
+   through. It says the status and the ending its run reaches, and an
+   answer of its own that was never asked for fails it, as the run then went
+   another way than was meant.
+
+   A question the scenario has no answer for fails the call and with it the
+   run, naming the question. So a step asking something new, or asking once
+   too often, is seen.
+
+   The alternatives lose:
+
+   - **Answers in the order they are asked for.** Every step added shifts
+     all after it, and a scenario says nothing to whoever reads it.
+   - **The local model.** It takes hours for one run, takes the straight way
+     most times, and gives another answer the next time; that is stage 6's.
+   - **Each loop run by itself with inputs made by hand.** What the arrows
+     between the phases hand on is what the board draws and what would go
+     unproved.

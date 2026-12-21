@@ -621,7 +621,7 @@ impl Stub {
                 let newest = self.pulls.iter().rev().filter(|(_, pull)| {
                     let wanted =
                         head.is_none_or(|(own, branch)| own && text(pull, "head") == branch);
-                    text(pull, "state") == state && wanted
+                    (state == "all" || text(pull, "state") == state) && wanted
                 });
                 let rows = newest.map(|(number, _)| self.shown_pull(*number)).collect();
                 Ok((200, paged(call.request, rows)))
