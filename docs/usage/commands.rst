@@ -8,7 +8,10 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A workflow is checked without running it
    :id: USE_COMMAND_CHECK
    :written_in: command
-   :specified_by: CREQ_RUNNER_CHECKS, CREQ_RUNNER_CHECKS_TOOLS, CREQ_RUNNER_CHECKS_TOOL_ENVIRONMENT, CREQ_RUNNER_CHECKS_INVOKED, CREQ_COMMAND_PRINTS_STRUCTURE
+   :specified_by: CREQ_RUNNER_CHECKS, CREQ_RUNNER_CHECKS_TOOLS, CREQ_RUNNER_CHECKS_TOOL_ENVIRONMENT, CREQ_RUNNER_CHECKS_INVOKED, CREQ_COMMAND_PRINTS_STRUCTURE, CREQ_COMMAND_NAMES_NEEDED_GLOBALS, CREQ_COMMAND_PRINTS_GLOBALS
+
+   Where nothing would refuse a run, a line on standard error names each
+   global a run must be given and the instances reading it.
 
    ``--structure`` prints, where nothing would refuse a run, the structure
    it would follow as JSON on standard output: each instance with its
@@ -18,8 +21,9 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
    ``secrets``, ``network``, ``must_succeed`` and ``list``, each binding
    with its sources and the ``ending`` each takes, the ``rounds`` it takes
    its list in and ``label``, each router's branches, each workflow's
-   ``output`` or ``endings``, sections and ``modules``, and each invoked
-   workflow under the instance invoking it.
+   ``output`` or ``endings``, its sections, its ``modules`` and its
+   ``globals``, each ``type`` with the ``instance`` supplying it or null, and
+   each invoked workflow under the instance invoking it.
 
    .. code-block:: sh
 
@@ -29,16 +33,20 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A run is started with a new record file and its arguments
    :id: USE_COMMAND_RUN
    :written_in: command
-   :specified_by: CREQ_RUNNER_STARTS, CREQ_KEEPER_REFUSES_EXISTING, CREQ_RUNNER_ARGUMENTS_AS_TEXT, CREQ_RUNNER_REFUSES_UNKNOWN_ARGUMENT
+   :specified_by: CREQ_RUNNER_STARTS, CREQ_KEEPER_REFUSES_EXISTING, CREQ_RUNNER_ARGUMENTS_AS_TEXT, CREQ_RUNNER_REFUSES_UNKNOWN_ARGUMENT, CREQ_COMMAND_READS_GLOBALS
 
    ``--arg`` gives an instance's parameter that nothing binds a text,
    ``--arg-file`` a file's text, each as instance, parameter, value.
+   ``--global`` and ``--global-file`` give a global no instance supplies
+   (``USE_GLOBALS``), as type and value. A text beginning with ``-`` goes in
+   a file.
    ``--answers-from-stdin`` answers its steps in the same process
    (``USE_COMMAND_ANSWERS_FROM_STDIN``).
 
    .. code-block:: sh
 
       agconflo run manifest.toml --record run.toml --models models.toml --grants grants.toml --arg claim text "the script exits 0" --arg-file about text task.txt
+      agconflo run manifest.toml --record run.toml --arg start text "begin" --global house_style "Plain words." --global-file issue issue.txt
 
 .. usage:: A step awaiting a person is answered by its instance
    :id: USE_COMMAND_ANSWER

@@ -47,6 +47,7 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    features/invocation
    features/items
    features/endings
+   features/globals
    features/results
    components/context
    components/wiring
@@ -68,6 +69,7 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    components/invocation
    components/items
    components/endings
+   components/globals
    components/results
    tests/context
    tests/wiring
@@ -89,6 +91,7 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    tests/invocation
    tests/items
    tests/endings
+   tests/globals
    tests/results
    code/agconflo-core
    code/agconflo-lua
@@ -116,6 +119,7 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    decisions/invocation
    decisions/items
    decisions/endings
+   decisions/globals
    decisions/results
    decisions/code
    decisions/toolchain
@@ -144,6 +148,7 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    evidence/invocation
    evidence/items
    evidence/endings
+   evidence/globals
    evidence/results
    evidence/knowledge
    evidence/issue-workflow

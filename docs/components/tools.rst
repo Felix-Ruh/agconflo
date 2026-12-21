@@ -483,8 +483,10 @@ component requirement whose subject is anything else.
    ``CREQ_RUNNER_ENGINE_FAILURE_STOPS``).
 
    Found before the record file is taken. A parameter is found when the
-   tool's node type declares it; one declared and missing at a step is that
-   step's failure (``CREQ_PERFORMER_FAILURE_AS_TEXT``).
+   tool's node type declares it or reads a global of its name, which a step
+   is given as an input too (``DEC_GLOBAL_GIVEN_AS_AN_INPUT``); one declared
+   and missing at a step is that step's failure
+   (``CREQ_PERFORMER_FAILURE_AS_TEXT``).
 
    Failure modes:
 
@@ -657,10 +659,11 @@ component requirement whose subject is anything else.
 
    Found with every other fault of the run's tools, before the record file
    is taken, and reported by a check (``CREQ_RUNNER_CHECKS_TOOLS``). An
-   argument naming a parameter the node type does not declare is a
-   parameter the action takes and lacks
+   argument naming neither a parameter the node type declares nor a global it
+   reads is a parameter the action takes and lacks
    (``CREQ_RUNNER_REFUSES_UNGRANTED``); a fixed tool's node type needs no
-   ``command``.
+   ``command``. A global left out is refused beside it
+   (``CREQ_RUNNER_REFUSES_UNPASSED_GLOBAL``).
 
    Failure modes:
 

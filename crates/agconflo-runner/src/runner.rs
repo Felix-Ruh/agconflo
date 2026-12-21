@@ -9,8 +9,9 @@ use std::path::{Component, Path, PathBuf};
 use std::pin::Pin;
 
 use agconflo_core::{
-    Activation, Arguments, Context, IdSource, RunEnding, SectionDefect, Step, WiringDefect,
-    WorkflowDefinition, budget_in, section_defects, spent_in, tokens_in, validate_wiring,
+    Activation, Arguments, Context, ContextType, IdSource, RunEnding, SectionDefect, Step,
+    WiringDefect, WorkflowDefinition, budget_in, section_defects, spent_in, tokens_in,
+    validate_wiring,
 };
 use agconflo_lua::{
     BehaviourFault, CameOut, Elsewhere, Outcome, ScriptFailure, ScriptedRefusal, answer_scripted,
@@ -37,15 +38,25 @@ pub struct Sources<'a> {
     pub grants: Option<&'a Path>,
 }
 
-/// One argument of a run: the text for one instance's parameter.
+/// One argument of a run: the text for one instance's parameter, or for one global.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Argument {
-    /// The instance.
-    pub instance: String,
-    /// The parameter it fills.
-    pub parameter: String,
-    /// The text, kept exactly.
-    pub text: String,
+pub enum Argument {
+    /// The text for one instance's parameter.
+    Parameter {
+        /// The instance.
+        instance: String,
+        /// The parameter it fills.
+        parameter: String,
+        /// The text, kept exactly.
+        text: String,
+    },
+    /// The text for one global the run's workflow needs.
+    Global {
+        /// The global context type.
+        global: String,
+        /// The text, kept exactly.
+        text: String,
+    },
 }
 
 /// Where a run stopped, which record its file holds when that is not the
@@ -91,6 +102,8 @@ pub enum Refusal {
         /// The parameter, as given.
         parameter: String,
     },
+    /// Text was given for a global without its type's name.
+    UnnamedGlobal,
     /// The record file was not held for the run.
     Record(KeeperRefusal),
     /// The scripted run refused, as it refused.
@@ -137,6 +150,9 @@ impl fmt::Display for Refusal {
             } => write!(
                 f,
                 "no instance {instance} of the workflow declares a parameter {parameter}"
+            ),
+            Self::UnnamedGlobal => f.write_str(
+                "a global was given with an empty name, where its context type is named",
             ),
             Self::Record(refusal) => refusal.fmt(f),
             Self::Run(refusal) => refusal.fmt(f),
@@ -194,6 +210,13 @@ pub enum ToolFault {
         node_type: String,
         /// The parameter it leaves out.
         parameter: String,
+    },
+    /// The tool is not handed a global its node type reads.
+    GlobalUnpassed {
+        /// The tool's node type.
+        node_type: String,
+        /// The global.
+        global: String,
     },
     /// The tool names an image the grants do not list.
     ImageNotGranted {
@@ -289,6 +312,10 @@ impl fmt::Display for ToolFault {
             } => write!(
                 f,
                 "the tool {node_type} fixes its command and names no argument {parameter}, which its node type declares, so what is given for it would be dropped"
+            ),
+            Self::GlobalUnpassed { node_type, global } => write!(
+                f,
+                "the tool {node_type} is not handed the global {global}, which its node type reads, so it would be dropped; name it under the arguments of a command the tool fixes"
             ),
             Self::ImageNotGranted { node_type, image } => write!(
                 f,
@@ -934,9 +961,10 @@ fn environment(name: &str) -> Option<String> {
     std::env::var(name).ok()
 }
 
-/// Each argument as a context of the type its parameter declares, issued by
-/// `source`, or a refusal for the first naming no instance's parameter.
-// @Each argument made a context of the type its parameter declares,IMPL_RUNNER_ARGUMENTS,impl,[CREQ_RUNNER_ARGUMENTS_AS_TEXT, CREQ_RUNNER_REFUSES_UNKNOWN_ARGUMENT],[DEC_ARGUMENTS_AS_TEXT_PER_PARAMETER]
+/// Each argument as a context of the type its parameter declares or of the
+/// global's own, issued by `source`, or a refusal for the first naming no
+/// instance's parameter or no global.
+// @Each argument made a context of the type its parameter declares,IMPL_RUNNER_ARGUMENTS,impl,[CREQ_RUNNER_ARGUMENTS_AS_TEXT, CREQ_RUNNER_REFUSES_UNKNOWN_ARGUMENT, CREQ_RUNNER_GLOBAL_AS_TEXT],[DEC_ARGUMENTS_AS_TEXT_PER_PARAMETER, DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT]
 fn supplied(
     definition: &WorkflowDefinition,
     arguments: &[Argument],
@@ -945,10 +973,25 @@ fn supplied(
     arguments
         .iter()
         .try_fold(Arguments::new(), |supplied, argument| {
+            let mut made = |declared: ContextType, text: &str| {
+                Context::text(source, declared, text)
+                    .expect("a new source has identifiers to issue")
+            };
+            let (at, filled, text) = match argument {
+                Argument::Parameter {
+                    instance,
+                    parameter,
+                    text,
+                } => (instance, parameter, text),
+                Argument::Global { global, text } => {
+                    let global = ContextType::new(global).map_err(|_| Refusal::UnnamedGlobal)?;
+                    return Ok(supplied.supply_global(made(global, text)));
+                }
+            };
             let declared = definition
                 .instances
                 .iter()
-                .find(|instance| instance.name == argument.instance)
+                .find(|instance| instance.name == *at)
                 .and_then(|instance| {
                     definition
                         .node_types
@@ -959,19 +1002,13 @@ fn supplied(
                     node_type
                         .required
                         .iter()
-                        .find(|parameter| parameter.name == argument.parameter)
+                        .find(|parameter| parameter.name == *filled)
                 })
                 .ok_or_else(|| Refusal::Argument {
-                    instance: argument.instance.clone(),
-                    parameter: argument.parameter.clone(),
+                    instance: at.clone(),
+                    parameter: filled.clone(),
                 })?;
-            let context = Context::text(
-                source,
-                declared.context_type.clone(),
-                argument.text.as_str(),
-            )
-            .expect("a new source has identifiers to issue");
-            Ok(supplied.supply(&argument.instance, &argument.parameter, context))
+            Ok(supplied.supply(at, filled, made(declared.context_type.clone(), text)))
         })
 }
 
@@ -995,7 +1032,7 @@ struct Prepared<C> {
 
 /// `projects` with each call dropped to a tool naming a setting under `when` that the
 /// grants `prepared` came from give no text: all of them, where nothing was prepared.
-// @Tools a run does not provide dropped from what models and scripts may call,IMPL_RUNNER_PROVIDED,impl,[CREQ_RUNNER_DROPS_UNPROVIDED_CALLS, CREQ_RUNNER_DROPS_UNPROVIDED_USES],[DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET]
+// @Tools a run does not provide dropped from what models and scripts may call,IMPL_RUNNER_PROVIDED,impl,[CREQ_RUNNER_DROPS_UNPROVIDED_CALLS, CREQ_RUNNER_DROPS_UNPROVIDED_USES, CREQ_RUNNER_WITHHELD_CALLS_COUNTED],[DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET, DEC_GLOBAL_WAITED_FOR]
 fn provided<C>(projects: Projects, prepared: Option<&Prepared<C>>) -> Projects {
     let settings = prepared.map_or(&[][..], |prepared| prepared.settings.as_slice());
     projects.offering(|tool| {
@@ -1078,10 +1115,12 @@ fn ungranted(projects: &Projects, grants: &Grants, container: &impl Container) -
             };
             for parameter in &takes {
                 let has = declared.is_none_or(|node_type| {
+                    let mut globals = node_type.globals.iter();
                     node_type
                         .required
                         .iter()
                         .any(|declared| declared.name == *parameter)
+                        || globals.any(|global| global.as_str() == *parameter)
                 });
                 if !has {
                     faults.push(within(ToolFault::MissingParameter {
@@ -1099,6 +1138,15 @@ fn ungranted(projects: &Projects, grants: &Grants, container: &impl Container) -
                             parameter: parameter.name.clone(),
                         }));
                     }
+                }
+            }
+            // @A tool not handed a global its node type reads refused,IMPL_RUNNER_GLOBAL_PASSED,impl,[CREQ_RUNNER_REFUSES_UNPASSED_GLOBAL],[DEC_GLOBAL_GIVEN_AS_AN_INPUT]
+            for global in declared.iter().flat_map(|declared| &declared.globals) {
+                if !takes.contains(&global.as_str()) {
+                    faults.push(within(ToolFault::GlobalUnpassed {
+                        node_type: tool.node_type.clone(),
+                        global: global.as_str().to_owned(),
+                    }));
                 }
             }
             for (folder, view) in &tool.folders {
@@ -1561,19 +1609,25 @@ impl<'p> Tree<'p> {
                 };
                 (kept, outcome)
             } else {
+                let given = |input: &str| {
+                    let mut inputs = activation.inputs().iter();
+                    let found = inputs.find(|(given, _)| given == input);
+                    found.map(|(_, context)| context.render().into_owned())
+                };
+                // @An invoked run given each global it needs from the run invoking it,IMPL_RUNNER_HANDS_ON_GLOBALS,impl,[CREQ_RUNNER_HANDS_ON_GLOBALS],[DEC_GLOBAL_HANDED_ON_BY_THE_INVOKING_RUN, DEC_TEXT_ACROSS_AN_INVOCATION]
+                let globals = definition.globals_needed().into_iter().filter_map(|read| {
+                    let global = read.context_type.as_str().to_owned();
+                    given(&global).map(|text| Argument::Global { global, text })
+                });
                 let arguments: Vec<Argument> = invoked
                     .fills()
                     .iter()
-                    .map(|(parameter, instance, filled)| Argument {
+                    .map(|(parameter, instance, filled)| Argument::Parameter {
                         instance: instance.clone(),
                         parameter: filled.clone(),
-                        text: activation
-                            .inputs()
-                            .iter()
-                            .find(|(given, _)| given == parameter)
-                            .map(|(_, context)| context.render().into_owned())
-                            .unwrap_or_default(),
+                        text: given(parameter).unwrap_or_default(),
                     })
+                    .chain(globals)
                     .collect();
                 let mut source = IdSource::new();
                 let supplied = supplied(definition, &arguments, &mut source)?;
@@ -2039,7 +2093,7 @@ fn models(scratch: &Scratch, file: &str, stub: &Stub) -> std::path::PathBuf {
 /// The brief `text` for the first instance.
 #[cfg(test)]
 fn brief(text: &str) -> Vec<Argument> {
-    vec![Argument {
+    vec![Argument::Parameter {
         instance: "first".to_owned(),
         parameter: "brief".to_owned(),
         text: text.to_owned(),
@@ -2425,8 +2479,8 @@ proptest! {
             "local given, host = ...\nreturn host.compose(host.output, {given.brief, given.extra}, '|')\n",
         );
         let arguments = [
-            Argument { instance: "first".to_owned(), parameter: "brief".to_owned(), text: wanted.clone() },
-            Argument { instance: "first".to_owned(), parameter: "extra".to_owned(), text: extra.clone() },
+            Argument::Parameter { instance: "first".to_owned(), parameter: "brief".to_owned(), text: wanted.clone() },
+            Argument::Parameter { instance: "first".to_owned(), parameter: "extra".to_owned(), text: extra.clone() },
         ];
         let sources = Sources { manifest: &manifest, models: None, grants: None };
 
@@ -2449,7 +2503,7 @@ fn unknown_argument_refused() {
     let record = scratch.path("run.toml");
 
     for (instance, parameter) in [("ghost", "brief"), ("first", "brif")] {
-        let arguments = [Argument {
+        let arguments = [Argument::Parameter {
             instance: instance.to_owned(),
             parameter: parameter.to_owned(),
             text: "x".to_owned(),
@@ -2470,7 +2524,7 @@ fn unknown_argument_refused() {
     // as no parameter of the workflow's.
     let arguments = [
         brief("x").remove(0),
-        Argument {
+        Argument::Parameter {
             instance: "second".to_owned(),
             parameter: "before".to_owned(),
             text: "given".to_owned(),
@@ -2501,7 +2555,7 @@ fn argument_for_any_instance_taken() {
         "name = \"open\"\noutput = \"third\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.second]\nnode_type = \"add\"\n\n[instances.third]\nnode_type = \"add\"\nbindings = { before = \"second\" }\n",
     );
     let mut arguments = brief("unused");
-    arguments.push(Argument {
+    arguments.push(Argument::Parameter {
         instance: "second".to_owned(),
         parameter: "before".to_owned(),
         text: "middle".to_owned(),
@@ -6163,7 +6217,7 @@ proptest! {
             "manifest.toml",
             "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 5\n\n[scripts]\necho = \"echo.lua\"\n\n[workflows]\nstaged = \"stage/manifest.toml\"\n",
         );
-        let arguments = [Argument {
+        let arguments = [Argument::Parameter {
             instance: "given".to_owned(),
             parameter: "brief".to_owned(),
             text: text.clone(),
@@ -7216,7 +7270,7 @@ fn invoked_tool_in_its_own_environment() {
         models: None,
         grants: Some(&grants),
     };
-    let brief = [Argument {
+    let brief = [Argument::Parameter {
         instance: "command".to_owned(),
         parameter: "text".to_owned(),
         text: "echo left > /tmp/outer".to_owned(),
@@ -7517,7 +7571,7 @@ fn nested_loops(scratch: &Scratch, attempt: Option<&str>) -> std::path::PathBuf 
 /// The list `text` for the instance `list`.
 #[cfg(test)]
 fn listing(text: &str) -> Vec<Argument> {
-    vec![Argument {
+    vec![Argument::Parameter {
         instance: "list".to_owned(),
         parameter: "text".to_owned(),
         text: text.to_owned(),
@@ -7800,7 +7854,7 @@ fn each_part_invoked_apart() {
     let manifest = each_invoking(&scratch);
     let record = scratch.path("run.toml");
     let folder = scratch.path("run.toml.invoked");
-    let lines = [Argument {
+    let lines = [Argument::Parameter {
         instance: "split".to_owned(),
         parameter: "input".to_owned(),
         text: "a\nb".to_owned(),
@@ -7886,7 +7940,7 @@ fn awaited_inside_after_a_gathering_not_yet_made() {
         "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 30\n\n[scripts]\nsplit = \"split.lua\"\nwork = \"work.lua\"\n\n[workflows]\nstaged = \"stage/manifest.toml\"\n",
     );
     let record = scratch.path("run.toml");
-    let lines = [Argument {
+    let lines = [Argument::Parameter {
         instance: "split".to_owned(),
         parameter: "input".to_owned(),
         text: "a\nb".to_owned(),
@@ -7995,7 +8049,7 @@ fn invoked_ending_passed_on() {
         ("stop", "stopped", "early stop", "early"),
     ] {
         let record = scratch.path(&format!("{given}.toml"));
-        let arguments = [Argument {
+        let arguments = [Argument::Parameter {
             instance: "first".to_owned(),
             parameter: "brief".to_owned(),
             text: given.to_owned(),
@@ -8014,6 +8068,493 @@ fn invoked_ending_passed_on() {
         let text = std::fs::read_to_string(&record).expect("the record");
         assert_eq!(top_value(&text, "ending"), ending);
         assert!(text.contains(&format!("ending = \"{reached}\"")), "{text}");
+    }
+}
+
+// --- globals ----------------------------------------------------------------------
+
+/// The node types of three workflows invoking one another, two of whose steps read `rules` and
+/// `issue`.
+#[cfg(test)]
+const HANDING_TYPES: &str = "[types.given]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.read]\nrequired = { text = \"note\" }\noutput = \"issue\"\n\n[types.own]\nrequired = { text = \"note\" }\noutput = \"issue\"\n\n[types.ruled]\nrequired = { text = \"note\" }\nglobals = [\"rules\", \"issue\"]\noutput = \"note\"\n\n[types.mid]\nrequired = { claim = \"note\" }\noutput = \"note\"\n\n[types.low]\nrequired = { claim = \"note\" }\noutput = \"note\"\n";
+
+/// The scripts performing them, by node type.
+#[cfg(test)]
+const HANDING_SCRIPTS: [(&str, &str); 4] = [
+    ("given", "given.text:render()"),
+    ("read", "'issue of ' .. given.text:render()"),
+    ("own", "'an issue of its own'"),
+    (
+        "ruled",
+        "given.text:render() .. ' [' .. given.rules:render() .. ' on ' .. given.issue:render() .. ']'",
+    ),
+];
+
+/// Three workflows in `scratch`, each invoking the next, the first and the last ending with a step
+/// reading `rules` and `issue`; `own` is added to the middle one's document, and `tools` has tools
+/// perform the steps in place of scripts. Returns the first's manifest.
+#[cfg(test)]
+fn handing(scratch: &Scratch, own: &str, tools: bool) -> PathBuf {
+    scratch.write("types.toml", HANDING_TYPES);
+    let mut performed = String::from(if tools { "[tools]\n" } else { "[scripts]\n" });
+    for (node_type, made) in HANDING_SCRIPTS {
+        let arguments = if node_type == "ruled" {
+            "\"rules\", \"issue\", \"text\""
+        } else {
+            "\"text\""
+        };
+        performed.push_str(&match tools {
+            true => format!(
+                "{node_type} = {{ action = \"run\", command = \"{node_type}\", arguments = [{arguments}] }}\n"
+            ),
+            false => format!("{node_type} = \"{node_type}.lua\"\n"),
+        });
+        let script = format!("local given, host = ...\nreturn host.text(host.output, {made})\n");
+        for folder in ["", "mid/", "low/"] {
+            scratch.write(&format!("{folder}{node_type}.lua"), &script);
+        }
+    }
+    let claim = "[instances.claim]\nnode_type = \"given\"\n";
+    for (folder, flow, below) in [
+        (
+            "low/",
+            format!(
+                "name = \"low\"\noutput = \"seen\"\n\n[instances.seen]\nnode_type = \"ruled\"\nbindings = {{ text = \"claim\" }}\n\n{claim}"
+            ),
+            "",
+        ),
+        (
+            "mid/",
+            format!(
+                "name = \"mid\"\noutput = \"under\"\n\n[instances.under]\nnode_type = \"low\"\nbindings = {{ claim = \"claim\" }}\n\n{claim}{own}"
+            ),
+            "low = \"../low/manifest.toml\"\n",
+        ),
+        (
+            "",
+            "name = \"top\"\noutput = \"last\"\n\n[instances.last]\nnode_type = \"ruled\"\nbindings = { text = \"under\" }\n\n[instances.under]\nnode_type = \"mid\"\nbindings = { claim = \"start\" }\n\n[instances.start]\nnode_type = \"given\"\n\n[instances.reading]\nnode_type = \"read\"\nbindings = { text = \"start\" }\n\n[globals]\nissue = \"reading\"\n".to_owned(),
+            "mid = \"mid/manifest.toml\"\n",
+        ),
+    ] {
+        scratch.write(&format!("{folder}flow.toml"), flow);
+        let types = if folder.is_empty() { "types.toml" } else { "../types.toml" };
+        scratch.write(
+            &format!("{folder}manifest.toml"),
+            format!(
+                "workflow = \"flow.toml\"\ntypes = [\"{types}\"]\nbudget = 40\n\n{performed}\n[workflows]\n{below}"
+            ),
+        );
+    }
+    scratch.path("manifest.toml")
+}
+
+/// The text of the first workflow's start, and each of `globals` with its text.
+#[cfg(test)]
+fn started_with(globals: &[(&str, &str)]) -> Vec<Argument> {
+    let start = Argument::Parameter {
+        instance: "start".to_owned(),
+        parameter: "text".to_owned(),
+        text: "t".to_owned(),
+    };
+    let globals = globals.iter().map(|(global, text)| Argument::Global {
+        global: (*global).to_owned(),
+        text: (*text).to_owned(),
+    });
+    std::iter::once(start).chain(globals).collect()
+}
+
+#[cfg(test)]
+#[test]
+fn globals_handed_two_workflows_deep() {
+    let scratch = Scratch::new("globals_handed_two_workflows_deep");
+    let record = scratch.path("run.toml");
+    let rules = " keep\n\tit ü\n";
+    let given = |file: &str| {
+        let text = std::fs::read_to_string(scratch.path(file)).expect("a record");
+        text.matches("[[global]]").count()
+    };
+    let inside = "run.toml.invoked/3-under.toml";
+
+    let manifest = handing(&scratch, "", false);
+    let arguments = started_with(&[("rules", rules)]);
+    let stopped = runtime().block_on(start(plain(&manifest), &record, &arguments));
+    let seen = format!("[{rules} on issue of t]");
+    assert_eq!(completed(stopped), format!("t {seen} {seen}"));
+    // Each record holds what its run was given, and none what its workflow supplies.
+    assert_eq!(given("run.toml"), 1);
+    assert_eq!(given(inside), 2);
+    assert_eq!(given(&format!("{inside}.invoked/2-under.toml")), 2);
+
+    // A workflow supplying the type itself uses its own, and hands that on; the step invoking it
+    // no longer waits for the first's.
+    std::fs::remove_file(&record).expect("the record is there");
+    std::fs::remove_dir_all(scratch.path("run.toml.invoked")).expect("the invoked runs' too");
+    let own = "\n[instances.reading]\nnode_type = \"own\"\nbindings = { text = \"claim\" }\n\n[globals]\nissue = \"reading\"\n";
+    let manifest = handing(&scratch, own, false);
+    let stopped = runtime().block_on(start(plain(&manifest), &record, &arguments));
+    let own = format!("[{rules} on an issue of its own]");
+    assert_eq!(completed(stopped), format!("t {own} {seen}"));
+    let inside = "run.toml.invoked/2-under.toml";
+    assert_eq!(given(inside), 1);
+    assert_eq!(given(&format!("{inside}.invoked/3-under.toml")), 2);
+}
+
+#[cfg(test)]
+#[test]
+fn globals_resumed_at_every_saved_state() {
+    let scratch = Scratch::new("globals_resumed_at_every_saved_state");
+    let manifest = handing(&scratch, "", true);
+    let grants = granting(&scratch, "\"run\"");
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: Some(&grants),
+    };
+    let record = scratch.path("run.toml");
+    let saved = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    // Each step answered with its command and its arguments, every record as it was before it saved.
+    let performing = || {
+        let (saved, record) = (saved.clone(), record.clone());
+        StandIn::with(move |asked| {
+            saved.borrow_mut().push(records_of(&record));
+            let Asked::Fixed(command, arguments) = asked else {
+                panic!("expected a fixed command, got {asked:?}")
+            };
+            let output = format!("{command}({})", arguments.join("|"));
+            Ok(crate::Done::ended(0, output))
+        })
+    };
+    let ended = |stopped: Result<Stopped, Refusal>| {
+        completed(stopped);
+        records_of(&record)
+    };
+
+    let whole = performing();
+    let stopped = runtime().block_on(start_in(
+        sources,
+        &record,
+        &started_with(&[("rules", "r")]),
+        |_, _| whole.clone(),
+    ));
+    let last = ended(stopped);
+    assert_eq!(last.len(), 3, "a record of each run");
+    let asked = steps(&whole);
+    let ruled: Vec<&Asked> = asked
+        .iter()
+        .filter(|asked| matches!(asked, Asked::Fixed(command, _) if command == "ruled"))
+        .collect();
+    assert_eq!(ruled.len(), 2);
+    for asked in ruled {
+        let Asked::Fixed(_, arguments) = asked else {
+            unreachable!("matched above")
+        };
+        assert_eq!(arguments[0], "r");
+        assert!(arguments[1].contains("read("), "{arguments:?}");
+    }
+
+    let states = saved.take();
+    assert_eq!(states.len(), 6, "one before each tool's step");
+    for (at, state) in states.iter().enumerate() {
+        // As it was, and with each invoked run begun by then at its end and not yet told of.
+        let mut states = vec![state.clone()];
+        for begun in state.keys().filter(|path| **path != record) {
+            let below = invoked_folder(begun);
+            let ended = last.iter();
+            let ended = ended.filter(|(path, _)| *path == begun || path.starts_with(&below));
+            let mut state = state.clone();
+            state.extend(ended.map(|(path, text)| (path.clone(), text.clone())));
+            states.push(state);
+        }
+        for state in &states {
+            for path in last.keys() {
+                let _ = std::fs::remove_file(path);
+            }
+            for (path, text) in state {
+                std::fs::write(path, text).expect("the record is put back");
+            }
+            let rest = performing();
+            let resumed = runtime().block_on(resume_in(sources, &record, |_, _| rest.clone()));
+            assert_eq!(ended(resumed), last, "resumed before step {at}");
+            let rest = steps(&rest);
+            assert!(asked.ends_with(&rest), "resumed before step {at}: {rest:?}");
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn globals_given_amiss_refuse_the_run() {
+    let scratch = Scratch::new("globals_given_amiss_refuse_the_run");
+    let manifest = handing(&scratch, "", false);
+    let record = scratch.path("run.toml");
+    let refused = |globals: &[(&str, &str)]| {
+        let arguments = started_with(globals);
+        match runtime().block_on(start(plain(&manifest), &record, &arguments)) {
+            Err(refusal) => {
+                assert!(!record.exists(), "{refusal}");
+                refusal.to_string()
+            }
+            Ok(stopped) => panic!("expected {globals:?} refused, got {stopped:?}"),
+        }
+    };
+    for (globals, told) in [
+        (
+            &[][..],
+            "the global rules, read by last, under, is supplied by no instance and no argument gives it",
+        ),
+        (
+            &[("rules", "r"), ("rules", "s")],
+            "the global rules was given more than one argument",
+        ),
+        (
+            &[("rules", "r"), ("lore", "l")],
+            "the global lore was given as an argument, and nothing in this workflow reads it",
+        ),
+        (
+            &[("rules", "r"), ("issue", "i")],
+            "the global issue was given as an argument, and reading supplies it",
+        ),
+        (
+            &[("rules", "r"), ("", "s")],
+            "a global was given with an empty name, where its context type is named",
+        ),
+    ] {
+        let said = refused(globals);
+        assert!(said.contains(told), "{said}");
+    }
+
+    let arguments = started_with(&[("rules", "")]);
+    let stopped = runtime().block_on(start(plain(&manifest), &record, &arguments));
+    assert_eq!(completed(stopped), "t [ on issue of t] [ on issue of t]");
+}
+
+#[cfg(test)]
+#[test]
+fn person_router_and_tool_given_globals() {
+    let scratch = Scratch::new("person_router_and_tool_given_globals");
+    let manifest = tooled(
+        &scratch,
+        "name = \"asked\"\noutput = \"asked\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.looked]\nnode_type = \"look\"\nafter = [\"first\"]\n\n[instances.chosen]\nnode_type = \"choose\"\nbindings = { before = \"looked\" }\nbranches = { on = [\"asked\"] }\n\n[instances.asked]\nnode_type = \"answer\"\nbindings = { before = { from = \"chosen\", input = \"before\" } }\n",
+        &["choose", "answer"],
+        &[("look", "read")],
+        "",
+    );
+    scratch.write(
+        "tools.toml",
+        "[types.look]\nglobals = [\"path\"]\noutput = \"note\"\n\n[types.choose]\nrequired = { before = \"note\" }\nglobals = [\"rules\"]\nroutes = true\n\n[types.answer]\nrequired = { before = \"note\" }\nglobals = [\"rules\", \"path\"]\noutput = \"note\"\n",
+    );
+    let grants = granting(&scratch, "\"read\"");
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: Some(&grants),
+    };
+    let record = scratch.path("run.toml");
+    let mut arguments = brief("x");
+    for (global, text) in [("path", "notes/a"), ("rules", "be kind")] {
+        arguments.push(Argument::Global {
+            global: global.to_owned(),
+            text: text.to_owned(),
+        });
+    }
+    let inputs = |step: &Activation| -> Vec<(String, String)> {
+        let named = step.inputs().iter();
+        named
+            .map(|(name, context)| (name.clone(), context.render().into_owned()))
+            .collect()
+    };
+    let given = |name: &str, text: &str| (name.to_owned(), text.to_owned());
+
+    let stand_in = echoing();
+    let stopped = runtime().block_on(start_in(sources, &record, &arguments, |_, _| {
+        stand_in.clone()
+    }));
+    assert_eq!(steps(&stand_in), [Asked::Read("notes/a".to_owned())]);
+    let step = awaiting(stopped);
+    assert_eq!(step.instance(), "chosen");
+    let before = given("before", "read notes/a");
+    assert_eq!(inputs(&step), [before.clone(), given("rules", "be kind")]);
+
+    let stopped = runtime().block_on(answer_in(
+        sources,
+        &record,
+        "chosen",
+        None,
+        Some(&["asked".to_owned()]),
+        |_, _| echoing(),
+    ));
+    let step = awaiting(stopped);
+    assert_eq!(
+        inputs(&step),
+        [before, given("rules", "be kind"), given("path", "notes/a")]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn unpassed_global_refused() {
+    let scratch = Scratch::new("unpassed_global_refused");
+    let grants = granting(&scratch, "\"read\", \"run\"");
+    let exec = |arguments: &str| {
+        format!("{{ action = \"run\", command = 'true', arguments = [{arguments}] }}")
+    };
+    let found = |exec: &str, globals: &str| -> Vec<String> {
+        let tools = [("fetch", "read"), ("exec", exec)];
+        let manifest = tooled(&scratch, TOOL_FLOW, &["review"], &tools, "");
+        let types = TOOL_TYPES.replace(
+            "required = { command",
+            &format!("globals = [{globals}]\nrequired = {{ command"),
+        );
+        scratch.write("tools.toml", types);
+        let sources = Sources {
+            manifest: &manifest,
+            models: None,
+            grants: Some(&grants),
+        };
+        check_in(sources, |_, _| echoing())
+            .iter()
+            .map(ToString::to_string)
+            .collect()
+    };
+    let unpassed = |global: &str| {
+        format!(
+            "the tool exec is not handed the global {global}, which its node type reads, so it would be dropped; name it under the arguments of a command the tool fixes"
+        )
+    };
+
+    // One left out of a fixed command's arguments, one misspelt there, and any at all where the
+    // command is given.
+    assert_eq!(
+        found(&exec("\"command\", \"rules\""), "\"rules\", \"issue\""),
+        [unpassed("issue")]
+    );
+    assert_eq!(
+        found(&exec("\"command\", \"rule\""), "\"rules\""),
+        [
+            "the tool exec would run, and its node type declares no parameter rule".to_owned(),
+            unpassed("rules")
+        ]
+    );
+    assert_eq!(found("run", "\"rules\""), [unpassed("rules")]);
+
+    // The control: each named, in any order.
+    let every = exec("\"issue\", \"command\", \"rules\"");
+    assert_eq!(found(&every, "\"rules\", \"issue\""), [""; 0]);
+}
+
+#[cfg(test)]
+#[test]
+fn called_workflow_given_globals() {
+    let scratch = Scratch::new("called_workflow_given_globals");
+    stage(
+        &scratch,
+        "stage",
+        &["ruled"],
+        20,
+        &[],
+        "ruled = \"ruled.lua\"\n",
+    );
+    let ruled = "\n[types.ruled]\nrequired = { before = \"note\" }\nglobals = [\"rules\"]\noutput = \"note\"\n";
+    scratch.write("stage/types.toml", format!("{TYPES}{STAGED}{ruled}"));
+    scratch.write(
+        "stage/ruled.lua",
+        "local given, host = ...\nreturn host.text(host.output, given.before:render() .. ' by ' .. given.rules:render())\n",
+    );
+    let manifest = invoking(&scratch, 20, "\n[limits]\nmodel_calls = 4\n");
+    scratch.write(
+        "flow.toml",
+        "name = \"asking\"\noutput = \"asker\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.asker]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\ncalls = [\"staged\"]\n",
+    );
+    let call = (
+        "c1".to_owned(),
+        "staged".to_owned(),
+        "{\"first\": \"one\"}".to_owned(),
+    );
+    let stub = Stub::replying(vec![
+        (String::new(), vec![call]),
+        ("It came back.".to_owned(), Vec::new()),
+    ]);
+    let models = models(&scratch, "models.toml", &stub);
+    let record = scratch.path("run.toml");
+    let sources = mapped(&manifest, &models);
+
+    // The caller is told as the one reading it, which only the workflow it may call does.
+    match runtime().block_on(start(sources, &record, &brief("x"))) {
+        Err(refusal) => assert!(
+            refusal
+                .to_string()
+                .contains("the global rules, read by asker,"),
+            "{refusal}"
+        ),
+        other => panic!("expected the run refused, got {other:?}"),
+    }
+
+    let mut arguments = brief("x");
+    arguments.push(Argument::Global {
+        global: "rules".to_owned(),
+        text: "the book".to_owned(),
+    });
+    let stopped = runtime().block_on(start(sources, &record, &arguments));
+    assert_eq!(completed(stopped), "It came back.+b");
+    let bodies = stub.bodies();
+    let sent: serde_json::Value = serde_json::from_str(&bodies[0]).expect("JSON");
+    let offered = &sent["tools"][0]["function"]["parameters"]["properties"];
+    let offered: Vec<&String> = offered.as_object().expect("parameters").keys().collect();
+    assert_eq!(offered, ["first"], "the model fills in no global");
+    assert!(bodies[1].contains("one+a by the book"), "{}", bodies[1]);
+}
+
+#[cfg(test)]
+#[test]
+fn withheld_calls_globals_still_needed() {
+    let scratch = Scratch::new("withheld_calls_globals_still_needed");
+    let manifest = tooled(
+        &scratch,
+        "name = \"asking\"\noutput = \"asker\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.asker]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\ncalls = [\"exec\"]\n",
+        &["review"],
+        &[(
+            "exec",
+            "{ action = \"run\", command = 'true', arguments = [\"command\", \"rules\"], when = \"graph\" }",
+        )],
+        "\n[limits]\nmodel_calls = 8\n",
+    );
+    let types = TOOL_TYPES.replace(
+        "required = { command",
+        "globals = [\"rules\"]\nrequired = { command",
+    );
+    scratch.write("tools.toml", types);
+    // The same run is given the same, whether its grants provide the tool or withhold it.
+    for (setting, offered) in [("g", 1), ("", 0)] {
+        let stub = Stub::answering("done");
+        let models = models(&scratch, "models.toml", &stub);
+        let settings = format!("graph = \"{setting}\"\n");
+        let grants = granting_settings(&scratch, "grants.toml", &settings);
+        let record = scratch.path(&format!("run{offered}.toml"));
+        let started = |arguments: &[Argument]| {
+            let sources = Sources {
+                manifest: &manifest,
+                models: Some(&models),
+                grants: Some(&grants),
+            };
+            runtime().block_on(start_in(sources, &record, arguments, |_, _| echoing()))
+        };
+        match started(&brief("x")) {
+            Err(refusal) => assert!(
+                refusal
+                    .to_string()
+                    .contains("the global rules, read by asker,"),
+                "{refusal}"
+            ),
+            other => panic!("expected the run refused, got {other:?}"),
+        }
+        let mut arguments = brief("x");
+        arguments.push(Argument::Global {
+            global: "rules".to_owned(),
+            text: "r".to_owned(),
+        });
+        assert_eq!(completed(started(&arguments)), "done+b");
+        let sent: serde_json::Value = serde_json::from_str(&stub.bodies()[0]).expect("JSON");
+        assert_eq!(sent["tools"].as_array().map_or(0, Vec::len), offered);
     }
 }
 
@@ -9199,4 +9740,95 @@ fn script_calls_an_invoked_workflow() {
             && why.contains("broke inside"),
         "{why}"
     );
+}
+
+#[cfg(test)]
+#[test]
+fn globals_given_to_what_a_script_calls() {
+    let scratch = Scratch::new("globals_given_to_what_a_script_calls");
+    stage(
+        &scratch,
+        "stage",
+        &["ruled"],
+        20,
+        &[],
+        "ruled = \"ruled.lua\"\n",
+    );
+    let ruled = "\n[types.ruled]\nrequired = { before = \"note\" }\nglobals = [\"rules\"]\noutput = \"note\"\n";
+    scratch.write("stage/types.toml", format!("{TYPES}{STAGED}{ruled}"));
+    scratch.write(
+        "stage/ruled.lua",
+        "local given, host = ...\nreturn host.text(host.output, given.before:render() .. ' by ' .. given.rules:render())\n",
+    );
+    let script = "local given, host = ...\nlocal said = host.call('commit', { it = 'mend' })\nlocal staged = host.call('staged', { first = 'one' })\nreturn host.text(host.output, table.concat(host.uses, '+') .. '/' .. said:render() .. '/' .. staged:render())\n";
+    let manifest = calling_tools(
+        &scratch,
+        script,
+        "\"commit\", \"graph\", \"staged\"",
+        "",
+        "\n[workflows]\nstaged = \"stage/manifest.toml\"\n",
+    );
+    // The commit is handed the rules after its text; the tool this run does not provide reads one
+    // more global.
+    let written = std::fs::read_to_string(&manifest).expect("the manifest");
+    let handed = written
+        .replace(
+            "-m \"$1\"', arguments = [\"it\"]",
+            "-m \"$1\"', arguments = [\"it\", \"rules\"]",
+        )
+        .replace(
+            "graph \"$1\"', arguments = [\"it\"]",
+            "graph \"$1\"', arguments = [\"it\", \"policy\"]",
+        );
+    assert_eq!(handed.len(), written.len() + 19, "both replaced");
+    scratch.write("manifest.toml", handed);
+    let types = std::fs::read_to_string(scratch.path("tools.toml")).expect("the tools' types");
+    let types = types
+        .replace(
+            "[types.commit]\n",
+            "[types.commit]\nglobals = [\"rules\"]\n",
+        )
+        .replace("[types.graph]\n", "[types.graph]\nglobals = [\"policy\"]\n");
+    scratch.write("tools.toml", format!("{types}{STAGED}"));
+
+    let grants = granting_calls(&scratch, "");
+    let record = scratch.path("run.toml");
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: Some(&grants),
+    };
+    let stand_in = StandIn::with(|asked| {
+        let Asked::Fixed(_, given) = asked else {
+            return Ok(crate::Done::ended(9, format!("{asked:?}")));
+        };
+        Ok(crate::Done::ended(0, given.join("|")))
+    });
+    let started = |globals: &[(&str, &str)]| {
+        let mut arguments = brief("x");
+        for (global, text) in globals {
+            arguments.push(Argument::Global {
+                global: (*global).to_owned(),
+                text: (*text).to_owned(),
+            });
+        }
+        runtime().block_on(start_in(sources, &record, &arguments, |_, _| {
+            stand_in.clone()
+        }))
+    };
+    // What the script may call reads both, the tool not provided among it.
+    match started(&[("rules", "the book")]) {
+        Err(refusal) => assert!(
+            refusal
+                .to_string()
+                .contains("the global policy, read by asker,"),
+            "{refusal}"
+        ),
+        other => panic!("expected the run refused, got {other:?}"),
+    }
+    let stopped = started(&[("rules", "the book"), ("policy", "p")]);
+    let result = "commit+staged/mend|the book/one+a by the book";
+    assert_eq!(completed(stopped), result);
+    let resumed = runtime().block_on(resume_in(sources, &record, |_, _| echoing()));
+    assert_eq!(completed(resumed), result);
 }

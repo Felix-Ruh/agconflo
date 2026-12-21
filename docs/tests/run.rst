@@ -176,26 +176,16 @@ single requirement to verify.
    Both being of one type is the point: swapping them passes every check that
    compares declared types, so only the identity of the context catches it.
 
-.. test_case:: A requested global context type is not given to a node
-   :id: TEST_SCHEDULER_GLOBALS_ARE_NOT_GIVEN
-   :verifies: CREQ_SCHEDULER_ACTIVATION_CARRIES
-   :test_kind: error_path
-   :coverage: partial
-
-   A node type requesting a global context type is offered an activation
-   carrying its bound parameters and nothing else. Nothing supplies globals yet,
-   so a context arriving under that heading was invented rather than read.
-
 .. test_case:: An activation carries exactly its instance's bindings
    :id: TEST_SCHEDULER_ACTIVATION_IS_EXACTLY_ITS_BINDINGS
-   :verifies: CREQ_SCHEDULER_ACTIVATION_CARRIES
+   :verifies: CREQ_SCHEDULER_ACTIVATION_CARRIES, CREQ_SCHEDULER_GIVES_GLOBALS
    :test_kind: property
    :coverage: partial
 
    For any definition and any set of produced outputs, every activation the
    scheduler offers carries one context per parameter its instance binds, each
-   the output of that binding's source, with no parameter missing and none
-   added.
+   the output of that binding's source, then one per global its node type
+   reads, the run's own, with none missing and none added.
 
 .. test_case:: Quiescence is reported only when nothing may activate
    :id: TEST_SCHEDULER_NONE_READY_ONLY_WHEN_NONE

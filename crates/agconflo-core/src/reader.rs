@@ -13,8 +13,8 @@ use crate::catalogue::TypeCatalogue;
 use crate::context::{ContextType, InvalidTypeName};
 use crate::sections::{Section, Sections};
 use crate::workflow::{
-    After, Binding, Branch, Ending, NodeInstance, NodeType, Parameter, Produces, Source,
-    WorkflowDefinition,
+    After, Binding, Branch, Ending, GlobalSource, NodeInstance, NodeType, Parameter, Produces,
+    Source, WorkflowDefinition,
 };
 
 /// The node types one document declares, under the name its caller gave the
@@ -385,6 +385,7 @@ pub fn read_workflow(
         instances,
         designated_outputs,
         endings,
+        globals: reading.global_sources(parsed.as_table())?,
     };
     let document = WorkflowDocument {
         document: document.to_owned(),
@@ -534,6 +535,7 @@ impl<'t> Reading<'t> {
             // @What a script calls read apart from what a model may,IMPL_READER_USES,impl,[CREQ_READER_READS_USES],[DEC_USES_APART_FROM_CALLS]
             uses: self.names(table, &key, "uses")?,
             calls: self.names(table, &key, "calls")?,
+            withheld: Vec::new(),
             branches: self.branches(table, &key)?,
             failed,
             label: self.label(table, &key)?,
@@ -623,6 +625,28 @@ impl<'t> Reading<'t> {
             endings.push(ending);
         }
         Ok(endings)
+    }
+
+    /// The global context types the workflow written as `root` supplies itself, under `globals`,
+    /// each keyed by its type to the name of the instance supplying it, in the order written; none
+    /// without the key. A value of another kind is refused where it is written.
+    // @A workflow's globals read in the order written,IMPL_READER_GLOBALS,impl,[CREQ_READER_READS_GLOBALS],[DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT]
+    fn global_sources(&self, root: &dyn TableLike) -> Result<Vec<GlobalSource>, ReadFault> {
+        let Some(item) = root.get("globals") else {
+            return Ok(Vec::new());
+        };
+        let table = self.table(item, &["globals"])?;
+        table
+            .iter()
+            .map(|(name, supplier)| {
+                let key = ["globals", name];
+                let written = table.key(name).and_then(|written| written.span());
+                Ok(GlobalSource {
+                    context_type: self.context_type_at(Some(name), "string", written, &key)?,
+                    instance: self.string(supplier, &key)?.to_owned(),
+                })
+            })
+            .collect()
     }
 
     /// The branch named by the `default` key of an instance's table written under `key`, or
@@ -1447,6 +1471,7 @@ impl Written {
                         .collect(),
                     calls: written.calls.clone(),
                     uses: Vec::new(),
+                    withheld: Vec::new(),
                     branches: Vec::new(),
                     failed: None,
                     label: None,
@@ -1456,6 +1481,7 @@ impl Written {
                 .collect(),
             designated_outputs: self.output.iter().cloned().collect(),
             endings: Vec::new(),
+            globals: Vec::new(),
         }
     }
 }
@@ -1813,6 +1839,7 @@ bindings = { input = \"a\" }
             ],
             designated_outputs: vec!["b".to_owned()],
             endings: Vec::new(),
+            globals: Vec::new(),
         }
     );
 }
@@ -1831,6 +1858,7 @@ fn empty_documents_read() {
             instances: Vec::new(),
             designated_outputs: Vec::new(),
             endings: Vec::new(),
+            globals: Vec::new(),
         }
     );
     // A wiring question, and the one the validator refuses for its signature
@@ -3476,6 +3504,68 @@ fn endings_read() {
         refused("endings = \"b\"").kind(),
         FaultKind::WrongType { .. }
     ));
+}
+
+#[test]
+fn globals_read() {
+    let read = |top: &str| {
+        read_workflow(
+            "w.toml",
+            &format!(
+                "name = \"w\"\noutput = \"a\"\n{top}\n\n[instances.a]\nnode_type = \"source\"\n"
+            ),
+            &catalogue(),
+        )
+    };
+    let supplied = |global: &str, instance: &str| GlobalSource {
+        context_type: context_type(global),
+        instance: instance.to_owned(),
+    };
+
+    // Inline, and as a table of its own, in the order written and looked up nowhere.
+    for top in [
+        "globals = { policy = \"a\", brief = \"nowhere\" }",
+        "\n[globals]\npolicy = \"a\"\nbrief = \"nowhere\"",
+    ] {
+        let (definition, _) = read(top).expect("it reads");
+        assert_eq!(
+            definition.globals,
+            [supplied("policy", "a"), supplied("brief", "nowhere")],
+            "{top}"
+        );
+    }
+    let (definition, _) = read("").expect("it reads");
+    assert!(definition.globals.is_empty());
+
+    // Refused where it is written, and named as a sentence.
+    let refused = |top: &str| {
+        let fault = read(top).expect_err("refused");
+        (fault.line(), fault.column(), fault.kind().to_string())
+    };
+    assert_eq!(
+        refused("globals = \"a\""),
+        (
+            3,
+            11,
+            "'globals' is of type string, where type table is expected".to_owned()
+        )
+    );
+    assert_eq!(
+        refused("\n[globals]\npolicy = { from = \"a\" }"),
+        (
+            5,
+            10,
+            "'globals.policy' is of type inline table, where type string is expected".to_owned()
+        )
+    );
+    assert_eq!(
+        refused("\n[globals]\n\"\" = \"a\""),
+        (
+            5,
+            1,
+            "'globals.' is not a context type: a context type name must not be empty".to_owned()
+        )
+    );
 }
 
 #[test]

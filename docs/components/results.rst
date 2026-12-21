@@ -338,6 +338,24 @@ step's script to call a node type (``ARCH_SCRIPT_CALLS_TAKEN``,
    - **Not counted**, and a script calling in a loop spending nothing of a
      budget.
 
+.. comp_req:: A step waits for the globals that what its script may call reads
+   :id: CREQ_SCHEDULER_WAITS_FOR_USED_GLOBALS
+   :derived_from: FEAT_GLOBAL_GIVEN_TO_ITS_READERS
+   :allocated_to: COMP_RUN_SCHEDULER
+   :ears_pattern: ubiquitous
+   :statement: Run scheduler shall offer an instance's activation or gathering only once the run holds each global that a node type its script may call reads.
+
+   As for its model's calls (``CREQ_SCHEDULER_WAITS_FOR_GLOBALS``): a call is
+   performed while the script waits, given its globals by the run
+   (``CREQ_RUN_GIVES_CALLED_GLOBALS``), and one made later could not reach
+   it. The instance reads them as its own, so a run given none is refused
+   naming it, and one an instance supplies has a reader in it.
+
+   Failure modes:
+
+   - **The run stopped by a call whose global is not there.**
+   - **A global only a script's call reads refused** as one nothing reads.
+
 .. comp_req:: A script's call to what its instance does not name is refused
    :id: CREQ_RUN_REFUSES_CALL_NOT_USED
    :derived_from: FEAT_SCRIPT_CALL_REFUSED
@@ -481,7 +499,8 @@ step's script to call a node type (``ARCH_SCRIPT_CALLS_TAKEN``,
    :statement: When a run is started or resumed or answered, Runner shall drop from what each instance names for its script each tool naming a setting under when that the grants give no text.
 
    As from its model's calls (``CREQ_RUNNER_DROPS_UNPROVIDED_CALLS``); the
-   script sees what is left in ``host.uses``.
+   script sees what is left in ``host.uses``. The globals of what is dropped
+   stay among those the run needs (``CREQ_RUNNER_WITHHELD_CALLS_COUNTED``).
 
    Failure modes:
 

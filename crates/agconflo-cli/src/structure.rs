@@ -4,9 +4,8 @@
 use agconflo_core::{Binding, NodeInstance};
 use agconflo_runner::{Project, Projects, from_folder};
 use serde_json::{Value, json};
-use std::path::Path;
 
-// @The structure printed from what check read,IMPL_STRUCTURE_PRINTED,impl,[CREQ_COMMAND_PRINTS_STRUCTURE, CREQ_COMMAND_PRINTS_SECTIONS],[DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS, DEC_STRUCTURE_PRINTED_BY_CHECK, DEC_LABEL_ON_INSTANCES_AND_BINDINGS, DEC_SECTIONS_READ_APART, DEC_ORDER_WRITTEN_AS_AFTER, DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING, DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW, DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+// @The structure printed from what check read,IMPL_STRUCTURE_PRINTED,impl,[CREQ_COMMAND_PRINTS_STRUCTURE, CREQ_COMMAND_PRINTS_SECTIONS, CREQ_COMMAND_PRINTS_GLOBALS],[DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS, DEC_GLOBAL_NEEDS_TOLD_BY_CHECK, DEC_STRUCTURE_PRINTED_BY_CHECK, DEC_LABEL_ON_INSTANCES_AND_BINDINGS, DEC_SECTIONS_READ_APART, DEC_ORDER_WRITTEN_AS_AFTER, DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING, DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW, DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
 /// The structure of the projects one manifest reaches, its workflow first: the top project named
 /// as the manifest was given, each invoked one by its file from the top manifest's folder.
 pub fn structure(projects: &Projects) -> Value {
@@ -50,6 +49,10 @@ fn workflow(projects: &Projects, project: &Project, named: &str, chain: &mut Vec
             "instance": ending.instance,
             "ending": ending.ending,
             "label": ending.label,
+        })).collect::<Vec<_>>(),
+        "globals": definition.globals_read().iter().map(|global| json!({
+            "type": global.context_type.as_str(),
+            "instance": definition.supplier_of(&global.context_type),
         })).collect::<Vec<_>>(),
         "sections": sections,
         "modules": project.modules().iter().map(|module| json!({
@@ -164,8 +167,7 @@ fn binding(binding: &Binding) -> Value {
     })
 }
 
-/// The structure of the manifest at `manifest` as JSON text, or why it could not be read.
-pub fn printed(manifest: &Path) -> Result<String, String> {
-    let projects = agconflo_runner::read_projects(manifest).map_err(|fault| fault.to_string())?;
-    serde_json::to_string_pretty(&structure(&projects)).map_err(|fault| fault.to_string())
+/// The structure of `projects` as JSON text, or why it could not be written.
+pub fn printed(projects: &Projects) -> Result<String, String> {
+    serde_json::to_string_pretty(&structure(projects)).map_err(|fault| fault.to_string())
 }

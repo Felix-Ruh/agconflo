@@ -26,15 +26,16 @@ use crate::run::{
 use crate::workflow::WorkflowDefinition;
 
 /// The version of the record this module writes, and the only one it reads.
-// @Records at version 15,TRACE_RECORD_VERSION,trace,[],[DEC_SCRIPT_CALL_IS_AN_ACTIVATION, DEC_ENDING_NAMED_BESIDE_THE_RESULT, DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_THE_MODEL, DEC_NO_BUDGET_RECORDED, DEC_RECORD_HOLDS_REASONING_AND_TIME, DEC_RECORD_HOLDS_GATHERINGS, DEC_FAILED_ITEM_RECORDED, DEC_PASS_FAILURE_RECORDED]
+// @Records at version 15,TRACE_RECORD_VERSION,trace,[],[DEC_SCRIPT_CALL_IS_AN_ACTIVATION, DEC_ENDING_NAMED_BESIDE_THE_RESULT, DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_THE_MODEL, DEC_NO_BUDGET_RECORDED, DEC_RECORD_HOLDS_REASONING_AND_TIME, DEC_RECORD_HOLDS_GATHERINGS, DEC_FAILED_ITEM_RECORDED, DEC_PASS_FAILURE_RECORDED, DEC_GLOBAL_ARGUMENTS_RECORDED_APART]
 const VERSION: &str = "15";
 
 /// What a record says of a source that has issued every identifier it has.
 const EXHAUSTED: &str = "exhausted";
 
 /// The keys a record holds at its top, and nothing else.
-const TOP: [&str; 9] = [
-    "version", "budget", "spent", "source", "ending", "argument", "first", "event", "context",
+const TOP: [&str; 10] = [
+    "version", "budget", "spent", "source", "ending", "argument", "global", "first", "event",
+    "context",
 ];
 
 /// Why a record was not resumed, asked in the order a caller fixes them.
@@ -368,6 +369,15 @@ impl<'a, F> Run<'a, F> {
         }
         record["argument"] = Item::ArrayOfTables(arguments);
 
+        // @Globals given as arguments written apart from the parameters',IMPL_RECORD_GLOBALS,impl,[CREQ_RECORD_HOLDS_GLOBALS],[DEC_GLOBAL_ARGUMENTS_RECORDED_APART]
+        let mut globals = ArrayOfTables::new();
+        for context in state.arguments.globals() {
+            let mut global = Table::new();
+            global["context"] = value(context.id().value().to_string());
+            globals.push(global);
+        }
+        record["global"] = Item::ArrayOfTables(globals);
+
         // @First contexts written apart from the arguments,IMPL_RECORD_FIRSTS,impl,[CREQ_RECORD_HOLDS_FIRSTS],[DEC_FIRST_CONTEXT_DECLARED]
         let mut firsts = ArrayOfTables::new();
         for (instance, parameter, context) in state.firsts {
@@ -460,6 +470,10 @@ impl<'a, F> Run<'a, F> {
         let mut arguments = Arguments::new();
         for (instance, parameter, id) in &read.arguments {
             arguments = arguments.supply(instance, parameter, read.contexts[id].clone());
+        }
+        // @A resumed run given the recorded globals,IMPL_RECORD_RESUMES_GLOBALS,impl,[CREQ_RECORD_HOLDS_GLOBALS],[DEC_GLOBAL_ARGUMENTS_RECORDED_APART]
+        for id in &read.globals {
+            arguments = arguments.supply_global(read.contexts[id].clone());
         }
         Run::<F>::checked(definition, &arguments).map_err(ResumeRefusal::Start)?;
         let firsts = recorded_firsts(definition, &read)?;
@@ -888,6 +902,7 @@ struct Read<'t> {
     spent: usize,
     source: Option<u64>,
     arguments: Vec<(String, String, ContextId)>,
+    globals: Vec<ContextId>,
     firsts: Vec<(String, String, ContextId)>,
     events: Vec<Recorded>,
     contexts: HashMap<ContextId, Context>,
@@ -1045,6 +1060,13 @@ impl<'t> Reading<'t> {
 
         let arguments = self.given(top, "argument", &known)?;
         let firsts = self.given(top, "first", &known)?;
+        let mut globals = Vec::new();
+        for (index, entry) in self.entries(top.get("global"), "global")? {
+            let at = index.to_string();
+            self.only(entry, &["global", &at], &["context"])?;
+            let key = ["global", &at, "context"];
+            globals.push(known(self.needed(entry, entry.span(), &key)?, &key)?);
+        }
 
         let mut events = Vec::new();
         for (index, event) in self.entries(top.get("event"), "event")? {
@@ -1057,6 +1079,7 @@ impl<'t> Reading<'t> {
             spent,
             source,
             arguments,
+            globals,
             firsts,
             events,
             contexts,
@@ -1684,7 +1707,7 @@ fn owned(key: &[&str]) -> Vec<String> {
 #[cfg(test)]
 use crate::wiring::well_formed_definition;
 #[cfg(test)]
-use crate::workflow::{context_type, definition, instance, node_type};
+use crate::workflow::{context_type, definition, instance, node_type, supplying};
 #[cfg(test)]
 use proptest::prelude::*;
 
@@ -1781,10 +1804,14 @@ fn drive(
     }
 }
 
-/// The arguments filling every parameter nothing binds.
+/// The arguments filling every parameter nothing binds and giving every global no instance supplies.
 #[cfg(test)]
 fn filled(workflow: &WorkflowDefinition, source: &mut IdSource) -> Arguments {
     let mut arguments = Arguments::new();
+    for global in workflow.globals_needed() {
+        let given = Context::text(source, global.context_type, "x").expect("a fresh source issues");
+        arguments = arguments.supply_global(given);
+    }
     for node in &workflow.instances {
         let declared = workflow
             .node_types
@@ -4430,6 +4457,205 @@ fn pass_failure_otherwise_refused() {
     assert_eq!(
         refused(&undeclared, &record),
         (4, "verdict".to_owned(), Divergence::FailedOtherwise)
+    );
+}
+
+/// `asker` reading `issue`, which `read` supplies and `too` makes as well, and `policy`, which no
+/// instance supplies; it may call `lookup`, which reads `policy`.
+#[cfg(test)]
+fn globals_flow() -> WorkflowDefinition {
+    let types = vec![
+        node_type("Read", &[], "issue"),
+        node_type("ask", &[], "note").with_globals(&["issue", "policy"]),
+        node_type("lookup", &[("query", "note")], "note").with_globals(&["policy"]),
+    ];
+    let instances = vec![
+        instance("read", "Read", &[]),
+        instance("too", "Read", &[]),
+        instance("asker", "ask", &[]).with_calls(&["lookup"]),
+    ];
+    supplying(
+        definition(types, instances, &["asker"]),
+        &[("issue", "read")],
+    )
+}
+
+/// A run of [`globals_flow`] given `policy`, whose asker calls `lookup` once: the record while the
+/// call is outstanding, what the called step was given, and the record of the ended run.
+#[cfg(test)]
+fn globals_recorded(workflow: &WorkflowDefinition) -> (String, Vec<(String, ContextId)>, String) {
+    let mut source = IdSource::new();
+    let policy = Context::text(&mut source, context_type("policy"), "be brief").expect("issues");
+    let arguments = Arguments::new().supply_global(policy);
+    let mut run = Run::<()>::start(workflow, arguments, 10, &mut source).expect("sound");
+    let mut calling = None;
+    loop {
+        match run.step() {
+            Step::Ended(_) => {
+                let (record, called) = calling.expect("the asker called");
+                return (record, called, run.record(&source));
+            }
+            Step::Gather(instance) => unreachable!("{instance} takes no list"),
+            Step::Activate(activation) => {
+                if activation.instance() == "asker" && calling.is_none() {
+                    let query = note(&mut source, "what?");
+                    run.call(Call::new("call_1", "lookup").input("query", query))
+                        .expect("declared");
+                    let Step::Activate(called) = run.step() else {
+                        panic!("the call is offered")
+                    };
+                    calling = Some((run.record(&source), identifiers(&called)));
+                }
+                let output = answer(&mut source, &activation);
+                run.produced(output).expect("declared");
+            }
+        }
+    }
+}
+
+/// What an activation is given, by identifier.
+#[cfg(test)]
+fn identifiers(activation: &crate::Activation) -> Vec<(String, ContextId)> {
+    let inputs = activation.inputs().iter();
+    inputs
+        .map(|(input, context)| (input.clone(), context.id()))
+        .collect()
+}
+
+#[cfg(test)]
+#[test]
+fn globals_recorded_and_resumed() {
+    let workflow = globals_flow();
+    let (calling, called, ended) = globals_recorded(&workflow);
+
+    // The argument is in an entry of its own naming its context, whose type says which global it
+    // is, and each activation's inputs name what it was given.
+    let record: DocumentMut = ended.parse().expect("TOML");
+    let globals = record["global"].as_array_of_tables().expect("written");
+    let written: Vec<Vec<(&str, Option<&str>)>> = globals
+        .iter()
+        .map(|entry| entry.iter().map(|(key, id)| (key, id.as_str())).collect())
+        .collect();
+    assert_eq!(written, [[("context", Some("0"))]]);
+    assert_eq!(record["context"]["0"]["type"].as_str(), Some("policy"));
+    assert!(record.get("argument").is_none(), "{ended}");
+    let given: Vec<String> = events_of(&ended)
+        .iter()
+        .filter_map(|event| event.get("inputs"))
+        .map(|inputs| inputs.to_string().trim().to_owned())
+        .collect();
+    assert_eq!(
+        given,
+        [
+            "{}",
+            "{}",
+            "{ query = \"3\", policy = \"0\" }",
+            "{ issue = \"1\", policy = \"0\" }"
+        ]
+    );
+
+    // Resumed while the call was outstanding, the called step is offered with what it had.
+    let (mut run, _) = Run::<()>::resume(&workflow, &calling).expect("it resumes");
+    let Step::Activate(again) = run.step() else {
+        panic!("the called step is offered again")
+    };
+    assert_eq!(again.call(), Some("call_1"));
+    assert_eq!(identifiers(&again), called);
+    let (mut run, source) = Run::<()>::resume(&workflow, &ended).expect("it resumes");
+    assert!(matches!(run.step(), Step::Ended(_)));
+    assert_eq!(run.record(&source), ended);
+
+    // A run given none writes nothing of globals.
+    let (none, _) = two_of_three(&chain(3));
+    assert!(!none.contains("global"), "{none}");
+}
+
+#[cfg(test)]
+#[test]
+fn globals_otherwise_refused() {
+    let workflow = globals_flow();
+    let (_, _, record) = globals_recorded(&workflow);
+    let entry = "[[global]]\ncontext = \"0\"\n";
+    let refused = |workflow: &WorkflowDefinition, given: &str| -> Vec<String> {
+        assert!(record.contains(entry), "{record}");
+        match Run::<()>::resume(workflow, &record.replacen(entry, given, 1)) {
+            Err(ResumeRefusal::Start(StartRefusal::Signature(faults))) => {
+                faults.iter().map(|fault| fault.to_string()).collect()
+            }
+            other => panic!("expected a signature refusal, got {other:?}"),
+        }
+    };
+    let unfilled =
+        "the global policy, read by asker, is supplied by no instance and no argument gives it";
+    let by_an_instance = "the global issue was given as an argument, and read supplies it";
+
+    // The record saying otherwise than the workflow: no global, another's context, one twice.
+    assert_eq!(refused(&workflow, ""), [unfilled]);
+    assert_eq!(
+        refused(&workflow, "[[global]]\ncontext = \"1\"\n"),
+        [unfilled, by_an_instance]
+    );
+    assert_eq!(
+        refused(&workflow, &format!("{entry}\n{entry}")),
+        ["the global policy was given more than one argument"]
+    );
+
+    // The workflow changed since: nothing reads it, or an instance supplies it.
+    let mut unread = workflow.clone();
+    for declared in &mut unread.node_types {
+        declared
+            .globals
+            .retain(|global| global.as_str() != "policy");
+    }
+    assert_eq!(
+        refused(&unread, entry),
+        ["the global policy was given as an argument, and nothing in this workflow reads it"]
+    );
+    let mut supplied = workflow.clone();
+    supplied.node_types.push(node_type("Rule", &[], "policy"));
+    supplied.instances.push(instance("rule", "Rule", &[]));
+    let supplied = supplying(supplied, &[("issue", "read"), ("policy", "rule")]);
+    assert_eq!(
+        refused(&supplied, entry),
+        ["the global policy was given as an argument, and rule supplies it"]
+    );
+
+    // Another instance supplying the one an instance supplied: the reader would be given another.
+    let too = supplying(workflow.clone(), &[("issue", "too")]);
+    match Run::<()>::resume(&too, &record) {
+        Err(ResumeRefusal::Diverged {
+            instance,
+            divergence: Divergence::InputsDiffer { recorded, offered },
+            ..
+        }) => {
+            assert_eq!(instance, "asker");
+            assert_eq!(recorded[0].0, "issue");
+            assert_ne!(recorded[0].1, offered[0].1);
+            assert_eq!(recorded[1], offered[1]);
+        }
+        other => panic!("expected the asker's inputs to differ, got {other:?}"),
+    }
+
+    // An entry that is none.
+    let malformed = |given: &str| {
+        let changed = record.replacen(entry, given, 1);
+        let fault = fault(Run::<()>::resume(&workflow, &changed));
+        fault.kind().clone()
+    };
+    let key = owned(&["global", "0", "context"]);
+    assert_eq!(
+        malformed("[[global]]\n"),
+        RecordFaultKind::MissingKey { key: key.clone() }
+    );
+    assert_eq!(
+        malformed("[[global]]\ncontext = \"99\"\n"),
+        RecordFaultKind::UnknownContext { key, id: 99 }
+    );
+    assert_eq!(
+        malformed("[[global]]\ncontext = \"0\"\ntype = \"policy\"\n"),
+        RecordFaultKind::UnexpectedKey {
+            key: owned(&["global", "0", "type"])
+        }
     );
 }
 

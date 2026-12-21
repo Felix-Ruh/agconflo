@@ -410,6 +410,20 @@ checked.
 
    Catches: the first call's output held by nothing once the step fails.
 
+.. test_case:: What a script calls is given the globals it reads
+   :id: TEST_RUN_SCRIPTS_CALL_GIVEN_ITS_GLOBALS
+   :verifies: CREQ_SCHEDULER_WAITS_FOR_USED_GLOBALS, CREQ_RUN_GIVES_CALLED_GLOBALS, CREQ_VALIDATOR_GLOBAL_SUPPLIED
+   :test_kind: positive
+   :coverage: full
+
+   A step whose script may call a gate reading one global of each source: no
+   defect, a run not given its own refused naming the step, and the step,
+   written first, offered after the supplier and given neither. The call is
+   given both after its own input, holds that input alone in the record, and
+   the record resumes to the same text.
+
+   Catches: a run stopped by a script's call for a global it does not hold.
+
 .. test_case:: A script's calls are recorded as its own and resumed from every record
    :id: TEST_RECORD_SCRIPT_CALLS_KEPT
    :verifies: CREQ_RECORD_HOLDS_SCRIPT_CALLS, CREQ_RECORD_REFUSES_UNDECLARED_CALL
@@ -598,6 +612,21 @@ checked.
    comes to the same. A run that fails fails the step saying how it ended.
 
    Catches: two calls of one step sharing a record.
+
+.. test_case:: A tool and a workflow a script calls are handed their globals
+   :id: TEST_RUNNER_GLOBALS_GIVEN_TO_WHAT_A_SCRIPT_CALLS
+   :verifies: CREQ_SCHEDULER_WAITS_FOR_USED_GLOBALS, CREQ_RUNNER_WITHHELD_CALLS_COUNTED, CREQ_RUNNER_HANDS_ON_GLOBALS, CREQ_RUNNER_DROPS_UNPROVIDED_USES
+   :test_kind: positive
+   :coverage: full
+
+   A script calls a tool and a workflow that read one global, and may call a
+   tool this run does not provide that alone reads another. A run given the
+   first only is refused naming the step; given both, the command is handed
+   the text after its own argument, the workflow's step reads it, and a
+   resume comes to the same with nothing run.
+
+   Catches: what a run has to be given turning on its grants; an invoked
+   workflow started without its global.
 
 .. test_case:: A person a script would call is refused where the person is named
    :id: TEST_PROJECT_PERSON_USED_BY_A_SCRIPT_REFUSED
