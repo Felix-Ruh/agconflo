@@ -147,7 +147,9 @@ checked.
    then 0 it is run three times, each later edit given what the gate said,
    and the run goes on from the third. A gate run for each of three items:
    every command passing, the items are gathered at the first ending; the
-   second failing, the third is not run and the run ends at the second.
+   second failing, the third is not run and the run ends at the second, but
+   where the binding has the list go on there, all three are run and one step
+   reads the failed apart from the passed.
 
    Catches: a tool's ending given to the run in a way its readers do not
    see.

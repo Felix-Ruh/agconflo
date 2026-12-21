@@ -1584,7 +1584,7 @@ fn orders_run_checked_and_printed() {
     let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON on standard output");
     assert_eq!(
         printed["instances"][1]["after"],
-        serde_json::json!([{ "instance": "a", "label": "FLOW_A_TO_B" }])
+        serde_json::json!([{ "instance": "a", "ending": null, "label": "FLOW_A_TO_B" }])
     );
     assert_eq!(printed["instances"][2]["after"], serde_json::json!([]));
     scratch.project(&ordered(""), 20);
@@ -2555,7 +2555,7 @@ fn router_answered_from_stdin() {
         "manifest.toml",
         "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 10\npersons = [\"route\"]\n\n[scripts]\nbegin = \"begin.lua\"\nadd = \"add.lua\"\n",
     );
-    let asked = "agconflo: the run asks a person for r:\ninstance: r\nroutes to: a b\ninput before (note):\nx\nagconflo: answer on standard input with one instance a line of those it routes to, or none, ending with a line holding only .\n";
+    let asked = "agconflo: the run asks a person for r:\ninstance: r\nroutes to: a b\ninput before (note):\nx\nagconflo: answer on standard input with one name a line of those it routes to, or none, ending with a line holding only .\n";
 
     // A name no edge enters is refused and the step asked again; then a name
     // with blanks around it, beside an empty line, routes the run.
@@ -3316,7 +3316,7 @@ fn node_endings_run_through_the_binary() {
     let printed: serde_json::Value = serde_json::from_str(&out).expect("the structure is JSON");
     assert_eq!(
         printed["endings"][1],
-        serde_json::json!({ "name": "stopped", "instance": "run", "ending": "early", "label": null })
+        serde_json::json!({ "name": "stopped", "instance": "run", "ending": "early", "branch": null, "input": null, "label": null })
     );
     assert_eq!(
         printed["instances"][1]["endings"],
@@ -3577,6 +3577,530 @@ fn globals_of_each_workflow_printed() {
             { "type": "issue", "instance": null },
         ])
     );
+}
+
+/// A workflow of scripts written in `folder` as its `manifest.toml`, `types.toml` and `flow.toml`:
+/// `keys` the manifest's own beside its documents, and each script by its node type.
+fn scripted(
+    scratch: &Scratch,
+    folder: &str,
+    types: &str,
+    flow: &str,
+    keys: &str,
+    scripts: &[(&str, &str)],
+) {
+    let at = |file: &str| format!("{folder}/{file}");
+    scratch.write(&at("types.toml"), types);
+    scratch.write(&at("flow.toml"), flow);
+    let mut manifest = format!(
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 60\n{keys}\n[scripts]\n"
+    );
+    for (node_type, script) in scripts {
+        scratch.write(&at(&format!("{node_type}.lua")), script);
+        manifest.push_str(&format!("{node_type} = \"{node_type}.lua\"\n"));
+    }
+    scratch.write(&at("manifest.toml"), manifest);
+}
+
+/// A script giving back its name and its input `x`, or its name alone where it has none.
+const SAYS: &str = "local given, host = ...\nreturn host.text(host.output, host.output .. \": \" .. (given.x and given.x:render() or \"\"))\n";
+
+#[test]
+fn an_order_after_an_ending_through_the_binary() {
+    // `tests` ends at `none_failed` or `failed` as it is told; `review` comes after the first and
+    // `fix` takes the second. The order's ending is printed, and refused where not declared.
+    let scratch = Scratch::new("an_order_after_an_ending_through_the_binary");
+    let types = "[types.tests]\nrequired = { told = \"word\" }\noutput = \"tested\"\nendings = [\"none_failed\", \"failed\"]\n\n[types.review]\noutput = \"reviewed\"\n\n[types.fix]\nrequired = { x = \"tested\" }\noutput = \"fixed\"\n";
+    let flow = |ending: &str| {
+        format!(
+            "name = \"ordered\"\nendings = {{ reviewed = \"review\", fixed = \"fix\" }}\n\n[instances.tests]\nnode_type = \"tests\"\n\n[instances.review]\nnode_type = \"review\"\nafter = [{{ from = \"tests\", ending = \"{ending}\" }}]\n\n[instances.fix]\nnode_type = \"fix\"\nbindings = {{ x = {{ from = \"tests\", ending = \"failed\" }} }}\n"
+        )
+    };
+    let scripts = [
+        (
+            "tests",
+            "local given, host = ...\nreturn host.text(host.output, \"ran\"), given.told:render()\n",
+        ),
+        ("review", SAYS),
+        ("fix", SAYS),
+    ];
+    scripted(&scratch, "w", types, &flow("none_failed"), "", &scripts);
+    let (status, out, err) = scratch.ran(&["check", "w/manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("the structure is JSON");
+    assert_eq!(
+        printed["instances"][1]["after"],
+        serde_json::json!([{ "instance": "tests", "ending": "none_failed", "label": null }])
+    );
+    for (told, result, ending) in [
+        ("none_failed", "reviewed: ", "reviewed"),
+        ("failed", "fixed: ran", "fixed"),
+    ] {
+        let record = format!("{told}.toml");
+        let (status, out, err) = scratch.ran(&[
+            "run",
+            "w/manifest.toml",
+            "--record",
+            &record,
+            "--arg",
+            "tests",
+            "told",
+            told,
+        ]);
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+        assert!(err.contains(&format!("the run ended at {ending}")), "{err}");
+        let ran = if told == "failed" { "fix" } else { "review" };
+        assert_eq!(recorded(&scratch, &record), ["tests", ran]);
+    }
+
+    scripted(&scratch, "w", types, &flow("passed"), "", &scripts);
+    let (status, out, err) = scratch.ran(&["check", "w/manifest.toml"]);
+    assert_eq!((status, out.as_str()), (4, ""), "{err}");
+    assert!(
+        err.contains("the node 'review' comes after 'tests' ending at 'passed', which its node type does not declare"),
+        "{err}"
+    );
+}
+
+/// A workflow whose person `ask` is given `failed` and `q`, and stops, skips or goes on to `go`,
+/// with `default` on its instance: it ends on `stop` with `failed` and on `skip` with `q`.
+fn asking_workflow(scratch: &Scratch, default: &str) {
+    scripted(
+        scratch,
+        "ask",
+        "[types.ask]\nrequired = { failed = \"note\", q = \"note\" }\nroutes = true\n\n[types.go]\nrequired = { x = \"note\" }\noutput = \"note\"\n",
+        &format!(
+            "name = \"ask\"\nendings = {{ stopped = {{ from = \"ask\", branch = \"stop\", input = \"failed\" }}, skipped = {{ from = \"ask\", branch = \"skip\", input = \"q\", label = \"L\" }}, went = \"go\" }}\n\n[instances.ask]\nnode_type = \"ask\"\nbranches = {{ stop = [], skip = [], on = [\"go\"] }}\n{default}\n\n[instances.go]\nnode_type = \"go\"\nbindings = {{ x = {{ from = \"ask\", input = \"q\" }} }}\n"
+        ),
+        "persons = [\"ask\"]",
+        &[("go", SAYS)],
+    );
+}
+
+#[test]
+fn a_workflow_ends_on_a_branch_a_person_takes() {
+    let scratch = Scratch::new("a_workflow_ends_on_a_branch_a_person_takes");
+    let started = |record: &str, more: &[&str], input: &str| {
+        let mut args = vec!["run", "ask/manifest.toml", "--record", record];
+        args.extend(["--arg", "ask", "failed", "what failed"]);
+        args.extend(["--arg", "ask", "q", "which way"]);
+        args.extend_from_slice(more);
+        scratch.fed(&args, input)
+    };
+
+    // Printed: each ending with its branch, its input and its label.
+    asking_workflow(&scratch, "");
+    let (status, out, err) = scratch.ran(&["check", "ask/manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("the structure is JSON");
+    assert_eq!(
+        printed["endings"][1],
+        serde_json::json!({ "name": "skipped", "instance": "ask", "ending": null, "branch": "skip", "input": "q", "label": "L" })
+    );
+
+    // Awaited, the step is shown with the names an answer may give; answered with a branch's, the
+    // run ends there with the input named, and a resume ends there again.
+    let (status, out, err) = started("run.toml", &[], "");
+    assert_eq!(status, 3, "{err}");
+    assert!(out.contains("routes to: go stop skip\n"), "{out}");
+    let answer = |route: &str| {
+        let mut args = vec!["answer", "ask/manifest.toml", "--record", "run.toml"];
+        args.extend(["--instance", "ask", "--route", route]);
+        scratch.ran(&args)
+    };
+    for (route, why) in [
+        (
+            "",
+            "ask named no instance, and more than one of its branches names none; name the branch it takes: stop, naming no instance; skip, naming no instance; on = go",
+        ),
+        ("halt", "ask named halt, which no edge out of it enters"),
+    ] {
+        let (status, out, err) = answer(route);
+        assert_eq!((status, out.as_str()), (4, ""), "{err}");
+        assert!(err.contains(why), "{err}");
+    }
+    let (status, out, err) = answer("skip");
+    assert_eq!((status, out.as_str()), (0, "which way"), "{err}");
+    assert!(err.contains("agconflo: the run ended at skipped"), "{err}");
+    let record = std::fs::read_to_string(scratch.path("run.toml")).expect("the record");
+    assert_eq!(top(&record, "ending"), "skipped");
+    let (status, out, err) = scratch.ran(&["resume", "ask/manifest.toml", "--record", "run.toml"]);
+    assert_eq!((status, out.as_str()), (0, "which way"), "{err}");
+
+    // Asked on standard input: nothing named is refused and asked again, then `stop` ends the run.
+    let (status, out, err) = started("fed.toml", &["--answers-from-stdin"], ".\nstop\n.\n");
+    assert_eq!((status, out.as_str()), (0, "what failed"), "{err}");
+    assert_eq!(
+        err.matches("the run asks a person for ask").count(),
+        2,
+        "{err}"
+    );
+    assert!(err.contains("; answer again\n"), "{err}");
+    assert!(err.contains("agconflo: the run ended at stopped"), "{err}");
+
+    // Where nobody answers, the default is taken: `skip` and `stop` told apart, and `on` as ever.
+    for (default, result, ending) in [
+        ("skip", "which way", "skipped"),
+        ("stop", "what failed", "stopped"),
+        ("on", "note: which way", "went"),
+    ] {
+        asking_workflow(&scratch, &format!("default = \"{default}\""));
+        let (status, out, err) = started(&format!("{default}.toml"), &[], "");
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+        assert!(
+            err.contains(&format!(
+                "agconflo: ask was answered with its default, {default}, as"
+            )),
+            "{err}"
+        );
+        assert!(err.contains(&format!("the run ended at {ending}")), "{err}");
+    }
+}
+
+#[test]
+fn a_branch_ends_a_workflow_invoked_for_each_item() {
+    // `judge` is invoked for each word, ending on its router's branch `stop` with the word where
+    // it is "stop"; the list stops there, and the run ends at the ending passing it on.
+    let scratch = Scratch::new("a_branch_ends_a_workflow_invoked_for_each_item");
+    scripted(
+        &scratch,
+        "judge",
+        "[types.gate]\nrequired = { word = \"note\" }\nroutes = true\n\n[types.fine]\nrequired = { x = \"note\" }\noutput = \"note\"\n",
+        "name = \"judge\"\nendings = { fine = \"fine\", stopped = { from = \"gate\", branch = \"stop\", input = \"word\" } }\n\n[instances.gate]\nnode_type = \"gate\"\nbranches = { stop = [], on = [\"fine\"] }\n\n[instances.fine]\nnode_type = \"fine\"\nbindings = { x = { from = \"gate\", input = \"word\" } }\n",
+        "",
+        &[
+            (
+                "gate",
+                "local given, host = ...\nhost.route(given.word:render() == \"stop\" and \"stop\" or \"on\")\n",
+            ),
+            ("fine", SAYS),
+        ],
+    );
+    scripted(
+        &scratch,
+        "top",
+        "[types.split]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.judge]\nrequired = { gate = \"note\" }\noutput = \"note\"\nendings = [\"fine\", \"stopped\"]\n",
+        "name = \"top\"\nendings = { all = { from = \"judge\", ending = \"fine\" }, halted = { from = \"judge\", ending = \"stopped\" } }\n\n[instances.split]\nnode_type = \"split\"\n\n[instances.judge]\nnode_type = \"judge\"\nbindings = { gate = { from = \"split\", each = true } }\n",
+        "[workflows]\njudge = \"../judge/manifest.toml\"",
+        &[("split", SPLIT)],
+    );
+    for (words, result, ending) in [
+        ("go on", "note: go note: on", "all"),
+        ("go stop on", "stop", "halted"),
+    ] {
+        let record = format!("{ending}.toml");
+        let run = ["run", "top/manifest.toml", "--record", &record];
+        let (status, out, err) =
+            scratch.ran(&[&run[..], &["--arg", "split", "text", words]].concat());
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+        assert!(err.contains(&format!("the run ended at {ending}")), "{err}");
+        let (status, out, err) = scratch.ran(&["resume", "top/manifest.toml", "--record", &record]);
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+    }
+}
+
+/// A script giving back each word of its input `text` as a list.
+const SPLIT: &str = "local given, host = ...\nlocal parts = {}\nfor word in given.text:render():gmatch(\"%S+\") do parts[#parts + 1] = host.text(host.output, word) end\nreturn host.compose(host.output, parts, \" \")\n";
+
+#[test]
+fn every_item_judged_two_workflows_deep() {
+    // `line` sorts the words of one line: each judged `no` or `yes`, all of them, unless one is
+    // "stop", which halts it. The top invokes it for each line and goes on past a halted one.
+    let scratch = Scratch::new("every_item_judged_two_workflows_deep");
+    scripted(
+        &scratch,
+        "line",
+        "[types.split]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.judge]\nrequired = { word = \"note\" }\noutput = \"note\"\nendings = [\"no\", \"yes\", \"halt\"]\n\n[types.tell]\nrequired = { no = \"note\", yes = \"note\" }\noutput = \"note\"\n",
+        "name = \"line\"\nendings = { sorted = \"tell\", halted = { from = \"judge\", ending = \"halt\" } }\n\n[instances.split]\nnode_type = \"split\"\n\n[instances.judge]\nnode_type = \"judge\"\nbindings = { word = { from = \"split\", each = true, goes_on = [\"yes\"] } }\n\n[instances.tell]\nnode_type = \"tell\"\nbindings = { no = { from = \"judge\", ending = \"no\" }, yes = { from = \"judge\", ending = \"yes\" } }\n",
+        "",
+        &[
+            ("split", SPLIT),
+            (
+                "judge",
+                "local given, host = ...\nlocal word = given.word:render()\nlocal at = word == \"stop\" and \"halt\" or (word:find(\"!\") and \"yes\" or \"no\")\nreturn host.text(host.output, word), at\n",
+            ),
+            (
+                "tell",
+                "local given, host = ...\nreturn host.text(host.output, \"no[\" .. given.no:render() .. \"] yes[\" .. given.yes:render() .. \"]\")\n",
+            ),
+        ],
+    );
+    let flow = |goes_on: &str| {
+        format!(
+            "name = \"top\"\nendings = {{ told = \"tell\" }}\n\n[instances.lines]\nnode_type = \"lines\"\n\n[instances.line]\nnode_type = \"line\"\nbindings = {{ split = {{ from = \"lines\", each = true, goes_on = [\"{goes_on}\"] }} }}\n\n[instances.tell]\nnode_type = \"tell\"\nbindings = {{ no = {{ from = \"line\", ending = \"sorted\" }}, yes = {{ from = \"line\", ending = \"halted\" }} }}\n"
+        )
+    };
+    let top = |goes_on: &str| {
+        scripted(
+            &scratch,
+            "top",
+            "[types.lines]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.line]\nrequired = { split = \"note\" }\noutput = \"note\"\nendings = [\"sorted\", \"halted\"]\n\n[types.tell]\nrequired = { no = \"note\", yes = \"note\" }\noutput = \"note\"\n",
+            &flow(goes_on),
+            "[workflows]\nline = \"../line/manifest.toml\"",
+            &[
+                (
+                    "lines",
+                    "local given, host = ...\nlocal parts = {}\nfor line in given.text:render():gmatch(\"[^/]+\") do parts[#parts + 1] = host.text(host.output, line) end\nreturn host.compose(host.output, parts, \" / \")\n",
+                ),
+                (
+                    "tell",
+                    "local given, host = ...\nreturn host.text(host.output, \"sorted \" .. given.no:render() .. \"; halted at \" .. given.yes:render())\n",
+                ),
+            ],
+        );
+    };
+
+    // Printed: what each list goes on at. A misspelt ending is refused, saying so.
+    top("halted");
+    let (status, out, err) = scratch.ran(&["check", "top/manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("the structure is JSON");
+    let line = &printed["instances"][1];
+    assert_eq!(
+        line["bindings"][0]["goes_on"],
+        serde_json::json!(["halted"])
+    );
+    assert_eq!(
+        line["invokes"]["instances"][1]["bindings"][0]["goes_on"],
+        serde_json::json!(["yes"])
+    );
+    top("halt");
+    let (status, _, err) = scratch.ran(&["check", "top/manifest.toml"]);
+    assert_eq!(status, 4, "{err}");
+    assert!(
+        err.contains("'split' of the node 'line' names the ending 'halt' its list goes on at, which its node type does not declare"),
+        "{err}"
+    );
+
+    // Three lines, the second halted at its second word: every line gone through, each sorted by
+    // its own words, and the halted one apart. Then one where every word is a no.
+    top("halted");
+    for (record, text, result) in [
+        (
+            "mixed.toml",
+            "a b! c/d! stop e!/f!",
+            "sorted no[a c] yes[b!] / no[] yes[f!]; halted at stop",
+        ),
+        ("none.toml", "a b", "sorted no[a b] yes[]; halted at "),
+    ] {
+        let run = ["run", "top/manifest.toml", "--record", record];
+        let (status, out, err) =
+            scratch.ran(&[&run[..], &["--arg", "lines", "text", text]].concat());
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+        assert!(err.contains("the run ended at told"), "{err}");
+        let (status, out, err) = scratch.ran(&["resume", "top/manifest.toml", "--record", record]);
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+    }
+}
+
+#[test]
+fn a_list_taken_short_is_told() {
+    // `line` files the first two words of a line, asking a person where one is "ask"; the top
+    // invokes it for the first two lines. What each list left is told once the run stops, however
+    // often it does.
+    let scratch = Scratch::new("a_list_taken_short_is_told");
+    let inner = |most: &str| {
+        scripted(
+            &scratch,
+            "line",
+            "[types.split]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.file]\nrequired = { word = \"note\" }\noutput = \"note\"\n\n[types.review]\nrequired = { filed = \"note\" }\noutput = \"note\"\n",
+            &format!(
+                "name = \"line\"\noutput = \"review\"\n\n[instances.split]\nnode_type = \"split\"\n\n[instances.file]\nnode_type = \"file\"\nbindings = {{ word = {{ from = \"split\", each = true{most} }} }}\n\n[instances.review]\nnode_type = \"review\"\nbindings = {{ filed = \"file\" }}\n"
+            ),
+            "persons = [\"review\"]",
+            &[
+                ("split", SPLIT),
+                (
+                    "file",
+                    "local given, host = ...\nreturn host.text(host.output, \"filed \" .. given.word:render())\n",
+                ),
+            ],
+        );
+    };
+    inner(", most = 2");
+    scripted(
+        &scratch,
+        "top",
+        "[types.lines]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.line]\nrequired = { split = \"note\" }\noutput = \"note\"\n",
+        "name = \"top\"\noutput = \"line\"\n\n[instances.lines]\nnode_type = \"lines\"\n\n[instances.line]\nnode_type = \"line\"\nbindings = { split = { from = \"lines\", each = true, most = 2 } }\n",
+        "[workflows]\nline = \"../line/manifest.toml\"",
+        &[(
+            "lines",
+            "local given, host = ...\nlocal parts = {}\nfor line in given.text:render():gmatch(\"[^/]+\") do parts[#parts + 1] = host.text(host.output, line) end\nreturn host.compose(host.output, parts, \" / \")\n",
+        )],
+    );
+
+    // Printed with the structure, in both workflows.
+    let (status, out, err) = scratch.ran(&["check", "top/manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("the structure is JSON");
+    let line = &printed["instances"][1];
+    assert_eq!(line["bindings"][0]["most"], 2);
+    assert_eq!(line["invokes"]["instances"][1]["bindings"][0]["most"], 2);
+
+    // Stopped at the first line's review: that line's list is told by its path. Answered, the run
+    // stops at the second's, whose list is as long as its most and has nothing told; answered
+    // again it ends, the lines left told too, each once, and so on a resume.
+    let told = |of: &str, taken: usize, parts: usize| {
+        format!(
+            "agconflo: {of} took the first {taken} of the {parts} parts of its list, the most it takes; the rest were left\n"
+        )
+    };
+    let count = |err: &str| err.matches("of its list, the most it takes").count();
+    let first = told("line/file", 2, 3);
+    let lines = told("line", 2, 4);
+    let mut run = vec!["run", "top/manifest.toml", "--record", "run.toml"];
+    run.extend(["--arg", "lines", "text", "a b c/d e/f/g h i"]);
+    let (status, _, err) = scratch.ran(&run);
+    assert_eq!(status, 3, "{err}");
+    assert!(err.contains(&first), "{err}");
+    assert_eq!(count(&err), 1, "{err}");
+    let answer = |text: &str| {
+        let mut args = vec!["answer", "top/manifest.toml", "--record", "run.toml"];
+        args.extend(["--instance", "line/review", "--text", text]);
+        scratch.ran(&args)
+    };
+    let (status, _, err) = answer("one");
+    assert_eq!(status, 3, "{err}");
+    assert_eq!((err.contains(&first), count(&err)), (true, 1), "{err}");
+    let (status, out, err) = answer("two");
+    assert_eq!((status, out.as_str()), (0, "one / two"), "{err}");
+    assert!(err.contains(&first) && err.contains(&lines), "{err}");
+    assert_eq!(count(&err), 2, "{err}");
+    let (status, out, again) =
+        scratch.ran(&["resume", "top/manifest.toml", "--record", "run.toml"]);
+    assert_eq!((status, out.as_str()), (0, "one / two"), "{again}");
+    assert_eq!(count(&again), 2, "{again}");
+
+    // The control: with no most in the invoked workflow its list is taken whole, and nothing of
+    // it is told.
+    inner("");
+    run[3] = "whole.toml";
+    let (status, out, err) = scratch.ran(&run);
+    assert_eq!(status, 3, "{err}");
+    assert!(out.contains("filed a filed b filed c"), "{out}");
+    assert_eq!(count(&err), 0, "{err}");
+}
+
+#[test]
+fn every_kind_of_ending_in_one_workflow() {
+    // `change` judges three rules at most, going past broken ones and ending at an unreadable one,
+    // reviews after them, and asks a person to stop with the broken ones or go on to `mend`; `all`
+    // invokes it for each change, going past a stopped one.
+    let scratch = Scratch::new("every_kind_of_ending_in_one_workflow");
+    let change = |default: &str| {
+        scripted(
+            &scratch,
+            "change",
+            "[types.rules]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.judge]\nrequired = { rule = \"note\" }\noutput = \"note\"\nendings = [\"kept_to\", \"broken\", \"unreadable\"]\n\n[types.review]\noutput = \"note\"\n\n[types.ask]\nrequired = { broken = \"note\", review = \"note\" }\nroutes = true\n\n[types.mend]\nrequired = { broken = \"note\", review = \"note\" }\noutput = \"note\"\n",
+            &format!(
+                "name = \"change\"\n\n[endings]\nmended = \"mend\"\nstopped = {{ from = \"ask\", branch = \"stop\", input = \"broken\" }}\nunreadable = {{ from = \"judge\", ending = \"unreadable\" }}\n\n[instances.rules]\nnode_type = \"rules\"\n\n[instances.judge]\nnode_type = \"judge\"\nbindings = {{ rule = {{ from = \"rules\", each = true, most = 3, goes_on = [\"broken\"] }} }}\n\n[instances.review]\nnode_type = \"review\"\nafter = [{{ from = \"judge\", ending = \"kept_to\" }}]\n\n[instances.ask]\nnode_type = \"ask\"\nbindings = {{ broken = {{ from = \"judge\", ending = \"broken\" }}, review = \"review\" }}\nbranches = {{ stop = [], go_on = [\"mend\"] }}\n{default}\n\n[instances.mend]\nnode_type = \"mend\"\nbindings = {{ broken = {{ from = \"ask\", input = \"broken\" }}, review = {{ from = \"ask\", input = \"review\" }} }}\n"
+            ),
+            "persons = [\"ask\"]",
+            &[
+                ("rules", SPLIT),
+                (
+                    "judge",
+                    "local given, host = ...\nlocal rule = given.rule:render()\nlocal at = rule:find(\"?\", 1, true) and \"unreadable\" or (rule:find(\"!\", 1, true) and \"broken\" or \"kept_to\")\nreturn host.text(host.output, rule), at\n",
+                ),
+                (
+                    "review",
+                    "local given, host = ...\nreturn host.text(host.output, \"reviewed\")\n",
+                ),
+                (
+                    "mend",
+                    "local given, host = ...\nreturn host.text(host.output, given.review:render() .. \", mended \" .. given.broken:render())\n",
+                ),
+            ],
+        );
+    };
+    let started = |record: &str, rules: &str| {
+        let run = ["run", "change/manifest.toml", "--record", record];
+        scratch.ran(&[&run[..], &["--arg", "rules", "text", rules]].concat())
+    };
+    let left = |taken: usize, of: usize| {
+        format!("judge took the first {taken} of the {of} parts of its list, the most it takes")
+    };
+
+    // Asked, and answered each way; where a rule could not be read nothing after it is judged,
+    // nothing reviewed and nobody asked.
+    change("");
+    for (record, route, result, ending) in [
+        ("stop.toml", "stop", "b! c!", "stopped"),
+        ("mend.toml", "mend", "reviewed, mended b! c!", "mended"),
+        ("go_on.toml", "go_on", "reviewed, mended b! c!", "mended"),
+    ] {
+        let (status, out, err) = started(record, "a b! c! d! e");
+        assert_eq!(status, 3, "{err}");
+        assert!(
+            out.contains("routes to: mend stop\ninput broken (note):\nb! c!\n"),
+            "{out}"
+        );
+        assert!(err.contains(&left(3, 5)), "{err}");
+        let mut answer = vec!["answer", "change/manifest.toml", "--record", record];
+        answer.extend(["--instance", "ask", "--route", route]);
+        let (status, out, err) = scratch.ran(&answer);
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+        assert!(err.contains(&format!("the run ended at {ending}")), "{err}");
+        assert!(err.contains(&left(3, 5)), "{err}");
+        let (status, out, err) =
+            scratch.ran(&["resume", "change/manifest.toml", "--record", record]);
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+    }
+    let (status, out, err) = started("unread.toml", "a b? c!");
+    assert_eq!((status, out.as_str()), (0, "b?"), "{err}");
+    assert!(err.contains("the run ended at unreadable"), "{err}");
+    assert_eq!(
+        recorded(&scratch, "unread.toml"),
+        ["rules", "judge", "judge"]
+    );
+
+    // For each of four changes, nobody answering: a stopped change is gone past and an unreadable
+    // one is not.
+    change("default = \"stop\"");
+    scripted(
+        &scratch,
+        "all",
+        "[types.changes]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.change]\nrequired = { rules = \"note\" }\noutput = \"note\"\nendings = [\"mended\", \"stopped\", \"unreadable\"]\n\n[types.report]\nrequired = { stopped = \"note\" }\noutput = \"note\"\n",
+        "name = \"all\"\n\n[endings]\nreported = \"report\"\nunreadable = { from = \"change\", ending = \"unreadable\" }\n\n[instances.changes]\nnode_type = \"changes\"\n\n[instances.change]\nnode_type = \"change\"\nbindings = { rules = { from = \"changes\", each = true, goes_on = [\"stopped\"] } }\n\n[instances.report]\nnode_type = \"report\"\nbindings = { stopped = { from = \"change\", ending = \"stopped\" } }\n",
+        "[workflows]\nchange = \"../change/manifest.toml\"",
+        &[
+            (
+                "changes",
+                "local given, host = ...\nlocal parts = {}\nfor change in given.text:render():gmatch(\"[^/]+\") do parts[#parts + 1] = host.text(host.output, change) end\nreturn host.compose(host.output, parts, \" / \")\n",
+            ),
+            (
+                "report",
+                "local given, host = ...\nreturn host.text(host.output, \"stopped at \" .. given.stopped:render())\n",
+            ),
+        ],
+    );
+    for (record, changes, result, ending) in [
+        (
+            "all.toml",
+            "a!/b/c d! e f!",
+            "stopped at a! /  / d!",
+            "reported",
+        ),
+        ("one.toml", "a!/b?/c", "b?", "unreadable"),
+    ] {
+        let run = ["run", "all/manifest.toml", "--record", record];
+        let (status, out, err) =
+            scratch.ran(&[&run[..], &["--arg", "changes", "text", changes]].concat());
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+        assert!(err.contains(&format!("the run ended at {ending}")), "{err}");
+        assert!(
+            err.contains("change/ask was answered with its default, stop"),
+            "{err}"
+        );
+        assert_eq!(
+            err.contains(&format!("change/{}", left(3, 4))),
+            record == "all.toml",
+            "{err}"
+        );
+        let (status, out, err) = scratch.ran(&["resume", "all/manifest.toml", "--record", record]);
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+    }
 }
 
 /// Scripts, by file, for the workflows of tools whose command decides how their step comes out:

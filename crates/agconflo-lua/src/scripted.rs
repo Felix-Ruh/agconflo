@@ -519,7 +519,7 @@ async fn drive(
         match perform_activation(&mut run, &activation, &mut env).await {
             performed @ (Performed::Output(..) | Performed::Routed(_)) => {
                 let reported = match performed {
-                    Performed::Routed(route) => run.routed(route),
+                    Performed::Routed(route) => report_route(&mut run, route),
                     // @A step's output reported with the ending its script returned,IMPL_SCRIPTED_ENDING_REPORTED,impl,[CREQ_HOST_TAKES_THE_ENDING_RETURNED],[DEC_SCRIPT_RETURNS_ITS_ENDING]
                     Performed::Output(output, Some(ending)) => run.produced_ending(output, &ending),
                     Performed::Output(output, None) => run.produced(output),
@@ -561,7 +561,7 @@ enum Performed {
     /// reported to the run.
     Output(Context, Option<String>),
     /// A router's route, not yet reported to the run.
-    Routed(Vec<String>),
+    Routed(host::Route),
     /// The run cannot go on from it as it would from an output.
     Stopped(Stop),
 }
@@ -674,6 +674,25 @@ fn perform_activation<'f>(
     })
 }
 
+/// `route` reported to `run` as its script named it: by its instances or its branch.
+fn report_route(run: &mut Run<'_, ScriptFailure>, route: host::Route) -> Result<(), OutputRefusal> {
+    match route {
+        host::Route::Instances(named) => run.routed(named),
+        host::Route::Branch(named) => run.routed_to_branch(&named),
+    }
+}
+
+/// `route`, the names a person answered a router's step with, reported to `run`: as instances, or
+/// where they are no route and one name alone, as the branch of that name; refused as instances.
+// @A person's one name taken as a branch where it is no route of instances,IMPL_SCRIPTED_PERSON_BRANCH,impl,[CREQ_HOST_TAKES_PERSON_BRANCH],[DEC_BRANCH_TAKEN_BY_ITS_NAME]
+fn report_answer(run: &mut Run<'_, ScriptFailure>, route: &[String]) -> Result<(), OutputRefusal> {
+    let refusal = match (run.routed(route.to_vec()), route) {
+        (Err(refusal), [_]) => refusal,
+        (reported, _) => return reported,
+    };
+    run.routed_to_branch(&route[0]).map_err(|_| refusal)
+}
+
 /// Answer one thing a script asked of `run`, noting in `stop` why the run cannot
 /// go on when that is the answer.
 async fn serve(
@@ -729,7 +748,7 @@ async fn serve(
                 }
                 // A call's activation is never a router's own, so its script
                 // is held to one context; a route here is the run's to refuse.
-                Performed::Routed(route) => match run.routed(route) {
+                Performed::Routed(route) => match report_route(run, route) {
                     Ok(()) => unreachable!("a call's activation is not a router's own"),
                     Err(refusal) => stopping(Stop::Failed(ScriptFailure::OutputRefused(refusal))),
                 },
@@ -834,7 +853,7 @@ fn answered(
             (true, Some(_), Some(_)) => {
                 return refusing(|instance| ScriptedRefusal::TextForRouter { instance });
             }
-            (true, Some(route), None) => run.routed(route.to_vec()),
+            (true, Some(route), None) => report_answer(run, route),
             (false, Some(_), _) => {
                 return refusing(|instance| ScriptedRefusal::RouteNotTaken { instance });
             }
@@ -5360,6 +5379,39 @@ fn endings_settled_elsewhere() {
             (instance.as_str(), failure.to_string()),
             ("judge", said.to_owned())
         );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn person_names_a_branch() {
+    // The review loop's router is answered with a branch's name: `again` goes on to the drafter as
+    // naming it does, and `done` to the finisher.
+    let (_, records) = loop_run(&loop_behaviours(true));
+    let parked = records.last().expect("a record");
+    let named = |name: &str| route_as_person(parked, Some(&[name.to_owned()]));
+    let (again, by_branch) = named("again");
+    assert!(
+        matches!(&again, Ok((Outcome::Awaiting(step), _)) if step.instance() == "router"),
+        "{again:?}"
+    );
+    let (_, by_instance) = named("drafter");
+    assert_eq!(by_branch, by_instance);
+    let (done, _) = named("done");
+    assert_eq!(rendered(done.map(|(outcome, _)| outcome)), "final [B]");
+
+    // Two names are instances alone, and a name that is neither is refused as an instance's.
+    for names in [&["again", "done"][..], &["ghost"][..]] {
+        let names: Vec<String> = names.iter().map(|&name| name.to_owned()).collect();
+        let (refused, handed) = route_as_person(parked, Some(&names));
+        assert!(
+            matches!(
+                &refused,
+                Err(ScriptedRefusal::RouteRefused(OutputRefusal::NoEdgeTo { named, .. })) if *named == names[0]
+            ),
+            "{refused:?}"
+        );
+        assert!(handed.is_empty());
     }
 }
 

@@ -399,7 +399,7 @@ step's script to call a node type (``ARCH_SCRIPT_CALLS_TAKEN``,
    :ears_pattern: event
    :statement: When a step's script has made a call, Run record shall hold it apart from a model's calls with its name, node type and inputs, and report it on resume as the script's in the place it was made.
 
-   Under ``script_call``, at record version 15, the output and the ending as
+   Under ``script_call``, at record version 16, the output and the ending as
    any call's. A call not performed when the record was taken is offered
    again, counted once; one the workflow no longer lets the script make
    refuses the record (``CREQ_RECORD_REFUSES_UNDECLARED_CALL``).
