@@ -873,3 +873,17 @@ checked.
    change is gone past, and an unreadable one ends the run.
 
    Catches: the four working alone and not beside one another.
+
+.. test_case:: A global is supplied behind an ending only where that ending is always reached
+   :id: TEST_WIRING_SUPPLIERS_BESIDE_ENDINGS_CHECKED
+   :verifies: CREQ_VALIDATOR_GLOBAL_MADE_ONCE, CREQ_SCHEDULER_LIST_NEVER_STOPS, CREQ_SCHEDULER_KEEPS_ORDERS_AT_ENDINGS
+   :test_kind: error_path
+   :coverage: partial
+
+   Of a list no ending stops, a step reading what was kept and one coming
+   after it may supply a global, each running exactly once; the step taking
+   the list may not, a reader saying not which of its endings it is given.
+   Where a part may stop the list, both are refused, their passes said.
+
+   Catches: a global whose supplier may never run let through; one that runs
+   exactly once refused.

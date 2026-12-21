@@ -655,7 +655,8 @@ impl Activation {
     }
 
     /// One context per parameter the instance's node type declares, each named
-    /// by that parameter, in the order its node type declares them.
+    /// by that parameter, in the order its node type declares them, then one per
+    /// global it reads, named by the global's type.
     // @Inputs in declared order,TRACE_SCHEDULER_INPUTS,trace,[],[DEC_EVERY_INPUT_REQUIRED]
     pub fn inputs(&self) -> &[(String, Context)] {
         &self.inputs
@@ -684,9 +685,24 @@ pub(crate) fn next_activation(
         .find_map(|instance| activation_for(definition, arguments, passes, instance))
 }
 
+/// The run's one context of `global`, or `None` while it is not there: the output of the instance
+/// the workflow names for it, on that instance's one pass, or the argument given for it.
+// @A global's one context from its instance or an argument,IMPL_SCHEDULER_GLOBAL,impl,[CREQ_SCHEDULER_GIVES_GLOBALS],[DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT, DEC_GLOBAL_ONE_CONTEXT_A_RUN]
+pub(crate) fn given_global<'c>(
+    definition: &WorkflowDefinition,
+    arguments: &'c Arguments,
+    passes: &'c Passes,
+    global: &ContextType,
+) -> Option<&'c Context> {
+    match definition.supplier_of(global) {
+        Some(supplier) => passes.made(supplier, 0),
+        None => arguments.global(global),
+    }
+}
+
 /// The activation `instance` may have now, or `None`: for its next pass once each parameter its
-/// node type declares has a context of that pass, bound or an argument, and each order it has is
-/// kept for it, giving nothing; never for an instance on no pass, once on the run's one pass.
+/// node type declares has a context of that pass, each order it has is kept and each global it
+/// reads is there; never for an instance on no pass, once on the run's one pass.
 // @Readiness and the activation it carries,IMPL_SCHEDULER_READY,impl,[CREQ_SCHEDULER_READY_WHEN_BOUND, CREQ_SCHEDULER_ACTIVATION_CARRIES, CREQ_SCHEDULER_OFFERS_AGAIN, CREQ_SCHEDULER_WAITS_FOR_ORDERS],[DEC_EVERY_INPUT_REQUIRED, DEC_SIGNATURE_WITH_ENDINGS, DEC_PASS_CLOCKS, DEC_ORDER_WAITS_AS_A_BINDING]
 pub(crate) fn activation_for(
     definition: &WorkflowDefinition,
@@ -723,6 +739,13 @@ pub(crate) fn activation_for(
     for after in &instance.after {
         passes.kept(instance, &after.instance, pass)?;
     }
+    // @Every global read waited for and the node type's own given,IMPL_SCHEDULER_GLOBALS_GIVEN,impl,[CREQ_SCHEDULER_GIVES_GLOBALS, CREQ_SCHEDULER_WAITS_FOR_GLOBALS],[DEC_GLOBAL_WAITED_FOR, DEC_GLOBAL_GIVEN_AS_AN_INPUT]
+    for global in definition.globals_read_by(instance) {
+        let context = given_global(definition, arguments, passes, global)?;
+        if declared.globals.contains(global) {
+            inputs.push((global.as_str().to_owned(), context.clone()));
+        }
+    }
 
     // @The part of the next part's pass given for a binding taken part by part,IMPL_SCHEDULER_EACH_PART,impl,[CREQ_SCHEDULER_GIVES_EACH_PART],[DEC_EACH_PART_ON_A_PASS]
     if let Some(each) = passes.each.get(&instance.name) {
@@ -742,8 +765,8 @@ pub(crate) fn activation_for(
 }
 
 /// The first gathering due, in the definition's order: an instance taken part by part whose list
-/// of its next pass has an output for each part and whose orders are kept for that pass, not
-/// gathered since an output or a route was last accepted. `None` when no gathering is due.
+/// of its next pass has an output for each part, whose orders are kept for that pass and whose
+/// globals are there, not gathered since an output or a route was last accepted.
 // @A gathering due once every part has its output,IMPL_SCHEDULER_GATHERING_DUE,impl,[CREQ_RUN_GATHERS, CREQ_RUN_NO_GATHERING_WITHOUT_PROGRESS, CREQ_SCHEDULER_WAITS_FOR_ORDERS],[DEC_EACH_PART_ON_A_PASS, DEC_GATHERED_WITH_THE_LIST_SEPARATOR, DEC_NO_GATHERING_WITHOUT_PROGRESS, DEC_ORDER_WAITS_AS_A_BINDING]
 pub(crate) fn next_gathering(
     definition: &WorkflowDefinition,
@@ -789,6 +812,10 @@ pub(crate) fn next_gathering(
         for after in &instance.after {
             passes.kept(instance, &after.instance, pass)?;
         }
+        // @An empty list gathered once the globals its instance reads are there,IMPL_SCHEDULER_GATHERING_GLOBALS,impl,[CREQ_SCHEDULER_WAITS_FOR_GLOBALS],[DEC_GLOBAL_WAITED_FOR]
+        for global in definition.globals_read_by(instance) {
+            given_global(definition, arguments, passes, global)?;
+        }
         let parts = passes
             .items
             .get(&instance.name)
@@ -828,7 +855,7 @@ use crate::IdSource;
 #[cfg(test)]
 use crate::wiring::any_definition;
 #[cfg(test)]
-use crate::workflow::{context_type, definition, instance, node_type};
+use crate::workflow::{context_type, definition, instance, node_type, supplying};
 #[cfg(test)]
 use proptest::prelude::*;
 
@@ -1166,27 +1193,75 @@ fn each_parameter_gets_its_own() {
 
 #[cfg(test)]
 #[test]
-fn globals_are_not_given() {
+fn globals_given_once_there() {
     let mut source = IdSource::new();
+    // `issue` is made by an instance written after its reader and `policy` given to the run,
+    // and the node type declares them the other way round.
     let types = vec![
         node_type("Src", &[], "note"),
-        node_type("Sink", &[("must", "note")], "note").with_globals(&["secret"]),
+        node_type("Read", &[], "issue"),
+        node_type("Sink", &[("must", "note")], "note").with_globals(&["policy", "issue"]),
     ];
     let instances = vec![
-        instance("a", "Src", &[]),
         instance("sink", "Sink", &[("must", "a")]),
+        instance("a", "Src", &[]),
+        instance("read", "Read", &[]),
     ];
-    let workflow = definition(types, instances, &["sink"]);
-    let produced = produced_by(&mut source, &["a"], "note");
+    let workflow = supplying(
+        definition(types, instances, &["sink"]),
+        &[("issue", "read")],
+    );
+    let policy = ctx(&mut source, "policy");
+    let arguments = Arguments::new().supply_global(policy.clone());
 
-    let activation = activation_for(
-        &workflow,
-        &Arguments::new(),
-        &passes_of(&workflow, &produced),
-        &workflow.instances[1],
-    )
-    .expect("the bound parameter is there");
-    assert_eq!(given(&activation), ["must"]);
+    // Every parameter is there and the supplier has made nothing: waited for.
+    let mut produced = produced_by(&mut source, &["a"], "note");
+    let passes = passes_of(&workflow, &produced);
+    assert!(offered(&workflow, &arguments, &passes, "sink").is_none());
+    let next = next_activation(&workflow, &arguments, &passes).expect("the supplier is ready");
+    assert_eq!(next.instance(), "read");
+
+    // Once it has, both are given after the parameter, under their types' names and in the order
+    // the node type declares them.
+    let issue = ctx(&mut source, "issue");
+    produced.insert("read".to_owned(), issue.clone());
+    let passes = passes_of(&workflow, &produced);
+    let activation = offered(&workflow, &arguments, &passes, "sink").expect("nothing is missing");
+    assert_eq!(given(&activation), ["must", "policy", "issue"]);
+    assert!(activation.inputs()[1].1.is(&policy));
+    assert!(activation.inputs()[2].1.is(&issue));
+
+    // With no argument for the one no instance supplies, it is not offered without it.
+    assert!(offered(&workflow, &Arguments::new(), &passes, "sink").is_none());
+}
+
+#[cfg(test)]
+#[test]
+fn called_types_globals_awaited() {
+    let mut source = IdSource::new();
+    // `asker` may call `lookup`, which reads `issue`; `asker`'s own node type reads nothing.
+    let types = vec![
+        node_type("Read", &[], "issue"),
+        node_type("ask", &[], "note"),
+        node_type("lookup", &[("query", "note")], "note").with_globals(&["issue"]),
+    ];
+    let instances = vec![
+        instance("asker", "ask", &[]).with_calls(&["lookup"]),
+        instance("read", "Read", &[]),
+    ];
+    let workflow = supplying(
+        definition(types, instances, &["asker"]),
+        &[("issue", "read")],
+    );
+    let arguments = Arguments::new();
+
+    let passes = passes_of(&workflow, &Produced::new());
+    assert!(offered(&workflow, &arguments, &passes, "asker").is_none());
+
+    // Offered once it is there, and given nothing it did not declare.
+    let passes = passes_of(&workflow, &produced_by(&mut source, &["read"], "issue"));
+    let activation = offered(&workflow, &arguments, &passes, "asker").expect("it is there");
+    assert_eq!(given(&activation), Vec::<&str>::new());
 }
 
 #[cfg(test)]
@@ -1769,8 +1844,8 @@ proptest! {
     }
 
     /// Every activation carries one context per parameter its instance binds,
-    /// each the output of that binding's source, with none missing and none
-    /// added.
+    /// each the output of that binding's source, and one per global its node
+    /// type reads, the run's own, with none missing and none added.
     #[test]
     fn activation_is_exactly_its_bindings(workflow in any_definition(), taken in any::<u64>()) {
         prop_assume!(each_edge_once(&workflow));
@@ -1782,9 +1857,11 @@ proptest! {
                 produced.insert(node.name.clone(), ctx(&mut source, "note"));
             }
         }
+        let policy = ctx(&mut source, "policy");
+        let arguments = Arguments::new().supply_global(policy.clone());
 
         for node in &workflow.instances {
-            let Some(activation) = activation_for(&workflow, &Arguments::new(), &passes_of(&workflow, &produced), node)
+            let Some(activation) = activation_for(&workflow, &arguments, &passes_of(&workflow, &produced), node)
             else {
                 continue;
             };
@@ -1794,8 +1871,12 @@ proptest! {
                 .find(|declared| declared.name == node.node_type)
                 .expect("an instance with no declaration is never offered");
 
-            for (parameter, context) in activation.inputs() {
-                // Declared by the node type, rather than invented or a global.
+            let globals: Vec<&str> = declared.globals.iter().map(ContextType::as_str).collect();
+            let bound = activation.inputs().len() - globals.len();
+            prop_assert_eq!(&given(&activation)[bound..], &globals[..]);
+            prop_assert!(activation.inputs()[bound..].iter().all(|(_, context)| context.is(&policy)));
+            for (parameter, context) in &activation.inputs()[..bound] {
+                // Declared by the node type, rather than invented.
                 prop_assert!(
                     declared.required.iter().any(|p| &p.name == parameter)
                 );

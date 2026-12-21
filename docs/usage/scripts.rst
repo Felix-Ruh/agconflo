@@ -10,7 +10,8 @@ output (``DEC_USAGE_IS_A_NEED_TYPE``).
    :written_in: script
    :specified_by: CREQ_HOST_RUNS_THE_SCRIPT, CREQ_HOST_ONE_CONTEXT, CREQ_HOST_NOTHING_OUTSIDE, CREQ_VALUE_RENDER_JOINED
 
-   It is handed its inputs by parameter and the host functions.
+   It is handed its inputs by parameter, each global its node type reads by
+   its type's name (``USE_GLOBALS``), and the host functions.
    ``host.output`` is the type its output is declared as, ``host.text``
    makes a context of a text, ``host.compose`` one of contexts, and
    ``:render()`` reads one as text.
@@ -19,7 +20,8 @@ output (``DEC_USAGE_IS_A_NEED_TYPE``).
 
       local given, host = ...
       local claim = given.claim:render()
-      return host.text(host.output, "CLAIM " .. claim)
+      local rules = given.rules:render()
+      return host.text(host.output, "CLAIM " .. claim .. "\nRULES " .. rules)
 
 .. usage:: A script requires a module by its name
    :id: USE_SCRIPT_REQUIRE

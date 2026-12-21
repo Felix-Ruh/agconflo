@@ -160,7 +160,9 @@ order after one, and a list taken no further than its first parts
    step invoking it (``EVD_INVOKED_ENDING_EARLY_FAILS``); a workflow naming
    its endings declares its result as one designating an output does, each
    ending's instance named by its author, and a caller binds to each ending
-   (``DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE``).
+   (``DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE``). Each global its nodes read and
+   no instance of it supplies is given beside the parameters, under its type
+   (``DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT``).
 
    The alternative loses:
 

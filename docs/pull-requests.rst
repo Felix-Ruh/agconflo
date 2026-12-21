@@ -1544,7 +1544,7 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
 
 .. pull_request:: Replace the issue and record-goals workflows with one workflow built as the board draws it
    :id: PR_151
-   :issues: Felix-Ruh/agconflo-issues#2, Felix-Ruh/agconflo-issues#4, Felix-Ruh/agconflo-issues#35, Felix-Ruh/agconflo-issues#36, Felix-Ruh/agconflo-issues#37, Felix-Ruh/agconflo-issues#38, Felix-Ruh/agconflo-issues#59, Felix-Ruh/agconflo-issues#60, Felix-Ruh/agconflo-issues#61, Felix-Ruh/agconflo-issues#62, Felix-Ruh/agconflo-issues#63, Felix-Ruh/agconflo-issues#64, Felix-Ruh/agconflo-issues#65, Felix-Ruh/agconflo-issues#66, Felix-Ruh/agconflo-issues#69
+   :issues: Felix-Ruh/agconflo-issues#2, Felix-Ruh/agconflo-issues#4, Felix-Ruh/agconflo-issues#35, Felix-Ruh/agconflo-issues#36, Felix-Ruh/agconflo-issues#37, Felix-Ruh/agconflo-issues#38, Felix-Ruh/agconflo-issues#59, Felix-Ruh/agconflo-issues#60, Felix-Ruh/agconflo-issues#61, Felix-Ruh/agconflo-issues#62, Felix-Ruh/agconflo-issues#63, Felix-Ruh/agconflo-issues#64, Felix-Ruh/agconflo-issues#65, Felix-Ruh/agconflo-issues#66, Felix-Ruh/agconflo-issues#69, Felix-Ruh/agconflo-issues#70, Felix-Ruh/agconflo-issues#71, Felix-Ruh/agconflo-issues#72, Felix-Ruh/agconflo-issues#73
 
    **Scope.** One workflow, ``workflows/agconflo-workflow``, replaces the
    issue workflow's chained stages and the record-goals workflow, built one
@@ -2711,3 +2711,294 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    with a router reading the empty list. **Cannot be verified here:** the
    four merged with the three features built beside them. **Most likely to
    grow:** the record and the runner, as before.
+
+   **Changed from the plan.** A list whose every ending goes on may be taken
+   in rounds, asked for while this was built, as the drafted documents of a
+   workflow needed it: nothing it does leaves the loop, so it is left out of
+   the clock's forks (``DEC_LIST_NEVER_STOPPING_IS_NO_FORK``). With an ending
+   that stops it, rounds stay refused. Three defects of the engine as it was
+   were met and put right, each with a test failing without it. A part that
+   stops a list, a text its reader takes part by part, gave that reader an
+   empty list and is refused now, beside the text refused for the reader of
+   another ending the plan names. A run whose output or ending is made in
+   rounds ended after the first round
+   (``EVD_ROUNDS_CUT_SHORT_BY_THE_OUTPUT``,
+   ``CREQ_RUN_ENDS_ONCE_ROUNDS_HAVE``). The writer wrote a binding holding a
+   number anew whatever had changed. An empty ``goes_on`` is refused, which
+   the plan did not say, as is a branch naming none called as an instance
+   beside it. The list a step keeping its items' failures gives back stays
+   refused to a reader taking it part by part
+   (``CREQ_VALIDATOR_EACH_NOT_OF_FAILED``), also at an ending no failed item
+   can reach: that would be a requirement changed for work not asked. Merged
+   with ``PR_165``: a step behind an ending that a list always goes on at may
+   supply a global, as it runs exactly once, and one behind an ending a part
+   may stop the list before may not. Cost on a 400-step chain using none of
+   this, debug builds, least of nine: ``check`` 6.7 s before and 6.5 s after,
+   ``run`` 9.4 s and 9.1 s; a list of 300 parts 1.4 s and 1.4 s.
+
+.. pull_request:: Supply a run with the global contexts its node types read
+   :id: PR_165
+   :issues: Felix-Ruh/agconflo-issues#69
+
+   **Scope.** A node type may declare the global context types it reads, and
+   nothing supplies them: every step reading one runs without it and nobody
+   is told (``EVD_GLOBAL_READ_AS_NOTHING``). Here a workflow document's
+   ``[globals]`` table names the instance whose output supplies a type, and
+   each other global its nodes read is an argument of its run
+   (``DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT``), given with ``--global``
+   and ``--global-file`` (``DEC_GLOBAL_GIVEN_BY_ITS_TYPE``). An invoked
+   workflow that does not supply one it needs is handed the invoking run's,
+   through any depth, without its being written at each level
+   (``DEC_GLOBAL_HANDED_ON_BY_THE_INVOKING_RUN``). A global has one context
+   for a run, so what supplies it makes one output
+   (``DEC_GLOBAL_ONE_CONTEXT_A_RUN``), and its readers wait for it
+   (``DEC_GLOBAL_WAITED_FOR``). A step is given it as an input named by its
+   type, recorded as one (``DEC_GLOBAL_GIVEN_AS_AN_INPUT``); the record holds
+   those given to the run (``DEC_GLOBAL_ARGUMENTS_RECORDED_APART``). Scripts,
+   persons, routers, tools fixing their command and steps a model calls read
+   globals alike; a tool whose command is not handed one its node type reads
+   is refused. ``agconflo check`` names what a run must be given, and
+   ``--structure`` where each global comes from
+   (``DEC_GLOBAL_NEEDS_TOLD_BY_CHECK``). Out of scope: a supplier on a loop,
+   on a router's branch or with endings, which is refused.
+
+   **Refused before anything runs.** By ``check`` and ``run``: a ``[globals]``
+   entry naming no instance, an instance making another type or a router, or
+   a type nothing in the workflow reads; a supplier that could make no output
+   or more than one; one that waits on a reader of its own global; a node type
+   two of whose inputs would share a name; a node type invoking a workflow and
+   declaring a global that workflow does not need; a tool not handed a global
+   its node type reads. By ``run``: a global not given and supplied by
+   nothing, one given that nothing reads, one an instance supplies given too,
+   and one given twice.
+
+   **Requirements.** Added: the goal of a context many steps read without a
+   wire to each; its features for a global given, handed on, refused and
+   told; the reader, writer, validator, scheduler, run, record, project
+   reader, runner and command line requirements for each. No statement
+   changes. Three bodies say nothing supplies a global and are brought up to
+   date: ``ARCH_RUN``, ``CREQ_SCHEDULER_ACTIVATION_CARRIES`` and
+   ``CREQ_COMMAND_PRINTS_STRUCTURE``; ``TEST_SCHEDULER_GLOBALS_ARE_NOT_GIVEN``,
+   which holds that an activation carries no global, gives way to one holding
+   that it carries each it reads.
+
+   **Build order.**
+
+   1. This plan, its decisions and the measurement.
+   2. ``agconflo-core``: ``[globals]`` read, written and checked. Verified by
+      the reader's, writer's and validator's tests.
+   3. ``agconflo-core``: readers waiting for a global and given it, a called
+      step too; a run's global arguments held to its signature; the record.
+      Verified by the scheduler's, run's, record's and script host's tests.
+   4. ``agconflo-runner``: what an invoked workflow needs read into the node
+      type invoking it, and given to its run; tools. Verified by the project
+      reader's and runner's tests.
+   5. ``agconflo-cli``: the flags, what ``check`` names, the structure; the
+      measured shapes run through the binary; the cost. Verified by the
+      command line's tests.
+
+   **Pitfalls.**
+
+   1. An empty list gathered before the global its instance reads is there:
+      a gathering waits as an activation does.
+   2. A supplier waiting on a reader through an order, a list in rounds, an
+      invoked workflow or a call: the run would stop with nothing to do. Each
+      is followed.
+   3. A supplier on the run's one pass that is still a fork, by a failure or
+      endings of its own: the run's one pass alone does not refuse it.
+   4. A router handing on its inputs: a global among them is no input a
+      binding may take from it.
+   5. Two inputs of one name in a script's table and a record's, the second
+      written over the first: refused, for an invoking node type too, whose
+      parameters are named by instances of the invoked workflow.
+   6. A workflow invoking itself: what it needs is worked out until nothing
+      more is found, not by following it for ever.
+   7. A model's call dropped where a setting is empty taking the only reader
+      of a global with it: a run given that global would be refused on one
+      project and not on another.
+   8. An invoked run resumed from its record: it is given nothing anew, and
+      its record holds what it was given.
+   9. A workflow without globals changed in its run, record or cost.
+
+   **Tests.** Positive: a global from an argument and from an instance, read
+   on every pass of a loop, in rounds, by each part of a list, by a called
+   step and two workflows deep, the supplier written after its readers; one
+   context under one identifier in each; a run resumed from every record it
+   kept, the invoked runs' among them; a fixed tool, a person and a router
+   given one. Error paths, at length, since each was silent: every refusal
+   above, as a person reads it, naming the type and where it is read; a
+   record given another global, or none, refused on resume. Through the
+   binary: the measured shapes run, checked, printed and refused.
+
+   **Most likely wrong:** refusing a supplier on a branch every path of
+   which makes it, which clocks do not tell from one left out. **Cannot be
+   verified here:** a model reading one, until a live run. **Most likely to
+   grow:** which instances may supply a global, as the clocks learn more of
+   loops and forks.
+
+   **Changed from the plan.** A parameter spelt as a global the invoked
+   workflow needs is refused by the project reader, at the manifest, and not
+   by the validator alone: such a parameter is named by an instance of the
+   invoked workflow, which is what has to be renamed. A call a run does not
+   provide is kept on its instance apart from the others
+   (``CREQ_RUNNER_WITHHELD_CALLS_COUNTED``), so that a run is given the same
+   globals whatever its grants. Refused beyond the plan's list: one given
+   under an empty name, and one sharing its identifier with another argument,
+   which only a caller in Rust can give. The architecture is four needs, one
+   for each build step after the plan, and the bodies of
+   ``DEC_SIGNATURE_WITH_ENDINGS``,
+   ``CREQ_RUNNER_REFUSES_UNGRANTED``, ``CREQ_RUNNER_REFUSES_UNPASSED_PARAMETER``
+   and ``CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION`` were brought up to date
+   beside the three named. ``--global`` takes no text beginning with ``-``, as
+   ``--arg`` takes none, so its usage points to ``--global-file``. Through the
+   binary: a loop, rounds, lists two workflows deep and a workflow invoking
+   itself read globals of both sources; an invoked workflow edited between a
+   stop and its resume, so that it needs another, is refused naming it. Cost
+   on a 400-step chain without globals: ``check`` 780 ms before and 790 ms
+   after, ``run`` 1400 ms and 1340 ms, both within their spread.
+
+.. pull_request:: Hold the built workflow's limits, questions and handed-on contexts to its board
+   :id: PR_166
+
+   **Scope.** Stage 3 of ``PR_151``, check 3's second half: each limit the
+   board writes, "3 tries" or "a generous top N", is built at the value the
+   decision setting it names. A limit is a decision with a ``value``, linked
+   by ``bounds`` to the element of the board it limits
+   (``DEC_LIMIT_VALUE_ON_ITS_DECISION``), and ``board-check built`` finds
+   the value in the build (``DEC_BUILT_LIMIT_HELD_TO_ITS_DECISION``). With
+   it, what walking all 92 steps and 132 arrows against checks 2 and 3 on
+   2026-12-21 showed they would refuse though the board draws it: a block
+   asking several questions (``DEC_BOARD_BLOCK_OF_SEVERAL_QUESTIONS``), or
+   one that other blocks ask too (``DEC_BOARD_QUESTION_SHARED``); a question
+   asked through a module (``DEC_BUILT_SCRIPT_READ_WITH_ITS_MODULES``); a context a step
+   needs from further back than the arrow into it
+   (``DEC_BOARD_CONTEXT_HANDED_ALONG_ITS_ARROWS``); and a route only a
+   step's text names, "or again" (``DEC_BOARD_ROUTE_IN_A_STEPS_TEXT``). Out
+   of scope: what the engine lacks for the board, found on the same walk,
+   filed as Felix-Ruh/agconflo-issues#70 to #73 and built beside this;
+   the build itself.
+
+   **Requirements.** ``CREQ_COMMAND_PRINTS_STRUCTURE``'s body and
+   ``USE_COMMAND_CHECK`` gain each workflow's modules, its statement
+   stands. ``DEC_BUILT_ARROW_JOINS_ITS_ENDS``, proposed in ``PR_161``, is
+   restated for a path of arrows. The metamodel gains the field ``value``
+   and the link ``bounds``, and loses the rule holding a question to one
+   step.
+
+   **Build order.**
+
+   1. This plan and its decisions.
+   2. The metamodel: ``value``, ``bounds``, their schema rules, each with a
+      fixture failing without it; a question at several steps conformant.
+      Verified by ``docs-selftest/`` and ``ubc config``.
+   3. ``agconflo-cli``: each workflow printed with its modules. Verified by
+      the command line's test.
+   4. ``board-check built``: a step's script read with the modules it
+      requires; every question asked at it held, as many as its text
+      counts. Verified by its tests.
+   5. ``board-check built``: a binding followed to the maker of an input it
+      reads; one labelled with a path of arrows held to the path's ends;
+      one labelled with a fork whose text names its route. Verified by its
+      tests.
+   6. ``board-check built``: each limit, both ways, and the decisions
+      setting the board's ten. Verified by its tests, and by the script on
+      the real graph.
+
+   **Pitfalls.**
+
+   1. A path of arrows that lets a step read anything: every arrow on it
+      is named, each starts where the one before ends, none only orders,
+      and each is still built by an element joining its own two ends.
+   2. A limit written in a script's comment and not in its code: the line
+      naming the decision has to set the value before the comment.
+   3. The board's number changed and the decision's not: the value has to
+      be among the numbers the bounded element's text writes, where it
+      writes any.
+   4. A cap built that no decision sets: every ``rounds`` and ``most`` of
+      a loop needs a decision bounding the loop or a part holding it.
+   5. A module required by a code step that asks a model: the step is then
+      refused as asking one, so what code steps share is a module of its
+      own.
+   6. A module looked for beside the wrong manifest: each is read from the
+      folder of the manifest naming it, as a script is.
+
+   **Tests.** Positive: the sample with a limit of each kind, a step of two
+   questions, one question at two steps, a question in a module required by
+   a module, and a binding along three arrows, clean. Error paths, each a
+   drift the check exists to catch, made on the sample: a value other than
+   the decision's in a script, in ``rounds`` and in ``most``; the line
+   missing, or there twice; a cap no decision sets; a step whose text
+   limits it and no decision does; a decision whose value its element's text
+   does not write; more or fewer questions than the text counts; one of two
+   questions not asked; a path with a gap, one along an arrow that only
+   orders, one whose element starts or ends elsewhere, an arrow built by a
+   path alone; a route labelled with a step an arrow leaves for the same
+   reader; each schema rule's offender.
+
+   **Most likely wrong:** where a limit's line may stand, which stage 4's
+   scripts settle. **Cannot be verified here:** the values of the caps the
+   board leaves open, until runs are measured. **Most likely to grow:** the
+   forms a route takes, as Felix-Ruh/agconflo-issues#71 to #73 add some.
+   **Estimate:** 45 min, by ``PR_161`` (30 min) and ``PR_162`` (28 min).
+
+   **Changed from the plan.** A block of several questions was first to be
+   one script asking them all. Before that was committed, a search of the
+   graph for the wording it changed found it against ``STKH_SMALL_STEPS`` and
+   ``DEC_ONE_QUESTION_PER_MODEL_STEP``; it is an instance invoking a workflow
+   now, whose model steps ask one question each, and what is inside a block
+   is labelled by its questions alone (``DEC_BOARD_BLOCK_DRAWN_CLOSED``). A
+   code step may be built so too. The board's limits are ten, bounding
+   thirteen of its elements. Beyond the plan's tests: a cap inside a block, a
+   phase's limit beside a loop's own, a module two workflows share, a binding
+   reading whichever of two was made labelled with both arrows. Three proofs
+   were hollow at first and each got the case it lacked. Build steps 4 to 6
+   are one commit: one file of code, whose parts rest on each other.
+
+.. pull_request:: Record every question the workflow asks, and read what the engine gains for its board
+   :id: PR_171
+
+   **Scope.** The first piece of stage 4 of ``PR_151``, what its phases
+   share: each question the 48 model steps of the board ask is a need of
+   its own, 67 of them, written together so that they fit one another, most
+   of the first phase's and the experiment's worded as the issue workflow
+   measured them; and ``board-check built`` reads what the engine gains for
+   the board in Felix-Ruh/agconflo-issues#70 to #73, found by holding the
+   whole workflow's drafted documents, seven phases and 19 loops, to the
+   board with ``--complete``. Out of scope: those documents and their
+   scripts, which go in once the engine reads them.
+
+   **Requirements.** None changes, and no decision is new:
+   ``DEC_BOARD_QUESTION_IS_A_NEED``, ``DEC_BUILT_ARROW_JOINS_ITS_ENDS`` and
+   ``DEC_BOARD_CONTEXT_HANDED_ALONG_ITS_ARROWS`` hold.
+
+   **Build order.**
+
+   1. ``docs/workflows/agconflo-questions``. Verified by the graph's checks
+      and by counting: each model step asks one at least, and as many as its
+      text writes ("3 model steps").
+   2. ``board-check built``: an order naming the ending it is kept on, or
+      entering a loop on the loop's instance; an ending of a workflow
+      passing on what a router was given; an argument taken inside a loop
+      followed out of it; a path of arrows past a fork by no route of the
+      fork's, of two arrows or more. Verified by its tests and proofs, and
+      by the drafted documents passing.
+
+   **Pitfalls.**
+
+   1. A question that carries its answer's form, which the script adds: the
+      two would drift. A question says what is asked and nothing of how the
+      answer looks.
+   2. A path of one arrow letting a wrong route pass: two are needed.
+   3. The field names the engine will print guessed wrong: ``ending`` on an
+      order, ``input`` on an ending, no source on a binding of an argument.
+      Checked against the engine's printout when its features are merged.
+
+   **Tests.** Positive: each new shape on the sample. Error paths: an order
+   without the ending, or after another step; an ending passing on another
+   input; an argument labelled with an arrow it does not take; what a fork
+   was given labelled with the fork's arrow alone.
+
+   **Most likely wrong:** the questions' wording, which only runs on the
+   local model judge. **Cannot be verified here:** the field names, until
+   the engine prints them. **Most likely to grow:** the questions, as runs
+   show which are answered badly. **Estimate:** 30 min, by ``PR_162``.

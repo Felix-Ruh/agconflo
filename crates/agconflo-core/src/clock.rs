@@ -185,6 +185,8 @@ pub(crate) struct Clocks {
     /// For each cycle more than one binding takes its list in rounds on, those bindings by their
     /// instance and parameter, in the definition's order.
     twice: Vec<Vec<(String, String)>>,
+    /// The passes, in words, of each instance supplying a global that are not the run's one pass.
+    repeated: HashMap<String, String>,
 }
 
 impl Clocks {
@@ -254,6 +256,12 @@ impl Clocks {
     /// instance and parameter.
     pub(crate) fn rounds_twice(&self) -> &[Vec<(String, String)>] {
         &self.twice
+    }
+
+    /// The passes, in words, that `instance`, named to supply a global, runs on, or none where it
+    /// runs on the run's one pass.
+    pub(crate) fn repeated(&self, instance: &str) -> Option<&str> {
+        self.repeated.get(instance).map(String::as_str)
     }
 
     /// The path of each source of the binding filling `parameter` of
@@ -1065,6 +1073,15 @@ impl<'d> Work<'d> {
                 });
             }
         }
+        // @A supplier off the run's one pass told in words,IMPL_CLOCK_SUPPLIERS,impl,[CREQ_VALIDATOR_GLOBAL_MADE_ONCE],[DEC_GLOBAL_ONE_CONTEXT_A_RUN, DEC_PASS_CLOCKS]
+        let repeated = self
+            .definition
+            .globals
+            .iter()
+            .filter_map(|global| self.of.get_key_value(&global.instance))
+            .filter(|(_, clock)| **clock != Clock::Once)
+            .map(|(instance, clock)| (instance.clone(), self.describe(clock)))
+            .collect();
         Clocks {
             of: self.of,
             edges: self.edges,
@@ -1079,6 +1096,7 @@ impl<'d> Work<'d> {
                 .collect(),
             unround: self.unround,
             twice: self.twice,
+            repeated,
         }
     }
 

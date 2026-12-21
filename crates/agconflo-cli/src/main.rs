@@ -54,6 +54,12 @@ enum Command {
         /// A file whose text is for an instance's parameter that nothing binds.
         #[arg(long = "arg-file", num_args = 3, value_names = ["INSTANCE", "PARAMETER", "FILE"])]
         argument_files: Vec<String>,
+        /// Text for a global context that no instance supplies.
+        #[arg(long = "global", num_args = 2, value_names = ["TYPE", "TEXT"])]
+        globals: Vec<String>,
+        /// A file whose text is for a global context that no instance supplies.
+        #[arg(long = "global-file", num_args = 2, value_names = ["TYPE", "FILE"])]
+        global_files: Vec<String>,
         #[command(flatten)]
         asking: Asking,
     },
@@ -183,11 +189,15 @@ async fn perform(command: Command) -> u8 {
             files,
             arguments,
             argument_files,
+            globals,
+            global_files,
             asking,
         } => {
-            let arguments = match given(&arguments, &argument_files) {
-                Ok(arguments) => arguments,
-                Err(message) => return refused(&message),
+            let parameters = given(&arguments, &argument_files);
+            let globals = globals_given(&globals, &global_files);
+            let arguments = match (parameters, globals) {
+                (Ok(parameters), Ok(globals)) => [parameters, globals].concat(),
+                (Err(message), _) | (_, Err(message)) => return refused(&message),
             };
             if asking.answers_from_stdin {
                 let waiting = match waiting() {
@@ -431,7 +441,7 @@ fn named(route: &[String]) -> Option<Vec<String>> {
 /// The arguments given as text and in files, in that order, or why a file
 /// could not be read.
 fn given(texts: &[String], files: &[String]) -> Result<Vec<Argument>, String> {
-    let argument = |triple: &[String], text: String| Argument {
+    let argument = |triple: &[String], text: String| Argument::Parameter {
         instance: triple[0].clone(),
         parameter: triple[1].clone(),
         text,
@@ -446,6 +456,23 @@ fn given(texts: &[String], files: &[String]) -> Result<Vec<Argument>, String> {
     Ok(arguments)
 }
 
+/// The globals given as text and in files, in that order, or why a file could not be read.
+// @Each global given by its type as text or in a file,IMPL_MAIN_GLOBALS,impl,[CREQ_COMMAND_READS_GLOBALS],[DEC_GLOBAL_GIVEN_BY_ITS_TYPE]
+fn globals_given(texts: &[String], files: &[String]) -> Result<Vec<Argument>, String> {
+    let argument = |pair: &[String], text: String| Argument::Global {
+        global: pair[0].clone(),
+        text,
+    };
+    let mut globals: Vec<Argument> = texts
+        .chunks(2)
+        .map(|pair| argument(pair, pair[1].clone()))
+        .collect();
+    for pair in files.chunks(2) {
+        globals.push(argument(pair, read(Path::new(&pair[1]))?));
+    }
+    Ok(globals)
+}
+
 /// The text of the file at `path`, exactly, or why it cannot be read.
 fn read(path: &Path) -> Result<String, String> {
     let bytes = std::fs::read(path)
@@ -453,9 +480,10 @@ fn read(path: &Path) -> Result<String, String> {
     String::from_utf8(bytes).map_err(|_| format!("{}: is not UTF-8 text", path.display()))
 }
 
-/// What a check found reported, and its status; with `structure`, where nothing was found, the
-/// structure a run would follow printed on standard output as well.
-// @A check reported and the structure printed where it passed,IMPL_MAIN_CHECKED,impl,[CREQ_COMMAND_PRINTS_STRUCTURE, CREQ_COMMAND_STRUCTURE_ONLY_WHERE_CHECKED],[DEC_STRUCTURE_PRINTED_BY_CHECK]
+/// What a check found reported, and its status; where nothing was found, each global a run must
+/// be given named as well and, with `structure`, the structure a run would follow printed on
+/// standard output.
+// @A check reported and the structure printed where it passed,IMPL_MAIN_CHECKED,impl,[CREQ_COMMAND_PRINTS_STRUCTURE, CREQ_COMMAND_STRUCTURE_ONLY_WHERE_CHECKED, CREQ_COMMAND_NAMES_NEEDED_GLOBALS],[DEC_STRUCTURE_PRINTED_BY_CHECK, DEC_GLOBAL_NEEDS_TOLD_BY_CHECK]
 fn checked(sources: Sources<'_>, structure: bool) -> u8 {
     let findings = agconflo_runner::check(sources);
     for finding in &findings {
@@ -467,8 +495,15 @@ fn checked(sources: Sources<'_>, structure: bool) -> u8 {
     if !findings.is_empty() {
         return REFUSED;
     }
+    let projects = match agconflo_runner::read_projects(sources.manifest) {
+        Ok(projects) => projects,
+        Err(fault) => {
+            eprintln!("agconflo: {fault}");
+            return REFUSED;
+        }
+    };
     if structure {
-        match agconflo_cli::structure::printed(sources.manifest) {
+        match agconflo_cli::structure::printed(&projects) {
             Ok(printed) => println!("{printed}"),
             Err(fault) => {
                 eprintln!("agconflo: {fault}");
@@ -477,6 +512,9 @@ fn checked(sources: Sources<'_>, structure: bool) -> u8 {
         }
     }
     eprintln!("agconflo: nothing found that would refuse a run");
+    for global in projects.root().definition().globals_needed() {
+        eprintln!("agconflo: a run must be given {global}; give it with --global or --global-file");
+    }
     COMPLETED
 }
 

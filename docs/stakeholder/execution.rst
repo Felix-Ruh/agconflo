@@ -798,3 +798,21 @@ run one. Several of these constrain each other, or a goal in
    the other: a list can be gone through whole each time, and a limit on
    what is taken of one would be worth having were its items worked by a
    single step.
+
+.. stkh_req:: A context many steps read reaches each without a wire
+   :id: STKH_CONTEXT_READ_BY_MANY
+   :stakeholder: user
+   :statement: Agconflo shall let many steps of a workflow read one context without a wire to each, made by a step of the workflow or given by whoever starts its run.
+
+   Some texts are read all over a workflow: what the work is to do, and the
+   rules it is held to. Wired, each is an edge into nearly every step, and a
+   parameter of every workflow between a step reading it and where it is
+   made. The one development workflow the maintainer approved on 2026-12-18
+   draws neither of its two, and says beside the drawing which steps read
+   them (Felix-Ruh/agconflo-issues#4). A node type could declare that it
+   reads one, and ran without it (``EVD_GLOBAL_READ_AS_NOTHING``).
+
+   ``STKH_EXPLICIT_CONTEXT`` names it as the one exception to a step seeing
+   only what was wired to it. It is separate because either can hold without
+   the other: every step can be given exactly what is wired to it with no
+   context read otherwise, and one read by many could reach a step unrecorded.

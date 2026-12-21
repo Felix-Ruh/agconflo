@@ -2787,6 +2787,71 @@ fn route_refused() {
 
 #[cfg(test)]
 #[test]
+fn globals_by_their_type() {
+    // `b`, written first, reads what `a` makes and what the run is given beside its parameter;
+    // `c`, of a type declaring neither, is given neither.
+    let types = r#"
+[types.read]
+output = "issue"
+
+[types.judge]
+required = { seen = "note" }
+globals = ["issue", "house rules"]
+output = "note"
+
+[types.look]
+output = "note"
+"#;
+    let flow = r#"
+name = "read"
+output = "b"
+
+[globals]
+issue = "a"
+
+[instances.b]
+node_type = "judge"
+bindings = { seen = "c" }
+
+[instances.c]
+node_type = "look"
+
+[instances.a]
+node_type = "read"
+"#;
+    let behaviours = Behaviours::new()
+        .define(
+            "read",
+            "read.lua",
+            "local given, host = ...\nreturn host.text(host.output, 'the issue')",
+        )
+        .define(
+            "judge",
+            "judge.lua",
+            "local given, host = ...\nlocal rules = given['house rules']\nreturn host.compose(host.output, {given.seen, given.issue, rules, host.text('note', rules:type())}, '|')",
+        )
+        .define(
+            "look",
+            "look.lua",
+            "local given, host = ...\nreturn host.text(host.output, tostring(next(given)))",
+        );
+    let mut source = IdSource::new();
+    let rules = note(&mut source, "house rules", "be brief");
+    let ending = crate::scripted::block(crate::run_scripted(
+        &workflow(types, flow),
+        &behaviours,
+        &crate::scripted::offline(),
+        agconflo_core::Arguments::new().supply_global(rules),
+        &mut source,
+        10,
+        SMALL,
+        |_| {},
+    ));
+    assert_eq!(rendered(ending), "nil|the issue|be brief|house rules");
+}
+
+#[cfg(test)]
+#[test]
 fn route_by_branch() {
     // A string is a branch's name: `both` runs both, reported as the instances it names.
     let (ended, records) = routed_run("local given, host = ...\nhost.route('both')");

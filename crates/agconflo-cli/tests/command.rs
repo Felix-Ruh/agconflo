@@ -1422,11 +1422,16 @@ fn scripts_and_globals_printed() {
     );
     scratch.write(
         "manifest.toml",
-        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 10\npersons = [\"review\"]\n\n[scripts]\nbegin = \"steps/begin.lua\"\n",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 10\npersons = [\"review\"]\n\n[modules]\nask = \"lib/ask.lua\"\n\n[scripts]\nbegin = \"steps/begin.lua\"\n",
     );
+    scratch.write("lib/ask.lua", "return {}\n");
     let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
     assert_eq!(status, 0, "{err}");
     let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON on standard output");
+    assert_eq!(
+        printed["modules"],
+        serde_json::json!([{ "name": "ask", "file": "lib/ask.lua" }])
+    );
     // The script's file as the manifest writes it and the globals its node type reads, in order;
     // a person's step with no script and no globals.
     let first = &printed["instances"][0];
@@ -3363,6 +3368,215 @@ fn node_endings_run_through_the_binary() {
         assert_eq!((status, out.as_str()), (0, result), "{err}");
         assert!(err.contains(&format!("the run ended at {ending}")), "{err}");
     }
+}
+
+/// A workflow whose `fetch` makes the `issue` that `think` reads, written before it, and which
+/// invokes one in `stage/` invoking one in `stage/under/`, whose `quote` reads `rules`, which
+/// nothing supplies, and that issue. The run's result is `think`'s output and `quote`'s, by `/`.
+fn reading_two_deep(scratch: &Scratch) {
+    let types = "[types.fetch]\nrequired = { text = \"note\" }\noutput = \"issue\"\n\n[types.think]\nglobals = [\"issue\"]\noutput = \"note\"\n\n[types.quote]\nglobals = [\"rules\", \"issue\"]\noutput = \"note\"\n\n[types.invoke]\noutput = \"note\"\n\n[types.join]\nrequired = { own = \"note\", below = \"note\" }\noutput = \"note\"\n";
+    for folder in ["", "stage/", "stage/under/"] {
+        scratch.write(&format!("{folder}types.toml"), types);
+    }
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 10\n\n[scripts]\nfetch = \"fetch.lua\"\nthink = \"think.lua\"\njoin = \"join.lua\"\n\n[workflows]\ninvoke = \"stage/manifest.toml\"\n",
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"top\"\noutput = \"last\"\n\n[globals]\nissue = \"fetch\"\n\n[instances.last]\nnode_type = \"join\"\nbindings = { own = \"think\", below = \"stage\" }\n\n[instances.think]\nnode_type = \"think\"\n\n[instances.stage]\nnode_type = \"invoke\"\n\n[instances.fetch]\nnode_type = \"fetch\"\n",
+    );
+    scratch.write(
+        "fetch.lua",
+        "local given, host = ...\nreturn host.compose(host.output, {given.text}, '')\n",
+    );
+    scratch.write(
+        "think.lua",
+        "local given, host = ...\nreturn host.compose(host.output, {given.issue}, '')\n",
+    );
+    scratch.write(
+        "join.lua",
+        "local given, host = ...\nreturn host.compose(host.output, {given.own, given.below}, '/')\n",
+    );
+    scratch.write(
+        "stage/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 10\n\n[workflows]\ninvoke = \"under/manifest.toml\"\n",
+    );
+    scratch.write(
+        "stage/flow.toml",
+        "name = \"stage\"\noutput = \"under\"\n\n[instances.under]\nnode_type = \"invoke\"\n",
+    );
+    scratch.write(
+        "stage/under/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 10\n\n[scripts]\nquote = \"quote.lua\"\n",
+    );
+    scratch.write(
+        "stage/under/flow.toml",
+        "name = \"under\"\noutput = \"quote\"\n\n[instances.quote]\nnode_type = \"quote\"\n",
+    );
+    scratch.write(
+        "stage/under/quote.lua",
+        "local given, host = ...\nreturn host.compose(host.output, {given.issue, given.rules}, '|')\n",
+    );
+}
+
+#[test]
+fn globals_given_by_their_type() {
+    let scratch = Scratch::new("globals_given_by_their_type");
+    reading_two_deep(&scratch);
+    let run = |record: &str, more: &[&str]| {
+        let base = [
+            "run",
+            "manifest.toml",
+            "--record",
+            record,
+            "--arg",
+            "fetch",
+            "text",
+            "the issue",
+        ];
+        scratch.ran(&[&base[..], more].concat())
+    };
+    // As text and in a file, exactly, beside an argument of a parameter.
+    let rules = " keep\r\n\tit ü\n";
+    scratch.write("rules.txt", rules);
+    let result = format!("the issue/the issue|{rules}");
+    for (record, given) in [
+        ("text.toml", ["--global", "rules", rules]),
+        ("file.toml", ["--global-file", "rules", "rules.txt"]),
+    ] {
+        let (status, out, err) = run(record, &given);
+        assert_eq!((status, out.as_str()), (0, result.as_str()), "{err}");
+    }
+
+    let refusals: [(&[&str], &str); 7] = [
+        (
+            &[],
+            "the global rules, read by stage, is supplied by no instance and no argument gives it",
+        ),
+        (
+            &["--global", "rules", "r", "--global", "policy", "p"],
+            "the global policy was given as an argument, and nothing in this workflow reads it",
+        ),
+        (
+            &[
+                "--global",
+                "rules",
+                "r",
+                "--global-file",
+                "rules",
+                "rules.txt",
+            ],
+            "the global rules was given more than one argument",
+        ),
+        (
+            &["--global", "rules", "r", "--global", "issue", "i"],
+            "the global issue was given as an argument, and fetch supplies it",
+        ),
+        (
+            &["--global", "", "r"],
+            "a global was given with an empty name",
+        ),
+        (
+            &["--global-file", "rules", "gone.txt"],
+            "gone.txt: cannot be read: ",
+        ),
+        (
+            &[
+                "--arg-file",
+                "fetch",
+                "text",
+                "none.txt",
+                "--global-file",
+                "rules",
+                "gone.txt",
+            ],
+            "none.txt: cannot be read: ",
+        ),
+    ];
+    for (given, why) in refusals {
+        let (status, out, err) = run("refused.toml", given);
+        assert_eq!((status, out.as_str()), (4, ""), "{given:?}: {err}");
+        assert!(err.contains(why), "{given:?}: {err}");
+        assert!(!scratch.path("refused.toml").exists(), "{given:?}");
+    }
+
+    // A type with no text is no command.
+    let (status, out, err) = run("refused.toml", &["--global", "rules"]);
+    assert_eq!((status, out.as_str()), (2, ""), "{err}");
+    assert!(err.contains("--global <TYPE> <TEXT>"), "{err}");
+}
+
+#[test]
+fn needed_globals_named_by_check() {
+    let scratch = Scratch::new("needed_globals_named_by_check");
+    reading_two_deep(&scratch);
+    let clean = "agconflo: nothing found that would refuse a run\n";
+    let named = "agconflo: a run must be given the global rules, read by stage; give it with --global or --global-file\n";
+    for flags in [
+        &["check", "manifest.toml"][..],
+        &["check", "manifest.toml", "--structure"],
+    ] {
+        let (status, _, err) = scratch.ran(flags);
+        assert_eq!((status, err), (0, format!("{clean}{named}")));
+    }
+    // The workflow two deep supplies neither, so a run of it is given both.
+    let (status, _, err) = scratch.ran(&["check", "stage/under/manifest.toml"]);
+    assert_eq!(status, 0, "{err}");
+    let read_by_quote = |global: &str| {
+        format!(
+            "agconflo: a run must be given the global {global}, read by quote; give it with --global or --global-file\n"
+        )
+    };
+    assert_eq!(
+        err,
+        format!(
+            "{clean}{}{}",
+            read_by_quote("rules"),
+            read_by_quote("issue")
+        )
+    );
+    // One that a run would be refused for says what is wrong and no more.
+    scratch.write(
+        "stage/under/flow.toml",
+        "name = \"under\"\noutput = \"gone\"\n\n[instances.quote]\nnode_type = \"quote\"\n",
+    );
+    let (status, _, err) = scratch.ran(&["check", "manifest.toml"]);
+    assert_eq!(status, 4, "{err}");
+    assert!(!err.contains("must be given"), "{err}");
+}
+
+#[test]
+fn globals_of_each_workflow_printed() {
+    let scratch = Scratch::new("globals_of_each_workflow_printed");
+    reading_two_deep(&scratch);
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON on standard output");
+    // The first supplies the issue itself, and neither of the others supplies either.
+    assert_eq!(
+        printed["globals"],
+        serde_json::json!([
+            { "type": "issue", "instance": "fetch" },
+            { "type": "rules", "instance": null },
+        ])
+    );
+    let stage = &printed["instances"][2]["invokes"];
+    assert_eq!(
+        stage["globals"],
+        serde_json::json!([
+            { "type": "issue", "instance": null },
+            { "type": "rules", "instance": null },
+        ])
+    );
+    let under = &stage["instances"][0]["invokes"];
+    assert_eq!(
+        under["globals"],
+        serde_json::json!([
+            { "type": "rules", "instance": null },
+            { "type": "issue", "instance": null },
+        ])
+    );
 }
 
 /// A workflow of scripts written in `folder` as its `manifest.toml`, `types.toml` and `flow.toml`:
