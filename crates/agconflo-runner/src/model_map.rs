@@ -772,7 +772,7 @@ use agconflo_core::{
     read_workflow,
 };
 #[cfg(test)]
-use agconflo_lua::{Behaviours, Limits, Outcome, run_scripted};
+use agconflo_lua::{Behaviours, Limits, ModelFailure, Outcome, ScriptFailure, run_scripted};
 
 /// A workflow of one node whose script asks each of `roles` in turn and
 /// composes their answers, joined by `|`.
@@ -1528,6 +1528,141 @@ fn contexts_read() {
         }) => assert_eq!(key, ["models", "jev", "context"]),
         other => panic!("expected a decisions model's context refused, got {other:?}"),
     }
+}
+
+/// The issue workflow's own mapping, read with its one endpoint replaced by
+/// `stub`'s; a panic where the mapping names no such endpoint.
+#[cfg(test)]
+fn issue_mapping(scratch: &Scratch, stub: &Stub) -> ModelMap {
+    let own = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../workflows/issue/models.toml"),
+    )
+    .expect("the issue workflow's mapping");
+    let pointed = own.replace("http://127.0.0.1:9932/v1/", &stub.base);
+    assert_ne!(
+        pointed, own,
+        "the mapping names the local server's endpoint"
+    );
+    mapped(scratch, &pointed).expect("the issue workflow's mapping reads")
+}
+
+/// A stub answering first with a call to `lookup`, then with "done", each
+/// answer saying it took `input` tokens of request.
+#[cfg(test)]
+fn looking_up_at(input: u64) -> Stub {
+    let call = (
+        "call_1".to_owned(),
+        "lookup".to_owned(),
+        "{\"query\": \"w\"}".to_owned(),
+    );
+    Stub::replying_using(
+        vec![(String::new(), vec![call]), ("done".to_owned(), Vec::new())],
+        input,
+        0,
+    )
+}
+
+/// How a run of one step asking the role `worker` of `map`, its model given
+/// `lookup` to call, ends; a panic where it does not end.
+#[cfg(test)]
+fn worker_looked_up(map: &ModelMap) -> RunEnding<ScriptFailure> {
+    let types = read_node_types(
+        "types.toml",
+        "[types.ask]\noutput = \"note\"\n\n[types.lookup]\ndescription = \"Looks a word up.\"\nrequired = { query = \"note\" }\noutput = \"note\"\n",
+    )
+    .expect("types");
+    let catalogue = TypeCatalogue::gather([types]).expect("declared once");
+    let (definition, _) = read_workflow(
+        "flow.toml",
+        "name = \"looking\"\noutput = \"asker\"\n\n[instances.asker]\nnode_type = \"ask\"\ncalls = [\"lookup\"]\n",
+        &catalogue,
+    )
+    .expect("the workflow");
+    let behaviours = Behaviours::new()
+        .define(
+            "ask",
+            "ask.lua",
+            "local given, host = ...\nlocal answer = host.complete('worker', host.text('note', 'q'))\nreturn host.compose(host.output, {answer}, '')",
+        )
+        .define(
+            "lookup",
+            "lookup.lua",
+            "local given, host = ...\nreturn host.text(host.output, 'found')",
+        );
+    let limits = Limits {
+        model_calls: 4,
+        ..Limits::default()
+    };
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .expect("a runtime");
+    match runtime.block_on(run_scripted(
+        &definition,
+        &behaviours,
+        map.roster(),
+        Arguments::new(),
+        &mut IdSource::new(),
+        3,
+        limits,
+        |_| {},
+    )) {
+        Ok(Outcome::Ended(ending)) => ending,
+        other => panic!("expected the run to end, got {other:?}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn issue_workflow_mapping_read() {
+    let stub = Stub::answering("a");
+    let scratch = Scratch::new("issue_workflow_mapping_read");
+    let map = issue_mapping(&scratch, &stub);
+    let roster = map.roster();
+    assert_eq!(roster.first("worker"), Some("local"));
+    assert_eq!(
+        (roster.context("local"), roster.ceiling("local")),
+        (Some(1_048_576), Some(131_072))
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn issue_workflow_step_grows_past_409600() {
+    let stub = looking_up_at(500_000);
+    let scratch = Scratch::new("issue_workflow_step_grows_past_409600");
+    match worker_looked_up(&issue_mapping(&scratch, &stub)) {
+        RunEnding::Completed(result) => assert_eq!(result.render(), "done"),
+        other => panic!("expected the step to go on past 409600 tokens, got {other:?}"),
+    }
+    assert_eq!(stub.requests().len(), 2, "the second request sent");
+}
+
+#[cfg(test)]
+#[test]
+fn issue_workflow_step_outgrows_its_window() {
+    let stub = looking_up_at(1_048_576);
+    let scratch = Scratch::new("issue_workflow_step_outgrows_its_window");
+    match worker_looked_up(&issue_mapping(&scratch, &stub)) {
+        RunEnding::NodeFailed { instance, failure } => {
+            assert_eq!(instance, "asker");
+            assert_eq!(
+                failure,
+                ScriptFailure::ModelFailed(ModelFailure::Outgrown {
+                    role: "worker".to_owned(),
+                    tokens: 1_048_576
+                })
+            );
+            assert!(
+                failure
+                    .to_string()
+                    .contains("holds a request of more than 1048576 tokens"),
+                "{failure}"
+            );
+        }
+        other => panic!("expected the step to fail as outgrown, got {other:?}"),
+    }
+    assert_eq!(stub.requests().len(), 1, "no request sent past the window");
 }
 
 #[cfg(test)]

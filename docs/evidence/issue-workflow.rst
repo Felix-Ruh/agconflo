@@ -306,6 +306,46 @@ what the engine refused, and how the model's server can be set for it.
    45 GB of the machine's 62 GB of memory. Four slots of 409600 were not
    started, for the memory they would pin.
 
+.. evd:: The local model's own configuration gives it 1048576 positions natively, with no scaling of its rotary positions
+   :id: EVD_LOCAL_MODEL_NATIVE_CONTEXT
+   :evd_kind: vendor_doc
+   :observed_on: 2026-12-20
+   :concerns: TOOL_MODEL_SERVER
+   :observation: Qwen's config.json for Qwen4-35B-A3B sets max_position_embeddings to 1048576 with rope_type default, and its model card says "Context Length: 1,048,576 natively."
+
+   Read from the model's repository on Hugging Face, ``Qwen/Qwen4-35B-A3B``
+   at ``main``. The Q4 GGUF the machine serves says the same: context length
+   1048576, rotary base 10000000, no scaling keys. Strata's launcher and
+   engine warn that 400k and 1M are past a trained context of 262144; its
+   own launcher code calls the model natively 1,048,576 tokens and adds no
+   scaling, so the warning is a stale default. The card's "1,000,000-token
+   context window" elsewhere is the same length rounded.
+
+.. evd:: Strata at 614400 and 1048576 tokens of context served requests up to 300k as fast as at 409600, and found facts across a whole 1M prompt
+   :id: EVD_STRATA_WHOLE_CONTEXT_MEASURED
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :concerns: TOOL_MODEL_SERVER
+   :observation: Prompts of 32k to 294k tokens were read within 4 % of the speed at 409600 at both larger sizes, a 210k agent turn took 43 s cold at each, and four of four facts asked were found in a prompt of 1,002,354 tokens.
+
+   One start of Strata's preset per size, measured with scripts outside the
+   repository on the development machine, a browser closed: Qwen4 35B A3B,
+   the Q4 quant with the Q6 quant's table, no prompt reused, Qwen's sampling
+   for thinking. Prompts of 32k, 143k and 294k tokens were read at 6,269,
+   5,715 and 5,039 tok/s at 409600, 6,229, 5,690 and 5,021 at 614400, and
+   6,169, 5,536 and 4,986 at 1048576; a follow-up turn of the 210k agent
+   conversation took 5.3, 5.2 and 6.3 s. Generation spread 10 to 15 %
+   between runs of one size and showed no trend: 179, 174 and 180 tok/s on an 8,000-token prompt, 125,
+   144 and 133 at 294k. Experts held in graphics memory: 4,459, 4,198 and
+   4,006; pinned memory for the window: 4.0, 6.0 and 10.3 GiB. A start took
+   24 to 30 s at 409600 and 614400, 62 to 140 s at 1048576. At 1048576 a
+   prompt of 1,002,026 tokens was read at 2,975 tok/s and answered at 88
+   tok/s, and the 16 facts were spread evenly through the prompt, four asked
+   at once from 3 to 97 % of it. Next-token probabilities at short prompts
+   differed between 409600 and 1048576 by 0.088 in KL divergence, between
+   two starts at 409600 on two days by 0.090. At 512000, measured with the
+   browser open against 409600 likewise, nothing differed either.
+
 .. evd:: The issue workflow's message stage ran on Strata in 4.5 s and kept every call's reasoning, tokens and time
    :id: EVD_STAGE_ON_STRATA
    :evd_kind: measurement
@@ -910,6 +950,21 @@ what the engine refused, and how the model's server can be set for it.
    was still stopping after its idle time; it started again at 15:10:38 and
    reported started at 15:11:12. Neither request failed, so the start of a
    stopped model alone does not fail a call.
+
+.. evd:: Sent to the stopped local model at 1048576 tokens, a call by agconflo is answered once it has started
+   :id: EVD_COLD_START_ANSWERED_AT_NATIVE_CONTEXT
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :concerns: WORKFLOW_ISSUE
+   :observation: One step asking the role worker through the issue workflow's own mapping at 1048576 tokens, run by agconflo with the model stopped, ended with status 0 after 34.5 s, its call taking 34,440 ms, 32 tokens in and 24 out.
+
+   A workflow of one ``ask`` step, written outside the repository, run by
+   ``agconflo run`` with ``--models workflows/issue/models.toml`` at 15:50:52,
+   ``agconflo check`` having found nothing that would refuse it first.
+   ``strata-qwen4.service`` logged "Starting" at 15:50:52 and "Started" at
+   15:51:26, its engine at ``--max-context 1048576``. The start took 34 s,
+   where the starts measured for ``EVD_STRATA_WHOLE_CONTEXT_MEASURED`` took
+   62 to 140 s; what makes the difference was not measured.
 
 .. evd:: A connection refused, closed or dropped fails a model call with the same words
    :id: EVD_MODEL_FAILURE_WITHOUT_ITS_CAUSE

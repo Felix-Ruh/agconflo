@@ -194,30 +194,52 @@ pub(crate) type Call = (String, String, String);
 impl Stub {
     /// A stub answering every request with `answer`.
     pub(crate) fn answering(answer: &str) -> Self {
-        Self::serving(Some(vec![(answer.to_owned(), Vec::new())]), usize::MAX)
+        Self::serving(
+            Some(vec![(answer.to_owned(), Vec::new())]),
+            usize::MAX,
+            (1, 1),
+        )
     }
 
     /// A stub holding every request open without a word: a provider a run can
     /// be interrupted while waiting on.
     pub(crate) fn holding() -> Self {
-        Self::serving(None, 0)
+        Self::serving(None, 0, (1, 1))
     }
 
     /// A stub answering its first `answered` requests with `answer` and holding
     /// every later one open.
     pub(crate) fn answering_then_holding(answer: &str, answered: usize) -> Self {
-        Self::serving(Some(vec![(answer.to_owned(), Vec::new())]), answered)
+        Self::serving(
+            Some(vec![(answer.to_owned(), Vec::new())]),
+            answered,
+            (1, 1),
+        )
     }
 
     /// A stub answering its n-th request with the n-th of `replies` - a text
     /// and the calls it makes - and every request past the last with the last,
     /// in OpenAI's format.
     pub(crate) fn replying(replies: Vec<(String, Vec<Call>)>) -> Self {
-        assert!(!replies.is_empty(), "a stub replies with something");
-        Self::serving(Some(replies), usize::MAX)
+        Self::replying_using(replies, 1, 1)
     }
 
-    fn serving(replies: Option<Vec<(String, Vec<Call>)>>, answered: usize) -> Self {
+    /// A stub replying as `replying`'s does, each answer saying it took
+    /// `input` tokens of request and `output` of answer.
+    pub(crate) fn replying_using(
+        replies: Vec<(String, Vec<Call>)>,
+        input: u64,
+        output: u64,
+    ) -> Self {
+        assert!(!replies.is_empty(), "a stub replies with something");
+        Self::serving(Some(replies), usize::MAX, (input, output))
+    }
+
+    fn serving(
+        replies: Option<Vec<(String, Vec<Call>)>>,
+        answered: usize,
+        (input, output): (u64, u64),
+    ) -> Self {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a loopback port");
         let base = format!("http://{}/v1/", listener.local_addr().expect("an address"));
         let seen = Arc::new(Mutex::new(Vec::new()));
@@ -247,7 +269,7 @@ impl Stub {
                     serde_json::json!({
                         "id": "m", "type": "message", "role": "assistant", "model": "stub",
                         "content": [{"type": "text", "text": answer}], "stop_reason": "end_turn",
-                        "usage": {"input_tokens": 1, "output_tokens": 1}
+                        "usage": {"input_tokens": input, "output_tokens": output}
                     })
                     .to_string()
                 } else {
@@ -269,7 +291,8 @@ impl Stub {
                     serde_json::json!({
                         "id": "c", "object": "chat.completion", "created": 0, "model": "stub",
                         "choices": [{"index": 0, "finish_reason": finish, "message": message}],
-                        "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}
+                        "usage": {"prompt_tokens": input, "completion_tokens": output,
+                                  "total_tokens": input + output}
                     })
                     .to_string()
                 };

@@ -222,11 +222,11 @@ the local model, its stopgaps, and the flaws its runs have shown.
    (``DEC_ISSUE_WORKFLOW_PUSHES_ONLY_ITS_BRANCH``).
 
    ``models.toml`` names the one model, the local model as Strata serves it
-   at ``127.0.0.1:9932`` with its whole context
-   (``DEC_WORKFLOWS_ON_THE_LOCAL_MODEL``, ``DEC_ISSUE_WORKFLOW_ON_STRATA``),
+   at ``127.0.0.1:9932`` with its whole context of 1048576 tokens
+   (``DEC_WORKFLOWS_ON_THE_LOCAL_MODEL``, ``DEC_ISSUE_WORKFLOW_AT_NATIVE_CONTEXT``),
    each of its answers ending at 131,072 tokens
-   (``DEC_ISSUE_WORKFLOW_CEILING``). The machine starts Strata on the first request, which then waits up to a
-   minute, and stops it after ten idle minutes. A request that gets no
+   (``DEC_ISSUE_WORKFLOW_CEILING``). The machine starts Strata on the first request, which then waits up to two and a half
+   minutes, and stops it after ten idle minutes. A request that gets no
    answer is sent again after 5, 15 and 45 s, one line on the stage's
    standard error each (``DEC_MODEL_REQUEST_TRIED_AGAIN``), so a start that
    drops a call does not fail the stage.

@@ -2534,3 +2534,73 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    Measured through the script on the real graph: no question is recorded
    yet, every phase waits, and a structure building one real model step
    with a script refuses it as one no question is asked at.
+
+.. pull_request:: Run the issue workflow at the local model's native context of 1048576 tokens
+   :id: PR_163
+
+   **Scope.** The maintainer moved the machine's Strata preset from 409600
+   tokens to 1048576, the local model's native length, on 2026-12-20 and
+   asked for every client to follow it. The issue workflow's mapping still
+   gives ``local`` 409600, and a model call whose request and answer have
+   taken as many tokens as its model holds sends no further request
+   (``DEC_FIRST_MODEL_NOT_KNOWN_TOO_SMALL``), so a step would stop at 40 %
+   of what the server holds. ``DEC_ISSUE_WORKFLOW_AT_NATIVE_CONTEXT``
+   supersedes ``DEC_ISSUE_WORKFLOW_ON_STRATA`` with 1048576, on
+   ``EVD_LOCAL_MODEL_NATIVE_CONTEXT`` and
+   ``EVD_STRATA_WHOLE_CONTEXT_MEASURED``. Rejected: keeping 409600, which
+   cuts steps off short of the server; 614400, the maintainer's fallback
+   should the machine stutter, which the mapping would then follow. The
+   ceiling of 131072 stays (``DEC_ISSUE_WORKFLOW_CEILING``). Out of scope:
+   the cause of the call that failed during a start
+   (Felix-Ruh/agconflo-issues#47), which a longer start may meet again; a
+   run on the model's whole window, minutes a request. Cuttable: the live
+   check from a stopped server.
+
+   **Requirements.** None changes.
+
+   **Build order.**
+
+   1. This plan, the decision proposed and its two evidence needs.
+   2. The decision accepted with the maintainer's approval, the one it
+      supersedes marked so.
+   3. ``workflows/issue/models.toml`` at 1048576; the needs naming the old
+      decision pointed at the new one; the issue workflow's page saying how
+      long a start takes now; the stub reporting the tokens it is told; the
+      tests below with their test cases and test runs.
+   4. The live check, recorded as evidence.
+
+   **Pitfalls.**
+
+   1. A start of the server at 1048576 takes 34 to 140 s instead of 24 to
+      30 (``EVD_STRATA_WHOLE_CONTEXT_MEASURED``), and a call that met a start
+      once failed after 31 s (``EVD_MODEL_CALL_FAILED_DURING_A_START``): the
+      live check sends its first call to a stopped server.
+   2. A test reading a copy of the mapping would pass with 409600 left in
+      the file: the tests read the repository's own, its one endpoint
+      replaced by the stub's, and assert that the replacement happened.
+   3. The stub reports one token each way today; usage it reports must
+      reach what the step knows, or the tests prove nothing. The mapping
+      reverted to 409600 must fail the positive and the defect-catching
+      test, and one larger than the window the error-path test.
+   4. Strata takes a request whose prompt and answer fit in all but 8 tokens
+      of its window and shortens a longer answer to the room left: a step
+      known in those last 8 tokens is still sent on, and refused, as before.
+   5. Should the machine fall back to 614400, the mapping must follow, or a
+      step between the two is refused by the server instead of cut off by
+      the roster.
+
+   **Tests.** In ``model_map``, on the repository's own mapping, its
+   endpoint the stub's. Positive: it reads, the role worker mapped to
+   ``local`` alone, holding 1048576 with a ceiling of 131072.
+   Defect-catching: a call whose first answer, a tool call, reports 500,000
+   tokens sends its second request to ``local``; with 409600 it fails as
+   outgrown. Error path: a call whose first answer reports 1048576 tokens
+   sends no second request and fails as outgrown, naming the role and
+   1048576, the stub having been sent one request: the roster keeps a step
+   from sending the server a request it has no room for. Revert proof: the
+   mapping at 409600 fails the first two.
+
+   **Most likely wrong:** a slowdown the measurements missed under the
+   maintainer's other use of the machine. **Cannot be verified here:** a
+   step that really grows past 409600 tokens, a run of minutes a request.
+   **Most likely to grow:** the 614400 fallback. **Estimate:** 1.5 h.
