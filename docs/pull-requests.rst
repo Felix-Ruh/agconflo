@@ -2705,6 +2705,27 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    grow:** which instances may supply a global, as the clocks learn more of
    loops and forks.
 
+   **Changed from the plan.** A parameter spelt as a global the invoked
+   workflow needs is refused by the project reader, at the manifest, and not
+   by the validator alone: such a parameter is named by an instance of the
+   invoked workflow, which is what has to be renamed. A call a run does not
+   provide is kept on its instance apart from the others
+   (``CREQ_RUNNER_WITHHELD_CALLS_COUNTED``), so that a run is given the same
+   globals whatever its grants. Refused beyond the plan's list: one given
+   under an empty name, and one sharing its identifier with another argument,
+   which only a caller in Rust can give. The architecture is four needs, one
+   for each build step after the plan, and the bodies of
+   ``DEC_SIGNATURE_WITH_ENDINGS``,
+   ``CREQ_RUNNER_REFUSES_UNGRANTED``, ``CREQ_RUNNER_REFUSES_UNPASSED_PARAMETER``
+   and ``CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION`` were brought up to date
+   beside the three named. ``--global`` takes no text beginning with ``-``, as
+   ``--arg`` takes none, so its usage points to ``--global-file``. Through the
+   binary: a loop, rounds, lists two workflows deep and a workflow invoking
+   itself read globals of both sources; an invoked workflow edited between a
+   stop and its resume, so that it needs another, is refused naming it. Cost
+   on a 400-step chain without globals: ``check`` 780 ms before and 790 ms
+   after, ``run`` 1400 ms and 1340 ms, both within their spread.
+
 .. pull_request:: Hold the built workflow's limits, questions and handed-on contexts to its board
    :id: PR_166
 
