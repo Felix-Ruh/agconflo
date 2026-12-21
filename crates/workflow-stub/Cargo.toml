@@ -1,0 +1,17 @@
+[package]
+name = "workflow-stub"
+description = "Stands in for what a development workflow reaches outside itself, GitHub's API and the web, in the tests of its commands."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+readme.workspace = true
+# Development tooling for this repository, not part of the engine.
+publish = false
+
+[dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true
