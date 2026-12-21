@@ -212,6 +212,10 @@ pub struct NodeInstance {
     /// the workflow lists them, a name listed twice kept twice.
     // @Calls declared on the instance,TRACE_WORKFLOW_CALLS,trace,[],[DEC_CALLS_DECLARED_ON_THE_INSTANCE]
     pub calls: Vec<String>,
+    /// The node types the workflow lists among its calls and a run does not provide, taken out of
+    /// them; what they read is still read by the instance.
+    // @Calls a run does not provide kept apart,TRACE_WORKFLOW_WITHHELD,trace,[],[DEC_GLOBAL_WAITED_FOR, DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET]
+    pub withheld: Vec<String>,
     /// The branches a router's instance declares, in the order the workflow
     /// lists them, or none.
     pub branches: Vec<Branch>,
@@ -282,12 +286,13 @@ pub struct GlobalSource {
 
 impl WorkflowDefinition {
     /// The global context types `instance` reads, each once: those its own node type declares, in
-    /// their order, then those of each node type a model performing it may call. A node type the
-    /// definition does not carry reads none.
+    /// their order, then those of each node type the workflow lists among its calls, provided or
+    /// withheld. A node type the definition does not carry reads none.
     // @An instance reads a called node type's globals as its own,IMPL_WORKFLOW_GLOBALS_READ,impl,[CREQ_VALIDATOR_GLOBAL_SUPPLIED],[DEC_GLOBAL_WAITED_FOR]
     pub fn globals_read_by<'d>(&'d self, instance: &NodeInstance) -> Vec<&'d ContextType> {
         let mut read: Vec<&ContextType> = Vec::new();
-        for name in std::iter::once(&instance.node_type).chain(&instance.calls) {
+        let called = instance.calls.iter().chain(&instance.withheld);
+        for name in std::iter::once(&instance.node_type).chain(called) {
             let declared = self
                 .node_types
                 .iter()
@@ -459,6 +464,7 @@ pub(crate) fn instance(name: &str, node_type: &str, bindings: &[(&str, &str)]) -
             })
             .collect(),
         calls: Vec::new(),
+        withheld: Vec::new(),
         branches: Vec::new(),
         failed: None,
         label: None,

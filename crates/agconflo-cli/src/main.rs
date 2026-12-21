@@ -431,7 +431,7 @@ fn named(route: &[String]) -> Option<Vec<String>> {
 /// The arguments given as text and in files, in that order, or why a file
 /// could not be read.
 fn given(texts: &[String], files: &[String]) -> Result<Vec<Argument>, String> {
-    let argument = |triple: &[String], text: String| Argument {
+    let argument = |triple: &[String], text: String| Argument::Parameter {
         instance: triple[0].clone(),
         parameter: triple[1].clone(),
         text,

@@ -257,3 +257,149 @@ checked.
    given nothing.
 
    Catches: a global read as nothing; one given to a script not declaring it.
+
+.. test_case:: A node type invoking a workflow reads what that workflow needs
+   :id: TEST_PROJECT_INVOKING_TYPE_READS_WHAT_IS_NEEDED
+   :verifies: CREQ_PROJECT_HANDS_ON_GLOBALS, FEAT_GLOBAL_HANDED_ON
+   :test_kind: positive
+   :coverage: full
+
+   Three workflows, the lowest reading two globals and one it supplies, the
+   middle one supplying one of the two, the first reading one more and
+   invoking itself: the node type invoking the lowest reads both by name, the
+   one invoking the middle reads the one left, and the one invoking the first
+   reads that and the first's own. The first needs two, each with its readers.
+   No workflow's wiring has a defect. One the document lists as well is read
+   once, in its place.
+
+   Catches: a need lost between two workflows or asked of a run whose workflow
+   supplies it; reading that does not end.
+
+.. test_case:: A node type listing or naming a global amiss is refused at its manifest
+   :id: TEST_PROJECT_MISMATCHED_GLOBALS_REFUSED
+   :verifies: CREQ_PROJECT_REFUSES_MISMATCHED_GLOBALS, FEAT_GLOBAL_UNSUPPLIED_REFUSED
+   :test_kind: error_path
+   :coverage: full
+
+   A node type invoking a workflow and listing a global that workflow supplies
+   itself and one it reads nowhere, and one of a workflow invoking itself
+   listing what nothing else in it reads: each refused with a sentence naming
+   the manifest's line, the node type and the global, both of two told at once.
+   A parameter named as a global two workflows need, one below the other, is
+   refused in the workflow holding it, saying which instance to rename.
+
+   Catches: a listed global dropped without a word; one justified by its own
+   listing; two inputs of one name let through to a step.
+
+.. test_case:: A step invoking a workflow that reads what it supplies is a defect
+   :id: TEST_PROJECT_SUPPLIER_INVOKING_A_READER_REPORTED
+   :verifies: CREQ_PROJECT_HANDS_ON_GLOBALS, CREQ_VALIDATOR_SUPPLIER_WAITS_ON_NO_READER
+   :test_kind: error_path
+   :coverage: partial
+
+   A workflow takes a global from the step invoking another, a step of which
+   reads that global: the wiring validator, given the workflow as it was read,
+   reports the one step as supplying what it reads.
+
+   Catches: a wait through an invoked workflow seen by nobody before the run
+   ends unable to go on.
+
+.. test_case:: A step two workflows deep reads the first run's globals
+   :id: TEST_RUNNER_GLOBALS_HANDED_TWO_WORKFLOWS_DEEP
+   :verifies: CREQ_RUNNER_HANDS_ON_GLOBALS, CREQ_RUNNER_GLOBAL_AS_TEXT, FEAT_GLOBAL_HANDED_ON
+   :test_kind: positive
+   :coverage: full
+
+   A step of the first workflow and one two workflows below it read a text
+   given to the run, spaces and line ends kept, and one the first workflow's
+   last written instance makes. Each run's record holds what that run was
+   given and not what its workflow supplies. Where the middle workflow supplies
+   the second itself, the lowest reads that one and the first its own.
+
+   Catches: a text changed on its way down; one run's context read where the
+   workflow between supplies its own; a need written at no level going missing.
+
+.. test_case:: A run of workflows two deep resumes with its globals from every state
+   :id: TEST_RUNNER_GLOBALS_RESUMED_AT_EVERY_SAVED_STATE
+   :verifies: CREQ_RUNNER_HANDS_ON_GLOBALS, CREQ_RECORD_HOLDS_GLOBALS, FEAT_GLOBAL_HANDED_ON
+   :test_kind: positive
+   :coverage: full
+
+   The same three workflows, each step a tool fixing its command and naming the
+   globals before its parameter. Every record is saved before each of the six
+   steps, and the run resumed from each, as it was and with each invoked run
+   begun by then at its end and not yet told of: every time the records come
+   out as the uninterrupted run's, and only the steps left are performed.
+
+   Catches: an invoked run resumed without its globals or given them twice; a
+   resumed run giving its next invocation others.
+
+.. test_case:: A run given its globals amiss is refused by name
+   :id: TEST_RUNNER_GLOBALS_GIVEN_AMISS_REFUSE_THE_RUN
+   :verifies: CREQ_RUNNER_GLOBAL_AS_TEXT, FEAT_GLOBAL_UNSUPPLIED_REFUSED
+   :test_kind: error_path
+   :coverage: full
+
+   A run not given the one global it needs is refused naming it with its two
+   readers, the instance invoking the workflow that needs it one of them; given
+   it twice, given one nothing reads, one an instance supplies and one under an
+   empty name, each is refused with its own sentence, and no record is left.
+   Given an empty text, the run goes on with it.
+
+   Catches: a run started without what a workflow below it needs; an empty text
+   taken for none.
+
+.. test_case:: A person, a router and a tool given its input are given globals
+   :id: TEST_RUNNER_PERSON_ROUTER_AND_TOOL_GIVEN_GLOBALS
+   :verifies: FEAT_GLOBAL_GIVEN_TO_ITS_READERS, CREQ_RUNNER_REFUSES_UNPASSED_GLOBAL
+   :test_kind: positive
+   :coverage: partial
+
+   A read tool whose node type reads the global ``path`` and declares no
+   parameter reads there. A person's router awaited and a person's step
+   awaited after it are handed back with their parameter and then the globals
+   each reads, the second's in the order its node type lists them.
+
+   Catches: a person shown a step without what its node type reads; a global an
+   action takes refused as no parameter.
+
+.. test_case:: A tool not handed a global its node type reads is refused
+   :id: TEST_RUNNER_UNPASSED_GLOBAL_REFUSED
+   :verifies: CREQ_RUNNER_REFUSES_UNPASSED_GLOBAL, FEAT_GLOBAL_UNSUPPLIED_REFUSED
+   :test_kind: error_path
+   :coverage: full
+
+   By a check: a fixed command naming one of the two globals its node type
+   reads, one naming it misspelt, and a run tool given its command, each told
+   the global it would drop, the misspelt argument besides. One naming every
+   input, the globals first and last, is found nothing wrong with.
+
+   Catches: a global dropped between the run and the command; one named under
+   arguments refused.
+
+.. test_case:: A workflow a model calls is given its globals and asked for none
+   :id: TEST_RUNNER_CALLED_WORKFLOW_GIVEN_GLOBALS
+   :verifies: CREQ_RUNNER_HANDS_ON_GLOBALS, CREQ_RUN_GIVES_CALLED_GLOBALS, FEAT_GLOBAL_HANDED_ON
+   :test_kind: positive
+   :coverage: partial
+
+   A model calls a node type another workflow performs, a step of which reads a
+   global. A run not given it is refused naming the calling instance. Given it,
+   the model is offered the one parameter alone, and the call's answer holds the
+   global's text.
+
+   Catches: a called workflow started without its globals; the model asked to
+   write one.
+
+.. test_case:: What a withheld call reads is needed all the same
+   :id: TEST_RUNNER_WITHHELD_CALLS_GLOBALS_STILL_NEEDED
+   :verifies: CREQ_RUNNER_WITHHELD_CALLS_COUNTED, CREQ_RUNNER_DROPS_UNPROVIDED_CALLS
+   :test_kind: error_path
+   :coverage: full
+
+   A model may call one tool, offered only where a setting is set, which alone
+   reads a global. With the setting set and with it empty, a run not given the
+   global is refused naming the caller, and one given it ends the same; the
+   model is offered the tool in the first and nothing in the second.
+
+   Catches: a run's globals turning on its grants.

@@ -203,3 +203,114 @@ wire drawn to each (``ARCH_GLOBALS``).
    - **A record disagreeing with the workflow resumed**: one holding none or
      another's, or one the workflow now reads nowhere or supplies itself.
    - **A run given none writing an entry**, so that every record changes.
+
+.. comp_req:: A node type invoking a workflow reads the globals that workflow needs
+   :id: CREQ_PROJECT_HANDS_ON_GLOBALS
+   :derived_from: FEAT_GLOBAL_HANDED_ON
+   :allocated_to: COMP_PROJECT_READER
+   :ears_pattern: event
+   :statement: When a manifest names a workflow for a node type, Project reader shall give that node type each global the workflow's nodes read and no instance of it supplies, those of each workflow it invokes in turn among them.
+
+   After those its own document lists, and by name, so that what is read does
+   not turn on where the manifests lie. A workflow invoking itself needs what
+   its other nodes read and no more.
+
+   Failure modes:
+
+   - **Only what the invoked workflow's own steps read**, a step two workflows
+     deep left without.
+   - **What an invoked workflow supplies itself asked of the run invoking
+     it.**
+   - **A workflow invoking itself followed for ever.**
+   - **One listed in the document and needed read twice.**
+
+.. comp_req:: A node type's globals not matching the workflow it invokes are refused
+   :id: CREQ_PROJECT_REFUSES_MISMATCHED_GLOBALS
+   :derived_from: FEAT_GLOBAL_UNSUPPLIED_REFUSED
+   :allocated_to: COMP_PROJECT_READER
+   :ears_pattern: unwanted
+   :statement: If a node type a workflow performs lists a global that workflow needs from no run or declares a parameter named as a global it needs, then Project reader shall refuse the manifest naming the node type and the global.
+
+   Told beside every other mismatch
+   (``CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION``). Such a node type's
+   parameters are named for instances of the invoked workflow
+   (``DEC_PARAMETER_NAMES_ITS_INSTANCE``), so the refusal says to rename that
+   instance.
+
+   Failure modes:
+
+   - **A global listed and dropped at the invocation**, whoever wrote it
+     believing it handed on.
+   - **One only the node type's own listing makes its workflow read** taken
+     for one it needs, where a workflow invokes itself.
+   - **A shared name refused by the validator alone**, which knows nothing of
+     the workflow whose instance has to be renamed.
+
+.. comp_req:: A text given for a global is a context of its type
+   :id: CREQ_RUNNER_GLOBAL_AS_TEXT
+   :derived_from: FEAT_GLOBAL_GIVEN_TO_ITS_READERS
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When text is given for a global, Runner shall supply the run a context of the type it names holding that text exactly and refuse one given under no name.
+
+   Whether the run takes it is the run's to say
+   (``CREQ_RUN_REFUSES_UNGIVEN_GLOBAL``).
+
+   Failure modes:
+
+   - **The text trimmed**, or its line endings translated.
+   - **An empty name passed on or dropped**, where it is most likely a
+     variable left unset in whatever starts the run.
+
+.. comp_req:: An invoked run is given the globals it needs
+   :id: CREQ_RUNNER_HANDS_ON_GLOBALS
+   :derived_from: FEAT_GLOBAL_HANDED_ON
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When it starts a run of an invoked workflow, Runner shall give it each global that workflow needs as the text of the invoking step's input of that type.
+
+   As an argument of the invoked run, so its record holds it
+   (``CREQ_RECORD_HOLDS_GLOBALS``) and a run resumed from that record is given
+   the same. A step a model called is performed the same way.
+
+   Failure modes:
+
+   - **The first run's context given to a workflow whose invoking one supplies
+     its own.**
+   - **A resumed invoked run given them anew**, beside those its record holds.
+   - **One missing given as an empty text**, where the invoked run would refuse
+     to start without it.
+
+.. comp_req:: A tool not handed a global its node type reads is refused
+   :id: CREQ_RUNNER_REFUSES_UNPASSED_GLOBAL
+   :derived_from: FEAT_GLOBAL_UNSUPPLIED_REFUSED
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If a tool's node type reads a global that its fixed command names no argument for or its action takes no input of, then Runner shall refuse the run before any node runs naming the tool and the global.
+
+   Beside a parameter left out (``CREQ_RUNNER_REFUSES_UNPASSED_PARAMETER``) and
+   where it is found, and reported by a check. A fixed command names a global
+   under its arguments as it names a parameter, and an action takes one named
+   as its input is, a read's ``path`` say.
+
+   Failure modes:
+
+   - **The global dropped at the step**, whose command never sees what its node
+     type says it reads.
+   - **An argument naming a global refused** as naming no parameter.
+
+.. comp_req:: The globals of a withheld call are still needed
+   :id: CREQ_RUNNER_WITHHELD_CALLS_COUNTED
+   :derived_from: FEAT_GLOBAL_UNSUPPLIED_REFUSED
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When it drops a call a run does not provide, Runner shall keep the globals of the called node type among those the run needs.
+
+   So what a run is given does not turn on its grants
+   (``DEC_GLOBAL_WAITED_FOR``).
+
+   Failure modes:
+
+   - **A run given a global refused** on the one project whose grants withhold
+     the only tool reading it.
+   - **What ``check`` names and what a run takes differing.**

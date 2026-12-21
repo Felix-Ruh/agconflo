@@ -32,6 +32,18 @@ workflow names for it or given to the run as an argument.
    Each was silent before: the step ran without it
    (``EVD_GLOBAL_READ_AS_NOTHING``).
 
+.. feat_req:: An invoked workflow is handed the globals it needs from the run invoking it
+   :id: FEAT_GLOBAL_HANDED_ON
+   :derived_from: STKH_CONTEXT_READ_BY_MANY
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a run invokes a workflow whose steps read a global that workflow does not supply, Agconflo shall give the invoked run the text of its own context of that global.
+
+   Through any depth, and written at no level
+   (``DEC_GLOBAL_HANDED_ON_BY_THE_INVOKING_RUN``): a step two workflows deep
+   reads the text the first one's step made, or its caller gave. A workflow
+   supplying the type itself uses its own.
+
 .. feat_arch:: Globals are read with the workflow and checked by the validator
    :id: ARCH_GLOBALS
    :realises: FEAT_GLOBAL_GIVEN_TO_ITS_READERS, FEAT_GLOBAL_UNSUPPLIED_REFUSED
@@ -55,3 +67,18 @@ workflow names for it or given to the run as an argument.
    - The run record holds those a run was given.
 
    A script reads one as it reads any input (``CREQ_HOST_RUNS_THE_SCRIPT``).
+
+.. feat_arch:: Globals are handed on to invoked workflows by the project reader and the runner
+   :id: ARCH_GLOBALS_HANDED_ON
+   :realises: FEAT_GLOBAL_HANDED_ON, FEAT_GLOBAL_GIVEN_TO_ITS_READERS, FEAT_GLOBAL_UNSUPPLIED_REFUSED
+   :uses: COMP_PROJECT_READER, COMP_RUNNER
+   :statement: Agconflo shall allocate handing globals on to invoked workflows and taking those given to a run to the project reader and the runner.
+
+   - The project reader adds what an invoked workflow needs to what the node
+     type invoking it reads, and refuses one listing what it does not need.
+   - The runner makes each global given as a text a context, gives an invoked
+     run those it needs, and refuses a tool not handed one its node type
+     reads.
+
+   The scheduler and the run meet an invoking node type as any other reader
+   (``ARCH_GLOBALS_GIVEN``).

@@ -2001,6 +2001,15 @@
           "title": "agconflo-runner project::invoked_unreadable_refused",
           "type": "test_run"
         },
+        "RUN_PROJECT_INVOKING_TYPE_READS_WHAT_IS_NEEDED": {
+          "executes": [
+            "TEST_PROJECT_INVOKING_TYPE_READS_WHAT_IS_NEEDED"
+          ],
+          "id": "RUN_PROJECT_INVOKING_TYPE_READS_WHAT_IS_NEEDED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::invoking_type_reads_what_is_needed",
+          "type": "test_run"
+        },
         "RUN_PROJECT_LIMITS_DEFAULT_WHEN_ABSENT": {
           "executes": [
             "TEST_PROJECT_LIMITS_DEFAULT_WHEN_ABSENT"
@@ -2008,6 +2017,15 @@
           "id": "RUN_PROJECT_LIMITS_DEFAULT_WHEN_ABSENT",
           "test_outcome": "passed",
           "title": "agconflo-runner project::limits_default_when_absent",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_MISMATCHED_GLOBALS_REFUSED": {
+          "executes": [
+            "TEST_PROJECT_MISMATCHED_GLOBALS_REFUSED"
+          ],
+          "id": "RUN_PROJECT_MISMATCHED_GLOBALS_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::mismatched_globals_refused",
           "type": "test_run"
         },
         "RUN_PROJECT_MISMATCHED_INVOCATION_REFUSED": {
@@ -2152,6 +2170,15 @@
           "id": "RUN_PROJECT_SCRIPTS_KEPT_EXACTLY",
           "test_outcome": "passed",
           "title": "agconflo-runner project::scripts_kept_exactly",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_SUPPLIER_INVOKING_A_READER_REPORTED": {
+          "executes": [
+            "TEST_PROJECT_SUPPLIER_INVOKING_A_READER_REPORTED"
+          ],
+          "id": "RUN_PROJECT_SUPPLIER_INVOKING_A_READER_REPORTED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::supplier_invoking_a_reader_reported",
           "type": "test_run"
         },
         "RUN_PROJECT_TOOL_FAULTS_REFUSED": {
@@ -2928,6 +2955,15 @@
           "title": "agconflo-runner runner::budget_handed_on",
           "type": "test_run"
         },
+        "RUN_RUNNER_CALLED_WORKFLOW_GIVEN_GLOBALS": {
+          "executes": [
+            "TEST_RUNNER_CALLED_WORKFLOW_GIVEN_GLOBALS"
+          ],
+          "id": "RUN_RUNNER_CALLED_WORKFLOW_GIVEN_GLOBALS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::called_workflow_given_globals",
+          "type": "test_run"
+        },
         "RUN_RUNNER_CHECK_FINDS_UNSTARTED_LOOP": {
           "executes": [
             "TEST_RUNNER_CHECK_FINDS_UNSTARTED_LOOP"
@@ -3088,6 +3124,33 @@
           "id": "RUN_RUNNER_FIXED_TOOL_PARAMETERS_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::fixed_tool_parameters_refused",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_GLOBALS_GIVEN_AMISS_REFUSE_THE_RUN": {
+          "executes": [
+            "TEST_RUNNER_GLOBALS_GIVEN_AMISS_REFUSE_THE_RUN"
+          ],
+          "id": "RUN_RUNNER_GLOBALS_GIVEN_AMISS_REFUSE_THE_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::globals_given_amiss_refuse_the_run",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_GLOBALS_HANDED_TWO_WORKFLOWS_DEEP": {
+          "executes": [
+            "TEST_RUNNER_GLOBALS_HANDED_TWO_WORKFLOWS_DEEP"
+          ],
+          "id": "RUN_RUNNER_GLOBALS_HANDED_TWO_WORKFLOWS_DEEP",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::globals_handed_two_workflows_deep",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_GLOBALS_RESUMED_AT_EVERY_SAVED_STATE": {
+          "executes": [
+            "TEST_RUNNER_GLOBALS_RESUMED_AT_EVERY_SAVED_STATE"
+          ],
+          "id": "RUN_RUNNER_GLOBALS_RESUMED_AT_EVERY_SAVED_STATE",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::globals_resumed_at_every_saved_state",
           "type": "test_run"
         },
         "RUN_RUNNER_HANDS_THE_TOOL_ITS_REACH": {
@@ -3295,6 +3358,15 @@
           "id": "RUN_RUNNER_PERFORMS_TOOL_STEPS",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::performs_tool_steps",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_PERSON_ROUTER_AND_TOOL_GIVEN_GLOBALS": {
+          "executes": [
+            "TEST_RUNNER_PERSON_ROUTER_AND_TOOL_GIVEN_GLOBALS"
+          ],
+          "id": "RUN_RUNNER_PERSON_ROUTER_AND_TOOL_GIVEN_GLOBALS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::person_router_and_tool_given_globals",
           "type": "test_run"
         },
         "RUN_RUNNER_PERSON_ROUTER_TAKES_ITS_DEFAULT_WHERE_NOBODY_ANSWERS": {
@@ -3585,6 +3657,15 @@
           "title": "agconflo-runner runner::unknown_recorded_model_refused",
           "type": "test_run"
         },
+        "RUN_RUNNER_UNPASSED_GLOBAL_REFUSED": {
+          "executes": [
+            "TEST_RUNNER_UNPASSED_GLOBAL_REFUSED"
+          ],
+          "id": "RUN_RUNNER_UNPASSED_GLOBAL_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::unpassed_global_refused",
+          "type": "test_run"
+        },
         "RUN_RUNNER_UNREACHABLE_ENGINE_NOT_REFUSED": {
           "executes": [
             "TEST_RUNNER_UNREACHABLE_ENGINE_NOT_REFUSED"
@@ -3601,6 +3682,15 @@
           "id": "RUN_RUNNER_VIEWS_END_TO_END",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::views_end_to_end",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_WITHHELD_CALLS_GLOBALS_STILL_NEEDED": {
+          "executes": [
+            "TEST_RUNNER_WITHHELD_CALLS_GLOBALS_STILL_NEEDED"
+          ],
+          "id": "RUN_RUNNER_WITHHELD_CALLS_GLOBALS_STILL_NEEDED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::withheld_calls_globals_still_needed",
           "type": "test_run"
         },
         "RUN_RUN_ACCEPTED_OUTPUTS_ARE_ALL_NEW": {

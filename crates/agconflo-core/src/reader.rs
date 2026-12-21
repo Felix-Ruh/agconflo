@@ -533,6 +533,7 @@ impl<'t> Reading<'t> {
             node_type,
             bindings,
             calls: self.calls(table, &key)?,
+            withheld: Vec::new(),
             branches: self.branches(table, &key)?,
             failed,
             label: self.label(table, &key)?,
@@ -1463,6 +1464,7 @@ impl Written {
                         })
                         .collect(),
                     calls: written.calls.clone(),
+                    withheld: Vec::new(),
                     branches: Vec::new(),
                     failed: None,
                     label: None,
