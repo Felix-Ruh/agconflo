@@ -48,8 +48,8 @@ were taken on 2026-12-21 in ``PR_169``.
    a gate ended at "failed" by it sends a workflow to mend what is not
    broken. The sandbox tells such a command from one that exited 137 itself
    (``DEC_COMMAND_END_TOLD``); a command that kills its wrapper too is taken
-   for stopped, since nothing says how it ended. A step of any other tool is answered as before, in
-   text (``DEC_TOOL_FAILURE_IS_OUTPUT``).
+   for stopped, since nothing says how it ended. A step of any other tool is
+   answered as before, in text (``DEC_TOOL_FAILURE_IS_OUTPUT``).
 
    The alternatives lose:
 
@@ -67,11 +67,12 @@ were taken on 2026-12-21 in ``PR_169``.
    :supported_by: EVD_STOPPED_COMMAND_LOOKS_LIKE_137
    :statement: Agconflo shall write to standard error of a tool step's container, before the command's exit status, a line once the command has ended and beside that status the bytes cut from its output and whether /tmp was full.
 
-   ``DEC_COMMAND_WRAPPED`` leaves the status alone on standard error so that
-   anything else there is the container engine's failure. It still is: the
-   line and the two numbers have one form, and what has another is read as
-   before. The command runs in a shell of its own that writes the line on a
-   descriptor it closes for the command, so the command cannot write it.
+   It changes one thing of ``DEC_COMMAND_WRAPPED``, whose status stands alone
+   on standard error so that anything else there is the container engine's
+   failure. Anything else still is: the line and the two numbers have one
+   form, and what has another is read as before. The command runs in a shell
+   of its own that writes the line on a descriptor it closes for the command,
+   so the command cannot write it.
 
    The alternatives lose:
 

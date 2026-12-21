@@ -2691,6 +2691,28 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely to grow:** the ways out of a command, should a workflow draw
    a third.
 
+   **Changed from the plan.** A list's entry was first to name the type of
+   its items beside their separator; ``list`` is the separator alone, since
+   ``check`` refuses a list read part by part whose type is not the
+   parameter's, so the key could hold one value only
+   (``DEC_TOOL_PRINTS_A_LIST``). A step whose command had to succeed gives
+   back only what was printed, asked for while it was built
+   (``DEC_SUCCEEDED_GIVES_WHAT_WAS_PRINTED``), so ``FEAT_TOOL_STATUS_APART``
+   changed in build step 2 and not with the list. Added beyond the plan:
+   ``each = true`` over a tool that prints no list is refused before a run
+   (``DEC_PARTS_OF_A_TOOL_NEED_ITS_LIST``); the wrapper says that a command
+   ended and what of its output was lost (``DEC_COMMAND_END_TOLD``); and a
+   model's call to a scripted node type or a workflow with endings takes its
+   output, where the ending failed the model's step before. What the issue
+   counted as one run of a list's reader was two, one on the status line
+   (``EVD_TOOL_RESULTS_NOT_GONE_ON_FROM``).
+
+   Measured: a tool's step takes as long as before, 98 ms against 96, the
+   median of 40 each, and over 16 commands in two images its output and its
+   status are the same bytes. Going through a list of 1500 items takes 39 s
+   in a debug build, as it did before: the record is written whole after
+   each step.
+
 .. pull_request:: Hold the built workflow's limits, questions and handed-on contexts to its board
    :id: PR_166
 
