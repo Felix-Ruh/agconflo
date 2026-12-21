@@ -861,3 +861,139 @@ to leave every one of them open.
    - **Each event naming the passes it came after.** It restates what the
      events' order shows, and moves the record to version 14, which every
      reader of a record and its tests would follow.
+
+.. dec:: A route out of a loop is taken at most once, and what an ended loop made last serves every later pass
+   :id: DEC_LOOP_EXIT_COMES_ONCE
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_167
+   :supported_by: EVD_LOOPS_IN_A_ROW_REFUSED
+   :statement: Agconflo shall take a route that goes back round no loop as taken at most once in a run, and give what an ended loop made on its last pass to every pass of whatever reads it from off that loop.
+
+   A router of a loop runs again only where the route taken leads back
+   round. A route that does not is the loop's last, and a loop started by a
+   first context is entered once in a run, so what follows such a route
+   comes once or never: like a brief made once, but for the chance that it
+   never comes. So it is read as a brief is, on every pass of a loop entered
+   after it, whose first pass waits for it. This holds along a chain, loop,
+   exit, loop, exit, whether an exit is read by the next loop or three
+   loops further on; for a loop in rounds entered on a branch, whose result
+   then stands on that branch; and for what the ended loop made besides,
+   read as made on its last pass, the pass an exit belongs to
+   (``DEC_PASS_CLOCKS``).
+
+   Two contexts each made at most once may wait for each other, whatever
+   forks they are under: on a run taking both ways the step runs once, on
+   any other never, as a step on one branch does.
+
+   Refused, as before: an exit read beside passes the ended loop itself
+   drives, such as a history its router's input is read back into. The
+   history has one pass more than the loop, so no pass of it is the exit's,
+   and running once for each of them would be a surprise and no pairing.
+
+   The alternatives lose:
+
+   - **Each loop a workflow of its own, as until now.** Arrows run between
+     the steps of loops that follow one another
+     (``EVD_LOOPS_IN_A_ROW_REFUSED``), and an invoked workflow hands back
+     one context.
+   - **A key saying that a loop comes after another.** The routes already
+     say it, and a key could disagree with them.
+   - **The latest context of the earlier loop, ended or not.** What a pass
+     is given would turn on the order instances are offered in, which
+     ``DEC_PASS_CLOCKS`` rules out.
+
+.. dec:: A node whose inputs go round in two loops or are never made together is a defect of the wiring
+   :id: DEC_NEVER_TOGETHER_IS_WIRING
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_167
+   :supersedes: DEC_UNPAIRED_IS_WIRING
+   :supported_by: EVD_LOOPS_IN_A_ROW_REFUSED, EVD_PASSES_MISPAIRED_ACROSS_A_BRANCH, EVD_LOOP_FIRST_CONTEXT_UNCHECKED
+   :statement: Agconflo shall report a node instance whose inputs go round in two loops, or are made on routes no pass takes together, as a defect of its workflow's wiring, naming the instance and the passes each of its inputs comes on.
+
+   What ``DEC_UNPAIRED_IS_WIRING`` decided stands but for its last
+   paragraph. Every instance's passes follow from the definition alone, so a
+   node whose inputs share none is a defect the wiring validator finds,
+   ``agconflo check`` names, and a run refuses before any node runs. A node
+   to be given whichever of two branches ran names both as the sources of
+   one binding (``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``).
+
+   A loop inside another, started again on each outer pass, still shares no
+   pass with it: the constant declared as its first context has no outer
+   pass to start again on, and starting a loop again is a construct of its
+   own no workflow needs in one graph. Invoked as a workflow of its own, it
+   starts anew each time (``STKH_WORKFLOW_AS_NODE``,
+   ``EVD_LOOPS_COMPOSED_BY_INVOCATION``).
+
+   A loop working on what an earlier loop made, and two loops whose results
+   are joined, no longer need that: each loop is entered once, and what
+   leaves it is made once (``DEC_LOOP_EXIT_COMES_ONCE``). Two forks of one
+   loop's pass whose routes one pass can take together share that pass as
+   well, and a node reading both runs on it; until now only branches of one
+   router did. A node reading two that no pass takes together is refused
+   wherever they part, a loop or more further up among them.
+
+   The alternatives lose:
+
+   - **Two forks of one pass refused still.** The same node is taken where
+     the forks stand outside a loop, and nothing about the loop makes it
+     wrong.
+   - **Any two loops taken, the node run once both have ended.** A loop
+     inside a loop would then read its outer loop's last pass alone, a
+     context of another pass given without a word.
+
+.. dec:: An instance's passes are those of one loop on which its routers took certain routes
+   :id: DEC_PASSES_ARE_A_LOOPS_ROUTES
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_167
+   :supported_by: EVD_LOOPS_IN_A_ROW_REFUSED
+   :statement: Agconflo shall tell an instance's passes as those of one loop, or the run's one, on which the routers above it took certain routes, and pair two contexts by the number of the pass of that loop each was made on.
+
+   ``DEC_PASS_CLOCKS`` stands; this is how its passes are held. A pass was
+   told by the branches of one router, that router's pass by those of the
+   router above, and a pass of one turned into a pass of the other by
+   counting routes on the way. That names no pass on which one of several
+   forks' exits was taken, or on which a loop goes round by several ways. Now
+   each pass an instance runs is kept with its number in its loop: two
+   contexts of one loop are of one pass where the numbers agree, and one of
+   an ended loop is that of its last number.
+
+   Which loop a first context starts follows from what goes back round: two
+   bindings declaring their first contexts start the same passes where what
+   they carry afterwards is made on the same routes. They are taken as one
+   loop at first and told apart while they are not, so the least number of
+   loops is found.
+
+   The alternatives lose:
+
+   - **A case more for each new shape in the old form.** A set of exits, a
+     set of ways back and a join of exits would each be turned into passes
+     by a rule of its own, and a wrong turn is a context of another pass
+     given without a word.
+   - **Following contexts' lineage while the run goes.** Rejected by
+     ``DEC_PASS_CLOCKS``, for reasons that stand.
+
+.. dec:: Sets of routes are held as decision diagrams
+   :id: DEC_ROUTES_AS_DECISION_DIAGRAMS
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_167
+   :statement: Agconflo shall hold the routes something is made on as a decision diagram over the workflow's routers, each set of routes held once.
+
+   Three questions are asked of the routes: whether two sets have one in
+   common, which tells alternatives apart and what can never come together;
+   whether they are the same; and, while a run goes, whether the routes taken
+   so far settle one. A decision diagram asks one router after another; with
+   the later routers asked first and equal sets held once, each question is a
+   walk of it. A test holds sixty choices, one after another and beside each
+   other, to fewer than 1,000 nodes.
+
+   The alternatives lose:
+
+   - **A list of ways, each the branches it needs.** A step after ten
+     choices that meet again has 1,024 of them.
+   - **The routers and branches every way has in common.** It forgets which
+     way needs which branch, and would refuse a report on the bad exits of
+     two loops beside the good one of the third.

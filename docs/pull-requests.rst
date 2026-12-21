@@ -2604,3 +2604,88 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    maintainer's other use of the machine. **Cannot be verified here:** a
    step that really grows past 409600 tokens, a run of minutes a request.
    **Most likely to grow:** the 614400 fallback. **Estimate:** 1.5 h.
+
+.. pull_request:: Run loops one after another, gone back to from several forks, their exits joined
+   :id: PR_167
+   :issues: Felix-Ruh/agconflo-issues#70
+
+   **Scope.** Four shapes a workflow needs in one document are refused as
+   defects of its wiring (``EVD_LOOPS_IN_A_ROW_REFUSED``): a loop entered
+   from another loop's exit, rounds among them; a loop gone back to from
+   several forks; a step after the exits of several forks; and an input only
+   one of several ways back makes. A route out of a loop is taken at most
+   once, so what follows it is read as what was made once is, and so is
+   what the ended loop made on its last pass
+   (``DEC_LOOP_EXIT_COMES_ONCE``). An instance's passes are held as those of
+   one loop on which its routers took certain routes
+   (``DEC_PASSES_ARE_A_LOOPS_ROUTES``), those routes as decision diagrams
+   (``DEC_ROUTES_AS_DECISION_DIAGRAMS``). ``either`` takes sources that
+   leave a branch uncovered, where the run can still end once it is taken,
+   and ``first`` beside it (``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``). A
+   binding may say what is read on a pass its source is not made on
+   (``DEC_OTHERWISE_DECLARED_ON_THE_BINDING``,
+   ``DEC_OTHERWISE_RECORDED_AS_A_FIRST``). Refused still: a loop inside
+   another in one graph, and inputs no pass takes together
+   (``DEC_NEVER_TOGETHER_IS_WIRING``). Cuttable: ``otherwise``, a commit of
+   its own.
+
+   **Requirements.** Added: features and component requirements for an
+   ended loop read by what follows it, a loop gone round by several ways,
+   and a text read where nothing is made. Changed, each with its change
+   record: ``FEAT_ALTERNATIVES_CHECKED`` and
+   ``CREQ_VALIDATOR_REPORTS_SHARED_SOURCES``, which reject a binding for any
+   branch making none of its sources. Their parent wants a workflow to go on
+   from alternative branches in one node and says nothing of a branch
+   beside them; "it waits for ever", their reason, was the engine's own way
+   of counting passes. Superseded: ``DEC_UNPAIRED_IS_WIRING`` and
+   ``DEC_ALTERNATIVES_IN_ONE_BINDING``.
+
+   **Build order.**
+
+   1. This plan, its decisions proposed, its evidence.
+   2. ``agconflo-core``: the clock and the scheduler on the new form;
+      ``either`` with branches uncovered; the changed requirements; the
+      usage. Verified by the core's tests, by whole runs of the shapes
+      below, and by a property over generated workflows.
+   3. ``either`` beside ``first`` read and written; the usage.
+   4. ``otherwise`` read, written, checked, given, recorded and printed; the
+      usage.
+   5. The measured shapes run through the command line, and the costs.
+
+   **Pitfalls.**
+
+   1. A step given the context of another pass, silently: the invariant
+      below is tested over generated workflows from each run's own
+      activations, without asking the clock.
+   2. A workflow accepted until now refused, or run otherwise: random
+      workflows are run by the engine before and after, outside the
+      repository, and compared activation by activation.
+   3. A loop's exit read on passes the loop itself drives, one too many.
+   4. An exit taken for one while another way back still leads round.
+   5. ``first`` read on the first pass of the reader rather than of the
+      loop, by a step on a branch or off the loop.
+   6. A refusal that blames no router the author can see: each names every
+      input's passes.
+   7. The text read otherwise given while the context is still to come.
+   8. Sets of routes growing with every choice: held once each, bounded by
+      a test.
+
+   **Tests.** Positive: the shapes measured; four loops in rounds side by
+   side after one exit, read by a step itself on a loop; three loops in a
+   row whose last exit is read beside the first's; an edit gone back to
+   from two routers and from a step behind a third; a loop whose body takes
+   a list part by part; an order across an exit; a step reading a fork's
+   exit and each pass of a later loop. Each written in both orders and
+   resumed from every record of its run. The property, over generated
+   workflows: no activation is made from two passes of one step but across
+   a first context, and a run whose routers leave their loops ends. Error
+   paths, at length, as an author reads them: a loop inside a loop; two
+   inputs parted at a router two loops up; an exit beside passes its loop
+   drives; two ways back one pass could both take; a branch forgotten in
+   an ``either``, named; a hint made on a way back its reader is not on;
+   a record whose text read otherwise is not the workflow's.
+
+   **Most likely wrong:** a pairing no test shape reaches; the comparison
+   with the engine before covers only what that one accepted. **Cannot be
+   verified here:** the one workflow's own loops, not built yet. **Most
+   likely to grow:** the refusals, as authors meet them.

@@ -280,3 +280,28 @@ is of an instance naming another it comes after.
    ``bindings = { after = "a" }`` instead, ``check`` said "'after' is bound
    on the node 'b', and its type declares no such parameter", exit 4, as
    Felix-Ruh/agconflo-issues#63 measured on 2026-12-19.
+
+.. evd:: Loops in a row, two ways back, joined exits and a hint on one way back were each refused
+   :id: EVD_LOOPS_IN_A_ROW_REFUSED
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: On the integration branch at 5f823cc, agconflo check refused, exit 4, a loop entered from another's exit, rounds entered on a branch, a loop with two ways back, a step after two forks' exits, and an input only one way back makes.
+
+   Five minimal workflows of scripts, for Felix-Ruh/agconflo-issues#70, and
+   what ``agconflo check`` said of each:
+
+   - A loop entered from the exit of another loop's router: "the inputs of
+     'two' come on passes no one of which encloses the others ...:
+     'from_one' on the passes on which 'r1' takes 'on', 'back' on a first
+     context declared, then the passes on which 'r2' takes 'again'".
+   - A loop in rounds entered on one branch of a router: the same of its
+     list step; and of the step reading either that loop's result or the
+     other branch's, "they are not all made on branches of one router".
+   - One loop gone back to from two routers, ``either`` beside ``first``:
+     "'instances.edit.bindings.back.first' is not a key this table holds".
+   - A step reading ``either`` of two routers' bad exits, their good exits
+     leading elsewhere: "the branch 'fine' of the router 'b' makes none of
+     them".
+   - A step gone back to with a history on one branch and a hint made on
+     another: "the inputs of 'edit' come on passes no one of which encloses
+     the others".
