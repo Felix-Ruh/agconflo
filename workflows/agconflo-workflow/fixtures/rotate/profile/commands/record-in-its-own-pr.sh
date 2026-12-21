@@ -1,6 +1,6 @@
 #!/bin/sh
-# Stands in for recording what went wrong in a pull request of its own.
+# Stands in for opening a pull request with what went wrong: keeps the commit it would push as text.
 . "$(dirname "$0")/github.sh"
-[ -n "${1:-}" ] && [ -n "${2:-}" ] || { echo "record-in-its-own-pr: what went wrong is not said" >&2; exit 2; }
-kept wrong "$@"
+git_w rev-parse --verify --quiet refs/agconflo/wrong > /dev/null || { echo "record-in-its-own-pr: the clone holds no refs/agconflo/wrong" >&2; exit 2; }
+kept wrong "$(git_w show --format=%B refs/agconflo/wrong)"
 echo "recorded in pull request 13"

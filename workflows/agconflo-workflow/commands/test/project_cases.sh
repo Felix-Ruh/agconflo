@@ -220,6 +220,32 @@ is "the steps kept" "$(g log -1 --format=%s refs/agconflo/work)" "wip taken out:
 is "the content the same" "$(g diff refs/agconflo/work HEAD)" ""
 run commit-on-the-plan x
 is "a second time it is one commit still" "$(g rev-list --count refs/agconflo/plan..HEAD)" 1
+
+# Why the change was wrong, written on the code the run started from
+export issue=41 record_wrong_turn
+head=$(g rev-parse HEAD) stands=$(g status --porcelain)
+record_wrong_turn='echo the graph is full; exit 3'
+run write-wrong-turn "It adds twice." "An edit."
+is "what the project cannot write is not written" "$status:$said" "1:write-wrong-turn: why the change was wrong could not be written: the graph is full "
+record_wrong_turn='echo WRONG_1'
+run write-wrong-turn "It adds twice." "An edit."
+is "nor is nothing" "$status:$said" "1:write-wrong-turn: the project's script wrote nothing"
+is "no commit is made of either" "$(g rev-parse --verify --quiet refs/agconflo/wrong)" ""
+record_wrong_turn='cp project/src/sum.sh project/docs/seen; printf "%s|%s\n" "$1" "$2" > project/docs/wrong; echo WRONG_1'
+run write-wrong-turn "It adds twice." "An edit."
+is "written it is told" "$status:$said" "$(printf '0:Record why the change for issue 41 was found wrong\n\nIt adds twice.\n\nWRONG_1')"
+is "on the code the run started from" "$(g rev-parse refs/agconflo/wrong^)" "$(g rev-parse refs/agconflo/base)"
+is "alone" "$(g diff --name-only refs/agconflo/base refs/agconflo/wrong | tr '\n' ' ')" "docs/seen docs/wrong "
+is "with that code in sight" "$(g show refs/agconflo/wrong:docs/seen)" "$(g show refs/agconflo/base:src/sum.sh)"
+without "and not the run's" "$(g show refs/agconflo/wrong:docs/seen)" "$(g show HEAD:src/sum.sh)"
+is "as it was given" "$(g show refs/agconflo/wrong:docs/wrong)" "It adds twice.|An edit."
+is "the clone as it was" "$(g rev-parse HEAD):$(g status --porcelain)" "$head:$stands"
+was=$(g rev-parse refs/agconflo/wrong)
+run write-wrong-turn "It adds thrice." "A plan."
+is "written once in a run" "$status:$(g rev-parse refs/agconflo/wrong)" "0:$was"
+holds "and told again" "$said" "It adds twice."
+run write-wrong-turn "It adds twice." ""
+is "nothing said is refused" "$status" 2
 is "no file is left" "$(ls "$work/tmp")" ""
 
 echo "$passed passed, $failed failed"

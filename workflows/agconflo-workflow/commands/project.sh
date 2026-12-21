@@ -42,9 +42,9 @@ copied() {
   [ ! -d "$clone/../profile" ] || ln -s "$(cd "$clone/." && cd .. && pwd)/profile" "$tmp/copy/profile"
 }
 
-# run_in FOLDER COMMAND: its output in $scratch/out, its status in $status.
+# run_in FOLDER COMMAND [VALUE...]: its output in $scratch/out, its status in $status; the values are its $1 on.
 run_in() {
-  (cd "$1" && sh -c "$2") > "$scratch/out" 2>&1
+  (cd "$1" && asked=$2 && shift 2 && sh -c "$asked" "$command" "$@") > "$scratch/out" 2>&1
   status=$?
 }
 

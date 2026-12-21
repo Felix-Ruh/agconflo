@@ -955,3 +955,36 @@ it, and the maintainer's rulings on it.
      says what its author believes, and has to be changed with every step.
    - **The steps alone.** Two arrows into one step, an edit's first try and
      its return, would both count as taken by either.
+
+.. dec:: What went wrong is written without the app's key, and pushed as it was written
+   :id: DEC_WRONG_TURN_WRITTEN_WITHOUT_THE_KEY
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall write why a change was wrong into a commit of its own on the code the run started from, in a container without the app's key, and push that commit with another tool.
+
+   A ``wrong_turn`` (``DEC_WRONG_TURN_IS_A_NEED_TYPE``) is written by the
+   project's own script, which runs the programs the clone holds to check
+   the graph, and a model's edits may have changed those. So the step calls
+   two tools. ``write_wrong_turn`` lays the code the run started from out in
+   a copy, has the profile's ``RECORD_WRONG_TURN`` write there and keeps the
+   result as ``refs/agconflo/wrong``, with none of the run's work in it. The
+   other, holding the key, pushes that commit to a branch named by the run's
+   and the commit's time and opens its pull request, naming the run's draft.
+   Each finds what it did when it is called again, as the launcher resumes a
+   failed step (``DEC_RUN_RESUMED_AFTER_A_FAILURE``).
+
+   The pull request names the issue without closing it, so a later run on
+   the issue is not held back by it. A project whose script cannot write it
+   fails the step: the run ends as failed and says why, for a record lost
+   without a word is what this step is there against.
+
+   The alternatives lose:
+
+   - **One command doing both.** The clone's programs would run beside the
+     key.
+   - **Written on the run's own branch.** The board has it "in its own PR":
+     merging it must not bring the wrong change with it.
+   - **One branch for each issue.** A second run's record would replace the
+     first's where that is not merged yet.

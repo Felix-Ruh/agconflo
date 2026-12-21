@@ -28,6 +28,7 @@ NEEDS_NAMING='sh profile/graph.sh naming "$1"'
 RULES_OF_THE_CHANGE="sh profile/graph.sh rules reviewed"
 DECISIONS_OF_THE_CHANGE="sh profile/graph.sh decisions"
 RECORD_EVIDENCE='sh profile/graph.sh evidence "$1" "$2" "$3"'
+RECORD_WRONG_TURN='sh profile/graph.sh wrong "$1" "$2"'
 RECORD_OF_A_CHANGE="A change record is a decision inserted after DEC_SHELL_ALONE, its id DEC_CHANGE_ and the requirement's subject."
 FORM_OF_AN_ISSUE="What happens.=What goes wrong, and with what input?
 What should happen.=What should hold instead?"

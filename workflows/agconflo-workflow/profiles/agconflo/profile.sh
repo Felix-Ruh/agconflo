@@ -37,7 +37,8 @@ REQUIREMENTS_AMONG='sh profile/requirements-among.sh "$1"'
 NEEDS_NAMING='sh profile/needs-naming.sh "$1"'
 RULES_OF_THE_CHANGE="sh profile/rules-of-the-change.sh"
 DECISIONS_OF_THE_CHANGE="sh profile/decisions-of-the-change.sh"
-RECORD_EVIDENCE='sh profile/record-evidence.sh "$1" "$2" "$3"'
+RECORD_EVIDENCE='sh profile/record-evidence.sh "$1" "$2" "$3" "$4"'
+RECORD_WRONG_TURN='sh profile/record-wrong-turn.sh "$1" "$2"'
 RECORD_OF_A_CHANGE="A change record is a decision inserted in docs/decisions/changes.rst, its id DEC_CHANGE_ and the requirement's subject, naming the requirement and stating how it is to read and why, resting by supported_by on an evidence inserted in docs/evidence/changes.rst, its id EVD_IMPACT_ and the same subject, whose body holds each row impact printed with a verdict: it holds as it stands, or it changes with the requirement in this run. The decision has dec_status proposed, decided_on today's date and decided_in the need of this run's pull request."
 FORM_OF_AN_ISSUE="What a workflow needs.=What should hold instead, stated so that it holds beyond this one run?
 What happens today.=What happens instead: the input, and what the experiment showed?

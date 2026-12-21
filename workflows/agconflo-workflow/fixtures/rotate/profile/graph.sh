@@ -1,6 +1,6 @@
 #!/bin/sh
 # The fixture's graph, docs/needs.rst, asked without a query language: sh profile/graph.sh rows|impact|markers|
-# requirements|naming|decisions|evidence|rules|check [VALUE...]
+# requirements|naming|decisions|evidence|wrong|rules|check [VALUE...]
 
 cd project || exit 2
 needs=docs/needs.rst
@@ -33,6 +33,10 @@ case $1 in
     id=EVD_RUN_$(($(grep -c ':id: EVD_RUN_' "$needs") + 1))
     printf '\n.. evd:: %s\n   :id: %s\n   :observation: %s\n' "$(printf '%s' "$2" | tr '\n' ' ')" "$id" "$(printf '%s' "$3" | tr '\n' ' ')" >> "$needs"
     echo "$id"
+    ;;
+  wrong)
+    printf '\n.. wrong_turn:: The change was wrong\n   :id: WRONG_RUN\n   :observation: %s\n' "$(printf '%s' "$2" | tr '\n' ' ')" >> "$needs"
+    echo WRONG_RUN
     ;;
   check)
     twice=$(sed -n 's/^   :id: //p' "$needs" | sort | uniq -d)

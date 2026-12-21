@@ -598,7 +598,7 @@ cause = { from = "what_went_wrong", each = true, label = "FLOW_WHAT_WENT_WRONG_T
 node_type = "record_what_went_wrong"
 section = "wrong"
 label = "STEP_RECORD_WHAT_WENT_WRONG"
-uses = ["record_in_its_own_pr"]
+uses = ["write_wrong_turn", "record_in_its_own_pr"]
 
 [instances.record_what_went_wrong.bindings]
 causes = { from = "each_cause", label = "FLOW_CHANGE_IS_WRONG_EACH_CAUSE_TO_RECORD_WHAT_WENT_WRONG" }
