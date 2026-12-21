@@ -209,6 +209,145 @@ checked.
    Catches: a run failed by a person following the advice to answer the
    step.
 
+.. test_case:: What separates the items of a list is read, and implies a success
+   :id: TEST_PROJECT_TOOL_LIST_READ
+   :verifies: CREQ_PROJECT_READS_TOOL_LIST
+   :test_kind: error_path
+   :coverage: full
+
+   A tool named by its action alone prints none; one with a line end and one
+   with a separator of its own, with and without ``must_succeed``, have it as
+   written and have to succeed. An empty text and a boolean in its place are
+   refused at the value, each message read as a sentence.
+
+   Catches: a list read whose command need not succeed.
+
+.. test_case:: A list its tool cannot give is refused at the list
+   :id: TEST_PROJECT_TOOL_LIST_FAULTS_REFUSED
+   :verifies: CREQ_PROJECT_REFUSES_LIST_FAULTS, FEAT_TOOL_RESULT_REFUSED
+   :test_kind: error_path
+   :coverage: full
+
+   On a run tool fixing no command, beside two endings, and beside
+   ``must_succeed = false``: each refused at the separator, the message read
+   as a sentence.
+
+   Catches: a list whose author said its command need not succeed read
+   anyway.
+
+.. test_case:: A list's errors are kept from what it prints
+   :id: TEST_PERFORMER_ERRORS_KEPT_APART
+   :verifies: CREQ_PERFORMER_KEEPS_ERRORS_APART
+   :test_kind: error_path
+   :coverage: full
+
+   In a container: a command printing around a warning, handed an argument of
+   quotes and shell, gives what it printed alone, and with its errors not
+   apart the warning too. One exiting 4 gives what it printed and then its
+   error, one that names no program 127 and the shell's word. A process left
+   behind does not hold the step, and nothing but the step's own files is in
+   ``/tmp``.
+
+   Catches: an argument read as shell on its way through the second shell; a
+   step waiting for a process that holds standard error.
+
+.. test_case:: Printed items come back exactly
+   :id: TEST_ANSWERS_PRINTED_ITEMS_COME_BACK
+   :verifies: CREQ_RUNNER_GIVES_THE_ITEMS_PRINTED
+   :test_kind: property
+   :coverage: partial
+
+   Any items not blank, printed with a line end, a NUL character, a line of
+   dashes, a comma or a bar between them, come back in order and unchanged,
+   joined by that separator, whether nothing, a line end or the separator
+   follows the last.
+
+   Catches: a separator of several characters taken for its first; a last
+   item keeping the line end that ends the printing.
+
+.. test_case:: Blank pieces are no items
+   :id: TEST_ANSWERS_BLANK_PIECES_ARE_NO_ITEMS
+   :verifies: CREQ_RUNNER_GIVES_THE_ITEMS_PRINTED
+   :test_kind: error_path
+   :coverage: full
+
+   Nothing printed, a line end or several, and lines of white space alone are
+   an empty list; blank lines between items are none, an item's own spaces
+   kept. With a separator of its own, an item keeps its line ends but for one
+   at the very end.
+
+   Catches: a step run on nothing for ``echo "$found"`` with nothing found.
+
+.. test_case:: A list not kept whole fails the step
+   :id: TEST_ANSWERS_LIST_NOT_WHOLE_FAILS_THE_STEP
+   :verifies: CREQ_RUNNER_FAILS_A_LIST_NOT_WHOLE, CREQ_RUNNER_FAILS_A_STEP_WITHOUT_AN_ANSWER
+   :test_kind: error_path
+   :coverage: full
+
+   A list cut by the limit fails naming why, and one whose command failed
+   too by its status; a tool that only had to succeed gives the cut text as
+   before. A list's command that never ran or was stopped fails the step.
+
+   Catches: a cut's own line run as an item.
+
+.. test_case:: A step runs once for each item a tool printed
+   :id: TEST_RUNNER_PRINTED_LIST_GONE_THROUGH
+   :verifies: CREQ_RUNNER_GIVES_THE_ITEMS_PRINTED, CREQ_RUNNER_FAILS_A_LIST_NOT_WHOLE, FEAT_TOOL_LIST_GIVEN, FEAT_TOOL_LIST_NOT_WHOLE_FAILS
+   :test_kind: positive
+   :coverage: full
+
+   A list of many with a blank line, of one, of none and of items of two
+   lines each: the reader runs once for each and its results are gathered,
+   joined as printed; the finished run resumes to the same with no command
+   run. A command failing, stopped, or cut fails the step at the tool, and
+   nothing after it runs.
+
+   Catches: a tool's list the engine does not take as one.
+
+.. test_case:: A model's call sees a list as printed, and a text cannot stand for one
+   :id: TEST_RUNNER_LIST_ANSWERED_FOR_A_MODEL_AND_NOT_BY_HAND
+   :verifies: CREQ_RUNNER_ANSWERS_A_MODELS_CALL_AS_ANY, CREQ_RUNNER_REFUSES_TEXT_FOR_A_LIST
+   :test_kind: error_path
+   :coverage: full
+
+   The step left awaiting by the engine's failure refuses a text. Called by
+   a model, the command is run as it is, and the model is sent its status
+   and all it printed.
+
+   Catches: a run failed by a person's text; a model unable to tell nothing
+   found from a failure.
+
+.. test_case:: Parts of a tool that prints no list are refused before a run
+   :id: TEST_RUNNER_PARTS_OF_NO_LIST_REFUSED
+   :verifies: CREQ_RUNNER_REFUSES_PARTS_OF_NO_LIST, FEAT_TOOL_RESULT_REFUSED
+   :test_kind: error_path
+   :coverage: full
+
+   A tool with no list and one that only has to succeed, each read part by
+   part: ``check`` names the instance, the parameter and the tool, saying what
+   to write, and a run is refused the same with nothing run and no record.
+   A tool run once for each part of another's list is read part by part
+   itself, and the check finds nothing against it.
+
+   Catches: a step run on ``exit status 0``; the gathered results of a tool
+   refused as no list.
+
+.. test_case:: Through the binary a printed list is gone through item by item
+   :id: TEST_COMMAND_PRINTED_LIST_END_TO_END
+   :verifies: FEAT_TOOL_LIST_GIVEN, FEAT_TOOL_LIST_NOT_WHOLE_FAILS, FEAT_TOOL_RESULT_REFUSED, CREQ_COMMAND_PRINTS_STRUCTURE
+   :test_kind: positive
+   :coverage: full
+
+   With ``agconflo run`` and a container: four lines, one blank, around a
+   warning are three items; one without a line end is one; an ``echo`` of
+   nothing and a search that found nothing, its status 1 let through, are
+   none. One exiting 2 exits 5 with what it wrote to standard error, and one
+   printing more than the grants let a step give back exits 5 saying so.
+   ``check --structure`` prints the separator; with no ``list`` in the entry
+   ``check`` and ``run`` exit 4 naming the reader.
+
+   Catches: a warning run as an item where a real command writes one.
+
 .. test_case:: Through the binary a tool's step comes out by its command
    :id: TEST_COMMAND_TOOL_RESULTS_END_TO_END
    :verifies: FEAT_TOOL_STEP_ENDS_BY_ITS_COMMAND, FEAT_TOOL_HAD_TO_SUCCEED, FEAT_TOOL_WITHOUT_AN_ANSWER_FAILS, FEAT_TOOL_RESULT_REFUSED, FEAT_TOOL_STATUS_APART, CREQ_COMMAND_PRINTS_STRUCTURE

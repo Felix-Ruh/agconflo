@@ -16,6 +16,32 @@ What each component does for a tool's step to come out by its command
 
    - **The key passed over**, a failed push going on as before.
 
+.. comp_req:: What separates the items of the list a tool prints is read from its entry
+   :id: CREQ_PROJECT_READS_TOOL_LIST
+   :derived_from: FEAT_TOOL_LIST_GIVEN
+   :allocated_to: COMP_PROJECT_READER
+   :ears_pattern: event
+   :statement: When a manifest is read, Project reader shall give for each tool the separator its entry names under list and that its command then has to succeed, none where it names none, and refuse an empty one.
+
+   Failure modes:
+
+   - **An empty separator read**, which separates nothing.
+   - **A list whose command need not succeed**, an error's text its item.
+
+.. comp_req:: A list no run could make a tool's step give is refused with the manifest
+   :id: CREQ_PROJECT_REFUSES_LIST_FAULTS
+   :derived_from: FEAT_TOOL_RESULT_REFUSED
+   :allocated_to: COMP_PROJECT_READER
+   :ears_pattern: unwanted
+   :statement: If a tool's entry names a list and fixes no command or says that its command need not succeed or its node type declares endings, then Project reader shall refuse the manifest at the list naming the tool and which.
+
+   Failure modes:
+
+   - **A list read of a command a step hands over**, which may print
+     anything.
+   - **must_succeed = false passed over**, its author expecting the items of
+     a failed command.
+
 .. comp_req:: What no run could make a tool's step come to is refused with the manifest
    :id: CREQ_PROJECT_REFUSES_TOOL_RESULT_FAULTS
    :derived_from: FEAT_TOOL_RESULT_REFUSED
@@ -116,6 +142,63 @@ What each component does for a tool's step to come out by its command
    - **The status line in front of it**, in every prompt it goes into.
    - **A command that printed nothing answered with something.**
 
+.. comp_req:: What a list's command writes to standard error is kept from what it prints
+   :id: CREQ_PERFORMER_KEEPS_ERRORS_APART
+   :derived_from: FEAT_TOOL_LIST_GIVEN
+   :allocated_to: COMP_TOOL_PERFORMER
+   :ears_pattern: event
+   :statement: When it is asked for a fixed command with its errors apart, Tool performer shall give back as its output what the command wrote to standard output, followed by what it wrote to standard error where it failed.
+
+   ``DEC_LIST_READ_FROM_STANDARD_OUTPUT``. The status, the arguments and the
+   time limit are as for any fixed command.
+
+   Failure modes:
+
+   - **A warning among the items.**
+   - **Why the command failed lost with its errors.**
+   - **The step held by a process left behind** that has standard error open.
+
+.. comp_req:: A tool's printed list is given as its items
+   :id: CREQ_RUNNER_GIVES_THE_ITEMS_PRINTED
+   :derived_from: FEAT_TOOL_LIST_GIVEN
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When the command of a tool printing a list exits with status 0, Runner shall answer the step with a text for each item between its separators composed in their order and joined by the separator.
+
+   A piece of white space alone is no item, and one separator, or else one
+   line end, at the very end ends the last (``DEC_BLANK_PIECE_NO_ITEM``).
+
+   Failure modes:
+
+   - **An empty item after the last separator**, and a step run on nothing.
+   - **Nothing found given as one item.**
+   - **An item changed**, its indentation or its own line ends taken off.
+
+.. comp_req:: A printed list not kept whole fails its step
+   :id: CREQ_RUNNER_FAILS_A_LIST_NOT_WHOLE
+   :derived_from: FEAT_TOOL_LIST_NOT_WHOLE_FAILS
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If the sandbox says that the output of a command printing a list was cut or may have been lost, then Runner shall answer the step as failed saying that items may be missing and why.
+
+   Failure modes:
+
+   - **The line of a cut an item**, and what was cut missing without a word.
+   - **A tool printing no list failed too**, whose reader is told of the cut
+     in the text.
+
+.. comp_req:: Parts taken of what a tool gives back are refused where it prints no list
+   :id: CREQ_RUNNER_REFUSES_PARTS_OF_NO_LIST
+   :derived_from: FEAT_TOOL_RESULT_REFUSED
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If an instance of any workflow a run performs takes part by part the output of a tool's step whose entry names no list, then Runner shall refuse the run and report it when checked naming the instance, the parameter and the tool.
+
+   Failure modes:
+
+   - **A status line taken for an item.**
+   - **The gathered results of a tool run once for each part refused.**
+
 .. comp_req:: A step whose command gave no answer fails
    :id: CREQ_RUNNER_FAILS_A_STEP_WITHOUT_AN_ANSWER
    :derived_from: FEAT_TOOL_WITHOUT_AN_ANSWER_FAILS
@@ -163,6 +246,21 @@ What each component does for a tool's step to come out by its command
      endings.
    - **A tool's step without endings refused too**, which a person may still
      answer.
+
+.. comp_req:: Text cannot stand for a list a tool prints
+   :id: CREQ_RUNNER_REFUSES_TEXT_FOR_A_LIST
+   :derived_from: FEAT_TOOL_LIST_GIVEN
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If text is given for an awaited step of a tool that prints a list, then Runner shall refuse the answer leaving the run as it was and say that resuming performs the step.
+
+   As for a step that ends by its command
+   (``CREQ_RUNNER_REFUSES_TEXT_FOR_A_COMMAND``): a text has no parts.
+
+   Failure modes:
+
+   - **The run failed by the answer**, for giving a text where a list is
+     read.
 
 .. comp_req:: A step answered at an ending reaches it
    :id: CREQ_HOST_TAKES_THE_ENDING_SUPPLIED

@@ -3,6 +3,15 @@
   "versions": {
     "": {
       "needs": {
+        "RUN_ANSWERS_BLANK_PIECES_ARE_NO_ITEMS": {
+          "executes": [
+            "TEST_ANSWERS_BLANK_PIECES_ARE_NO_ITEMS"
+          ],
+          "id": "RUN_ANSWERS_BLANK_PIECES_ARE_NO_ITEMS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner answers::blank_pieces_are_no_items",
+          "type": "test_run"
+        },
         "RUN_ANSWERS_FAILURE_GIVES_THE_LAST_PRINTED": {
           "executes": [
             "TEST_ANSWERS_FAILURE_GIVES_THE_LAST_PRINTED"
@@ -12,6 +21,15 @@
           "title": "agconflo-runner answers::failure_gives_the_last_printed",
           "type": "test_run"
         },
+        "RUN_ANSWERS_LIST_NOT_WHOLE_FAILS_THE_STEP": {
+          "executes": [
+            "TEST_ANSWERS_LIST_NOT_WHOLE_FAILS_THE_STEP"
+          ],
+          "id": "RUN_ANSWERS_LIST_NOT_WHOLE_FAILS_THE_STEP",
+          "test_outcome": "passed",
+          "title": "agconflo-runner answers::list_not_whole_fails_the_step",
+          "type": "test_run"
+        },
         "RUN_ANSWERS_NO_ANSWER_FAILS_THE_STEP": {
           "executes": [
             "TEST_ANSWERS_NO_ANSWER_FAILS_THE_STEP"
@@ -19,6 +37,15 @@
           "id": "RUN_ANSWERS_NO_ANSWER_FAILS_THE_STEP",
           "test_outcome": "passed",
           "title": "agconflo-runner answers::no_answer_fails_the_step",
+          "type": "test_run"
+        },
+        "RUN_ANSWERS_PRINTED_ITEMS_COME_BACK": {
+          "executes": [
+            "TEST_ANSWERS_PRINTED_ITEMS_COME_BACK"
+          ],
+          "id": "RUN_ANSWERS_PRINTED_ITEMS_COME_BACK",
+          "test_outcome": "passed",
+          "title": "agconflo-runner answers::printed_items_come_back",
           "type": "test_run"
         },
         "RUN_ANSWERS_SETTLED_BY_THE_EXIT_STATUS": {
@@ -478,6 +505,15 @@
           "id": "RUN_COMMAND_PERSON_ROUTES",
           "test_outcome": "passed",
           "title": "agconflo-cli::command person_routes",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_PRINTED_LIST_END_TO_END": {
+          "executes": [
+            "TEST_COMMAND_PRINTED_LIST_END_TO_END"
+          ],
+          "id": "RUN_COMMAND_PRINTED_LIST_END_TO_END",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command printed_list_end_to_end",
           "type": "test_run"
         },
         "RUN_COMMAND_RESULT_ON_STANDARD_OUTPUT": {
@@ -1938,6 +1974,15 @@
           "title": "agconflo-runner performer::engine_failure_passed",
           "type": "test_run"
         },
+        "RUN_PERFORMER_ERRORS_KEPT_APART": {
+          "executes": [
+            "TEST_PERFORMER_ERRORS_KEPT_APART"
+          ],
+          "id": "RUN_PERFORMER_ERRORS_KEPT_APART",
+          "test_outcome": "passed",
+          "title": "agconflo-runner performer::errors_kept_apart",
+          "type": "test_run"
+        },
         "RUN_PERFORMER_FAILURE_ANSWERED_AS_TEXT": {
           "executes": [
             "TEST_PERFORMER_FAILURE_ANSWERED_AS_TEXT"
@@ -2197,6 +2242,24 @@
           "id": "RUN_PROJECT_TOOL_FOLDER_FAULTS_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-runner project::tool_folder_faults_refused",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_TOOL_LIST_FAULTS_REFUSED": {
+          "executes": [
+            "TEST_PROJECT_TOOL_LIST_FAULTS_REFUSED"
+          ],
+          "id": "RUN_PROJECT_TOOL_LIST_FAULTS_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::tool_list_faults_refused",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_TOOL_LIST_READ": {
+          "executes": [
+            "TEST_PROJECT_TOOL_LIST_READ"
+          ],
+          "id": "RUN_PROJECT_TOOL_LIST_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::tool_list_read",
           "type": "test_run"
         },
         "RUN_PROJECT_TOOL_RESULTS_READ": {
@@ -3216,6 +3279,15 @@
           "title": "agconflo-runner runner::item_failures_of_invocations",
           "type": "test_run"
         },
+        "RUN_RUNNER_LIST_ANSWERED_FOR_A_MODEL_AND_NOT_BY_HAND": {
+          "executes": [
+            "TEST_RUNNER_LIST_ANSWERED_FOR_A_MODEL_AND_NOT_BY_HAND"
+          ],
+          "id": "RUN_RUNNER_LIST_ANSWERED_FOR_A_MODEL_AND_NOT_BY_HAND",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::list_answered_for_a_model_and_not_by_hand",
+          "type": "test_run"
+        },
         "RUN_RUNNER_LOOPS_NEST_AND_FOLLOW_BY_INVOCATION": {
           "executes": [
             "TEST_RUNNER_LOOPS_NEST_AND_FOLLOW_BY_INVOCATION"
@@ -3306,6 +3378,15 @@
           "title": "agconflo-runner runner::offers_a_tool_only_where_set",
           "type": "test_run"
         },
+        "RUN_RUNNER_PARTS_OF_NO_LIST_REFUSED": {
+          "executes": [
+            "TEST_RUNNER_PARTS_OF_NO_LIST_REFUSED"
+          ],
+          "id": "RUN_RUNNER_PARTS_OF_NO_LIST_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::parts_of_no_list_refused",
+          "type": "test_run"
+        },
         "RUN_RUNNER_PERFORMS_INVOKED": {
           "executes": [
             "TEST_RUNNER_PERFORMS_INVOKED"
@@ -3358,6 +3439,15 @@
           "id": "RUN_RUNNER_PRICED_RUN_NOT_COUNTED",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::priced_run_not_counted",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_PRINTED_LIST_GONE_THROUGH": {
+          "executes": [
+            "TEST_RUNNER_PRINTED_LIST_GONE_THROUGH"
+          ],
+          "id": "RUN_RUNNER_PRINTED_LIST_GONE_THROUGH",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::printed_list_gone_through",
           "type": "test_run"
         },
         "RUN_RUNNER_RECORDED_SPEND_COUNTED": {

@@ -1106,11 +1106,11 @@ fn tools_printed_with_their_secrets() {
     // A tool naming a secret and the network, a tool naming neither, and a script, printed with no tool.
     assert_eq!(
         tool("pushed"),
-        serde_json::json!({ "secrets": ["key"], "network": true, "must_succeed": false })
+        serde_json::json!({ "secrets": ["key"], "network": true, "must_succeed": false, "list": null })
     );
     assert_eq!(
         tool("fetched"),
-        serde_json::json!({ "secrets": [], "network": false, "must_succeed": false })
+        serde_json::json!({ "secrets": [], "network": false, "must_succeed": false, "list": null })
     );
     assert_eq!(tool("first"), serde_json::Value::Null);
 }
@@ -3500,4 +3500,103 @@ fn tool_results_end_to_end() {
         );
     }
     assert!(!scratch.path("refused.toml").exists());
+}
+
+#[test]
+fn printed_list_end_to_end() {
+    needs_docker();
+    let scratch = Scratch::new("printed_list_end_to_end");
+    for (file, text) in RESULT_SCRIPTS {
+        scratch.write(file, text);
+    }
+    scratch.write(
+        "grants.toml",
+        format!("image = \"{IMAGE}\"\nactions = [\"run\"]\n\n[limits]\noutput = 200\n"),
+    );
+    scratch.write(
+        "types.toml",
+        "[types.say]\nrequired = { brief = \"note\" }\noutput = \"note\"\n\n[types.search]\nrequired = { what = \"note\" }\noutput = \"note\"\n\n[types.tell]\nrequired = { what = \"note\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"listed\"\noutput = \"told\"\n\n[instances.first]\nnode_type = \"say\"\n\n[instances.search]\nnode_type = \"search\"\nbindings = { what = \"first\" }\n\n[instances.told]\nnode_type = \"tell\"\nbindings = { what = { from = \"search\", each = true } }\n",
+    );
+    let manifest = |list: &str| {
+        scratch.write(
+            "manifest.toml",
+            format!(
+                "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\nsay = \"say.lua\"\ntell = \"tell.lua\"\n\n[tools]\nsearch = {{ action = \"run\", command = 'sh -c \"$1\"', arguments = [\"what\"]{list} }}\n"
+            ),
+        );
+    };
+    let ran = |record: &str, brief: &str| {
+        scratch.ran(&[
+            "run",
+            "manifest.toml",
+            "--grants",
+            "grants.toml",
+            "--record",
+            record,
+            "--arg",
+            "first",
+            "brief",
+            brief,
+        ])
+    };
+    let check = [
+        "check",
+        "manifest.toml",
+        "--grants",
+        "grants.toml",
+        "--structure",
+    ];
+
+    manifest(", list = \"\\n\"");
+    let (status, out, err) = scratch.ran(&check);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON");
+    assert_eq!(
+        printed["instances"][1]["tool"],
+        serde_json::json!({ "secrets": [], "network": false, "must_succeed": true, "list": "\n" })
+    );
+
+    for (record, command, result) in [
+        (
+            "many.toml",
+            "echo a; echo 'warning: old' >&2; echo 'b  c'; echo; echo d",
+            "told a\ntold b  c\ntold d",
+        ),
+        ("one.toml", "printf a", "told a"),
+        ("none.toml", "echo", ""),
+        ("nothing-found.toml", "echo x | grep y || test $? = 1", ""),
+    ] {
+        let (status, out, err) = ran(record, command);
+        assert_eq!((status, out.as_str()), (0, result), "{command}: {err}");
+    }
+    for (record, command, said) in [
+        (
+            "failed.toml",
+            "echo a; echo 'no such folder' >&2; exit 2",
+            "the node search failed: the command of the tool search has to succeed and exited with status 2; it printed:\na\nno such folder",
+        ),
+        (
+            "cut.toml",
+            "seq 1 100",
+            "the node search failed: the list the tool search printed may lack items: it was cut at the 200 bytes the grants let a step give back",
+        ),
+    ] {
+        let (status, out, err) = ran(record, command);
+        assert_eq!((status, out.as_str()), (5, ""), "{err}");
+        assert!(err.contains(said), "{err}");
+    }
+
+    // What a tool prints is no list unless its entry says so.
+    manifest("");
+    for (status, out, err) in [scratch.ran(&check), ran("refused.toml", "echo a")] {
+        assert_eq!((status, out.as_str()), (4, ""), "{err}");
+        assert!(
+            err.contains("the instance told takes for what, part by part, what the tool search gives back, which is no list"),
+            "{err}"
+        );
+    }
 }

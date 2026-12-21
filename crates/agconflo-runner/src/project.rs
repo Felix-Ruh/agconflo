@@ -416,8 +416,11 @@ pub struct Tool {
     pub settings: Vec<String>,
     /// The setting without whose text it is offered to no model, if it names one.
     pub when: Option<String>,
-    /// Whether its command has to succeed, another exit status than 0 failing its step.
+    /// Whether its command has to succeed, another exit status than 0 failing its step: as its
+    /// entry says, or for the list it prints.
     pub must_succeed: bool,
+    /// What separates the items of the list its command prints, or `None` for one printing none.
+    pub list: Option<String>,
 }
 
 /// A run tool's command as its manifest entry fixes it, and the parameters
@@ -617,6 +620,12 @@ pub enum ResultFault {
     SucceedsWithoutCommand,
     /// Its command has to succeed, and its node type declares endings.
     SucceedsBesideEndings,
+    /// It prints a list, and it fixes no command.
+    ListWithoutCommand,
+    /// It prints a list, and its node type declares endings.
+    ListBesideEndings,
+    /// It prints a list, and its entry says its command need not succeed.
+    ListNeedNotSucceed,
     /// Its node type declares endings, and it fixes no command.
     EndingsWithoutCommand,
     /// Its node type declares this many endings, where an exit status is one of two.
@@ -631,6 +640,15 @@ impl fmt::Display for ResultFault {
             ),
             Self::SucceedsBesideEndings => f.write_str(
                 "has to succeed, and its node type declares endings, of which it could then reach the first alone; leave out one of the two",
+            ),
+            Self::ListWithoutCommand => f.write_str(
+                "prints a list and fixes no command; what a command prints is known only of one the manifest fixes",
+            ),
+            Self::ListBesideEndings => f.write_str(
+                "prints a list, and its node type declares endings, of which it could reach the first alone, as a list is there only where its command succeeds; leave out one of the two",
+            ),
+            Self::ListNeedNotSucceed => f.write_str(
+                "prints a list, which is there only where its command succeeds, and its entry says must_succeed = false; leave that out",
             ),
             Self::EndingsWithoutCommand => f.write_str(
                 "reaches none of the endings its node type declares; only a run tool whose command the manifest fixes ends by its exit status",
@@ -1175,7 +1193,12 @@ fn tools(manifest: &Manifest) -> Result<Vec<Tool>, ProjectFault> {
                 network: written.network,
                 settings,
                 when: written.when.clone(),
-                must_succeed: written.must_succeed.as_ref().is_some_and(|(must, _)| *must),
+                must_succeed: written.list.is_some()
+                    || written.must_succeed.as_ref().is_some_and(|(must, _)| *must),
+                list: written
+                    .list
+                    .as_ref()
+                    .map(|(separator, _)| separator.clone()),
             })
         })
         .collect::<Result<Vec<_>, ProjectFault>>()?;
@@ -1185,7 +1208,7 @@ fn tools(manifest: &Manifest) -> Result<Vec<Tool>, ProjectFault> {
 
 /// Nothing, or the first tool whose entry or node type in `definition` says of its step what no
 /// run could make it come to: endings its command cannot reach, or a success it is not held to.
-// @What a tool's step comes to refused where no run could make it so,IMPL_PROJECT_TOOL_RESULTS,impl,[CREQ_PROJECT_REFUSES_TOOL_RESULT_FAULTS],[DEC_TOOL_ENDS_BY_EXIT_STATUS, DEC_TOOL_MUST_SUCCEED]
+// @What a tool's step comes to refused where no run could make it so,IMPL_PROJECT_TOOL_RESULTS,impl,[CREQ_PROJECT_REFUSES_TOOL_RESULT_FAULTS, CREQ_PROJECT_REFUSES_LIST_FAULTS],[DEC_TOOL_ENDS_BY_EXIT_STATUS, DEC_TOOL_MUST_SUCCEED, DEC_TOOL_PRINTS_A_LIST]
 fn results(
     manifest: &Manifest,
     tools: &[Tool],
@@ -1198,7 +1221,17 @@ fn results(
             .find(|node_type| node_type.name == tool.node_type)
             .map_or(0, |node_type| node_type.endings.len());
         let of_the_entry = written.must_succeed.as_ref().filter(|(must, _)| *must);
-        let fault = match (of_the_entry, declared) {
+        let of_the_list = written.list.as_ref().and_then(|(_, place)| {
+            let need_not = written.must_succeed.as_ref().is_some_and(|(must, _)| !must);
+            if tool.fixed.is_none() {
+                Some((place, ResultFault::ListWithoutCommand))
+            } else if declared > 0 {
+                Some((place, ResultFault::ListBesideEndings))
+            } else {
+                need_not.then_some((place, ResultFault::ListNeedNotSucceed))
+            }
+        });
+        let of_its_end = match (of_the_entry, declared) {
             (Some((_, place)), _) if tool.fixed.is_none() => {
                 Some((place, ResultFault::SucceedsWithoutCommand))
             }
@@ -1209,7 +1242,7 @@ fn results(
             (None, 1 | 3..) => Some((&written.named, ResultFault::NotTwoEndings(declared))),
             _ => None,
         };
-        if let Some((place, fault)) = fault {
+        if let Some((place, fault)) = of_the_list.or(of_its_end) {
             return Err(ProjectFault::ToolResult {
                 place: place.clone(),
                 node_type: tool.node_type.clone(),
@@ -1335,6 +1368,7 @@ struct WrittenTool {
     settings: Vec<String>,
     when: Option<String>,
     must_succeed: Option<(bool, Place)>,
+    list: Option<(String, Place)>,
 }
 
 /// A manifest's values, with its paths as it writes them, and where it names
@@ -1503,6 +1537,7 @@ fn written_tool(
             settings: Vec::new(),
             when: None,
             must_succeed: None,
+            list: None,
         });
     }
     let entry = toml.table(item, &key).map_err(|(place, _)| {
@@ -1530,6 +1565,7 @@ fn written_tool(
             "settings",
             "when",
             "must_succeed",
+            "list",
         ],
     )?;
     let action = toml
@@ -1577,6 +1613,24 @@ fn written_tool(
             Ok((must, toml.place(item.span())))
         })
         .transpose()?;
+    // @What separates the items of the list a tool prints read from its entry,IMPL_PROJECT_TOOL_LIST,impl,[CREQ_PROJECT_READS_TOOL_LIST],[DEC_TOOL_PRINTS_A_LIST]
+    let list = match entry.get("list") {
+        None => None,
+        Some(item) => {
+            let at = path(&key, "list");
+            let separator = toml.string(item, &at)?.to_owned();
+            let place = toml.place(item.span());
+            if separator.is_empty() {
+                let empty = KeyFault::WrongKind {
+                    key: at,
+                    expected: "what separates the items of a list",
+                    found: "an empty string".to_owned(),
+                };
+                return Err((place, empty));
+            }
+            Some((separator, place))
+        }
+    };
     let optional = |name: &str| -> Result<Option<(String, Place)>, (Place, KeyFault)> {
         entry
             .get(name)
@@ -1600,6 +1654,7 @@ fn written_tool(
         settings,
         when,
         must_succeed,
+        list,
     })
 }
 
@@ -2126,6 +2181,7 @@ fn reads_tools() {
         settings: Vec::new(),
         when: None,
         must_succeed: false,
+        list: None,
     };
     assert_eq!(
         project.tools(),
@@ -3323,5 +3379,74 @@ fn tool_result_faults_refused() {
             0
         };
         assert_eq!(place.column, at + 1, "{line}");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn tool_list_read() {
+    let scratch = Scratch::new("project_tool_list_read");
+    let manifest = with_tools(
+        &scratch,
+        "fetch = \"read\"\nsave = { action = \"run\", command = 'true', list = \"\\n\" }\nexec = { action = \"run\", command = 'true', list = \"\\n---\\n\", must_succeed = true }\n",
+        "",
+    );
+    let project = read_project(&manifest).expect("the project reads");
+    let said = |node_type: &str| {
+        let tool = project.tool(node_type).expect("the tool");
+        (tool.list.as_deref(), tool.must_succeed)
+    };
+    assert_eq!(said("fetch"), (None, false));
+    assert_eq!(said("save"), (Some("\n"), true), "it implies a success");
+    assert_eq!(said("exec"), (Some("\n---\n"), true));
+
+    for (list, told) in [
+        (
+            "\"\"",
+            "tools.exec.list holds an empty string, not what separates the items of a list",
+        ),
+        ("true", "tools.exec.list holds a boolean, not a string"),
+    ] {
+        let manifest = with_tools(
+            &scratch,
+            &format!(
+                "fetch = \"read\"\nsave = \"write\"\nexec = {{ action = \"run\", command = 'true', list = {list} }}\n"
+            ),
+            "",
+        );
+        let (place, fault) = manifest_fault(read_project(&manifest));
+        assert_eq!(fault.to_string(), told);
+        let written = std::fs::read_to_string(&manifest).expect("the manifest");
+        let line = written.lines().nth(place.line - 1).expect("the line");
+        assert_eq!(line.find(&format!("{list} }}")), Some(place.column - 1));
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn tool_list_faults_refused() {
+    let scratch = Scratch::new("project_tool_list_faults_refused");
+    for (exec, endings, said) in [
+        (
+            "{ action = \"run\", list = \"\\n\" }",
+            "",
+            "the tool exec prints a list and fixes no command; what a command prints is known only of one the manifest fixes",
+        ),
+        (
+            "{ action = \"run\", command = 'true', list = \"\\n\" }",
+            "\"passed\", \"failed\"",
+            "the tool exec prints a list, and its node type declares endings, of which it could reach the first alone, as a list is there only where its command succeeds; leave out one of the two",
+        ),
+        (
+            "{ action = \"run\", command = 'true', must_succeed = false, list = \"\\n\" }",
+            "",
+            "the tool exec prints a list, which is there only where its command succeeds, and its entry says must_succeed = false; leave that out",
+        ),
+    ] {
+        let (place, told) = tool_result(&scratch, exec, endings).expect("refused");
+        assert_eq!(told, format!("{place}: {said}"));
+        let written = std::fs::read_to_string(scratch.path("manifest.toml")).expect("the manifest");
+        let line = written.lines().nth(place.line - 1).expect("the line");
+        assert_eq!(line.find("\"\\n\" }"), Some(place.column - 1), "{line}");
     }
 }

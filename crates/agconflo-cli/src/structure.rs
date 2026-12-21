@@ -124,6 +124,7 @@ fn instance(
             "secrets": tool.secrets,
             "network": tool.network,
             "must_succeed": tool.must_succeed,
+            "list": tool.list,
         });
     }
     if let Some(invoked) = project.invoking(&instance.node_type) {

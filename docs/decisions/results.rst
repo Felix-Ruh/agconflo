@@ -135,40 +135,89 @@ were taken on 2026-12-21 in ``PR_169``.
      does no harm in a text as it does among items, and a command whose words
      go there would come back empty.
 
-.. dec:: A tool's entry says that it prints a list, by its items' type and what separates them
+.. dec:: A tool's entry says that it prints a list by what separates its items
    :id: DEC_TOOL_PRINTS_A_LIST
    :dec_status: proposed
    :decided_on: 2026-12-21
    :decided_in: PR_169
-   :supported_by: EVD_TOOL_RESULTS_NOT_GONE_ON_FROM, EVD_WARNING_BESIDE_PRINTED_LINES
-   :statement: Agconflo shall give as the output of a tool whose entry says it prints a list a composition of its output's type holding a text of the items' type for each piece its command printed on standard output.
+   :supported_by: EVD_TOOL_RESULTS_NOT_GONE_ON_FROM
+   :statement: Agconflo shall give as the output of a tool whose entry says what separates the items of the list it prints a composition of a text for each item, all of the output's type, joined by that separator.
 
-   Written ``list = { item = "issue", separator = "\n" }``. The composition
-   is what a list's reader takes part by part
-   (``DEC_EACH_TAKES_PARTS_OF_ITS_TYPE``), joined by the separator as it was
-   printed, and one with no part where nothing was printed. The status is
-   not among its parts: the step has an output only where the command exited
-   0, as ``must_succeed`` has it, which a list implies.
-
-   Pieces are what stands between separators on standard output alone. A
-   warning on standard error would be an item
-   (``EVD_WARNING_BESIDE_PRINTED_LINES``); it is in the failure's text where
-   the command fails and dropped where it succeeds. A separator at the very
-   end ends the last item, and so does one line end
-   where the separator is another; a piece holding nothing but white space is
-   no item. So ``printf '%s\n' "$found"`` with nothing found is an empty list
-   and not a step run on nothing.
+   Written ``list = "\n"``. The composition is what a list's reader takes
+   part by part (``DEC_EACH_TAKES_PARTS_OF_ITS_TYPE``), with no part where
+   nothing was printed. The status is not among its parts: the step has an
+   output only where the command exited 0, as ``must_succeed`` has it, which
+   a list implies.
 
    The alternatives lose:
 
+   - **The items' type named beside the separator.** Taken part by part, a
+     list has the type of the parameter taking it, and so have its parts:
+     ``check`` refuses ``issues`` read for ``issue``. A key for the type could
+     hold one value alone.
    - **Items read from JSON.** Every tool would print through ``jq``, and an
      item's text is what a step reads.
    - **The output kept, each line a part of it.** The status line and what
      was printed would be told from the items by their place.
-   - **A blank piece an item.** No list a workflow draws has a blank item, and
-     each would cost its step a run on nothing.
-   - **The type of the items taken from the step reading them.** Two may read
-     one list, and a list read by a script would have none.
+   - **A line end always.** An item of several lines, such as an issue with
+     its text, is separated by something else.
+
+.. dec:: A list is read from standard output alone
+   :id: DEC_LIST_READ_FROM_STANDARD_OUTPUT
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_169
+   :supported_by: EVD_WARNING_BESIDE_PRINTED_LINES
+   :statement: Agconflo shall read the items of a list a tool prints from its command's standard output alone, and give what it wrote to standard error after it where the command fails.
+
+   A warning on standard error would be an item, and a step would run on it
+   (``EVD_WARNING_BESIDE_PRINTED_LINES``). The command runs under a shell
+   that keeps its standard error in a file of its own, and is as it was
+   otherwise: its arguments, its status, its time limit. Where it succeeds,
+   what it wrote there is dropped.
+
+   The alternatives lose:
+
+   - **Both together, as any run step's output is.** The author would have to
+     know to write ``2>/dev/null``, and would learn it from a wrong item.
+   - **A failure for anything on standard error.** ``gh`` tells of a newer
+     version there, and a search of a folder it may not read.
+
+.. dec:: A piece of white space alone is no item, and a last separator ends the last item
+   :id: DEC_BLANK_PIECE_NO_ITEM
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_169
+   :statement: Agconflo shall take as an item of a printed list each piece between separators that holds more than white space, exactly as printed but for one separator or else one line end at the very end of the list.
+
+   So ``printf '%s\n' "$found"`` with nothing found is an empty list, and a
+   list whose separator is ``"\n--\n"`` does not have its last item end in the
+   line end that ends the printing.
+
+   The alternatives lose:
+
+   - **A blank piece an item.** No list a workflow draws has one, and each
+     would run its step on nothing.
+   - **Every item stripped of white space.** An item may be a line of code,
+     whose indentation is part of it.
+
+.. dec:: What a tool prints is taken part by part only where it prints a list
+   :id: DEC_PARTS_OF_A_TOOL_NEED_ITS_LIST
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_169
+   :supported_by: EVD_TOOL_RESULTS_NOT_GONE_ON_FROM
+   :statement: Agconflo shall refuse before anything runs a workflow an instance of which takes part by part what a tool's step gives back where the tool's entry says of no list.
+
+   Any other tool's output is a text, which the run refuses at that step, or a
+   status line and what was printed, on which the reader ran twice, once on
+   ``exit status 0`` (``EVD_TOOL_RESULTS_NOT_GONE_ON_FROM``). A tool itself
+   run once for each part gives back its results as one list
+   (``FEAT_EACH_RESULTS_COMPOSED``), and may be read so.
+
+   The alternative loses:
+
+   - **Left to the run.** It goes wrong without a word, one step later.
 
 .. dec:: A list that could not be kept whole fails its step
    :id: DEC_CUT_LIST_FAILS_ITS_STEP

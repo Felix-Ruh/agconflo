@@ -248,6 +248,15 @@ pub enum ToolFault {
         /// The setting the tool is offered with.
         when: String,
     },
+    /// An instance takes part by part what a tool that prints no list gives back.
+    PartsOfNoList {
+        /// The instance.
+        instance: String,
+        /// The parameter taking the parts.
+        parameter: String,
+        /// The tool's node type.
+        node_type: String,
+    },
     /// An image the run's tools run in cannot be used.
     NotReady(NotReady),
     /// A tool of a workflow the run may invoke, and why.
@@ -316,6 +325,14 @@ impl fmt::Display for ToolFault {
             } => write!(
                 f,
                 "the instance {instance} is performed by the tool {node_type}, which is offered only where the setting {when} is set and so may only be called"
+            ),
+            Self::PartsOfNoList {
+                instance,
+                parameter,
+                node_type,
+            } => write!(
+                f,
+                "the instance {instance} takes for {parameter}, part by part, what the tool {node_type} gives back, which is no list; say in the tool's entry what separates the items its command prints, as list = \"\\n\""
             ),
             Self::NotReady(why) => why.fmt(f),
             Self::Invoked { manifest, fault } => {
@@ -697,7 +714,7 @@ impl<C: Container> Live<C> {
                 offered: (!awaited.is_empty()).then(|| awaited.join("/")),
             }));
         }
-        // @A text refused for a step that goes on from its command,IMPL_RUNNER_NO_TEXT_FOR_A_COMMAND,impl,[CREQ_RUNNER_REFUSES_TEXT_FOR_A_COMMAND],[DEC_TOOL_ENDS_BY_EXIT_STATUS]
+        // @A text refused for a step that goes on from its command,IMPL_RUNNER_NO_TEXT_FOR_A_COMMAND,impl,[CREQ_RUNNER_REFUSES_TEXT_FOR_A_COMMAND, CREQ_RUNNER_REFUSES_TEXT_FOR_A_LIST],[DEC_TOOL_ENDS_BY_EXIT_STATUS, DEC_TOOL_PRINTS_A_LIST]
         if let Some(node_type) = by_its_command.filter(|_| path == awaited) {
             return Err(Refusal::ByItsCommand {
                 step: instance.to_owned(),
@@ -1129,6 +1146,7 @@ fn ungranted(projects: &Projects, grants: &Grants, container: &impl Container) -
                 images.push(image);
             }
         }
+        faults.extend(parts_of_no_list(project).into_iter().map(within));
         // @Any call to a tool of a container holding a secret refused,IMPL_RUNNER_SECRET_NEVER_CALLED,impl,[CREQ_RUNNER_REFUSES_CALLED_SECRET],[DEC_SECRET_CONTAINER_NEVER_CALLED]
         let held: Vec<&str> = project
             .tools()
@@ -1183,6 +1201,35 @@ fn ungranted(projects: &Projects, grants: &Grants, container: &impl Container) -
                 .into_iter()
                 .map(ToolFault::NotReady),
         );
+    }
+    faults
+}
+
+/// Each binding of `project`'s workflow taking part by part what a tool's step gives back where
+/// that is no list; an instance itself run once for each part gives back their results as one.
+// @Parts taken of what a tool gives back refused where it prints no list,IMPL_RUNNER_PARTS_OF_NO_LIST,impl,[CREQ_RUNNER_REFUSES_PARTS_OF_NO_LIST],[DEC_PARTS_OF_A_TOOL_NEED_ITS_LIST]
+fn parts_of_no_list(project: &Project) -> Vec<ToolFault> {
+    let instances = &project.definition().instances;
+    let no_list = |source: &str| {
+        let made_by = instances.iter().find(|instance| instance.name == source)?;
+        if made_by.bindings.iter().any(|binding| binding.each) {
+            return None;
+        }
+        project
+            .tool(&made_by.node_type)
+            .filter(|tool| tool.list.is_none())
+    };
+    let mut faults = Vec::new();
+    for instance in instances {
+        for binding in instance.bindings.iter().filter(|binding| binding.each) {
+            if let Some(tool) = no_list(&binding.source) {
+                faults.push(ToolFault::PartsOfNoList {
+                    instance: instance.name.clone(),
+                    parameter: binding.parameter.clone(),
+                    node_type: tool.node_type.clone(),
+                });
+            }
+        }
     }
     faults
 }
@@ -1340,12 +1387,15 @@ impl<'p> Tree<'p> {
                     // @A model's call answered as any and a step by its command,IMPL_RUNNER_TOOL_ANSWERED,impl,[CREQ_RUNNER_ENDS_A_TOOLS_STEP, CREQ_RUNNER_FAILS_A_TOOL_THAT_HAD_TO_SUCCEED, CREQ_RUNNER_FAILS_A_STEP_WITHOUT_AN_ANSWER, CREQ_RUNNER_ANSWERS_A_MODELS_CALL_AS_ANY],[DEC_MODELS_CALL_ANSWERED_AS_ANY]
                     let performed = match &tool.fixed {
                         Some(fixed) => {
-                            run_fixed(fixed, environment, activation.inputs(), container).map(
-                                |ran| match activation.call() {
-                                    Some(_) => Answer::Output(ran.as_any()),
-                                    None => settled(tool, project.endings_of(&tool.node_type), ran),
-                                },
-                            )
+                            let of_a_model = activation.call().is_some();
+                            let apart = tool.list.is_some() && !of_a_model;
+                            run_fixed(fixed, apart, environment, activation.inputs(), container)
+                                .map(|ran| match of_a_model {
+                                    true => Answer::Output(ran.as_any()),
+                                    false => {
+                                        settled(tool, project.endings_of(&tool.node_type), ran)
+                                    }
+                                })
                         }
                         None => perform(tool.action, environment, activation.inputs(), container)
                             .map(Answer::Output),
@@ -1699,7 +1749,7 @@ impl Tree<'_> {
             .project
             .tool(activation.node_type())
             .filter(|_| activation.call().is_none())
-            .filter(|tool| by_its_command(level.project.endings_of(&tool.node_type)))
+            .filter(|tool| by_its_command(tool, level.project.endings_of(&tool.node_type)))
             .map(|tool| tool.node_type.clone());
         if let Some(invoked) = level.project.invoking(activation.node_type()) {
             let file = format!("{}-{}.toml", activation.number(), activation.instance());
@@ -8280,21 +8330,24 @@ fn models_call_answered_as_any() {
     }
 }
 
+/// A run's sources of `manifest` under `grants`, with no model.
+#[cfg(test)]
+fn granted<'a>(manifest: &'a Path, grants: &'a Path) -> Sources<'a> {
+    Sources {
+        manifest,
+        models: None,
+        grants: Some(grants),
+    }
+}
+
 #[cfg(test)]
 #[test]
 fn text_refused_for_a_command() {
     let scratch = Scratch::new("text_refused_for_a_command");
     let grants = granting(&scratch, "\"run\"");
-    fn sources<'a>(manifest: &'a Path, grants: &'a Path) -> Sources<'a> {
-        Sources {
-            manifest,
-            models: None,
-            grants: Some(grants),
-        }
-    }
     let gone = |manifest: &Path, record: &Path| {
         let stopped = runtime().block_on(start_in(
-            sources(manifest, &grants),
+            granted(manifest, &grants),
             record,
             &brief("x"),
             |_, _| StandIn::failing("gone"),
@@ -8321,7 +8374,7 @@ fn text_refused_for_a_command() {
     gone(&manifest, &record);
     let before = std::fs::read(&record).expect("the record");
     let answered = runtime().block_on(answer_in(
-        sources(&manifest, &grants),
+        granted(&manifest, &grants),
         &record,
         "gate",
         Some("passed"),
@@ -8338,7 +8391,7 @@ fn text_refused_for_a_command() {
     assert_eq!(std::fs::read(&record).expect("the record"), before);
     // Another step named is refused as before, and a resume performs the step.
     let elsewhere = runtime().block_on(answer_in(
-        sources(&manifest, &grants),
+        granted(&manifest, &grants),
         &record,
         "next",
         Some("x"),
@@ -8349,7 +8402,7 @@ fn text_refused_for_a_command() {
         matches!(&elsewhere, Err(Refusal::Run(ScriptedRefusal::NotAwaited { offered: Some(offered), .. })) if offered == "gate"),
         "{elsewhere:?}"
     );
-    let resumed = runtime().block_on(resume_in(sources(&manifest, &grants), &record, |_, _| {
+    let resumed = runtime().block_on(resume_in(granted(&manifest, &grants), &record, |_, _| {
         echoing()
     }));
     assert_eq!(ended_at(resumed).0, "good");
@@ -8359,7 +8412,7 @@ fn text_refused_for_a_command() {
     let record = scratch.path("must.toml");
     gone(&manifest, &record);
     let answered = runtime().block_on(answer_in(
-        sources(&manifest, &grants),
+        granted(&manifest, &grants),
         &record,
         "gate",
         Some("by hand"),
@@ -8504,4 +8557,246 @@ fn text_refused_for_an_invoked_command() {
         coming_to(crate::Done::ended(1, "no"))
     }));
     assert_eq!(completed(resumed), "exit status 1\nno+c+c");
+}
+
+/// `gate`'s list gone through by `add`, once for each item, and gathered.
+#[cfg(test)]
+const LIST_FLOW: &str = "name = \"listed\"\noutput = \"each\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.gate]\nnode_type = \"gate\"\nbindings = { pattern = \"first\" }\n\n[instances.each]\nnode_type = \"add\"\nbindings = { before = { from = \"gate\", each = true } }\n";
+
+#[cfg(test)]
+#[test]
+fn printed_list_gone_through() {
+    let scratch = Scratch::new("printed_list_gone_through");
+    let grants = granting(&scratch, "\"run\"");
+    let ran = |entry: &str, record: &str, done: crate::Done| {
+        let manifest = gating(&scratch, LIST_FLOW, entry, "");
+        let sources = Sources {
+            manifest: &manifest,
+            models: None,
+            grants: Some(&grants),
+        };
+        assert!(
+            check_in(sources, |_, _| echoing()).is_empty(),
+            "{:?}",
+            check_in(sources, |_, _| echoing())
+        );
+        let stand_in = coming_to(done);
+        let record = scratch.path(record);
+        let stopped = runtime().block_on(start_in(sources, &record, &brief("x"), |_, _| {
+            stand_in.clone()
+        }));
+        // Resumed once finished, it gives the same and the command is not run again.
+        if let Ok(Stopped {
+            outcome: Outcome::Ended(RunEnding::Completed(result)),
+            ..
+        }) = &stopped
+        {
+            let again = echoing();
+            let resumed = runtime().block_on(resume_in(sources, &record, |_, _| again.clone()));
+            assert_eq!(completed(resumed), result.render());
+            assert_eq!(steps(&again), []);
+        }
+        (stopped, steps(&stand_in))
+    };
+    let lines = ", list = \"\\n\"";
+    for (record, entry, printed, result) in [
+        ("many.toml", lines, "a\nb\n\nc\n", "a+c\nb+c\nc+c"),
+        ("one.toml", lines, "a", "a+c"),
+        ("none.toml", lines, "\n", ""),
+        (
+            "apart.toml",
+            ", list = \"\\n--\\n\"",
+            "a\nb\n--\nc\n",
+            "a\nb+c\n--\nc+c",
+        ),
+    ] {
+        let (stopped, asked) = ran(entry, record, crate::Done::ended(0, printed));
+        assert_eq!(completed(stopped), result, "{record}");
+        // The command behind the one keeping its errors apart, its argument after it.
+        match asked.as_slice() {
+            [Asked::Fixed(_, given)] => {
+                assert_eq!(given[..], ["rg -q -e \"$1\"", "x+a"]);
+            }
+            other => panic!("expected one command, got {other:?}"),
+        }
+    }
+
+    // Failed, stopped, cut or lost, there is no list and nothing after it runs.
+    let cut = crate::Done {
+        lost: Some("it was cut".to_owned()),
+        ..crate::Done::ended(0, "a\n[9 bytes cut]\nb\n")
+    };
+    for (record, done, said) in [
+        (
+            "failed.toml",
+            crate::Done::ended(1, "fatal: no\n"),
+            "has to succeed and exited with status 1; it printed:\nfatal: no",
+        ),
+        (
+            "stopped.toml",
+            stopped_halfway(),
+            "gave no answer: it was stopped",
+        ),
+        (
+            "cut.toml",
+            cut,
+            "the list the tool gate printed may lack items: it was cut",
+        ),
+    ] {
+        let (instance, why) = failed_at(ran(lines, record, done).0);
+        assert_eq!(instance, "gate");
+        assert!(why.contains(said), "{why}");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn list_answered_for_a_model_and_not_by_hand() {
+    let scratch = Scratch::new("list_answered_for_a_model_and_not_by_hand");
+    let grants = granting(&scratch, "\"run\"");
+    let list = ", list = \"\\n\"";
+    // By hand: refused, as no text is a list.
+    let manifest = gating(&scratch, LIST_FLOW, list, "");
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: Some(&grants),
+    };
+    let record = scratch.path("run.toml");
+    let gone = runtime().block_on(start_in(sources, &record, &brief("x"), |_, _| {
+        StandIn::failing("gone")
+    }));
+    assert!(
+        matches!(
+            &gone,
+            Ok(Stopped {
+                engine: Some(_),
+                ..
+            })
+        ),
+        "{gone:?}"
+    );
+    let answered = runtime().block_on(answer_in(
+        sources,
+        &record,
+        "gate",
+        Some("a\nb"),
+        None,
+        |_, _| echoing(),
+    ));
+    assert!(
+        matches!(&answered, Err(Refusal::ByItsCommand { .. })),
+        "{answered:?}"
+    );
+
+    // Called by a model: the command as it is, its status and all it printed.
+    let asking = "name = \"asking\"\noutput = \"asker\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.asker]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\ncalls = [\"gate\"]\n";
+    let manifest = gating(&scratch, asking, list, "");
+    let text = std::fs::read_to_string(&manifest).expect("the manifest");
+    scratch.write(
+        "manifest.toml",
+        format!("{text}\n[limits]\nmodel_calls = 2\n"),
+    );
+    let call = (
+        "c1".to_owned(),
+        "gate".to_owned(),
+        "{\"pattern\": \"p\"}".to_owned(),
+    );
+    let stub = Stub::replying(vec![
+        (String::new(), vec![call]),
+        ("done".to_owned(), Vec::new()),
+    ]);
+    let models = models(&scratch, "models.toml", &stub);
+    let stand_in = coming_to(crate::Done::ended(0, "a\nb\n"));
+    let stopped = runtime().block_on(start_in(
+        Sources {
+            manifest: &manifest,
+            models: Some(&models),
+            grants: Some(&grants),
+        },
+        &scratch.path("asked.toml"),
+        &brief("x"),
+        |_, _| stand_in.clone(),
+    ));
+    assert_eq!(completed(stopped), "done+b");
+    assert_eq!(
+        steps(&stand_in),
+        [Asked::Fixed(
+            "rg -q -e \"$1\"".to_owned(),
+            vec!["p".to_owned()]
+        )]
+    );
+    let last = stub.bodies().pop().expect("a request");
+    assert_eq!(
+        tool_results(&last),
+        [("c1".to_owned(), "exit status 0\na\nb\n".to_owned())]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn parts_of_no_list_refused() {
+    let scratch = Scratch::new("parts_of_no_list_refused");
+    let grants = granting(&scratch, "\"run\"");
+    let told = "the instance each takes for before, part by part, what the tool gate gives back, which is no list; say in the tool's entry what separates the items its command prints, as list = \"\\n\"";
+    for entry in ["", ", must_succeed = true"] {
+        let manifest = gating(&scratch, LIST_FLOW, entry, "");
+        let findings: Vec<String> = check_in(granted(&manifest, &grants), |_, _| echoing())
+            .iter()
+            .map(ToString::to_string)
+            .collect();
+        assert_eq!(findings, [told]);
+        let record = scratch.path("run.toml");
+        let stand_in = echoing();
+        let started = runtime().block_on(start_in(
+            granted(&manifest, &grants),
+            &record,
+            &brief("x"),
+            |_, _| stand_in.clone(),
+        ));
+        match started {
+            Err(Refusal::Ungranted(faults)) => {
+                assert_eq!(
+                    faults.iter().map(ToString::to_string).collect::<Vec<_>>(),
+                    [told]
+                );
+            }
+            other => panic!("expected the run refused, got {other:?}"),
+        }
+        assert_eq!(steps(&stand_in), []);
+        assert!(!record.exists());
+    }
+
+    // The gathered results of a tool run once for each part are a list, whatever it prints.
+    let gathered = "name = \"gathered\"\noutput = \"each\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.found]\nnode_type = \"gate\"\nbindings = { pattern = \"first\" }\n\n[instances.looked]\nnode_type = \"exec\"\nbindings = { command = { from = \"found\", each = true } }\n\n[instances.each]\nnode_type = \"add\"\nbindings = { before = { from = \"looked\", each = true } }\n";
+    let tool = "{ action = \"run\", command = 'true', arguments = [\"pattern\"], list = \"\\n\" }";
+    let manifest = tooled(
+        &scratch,
+        gathered,
+        &["review"],
+        &[("gate", tool), ("exec", "run")],
+        "",
+    );
+    scratch.write("tools.toml", format!("{TOOL_TYPES}{GATE_TYPES}"));
+    let findings = check_in(granted(&manifest, &grants), |_, _| echoing());
+    assert!(findings.is_empty(), "{findings:?}");
+    let stand_in = StandIn::with(|asked| {
+        Ok(crate::Done::ended(
+            0,
+            match asked {
+                Asked::Fixed(..) => "p\nq\n".to_owned(),
+                other => format!("{other:?}"),
+            },
+        ))
+    });
+    let stopped = runtime().block_on(start_in(
+        granted(&manifest, &grants),
+        &scratch.path("gathered.toml"),
+        &brief("x"),
+        |_, _| stand_in.clone(),
+    ));
+    assert_eq!(
+        completed(stopped),
+        "exit status 0\nRun(\"p\")+c\nexit status 0\nRun(\"q\")+c"
+    );
 }
