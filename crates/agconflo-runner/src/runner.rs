@@ -995,7 +995,7 @@ struct Prepared<C> {
 
 /// `projects` with each call dropped to a tool naming a setting under `when` that the
 /// grants `prepared` came from give no text: all of them, where nothing was prepared.
-// @Calls to tools a run does not provide dropped from every workflow it reaches,IMPL_RUNNER_PROVIDED,impl,[CREQ_RUNNER_DROPS_UNPROVIDED_CALLS],[DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET]
+// @Tools a run does not provide dropped from what models and scripts may call,IMPL_RUNNER_PROVIDED,impl,[CREQ_RUNNER_DROPS_UNPROVIDED_CALLS, CREQ_RUNNER_DROPS_UNPROVIDED_USES],[DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET]
 fn provided<C>(projects: Projects, prepared: Option<&Prepared<C>>) -> Projects {
     let settings = prepared.map_or(&[][..], |prepared| prepared.settings.as_slice());
     projects.offering(|tool| {
@@ -1387,7 +1387,7 @@ impl<'p> Tree<'p> {
                     // @A model's call answered as any and a step by its command,IMPL_RUNNER_TOOL_ANSWERED,impl,[CREQ_RUNNER_ENDS_A_TOOLS_STEP, CREQ_RUNNER_FAILS_A_TOOL_THAT_HAD_TO_SUCCEED, CREQ_RUNNER_FAILS_A_STEP_WITHOUT_AN_ANSWER, CREQ_RUNNER_ANSWERS_A_MODELS_CALL_AS_ANY],[DEC_MODELS_CALL_ANSWERED_AS_ANY]
                     let performed = match &tool.fixed {
                         Some(fixed) => {
-                            let of_a_model = activation.call().is_some();
+                            let of_a_model = made_by_a_model(&activation);
                             let apart = tool.list.is_some() && !of_a_model;
                             run_fixed(fixed, apart, environment, activation.inputs(), container)
                                 .map(|ran| match of_a_model {
@@ -1705,6 +1705,13 @@ impl<'p> Tree<'p> {
     }
 }
 
+/// Whether `activation` performs a call a model made, rather than an instance's own step or a
+/// call its script made.
+// @A script's call come out as a step and a model's as any,IMPL_RUNNER_MADE_BY_A_MODEL,impl,[CREQ_RUNNER_ANSWERS_A_MODELS_CALL_AS_ANY, CREQ_RUNNER_SETTLES_A_SCRIPTS_CALL_AS_A_STEP],[DEC_MODELS_CALL_ANSWERED_AS_ANY, DEC_SCRIPT_CALL_IS_AN_ACTIVATION]
+fn made_by_a_model(activation: &Activation) -> bool {
+    activation.call().is_some() && !activation.called_by_script()
+}
+
 /// The folder the records of the runs a run invokes are kept in: its record
 /// file's name with `.invoked` added, beside it.
 fn invoked_folder(record: &Path) -> PathBuf {
@@ -1748,7 +1755,7 @@ impl Tree<'_> {
         let mut goes_on = level
             .project
             .tool(activation.node_type())
-            .filter(|_| activation.call().is_none())
+            .filter(|_| !made_by_a_model(&activation))
             .filter(|tool| by_its_command(tool, level.project.endings_of(&tool.node_type)))
             .map(|tool| tool.node_type.clone());
         if let Some(invoked) = level.project.invoking(activation.node_type()) {
@@ -8798,5 +8805,398 @@ fn parts_of_no_list_refused() {
     assert_eq!(
         completed(stopped),
         "exit status 0\nRun(\"p\")+c\nexit status 0\nRun(\"q\")+c"
+    );
+}
+
+/// Tools a script calls: `commit` has to succeed, `gate` ends in two ways, `search` prints a list,
+/// `push` holds a secret, and `graph` is offered only where a setting is set.
+#[cfg(test)]
+const CALLED_TOOLS: [(&str, &str); 5] = [
+    (
+        "commit",
+        "{ action = \"run\", command = 'git commit -m \"$1\"', arguments = [\"it\"], must_succeed = true }",
+    ),
+    (
+        "gate",
+        "{ action = \"run\", command = 'sh gate.sh \"$1\"', arguments = [\"it\"] }",
+    ),
+    (
+        "search",
+        "{ action = \"run\", command = 'rg -l \"$1\"', arguments = [\"it\"], list = \"\\n\" }",
+    ),
+    (
+        "push",
+        "{ action = \"run\", command = 'git push \"$1\"', arguments = [\"it\"], must_succeed = true, container = \"github\", secrets = [\"key\"] }",
+    ),
+    (
+        "graph",
+        "{ action = \"run\", command = 'sh -c \"$graph\" graph \"$1\"', arguments = [\"it\"], settings = [\"graph\"], when = \"graph\" }",
+    ),
+];
+
+/// A project whose one step, `asker`, runs `script`, using what `uses` lists and offering its model
+/// what `calls` lists, with every tool of [`CALLED_TOOLS`] and what `extra` adds to the manifest.
+#[cfg(test)]
+fn calling_tools(scratch: &Scratch, script: &str, uses: &str, calls: &str, extra: &str) -> PathBuf {
+    let flow = format!(
+        "name = \"calling\"\noutput = \"asker\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.asker]\nnode_type = \"ask\"\nbindings = {{ before = \"first\" }}\nuses = [{uses}]\ncalls = [{calls}]\n"
+    );
+    let manifest = tooled(
+        scratch,
+        &flow,
+        &["review"],
+        &CALLED_TOOLS,
+        &format!("\n[limits]\nmodel_calls = 8\n{extra}"),
+    );
+    let types: String = CALLED_TOOLS
+        .iter()
+        .map(|(name, _)| {
+            let endings = if *name == "gate" {
+                "endings = [\"passed\", \"failed\"]\n"
+            } else {
+                ""
+            };
+            format!(
+                "\n[types.{name}]\nrequired = {{ it = \"note\" }}\noutput = \"note\"\n{endings}"
+            )
+        })
+        .collect();
+    scratch.write("tools.toml", types);
+    scratch.write("ask.lua", script);
+    scratch.write("key.pem", "a dummy, no key");
+    manifest
+}
+
+/// Grants for [`calling_tools`], the setting `graph` given `graph` as its text.
+#[cfg(test)]
+fn granting_calls(scratch: &Scratch, graph: &str) -> PathBuf {
+    scratch.write(
+        "grants.toml",
+        format!(
+            "image = \"{IMAGE}\"\nactions = [\"run\"]\n\n[secrets]\nkey = \"key.pem\"\n\n[settings]\ngraph = \"{graph}\"\n"
+        ),
+    )
+}
+
+/// A script searching, gating each thing found, committing what passed and pushing it.
+#[cfg(test)]
+const WORKING: &str = "local given, host = ...\nlocal kept = {}\nfor _, found in ipairs(host.call('search', { it = 'todo' }):parts()) do\n  local said, how = host.call('gate', { it = found })\n  if how == 'passed' then kept[#kept + 1] = found:render() end\nend\nlocal committed = host.call('commit', { it = 'Mend ' .. table.concat(kept, ' and ') })\nhost.call('push', { it = 'main' })\nreturn host.text(host.output, table.concat(kept, '+') .. '/' .. committed:render())\n";
+
+/// A stand-in for what [`WORKING`] runs: two files found, the second not passing its gate; the
+/// command `failing` names exits 1.
+#[cfg(test)]
+fn working(failing: &'static str) -> StandIn {
+    StandIn::with(move |asked| {
+        let Asked::Fixed(command, given) = asked else {
+            return Ok(crate::Done::ended(9, format!("{asked:?}")));
+        };
+        // A list's command comes as the first argument of the one keeping its errors apart.
+        let command = if given.len() > 1 { &given[0] } else { command };
+        let last = given.last().expect("an argument");
+        if !failing.is_empty() && command.contains(failing) {
+            return Ok(crate::Done::ended(1, "fatal: no\n"));
+        }
+        Ok(match command.as_str() {
+            "rg -l \"$1\"" => crate::Done::ended(0, "a.rs\nb.rs\nc.rs\n"),
+            "sh gate.sh \"$1\"" => crate::Done::ended(i32::from(last == "b.rs"), "gated\n"),
+            other => crate::Done::ended(0, format!("{other} {last}")),
+        })
+    })
+}
+
+/// The arguments of every command asked for, in order, the last of each.
+#[cfg(test)]
+fn last_arguments(stand_in: &StandIn) -> Vec<String> {
+    steps(stand_in)
+        .iter()
+        .map(|asked| match asked {
+            Asked::Fixed(_, given) => given.last().expect("an argument").clone(),
+            other => panic!("expected a fixed command, got {other:?}"),
+        })
+        .collect()
+}
+
+#[cfg(test)]
+#[test]
+fn script_calls_tools_and_resumes_from_every_record() {
+    let scratch = Scratch::new("script_calls_tools_and_resumes_from_every_record");
+    let grants = granting_calls(&scratch, "");
+    let manifest = calling_tools(
+        &scratch,
+        WORKING,
+        "\"search\", \"gate\", \"commit\", \"push\"",
+        "",
+        "",
+    );
+    let sources = granted(&manifest, &grants);
+    let findings = check_in(sources, |_, _| echoing());
+    assert!(findings.is_empty(), "{findings:?}");
+    let every = ["todo", "a.rs", "b.rs", "c.rs", "Mend a.rs and c.rs", "main"];
+    let result = "a.rs+c.rs/git commit -m \"$1\" Mend a.rs and c.rs";
+
+    let stand_in = working("");
+    let stopped = runtime().block_on(start_in(
+        sources,
+        &scratch.path("run.toml"),
+        &brief("x"),
+        |_, _| stand_in.clone(),
+    ));
+    assert_eq!(completed(stopped), result);
+    assert_eq!(last_arguments(&stand_in), every);
+    // The push ran in the container holding the secret, and no other command did.
+    let secret: Vec<bool> = stand_in
+        .reaches()
+        .iter()
+        .map(|(secrets, _)| secrets == &["key".to_owned()])
+        .collect();
+    assert_eq!(secret, [false, false, false, false, false, true]);
+
+    // Stopped before each command by the engine, the run resumes there: none is run twice.
+    for stopping in 0..every.len() {
+        let record = scratch.path(&format!("stopped-{stopping}.toml"));
+        let mut before = working("");
+        let mut left = stopping;
+        let running = before.clone();
+        let halting = StandIn::with(move |asked| {
+            if left == 0 {
+                return Err(EngineFailure {
+                    message: "gone".to_owned(),
+                });
+            }
+            left -= 1;
+            let Asked::Fixed(command, given) = asked else {
+                panic!("a fixed command: {asked:?}")
+            };
+            Container::run_fixed(
+                &mut before,
+                Environment::new("", "", Path::new("")),
+                command,
+                given,
+            )
+        });
+        let halted = runtime().block_on(start_in(sources, &record, &brief("x"), |_, _| {
+            halting.clone()
+        }));
+        assert!(
+            matches!(
+                &halted,
+                Ok(Stopped {
+                    engine: Some(_),
+                    ..
+                })
+            ),
+            "{halted:?}"
+        );
+        let after = working("");
+        let resumed = runtime().block_on(resume_in(sources, &record, |_, _| after.clone()));
+        assert_eq!(completed(resumed), result, "{stopping}");
+        assert_eq!(last_arguments(&running), every[..stopping]);
+        assert_eq!(last_arguments(&after), every[stopping..]);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn failed_call_of_a_tool_fails_the_step() {
+    let scratch = Scratch::new("failed_call_of_a_tool_fails_the_step");
+    let grants = granting_calls(&scratch, "");
+    let manifest = calling_tools(
+        &scratch,
+        WORKING,
+        "\"search\", \"gate\", \"commit\", \"push\"",
+        "",
+        "",
+    );
+    let sources = granted(&manifest, &grants);
+    for (failing, said, asked) in [
+        (
+            "rg",
+            "the command of the tool search has to succeed and exited with status 1; it printed:\nfatal: no",
+            1,
+        ),
+        (
+            "commit",
+            "the command of the tool commit has to succeed and exited with status 1; it printed:\nfatal: no",
+            5,
+        ),
+        (
+            "push",
+            "the command of the tool push has to succeed and exited with status 1; it printed:\nfatal: no",
+            6,
+        ),
+    ] {
+        let record = scratch.path(&format!("{failing}.toml"));
+        let stand_in = working(failing);
+        let stopped = runtime().block_on(start_in(sources, &record, &brief("x"), |_, _| {
+            stand_in.clone()
+        }));
+        assert_eq!(failed_at(stopped), ("asker".to_owned(), said.to_owned()));
+        assert_eq!(steps(&stand_in).len(), asked);
+        // Resumed once mended, it goes on from the call that failed.
+        let after = working("");
+        let resumed = runtime().block_on(resume_in(sources, &record, |_, _| after.clone()));
+        completed(resumed);
+        assert_eq!(steps(&after).len(), 7 - asked);
+    }
+    // A gate that fails is an answer, which the script reads.
+    let stand_in = working("gate");
+    let stopped = runtime().block_on(start_in(
+        sources,
+        &scratch.path("gate.toml"),
+        &brief("x"),
+        |_, _| stand_in.clone(),
+    ));
+    assert_eq!(completed(stopped), "/git commit -m \"$1\" Mend ");
+
+    // A call awaited for the engine's failure takes no text where it ends by its command.
+    let record = scratch.path("text.toml");
+    let gone = runtime().block_on(start_in(sources, &record, &brief("x"), |_, _| {
+        StandIn::failing("gone")
+    }));
+    assert_eq!(gone.expect("it awaits").path, Vec::<String>::new());
+    let answered = runtime().block_on(answer_in(
+        sources,
+        &record,
+        "asker",
+        Some("a.rs"),
+        None,
+        |_, _| echoing(),
+    ));
+    assert!(
+        matches!(&answered, Err(Refusal::ByItsCommand { node_type, .. }) if node_type == "search"),
+        "{answered:?}"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn secret_tool_called_by_a_script_and_offered_to_no_model() {
+    let scratch = Scratch::new("secret_tool_called_by_a_script_and_offered_to_no_model");
+    let grants = granting_calls(&scratch, "");
+    let script = "local given, host = ...\nlocal answer = host.complete('helping', given.before)\nlocal pushed = host.call('push', { it = answer })\nreturn host.text(host.output, table.concat(host.calls, '+') .. '/' .. table.concat(host.uses, '+') .. '/' .. pushed:render())\n";
+    let manifest = calling_tools(&scratch, script, "\"push\", \"graph\"", "\"commit\"", "");
+    let stub = Stub::answering("main");
+    let models = models(&scratch, "models.toml", &stub);
+    let sources = Sources {
+        manifest: &manifest,
+        models: Some(&models),
+        grants: Some(&grants),
+    };
+    let findings = check_in(sources, |_, _| echoing());
+    assert!(findings.is_empty(), "{findings:?}");
+    let stand_in = working("");
+    let stopped = runtime().block_on(start_in(
+        sources,
+        &scratch.path("run.toml"),
+        &brief("x"),
+        |_, _| stand_in.clone(),
+    ));
+    // `graph` is among neither where its setting is empty, and `push` is the script's alone.
+    assert_eq!(completed(stopped), "commit/push/git push \"$1\" main");
+    let bodies = stub.bodies();
+    assert_eq!(bodies.len(), 1);
+    assert!(
+        bodies[0].contains("\"commit\"") && !bodies[0].contains("push"),
+        "{}",
+        bodies[0]
+    );
+
+    // Where the setting is set the script has it too, though no instance may be performed by it.
+    let grants = granting_calls(&scratch, "true");
+    let sources = Sources {
+        grants: Some(&grants),
+        ..sources
+    };
+    let stopped = runtime().block_on(start_in(
+        sources,
+        &scratch.path("set.toml"),
+        &brief("x"),
+        |_, _| working(""),
+    ));
+    assert_eq!(completed(stopped), "commit/push+graph/git push \"$1\" main");
+
+    // Named under both, it is a model's to call, and refused.
+    let manifest = calling_tools(&scratch, script, "\"push\"", "\"commit\", \"push\"", "");
+    let findings: Vec<String> = check_in(
+        Sources {
+            manifest: &manifest,
+            ..sources
+        },
+        |_, _| echoing(),
+    )
+    .iter()
+    .map(ToString::to_string)
+    .collect();
+    assert_eq!(
+        findings,
+        [
+            "the instance asker offers its model the tool push, which runs in the container github holding a secret; no model may be offered a tool of that container"
+        ]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn script_calls_an_invoked_workflow() {
+    let scratch = Scratch::new("script_calls_an_invoked_workflow");
+    stage(&scratch, "stage", &[], 20, &["review"], "");
+    scratch.write(
+        "stage/types.toml",
+        format!("{TYPES}\n[types.judge]\nrequired = {{ it = \"note\" }}\noutput = \"note\"\nendings = [\"good\", \"bad\"]\n"),
+    );
+    scratch.write(
+        "stage/flow.toml",
+        "name = \"stage\"\nendings = { good = { from = \"judge\", ending = \"good\" }, bad = { from = \"judge\", ending = \"bad\" } }\n\n[instances.judge]\nnode_type = \"judge\"\n",
+    );
+    scratch.write(
+        "stage/judge.lua",
+        "local given, host = ...\nlocal it = given.it:render()\nif it == 'broken' then error('broke inside') end\nreturn host.text(host.output, 'judged ' .. it), it == 'b' and 'bad' or 'good'\n",
+    );
+    let inner = std::fs::read_to_string(scratch.path("stage/manifest.toml")).expect("its manifest");
+    scratch.write(
+        "stage/manifest.toml",
+        inner.replace("[scripts]\n", "[scripts]\njudge = \"judge.lua\"\n"),
+    );
+    let script = |third: &str| {
+        format!(
+            "local given, host = ...\nlocal said = {{}}\nfor _, it in ipairs({{ 'a', 'b', '{third}' }}) do\n  local judged, how = host.call('judged', {{ judge = it }})\n  said[#said + 1] = judged:render() .. ' ' .. how\nend\nreturn host.text(host.output, table.concat(said, ', '))\n"
+        )
+    };
+    project(&scratch, "add", 20);
+    let ran = |record: &str, third: &str| {
+        scratch.write("ask.lua", script(third));
+        scratch.write(
+            "types.toml",
+            format!("{TYPES}\n[types.judged]\nrequired = {{ judge = \"note\" }}\noutput = \"note\"\nendings = [\"good\", \"bad\"]\n"),
+        );
+        scratch.write(
+            "flow.toml",
+            "name = \"calling\"\noutput = \"asker\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.asker]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\nuses = [\"judged\"]\n",
+        );
+        let manifest = scratch.write(
+            "calling.toml",
+            format!("workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n{SCRIPTS_TABLE}\n[workflows]\njudged = \"stage/manifest.toml\"\n"),
+        );
+        let record = scratch.path(record);
+        let stopped = runtime().block_on(start(plain(&manifest), &record, &brief("x")));
+        (manifest, record, stopped)
+    };
+
+    let (manifest, record, stopped) = ran("run.toml", "c");
+    let result = "judged a good, judged b bad, judged c good";
+    assert_eq!(completed(stopped), result);
+    // Each call's run is recorded under the number of its activation.
+    let kept = records_in(&scratch.path("run.toml.invoked"));
+    assert_eq!(kept, ["3-asker.toml", "5-asker.toml", "7-asker.toml"]);
+    let resumed = runtime().block_on(resume(plain(&manifest), &record));
+    assert_eq!(completed(resumed), result);
+
+    let (_, _, stopped) = ran("broken.toml", "broken");
+    let (instance, why) = failed_at(stopped);
+    assert_eq!(instance, "asker");
+    assert!(
+        why.starts_with("the workflow stage/manifest.toml ended with the node judge failed: ")
+            && why.contains("broke inside"),
+        "{why}"
     );
 }

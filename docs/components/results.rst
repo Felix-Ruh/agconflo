@@ -4,7 +4,8 @@ Components of what a tool gives its workflow to go on from
 
 What each component does for a tool's step to come out by its command
 (``ARCH_TOOL_RESULTS``), to give a list (``ARCH_TOOL_LISTS``), and for a
-step's script to call a node type (``ARCH_SCRIPT_CALLS_TAKEN``).
+step's script to call a node type (``ARCH_SCRIPT_CALLS_TAKEN``,
+``ARCH_SCRIPT_CALLS_MADE``).
 
 .. comp_req:: Whether a tool's command has to succeed is read from its entry
    :id: CREQ_PROJECT_READS_TOOL_RESULT
@@ -390,3 +391,109 @@ step's script to call a node type (``ARCH_SCRIPT_CALLS_TAKEN``).
    - **Resumed as a model's**, and refused for a node type its model may not
      call.
    - **The ending of a call dropped.**
+
+.. comp_req:: A script's call is performed by the run and gives back output and ending
+   :id: CREQ_HOST_PERFORMS_SCRIPT_CALLS
+   :derived_from: FEAT_SCRIPT_CALL_PERFORMED
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When a script calls host.call with a node type and its inputs, Script host shall report the call to the run, perform the activation offered for it and give the script its output and the ending it reached where it has one.
+
+   Each input a context, handed on, or a text, made into a context of the
+   parameter's type. A node type a tool or a workflow performs is handed to
+   the caller as any such step is, and the script run again once it is
+   answered. A call that fails fails the activation, as a script's own error
+   does (``CREQ_HOST_FAILS_ANSWERED_STEP``).
+
+   Failure modes:
+
+   - **A nil after the output of a node type without endings**, and ``return
+     host.call(...)`` refused as two values.
+   - **Its inputs made in the order Lua keeps a table in**, which differs in
+     each process.
+   - **The script going on after a call that failed.**
+
+.. comp_req:: A script's call it may not make or does not fill is refused in the script
+   :id: CREQ_HOST_REFUSES_SCRIPT_CALL
+   :derived_from: FEAT_SCRIPT_CALL_REFUSED
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: unwanted
+   :statement: If a script calls a node type its instance does not name for it or gives a parameter nothing or what it does not take or one it does not declare, then Script host shall raise an error in the script naming the node type and the fault.
+
+   Nothing is reported to the run. A script that performs a call itself may
+   make none.
+
+   Failure modes:
+
+   - **A misspelt parameter passed over**, the call made without it.
+   - **A number taken for a text.** Which text is the author's to say.
+   - **The first of several unknown parameters named by the order Lua keeps
+     them in**, another at each run.
+
+.. comp_req:: A script's recorded call is given back from the record
+   :id: CREQ_HOST_SCRIPT_CALL_FROM_RECORD
+   :derived_from: FEAT_SCRIPT_CALL_PERFORMED
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When a script run again makes a call its record holds at that place, Script host shall give back what the record holds for it, or fail the run as diverged where its node type or an input's type or content differs.
+
+   The calls are held to in their order, apart from the model's exchanges.
+   Diverged is the run's failure and not the step's, as a window that differs
+   is (``CREQ_HOST_REPLAY_DIVERGED``), so no ``failed`` keeps it.
+
+   Failure modes:
+
+   - **A command run twice.**
+   - **An output given back for another call** than the one recorded.
+
+.. comp_req:: A script reads what it may call
+   :id: CREQ_HOST_LISTS_ITS_USES
+   :derived_from: FEAT_SCRIPT_CALL_PERFORMED
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When it runs a script, Script host shall give it host.uses, the names of the node types it may call, each once and in the order its instance names them, and none for a call's own activation.
+
+   As ``host.calls`` lists its model's (``CREQ_HOST_LISTS_ITS_CALLS``).
+
+   Failure modes:
+
+   - **A tool this run does not provide listed**
+     (``CREQ_RUNNER_DROPS_UNPROVIDED_USES``).
+
+.. comp_req:: A script's call to a tool or a workflow comes out as a step of it does
+   :id: CREQ_RUNNER_SETTLES_A_SCRIPTS_CALL_AS_A_STEP
+   :derived_from: FEAT_SCRIPT_CALL_PERFORMED
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When a run awaits a call a step's script made to a tool or a workflow, Runner shall settle it as it settles a step of that node type, with its ending or list or failure, and not as a model's call.
+
+   Failure modes:
+
+   - **A failed push given back as text**, and a script going on from it.
+   - **A gate's ending dropped.**
+   - **A text by hand taken for a call that goes on from its command.**
+
+.. comp_req:: A tool this run does not provide is dropped from what a script may call
+   :id: CREQ_RUNNER_DROPS_UNPROVIDED_USES
+   :derived_from: FEAT_SCRIPT_CALL_PERFORMED, FEAT_TOOL_OFFERED_WHERE_SET
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When a run is started or resumed or answered, Runner shall drop from what each instance names for its script each tool naming a setting under when that the grants give no text.
+
+   As from its model's calls (``CREQ_RUNNER_DROPS_UNPROVIDED_CALLS``); the
+   script sees what is left in ``host.uses``.
+
+   Failure modes:
+
+   - **The tool run without its setting**, an empty command in its place.
+
+.. comp_req:: A person called by a script is refused
+   :id: CREQ_PROJECT_REFUSES_PERSON_USED
+   :derived_from: FEAT_SCRIPT_CALL_WIRING_CHECKED
+   :allocated_to: COMP_PROJECT_READER
+   :ears_pattern: unwanted
+   :statement: If an instance names for its script a node type the manifest names as performed by a person, then Project reader shall refuse the manifest where the person is named naming the instance and that node type.
+
+   Failure modes:
+
+   - **A run waiting for a person inside a script**, which no graph shows.

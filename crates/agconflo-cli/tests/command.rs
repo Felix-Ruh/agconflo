@@ -3600,3 +3600,130 @@ fn printed_list_end_to_end() {
         );
     }
 }
+
+#[test]
+fn script_calls_end_to_end() {
+    needs_docker();
+    let scratch = Scratch::new("script_calls_end_to_end");
+    scratch.write("w/a.txt", "todo one\n");
+    scratch.write("w/b.txt", "done\n");
+    scratch.write("w/c d.txt", "todo two\n");
+    scratch.write("key.pem", "a dummy, no key");
+    scratch.write(
+        "grants.toml",
+        format!(
+            "image = \"{IMAGE}\"\nactions = [\"run\"]\n\n[folders.w]\npath = \"w\"\nwritable = true\n\n[secrets]\nkey = \"key.pem\"\n"
+        ),
+    );
+    scratch.write(
+        "types.toml",
+        "[types.mend]\nrequired = { word = \"note\" }\noutput = \"note\"\n\n[types.search]\nrequired = { word = \"note\" }\noutput = \"file\"\n\n[types.gate]\nrequired = { file = \"file\" }\noutput = \"note\"\nendings = [\"passed\", \"failed\"]\n\n[types.sign]\nrequired = { text = \"note\" }\noutput = \"note\"\n",
+    );
+    let flow = |uses: &str| {
+        format!(
+            "name = \"mending\"\noutput = \"mended\"\n\n[instances.mended]\nnode_type = \"mend\"\nuses = [{uses}]\n"
+        )
+    };
+    let all = "\"search\", \"gate\", \"sign\"";
+    scratch.write("flow.toml", flow(all));
+    scratch.write(
+        "mend.lua",
+        "local given, host = ...\nlocal said = {}\nfor _, file in ipairs(host.call('search', given):parts()) do\n  local _, how = host.call('gate', { file = file })\n  said[#said + 1] = file:render() .. ' ' .. how\nend\nreturn host.call('sign', { text = table.concat(said, ', ') })\n",
+    );
+    let manifest = |persons: &str, sign: &str| {
+        format!(
+            "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\npersons = [{persons}]\n\n[scripts]\nmend = \"mend.lua\"\n\n[tools]\nsearch = {{ action = \"run\", command = 'cd w && grep -l -e \"$1\" -- *', arguments = [\"word\"], list = \"\\n\" }}\ngate = {{ action = \"run\", command = 'cd w && echo ran >>ran && grep -q one -- \"$1\"', arguments = [\"file\"] }}\n{sign}"
+        )
+    };
+    let sign = "sign = { action = \"run\", command = 'echo \"$1 by $(wc -c </run/secrets/key)\"', arguments = [\"text\"], must_succeed = true, container = \"signing\", secrets = [\"key\"] }\n";
+    scratch.write("manifest.toml", manifest("", sign));
+    let check = [
+        "check",
+        "manifest.toml",
+        "--grants",
+        "grants.toml",
+        "--structure",
+    ];
+    let (status, out, err) = scratch.ran(&check);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON");
+    assert_eq!(
+        (
+            &printed["instances"][0]["uses"],
+            &printed["instances"][0]["calls"]
+        ),
+        (
+            &serde_json::json!(["search", "gate", "sign"]),
+            &serde_json::json!([])
+        )
+    );
+
+    let run = |record: &str, word: &str| {
+        scratch.ran(&[
+            "run",
+            "manifest.toml",
+            "--grants",
+            "grants.toml",
+            "--record",
+            record,
+            "--arg",
+            "mended",
+            "word",
+            word,
+        ])
+    };
+    let result = "a.txt passed, c d.txt failed by 15\n";
+    let (status, out, err) = run("run.toml", "todo");
+    assert_eq!((status, out.as_str()), (0, result), "{err}");
+    let record = std::fs::read_to_string(scratch.path("run.toml")).expect("the record");
+    assert_eq!(record.matches("script_call = ").count(), 4);
+    assert!(!record.contains("a dummy"), "{record}");
+    let ran = || std::fs::read_to_string(scratch.path("w/ran")).expect("the gate's own mark");
+    assert_eq!(ran(), "ran\nran\n");
+    // Resumed, it comes to the same and no command is run again.
+    let resume = [
+        "resume",
+        "manifest.toml",
+        "--grants",
+        "grants.toml",
+        "--record",
+        "run.toml",
+    ];
+    let (status, out, err) = scratch.ran(&resume);
+    assert_eq!((status, out.as_str()), (0, result), "{err}");
+    assert_eq!(ran(), "ran\nran\n");
+
+    // Nothing found fails its search, and the step with it.
+    let (status, out, err) = run("none.toml", "nowhere");
+    assert_eq!((status, out.as_str()), (5, ""), "{err}");
+    assert!(
+        err.contains("the node mended failed: the command of the tool search has to succeed and exited with status 1, having printed nothing"),
+        "{err}"
+    );
+
+    // What the script calls and its instance does not name; a name nothing declares; a person's.
+    scratch.write("flow.toml", flow("\"search\", \"gate\""));
+    let (status, out, err) = run("unnamed.toml", "todo");
+    assert_eq!((status, out.as_str()), (5, ""), "{err}");
+    assert!(
+        err.contains("host.call('sign'): the step may call what its instance names under uses, which is search, gate"),
+        "{err}"
+    );
+    scratch.write("flow.toml", flow("\"serach\", \"gate\", \"sign\""));
+    let (status, _, err) = scratch.ran(&check);
+    assert_eq!(status, 4, "{err}");
+    assert!(
+        err.contains(
+            "the script of the node 'mended' uses 'serach', which this workflow does not carry"
+        ),
+        "{err}"
+    );
+    scratch.write("flow.toml", flow(all));
+    scratch.write("manifest.toml", manifest("\"sign\"", ""));
+    let (status, _, err) = scratch.ran(&check);
+    assert_eq!(status, 4, "{err}");
+    assert!(
+        err.contains("sign is named as performed by a person, and the script of mended uses it"),
+        "{err}"
+    );
+}

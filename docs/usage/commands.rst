@@ -13,13 +13,13 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
    ``--structure`` prints, where nothing would refuse a run, the structure
    it would follow as JSON on standard output: each instance with its
    kind, its node type's ``endings`` and ``globals``, its ``script``,
-   ``label``, ``section``, ``default``,
-   the instances it comes ``after`` and, for a tool, ``tool`` with its
+   ``label``, ``section``, ``default``, its ``calls`` and ``uses``, the
+   instances it comes ``after`` and, for a tool, ``tool`` with its
    ``secrets``, ``network``, ``must_succeed`` and ``list``, each binding
-   with its sources and the ``ending`` each takes, the ``rounds`` it takes its list in and
-   ``label``, each router's branches, each workflow's ``output`` or
-   ``endings`` and sections, and each invoked workflow under the instance
-   invoking it.
+   with its sources and the ``ending`` each takes, the ``rounds`` it takes
+   its list in and ``label``, each router's branches, each workflow's
+   ``output`` or ``endings`` and sections, and each invoked workflow under
+   the instance invoking it.
 
    .. code-block:: sh
 

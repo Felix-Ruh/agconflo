@@ -330,6 +330,7 @@ were taken on 2026-12-21 in ``PR_169``.
    :dec_status: proposed
    :decided_on: 2026-12-21
    :decided_in: PR_169
+   :supported_by: EVD_ENDLESS_CALLS_END_LATE
    :statement: Agconflo shall hold a script's calls to the script's instruction and memory limits over all it does in its activation, and to the run's budget where the run has one, and to no limit of their own.
 
    Each call is an activation, which the budget counts where a run is held to
@@ -337,9 +338,11 @@ were taken on 2026-12-21 in ``PR_169``.
    price, or none is asked, steps are held to no count, and a script's calls
    are steps. The script is run again from its start after a call, so its
    last run spends the instructions of all of them, and each command has the
-   grants' time limit. A script that calls without end is ended by its
-   instruction limit late, as a loop no router ends is by nothing where its
-   models have a price.
+   grants' time limit. A loop of calls that never ends costs some 27
+   instructions a call (``EVD_ENDLESS_CALLS_END_LATE``), so the default of ten
+   million ends it only after hundreds of thousands of calls: in practice the
+   person does, as they do a workflow's loop no router ends where its models
+   have a price.
 
    The alternative loses:
 

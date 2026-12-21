@@ -605,9 +605,11 @@ fn perform_activation<'f>(
             .behaviours
             .script_for(activation.node_type())
             .expect("every named type a person does not perform has exactly one script");
-        let callees = callees_of(env.definition, activation);
+        let callees = named_of(env.definition, activation, |instance| &instance.calls);
+        let uses = named_of(env.definition, activation, |instance| &instance.uses);
         let mut replay = host::Replay {
             exchanges: run.exchanges().to_vec(),
+            used: run.used().to_vec(),
             ..host::Replay::default()
         };
         for exchange in &replay.exchanges {
@@ -622,16 +624,17 @@ fn perform_activation<'f>(
             host::Performing {
                 modules: env.behaviours.modules().to_vec(),
                 callees,
+                uses,
                 replay,
                 mailbox: mailbox.clone(),
                 routes: activation.call().is_none()
                     && env.definition.node_types.iter().any(|declared| {
                         declared.name == activation.node_type() && declared.routes()
                     }),
-                endings: activation.call().is_none()
-                    && env.definition.node_types.iter().any(|declared| {
-                        declared.name == activation.node_type() && !declared.endings.is_empty()
-                    }),
+                // @A script of a type with endings returning one whoever asked for it,IMPL_SCRIPTED_CALLED_ENDING,impl,[CREQ_HOST_TAKES_THE_ENDING_RETURNED, CREQ_HOST_PERFORMS_SCRIPT_CALLS],[DEC_SCRIPT_RETURNS_ITS_ENDING]
+                endings: env.definition.node_types.iter().any(|declared| {
+                    declared.name == activation.node_type() && !declared.endings.is_empty()
+                }),
             };
 
         let source = env.source.clone();
@@ -707,13 +710,23 @@ async fn serve(
                 return stopping(Stop::Awaiting(called));
             }
             match perform_activation(run, &called, env).await {
-                Performed::Output(output, _) => match run.produced(output.clone()) {
-                    Ok(()) => {
-                        (env.keep)(run.record(&env.source.borrow()));
-                        host::Given::Output(output)
+                Performed::Output(output, ending) => {
+                    // A model's call reaches no ending: what it is told is the output.
+                    let ending = ending.filter(|_| called.called_by_script());
+                    let reported = match &ending {
+                        Some(ending) => run.produced_ending(output.clone(), ending),
+                        None => run.produced(output.clone()),
+                    };
+                    match reported {
+                        Ok(()) => {
+                            (env.keep)(run.record(&env.source.borrow()));
+                            host::Given::Output(output, ending)
+                        }
+                        Err(refusal) => {
+                            stopping(Stop::Failed(ScriptFailure::OutputRefused(refusal)))
+                        }
                     }
-                    Err(refusal) => stopping(Stop::Failed(ScriptFailure::OutputRefused(refusal))),
-                },
+                }
                 // A call's activation is never a router's own, so its script
                 // is held to one context; a route here is the run's to refuse.
                 Performed::Routed(route) => match run.routed(route) {
@@ -726,10 +739,13 @@ async fn serve(
     }
 }
 
-/// The node types the model performing `activation` may call: those its
-/// instance declares, each once, in the order declared - and none for a call's
-/// own activation, which has no instance of its own.
-fn callees_of(definition: &WorkflowDefinition, activation: &Activation) -> Vec<NodeType> {
+/// The node types the instance of `activation` names in the list `names` gives, each once, in the
+/// order named - and none for a call's own activation, which has no instance of its own.
+fn named_of(
+    definition: &WorkflowDefinition,
+    activation: &Activation,
+    names: impl Fn(&agconflo_core::NodeInstance) -> &Vec<String>,
+) -> Vec<NodeType> {
     if activation.call().is_some() {
         return Vec::new();
     }
@@ -737,7 +753,7 @@ fn callees_of(definition: &WorkflowDefinition, activation: &Activation) -> Vec<N
         .instances
         .iter()
         .find(|instance| instance.name == activation.instance())
-        .map(|instance| instance.calls.clone())
+        .map(|instance| names(instance).clone())
         .unwrap_or_default();
     let mut callees: Vec<NodeType> = Vec::new();
     for name in declared {
@@ -794,10 +810,13 @@ fn answered(
     let refusing = |refusal: fn(String) -> ScriptedRefusal| Err(refusal(instance.to_owned()));
     // The step's output made from `supplied`, of the type the activation
     // declares, and reported.
+    let of_a_model = activation.call().is_some() && !activation.called_by_script();
     let produce = |run: &mut Run<'_, ScriptFailure>, supplied: &Supplied, ending: Option<&str>| {
         let Some(declared) = activation.output() else {
             unreachable!("a node type that does not route declares an output");
         };
+        // A model's call reaches no ending: what it is told is the output.
+        let ending = ending.filter(|_| !of_a_model);
         match (
             made(&mut lent.source.borrow_mut(), declared, supplied),
             ending,
@@ -5485,5 +5504,567 @@ fn supplied_step_ends_or_fails() {
             );
         }
         other => panic!("expected the failure kept, got {other:?}"),
+    }
+}
+
+// --- a script calling a node type ------------------------------------------------
+
+/// Node types a script calls: `gate`, ending in two ways, `lookup`, and `strange`, taking a type of
+/// its own - beside `ask`, whose script calls them, and `route`, a router's.
+#[cfg(test)]
+const USE_TYPES: &str = "\
+[types.ask]
+output = \"note\"
+
+[types.gate]
+description = \"Asks the gate.\"
+required = { what = \"note\" }
+output = \"note\"
+endings = [\"passed\", \"failed\"]
+
+[types.lookup]
+required = { query = \"note\", scope = \"note\" }
+output = \"note\"
+
+[types.strange]
+required = { it = \"issue\" }
+output = \"issue\"
+
+[types.route]
+routes = true
+
+[types.last]
+required = { it = \"note\" }
+output = \"note\"
+
+[types.mend]
+required = { why = \"trouble\" }
+output = \"note\"
+";
+
+/// One instance, `asker`, designated, its script using what `uses` lists.
+#[cfg(test)]
+fn using_flow(uses: &str) -> String {
+    format!(
+        "name = \"using\"\noutput = \"asker\"\n\n[instances.asker]\nnode_type = \"ask\"\nuses = [{uses}]\n"
+    )
+}
+
+/// The scripts of the node types called: `gate` fails what holds `no`, and `lookup` says what it
+/// was given.
+#[cfg(test)]
+fn used_behaviours(asker: &str) -> Behaviours {
+    Behaviours::new()
+        .define("ask", "ask.lua", asker)
+        .define(
+            "gate",
+            "gate.lua",
+            "local given, host = ...\nlocal what = given.what:render()\nreturn host.text(host.output, 'gate ' .. what), what:find('no') and 'failed' or 'passed'",
+        )
+        .define(
+            "lookup",
+            "lookup.lua",
+            "local given, host = ...\nif given.query:render() == 'broken' then error('broke here') end\nreturn host.text(host.output, given.query:render() .. ' in ' .. given.scope:render())",
+        )
+        .define(
+            "strange",
+            "strange.lua",
+            "local given, host = ...\nreturn host.text(host.output, 'strange ' .. given.it:render())",
+        )
+}
+
+/// A script calling `lookup` and `gate` around a question to its model, and giving back everything
+/// it was given with the ending of each gate.
+#[cfg(test)]
+const USING: &str = "\
+local given, host = ...
+local first = host.call('lookup', { scope = 'all', query = host.text('note', 'one') })
+local bad, how = host.call('gate', { what = 'no ' .. first:render() })
+local answer = host.complete('asking', bad)
+local good, again = host.call('gate', { what = answer })
+local last, none = host.call('lookup', { query = good, scope = first })
+return host.compose(host.output, { last, host.text(host.output, how .. ' ' .. again .. ' ' .. tostring(none) .. ' ' .. table.concat(host.uses, '+') .. ' ' .. #host.calls) }, ' | ')";
+
+/// What [`USING`] comes to with a model answering `yes`.
+#[cfg(test)]
+const USED: &str = "gate yes in one in all | failed passed nil gate+lookup 0";
+
+#[cfg(test)]
+#[test]
+fn script_calls_performed() {
+    let definition = workflow(USE_TYPES, &using_flow("\"gate\", \"lookup\", \"gate\""));
+    let stub = Stub::replying(vec![Reply::text("yes")]);
+    let (outcome, records) = run_keeping(
+        &definition,
+        &used_behaviours(USING),
+        &roster_at(&stub, "openai::m"),
+        CALLING,
+    );
+    assert_eq!(rendered(outcome), USED);
+    // Its model is offered nothing of what its script calls.
+    let requests = stub.requests();
+    assert_eq!(requests.len(), 1);
+    assert!(sent_tools(&requests[0].1).is_none_or(|sent| sent.is_empty()));
+
+    // Resumed from every record, it comes to the same with the model asked at most once more.
+    assert_eq!(
+        records.len(),
+        7,
+        "the start, four calls, an answer and the output"
+    );
+    for record in &records {
+        let asked_again = Stub::replying(vec![Reply::text("yes"), Reply::text("asked again")]);
+        let resumed = block(resume_scripted(
+            &definition,
+            &used_behaviours(USING),
+            &roster_at(&asked_again, "openai::m"),
+            record,
+            CALLING,
+            |_| {},
+        ));
+        assert_eq!(rendered(resumed.map(|(outcome, _)| outcome)), USED);
+        let answered = record.contains("exchange = ");
+        assert_eq!(asked_again.requests().len(), usize::from(!answered));
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn script_gives_back_what_a_call_gave() {
+    let definition = workflow(USE_TYPES, &using_flow("\"lookup\""));
+    let straight =
+        "local given, host = ...\nreturn host.call('lookup', { query = 'q', scope = 's' })";
+    let (outcome, _) = run_keeping(&definition, &used_behaviours(straight), &offline(), SMALL);
+    assert_eq!(rendered(outcome), "q in s");
+
+    // A step whose own node type declares the endings passes on both.
+    let passing = "name = \"passing\"\nendings = { good = { from = \"asker\", ending = \"passed\" }, bad = { from = \"asker\", ending = \"failed\" } }\n\n[instances.asker]\nnode_type = \"ask\"\nuses = [\"gate\"]\n";
+    let types = USE_TYPES.replacen(
+        "output = \"note\"\n",
+        "output = \"note\"\nendings = [\"passed\", \"failed\"]\n",
+        1,
+    );
+    let definition = workflow(&types, passing);
+    let gated = "local given, host = ...\nreturn host.call('gate', { what = 'no' })";
+    let (outcome, _) = run_keeping(&definition, &used_behaviours(gated), &offline(), SMALL);
+    match outcome {
+        Ok(Outcome::Ended(RunEnding::CompletedAt { ending, result })) => {
+            assert_eq!((ending.as_str(), &*result.render()), ("bad", "gate no"));
+        }
+        other => panic!("expected the gate's ending passed on, got {other:?}"),
+    }
+
+    // A router's script goes where a call says.
+    let routed = "name = \"routed\"\nendings = { left = \"l\", right = \"r\" }\n\n[instances.fork]\nnode_type = \"route\"\nuses = [\"gate\"]\nbranches = { left = [\"l\"], right = [\"r\"] }\n\n[instances.l]\nnode_type = \"ask\"\nafter = [\"fork\"]\n\n[instances.r]\nnode_type = \"ask\"\nafter = [\"fork\"]\n";
+    let definition = workflow(USE_TYPES, routed);
+    let behaviours =
+        used_behaviours("local given, host = ...\nreturn host.text(host.output, 'x')").define(
+            "route",
+            "route.lua",
+            "local given, host = ...\nlocal _, how = host.call('gate', { what = 'no' })\nhost.route({ how == 'failed' and 'r' or 'l' })",
+        );
+    let (outcome, _) = run_keeping(&definition, &behaviours, &offline(), SMALL);
+    assert!(
+        matches!(&outcome, Ok(Outcome::Ended(RunEnding::CompletedAt { ending, .. })) if ending == "right"),
+        "{outcome:?}"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn script_call_refused() {
+    let definition = workflow(
+        USE_TYPES,
+        &format!(
+            "{}calls = [\"gate\"]\n",
+            using_flow("\"lookup\", \"strange\"")
+        ),
+    );
+    for (call, said) in [
+        (
+            "'gate', { what = 'x' }",
+            "host.call('gate'): the step may call what its instance names under uses, which is lookup, strange",
+        ),
+        (
+            "'ghost', {}",
+            "host.call('ghost'): the step may call what its instance names under uses, which is lookup, strange",
+        ),
+        (
+            "'lookup', { query = 'q', scope = 's', where = 'x', also = 'y' }",
+            "host.call('lookup'): it declares no parameter also",
+        ),
+        (
+            "'lookup', { 'q', 's' }",
+            "host.call('lookup'): it declares no parameter [1]",
+        ),
+        (
+            "'lookup', { query = 'q' }",
+            "host.call('lookup'): its parameter scope is given nothing",
+        ),
+        (
+            "'lookup'",
+            "host.call('lookup'): its parameter query is given nothing",
+        ),
+        (
+            "'lookup', { query = 'q', scope = 7 }",
+            "host.call('lookup'): its parameter scope is given neither a context nor a text, but a value of the Lua type integer",
+        ),
+        (
+            "'lookup', { query = { 'q' }, scope = 's' }",
+            "host.call('lookup'): its parameter query is given neither a context nor a text, but a value of the Lua type table",
+        ),
+        (
+            "'strange', { it = host.text('note', 'x') }",
+            "host.call('strange'): its parameter it takes a context of the type issue, and is given one of note",
+        ),
+    ] {
+        let asker = format!("local given, host = ...\nlocal it = host.call({call})\nreturn it");
+        let (outcome, records) =
+            run_keeping(&definition, &used_behaviours(&asker), &offline(), SMALL);
+        let (instance, failure) = failed(outcome);
+        assert_eq!(instance, "asker");
+        let told = failure.to_string();
+        assert!(told.contains(said), "{call}: {told}");
+        assert!(told.contains("ask.lua:2"), "where it was made: {told}");
+        assert_eq!(records.len(), 1, "nothing was performed: {call}");
+    }
+
+    // A text is made a context of whatever type the parameter takes; and a called node type's
+    // script calls nothing in turn.
+    let texted = "local given, host = ...\nlocal it = host.call('strange', { it = 'x' })\nreturn host.text(host.output, it:type() .. ' ' .. it:render())";
+    let (outcome, _) = run_keeping(&definition, &used_behaviours(texted), &offline(), SMALL);
+    assert_eq!(rendered(outcome), "issue strange x");
+    let deeper = used_behaviours(
+        "local given, host = ...\nreturn host.call('lookup', { query = 'q', scope = 's' })",
+    );
+    let deeper = Behaviours::new()
+        .define(
+            "ask",
+            "ask.lua",
+            &deeper.script_for("ask").expect("one").source,
+        )
+        .define(
+            "lookup",
+            "lookup.lua",
+            "local given, host = ...\nreturn host.call('strange', { it = #host.uses .. 'x' })",
+        )
+        .define("strange", "strange.lua", "error('never run')")
+        .define("gate", "gate.lua", "error('never run')");
+    let (outcome, _) = run_keeping(&definition, &deeper, &offline(), SMALL);
+    let (_, failure) = failed(outcome);
+    assert!(
+        failure.to_string().contains(
+            "host.call('strange'): this script performs a call itself, and calls go one deep"
+        ),
+        "{failure}"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn used_type_without_a_script_refused() {
+    let definition = workflow(USE_TYPES, &using_flow("\"lookup\", \"gate\""));
+    let behaviours = Behaviours::new()
+        .define("ask", "ask.lua", USING)
+        .person("lookup");
+    match run_with(&definition, &behaviours, None) {
+        Err(ScriptedRefusal::Behaviours(faults)) => assert_eq!(
+            faults,
+            [BehaviourFault::Missing {
+                node_type: "gate".to_owned()
+            }]
+        ),
+        other => panic!("expected the scripts refused, got {other:?}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn another_call_on_resume_fails_the_run() {
+    // The last call is its caller's to perform, so a run stops in the middle of the script.
+    let definition = workflow(
+        USE_TYPES,
+        "name = \"kept\"\nendings = { good = \"next\", bad = \"sorry\" }\n\n[instances.asker]\nnode_type = \"ask\"\nuses = [\"lookup\", \"gate\"]\nfailed = \"trouble\"\n\n[instances.next]\nnode_type = \"last\"\nbindings = { it = \"asker\" }\n\n[instances.sorry]\nnode_type = \"mend\"\nbindings = { why = { failure = \"asker\" } }\n",
+    );
+    let asker = |query: &str, scope: &str| {
+        format!(
+            "local given, host = ...\nlocal a = host.call('lookup', {{ query = '{query}', scope = host.text('note', '{scope}') }})\nlocal b = host.call('gate', {{ what = a }})\nreturn host.compose(host.output, {{ a, b }}, '/')"
+        )
+    };
+    let behaviours = |asker: &str| {
+        Behaviours::new()
+            .define("ask", "ask.lua", asker)
+            .define(
+                "last",
+                "last.lua",
+                "local given, host = ...\nreturn host.text(host.output, given.it:render())",
+            )
+            .define(
+                "mend",
+                "mend.lua",
+                "local given, host = ...\nreturn host.text(host.output, given.why:render())",
+            )
+            .person("lookup")
+            .person("gate")
+    };
+    let supplied = |record: &str, asker: &str, supply: Supply<'_>| {
+        let mut records = Vec::new();
+        let outcome = block(supply_scripted(
+            &definition,
+            &behaviours(asker),
+            &offline(),
+            record,
+            "asker",
+            supply,
+            SMALL,
+            |record| records.push(record),
+        ))
+        .map(|(outcome, _)| outcome);
+        (outcome, records)
+    };
+    let first = asker("q", "s");
+    let (outcome, records) = run_keeping(&definition, &behaviours(&first), &offline(), SMALL);
+    let Ok(Outcome::Awaiting(step)) = outcome else {
+        panic!("the first call is handed to the caller: {outcome:?}")
+    };
+    assert_eq!(
+        (step.node_type(), step.called_by_script()),
+        ("lookup", true)
+    );
+    let awaiting = records.last().expect("a record").clone();
+    let found = Supplied::Text("found".to_owned());
+
+    // The script as it was goes on to its second call; any other fails the run, kept by nothing.
+    let (outcome, _) = supplied(&awaiting, &first, Supply::Output(&found));
+    assert!(
+        matches!(&outcome, Ok(Outcome::Awaiting(step)) if step.node_type() == "gate"),
+        "{outcome:?}"
+    );
+    for changed in [
+        asker("other", "s"),
+        asker("q", "other"),
+        "local given, host = ...\nreturn host.call('gate', { what = 'q' })".to_owned(),
+    ] {
+        let (outcome, _) = supplied(&awaiting, &changed, Supply::Output(&found));
+        let (instance, failure) = failed(outcome);
+        assert_eq!(instance, "asker");
+        assert_eq!(failure, ScriptFailure::CallDiverged { call: 1 });
+        assert_eq!(
+            failure.to_string(),
+            "resumed, the script's call 1 is another than the one its record holds"
+        );
+    }
+
+    // A call that fails is its step's failure, which this instance keeps, its first call recorded.
+    let (outcome, records) = supplied(&awaiting, &first, Supply::Output(&found));
+    assert!(matches!(outcome, Ok(Outcome::Awaiting(_))), "{outcome:?}");
+    let (outcome, records) = supplied(
+        records.last().expect("a record"),
+        &first,
+        Supply::Failed("the gate broke"),
+    );
+    match outcome {
+        Ok(Outcome::Ended(RunEnding::CompletedAt { ending, result })) => {
+            assert_eq!(
+                (ending.as_str(), &*result.render()),
+                ("bad", "the gate broke")
+            );
+        }
+        other => panic!("expected the failure kept, got {other:?}"),
+    }
+    let last = records.last().expect("a record");
+    assert_eq!(last.matches("script_call = ").count(), 2);
+    let resumed = block(resume_scripted(
+        &definition,
+        &behaviours(&first),
+        &offline(),
+        last,
+        SMALL,
+        |_| {},
+    ));
+    assert!(
+        matches!(&resumed, Ok((Outcome::Ended(RunEnding::CompletedAt { ending, .. }), _)) if ending == "bad"),
+        "{resumed:?}"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn failing_call_fails_the_step_that_made_it() {
+    let definition = workflow(USE_TYPES, &using_flow("\"lookup\""));
+    let asker = "local given, host = ...\nlocal a = host.call('lookup', { query = 'one', scope = 's' })\nhost.call('lookup', { query = 'broken', scope = a })\nreturn a";
+    let (outcome, records) = run_keeping(&definition, &used_behaviours(asker), &offline(), SMALL);
+    let (instance, failure) = failed(outcome);
+    assert_eq!(instance, "asker");
+    assert!(failure.to_string().contains("broke here"), "{failure}");
+    // The first call's output is recorded, and a resume makes the second alone again.
+    let last = records.last().expect("a record");
+    assert_eq!(last.matches("performing = \"script-").count(), 1);
+    let mended = used_behaviours(asker);
+    let once = Behaviours::new()
+        .define("ask", "ask.lua", &mended.script_for("ask").expect("one").source)
+        .define(
+            "lookup",
+            "lookup.lua",
+            "local given, host = ...\nif given.query:render() == 'one' then error('run again') end\nreturn host.text(host.output, 'mended')",
+        );
+    let resumed = block(resume_scripted(
+        &definition,
+        &once,
+        &offline(),
+        last,
+        SMALL,
+        |_| {},
+    ));
+    assert_eq!(rendered(resumed.map(|(outcome, _)| outcome)), "one in s");
+}
+
+#[cfg(test)]
+#[test]
+fn models_call_reaches_no_ending() {
+    let flow = "name = \"asking\"\noutput = \"asker\"\n\n[instances.asker]\nnode_type = \"ask\"\ncalls = [\"gate\"]\n";
+    let definition = workflow(USE_TYPES, flow);
+    let asker = "local given, host = ...\nlocal answer = host.complete('asking', host.text('note', 'ask'))\nreturn host.compose(host.output, { answer }, '')";
+    let replies = || {
+        Stub::replying(vec![
+            Reply::text("").call("c1", "gate", "{\"what\": \"no\"}"),
+            Reply::text("told"),
+        ])
+    };
+
+    // Performed by its script, which returns an ending as for any step of its type.
+    let stub = replies();
+    let (outcome, _) = run_keeping(
+        &definition,
+        &used_behaviours(asker),
+        &roster_at(&stub, "openai::m"),
+        CALLING,
+    );
+    assert_eq!(rendered(outcome), "told");
+    let sent = &stub.requests()[1].1;
+    assert_eq!(
+        sent_messages(sent).last().expect("messages").results,
+        [("c1".to_owned(), "gate no".to_owned())]
+    );
+
+    // Performed elsewhere, as by a workflow it invokes, that reached one of its endings.
+    let stub = replies();
+    let behaviours = Behaviours::new()
+        .define("ask", "ask.lua", asker)
+        .person("gate");
+    let (outcome, records) = run_keeping(
+        &definition,
+        &behaviours,
+        &roster_at(&stub, "openai::m"),
+        CALLING,
+    );
+    assert!(matches!(outcome, Ok(Outcome::Awaiting(_))), "{outcome:?}");
+    let settled = block(settle_scripted(
+        &definition,
+        &behaviours,
+        &roster_at(&stub, "openai::m"),
+        records.last().expect("a record"),
+        "asker",
+        Elsewhere {
+            activations: 1,
+            place: "inner.toml",
+            came_out: CameOut::TextAt {
+                text: "gate no",
+                ending: "failed",
+            },
+        },
+        CALLING,
+        |_| {},
+    ));
+    assert_eq!(rendered(settled.map(|(outcome, _)| outcome)), "told");
+}
+
+#[cfg(test)]
+#[test]
+fn script_calls_bounded() {
+    let definition = workflow(USE_TYPES, &using_flow("\"gate\""));
+    let endless = used_behaviours(
+        "local given, host = ...\nwhile true do host.call('gate', { what = 'x' }) end",
+    );
+    let bounded = |budget: Option<usize>, limits: Limits| {
+        let mut source = IdSource::new();
+        let mut last = String::new();
+        let outcome = block(run_scripted(
+            &definition,
+            &endless,
+            &offline(),
+            Arguments::new(),
+            &mut source,
+            budget,
+            limits,
+            |record| last = record,
+        ));
+        (outcome, last.matches("script_call = ").count())
+    };
+    // Counted as steps where the run is held to a budget: the step and nine calls of it.
+    let (outcome, made) = bounded(Some(10), SMALL);
+    assert!(
+        matches!(
+            outcome,
+            Ok(Outcome::Ended(RunEnding::BudgetExceeded { budget: 10 }))
+        ),
+        "{outcome:?}"
+    );
+    assert_eq!(made, 9);
+    // And by the script's own instructions where it is held to none.
+    let few = Limits {
+        instructions: 5_000,
+        ..SMALL
+    };
+    let (outcome, made) = bounded(None, few);
+    assert_eq!(failed(outcome).1, ScriptFailure::InstructionLimit);
+    assert!(made > 10, "{made} calls made before it was stopped");
+}
+
+#[cfg(test)]
+#[test]
+fn interrupted_inside_a_script_call() {
+    // The node type called asks a model itself, twice, and the run is interrupted between.
+    let definition = workflow(USE_TYPES, &using_flow("\"lookup\""));
+    let asker = "local given, host = ...\nlocal a = host.call('lookup', { query = 'q', scope = 's' })\nlocal b = host.complete('asking', a)\nreturn host.compose(host.output, { a, b }, '/')";
+    let behaviours = used_behaviours(asker);
+    let behaviours = Behaviours::new()
+        .define("ask", "ask.lua", &behaviours.script_for("ask").expect("one").source)
+        .define(
+            "lookup",
+            "lookup.lua",
+            "local given, host = ...\nlocal one = host.complete('asking', given.query)\nlocal two = host.complete('asking', one)\nreturn host.compose(host.output, { one, two }, '+')",
+        );
+    let replies =
+        |texts: &[&str]| Stub::replying(texts.iter().map(|text| Reply::text(text)).collect());
+    let (outcome, records) = run_keeping(
+        &definition,
+        &behaviours,
+        &roster_at(&replies(&["one", "two", "three"]), "openai::m"),
+        CALLING,
+    );
+    assert_eq!(rendered(outcome), "one+two/three");
+
+    // From every record each answer it holds is taken from it, whichever activation asked.
+    let every = ["one", "two", "three"];
+    for record in &records {
+        let held = record.matches("exchange = ").count();
+        let mut left = every[held..].to_vec();
+        left.extend(["asked again"; 4]);
+        let left = replies(&left);
+        let resumed = block(resume_scripted(
+            &definition,
+            &behaviours,
+            &roster_at(&left, "openai::m"),
+            record,
+            CALLING,
+            |_| {},
+        ));
+        assert_eq!(
+            rendered(resumed.map(|(outcome, _)| outcome)),
+            "one+two/three",
+            "{record}"
+        );
+        assert_eq!(left.requests().len(), 3 - held);
     }
 }

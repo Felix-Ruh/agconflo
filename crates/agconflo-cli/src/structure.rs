@@ -112,6 +112,7 @@ fn instance(
             "instances": branch.instances,
         })).collect::<Vec<_>>(),
         "calls": instance.calls,
+        "uses": instance.uses,
         "failed": instance.failed.as_ref().map(|failed| failed.as_str()),
         "default": instance.default,
         "after": instance.after.iter().map(|after| json!({

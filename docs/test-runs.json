@@ -570,6 +570,15 @@
           "title": "agconflo-cli::command scripts_and_globals_printed",
           "type": "test_run"
         },
+        "RUN_COMMAND_SCRIPT_CALLS_END_TO_END": {
+          "executes": [
+            "TEST_COMMAND_SCRIPT_CALLS_END_TO_END"
+          ],
+          "id": "RUN_COMMAND_SCRIPT_CALLS_END_TO_END",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command script_calls_end_to_end",
+          "type": "test_run"
+        },
         "RUN_COMMAND_SCRIPT_READS_EXIT_STATUS": {
           "executes": [
             "TEST_COMMAND_SCRIPT_READS_EXIT_STATUS"
@@ -2127,6 +2136,15 @@
           "title": "agconflo-runner project::paths_from_the_manifest",
           "type": "test_run"
         },
+        "RUN_PROJECT_PERSON_USED_BY_A_SCRIPT_REFUSED": {
+          "executes": [
+            "TEST_PROJECT_PERSON_USED_BY_A_SCRIPT_REFUSED"
+          ],
+          "id": "RUN_PROJECT_PERSON_USED_BY_A_SCRIPT_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::person_used_by_a_script_refused",
+          "type": "test_run"
+        },
         "RUN_PROJECT_PERSON_WITH_ENDINGS_REFUSED": {
           "executes": [
             "TEST_PROJECT_PERSON_WITH_ENDINGS_REFUSED"
@@ -3171,6 +3189,15 @@
           "title": "agconflo-runner runner::environment_shared_end_to_end",
           "type": "test_run"
         },
+        "RUN_RUNNER_FAILED_CALL_OF_A_TOOL_FAILS_THE_STEP": {
+          "executes": [
+            "TEST_RUNNER_FAILED_CALL_OF_A_TOOL_FAILS_THE_STEP"
+          ],
+          "id": "RUN_RUNNER_FAILED_CALL_OF_A_TOOL_FAILS_THE_STEP",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::failed_call_of_a_tool_fails_the_step",
+          "type": "test_run"
+        },
         "RUN_RUNNER_FAILURE_INSIDE_NESTED_LOOPS_FAILS_THE_RUN": {
           "executes": [
             "TEST_RUNNER_FAILURE_INSIDE_NESTED_LOOPS_FAILS_THE_RUN"
@@ -3639,6 +3666,24 @@
           "title": "agconflo-runner runner::runs_to_completion",
           "type": "test_run"
         },
+        "RUN_RUNNER_SCRIPT_CALLS_AN_INVOKED_WORKFLOW": {
+          "executes": [
+            "TEST_RUNNER_SCRIPT_CALLS_AN_INVOKED_WORKFLOW"
+          ],
+          "id": "RUN_RUNNER_SCRIPT_CALLS_AN_INVOKED_WORKFLOW",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::script_calls_an_invoked_workflow",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_SCRIPT_CALLS_TOOLS_AND_RESUMES_FROM_EVERY_RECORD": {
+          "executes": [
+            "TEST_RUNNER_SCRIPT_CALLS_TOOLS_AND_RESUMES_FROM_EVERY_RECORD"
+          ],
+          "id": "RUN_RUNNER_SCRIPT_CALLS_TOOLS_AND_RESUMES_FROM_EVERY_RECORD",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::script_calls_tools_and_resumes_from_every_record",
+          "type": "test_run"
+        },
         "RUN_RUNNER_SCRIPT_READS_STATUS_APART": {
           "executes": [
             "TEST_RUNNER_SCRIPT_READS_STATUS_APART"
@@ -3646,6 +3691,15 @@
           "id": "RUN_RUNNER_SCRIPT_READS_STATUS_APART",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::script_reads_status_apart",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_SECRET_TOOL_CALLED_BY_A_SCRIPT_AND_OFFERED_TO_NO_MODEL": {
+          "executes": [
+            "TEST_RUNNER_SECRET_TOOL_CALLED_BY_A_SCRIPT_AND_OFFERED_TO_NO_MODEL"
+          ],
+          "id": "RUN_RUNNER_SECRET_TOOL_CALLED_BY_A_SCRIPT_AND_OFFERED_TO_NO_MODEL",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::secret_tool_called_by_a_script_and_offered_to_no_model",
           "type": "test_run"
         },
         "RUN_RUNNER_STEPS_IN_THEIR_ENVIRONMENT": {
@@ -5259,6 +5313,15 @@
           "title": "agconflo-core scheduler::whichever_given",
           "type": "test_run"
         },
+        "RUN_SCRIPTED_ANOTHER_CALL_ON_RESUME_FAILS_THE_RUN": {
+          "executes": [
+            "TEST_SCRIPTED_ANOTHER_CALL_ON_RESUME_FAILS_THE_RUN"
+          ],
+          "id": "RUN_SCRIPTED_ANOTHER_CALL_ON_RESUME_FAILS_THE_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::another_call_on_resume_fails_the_run",
+          "type": "test_run"
+        },
         "RUN_SCRIPTED_ANSWERED_FAILURE_ENDS_RUN": {
           "executes": [
             "TEST_SCRIPTED_ANSWERED_FAILURE_ENDS_RUN"
@@ -5448,6 +5511,15 @@
           "title": "agconflo-lua scripted::exhausted_source_fails_the_step",
           "type": "test_run"
         },
+        "RUN_SCRIPTED_FAILING_CALL_FAILS_THE_STEP_THAT_MADE_IT": {
+          "executes": [
+            "TEST_SCRIPTED_FAILING_CALL_FAILS_THE_STEP_THAT_MADE_IT"
+          ],
+          "id": "RUN_SCRIPTED_FAILING_CALL_FAILS_THE_STEP_THAT_MADE_IT",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::failing_call_fails_the_step_that_made_it",
+          "type": "test_run"
+        },
         "RUN_SCRIPTED_FREE_REFUSAL_SPARES_THE_UNPRICED_LIMIT": {
           "executes": [
             "TEST_SCRIPTED_FREE_REFUSAL_SPARES_THE_UNPRICED_LIMIT"
@@ -5484,6 +5556,15 @@
           "title": "agconflo-lua scripted::interrupted_call_resumes",
           "type": "test_run"
         },
+        "RUN_SCRIPTED_INTERRUPTED_INSIDE_A_SCRIPT_CALL": {
+          "executes": [
+            "TEST_SCRIPTED_INTERRUPTED_INSIDE_A_SCRIPT_CALL"
+          ],
+          "id": "RUN_SCRIPTED_INTERRUPTED_INSIDE_A_SCRIPT_CALL",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::interrupted_inside_a_script_call",
+          "type": "test_run"
+        },
         "RUN_SCRIPTED_INTERRUPTED_RUN_RESUMES": {
           "executes": [
             "TEST_SCRIPTED_INTERRUPTED_RUN_RESUMES"
@@ -5518,6 +5599,15 @@
           "id": "RUN_SCRIPTED_KNOWN_SIZE_PASSES_A_SMALL_MODEL",
           "test_outcome": "passed",
           "title": "agconflo-lua scripted::known_size_passes_a_small_model",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_MODELS_CALL_REACHES_NO_ENDING": {
+          "executes": [
+            "TEST_SCRIPTED_MODELS_CALL_REACHES_NO_ENDING"
+          ],
+          "id": "RUN_SCRIPTED_MODELS_CALL_REACHES_NO_ENDING",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::models_call_reaches_no_ending",
           "type": "test_run"
         },
         "RUN_SCRIPTED_MODEL_YIELDS": {
@@ -5835,6 +5925,42 @@
           "title": "agconflo-lua scripted::same_workflow_two_providers",
           "type": "test_run"
         },
+        "RUN_SCRIPTED_SCRIPT_CALLS_BOUNDED": {
+          "executes": [
+            "TEST_SCRIPTED_SCRIPT_CALLS_BOUNDED"
+          ],
+          "id": "RUN_SCRIPTED_SCRIPT_CALLS_BOUNDED",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::script_calls_bounded",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_SCRIPT_CALLS_PERFORMED": {
+          "executes": [
+            "TEST_SCRIPTED_SCRIPT_CALLS_PERFORMED"
+          ],
+          "id": "RUN_SCRIPTED_SCRIPT_CALLS_PERFORMED",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::script_calls_performed",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_SCRIPT_CALL_REFUSED": {
+          "executes": [
+            "TEST_SCRIPTED_SCRIPT_CALL_REFUSED"
+          ],
+          "id": "RUN_SCRIPTED_SCRIPT_CALL_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::script_call_refused",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_SCRIPT_GIVES_BACK_WHAT_A_CALL_GAVE": {
+          "executes": [
+            "TEST_SCRIPTED_SCRIPT_GIVES_BACK_WHAT_A_CALL_GAVE"
+          ],
+          "id": "RUN_SCRIPTED_SCRIPT_GIVES_BACK_WHAT_A_CALL_GAVE",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::script_gives_back_what_a_call_gave",
+          "type": "test_run"
+        },
         "RUN_SCRIPTED_SOURCE_HANDED_BACK_ADVANCED": {
           "executes": [
             "TEST_SCRIPTED_SOURCE_HANDED_BACK_ADVANCED"
@@ -5878,6 +6004,15 @@
           "id": "RUN_SCRIPTED_UNREFUSED_CALLS_PERFORMED",
           "test_outcome": "passed",
           "title": "agconflo-lua scripted::unrefused_calls_performed",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_USED_TYPE_WITHOUT_A_SCRIPT_REFUSED": {
+          "executes": [
+            "TEST_SCRIPTED_USED_TYPE_WITHOUT_A_SCRIPT_REFUSED"
+          ],
+          "id": "RUN_SCRIPTED_USED_TYPE_WITHOUT_A_SCRIPT_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::used_type_without_a_script_refused",
           "type": "test_run"
         },
         "RUN_SCRIPTED_WORKFLOWS_RUN_TO_COMPLETION": {

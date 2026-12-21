@@ -76,7 +76,7 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
    of a tool naming a copy must hold ``cp``, which makes it. ``secrets``
    names granted secrets, each read at ``/run/secrets/<name>``; no model may
    be offered any tool of a container holding one, which ``agconflo check``
-   refuses. ``network = true`` asks for the network, given where the grants
+   refuses, while a step's script may call it (``USE_SCRIPT_CALL``). ``network = true`` asks for the network, given where the grants
    grant it. The tools of one container name the same secrets and ask alike.
 
    .. code-block:: toml

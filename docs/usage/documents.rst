@@ -32,7 +32,7 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    A binding names, for each parameter, the instance whose output it reads;
    an instance with a parameter nothing binds takes it as an argument of the
    run. ``calls`` names the node types an instance's model may call, ``uses``
-   those its script calls itself.
+   those its script calls itself (``USE_SCRIPT_CALL``).
 
    .. code-block:: toml
 

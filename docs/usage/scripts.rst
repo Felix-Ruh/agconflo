@@ -99,6 +99,36 @@ output (``DEC_USAGE_IS_A_NEED_TYPE``).
       local status = tonumber(line:parts()[2]:render())
       return host.text(host.output, status == 0 and 'passed' or printed:render())
 
+.. usage:: A script calls a node type its instance names
+   :id: USE_SCRIPT_CALL
+   :written_in: script
+   :specified_by: CREQ_HOST_PERFORMS_SCRIPT_CALLS, CREQ_HOST_REFUSES_SCRIPT_CALL, CREQ_HOST_SCRIPT_CALL_FROM_RECORD, CREQ_HOST_LISTS_ITS_USES, CREQ_RUNNER_SETTLES_A_SCRIPTS_CALL_AS_A_STEP, CREQ_RUNNER_DROPS_UNPROVIDED_USES, CREQ_PROJECT_REFUSES_PERSON_USED
+
+   ``host.call`` performs a node type the instance lists under ``uses``
+   (``USE_WORKFLOW``), a tool's, a workflow's or a script's, each parameter
+   given a context, or a text made into one, and gives back its output; where
+   the node type declares endings, the ending reached after it. As often as
+   the script likes, before and after asking a model, in a router's script
+   too. Each call is a step of the run: recorded, counted against its budget,
+   and not made again on a resume, for which the script has to make the same
+   calls again. One that fails fails the step (``USE_MANIFEST_TOOL_RESULT``).
+   No model is offered these node types, so a tool among them may hold a
+   secret; one listed under ``calls`` too is a model's. ``host.uses`` lists
+   them, without a tool whose ``when`` this run's grants leave empty. The
+   script of a node type called calls none itself. Refused: a person's node
+   type or a router's under ``uses``, and in the script a node type not
+   there or a parameter missing, unknown or given something else.
+
+   .. code-block:: lua
+
+      -- in the workflow: uses = ["search", "gate", "commit"]
+      local given, host = ...
+      for _, file in ipairs(host.call("search", { pattern = given.word }):parts()) do
+        local said, how = host.call("gate", { file = file })
+        if how == "failed" then return host.text(host.output, said:render()) end
+      end
+      return host.call("commit", { message = "Mend " .. given.word:render() })
+
 .. usage:: A script reads the tools its step offers
    :id: USE_SCRIPT_CALLS
    :written_in: script

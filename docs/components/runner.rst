@@ -604,10 +604,11 @@ component requirement whose subject is anything else.
    type, kind, its node type's endings and globals, its script's file as
    its manifest writes it, its label, its bindings with their
    sources and the ending each takes, first context, parts taken, rounds,
-   failed type and label, its branches, its default, its calls, and the
-   instances it comes after with their labels; for a tool's instance, the
-   secrets its tool names, whether it asks for the network, whether its
-   command has to succeed and what separates the list it prints; under an
+   failed type and label, its branches, its default, its calls, what its
+   script uses, and the instances it comes after with their labels; for a
+   tool's instance, the secrets its tool names, whether it asks for the
+   network, whether its command has to succeed and what separates the list
+   it prints; under an
    instance invoking a workflow, which instance each parameter fills and
    that workflow's structure. A workflow
    already printed on the way to it is named and not printed again, as one

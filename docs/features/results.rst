@@ -165,3 +165,19 @@ end. What a model calls is ``features/yield``'s.
      offers it as an activation, and gives its output and ending back to the
      step that made it.
    - The run record holds it as the script's and takes it again on resume.
+
+.. feat_arch:: A script's call is made through the script host and performed by whoever performs its node type
+   :id: ARCH_SCRIPT_CALLS_MADE
+   :realises: FEAT_SCRIPT_CALL_PERFORMED, FEAT_SCRIPT_CALL_REFUSED, FEAT_SCRIPT_CALL_WIRING_CHECKED
+   :uses: COMP_SCRIPT_HOST, COMP_RUNNER, COMP_PROJECT_READER, COMP_BEHAVIOUR_SET, COMP_COMMAND_LINE
+   :statement: Agconflo shall allocate making a script's call to the script host, the runner, the project reader, the behaviour set and the command line.
+
+   - The script host gives a script ``host.call`` and ``host.uses``, refuses a
+     call it may not make in the script, has the run take the others, and
+     gives back a recorded one from the record.
+   - The runner settles a call to a tool or a workflow as a step of it, and
+     drops the tools a run does not provide.
+   - The project reader refuses a person as what a script calls.
+   - The behaviour set asks that somebody performs each node type named
+     (``CREQ_BEHAVIOURS_REFUSE_MISSING``).
+   - The command line prints what each instance's script may call.

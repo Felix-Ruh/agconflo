@@ -425,6 +425,208 @@ checked.
 
    Catches: a call resumed as a model's; one performed counted again.
 
+.. test_case:: A script's calls are performed around its model's and resumed from every record
+   :id: TEST_SCRIPTED_SCRIPT_CALLS_PERFORMED
+   :verifies: CREQ_HOST_PERFORMS_SCRIPT_CALLS, CREQ_HOST_SCRIPT_CALL_FROM_RECORD, CREQ_HOST_LISTS_ITS_USES, FEAT_SCRIPT_CALL_PERFORMED
+   :test_kind: positive
+   :coverage: full
+
+   Two calls, a question to a model, and two more, given texts and contexts,
+   to a type with endings and one without: each gives back its output, the
+   ending where there is one and nothing after it where there is none.
+   ``host.uses`` lists each name once, and the model is offered none of them.
+   Resumed from each of its seven records the run comes to the same, the
+   model asked again only where its answer was not recorded.
+
+   Catches: a script's tools offered to its model; the calls after a model's
+   answer taken for those before it.
+
+.. test_case:: What a call gave can be the step's own output, its ending or a route
+   :id: TEST_SCRIPTED_SCRIPT_GIVES_BACK_WHAT_A_CALL_GAVE
+   :verifies: CREQ_HOST_PERFORMS_SCRIPT_CALLS, CREQ_RUN_SCRIPT_CALL_GIVEN_BACK, CREQ_HOST_TAKES_THE_ENDING_RETURNED
+   :test_kind: positive
+   :coverage: partial
+
+   ``return host.call(...)`` completes a step with the call's output, and in a
+   step whose own type declares the endings passes on the one reached; a
+   router's script routes by a call's ending.
+
+   Catches: the output refused as one the run holds; a nil returned after
+   it.
+
+.. test_case:: A call a script may not make or does not fill names the fault
+   :id: TEST_SCRIPTED_SCRIPT_CALL_REFUSED
+   :verifies: CREQ_HOST_REFUSES_SCRIPT_CALL, FEAT_SCRIPT_CALL_REFUSED
+   :test_kind: error_path
+   :coverage: full
+
+   A node type only the model may call, one nothing declares, two unknown
+   parameters, positions in place of names, one parameter and both left out,
+   a number, a table, and a context of another type: each fails the step at
+   the line of the call, naming the node type and the fault, with nothing
+   performed. A text fills a parameter of any type. A called node type's
+   script is told that it calls nothing in turn, its own ``host.uses`` empty.
+
+   Catches: a number taken for a text; the unknown parameter named by the
+   order of a table.
+
+.. test_case:: What a script calls has to be performed by somebody
+   :id: TEST_SCRIPTED_USED_TYPE_WITHOUT_A_SCRIPT_REFUSED
+   :verifies: CREQ_BEHAVIOURS_REFUSE_MISSING, FEAT_SCRIPT_CALL_WIRING_CHECKED
+   :test_kind: error_path
+   :coverage: partial
+
+   Of two node types a script calls, one its caller performs and one with no
+   script: the run is refused before it starts for the second.
+
+   Catches: a missing script found once the call is made.
+
+.. test_case:: Another call than the recorded one fails the run
+   :id: TEST_SCRIPTED_ANOTHER_CALL_ON_RESUME_FAILS_THE_RUN
+   :verifies: CREQ_HOST_SCRIPT_CALL_FROM_RECORD, CREQ_HOST_PERFORMS_SCRIPT_CALLS, CREQ_HOST_FAILS_ANSWERED_STEP
+   :test_kind: error_path
+   :coverage: full
+
+   A run awaiting its script's first call, performed by its caller, whose
+   instance keeps its failures. Answered with the script as it was, it goes
+   on to the second call. With another text, another context's content or
+   another node type the run fails as diverged, naming which call, and
+   nothing keeps it. The second call failing is the step's failure, which the
+   instance keeps with both calls recorded, and the record resumes to it.
+
+   Catches: an output given back for another question; a divergence kept as
+   the step's failure.
+
+.. test_case:: A failing call fails its step, and a resume makes it alone again
+   :id: TEST_SCRIPTED_FAILING_CALL_FAILS_THE_STEP_THAT_MADE_IT
+   :verifies: CREQ_HOST_PERFORMS_SCRIPT_CALLS, FEAT_SCRIPT_CALL_PERFORMED
+   :test_kind: error_path
+   :coverage: partial
+
+   The second of two calls to a script that raises an error: the step fails
+   with that error, the script not going on, and the first call's output is
+   recorded. Resumed with the script mended, the first is not run again.
+
+   Catches: a script handed a failure as if it were an output.
+
+.. test_case:: A run interrupted inside a script's call goes on inside it
+   :id: TEST_SCRIPTED_INTERRUPTED_INSIDE_A_SCRIPT_CALL
+   :verifies: CREQ_HOST_SCRIPT_CALL_FROM_RECORD, CREQ_HOST_ANSWERS_FROM_RECORD, CREQ_RECORD_HOLDS_SCRIPT_CALLS
+   :test_kind: positive
+   :coverage: partial
+
+   The node type a script calls asks a model twice, and the script once
+   after it: resumed from every record the run comes to the same, and no
+   answer a record holds is asked for again, whichever of the two asked.
+
+   Catches: the answers of a call's activation given to the one that made
+   it.
+
+.. test_case:: A model's call takes the output of a node type with endings alone
+   :id: TEST_SCRIPTED_MODELS_CALL_REACHES_NO_ENDING
+   :verifies: CREQ_HOST_TAKES_THE_ENDING_RETURNED, CREQ_RUN_CALL_OUTPUT_TO_CALLER
+   :test_kind: error_path
+   :coverage: partial
+
+   A model calls a node type with endings, performed by its script and by the
+   caller, as a workflow it invokes would be: it is sent the output and goes
+   on to its answer.
+
+   Catches: the model's step failed for a script returning two values, or for
+   an ending the run takes from no call.
+
+.. test_case:: A script calling without end is stopped by its run's budget or its instructions
+   :id: TEST_SCRIPTED_SCRIPT_CALLS_BOUNDED
+   :verifies: CREQ_HOST_INSTRUCTION_LIMIT, CREQ_RUN_SCRIPT_CALL_OFFERED, CREQ_RUN_STOPS_AT_BUDGET
+   :test_kind: error_path
+   :coverage: partial
+
+   Under a budget of ten the step makes nine calls and the run stops over
+   its budget; under none it is stopped by its instruction limit, more than
+   ten calls in.
+
+   Catches: a script's calls counted as nothing.
+
+.. test_case:: A script works by tools, and resumes from every one without running it again
+   :id: TEST_RUNNER_SCRIPT_CALLS_TOOLS_AND_RESUMES_FROM_EVERY_RECORD
+   :verifies: CREQ_RUNNER_SETTLES_A_SCRIPTS_CALL_AS_A_STEP, CREQ_HOST_SCRIPT_CALL_FROM_RECORD, FEAT_SCRIPT_CALL_PERFORMED
+   :test_kind: positive
+   :coverage: full
+
+   A step searching, gating each of three things found, committing what
+   passed and pushing it, the push in a container holding a secret no other
+   command sees. Stopped by the engine before each of its six commands and
+   resumed, it comes to the same, each command run once over the two.
+
+   Catches: a list or an ending lost to a script; a commit made twice.
+
+.. test_case:: A tool failing under a script fails its step
+   :id: TEST_RUNNER_FAILED_CALL_OF_A_TOOL_FAILS_THE_STEP
+   :verifies: CREQ_RUNNER_SETTLES_A_SCRIPTS_CALL_AS_A_STEP, CREQ_RUNNER_REFUSES_TEXT_FOR_A_LIST
+   :test_kind: error_path
+   :coverage: full
+
+   The search, the commit and the push failing in turn: the step fails naming
+   the tool, its status and what it printed, nothing after it runs, and a
+   resume goes on from that command. A gate failing is an answer the script
+   reads. A call to a list's tool the engine left awaiting refuses a text.
+
+   Catches: a script pushing after a commit that failed.
+
+.. test_case:: A secret's tool is a script's to call and no model's
+   :id: TEST_RUNNER_SECRET_TOOL_CALLED_BY_A_SCRIPT_AND_OFFERED_TO_NO_MODEL
+   :verifies: CREQ_RUNNER_REFUSES_CALLED_SECRET, CREQ_RUNNER_DROPS_UNPROVIDED_USES, CREQ_HOST_LISTS_ITS_USES, CREQ_HOST_OFFERS_DECLARED
+   :test_kind: error_path
+   :coverage: full
+
+   A step asks its model, which is offered one tool, and pushes what it
+   answered with a tool holding a secret: the check finds nothing, and what
+   the model is sent names the push nowhere. A tool offered only where a
+   setting is set is in ``host.uses`` where it is and not where it is empty.
+   Named under both lists, the push is refused as a model's.
+
+   Catches: a credential's tool in a request.
+
+.. test_case:: A script calls a workflow and goes on by its ending
+   :id: TEST_RUNNER_SCRIPT_CALLS_AN_INVOKED_WORKFLOW
+   :verifies: CREQ_RUNNER_SETTLES_A_SCRIPTS_CALL_AS_A_STEP, CREQ_RUNNER_PASSES_THE_INVOKED_ENDING, CREQ_RUNNER_INVOKED_RECORD
+   :test_kind: positive
+   :coverage: partial
+
+   Three calls to a workflow ending in two ways: the script is given each
+   result with its ending, each run has a record of its own, and a resume
+   comes to the same. A run that fails fails the step saying how it ended.
+
+   Catches: two calls of one step sharing a record.
+
+.. test_case:: A person a script would call is refused where the person is named
+   :id: TEST_PROJECT_PERSON_USED_BY_A_SCRIPT_REFUSED
+   :verifies: CREQ_PROJECT_REFUSES_PERSON_USED, FEAT_SCRIPT_CALL_WIRING_CHECKED
+   :test_kind: error_path
+   :coverage: full
+
+   A tool, a scripted type and a name nothing declares read; a person's is
+   refused at its name in the manifest, naming the instance, the message read
+   as a sentence.
+
+   Catches: a script held for hours by a call.
+
+.. test_case:: Through the binary a script calls tools
+   :id: TEST_COMMAND_SCRIPT_CALLS_END_TO_END
+   :verifies: FEAT_SCRIPT_CALL_PERFORMED, FEAT_SCRIPT_CALL_REFUSED, FEAT_SCRIPT_CALL_WIRING_CHECKED, CREQ_COMMAND_PRINTS_STRUCTURE
+   :test_kind: positive
+   :coverage: full
+
+   With ``agconflo run`` and containers: a step searches a folder, gates each
+   file found, one with a blank in its name, and signs the outcome with a
+   tool holding a secret, whose content the record does not hold; a resume
+   runs no command again. A search that finds nothing fails the step; a tool
+   its instance does not name fails it naming the call. ``check
+   --structure`` prints ``uses``, and ``check`` refuses a misspelt name and a
+   person's.
+
+   Catches: a command run twice where a real folder shows it.
+
 .. test_case:: Through the binary a printed list is gone through item by item
    :id: TEST_COMMAND_PRINTED_LIST_END_TO_END
    :verifies: FEAT_TOOL_LIST_GIVEN, FEAT_TOOL_LIST_NOT_WHOLE_FAILS, FEAT_TOOL_RESULT_REFUSED, CREQ_COMMAND_PRINTS_STRUCTURE

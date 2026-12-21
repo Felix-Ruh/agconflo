@@ -66,3 +66,13 @@ print a list, and before a script could call a tool
    On this machine, standard output and standard error together, over a
    scratch repository with a diverged remote and a scratch crate. A failure
    of many tests prints far more, its summary last.
+
+.. evd:: A script calling a node type without end was stopped by its instructions after hundreds of calls
+   :id: EVD_ENDLESS_CALLS_END_LATE
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: A script calling a scripted node type in a loop that never ends was stopped by an instruction limit of 3,000 after 133 calls and of 10,000 after 366, in 2.8 s and 12.6 s of a debug build, with status 5 saying so.
+
+   Through ``agconflo run`` with no budget and no model mapping, once
+   ``host.call`` was built: about 27 instructions a call. The record is
+   written whole after each call, so a call costs more the more there are.

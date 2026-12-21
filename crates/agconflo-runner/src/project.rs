@@ -224,8 +224,8 @@ impl Projects {
         self.root.parent().unwrap_or(Path::new(""))
     }
 
-    /// The same projects, each instance's calls left without the node types of
-    /// the tools `provided` says a run does not provide.
+    /// The same projects, what each instance's model and script may call left without the node
+    /// types of the tools `provided` says a run does not provide.
     pub fn offering(mut self, provided: impl Fn(&Tool) -> bool) -> Self {
         for project in self.read.values_mut() {
             let absent: Vec<String> = project
@@ -236,6 +236,7 @@ impl Projects {
                 .collect();
             for instance in &mut project.definition.instances {
                 instance.calls.retain(|call| !absent.contains(call));
+                instance.uses.retain(|used| !absent.contains(used));
             }
         }
         self
@@ -600,6 +601,15 @@ pub enum ProjectFault {
         /// The node type.
         node_type: String,
     },
+    /// An instance's script is to call a node type the manifest names as performed by a person.
+    PersonUsed {
+        /// Where it is named as performed by a person.
+        place: Place,
+        /// The node type.
+        node_type: String,
+        /// The instance.
+        instance: String,
+    },
     /// Node types the manifest names under workflows do not match the
     /// workflows performing them: every mismatch.
     Mismatched(Vec<Mismatched>),
@@ -763,6 +773,14 @@ impl fmt::Display for ProjectFault {
             Self::PersonWithEndings { place, node_type } => write!(
                 f,
                 "{place}: {node_type} is named as performed by a person and declares endings, and a person's answer names no ending"
+            ),
+            Self::PersonUsed {
+                place,
+                node_type,
+                instance,
+            } => write!(
+                f,
+                "{place}: {node_type} is named as performed by a person, and the script of {instance} uses it; a script waits for no person, so give the person a step of the workflow's own"
             ),
             Self::Mismatched(mismatched) => {
                 let each: Vec<String> = mismatched.iter().map(ToString::to_string).collect();
@@ -1070,6 +1088,20 @@ fn read_one(manifest: &Path, named: &str) -> Result<Project, ProjectFault> {
             place: place.clone(),
             node_type: node_type.clone(),
         });
+    }
+    // @A person called by a script refused,IMPL_PROJECT_PERSON_USED,impl,[CREQ_PROJECT_REFUSES_PERSON_USED],[DEC_USES_APART_FROM_CALLS]
+    for (node_type, place) in &written.named_persons {
+        let using = definition
+            .instances
+            .iter()
+            .find(|instance| instance.uses.contains(node_type));
+        if let Some(instance) = using {
+            return Err(ProjectFault::PersonUsed {
+                place: place.clone(),
+                node_type: node_type.clone(),
+                instance: instance.name.clone(),
+            });
+        }
     }
     let scripts = written
         .scripts
@@ -3448,5 +3480,55 @@ fn tool_list_faults_refused() {
         let written = std::fs::read_to_string(scratch.path("manifest.toml")).expect("the manifest");
         let line = written.lines().nth(place.line - 1).expect("the line");
         assert_eq!(line.find("\"\\n\" }"), Some(place.column - 1), "{line}");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn person_used_by_a_script_refused() {
+    let scratch = Scratch::new("project_person_used_by_a_script_refused");
+    let manifest = with_tools(
+        &scratch,
+        "fetch = \"read\"\nsave = \"write\"\nexec = \"run\"\n",
+        "",
+    );
+    let flow = std::fs::read_to_string(scratch.path("tool-flow.toml")).expect("the workflow");
+    let using = |uses: &str| {
+        scratch.write(
+            "tool-flow.toml",
+            flow.replace(
+                "[instances.polished]\n",
+                &format!("[instances.polished]\nuses = [{uses}]\n"),
+            ),
+        );
+        read_project(&manifest)
+    };
+
+    // A tool, a scripted type and one nothing declares are no person's.
+    let project = using("\"exec\", \"draft\", \"ghost\"").expect("the project reads");
+    let polished = project
+        .definition()
+        .instances
+        .iter()
+        .find(|instance| instance.name == "polished")
+        .expect("the instance");
+    assert_eq!(polished.uses, ["exec", "draft", "ghost"]);
+
+    match using("\"exec\", \"review\"") {
+        Err(refused @ ProjectFault::PersonUsed { .. }) => {
+            let ProjectFault::PersonUsed { place, .. } = &refused else {
+                unreachable!("matched as one")
+            };
+            assert_eq!(
+                refused.to_string(),
+                format!(
+                    "{place}: review is named as performed by a person, and the script of polished uses it; a script waits for no person, so give the person a step of the workflow's own"
+                )
+            );
+            let written = std::fs::read_to_string(&manifest).expect("the manifest");
+            let line = written.lines().nth(place.line - 1).expect("the line");
+            assert_eq!(line.find("\"review\""), Some(place.column - 1), "{line}");
+        }
+        other => panic!("expected the person refused, got {other:?}"),
     }
 }
