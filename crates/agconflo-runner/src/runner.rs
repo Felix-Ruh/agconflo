@@ -9,9 +9,9 @@ use std::path::{Component, Path, PathBuf};
 use std::pin::Pin;
 
 use agconflo_core::{
-    Activation, Arguments, Context, ContextType, IdSource, RunEnding, SectionDefect, Step,
-    WiringDefect, WorkflowDefinition, budget_in, section_defects, spent_in, tokens_in,
-    validate_wiring,
+    Activation, Arguments, Context, ContextType, IdSource, RunEnding, SectionDefect, ShortList,
+    Step, WiringDefect, WorkflowDefinition, budget_in, section_defects, short_lists_in, spent_in,
+    tokens_in, validate_wiring,
 };
 use agconflo_lua::{
     BehaviourFault, CameOut, Elsewhere, Outcome, ScriptFailure, ScriptedRefusal, answer_scripted,
@@ -71,19 +71,22 @@ pub struct Stopped {
     /// `None`.
     pub engine: Option<EngineFailure>,
     /// For a router's step awaited, every instance an edge out of it enters,
-    /// in the workflow's order, which a person's answer may name; `None`
-    /// otherwise.
+    /// in the workflow's order, then each of its branches naming no instance,
+    /// which a person's answer may name; `None` otherwise.
     pub routes: Option<Vec<String>>,
     /// For a step awaited inside a workflow the run invoked, the instance of
     /// each invoking step above it, outermost first; empty for a step of the
     /// run's own.
     pub path: Vec<String>,
     /// For a person's router awaited whose instance declares a default, that branch and the
-    /// instances it goes on to; `None` otherwise.
+    /// names answering with it; `None` otherwise.
     pub default: Option<(String, Vec<String>)>,
     /// Each step the run answered with its default on the way here, by its path, with the
     /// branch taken, first first; empty for a run answering from standard input.
     pub defaults_taken: Vec<(String, String)>,
+    /// Each list the run and the runs it invoked have taken short since it started, as their
+    /// records say, its instance by its path.
+    pub short: Vec<ShortList>,
 }
 
 /// Why a run was not started, resumed or answered. Nothing ran for any of them.
@@ -505,7 +508,7 @@ async fn start_live_in<C: Container>(
     let reached = tree
         .settle(level, prepared.as_mut(), kept, outcome, None)
         .await;
-    let stopped = stopped(kept, reached)?;
+    let stopped = stopped(&tree, record, kept, reached)?;
     Ok((stopped, live))
 }
 
@@ -579,7 +582,7 @@ async fn resume_live_in<C: Container>(
     let reached = tree
         .settle(level, prepared.as_mut(), kept, outcome, None)
         .await;
-    let stopped = stopped(kept, reached)?;
+    let stopped = stopped(&tree, record, kept, reached)?;
     Ok((stopped, live))
 }
 
@@ -742,7 +745,7 @@ impl<C: Container> Live<C> {
         let reached = tree
             .settle(level, prepared.as_mut(), kept, outcome, below)
             .await;
-        stopped(kept, reached)
+        stopped(&tree, record, kept, reached)
     }
 }
 
@@ -1761,10 +1764,41 @@ fn awaited_step(definition: &WorkflowDefinition, record: &str) -> Result<Outcome
     }
 }
 
-/// How a run stopped, with which record `kept`'s file holds when not the latest,
-/// the engine's failure an awaited tool step was left for, and the path to a
-/// step awaited inside a run it invoked.
-fn stopped(kept: &Kept, reached: Result<Reached<'_>, Refusal>) -> Result<Stopped, Refusal> {
+/// Every list the run whose record `text` is, kept at `record`, and the runs it invoked took
+/// short: its own first, then each invoked run's in the order it was invoked, by its path.
+fn taken_short(record: &Path, text: &str) -> Vec<ShortList> {
+    let mut short = short_lists_in(text).unwrap_or_default();
+    let folder = std::fs::read_dir(invoked_folder(record));
+    let mut invoked: Vec<(usize, String, PathBuf)> = folder
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| {
+            let path = entry.ok()?.path();
+            let name = path.file_name()?.to_str()?.strip_suffix(".toml")?;
+            let (number, instance) = name.split_once('-')?;
+            Some((number.parse().ok()?, instance.to_owned(), path.clone()))
+        })
+        .collect();
+    invoked.sort();
+    for (_, instance, path) in invoked {
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        short.extend(taken_short(&path, &text).into_iter().map(|list| ShortList {
+            instance: format!("{instance}/{}", list.instance),
+            ..list
+        }));
+    }
+    short
+}
+
+/// How the run of `tree` kept at `record` stopped, with which record `kept`'s file holds when not
+/// the latest, the engine's failure an awaited tool step was left for, the path to a step awaited
+/// inside a run it invoked, and the lists taken short, where a workflow of `tree` names a most.
+fn stopped(
+    tree: &Tree<'_>,
+    record: &Path,
+    kept: &Kept,
+    reached: Result<Reached<'_>, Refusal>,
+) -> Result<Stopped, Refusal> {
     let unkept = kept.keeper.unkept();
     let reached = reached?;
     let unkept = unkept.or(reached.unkept);
@@ -1779,6 +1813,16 @@ fn stopped(kept: &Kept, reached: Result<Reached<'_>, Refusal>) -> Result<Stopped
         }
         _ => None,
     };
+    // @Lists taken short read from the records once a run stops,IMPL_RUNNER_SHORT_LISTS,impl,[CREQ_RUNNER_TELLS_LISTS_TAKEN_SHORT],[DEC_SHORT_LIST_TOLD_WHERE_THE_RUN_STOPS]
+    let names_a_most = |project: &Project| {
+        let mut instances = project.definition().instances.iter();
+        instances.any(|own| own.bindings.iter().any(|binding| binding.most.is_some()))
+    };
+    let short = if tree.projects.each().any(names_a_most) {
+        taken_short(record, &kept.latest)
+    } else {
+        Vec::new()
+    };
     Ok(Stopped {
         outcome,
         unkept,
@@ -1787,6 +1831,7 @@ fn stopped(kept: &Kept, reached: Result<Reached<'_>, Refusal>) -> Result<Stopped
         path: reached.path,
         default,
         defaults_taken: Vec::new(),
+        short,
     })
 }
 
@@ -1856,7 +1901,8 @@ fn faulty_defaults(project: &Project) -> Vec<DefaultFault> {
 }
 
 /// The branch the instance of a router's awaited `activation` declares as its default, with the
-/// instances it goes on to; `None` where it declares none, or names no branch it has.
+/// names answering with it: its instances, or its own beside another branch naming none; `None`
+/// where it declares none, or names no branch it has.
 // @A router's declared default found with the instances it goes on to,IMPL_RUNNER_DEFAULT_OF,impl,[CREQ_RUNNER_TAKES_THE_DEFAULT],[DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS]
 fn default_of(
     definition: &WorkflowDefinition,
@@ -1871,7 +1917,17 @@ fn default_of(
         .branches
         .iter()
         .find(|branch| &branch.name == default)?;
-    Some((default.clone(), branch.instances.clone()))
+    // @A default naming no instance answered by its name where another names none too,IMPL_RUNNER_DEFAULT_BY_NAME,impl,[CREQ_RUNNER_TAKES_A_DEFAULT_BY_NAME],[DEC_BRANCH_TAKEN_BY_ITS_NAME]
+    let naming_none = |branches: &[agconflo_core::Branch]| {
+        let none = branches.iter().filter(|own| own.instances.is_empty());
+        none.count()
+    };
+    let names = if branch.instances.is_empty() && naming_none(&instance.branches) > 1 {
+        vec![default.clone()]
+    } else {
+        branch.instances.clone()
+    };
+    Some((default.clone(), names))
 }
 
 /// `stopped`, or where it awaits a person's router declaring a default, where the run stops once
@@ -1900,8 +1956,9 @@ async fn defaulted<C: Container>(
 }
 
 /// For a router's own activation, every instance an edge out of it enters, in
-/// the definition's order and each once; `None` for any other activation.
-// @A router's choices handed back with its awaited step,IMPL_RUNNER_TELLS_ROUTES,impl,[CREQ_RUNNER_TELLS_ROUTES],[DEC_PERSON_ROUTE_IS_THE_ANSWER]
+/// the definition's order and each once, then each branch of it naming none;
+/// `None` for any other activation.
+// @A router's choices handed back with its awaited step,IMPL_RUNNER_TELLS_ROUTES,impl,[CREQ_RUNNER_TELLS_ROUTES, CREQ_RUNNER_TELLS_BRANCHES_NAMING_NONE],[DEC_PERSON_ROUTE_IS_THE_ANSWER, DEC_BRANCH_TAKEN_BY_ITS_NAME]
 fn routes_from(definition: &WorkflowDefinition, activation: &Activation) -> Option<Vec<String>> {
     let routes = activation.call().is_none()
         && definition
@@ -1909,11 +1966,19 @@ fn routes_from(definition: &WorkflowDefinition, activation: &Activation) -> Opti
             .iter()
             .any(|declared| declared.name == activation.node_type() && declared.routes());
     routes.then(|| {
-        definition
-            .instances
+        let instances = definition.instances.iter();
+        let own = instances
+            .clone()
+            .find(|instance| instance.name == activation.instance());
+        let naming_none = own
+            .map_or(&[][..], |instance| instance.branches.as_slice())
             .iter()
+            .filter(|branch| branch.instances.is_empty())
+            .map(|branch| branch.name.clone());
+        instances
             .filter(|consumer| consumer.reads_from(activation.instance()))
             .map(|consumer| consumer.name.clone())
+            .chain(naming_none)
             .collect()
     })
 }
@@ -2044,6 +2109,7 @@ fn completed(stopped: Result<Stopped, Refusal>) -> String {
             path: _,
             default: _,
             defaults_taken: _,
+            short: _,
         }) => result.render().into_owned(),
         other => panic!("expected the run to complete with its record kept, got {other:?}"),
     }
@@ -2550,6 +2616,7 @@ fn answers_the_awaited_step() {
             path: _,
             default: _,
             defaults_taken: _,
+            short: _,
         }) => assert_eq!(activation.instance(), "second"),
         other => panic!("expected the run to await a person, got {other:?}"),
     }
@@ -3252,6 +3319,7 @@ fn endings_handed_back() {
             path: _,
             default: _,
             defaults_taken: _,
+            short: _,
         })
     ));
     match run("broken", 5, "fails.toml") {
@@ -3267,6 +3335,7 @@ fn endings_handed_back() {
             path: _,
             default: _,
             defaults_taken: _,
+            short: _,
         }) => {
             assert_eq!(instance, "second");
             assert!(message.contains("broke here"), "{message}");
@@ -3283,6 +3352,7 @@ fn endings_handed_back() {
             path: _,
             default: _,
             defaults_taken: _,
+            short: _,
         })
     ));
 
@@ -3306,6 +3376,7 @@ fn endings_handed_back() {
             path: _,
             default: _,
             defaults_taken: _,
+            short: _,
         }) => assert_eq!(waiting, ["third"]),
         other => panic!("expected the run stuck, got {other:?}"),
     }
@@ -3328,6 +3399,7 @@ fn endings_handed_back() {
             path: _,
             default: _,
             defaults_taken: _,
+            short: _,
         }) => {
             assert_eq!(result.render(), "x+a+c+c");
             assert_eq!(unkept.holds, 0);
@@ -3429,6 +3501,7 @@ fn awaiting(stopped: Result<Stopped, Refusal>) -> Activation {
             path: _,
             default: _,
             defaults_taken: _,
+            short: _,
         }) => activation,
         other => panic!("expected the run to await a step, got {other:?}"),
     }
@@ -3563,7 +3636,7 @@ proptest! {
         let stopped = runtime().block_on(start_in(sources, &scratch.path("run.toml"), &brief("x"), |_, _| stand_in.clone()));
 
         match stopped {
-            Ok(Stopped { outcome: Outcome::Ended(RunEnding::Completed(result)), unkept: None, engine: None , routes: _, path: _, default: _, defaults_taken: _ }) => {
+            Ok(Stopped { outcome: Outcome::Ended(RunEnding::Completed(result)), unkept: None, engine: None , routes: _, path: _, default: _, defaults_taken: _, short: _ }) => {
                 prop_assert_eq!(result.render(), text);
                 prop_assert_eq!(result.declared_type().as_str(), "note");
             }
@@ -3670,6 +3743,7 @@ fn tool_steps_count_against_budget() {
                 path: _,
                 default: _,
                 defaults_taken: _,
+                short: _,
             })
         ),
         "{stopped:?}"
@@ -4296,6 +4370,7 @@ fn engine_failure_leaves_the_step() {
             path: _,
             default: _,
             defaults_taken: _,
+            short: _,
         }) => {
             assert_eq!(activation.instance(), "executed");
             assert_eq!(message, "the engine went away");
@@ -5366,6 +5441,7 @@ fn unreachable_engine_not_refused() {
             path: _,
             default: _,
             defaults_taken: _,
+            short: _,
         }) => {
             assert_eq!(engine, failure);
             activation.instance().to_owned()
@@ -6076,6 +6152,7 @@ fn awaiting_inside(stopped: Result<Stopped, Refusal>) -> (Vec<String>, Activatio
             path,
             default: _,
             defaults_taken: _,
+            short: _,
         }) => (path, activation),
         other => panic!("expected the run to await a step, got {other:?}"),
     }

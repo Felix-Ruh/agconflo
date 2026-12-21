@@ -951,17 +951,17 @@ fn matched(
             });
         }
     }
-    // @Each ending's output held to the invoking node type's as the one output is,IMPL_PROJECT_ENDINGS_OUTPUT,impl,[CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION],[DEC_SIGNATURE_WITH_ENDINGS]
-    let ends: Vec<&String> = match workflow.designated_outputs.as_slice() {
-        [designated] => vec![designated],
+    // @Each ending's output held to the invoking node type's as the one output is,IMPL_PROJECT_ENDINGS_OUTPUT,impl,[CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION],[DEC_SIGNATURE_WITH_ENDINGS, DEC_WORKFLOW_ENDS_ON_A_BRANCH]
+    let ends: Vec<(&String, Option<&String>)> = match workflow.designated_outputs.as_slice() {
+        [designated] => vec![(designated, None)],
         _ => workflow
             .endings
             .iter()
-            .map(|ending| &ending.instance)
+            .map(|ending| (&ending.instance, ending.branch.as_ref().map(|on| &on.input)))
             .collect(),
     };
-    for designated in ends {
-        if let Some(made) = workflow
+    for (designated, input) in ends {
+        let node_type = workflow
             .instances
             .iter()
             .find(|instance| instance.name == *designated)
@@ -970,10 +970,15 @@ fn matched(
                     .node_types
                     .iter()
                     .find(|node_type| node_type.name == instance.node_type)
-            })
-            .and_then(|node_type| node_type.output())
-            && declared.output() != Some(made)
-        {
+            });
+        let made = node_type.and_then(|node_type| match input {
+            Some(input) => {
+                let given = node_type.required.iter().find(|own| own.name == *input);
+                given.map(|parameter| &parameter.context_type)
+            }
+            None => node_type.output(),
+        });
+        if let Some(made) = made.filter(|made| declared.output() != Some(*made)) {
             mismatches.push(Mismatch::Output {
                 declared: declared.output().map(|output| output.as_str().to_owned()),
                 invoked: made.as_str().to_owned(),
@@ -3381,4 +3386,52 @@ fn supplier_invoking_a_reader_reported() {
         told,
         ["the node 'under' supplies the global 'note' and reads it, so it can never run"]
     );
+}
+
+#[cfg(test)]
+#[test]
+fn an_ending_on_a_branch_gives_back_its_input() {
+    // The invoked workflow ends on a branch of `ask`, giving back its input: held to the invoking
+    // node type's output by that input's type.
+    let scratch = Scratch::new("an_ending_on_a_branch_gives_back_its_input");
+    scratch.write(
+        "below/types.toml",
+        "[types.ask]\nrequired = { q = \"note\" }\nroutes = true\n",
+    );
+    scratch.write(
+        "below/flow.toml",
+        "name = \"below\"\nendings = { stop = { from = \"ask\", branch = \"stop\", input = \"q\" } }\n\n[instances.ask]\nnode_type = \"ask\"\nbranches = { stop = [] }\n",
+    );
+    scratch.write(
+        "below/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\npersons = [\"ask\"]\n",
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"top\"\nendings = { stop = { from = \"b\", ending = \"stop\" } }\n\n[instances.b]\nnode_type = \"below\"\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[workflows]\nbelow = \"below/manifest.toml\"\n",
+    );
+    let read = |output: &str| {
+        scratch.write(
+            "types.toml",
+            format!(
+                "[types.below]\nrequired = {{ ask = \"note\" }}\noutput = \"{output}\"\nendings = [\"stop\"]\n"
+            ),
+        );
+        read_projects(&scratch.path("manifest.toml"))
+    };
+    read("note").expect("the input's type given back");
+    match read("verdict") {
+        Err(ProjectFault::Mismatched(mismatched)) => assert_eq!(
+            mismatched[0].mismatch,
+            Mismatch::Output {
+                declared: Some("verdict".to_owned()),
+                invoked: "note".to_owned(),
+            }
+        ),
+        other => panic!("expected the output refused, got {other:?}"),
+    }
 }

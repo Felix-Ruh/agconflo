@@ -763,6 +763,42 @@ run one. Several of these constrain each other, or a goal in
    without the other: a workflow ending one way can be invoked, and a
    workflow ending in named ways would be worth having run alone.
 
+.. stkh_req:: Every item of a list is gone through, and those that ended each way handed on apart
+   :id: STKH_ITEMS_APART_BY_ENDING
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow go through every item of a list whose step ends in several ways, and hand on the items that ended each way apart from the others.
+
+   Judging each item of a list sorts it: a rule is broken or not, a finding
+   kept or dropped, a requirement allowed to change while the others are
+   still to be judged. What comes after reads one kind alone, and needs
+   every item judged. A list stopping at the first item of the second kind
+   gives neither (``EVD_LIST_STOPS_AT_A_JUDGED_ITEM``). A development
+   workflow was shown to need it on 2026-12-21
+   (Felix-Ruh/agconflo-issues#71).
+
+   It is separate from ``STKH_EACH_ITEM``, which gives every result back as
+   one list, and from ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``, whose ways say
+   where a workflow goes on, because each can hold without the others: a
+   list can be given back whole by a step that ends one way, and a workflow
+   can end in named ways and never go through a list.
+
+.. stkh_req:: A list is taken no further than a number of its items, and what was left is said
+   :id: STKH_LIST_TAKEN_SHORT
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow take no more items of a list than a number it sets, and say how many of how many it took.
+
+   What makes a list does not know how much of it is worth the work: a model
+   asked for the three findings that matter gives four, and each is an issue
+   filed or a run of its own. Which are left has to be seen by whoever reads
+   the run, or a finding is lost where nobody looks. A development workflow
+   was shown to need it on 2026-12-21, "3 at most" of the findings kept
+   (Felix-Ruh/agconflo-issues#71).
+
+   It is separate from ``STKH_EACH_ITEM`` because either can hold without
+   the other: a list can be gone through whole each time, and a limit on
+   what is taken of one would be worth having were its items worked by a
+   single step.
+
 .. stkh_req:: A context many steps read reaches each without a wire
    :id: STKH_CONTEXT_READ_BY_MANY
    :stakeholder: user
