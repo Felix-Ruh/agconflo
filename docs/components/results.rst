@@ -3,7 +3,8 @@ Components of what a tool gives its workflow to go on from
 ==========================================================
 
 What each component does for a tool's step to come out by its command
-(``ARCH_TOOL_RESULTS``).
+(``ARCH_TOOL_RESULTS``), to give a list (``ARCH_TOOL_LISTS``), and for a
+step's script to call a node type (``ARCH_SCRIPT_CALLS_TAKEN``).
 
 .. comp_req:: Whether a tool's command has to succeed is read from its entry
    :id: CREQ_PROJECT_READS_TOOL_RESULT
@@ -276,3 +277,116 @@ What each component does for a tool's step to come out by its command
    Failure modes:
 
    - **The ending dropped**, the step failing for reaching none.
+
+.. comp_req:: The node types a script calls are read from its instance
+   :id: CREQ_READER_READS_USES
+   :derived_from: FEAT_SCRIPT_CALL_PERFORMED
+   :allocated_to: COMP_TOPOLOGY_READER
+   :ears_pattern: event
+   :statement: When an instance's table holds uses, Topology reader shall read the node types it lists in the order written, apart from its calls, and refuse at its place a value that is not a list of strings.
+
+   A name listed twice is read twice, and one nothing declares is the
+   validator's to report, as for ``calls`` (``CREQ_READER_CALLS``).
+
+   Failure modes:
+
+   - **Read into its calls**, and a secret's tool offered to a model.
+   - **The key passed over**, every call then refused.
+
+.. comp_req:: The node types a script calls are written back
+   :id: CREQ_WRITER_WRITES_USES
+   :derived_from: FEAT_SCRIPT_CALL_PERFORMED
+   :allocated_to: COMP_TOPOLOGY_WRITER
+   :ears_pattern: event
+   :statement: When Topology writer writes a definition, Topology writer shall write the node types each instance's script calls as written where unchanged and anew where changed, and no key where it calls none.
+
+   Failure modes:
+
+   - **The key dropped from an instance written anew.**
+   - **A comment beside it lost** where nothing changed.
+
+.. comp_req:: What a script calls is a node type that gives something back
+   :id: CREQ_VALIDATOR_USE_RESOLVES
+   :derived_from: FEAT_SCRIPT_CALL_WIRING_CHECKED
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :ears_pattern: unwanted
+   :statement: If an instance names for its script a node type the definition does not carry or a router's, then Wiring validator shall report a defect naming the instance and that node type, once however often it is named.
+
+   A name no provider accepts as a tool's is no defect here: a script's call
+   is sent to none.
+
+   Failure modes:
+
+   - **A misspelt name let through**, the step failing at its call.
+   - **A portable name asked for**, as of a model's calls.
+
+.. comp_req:: A script's call to a node type its instance names is offered next
+   :id: CREQ_RUN_SCRIPT_CALL_OFFERED
+   :derived_from: FEAT_SCRIPT_CALL_PERFORMED
+   :allocated_to: COMP_WORKFLOW_RUN
+   :ears_pattern: event
+   :statement: When its caller reports a call the outstanding activation's script made to a node type its instance names under uses, Workflow run shall offer next an activation of it for that instance, given the call's contexts.
+
+   As a model's (``CREQ_RUN_CALL_OFFERED``): counted, its inputs in the order
+   the node type declares them, and refused where they do not fill it
+   (``CREQ_RUN_REFUSES_UNFILLED_CALL``).
+
+   Failure modes:
+
+   - **Another instance offered first.**
+   - **Not counted**, and a script calling in a loop spending nothing of a
+     budget.
+
+.. comp_req:: A script's call to what its instance does not name is refused
+   :id: CREQ_RUN_REFUSES_CALL_NOT_USED
+   :derived_from: FEAT_SCRIPT_CALL_REFUSED
+   :allocated_to: COMP_WORKFLOW_RUN
+   :ears_pattern: unwanted
+   :statement: If a call the outstanding activation's script made is to a node type its instance does not name under uses, then Workflow run shall refuse it naming the instance and that node type whatever its model may call.
+
+   Failure modes:
+
+   - **A script calling what only its model may.**
+   - **A model calling what only the script may**, a tool holding a secret
+     among them.
+
+.. comp_req:: What a script's call gives back stays with the step that made it
+   :id: CREQ_RUN_SCRIPT_CALL_GIVEN_BACK
+   :derived_from: FEAT_SCRIPT_CALL_PERFORMED
+   :allocated_to: COMP_WORKFLOW_RUN
+   :ears_pattern: event
+   :statement: When the run accepts the output of an activation it offered for a script's call, Workflow run shall hold it, with one of the endings its node type declares where it declares any, with the calling activation until that ends.
+
+   The calling activation is outstanding again and its caller asks it for the
+   calls it made, in order, each with what it was given back. Held with that
+   activation as its exchanges are (``CREQ_RUN_HOLDS_EXCHANGES``), the output
+   may be the activation's own, credited to the same instance; once that is
+   accepted the run holds it, and no other activation may hand it on
+   (``CREQ_RUN_REFUSES_HELD_IDENTIFIER``).
+
+   Failure modes:
+
+   - **An output taken with an ending it lacks, or without the one it
+     needs.**
+   - **A model's call named alike given a script's output.**
+   - **What a call gave refused as the step's own output**, or taken again
+     from a later step.
+   - **What a failed step's earlier calls gave lost** from the record.
+
+.. comp_req:: The record holds a script's calls as the script's
+   :id: CREQ_RECORD_HOLDS_SCRIPT_CALLS
+   :derived_from: FEAT_SCRIPT_CALL_PERFORMED
+   :allocated_to: COMP_RUN_RECORD
+   :ears_pattern: event
+   :statement: When a step's script has made a call, Run record shall hold it apart from a model's calls with its name, node type and inputs, and report it on resume as the script's in the place it was made.
+
+   Under ``script_call``, at record version 15, the output and the ending as
+   any call's. A call not performed when the record was taken is offered
+   again, counted once; one the workflow no longer lets the script make
+   refuses the record (``CREQ_RECORD_REFUSES_UNDECLARED_CALL``).
+
+   Failure modes:
+
+   - **Resumed as a model's**, and refused for a node type its model may not
+     call.
+   - **The ending of a call dropped.**

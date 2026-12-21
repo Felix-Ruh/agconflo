@@ -27,11 +27,12 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A workflow names its instances, their bindings and its output
    :id: USE_WORKFLOW
    :written_in: workflow
-   :specified_by: CREQ_READER_WORKFLOW, CREQ_VALIDATOR_BINDING_RESOLVES, CREQ_RUN_COMPLETES, CREQ_READER_CALLS
+   :specified_by: CREQ_READER_WORKFLOW, CREQ_VALIDATOR_BINDING_RESOLVES, CREQ_RUN_COMPLETES, CREQ_READER_CALLS, CREQ_READER_READS_USES, CREQ_VALIDATOR_USE_RESOLVES
 
    A binding names, for each parameter, the instance whose output it reads;
    an instance with a parameter nothing binds takes it as an argument of the
-   run. ``calls`` names the node types an instance's model may call.
+   run. ``calls`` names the node types an instance's model may call, ``uses``
+   those its script calls itself.
 
    .. code-block:: toml
 

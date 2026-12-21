@@ -246,7 +246,8 @@ fn write_instance(written: &mut dyn TableLike, instance: &NodeInstance) {
     );
 
     write_bindings(written, &instance.bindings);
-    write_calls(written, &instance.calls);
+    write_names(written, "calls", &instance.calls);
+    write_names(written, "uses", &instance.uses);
     write_branches(written, &instance.branches);
     write_after(written, &instance.after);
     // @An instance's failure type written as failed,IMPL_WRITER_INSTANCE_FAILED,impl,[CREQ_WRITER_WRITES],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE]
@@ -314,16 +315,16 @@ fn branch_table(branches: &[Branch]) -> InlineTable {
     table
 }
 
-/// The calls of one instance made to be exactly `calls`, in their order: a list
-/// naming the same node types in the same order is left alone however it is
-/// written, another replaced whole, and an empty one removes the key.
-// @An instance's calls written as the definition lists them,IMPL_WRITER_CALLS,impl,[CREQ_WRITER_WRITES]
-fn write_calls(written: &mut dyn TableLike, calls: &[String]) {
-    if calls.is_empty() {
-        written.remove("calls");
+/// The node types one instance lists under `under` made to be exactly `names`, in their order: a
+/// list naming the same in the same order is left alone however it is written, another replaced
+/// whole, and an empty one removes the key.
+// @An instance's calls written as the definition lists them,IMPL_WRITER_CALLS,impl,[CREQ_WRITER_WRITES, CREQ_WRITER_WRITES_USES],[DEC_USES_APART_FROM_CALLS]
+fn write_names(written: &mut dyn TableLike, under: &str, names: &[String]) {
+    if names.is_empty() {
+        written.remove(under);
         return;
     }
-    set_value(written, "calls", Value::Array(array(calls)));
+    set_value(written, under, Value::Array(array(names)));
 }
 
 /// The orders of one instance made to be exactly `after`, in their order: a list naming the
@@ -536,6 +537,9 @@ fn new_instance(instance: &NodeInstance) -> Item {
     );
     if !instance.calls.is_empty() {
         table.insert("calls", Item::Value(Value::Array(array(&instance.calls))));
+    }
+    if !instance.uses.is_empty() {
+        table.insert("uses", Item::Value(Value::Array(array(&instance.uses))));
     }
     if !instance.bindings.is_empty() {
         table.insert(
@@ -2197,4 +2201,36 @@ bindings = { input = { either = ['s', { failure = 's' }] } }
     let written = document.to_string();
     assert!(!written.contains("failed"), "{written}");
     assert_eq!(read_back(&document, &catalogue), definition);
+}
+
+#[cfg(test)]
+#[test]
+fn uses_written() {
+    let text = "name = \"w\"\noutput = \"b\"\n\n[instances.a]\nnode_type = \"source\"\nuses = [ 'sink',\n  \"lookup\" ]   # what a runs\ncalls = [\"sink\"]\n\n[instances.b]\nnode_type = \"sink\"\nbindings = { input = \"a\" }\n";
+    let catalogue = catalogue();
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+    let mut written = |definition: &WorkflowDefinition| {
+        write_workflow(&mut document, definition).expect("it writes");
+        document.to_string()
+    };
+    assert_eq!(written(&definition), text, "unchanged, left as it is");
+
+    definition.instances[0].uses = vec!["lookup".to_owned()];
+    let changed = written(&definition);
+    assert!(
+        changed.contains("uses = [\"lookup\"]   # what a runs\ncalls = [\"sink\"]\n"),
+        "{changed}"
+    );
+
+    // None left takes the key alone; a new instance carries its own.
+    definition.instances[0].uses.clear();
+    let mut added = definition.instances[1].clone();
+    added.name = "c".to_owned();
+    added.uses = vec!["sink".to_owned(), "lookup".to_owned()];
+    definition.instances.push(added);
+    let changed = written(&definition);
+    assert_eq!(changed.matches("uses").count(), 1, "{changed}");
+    let (read, _) = read_workflow("w.toml", &changed, &catalogue).expect("it reads again");
+    assert_eq!(read, definition);
 }

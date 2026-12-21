@@ -2595,6 +2595,15 @@
           "title": "agconflo-core reader::unnamed_keys_are_read",
           "type": "test_run"
         },
+        "RUN_READER_USES_READ_IN_ORDER": {
+          "executes": [
+            "TEST_READER_USES_READ_IN_ORDER"
+          ],
+          "id": "RUN_READER_USES_READ_IN_ORDER",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::uses_read_in_order",
+          "type": "test_run"
+        },
         "RUN_RECORD_CHANGED_FIRST_REFUSED": {
           "executes": [
             "TEST_RECORD_CHANGED_FIRST_REFUSED"
@@ -2854,6 +2863,15 @@
           "id": "RUN_RECORD_ROUTES_KEPT",
           "test_outcome": "passed",
           "title": "agconflo-core record::routes_kept",
+          "type": "test_run"
+        },
+        "RUN_RECORD_SCRIPT_CALLS_KEPT": {
+          "executes": [
+            "TEST_RECORD_SCRIPT_CALLS_KEPT"
+          ],
+          "id": "RUN_RECORD_SCRIPT_CALLS_KEPT",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::script_calls_kept",
           "type": "test_run"
         },
         "RUN_RECORD_SOURCE_CONTINUES": {
@@ -3927,6 +3945,15 @@
           "title": "agconflo-core run::called_output_of_undeclared_type_is_refused",
           "type": "test_run"
         },
+        "RUN_RUN_CALL_NOT_USED_IS_REFUSED": {
+          "executes": [
+            "TEST_RUN_CALL_NOT_USED_IS_REFUSED"
+          ],
+          "id": "RUN_RUN_CALL_NOT_USED_IS_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::call_not_used_is_refused",
+          "type": "test_run"
+        },
         "RUN_RUN_CALL_OUTPUT_GOES_BACK_TO_THE_CALLER": {
           "executes": [
             "TEST_RUN_CALL_OUTPUT_GOES_BACK_TO_THE_CALLER"
@@ -4069,6 +4096,15 @@
           "id": "RUN_RUN_FAILED_ITEM_CALL_NOT_THE_NEXT_PARTS",
           "test_outcome": "passed",
           "title": "agconflo-core run::failed_item_call_not_the_next_parts",
+          "type": "test_run"
+        },
+        "RUN_RUN_FAILED_SCRIPTS_CALL_FAILS_ITS_STEP": {
+          "executes": [
+            "TEST_RUN_FAILED_SCRIPTS_CALL_FAILS_ITS_STEP"
+          ],
+          "id": "RUN_RUN_FAILED_SCRIPTS_CALL_FAILS_ITS_STEP",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::failed_scripts_call_fails_its_step",
           "type": "test_run"
         },
         "RUN_RUN_FAILURE_WITH_NO_ACTIVATION_IS_REFUSED": {
@@ -4636,6 +4672,15 @@
           "id": "RUN_RUN_RUNS_END_AT_THEIR_ENDINGS",
           "test_outcome": "passed",
           "title": "agconflo-core run::runs_end_at_their_endings",
+          "type": "test_run"
+        },
+        "RUN_RUN_SCRIPTS_CALL_OFFERED_AND_GIVEN_BACK": {
+          "executes": [
+            "TEST_RUN_SCRIPTS_CALL_OFFERED_AND_GIVEN_BACK"
+          ],
+          "id": "RUN_RUN_SCRIPTS_CALL_OFFERED_AND_GIVEN_BACK",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::scripts_call_offered_and_given_back",
           "type": "test_run"
         },
         "RUN_RUN_SIGNATURE_FILLED_EXACTLY_STARTS": {
@@ -6312,6 +6357,15 @@
           "title": "agconflo-core wiring::unsound_alternatives_reported",
           "type": "test_run"
         },
+        "RUN_WIRING_USES_RESOLVED": {
+          "executes": [
+            "TEST_WIRING_USES_RESOLVED"
+          ],
+          "id": "RUN_WIRING_USES_RESOLVED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::uses_resolved",
+          "type": "test_run"
+        },
         "RUN_WIRING_WELL_FORMED_DEFINITIONS_PASS": {
           "executes": [
             "TEST_WIRING_WELL_FORMED_DEFINITIONS_PASS"
@@ -6508,6 +6562,15 @@
           "id": "RUN_WRITER_UNWRITABLE_SHAPES_ALL_NAMED",
           "test_outcome": "passed",
           "title": "agconflo-core writer::unwritable_shapes_all_named",
+          "type": "test_run"
+        },
+        "RUN_WRITER_USES_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_USES_WRITTEN"
+          ],
+          "id": "RUN_WRITER_USES_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::uses_written",
           "type": "test_run"
         },
         "RUN_WRITER_WIRING_DEFECTS_ARE_WRITTEN": {

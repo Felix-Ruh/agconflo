@@ -9,6 +9,10 @@ failed where it had to succeed, or as the list it printed
 command is fixed are ``features/tools``'s; how a step ends in named ways is
 ``features/endings``'s.
 
+And a step's script calling a tool, or any other node type its workflow names
+for it, with inputs it worked out (``STKH_SCRIPT_CALLS_A_NODE_TYPE``), at the
+end. What a model calls is ``features/yield``'s.
+
 .. feat_req:: A tool's step ends one way where its command succeeds and another where it fails
    :id: FEAT_TOOL_STEP_ENDS_BY_ITS_COMMAND
    :derived_from: STKH_TOOL_COMMAND_DECIDES
@@ -114,3 +118,50 @@ command is fixed are ``features/tools``'s; how a step ends in named ways is
 
    The script host makes the composition as it makes any tool's answer, and
    to the core it is a list as a script makes one.
+
+.. feat_req:: A script's call is performed as a step of the run and gives back its output
+   :id: FEAT_SCRIPT_CALL_PERFORMED
+   :derived_from: STKH_SCRIPT_CALLS_A_NODE_TYPE
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a step's script calls a node type its instance names for it, Agconflo shall perform that call as a step of the run and go on with the script given the call's output and the ending it reached.
+
+   Counted, recorded and never performed again once its output is recorded
+   (``FEAT_RESUME_REPEATS_NO_OUTPUT``), as a model's call is
+   (``FEAT_YIELD_CALL_PERFORMED``). It can be false while its parent holds: a
+   host that lets a call's output go to whatever reads the step lets a script
+   call and go on with nothing.
+
+.. feat_req:: A script's call its instance does not name, or does not fill, is refused
+   :id: FEAT_SCRIPT_CALL_REFUSED
+   :derived_from: STKH_SCRIPT_CALLS_A_NODE_TYPE, STKH_TYPED_FAILURE
+   :ears_pattern: unwanted
+   :verification_method: test
+   :statement: If a script calls a node type its instance does not name for it or gives a parameter of it nothing or something it does not take, then Agconflo shall fail the step naming the node type and the parameter.
+
+   A step reaches what the graph says it does. It can be false while its
+   parents hold: a host performing whatever a script names performs what its
+   workflow names too.
+
+.. feat_req:: What a script can never call refuses the run before it starts
+   :id: FEAT_SCRIPT_CALL_WIRING_CHECKED
+   :derived_from: STKH_WIRING_CHECKED, STKH_SCRIPT_CALLS_A_NODE_TYPE
+   :ears_pattern: unwanted
+   :verification_method: test
+   :statement: If an instance names for its script a node type that nothing declares or that routes or that a person performs, then Agconflo shall refuse the run before any node runs naming the instance and the node type.
+
+   It can be false while its parents hold: the graph is wired soundly, and the
+   call is found wanting once the step makes it.
+
+.. feat_arch:: A script's call is named in the workflow, taken by the run and held by its record
+   :id: ARCH_SCRIPT_CALLS_TAKEN
+   :realises: FEAT_SCRIPT_CALL_PERFORMED, FEAT_SCRIPT_CALL_REFUSED, FEAT_SCRIPT_CALL_WIRING_CHECKED
+   :uses: COMP_TOPOLOGY_READER, COMP_TOPOLOGY_WRITER, COMP_WIRING_VALIDATOR, COMP_WORKFLOW_RUN, COMP_RUN_RECORD
+   :statement: Agconflo shall allocate taking a script's call to the topology reader and writer, the wiring validator, the workflow run and the run record.
+
+   - The topology reader and writer read and write ``uses`` beside ``calls``.
+   - The wiring validator refuses a name nothing declares and a router's.
+   - The workflow run holds a script's call to what its instance names,
+     offers it as an activation, and gives its output and ending back to the
+     step that made it.
+   - The run record holds it as the script's and takes it again on resume.

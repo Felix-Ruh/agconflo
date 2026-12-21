@@ -26,8 +26,8 @@ use crate::run::{
 use crate::workflow::WorkflowDefinition;
 
 /// The version of the record this module writes, and the only one it reads.
-// @Records at version 14,TRACE_RECORD_VERSION,trace,[],[DEC_ENDING_NAMED_BESIDE_THE_RESULT, DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_THE_MODEL, DEC_NO_BUDGET_RECORDED, DEC_RECORD_HOLDS_REASONING_AND_TIME, DEC_RECORD_HOLDS_GATHERINGS, DEC_FAILED_ITEM_RECORDED, DEC_PASS_FAILURE_RECORDED]
-const VERSION: &str = "14";
+// @Records at version 15,TRACE_RECORD_VERSION,trace,[],[DEC_SCRIPT_CALL_IS_AN_ACTIVATION, DEC_ENDING_NAMED_BESIDE_THE_RESULT, DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_THE_MODEL, DEC_NO_BUDGET_RECORDED, DEC_RECORD_HOLDS_REASONING_AND_TIME, DEC_RECORD_HOLDS_GATHERINGS, DEC_FAILED_ITEM_RECORDED, DEC_PASS_FAILURE_RECORDED]
+const VERSION: &str = "15";
 
 /// What a record says of a source that has issued every identifier it has.
 const EXHAUSTED: &str = "exhausted";
@@ -821,7 +821,13 @@ fn written_event(event: &Event) -> Table {
         }
         Event::Call { instance, call } => {
             entry["instance"] = value(instance);
-            entry["call"] = value(written_call(call));
+            // @A script's call written apart from a model's,IMPL_RECORD_SCRIPT_CALLS,impl,[CREQ_RECORD_HOLDS_SCRIPT_CALLS],[DEC_SCRIPT_CALL_IS_AN_ACTIVATION]
+            let made = if call.made_by_script() {
+                "script_call"
+            } else {
+                "call"
+            };
+            entry[made] = value(written_call(call));
         }
         // @A failure written with its inputs and the call it was performing,IMPL_RECORD_FAILED,impl,[CREQ_RECORD_HOLDS_ITEM_FAILURES, CREQ_RECORD_HOLDS_PASS_FAILURES],[DEC_FAILED_ITEM_RECORDED, DEC_PASS_FAILURE_RECORDED]
         Event::Failed {
@@ -1239,6 +1245,10 @@ impl<'t> Reading<'t> {
         } else if let Some(written) = event.get("call") {
             self.only(event, &["event", at], &["instance", "performing", "call"])?;
             Happened::Call(self.call(written, &["event", at, "call"], known, contexts)?)
+        } else if let Some(written) = event.get("script_call") {
+            self.only(event, &["event", at], &["instance", "script_call"])?;
+            let call = self.call(written, &["event", at, "script_call"], known, contexts)?;
+            Happened::Call(call.by_the_script())
         } else if let Some(gathered) = event.get("gathered") {
             self.only(event, &["event", at], &["instance", "gathered"])?;
             Happened::Gathered(known(gathered, &["event", at, "gathered"])?)
@@ -4349,12 +4359,12 @@ fn pass_failure_recorded_and_resumed() {
     }
 
     // A record of the version before is refused as another version, not as a divergence.
-    let older = finished.replacen("version = \"14\"", "version = \"13\"", 1);
+    let older = finished.replacen("version = \"15\"", "version = \"14\"", 1);
     match Run::<()>::resume(&workflow, &older) {
         Err(ResumeRefusal::Unreadable(fault)) => assert_eq!(
             fault.kind(),
             &RecordFaultKind::Version {
-                found: "13".to_owned()
+                found: "14".to_owned()
             }
         ),
         other => panic!("{:?}", other.map(|_| ())),
@@ -4421,4 +4431,114 @@ fn pass_failure_otherwise_refused() {
         refused(&undeclared, &record),
         (4, "verdict".to_owned(), Divergence::FailedOtherwise)
     );
+}
+
+#[cfg(test)]
+#[test]
+fn script_calls_kept() {
+    use crate::run::{gate_call, using};
+    let workflow = using(false);
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(&workflow, Arguments::new(), 10, &mut source).expect("sound");
+    let mut records = vec![run.record(&source)];
+    let step = |run: &mut Run<'_, ()>| match run.step() {
+        Step::Activate(activation) => activation,
+        other => panic!("an activation is offered: {other:?}"),
+    };
+
+    // Two calls of the script around an exchange of its model's, each performed.
+    step(&mut run);
+    let mut last = None;
+    for (id, ending) in [("script-1", "passed"), ("script-2", "failed")] {
+        run.call(gate_call(&mut source, id)).expect("used");
+        records.push(run.record(&source));
+        step(&mut run);
+        records.push(run.record(&source));
+        let output = note(&mut source, id);
+        run.produced_ending(output.clone(), ending)
+            .expect("an ending of its own");
+        records.push(run.record(&source));
+        run.exchange(Exchange::new(
+            note(&mut source, "window"),
+            note(&mut source, "answer"),
+        ))
+        .expect("held");
+        records.push(run.record(&source));
+        last = Some(output);
+    }
+    run.produced(last.clone().expect("two calls made"))
+        .expect("what a call gave as the asker's own");
+    records.push(run.record(&source));
+
+    // Resumed from each, the run is written again as the same text, its calls with what they were
+    // given back; a call not performed yet is offered again, counted once.
+    for record in &records {
+        let (mut resumed, from) = Run::<()>::resume(&workflow, record).expect("it resumes");
+        assert_eq!(resumed.record(&from), *record);
+        let made = record.matches("script_call = ").count();
+        let done = record.matches("performing = \"script-").count();
+        let own = record.matches("\noutput = ").count() > done;
+        let offered = step(&mut resumed);
+        assert_eq!(
+            (offered.instance(), offered.called_by_script()),
+            if own {
+                ("after", false)
+            } else {
+                ("asker", made > done)
+            },
+            "{record}"
+        );
+        if !own && made == done {
+            let endings: Vec<Option<&str>> = resumed
+                .used()
+                .iter()
+                .map(|used| used.given_back().and_then(|(_, ending)| ending))
+                .collect();
+            assert_eq!(
+                endings,
+                [Some("passed"), Some("failed")][..made],
+                "{record}"
+            );
+        }
+    }
+    let finished = records.last().expect("records");
+    assert!(
+        finished.contains(
+            "script_call = { id = \"script-1\", node_type = \"gate\", inputs = { query = "
+        ),
+        "{finished}"
+    );
+
+    // A workflow whose script may no longer make the call does not resume it.
+    let mut unnamed = workflow.clone();
+    unnamed.instances[0].uses.clear();
+    match Run::<()>::resume(&unnamed, finished) {
+        Err(ResumeRefusal::CallRefused { call, refusal, .. }) => {
+            assert_eq!(call, "script-1");
+            assert!(
+                matches!(refusal, CallRefusal::NotUsed { .. }),
+                "{refusal:?}"
+            );
+        }
+        other => panic!("expected the call refused, got {:?}", other.map(|_| ())),
+    }
+    // Nor does a record whose call reached an ending its node type lacks, or that says more of one.
+    let other = finished.replacen("ending = \"passed\"", "ending = \"broken\"", 1);
+    assert!(matches!(
+        Run::<()>::resume(&workflow, &other),
+        Err(ResumeRefusal::Diverged {
+            divergence: Divergence::Refused(OutputRefusal::EndingUnfit { .. }),
+            ..
+        })
+    ));
+    let more = finished.replacen("script_call = ", "performing = \"x\"\nscript_call = ", 1);
+    match Run::<()>::resume(&workflow, &more) {
+        Err(ResumeRefusal::Unreadable(fault)) => assert_eq!(
+            fault.kind(),
+            &RecordFaultKind::UnexpectedKey {
+                key: owned(&["event", "0", "performing"])
+            }
+        ),
+        other => panic!("expected the record refused, got {:?}", other.map(|_| ())),
+    }
 }

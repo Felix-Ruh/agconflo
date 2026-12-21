@@ -641,6 +641,30 @@ pub struct Call {
     id: String,
     node_type: String,
     inputs: Vec<(String, Context)>,
+    by_script: bool,
+}
+
+/// One call a script made in the activation outstanding, and what it was given back, if it was.
+// @A script's call beside what it was given back,TRACE_RUN_USED_VALUE,trace,[],[DEC_SCRIPT_CALL_IS_AN_ACTIVATION]
+#[derive(Clone, Debug)]
+pub struct Used {
+    call: Call,
+    given_back: Option<(Context, Option<String>)>,
+}
+
+impl Used {
+    /// The call, as the script made it.
+    pub fn call(&self) -> &Call {
+        &self.call
+    }
+
+    /// The output it was given back with the ending reached, where its node type declares
+    /// endings; `None` while it is performed.
+    pub fn given_back(&self) -> Option<(&Context, Option<&str>)> {
+        self.given_back
+            .as_ref()
+            .map(|(output, ending)| (output, ending.as_deref()))
+    }
 }
 
 impl Call {
@@ -651,7 +675,19 @@ impl Call {
             id: id.to_owned(),
             node_type: node_type.to_owned(),
             inputs: Vec::new(),
+            by_script: false,
         }
+    }
+
+    /// The same call, made by the activation's script itself and not by a model.
+    pub fn by_the_script(mut self) -> Self {
+        self.by_script = true;
+        self
+    }
+
+    /// Whether the activation's script made the call itself.
+    pub fn made_by_script(&self) -> bool {
+        self.by_script
     }
 
     /// The same call, also giving `context` for `parameter`.
@@ -919,6 +955,14 @@ pub enum CallRefusal {
         /// The node type called.
         node_type: String,
     },
+    /// The outstanding activation's instance does not name that node type among those its script
+    /// may call.
+    NotUsed {
+        /// The instance whose script made the call.
+        instance: String,
+        /// The node type called.
+        node_type: String,
+    },
     /// The outstanding activation is itself a call's, and calls go one deep.
     CalledFromACall {
         /// The instance the calling activation is for.
@@ -997,6 +1041,13 @@ impl fmt::Display for CallRefusal {
                 instance,
                 node_type,
             } => write!(f, "{instance} does not declare a call to {node_type}"),
+            Self::NotUsed {
+                instance,
+                node_type,
+            } => write!(
+                f,
+                "{instance} does not name {node_type} under uses, so its script may not call it"
+            ),
             Self::CalledFromACall {
                 instance,
                 node_type,
@@ -1063,6 +1114,8 @@ impl std::error::Error for ExchangeRefusal {}
 struct InProgress {
     activation: Activation,
     exchanges: Vec<Exchange>,
+    /// The calls its script made itself, in the order made.
+    uses: Vec<Used>,
     contexts: HashMap<ContextId, Context>,
 }
 
@@ -1071,6 +1124,7 @@ impl InProgress {
         Self {
             activation,
             exchanges: Vec::new(),
+            uses: Vec::new(),
             contexts: HashMap::new(),
         }
     }
@@ -1818,9 +1872,8 @@ impl<'a, F> Run<'a, F> {
             Some(declared) if !self.routes(activation) => declared,
             _ => return Err(OutputRefusal::RouterOutput { instance }),
         };
-        // An instance's own activation reaches one of the endings its node type declares, and
-        // any other none.
-        let endings = if activation.call().is_none() {
+        // @A script's call reaching an ending as an instance's own activation does,IMPL_RUN_SCRIPT_CALL_ENDING,impl,[CREQ_RUN_SCRIPT_CALL_GIVEN_BACK],[DEC_SCRIPT_CALL_IS_AN_ACTIVATION]
+        let endings = if activation.call().is_none() || activation.by_script {
             self.endings_of(activation.node_type())
         } else {
             &[]
@@ -1876,8 +1929,24 @@ impl<'a, F> Run<'a, F> {
         let Some(done) = self.outstanding.take() else {
             unreachable!("an outstanding activation was just read");
         };
-        self.held.extend(done.contexts);
-        self.held.extend(brought);
+        // @What a script's call gave held with the step that made it,IMPL_RUN_SCRIPT_CALL_HELD,impl,[CREQ_RUN_SCRIPT_CALL_GIVEN_BACK],[DEC_SCRIPT_CALL_IS_AN_ACTIVATION]
+        match self
+            .suspended
+            .as_mut()
+            .filter(|_| done.activation.by_script)
+        {
+            Some(caller) => {
+                caller.contexts.extend(done.contexts);
+                caller.contexts.extend(brought);
+                if let Some(used) = caller.uses.last_mut() {
+                    used.given_back = Some((context.clone(), ending.map(str::to_owned)));
+                }
+            }
+            None => {
+                self.held.extend(done.contexts);
+                self.held.extend(brought);
+            }
+        }
         if done.activation.call().is_none() {
             match reached {
                 Some(at) => self.passes.produced_at(&done.activation, &context, at),
@@ -1924,21 +1993,36 @@ impl<'a, F> Run<'a, F> {
             });
         }
 
-        let declares = self
+        // @A script's call held to what its instance names under uses,IMPL_RUN_SCRIPT_CALL,impl,[CREQ_RUN_SCRIPT_CALL_OFFERED, CREQ_RUN_REFUSES_CALL_NOT_USED],[DEC_USES_APART_FROM_CALLS, DEC_SCRIPT_CALL_IS_AN_ACTIVATION]
+        let node = self
             .definition
             .instances
             .iter()
-            .find(|node| node.name == instance)
-            .is_some_and(|node| node.calls.contains(&node_type));
+            .find(|node| node.name == instance);
+        let declares = node.is_some_and(|node| {
+            let named = if call.by_script {
+                &node.uses
+            } else {
+                &node.calls
+            };
+            named.contains(&node_type)
+        });
         let declared = self
             .definition
             .node_types
             .iter()
             .find(|declared| declared.name == node_type);
         let (true, Some(declared)) = (declares, declared) else {
-            return Err(CallRefusal::Undeclared {
-                instance,
-                node_type,
+            return Err(if call.by_script {
+                CallRefusal::NotUsed {
+                    instance,
+                    node_type,
+                }
+            } else {
+                CallRefusal::Undeclared {
+                    instance,
+                    node_type,
+                }
             });
         };
 
@@ -1976,9 +2060,14 @@ impl<'a, F> Run<'a, F> {
             instance: instance.clone(),
             call: call.clone(),
         });
+        let used = call.by_script.then(|| Used {
+            call: call.clone(),
+            given_back: None,
+        });
         let activation = Activation {
             instance,
             node_type,
+            by_script: call.by_script,
             call: Some(call.id),
             inputs,
             output: declared.output().cloned(),
@@ -1989,6 +2078,7 @@ impl<'a, F> Run<'a, F> {
             unreachable!("an outstanding activation was just read");
         };
         caller.contexts.extend(brought_all);
+        caller.uses.extend(used);
         self.suspended = Some(caller);
         self.called = Some(activation);
         Ok(())
@@ -2038,6 +2128,15 @@ impl<'a, F> Run<'a, F> {
             .map_or(&[], |outstanding| &outstanding.exchanges)
     }
 
+    /// The calls the outstanding activation's script made itself, in the order made, each with
+    /// what it was given back, or none when nothing is outstanding.
+    // @A script's calls asked of the activation that made them,IMPL_RUN_USED,impl,[CREQ_RUN_SCRIPT_CALL_GIVEN_BACK]
+    pub fn used(&self) -> &[Used] {
+        self.outstanding
+            .as_ref()
+            .map_or(&[], |outstanding| &outstanding.uses)
+    }
+
     /// The output accepted for the call `id` the outstanding activation made, or
     /// `None` when it made no such call or its output has not been accepted.
     /// A call an earlier activation of the same instance made is not this
@@ -2062,6 +2161,7 @@ impl<'a, F> Run<'a, F> {
                 Event::Output {
                     activation, output, ..
                 } if activation.instance() == caller.instance()
+                    && !activation.by_script
                     && activation.call() == Some(id) =>
                 {
                     Some(output)
@@ -7516,4 +7616,208 @@ fn a_loop_through_an_ending_goes_round() {
             if result.render() == "out(judge(work(judge(work(judge(start))))))"),
         "{ending:?}"
     );
+}
+
+/// `asker`, whose script may call `lookup` and `gate`, which ends in two ways, and whose model may
+/// call `lookup` and `other`; `after` reads the asker's output, which is the result.
+#[cfg(test)]
+pub(crate) fn using(failed: bool) -> WorkflowDefinition {
+    let types = vec![
+        node_type("ask", &[], "note"),
+        node_type("lookup", &[("query", "note"), ("scope", "note")], "note"),
+        node_type("gate", &[("query", "note")], "note").ending_in(&["passed", "failed"]),
+        node_type("other", &[], "note"),
+        node_type("pass", &[("input", "note")], "note"),
+        node_type("mend", &[("input", "trouble")], "note"),
+    ];
+    let mut asker = instance("asker", "ask", &[])
+        .with_uses(&["lookup", "gate"])
+        .with_calls(&["lookup", "other"]);
+    let mut instances = vec![instance("after", "pass", &[("input", "asker")])];
+    if failed {
+        asker = asker.failed_as("trouble");
+        instances.push(instance("sorry", "mend", &[]).taking_failures("input", &[("asker", true)]));
+    }
+    instances.insert(0, asker);
+    definition(types, instances, &["after"])
+}
+
+/// A script's call to `gate` with a query of its own, named `id`.
+#[cfg(test)]
+pub(crate) fn gate_call(source: &mut IdSource, id: &str) -> Call {
+    Call::new(id, "gate")
+        .input("query", ctx(source, "note"))
+        .by_the_script()
+}
+
+#[cfg(test)]
+#[test]
+fn scripts_call_offered_and_given_back() {
+    let mut source = IdSource::new();
+    let workflow = using(false);
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), 10, &mut source).expect("sound");
+    offered(&mut run);
+    assert!(run.used().is_empty());
+
+    // Offered next for the asker, as a model's is, and counted.
+    let (call, query, scope) = lookup_call(&mut source, "script-1");
+    run.call(call.by_the_script()).expect("named under uses");
+    let called = offered(&mut run);
+    assert_eq!(
+        (called.instance(), called.node_type(), called.call()),
+        ("asker", "lookup", Some("script-1"))
+    );
+    assert!(called.called_by_script());
+    let inputs: Vec<ContextId> = called
+        .inputs()
+        .iter()
+        .map(|(_, given)| given.id())
+        .collect();
+    assert_eq!(inputs, [query.id(), scope.id()], "in the order declared");
+    assert_eq!(run.recorded().spent, 2);
+    assert!(run.used().is_empty(), "the call's own activation made none");
+
+    // An ending where its node type declares none, and none where it declares some, are refused.
+    let found = ctx(&mut source, "note");
+    assert!(matches!(
+        run.produced_ending(found.clone(), "passed"),
+        Err(OutputRefusal::EndingUnfit { .. })
+    ));
+    run.produced(found.clone()).expect("lookup's output");
+    offered(&mut run);
+    run.call(gate_call(&mut source, "script-2"))
+        .expect("named under uses");
+    offered(&mut run);
+    let failed = ctx(&mut source, "note");
+    match run.produced(failed.clone()) {
+        Err(OutputRefusal::EndingUnfit {
+            reported: None,
+            declared,
+            ..
+        }) => assert_eq!(declared, ["passed", "failed"]),
+        other => panic!("expected an ending asked for, got {other:?}"),
+    }
+    run.produced_ending(failed.clone(), "failed")
+        .expect("one of its endings");
+
+    // Given back in the order made, to the asker alone.
+    let again = offered(&mut run);
+    assert_eq!((again.instance(), again.call()), ("asker", None));
+    let given: Vec<(&str, &str, ContextId, Option<&str>)> = run
+        .used()
+        .iter()
+        .map(|used| {
+            let (output, ending) = used.given_back().expect("performed");
+            (
+                used.call().id(),
+                used.call().node_type(),
+                output.id(),
+                ending,
+            )
+        })
+        .collect();
+    assert_eq!(
+        given,
+        [
+            ("script-1", "lookup", found.id(), None),
+            ("script-2", "gate", failed.id(), Some("failed")),
+        ]
+    );
+
+    // What a call gave may be the asker's own output, and no other activation's after it.
+    run.produced(found.clone()).expect("the asker's own output");
+    let after = offered(&mut run);
+    assert_eq!(after.instance(), "after");
+    assert!(after.inputs()[0].1.is(&found));
+    assert!(run.used().is_empty());
+    assert!(matches!(
+        run.produced(failed),
+        Err(OutputRefusal::IdentifierHeld { .. })
+    ));
+}
+
+#[cfg(test)]
+#[test]
+fn call_not_used_is_refused() {
+    let mut source = IdSource::new();
+    let workflow = using(false);
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), 10, &mut source).expect("sound");
+    offered(&mut run);
+
+    // What its model may call is not its script's to call, nor the other way round.
+    let refused = run
+        .call(Call::new("script-1", "other").by_the_script())
+        .expect_err("named under calls alone");
+    assert_eq!(
+        refused.to_string(),
+        "asker does not name other under uses, so its script may not call it"
+    );
+    let query = ctx(&mut source, "note");
+    assert_eq!(
+        run.call(Call::new("c1", "gate").input("query", query)),
+        Err(CallRefusal::Undeclared {
+            instance: "asker".to_owned(),
+            node_type: "gate".to_owned(),
+        })
+    );
+    assert!(matches!(
+        run.call(Call::new("script-1", "gate").by_the_script()),
+        Err(CallRefusal::Unfilled { .. })
+    ));
+    assert_eq!(run.recorded().spent, 1, "a refused call spends nothing");
+    assert!(run.used().is_empty());
+
+    // A called node type's script calls nothing in turn.
+    run.call(gate_call(&mut source, "script-1")).expect("used");
+    offered(&mut run);
+    assert!(matches!(
+        run.call(gate_call(&mut source, "script-1")),
+        Err(CallRefusal::CalledFromACall { .. })
+    ));
+
+    // A model naming its call as the script's was is given its own back.
+    run.produced_ending(ctx(&mut source, "note"), "passed")
+        .expect("the gate's output");
+    offered(&mut run);
+    assert!(run.called("script-1").is_none(), "no model's call yet");
+    let (call, _, _) = lookup_call(&mut source, "script-1");
+    run.call(call).expect("a model's call");
+    offered(&mut run);
+    let found = ctx(&mut source, "note");
+    run.produced(found.clone()).expect("lookup's output");
+    assert!(
+        run.called("script-1")
+            .is_some_and(|output| output.is(&found))
+    );
+    assert_eq!(run.used().len(), 1);
+}
+
+#[cfg(test)]
+#[test]
+fn failed_scripts_call_fails_its_step() {
+    let mut source = IdSource::new();
+    let workflow = using(true);
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), 10, &mut source).expect("sound");
+    offered(&mut run);
+    run.call(gate_call(&mut source, "script-1")).expect("used");
+    offered(&mut run);
+    run.produced_ending(ctx(&mut source, "note"), "passed")
+        .expect("the first gate");
+    offered(&mut run);
+    run.call(gate_call(&mut source, "script-2")).expect("used");
+    offered(&mut run);
+
+    // The failure of the second call is the asker's pass's result, both calls held behind it.
+    run.fail_item("no answer", &mut source).expect("kept");
+    let sorry = offered(&mut run);
+    assert_eq!(
+        (sorry.instance(), sorry.inputs()[0].1.render().as_ref()),
+        ("sorry", "no answer")
+    );
+    let record = run.record(&source);
+    let (resumed, _) = Run::<Infallible>::resume(&workflow, &record).expect("it resumes");
+    assert_eq!(resumed.record(&source), record);
 }

@@ -210,6 +210,10 @@ pub struct NodeInstance {
     /// the workflow lists them, a name listed twice kept twice.
     // @Calls declared on the instance,TRACE_WORKFLOW_CALLS,trace,[],[DEC_CALLS_DECLARED_ON_THE_INSTANCE]
     pub calls: Vec<String>,
+    /// The node types this instance's script may call itself, in the order the workflow lists
+    /// them, a name listed twice kept twice.
+    // @What a script calls declared apart from what a model may,TRACE_WORKFLOW_USES,trace,[],[DEC_USES_APART_FROM_CALLS]
+    pub uses: Vec<String>,
     /// The branches a router's instance declares, in the order the workflow
     /// lists them, or none.
     pub branches: Vec<Branch>,
@@ -321,6 +325,12 @@ impl NodeInstance {
         self.calls = calls.iter().map(|&name| name.to_owned()).collect();
         self
     }
+
+    /// The same instance, its script also declared to call `uses`.
+    pub(crate) fn with_uses(mut self, uses: &[&str]) -> Self {
+        self.uses = uses.iter().map(|&name| name.to_owned()).collect();
+        self
+    }
 }
 
 /// Parameters from `(name, context type)` pairs, in the order given.
@@ -359,6 +369,7 @@ pub(crate) fn instance(name: &str, node_type: &str, bindings: &[(&str, &str)]) -
             })
             .collect(),
         calls: Vec::new(),
+        uses: Vec::new(),
         branches: Vec::new(),
         failed: None,
         label: None,

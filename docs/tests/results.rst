@@ -332,6 +332,99 @@ checked.
    Catches: a step run on ``exit status 0``; the gathered results of a tool
    refused as no list.
 
+.. test_case:: What a script calls is read apart from its model's calls
+   :id: TEST_READER_USES_READ_IN_ORDER
+   :verifies: CREQ_READER_READS_USES
+   :test_kind: error_path
+   :coverage: full
+
+   Four names, one twice and one nothing declares, in the order written,
+   beside a model's one; none without the key. A text and a number among the
+   names are refused where written.
+
+   Catches: the two lists read into one.
+
+.. test_case:: What a script calls is written back
+   :id: TEST_WRITER_USES_WRITTEN
+   :verifies: CREQ_WRITER_WRITES_USES
+   :test_kind: positive
+   :coverage: full
+
+   A list over two lines with a comment is written back byte for byte; one
+   name taken out keeps the comment and the calls beside it; none left takes
+   the key alone, and a new instance carries its own and reads back.
+
+   Catches: a definition written that its scripts can no longer run.
+
+.. test_case:: What a script calls has to give something back
+   :id: TEST_WIRING_USES_RESOLVED
+   :verifies: CREQ_VALIDATOR_USE_RESOLVES, FEAT_SCRIPT_CALL_WIRING_CHECKED
+   :test_kind: error_path
+   :coverage: full
+
+   A type with endings whose name no provider would take, named twice, is no
+   defect. A name nothing declares, written twice, and a router's are one
+   defect each, naming the instance and the node type and read as sentences.
+
+   Catches: a model's rules asked of a script's calls.
+
+.. test_case:: A script's call is offered next and its output stays with its step
+   :id: TEST_RUN_SCRIPTS_CALL_OFFERED_AND_GIVEN_BACK
+   :verifies: CREQ_RUN_SCRIPT_CALL_OFFERED, CREQ_RUN_SCRIPT_CALL_GIVEN_BACK
+   :test_kind: positive
+   :coverage: full
+
+   Two calls of one step, the second to a type with two endings: each offered
+   next for that step, told as the script's, counted, its inputs in the order
+   declared. An ending where none is declared and none where two are leave
+   the call outstanding. Given back to the step in order, with the ending;
+   the first is taken as the step's own output and read by the step after it,
+   from which the second is refused.
+
+   Catches: a call's ending dropped; what a call gave credited to a later
+   step.
+
+.. test_case:: A script calls only what its instance names for it
+   :id: TEST_RUN_CALL_NOT_USED_IS_REFUSED
+   :verifies: CREQ_RUN_REFUSES_CALL_NOT_USED, CREQ_RUN_CALL_OUTPUT_TO_CALLER, CREQ_RUN_REFUSES_UNDECLARED_CALL
+   :test_kind: error_path
+   :coverage: full
+
+   What a model may call is refused to the script and the reverse, a call
+   without its input and one from within a call are refused, and nothing is
+   spent. A model naming its call as the script's was named is given its own
+   output, and the script's stays the script's.
+
+   Catches: the two lists checked as one; an output looked up by a name two
+   calls share.
+
+.. test_case:: A call that fails fails the step that made it, its earlier calls kept
+   :id: TEST_RUN_FAILED_SCRIPTS_CALL_FAILS_ITS_STEP
+   :verifies: CREQ_RUN_SCRIPT_CALL_GIVEN_BACK, CREQ_RUN_TAKES_PASS_FAILURE, CREQ_RECORD_HOLDS_SCRIPT_CALLS
+   :test_kind: error_path
+   :coverage: partial
+
+   The second of two calls fails where the step keeps its failure: the step
+   after it reads the failure, and the record holds both calls and resumes to
+   the same text.
+
+   Catches: the first call's output held by nothing once the step fails.
+
+.. test_case:: A script's calls are recorded as its own and resumed from every record
+   :id: TEST_RECORD_SCRIPT_CALLS_KEPT
+   :verifies: CREQ_RECORD_HOLDS_SCRIPT_CALLS, CREQ_RECORD_REFUSES_UNDECLARED_CALL
+   :test_kind: positive
+   :coverage: full
+
+   Two calls around two exchanges with a model, the second call's output the
+   step's own: resumed from each of the ten records, the run is written again
+   as the same text, a call not performed is offered again, and what was
+   given back is there with its ending. Refused: the workflow no longer
+   naming the node type, an ending it lacks, and a call that says it is made
+   within another.
+
+   Catches: a call resumed as a model's; one performed counted again.
+
 .. test_case:: Through the binary a printed list is gone through item by item
    :id: TEST_COMMAND_PRINTED_LIST_END_TO_END
    :verifies: FEAT_TOOL_LIST_GIVEN, FEAT_TOOL_LIST_NOT_WHOLE_FAILS, FEAT_TOOL_RESULT_REFUSED, CREQ_COMMAND_PRINTS_STRUCTURE

@@ -166,6 +166,21 @@ pub enum WiringDefect {
         /// The node type name that resolved to nothing, as it was written.
         unresolved: String,
     },
+    /// An instance's script is declared to call a node type the definition does not carry.
+    // @What a script calls resolving to nothing as a defect,TRACE_DEFECT_UNRESOLVED_USE,trace,[],[DEC_USES_APART_FROM_CALLS]
+    UnresolvedUse {
+        /// The instance.
+        instance: String,
+        /// The node type name that resolved to nothing, as it was written.
+        unresolved: String,
+    },
+    /// An instance's script is declared to call a router's node type, which gives nothing back.
+    RouterUsed {
+        /// The instance.
+        instance: String,
+        /// The router's node type.
+        router: String,
+    },
     /// An instance declares a call to a node type whose name is not one both
     /// providers accept as a tool's, whether or not the node type resolves.
     UnportableCallName {
@@ -387,6 +402,8 @@ impl WiringDefect {
             | Self::RepeatedBinding { instance, .. }
             | Self::ContextTypeDisagreement { instance, .. }
             | Self::UnresolvedCall { instance, .. }
+            | Self::UnresolvedUse { instance, .. }
+            | Self::RouterUsed { instance, .. }
             | Self::UnportableCallName { instance, .. }
             | Self::UnroutedInput { instance, .. }
             | Self::BranchesNotRouted { instance }
@@ -452,6 +469,8 @@ impl WiringDefect {
             | Self::SignatureOutputs { .. }
             | Self::UnresolvedOutput { .. }
             | Self::UnresolvedCall { .. }
+            | Self::UnresolvedUse { .. }
+            | Self::RouterUsed { .. }
             | Self::UnportableCallName { .. }
             | Self::BranchesNotRouted { .. }
             | Self::InstanceInNoBranch { .. }
@@ -483,7 +502,8 @@ impl WiringDefect {
         match self {
             Self::UnresolvedCall { unresolved, .. } => Some(unresolved),
             Self::UnportableCallName { name, .. } => Some(name),
-            Self::RouterCalled { router, .. } => Some(router),
+            Self::RouterCalled { router, .. } | Self::RouterUsed { router, .. } => Some(router),
+            Self::UnresolvedUse { unresolved, .. } => Some(unresolved),
             _ => None,
         }
     }
@@ -632,6 +652,17 @@ impl fmt::Display for WiringDefect {
             } => write!(
                 f,
                 "the node '{instance}' may call '{unresolved}', which this workflow does not carry"
+            ),
+            Self::UnresolvedUse {
+                instance,
+                unresolved,
+            } => write!(
+                f,
+                "the script of the node '{instance}' uses '{unresolved}', which this workflow does not carry"
+            ),
+            Self::RouterUsed { instance, router } => write!(
+                f,
+                "the script of the node '{instance}' uses '{router}', a router, which makes nothing to give back"
             ),
             Self::UnportableCallName { instance, name } => write!(
                 f,
@@ -856,6 +887,8 @@ proptest! {
                 | WiringDefect::SignatureOutputs { .. }
                 | WiringDefect::UnresolvedOutput { .. }
                 | WiringDefect::UnresolvedCall { .. }
+                | WiringDefect::UnresolvedUse { .. }
+                | WiringDefect::RouterUsed { .. }
                 | WiringDefect::UnportableCallName { .. }
                 | WiringDefect::BranchesNotRouted { .. }
                 | WiringDefect::InstanceInNoBranch { .. }
