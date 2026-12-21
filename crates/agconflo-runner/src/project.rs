@@ -133,6 +133,15 @@ impl Project {
         &self.tools
     }
 
+    /// The endings `node_type` declares, none for one no document declares.
+    pub(crate) fn endings_of(&self, node_type: &str) -> &[String] {
+        self.definition
+            .node_types
+            .iter()
+            .find(|declared| declared.name == node_type)
+            .map_or(&[], |declared| declared.endings.as_slice())
+    }
+
     /// The tool performing `node_type`, or `None` when no tool performs it.
     pub fn tool(&self, node_type: &str) -> Option<&Tool> {
         self.tools.iter().find(|tool| tool.node_type == node_type)
@@ -233,8 +242,8 @@ impl Projects {
         self.root.parent().unwrap_or(Path::new(""))
     }
 
-    /// The same projects, each instance's calls left without the node types of
-    /// the tools `provided` says a run does not provide, and those withheld.
+    /// The same projects, what each instance's model and script may call left without the node
+    /// types of the tools `provided` says a run does not provide, and those withheld.
     pub fn offering(mut self, provided: impl Fn(&Tool) -> bool) -> Self {
         for project in self.read.values_mut() {
             let absent: Vec<String> = project
@@ -244,12 +253,13 @@ impl Projects {
                 .map(|tool| tool.node_type.clone())
                 .collect();
             for instance in &mut project.definition.instances {
-                let (withheld, calls): (Vec<String>, Vec<String>) =
-                    std::mem::take(&mut instance.calls)
+                for listed in [&mut instance.calls, &mut instance.uses] {
+                    let (withheld, provided): (Vec<String>, Vec<String>) = std::mem::take(listed)
                         .into_iter()
-                        .partition(|call| absent.contains(call));
-                instance.calls = calls;
-                instance.withheld.extend(withheld);
+                        .partition(|called| absent.contains(called));
+                    *listed = provided;
+                    instance.withheld.extend(withheld);
+                }
             }
         }
         self
@@ -448,6 +458,11 @@ pub struct Tool {
     pub settings: Vec<String>,
     /// The setting without whose text it is offered to no model, if it names one.
     pub when: Option<String>,
+    /// Whether its command has to succeed, another exit status than 0 failing its step: as its
+    /// entry says, or for the list it prints.
+    pub must_succeed: bool,
+    /// What separates the items of the list its command prints, or `None` for one printing none.
+    pub list: Option<String>,
 }
 
 /// A run tool's command as its manifest entry fixes it, and the parameters
@@ -611,12 +626,30 @@ pub enum ProjectFault {
         /// What it is named as performed by second.
         second: &'static str,
     },
+    /// The manifest or its node type says of a tool's step what no run could make it come to.
+    ToolResult {
+        /// Where it is said, or where the tool is named for what its node type says.
+        place: Place,
+        /// The tool's node type.
+        node_type: String,
+        /// What is said.
+        fault: ResultFault,
+    },
     /// A node type the manifest names as performed by a person declares endings.
     PersonWithEndings {
         /// Where it is named as performed by a person.
         place: Place,
         /// The node type.
         node_type: String,
+    },
+    /// An instance's script is to call a node type the manifest names as performed by a person.
+    PersonUsed {
+        /// Where it is named as performed by a person.
+        place: Place,
+        /// The node type.
+        node_type: String,
+        /// The instance.
+        instance: String,
     },
     /// Node types the manifest names under workflows do not match the
     /// workflows performing them: every mismatch.
@@ -628,6 +661,55 @@ pub enum ProjectFault {
         /// Why.
         fault: Box<ProjectFault>,
     },
+}
+
+/// What a tool's entry or its node type says of its step that no run could make it come to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ResultFault {
+    /// Its command has to succeed, and it fixes none.
+    SucceedsWithoutCommand,
+    /// Its command has to succeed, and its node type declares endings.
+    SucceedsBesideEndings,
+    /// It prints a list, and it fixes no command.
+    ListWithoutCommand,
+    /// It prints a list, and its node type declares endings.
+    ListBesideEndings,
+    /// It prints a list, and its entry says its command need not succeed.
+    ListNeedNotSucceed,
+    /// Its node type declares endings, and it fixes no command.
+    EndingsWithoutCommand,
+    /// Its node type declares this many endings, where an exit status is one of two.
+    NotTwoEndings(usize),
+}
+
+impl fmt::Display for ResultFault {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::SucceedsWithoutCommand => f.write_str(
+                "has to succeed and fixes no command; what an exit status means is known only of a command the manifest fixes",
+            ),
+            Self::SucceedsBesideEndings => f.write_str(
+                "has to succeed, and its node type declares endings, of which it could then reach the first alone; leave out one of the two",
+            ),
+            Self::ListWithoutCommand => f.write_str(
+                "prints a list and fixes no command; what a command prints is known only of one the manifest fixes",
+            ),
+            Self::ListBesideEndings => f.write_str(
+                "prints a list, and its node type declares endings, of which it could reach the first alone, as a list is there only where its command succeeds; leave out one of the two",
+            ),
+            Self::ListNeedNotSucceed => f.write_str(
+                "prints a list, which is there only where its command succeeds, and its entry says must_succeed = false; leave that out",
+            ),
+            Self::EndingsWithoutCommand => f.write_str(
+                "reaches none of the endings its node type declares; only a run tool whose command the manifest fixes ends by its exit status",
+            ),
+            Self::NotTwoEndings(declared) => write!(
+                f,
+                "ends by its command's exit status, at one ending for 0 and at another for any other, and its node type declares {declared}; declare two"
+            ),
+        }
+    }
 }
 
 impl fmt::Display for ProjectFault {
@@ -724,9 +806,22 @@ impl fmt::Display for ProjectFault {
                 f,
                 "{place}: {node_type} is named as performed by {first} and by {second}; a node type is performed one way"
             ),
+            Self::ToolResult {
+                place,
+                node_type,
+                fault,
+            } => write!(f, "{place}: the tool {node_type} {fault}"),
             Self::PersonWithEndings { place, node_type } => write!(
                 f,
                 "{place}: {node_type} is named as performed by a person and declares endings, and a person's answer names no ending"
+            ),
+            Self::PersonUsed {
+                place,
+                node_type,
+                instance,
+            } => write!(
+                f,
+                "{place}: {node_type} is named as performed by a person, and the script of {instance} uses it; a script waits for no person, so give the person a step of the workflow's own"
             ),
             Self::Mismatched(mismatched) => {
                 let each: Vec<String> = mismatched.iter().map(ToString::to_string).collect();
@@ -951,17 +1046,17 @@ fn matched(
             });
         }
     }
-    // @Each ending's output held to the invoking node type's as the one output is,IMPL_PROJECT_ENDINGS_OUTPUT,impl,[CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION],[DEC_SIGNATURE_WITH_ENDINGS]
-    let ends: Vec<&String> = match workflow.designated_outputs.as_slice() {
-        [designated] => vec![designated],
+    // @Each ending's output held to the invoking node type's as the one output is,IMPL_PROJECT_ENDINGS_OUTPUT,impl,[CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION],[DEC_SIGNATURE_WITH_ENDINGS, DEC_WORKFLOW_ENDS_ON_A_BRANCH]
+    let ends: Vec<(&String, Option<&String>)> = match workflow.designated_outputs.as_slice() {
+        [designated] => vec![(designated, None)],
         _ => workflow
             .endings
             .iter()
-            .map(|ending| &ending.instance)
+            .map(|ending| (&ending.instance, ending.branch.as_ref().map(|on| &on.input)))
             .collect(),
     };
-    for designated in ends {
-        if let Some(made) = workflow
+    for (designated, input) in ends {
+        let node_type = workflow
             .instances
             .iter()
             .find(|instance| instance.name == *designated)
@@ -970,10 +1065,15 @@ fn matched(
                     .node_types
                     .iter()
                     .find(|node_type| node_type.name == instance.node_type)
-            })
-            .and_then(|node_type| node_type.output())
-            && declared.output() != Some(made)
-        {
+            });
+        let made = node_type.and_then(|node_type| match input {
+            Some(input) => {
+                let given = node_type.required.iter().find(|own| own.name == *input);
+                given.map(|parameter| &parameter.context_type)
+            }
+            None => node_type.output(),
+        });
+        if let Some(made) = made.filter(|made| declared.output() != Some(*made)) {
             mismatches.push(Mismatch::Output {
                 declared: declared.output().map(|output| output.as_str().to_owned()),
                 invoked: made.as_str().to_owned(),
@@ -1085,6 +1185,7 @@ fn read_one(manifest: &Path, named: &str) -> Result<Project, ProjectFault> {
     let (definition, _) =
         read_workflow(&written.workflow, &text, &catalogue).map_err(ProjectFault::Document)?;
     let sections = read_sections(&written.workflow, &text).map_err(ProjectFault::Document)?;
+    results(&written, &tools, &definition)?;
     // @A person's step with endings refused,IMPL_PROJECT_PERSON_ENDINGS,impl,[CREQ_PROJECT_REFUSES_PERSON_ENDINGS],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
     if let Some((node_type, place)) = written.named_persons.iter().find(|(node_type, _)| {
         definition
@@ -1096,6 +1197,20 @@ fn read_one(manifest: &Path, named: &str) -> Result<Project, ProjectFault> {
             place: place.clone(),
             node_type: node_type.clone(),
         });
+    }
+    // @A person called by a script refused,IMPL_PROJECT_PERSON_USED,impl,[CREQ_PROJECT_REFUSES_PERSON_USED],[DEC_USES_APART_FROM_CALLS]
+    for (node_type, place) in &written.named_persons {
+        let using = definition
+            .instances
+            .iter()
+            .find(|instance| instance.uses.contains(node_type));
+        if let Some(instance) = using {
+            return Err(ProjectFault::PersonUsed {
+                place: place.clone(),
+                node_type: node_type.clone(),
+                instance: instance.name.clone(),
+            });
+        }
     }
     let scripts = written
         .scripts
@@ -1219,11 +1334,64 @@ fn tools(manifest: &Manifest) -> Result<Vec<Tool>, ProjectFault> {
                 network: written.network,
                 settings,
                 when: written.when.clone(),
+                must_succeed: written.list.is_some()
+                    || written.must_succeed.as_ref().is_some_and(|(must, _)| *must),
+                list: written
+                    .list
+                    .as_ref()
+                    .map(|(separator, _)| separator.clone()),
             })
         })
         .collect::<Result<Vec<_>, ProjectFault>>()?;
     environments(manifest, &tools)?;
     Ok(tools)
+}
+
+/// Nothing, or the first tool whose entry or node type in `definition` says of its step what no
+/// run could make it come to: endings its command cannot reach, or a success it is not held to.
+// @What a tool's step comes to refused where no run could make it so,IMPL_PROJECT_TOOL_RESULTS,impl,[CREQ_PROJECT_REFUSES_TOOL_RESULT_FAULTS, CREQ_PROJECT_REFUSES_LIST_FAULTS],[DEC_TOOL_ENDS_BY_EXIT_STATUS, DEC_TOOL_MUST_SUCCEED, DEC_TOOL_PRINTS_A_LIST]
+fn results(
+    manifest: &Manifest,
+    tools: &[Tool],
+    definition: &WorkflowDefinition,
+) -> Result<(), ProjectFault> {
+    for (written, tool) in manifest.tools.iter().zip(tools) {
+        let declared = definition
+            .node_types
+            .iter()
+            .find(|node_type| node_type.name == tool.node_type)
+            .map_or(0, |node_type| node_type.endings.len());
+        let of_the_entry = written.must_succeed.as_ref().filter(|(must, _)| *must);
+        let of_the_list = written.list.as_ref().and_then(|(_, place)| {
+            let need_not = written.must_succeed.as_ref().is_some_and(|(must, _)| !must);
+            if tool.fixed.is_none() {
+                Some((place, ResultFault::ListWithoutCommand))
+            } else if declared > 0 {
+                Some((place, ResultFault::ListBesideEndings))
+            } else {
+                need_not.then_some((place, ResultFault::ListNeedNotSucceed))
+            }
+        });
+        let of_its_end = match (of_the_entry, declared) {
+            (Some((_, place)), _) if tool.fixed.is_none() => {
+                Some((place, ResultFault::SucceedsWithoutCommand))
+            }
+            (Some((_, place)), 1..) => Some((place, ResultFault::SucceedsBesideEndings)),
+            (None, 1..) if tool.fixed.is_none() => {
+                Some((&written.named, ResultFault::EndingsWithoutCommand))
+            }
+            (None, 1 | 3..) => Some((&written.named, ResultFault::NotTwoEndings(declared))),
+            _ => None,
+        };
+        if let Some((place, fault)) = of_the_list.or(of_its_end) {
+            return Err(ProjectFault::ToolResult {
+                place: place.clone(),
+                node_type: tool.node_type.clone(),
+                fault,
+            });
+        }
+    }
+    Ok(())
 }
 
 /// The command `written` fixes for a tool of `action` with its arguments, none,
@@ -1340,6 +1508,8 @@ struct WrittenTool {
     network: bool,
     settings: Vec<String>,
     when: Option<String>,
+    must_succeed: Option<(bool, Place)>,
+    list: Option<(String, Place)>,
 }
 
 /// A manifest's values, with its paths as it writes them, and where it names
@@ -1507,6 +1677,8 @@ fn written_tool(
             network: false,
             settings: Vec::new(),
             when: None,
+            must_succeed: None,
+            list: None,
         });
     }
     let entry = toml.table(item, &key).map_err(|(place, _)| {
@@ -1533,6 +1705,8 @@ fn written_tool(
             "network",
             "settings",
             "when",
+            "must_succeed",
+            "list",
         ],
     )?;
     let action = toml
@@ -1572,6 +1746,32 @@ fn written_tool(
         Some(item) => Some(toml.string(item, &path(&key, "when"))?.to_owned()),
         None => None,
     };
+    // @Whether a tool's command has to succeed read from its entry,IMPL_PROJECT_TOOL_MUST_SUCCEED,impl,[CREQ_PROJECT_READS_TOOL_RESULT],[DEC_TOOL_MUST_SUCCEED]
+    let must_succeed = entry
+        .get("must_succeed")
+        .map(|item| {
+            let must = toml.boolean(item, &path(&key, "must_succeed"))?;
+            Ok((must, toml.place(item.span())))
+        })
+        .transpose()?;
+    // @What separates the items of the list a tool prints read from its entry,IMPL_PROJECT_TOOL_LIST,impl,[CREQ_PROJECT_READS_TOOL_LIST],[DEC_TOOL_PRINTS_A_LIST]
+    let list = match entry.get("list") {
+        None => None,
+        Some(item) => {
+            let at = path(&key, "list");
+            let separator = toml.string(item, &at)?.to_owned();
+            let place = toml.place(item.span());
+            if separator.is_empty() {
+                let empty = KeyFault::WrongKind {
+                    key: at,
+                    expected: "what separates the items of a list",
+                    found: "an empty string".to_owned(),
+                };
+                return Err((place, empty));
+            }
+            Some((separator, place))
+        }
+    };
     let optional = |name: &str| -> Result<Option<(String, Place)>, (Place, KeyFault)> {
         entry
             .get(name)
@@ -1594,6 +1794,8 @@ fn written_tool(
         network,
         settings,
         when,
+        must_succeed,
+        list,
     })
 }
 
@@ -2119,6 +2321,8 @@ fn reads_tools() {
         network: false,
         settings: Vec::new(),
         when: None,
+        must_succeed: false,
+        list: None,
     };
     assert_eq!(
         project.tools(),
@@ -3381,4 +3585,296 @@ fn supplier_invoking_a_reader_reported() {
         told,
         ["the node 'under' supplies the global 'note' and reads it, so it can never run"]
     );
+}
+
+#[cfg(test)]
+#[test]
+fn an_ending_on_a_branch_gives_back_its_input() {
+    // The invoked workflow ends on a branch of `ask`, giving back its input: held to the invoking
+    // node type's output by that input's type.
+    let scratch = Scratch::new("an_ending_on_a_branch_gives_back_its_input");
+    scratch.write(
+        "below/types.toml",
+        "[types.ask]\nrequired = { q = \"note\" }\nroutes = true\n",
+    );
+    scratch.write(
+        "below/flow.toml",
+        "name = \"below\"\nendings = { stop = { from = \"ask\", branch = \"stop\", input = \"q\" } }\n\n[instances.ask]\nnode_type = \"ask\"\nbranches = { stop = [] }\n",
+    );
+    scratch.write(
+        "below/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\npersons = [\"ask\"]\n",
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"top\"\nendings = { stop = { from = \"b\", ending = \"stop\" } }\n\n[instances.b]\nnode_type = \"below\"\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[workflows]\nbelow = \"below/manifest.toml\"\n",
+    );
+    let read = |output: &str| {
+        scratch.write(
+            "types.toml",
+            format!(
+                "[types.below]\nrequired = {{ ask = \"note\" }}\noutput = \"{output}\"\nendings = [\"stop\"]\n"
+            ),
+        );
+        read_projects(&scratch.path("manifest.toml"))
+    };
+    read("note").expect("the input's type given back");
+    match read("verdict") {
+        Err(ProjectFault::Mismatched(mismatched)) => assert_eq!(
+            mismatched[0].mismatch,
+            Mismatch::Output {
+                declared: Some("verdict".to_owned()),
+                invoked: "note".to_owned(),
+            }
+        ),
+        other => panic!("expected the output refused, got {other:?}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn tool_results_read() {
+    let scratch = Scratch::new("project_tool_results_read");
+    let manifest = with_tools(
+        &scratch,
+        "fetch = \"read\"\nsave = { action = \"run\", command = 'true', must_succeed = false }\nexec = { action = \"run\", command = 'true', must_succeed = true }\n",
+        "",
+    );
+    let project = read_project(&manifest).expect("the project reads");
+    let must = |node_type: &str| project.tool(node_type).map(|tool| tool.must_succeed);
+    assert_eq!(
+        (must("fetch"), must("save"), must("exec")),
+        (Some(false), Some(false), Some(true))
+    );
+
+    let manifest = with_tools(
+        &scratch,
+        "fetch = \"read\"\nsave = \"write\"\nexec = { action = \"run\", command = 'true', must_succeed = \"yes\" }\n",
+        "",
+    );
+    let (_, fault) = manifest_fault(read_project(&manifest));
+    assert_eq!(
+        fault.to_string(),
+        "tools.exec.must_succeed holds a string, not true or false"
+    );
+}
+
+/// The place and the fault the manifest with `exec` as its entry is refused with, its node type
+/// declaring `endings`; `None` where the project reads.
+#[cfg(test)]
+fn tool_result(scratch: &Scratch, exec: &str, endings: &str) -> Option<(Place, String)> {
+    let manifest = with_tools(
+        scratch,
+        &format!("fetch = \"read\"\nsave = \"write\"\nexec = {exec}\n"),
+        "",
+    );
+    let types = std::fs::read_to_string(scratch.path("tools.toml")).expect("the tools' types");
+    let declared = format!("[types.exec]\nendings = [{endings}]\n");
+    assert!(types.contains("[types.exec]\n"), "{types}");
+    scratch.write("tools.toml", types.replace("[types.exec]\n", &declared));
+    match read_project(&manifest) {
+        Ok(_) => None,
+        Err(refused @ ProjectFault::ToolResult { .. }) => {
+            let ProjectFault::ToolResult { place, .. } = refused.clone() else {
+                unreachable!("matched as one")
+            };
+            Some((place, refused.to_string()))
+        }
+        Err(other) => panic!("expected a tool's result refused, got {other}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn tool_result_faults_refused() {
+    let scratch = Scratch::new("project_tool_result_faults_refused");
+    let fixed = "{ action = \"run\", command = 'true' }";
+    let must = "{ action = \"run\", command = 'true', must_succeed = true }";
+    let two = "\"passed\", \"failed\"";
+    for (exec, endings) in [
+        (fixed, ""),
+        (fixed, two),
+        (must, ""),
+        ("\"run\"", ""),
+        (
+            "{ action = \"run\", command = 'true', must_succeed = false }",
+            two,
+        ),
+        ("{ action = \"run\", must_succeed = false }", ""),
+    ] {
+        assert_eq!(tool_result(&scratch, exec, endings), None, "{exec}");
+    }
+
+    for (exec, endings, said) in [
+        (
+            "{ action = \"run\", must_succeed = true }",
+            "",
+            "the tool exec has to succeed and fixes no command; what an exit status means is known only of a command the manifest fixes",
+        ),
+        (
+            "{ action = \"read\", must_succeed = true }",
+            "",
+            "the tool exec has to succeed and fixes no command; what an exit status means is known only of a command the manifest fixes",
+        ),
+        (
+            must,
+            two,
+            "the tool exec has to succeed, and its node type declares endings, of which it could then reach the first alone; leave out one of the two",
+        ),
+        (
+            "\"run\"",
+            two,
+            "the tool exec reaches none of the endings its node type declares; only a run tool whose command the manifest fixes ends by its exit status",
+        ),
+        (
+            "\"read\"",
+            two,
+            "the tool exec reaches none of the endings its node type declares; only a run tool whose command the manifest fixes ends by its exit status",
+        ),
+        (
+            fixed,
+            "\"passed\"",
+            "the tool exec ends by its command's exit status, at one ending for 0 and at another for any other, and its node type declares 1; declare two",
+        ),
+        (
+            fixed,
+            "\"passed\", \"failed\", \"broken\"",
+            "the tool exec ends by its command's exit status, at one ending for 0 and at another for any other, and its node type declares 3; declare two",
+        ),
+    ] {
+        let (place, told) = tool_result(&scratch, exec, endings).expect("refused");
+        assert_eq!(told, format!("{place}: {said}"));
+        let written = std::fs::read_to_string(scratch.path("manifest.toml")).expect("the manifest");
+        let line = written.lines().nth(place.line - 1).expect("the line");
+        assert!(line.starts_with("exec = "), "{line}");
+        let at = if exec.contains("must_succeed") {
+            line.find("true }").expect("the value")
+        } else {
+            0
+        };
+        assert_eq!(place.column, at + 1, "{line}");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn tool_list_read() {
+    let scratch = Scratch::new("project_tool_list_read");
+    let manifest = with_tools(
+        &scratch,
+        "fetch = \"read\"\nsave = { action = \"run\", command = 'true', list = \"\\n\" }\nexec = { action = \"run\", command = 'true', list = \"\\n---\\n\", must_succeed = true }\n",
+        "",
+    );
+    let project = read_project(&manifest).expect("the project reads");
+    let said = |node_type: &str| {
+        let tool = project.tool(node_type).expect("the tool");
+        (tool.list.as_deref(), tool.must_succeed)
+    };
+    assert_eq!(said("fetch"), (None, false));
+    assert_eq!(said("save"), (Some("\n"), true), "it implies a success");
+    assert_eq!(said("exec"), (Some("\n---\n"), true));
+
+    for (list, told) in [
+        (
+            "\"\"",
+            "tools.exec.list holds an empty string, not what separates the items of a list",
+        ),
+        ("true", "tools.exec.list holds a boolean, not a string"),
+    ] {
+        let manifest = with_tools(
+            &scratch,
+            &format!(
+                "fetch = \"read\"\nsave = \"write\"\nexec = {{ action = \"run\", command = 'true', list = {list} }}\n"
+            ),
+            "",
+        );
+        let (place, fault) = manifest_fault(read_project(&manifest));
+        assert_eq!(fault.to_string(), told);
+        let written = std::fs::read_to_string(&manifest).expect("the manifest");
+        let line = written.lines().nth(place.line - 1).expect("the line");
+        assert_eq!(line.find(&format!("{list} }}")), Some(place.column - 1));
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn tool_list_faults_refused() {
+    let scratch = Scratch::new("project_tool_list_faults_refused");
+    for (exec, endings, said) in [
+        (
+            "{ action = \"run\", list = \"\\n\" }",
+            "",
+            "the tool exec prints a list and fixes no command; what a command prints is known only of one the manifest fixes",
+        ),
+        (
+            "{ action = \"run\", command = 'true', list = \"\\n\" }",
+            "\"passed\", \"failed\"",
+            "the tool exec prints a list, and its node type declares endings, of which it could reach the first alone, as a list is there only where its command succeeds; leave out one of the two",
+        ),
+        (
+            "{ action = \"run\", command = 'true', must_succeed = false, list = \"\\n\" }",
+            "",
+            "the tool exec prints a list, which is there only where its command succeeds, and its entry says must_succeed = false; leave that out",
+        ),
+    ] {
+        let (place, told) = tool_result(&scratch, exec, endings).expect("refused");
+        assert_eq!(told, format!("{place}: {said}"));
+        let written = std::fs::read_to_string(scratch.path("manifest.toml")).expect("the manifest");
+        let line = written.lines().nth(place.line - 1).expect("the line");
+        assert_eq!(line.find("\"\\n\" }"), Some(place.column - 1), "{line}");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn person_used_by_a_script_refused() {
+    let scratch = Scratch::new("project_person_used_by_a_script_refused");
+    let manifest = with_tools(
+        &scratch,
+        "fetch = \"read\"\nsave = \"write\"\nexec = \"run\"\n",
+        "",
+    );
+    let flow = std::fs::read_to_string(scratch.path("tool-flow.toml")).expect("the workflow");
+    let using = |uses: &str| {
+        scratch.write(
+            "tool-flow.toml",
+            flow.replace(
+                "[instances.polished]\n",
+                &format!("[instances.polished]\nuses = [{uses}]\n"),
+            ),
+        );
+        read_project(&manifest)
+    };
+
+    // A tool, a scripted type and one nothing declares are no person's.
+    let project = using("\"exec\", \"draft\", \"ghost\"").expect("the project reads");
+    let polished = project
+        .definition()
+        .instances
+        .iter()
+        .find(|instance| instance.name == "polished")
+        .expect("the instance");
+    assert_eq!(polished.uses, ["exec", "draft", "ghost"]);
+
+    match using("\"exec\", \"review\"") {
+        Err(refused @ ProjectFault::PersonUsed { .. }) => {
+            let ProjectFault::PersonUsed { place, .. } = &refused else {
+                unreachable!("matched as one")
+            };
+            assert_eq!(
+                refused.to_string(),
+                format!(
+                    "{place}: review is named as performed by a person, and the script of polished uses it; a script waits for no person, so give the person a step of the workflow's own"
+                )
+            );
+            let written = std::fs::read_to_string(&manifest).expect("the manifest");
+            let line = written.lines().nth(place.line - 1).expect("the line");
+            assert_eq!(line.find("\"review\""), Some(place.column - 1), "{line}");
+        }
+        other => panic!("expected the person refused, got {other:?}"),
+    }
 }

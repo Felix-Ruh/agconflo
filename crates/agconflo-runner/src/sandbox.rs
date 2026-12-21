@@ -50,22 +50,22 @@ const ENGINE_WAIT: Duration = Duration::from_secs(120);
 /// image by.
 const IMAGE_NAME: &str = "io.containerd.image.name";
 
-/// The script each step runs in: the command given as `$3`, with any further
-/// arguments as its own, under `timeout` for `$1` seconds, its output and
-/// errors to a file; then every process of the step's user killed, the output
-/// written to standard output whole up to `$2` bytes or cut to its first and
-/// last halves, a line after it when `/tmp` is full, and the command's status
-/// alone to standard error.
-// @The command under timeout and its status alone on standard error,TRACE_SANDBOX_WRAPPER,trace,[],[DEC_COMMAND_WRAPPED, DEC_OUTPUT_KEEPS_BOTH_ENDS, DEC_TMP_LIMITED_BY_GRANTS]
+/// The script each step runs in: the command `$3` with any further arguments, held to `$1`
+/// seconds, its output to standard output, cut in its middle past `$2` bytes; to standard error
+/// [`ENDED`] once it ended, and last its status, the bytes cut and whether `/tmp` was full.
+// @The command under timeout and how it ended told on standard error,TRACE_SANDBOX_WRAPPER,trace,[],[DEC_COMMAND_WRAPPED, DEC_COMMAND_END_TOLD, DEC_OUTPUT_KEEPS_BOTH_ENDS, DEC_TMP_LIMITED_BY_GRANTS]
 const WRAPPER: &str = r#"T=$1 L=$2 C=$3; shift 3
-timeout -s KILL "$T" sh -c "$C" sh "$@" >/tmp/out 2>&1
-S=$?
+timeout -s KILL "$T" sh -c 'sh -c "$0" sh "$@" 3>&-; S=$?; echo ended >&3; exit $S' "$C" "$@" 3>&2 >/tmp/out 2>&1
+S=$? K=0 F=0
 kill -KILL -1 2>/dev/null
 N=$(wc -c </tmp/out)
-if [ "$N" -le "$L" ]; then cat /tmp/out; else H=$((L / 2)); head -c "$H" /tmp/out; printf "\n[%d bytes cut]\n" $((N - L)); tail -c $((L - H)) /tmp/out; fi
-if set -- $(df -P /tmp 2>/dev/null | tail -n 1) && [ "${4:-1}" = 0 ]; then printf "\n[/tmp is full: what the command printed may have been lost]\n"; fi
+if [ "$N" -le "$L" ]; then cat /tmp/out; else K=$((N - L)); H=$((L / 2)); head -c "$H" /tmp/out; printf "\n[%d bytes cut]\n" "$K"; tail -c $((L - H)) /tmp/out; fi
+if set -- $(df -P /tmp 2>/dev/null | tail -n 1) && [ "${4:-1}" = 0 ]; then F=1; printf "\n[/tmp is full: what the command printed may have been lost]\n"; fi
 rm -f /tmp/out
-echo "$S" >&2"#;
+echo "$S $K $F" >&2"#;
+
+/// The line [`WRAPPER`] writes to standard error once a command came to its end.
+const ENDED: &str = "ended";
 
 /// A read step's command: the file named by its argument, to standard output.
 const READ: &str = r#"cat -- "$1""#;
@@ -158,6 +158,24 @@ pub struct Done {
     pub status: i32,
     /// What it printed, a character broken by a cut replaced.
     pub output: String,
+    /// What stopped the command before it came to its end, in words, or `None`
+    /// for one that ended by itself.
+    pub stopped: Option<String>,
+    /// Why `output` is not all the command printed, in words, or `None` where
+    /// it is.
+    pub lost: Option<String>,
+}
+
+impl Done {
+    /// A command that ended by itself with `status`, all it printed `output`.
+    pub fn ended(status: i32, output: impl Into<String>) -> Self {
+        Self {
+            status,
+            output: output.into(),
+            stopped: None,
+            lost: None,
+        }
+    }
 }
 
 /// Where a step is performed: the container it runs in, by name, the image
@@ -536,14 +554,38 @@ impl Sandbox {
         let mut output = String::from_utf8_lossy(&done.stdout).into_owned();
         let stderr = String::from_utf8_lossy(&done.stderr).into_owned();
         let mut lines: Vec<&str> = stderr.lines().collect();
-        let status = lines.pop().and_then(|status| status.parse().ok());
-        match status {
-            Some(status) if done.status.success() => {
+        // @A command stopped and an output not whole told from the wrapper's lines,IMPL_SANDBOX_END_TOLD,impl,[CREQ_SANDBOX_TELLS_A_STOPPED_COMMAND, CREQ_SANDBOX_TELLS_LOST_OUTPUT],[DEC_COMMAND_END_TOLD]
+        match lines.pop().and_then(how_it_ended) {
+            Some((status, cut, full)) if done.status.success() => {
+                let ended = lines.iter().position(|line| *line == ENDED);
+                if let Some(at) = ended {
+                    lines.remove(at);
+                }
                 for line in lines {
                     output.push_str(line);
                     output.push('\n');
                 }
-                Ok(Done { status, output })
+                let lost = if full {
+                    Some("/tmp was full, so what it printed may have been lost".to_owned())
+                } else if cut != 0 {
+                    Some(format!(
+                        "it was cut at the {} bytes the grants let a step give back",
+                        self.limits.output
+                    ))
+                } else {
+                    None
+                };
+                Ok(Done {
+                    status,
+                    output,
+                    stopped: ended.is_none().then(|| {
+                        format!(
+                            "it was stopped before it came to its end, as the grants' limit of {} seconds stops a longer one",
+                            self.limits.seconds
+                        )
+                    }),
+                    lost,
+                })
             }
             _ if done.status.code().is_some_and(|code| code > 128) && self.running(&container) => {
                 let _ = self.docker(
@@ -554,6 +596,11 @@ impl Sandbox {
                 Ok(Done {
                     status: done.status.code().unwrap_or_default(),
                     output,
+                    stopped: Some(
+                        "it killed the shell it was run by, so how it ended is not known"
+                            .to_owned(),
+                    ),
+                    lost: Some("it killed the shell that keeps what it printed".to_owned()),
                 })
             }
             _ => Err(failure(&done)),
@@ -1289,6 +1336,16 @@ fn bind(source: &Path, target: &str, writable: bool) -> String {
         mount.push_str(",readonly");
     }
     mount
+}
+
+/// The wrapper's last line taken apart: the command's status, the bytes cut from its output and
+/// whether `/tmp` was full; `None` for any other line.
+fn how_it_ended(line: &str) -> Option<(i32, i64, bool)> {
+    let mut fields = line.split(' ');
+    let status = fields.next()?.parse().ok()?;
+    let cut = fields.next()?.parse().ok()?;
+    let full = fields.next()? == "1";
+    fields.next().is_none().then_some((status, cut, full))
 }
 
 /// `output`'s failure: what `docker` wrote to standard error, or its status
@@ -3106,4 +3163,103 @@ fn reach_given() {
         printed.output,
         "HTTP_PROXY=unset\nHTTPS_PROXY=unset\nhttp_proxy=unset\nhttps_proxy=unset\nNO_PROXY=unset\nno_proxy=unset\n"
     );
+}
+
+#[cfg(test)]
+#[test]
+fn stopped_command_told() {
+    let scratch = Scratch::new("sandbox_stopped_command_told");
+    let limits = CommandLimits {
+        seconds: 2,
+        ..CommandLimits::default()
+    };
+    needs_image(PYTHON);
+    let mut sandbox = sandbox(&scratch, &[], false, limits);
+    let record = scratch.path("run.toml");
+
+    // Busybox's sh and timeout, then dash and coreutils' timeout.
+    for (container, image) in [("tools", IMAGE), ("py", PYTHON)] {
+        let mut run = |command: &str| {
+            let environment = Environment::new(container, image, &record);
+            let ran = done(sandbox.run_in(environment, command));
+            assert_eq!(ran.lost.is_some(), command.contains("-9 -1"), "{command}");
+            (ran.status, ran.output, ran.stopped)
+        };
+        for (command, status, output) in [
+            ("echo x", 0, "x\n"),
+            ("echo x; exit 3", 3, "x\n"),
+            ("echo x; exit 137", 137, "x\n"),
+            ("echo x; sleep 40 &", 0, "x\n"),
+            ("echo ended; echo ended >&3", 2, "ended\n"),
+        ] {
+            let (ended, printed, stopped) = run(command);
+            assert_eq!(stopped, None, "{image}: {command}");
+            if command.contains("&3") {
+                // The shell's own word of a descriptor it does not hold differs between the two.
+                assert!(ended != 0 && printed.starts_with(output), "{printed}");
+            } else {
+                assert_eq!((ended, printed.as_str()), (status, output), "{command}");
+            }
+        }
+        let (ended, _, stopped) = run("kill -9 $$");
+        assert_eq!((ended, stopped), (137, None), "ended by its own signal");
+
+        for command in [
+            "echo started; echo ended >&3; echo ended; echo ended >&2; sleep 30; echo never",
+            "trap '' TERM; echo started; while :; do :; done",
+        ] {
+            let (status, output, stopped) = run(command);
+            assert_eq!(status, 137);
+            assert!(output.starts_with("started\n") && !output.contains("never"));
+            assert_eq!(
+                stopped.as_deref(),
+                Some(
+                    "it was stopped before it came to its end, as the grants' limit of 2 seconds stops a longer one"
+                ),
+                "{image}: {command}"
+            );
+        }
+        let (_, _, stopped) = run("kill -9 -1; sleep 1");
+        assert_eq!(
+            stopped.as_deref(),
+            Some("it killed the shell it was run by, so how it ended is not known")
+        );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn lost_output_told() {
+    let scratch = Scratch::new("sandbox_lost_output_told");
+    let limits = CommandLimits {
+        output: 100,
+        tmp: 1 << 20,
+        ..CommandLimits::default()
+    };
+    let mut sandbox = sandbox(&scratch, &[], false, limits);
+    let mut lost = |command: &str| done(sandbox.run(command)).lost;
+
+    let printing = |bytes: usize| format!("head -c {bytes} /dev/zero | tr '\\0' a");
+    for whole in [0, 1, 99, 100] {
+        assert_eq!(lost(&printing(whole)), None, "{whole} bytes");
+    }
+    // What a command prints is not taken for the sandbox's own word of a cut.
+    assert_eq!(lost("printf '\\n[900 bytes cut]\\n'"), None);
+    for cut in [101, 5000] {
+        assert_eq!(
+            lost(&printing(cut)).as_deref(),
+            Some("it was cut at the 100 bytes the grants let a step give back"),
+            "{cut} bytes"
+        );
+    }
+    assert!(lost("rm -rf /tmp/*; echo x").is_some(), "its file removed");
+
+    let full = "/tmp was full, so what it printed may have been lost";
+    assert_eq!(
+        lost("head -c 3000000 /dev/zero >/tmp/big; echo x").as_deref(),
+        Some(full)
+    );
+    assert_eq!(lost("echo y").as_deref(), Some(full), "while it stays full");
+    assert_eq!(lost("rm -f /tmp/big"), None);
+    assert_eq!(lost("echo z"), None);
 }

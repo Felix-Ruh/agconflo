@@ -48,6 +48,8 @@ fn workflow(projects: &Projects, project: &Project, named: &str, chain: &mut Vec
             "name": ending.name,
             "instance": ending.instance,
             "ending": ending.ending,
+            "branch": ending.branch.as_ref().map(|on| &on.branch),
+            "input": ending.branch.as_ref().map(|on| &on.input),
             "label": ending.label,
         })).collect::<Vec<_>>(),
         "globals": definition.globals_read().iter().map(|global| json!({
@@ -119,15 +121,22 @@ fn instance(
             "instances": branch.instances,
         })).collect::<Vec<_>>(),
         "calls": instance.calls,
+        "uses": instance.uses,
         "failed": instance.failed.as_ref().map(|failed| failed.as_str()),
         "default": instance.default,
         "after": instance.after.iter().map(|after| json!({
             "instance": after.instance,
+            "ending": after.ending,
             "label": after.label,
         })).collect::<Vec<_>>(),
     });
     if let Some(tool) = project.tool(&instance.node_type) {
-        printed["tool"] = json!({ "secrets": tool.secrets, "network": tool.network });
+        printed["tool"] = json!({
+            "secrets": tool.secrets,
+            "network": tool.network,
+            "must_succeed": tool.must_succeed,
+            "list": tool.list,
+        });
     }
     if let Some(invoked) = project.invoking(&instance.node_type) {
         let named = from_folder(invoked.path(), projects.folder());
@@ -155,6 +164,8 @@ fn binding(binding: &Binding) -> Value {
         })).collect::<Vec<_>>(),
         "first": binding.first,
         "each": binding.each,
+        "goes_on": binding.goes_on,
+        "most": binding.most,
         "rounds": binding.rounds,
         "failed": binding.failed.as_ref().map(|failed| failed.as_str()),
         "label": binding.label,

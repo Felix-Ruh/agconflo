@@ -3336,3 +3336,152 @@ changed.
      body, and ``USE_SCRIPT``, which hold; a line each of
      ``DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT``, ``DEC_CHANGE_HOST_ONE_CONTEXT``
      and their impact analyses, which are history.
+
+.. dec:: Restated: a step with an output for status 0 alone gives what its command printed
+   :id: DEC_CHANGE_TOOL_STATUS_APART
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_169
+   :supported_by: EVD_IMPACT_TOOL_STATUS_APART
+   :statement: Agconflo's requirements project shall state FEAT_TOOL_STATUS_APART as leaving the status out of an output only status 0 gives because its parent asks for the status apart from what was printed and not for a part of its own.
+
+   Old: "When a tool's step has run a command, Agconflo shall give the step's
+   output the command's exit status and what it printed as parts of their
+   own." New: the same, "or what it printed alone where only status 0 gives
+   the step an output."
+
+   Raised by Felix-Ruh/agconflo-issues#72, whose steps that have to succeed
+   go into prompts as they are, which is context and not the argument. The
+   justification is the second. ``STKH_COMMAND_STATUS_APART`` gives whoever
+   reads what a command came to its exit status apart from what it printed,
+   so that no reader parses a line and holds to where it stands. Where a step
+   fails for every status but 0, its having an output says the status to
+   every reader, and apart from the text; a part saying 0 again is a line
+   more in front of the text, which is what the parent is against. Two parts
+   for a step whose status can be another is what the statement keeps.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_TOOL_STATUS_APART``):
+
+   - Up, ``STKH_COMMAND_STATUS_APART``: the justification; unchanged.
+   - Down: ``CREQ_PERFORMER_GIVES_STATUS_APART`` and
+     ``CREQ_HOST_TAKES_TEXTS_COMPOSED`` hold, the performer giving the two
+     apart whatever the runner makes of them;
+     ``CREQ_RUNNER_GIVES_ONLY_WHAT_WAS_PRINTED`` and
+     ``CREQ_RUNNER_ANSWERS_A_MODELS_CALL_AS_ANY`` are new;
+     ``ARCH_TOOL_STATUS_APART`` holds. The markers and the test cases that
+     are not new hold, none of a command that has to succeed, and their runs
+     are run again. ``USE_SCRIPT_EXIT_STATUS`` says the exception.
+   - Sideways, the 60 requirements of the runner, 60 of the script host and
+     5 of the tool performer: unaffected but those of ``components/results``,
+     new beside them.
+   - Text: the two lines of ``features/tools`` hold, a fixed command's step
+     answered as the statement now has it; the third is this plan's.
+
+.. dec:: Restated: an ending naming a router is a defect only where it names no branch of it
+   :id: DEC_CHANGE_VALIDATOR_ENDINGS_RESOLVE_BRANCH
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_168
+   :supported_by: EVD_IMPACT_VALIDATOR_ENDINGS_RESOLVE_BRANCH
+   :statement: Agconflo's requirements project shall state CREQ_VALIDATOR_ENDINGS_RESOLVE as reporting an ending on a router only where it names no branch and derive it from FEAT_RUN_ENDS_ON_A_BRANCH too because that parent is new.
+
+   Old: "If an ending names no instance or a router or an instance and ending
+   of it another ending names or a definition ..." New: "If an ending names no
+   instance or a router and no branch of it or what another ending names or a
+   definition ...", the rest unchanged. Its parents gain
+   ``FEAT_RUN_ENDS_ON_A_BRANCH``.
+
+   The justification is the first: what it answers to changed.
+   ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS`` has a workflow end in one of several
+   ways, and ``STKH_ROUTING`` has a node decide which way a run goes;
+   ``FEAT_RUN_ENDS_ON_A_BRANCH`` says of the two that a branch taken may be
+   such a way. An ending on a router with no branch named still names no
+   output (``FEAT_RUN_ENDS_AT_A_NAMED_ENDING``), and two endings on one
+   branch leave a run unable to say which, as two on one output do.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_VALIDATOR_ENDINGS_RESOLVE_BRANCH``):
+
+   - Up: ``FEAT_RUN_ENDS_ON_A_BRANCH`` new;
+     ``FEAT_RUN_ENDS_AT_A_NAMED_ENDING`` unchanged but for its body's list of
+     what is refused; both goals unchanged.
+   - Down: ``IMPL_WIRING_ENDINGS`` counts endings on one branch too;
+     ``TEST_WIRING_ENDINGS_CHECKED`` changes where it reads the sentence for a
+     router, which now says what to name; ``TEST_WIRING_NODE_ENDINGS_CHECKED``
+     holds; their runs are run again; ``USE_ENDINGS`` gains the form.
+   - Sideways, the 35 requirements of the wiring validator: unaffected but
+     ``CREQ_VALIDATOR_ENDING_BRANCH_FITS`` and
+     ``CREQ_VALIDATOR_BRANCH_NAMES_APART``, new beside it, and
+     ``CREQ_VALIDATOR_BRANCHES``, whose body says when two branches naming
+     none repeat one another, its statement standing.
+   - Text: the marker in ``wiring.rs``, retitled; ``USE_ENDINGS``, which
+     holds; the change records and plans before this one, which are history.
+
+.. dec:: Restated: a part stops its list where the list does not go on, not wherever it ends second
+   :id: DEC_CHANGE_PART_ENDING_ELSEWHERE_GOES_ON
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_168
+   :supported_by: EVD_IMPACT_PART_ENDING_ELSEWHERE_GOES_ON
+   :statement: Agconflo's requirements project shall state FEAT_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST as a list stopping at an ending it does not go on at because its goal has a workflow go on according to the way reached.
+
+   Old: "When a part an instance takes part by part ends at another than its
+   node type's first ending, ..." New: "When a part an instance takes part by
+   part ends at an ending its list does not go on at, ...", the rest
+   unchanged.
+
+   Raised by build step 4 of Felix-Ruh/agconflo-issues#71
+   (``DEC_LIST_GOES_ON_AT_NAMED_ENDINGS``), which is context and not the
+   argument. The justification is the second. Its goal,
+   ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``, has a workflow name the ways and the
+   one invoking it "go on according to that way". Which way leaves the loop
+   is then the invoking workflow's to say; the statement had the place of an
+   ending in a node type's list say it, for every workflow using the type
+   alike. Where a binding names nothing, what it said still holds: the first
+   ending goes on and any other stops the list.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_PART_ENDING_ELSEWHERE_GOES_ON``):
+
+   - Up, ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``: the justification; unchanged.
+   - Down: ``CREQ_SCHEDULER_PART_ENDING_ELSEWHERE`` changes in its own record;
+     ``CREQ_RECORD_HOLDS_THE_ENDING_REACHED`` and ``ARCH_NODE_ENDINGS`` hold;
+     ``IMPL_SCHEDULER_ENDING_REACHED`` asks what the list goes on at, the
+     other markers hold; the three test cases hold, none naming an ending a
+     list goes on at, and their runs are run again; ``USE_NODE_ENDINGS`` says
+     both.
+   - Sideways, the 47 requirements of the run scheduler and the run record,
+     and ``FEAT_NODE_ENDS_IN_NAMED_WAYS``: unaffected but
+     ``CREQ_SCHEDULER_LIST_GOES_ON``, ``CREQ_SCHEDULER_GIVES_ENDINGS_GONE_ON``,
+     ``CREQ_SCHEDULER_LIST_NEVER_STOPS`` and
+     ``CREQ_RECORD_HOLDS_ENDINGS_GONE_ON``, new beside it.
+   - Text: ``PR_168``, which names it as changing.
+
+.. dec:: Restated: the scheduler ends a pass at an ending its list does not go on at
+   :id: DEC_CHANGE_SCHEDULER_PART_ENDING_ELSEWHERE_GOES_ON
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_168
+   :supported_by: EVD_IMPACT_SCHEDULER_PART_ENDING_ELSEWHERE_GOES_ON
+   :statement: Agconflo's requirements project shall state CREQ_SCHEDULER_PART_ENDING_ELSEWHERE as ending a pass at an ending its list does not go on at because its parent now says so.
+
+   Old: "When a part an instance takes part by part ends at another than its
+   node type's first ending, Run scheduler shall ..." New: "When a part an
+   instance takes part by part ends at an ending its list does not go on at,
+   Run scheduler shall ...", the rest unchanged.
+
+   The justification is the first: its parent,
+   ``FEAT_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST``, changed
+   (``DEC_CHANGE_PART_ENDING_ELSEWHERE_GOES_ON``), and this is the parent's
+   sentence said of the run scheduler.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_SCHEDULER_PART_ENDING_ELSEWHERE_GOES_ON``):
+
+   - Up: changed above; ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS`` unchanged.
+   - Down: ``IMPL_SCHEDULER_ENDING_REACHED`` as above;
+     ``TEST_RUN_A_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST`` holds and its run is
+     run again; ``USE_NODE_ENDINGS`` as above.
+   - Sideways, the 20 requirements of the run scheduler: as above.
+   - Text: the marker in ``scheduler.rs``, retitled; ``PR_168``; and
+     ``USE_NODE_ENDINGS``, which holds.

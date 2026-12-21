@@ -10,7 +10,7 @@ use std::collections::HashMap;
 
 use agconflo_core::{
     Activation, Call, CallRefusal, Context, ContextType, Exchange, ExchangeRefusal, IdSource,
-    NodeType, OutputRefusal, Parameter, RefusedCall, SourceExhausted,
+    NodeType, OutputRefusal, Parameter, RefusedCall, SourceExhausted, Used,
 };
 use mlua::prelude::*;
 
@@ -119,6 +119,12 @@ pub enum ScriptFailure {
         /// Whether what differs is the offer rather than the window.
         offer: bool,
     },
+    /// An activation resumed from its record made another call of its script than the one its
+    /// record holds at that point, and nothing was performed.
+    CallDiverged {
+        /// Which of the script's calls it is, the first being 1.
+        call: usize,
+    },
     /// The caller performed the step elsewhere, and reported that it failed,
     /// for this reason.
     Reported {
@@ -146,6 +152,7 @@ impl ScriptFailure {
                 | Self::SourceExhausted(_)
                 | Self::ExchangeRefused(_)
                 | Self::Diverged { .. }
+                | Self::CallDiverged { .. }
                 | Self::ReportedForTheRun { .. }
         )
     }
@@ -232,6 +239,10 @@ impl fmt::Display for ScriptFailure {
                 "resumed, the script sent another {} than its record holds for exchange {exchange}",
                 if *offer { "offer" } else { "window" }
             ),
+            Self::CallDiverged { call } => write!(
+                f,
+                "resumed, the script's call {call} is another than the one its record holds"
+            ),
             Self::Reported { reason } | Self::ReportedForTheRun { reason } => f.write_str(reason),
         }
     }
@@ -312,6 +323,8 @@ struct Calls {
     over_spend: Cell<bool>,
     /// How many of the activation's recorded exchanges have been answered from.
     replayed: Cell<usize>,
+    /// How many calls the script has made itself, answered from the record included.
+    used: Cell<usize>,
     failed: RefCell<Option<ScriptFailure>>,
 }
 
@@ -328,8 +341,8 @@ pub(crate) enum Asking {
 pub(crate) enum Given {
     /// The exchange is held.
     Held,
-    /// The call's output.
-    Output(Context),
+    /// The call's output, and the ending it reached where its node type declares endings.
+    Output(Context, Option<String>),
     /// The run refused the call, and performed nothing for it.
     Refused(CallRefusal),
     /// The run stopped here - a refusal, a failure, a person's step, its budget
@@ -367,6 +380,8 @@ async fn ask(mailbox: &Rc<Mailbox>, asking: Asking) -> Given {
 pub(crate) struct Replay {
     pub(crate) exchanges: Vec<Exchange>,
     pub(crate) outputs: HashMap<String, Context>,
+    /// The calls the record holds of the script itself, in order, each with what it was given.
+    pub(crate) used: Vec<Used>,
 }
 
 /// What an activation is performed with besides its script and its limits:
@@ -375,23 +390,32 @@ pub(crate) struct Replay {
 pub(crate) struct Performing {
     pub(crate) modules: Vec<Module>,
     pub(crate) callees: Vec<NodeType>,
+    /// The node types its script may call itself.
+    pub(crate) uses: Vec<NodeType>,
     pub(crate) replay: Replay,
     pub(crate) mailbox: Rc<Mailbox>,
     /// Whether the activation is a router's own, whose script names where its
     /// run goes on to.
     pub(crate) routes: bool,
-    /// Whether the activation is the own of an instance whose node type declares endings, whose
-    /// script returns the ending it reached after its output.
+    /// Whether the activation's node type declares endings, whose script returns the ending it
+    /// reached after its output.
     pub(crate) endings: bool,
 }
 
 /// What a script produced: its one output, with the ending it reached where its node type
-/// declares endings, or for a router's own activation, which produces no context, the
-/// instances it named, in the order named.
+/// declares endings, or for a router's own activation, which produces no context, its route.
 #[derive(Clone, Debug)]
 pub(crate) enum Produced {
     Output(Context, Option<String>),
-    Routed(Vec<String>),
+    Routed(Route),
+}
+
+/// Where a router's script said its run goes on to: the instances it named, in the order named,
+/// or a branch by its name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Route {
+    Instances(Vec<String>),
+    Branch(String),
 }
 
 /// Perform `activation` by running `script` in a new state and a thread of its
@@ -421,7 +445,7 @@ pub(crate) async fn perform(
     let calls = Rc::new(Calls::default());
     let routes = performing.routes;
     let endings = performing.endings;
-    let route: Rc<RefCell<Option<Vec<String>>>> = Rc::default();
+    let route: Rc<RefCell<Option<Route>>> = Rc::default();
     let require = require_function(&lua, performing.modules.clone()).map_err(raised)?;
     lua.globals().raw_set("require", require).map_err(raised)?;
 
@@ -515,16 +539,16 @@ fn require_function(lua: &Lua, modules: Vec<Module>) -> LuaResult<LuaFunction> {
 }
 
 /// `host.route(names)`: in a router's script, the instances its run goes on
-/// to, named once, none meaning nowhere; anywhere else, or a second time, an
-/// error raised in the script.
+/// to in a table, or a branch of its instance as a string, named once;
+/// anywhere else, a second time or given anything else, an error raised.
 // @A router names where its run goes on to once,IMPL_HOST_ROUTE,impl,[CREQ_HOST_ROUTE_NAMED, CREQ_HOST_REFUSES_ROUTE],[DEC_ROUTER_DECLARED]
 fn route_function(
     lua: &Lua,
     routes: bool,
-    route: &Rc<RefCell<Option<Vec<String>>>>,
+    route: &Rc<RefCell<Option<Route>>>,
 ) -> LuaResult<LuaFunction> {
     let route = route.clone();
-    lua.create_function(move |_, names: Vec<String>| {
+    lua.create_function(move |lua, names: LuaValue| {
         if !routes {
             return Err(LuaError::external(
                 "host.route is a router's: this node type does not declare routes = true",
@@ -536,7 +560,17 @@ fn route_function(
                 "host.route was already called in this activation",
             ));
         }
-        *named = Some(names);
+        // @A string taken as a branch's name,IMPL_HOST_ROUTE_BY_BRANCH,impl,[CREQ_HOST_ROUTE_BY_BRANCH],[DEC_BRANCH_TAKEN_BY_ITS_NAME]
+        *named = Some(match names {
+            LuaValue::String(branch) => Route::Branch(branch.to_str()?.to_owned()),
+            LuaValue::Table(_) => Route::Instances(Vec::from_lua(names, lua)?),
+            other => {
+                return Err(LuaError::external(format!(
+                    "host.route takes a table of the instances to go on to, or a branch's name, and was given a {}",
+                    other.type_name()
+                )));
+            }
+        });
         Ok(())
     })
 }
@@ -566,6 +600,10 @@ fn host_functions(
     let callable =
         lua.create_sequence_from(performing.callees.iter().map(|callee| callee.name.as_str()))?;
     host.raw_set("calls", callable)?;
+    // @What a step's script may call listed for it,IMPL_HOST_USES,impl,[CREQ_HOST_LISTS_ITS_USES],[DEC_USES_APART_FROM_CALLS]
+    let usable =
+        lua.create_sequence_from(performing.uses.iter().map(|callee| callee.name.as_str()))?;
+    host.raw_set("uses", usable)?;
 
     let issuing = source.clone();
     host.raw_set(
@@ -607,10 +645,31 @@ fn host_functions(
             .output()
             .map(|declared| declared.as_str().to_owned()),
         callees: performing.callees,
+        uses: performing.uses,
+        called: activation.call().is_some(),
         replay: performing.replay,
         mailbox: performing.mailbox,
     });
     let deciding = completing.clone();
+    let using = completing.clone();
+    host.raw_set(
+        "call",
+        lua.create_async_function(move |lua, (name, inputs): (String, Option<LuaTable>)| {
+            // Read before anything is awaited: a call the script may not make, or that does
+            // not fill its node type, is refused before anything is performed.
+            let filled = script_call(&using, &name, inputs.as_ref());
+            let using = using.clone();
+            async move {
+                let (output, ending) = call(&using, &name, filled?).await?;
+                let output = LuaValue::UserData(lua.create_userdata(Handed(output))?);
+                let mut values = vec![output];
+                if let Some(ending) = ending {
+                    values.push(LuaValue::String(lua.create_string(ending)?));
+                }
+                Ok(LuaMultiValue::from_vec(values))
+            }
+        })?,
+    )?;
     host.raw_set(
         "complete",
         lua.create_async_function(
@@ -681,6 +740,10 @@ struct Completing {
     /// The type the activation declares for its output, `None` for a router's.
     output: Option<String>,
     callees: Vec<NodeType>,
+    /// The node types the script may call itself.
+    uses: Vec<NodeType>,
+    /// Whether the activation is itself a call's.
+    called: bool,
     replay: Replay,
     mailbox: Rc<Mailbox>,
 }
@@ -846,7 +909,7 @@ async fn complete(
             let output = match completing.replay.outputs.get(call.id()) {
                 Some(output) => output.clone(),
                 None => match ask(&completing.mailbox, Asking::Call(call.clone())).await {
-                    Given::Output(output) => output,
+                    Given::Output(output, _) => output,
                     // The run performed nothing for it; the model is told why.
                     Given::Refused(refusal) => Context::text(
                         &mut issuing.borrow_mut(),
@@ -883,6 +946,153 @@ async fn complete(
             parts.push(Part::Result { call, output });
         }
         window = next;
+    }
+}
+
+/// What a script gives for one parameter of a node type it calls.
+enum Filling {
+    /// A context, handed on.
+    Context(Context),
+    /// A text, made into a context of the parameter's type.
+    Text(String),
+}
+
+impl Filling {
+    /// Whether it is what the record holds as `given`: the same by type and content, a text being
+    /// of the type of the parameter, as `given` is.
+    fn is(&self, given: &Context) -> bool {
+        match self {
+            Self::Context(context) => same(context, given),
+            Self::Text(text) => given.render() == text.as_str(),
+        }
+    }
+}
+
+/// What `inputs` gives for each parameter of the node type `name`, in the order it declares them,
+/// or the script error naming the first fault: a node type the script may not call, a parameter it
+/// does not declare or that is given nothing, or a value of no use for one.
+// @A script's call refused unless its instance names it and it fills the node type,IMPL_HOST_SCRIPT_CALL_CHECKED,impl,[CREQ_HOST_REFUSES_SCRIPT_CALL],[DEC_USES_APART_FROM_CALLS]
+fn script_call(
+    using: &Completing,
+    name: &str,
+    inputs: Option<&LuaTable>,
+) -> LuaResult<Vec<(String, ContextType, Filling)>> {
+    let refused = |why: String| LuaError::runtime(format!("host.call('{name}'): {why}"));
+    let Some(callee) = using.uses.iter().find(|callee| callee.name == name) else {
+        return Err(refused(if using.called {
+            "this script performs a call itself, and calls go one deep".to_owned()
+        } else {
+            let named: Vec<&str> = using.uses.iter().map(|used| used.name.as_str()).collect();
+            let named = match named.as_slice() {
+                [] => "nothing".to_owned(),
+                named => named.join(", "),
+            };
+            format!("the step may call what its instance names under uses, which is {named}")
+        }));
+    };
+
+    let mut strange = Vec::new();
+    if let Some(inputs) = inputs {
+        for pair in inputs.pairs::<LuaValue, LuaValue>() {
+            let named = match pair?.0 {
+                LuaValue::String(named) => named.to_str()?.to_owned(),
+                LuaValue::Integer(at) => format!("[{at}]"),
+                other => format!("[{}]", other.type_name()),
+            };
+            if !callee
+                .required
+                .iter()
+                .any(|declared| declared.name == named)
+            {
+                strange.push(named);
+            }
+        }
+    }
+    strange.sort();
+    if let Some(strange) = strange.first() {
+        return Err(refused(format!("it declares no parameter {strange}")));
+    }
+
+    let mut filled = Vec::new();
+    for declared in &callee.required {
+        let given = match inputs {
+            Some(inputs) => inputs.get::<LuaValue>(declared.name.as_str())?,
+            None => LuaNil,
+        };
+        let parameter = &declared.name;
+        let filling = match &given {
+            LuaNil => {
+                return Err(refused(format!(
+                    "its parameter {parameter} is given nothing"
+                )));
+            }
+            LuaValue::String(text) => Filling::Text(text.to_str()?.to_owned()),
+            LuaValue::UserData(handed) if handed.is::<Handed>() => {
+                let context = handed.borrow::<Handed>()?.0.clone();
+                if *context.declared_type() != declared.context_type {
+                    return Err(refused(format!(
+                        "its parameter {parameter} takes a context of the type {}, and is given one of {}",
+                        declared.context_type.as_str(),
+                        context.declared_type().as_str()
+                    )));
+                }
+                Filling::Context(context)
+            }
+            other => {
+                return Err(refused(format!(
+                    "its parameter {parameter} is given neither a context nor a text, but a value of the Lua type {}",
+                    other.type_name()
+                )));
+            }
+        };
+        filled.push((
+            declared.name.clone(),
+            declared.context_type.clone(),
+            filling,
+        ));
+    }
+    Ok(filled)
+}
+
+/// One `host.call`: the node type `name` performed by the run with `filled`, and its output given
+/// back with the ending it reached, if any - from the record where it holds the call, once it is
+/// seen to be the same by node type and inputs; another fails the activation, nothing performed.
+// @A script's call performed once and given back from the record after,IMPL_HOST_SCRIPT_CALL,impl,[CREQ_HOST_PERFORMS_SCRIPT_CALLS, CREQ_HOST_SCRIPT_CALL_FROM_RECORD],[DEC_SCRIPT_CALL_IS_AN_ACTIVATION, DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD]
+async fn call(
+    using: &Completing,
+    name: &str,
+    filled: Vec<(String, ContextType, Filling)>,
+) -> LuaResult<(Context, Option<String>)> {
+    let made = using.calls.used.get();
+    using.calls.used.set(made + 1);
+    if let Some(recorded) = using.replay.used.get(made) {
+        let was = recorded.call();
+        let as_it_was = was.node_type() == name
+            && filled.iter().all(|(parameter, _, filling)| {
+                was.inputs()
+                    .iter()
+                    .any(|(given, context)| given == parameter && filling.is(context))
+            });
+        let given_back = recorded.given_back().filter(|_| as_it_was);
+        let Some((output, ending)) = given_back else {
+            return Err(using.fail(ScriptFailure::CallDiverged { call: made + 1 }));
+        };
+        return Ok((output.clone(), ending.map(str::to_owned)));
+    }
+
+    let mut asked = Call::new(&format!("script-{}", made + 1), name).by_the_script();
+    for (parameter, declared, filling) in filled {
+        let context = match filling {
+            Filling::Context(context) => context,
+            Filling::Text(text) => Context::text(&mut using.source.borrow_mut(), declared, text)
+                .map_err(LuaError::external)?,
+        };
+        asked = asked.input(&parameter, context);
+    }
+    match ask(&using.mailbox, Asking::Call(asked)).await {
+        Given::Output(output, ending) => Ok((output, ending)),
+        Given::Refused(refusal) => Err(LuaError::external(refusal)),
+        Given::Held | Given::Stop => Err(stopped()),
     }
 }
 
@@ -2831,4 +3041,49 @@ node_type = "read"
         |_| {},
     ));
     assert_eq!(rendered(ending), "nil|the issue|be brief|house rules");
+}
+
+#[cfg(test)]
+#[test]
+fn route_by_branch() {
+    // A string is a branch's name: `both` runs both, reported as the instances it names.
+    let (ended, records) = routed_run("local given, host = ...\nhost.route('both')");
+    assert_eq!(rendered(ended), "seed seed");
+    assert!(
+        records
+            .iter()
+            .any(|record| record.contains("route = [\"a\", \"b\"]")),
+        "{records:?}"
+    );
+
+    // A string that is no branch fails the step, an instance's name in a table is no branch's,
+    // and anything else is refused where it is given.
+    let (instance, failure) =
+        failed(routed_run("local given, host = ...\nhost.route('neither')").0);
+    assert_eq!(instance, "r");
+    assert_eq!(
+        failure.to_string(),
+        "the run refused the output: r named the branch neither, which is not one of its branches: a = a; b = b; both = a, b"
+    );
+    let (_, failure) = failed(routed_run("local given, host = ...\nhost.route({'both'})").0);
+    assert!(
+        failure
+            .to_string()
+            .contains("r named both, which no edge out of it enters"),
+        "{failure}"
+    );
+    for (given, kind) in [
+        ("3", "integer"),
+        ("nil", "nil"),
+        ("given.input", "userdata"),
+    ] {
+        let script = format!("local given, host = ...\nhost.route({given})");
+        let (_, failure) = failed(routed_run(&script).0);
+        assert!(
+            failure.to_string().contains(&format!(
+                "host.route takes a table of the instances to go on to, or a branch's name, and was given a {kind}"
+            )),
+            "{failure}"
+        );
+    }
 }

@@ -36,6 +36,6 @@ pub use behaviours::{BehaviourFault, Behaviours};
 pub use host::{Limits, ModelCallFault, ScriptFailure};
 pub use models::{ModelFailure, Price, Roster};
 pub use scripted::{
-    CameOut, Elsewhere, Outcome, ScriptedRefusal, Supplied, answer_scripted, resume_scripted,
-    run_scripted, settle_scripted, supply_scripted,
+    CameOut, Elsewhere, Outcome, ScriptedRefusal, Supplied, Supply, answer_scripted,
+    resume_scripted, run_scripted, settle_scripted, supply_scripted,
 };

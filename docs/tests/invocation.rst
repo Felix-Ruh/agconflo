@@ -592,9 +592,9 @@ that catches it, and where one is caught only in part the case says so.
    :test_kind: positive
    :coverage: partial
 
-   A command's output, two parts and the first of them two, is taken part by
-   part by a workflow of two commands, and the list of what those gave is
-   handed to that workflow whole. Resumed from the records as they were before
+   Each of the two items a command prints as a list is handed to a workflow of
+   two commands, and the list of what those made is handed to that workflow
+   whole. Resumed from the records as they were before
    each of the seven commands, and as they would be had an invoked run ended by
    then with nobody told, the run ends each time with every record as the run
    left alone has it and performs no command again. The last invoked run's

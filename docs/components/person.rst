@@ -164,7 +164,8 @@ and how an activation is performed.
    ``DEC_PERSON_ROUTE_IS_THE_ANSWER``: refused as an answer for another step
    is (``CREQ_HOST_REFUSES_ANSWER_ELSEWHERE``), so the person answers again.
    A router is never a call's node type: a workflow declaring a call to one
-   is refused before it runs.
+   is refused before it runs. One name that is a branch's names no instance
+   and is taken as that branch (``CREQ_HOST_TAKES_PERSON_BRANCH``).
 
    Failure modes:
 
@@ -223,7 +224,11 @@ and how an activation is performed.
    :ears_pattern: event
    :statement: When a person answers a step with route names or a run awaits a router's step, Command line shall hand the runner those names with the answer or print the instances it may name with the step.
 
-   ``--route`` once for each instance, and ``--route ""`` for none.
+   ``--route`` once for each instance, and ``--route ""`` for none. A
+   branch's name is handed on as any name is
+   (``CREQ_HOST_TAKES_PERSON_BRANCH``), and those of the branches naming no
+   instance are printed after the instances
+   (``CREQ_RUNNER_TELLS_BRANCHES_NAMING_NONE``).
 
    Failure modes:
 
