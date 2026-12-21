@@ -55,13 +55,6 @@ Fixture: rule_question
 
    Which edit makes the change?
 
-.. question:: A question asked at two steps
-   :id: QUESTION_RQ_AT_TWO
-   :asked_at: STEP_RQ, STEP_RQ_FORK
-   :during: ACT_RQ_IMPLEMENT
-
-   Which edit makes the change?
-
 .. question:: A question during no activity
    :id: QUESTION_RQ_DURING_NOTHING
    :asked_at: STEP_RQ
