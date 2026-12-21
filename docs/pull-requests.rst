@@ -2604,3 +2604,110 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    maintainer's other use of the machine. **Cannot be verified here:** a
    step that really grows past 409600 tokens, a run of minutes a request.
    **Most likely to grow:** the 614400 fallback. **Estimate:** 1.5 h.
+
+.. pull_request:: Let endings keep a list going, end a workflow on a branch, and order a step
+   :id: PR_168
+   :issues: Felix-Ruh/agconflo-issues#71
+
+   **Scope.** What ``PR_160``'s endings cannot say, each measured. A list
+   stops at the first part ending otherwise
+   (``EVD_LIST_STOPS_AT_A_JUDGED_ITEM``): beside ``each = true``, ``goes_on
+   = ["broken"]`` names the endings the list goes on past
+   (``DEC_LIST_GOES_ON_AT_NAMED_ENDINGS``), and once it was gone through the
+   readers of each are given the parts that ended there, all on one pass
+   (``DEC_LIST_GONE_THROUGH_ENDS_TOGETHER``). A workflow cannot end where a
+   router takes a branch (``EVD_NO_ENDING_ON_A_BRANCH``): an ending names a
+   router, its branch and the input that is the result
+   (``DEC_WORKFLOW_ENDS_ON_A_BRANCH``), the branch naming no instance
+   (``DEC_ENDING_BRANCH_NAMES_NO_INSTANCE``), and a script, a person and a
+   default take a branch by its name (``DEC_BRANCH_TAKEN_BY_ITS_NAME``). An
+   order names the ending it is kept on (``EVD_ORDER_KEPT_AT_EVERY_ENDING``,
+   ``DEC_ORDER_AFTER_AN_ENDING``). ``most = 3`` takes a list no further than
+   its first three parts, said in the record and on standard error
+   (``DEC_LIST_TAKEN_SHORT_BY_ITS_BINDING``,
+   ``DEC_SHORT_LIST_TOLD_WHERE_THE_RUN_STOPS``). The record moves to
+   version 15 (``DEC_RECORD_HOLDS_WHAT_A_LIST_CAME_TO``). One defect met
+   while measuring is put right first: a text made at one ending refused for
+   the reader of another (``EVD_TEXT_REFUSED_FOR_ANOTHER_ENDINGS_READER``).
+   Out of scope: one ending of a workflow reached two ways; a list with
+   endings taken in rounds, refused as before; a tool's step with endings.
+   Cuttable: the default naming no instance beside another such branch.
+
+   **Requirements.** Added: two goals, a list whose items are told apart by
+   how each ended and one taken no further than a number the workflow sets;
+   their features, those of a run ending on a branch, a branch taken by its
+   name and an order after an ending; the reader's, writer's, validator's,
+   scheduler's, run's, record's, script host's, runner's and command line's
+   requirements for each. Changed, each with its change record:
+   ``FEAT_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST`` and
+   ``CREQ_SCHEDULER_PART_ENDING_ELSEWHERE``, which say by an ending's place
+   that it stops the list and are wrong for their goal, that the workflow
+   goes on according to the way reached, the second justification; and
+   ``CREQ_VALIDATOR_ENDINGS_RESOLVE``, which reports every ending naming a
+   router, because a feature it answers to is new, the first. Superseded:
+   ``DEC_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST``. Kept:
+   ``DEC_ROUTER_BRANCHES_DECLARED``, a route of instances still one of the
+   declared sets, and ``CREQ_VALIDATOR_BRANCHES``, whose body says when two
+   branches naming none repeat one another.
+
+   **Build order.**
+
+   1. ``agconflo-core``: an output held to its readers' lists only by the
+      readers taking the ending it was made at. Verified by the run's test.
+   2. An order after an ending: read, written, checked, paired, kept and
+      printed. Verified by the reader's, writer's, validator's and run's
+      tests.
+   3. A workflow ending on a branch and a branch taken by its name, from the
+      reader to the command line, the record at version 15. Verified by
+      tests at each, and through the binary.
+   4. A list going on at named endings. Verified by the same, and by a
+      property over lists of any endings.
+   5. A list taken short, told by the runner and the command line.
+   6. One workflow holding all four through the binary, the cost measured,
+      and what the whole review finds.
+
+   **Pitfalls.**
+
+   1. Two endings gone on at on passes of their own: a step reading both
+      refused or waiting for ever, and ``either`` of them accepted.
+   2. A list stopped on one pass of a loop and gone through on the next:
+      each pass's compositions read from another's.
+   3. A resume from a record cut between the last part and the gathering, or
+      after it, giving the compositions other identifiers.
+   4. ``route = []`` replayed as going nowhere where it took a branch.
+   5. A workflow ending on two endings of one list, made at once: refused,
+      as a run could not tell which.
+   6. A person answering nothing where two branches name nothing: refused,
+      the run held, not taken as the first.
+   7. A branch naming no instance called as an instance another names: a
+      person's answer would take the other.
+   8. An order after an ending nobody else takes: ``check`` still calling
+      that ending untaken.
+   9. A nested list's going on lost on the way up: an invoked workflow's
+      ending passed on is its step's, and only the invoking binding says
+      whether its own list goes on.
+   10. A list cut at ``most`` told twice, or told where a part stopped it
+       before.
+   11. A workflow using none of this changed in any way but its record's
+       version.
+
+   **Tests.** Positive: a list of three whose second part ends at an ending
+   gone on at, at a stopping one, and at both in turn; no part ending at one
+   gone on at, its reader given an empty list and a reader taking it part by
+   part running for none; both one workflow within another; a branch ending
+   a workflow invoked for each item; a default reaching such an ending; a
+   list of five taken to three. A property: over lists of any endings, what
+   each reader is given is what a plain sort of the parts gives. Error
+   paths, at length, since each would otherwise end a run stuck or route it
+   where nobody said: every refusal, naming which it is; an order after an
+   ending never reached, its instance never run; a branch no instance
+   declares, by a script and by a person, who answers again; nothing named
+   where two branches name nothing; a record whose compositions, counts or
+   branch are not the run's. Each run resumed from every record it handed
+   over. A workflow of ``PR_160`` giving the same results as before.
+
+   **Most likely wrong:** the readers of an ending gone on at running where
+   no part ended there, which a workflow may want skipped; it can say so
+   with a router reading the empty list. **Cannot be verified here:** the
+   four merged with the three features built beside them. **Most likely to
+   grow:** the record and the runner, as before.
