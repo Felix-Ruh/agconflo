@@ -314,3 +314,55 @@ wire drawn to each (``ARCH_GLOBALS``).
    - **A run given a global refused** on the one project whose grants withhold
      the only tool reading it.
    - **What ``check`` names and what a run takes differing.**
+
+.. comp_req:: A global typed for a run is handed on under its type
+   :id: CREQ_COMMAND_READS_GLOBALS
+   :derived_from: FEAT_GLOBAL_GIVEN_TO_ITS_READERS
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: event
+   :statement: When a person starts a run with a text or a file for a global, Command line shall hand the runner that text or the file's exactly under the type named.
+
+   ``--global TYPE TEXT`` and ``--global-file TYPE FILE``
+   (``DEC_GLOBAL_GIVEN_BY_ITS_TYPE``). What is wrong with one is the run's to
+   say (``CREQ_RUN_REFUSES_UNGIVEN_GLOBAL``).
+
+   Failure modes:
+
+   - **A type without its text read as a command**, the word after it taken for
+     one.
+   - **A file that cannot be read given as an empty text.**
+   - **The type and the text swapped.**
+
+.. comp_req:: check names each global a run must be given
+   :id: CREQ_COMMAND_NAMES_NEEDED_GLOBALS
+   :derived_from: FEAT_GLOBAL_NEEDS_TOLD
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: event
+   :statement: When check finds nothing that would refuse a run, Command line shall name on standard error each global a run must be given with the steps reading it and the flags giving it.
+
+   A line for each, after the one saying that nothing was found, and the same
+   exit status as without any. A step invoking a workflow is named for what
+   that workflow needs.
+
+   Failure modes:
+
+   - **One an instance supplies named**, which a run given it refuses.
+   - **What only an invoked workflow needs left out.**
+   - **A check failing because a run must be given one**, so that no workflow
+     taking a global from its caller passes.
+
+.. comp_req:: check --structure prints where each workflow's globals come from
+   :id: CREQ_COMMAND_PRINTS_GLOBALS
+   :derived_from: FEAT_GLOBAL_NEEDS_TOLD
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: event
+   :statement: When check is given --structure and nothing would refuse a run, Command line shall print for each workflow every global its steps read with the instance supplying it or null.
+
+   ``globals`` beside the workflow's sections, each ``type`` with its
+   ``instance``: null where the run or the run invoking the workflow gives it.
+
+   Failure modes:
+
+   - **The first workflow's alone printed.**
+   - **An invoked workflow's printed with an instance of the workflow invoking
+     it**, which is named where that workflow is printed.

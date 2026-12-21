@@ -403,3 +403,47 @@ checked.
    model is offered the tool in the first and nothing in the second.
 
    Catches: a run's globals turning on its grants.
+
+.. test_case:: A run is given its globals by their type on the command line
+   :id: TEST_COMMAND_GLOBALS_GIVEN_BY_THEIR_TYPE
+   :verifies: CREQ_COMMAND_READS_GLOBALS, FEAT_GLOBAL_HANDED_ON, FEAT_GLOBAL_UNSUPPLIED_REFUSED
+   :test_kind: positive
+   :coverage: partial
+
+   Through the binary: a step of the first workflow and one two workflows below
+   read what a step written after them made, and the lowest reads a text given
+   with ``--global`` and one given with ``--global-file``, its spaces, tab and
+   line ends kept. Given none, one nothing reads, one twice, one an instance
+   supplies, one under an empty name, and a file that is not there beside a
+   parameter's and alone, each run is refused with status 4, its own sentence
+   and no record. A type with no text exits with 2.
+
+   Catches: a flag read and dropped; a file's text changed; a refusal that does
+   not say which.
+
+.. test_case:: check names the globals a run must be given and no other
+   :id: TEST_COMMAND_NEEDED_GLOBALS_NAMED_BY_CHECK
+   :verifies: CREQ_COMMAND_NAMES_NEEDED_GLOBALS
+   :test_kind: positive
+   :coverage: full
+
+   The same workflows: ``check``, with and without ``--structure``, exits 0 and
+   names the one global nothing supplies with the step invoking the workflow
+   that needs it. The lowest workflow checked by itself needs both. Where a
+   run would be refused, none is named.
+
+   Catches: a need met by an instance told to whoever starts a run; one needed
+   two workflows deep left for the run to refuse.
+
+.. test_case:: check --structure prints each workflow's globals with what supplies them
+   :id: TEST_COMMAND_GLOBALS_OF_EACH_WORKFLOW_PRINTED
+   :verifies: CREQ_COMMAND_PRINTS_GLOBALS
+   :test_kind: positive
+   :coverage: full
+
+   The same workflows printed: the first's two globals, one with the instance
+   supplying it and one with null, and the two invoked workflows' own, both
+   with null.
+
+   Catches: a workflow's globals left out, or printed with an instance of
+   another.

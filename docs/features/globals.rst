@@ -44,6 +44,17 @@ workflow names for it or given to the run as an argument.
    reads the text the first one's step made, or its caller gave. A workflow
    supplying the type itself uses its own.
 
+.. feat_req:: What a run must be given and where each global comes from is told by a check
+   :id: FEAT_GLOBAL_NEEDS_TOLD
+   :derived_from: STKH_CONTEXT_READ_BY_MANY
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a workflow is checked and nothing would refuse its run, Agconflo shall name each global that run must be given and print on request what supplies each global of every workflow it reaches.
+
+   The steps reading one say nothing of it in the workflow document, at any
+   depth, so nobody finds them by reading it
+   (``DEC_GLOBAL_NEEDS_TOLD_BY_CHECK``).
+
 .. feat_arch:: Globals are read with the workflow and checked by the validator
    :id: ARCH_GLOBALS
    :realises: FEAT_GLOBAL_GIVEN_TO_ITS_READERS, FEAT_GLOBAL_UNSUPPLIED_REFUSED
@@ -82,3 +93,12 @@ workflow names for it or given to the run as an argument.
 
    The scheduler and the run meet an invoking node type as any other reader
    (``ARCH_GLOBALS_GIVEN``).
+
+.. feat_arch:: Globals are typed for a run and told by the command line
+   :id: ARCH_GLOBALS_TOLD
+   :realises: FEAT_GLOBAL_NEEDS_TOLD, FEAT_GLOBAL_GIVEN_TO_ITS_READERS
+   :uses: COMP_COMMAND_LINE
+   :statement: Agconflo shall allocate reading the globals typed for a run and telling which a run needs to the command line.
+
+   From the workflows as the project reader hands them over, so that what is
+   told and what a run takes are one reading (``ARCH_GLOBALS_HANDED_ON``).

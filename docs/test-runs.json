@@ -327,6 +327,24 @@
           "title": "agconflo-cli::command fixed_command_end_to_end",
           "type": "test_run"
         },
+        "RUN_COMMAND_GLOBALS_GIVEN_BY_THEIR_TYPE": {
+          "executes": [
+            "TEST_COMMAND_GLOBALS_GIVEN_BY_THEIR_TYPE"
+          ],
+          "id": "RUN_COMMAND_GLOBALS_GIVEN_BY_THEIR_TYPE",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command globals_given_by_their_type",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_GLOBALS_OF_EACH_WORKFLOW_PRINTED": {
+          "executes": [
+            "TEST_COMMAND_GLOBALS_OF_EACH_WORKFLOW_PRINTED"
+          ],
+          "id": "RUN_COMMAND_GLOBALS_OF_EACH_WORKFLOW_PRINTED",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command globals_of_each_workflow_printed",
+          "type": "test_run"
+        },
         "RUN_COMMAND_GRANTS_HANDED_ON": {
           "executes": [
             "TEST_COMMAND_GRANTS_HANDED_ON"
@@ -424,6 +442,15 @@
           "id": "RUN_COMMAND_MODULE_SHARED",
           "test_outcome": "passed",
           "title": "agconflo-cli::command module_shared",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_NEEDED_GLOBALS_NAMED_BY_CHECK": {
+          "executes": [
+            "TEST_COMMAND_NEEDED_GLOBALS_NAMED_BY_CHECK"
+          ],
+          "id": "RUN_COMMAND_NEEDED_GLOBALS_NAMED_BY_CHECK",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command needed_globals_named_by_check",
           "type": "test_run"
         },
         "RUN_COMMAND_NODE_ENDINGS_RUN_THROUGH_THE_BINARY": {

@@ -601,8 +601,9 @@ component requirement whose subject is anything else.
 
    Each workflow's output or its endings, each with the instance, the
    ending of it passed on and the label. Each instance with its name, node
-   type, kind, its node type's endings and globals, its script's file as
-   its manifest writes it, its label, its bindings with their
+   type, kind, its node type's endings and globals, those a workflow it
+   invokes needs among them, its script's file as its manifest writes it,
+   its label, its bindings with their
    sources and the ending each takes, first context, parts taken, rounds,
    failed type and label, its branches, its default, its calls, and the
    instances it comes after with their labels; for a tool's instance, the
