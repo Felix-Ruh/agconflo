@@ -194,8 +194,8 @@ which is in ``components/context``.
    - The run record answers what a resumed run must count: it writes what
      was spent elsewhere, and where, and replays it.
    - The script host answers a step handed to its caller with what the caller
-     brings back: text with what was spent for it, a failure, or a budget run
-     out.
+     brings back: a context with what was spent for it, a failure, or a budget
+     run out.
    - The project reader answers what performs each node type: it reads the
      manifest's workflows, every manifest reachable once, and refuses an
      invocation whose signature does not match.

@@ -205,7 +205,7 @@ budget as the valve against recursion.
    An invoked run ends in one of four ways or stops awaiting someone, and
    each has one meaning for the step:
 
-   - **completed**: its result's text answers the step;
+   - **completed**: its result answers the step;
    - **a node failed**, or **nothing more could activate**, or **its own
      budget ran out**: the step fails, saying which workflow, and how it
      ended, with the instance and the failure or the instances that never

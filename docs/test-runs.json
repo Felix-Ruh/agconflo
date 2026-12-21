@@ -3252,6 +3252,15 @@
           "title": "agconflo-runner runner::held_run_keeps_its_copy",
           "type": "test_run"
         },
+        "RUN_RUNNER_INVOKED_ENDING_KEEPS_PARTS": {
+          "executes": [
+            "TEST_RUNNER_INVOKED_ENDING_KEEPS_PARTS"
+          ],
+          "id": "RUN_RUNNER_INVOKED_ENDING_KEEPS_PARTS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::invoked_ending_keeps_parts",
+          "type": "test_run"
+        },
         "RUN_RUNNER_INVOKED_ENDING_PASSED_ON": {
           "executes": [
             "TEST_RUNNER_INVOKED_ENDING_PASSED_ON"
@@ -3268,6 +3277,15 @@
           "id": "RUN_RUNNER_INVOKED_FAILURE_FAILS_STEP",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::invoked_failure_fails_step",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_INVOKED_LIST_TAKEN_PART_BY_PART": {
+          "executes": [
+            "TEST_RUNNER_INVOKED_LIST_TAKEN_PART_BY_PART"
+          ],
+          "id": "RUN_RUNNER_INVOKED_LIST_TAKEN_PART_BY_PART",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::invoked_list_taken_part_by_part",
           "type": "test_run"
         },
         "RUN_RUNNER_INVOKED_PERSON_STEP_BY_PATH": {
@@ -5509,6 +5527,24 @@
           "id": "RUN_SCRIPTED_KNOWN_SIZE_PASSES_A_SMALL_MODEL",
           "test_outcome": "passed",
           "title": "agconflo-lua scripted::known_size_passes_a_small_model",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_MADE_ELSEWHERE_EXHAUSTED_SOURCE": {
+          "executes": [
+            "TEST_SCRIPTED_MADE_ELSEWHERE_EXHAUSTED_SOURCE"
+          ],
+          "id": "RUN_SCRIPTED_MADE_ELSEWHERE_EXHAUSTED_SOURCE",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::made_elsewhere_exhausted_source",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_MADE_ELSEWHERE_KEEPS_PARTS": {
+          "executes": [
+            "TEST_SCRIPTED_MADE_ELSEWHERE_KEEPS_PARTS"
+          ],
+          "id": "RUN_SCRIPTED_MADE_ELSEWHERE_KEEPS_PARTS",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::made_elsewhere_keeps_parts",
           "type": "test_run"
         },
         "RUN_SCRIPTED_MODEL_YIELDS": {

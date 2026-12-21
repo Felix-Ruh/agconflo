@@ -1299,11 +1299,10 @@ enum Performed<'p> {
     Stopped(Reached<'p>),
 }
 
-/// How an invoked run came out, owned: its result's text, with the ending it reached where it
-/// ended at one, a failure, one that is the whole run's, or the budget handed on to it run out.
+/// How an invoked run came out, owned: its result, with the ending it reached where it ended at
+/// one, a failure, one that is the whole run's, or the budget handed on to it run out.
 enum Came {
-    Text(String),
-    TextAt(String, String),
+    Made(Context, Option<String>),
     Failed(String),
     FailedForTheRun(String),
     OverBudget,
@@ -1421,8 +1420,10 @@ impl<'p> Tree<'p> {
                 };
                 unkept_below = unkept_below.or(inner_unkept);
                 let came_out = match &came {
-                    Came::Text(text) => CameOut::Text(text),
-                    Came::TextAt(text, ending) => CameOut::TextAt { text, ending },
+                    Came::Made(output, ending) => CameOut::Made {
+                        output,
+                        ending: ending.as_deref(),
+                    },
                     Came::Failed(reason) => CameOut::Failed(reason),
                     Came::FailedForTheRun(reason) => CameOut::FailedForTheRun(reason),
                     Came::OverBudget => CameOut::OverBudget,
@@ -1609,11 +1610,9 @@ impl<'p> Tree<'p> {
             let manifest = manifest.display();
             let failed = matches!(ending, RunEnding::NodeFailed { .. });
             let came_out = match ending {
-                RunEnding::Completed(result) => Came::Text(result.render().into_owned()),
+                RunEnding::Completed(result) => Came::Made(result, None),
                 // @An invoked run's ending passed on as its step's,IMPL_RUNNER_PASSES_THE_ENDING,impl,[CREQ_RUNNER_PASSES_THE_INVOKED_ENDING],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
-                RunEnding::CompletedAt { ending, result } => {
-                    Came::TextAt(result.render().into_owned(), ending)
-                }
+                RunEnding::CompletedAt { ending, result } => Came::Made(result, Some(ending)),
                 // @An invoked run's failure that is the whole run's settled as the run's,IMPL_RUNNER_RUNS_FAILURE_CROSSES,impl,[CREQ_RUNNER_RUNS_FAILURE_CROSSES],[DEC_ITEM_FAILURE_IS_ITS_OWN]
                 RunEnding::NodeFailed { instance, failure } => {
                     let reason = format!(
@@ -6147,8 +6146,21 @@ proptest! {
 #[cfg(test)]
 #[test]
 fn model_calls_an_invoked_workflow() {
+    // The invoked workflow's last script makes a text, or a composition of the same text.
+    let whole = called_by_a_model(None);
+    let composing = "local given, host = ...\nreturn host.compose(host.output, { given.before, host.text('sign', '+c') }, '')\n";
+    assert_eq!(called_by_a_model(Some(composing)), whole);
+}
+
+/// What a model is sent that calls twice for a step a workflow performs, whose last script is
+/// `last` where given.
+#[cfg(test)]
+fn called_by_a_model(last: Option<&str>) -> Vec<String> {
     let scratch = Scratch::new("model_calls_an_invoked_workflow");
     stage(&scratch, "stage", &["add"], 20, &[], "");
+    if let Some(last) = last {
+        scratch.write("stage/add.lua", last);
+    }
     invoking(&scratch, 20, "");
     scratch.write(
         "flow.toml",
@@ -6195,6 +6207,9 @@ fn model_calls_an_invoked_workflow() {
         "{}",
         bodies[2]
     );
+    let kept = std::fs::read_to_string(scratch.path("run.toml")).expect("the record");
+    assert_eq!(kept.contains("type = \"sign\""), last.is_some(), "{kept}");
+    bodies
 }
 
 #[cfg(test)]
@@ -8476,4 +8491,146 @@ fn withheld_calls_globals_still_needed() {
         let sent: serde_json::Value = serde_json::from_str(&stub.bodies()[0]).expect("JSON");
         assert_eq!(sent["tools"].as_array().map_or(0, Vec::len), offered);
     }
+}
+
+// --- compositions across an invocation --------------------------------------------
+
+/// A Lua function naming a context's type and, at every place, its parts' types and texts, as
+/// `item(name=a cost=1)`.
+#[cfg(test)]
+const TREE: &str = "local function tree(c)\n  local inside = {}\n  for i, part in ipairs(c:parts()) do inside[i] = tree(part) end\n  if #inside == 0 then return c:type() .. '=' .. c:render() end\n  return c:type() .. '(' .. table.concat(inside, ' ') .. ')'\nend\n";
+
+/// A workflow in `scratch` whose step `block` a workflow of one script performs, returning
+/// `made`, and whose step `each` takes that part by part, telling each. Returns its manifest.
+#[cfg(test)]
+fn invoking_a_list(scratch: &Scratch, made: &str) -> PathBuf {
+    scratch.write(
+        "types.toml",
+        "[types.list]\nrequired = { text = \"note\" }\noutput = \"item\"\n\n[types.block]\nrequired = { first = \"note\" }\noutput = \"item\"\n\n[types.tell]\nrequired = { item = \"item\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        "block/flow.toml",
+        "name = \"block\"\noutput = \"first\"\n\n[instances.first]\nnode_type = \"list\"\n",
+    );
+    scratch.write(
+        "block/list.lua",
+        format!("local given, host = ...\nreturn {made}\n"),
+    );
+    scratch.write(
+        "block/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"../types.toml\"]\n\n[scripts]\nlist = \"list.lua\"\n",
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"listing\"\noutput = \"each\"\n\n[instances.block]\nnode_type = \"block\"\n\n[instances.each]\nnode_type = \"tell\"\nbindings = { item = { from = \"block\", each = true } }\n",
+    );
+    scratch.write(
+        "tell.lua",
+        format!("local given, host = ...\n{TREE}return host.text(host.output, tree(given.item))\n"),
+    );
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 20\n\n[scripts]\ntell = \"tell.lua\"\n\n[workflows]\nblock = \"block/manifest.toml\"\n",
+    )
+}
+
+#[cfg(test)]
+#[test]
+fn invoked_list_taken_part_by_part() {
+    let scratch = Scratch::new("invoked_list_taken_part_by_part");
+    let record = scratch.path("run.toml");
+    let given = [Argument::Parameter {
+        instance: "block".to_owned(),
+        parameter: "first".to_owned(),
+        text: "x".to_owned(),
+    }];
+    let run = |made: &str| {
+        let manifest = invoking_a_list(&scratch, made);
+        let findings = check(plain(&manifest));
+        assert!(findings.is_empty(), "{findings:?}");
+        let _ = std::fs::remove_file(&record);
+        let _ = std::fs::remove_dir_all(invoked_folder(&record));
+        let stopped = runtime().block_on(start(plain(&manifest), &record, &given));
+        (stopped, std::fs::read_to_string(&record).expect("a record"))
+    };
+
+    // Each item a step of its own, given the item's own parts, each of the type it had.
+    let (stopped, kept) = run(
+        "host.compose(host.output, { host.compose('item', { host.text('name', 'a'), host.text('cost', '1') }, ':'), host.text('item', 'b') }, ' | ')",
+    );
+    assert_eq!(completed(stopped), "item(name=a cost=1) | item=b");
+    assert_eq!(top_value(&kept, "spent"), "4", "{kept}");
+
+    // A list of no items: nothing is told, and nothing refused.
+    let (stopped, kept) = run("host.compose(host.output, {}, ' | ')");
+    assert_eq!(completed(stopped), "");
+    assert_eq!(top_value(&kept, "spent"), "2", "{kept}");
+
+    // What is no list of items fails the step that invoked the workflow, whose record holds none.
+    for (made, told) in [
+        (
+            "host.text(host.output, 'a | b')",
+            "block was reported producing a text, which each takes part by part for item and which has no part",
+        ),
+        (
+            "host.compose(host.output, { host.text('item', 'a'), host.text('name', 'b') }, ' | ')",
+            "which is not of the type each takes part by part for item",
+        ),
+    ] {
+        let (stopped, kept) = run(made);
+        match stopped.map(|stopped| stopped.outcome) {
+            Ok(Outcome::Ended(RunEnding::NodeFailed { instance, failure })) => {
+                assert_eq!(instance, "block");
+                assert!(failure.to_string().contains(told), "{failure}");
+            }
+            other => panic!("expected {made} refused, got {other:?}"),
+        }
+        assert!(!kept.contains("[[event]]"), "{kept}");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn invoked_ending_keeps_parts() {
+    // What a workflow made at the ending it reached is handed on with its parts, whether a step
+    // reads that ending or the run ends at it.
+    let scratch = Scratch::new("invoked_ending_keeps_parts");
+    let manifest = invoking_endings(&scratch);
+    for ending in ["done", "early"] {
+        scratch.write(
+            &format!("inner/{ending}.lua"),
+            "local given, host = ...\nreturn host.compose(host.output, { host.text('name', 'a'), given.x }, ' ')\n",
+        );
+    }
+    scratch.write(
+        "after.lua",
+        format!("local given, host = ...\n{TREE}return host.text(host.output, tree(given.x))\n"),
+    );
+    let ended = |given: &str| {
+        let record = scratch.path(&format!("{given}.toml"));
+        match runtime().block_on(start(plain(&manifest), &record, &brief(given))) {
+            Ok(Stopped {
+                outcome: Outcome::Ended(RunEnding::CompletedAt { ending, result }),
+                ..
+            }) => (ending, result),
+            other => panic!("expected the run to end at an ending, got {other:?}"),
+        }
+    };
+
+    let (ending, result) = ended("go");
+    assert_eq!(
+        (ending.as_str(), result.render().as_ref()),
+        ("fine", "note(name=a note=go)")
+    );
+    let (ending, result) = ended("stop");
+    assert_eq!(ending, "stopped");
+    let parts: Vec<(&str, String)> = result
+        .parts()
+        .iter()
+        .map(|part| (part.declared_type().as_str(), part.render().into_owned()))
+        .collect();
+    assert_eq!(
+        parts,
+        [("name", "a".to_owned()), ("note", "stop".to_owned())]
+    );
 }

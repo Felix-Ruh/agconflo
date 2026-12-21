@@ -112,10 +112,10 @@ that catches it, and where one is caught only in part the case says so.
    :test_kind: positive
    :coverage: partial
 
-   A person's step answered with text and three activations spent elsewhere:
-   the record handed over after it counts the three, with the place named,
-   and holds the step's output. With a budget exactly enough for the step
-   before it, the step, its spending and the step after it, the run
+   A person's step answered with a context and three activations spent
+   elsewhere: the record handed over after it counts the three, with the place
+   named, and holds the step's output. With a budget exactly enough for the
+   step before it, the step, its spending and the step after it, the run
    completes; with one less it ends over its budget.
 
    Catches: reported after the answer.
@@ -126,10 +126,10 @@ that catches it, and where one is caught only in part the case says so.
    :test_kind: error_path
    :coverage: partial
 
-   A step the run does not await, answered with text and spending, is refused
-   naming the step answered; a router's step answered with text and spending
-   is refused as text for a router's step. Neither hands a record over: the
-   spending went nowhere.
+   A step the run does not await, answered with a context and spending, is
+   refused naming the step answered; a router's step answered so is refused as
+   text for a router's step. Neither hands a record over: the spending went
+   nowhere.
 
    Catches: dropped when the answer is refused.
 
@@ -245,7 +245,9 @@ that catches it, and where one is caught only in part the case says so.
 
    A stand-in model calls a node type a workflow performs, then answers with
    what the call gave it. The run completes with that text; nothing was
-   handed back to a person.
+   handed back to a person. The workflow ending with a composition in place of
+   the same text, the model is sent the same bodies, and the run's record
+   holds the composition's parts.
 
    Catches: a step a model called handed back to the person.
 
@@ -512,3 +514,59 @@ that catches it, and where one is caught only in part the case says so.
    ``run`` exits 0 printing the result made from the invoked run's. The same
    manifest with the invoked node type's output type changed is reported by
    ``check`` naming the node type, and refused by ``run`` with exit status 4.
+
+.. test_case:: A step answered with a composition made elsewhere has all of it as its output
+   :id: TEST_SCRIPTED_MADE_ELSEWHERE_KEEPS_PARTS
+   :verifies: CREQ_HOST_MAKES_ELSEWHERE_ANEW
+   :test_kind: positive
+   :coverage: partial
+
+   A property: for any composition made from a source of its own, a type for
+   each of its levels, the step answered with it has an output of its types,
+   texts and parts at every place, which the next step is given, though the
+   run holds the identifiers it was made under already. Settled twice from one
+   record, the records handed over are the same; a run resumed from the first
+   of them ends with the same result.
+
+   Catches: reported as it was made, its text alone made the output.
+
+.. test_case:: A composition made elsewhere that the source runs out on fails the step
+   :id: TEST_SCRIPTED_MADE_ELSEWHERE_EXHAUSTED_SOURCE
+   :verifies: CREQ_HOST_MAKES_ELSEWHERE_ANEW
+   :test_kind: error_path
+   :coverage: partial
+
+   A step answered with a composition of five contexts in a run whose source
+   has four identifiers left: the step fails as the source being exhausted and
+   no record is handed over. With six left the run completes, the sixth being
+   the next step's output.
+
+   Catches: a source running out part way.
+
+.. test_case:: A list a workflow ends with is taken part by part by the run that invoked it
+   :id: TEST_RUNNER_INVOKED_LIST_TAKEN_PART_BY_PART
+   :verifies: FEAT_INVOKED_PARTS_KEPT, CREQ_HOST_MAKES_ELSEWHERE_ANEW
+   :test_kind: positive
+   :coverage: partial
+
+   A workflow of one script ends with a list of two items, the first a list
+   itself of two other types. ``check`` finds nothing, each item is a step of
+   its own, and the script of the first reads its parts with their types and
+   texts. A list of no item runs nothing and the run completes. A text where
+   the list is due, and a list with an item of another type, fail the step that
+   invoked the workflow, each saying which, with no output in the run's record.
+
+   Catches: its text alone made the output.
+
+.. test_case:: What a workflow makes at the ending it reaches keeps its parts
+   :id: TEST_RUNNER_INVOKED_ENDING_KEEPS_PARTS
+   :verifies: FEAT_INVOKED_PARTS_KEPT, CREQ_HOST_MAKES_ELSEWHERE_ANEW, CREQ_RUNNER_PASSES_THE_INVOKED_ENDING
+   :test_kind: positive
+   :coverage: partial
+
+   A workflow ends at ``done`` or ``early`` with a composition of two types.
+   At ``done`` a script reading that ending is given both parts with their
+   types and texts; at ``early``, which the run passes on as its own, the run
+   ends with both.
+
+   Catches: its text alone made the output, where the ending is named.

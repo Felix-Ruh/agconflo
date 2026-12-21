@@ -108,7 +108,7 @@ grammatical subject of the requirements allocated to it, as the gate in
 
    - **Reported after the answer**, to an activation no longer outstanding,
      and refused.
-   - **Dropped when the answer is refused**, as a text for a router's step
+   - **Dropped when the answer is refused**, as a context for a router's step
      is: then nothing at all is reported, the refusal is handed back, and the
      record is as it was.
 
@@ -221,11 +221,11 @@ grammatical subject of the requirements allocated to it, as the gate in
    :ears_pattern: event
    :statement: When a run awaits a step of a node type its manifest names under workflows, Runner shall run that workflow with each input's text for the instance its parameter names and answer the step with its result's text.
 
-   ``DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER``, ``DEC_TEXT_ACROSS_AN_INVOCATION``.
-   Each input's text is made a context of the type the invoked instance's
-   parameter declares, as a command line argument is, and the result's text
-   becomes a context of the type the invoking node type declares, as a
-   person's text does. A step a model called is performed the same way.
+   ``DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER``. Each input's text is made a
+   context of the type the invoked instance's parameter declares, as a command
+   line argument is. The result answers the step with its parts
+   (``CREQ_HOST_MAKES_ELSEWHERE_ANEW``), of the type both workflows were
+   checked to declare. A step a model called is performed the same way.
 
    Failure modes:
 
@@ -398,3 +398,25 @@ grammatical subject of the requirements allocated to it, as the gate in
 
    - **The invoked step's own instance printed**, and a person answering it
      reaching an instance of the same name in the invoking run.
+
+.. comp_req:: A step answered with a context made elsewhere has one like it as its output
+   :id: CREQ_HOST_MAKES_ELSEWHERE_ANEW
+   :derived_from: FEAT_INVOKED_PARTS_KEPT
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When the awaited step is answered with a context made elsewhere, Script host shall report as its output that context made anew from the resumed run's source of identifiers.
+
+   ``DEC_PARTS_ACROSS_AN_INVOCATION``. The source a resumed run goes on with
+   comes back inside the host's call (``DEC_TOOL_ANSWER_MADE_BY_THE_HOST``),
+   so what its caller made is from another one. Making it anew keeps its type
+   and its parts (``CREQ_VALUE_MADE_ANEW``); one of another type than the step
+   declares is refused by the run, as any output is. The ending its caller
+   names goes with it (``CREQ_RUNNER_PASSES_THE_INVOKED_ENDING``).
+
+   Failure modes:
+
+   - **Reported as it was made**: under an identifier the run holds already,
+     and refused, or under one the run's source issues again later.
+   - **Its text alone made the output**: a list made elsewhere has no item.
+   - **A source running out part way**: the step completed with less than was
+     made, or a record handed over for a step that failed.
