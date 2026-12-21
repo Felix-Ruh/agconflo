@@ -26,7 +26,7 @@ it, and the maintainer's rulings on it.
    ``docker rm -f agconflo-searxng`` takes it away, which a change of its
    settings or its image needs too.
 
-   ``commands/`` holds what its steps do at GitHub, each a file run in a
+   ``commands/`` holds what its steps do at GitHub and on the web, each a file run in a
    container as ``sh workflow/<name>.sh``, the folder granted as
    ``workflow`` and the clone as ``project``; the head of each file says
    what it takes and gives. ``commands/test.sh`` proves them against stubs
@@ -693,6 +693,7 @@ it, and the maintainer's rulings on it.
    :decided_on: 2026-12-21
    :decided_in: PR_170
    :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_PAGE_COMMAND_REFUSED_THIS_MACHINE
    :statement: Agconflo's one development workflow shall connect for a web page, and for each page it is sent on to, only to a public IPv4 address that its command looked up and checked before connecting.
 
    A page's address may come from a model, which read it on a stranger's
@@ -725,11 +726,51 @@ it, and the maintainer's rulings on it.
    :decided_on: 2026-12-21
    :decided_in: PR_170
    :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_PAGE_TEXT_COMPARED
    :statement: Agconflo's one development workflow shall give a web page as the text w3m prints of its main part, without running its scripts, cut at a line's end within 100000 bytes with a line saying how much is left out.
 
    ``w3m`` runs no script and is handed the page rather than its address.
    The main part is what stands in the page's ``main`` element, or the
-   whole where it has none.
+   whole where it has none. The longest page of documentation measured
+   gave 86161 bytes, so 100000 cuts few, and a step reads one page. At most
+   10000000 bytes of a page are read, unpacked, and a site that sends
+   nothing for 15 s, or is not done after 60 s, is given up. What is no
+   text is said to be none by its type or its bytes. All of these end with
+   status 3, apart from the page (0) and a wrong call (2), so a workflow
+   can go on without the page.
+
+   The alternatives lose:
+
+   - **lynx.** The same text with a mark for each button and frame.
+   - **A browser.** It would show pages that are nothing without their
+     scripts, three of the 50 measured, by running a stranger's code
+     beside the network.
+   - **The whole page.** A third of what a model reads of GitHub's pages
+     would be menus.
+
+.. dec:: A search gives ten results, each with its excerpt
+   :id: DEC_SEARCH_GIVES_TEN_RESULTS
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_170
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_OWN_SEARCH_ANSWERS, EVD_OWN_SEARCH_LEFT_WITH_ONE_ENGINE
+   :statement: Agconflo's one development workflow shall hand on the first ten results of a web search, each with its title, its address and at most 600 characters of its excerpt, and fail a search that no engine answered.
+
+   Five results held the answer to 8 of 10 questions, and the tenth held
+   one more; the page after it is a second search. Excerpts matter where
+   the page itself refuses a program, as Stack Overflow's do. A search
+   without a result prints nothing; one where every engine asked was
+   silent is asked again after 5 s and then fails, since "nothing found"
+   would be untrue. That may come: two engines are all the settings the
+   maintainer chose turn on (``DEC_OWN_SEARCH_INSTANCE``), and one of them
+   stopped answering within the hour it was tried in.
+
+   The alternatives lose:
+
+   - **Every result.** Up to 30 came back, for the model to weigh each.
+   - **An empty list where the engines are silent.** A decision would then
+     rest on a search that never happened.
 
 .. dec:: The workflow's tools run in one image
    :id: DEC_ONE_IMAGE_FOR_THE_TOOLS

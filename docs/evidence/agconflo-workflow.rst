@@ -28,6 +28,73 @@ while its commands, its image and its search service were built.
    The machine's firewall, ufw, was active. The service was up one second
    after its container was made and held 89 MB.
 
+.. evd:: The search service gave a page answering eight of ten questions among its first five results
+   :id: EVD_OWN_SEARCH_ANSWERS
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: Of ten questions a plan of this project might ask, search-web.sh gave a page that answers among its first five results for eight, at the first for seven, each in 0.7 to 6.3 s; read-page.sh read 37 of the 50 pages.
+   :concerns: WORKFLOW_AGCONFLO
+
+   A crate's behaviour (tokio, proptest, mlua, nextest), a tool's flag
+   (curl, git, Docker), the GitHub API twice and a Rust version; the
+   sentence that answers was fixed before asking, and each page found to
+   hold it was then read, since for one question the words stood there
+   without the answer. Both commands ran in containers made as a tool's.
+
+   Missed were what ``curl --connect-to`` does with a proxy, whose page
+   stood tenth and came first once the question named the option, and what
+   ``-z`` does in ``git diff-tree``, missed again when put otherwise. Not
+   read were the pages of Stack Overflow (6), Medium and one blog, which
+   answered 403, of DeepWiki (2, 429) and of Reddit (3), which shows
+   nothing without its scripts.
+
+.. evd:: The search service had results from two engines, and one of them stopped after sixteen questions
+   :id: EVD_OWN_SEARCH_LEFT_WITH_ONE_ENGINE
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: With the settings dsh's instance has, every result came from Google CSE and DuckDuckGo; DuckDuckGo answered with a CAPTCHA from the seventeenth question of an hour on, and Google CSE alone then answered eight of the same ten questions.
+   :concerns: WORKFLOW_AGCONFLO
+
+   Those are the only two engines for the whole web that the instance has
+   turned on, as its ``/config`` lists them; Google CSE gave 20 results a
+   question and DuckDuckGo up to 10. Asked a second time with the one
+   engine left, all eight answers stood at the first result, and the same
+   two questions of ``EVD_OWN_SEARCH_ANSWERS`` were missed. Whether Google
+   CSE stops too, after hundreds of questions of a run, was not measured;
+   ``search-web.sh`` then fails, naming the engines and what they said.
+
+.. evd:: The page command refused this machine's own service each way a plain request reached it
+   :id: EVD_PAGE_COMMAND_REFUSED_THIS_MACHINE
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: From a tool's container curl was answered by the search service at 172.17.0.1 by its number, by the same number in one piece and by a public name that resolves to it; read-page.sh refused all three.
+   :concerns: WORKFLOW_AGCONFLO
+
+   Two public sites that send on to any address refused to send to an
+   internal one, so being sent on is proved against the stub alone:
+   ``commands/test.sh`` gives a container a public-looking and a private
+   network, shows a plain request reaching the private one, and then that
+   ``read-page.sh`` reaches it by no spelling, name, second answer of a
+   name's server or redirect, nor any of 25 addresses of the ranges it
+   refuses.
+
+.. evd:: w3m and lynx give the same words of a page, w3m without marks for its buttons
+   :id: EVD_PAGE_TEXT_COMPARED
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: On seven pages w3m and lynx printed the same words but for at most 14 of a page, in 7 to 86 KB, lynx with a mark for each button; html2text printed up to 2.2 times as much. The main element alone left out a third of GitHub's pages.
+   :concerns: WORKFLOW_AGCONFLO
+
+   Pages of docs.rs, docs.github.com, man7.org, the Cargo book, Docker's
+   documentation, a GitHub issue and Wikipedia, each program given the page
+   on its standard input; the words are those of three letters and more,
+   and the ones only one of the two printed were labels of frames, links
+   and pictures. With the ``main`` element alone GitHub's
+   reference page fell from 21165 to 13730 bytes and its issue from 7662 to
+   4732, what went being menus. The longest was a page of man7.org, 86161
+   bytes, which has no such element. ``w3m`` fetched nothing of what a page
+   of the test names in frames, images and a refresh.
+
 .. evd:: The tracker found ten known issues when searched for any of six words, seven for all of them
    :id: EVD_TRACKER_SEARCH_ANY_WORD
    :evd_kind: measurement
