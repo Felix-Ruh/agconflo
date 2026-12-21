@@ -1419,9 +1419,12 @@ pub(crate) fn well_formed_definition() -> impl Strategy<Value = WorkflowDefiniti
             node_type("pass_note", &[("input", "note")], "note"),
             node_type("pass_diff", &[("input", "diff")], "diff"),
             node_type("lenient", &[], "note").with_globals(&["policy"]),
+            node_type("ruled", &[], "note").with_globals(&["policy", "diff"]),
         ];
 
         let mut instances = vec![
+            // One reading a global an instance after it supplies and one the run is given.
+            instance("ruled", "ruled", &[]),
             instance("seed", "seed_note", &[]),
             instance("seed_diff", "seed_diff", &[]),
             // A parameter nothing binds, which is the workflow's own.
@@ -1429,8 +1432,8 @@ pub(crate) fn well_formed_definition() -> impl Strategy<Value = WorkflowDefiniti
             // One output bound by several parameters.
             instance("fan_x", "pass_note", &[("input", "seed")]),
             instance("fan_y", "pass_note", &[("input", "seed")]),
-            // A declared global nothing carries - and calls, one of them listed
-            // twice, to node types it carries.
+            // A declared global no instance supplies - and calls, one of them
+            // listed twice, to node types it carries.
             instance("lax", "lenient", &[]).with_calls(&["pass_note", "seed_diff", "pass_note"]),
             // A cycle of two nothing outside it feeds, one binding on it
             // declaring its first context. It is ready on every pass, so it
@@ -1446,7 +1449,10 @@ pub(crate) fn well_formed_definition() -> impl Strategy<Value = WorkflowDefiniti
             });
         }
 
-        definition(node_types, instances, &["fan_x"])
+        supplying(
+            definition(node_types, instances, &["fan_x"]),
+            &[("diff", "seed_diff")],
+        )
     })
 }
 
@@ -4036,6 +4042,19 @@ fn globals_checked() {
             "{supplier}"
         );
     }
+
+    // A router reading a global hands on its parameters and no global.
+    let mut handed = shape(reading(), &[]);
+    handed.node_types[6] = handed.node_types[6].clone().with_globals(&["policy"]);
+    assert_eq!(told(&handed), [""; 0]);
+    let next = handed.instances.last_mut().expect("next");
+    *next = instance("next", "Take", &[]).taking("input", "gate", "policy");
+    assert_eq!(
+        told(&handed),
+        [
+            "'input' of the node 'next' takes the input 'policy' of 'gate', which is not a router declaring that input"
+        ]
+    );
 
     // Read by nothing, and reported beside its other fault.
     let plain = || instance("last", "Plain", &[]);

@@ -48,11 +48,12 @@ checked.
    one with endings are each one defect; an entry nothing reads is one, beside
    its other fault; one global supplied three times is one. Each is read as a
    sentence. A supplier sharing its name with another instance is the shared
-   name's one defect.
+   name's one defect. A binding taking from a router the global that router
+   reads is refused as taking an input it does not declare.
 
    Catches: an entry no run could supply let through; a global read by a
    called node type alone taken for one nothing reads; one fault hiding
-   another.
+   another; a router handing on a global.
 
 .. test_case:: An instance off the run's one pass supplies no global
    :id: TEST_WIRING_SUPPLIERS_MADE_ONCE_CHECKED
@@ -98,3 +99,161 @@ checked.
 
    Catches: one input written over another of its name; a type taken for a
    name.
+
+.. test_case:: An instance reading globals is offered once they are there
+   :id: TEST_SCHEDULER_GLOBALS_GIVEN_ONCE_THERE
+   :verifies: CREQ_SCHEDULER_GIVES_GLOBALS, CREQ_SCHEDULER_WAITS_FOR_GLOBALS
+   :test_kind: error_path
+   :coverage: partial
+
+   An instance written first, its one parameter there, reads a global made by
+   an instance written last and one given to the run. It is not offered while
+   the first is missing, the supplier being offered instead, nor where the
+   second is not given. Given both, its activation carries its parameter and
+   then the two contexts themselves, named by their types in the order its node
+   type lists them, which is not the order they came in.
+
+   Catches: a reader run before its supplier because it is written first; a
+   global missing without a word; the wrong one of two given.
+
+.. test_case:: An instance whose model may call a reader waits for its globals
+   :id: TEST_SCHEDULER_CALLED_TYPES_GLOBALS_AWAITED
+   :verifies: CREQ_SCHEDULER_WAITS_FOR_GLOBALS, CREQ_SCHEDULER_GIVES_GLOBALS
+   :test_kind: error_path
+   :coverage: partial
+
+   An instance whose node type reads no global and whose model may call one
+   reading ``issue`` is not offered before ``issue`` is made. Once it is, it is
+   offered and given nothing.
+
+   Catches: a call made to a step whose global is not there yet; a caller given
+   what it did not declare.
+
+.. test_case:: Every activation of a run reads one context of a global
+   :id: TEST_RUN_ONE_GLOBAL_FOR_EVERY_ACTIVATION
+   :verifies: CREQ_SCHEDULER_GIVES_GLOBALS, CREQ_RECORD_HOLDS_GLOBALS, FEAT_GLOBAL_GIVEN_TO_ITS_READERS
+   :test_kind: positive
+   :coverage: full
+
+   A loop going round three times through a router, and a list taken part by
+   part in three rounds, every node type of either reading one global an
+   instance written last supplies and one given to the run: the supplier runs
+   once and first, and every other activation, the router's and each part's
+   among them, ends with the same two contexts by identifier. Resumed from every
+   record taken on the way, before each step and while an activation was
+   outstanding, each run offers the rest with the same inputs and ends with the
+   same result.
+
+   Catches: a global made anew for a pass, a round or a part; one lost or
+   renumbered by a resume.
+
+.. test_case:: A called step is given the globals its own node type reads
+   :id: TEST_RUN_CALLED_TYPE_GIVEN_ITS_GLOBALS
+   :verifies: CREQ_RUN_GIVES_CALLED_GLOBALS, CREQ_SCHEDULER_WAITS_FOR_GLOBALS
+   :test_kind: error_path
+   :coverage: full
+
+   A step whose model calls a node type reading one global of each source: the
+   caller, written first, is offered after the supplier, and given neither. A
+   call filling one as if it were a parameter is refused as filling an
+   undeclared one; the call as declared is given its own two contexts and then
+   both globals in the order listed.
+
+   Catches: a called step run without its globals; a model writing one.
+
+.. test_case:: An empty list's gathering waits for the global its instance reads
+   :id: TEST_RUN_GATHERING_WAITS_FOR_A_GLOBAL
+   :verifies: CREQ_SCHEDULER_WAITS_FOR_GLOBALS
+   :test_kind: error_path
+   :coverage: partial
+
+   A list with no part, taken by an instance reading a global whose supplier is
+   written last: the supplier runs, and then the list is gathered, where it
+   would otherwise be gathered before any activation.
+
+   Catches: a gathering handed over before the global is there.
+
+.. test_case:: A global a list's instance supplies is what its parts made together
+   :id: TEST_RUN_GLOBAL_GATHERED_FROM_A_LIST
+   :verifies: CREQ_SCHEDULER_WAITS_FOR_GLOBALS, CREQ_SCHEDULER_GIVES_GLOBALS
+   :test_kind: positive
+   :coverage: partial
+
+   A step written first reads what an instance makes of a list of two taken
+   part by part: it runs after both parts and their gathering.
+
+   Catches: the first part's output given as the global.
+
+.. test_case:: A run given its globals amiss does not start
+   :id: TEST_RUN_GLOBALS_GIVEN_AMISS_REFUSED
+   :verifies: CREQ_RUN_REFUSES_UNGIVEN_GLOBAL, FEAT_GLOBAL_UNSUPPLIED_REFUSED
+   :test_kind: error_path
+   :coverage: full
+
+   One global supplied by an instance and one by none, read by six instances
+   and by a node type a seventh's model may call. Given exactly the second, the
+   run starts. Given nothing, given it three times, given one of a type nothing
+   reads and given the first too, each is refused with one sentence naming the
+   global, and one not given the first five instances reading it and how many
+   more. All at once, each is told, after a parameter nothing gives.
+
+   Catches: a global left out found while running; one of two contexts dropped
+   without a word; a misspelt type; a reader through a call not named.
+
+.. test_case:: A global sharing an identifier with another argument is refused
+   :id: TEST_RUN_GLOBAL_SHARING_AN_IDENTIFIER_REFUSED
+   :verifies: CREQ_RUN_REFUSES_SHARED_ARGUMENT_IDENTIFIER
+   :test_kind: error_path
+   :coverage: partial
+
+   A parameter's argument and a global's made by two sources under one
+   identifier: refused naming it. Under identifiers of their own, the run
+   starts.
+
+   Catches: a global let in beside the arguments unlooked at, one identifier
+   then naming two contexts in the record.
+
+.. test_case:: A run's record holds its globals and resumes with them
+   :id: TEST_RECORD_GLOBALS_RECORDED_AND_RESUMED
+   :verifies: CREQ_RECORD_HOLDS_GLOBALS
+   :test_kind: positive
+   :coverage: full
+
+   A run given one global, whose asker reads it and one an instance supplies
+   and calls a step reading the first. Its record holds one ``[[global]]``
+   naming the given context alone, no ``[[argument]]``, and each activation's
+   inputs by name, the globals among them. Resumed while the call was
+   outstanding, the called step is offered with what it had; resumed once
+   ended, it writes the same record. A run given none writes the word nowhere.
+
+   Catches: a global recorded as a parameter's argument; one missing from an
+   activation's inputs; a call resumed without the called step's.
+
+.. test_case:: A record whose globals the workflow would not take is refused
+   :id: TEST_RECORD_GLOBALS_OTHERWISE_REFUSED
+   :verifies: CREQ_RECORD_HOLDS_GLOBALS, CREQ_RECORD_REFUSES_WHAT_START_REFUSES, CREQ_RECORD_REFUSES_DIVERGENCE, CREQ_RECORD_REFUSES_UNREADABLE
+   :test_kind: error_path
+   :coverage: partial
+
+   The record of a run given one global, changed to hold none, another one's
+   context, and the same twice: each refused as its start would be. So is the
+   record as it was where the workflow now reads that global nowhere or names
+   an instance supplying it. Where another instance supplies the one an
+   instance supplied, the reader's inputs are said to differ, with both
+   contexts. An entry without its context, one naming no context held and one
+   with another key are refused naming the key.
+
+   Catches: a resumed run going on with other globals than it was started with.
+
+.. test_case:: A script reads a global by its type beside its parameters
+   :id: TEST_HOST_GLOBALS_BY_THEIR_TYPE
+   :verifies: CREQ_HOST_RUNS_THE_SCRIPT, FEAT_GLOBAL_GIVEN_TO_ITS_READERS
+   :test_kind: positive
+   :coverage: partial
+
+   A script reads ``given.issue``, made by a step written after it, and
+   ``given["house rules"]``, given to the run, beside its parameter, each a
+   context as its parameter is. A script whose node type declares neither is
+   given nothing.
+
+   Catches: a global read as nothing; one given to a script not declaring it.

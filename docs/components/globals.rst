@@ -107,3 +107,99 @@ wire drawn to each (``ARCH_GLOBALS``).
    - **One input written over the other**, the step given the wrong one.
    - **A global whose type a parameter also has refused**, though their names
      tell them apart.
+
+.. comp_req:: An activation is given each global its node type reads
+   :id: CREQ_SCHEDULER_GIVES_GLOBALS
+   :derived_from: FEAT_GLOBAL_GIVEN_TO_ITS_READERS
+   :allocated_to: COMP_RUN_SCHEDULER
+   :ears_pattern: event
+   :statement: When an instance whose node type reads globals is offered, Run scheduler shall give its activation the run's one context of each after its parameters, named by the global's type and in the order the node type lists them.
+
+   The run's one context is what the instance the workflow names for the type
+   made, or where it names none the argument given for it
+   (``DEC_GLOBAL_ONE_CONTEXT_A_RUN``). Every pass, round and part of a list is
+   given the same one, under one identifier.
+
+   Failure modes:
+
+   - **A second context of one global**, by a copy or by another pass: a
+     record then names two where the run had one.
+   - **A global among the parameters**, moving what a step reads in the order
+     its node type declares it.
+   - **A step given a global its node type does not list**, as one whose model
+     may call a step reading it.
+
+.. comp_req:: A reader of a global waits until it is there
+   :id: CREQ_SCHEDULER_WAITS_FOR_GLOBALS
+   :derived_from: FEAT_GLOBAL_GIVEN_TO_ITS_READERS
+   :allocated_to: COMP_RUN_SCHEDULER
+   :ears_pattern: ubiquitous
+   :statement: Run scheduler shall offer an instance's activation or gathering only once the run holds each global that its node type or a node type its model may call reads.
+
+   A call is performed while its caller waits, so a global made after the
+   caller started could not reach it (``DEC_GLOBAL_WAITED_FOR``).
+
+   Failure modes:
+
+   - **A reader written before the supplier offered first**, without the
+     global.
+   - **A caller offered before what a step it may call reads is there.**
+   - **An empty list gathered before the global is there.** It has no
+     activation to wait, and is gathered as soon as it is made.
+
+.. comp_req:: A called step is given each global its node type reads
+   :id: CREQ_RUN_GIVES_CALLED_GLOBALS
+   :derived_from: FEAT_GLOBAL_GIVEN_TO_ITS_READERS
+   :allocated_to: COMP_WORKFLOW_RUN
+   :ears_pattern: event
+   :statement: When its caller reports a call to a node type reading globals, Workflow run shall give the activation it offers for that call the run's one context of each after the call's own.
+
+   The model is offered no parameter for a global, and a call filling one is
+   refused as filling a parameter the node type does not declare
+   (``CREQ_RUN_REFUSES_UNFILLED_CALL``).
+
+   Failure modes:
+
+   - **The called step run without it.**
+   - **The caller's globals given in place of the called step's.**
+
+.. comp_req:: A run is given each global nothing in its workflow supplies
+   :id: CREQ_RUN_REFUSES_UNGIVEN_GLOBAL
+   :derived_from: FEAT_GLOBAL_UNSUPPLIED_REFUSED
+   :allocated_to: COMP_WORKFLOW_RUN
+   :ears_pattern: unwanted
+   :statement: If a run's arguments do not give each global its workflow reads and no instance supplies exactly once or give one that nothing reads or an instance supplies, then Workflow run shall refuse to start naming each such global.
+
+   Such a global is part of the workflow's signature, as a parameter nothing
+   binds is (``CREQ_RUN_REFUSES_UNFILLED_SIGNATURE``), and is refused beside
+   those. One not given is named with the instances reading it, the first five
+   and how many more.
+
+   Failure modes:
+
+   - **A global not given found while running**, the run ending able to make no
+     further progress.
+   - **One given for a type nothing reads let through**, a misspelt type then
+     leaving its reader's unnamed.
+   - **One given beside an instance supplying it**, and one of the two dropped
+     without a word.
+
+.. comp_req:: A run's record holds the globals it was given
+   :id: CREQ_RECORD_HOLDS_GLOBALS
+   :derived_from: FEAT_GLOBAL_GIVEN_TO_ITS_READERS, FEAT_RUN_RECORDED
+   :allocated_to: COMP_RUN_RECORD
+   :ears_pattern: ubiquitous
+   :statement: Run record shall write each global a run was given as an argument in an entry of its own naming its context and resume the run given each such context again.
+
+   ``[[global]]`` with ``context``, whose type says which global it is
+   (``DEC_GLOBAL_ARGUMENTS_RECORDED_APART``). What an activation was given is
+   among its inputs, those an instance supplied too, and a resume holds them to
+   what the workflow would give (``CREQ_RECORD_REFUSES_DIVERGENCE``).
+
+   Failure modes:
+
+   - **A resumed run given none**, and refused for a global it was started
+     with.
+   - **A record disagreeing with the workflow resumed**: one holding none or
+     another's, or one the workflow now reads nowhere or supplies itself.
+   - **A run given none writing an entry**, so that every record changes.

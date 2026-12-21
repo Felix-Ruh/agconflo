@@ -41,3 +41,17 @@ workflow names for it or given to the run as an argument.
    - The topology reader and writer read and write ``[globals]``.
    - The wiring validator refuses an instance that cannot supply the global
      it is named for.
+
+.. feat_arch:: Globals are given to a run's steps by the scheduler and the run
+   :id: ARCH_GLOBALS_GIVEN
+   :realises: FEAT_GLOBAL_GIVEN_TO_ITS_READERS, FEAT_GLOBAL_UNSUPPLIED_REFUSED
+   :uses: COMP_RUN_SCHEDULER, COMP_WORKFLOW_RUN, COMP_RUN_RECORD
+   :statement: Agconflo shall allocate giving global contexts to the run scheduler, the workflow run and the run record.
+
+   - The run scheduler offers a reader once its globals are there, and gives
+     them to it.
+   - The workflow run refuses to start without each global nothing supplies,
+     and gives a called step those its own node type reads.
+   - The run record holds those a run was given.
+
+   A script reads one as it reads any input (``CREQ_HOST_RUNS_THE_SCRIPT``).
