@@ -867,7 +867,7 @@ to leave every one of them open.
    :dec_status: proposed
    :decided_on: 2026-12-21
    :decided_in: PR_167
-   :supported_by: EVD_LOOPS_IN_A_ROW_REFUSED
+   :supported_by: EVD_LOOPS_IN_A_ROW_REFUSED, EVD_LOOPS_IN_A_ROW_RUN
    :statement: Agconflo shall take a route that goes back round no loop as taken at most once in a run, and give what an ended loop made on its last pass to every pass of whatever reads it from off that loop.
 
    A router of a loop runs again only where the route taken leads back
@@ -948,7 +948,7 @@ to leave every one of them open.
    :dec_status: proposed
    :decided_on: 2026-12-21
    :decided_in: PR_167
-   :supported_by: EVD_LOOPS_IN_A_ROW_REFUSED
+   :supported_by: EVD_LOOPS_IN_A_ROW_REFUSED, EVD_PASSES_COMPARED_ON_RANDOM_WORKFLOWS
    :statement: Agconflo shall tell an instance's passes as those of one loop, or the run's one, on which the routers above it took certain routes, and pair two contexts by the number of the pass of that loop each was made on.
 
    ``DEC_PASS_CLOCKS`` stands; this is how its passes are held. A pass was

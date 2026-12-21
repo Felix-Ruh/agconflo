@@ -305,3 +305,54 @@ is of an instance naming another it comes after.
    - A step gone back to with a history on one branch and a hint made on
      another: "the inputs of 'edit' come on passes no one of which encloses
      the others".
+
+.. evd:: Random workflows ran as before on passes held by a loop's routes, but where the old pairing was wrong
+   :id: EVD_PASSES_COMPARED_ON_RANDOM_WORKFLOWS
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: Of 8,609 random workflows both engines accepted, 103,288 runs were the same activation by activation at 5675967 as at 5f823cc and 20 were not; one workflow accepted before was refused; 32,819 records of the old engine resumed and 5 did not.
+
+   84,000 workflows of three to thirteen steps drawn at random - forks,
+   steps with endings, bindings to one source or several, first contexts,
+   orders, rounds - were given to the core at 5f823cc and at 5675967, each
+   run twelve times on random routes, the comparison kept outside the
+   repository. What the new one accepted was judged from its runs alone:
+   whether an activation was made from two passes of one step but across a
+   first context, whether a step with inputs of one pass never ran on them,
+   whether the workflow written in reverse ran the same, and whether each
+   record resumed to the same.
+
+   The 20 runs are of two kinds. A router named nothing on a pass, and the
+   old engine held a step reading its branches among others on that pass for
+   ever, where the new one goes past it. Or a step read round a cycle what a
+   fork beside it had made on some passes only: the old engine gave it the
+   next such context, of a later pass, where the new one waits for the
+   pass's own. Four of the five records are of the first kind and one of the
+   second. The workflow refused has a step reading the passes of two loops;
+   written as a document, the old engine passed it in 40 of the 120 orders
+   its five steps can stand in and refused it in the other 80. The new one's
+   verdict on 18,000 more, each in four orders besides its own, was the same
+   in every one.
+
+   The comparison found two defects of the first build: a first context
+   given on the reader's first pass rather than the loop's, a mispairing
+   nothing had shown; and a step after a loop's exit no alternative to what
+   the loop made on every pass, an acceptance lost. Run again at c56bc08
+   over 70,000 workflows with bindings read otherwise, 74,721 runs were the
+   same and 15 of the same two kinds; it found a step gone round for ever on
+   passes nothing came back on, before that commit was made.
+
+.. evd:: The five shapes refused before run through the binary, and check and run take no longer
+   :id: EVD_LOOPS_IN_A_ROW_RUN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: At c56bc08 the shapes of EVD_LOOPS_IN_A_ROW_REFUSED passed check and ran to their end, resumed the same; on a chain of 400 steps check took 647 ms for 781 and run 925 for 1,195, and check of 101 steps in ten loops in a row 14 ms.
+
+   The five workflows of ``EVD_LOOPS_IN_A_ROW_REFUSED``, the hint's with
+   ``otherwise`` beside its first context and the branch making it naming the
+   edit too. The times are medians of eleven alternating runs of release
+   builds at 5f823cc and c56bc08, on a machine other builds were running on:
+   a chain of 400 script steps, checked and run with its record; one loop of
+   300 passes, run in 1,245 ms for 1,331; and ten loops of ten steps, each
+   entered from the exit of the one before, which the old engine refused in
+   14 ms.

@@ -408,6 +408,15 @@
           "title": "agconflo-cli::command killed_tool_step_performed_alone",
           "type": "test_run"
         },
+        "RUN_COMMAND_LOOPS_FOLLOW_ONE_ANOTHER_END_TO_END": {
+          "executes": [
+            "TEST_COMMAND_LOOPS_FOLLOW_ONE_ANOTHER_END_TO_END"
+          ],
+          "id": "RUN_COMMAND_LOOPS_FOLLOW_ONE_ANOTHER_END_TO_END",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command loops_follow_one_another_end_to_end",
+          "type": "test_run"
+        },
         "RUN_COMMAND_MISUSE_EXITS_2": {
           "executes": [
             "TEST_COMMAND_MISUSE_EXITS_2"

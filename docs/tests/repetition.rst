@@ -726,7 +726,8 @@ them.
    :coverage: full
 
    Chains of up to five parts: steps, forks meeting again, loops with one to
-   three ways back and as many ways out, and rounds, with up to six steps
+   three ways back and as many ways out, some with a hint on one of the ways
+   back read otherwise on the others, and rounds, with up to six steps
    more reading any two outputs of it, kept where the workflow stays sound.
    Every chain is sound, and a run of it whose routers go back three times
    at most reaches one of its ends. Judged from its activations alone, no
@@ -737,4 +738,22 @@ them.
 
    Catches: a context of another pass given; a loop taken as ended while
    another way back leads round it; a pass that made none of a binding's
-   sources waited on.
+   sources waited on; a hint read otherwise on the pass it was made for.
+
+.. test_case:: Loops after one another with rounds between them and exits joined run end to end through agconflo
+   :id: TEST_COMMAND_LOOPS_FOLLOW_ONE_ANOTHER_END_TO_END
+   :verifies: FEAT_ENDED_LOOP_SERVES, FEAT_BINDING_TAKES_WHICHEVER, FEAT_PASSES_PAIRED_BEFORE_RUN
+   :test_kind: positive
+   :coverage: full
+
+   One workflow of the shapes of ``EVD_LOOPS_IN_A_ROW_REFUSED``: a draft gone
+   round until it is approved; between the loops a list gone through in
+   rounds on one branch or one step on the other, met in one binding; and an
+   edit gone back to from two routers, left well or, from either, badly.
+   ``agconflo check`` passes it, three runs end at ``done`` and ``wrong`` with
+   what each way made, and each record resumes to the same. The second loop
+   entered on each pass of the first instead, the check refuses it with exit
+   status 4, naming the edit.
+
+   Catches: the engine's parts each right and the binary still refusing the
+   shapes, or running them otherwise.
