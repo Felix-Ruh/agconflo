@@ -2203,7 +2203,10 @@ impl<'a, F> Run<'a, F> {
                         result: given.clone(),
                     });
                 }
-                let result = self.passes.latest(&ending.instance)?.clone();
+                let made = self.passes.latest(&ending.instance);
+                let result = made
+                    .filter(|_| self.passes.settled(&ending.instance))?
+                    .clone();
                 // @An ending passed on reached only where its instance reached it,IMPL_RUN_ENDING_PASSED_ON,impl,[CREQ_RUN_ENDS_AT_AN_ENDING],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
                 if let Some(passed) = &ending.ending {
                     let node_type = self
@@ -2230,6 +2233,7 @@ impl<'a, F> Run<'a, F> {
         let designated = self.definition.designated_outputs.first()?;
         self.passes
             .latest(designated)
+            .filter(|_| self.passes.settled(designated))
             .cloned()
             .map(RunEnding::Completed)
     }
@@ -8016,4 +8020,49 @@ fn a_branch_is_taken_by_its_name() {
     assert_eq!(offered(&mut run).instance(), "ask");
     run.routed(Vec::new()).expect("the one branch naming none");
     assert_eq!(&run.record(&source), records.last().expect("a record"));
+}
+
+#[cfg(test)]
+#[test]
+fn a_run_ends_once_its_rounds_have() {
+    // `look`, taking its list in rounds, is the workflow's output, then its ending, and so is
+    // `answer`, on the cycle after it: the run ends with every round's results, at the empty list
+    // and at the cap, and every record of it resumes to the same end.
+    let lists: &[&[&str]] = &[&["a", "b"], &["c"], &[]];
+    for (cap, rounds, found) in [(5, 2, "look(a) look(b) look(c)"), (1, 1, "look(a) look(b)")] {
+        for (answering, made_by) in [(false, "look"), (true, "look"), (true, "answer")] {
+            let mut shape = rounds_shape(cap, answering);
+            shape.instances.remove(0);
+            let ending = crate::workflow::ending_at(shape.clone(), &[("found", made_by)]);
+            shape.designated_outputs = vec![made_by.to_owned()];
+            for workflow in [&shape, &ending] {
+                assert_eq!(validate_wiring(workflow), Vec::new());
+                let mut records = Vec::new();
+                let (walked, _, ended) = rounds_recorded(workflow, lists, None, &mut records);
+                let gathered = walked.iter().filter(|walked| *walked == "gathered look");
+                assert_eq!(gathered.count(), rounds, "{walked:?}");
+                let result = match &ended {
+                    RunEnding::Completed(result) => result.render(),
+                    RunEnding::CompletedAt { ending, result } if ending == "found" => {
+                        result.render()
+                    }
+                    other => panic!("{other:?}"),
+                };
+                let expected = match made_by {
+                    "look" => found.to_owned(),
+                    _ => format!("answer({found})"),
+                };
+                assert_eq!(result, expected);
+                for (at, record) in records.iter().enumerate() {
+                    let (mut run, _) =
+                        Run::<Infallible>::resume(workflow, record).expect("it resumes");
+                    let done = matches!(
+                        run.step(),
+                        Step::Ended(RunEnding::Completed(_) | RunEnding::CompletedAt { .. })
+                    );
+                    assert_eq!(done, at == records.len() - 1, "record {at}");
+                }
+            }
+        }
+    }
 }

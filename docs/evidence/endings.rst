@@ -80,3 +80,15 @@ lie on a router's branch or order a step (Felix-Ruh/agconflo-issues#71).
    node judge failed: the run refused the output: judge was reported
    producing a text, which fix takes part by part for input". A step that
    ends with a list or with nothing to list could not be written.
+
+.. evd:: A run whose output is made in rounds ended after the first round
+   :id: EVD_ROUNDS_CUT_SHORT_BY_THE_OUTPUT
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: On 22c6a62, whose rounds are 5f823cc's, a workflow designating the step that takes its list in rounds ended with the first round's results where a step reading them was given every round's.
+
+   ``find`` lists one item more on each of two rounds and then none, ``look``
+   takes them with ``rounds = 5``. With a step reading ``look`` as the output
+   the run ends with ``look(item0) look(item1)``; with ``output = "look"``, and
+   with an ending naming it, it ended with ``look(item0)``, the second round
+   never run and nothing said. ``check`` finds nothing in any of the three.

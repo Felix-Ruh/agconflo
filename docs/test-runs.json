@@ -3774,6 +3774,15 @@
           "title": "agconflo-core run::a_part_ending_elsewhere_stops_its_list",
           "type": "test_run"
         },
+        "RUN_RUN_A_RUN_ENDS_ONCE_ITS_ROUNDS_HAVE": {
+          "executes": [
+            "TEST_RUN_A_RUN_ENDS_ONCE_ITS_ROUNDS_HAVE"
+          ],
+          "id": "RUN_RUN_A_RUN_ENDS_ONCE_ITS_ROUNDS_HAVE",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_run_ends_once_its_rounds_have",
+          "type": "test_run"
+        },
         "RUN_RUN_A_RUN_ENDS_ON_A_BRANCH": {
           "executes": [
             "TEST_RUN_A_RUN_ENDS_ON_A_BRANCH"

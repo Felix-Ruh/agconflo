@@ -580,3 +580,16 @@ checked.
    word. Each resumes to the same.
 
    Catches: an invoked run's ending on a branch dropped on the way up.
+
+.. test_case:: A run whose output is made in rounds ends once they have
+   :id: TEST_RUN_A_RUN_ENDS_ONCE_ITS_ROUNDS_HAVE
+   :verifies: CREQ_RUN_ENDS_ONCE_ROUNDS_HAVE, CREQ_SCHEDULER_ENDS_THE_ROUNDS
+   :test_kind: positive
+   :coverage: full
+
+   The step taking its list in rounds, and one after it on the cycle, each in
+   turn the workflow's output and its ending: the run ends with every round's
+   results, at an empty list and at the cap. Every record but the last resumes
+   to a run not yet ended, and the last to one that has.
+
+   Catches: the run ended after its first round, or never at the cap.

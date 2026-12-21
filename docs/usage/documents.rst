@@ -322,7 +322,7 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A list is gone through in rounds until a round's list has no part
    :id: USE_ROUNDS
    :written_in: workflow
-   :specified_by: CREQ_READER_READS_ROUNDS, CREQ_VALIDATOR_ROUNDS_ON_A_CYCLE, CREQ_VALIDATOR_ROUNDS_ONCE_ON_A_CYCLE, CREQ_SCHEDULER_ENDS_THE_ROUNDS, CREQ_SCHEDULER_GIVES_EVERY_ROUND, CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED
+   :specified_by: CREQ_READER_READS_ROUNDS, CREQ_VALIDATOR_ROUNDS_ON_A_CYCLE, CREQ_VALIDATOR_ROUNDS_ONCE_ON_A_CYCLE, CREQ_SCHEDULER_ENDS_THE_ROUNDS, CREQ_SCHEDULER_GIVES_EVERY_ROUND, CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED, CREQ_RUN_ENDS_ONCE_ROUNDS_HAVE
 
    ``rounds = N`` beside ``each = true`` goes round the loop through the
    instance and the step making its list, which reads back what the rounds
@@ -330,7 +330,8 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    what is new. The rounds end on a round after the first whose list has no
    part, or after N. Each round gives every part's output so far; a step
    off the loop reading a step on it is given that step's last output once
-   the rounds have ended, and one coming after it runs then. Refused:
+   the rounds have ended, one coming after it runs then, and a workflow
+   whose output or ending it is ends then. Refused:
    ``rounds`` without ``each`` or below 1, on no such loop or one a router
    is on, and two on one loop.
 

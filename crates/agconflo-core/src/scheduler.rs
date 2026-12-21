@@ -157,6 +157,14 @@ impl Passes {
             .is_some_and(|list| list.parts().is_empty())
     }
 
+    /// Whether what `instance` has made last is there to end a run with: always, but for an
+    /// instance on a cycle in rounds, which it is once they have ended.
+    // @An output made in rounds ending no run before they end,IMPL_SCHEDULER_SETTLED,impl,[CREQ_RUN_ENDS_ONCE_ROUNDS_HAVE],[DEC_ROUNDS_READ_ONCE_ENDED]
+    pub(crate) fn settled(&self, instance: &str) -> bool {
+        let rounds = self.clocks.rounds_of(instance);
+        rounds.is_none_or(|rounds| self.ended(&rounds.instance))
+    }
+
     /// The instance whose rounds `source` is on, where `instance` is off their cycle.
     fn off_rounds(&self, instance: &str, source: &str) -> Option<&str> {
         let rounds = self.clocks.rounds_of(source)?;

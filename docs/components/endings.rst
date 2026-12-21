@@ -504,3 +504,21 @@ What each component does for a workflow ending in one of several named ways
 
    - **Answered with nothing**, and the run refused at a step nobody
      answers.
+
+.. comp_req:: A run ends with what its rounds made once they have ended
+   :id: CREQ_RUN_ENDS_ONCE_ROUNDS_HAVE
+   :derived_from: FEAT_ROUNDS_UNTIL_NOTHING_NEW, FEAT_RUN_ENDS_AT_A_NAMED_ENDING
+   :allocated_to: COMP_WORKFLOW_RUN
+   :ears_pattern: event
+   :statement: When a workflow's output or ending is made by an instance on a cycle in rounds, Workflow run shall end that run with that instance's last output once the rounds have ended and not before.
+
+   The workflow is off the cycle as a step reading the rounds is
+   (``DEC_ROUNDS_READ_ONCE_ENDED``), so what it designates has been produced,
+   as ``CREQ_RUN_COMPLETES`` and ``CREQ_RUN_ENDS_AT_AN_ENDING`` ask, once the
+   rounds have.
+
+   Failure modes:
+
+   - **Ended after the first round** (``EVD_ROUNDS_CUT_SHORT_BY_THE_OUTPUT``),
+     what the later rounds would have found lost unseen.
+   - **Never ended**, where the rounds stop at their cap.
