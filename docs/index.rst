@@ -142,6 +142,7 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    evidence/endings
    evidence/knowledge
    evidence/issue-workflow
+   evidence/agconflo-workflow
    process/activities
    process/start
    process/tools

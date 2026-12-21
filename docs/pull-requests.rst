@@ -2604,3 +2604,88 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    maintainer's other use of the machine. **Cannot be verified here:** a
    step that really grows past 409600 tokens, a run of minutes a request.
    **Most likely to grow:** the 614400 fallback. **Estimate:** 1.5 h.
+
+.. pull_request:: Reach GitHub and the web from the one workflow's own commands
+   :id: PR_170
+
+   **Scope.** What the one workflow does outside itself, before any manifest
+   is written: the commands behind the board's six GitHub steps and the
+   comment on a draft whose run ended early, the two behind research
+   online, the image they run in, and the start of the search service, all
+   under ``workflows/agconflo-workflow``. Each is a file a tool of the
+   manifest runs as ``sh workflow/<name>.sh "$1"``
+   (``USE_MANIFEST_TOOL_COMMAND``), the folder ``commands/`` granted
+   read-only as ``workflow``. GitHub is reached from the container
+   (``DEC_GITHUB_REACHED_FROM_A_CONTAINER``) by a token made for the
+   command (``DEC_APP_TOKEN_NARROWED_TO_ITS_COMMAND``), the web by a search
+   service at the bridge (``DEC_SEARCH_AT_THE_BRIDGES_GATEWAY``) and by a
+   command that reaches public addresses alone
+   (``DEC_PAGE_FROM_A_CHECKED_ADDRESS``). Out of scope: the manifests, the
+   launcher and the session-start hook, which come with the workflow
+   itself; the engine, which nothing here changes. Cuttable: the CI job,
+   if a runner cannot build the image.
+
+   **Requirements.** None added or changed.
+
+   **Commands.** ``read-issue`` gives an issue and all its comments as
+   text; ``open-pull-request`` makes the branch and its draft pull request;
+   ``push-plan`` writes the plan into the pull request's need and pushes
+   it; ``push-work`` pushes the work and marks the pull request ready;
+   ``search-issues`` gives the issues holding any of six words, a list;
+   ``file-issue`` files one and gives its number; ``comment`` comments on
+   the draft of a run that ended; ``search-web`` gives the title, address
+   and excerpt of each result, a list; ``read-page`` gives one page as
+   text.
+
+   **Build order.**
+
+   1. This plan, its decisions and the evidence they rest on.
+   2. The image and ``prepare.sh``; the start of the search service.
+   3. The GitHub commands, and ``test.sh`` proving them against a stub of
+      GitHub's API.
+   4. The web commands and their tests; the search measured on ten
+      questions; one live read of an issue through the container.
+   5. The CI job running ``test.sh``.
+
+   **Pitfalls.**
+
+   1. The token in a process list, a file or an answer printed: the stub
+      hands out a token the tests look for in all three.
+   2. A pull request opened or an issue filed twice after a lost answer:
+      only a call GitHub did not take is made again.
+   3. A push over somebody else's commit: the branch is only moved forward,
+      from the commit GitHub says it is at.
+   4. A pull request of another branch retitled through a mixed-up number:
+      each push checks that the pull request is the branch's.
+   5. An executable bit, a link, a deletion or a binary file lost on the
+      way: the tree GitHub makes must have the clone's id.
+   6. An issue handed on cut or empty: comments past the first hundred are
+      fetched, and what could not be read is said.
+   7. A page's address leading into this machine by another spelling, a
+      name, a redirect or a second lookup.
+   8. A stub that takes anything: it computes ids as git does, checks the
+      signature, the dates and the permissions, and answers as GitHub's
+      own description of its API says.
+   9. A test of a refusal passing because the network was missing: each is
+      paired with a plain request that does get through.
+
+   **Tests.** ``commands/test.sh``, through the shell a tool step uses, in a
+   container made as the engine makes one. Positive: each command once,
+   from the issue read to the pull request ready, with a file executable,
+   one deleted, one binary, a link, and a message of quotes and several
+   lines. Error paths, at length, each asserting what is said and what was
+   left on GitHub: the token refused, the key missing, each status an
+   answer may have, an answer that never comes, one lost after GitHub took
+   the call, an answer that is no JSON, a rate limit; the base not on
+   GitHub, a branch or a pull request there already, a branch moved by
+   somebody else, an empty diff; an issue without a text, one that is a
+   pull request, one with 230 comments; a separator inside an issue; for a
+   page every private range, by number, by name, by redirect and by
+   another spelling, a page too long, too slow, without text, not there;
+   for the search no result, no engine answering and no service.
+
+   **Most likely wrong:** a permission a narrowed token turns out to lack,
+   since only the reading of an issue is tried on the real GitHub.
+   **Cannot be verified here:** the pushes, the pull request and the filing
+   against the real GitHub. **Most likely to grow:** the reading of pages,
+   whose shapes are strangers'.
