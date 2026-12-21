@@ -1055,3 +1055,25 @@ it, and the maintainer's rulings on it.
      written into a manifest at every build.
    - **A published image for each.** One more publisher would be trusted
      beside the app's key.
+
+.. dec:: The tool image is tagged by what it is built from
+   :id: DEC_TOOL_IMAGE_TAGGED_BY_ITS_SOURCES
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_170
+   :concerns: WORKFLOW_AGCONFLO, TOOL_DOCKER
+   :supported_by: EVD_IMAGE_GONE_WITH_ITS_TAG
+   :statement: Agconflo's one development workflow shall tag its tool image with a digest of the files it is built from and build it only where no image has that tag.
+
+   A run names its image by id for all its hours, and other checkouts of
+   the repository are prepared meanwhile. With one tag for all, the last
+   one prepared takes the others' image away. Now checkouts that agree
+   share one image, those that differ each keep theirs, and preparing again
+   costs half a second. An image with newer packages of the same sources is
+   built once the old one is removed by hand; images no checkout names any
+   more stay until then too.
+
+   The alternatives lose:
+
+   - **A tag for each checkout.** The same image built again for each, and
+     none of them known when a checkout is gone.

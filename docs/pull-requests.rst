@@ -3087,3 +3087,29 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Cannot be verified here:** the pushes, the pull request and the filing
    against the real GitHub. **Most likely to grow:** the reading of pages,
    whose shapes are strangers'.
+
+   **Changed from the plan.** The stub is a crate of the workspace,
+   ``workflow-stub``: a first one in Python was never pushed, since the
+   repository holds none (``DEC_NO_PYTHON_IN_THE_REPOSITORY``). It serves TLS
+   by ``openssl``, so the commands are tested unchanged. The push commands
+   take no number of a pull request, as the board hands them none, and find
+   it by the run's branch, which is what pitfall 4 comes to. ``push-plan``
+   marks the plan's commit in the clone, at the word of whoever builds the
+   manifests (``DEC_PLAN_COMMIT_MARKED_IN_THE_CLONE``).
+
+   The review found, each fixed with a case or a trial that failed before:
+   ``git`` running a program named in the clone's settings beside the app's
+   key (``EVD_CLONE_SETTING_READ_THE_KEY``); the tool image taken away by
+   another checkout's build (``EVD_IMAGE_GONE_WITH_ITS_TAG``); a search
+   service that never came up again once the checkout it was started from
+   was gone, and two of three started at once failing; a page whose main
+   element never closes costing 20 s and its text; ``test.sh`` leaving its
+   containers behind when its output was closed. Five proofs were hollow at
+   first, and their cases were mended.
+
+   Measured: 74 cases in 68 to 73 s on this machine while others used it,
+   66 s on a runner of GitHub's, whose job takes two minutes; 90 revert
+   proofs, all run again on the merged branch. Known and left: the search rests on two
+   engines, one of which stopped within the hour
+   (``EVD_OWN_SEARCH_LEFT_WITH_ONE_ENGINE``), and no page of Stack Overflow
+   can be read.

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Make the Docker daemon at hand ready to run the workflow: build its tool image and fetch the crates its tool
-# steps build from (WORKFLOW_AGCONFLO). The image's id goes to .local/image-<the daemon's id>.
-# Usage: sh workflows/agconflo-workflow/prepare.sh
+# steps build from (WORKFLOW_AGCONFLO). The image's id goes to .local/image-<the daemon's id>; it is tagged by what
+# it is built from and built once for that (DEC_TOOL_IMAGE_TAGGED_BY_ITS_SOURCES).
 
 set -eu
 
@@ -17,10 +17,11 @@ trap 'rm -rf "$context"' EXIT
 cp "$here/image/Dockerfile" "$context/Dockerfile"
 cp "$root/tools/cargo-nextest" "$context/cargo-nextest"
 cp -R "$root/crates/workflow-edit/src" "$context/workflow-edit"
-docker build -q --build-arg HTTP_PROXY --build-arg HTTPS_PROXY --build-arg NO_PROXY \
-    --build-arg http_proxy --build-arg https_proxy --build-arg no_proxy -t agconflo-workflow-tools "$context" >/dev/null
+tag=agconflo-workflow-tools:$(cd "$context" && find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c 1-16)
+docker image inspect "$tag" > /dev/null 2>&1 || docker build -q --build-arg HTTP_PROXY --build-arg HTTPS_PROXY --build-arg NO_PROXY \
+    --build-arg http_proxy --build-arg https_proxy --build-arg no_proxy -t "$tag" "$context" >/dev/null
 mkdir -p "$here/.local"
-docker image inspect agconflo-workflow-tools --format '{{.Id}}' > "$here/.local/image-$daemon"
+docker image inspect "$tag" --format '{{.Id}}' > "$here/.local/image-$daemon"
 echo "image: $(cat "$here/.local/image-$daemon")"
 
 mkdir -p "$cache/cargo" "$cache/target"

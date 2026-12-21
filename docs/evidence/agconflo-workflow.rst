@@ -123,6 +123,20 @@ while its commands, its image and its search service were built.
    packages' download and vary by that much. An image built on a machine
    gets a new id at each build (``EVD_ISSUE_IMAGE_NEEDS_THE_PROXY``).
 
+.. evd:: Building an image again under its tag removed the one another checkout named
+   :id: EVD_IMAGE_GONE_WITH_ITS_TAG
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: With the tool image built under one tag, preparing a second checkout gave the tag to a new image, and the id the first checkout had written down answered "No such image"; tagged by its sources, both checkouts named one image.
+   :concerns: WORKFLOW_AGCONFLO, TOOL_DOCKER
+
+   Docker 29 with the containerd image store, which keeps no image without
+   a name. The two builds had the same sources and still other ids, as
+   ``EVD_ISSUE_IMAGE_NEEDS_THE_PROXY`` found. With the new tag a second
+   checkout of the same sources built nothing, and one whose Dockerfile
+   differed built its own beside the first. ``workflows/issue/prepare.sh``
+   builds under one tag still.
+
 .. evd:: An issue was read on GitHub from a container, by a token good for the tracker's issues alone
    :id: EVD_ISSUE_READ_FROM_A_CONTAINER
    :evd_kind: measurement

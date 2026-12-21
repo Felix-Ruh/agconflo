@@ -40,7 +40,7 @@ mkdir -p "$top/project" "$top/stub" "$top/keys" "$top/answers" "$top/bin"
 docker run --rm --pull never --network none -u "$user" -e HOME=/tmp -v "$top:/t" -v "$here/test:/test:ro" "$image" \
   sh /test/seed.sh > "$top/seed.txt" 2>&1 || cannot "the stubs could not be given what they hold: $(tail -n 5 "$top/seed.txt")"
 
-# A network whose addresses read as public ones, 33.x being announced nowhere, and one of private addresses.
+# A network cut off from the real one whose addresses are of a public range, and one of private addresses.
 subnet=33.$(($$ % 200 + 20)).$(($$ / 200 % 250))
 docker network create --internal --subnet "$subnet.0/24" "$run-public" > /dev/null &&
   docker network create --internal "$run-private" > /dev/null || cannot "the networks could not be made"
