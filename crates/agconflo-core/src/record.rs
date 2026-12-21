@@ -26,15 +26,16 @@ use crate::run::{
 use crate::workflow::WorkflowDefinition;
 
 /// The version of the record this module writes, and the only one it reads.
-// @Records at version 14,TRACE_RECORD_VERSION,trace,[],[DEC_ENDING_NAMED_BESIDE_THE_RESULT, DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_THE_MODEL, DEC_NO_BUDGET_RECORDED, DEC_RECORD_HOLDS_REASONING_AND_TIME, DEC_RECORD_HOLDS_GATHERINGS, DEC_FAILED_ITEM_RECORDED, DEC_PASS_FAILURE_RECORDED]
-const VERSION: &str = "14";
+// @Records at version 15,TRACE_RECORD_VERSION,trace,[],[DEC_RECORD_HOLDS_WHAT_A_LIST_CAME_TO, DEC_ENDING_NAMED_BESIDE_THE_RESULT, DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_THE_MODEL, DEC_NO_BUDGET_RECORDED, DEC_RECORD_HOLDS_REASONING_AND_TIME, DEC_RECORD_HOLDS_GATHERINGS, DEC_FAILED_ITEM_RECORDED, DEC_PASS_FAILURE_RECORDED, DEC_GLOBAL_ARGUMENTS_RECORDED_APART]
+const VERSION: &str = "15";
 
 /// What a record says of a source that has issued every identifier it has.
 const EXHAUSTED: &str = "exhausted";
 
 /// The keys a record holds at its top, and nothing else.
-const TOP: [&str; 9] = [
-    "version", "budget", "spent", "source", "ending", "argument", "first", "event", "context",
+const TOP: [&str; 10] = [
+    "version", "budget", "spent", "source", "ending", "argument", "global", "first", "event",
+    "context",
 ];
 
 /// Why a record was not resumed, asked in the order a caller fixes them.
@@ -114,6 +115,9 @@ pub enum Divergence {
     /// The recorded composition is not the one the run gathers there: another
     /// type, separator or parts, or an identifier the run holds.
     GatheredOtherwise,
+    /// The recorded route took another branch than the run takes there: the one recorded names
+    /// instances now, or a route naming none takes one it did not.
+    RoutedOtherwise,
     /// The recorded failure is not one the run takes there: neither its instance's binding nor its
     /// instance declares a failure, the failure is of another type or composed, or the run holds it.
     FailedOtherwise,
@@ -275,6 +279,9 @@ impl fmt::Display for Divergence {
             Self::GatheredOtherwise => {
                 f.write_str("the run gathers the outputs of its parts otherwise there")
             }
+            Self::RoutedOtherwise => {
+                f.write_str("the run takes another branch there than the one recorded")
+            }
             Self::FailedOtherwise => f.write_str("the run takes no such failure there"),
         }
     }
@@ -367,6 +374,15 @@ impl<'a, F> Run<'a, F> {
             arguments.push(argument);
         }
         record["argument"] = Item::ArrayOfTables(arguments);
+
+        // @Globals given as arguments written apart from the parameters',IMPL_RECORD_GLOBALS,impl,[CREQ_RECORD_HOLDS_GLOBALS],[DEC_GLOBAL_ARGUMENTS_RECORDED_APART]
+        let mut globals = ArrayOfTables::new();
+        for context in state.arguments.globals() {
+            let mut global = Table::new();
+            global["context"] = value(context.id().value().to_string());
+            globals.push(global);
+        }
+        record["global"] = Item::ArrayOfTables(globals);
 
         // @First contexts written apart from the arguments,IMPL_RECORD_FIRSTS,impl,[CREQ_RECORD_HOLDS_FIRSTS],[DEC_FIRST_CONTEXT_DECLARED]
         let mut firsts = ArrayOfTables::new();
@@ -461,6 +477,10 @@ impl<'a, F> Run<'a, F> {
         for (instance, parameter, id) in &read.arguments {
             arguments = arguments.supply(instance, parameter, read.contexts[id].clone());
         }
+        // @A resumed run given the recorded globals,IMPL_RECORD_RESUMES_GLOBALS,impl,[CREQ_RECORD_HOLDS_GLOBALS],[DEC_GLOBAL_ARGUMENTS_RECORDED_APART]
+        for id in &read.globals {
+            arguments = arguments.supply_global(read.contexts[id].clone());
+        }
         Run::<F>::checked(definition, &arguments).map_err(ResumeRefusal::Start)?;
         let firsts = recorded_firsts(definition, &read)?;
         let mut run =
@@ -474,8 +494,18 @@ impl<'a, F> Run<'a, F> {
                 divergence,
             };
             // A gathering is no activation's: it is taken where the run hands it over.
-            if let Happened::Gathered(context) = &recorded.what {
-                run.regather(&recorded.instance, &read.contexts[context])
+            if let Happened::Gathered {
+                context,
+                going_on,
+                short,
+            } = &recorded.what
+            {
+                let going_on: Vec<(String, Context)> = going_on
+                    .iter()
+                    .map(|(ending, id)| (ending.clone(), read.contexts[id].clone()))
+                    .collect();
+                let output = &read.contexts[context];
+                run.regather(&recorded.instance, output, &going_on, *short)
                     .map_err(diverged)?;
                 replayed += 1;
                 continue;
@@ -485,7 +515,7 @@ impl<'a, F> Run<'a, F> {
                 .map_err(diverged)?;
 
             match &recorded.what {
-                Happened::Gathered(_) => unreachable!("a gathering is taken above"),
+                Happened::Gathered { .. } => unreachable!("a gathering is taken above"),
                 Happened::Output { inputs, .. } | Happened::Routed { inputs, .. } => {
                     let mut offered: Vec<(String, ContextId)> = activation
                         .inputs()
@@ -509,10 +539,20 @@ impl<'a, F> Run<'a, F> {
                         Happened::Output { context, .. } => {
                             run.produced(read.contexts[context].clone())
                         }
+                        // @A recorded branch naming no instance taken again by its name,IMPL_RECORD_REPLAYS_BRANCH,impl,[CREQ_RECORD_HOLDS_THE_BRANCH],[DEC_RECORD_HOLDS_WHAT_A_LIST_CAME_TO]
+                        Happened::Routed {
+                            branch: Some(branch),
+                            ..
+                        } => run.routed_to_branch(branch),
                         Happened::Routed { route, .. } => run.routed(route.clone()),
                         _ => unreachable!("matched as an output or a route"),
                     }
                     .map_err(|refusal| diverged(Divergence::Refused(refusal)))?;
+                    if let Happened::Routed { route, branch, .. } = &recorded.what {
+                        if run.last_route() != Some((route.as_slice(), branch.as_deref())) {
+                            return Err(diverged(Divergence::RoutedOtherwise));
+                        }
+                    }
                     replayed += 1;
                 }
                 // @A recorded failure taken only where the run takes exactly it,IMPL_RECORD_REFAILED,impl,[CREQ_RECORD_HOLDS_ITEM_FAILURES, CREQ_RECORD_HOLDS_PASS_FAILURES],[DEC_FAILED_ITEM_RECORDED, DEC_PASS_FAILURE_RECORDED]
@@ -607,6 +647,39 @@ pub fn budget_in(record: &str) -> Result<Option<usize>, RecordFault> {
     Reading::new(record).read().map(|read| read.budget)
 }
 
+/// A list a run took no further than the most parts its binding names.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ShortList {
+    /// The instance taking it.
+    pub instance: String,
+    /// The parts taken, its first ones.
+    pub taken: usize,
+    /// The parts it has.
+    pub of: usize,
+}
+
+/// Every list `record` says its run took short, in the order they were gathered - or why it
+/// cannot be read as a record. Nothing is resumed.
+// @What a record says of lists taken short read alone,IMPL_RECORD_SHORT_LISTS_IN,impl,[CREQ_RECORD_HOLDS_LISTS_TAKEN_SHORT],[DEC_SHORT_LIST_TOLD_WHERE_THE_RUN_STOPS]
+pub fn short_lists_in(record: &str) -> Result<Vec<ShortList>, RecordFault> {
+    let read = Reading::new(record).read()?;
+    let short = read
+        .events
+        .into_iter()
+        .filter_map(|event| match event.what {
+            Happened::Gathered {
+                short: Some((taken, of)),
+                ..
+            } => Some(ShortList {
+                instance: event.instance,
+                taken,
+                of,
+            }),
+            _ => None,
+        });
+    Ok(short.collect())
+}
+
 /// Every model the exchanges of `record` name, in order: each that refused a
 /// request with no tokens, then the one that answered with its tokens, if any.
 // @What a record says its model calls took read alone,IMPL_RECORD_TOKENS_IN,impl,[CREQ_RECORD_HOLDS_TOKENS, CREQ_RECORD_HOLDS_THE_MODEL, CREQ_RECORD_HOLDS_THE_OUTGROWN],[DEC_RECORD_HOLDS_THE_MODEL, DEC_RECORD_HOLDS_THE_REFUSERS]
@@ -697,10 +770,17 @@ impl<F> Run<'_, F> {
         }
     }
 
-    /// The recorded composition `recorded` taken as the gathering of `instance` the next step
+    /// The recorded composition `recorded`, with `going_on` for the endings its list goes on at
+    /// and what `short` says was taken of it, taken as the gathering of `instance` the next step
     /// hands over, or how the run disagrees.
     // @A recorded gathering taken only where the run gathers exactly it,IMPL_RECORD_REGATHERED,impl,[CREQ_RECORD_HOLDS_GATHERINGS],[DEC_RECORD_HOLDS_GATHERINGS]
-    fn regather(&mut self, instance: &str, recorded: &Context) -> Result<(), Divergence> {
+    fn regather(
+        &mut self,
+        instance: &str,
+        recorded: &Context,
+        going_on: &[(String, Context)],
+        short: Option<(usize, usize)>,
+    ) -> Result<(), Divergence> {
         match self.step() {
             Step::Gather(gathering) if gathering == instance => {}
             Step::Gather(offered) => return Err(Divergence::OtherOffered { offered }),
@@ -711,7 +791,7 @@ impl<F> Run<'_, F> {
             }
             Step::Ended(_) => return Err(Divergence::NothingOffered),
         }
-        if self.regathered(instance, recorded) {
+        if self.regathered(instance, recorded, going_on, short) {
             Ok(())
         } else {
             Err(Divergence::GatheredOtherwise)
@@ -754,10 +834,18 @@ fn written_event(event: &Event) -> Table {
             entry["inputs"] = value(inputs(activation.inputs()));
         }
         // @A router's route written as its entry,IMPL_RECORD_ROUTES,impl,[CREQ_RECORD_HOLDS_ROUTES],[DEC_ROUTE_RECORDED_ALONE]
-        Event::Routed { activation, route } => {
+        Event::Routed {
+            activation,
+            route,
+            branch,
+        } => {
             entry["instance"] = value(activation.instance());
             let named: toml_edit::Array = route.iter().map(String::as_str).collect();
             entry["route"] = value(named);
+            // @A branch naming no instance written with its route,IMPL_RECORD_BRANCH,impl,[CREQ_RECORD_HOLDS_THE_BRANCH],[DEC_RECORD_HOLDS_WHAT_A_LIST_CAME_TO]
+            if let Some(branch) = branch {
+                entry["branch"] = value(branch);
+            }
             entry["inputs"] = value(inputs(activation.inputs()));
         }
         Event::Exchange {
@@ -837,9 +925,25 @@ fn written_event(event: &Event) -> Table {
             entry["inputs"] = value(inputs(activation.inputs()));
         }
         // @A gathering written as its instance and its composition,IMPL_RECORD_GATHERINGS,impl,[CREQ_RECORD_HOLDS_GATHERINGS],[DEC_RECORD_HOLDS_GATHERINGS]
-        Event::Gathered { instance, output } => {
+        Event::Gathered {
+            instance,
+            output,
+            going_on,
+            short,
+        } => {
             entry["instance"] = value(instance);
             entry["gathered"] = value(id(output));
+            // @The composition of each ending a list goes on at written with the gathering,IMPL_RECORD_GOING_ON,impl,[CREQ_RECORD_HOLDS_ENDINGS_GONE_ON],[DEC_RECORD_HOLDS_WHAT_A_LIST_CAME_TO]
+            if !going_on.is_empty() {
+                entry["going_on"] = value(inputs(going_on));
+            }
+            // @How much of a list was taken written where it was taken short,IMPL_RECORD_SHORT,impl,[CREQ_RECORD_HOLDS_LISTS_TAKEN_SHORT],[DEC_RECORD_HOLDS_WHAT_A_LIST_CAME_TO]
+            if let Some((taken, of)) = short {
+                let mut written = InlineTable::new();
+                written.insert("taken", taken.to_string().into());
+                written.insert("of", of.to_string().into());
+                entry["short"] = value(written);
+            }
         }
         // @Activations spent elsewhere written with their place,IMPL_RECORD_ELSEWHERE,impl,[CREQ_RECORD_HOLDS_ELSEWHERE],[DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION]
         Event::Elsewhere {
@@ -882,6 +986,7 @@ struct Read<'t> {
     spent: usize,
     source: Option<u64>,
     arguments: Vec<(String, String, ContextId)>,
+    globals: Vec<ContextId>,
     firsts: Vec<(String, String, ContextId)>,
     events: Vec<Recorded>,
     contexts: HashMap<ContextId, Context>,
@@ -912,11 +1017,12 @@ enum Happened {
         inputs: Vec<(String, ContextId)>,
         ending: Option<String>,
     },
-    /// The instances a router named, and its activation's inputs ordered by
-    /// parameter.
+    /// The instances a router named, the branch taken where they are none, and its activation's
+    /// inputs ordered by parameter.
     Routed {
         inputs: Vec<(String, ContextId)>,
         route: Vec<String>,
+        branch: Option<String>,
     },
     /// An exchange, its contexts made.
     Exchange(Exchange),
@@ -924,9 +1030,14 @@ enum Happened {
     Call(Call),
     /// Activations spent elsewhere, and the place named for them.
     Elsewhere { activations: usize, place: String },
-    /// The composition of the outputs of every part of a pass, taken as the
-    /// instance's output for it.
-    Gathered(ContextId),
+    /// The composition of the outputs of every part of a pass, taken as the instance's output for
+    /// it, that of each ending its list goes on at, by the ending's name, and where the list was
+    /// taken short how many parts were taken and how many it has.
+    Gathered {
+        context: ContextId,
+        going_on: Vec<(String, ContextId)>,
+        short: Option<(usize, usize)>,
+    },
     /// An item's failure taken as its part's output, and its activation's inputs ordered by
     /// parameter.
     Failed {
@@ -1039,6 +1150,13 @@ impl<'t> Reading<'t> {
 
         let arguments = self.given(top, "argument", &known)?;
         let firsts = self.given(top, "first", &known)?;
+        let mut globals = Vec::new();
+        for (index, entry) in self.entries(top.get("global"), "global")? {
+            let at = index.to_string();
+            self.only(entry, &["global", &at], &["context"])?;
+            let key = ["global", &at, "context"];
+            globals.push(known(self.needed(entry, entry.span(), &key)?, &key)?);
+        }
 
         let mut events = Vec::new();
         for (index, event) in self.entries(top.get("event"), "event")? {
@@ -1051,6 +1169,7 @@ impl<'t> Reading<'t> {
             spent,
             source,
             arguments,
+            globals,
             firsts,
             events,
             contexts,
@@ -1138,7 +1257,6 @@ impl<'t> Reading<'t> {
                 ending,
             }
         } else if event.get("route").is_some() {
-            self.only(event, &["event", at], &["instance", "route", "inputs"])?;
             let written = self.needed(event, place, &["event", at, "inputs"])?;
             let mut inputs = inputs_of(written, &["event", at, "inputs"])?;
             inputs.sort_by(|a, b| a.0.cmp(&b.0));
@@ -1150,7 +1268,24 @@ impl<'t> Reading<'t> {
                         .to_owned(),
                 );
             }
-            Happened::Routed { inputs, route }
+            // A branch stands beside a route naming no instance alone.
+            let keys: &[&str] = match route.is_empty() {
+                true => &["instance", "route", "branch", "inputs"],
+                false => &["instance", "route", "inputs"],
+            };
+            self.only(event, &["event", at], keys)?;
+            let branch = event
+                .get("branch")
+                .map(|branch| {
+                    self.string(branch, &["event", at, "branch"])
+                        .map(str::to_owned)
+                })
+                .transpose()?;
+            Happened::Routed {
+                inputs,
+                route,
+                branch,
+            }
         } else if let Some(written) = event.get("exchange") {
             self.only(
                 event,
@@ -1240,8 +1375,24 @@ impl<'t> Reading<'t> {
             self.only(event, &["event", at], &["instance", "performing", "call"])?;
             Happened::Call(self.call(written, &["event", at, "call"], known, contexts)?)
         } else if let Some(gathered) = event.get("gathered") {
-            self.only(event, &["event", at], &["instance", "gathered"])?;
-            Happened::Gathered(known(gathered, &["event", at, "gathered"])?)
+            self.only(
+                event,
+                &["event", at],
+                &["instance", "gathered", "going_on", "short"],
+            )?;
+            let short = event
+                .get("short")
+                .map(|written| self.short(written, &["event", at, "short"]))
+                .transpose()?;
+            let going_on = event
+                .get("going_on")
+                .map(|written| inputs_of(written, &["event", at, "going_on"]))
+                .transpose()?;
+            Happened::Gathered {
+                context: known(gathered, &["event", at, "gathered"])?,
+                going_on: going_on.unwrap_or_default(),
+                short,
+            }
         } else if let Some(failed) = event.get("failed") {
             self.only(
                 event,
@@ -1295,6 +1446,24 @@ impl<'t> Reading<'t> {
             performing,
             what,
         })
+    }
+
+    /// What `item`, written under `key`, says was taken of a list: its `taken` parts and those it
+    /// has, `of`, each a number and nothing else beside them.
+    fn short(&self, item: &Item, key: &[&str]) -> Result<(usize, usize), RecordFault> {
+        let fields = self.table(item, key)?;
+        self.only(fields, key, &["taken", "of"])?;
+        let number = |name: &str| -> Result<usize, RecordFault> {
+            let at = [key, &[name]].concat();
+            let written = self.needed(fields, item.span(), &at)?;
+            let read = self.number(written, &at)?;
+            usize::try_from(read).map_err(|_| {
+                let found = read.to_string();
+                let key = owned(&at);
+                self.fault(written.span(), RecordFaultKind::NotANumber { key, found })
+            })
+        };
+        Ok((number("taken")?, number("of")?))
     }
 
     /// One call written under `key`: its identifier, node type and inputs.
@@ -1674,7 +1843,7 @@ fn owned(key: &[&str]) -> Vec<String> {
 #[cfg(test)]
 use crate::wiring::well_formed_definition;
 #[cfg(test)]
-use crate::workflow::{context_type, definition, instance, node_type};
+use crate::workflow::{context_type, definition, instance, node_type, supplying};
 #[cfg(test)]
 use proptest::prelude::*;
 
@@ -1771,10 +1940,14 @@ fn drive(
     }
 }
 
-/// The arguments filling every parameter nothing binds.
+/// The arguments filling every parameter nothing binds and giving every global no instance supplies.
 #[cfg(test)]
 fn filled(workflow: &WorkflowDefinition, source: &mut IdSource) -> Arguments {
     let mut arguments = Arguments::new();
+    for global in workflow.globals_needed() {
+        let given = Context::text(source, global.context_type, "x").expect("a fresh source issues");
+        arguments = arguments.supply_global(given);
+    }
     for node in &workflow.instances {
         let declared = workflow
             .node_types
@@ -4349,12 +4522,12 @@ fn pass_failure_recorded_and_resumed() {
     }
 
     // A record of the version before is refused as another version, not as a divergence.
-    let older = finished.replacen("version = \"14\"", "version = \"13\"", 1);
+    let older = finished.replacen("version = \"15\"", "version = \"14\"", 1);
     match Run::<()>::resume(&workflow, &older) {
         Err(ResumeRefusal::Unreadable(fault)) => assert_eq!(
             fault.kind(),
             &RecordFaultKind::Version {
-                found: "13".to_owned()
+                found: "14".to_owned()
             }
         ),
         other => panic!("{:?}", other.map(|_| ())),
@@ -4421,4 +4594,507 @@ fn pass_failure_otherwise_refused() {
         refused(&undeclared, &record),
         (4, "verdict".to_owned(), Divergence::FailedOtherwise)
     );
+}
+
+/// `asker` reading `issue`, which `read` supplies and `too` makes as well, and `policy`, which no
+/// instance supplies; it may call `lookup`, which reads `policy`.
+#[cfg(test)]
+fn globals_flow() -> WorkflowDefinition {
+    let types = vec![
+        node_type("Read", &[], "issue"),
+        node_type("ask", &[], "note").with_globals(&["issue", "policy"]),
+        node_type("lookup", &[("query", "note")], "note").with_globals(&["policy"]),
+    ];
+    let instances = vec![
+        instance("read", "Read", &[]),
+        instance("too", "Read", &[]),
+        instance("asker", "ask", &[]).with_calls(&["lookup"]),
+    ];
+    supplying(
+        definition(types, instances, &["asker"]),
+        &[("issue", "read")],
+    )
+}
+
+/// A run of [`globals_flow`] given `policy`, whose asker calls `lookup` once: the record while the
+/// call is outstanding, what the called step was given, and the record of the ended run.
+#[cfg(test)]
+fn globals_recorded(workflow: &WorkflowDefinition) -> (String, Vec<(String, ContextId)>, String) {
+    let mut source = IdSource::new();
+    let policy = Context::text(&mut source, context_type("policy"), "be brief").expect("issues");
+    let arguments = Arguments::new().supply_global(policy);
+    let mut run = Run::<()>::start(workflow, arguments, 10, &mut source).expect("sound");
+    let mut calling = None;
+    loop {
+        match run.step() {
+            Step::Ended(_) => {
+                let (record, called) = calling.expect("the asker called");
+                return (record, called, run.record(&source));
+            }
+            Step::Gather(instance) => unreachable!("{instance} takes no list"),
+            Step::Activate(activation) => {
+                if activation.instance() == "asker" && calling.is_none() {
+                    let query = note(&mut source, "what?");
+                    run.call(Call::new("call_1", "lookup").input("query", query))
+                        .expect("declared");
+                    let Step::Activate(called) = run.step() else {
+                        panic!("the call is offered")
+                    };
+                    calling = Some((run.record(&source), identifiers(&called)));
+                }
+                let output = answer(&mut source, &activation);
+                run.produced(output).expect("declared");
+            }
+        }
+    }
+}
+
+/// What an activation is given, by identifier.
+#[cfg(test)]
+fn identifiers(activation: &crate::Activation) -> Vec<(String, ContextId)> {
+    let inputs = activation.inputs().iter();
+    inputs
+        .map(|(input, context)| (input.clone(), context.id()))
+        .collect()
+}
+
+#[cfg(test)]
+#[test]
+fn globals_recorded_and_resumed() {
+    let workflow = globals_flow();
+    let (calling, called, ended) = globals_recorded(&workflow);
+
+    // The argument is in an entry of its own naming its context, whose type says which global it
+    // is, and each activation's inputs name what it was given.
+    let record: DocumentMut = ended.parse().expect("TOML");
+    let globals = record["global"].as_array_of_tables().expect("written");
+    let written: Vec<Vec<(&str, Option<&str>)>> = globals
+        .iter()
+        .map(|entry| entry.iter().map(|(key, id)| (key, id.as_str())).collect())
+        .collect();
+    assert_eq!(written, [[("context", Some("0"))]]);
+    assert_eq!(record["context"]["0"]["type"].as_str(), Some("policy"));
+    assert!(record.get("argument").is_none(), "{ended}");
+    let given: Vec<String> = events_of(&ended)
+        .iter()
+        .filter_map(|event| event.get("inputs"))
+        .map(|inputs| inputs.to_string().trim().to_owned())
+        .collect();
+    assert_eq!(
+        given,
+        [
+            "{}",
+            "{}",
+            "{ query = \"3\", policy = \"0\" }",
+            "{ issue = \"1\", policy = \"0\" }"
+        ]
+    );
+
+    // Resumed while the call was outstanding, the called step is offered with what it had.
+    let (mut run, _) = Run::<()>::resume(&workflow, &calling).expect("it resumes");
+    let Step::Activate(again) = run.step() else {
+        panic!("the called step is offered again")
+    };
+    assert_eq!(again.call(), Some("call_1"));
+    assert_eq!(identifiers(&again), called);
+    let (mut run, source) = Run::<()>::resume(&workflow, &ended).expect("it resumes");
+    assert!(matches!(run.step(), Step::Ended(_)));
+    assert_eq!(run.record(&source), ended);
+
+    // A run given none writes nothing of globals.
+    let (none, _) = two_of_three(&chain(3));
+    assert!(!none.contains("global"), "{none}");
+}
+
+#[cfg(test)]
+#[test]
+fn globals_otherwise_refused() {
+    let workflow = globals_flow();
+    let (_, _, record) = globals_recorded(&workflow);
+    let entry = "[[global]]\ncontext = \"0\"\n";
+    let refused = |workflow: &WorkflowDefinition, given: &str| -> Vec<String> {
+        assert!(record.contains(entry), "{record}");
+        match Run::<()>::resume(workflow, &record.replacen(entry, given, 1)) {
+            Err(ResumeRefusal::Start(StartRefusal::Signature(faults))) => {
+                faults.iter().map(|fault| fault.to_string()).collect()
+            }
+            other => panic!("expected a signature refusal, got {other:?}"),
+        }
+    };
+    let unfilled =
+        "the global policy, read by asker, is supplied by no instance and no argument gives it";
+    let by_an_instance = "the global issue was given as an argument, and read supplies it";
+
+    // The record saying otherwise than the workflow: no global, another's context, one twice.
+    assert_eq!(refused(&workflow, ""), [unfilled]);
+    assert_eq!(
+        refused(&workflow, "[[global]]\ncontext = \"1\"\n"),
+        [unfilled, by_an_instance]
+    );
+    assert_eq!(
+        refused(&workflow, &format!("{entry}\n{entry}")),
+        ["the global policy was given more than one argument"]
+    );
+
+    // The workflow changed since: nothing reads it, or an instance supplies it.
+    let mut unread = workflow.clone();
+    for declared in &mut unread.node_types {
+        declared
+            .globals
+            .retain(|global| global.as_str() != "policy");
+    }
+    assert_eq!(
+        refused(&unread, entry),
+        ["the global policy was given as an argument, and nothing in this workflow reads it"]
+    );
+    let mut supplied = workflow.clone();
+    supplied.node_types.push(node_type("Rule", &[], "policy"));
+    supplied.instances.push(instance("rule", "Rule", &[]));
+    let supplied = supplying(supplied, &[("issue", "read"), ("policy", "rule")]);
+    assert_eq!(
+        refused(&supplied, entry),
+        ["the global policy was given as an argument, and rule supplies it"]
+    );
+
+    // Another instance supplying the one an instance supplied: the reader would be given another.
+    let too = supplying(workflow.clone(), &[("issue", "too")]);
+    match Run::<()>::resume(&too, &record) {
+        Err(ResumeRefusal::Diverged {
+            instance,
+            divergence: Divergence::InputsDiffer { recorded, offered },
+            ..
+        }) => {
+            assert_eq!(instance, "asker");
+            assert_eq!(recorded[0].0, "issue");
+            assert_ne!(recorded[0].1, offered[0].1);
+            assert_eq!(recorded[1], offered[1]);
+        }
+        other => panic!("expected the asker's inputs to differ, got {other:?}"),
+    }
+
+    // An entry that is none.
+    let malformed = |given: &str| {
+        let changed = record.replacen(entry, given, 1);
+        let fault = fault(Run::<()>::resume(&workflow, &changed));
+        fault.kind().clone()
+    };
+    let key = owned(&["global", "0", "context"]);
+    assert_eq!(
+        malformed("[[global]]\n"),
+        RecordFaultKind::MissingKey { key: key.clone() }
+    );
+    assert_eq!(
+        malformed("[[global]]\ncontext = \"99\"\n"),
+        RecordFaultKind::UnknownContext { key, id: 99 }
+    );
+    assert_eq!(
+        malformed("[[global]]\ncontext = \"0\"\ntype = \"policy\"\n"),
+        RecordFaultKind::UnexpectedKey {
+            key: owned(&["global", "0", "type"])
+        }
+    );
+}
+
+// --- a branch naming no instance ---------------------------------------------------------------
+
+#[cfg(test)]
+#[test]
+fn branch_recorded_and_resumed() {
+    // `ask` skipped: its entry holds a route of none and the branch taken, and nothing else.
+    let workflow = crate::run::asking_shape();
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(&workflow, Arguments::new(), 10, &mut source).expect("starts");
+    while let Step::Activate(activation) = run.step() {
+        if activation.output().is_none() {
+            run.routed_to_branch("skip").expect("a branch");
+        } else {
+            let output = answer(&mut source, &activation);
+            run.produced(output).expect("accepted");
+        }
+    }
+    let record = run.record(&source);
+    let routed = |record: &str| -> Table {
+        let events = events_of(record).into_iter();
+        let mut routed = events.filter(|event| event.contains_key("route"));
+        routed.next().expect("the router's entry")
+    };
+    let entry = routed(&record);
+    let keys: Vec<&str> = entry.iter().map(|(key, _)| key).collect();
+    assert_eq!(keys, ["instance", "route", "branch", "inputs"], "{record}");
+    assert_eq!(entry["branch"].as_str(), Some("skip"));
+    let (resumed, source) = Run::<()>::resume(&workflow, &record).expect("it resumes");
+    assert_eq!(resumed.record(&source), record);
+
+    // Another branch than the workflow has, or one naming instances now, or none said where the
+    // run could not tell which: refused at the router's report.
+    let refused =
+        |workflow: &WorkflowDefinition, record: &str| match Run::<()>::resume(workflow, record)
+            .map(|_| ())
+        {
+            Err(ResumeRefusal::Diverged {
+                report,
+                instance,
+                divergence,
+            }) => (report, instance, divergence.to_string()),
+            other => panic!("expected a divergence, got {other:?}"),
+        };
+    let declared = "stop, naming no instance; skip, naming no instance; on = go";
+    let at = |divergence: String| (2, "ask".to_owned(), divergence);
+    assert_eq!(
+        refused(
+            &workflow,
+            &record.replace("branch = \"skip\"", "branch = \"halt\"")
+        ),
+        at(format!(
+            "the run refuses it: ask named the branch halt, which is not one of its branches: {declared}"
+        ))
+    );
+    assert_eq!(
+        refused(
+            &workflow,
+            &record.replace("branch = \"skip\"", "branch = \"on\"")
+        ),
+        at("the run takes another branch there than the one recorded".to_owned())
+    );
+    assert_eq!(
+        refused(&workflow, &record.replace("branch = \"skip\"\n", "")),
+        at(format!(
+            "the run refuses it: ask named no instance, and more than one of its branches names none; name the branch it takes: {declared}"
+        ))
+    );
+
+    // A route to nowhere recorded where the workflow has a branch naming none now.
+    let mut without = workflow.clone();
+    without.endings.pop();
+    without.instances[2].branches.drain(..2);
+    let nowhere = record.replace("branch = \"skip\"\n", "");
+    Run::<()>::resume(&without, &nowhere).expect("it went nowhere, and does again");
+    let mut with = workflow.clone();
+    with.instances[2].branches.remove(1);
+    assert_eq!(
+        refused(&with, &nowhere),
+        at("the run takes another branch there than the one recorded".to_owned())
+    );
+
+    // A branch beside a route of instances, or of another kind, is no record's.
+    let beside = record.replace("route = []", "route = [\"go\"]");
+    assert_eq!(
+        fault(Run::resume(&workflow, &beside)).kind(),
+        &RecordFaultKind::UnexpectedKey {
+            key: vec!["event".to_owned(), "2".to_owned(), "branch".to_owned()]
+        }
+    );
+    let number = record.replace("branch = \"skip\"", "branch = 3");
+    assert!(
+        matches!(
+            fault(Run::resume(&workflow, &number)).kind(),
+            RecordFaultKind::WrongType { .. }
+        ),
+        "{number}"
+    );
+}
+
+// --- a list gone on past an ending ---------------------------------------------------------------
+
+#[cfg(test)]
+#[test]
+fn endings_gone_on_recorded_and_resumed() {
+    // `judge` takes two items, one ending at `none` and one at `kept`, where the list goes on: its
+    // gathering holds what each ending was given, and nothing beside it where none is named.
+    let workflow = {
+        let types = vec![
+            node_type("List", &[], "item"),
+            node_type("Judge", &[("item", "item")], "note").ending_in(&["none", "kept", "asked"]),
+        ];
+        let judge =
+            instance("judge", "Judge", &[("item", "list")]).going_on("item", &["asked", "kept"]);
+        let workflow = definition(types, vec![instance("list", "List", &[]), judge], &[]);
+        let mut workflow = crate::workflow::ending_at(workflow, &[("kept", "judge")]);
+        workflow.endings[0].ending = Some("kept".to_owned());
+        workflow
+    };
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(&workflow, Arguments::new(), 10, &mut source).expect("starts");
+    let item = |source: &mut IdSource, text: &str| {
+        Context::text(source, context_type("item"), text).expect("issues")
+    };
+    let items = [item(&mut source, "a"), item(&mut source, "b")];
+    let list = Context::compose(&mut source, context_type("item"), &items, " ").expect("issues");
+    let mut before = String::new();
+    loop {
+        match run.step() {
+            Step::Activate(activation) if activation.instance() == "list" => {
+                run.produced(list.clone()).expect("a list");
+            }
+            Step::Activate(activation) => {
+                let at = if activation.inputs()[0].1.render() == "a" {
+                    "none"
+                } else {
+                    "kept"
+                };
+                let output = note(&mut source, at);
+                run.produced_ending(output, at).expect("declared");
+            }
+            Step::Gather(_) => {
+                before = run.record(&source);
+                run.gather(&mut source).expect("due");
+            }
+            Step::Ended(_) => break,
+        }
+    }
+    let record = run.record(&source);
+    let events = events_of(&record);
+    let gathered = events.last().expect("the gathering");
+    let keys: Vec<&str> = gathered.iter().map(|(key, _)| key).collect();
+    assert_eq!(keys, ["instance", "gathered", "going_on"], "{record}");
+    // Three parts' worth of contexts before it: the items, their list and the two outputs.
+    assert_eq!(gathered["gathered"].as_str(), Some("5"));
+    assert_eq!(
+        gathered["going_on"].to_string().trim(),
+        "{ kept = \"6\", asked = \"7\" }"
+    );
+    let (resumed, source) = Run::<()>::resume(&workflow, &record).expect("it resumes");
+    assert_eq!(resumed.record(&source), record);
+
+    // Cut before the gathering, it is due again and gives the very record.
+    let (mut cut, mut source) = Run::<()>::resume(&workflow, &before).expect("it resumes");
+    assert!(matches!(cut.step(), Step::Gather(_)));
+    cut.gather(&mut source).expect("due");
+    assert_eq!(cut.record(&source), record);
+
+    // An ending left out, one the list does not go on at, the two swapped, the first ending's
+    // given for one, and one context for both: none is what the run gathers there.
+    let going_on = "going_on = { kept = \"6\", asked = \"7\" }";
+    for otherwise in [
+        "going_on = { kept = \"6\" }",
+        "going_on = { kept = \"6\", none = \"7\" }",
+        "going_on = { kept = \"7\", asked = \"6\" }",
+        "going_on = { kept = \"5\", asked = \"7\" }",
+        "going_on = { kept = \"6\", asked = \"7\", none = \"5\" }",
+        "",
+    ] {
+        let changed = record.replace(going_on, otherwise);
+        assert_ne!(changed, record, "the edit landed");
+        assert!(
+            matches!(
+                Run::<()>::resume(&workflow, &changed).map(|_| ()),
+                Err(ResumeRefusal::Diverged {
+                    report: 3,
+                    divergence: Divergence::GatheredOtherwise,
+                    ..
+                })
+            ),
+            "{otherwise}"
+        );
+    }
+
+    // Of a list with no part each composition is alike, and still a context of its own: one for
+    // both, the other gone from the record, is refused.
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(&workflow, Arguments::new(), 10, &mut source).expect("starts");
+    assert!(matches!(run.step(), Step::Activate(_)));
+    let nothing = Context::compose(&mut source, context_type("item"), [], " ").expect("issues");
+    run.produced(nothing).expect("a list of none");
+    run.gather(&mut source).expect("due");
+    let mut one: toml_edit::DocumentMut = run.record(&source).parse().expect("TOML");
+    let gathered = one["event"].as_array_of_tables_mut().expect("events");
+    let going_on = gathered.get_mut(1).expect("the gathering");
+    assert_eq!(going_on["going_on"]["asked"].as_str(), Some("3"));
+    going_on["going_on"]["asked"] = value("2");
+    one["context"].as_table_mut().expect("contexts").remove("3");
+    assert!(
+        matches!(
+            Run::<()>::resume(&workflow, &one.to_string()).map(|_| ()),
+            Err(ResumeRefusal::Diverged {
+                divergence: Divergence::GatheredOtherwise,
+                ..
+            })
+        ),
+        "{one}"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn a_list_taken_short_recorded_and_held_to() {
+    // `work` takes two of three items: its gathering says so, and reading the record alone gives
+    // it. A record saying otherwise is not what the run gathers, and one malformed is none.
+    let mut workflow = each_flow();
+    let work = instance("work", "Work", &[("item", "split")]);
+    workflow.instances[1] = work.at_most("item", 2);
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(&workflow, Arguments::new(), None, &mut source).expect("sound");
+    let mut worked = 0;
+    loop {
+        match run.step() {
+            Step::Activate(activation) if activation.instance() == "split" => {
+                let items = ["a", "b", "c"].map(|item| {
+                    Context::text(&mut source, context_type("item"), item).expect("issues")
+                });
+                let list = Context::compose(&mut source, context_type("item"), &items, " ");
+                run.produced(list.expect("issues")).expect("a list");
+            }
+            Step::Activate(activation) => {
+                worked += 1;
+                let output = answer(&mut source, &activation);
+                run.produced(output).expect("accepted");
+            }
+            Step::Gather(_) => run.gather(&mut source).expect("due"),
+            Step::Ended(_) => break,
+        }
+    }
+    assert_eq!(worked, 2);
+    let record = run.record(&source);
+    let short = "short = { taken = \"2\", of = \"3\" }";
+    assert!(record.contains(short), "{record}");
+    let told = [ShortList {
+        instance: "work".to_owned(),
+        taken: 2,
+        of: 3,
+    }];
+    assert_eq!(short_lists_in(&record), Ok(told.to_vec()));
+    let (whole, _) = each_flow_completed();
+    assert_eq!(short_lists_in(&whole), Ok(Vec::new()));
+    let (resumed, source) = Run::<()>::resume(&workflow, &record).expect("it resumes");
+    assert_eq!(resumed.record(&source), record);
+
+    for otherwise in [
+        "short = { taken = \"2\", of = \"4\" }",
+        "short = { taken = \"1\", of = \"3\" }",
+        "",
+    ] {
+        let changed = record.replace(short, otherwise);
+        assert!(
+            matches!(
+                Run::<()>::resume(&workflow, &changed).map(|_| ()),
+                Err(ResumeRefusal::Diverged {
+                    divergence: Divergence::GatheredOtherwise,
+                    ..
+                })
+            ),
+            "{otherwise}"
+        );
+    }
+    let key = |last: &str| ["event", "3", "short", last].map(str::to_owned).to_vec();
+    for (malformed, kind) in [
+        (
+            "short = { taken = \"2\" }",
+            RecordFaultKind::MissingKey { key: key("of") },
+        ),
+        (
+            "short = { taken = \"two\", of = \"3\" }",
+            RecordFaultKind::NotANumber {
+                key: key("taken"),
+                found: "two".to_owned(),
+            },
+        ),
+        (
+            "short = { taken = \"2\", of = \"3\", left = \"1\" }",
+            RecordFaultKind::UnexpectedKey { key: key("left") },
+        ),
+    ] {
+        let changed = record.replace(short, malformed);
+        assert_eq!(fault(Run::resume(&workflow, &changed)).kind(), &kind);
+        assert!(short_lists_in(&changed).is_err());
+    }
 }

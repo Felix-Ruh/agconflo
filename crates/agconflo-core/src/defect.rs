@@ -342,6 +342,67 @@ pub enum WiringDefect {
         /// The instance.
         instance: String,
     },
+    /// A binding names an ending its list goes on at that names nothing for it.
+    // @An ending a list cannot be said to go on at as a defect,TRACE_DEFECT_GOES_ON_UNFIT,trace,[],[DEC_LIST_GOES_ON_AT_NAMED_ENDINGS]
+    GoesOnUnfit {
+        /// The instance consuming the binding.
+        instance: String,
+        /// The parameter it fills.
+        parameter: String,
+        /// The ending named, as it was written.
+        ending: String,
+        /// What is wrong with it.
+        fault: GoesOnFault,
+    },
+    /// More than one ending of the workflow passes on an ending made once a list is gone through.
+    // @Endings all made once a list is gone through as a defect,TRACE_DEFECT_ENDINGS_MADE_TOGETHER,trace,[],[DEC_LIST_GONE_THROUGH_ENDS_TOGETHER]
+    EndingsMadeTogether {
+        /// The instance taking the list.
+        instance: String,
+        /// The workflow's endings, in the order the definition names them.
+        endings: Vec<String>,
+    },
+    /// An ending names a branch no run could end on, or an input the run could not end with.
+    // @An ending on a branch no run could end on as a defect,TRACE_DEFECT_BRANCH_ENDING_UNFIT,trace,[],[DEC_WORKFLOW_ENDS_ON_A_BRANCH, DEC_ENDING_BRANCH_NAMES_NO_INSTANCE]
+    BranchEndingUnfit {
+        /// The definition's name.
+        definition: String,
+        /// The ending.
+        ending: String,
+        /// The instance it names as the router.
+        router: String,
+        /// What is wrong with it.
+        fault: BranchEndingFault,
+    },
+    /// More than one ending names one branch of one router.
+    // @Endings on one branch as a defect,TRACE_DEFECT_ENDINGS_ON_ONE_BRANCH,trace,[],[DEC_WORKFLOW_ENDS_ON_A_BRANCH]
+    EndingsOnOneBranch {
+        /// The router.
+        instance: String,
+        /// The branch.
+        branch: String,
+        /// The endings naming it, in the order the definition names them.
+        endings: Vec<String>,
+    },
+    /// A branch naming no instance, of a router the workflow ends on, is called as an instance
+    /// another branch of that router names.
+    // @A branch an answer could not name apart from an instance as a defect,TRACE_DEFECT_BRANCH_CALLED_AS_AN_INSTANCE,trace,[],[DEC_BRANCH_TAKEN_BY_ITS_NAME]
+    BranchCalledAsAnInstance {
+        /// The router.
+        instance: String,
+        /// The branch.
+        branch: String,
+    },
+    /// An order names an ending the node type of the instance it comes after does not declare.
+    // @An order after an ending not declared as a defect,TRACE_DEFECT_ORDER_ENDING_UNFIT,trace,[],[DEC_ORDER_AFTER_AN_ENDING]
+    OrderEndingUnfit {
+        /// The instance coming after it.
+        instance: String,
+        /// The instance it comes after.
+        after: String,
+        /// The ending named, as it was written.
+        named: String,
+    },
     /// A binding takes its list in rounds, and its instance and that list's source are on no one
     /// cycle a first context starts, with no router on it.
     // @Rounds off a cycle as a defect,TRACE_DEFECT_ROUNDS_OFF_A_CYCLE,trace,[],[DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
@@ -356,6 +417,119 @@ pub enum WiringDefect {
     RoundsTwiceOnACycle {
         /// Each binding as its instance and the parameter it fills, in the definition's order.
         bindings: Vec<(String, String)>,
+    },
+    /// A node type reads a global under the name of one of its parameters, or lists it twice, so
+    /// two of its inputs would share a name.
+    // @Two inputs of one name as a defect,TRACE_DEFECT_INPUT_NAMED_TWICE,trace,[],[DEC_GLOBAL_GIVEN_AS_AN_INPUT]
+    InputNamedTwice {
+        /// The node type.
+        node_type: String,
+        /// The global, whose name both inputs have.
+        global: ContextType,
+    },
+    /// The definition names an instance it does not carry to supply a global.
+    // @A global supplied by nothing as a defect,TRACE_DEFECT_GLOBAL_UNRESOLVED,trace,[],[DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT]
+    GlobalUnresolved {
+        /// The definition.
+        definition: String,
+        /// The global.
+        global: ContextType,
+        /// The instance name that resolved to nothing, as it was written.
+        unresolved: String,
+    },
+    /// The definition names more than one instance to supply one global, reported once for it.
+    // @A global supplied twice as a defect,TRACE_DEFECT_GLOBAL_SUPPLIED_TWICE,trace,[],[DEC_GLOBAL_ONE_CONTEXT_A_RUN]
+    GlobalSuppliedTwice {
+        /// The definition.
+        definition: String,
+        /// The global.
+        global: ContextType,
+    },
+    /// The definition supplies a global none of its instances reads.
+    // @A global supplied and read by nothing as a defect,TRACE_DEFECT_GLOBAL_UNREAD,trace,[],[DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT]
+    GlobalUnread {
+        /// The definition.
+        definition: String,
+        /// The global.
+        global: ContextType,
+        /// The instance named to supply it.
+        instance: String,
+    },
+    /// An instance named to supply a global cannot make its one context.
+    // @An instance that cannot supply a global as a defect,TRACE_DEFECT_SUPPLIER_UNFIT,trace,[],[DEC_GLOBAL_ONE_CONTEXT_A_RUN]
+    SupplierUnfit {
+        /// The instance.
+        instance: String,
+        /// The global.
+        global: ContextType,
+        /// Why it cannot.
+        fault: SupplierFault,
+    },
+    /// An instance named to supply a global waits, itself or through others, on one reading it.
+    // @A supplier waiting on a reader of its global as a defect,TRACE_DEFECT_SUPPLIER_WAITS,trace,[],[DEC_GLOBAL_WAITED_FOR]
+    SupplierWaitsOnReader {
+        /// The instance supplying it.
+        instance: String,
+        /// The global.
+        global: ContextType,
+        /// The instance reading it, which is the supplier itself where that one reads it.
+        reader: String,
+    },
+}
+
+/// Why an instance cannot supply a global.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum SupplierFault {
+    /// Its node type makes another context type.
+    Produces(ContextType),
+    /// It is a router, which makes no output.
+    Router,
+    /// Its failure is its pass's result, so it may make no output.
+    Failure,
+    /// Its node type declares endings, so a reader would not say which it takes.
+    Endings,
+    /// It runs on other passes than the run's one, said in words.
+    Passes(String),
+}
+
+/// Why a list cannot be said to go on at an ending its binding names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum GoesOnFault {
+    /// The binding takes nothing part by part, so there is no list.
+    WithoutEach,
+    /// The instance's node type does not declare the ending.
+    NotDeclared,
+    /// The node type declares it first, where every list goes on.
+    First,
+}
+
+/// Why a run could not end on the branch an ending names.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum BranchEndingFault {
+    /// The instance is no router, and takes no branch.
+    NotARouter {
+        /// The branch named.
+        branch: String,
+    },
+    /// The router's instance declares no such branch.
+    NoSuchBranch {
+        /// The branch named.
+        branch: String,
+    },
+    /// The branch names instances, which could never run.
+    NamesInstances {
+        /// The branch named.
+        branch: String,
+        /// The instances it names.
+        instances: Vec<String>,
+    },
+    /// The router's node type declares no such input.
+    NoSuchInput {
+        /// The input named.
+        input: String,
     },
 }
 
@@ -405,10 +579,17 @@ impl WiringDefect {
             | Self::UnresolvedOrder { instance, .. }
             | Self::RepeatedOrder { instance, .. }
             | Self::OrderedAfterItself { instance }
+            | Self::OrderEndingUnfit { instance, .. }
+            | Self::EndingsOnOneBranch { instance, .. }
+            | Self::BranchCalledAsAnInstance { instance, .. }
+            | Self::GoesOnUnfit { instance, .. }
+            | Self::EndingsMadeTogether { instance, .. }
             | Self::RoundsOffACycle { instance, .. }
             | Self::EndingsOnOneInstance { instance, .. }
             | Self::EndingUnfit { instance, .. }
-            | Self::EndingUntaken { instance, .. } => Some(instance),
+            | Self::EndingUntaken { instance, .. }
+            | Self::SupplierUnfit { instance, .. }
+            | Self::SupplierWaitsOnReader { instance, .. } => Some(instance),
             Self::CycleUnstarted { instances } => instances.first().map(String::as_str),
             Self::RoundsTwiceOnACycle { bindings } => {
                 bindings.first().map(|(instance, _)| instance.as_str())
@@ -421,8 +602,13 @@ impl WiringDefect {
             | Self::EndingsBesideOutput { .. }
             | Self::UnresolvedEnding { .. }
             | Self::RouterEnding { .. }
+            | Self::BranchEndingUnfit { .. }
             | Self::PassedEndingUnfit { .. }
-            | Self::OutputWithEndings { .. } => None,
+            | Self::OutputWithEndings { .. }
+            | Self::InputNamedTwice { .. }
+            | Self::GlobalUnresolved { .. }
+            | Self::GlobalSuppliedTwice { .. }
+            | Self::GlobalUnread { .. } => None,
         }
     }
 
@@ -441,6 +627,7 @@ impl WiringDefect {
             | Self::EachOfFailed { parameter, .. }
             | Self::FailureUndeclared { parameter, .. }
             | Self::RoundsOffACycle { parameter, .. }
+            | Self::GoesOnUnfit { parameter, .. }
             | Self::EndingUnfit { parameter, .. } => Some(parameter),
             Self::UnsoundAlternatives(unsound) => Some(&unsound.parameter),
             Self::RouterDesignated { .. }
@@ -464,13 +651,24 @@ impl WiringDefect {
             | Self::UnresolvedOrder { .. }
             | Self::RepeatedOrder { .. }
             | Self::OrderedAfterItself { .. }
+            | Self::OrderEndingUnfit { .. }
+            | Self::BranchEndingUnfit { .. }
+            | Self::EndingsOnOneBranch { .. }
+            | Self::BranchCalledAsAnInstance { .. }
+            | Self::EndingsMadeTogether { .. }
             | Self::EndingsBesideOutput { .. }
             | Self::UnresolvedEnding { .. }
             | Self::RouterEnding { .. }
             | Self::EndingsOnOneInstance { .. }
             | Self::PassedEndingUnfit { .. }
             | Self::OutputWithEndings { .. }
-            | Self::EndingUntaken { .. } => None,
+            | Self::EndingUntaken { .. }
+            | Self::InputNamedTwice { .. }
+            | Self::GlobalUnresolved { .. }
+            | Self::GlobalSuppliedTwice { .. }
+            | Self::GlobalUnread { .. }
+            | Self::SupplierUnfit { .. }
+            | Self::SupplierWaitsOnReader { .. } => None,
         }
     }
 
@@ -574,7 +772,72 @@ impl fmt::Display for WiringDefect {
                 router,
             } => write!(
                 f,
-                "the workflow '{definition}' ends at '{ending}' with the output of the router '{router}', and a router makes none"
+                "the workflow '{definition}' ends at '{ending}' with the output of the router '{router}', and a router makes none; name the branch it ends on and the input it ends with"
+            ),
+            Self::GoesOnUnfit {
+                instance,
+                parameter,
+                ending,
+                fault,
+            } => {
+                let why = match fault {
+                    GoesOnFault::WithoutEach => {
+                        "where it takes no list: only a binding taken part by part does"
+                    }
+                    GoesOnFault::NotDeclared => "which its node type does not declare",
+                    GoesOnFault::First => {
+                        "which its node type declares first, where a list always goes on; name the others alone"
+                    }
+                };
+                write!(
+                    f,
+                    "'{parameter}' of the node '{instance}' names the ending '{ending}' its list goes on at, {why}"
+                )
+            }
+            Self::EndingsMadeTogether { instance, endings } => write!(
+                f,
+                "the endings '{}' are all made at once when the node '{instance}' has gone through its list, so a run could not tell which it reached",
+                endings.join("' and '")
+            ),
+            Self::BranchEndingUnfit {
+                definition,
+                ending,
+                router,
+                fault,
+            } => {
+                write!(f, "the workflow '{definition}' ends at '{ending}' ")?;
+                match fault {
+                    BranchEndingFault::NotARouter { branch } => write!(
+                        f,
+                        "on the branch '{branch}' of '{router}', which is no router and takes no branch"
+                    ),
+                    BranchEndingFault::NoSuchBranch { branch } => write!(
+                        f,
+                        "on the branch '{branch}' of '{router}', which declares no such branch"
+                    ),
+                    BranchEndingFault::NamesInstances { branch, instances } => write!(
+                        f,
+                        "on the branch '{branch}' of '{router}', which names '{}', and a run ended there would run nothing more: end the workflow with what runs last on that branch, or leave the branch naming no instance",
+                        instances.join("', '")
+                    ),
+                    BranchEndingFault::NoSuchInput { input } => write!(
+                        f,
+                        "with the input '{input}' of '{router}', which its node type does not declare"
+                    ),
+                }
+            }
+            Self::EndingsOnOneBranch {
+                instance,
+                branch,
+                endings,
+            } => write!(
+                f,
+                "the endings '{}' are all on the branch '{branch}' of the router '{instance}', so a run taking it could not tell which",
+                endings.join("' and '")
+            ),
+            Self::BranchCalledAsAnInstance { instance, branch } => write!(
+                f,
+                "the branch '{branch}' of the router '{instance}' names no instance and is called as the node '{branch}', which another of its branches names, so an answer naming it could mean either; call it otherwise"
             ),
             Self::EndingUnfit {
                 instance,
@@ -789,6 +1052,14 @@ impl fmt::Display for WiringDefect {
                 f,
                 "the node '{instance}' comes after itself, so it can never run"
             ),
+            Self::OrderEndingUnfit {
+                instance,
+                after,
+                named,
+            } => write!(
+                f,
+                "the node '{instance}' comes after '{after}' ending at '{named}', which its node type does not declare"
+            ),
             Self::RoundsOffACycle {
                 instance,
                 parameter,
@@ -805,6 +1076,77 @@ impl fmt::Display for WiringDefect {
                     f,
                     "{} take their lists in rounds on one cycle, which goes round in the rounds of one binding alone",
                     named.join(" and ")
+                )
+            }
+            Self::InputNamedTwice { node_type, global } => write!(
+                f,
+                "the node type '{node_type}' reads the global '{0}' beside another input named '{0}', and a node is given each under its name",
+                global.as_str()
+            ),
+            Self::GlobalUnresolved {
+                definition,
+                global,
+                unresolved,
+            } => write!(
+                f,
+                "the workflow '{definition}' takes the global '{}' from '{unresolved}', which this workflow does not carry",
+                global.as_str()
+            ),
+            Self::GlobalSuppliedTwice { definition, global } => write!(
+                f,
+                "the workflow '{definition}' takes the global '{}' from more than one node, and a run has one context of it",
+                global.as_str()
+            ),
+            Self::GlobalUnread {
+                definition,
+                global,
+                instance,
+            } => write!(
+                f,
+                "the workflow '{definition}' takes the global '{}' from the node '{instance}', and no node of it reads that global",
+                global.as_str()
+            ),
+            Self::SupplierUnfit {
+                instance,
+                global,
+                fault,
+            } => {
+                let global = global.as_str();
+                write!(f, "the node '{instance}' supplies the global '{global}', ")?;
+                match fault {
+                    SupplierFault::Produces(produced) => {
+                        write!(f, "and its type produces '{}'", produced.as_str())
+                    }
+                    SupplierFault::Router => write!(f, "and it is a router, which makes no output"),
+                    SupplierFault::Failure => write!(
+                        f,
+                        "and says with failed what its failure is, so that a run could go on without the global"
+                    ),
+                    SupplierFault::Endings => write!(
+                        f,
+                        "and it ends in several ways, where nothing reading a global says which it takes"
+                    ),
+                    SupplierFault::Passes(passes) => write!(
+                        f,
+                        "which a run has one context of, and runs on {passes}, where only a node on the run's one pass runs exactly once"
+                    ),
+                }
+            }
+            Self::SupplierWaitsOnReader {
+                instance,
+                global,
+                reader,
+            } => {
+                let global = global.as_str();
+                if reader == instance {
+                    return write!(
+                        f,
+                        "the node '{instance}' supplies the global '{global}' and reads it, so it can never run"
+                    );
+                }
+                write!(
+                    f,
+                    "the node '{instance}' supplies the global '{global}' and can run only after '{reader}', which reads it, so neither can ever run"
                 )
             }
         }
@@ -846,6 +1188,7 @@ proptest! {
                 | WiringDefect::FailureUndeclared { .. }
                 | WiringDefect::RoundsOffACycle { .. }
                 | WiringDefect::EndingUnfit { .. }
+                | WiringDefect::GoesOnUnfit { .. }
                 | WiringDefect::UnsoundAlternatives(_) => {}
                 WiringDefect::RouterDesignated { .. }
                 | WiringDefect::RouterCalled { .. }
@@ -874,7 +1217,18 @@ proptest! {
                 | WiringDefect::EndingsOnOneInstance { .. }
                 | WiringDefect::PassedEndingUnfit { .. }
                 | WiringDefect::OutputWithEndings { .. }
-                | WiringDefect::EndingUntaken { .. } => continue,
+                | WiringDefect::EndingUntaken { .. }
+                | WiringDefect::InputNamedTwice { .. }
+                | WiringDefect::GlobalUnresolved { .. }
+                | WiringDefect::GlobalSuppliedTwice { .. }
+                | WiringDefect::GlobalUnread { .. }
+                | WiringDefect::SupplierUnfit { .. }
+                | WiringDefect::SupplierWaitsOnReader { .. }
+                | WiringDefect::OrderEndingUnfit { .. }
+                | WiringDefect::BranchEndingUnfit { .. }
+                | WiringDefect::EndingsOnOneBranch { .. }
+                | WiringDefect::BranchCalledAsAnInstance { .. }
+                | WiringDefect::EndingsMadeTogether { .. } => continue,
             }
 
             let (Some(named), Some(parameter)) = (defect.instance(), defect.parameter()) else {

@@ -399,7 +399,8 @@ it, and the maintainer's rulings on it.
    ``RULE_STEP_GIVEN_THE_RULES_OF_ITS_ACTIVITY`` asks it, and the board
    draws no step giving rules. A global context is the engine's way for a
    step to read what is not wired to it (``DEC_DECLARED_PARAMETERS``);
-   supplying it is Felix-Ruh/agconflo-issues#69. The 16 activities each
+   whoever starts the run gives it as an argument
+   (``DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT``). The 16 activities each
    give a step of a workflow between 2 and 35 rules, those whose audience
    is ``all`` or ``workflow``, measured on 2026-12-20.
 
@@ -423,14 +424,273 @@ it, and the maintainer's rulings on it.
    The board's description says: "The issue's text reaches most model
    steps and is not drawn each time." It is a heading, which check 1
    leaves out (``NOTE_BOARD_CHECK_EXPECTED``), so no need recorded it
-   until this one. Where the global comes from is
-   Felix-Ruh/agconflo-issues#69's to settle.
+   until this one. The global comes from the step reading the issue, named
+   for it in the top workflow
+   (``DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT``).
 
    The alternatives lose:
 
    - **A binding from "Read the issue" to each model step reading it.**
      Arrows the board says it does not draw, each entering a loop's
      workflow as a parameter, and every one refused by check 2.
+
+.. dec:: A block of the board asking several questions is a workflow of model steps asking one each
+   :id: DEC_BOARD_BLOCK_OF_SEVERAL_QUESTIONS
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_166
+   :concerns: WORKFLOW_AGCONFLO
+   :follows: DEC_ONE_QUESTION_PER_MODEL_STEP
+   :statement: Agconflo's one development workflow shall build a model block of its board that asks several questions as one instance invoking a workflow in which a model step of its own asks each of them.
+
+   ``STKH_SMALL_STEPS`` asks that each step put one question to a model, and
+   the board draws several such steps as one block where nothing else of the
+   board lies between them: "3 model steps: subject, problem, change", "2
+   model steps: a title, words to search", "model steps: approach, changes,
+   tests, pitfalls". So the block is one instance, as every block is, and
+   its workflow holds the steps its text counts, each recorded, resumed and
+   given its rules by itself. What a block of code runs between two scripts,
+   a search or a query, can stand in such a workflow too.
+
+   The alternatives lose:
+
+   - **One script asking all of them.** First decided so in this pull
+     request, and against ``DEC_ONE_QUESTION_PER_MODEL_STEP``: the answers
+     would be one step's, lost together where one fails.
+   - **An instance for each question beside the others of the board.** The
+     board draws one block, and a step built twice is refused
+     (``DEC_BOARD_ELEMENTS_LABELLED_BY_THEIR_NEEDS``).
+
+.. dec:: What is inside a block of the board is labelled by its questions alone
+   :id: DEC_BOARD_BLOCK_DRAWN_CLOSED
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_166
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall label each model step inside a block of its board with the question it asks there and no other element inside a block with a need of its board.
+
+   The board shows a block closed, so its inside builds nothing the board
+   draws, and naming any of it would claim a second element for a need built
+   already. The question tells which model step inside asks what, which
+   check 3 holds.
+
+   The alternatives lose:
+
+   - **Everything inside labelled with the block.** The workflow of an
+     experiment is invoked by five blocks, and each of its elements would
+     name all five.
+   - **Every element of the workflow labelled, as outside a block.** There
+     is no need of the board for it to name.
+
+.. dec:: A question several blocks ask is recorded once and linked to each
+   :id: DEC_BOARD_QUESTION_SHARED
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_166
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's requirements project shall record a question that several steps of a workflow's board ask as one need asked at each of those steps.
+
+   The five blocks running an experiment, "repro", "Experiment" twice,
+   "review-n" and "base-n", ask the same questions of different claims,
+   through one workflow.
+
+   The alternatives lose:
+
+   - **The question recorded once for each step.** Five copies of one text
+     to keep alike (``RULE_ONE_COPY_LINKED``).
+
+.. dec:: What a step needs from further back comes along its board's arrows
+   :id: DEC_BOARD_CONTEXT_HANDED_ALONG_ITS_ARROWS
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_166
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall hand a step what a step further back made or was given only along a path of its board's arrows, the binding labelled with every arrow of the path.
+
+   An arrow's label names what it is for, and a step often needs more of
+   what led to it: "Correct the plan" is handed "the results", and needs
+   the plan the claims were taken from; "passed?" is handed "BUILD's
+   status", and hands on "the edit, its diff, the history so far". A tool
+   between two steps gives back only what its command printed. The board
+   shows the way such a context takes, arrow after arrow, so the binding
+   names that way, and a context that no path of arrows leads to a step
+   cannot be given to it. What reaches nearly every step is a global
+   context instead (``DEC_BOARD_ISSUE_TEXT_A_GLOBAL``).
+
+   The alternatives lose:
+
+   - **Each step packing what it was given into what it makes.** A tool
+     cannot, and what a step reads would then hide in a context named for
+     something else.
+   - **More arrows on the board.** The maintainer asked for it to be
+     "mainly the graph and clear things".
+   - **A binding labelled with the last arrow alone.** Nothing would tell a
+     context drawn to a step from one wired past the board.
+
+.. dec:: A route only a step's text names is labelled with the step
+   :id: DEC_BOARD_ROUTE_IN_A_STEPS_TEXT
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_166
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall label a binding taking a fork's route that only the fork's text on its board names, and no arrow draws, with the need of that fork.
+
+   Two forks write a way back that no arrow draws: "passed?", "or again, 3
+   tries", back to the edit, and "proves it?", "no: fix it, 2 times", back
+   to the test. An ending a step's text names, "fails: ends 6", is labelled
+   with the step already (``NOTE_BUILT_CHECK_EXPECTED``).
+
+   The alternatives lose:
+
+   - **Two arrows added to the board.** It says what is meant, and is the
+     maintainer's to change.
+   - **The binding labelled with an arrow near it.** It would name a way the
+     context does not take.
+
+.. dec:: An edit is tried three times before the caller is asked
+   :id: DEC_BOARD_EDIT_TRIES
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_166
+   :concerns: WORKFLOW_AGCONFLO
+   :bounds: STEP_PASSED
+   :value: 3
+   :statement: Agconflo's one development workflow shall make an edit at most 3 times where the build refuses it.
+
+   The board's: "or again, 3 tries". The issue workflow's cap was the same.
+
+.. dec:: The gut check refuses an edit twice at most
+   :id: DEC_BOARD_GUT_CHECK_REFUSALS
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_166
+   :concerns: WORKFLOW_AGCONFLO
+   :bounds: STEP_APPROVED
+   :value: 2
+   :statement: Agconflo's one development workflow shall commit an edit its gut check has refused 2 times.
+
+   The board's: "yes, or after 2 no's: a commit". The maintainer, on
+   2026-12-18: "This should be able to say "not approved" only twice, after
+   that the edit gets automatically accepted."
+
+.. dec:: A revert-proof test proving nothing is fixed twice at most
+   :id: DEC_BOARD_REVERT_PROOF_FIXES
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_166
+   :concerns: WORKFLOW_AGCONFLO
+   :bounds: STEP_PROVES_IT
+   :value: 2
+   :statement: Agconflo's one development workflow shall fix a revert-proof test that proves nothing at most 2 times.
+
+   The board's: "no: fix it, 2 times". The maintainer, on 2026-12-18: "if a
+   test of those doesn't proof anything it should be able to fix the test up
+   to 2 times".
+
+.. dec:: A wrong test is fixed three times before the code counts as wrong
+   :id: DEC_BOARD_TEST_FIXES
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_166
+   :concerns: WORKFLOW_AGCONFLO
+   :bounds: STEP_FIX_THE_TEST
+   :value: 3
+   :statement: Agconflo's one development workflow shall fix a failed test judged wrong at most 3 times and then take the code as wrong.
+
+   The board's: "3 times, then as code wrong". The maintainer, on
+   2026-12-18: "For the ones where the test was wrong it should correct the
+   test up to 3 times."
+
+.. dec:: A wrong experiment is fixed three times before the code counts as wrong
+   :id: DEC_BOARD_EXPERIMENT_FIXES
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_166
+   :concerns: WORKFLOW_AGCONFLO
+   :bounds: STEP_FIX_THE_EXPERIMENT
+   :value: 3
+   :statement: Agconflo's one development workflow shall fix a review's experiment judged wrong at most 3 times and then take the code as wrong.
+
+   The board's: "3 times, then as code wrong". The maintainer, on
+   2026-12-18, of the hypotheses: "When these fail it should probably be the
+   same as with the tests."
+
+.. dec:: A run files three findings at most
+   :id: DEC_BOARD_FINDINGS_FILED
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_166
+   :concerns: WORKFLOW_AGCONFLO
+   :bounds: PART_FINDINGS
+   :value: 3
+   :statement: Agconflo's one development workflow shall take at most 3 findings of a run on to its tracker.
+
+   The board's: "3 at most", as the issue workflow's
+   (``DEC_ISSUE_WORKFLOW_THREE_ISSUES_A_RUN``).
+
+.. dec:: The twenty best-scored hypotheses are tested
+   :id: DEC_BOARD_HYPOTHESES_TESTED
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_166
+   :concerns: WORKFLOW_AGCONFLO
+   :bounds: STEP_SORT
+   :value: 20
+   :statement: Agconflo's one development workflow shall test the 20 hypotheses of a review that score highest.
+
+   The board leaves the number open, "a generous top N", and the maintainer
+   said on 2026-12-18: "the first goal is to make the implementation quality
+   good, even if it takes hours and hours. later we can optimize and cutt
+   things. It probably still makes sense to have the ranker already there."
+   The issue workflow's five lists of at most four gave at most 20, each
+   tested. No run of this workflow has measured it: it is open to change once
+   runs show how low a hypothesis that held had scored
+   (``DEC_QUALITY_BEFORE_RUNTIME``).
+
+.. dec:: What a change touches is followed for five rounds at most
+   :id: DEC_BOARD_ITEM_ROUNDS
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_166
+   :concerns: WORKFLOW_AGCONFLO
+   :bounds: PART_UNDERSTAND_EACH_ITEM
+   :value: 5
+   :statement: Agconflo's one development workflow shall go through the items its understanding turns up in at most 5 rounds.
+
+   The maintainer took the loops that add items on 2026-12-18 as the agent
+   proposed them: "Every snowball stops when a round brings nothing new,
+   with a cap set for quality first." A fifth round looks at what stands four
+   references from what the issue names. No run has measured how many rounds
+   end by themselves, so the value is open to change once one has.
+
+.. dec:: Research follows its queries for five rounds at most
+   :id: DEC_BOARD_QUERY_ROUNDS
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_166
+   :concerns: WORKFLOW_AGCONFLO
+   :bounds: PART_RESEARCH_EACH_QUERY
+   :value: 5
+   :statement: Agconflo's one development workflow shall research one alternative of a decision in at most 5 rounds of queries.
+
+   Capped as the items are (``DEC_BOARD_ITEM_ROUNDS``), and open to change
+   the same: "one more query" after each answer, until the facts answer the
+   question.
+
+.. dec:: Test cases noticed on the way are followed for three rounds at most
+   :id: DEC_BOARD_CASE_ROUNDS
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_166
+   :concerns: WORKFLOW_AGCONFLO
+   :bounds: PART_TESTS_EACH_POSITIVE_CASE, PART_TESTS_EACH_EDGE_CASE, PART_TESTS_EACH_NEGATIVE_CASE, PART_TESTS_EACH_REVERT_PROOF_CASE
+   :value: 3
+   :statement: Agconflo's one development workflow shall write the test cases of one kind in at most 3 rounds.
+
+   A case noticed while writing another is written in the next round. Fewer
+   than the items' five (``DEC_BOARD_ITEM_ROUNDS``): each case adds a test
+   the project keeps and runs from then on. Open to change once a run has
+   measured it.
 
 .. dec:: The workflow reaches GitHub from commands in a container holding its app's key
    :id: DEC_GITHUB_REACHED_FROM_A_CONTAINER

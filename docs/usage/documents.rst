@@ -49,7 +49,7 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A workflow names the ways it ends in place of its one output
    :id: USE_ENDINGS
    :written_in: workflow
-   :specified_by: CREQ_READER_READS_ENDINGS, CREQ_VALIDATOR_ENDINGS_RESOLVE, CREQ_RUN_ENDS_AT_AN_ENDING, CREQ_RECORD_NAMES_THE_ENDING, CREQ_COMMAND_TELLS_THE_ENDING
+   :specified_by: CREQ_READER_READS_ENDINGS, CREQ_VALIDATOR_ENDINGS_RESOLVE, CREQ_RUN_ENDS_AT_AN_ENDING, CREQ_RECORD_NAMES_THE_ENDING, CREQ_COMMAND_TELLS_THE_ENDING, CREQ_READER_READS_ENDING_BRANCH, CREQ_VALIDATOR_ENDING_BRANCH_FITS, CREQ_VALIDATOR_BRANCH_NAMES_APART, CREQ_RUN_ENDS_ON_A_BRANCH
 
    ``endings`` keys each ending's name to the instance whose output ends a
    run there, or to a table of ``from``, ``ending`` and ``label``, where
@@ -58,12 +58,31 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    ending made: its output alone on standard output, ``the run ended at
    <name>`` on standard error, exit status 0, and ``ending = "<name>"`` at
    the top of its record, where a script reads it. Refused: an ending naming
-   no instance, a router, or an instance and ending another names.
+   no instance, a router alone, or what another ending names.
 
    .. code-block:: toml
 
       name = "fix"
       endings = { committed = "push", not_shown = { from = "report", label = "MARK_STOP_ENDS_3" } }
+
+   A run ends on a router's branch where the table holds ``branch`` and
+   ``input`` beside ``from``: once the router takes that branch, with the
+   context it was given for that input. The branch names no instance, and
+   is taken by its name, by a script (``USE_SCRIPT_ROUTE``), a person
+   (``USE_COMMAND_ANSWER``) or the router's ``default``. Refused: a branch
+   naming instances, one or an input the router does not declare, and a
+   branch naming none called as an instance another of its branches names.
+
+   .. code-block:: toml
+
+      name = "gate"
+      endings = { passed = "report", stopped = { from = "ask", branch = "stop", input = "failed" } }
+
+      [instances.ask]
+      node_type = "ask"
+      bindings = { failed = "checks" }
+      branches = { stop = [], again = ["checks"], go_on = ["report"] }
+      default = "stop"
 
 .. usage:: A node type names the ways its step ends, and a binding takes one
    :id: USE_NODE_ENDINGS
@@ -80,9 +99,11 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    table or in ``either``, and so does a workflow's ending passing it on.
    Taken part by part, a part ending at another than the first ending stops
    the list: no later part runs, nothing is gathered, and that part's output
-   goes to that ending's readers. A step with endings is a fork of them: a
+   goes to that ending's readers; a list goes on past the endings its binding
+   names (``USE_GOES_ON``). A step with endings is a fork of them: a
    loop through it goes round on the ending leading back, and takes no
-   ``rounds`` (``USE_ROUNDS``). Refused: a binding naming no ending or one
+   ``rounds`` (``USE_ROUNDS``) but where its list goes on at every ending.
+   Refused: a binding naming no ending or one
    not declared, an ending nothing takes, an instance with endings as the
    output, endings on a router's type, ``failed`` beside endings, and
    ``ending`` beside ``input``.
@@ -143,7 +164,7 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A person's router names the branch a run nobody answers takes
    :id: USE_DEFAULT
    :written_in: workflow
-   :specified_by: CREQ_READER_READS_DEFAULT, CREQ_RUNNER_TAKES_THE_DEFAULT, CREQ_RUNNER_CHECKS_DEFAULTS
+   :specified_by: CREQ_READER_READS_DEFAULT, CREQ_RUNNER_TAKES_THE_DEFAULT, CREQ_RUNNER_CHECKS_DEFAULTS, CREQ_RUNNER_TAKES_A_DEFAULT_BY_NAME
 
    ``default`` on the instance of a router a person performs names one of
    its branches. A run started, resumed or answered without
@@ -156,19 +177,22 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       [instances.ask_gate_fails]
       node_type = "ask"
       bindings = { failed = "baseline" }
-      branches = { again = ["baseline"], stop = ["ends_4"] }
+      branches = { again = ["baseline"], stop = [] }
       default = "stop"
 
 .. usage:: An instance names the instances it comes after
    :id: USE_AFTER
    :written_in: workflow
-   :specified_by: CREQ_READER_READS_AFTER, CREQ_SCHEDULER_WAITS_FOR_ORDERS
+   :specified_by: CREQ_READER_READS_AFTER, CREQ_SCHEDULER_WAITS_FOR_ORDERS, CREQ_READER_READS_ORDER_ENDING, CREQ_VALIDATOR_ORDER_ENDING_DECLARED, CREQ_SCHEDULER_KEEPS_ORDERS_AT_ENDINGS
 
    ``after`` on an instance lists instances it comes after, each a name, or
-   a table of ``from`` and ``label`` (``USE_LABEL``). The instance runs on a
-   pass once each has made the pass paired with it, as a binding of its
-   output would wait, and is given nothing of theirs; after a router, it
-   runs where a route names it, and the router's branch names it.
+   a table of ``from`` and any ``ending`` and ``label`` (``USE_LABEL``). The
+   instance runs on a pass once each has made the pass paired with it, as a
+   binding of its output would wait, and is given nothing of theirs; after a
+   router, it runs where a route names it, and the router's branch names it.
+   With ``ending``, one the named instance's node type declares
+   (``USE_NODE_ENDINGS``), it runs where that instance reached that ending
+   and nowhere else; without, however it ended.
 
    .. code-block:: toml
 
@@ -176,6 +200,10 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       node_type = "repro"
       bindings = { claim = "understand" }
       after = ["baseline", { from = "candidates", label = "FLOW_CANDIDATES_TO_REPRO" }]
+
+      [instances.review]
+      node_type = "review"
+      after = [{ from = "tests", ending = "none_failed" }]
 
 .. usage:: A router's node type declares that it routes and no output
    :id: USE_ROUTER_TYPE
@@ -194,7 +222,8 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    :specified_by: CREQ_READER_READS_BRANCHES, CREQ_VALIDATOR_BRANCHES, CREQ_RUN_REFUSES_UNDECLARED_BRANCH
 
    Each branch names the instances a route taking it goes on to; every
-   instance an edge out of the router enters is in one branch.
+   instance an edge out of the router enters is in one branch. One may name
+   none: the run goes nowhere from there, or ends (``USE_ENDINGS``).
 
    .. code-block:: toml
 
@@ -292,10 +321,60 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       node_type = "check"
       bindings = { claim = { from = "split", each = true, failed = "unchecked" }, about = "task" }
 
+.. usage:: A list is taken no further than its first parts
+   :id: USE_MOST
+   :written_in: workflow
+   :specified_by: CREQ_READER_READS_MOST, CREQ_SCHEDULER_TAKES_NO_FURTHER, CREQ_RECORD_HOLDS_LISTS_TAKEN_SHORT, CREQ_COMMAND_TELLS_LISTS_TAKEN_SHORT
+
+   ``most = N`` beside ``each = true`` takes the first N parts of the list and
+   leaves the rest; the step making the list decides its order. Where any were
+   left, the run says so on standard error each time it stops, a list inside
+   an invoked workflow by its path, and in its record, ``short = { taken =
+   "3", of = "5" }`` beside the gathering. Refused: ``most`` without ``each``,
+   below 1 and beside ``rounds``.
+
+   .. code-block:: toml
+
+      [instances.file_issue]
+      node_type = "file_issue"
+      bindings = { finding = { from = "findings", each = true, most = 3 } }
+
+.. usage:: A list is gone through past the endings it names, and its parts sorted by them
+   :id: USE_GOES_ON
+   :written_in: workflow
+   :specified_by: CREQ_READER_READS_GOES_ON, CREQ_VALIDATOR_GOES_ON_FITS, CREQ_VALIDATOR_ENDINGS_TOLD_APART, CREQ_SCHEDULER_LIST_GOES_ON, CREQ_SCHEDULER_GIVES_ENDINGS_GONE_ON, CREQ_SCHEDULER_LIST_NEVER_STOPS, CREQ_RUN_GATHERS_EACH_ENDING
+
+   ``goes_on = ["broken"]`` beside ``each = true`` names the endings of the
+   instance's node type past which the list goes on; at the first it always
+   does, and at any other it stops (``USE_NODE_ENDINGS``). Once every part has
+   ended, what takes each of those endings is given the outputs of the parts
+   that ended there, in the parts' order, a list of none where none did; all
+   on one pass, so a step may read two of them. One that nothing reads needs
+   no reader. Taken so at every ending, a list may be taken in ``rounds``
+   (``USE_ROUNDS``), each ending given every round's parts so far. Refused:
+   ``goes_on`` without ``each``, naming no ending, the first, one twice or one
+   not declared, two of a workflow's endings passing on two of them, and two
+   of them in one ``either``.
+
+   .. code-block:: toml
+
+      # types: endings = ["kept_to", "broken", "unreadable"]
+      [instances.judge]
+      node_type = "judge"
+      bindings = { rule = { from = "rules", each = true, goes_on = ["broken"] } }
+
+      [instances.mend]
+      node_type = "mend"
+      bindings = { rules = { from = "judge", ending = "broken", each = true } }
+
+      [instances.give_up]
+      node_type = "give_up"
+      bindings = { rule = { from = "judge", ending = "unreadable" } }
+
 .. usage:: A list is gone through in rounds until a round's list has no part
    :id: USE_ROUNDS
    :written_in: workflow
-   :specified_by: CREQ_READER_READS_ROUNDS, CREQ_VALIDATOR_ROUNDS_ON_A_CYCLE, CREQ_VALIDATOR_ROUNDS_ONCE_ON_A_CYCLE, CREQ_SCHEDULER_ENDS_THE_ROUNDS, CREQ_SCHEDULER_GIVES_EVERY_ROUND, CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED
+   :specified_by: CREQ_READER_READS_ROUNDS, CREQ_VALIDATOR_ROUNDS_ON_A_CYCLE, CREQ_VALIDATOR_ROUNDS_ONCE_ON_A_CYCLE, CREQ_SCHEDULER_ENDS_THE_ROUNDS, CREQ_SCHEDULER_GIVES_EVERY_ROUND, CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED, CREQ_RUN_ENDS_ONCE_ROUNDS_HAVE
 
    ``rounds = N`` beside ``each = true`` goes round the loop through the
    instance and the step making its list, which reads back what the rounds
@@ -303,9 +382,10 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    what is new. The rounds end on a round after the first whose list has no
    part, or after N. Each round gives every part's output so far; a step
    off the loop reading a step on it is given that step's last output once
-   the rounds have ended, and one coming after it runs then. Refused:
+   the rounds have ended, one coming after it runs then, and a workflow
+   whose output or ending it is ends then. Refused:
    ``rounds`` without ``each`` or below 1, on no such loop or one a router
-   is on, and two on one loop.
+   or a list with an ending that stops it is on, and two on one loop.
 
    .. code-block:: toml
 
@@ -348,3 +428,53 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       [instances.outcome]
       node_type = "outcome"
       bindings = { result = { either = ["edit", { failure = "edit" }] } }
+
+.. usage:: A workflow names the step whose output many others read unwired
+   :id: USE_GLOBALS
+   :written_in: workflow
+   :specified_by: CREQ_READER_READS_GLOBALS, CREQ_VALIDATOR_GLOBAL_SUPPLIED, CREQ_VALIDATOR_GLOBAL_MADE_ONCE, CREQ_VALIDATOR_SUPPLIER_WAITS_ON_NO_READER, CREQ_VALIDATOR_INPUTS_NAMED_ONCE, CREQ_SCHEDULER_GIVES_GLOBALS, CREQ_SCHEDULER_WAITS_FOR_GLOBALS, CREQ_RUN_GIVES_CALLED_GLOBALS, CREQ_RUN_REFUSES_UNGIVEN_GLOBAL, CREQ_PROJECT_HANDS_ON_GLOBALS, CREQ_RUNNER_HANDS_ON_GLOBALS, CREQ_COMMAND_READS_GLOBALS, CREQ_COMMAND_NAMES_NEEDED_GLOBALS
+
+   ``globals`` in a node type lists the context types its steps read with no
+   binding, and ``[globals]`` at the top of the workflow keys one to the
+   instance whose output it is. Each step reading it waits for that output,
+   wherever either is written, and every one is given the same context, as an
+   input named by the type. So is a step a model calls, and the model is asked
+   for no global. A global keyed to no instance is an argument of the run,
+   given with ``--global`` (``USE_COMMAND_RUN``) and named by
+   ``agconflo check``; a run does not start without it. A workflow a step
+   invokes is handed the invoking run's of each it reads and does not key to
+   an instance of its own (``USE_MANIFEST_WORKFLOWS``).
+
+   The instance runs once in a run: on no loop, on no router's branch and
+   behind no step's ending but those of a list that goes on at every one
+   (``USE_GOES_ON``), with neither ``failed`` nor endings of its node type.
+   Refused: an entry naming no instance, one making another type, one on any
+   other pass or waiting on a step that reads it, an entry nothing reads, and
+   a node type reading a global of a parameter's name or listing one twice.
+
+   .. code-block:: toml
+
+      # in the node type document
+      [types.plan]
+      required = { facts = "note" }
+      globals = ["issue"]
+      output = "note"
+
+   .. code-block:: toml
+
+      # in the workflow document
+      name = "work"
+      output = "plan"
+
+      [globals]
+      issue = "read_issue"
+
+      [instances.read_issue]
+      node_type = "read_issue"
+
+      [instances.look]
+      node_type = "look"
+
+      [instances.plan]
+      node_type = "plan"
+      bindings = { facts = "look" }

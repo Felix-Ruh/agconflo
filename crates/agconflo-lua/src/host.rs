@@ -386,12 +386,19 @@ pub(crate) struct Performing {
 }
 
 /// What a script produced: its one output, with the ending it reached where its node type
-/// declares endings, or for a router's own activation, which produces no context, the
-/// instances it named, in the order named.
+/// declares endings, or for a router's own activation, which produces no context, its route.
 #[derive(Clone, Debug)]
 pub(crate) enum Produced {
     Output(Context, Option<String>),
-    Routed(Vec<String>),
+    Routed(Route),
+}
+
+/// Where a router's script said its run goes on to: the instances it named, in the order named,
+/// or a branch by its name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Route {
+    Instances(Vec<String>),
+    Branch(String),
 }
 
 /// Perform `activation` by running `script` in a new state and a thread of its
@@ -421,7 +428,7 @@ pub(crate) async fn perform(
     let calls = Rc::new(Calls::default());
     let routes = performing.routes;
     let endings = performing.endings;
-    let route: Rc<RefCell<Option<Vec<String>>>> = Rc::default();
+    let route: Rc<RefCell<Option<Route>>> = Rc::default();
     let require = require_function(&lua, performing.modules.clone()).map_err(raised)?;
     lua.globals().raw_set("require", require).map_err(raised)?;
 
@@ -515,16 +522,16 @@ fn require_function(lua: &Lua, modules: Vec<Module>) -> LuaResult<LuaFunction> {
 }
 
 /// `host.route(names)`: in a router's script, the instances its run goes on
-/// to, named once, none meaning nowhere; anywhere else, or a second time, an
-/// error raised in the script.
+/// to in a table, or a branch of its instance as a string, named once;
+/// anywhere else, a second time or given anything else, an error raised.
 // @A router names where its run goes on to once,IMPL_HOST_ROUTE,impl,[CREQ_HOST_ROUTE_NAMED, CREQ_HOST_REFUSES_ROUTE],[DEC_ROUTER_DECLARED]
 fn route_function(
     lua: &Lua,
     routes: bool,
-    route: &Rc<RefCell<Option<Vec<String>>>>,
+    route: &Rc<RefCell<Option<Route>>>,
 ) -> LuaResult<LuaFunction> {
     let route = route.clone();
-    lua.create_function(move |_, names: Vec<String>| {
+    lua.create_function(move |lua, names: LuaValue| {
         if !routes {
             return Err(LuaError::external(
                 "host.route is a router's: this node type does not declare routes = true",
@@ -536,7 +543,17 @@ fn route_function(
                 "host.route was already called in this activation",
             ));
         }
-        *named = Some(names);
+        // @A string taken as a branch's name,IMPL_HOST_ROUTE_BY_BRANCH,impl,[CREQ_HOST_ROUTE_BY_BRANCH],[DEC_BRANCH_TAKEN_BY_ITS_NAME]
+        *named = Some(match names {
+            LuaValue::String(branch) => Route::Branch(branch.to_str()?.to_owned()),
+            LuaValue::Table(_) => Route::Instances(Vec::from_lua(names, lua)?),
+            other => {
+                return Err(LuaError::external(format!(
+                    "host.route takes a table of the instances to go on to, or a branch's name, and was given a {}",
+                    other.type_name()
+                )));
+            }
+        });
         Ok(())
     })
 }
@@ -2766,4 +2783,114 @@ fn route_refused() {
         (instance.as_str(), &failure),
         ("r", &ScriptFailure::NoRoute)
     );
+}
+
+#[cfg(test)]
+#[test]
+fn globals_by_their_type() {
+    // `b`, written first, reads what `a` makes and what the run is given beside its parameter;
+    // `c`, of a type declaring neither, is given neither.
+    let types = r#"
+[types.read]
+output = "issue"
+
+[types.judge]
+required = { seen = "note" }
+globals = ["issue", "house rules"]
+output = "note"
+
+[types.look]
+output = "note"
+"#;
+    let flow = r#"
+name = "read"
+output = "b"
+
+[globals]
+issue = "a"
+
+[instances.b]
+node_type = "judge"
+bindings = { seen = "c" }
+
+[instances.c]
+node_type = "look"
+
+[instances.a]
+node_type = "read"
+"#;
+    let behaviours = Behaviours::new()
+        .define(
+            "read",
+            "read.lua",
+            "local given, host = ...\nreturn host.text(host.output, 'the issue')",
+        )
+        .define(
+            "judge",
+            "judge.lua",
+            "local given, host = ...\nlocal rules = given['house rules']\nreturn host.compose(host.output, {given.seen, given.issue, rules, host.text('note', rules:type())}, '|')",
+        )
+        .define(
+            "look",
+            "look.lua",
+            "local given, host = ...\nreturn host.text(host.output, tostring(next(given)))",
+        );
+    let mut source = IdSource::new();
+    let rules = note(&mut source, "house rules", "be brief");
+    let ending = crate::scripted::block(crate::run_scripted(
+        &workflow(types, flow),
+        &behaviours,
+        &crate::scripted::offline(),
+        agconflo_core::Arguments::new().supply_global(rules),
+        &mut source,
+        10,
+        SMALL,
+        |_| {},
+    ));
+    assert_eq!(rendered(ending), "nil|the issue|be brief|house rules");
+}
+
+#[cfg(test)]
+#[test]
+fn route_by_branch() {
+    // A string is a branch's name: `both` runs both, reported as the instances it names.
+    let (ended, records) = routed_run("local given, host = ...\nhost.route('both')");
+    assert_eq!(rendered(ended), "seed seed");
+    assert!(
+        records
+            .iter()
+            .any(|record| record.contains("route = [\"a\", \"b\"]")),
+        "{records:?}"
+    );
+
+    // A string that is no branch fails the step, an instance's name in a table is no branch's,
+    // and anything else is refused where it is given.
+    let (instance, failure) =
+        failed(routed_run("local given, host = ...\nhost.route('neither')").0);
+    assert_eq!(instance, "r");
+    assert_eq!(
+        failure.to_string(),
+        "the run refused the output: r named the branch neither, which is not one of its branches: a = a; b = b; both = a, b"
+    );
+    let (_, failure) = failed(routed_run("local given, host = ...\nhost.route({'both'})").0);
+    assert!(
+        failure
+            .to_string()
+            .contains("r named both, which no edge out of it enters"),
+        "{failure}"
+    );
+    for (given, kind) in [
+        ("3", "integer"),
+        ("nil", "nil"),
+        ("given.input", "userdata"),
+    ] {
+        let script = format!("local given, host = ...\nhost.route({given})");
+        let (_, failure) = failed(routed_run(&script).0);
+        assert!(
+            failure.to_string().contains(&format!(
+                "host.route takes a table of the instances to go on to, or a branch's name, and was given a {kind}"
+            )),
+            "{failure}"
+        );
+    }
 }

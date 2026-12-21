@@ -92,18 +92,18 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A manifest fixes the command a run tool runs
    :id: USE_MANIFEST_TOOL_COMMAND
    :written_in: manifest
-   :specified_by: CREQ_PROJECT_READS_FIXED_COMMAND, CREQ_PROJECT_REFUSES_FIXED_COMMAND, CREQ_RUNNER_REFUSES_UNPASSED_PARAMETER, CREQ_PERFORMER_RUNS_FIXED_COMMAND, CREQ_SANDBOX_ARGUMENTS_APART, CREQ_PROJECT_READS_TOOL_SETTINGS
+   :specified_by: CREQ_PROJECT_READS_FIXED_COMMAND, CREQ_PROJECT_REFUSES_FIXED_COMMAND, CREQ_RUNNER_REFUSES_UNPASSED_PARAMETER, CREQ_PERFORMER_RUNS_FIXED_COMMAND, CREQ_SANDBOX_ARGUMENTS_APART, CREQ_PROJECT_READS_TOOL_SETTINGS, CREQ_RUNNER_REFUSES_UNPASSED_GLOBAL
    :concerns: TOOL_DOCKER
 
    A ``run`` tool given ``command`` runs that command and no other, by ``sh
    -c`` in ``/work``. It is handed the inputs of the parameters
    ``arguments`` names as ``$1``, ``$2`` and on, in that order, each an
    argument of its own and never shell; quote each as ``"$1"``. Every
-   parameter of the node type is named there, and the node type needs no
-   ``command``. A model offered the tool fills in those parameters and
-   nothing else, and the step is answered as any run step is: the exit
-   status, then what was printed. ``agconflo check`` names a parameter
-   left out.
+   parameter of the node type is named there, and every global it reads, by
+   its type's name (``USE_GLOBALS``); the node type needs no ``command``. A
+   model offered the tool fills in the parameters and nothing else, and the
+   step is answered as any run step is: the exit status, then what was
+   printed. ``agconflo check`` names a parameter or a global left out.
 
    What differs between the projects a workflow runs on comes from the
    grants' settings (``USE_GRANTS``): ``settings`` names those a tool's
@@ -121,7 +121,7 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A manifest names the node types other workflows perform
    :id: USE_MANIFEST_WORKFLOWS
    :written_in: manifest
-   :specified_by: CREQ_PROJECT_READS_WORKFLOWS, CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION, CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_RECORD, CREQ_RUNNER_HANDS_ON_THE_BUDGET, CREQ_RUNNER_SETTLES_INVOKED_ENDING, CREQ_RUNNER_INVOKED_TOOLS
+   :specified_by: CREQ_PROJECT_READS_WORKFLOWS, CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION, CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_RECORD, CREQ_RUNNER_HANDS_ON_THE_BUDGET, CREQ_RUNNER_SETTLES_INVOKED_ENDING, CREQ_RUNNER_INVOKED_TOOLS, CREQ_PROJECT_HANDS_ON_GLOBALS, CREQ_PROJECT_REFUSES_MISMATCHED_GLOBALS
 
    By the path of each workflow's manifest. Each parameter of the node type
    is named for the instance of the invoked workflow it fills, an instance
@@ -130,6 +130,11 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
    every mismatch. An invoked run is given what the invoking run has left of
    its budget, or its own manifest's when smaller, and no budget where the
    invoking run has none.
+
+   A global the invoked workflow reads and does not supply itself is handed
+   to it by the invoking run, at any depth and with nothing written for it
+   (``USE_GLOBALS``). The node type may list it under ``globals`` and need
+   not; one it lists that the workflow does not need is refused.
 
    .. code-block:: toml
 

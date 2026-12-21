@@ -31,7 +31,10 @@
     "type-board-element": { "properties": { "type": { "enum": ["step", "part", "flow", "mark"] } } },
     "type-board-end": { "properties": { "type": { "enum": ["step", "part", "mark"] } } },
     "type-question": { "properties": { "type": { "const": "question" } } },
-    "type-model-step": { "properties": { "type": { "const": "step" }, "step_kind": { "enum": ["model", "model_fork"] } }, "required": ["step_kind"] }
+    "type-model-step": { "properties": { "type": { "const": "step" }, "step_kind": { "enum": ["model", "model_fork"] } }, "required": ["step_kind"] },
+    "type-bounded": { "properties": { "type": { "enum": ["step", "part"] } } },
+    "type-limit": { "properties": { "type": { "const": "dec" } }, "required": ["value"] },
+    "type-bounding": { "properties": { "type": { "const": "dec" }, "bounds": { "minItems": 1 } }, "required": ["bounds"] }
   },
   "schemas": [
     {
@@ -1239,13 +1242,6 @@
       }
     },
     {
-      "id": "question-asked-at-one-step",
-      "severity": "violation",
-      "message": "A question is one step's, which check 3 holds that step's script to (DEC_BOARD_QUESTION_ASKED_WORD_FOR_WORD). Written as maxItems because minItems does NOT fire when the link is absent.",
-      "select": { "$ref": "#/$defs/type-question" },
-      "validate": { "local": { "properties": { "asked_at": { "maxItems": 1 } } } }
-    },
-    {
       "id": "question-must-be-asked-during-an-activity",
       "severity": "violation",
       "message": "A step is given the rules of the activity its question names, and of none other (DEC_BOARD_RULES_GIVEN_AS_GLOBALS). Presence and purity.",
@@ -1266,6 +1262,28 @@
       "message": "A step's node type reads the global of one activity's rules (DEC_BOARD_RULES_GIVEN_AS_GLOBALS). Written as maxItems because minItems does NOT fire when the link is absent.",
       "select": { "$ref": "#/$defs/type-question" },
       "validate": { "local": { "properties": { "during": { "maxItems": 1 } } } }
+    },
+    {
+      "id": "limit-must-bound-a-step-or-a-part",
+      "severity": "violation",
+      "message": "A value is set for what it limits, a step or a part of a workflow's board (DEC_LIMIT_VALUE_ON_ITS_DECISION). Presence and purity.",
+      "select": { "$ref": "#/$defs/type-limit" },
+      "validate": {
+        "network": {
+          "bounds": {
+            "contains": { "local": { "$ref": "#/$defs/type-bounded" } },
+            "minContains": 1,
+            "items": { "local": { "$ref": "#/$defs/type-bounded" } }
+          }
+        }
+      }
+    },
+    {
+      "id": "bounded-element-must-be-given-a-value",
+      "severity": "violation",
+      "message": "A decision bounding an element of a workflow's board says to what, which check 3 holds the build to (DEC_BUILT_LIMIT_HELD_TO_ITS_DECISION).",
+      "select": { "$ref": "#/$defs/type-bounding" },
+      "validate": { "local": { "required": ["value"] } }
     }
   ]
 }

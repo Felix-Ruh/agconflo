@@ -314,7 +314,13 @@ description = "The block, section or text of the planning board this arrow ends 
 [needs.links.asked_at]
 outgoing = "asked at"
 incoming = "asks"
-description = "The model step of a planning board this question is asked at."
+description = "A model step of a planning board this question is asked at."
+
+# DEC_LIMIT_VALUE_ON_ITS_DECISION
+[needs.links.bounds]
+outgoing = "bounds"
+incoming = "bounded by"
+description = "A step or part of a planning board this decision's value limits."
 
 # -----------------------------------------------------------------------------
 # Fields; an enum or a pattern refuses as a gate does (RULE_ENUM_IS_A_RULE, EVD_UBC_ENUM_MESSAGE_TRUNCATES).
@@ -496,6 +502,12 @@ schema = { type = "string", enum = ["hands_on", "orders", "from_back", "asks"] }
 description = "The label of this arrow on the board: what it hands on."
 nullable = true
 schema = { type = "string" }
+
+[needs.fields.value]
+# DEC_LIMIT_VALUE_ON_ITS_DECISION
+description = "The number this decision sets a limit to, 1 or more."
+nullable = true
+schema = { type = "string", pattern = "^[1-9][0-9]*$" }
 
 # -----------------------------------------------------------------------------
 # Test results, imported and committed (DEC_RUNS_COMMITTED, EVD_EXTERNAL_MISSING_WARNS).
