@@ -7,8 +7,10 @@ use std::fmt;
 use std::marker::PhantomData;
 
 use crate::defect::WiringDefect;
-use crate::scheduler::{Activation, Gathering, Passes, next_activation, next_gathering};
-use crate::workflow::{Branch, NodeType, WorkflowDefinition};
+use crate::scheduler::{
+    Activation, Gathering, Passes, given_global, next_activation, next_gathering,
+};
+use crate::workflow::{Branch, GlobalRead, NodeType, WorkflowDefinition};
 use crate::{Context, ContextId, ContextType, IdSource, SourceExhausted, validate_wiring};
 
 /// The contexts a run is given when it starts, each addressed by the instance
@@ -18,6 +20,8 @@ use crate::{Context, ContextId, ContextType, IdSource, SourceExhausted, validate
 #[derive(Clone, Debug, Default)]
 pub struct Arguments {
     supplied: Vec<Argument>,
+    /// The contexts supplied as globals, each the one its type names.
+    globals: Vec<Context>,
 }
 
 /// One context supplied for one instance's parameter.
@@ -44,6 +48,27 @@ impl Arguments {
             context,
         });
         self
+    }
+
+    /// The same arguments, also supplying `context` as the run's one context of its type for every
+    /// instance reading that type as a global.
+    // @A global argument named by its context's type,TRACE_RUN_GLOBAL_ARGUMENT,trace,[],[DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT, NOTE_RUN_VALUES_HOLD_MALFORMED]
+    pub fn supply_global(mut self, context: Context) -> Self {
+        self.globals.push(context);
+        self
+    }
+
+    /// The context supplied as the global `global`, or `None` when none was; the first, when more
+    /// than one was, which a run refuses before reading.
+    pub(crate) fn global(&self, global: &ContextType) -> Option<&Context> {
+        self.globals
+            .iter()
+            .find(|context| context.declared_type() == global)
+    }
+
+    /// Every context supplied as a global, in the order it was supplied.
+    pub(crate) fn globals(&self) -> &[Context] {
+        &self.globals
     }
 
     /// The context supplied for that instance's parameter, or `None` when none
@@ -164,6 +189,26 @@ pub enum SignatureFault {
         /// The parameter it named.
         parameter: String,
     },
+    /// A global the workflow reads that no instance of it supplies and no argument gives.
+    // @A global not given or given amiss as values,TRACE_RUN_GLOBAL_FAULT,trace,[],[DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT]
+    GlobalUnfilled(GlobalRead),
+    /// A global given more than one argument.
+    GlobalSuppliedTwice {
+        /// The global.
+        global: ContextType,
+    },
+    /// An argument given as a global that nothing in the workflow reads.
+    GlobalMatchesNothing {
+        /// The type it was given as.
+        global: ContextType,
+    },
+    /// An argument given as a global that an instance of the workflow supplies.
+    GlobalSuppliedByInstance {
+        /// The global.
+        global: ContextType,
+        /// The instance supplying it.
+        instance: String,
+    },
 }
 
 impl fmt::Display for SignatureFault {
@@ -200,16 +245,36 @@ impl fmt::Display for SignatureFault {
                 f,
                 "{instance}.{parameter} is not a parameter of this workflow"
             ),
+            Self::GlobalUnfilled(read) => {
+                write!(
+                    f,
+                    "{read}, is supplied by no instance and no argument gives it"
+                )
+            }
+            Self::GlobalSuppliedTwice { global } => write!(
+                f,
+                "the global {} was given more than one argument",
+                global.as_str()
+            ),
+            Self::GlobalMatchesNothing { global } => write!(
+                f,
+                "the global {} was given as an argument, and nothing in this workflow reads it",
+                global.as_str()
+            ),
+            Self::GlobalSuppliedByInstance { global, instance } => write!(
+                f,
+                "the global {} was given as an argument, and {instance} supplies it",
+                global.as_str()
+            ),
         }
     }
 }
 
 impl std::error::Error for SignatureFault {}
 
-/// Every way the arguments fail to fill the parameters nothing binds exactly
-/// once each, every parameter and every argument looked at: in the
-/// definition's order, then the arguments that matched nothing in the order
-/// supplied, a parameter a binding fills among them.
+/// Every way the arguments fail to fill each parameter nothing binds and give each global exactly
+/// once, every one looked at: parameters in the definition's order, then arguments that matched
+/// nothing in the order supplied, a parameter a binding fills among them, then the globals.
 // @A run whose inputs are not each given does not start,IMPL_RUN_SIGNATURE,impl,[CREQ_RUN_REFUSES_UNFILLED_SIGNATURE],[DEC_SIGNATURE_WITH_ENDINGS, DEC_FIRST_CONTEXT_DECLARED]
 fn signature_faults(definition: &WorkflowDefinition, arguments: &Arguments) -> Vec<SignatureFault> {
     let mut faults = Vec::new();
@@ -267,7 +332,48 @@ fn signature_faults(definition: &WorkflowDefinition, arguments: &Arguments) -> V
         }
     }
 
+    global_faults(definition, arguments, &mut faults);
     faults
+}
+
+/// Every way the arguments fail to give each global no instance supplies exactly once: each not
+/// given, in the order read, then each given that is not needed or given again, once for each.
+// @A run not given each global it needs does not start,IMPL_RUN_GLOBAL_SIGNATURE,impl,[CREQ_RUN_REFUSES_UNGIVEN_GLOBAL],[DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT]
+fn global_faults(
+    definition: &WorkflowDefinition,
+    arguments: &Arguments,
+    faults: &mut Vec<SignatureFault>,
+) {
+    let read = definition.globals_read();
+    for global in definition.globals_needed() {
+        if arguments.global(&global.context_type).is_none() {
+            faults.push(SignatureFault::GlobalUnfilled(global));
+        }
+    }
+    let mut seen: Vec<&ContextType> = Vec::new();
+    for context in arguments.globals() {
+        let global = context.declared_type();
+        let times = seen.iter().filter(|earlier| **earlier == global).count();
+        seen.push(global);
+        if times == 1 {
+            faults.push(SignatureFault::GlobalSuppliedTwice {
+                global: global.clone(),
+            });
+        }
+        if times > 0 {
+            continue;
+        }
+        if let Some(instance) = definition.supplier_of(global) {
+            faults.push(SignatureFault::GlobalSuppliedByInstance {
+                global: global.clone(),
+                instance: instance.to_owned(),
+            });
+        } else if !read.iter().any(|read| read.context_type == *global) {
+            faults.push(SignatureFault::GlobalMatchesNothing {
+                global: global.clone(),
+            });
+        }
+    }
 }
 
 /// The first context each binding of `definition` declares, with its instance
@@ -1356,6 +1462,7 @@ impl<'a, F> Run<'a, F> {
         let started = arguments
             .iter()
             .map(|(_, _, context)| context)
+            .chain(arguments.globals())
             .chain(firsts.iter().map(|(_, _, context)| context));
         let held = held_from_the_start(started).map_err(StartRefusal::SharedIdentifiers)?;
 
@@ -1962,6 +2069,13 @@ impl<'a, F> Run<'a, F> {
             brought_all.extend(brought);
         }
 
+        // @A called step given the globals its own node type reads,IMPL_RUN_CALL_GLOBALS,impl,[CREQ_RUN_GIVES_CALLED_GLOBALS],[DEC_GLOBAL_WAITED_FOR, DEC_GLOBAL_GIVEN_AS_AN_INPUT]
+        let globals = declared.globals.iter().map(|global| {
+            let context = given_global(self.definition, &self.arguments, &self.passes, global);
+            let context =
+                context.expect("an instance waits for each global its model's calls read");
+            (global.as_str().to_owned(), context.clone())
+        });
         let inputs = declared
             .required
             .iter()
@@ -1971,6 +2085,7 @@ impl<'a, F> Run<'a, F> {
                     .find(|(given, _)| *given == parameter.name)
                     .cloned()
             })
+            .chain(globals)
             .collect();
         self.log.push(Event::Call {
             instance: instance.clone(),
@@ -2161,7 +2276,7 @@ use std::convert::Infallible;
 #[cfg(test)]
 use crate::wiring::well_formed_definition;
 #[cfg(test)]
-use crate::workflow::{context_type, definition, instance, node_type};
+use crate::workflow::{context_type, definition, instance, node_type, supplying};
 #[cfg(test)]
 use proptest::prelude::*;
 
@@ -2570,10 +2685,13 @@ proptest! {
 }
 
 /// An argument from `source` for every parameter of `workflow` that nothing
-/// binds, each of its declared type.
+/// binds and every global no instance supplies, each of its declared type.
 #[cfg(test)]
 fn every_parameter_supplied(workflow: &WorkflowDefinition, source: &mut IdSource) -> Arguments {
     let mut arguments = Arguments::new();
+    for global in workflow.globals_needed() {
+        arguments = arguments.supply_global(ctx(source, global.context_type.as_str()));
+    }
     for node in &workflow.instances {
         let declared = workflow
             .node_types
@@ -7516,4 +7634,320 @@ fn a_loop_through_an_ending_goes_round() {
             if result.render() == "out(judge(work(judge(work(judge(start))))))"),
         "{ending:?}"
     );
+}
+
+// --- global contexts ----------------------------------------------------------------
+
+/// `workflow`, each of its node types also reading `issue`, which an instance written last
+/// supplies, and `policy`, which no instance does.
+#[cfg(test)]
+fn reading_everywhere(mut workflow: WorkflowDefinition) -> WorkflowDefinition {
+    for declared in &mut workflow.node_types {
+        declared.globals = vec![context_type("issue"), context_type("policy")];
+    }
+    workflow.node_types.push(node_type("Read", &[], "issue"));
+    workflow.instances.push(instance("read", "Read", &[]));
+    supplying(workflow, &[("issue", "read")])
+}
+
+/// One activation as it was offered: the instance and its inputs by identifier.
+#[cfg(test)]
+type Offered = (String, Vec<(String, ContextId)>);
+
+/// Drive `run` to its end, adding each activation to `seen` and each record, with how many
+/// activations it holds, to `records`. The k-th activation of an instance `answers` names is
+/// answered with its k-th text: the instance a router names, or a list's items.
+#[cfg(test)]
+fn driven(
+    run: &mut Run<'_, Infallible>,
+    source: &mut IdSource,
+    seen: &mut Vec<Offered>,
+    answers: &[(&str, &[&str])],
+    records: &mut Vec<(String, usize)>,
+) -> Option<ContextId> {
+    loop {
+        records.push((run.record(source), seen.len()));
+        let activation = match run.step() {
+            Step::Ended(RunEnding::Completed(result)) => return Some(result.id()),
+            Step::Ended(_) => return None,
+            Step::Gather(_) => {
+                run.gather(source).expect("due");
+                continue;
+            }
+            Step::Activate(activation) => activation,
+        };
+        records.push((run.record(source), seen.len()));
+        let name = activation.instance().to_owned();
+        let nth = seen.iter().filter(|(earlier, _)| *earlier == name).count();
+        let inputs = activation.inputs().iter();
+        let inputs = inputs.map(|(input, context)| (input.clone(), context.id()));
+        seen.push((name.clone(), inputs.collect()));
+        let answer = answers.iter().find(|(named, _)| *named == name);
+        let answer = answer.map(|(_, texts)| texts[nth]);
+        let Some(declared) = activation.output().cloned() else {
+            run.routed(vec![answer.expect("a route").to_owned()])
+                .expect("a declared branch");
+            continue;
+        };
+        let made = match answer {
+            Some(items) => {
+                let items: Vec<Context> = items
+                    .split_whitespace()
+                    .map(|item| Context::text(source, declared.clone(), item).expect("issues"))
+                    .collect();
+                Context::compose(source, declared, &items, " ").expect("issues")
+            }
+            None => ctx(source, declared.as_str()),
+        };
+        run.produced(made).expect("of the declared type");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn one_global_for_every_activation() {
+    // A loop of three passes through a router, and a list taken part by part in rounds: every
+    // activation of either reads a global an instance written last supplies and one given.
+    let types = vec![
+        node_type("Take", &[("seed", "note")], "note"),
+        node_type("Route", &[("x", "note")], "note").routing(),
+    ];
+    let instances = vec![
+        instance("out", "Take", &[]).taking("seed", "gate", "x"),
+        instance("draft", "Take", &[])
+            .taking("seed", "gate", "x")
+            .first("seed", "start"),
+        instance("gate", "Route", &[("x", "draft")])
+            .branching(&[("again", &["draft"]), ("done", &["out"])]),
+    ];
+    let looped = definition(types, instances, &["out"]);
+    let routes: &[(&str, &[&str])] = &[("gate", &["draft", "draft", "out"])];
+    let lists: &[(&str, &[&str])] = &[("candidates", &["a b", "c", ""])];
+    for (workflow, answers, activated) in [
+        (looped, routes, vec![("draft", 3), ("gate", 3), ("out", 1)]),
+        (
+            rounds_shape(5, false),
+            lists,
+            vec![("seed", 1), ("candidates", 3), ("look", 3), ("decide", 1)],
+        ),
+    ] {
+        let workflow = reading_everywhere(workflow);
+        assert_eq!(validate_wiring(&workflow), Vec::new());
+        let mut source = IdSource::new();
+        let policy = ctx(&mut source, "policy");
+        let arguments = Arguments::new().supply_global(policy.clone());
+        let mut run =
+            Run::<Infallible>::start(&workflow, arguments, 50, &mut source).expect("sound");
+        let (mut seen, mut records) = (Vec::new(), Vec::new());
+        let ended = driven(&mut run, &mut source, &mut seen, answers, &mut records);
+        assert!(ended.is_some(), "{seen:?}");
+
+        // The supplier runs once and first, and every other activation is given what it made
+        // and the argument, after its parameters.
+        assert_eq!(seen[0], ("read".to_owned(), Vec::new()));
+        let issue = run.passes.latest("read").expect("made").id();
+        let globals = [
+            ("issue".to_owned(), issue),
+            ("policy".to_owned(), policy.id()),
+        ];
+        for (instance, inputs) in &seen[1..] {
+            assert!(inputs.ends_with(&globals), "{instance}: {inputs:?}");
+        }
+        for (instance, times) in activated {
+            let activated = seen.iter().filter(|(name, _)| name == instance).count();
+            assert_eq!(activated, times, "{instance}");
+        }
+
+        // Resumed from every record, the rest is offered the same and ends the same.
+        for (record, done) in &records {
+            let (mut run, mut source) = Run::<Infallible>::resume(&workflow, record)
+                .unwrap_or_else(|refusal| panic!("{refusal}\n{record}"));
+            let mut again = seen[..*done].to_vec();
+            let end = driven(&mut run, &mut source, &mut again, answers, &mut Vec::new());
+            assert_eq!((again, end), (seen.clone(), ended), "after {done}");
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn called_type_given_its_globals() {
+    let mut source = IdSource::new();
+    let mut workflow = calling("asker");
+    workflow.node_types[1] = workflow.node_types[1]
+        .clone()
+        .with_globals(&["policy", "issue"]);
+    workflow.node_types.push(node_type("Read", &[], "issue"));
+    workflow.instances.push(instance("read", "Read", &[]));
+    let workflow = supplying(workflow, &[("issue", "read")]);
+    let policy = ctx(&mut source, "policy");
+    let arguments = Arguments::new().supply_global(policy.clone());
+    let mut run = Run::<Infallible>::start(&workflow, arguments, 10, &mut source).expect("sound");
+
+    // The asker, written first, waits for what the step it may call reads, and is given none.
+    assert_eq!(offered(&mut run).instance(), "second");
+    run.produced(ctx(&mut source, "note")).expect("declared");
+    assert_eq!(offered(&mut run).instance(), "read");
+    let issue = ctx(&mut source, "issue");
+    run.produced(issue.clone()).expect("declared");
+    let asking = offered(&mut run);
+    assert_eq!((asking.instance(), asking.inputs().len()), ("asker", 0));
+
+    // A call filling a global as if it were a parameter is refused naming it.
+    let (call, ..) = lookup_call(&mut source, "call_1");
+    let filled = call.input("issue", ctx(&mut source, "issue"));
+    assert_eq!(
+        run.call(filled),
+        Err(CallRefusal::Unfilled {
+            instance: "asker".to_owned(),
+            node_type: "lookup".to_owned(),
+            faults: vec![CallFault::UndeclaredParameter {
+                parameter: "issue".to_owned()
+            }],
+        })
+    );
+
+    // Called as declared, it is given both after its parameters.
+    let (call, query, scope) = lookup_call(&mut source, "call_2");
+    run.call(call).expect("as declared");
+    let called = offered(&mut run);
+    let given: Vec<(&str, ContextId)> = called
+        .inputs()
+        .iter()
+        .map(|(input, context)| (input.as_str(), context.id()))
+        .collect();
+    assert_eq!(
+        given,
+        [
+            ("query", query.id()),
+            ("scope", scope.id()),
+            ("policy", policy.id()),
+            ("issue", issue.id()),
+        ]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn gathering_waits_for_a_global() {
+    // work, over an empty list, reads what read, written last, supplies: its gathering, which
+    // would otherwise come before any activation, waits for read.
+    let mut workflow = ordered_list(instance("seed", "Note", &[]), None);
+    workflow.node_types[2] = workflow.node_types[2].clone().with_globals(&["issue"]);
+    workflow.node_types.push(node_type("Read", &[], "issue"));
+    workflow.instances.push(instance("read", "Read", &[]));
+    let workflow = supplying(workflow, &[("issue", "read")]);
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let mut source = IdSource::new();
+    let made = list(&mut source, 0, " | ");
+    assert_eq!(
+        walked(&workflow, Some(("split", made)), &[], &mut source),
+        ["seed|", "split|", "read|", "gathered work", "out|all"]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn global_gathered_from_a_list() {
+    // seed, written first, reads what work makes of a list of two part by part: it waits for the
+    // gathering, not for the first part.
+    let mut workflow = ordered_list(instance("seed", "Note", &[]), None);
+    workflow.node_types[1] = workflow.node_types[1].clone().with_globals(&["done"]);
+    let workflow = supplying(workflow, &[("done", "work")]);
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let mut source = IdSource::new();
+    let made = list(&mut source, 2, " | ");
+    assert_eq!(
+        walked(&workflow, Some(("split", made)), &[], &mut source),
+        [
+            "split|",
+            "work|item",
+            "work|item",
+            "gathered work",
+            "seed|done",
+            "out|all"
+        ]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn globals_given_amiss_refused() {
+    // `issue` is supplied by an instance; `policy` is read by six instances and through a call,
+    // and by none supplied.
+    let types = vec![
+        node_type("Read", &[], "issue"),
+        node_type("Ruled", &[], "note").with_globals(&["issue", "policy"]),
+        node_type("ask", &[], "note"),
+        node_type("Given", &[("seed", "note")], "note"),
+    ];
+    let mut instances = vec![instance("read", "Read", &[])];
+    instances.push(instance("asker", "ask", &[]).with_calls(&["Ruled"]));
+    for at in 1..=6 {
+        instances.push(instance(&format!("r{at}"), "Ruled", &[]));
+    }
+    let mut workflow = supplying(definition(types, instances, &["r1"]), &[("issue", "read")]);
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let mut source = IdSource::new();
+    let mut said = |workflow: &WorkflowDefinition, given: &[&str]| -> Vec<String> {
+        let mut arguments = Arguments::new();
+        for global in given {
+            arguments = arguments.supply_global(ctx(&mut source, global));
+        }
+        match Run::<Infallible>::start(workflow, arguments, 10, &mut source) {
+            Ok(_) => Vec::new(),
+            Err(refusal) => signature(refusal).iter().map(|f| f.to_string()).collect(),
+        }
+    };
+    let unfilled = "the global policy, read by asker, r1, r2, r3, r4 and 2 more, is supplied by \
+                    no instance and no argument gives it";
+    let twice = "the global policy was given more than one argument";
+    let unread =
+        "the global secret was given as an argument, and nothing in this workflow reads it";
+    let supplied = "the global issue was given as an argument, and read supplies it";
+
+    // Each alone, once however often it is given, and the control given it exactly once.
+    assert_eq!(said(&workflow, &["policy"]), Vec::<String>::new());
+    assert_eq!(said(&workflow, &[]), [unfilled]);
+    assert_eq!(said(&workflow, &["policy", "policy", "policy"]), [twice]);
+    assert_eq!(said(&workflow, &["policy", "secret"]), [unread]);
+    assert_eq!(said(&workflow, &["policy", "issue"]), [supplied]);
+
+    // All at once, after the parameters nothing binds.
+    workflow.instances.push(instance("e", "Given", &[]));
+    let every = said(&workflow, &["secret", "issue", "secret"]);
+    assert_eq!(
+        every,
+        [
+            "e.seed is declared for note and no argument fills it",
+            unfilled,
+            unread,
+            supplied,
+            "the global secret was given more than one argument",
+        ]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn global_sharing_an_identifier_refused() {
+    let types = vec![node_type("Given", &[("seed", "note")], "note").with_globals(&["policy"])];
+    let workflow = definition(types, vec![instance("e", "Given", &[])], &["e"]);
+    // Two sources, one identifier: the global's and the parameter's.
+    let (mut one, mut two) = (IdSource::new(), IdSource::new());
+    let (seed, policy) = (ctx(&mut one, "note"), ctx(&mut two, "policy"));
+    assert_eq!(seed.id(), policy.id());
+    let started = |seed: Context, policy: Context| {
+        let arguments = Arguments::new()
+            .supply("e", "seed", seed)
+            .supply_global(policy);
+        Run::<Infallible>::start(&workflow, arguments, 10, &mut IdSource::new()).map(|_| ())
+    };
+    assert_eq!(
+        started(seed.clone(), policy.clone()),
+        Err(StartRefusal::SharedIdentifiers(vec![seed.id()]))
+    );
+    // Under identifiers of their own, they start it.
+    let later = ctx(&mut two, "note");
+    assert_eq!(started(later, policy), Ok(()));
 }

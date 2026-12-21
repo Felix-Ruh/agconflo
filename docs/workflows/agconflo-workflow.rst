@@ -384,7 +384,8 @@ it, and the maintainer's rulings on it.
    ``RULE_STEP_GIVEN_THE_RULES_OF_ITS_ACTIVITY`` asks it, and the board
    draws no step giving rules. A global context is the engine's way for a
    step to read what is not wired to it (``DEC_DECLARED_PARAMETERS``);
-   supplying it is Felix-Ruh/agconflo-issues#69. The 16 activities each
+   whoever starts the run gives it as an argument
+   (``DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT``). The 16 activities each
    give a step of a workflow between 2 and 35 rules, those whose audience
    is ``all`` or ``workflow``, measured on 2026-12-20.
 
@@ -408,8 +409,9 @@ it, and the maintainer's rulings on it.
    The board's description says: "The issue's text reaches most model
    steps and is not drawn each time." It is a heading, which check 1
    leaves out (``NOTE_BOARD_CHECK_EXPECTED``), so no need recorded it
-   until this one. Where the global comes from is
-   Felix-Ruh/agconflo-issues#69's to settle.
+   until this one. The global comes from the step reading the issue, named
+   for it in the top workflow
+   (``DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT``).
 
    The alternatives lose:
 

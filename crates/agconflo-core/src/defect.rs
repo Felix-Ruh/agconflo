@@ -357,6 +357,79 @@ pub enum WiringDefect {
         /// Each binding as its instance and the parameter it fills, in the definition's order.
         bindings: Vec<(String, String)>,
     },
+    /// A node type reads a global under the name of one of its parameters, or lists it twice, so
+    /// two of its inputs would share a name.
+    // @Two inputs of one name as a defect,TRACE_DEFECT_INPUT_NAMED_TWICE,trace,[],[DEC_GLOBAL_GIVEN_AS_AN_INPUT]
+    InputNamedTwice {
+        /// The node type.
+        node_type: String,
+        /// The global, whose name both inputs have.
+        global: ContextType,
+    },
+    /// The definition names an instance it does not carry to supply a global.
+    // @A global supplied by nothing as a defect,TRACE_DEFECT_GLOBAL_UNRESOLVED,trace,[],[DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT]
+    GlobalUnresolved {
+        /// The definition.
+        definition: String,
+        /// The global.
+        global: ContextType,
+        /// The instance name that resolved to nothing, as it was written.
+        unresolved: String,
+    },
+    /// The definition names more than one instance to supply one global, reported once for it.
+    // @A global supplied twice as a defect,TRACE_DEFECT_GLOBAL_SUPPLIED_TWICE,trace,[],[DEC_GLOBAL_ONE_CONTEXT_A_RUN]
+    GlobalSuppliedTwice {
+        /// The definition.
+        definition: String,
+        /// The global.
+        global: ContextType,
+    },
+    /// The definition supplies a global none of its instances reads.
+    // @A global supplied and read by nothing as a defect,TRACE_DEFECT_GLOBAL_UNREAD,trace,[],[DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT]
+    GlobalUnread {
+        /// The definition.
+        definition: String,
+        /// The global.
+        global: ContextType,
+        /// The instance named to supply it.
+        instance: String,
+    },
+    /// An instance named to supply a global cannot make its one context.
+    // @An instance that cannot supply a global as a defect,TRACE_DEFECT_SUPPLIER_UNFIT,trace,[],[DEC_GLOBAL_ONE_CONTEXT_A_RUN]
+    SupplierUnfit {
+        /// The instance.
+        instance: String,
+        /// The global.
+        global: ContextType,
+        /// Why it cannot.
+        fault: SupplierFault,
+    },
+    /// An instance named to supply a global waits, itself or through others, on one reading it.
+    // @A supplier waiting on a reader of its global as a defect,TRACE_DEFECT_SUPPLIER_WAITS,trace,[],[DEC_GLOBAL_WAITED_FOR]
+    SupplierWaitsOnReader {
+        /// The instance supplying it.
+        instance: String,
+        /// The global.
+        global: ContextType,
+        /// The instance reading it, which is the supplier itself where that one reads it.
+        reader: String,
+    },
+}
+
+/// Why an instance cannot supply a global.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum SupplierFault {
+    /// Its node type makes another context type.
+    Produces(ContextType),
+    /// It is a router, which makes no output.
+    Router,
+    /// Its failure is its pass's result, so it may make no output.
+    Failure,
+    /// Its node type declares endings, so a reader would not say which it takes.
+    Endings,
+    /// It runs on other passes than the run's one, said in words.
+    Passes(String),
 }
 
 /// Why an instance's failure cannot be its pass's result.
@@ -408,7 +481,9 @@ impl WiringDefect {
             | Self::RoundsOffACycle { instance, .. }
             | Self::EndingsOnOneInstance { instance, .. }
             | Self::EndingUnfit { instance, .. }
-            | Self::EndingUntaken { instance, .. } => Some(instance),
+            | Self::EndingUntaken { instance, .. }
+            | Self::SupplierUnfit { instance, .. }
+            | Self::SupplierWaitsOnReader { instance, .. } => Some(instance),
             Self::CycleUnstarted { instances } => instances.first().map(String::as_str),
             Self::RoundsTwiceOnACycle { bindings } => {
                 bindings.first().map(|(instance, _)| instance.as_str())
@@ -422,7 +497,11 @@ impl WiringDefect {
             | Self::UnresolvedEnding { .. }
             | Self::RouterEnding { .. }
             | Self::PassedEndingUnfit { .. }
-            | Self::OutputWithEndings { .. } => None,
+            | Self::OutputWithEndings { .. }
+            | Self::InputNamedTwice { .. }
+            | Self::GlobalUnresolved { .. }
+            | Self::GlobalSuppliedTwice { .. }
+            | Self::GlobalUnread { .. } => None,
         }
     }
 
@@ -470,7 +549,13 @@ impl WiringDefect {
             | Self::EndingsOnOneInstance { .. }
             | Self::PassedEndingUnfit { .. }
             | Self::OutputWithEndings { .. }
-            | Self::EndingUntaken { .. } => None,
+            | Self::EndingUntaken { .. }
+            | Self::InputNamedTwice { .. }
+            | Self::GlobalUnresolved { .. }
+            | Self::GlobalSuppliedTwice { .. }
+            | Self::GlobalUnread { .. }
+            | Self::SupplierUnfit { .. }
+            | Self::SupplierWaitsOnReader { .. } => None,
         }
     }
 
@@ -807,6 +892,77 @@ impl fmt::Display for WiringDefect {
                     named.join(" and ")
                 )
             }
+            Self::InputNamedTwice { node_type, global } => write!(
+                f,
+                "the node type '{node_type}' reads the global '{0}' beside another input named '{0}', and a node is given each under its name",
+                global.as_str()
+            ),
+            Self::GlobalUnresolved {
+                definition,
+                global,
+                unresolved,
+            } => write!(
+                f,
+                "the workflow '{definition}' takes the global '{}' from '{unresolved}', which this workflow does not carry",
+                global.as_str()
+            ),
+            Self::GlobalSuppliedTwice { definition, global } => write!(
+                f,
+                "the workflow '{definition}' takes the global '{}' from more than one node, and a run has one context of it",
+                global.as_str()
+            ),
+            Self::GlobalUnread {
+                definition,
+                global,
+                instance,
+            } => write!(
+                f,
+                "the workflow '{definition}' takes the global '{}' from the node '{instance}', and no node of it reads that global",
+                global.as_str()
+            ),
+            Self::SupplierUnfit {
+                instance,
+                global,
+                fault,
+            } => {
+                let global = global.as_str();
+                write!(f, "the node '{instance}' supplies the global '{global}', ")?;
+                match fault {
+                    SupplierFault::Produces(produced) => {
+                        write!(f, "and its type produces '{}'", produced.as_str())
+                    }
+                    SupplierFault::Router => write!(f, "and it is a router, which makes no output"),
+                    SupplierFault::Failure => write!(
+                        f,
+                        "and says with failed what its failure is, so that a run could go on without the global"
+                    ),
+                    SupplierFault::Endings => write!(
+                        f,
+                        "and it ends in several ways, where nothing reading a global says which it takes"
+                    ),
+                    SupplierFault::Passes(passes) => write!(
+                        f,
+                        "which a run has one context of, and runs on {passes}, where only a node on the run's one pass runs exactly once"
+                    ),
+                }
+            }
+            Self::SupplierWaitsOnReader {
+                instance,
+                global,
+                reader,
+            } => {
+                let global = global.as_str();
+                if reader == instance {
+                    return write!(
+                        f,
+                        "the node '{instance}' supplies the global '{global}' and reads it, so it can never run"
+                    );
+                }
+                write!(
+                    f,
+                    "the node '{instance}' supplies the global '{global}' and can run only after '{reader}', which reads it, so neither can ever run"
+                )
+            }
         }
     }
 }
@@ -874,7 +1030,13 @@ proptest! {
                 | WiringDefect::EndingsOnOneInstance { .. }
                 | WiringDefect::PassedEndingUnfit { .. }
                 | WiringDefect::OutputWithEndings { .. }
-                | WiringDefect::EndingUntaken { .. } => continue,
+                | WiringDefect::EndingUntaken { .. }
+                | WiringDefect::InputNamedTwice { .. }
+                | WiringDefect::GlobalUnresolved { .. }
+                | WiringDefect::GlobalSuppliedTwice { .. }
+                | WiringDefect::GlobalUnread { .. }
+                | WiringDefect::SupplierUnfit { .. }
+                | WiringDefect::SupplierWaitsOnReader { .. } => continue,
             }
 
             let (Some(named), Some(parameter)) = (defect.instance(), defect.parameter()) else {

@@ -37,8 +37,8 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 
 use agconflo_core::{
-    ContextType, ReadFault, RepeatedTypes, Sections, TypeCatalogue, WorkflowDefinition,
-    read_node_types, read_sections, read_workflow,
+    ContextType, NodeType, Parameter, ReadFault, RepeatedTypes, Sections, TypeCatalogue,
+    WorkflowDefinition, read_node_types, read_sections, read_workflow,
 };
 use agconflo_lua::{Behaviours, Limits};
 
@@ -83,7 +83,25 @@ impl Project {
             .find(|invoked| invoked.node_type == node_type)
     }
 
-    /// The workflow, carrying every node type the node type documents declare.
+    /// Where each node type another workflow performs is among the definition's node types, and
+    /// where among those performed so; one no document declares left out.
+    fn invoking_types(&self) -> Vec<(usize, usize)> {
+        let declared = &self.definition.node_types;
+        self.invoked
+            .iter()
+            .enumerate()
+            .filter_map(|(at, invoked)| {
+                let named = |declared: &NodeType| declared.name == invoked.node_type;
+                declared
+                    .iter()
+                    .position(named)
+                    .map(|declared| (declared, at))
+            })
+            .collect()
+    }
+
+    /// The workflow, carrying every node type the node type documents declare; one another
+    /// workflow performs reads the globals that workflow needs beside those its document lists.
     pub fn definition(&self) -> &WorkflowDefinition {
         &self.definition
     }
@@ -216,7 +234,7 @@ impl Projects {
     }
 
     /// The same projects, each instance's calls left without the node types of
-    /// the tools `provided` says a run does not provide.
+    /// the tools `provided` says a run does not provide, and those withheld.
     pub fn offering(mut self, provided: impl Fn(&Tool) -> bool) -> Self {
         for project in self.read.values_mut() {
             let absent: Vec<String> = project
@@ -226,7 +244,12 @@ impl Projects {
                 .map(|tool| tool.node_type.clone())
                 .collect();
             for instance in &mut project.definition.instances {
-                instance.calls.retain(|call| !absent.contains(call));
+                let (withheld, calls): (Vec<String>, Vec<String>) =
+                    std::mem::take(&mut instance.calls)
+                        .into_iter()
+                        .partition(|call| absent.contains(call));
+                instance.calls = calls;
+                instance.withheld.extend(withheld);
             }
         }
         self
@@ -297,6 +320,16 @@ pub enum Mismatch {
         /// The workflow's endings, in the order it names them.
         invoked: Vec<String>,
     },
+    /// The node type lists a global the invoked workflow needs from nobody.
+    GlobalNotNeeded {
+        /// The global.
+        global: String,
+    },
+    /// A parameter is named as a global the invoked workflow needs is.
+    GlobalNamedAsParameter {
+        /// The global.
+        global: String,
+    },
 }
 
 impl fmt::Display for Mismatch {
@@ -353,6 +386,14 @@ impl fmt::Display for Mismatch {
                 };
                 write!(f, "{ours}, and {theirs}")
             }
+            Self::GlobalNotNeeded { global } => write!(
+                f,
+                "it lists the global {global}, which the workflow takes from no run invoking it"
+            ),
+            Self::GlobalNamedAsParameter { global } => write!(
+                f,
+                "its parameter {global} is named as the global {global} the workflow needs, and a step is given each input under its name; give the workflow's instance {global} another name"
+            ),
         }
     }
 }
@@ -752,6 +793,7 @@ pub fn read_projects(manifest: &Path) -> Result<Projects, ProjectFault> {
         read.insert(path, project);
     }
 
+    let needed = globals_handed_on(&mut read);
     let mut fills = Vec::new();
     for (path, project) in &read {
         let mut mismatched = Vec::new();
@@ -760,6 +802,7 @@ pub fn read_projects(manifest: &Path) -> Result<Projects, ProjectFault> {
                 project.definition(),
                 invoked,
                 read[&invoked.path].definition(),
+                &needed[&invoked.path],
             ) {
                 Ok(filled) => fills.push((path.clone(), index, filled)),
                 Err(mismatches) => {
@@ -792,6 +835,50 @@ pub fn read_projects(manifest: &Path) -> Result<Projects, ProjectFault> {
     Ok(Projects { root, read })
 }
 
+/// The globals each invoked workflow of `read` needs from the run invoking it, by name; each node
+/// type invoking one left reading, after those its document lists, every other so needed.
+// @What an invoked workflow needs read by the node type invoking it,IMPL_PROJECT_GLOBALS_HANDED_ON,impl,[CREQ_PROJECT_HANDS_ON_GLOBALS],[DEC_GLOBAL_HANDED_ON_BY_THE_INVOKING_RUN]
+fn globals_handed_on(read: &mut BTreeMap<PathBuf, Project>) -> BTreeMap<PathBuf, Vec<ContextType>> {
+    let mut listed = Vec::new();
+    for (path, project) in read.iter_mut() {
+        for (declared, _) in project.invoking_types() {
+            let globals = std::mem::take(&mut project.definition.node_types[declared].globals);
+            listed.push((path.clone(), declared, globals));
+        }
+    }
+    let mut needed: BTreeMap<PathBuf, Vec<ContextType>> = BTreeMap::new();
+    loop {
+        let mut now = BTreeMap::new();
+        for invoked in read.values().flat_map(|project| &project.invoked) {
+            if !now.contains_key(&invoked.path) {
+                let of = read[&invoked.path].definition.globals_needed();
+                let mut of: Vec<ContextType> =
+                    of.into_iter().map(|read| read.context_type).collect();
+                of.sort_by(|a, b| a.as_str().cmp(b.as_str()));
+                now.insert(invoked.path.clone(), of);
+            }
+        }
+        if now == needed {
+            break;
+        }
+        needed = now;
+        for project in read.values_mut() {
+            for (declared, invoked) in project.invoking_types() {
+                let globals = needed[&project.invoked[invoked].path].clone();
+                project.definition.node_types[declared].globals = globals;
+            }
+        }
+    }
+    for (path, declared, globals) in listed {
+        if let Some(project) = read.get_mut(&path) {
+            let handed = &mut project.definition.node_types[declared].globals;
+            handed.retain(|global| !globals.contains(global));
+            handed.splice(0..0, globals);
+        }
+    }
+    needed
+}
+
 /// The file `path` resolves to, every link and `..` followed, or why not,
 /// naming it `named`.
 fn resolved(path: &Path, named: &str) -> Result<PathBuf, FileFault> {
@@ -801,13 +888,14 @@ fn resolved(path: &Path, named: &str) -> Result<PathBuf, FileFault> {
     })
 }
 
-/// For each parameter of the node type `invoked` names, in the order
-/// `invoking` declares them, the instance of `workflow` it fills and that
-/// instance's one unbound parameter - or every way they do not match.
+/// For each parameter of the node type `invoked` names, in the order `invoking` declares them, the
+/// instance of `workflow` it fills and that instance's one unbound parameter - or every way they do
+/// not match, the globals the node type lists and the workflow's `needed` ones among them.
 fn matched(
     invoking: &WorkflowDefinition,
     invoked: &Invoked,
     workflow: &WorkflowDefinition,
+    needed: &[ContextType],
 ) -> Result<Vec<(String, String, String)>, Vec<Mismatch>> {
     let Some(declared) = invoking
         .node_types
@@ -907,6 +995,22 @@ fn matched(
             declared: declared.endings.clone(),
             invoked: invoked_endings,
         });
+    }
+    // @An invoking node type's globals held to what its workflow needs,IMPL_PROJECT_GLOBALS_HELD,impl,[CREQ_PROJECT_REFUSES_MISMATCHED_GLOBALS],[DEC_GLOBAL_HANDED_ON_BY_THE_INVOKING_RUN, DEC_GLOBAL_GIVEN_AS_AN_INPUT]
+    for global in &declared.globals {
+        if !needed.contains(global) {
+            mismatches.push(Mismatch::GlobalNotNeeded {
+                global: global.as_str().to_owned(),
+            });
+        }
+    }
+    for global in needed {
+        let shares = |parameter: &Parameter| parameter.name == global.as_str();
+        if declared.required.iter().any(shares) {
+            mismatches.push(Mismatch::GlobalNamedAsParameter {
+                global: global.as_str().to_owned(),
+            });
+        }
     }
     if mismatches.is_empty() {
         Ok(fills)
@@ -3087,5 +3191,194 @@ fn below_two(scratch: &Scratch) {
     scratch.write(
         "types.toml",
         "[types.given]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.again]\nrequired = { start = \"note\" }\noutput = \"note\"\n\n[types.below]\nrequired = { claim = \"note\", pair = \"note\" }\noutput = \"note\"\n",
+    );
+}
+
+// --- globals handed on ---------------------------------------------------------
+
+/// Three workflows in `scratch`, invoking one another as `mid` and `low`, and the first itself as
+/// `again`: `again_lists` and `mid_lists` are added to those two node types, and `claim` names the
+/// instance the lowest takes its text at. Returns the first's manifest.
+#[cfg(test)]
+fn handing(scratch: &Scratch, again_lists: &str, mid_lists: &str, claim: &str) -> PathBuf {
+    let given = "[types.given]\nrequired = { text = \"note\" }\noutput = \"note\"\n";
+    let manifest = |scripts: &str, workflows: &str| {
+        let scripts: Vec<String> = scripts
+            .split(' ')
+            .map(|name| format!("{name} = \"given.lua\"\n"))
+            .collect();
+        format!(
+            "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\n{}{workflows}",
+            scripts.concat()
+        )
+    };
+    for folder in ["", "mid/", "low/"] {
+        scratch.write(&format!("{folder}given.lua"), GIVEN);
+    }
+    scratch.write(
+        "low/types.toml",
+        format!(
+            "{given}\n[types.ruled]\nrequired = {{ text = \"note\" }}\nglobals = [\"rules\", \"issue\"]\noutput = \"note\"\n\n[types.noted]\nrequired = {{ text = \"note\" }}\nglobals = [\"note\"]\noutput = \"note\"\n"
+        ),
+    );
+    scratch.write(
+        "low/flow.toml",
+        format!(
+            "name = \"low\"\noutput = \"last\"\n\n[globals]\nnote = \"{claim}\"\n\n[instances.last]\nnode_type = \"noted\"\nbindings = {{ text = \"seen\" }}\n\n[instances.seen]\nnode_type = \"ruled\"\nbindings = {{ text = \"{claim}\" }}\n\n[instances.{claim}]\nnode_type = \"given\"\n"
+        ),
+    );
+    scratch.write("low/manifest.toml", manifest("given ruled noted", ""));
+    scratch.write(
+        "mid/types.toml",
+        format!(
+            "{given}\n[types.read]\nrequired = {{ text = \"note\" }}\noutput = \"issue\"\n\n[types.low]\nrequired = {{ {claim} = \"note\" }}\noutput = \"note\"\n"
+        ),
+    );
+    scratch.write(
+        "mid/flow.toml",
+        format!(
+            "name = \"mid\"\noutput = \"under\"\n\n[globals]\nissue = \"reading\"\n\n[instances.claim]\nnode_type = \"given\"\n\n[instances.under]\nnode_type = \"low\"\nbindings = {{ {claim} = \"claim\" }}\n\n[instances.reading]\nnode_type = \"read\"\nbindings = {{ text = \"claim\" }}\n"
+        ),
+    );
+    scratch.write(
+        "mid/manifest.toml",
+        manifest(
+            "given read",
+            "\n[workflows]\nlow = \"../low/manifest.toml\"\n",
+        ),
+    );
+    scratch.write(
+        "types.toml",
+        format!(
+            "{given}\n[types.planned]\nrequired = {{ text = \"note\" }}\nglobals = [\"plan\"]\noutput = \"note\"\n\n[types.mid]\nrequired = {{ claim = \"note\" }}\noutput = \"note\"\n{mid_lists}\n[types.again]\nrequired = {{ start = \"note\" }}\noutput = \"note\"\n{again_lists}"
+        ),
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"top\"\noutput = \"over\"\n\n[instances.start]\nnode_type = \"given\"\n\n[instances.under]\nnode_type = \"mid\"\nbindings = { claim = \"start\" }\n\n[instances.planning]\nnode_type = \"planned\"\nbindings = { text = \"under\" }\n\n[instances.over]\nnode_type = \"again\"\nbindings = { start = \"planning\" }\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        manifest(
+            "given planned",
+            "\n[workflows]\nagain = \"manifest.toml\"\nmid = \"mid/manifest.toml\"\n",
+        ),
+    )
+}
+
+/// The globals `node_type` of `project` reads, by name.
+#[cfg(test)]
+fn reads<'p>(project: &'p Project, node_type: &str) -> Vec<&'p str> {
+    let mut declared = project.definition().node_types.iter();
+    let declared = declared.find(|declared| declared.name == node_type);
+    let declared = declared.expect("the node type is declared");
+    declared.globals.iter().map(ContextType::as_str).collect()
+}
+
+#[cfg(test)]
+#[test]
+fn invoking_type_reads_what_is_needed() {
+    let scratch = Scratch::new("invoking_type_reads_what_is_needed");
+    let projects = read_projects(&handing(&scratch, "", "", "claim")).expect("read");
+    let top = projects.root();
+    let mid = projects.of(top.invoking("mid").expect("mid is invoked"));
+    let low = projects.of(mid.invoking("low").expect("low is invoked"));
+
+    // By name and not in the order the lowest reads them; the note it supplies is none of them,
+    // nor is the issue the middle one supplies for the first.
+    assert_eq!(reads(low, "ruled"), ["rules", "issue"]);
+    assert_eq!(reads(mid, "low"), ["issue", "rules"]);
+    assert_eq!(reads(top, "mid"), ["rules"]);
+    // The first invoking itself needs all it needs, once more.
+    assert_eq!(reads(top, "again"), ["plan", "rules"]);
+    let needed: Vec<(String, Vec<String>)> = top
+        .definition()
+        .globals_needed()
+        .into_iter()
+        .map(|read| (read.context_type.as_str().to_owned(), read.readers))
+        .collect();
+    let readers = |names: [&str; 2]| names.map(str::to_owned).to_vec();
+    assert_eq!(
+        needed,
+        [
+            ("rules".to_owned(), readers(["under", "over"])),
+            ("plan".to_owned(), readers(["planning", "over"])),
+        ]
+    );
+    for project in projects.each() {
+        let defects = agconflo_core::validate_wiring(project.definition());
+        assert_eq!(defects, [], "{}", project.manifest());
+    }
+
+    // One the document lists as well is read once, in the document's place.
+    let listed = handing(&scratch, "globals = [\"rules\"]\n", "", "claim");
+    let projects = read_projects(&listed).expect("read");
+    assert_eq!(reads(projects.root(), "again"), ["rules", "plan"]);
+}
+
+#[cfg(test)]
+#[test]
+fn mismatched_globals_refused() {
+    let scratch = Scratch::new("mismatched_globals_refused");
+    let refused = |manifest: &Path| match read_projects(manifest) {
+        Err(fault) => {
+            let told = fault.to_string();
+            let within = scratch.root().display().to_string();
+            told.replace(&within, "")
+        }
+        Ok(_) => panic!("expected the manifest refused"),
+    };
+
+    // One the workflow supplies itself, one it reads nowhere, and one only the invoking node
+    // type's own listing would make it read.
+    let own = handing(&scratch, "", "globals = [\"issue\", \"lore\"]\n", "claim");
+    assert_eq!(
+        refused(&own),
+        "/manifest.toml:10:1: mid, performed by the workflow mid/manifest.toml: it lists the global issue, which the workflow takes from no run invoking it; /manifest.toml:10:1: mid, performed by the workflow mid/manifest.toml: it lists the global lore, which the workflow takes from no run invoking it"
+    );
+    let itself = handing(&scratch, "globals = [\"lore\"]\n", "", "claim");
+    assert_eq!(
+        refused(&itself),
+        "/manifest.toml:9:1: again, performed by the workflow manifest.toml: it lists the global lore, which the workflow takes from no run invoking it"
+    );
+
+    // A parameter names the invoked workflow's instance, which is named as a global it needs.
+    let named = handing(&scratch, "", "", "rules");
+    assert_eq!(
+        refused(&named),
+        "in the workflow /mid/manifest.toml: /mid/manifest.toml:9:1: low, performed by the workflow ../low/manifest.toml: its parameter rules is named as the global rules the workflow needs, and a step is given each input under its name; give the workflow's instance rules another name"
+    );
+
+    read_projects(&handing(&scratch, "", "", "claim")).expect("a matching project is read");
+}
+
+#[cfg(test)]
+#[test]
+fn supplier_invoking_a_reader_reported() {
+    let scratch = Scratch::new("supplier_invoking_a_reader_reported");
+    let manifest = handing(&scratch, "", "", "claim");
+    // The lowest no longer supplies the note it reads, and the middle one takes it from the step
+    // invoking the lowest, which waits for it.
+    for (file, was, now) in [
+        ("low/flow.toml", "[globals]\nnote = \"claim\"\n", ""),
+        (
+            "mid/flow.toml",
+            "issue = \"reading\"\n",
+            "issue = \"reading\"\nnote = \"under\"\n",
+        ),
+    ] {
+        let text = std::fs::read_to_string(scratch.path(file)).expect("the workflow");
+        assert!(text.contains(was), "{text}");
+        scratch.write(file, text.replace(was, now));
+    }
+    let projects = read_projects(&manifest).expect("read");
+    let mid = projects.of(projects.root().invoking("mid").expect("mid is invoked"));
+    let told: Vec<String> = agconflo_core::validate_wiring(mid.definition())
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    assert_eq!(
+        told,
+        ["the node 'under' supplies the global 'note' and reads it, so it can never run"]
     );
 }
