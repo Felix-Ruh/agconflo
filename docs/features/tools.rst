@@ -222,12 +222,15 @@ own too.
    :derived_from: STKH_COMMAND_STATUS_APART
    :ears_pattern: event
    :verification_method: test
-   :statement: When a tool's step has run a command, Agconflo shall give the step's output the command's exit status and what it printed as parts of their own.
+   :statement: When a tool's step has run a command, Agconflo shall give the step's output the command's exit status and what it printed as parts of their own, or what it printed alone where only status 0 gives the step an output.
 
    The parent at the level of a step. What reads a command's result is
    whatever the step's output goes to - a script it is bound to, a model
    that called it - and a part is what each of them can take apart without
-   reading text (``FEAT_CONTEXT_PARTS``).
+   reading text (``FEAT_CONTEXT_PARTS``). Where a step has an output for
+   status 0 alone, its having one says the status, apart from the text
+   (``FEAT_TOOL_HAD_TO_SUCCEED``). Revised under
+   ``DEC_CHANGE_TOOL_STATUS_APART``.
 
    It can be false while the parent holds. A host that gives the status
    apart to a model alone, as a field of the provider's message, gives it

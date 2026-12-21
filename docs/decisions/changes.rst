@@ -3337,6 +3337,46 @@ changed.
      ``DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT``, ``DEC_CHANGE_HOST_ONE_CONTEXT``
      and their impact analyses, which are history.
 
+.. dec:: Restated: a step with an output for status 0 alone gives what its command printed
+   :id: DEC_CHANGE_TOOL_STATUS_APART
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_169
+   :supported_by: EVD_IMPACT_TOOL_STATUS_APART
+   :statement: Agconflo's requirements project shall state FEAT_TOOL_STATUS_APART as leaving the status out of an output only status 0 gives because its parent asks for the status apart from what was printed and not for a part of its own.
+
+   Old: "When a tool's step has run a command, Agconflo shall give the step's
+   output the command's exit status and what it printed as parts of their
+   own." New: the same, "or what it printed alone where only status 0 gives
+   the step an output."
+
+   Raised by Felix-Ruh/agconflo-issues#72, whose steps that have to succeed
+   go into prompts as they are, which is context and not the argument. The
+   justification is the second. ``STKH_COMMAND_STATUS_APART`` gives whoever
+   reads what a command came to its exit status apart from what it printed,
+   so that no reader parses a line and holds to where it stands. Where a step
+   fails for every status but 0, its having an output says the status to
+   every reader, and apart from the text; a part saying 0 again is a line
+   more in front of the text, which is what the parent is against. Two parts
+   for a step whose status can be another is what the statement keeps.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_TOOL_STATUS_APART``):
+
+   - Up, ``STKH_COMMAND_STATUS_APART``: the justification; unchanged.
+   - Down: ``CREQ_PERFORMER_GIVES_STATUS_APART`` and
+     ``CREQ_HOST_TAKES_TEXTS_COMPOSED`` hold, the performer giving the two
+     apart whatever the runner makes of them;
+     ``CREQ_RUNNER_GIVES_ONLY_WHAT_WAS_PRINTED`` and
+     ``CREQ_RUNNER_ANSWERS_A_MODELS_CALL_AS_ANY`` are new;
+     ``ARCH_TOOL_STATUS_APART`` holds. The markers and the test cases that
+     are not new hold, none of a command that has to succeed, and their runs
+     are run again. ``USE_SCRIPT_EXIT_STATUS`` says the exception.
+   - Sideways, the 60 requirements of the runner, 60 of the script host and
+     5 of the tool performer: unaffected but those of ``components/results``,
+     new beside them.
+   - Text: the two lines of ``features/tools`` hold, a fixed command's step
+     answered as the statement now has it; the third is this plan's.
+
 .. dec:: Restated: an ending naming a router is a defect only where it names no branch of it
    :id: DEC_CHANGE_VALIDATOR_ENDINGS_RESOLVE_BRANCH
    :dec_status: proposed

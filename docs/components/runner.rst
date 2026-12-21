@@ -608,10 +608,11 @@ component requirement whose subject is anything else.
    its label, its bindings with their
    sources and the ending each takes, first context, parts taken, rounds,
    the endings its list goes on at and the most parts taken of it, failed
-   type and label, its branches, its default, its calls, and the
-   instances it comes after with the ending each order is kept on and their
-   labels; for a tool's instance, the
-   secrets its tool names and whether it asks for the network; under an
+   type and label, its branches, its default, its calls, what its script
+   uses, and the instances it comes after with the ending each order is
+   kept on and their labels; for a tool's instance, the secrets its tool
+   names, whether it asks for the network, whether its command has to
+   succeed and what separates the list it prints; under an
    instance invoking a workflow, which instance each parameter fills and
    that workflow's structure. A workflow
    already printed on the way to it is named and not printed again, as one
