@@ -319,8 +319,8 @@ is of an instance naming another it comes after.
    repository. What the new one accepted was judged from its runs alone:
    whether an activation was made from two passes of one step but across a
    first context, whether a step with inputs of one pass never ran on them,
-   whether the workflow written in reverse ran the same, and whether each
-   record resumed to the same.
+   whether the workflow written in reverse ran the same, and whether runs
+   resumed from their records on the way went on the same.
 
    The 20 runs are of two kinds. A router named nothing on a pass, and the
    old engine held a step reading its branches among others on that pass for
@@ -330,17 +330,18 @@ is of an instance naming another it comes after.
    pass's own. Four of the five records are of the first kind and one of the
    second. The workflow refused has a step reading the passes of two loops;
    written as a document, the old engine passed it in 40 of the 120 orders
-   its five steps can stand in and refused it in the other 80. The new one's
-   verdict on 18,000 more, each in four orders besides its own, was the same
-   in every one.
+   its five steps can stand in and refused it in the other 80. The new one
+   refused it in all 120.
 
    The comparison found two defects of the first build: a first context
    given on the reader's first pass rather than the loop's, a mispairing
    nothing had shown; and a step after a loop's exit no alternative to what
-   the loop made on every pass, an acceptance lost. Run again at c56bc08
-   over 70,000 workflows with bindings read otherwise, 74,721 runs were the
-   same and 15 of the same two kinds; it found a step gone round for ever on
-   passes nothing came back on, before that commit was made.
+   the loop made on every pass, an acceptance lost. Run again at c56bc08 on
+   2026-12-22, over 70,000 workflows with bindings read otherwise, 74,721
+   runs were the same and 15 of the same two kinds, and each workflow's
+   verdict was the same in four more orders of its steps. Before that commit
+   was made it found a step gone round for ever on passes nothing came back
+   on.
 
 .. evd:: The five shapes refused before run through the binary, and check and run take no longer
    :id: EVD_LOOPS_IN_A_ROW_RUN
@@ -350,9 +351,11 @@ is of an instance naming another it comes after.
 
    The five workflows of ``EVD_LOOPS_IN_A_ROW_REFUSED``, the hint's with
    ``otherwise`` beside its first context and the branch making it naming the
-   edit too. The times are medians of eleven alternating runs of release
-   builds at 5f823cc and c56bc08, on a machine other builds were running on:
-   a chain of 400 script steps, checked and run with its record; one loop of
-   300 passes, run in 1,245 ms for 1,331; and ten loops of ten steps, each
-   entered from the exit of the one before, which the old engine refused in
-   14 ms.
+   edit too. Each was resumed from its record as it stood before and after
+   every one of its events, 47 records in all, to the same result and the
+   same record. The times are medians of eleven alternating runs of release
+   builds at 5f823cc and c56bc08, nine for the one loop, on a machine other
+   builds were running on: a chain of 400 script steps, checked and run with
+   its record; one loop of 300 passes, run in 1,245 ms for 1,331; and ten
+   loops of ten steps, each entered from the exit of the one before, which
+   the old engine refused in 14 ms.

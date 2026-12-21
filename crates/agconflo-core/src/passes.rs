@@ -953,6 +953,13 @@ fn branch_leading_to_no_end_refused() {
         .extend(instance("", "", &[("b", "task")]).bindings);
     read_otherwise.node_types[6] = node_type("wrong", &[("a", "note"), ("b", "note")], "note");
     assert_eq!(validate_wiring(&read_otherwise), Vec::new());
+    // With `wrong` no ending, its pass on that branch leads to none either.
+    read_otherwise.endings.retain(|end| end.instance == "done");
+    let again: Vec<String> = validate_wiring(&read_otherwise)
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    assert_eq!(again, said);
 }
 
 #[test]

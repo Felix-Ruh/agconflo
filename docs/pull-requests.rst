@@ -2699,15 +2699,17 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    of 103,308 runs differ from the old engine's, where that one held a step
    for ever or gave it a later pass's context, and one workflow of 8,610 is
    refused that it passed or refused by the order its steps are written in;
-   so the second pitfall is met but for those. A loop's exit beside a history that loop drives, which
-   the first build took, stays refused. Two forks of one pass are read
-   together where one route of each makes both, inside a loop as outside
-   one, which the plan did not say. A refusal names the router its inputs
-   part at, where one does. Four conditions no test could fail without were
-   left out, among them a check of whether a loop is a step's own, which the
-   order the loops are worked out in already answers. The feature planned
-   for a loop gone round by several ways was not needed: a first context
-   beside several sources is what ``FEAT_FIRST_CONTEXT_DECLARED`` and
-   ``FEAT_BINDING_TAKES_WHICHEVER`` already say. ``agconflo check`` and ``run`` on
-   a chain of 400 steps take less time than before
-   (``EVD_LOOPS_IN_A_ROW_RUN``).
+   so the second pitfall is met but for those. A loop's exit beside a history
+   that loop drives, which the first build took, stays refused. Two forks of
+   one pass are read together where one route of each makes both, inside a
+   loop as outside one, which the plan did not say. A refusal names the
+   router its inputs part at, where one does. Three conditions no test could
+   fail without were left out, among them a check of whether a loop is a
+   step's own, which the order the loops are worked out in already answers. A
+   fourth passed ``either`` read otherwise though a branch of its routers
+   leads to no end; a run taking it could only stop, so it is refused as any
+   is. The feature planned for a loop gone round by several ways was not
+   needed: a first context beside several sources is what
+   ``FEAT_FIRST_CONTEXT_DECLARED`` and ``FEAT_BINDING_TAKES_WHICHEVER``
+   already say. ``agconflo check`` and ``run`` on a chain of 400 steps take
+   less time than before (``EVD_LOOPS_IN_A_ROW_RUN``).

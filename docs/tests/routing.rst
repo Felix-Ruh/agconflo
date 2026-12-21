@@ -647,10 +647,12 @@ written orders and from every record, as in ``tests/repetition``.
    A step after the bad exits of two forks, a third branch of the second
    leading to a step nothing reads: refused, naming that branch and its
    router. The control: the same branch leading to an ending of its own, the
-   forks' good exits accepted in both.
+   forks' good exits accepted in both. The step reading those exits
+   otherwise, and so run on that branch too, it is accepted where the step is
+   an ending and refused where it is none.
 
    Catches: a forgotten branch passed; a branch the run goes on along
-   reported.
+   reported; a text read otherwise taken for an end of the run.
 
 .. test_case:: A hint made on one of two ways back is read on the pass it was made for and on no other
    :id: TEST_PASSES_HINT_READ_ON_THE_PASS_IT_WAS_MADE_FOR
