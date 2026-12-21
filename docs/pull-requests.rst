@@ -2604,3 +2604,89 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    maintainer's other use of the machine. **Cannot be verified here:** a
    step that really grows past 409600 tokens, a run of minutes a request.
    **Most likely to grow:** the 614400 fallback. **Estimate:** 1.5 h.
+
+.. pull_request:: Let a workflow go on from what a tool did, and a script call one
+   :id: PR_169
+   :issues: Felix-Ruh/agconflo-issues#72
+
+   **Scope.** What one block of the one development workflow does with a
+   tool takes three instances today (``EVD_TOOL_RESULTS_NOT_GONE_ON_FROM``).
+   Four things, each usable alone and each cuttable: a run tool with a fixed
+   command ends its step at the first of two endings where it exits 0 and at
+   the second otherwise (``DEC_TOOL_ENDS_BY_EXIT_STATUS``); ``must_succeed``
+   fails the step where it does not (``DEC_TOOL_MUST_SUCCEED``); ``list``
+   makes what it prints a list of items (``DEC_TOOL_PRINTS_A_LIST``); and a
+   script calls the node types its instance names under ``uses`` with
+   ``host.call`` (``DEC_USES_APART_FROM_CALLS``,
+   ``DEC_SCRIPT_CALL_IS_AN_ACTIVATION``). A command that never ran or was
+   stopped at its time limit is no answer
+   (``DEC_COMMAND_WITHOUT_AN_ANSWER_FAILS``), nor is a list that was cut
+   (``DEC_CUT_LIST_FAILS_ITS_STEP``). A model's call is answered as before
+   (``DEC_MODELS_CALL_ANSWERED_AS_ANY``). Out of scope: a list handed to an
+   invoked workflow, whose inputs are texts
+   (Felix-Ruh/agconflo-issues#73); more than two ways out of a command.
+
+   **Requirements.** Added: four goals, and below them the project reader
+   reading and refusing what a tool's entry says; the sandbox telling a
+   command stopped and an output not whole; the runner answering the step;
+   the topology reader, writer and validator for ``uses``; the run and its
+   record taking a script's call; the script host making it. Changed, with a
+   change record: ``FEAT_TOOL_STATUS_APART``, which has the output of every
+   step that ran a command hold its status as a part, more than its parent
+   asks of one that has an output only where the status is 0. In its body
+   alone: ``CREQ_HOST_TAKES_THE_ENDING_RETURNED``, whose "a call's step has
+   no ending" ends with a script's call.
+
+   **Build order.**
+
+   1. The plan: goals, evidence and decisions.
+   2. ``agconflo-runner`` and ``agconflo-lua``: a stopped command told apart;
+      a tool's step ending by its status or failing as ``must_succeed``;
+      ``check`` refusing what no run could do. Verified by the sandbox's,
+      performer's and runner's tests and through the binary.
+   3. The printed list. Verified the same way.
+   4. ``agconflo-core``: ``uses`` read, written and checked; a script's call
+      taken, given its ending and recorded. Verified by the core's tests.
+   5. ``agconflo-lua``, ``agconflo-runner`` and ``agconflo-cli``:
+      ``host.call`` and ``host.uses``; the structure printed. Verified by
+      the script host's tests and through the binary, resumed at every
+      record.
+
+   **Pitfalls.**
+
+   1. A command that exits 137 itself, killed for its memory, taken for one
+      stopped at its limit: the wrapper says that the command ended.
+   2. A model's call to a tool with endings refused by the run, which gives a
+      call none: the ending goes only with a step's own and a script's call.
+   3. A list whose last line end makes an empty item, or an empty list one
+      item: a blank piece is none.
+   4. A warning taken for an item: the list is standard output alone.
+   5. A script run again after a call calling again: its calls answered from
+      the record in order, before anything is performed.
+   6. A script's inputs in another order each process: taken in the order
+      the node type declares its parameters.
+   7. A provider naming a model's call as a script's is named: the record
+      says which made it, and each is looked for among its own.
+   8. ``return host.call(...)`` refused as a context the run holds: what a
+      call gave is held with the calling step until that is done.
+   9. A step answered by hand after the engine failed, where a text can name
+      no ending and is no list: refused, the run left as it was.
+
+   **Tests.** Positive: a tool at each ending, in a loop, an item of a list
+   ending elsewhere; a list of none, one and many, blank lines and another
+   separator; a script calling a tool, an invoked workflow and a scripted
+   type, before and after a model, in a router's script. Error paths, at
+   length: a command stopped at its limit, one that killed its wrapper, one
+   handed a NUL, for each of the three; a list cut and one that filled
+   ``/tmp``; another status than 0, its failure kept as the pass's result; a
+   call failing in the middle of three, alone and kept; every record of a
+   run of calls resumed, no command run twice; a record whose call differs;
+   a script calling what its instance does not name, with a parameter
+   missing, unknown, of another type and of no context; a secret tool under
+   ``uses`` beside a model that is not offered it, and under both keys;
+   ``check``'s refusals, each read as a sentence.
+
+   **Most likely wrong:** a blank piece as no item, where a list some day
+   means one. **Cannot be verified here:** a command killed for its memory.
+   **Most likely to grow:** the ways out of a command, should a workflow draw
+   a third.

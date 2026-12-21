@@ -762,3 +762,65 @@ run one. Several of these constrain each other, or a goal in
    It is separate from ``STKH_WORKFLOW_AS_NODE`` because either can hold
    without the other: a workflow ending one way can be invoked, and a
    workflow ending in named ways would be worth having run alone.
+
+.. stkh_req:: A workflow goes on one way where a tool's command succeeds and another where it fails
+   :id: STKH_TOOL_COMMAND_DECIDES
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow go on from a tool's step one way where its command succeeded and another where it failed.
+
+   A gate is a command, and what it decides is its exit status. The one
+   development workflow draws a gate that goes on where it passes and ends
+   the run where it fails (Felix-Ruh/agconflo-issues#72); without this a
+   script beside every tool reads the status and says the way
+   (``EVD_TOOL_RESULTS_NOT_GONE_ON_FROM``). Shown to be needed, it is a goal
+   without asking (``STKH_ENGINE_FROM_WORKFLOW_NEEDS``).
+
+   It is separate from ``STKH_COMMAND_STATUS_APART`` because either can hold
+   without the other: a status given apart still leaves a step to decide by
+   it, and a run could take its way by a status no step is shown.
+
+.. stkh_req:: A tool's command can be one that has to succeed
+   :id: STKH_TOOL_HAS_TO_SUCCEED
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow say that a tool's command has to succeed, and fail the step whose command did not, saying what the command said.
+
+   A push, or a read of an issue, that failed leaves nothing to go on from,
+   and the steps after it work on the text of an error. A development
+   workflow was shown to need it (Felix-Ruh/agconflo-issues#72), which makes
+   it a goal without asking (``STKH_ENGINE_FROM_WORKFLOW_NEEDS``).
+
+   It is separate from ``STKH_TOOL_COMMAND_DECIDES`` because either can hold
+   without the other: a workflow may have nowhere to go from a failed push,
+   and a gate's failure is one of the two answers it is asked for.
+
+.. stkh_req:: What a tool prints can be a list, taken item by item
+   :id: STKH_TOOL_PRINTS_A_LIST
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow say that what a tool prints is a list and run a step once for each item of it.
+
+   A search prints what it found, one thing a line, and the step after it
+   looks at each. Taken part by part, what a tool printed was one item
+   beside its status line (``EVD_TOOL_RESULTS_NOT_GONE_ON_FROM``). A
+   development workflow was shown to need it (Felix-Ruh/agconflo-issues#72),
+   which makes it a goal without asking
+   (``STKH_ENGINE_FROM_WORKFLOW_NEEDS``).
+
+   It is separate from ``STKH_EACH_ITEM`` because either can hold without the
+   other: a list a script makes is gone through item by item with no tool in
+   the run, and a tool's list could be split by a step written for it.
+
+.. stkh_req:: A step's script calls a node type with inputs it worked out
+   :id: STKH_SCRIPT_CALLS_A_NODE_TYPE
+   :stakeholder: user
+   :statement: Agconflo shall let a step's script call the node types its workflow names for it with inputs the script worked out, each call a step of the run, and go on with what it gives back.
+
+   A step of code that searches for each of several names, or commits with a
+   message it put together, knows what to run only once it has worked it
+   out. Eleven steps of the one development workflow are drawn so, each as
+   one block (Felix-Ruh/agconflo-issues#72), where a script can call nothing
+   (``EVD_TOOL_RESULTS_NOT_GONE_ON_FROM``). Shown to be needed, it is a goal
+   without asking (``STKH_ENGINE_FROM_WORKFLOW_NEEDS``).
+
+   It is separate from ``STKH_MODEL_YIELDS`` because either can hold without
+   the other: a model calls what it chooses to in a step that has one, and a
+   script calls what its author wrote in a step that may ask no model.
