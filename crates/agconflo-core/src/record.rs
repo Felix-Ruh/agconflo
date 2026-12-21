@@ -26,8 +26,8 @@ use crate::run::{
 use crate::workflow::WorkflowDefinition;
 
 /// The version of the record this module writes, and the only one it reads.
-// @Records at version 14,TRACE_RECORD_VERSION,trace,[],[DEC_ENDING_NAMED_BESIDE_THE_RESULT, DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_THE_MODEL, DEC_NO_BUDGET_RECORDED, DEC_RECORD_HOLDS_REASONING_AND_TIME, DEC_RECORD_HOLDS_GATHERINGS, DEC_FAILED_ITEM_RECORDED, DEC_PASS_FAILURE_RECORDED]
-const VERSION: &str = "14";
+// @Records at version 15,TRACE_RECORD_VERSION,trace,[],[DEC_RECORD_HOLDS_WHAT_A_LIST_CAME_TO, DEC_ENDING_NAMED_BESIDE_THE_RESULT, DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_THE_MODEL, DEC_NO_BUDGET_RECORDED, DEC_RECORD_HOLDS_REASONING_AND_TIME, DEC_RECORD_HOLDS_GATHERINGS, DEC_FAILED_ITEM_RECORDED, DEC_PASS_FAILURE_RECORDED]
+const VERSION: &str = "15";
 
 /// What a record says of a source that has issued every identifier it has.
 const EXHAUSTED: &str = "exhausted";
@@ -114,6 +114,9 @@ pub enum Divergence {
     /// The recorded composition is not the one the run gathers there: another
     /// type, separator or parts, or an identifier the run holds.
     GatheredOtherwise,
+    /// The recorded route took another branch than the run takes there: the one recorded names
+    /// instances now, or a route naming none takes one it did not.
+    RoutedOtherwise,
     /// The recorded failure is not one the run takes there: neither its instance's binding nor its
     /// instance declares a failure, the failure is of another type or composed, or the run holds it.
     FailedOtherwise,
@@ -274,6 +277,9 @@ impl fmt::Display for Divergence {
             Self::Refused(refusal) => write!(f, "the run refuses it: {refusal}"),
             Self::GatheredOtherwise => {
                 f.write_str("the run gathers the outputs of its parts otherwise there")
+            }
+            Self::RoutedOtherwise => {
+                f.write_str("the run takes another branch there than the one recorded")
             }
             Self::FailedOtherwise => f.write_str("the run takes no such failure there"),
         }
@@ -509,10 +515,20 @@ impl<'a, F> Run<'a, F> {
                         Happened::Output { context, .. } => {
                             run.produced(read.contexts[context].clone())
                         }
+                        // @A recorded branch naming no instance taken again by its name,IMPL_RECORD_REPLAYS_BRANCH,impl,[CREQ_RECORD_HOLDS_THE_BRANCH],[DEC_RECORD_HOLDS_WHAT_A_LIST_CAME_TO]
+                        Happened::Routed {
+                            branch: Some(branch),
+                            ..
+                        } => run.routed_to_branch(branch),
                         Happened::Routed { route, .. } => run.routed(route.clone()),
                         _ => unreachable!("matched as an output or a route"),
                     }
                     .map_err(|refusal| diverged(Divergence::Refused(refusal)))?;
+                    if let Happened::Routed { route, branch, .. } = &recorded.what {
+                        if run.last_route() != Some((route.as_slice(), branch.as_deref())) {
+                            return Err(diverged(Divergence::RoutedOtherwise));
+                        }
+                    }
                     replayed += 1;
                 }
                 // @A recorded failure taken only where the run takes exactly it,IMPL_RECORD_REFAILED,impl,[CREQ_RECORD_HOLDS_ITEM_FAILURES, CREQ_RECORD_HOLDS_PASS_FAILURES],[DEC_FAILED_ITEM_RECORDED, DEC_PASS_FAILURE_RECORDED]
@@ -754,10 +770,18 @@ fn written_event(event: &Event) -> Table {
             entry["inputs"] = value(inputs(activation.inputs()));
         }
         // @A router's route written as its entry,IMPL_RECORD_ROUTES,impl,[CREQ_RECORD_HOLDS_ROUTES],[DEC_ROUTE_RECORDED_ALONE]
-        Event::Routed { activation, route } => {
+        Event::Routed {
+            activation,
+            route,
+            branch,
+        } => {
             entry["instance"] = value(activation.instance());
             let named: toml_edit::Array = route.iter().map(String::as_str).collect();
             entry["route"] = value(named);
+            // @A branch naming no instance written with its route,IMPL_RECORD_BRANCH,impl,[CREQ_RECORD_HOLDS_THE_BRANCH],[DEC_RECORD_HOLDS_WHAT_A_LIST_CAME_TO]
+            if let Some(branch) = branch {
+                entry["branch"] = value(branch);
+            }
             entry["inputs"] = value(inputs(activation.inputs()));
         }
         Event::Exchange {
@@ -912,11 +936,12 @@ enum Happened {
         inputs: Vec<(String, ContextId)>,
         ending: Option<String>,
     },
-    /// The instances a router named, and its activation's inputs ordered by
-    /// parameter.
+    /// The instances a router named, the branch taken where they are none, and its activation's
+    /// inputs ordered by parameter.
     Routed {
         inputs: Vec<(String, ContextId)>,
         route: Vec<String>,
+        branch: Option<String>,
     },
     /// An exchange, its contexts made.
     Exchange(Exchange),
@@ -1138,7 +1163,6 @@ impl<'t> Reading<'t> {
                 ending,
             }
         } else if event.get("route").is_some() {
-            self.only(event, &["event", at], &["instance", "route", "inputs"])?;
             let written = self.needed(event, place, &["event", at, "inputs"])?;
             let mut inputs = inputs_of(written, &["event", at, "inputs"])?;
             inputs.sort_by(|a, b| a.0.cmp(&b.0));
@@ -1150,7 +1174,24 @@ impl<'t> Reading<'t> {
                         .to_owned(),
                 );
             }
-            Happened::Routed { inputs, route }
+            // A branch stands beside a route naming no instance alone.
+            let keys: &[&str] = match route.is_empty() {
+                true => &["instance", "route", "branch", "inputs"],
+                false => &["instance", "route", "inputs"],
+            };
+            self.only(event, &["event", at], keys)?;
+            let branch = event
+                .get("branch")
+                .map(|branch| {
+                    self.string(branch, &["event", at, "branch"])
+                        .map(str::to_owned)
+                })
+                .transpose()?;
+            Happened::Routed {
+                inputs,
+                route,
+                branch,
+            }
         } else if let Some(written) = event.get("exchange") {
             self.only(
                 event,
@@ -4349,12 +4390,12 @@ fn pass_failure_recorded_and_resumed() {
     }
 
     // A record of the version before is refused as another version, not as a divergence.
-    let older = finished.replacen("version = \"14\"", "version = \"13\"", 1);
+    let older = finished.replacen("version = \"15\"", "version = \"14\"", 1);
     match Run::<()>::resume(&workflow, &older) {
         Err(ResumeRefusal::Unreadable(fault)) => assert_eq!(
             fault.kind(),
             &RecordFaultKind::Version {
-                found: "13".to_owned()
+                found: "14".to_owned()
             }
         ),
         other => panic!("{:?}", other.map(|_| ())),
@@ -4420,5 +4461,104 @@ fn pass_failure_otherwise_refused() {
     assert_eq!(
         refused(&undeclared, &record),
         (4, "verdict".to_owned(), Divergence::FailedOtherwise)
+    );
+}
+
+// --- a branch naming no instance ---------------------------------------------------------------
+
+#[cfg(test)]
+#[test]
+fn branch_recorded_and_resumed() {
+    // `ask` skipped: its entry holds a route of none and the branch taken, and nothing else.
+    let workflow = crate::run::asking_shape();
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(&workflow, Arguments::new(), 10, &mut source).expect("starts");
+    while let Step::Activate(activation) = run.step() {
+        if activation.output().is_none() {
+            run.routed_to_branch("skip").expect("a branch");
+        } else {
+            let output = answer(&mut source, &activation);
+            run.produced(output).expect("accepted");
+        }
+    }
+    let record = run.record(&source);
+    let routed = |record: &str| -> Table {
+        let events = events_of(record).into_iter();
+        let mut routed = events.filter(|event| event.contains_key("route"));
+        routed.next().expect("the router's entry")
+    };
+    let entry = routed(&record);
+    let keys: Vec<&str> = entry.iter().map(|(key, _)| key).collect();
+    assert_eq!(keys, ["instance", "route", "branch", "inputs"], "{record}");
+    assert_eq!(entry["branch"].as_str(), Some("skip"));
+    let (resumed, source) = Run::<()>::resume(&workflow, &record).expect("it resumes");
+    assert_eq!(resumed.record(&source), record);
+
+    // Another branch than the workflow has, or one naming instances now, or none said where the
+    // run could not tell which: refused at the router's report.
+    let refused =
+        |workflow: &WorkflowDefinition, record: &str| match Run::<()>::resume(workflow, record)
+            .map(|_| ())
+        {
+            Err(ResumeRefusal::Diverged {
+                report,
+                instance,
+                divergence,
+            }) => (report, instance, divergence.to_string()),
+            other => panic!("expected a divergence, got {other:?}"),
+        };
+    let declared = "stop, naming no instance; skip, naming no instance; on = go";
+    let at = |divergence: String| (2, "ask".to_owned(), divergence);
+    assert_eq!(
+        refused(
+            &workflow,
+            &record.replace("branch = \"skip\"", "branch = \"halt\"")
+        ),
+        at(format!(
+            "the run refuses it: ask named the branch halt, which is not one of its branches: {declared}"
+        ))
+    );
+    assert_eq!(
+        refused(
+            &workflow,
+            &record.replace("branch = \"skip\"", "branch = \"on\"")
+        ),
+        at("the run takes another branch there than the one recorded".to_owned())
+    );
+    assert_eq!(
+        refused(&workflow, &record.replace("branch = \"skip\"\n", "")),
+        at(format!(
+            "the run refuses it: ask named no instance, and more than one of its branches names none; name the branch it takes: {declared}"
+        ))
+    );
+
+    // A route to nowhere recorded where the workflow has a branch naming none now.
+    let mut without = workflow.clone();
+    without.endings.pop();
+    without.instances[2].branches.drain(..2);
+    let nowhere = record.replace("branch = \"skip\"\n", "");
+    Run::<()>::resume(&without, &nowhere).expect("it went nowhere, and does again");
+    let mut with = workflow.clone();
+    with.instances[2].branches.remove(1);
+    assert_eq!(
+        refused(&with, &nowhere),
+        at("the run takes another branch there than the one recorded".to_owned())
+    );
+
+    // A branch beside a route of instances, or of another kind, is no record's.
+    let beside = record.replace("route = []", "route = [\"go\"]");
+    assert_eq!(
+        fault(Run::resume(&workflow, &beside)).kind(),
+        &RecordFaultKind::UnexpectedKey {
+            key: vec!["event".to_owned(), "2".to_owned(), "branch".to_owned()]
+        }
+    );
+    let number = record.replace("branch = \"skip\"", "branch = 3");
+    assert!(
+        matches!(
+            fault(Run::resume(&workflow, &number)).kind(),
+            RecordFaultKind::WrongType { .. }
+        ),
+        "{number}"
     );
 }

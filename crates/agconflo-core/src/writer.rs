@@ -8,7 +8,9 @@ use std::fmt;
 use toml_edit::{Array, InlineTable, Item, Table, TableLike, Value};
 
 use crate::reader::WorkflowDocument;
-use crate::workflow::{After, Binding, Branch, Ending, NodeInstance, WorkflowDefinition};
+use crate::workflow::{
+    After, Binding, Branch, Ending, EndingBranch, NodeInstance, WorkflowDefinition,
+};
 
 /// Puts `definition` into `document`, or refuses to write it at all, naming
 /// every shape it holds that a workflow document cannot express.
@@ -58,13 +60,19 @@ fn write_endings(root: &mut dyn TableLike, endings: &[Ending]) {
     }
     let mut table = InlineTable::new();
     for ending in endings {
-        let value = if ending.ending.is_none() && ending.label.is_none() {
+        let value = if ending.ending.is_none() && ending.branch.is_none() && ending.label.is_none()
+        {
             Value::from(ending.instance.as_str())
         } else {
             let mut entry = InlineTable::new();
             entry.insert("from", Value::from(ending.instance.as_str()));
             if let Some(passed) = &ending.ending {
                 entry.insert("ending", Value::from(passed.as_str()));
+            }
+            // @A branch a workflow ends on written with its input,IMPL_WRITER_ENDING_BRANCH,impl,[CREQ_WRITER_WRITES_ENDING_BRANCH],[DEC_WORKFLOW_ENDS_ON_A_BRANCH]
+            if let Some(on) = &ending.branch {
+                entry.insert("branch", Value::from(on.branch.as_str()));
+                entry.insert("input", Value::from(on.input.as_str()));
             }
             if let Some(label) = &ending.label {
                 entry.insert("label", Value::from(label.as_str()));
@@ -87,22 +95,24 @@ fn written_endings(item: &Item) -> Vec<Ending> {
             let text = |table: &dyn TableLike, key: &str| {
                 table.get(key).and_then(Item::as_str).map(str::to_owned)
             };
-            let (instance, ending, label) = match entry.as_str() {
-                Some(instance) => (instance.to_owned(), None, None),
-                None => {
-                    let entry = entry.as_table_like()?;
-                    (
-                        text(entry, "from")?,
-                        text(entry, "ending"),
-                        text(entry, "label"),
-                    )
-                }
+            let Some(instance) = entry.as_str() else {
+                let entry = entry.as_table_like()?;
+                return Some(Ending {
+                    name: name.to_owned(),
+                    instance: text(entry, "from")?,
+                    ending: text(entry, "ending"),
+                    branch: text(entry, "branch")
+                        .zip(text(entry, "input"))
+                        .map(|(branch, input)| EndingBranch { branch, input }),
+                    label: text(entry, "label"),
+                });
             };
             Some(Ending {
                 name: name.to_owned(),
-                instance,
-                ending,
-                label,
+                instance: instance.to_owned(),
+                ending: None,
+                branch: None,
+                label: None,
             })
         })
         .collect()
@@ -200,6 +210,15 @@ fn unwritable_shapes(definition: &WorkflowDefinition) -> Vec<UnwritableShape> {
     if !definition.endings.is_empty() && !definition.designated_outputs.is_empty() {
         shapes.push(UnwritableShape::EndingsBesideOutput);
     }
+    shapes.extend(
+        definition
+            .endings
+            .iter()
+            .filter(|ending| ending.ending.is_some() && ending.branch.is_some())
+            .map(|ending| UnwritableShape::EndingBesideBranch {
+                ending: ending.name.clone(),
+            }),
+    );
     shapes
 }
 
@@ -681,6 +700,12 @@ pub enum UnwritableShape {
     },
     /// An output designated beside the endings named in its place, where a document holds one.
     EndingsBesideOutput,
+    /// An ending of the workflow passes on an ending and ends on a router's branch, where a
+    /// document writes one of them.
+    EndingBesideBranch {
+        /// The workflow's ending.
+        ending: String,
+    },
 }
 
 impl fmt::Display for UnwritableDefinition {
@@ -753,6 +778,10 @@ impl fmt::Display for UnwritableShape {
             Self::EndingsBesideOutput => write!(
                 f,
                 "an output is designated beside the endings named in its place, where a document holds one of them"
+            ),
+            Self::EndingBesideBranch { ending } => write!(
+                f,
+                "the workflow's ending '{ending}' passes on an ending and ends on a router's branch, where a document writes one of them"
             ),
         }
     }
@@ -1558,6 +1587,7 @@ fn endings_written() {
         name: "done".to_owned(),
         instance: "b".to_owned(),
         ending: None,
+        branch: None,
         label: None,
     }];
     let refused = write_workflow(&mut document, &definition).expect_err("it is refused");
@@ -2249,4 +2279,55 @@ after = [ { ending = 'none', from = 'a' } ]   # where none failed
         assert!(document.to_string().contains(written), "{document}");
         assert_eq!(read_back(&document, &catalogue), definition);
     }
+}
+
+#[cfg(test)]
+#[test]
+fn ending_branch_written() {
+    let catalogue = TypeCatalogue::gather(vec![node_type_document(
+        "types.toml",
+        vec![node_type("ask", &[("q", "note")], "note").routing()],
+    )])
+    .expect("one type gathers");
+    let text = "\
+name = \"w\"
+
+[endings]
+stop = { input = 'q', branch = 'stop', from = 'r' }   # the way out
+
+[instances.r]
+node_type = \"ask\"
+branches = { stop = [], skip = [] }
+";
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+
+    // Written back unchanged, left as written.
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert_eq!(document.to_string(), text);
+
+    // On another branch with another input, labelled: written anew and read back.
+    definition.endings[0].branch = Some(EndingBranch {
+        branch: "skip".to_owned(),
+        input: "p".to_owned(),
+    });
+    definition.endings[0].label = Some("L".to_owned());
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert!(
+        document
+            .to_string()
+            .contains("stop = { from = \"r\", branch = \"skip\", input = \"p\", label = \"L\" }"),
+        "{document}"
+    );
+    assert_eq!(read_back(&document, &catalogue), definition);
+
+    // Beside an ending passed on, refused, the document left as it was.
+    let before = document.to_string();
+    definition.endings[0].ending = Some("fail".to_owned());
+    let refused = write_workflow(&mut document, &definition).expect_err("it is refused");
+    assert_eq!(
+        refused.to_string(),
+        "the workflow's ending 'stop' passes on an ending and ends on a router's branch, where a document writes one of them"
+    );
+    assert_eq!(document.to_string(), before);
 }

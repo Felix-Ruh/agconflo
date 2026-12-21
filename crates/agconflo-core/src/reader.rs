@@ -13,8 +13,8 @@ use crate::catalogue::TypeCatalogue;
 use crate::context::{ContextType, InvalidTypeName};
 use crate::sections::{Section, Sections};
 use crate::workflow::{
-    After, Binding, Branch, Ending, NodeInstance, NodeType, Parameter, Produces, Source,
-    WorkflowDefinition,
+    After, Binding, Branch, Ending, EndingBranch, NodeInstance, NodeType, Parameter, Produces,
+    Source, WorkflowDefinition,
 };
 
 /// The node types one document declares, under the name its caller gave the
@@ -172,6 +172,12 @@ pub enum FaultKind {
         /// The key, from the top of the document down.
         key: Vec<String>,
     },
+    /// A workflow's ending names an ending passed on beside a router's branch, where a router ends
+    /// in no named way. The place is the key `ending`.
+    EndingBesideBranch {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
     /// A node type declares its output standing, which no output is: an
     /// instance reads a context made outside its passes from the pass it
     /// belongs to. The place is the key declaring it.
@@ -259,6 +265,11 @@ impl fmt::Display for FaultKind {
             Self::EndingBesideInput { key } => write!(
                 f,
                 "'{}' names an ending beside 'input', and the input of a router it carries ends in no named way; remove one of them",
+                key.join(".")
+            ),
+            Self::EndingBesideBranch { key } => write!(
+                f,
+                "'{}' names an ending passed on beside 'branch', and a router ends in no named way; remove one of them",
                 key.join(".")
             ),
             Self::EntryMarked { key } => write!(
@@ -587,8 +598,8 @@ impl<'t> Reading<'t> {
     }
 
     /// The ways the workflow written as `root` ends, under `endings`, each keyed by its name to the
-    /// instance whose output ends a run there or a table of `from` and `label`, in the order
-    /// written; none without the key. A value of another kind is refused where it is written.
+    /// instance whose output ends a run there or a table of `from`, any `ending` or `branch` and
+    /// `input`, and any `label`, in the order written; anything else is refused where written.
     // @A workflow's endings read in the order written,IMPL_READER_ENDINGS,impl,[CREQ_READER_READS_ENDINGS],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
     fn endings(&self, root: &dyn TableLike) -> Result<Vec<Ending>, ReadFault> {
         let Some(item) = root.get("endings") else {
@@ -602,15 +613,17 @@ impl<'t> Reading<'t> {
                     name: name.to_owned(),
                     instance: instance.to_owned(),
                     ending: None,
+                    branch: None,
                     label: None,
                 }
             } else if let Some(table) = entry.as_table_like() {
-                self.only(table, &key, &["from", "ending", "label"])?;
+                self.only(table, &key, &["from", "ending", "branch", "input", "label"])?;
                 let from = self.needed(entry, table, &key, "from")?;
                 Ending {
                     name: name.to_owned(),
                     instance: self.string(from, &["endings", name, "from"])?.to_owned(),
                     ending: self.optional_string(table, &key, "ending")?,
+                    branch: self.ending_branch(entry, table, &key)?,
                     label: self.label(table, &key)?,
                 }
             } else {
@@ -624,6 +637,37 @@ impl<'t> Reading<'t> {
             endings.push(ending);
         }
         Ok(endings)
+    }
+
+    /// The router's branch the ending written as `entry` under `key` ends a run on, its `branch`
+    /// and `input`, or `None` where it has neither; refused with one of them alone, and at the
+    /// key `ending` beside them.
+    // @A branch a workflow ends on read with the input it ends with,IMPL_READER_ENDING_BRANCH,impl,[CREQ_READER_READS_ENDING_BRANCH],[DEC_WORKFLOW_ENDS_ON_A_BRANCH]
+    fn ending_branch(
+        &self,
+        entry: &Item,
+        table: &dyn TableLike,
+        key: &[&str],
+    ) -> Result<Option<EndingBranch>, ReadFault> {
+        if !table.contains_key("branch") && !table.contains_key("input") {
+            return Ok(None);
+        }
+        if let Some((written, _)) = table.get_key_value("ending") {
+            return Err(self.fault(
+                written.span(),
+                FaultKind::EndingBesideBranch {
+                    key: path(&[key, &["ending"]].concat()),
+                },
+            ));
+        }
+        let named = |name: &str| -> Result<String, ReadFault> {
+            let item = self.needed(entry, table, key, name)?;
+            Ok(self.string(item, &[key, &[name]].concat())?.to_owned())
+        };
+        Ok(Some(EndingBranch {
+            branch: named("branch")?,
+            input: named("input")?,
+        }))
     }
 
     /// The branch named by the `default` key of an instance's table written under `key`, or
@@ -3418,6 +3462,7 @@ fn endings_read() {
         name: name.to_owned(),
         instance: instance.to_owned(),
         ending: None,
+        branch: None,
         label: label.map(str::to_owned),
     };
 
@@ -3595,4 +3640,73 @@ fn order_ending_read() {
         fault.kind().to_string(),
         "'instances.next.after.from' is missing"
     );
+}
+
+#[test]
+fn ending_branch_read() {
+    // An ending on a router's branch, with the input that is the result, alone and labelled; an
+    // ending passed on and one by name have no branch.
+    let read = |endings: &str| {
+        read_workflow(
+            "w.toml",
+            &format!("name = \"w\"\nendings = {{ {endings} }}\n"),
+            &catalogue(),
+        )
+    };
+    let on = |branch: &str, input: &str| {
+        Some(EndingBranch {
+            branch: branch.to_owned(),
+            input: input.to_owned(),
+        })
+    };
+    let (definition, _) = read(
+        "stop = { from = \"ask\", branch = \"stop\", input = \"failed\" }, skip = { from = \"ask\", branch = \"no\", input = \"q\", label = \"L\" }, bad = { from = \"c\", ending = \"fail\" }, done = \"d\"",
+    )
+    .expect("it reads");
+    let read_as: Vec<_> = definition
+        .endings
+        .iter()
+        .map(|ending| {
+            (
+                ending.instance.as_str(),
+                ending.branch.clone(),
+                ending.ending.as_deref(),
+                ending.label.as_deref(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        read_as,
+        [
+            ("ask", on("stop", "failed"), None, None),
+            ("ask", on("no", "q"), None, Some("L")),
+            ("c", None, Some("fail"), None),
+            ("d", None, None, None)
+        ]
+    );
+
+    // A branch without its input, an input without its branch, one of another kind, and an ending
+    // passed on beside a branch: each refused where it is written, read as a sentence.
+    for (ending, said) in [
+        (
+            "stop = { from = \"ask\", branch = \"stop\" }",
+            "'endings.stop.input' is missing",
+        ),
+        (
+            "stop = { from = \"ask\", input = \"failed\" }",
+            "'endings.stop.branch' is missing",
+        ),
+        (
+            "stop = { from = \"ask\", branch = \"stop\", input = 3 }",
+            "'endings.stop.input' is of type integer, where type string is expected",
+        ),
+        (
+            "stop = { from = \"ask\", branch = \"stop\", input = \"q\", ending = \"no\" }",
+            "'endings.stop.ending' names an ending passed on beside 'branch', and a router ends in no named way; remove one of them",
+        ),
+    ] {
+        let fault = read(ending).expect_err("refused");
+        assert_eq!(fault.kind().to_string(), said);
+        assert_eq!(fault.line(), 2);
+    }
 }

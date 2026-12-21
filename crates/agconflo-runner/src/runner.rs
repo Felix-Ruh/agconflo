@@ -60,15 +60,15 @@ pub struct Stopped {
     /// `None`.
     pub engine: Option<EngineFailure>,
     /// For a router's step awaited, every instance an edge out of it enters,
-    /// in the workflow's order, which a person's answer may name; `None`
-    /// otherwise.
+    /// in the workflow's order, then each of its branches naming no instance,
+    /// which a person's answer may name; `None` otherwise.
     pub routes: Option<Vec<String>>,
     /// For a step awaited inside a workflow the run invoked, the instance of
     /// each invoking step above it, outermost first; empty for a step of the
     /// run's own.
     pub path: Vec<String>,
     /// For a person's router awaited whose instance declares a default, that branch and the
-    /// instances it goes on to; `None` otherwise.
+    /// names answering with it; `None` otherwise.
     pub default: Option<(String, Vec<String>)>,
     /// Each step the run answered with its default on the way here, by its path, with the
     /// branch taken, first first; empty for a run answering from standard input.
@@ -1802,7 +1802,8 @@ fn faulty_defaults(project: &Project) -> Vec<DefaultFault> {
 }
 
 /// The branch the instance of a router's awaited `activation` declares as its default, with the
-/// instances it goes on to; `None` where it declares none, or names no branch it has.
+/// names answering with it: its instances, or its own beside another branch naming none; `None`
+/// where it declares none, or names no branch it has.
 // @A router's declared default found with the instances it goes on to,IMPL_RUNNER_DEFAULT_OF,impl,[CREQ_RUNNER_TAKES_THE_DEFAULT],[DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS]
 fn default_of(
     definition: &WorkflowDefinition,
@@ -1817,7 +1818,17 @@ fn default_of(
         .branches
         .iter()
         .find(|branch| &branch.name == default)?;
-    Some((default.clone(), branch.instances.clone()))
+    // @A default naming no instance answered by its name where another names none too,IMPL_RUNNER_DEFAULT_BY_NAME,impl,[CREQ_RUNNER_TAKES_A_DEFAULT_BY_NAME],[DEC_BRANCH_TAKEN_BY_ITS_NAME]
+    let naming_none = |branches: &[agconflo_core::Branch]| {
+        let none = branches.iter().filter(|own| own.instances.is_empty());
+        none.count()
+    };
+    let names = if branch.instances.is_empty() && naming_none(&instance.branches) > 1 {
+        vec![default.clone()]
+    } else {
+        branch.instances.clone()
+    };
+    Some((default.clone(), names))
 }
 
 /// `stopped`, or where it awaits a person's router declaring a default, where the run stops once
@@ -1846,8 +1857,9 @@ async fn defaulted<C: Container>(
 }
 
 /// For a router's own activation, every instance an edge out of it enters, in
-/// the definition's order and each once; `None` for any other activation.
-// @A router's choices handed back with its awaited step,IMPL_RUNNER_TELLS_ROUTES,impl,[CREQ_RUNNER_TELLS_ROUTES],[DEC_PERSON_ROUTE_IS_THE_ANSWER]
+/// the definition's order and each once, then each branch of it naming none;
+/// `None` for any other activation.
+// @A router's choices handed back with its awaited step,IMPL_RUNNER_TELLS_ROUTES,impl,[CREQ_RUNNER_TELLS_ROUTES, CREQ_RUNNER_TELLS_BRANCHES_NAMING_NONE],[DEC_PERSON_ROUTE_IS_THE_ANSWER, DEC_BRANCH_TAKEN_BY_ITS_NAME]
 fn routes_from(definition: &WorkflowDefinition, activation: &Activation) -> Option<Vec<String>> {
     let routes = activation.call().is_none()
         && definition
@@ -1855,11 +1867,19 @@ fn routes_from(definition: &WorkflowDefinition, activation: &Activation) -> Opti
             .iter()
             .any(|declared| declared.name == activation.node_type() && declared.routes());
     routes.then(|| {
-        definition
-            .instances
+        let instances = definition.instances.iter();
+        let own = instances
+            .clone()
+            .find(|instance| instance.name == activation.instance());
+        let naming_none = own
+            .map_or(&[][..], |instance| instance.branches.as_slice())
             .iter()
+            .filter(|branch| branch.instances.is_empty())
+            .map(|branch| branch.name.clone());
+        instances
             .filter(|consumer| consumer.reads_from(activation.instance()))
             .map(|consumer| consumer.name.clone())
+            .chain(naming_none)
             .collect()
     })
 }

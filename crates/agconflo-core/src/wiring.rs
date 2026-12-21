@@ -4,8 +4,10 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::clock::Clocks;
-use crate::defect::{PassFailureFault, WiringDefect};
-use crate::workflow::{Binding, NodeInstance, NodeType, Parameter, WorkflowDefinition};
+use crate::defect::{BranchEndingFault, PassFailureFault, WiringDefect};
+use crate::workflow::{
+    Binding, EndingBranch, NodeInstance, NodeType, Parameter, WorkflowDefinition,
+};
 
 /// Every wiring defect `definition` carries, and nothing at all for one that
 /// carries none, in the definition's own order: each instance in turn, then the
@@ -445,11 +447,9 @@ fn check_calls(
     }
 }
 
-/// The branches an instance declares against the edges out of it: none on an
-/// instance whose node type does not route, and on a router's, every instance
-/// an edge out of it enters named by a branch, no branch naming one no edge
-/// enters, and no two branches naming the same instances. An instance whose
-/// node type does not resolve is not looked at.
+/// The branches an instance declares against the edges out of it: none where its node type does
+/// not route, and on a router every instance entered in a branch and none not entered, no two
+/// branches naming the same instances but one the workflow ends on.
 // @A router's branches checked against the edges out of it,IMPL_WIRING_BRANCHES,impl,[CREQ_VALIDATOR_BRANCHES],[DEC_ROUTER_BRANCHES_DECLARED]
 fn check_branches(
     instance: &NodeInstance,
@@ -500,6 +500,10 @@ fn check_branches(
                 });
             }
         }
+        // @A branch the workflow ends on told from others by its name,IMPL_WIRING_ENDING_BRANCH_APART,impl,[CREQ_VALIDATOR_BRANCHES, CREQ_VALIDATOR_BRANCH_NAMES_APART],[DEC_BRANCH_TAKEN_BY_ITS_NAME]
+        if ends_on(definition, &instance.name, &branch.name) {
+            continue;
+        }
         match sets.iter().find(|(_, set)| *set == looked_at) {
             Some((first, _)) => defects.push(WiringDefect::RepeatedBranch {
                 instance: instance.name.clone(),
@@ -509,6 +513,56 @@ fn check_branches(
             None => sets.push((&branch.name, looked_at)),
         }
     }
+
+    let ended = |name: &str| ends_on(definition, &instance.name, name);
+    if !instance.branches.iter().any(|branch| ended(&branch.name)) {
+        return;
+    }
+    for branch in &instance.branches {
+        let named = |other: &crate::workflow::Branch| other.instances.contains(&branch.name);
+        if branch.instances.is_empty() && instance.branches.iter().any(named) {
+            defects.push(WiringDefect::BranchCalledAsAnInstance {
+                instance: instance.name.clone(),
+                branch: branch.name.clone(),
+            });
+        }
+    }
+}
+
+/// Whether one of `definition`'s endings is on the branch `branch` of `router`.
+fn ends_on(definition: &WorkflowDefinition, router: &str, branch: &str) -> bool {
+    definition.endings.iter().any(|ending| {
+        ending.instance == router && ending.branch.as_ref().is_some_and(|on| on.branch == branch)
+    })
+}
+
+/// Why no run could end on `on`, a branch of `router`, `declared` its node type: it is no router,
+/// declares no such branch or input, or the branch names instances; `None` where one could.
+// @A branch a workflow ends on held to what its router declares,IMPL_WIRING_ENDING_BRANCH,impl,[CREQ_VALIDATOR_ENDING_BRANCH_FITS],[DEC_WORKFLOW_ENDS_ON_A_BRANCH, DEC_ENDING_BRANCH_NAMES_NO_INSTANCE]
+fn branch_ending_fault(
+    router: &NodeInstance,
+    declared: &NodeType,
+    on: &EndingBranch,
+) -> Option<BranchEndingFault> {
+    let branch = on.branch.clone();
+    if !declared.routes() {
+        return Some(BranchEndingFault::NotARouter { branch });
+    }
+    let Some(found) = router.branches.iter().find(|own| own.name == branch) else {
+        return Some(BranchEndingFault::NoSuchBranch { branch });
+    };
+    if !found.instances.is_empty() {
+        return Some(BranchEndingFault::NamesInstances {
+            branch,
+            instances: found.instances.clone(),
+        });
+    }
+    if !declared.required.iter().any(|own| own.name == on.input) {
+        return Some(BranchEndingFault::NoSuchInput {
+            input: on.input.clone(),
+        });
+    }
+    None
 }
 
 /// The bindings `instance` takes part by part: each beside an input, a first context or
@@ -667,9 +721,10 @@ fn check_signature(definition: &WorkflowDefinition, defects: &mut Vec<WiringDefe
     }
 }
 
-/// Each ending of `definition` names one of its instances, no router, and no instance and ending
-/// of it another names, each fault reported as written, in the order the definition names them.
-// @Each ending resolved to an instance of its own that makes an output,IMPL_WIRING_ENDINGS,impl,[CREQ_VALIDATOR_ENDINGS_RESOLVE],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
+/// Each ending of `definition` names one of its instances, a router only with a branch it can end
+/// on, and no instance and ending or branch of it another names, each fault reported as written,
+/// in the order the definition names them.
+// @Each ending resolved to what it alone names,IMPL_WIRING_ENDINGS,impl,[CREQ_VALIDATOR_ENDINGS_RESOLVE],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW, DEC_WORKFLOW_ENDS_ON_A_BRANCH]
 fn check_endings(
     definition: &WorkflowDefinition,
     instances: &HashMap<&str, &NodeInstance>,
@@ -677,6 +732,7 @@ fn check_endings(
     defects: &mut Vec<WiringDefect>,
 ) {
     let mut on: Vec<(&str, Option<&str>, Vec<String>)> = Vec::new();
+    let mut branches: Vec<(&str, &str, Vec<String>)> = Vec::new();
     for ending in &definition.endings {
         let Some(instance) = instances.get(ending.instance.as_str()) else {
             defects.push(WiringDefect::UnresolvedEnding {
@@ -686,10 +742,31 @@ fn check_endings(
             });
             continue;
         };
-        if declarations
-            .get(instance.node_type.as_str())
-            .is_some_and(|declared| declared.routes())
-        {
+        let declared = declarations.get(instance.node_type.as_str());
+        if let Some(branch) = &ending.branch {
+            let fault = declared.and_then(|own| branch_ending_fault(instance, own, branch));
+            if let Some(fault) = fault {
+                defects.push(WiringDefect::BranchEndingUnfit {
+                    definition: definition.name.clone(),
+                    ending: ending.name.clone(),
+                    router: ending.instance.clone(),
+                    fault,
+                });
+            }
+            let same = |(router, named, _): &&mut (&str, &str, Vec<String>)| {
+                *router == ending.instance && *named == branch.branch
+            };
+            match branches.iter_mut().find(same) {
+                Some((_, _, endings)) => endings.push(ending.name.clone()),
+                None => branches.push((
+                    ending.instance.as_str(),
+                    branch.branch.as_str(),
+                    vec![ending.name.clone()],
+                )),
+            }
+            continue;
+        }
+        if declared.is_some_and(|declared| declared.routes()) {
             defects.push(WiringDefect::RouterEnding {
                 definition: definition.name.clone(),
                 ending: ending.name.clone(),
@@ -709,6 +786,15 @@ fn check_endings(
         if endings.len() > 1 {
             defects.push(WiringDefect::EndingsOnOneInstance {
                 instance: instance.to_owned(),
+                endings,
+            });
+        }
+    }
+    for (router, branch, endings) in branches {
+        if endings.len() > 1 {
+            defects.push(WiringDefect::EndingsOnOneBranch {
+                instance: router.to_owned(),
+                branch: branch.to_owned(),
                 endings,
             });
         }
@@ -784,7 +870,7 @@ fn check_node_endings(
         }
     }
     for ending in &definition.endings {
-        if !checked(&ending.instance) {
+        if ending.branch.is_some() || !checked(&ending.instance) {
             continue;
         }
         if !fits(&ending.instance, ending.ending.as_deref()) {
@@ -3548,7 +3634,7 @@ fn endings_checked() {
         defects.iter().map(named).collect::<Vec<_>>(),
         [
             "the workflow 'workflow' ends at 'lost' with the output of 'nowhere', which this workflow does not carry",
-            "the workflow 'workflow' ends at 'routed' with the output of the router 'gate', and a router makes none",
+            "the workflow 'workflow' ends at 'routed' with the output of the router 'gate', and a router makes none; name the branch it ends on and the input it ends with",
             "the endings 'done' and 'finished' all end with the output of the node 'done', so a run reaching it could not tell which",
         ]
     );
@@ -3869,6 +3955,101 @@ fn order_endings_checked() {
         named(&validate_wiring(&both)),
         [
             "the inputs and orders of 'fix' come on passes no one of which encloses the others, so no activation of it could be given one pass's contexts: 'input' on the passes on which 'judge' ended at 'failed', after 'judge' on the passes on which 'judge' ended at 'none'"
+        ]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn ending_branches_checked() {
+    use crate::workflow::ending_on;
+    // `ask` stops, skips or goes on to `go`; the workflow ends on `stop` and with `go`.
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Ask", &[("q", "note")], "note").routing(),
+        node_type("Take", &[("input", "note")], "note"),
+    ];
+    let shape = |branches: &[(&str, &[&str])]| {
+        let workflow = definition(
+            types.clone(),
+            vec![
+                instance("seed", "Src", &[]),
+                instance("ask", "Ask", &[("q", "seed")]).branching(branches),
+                instance("go", "Take", &[]).taking("input", "ask", "q"),
+            ],
+            &[],
+        );
+        ending_at(workflow, &[("went", "go")])
+    };
+    let asked: &[(&str, &[&str])] = &[("stop", &[]), ("skip", &[]), ("on", &["go"])];
+    let said = |workflow: &WorkflowDefinition| -> Vec<String> {
+        validate_wiring(workflow)
+            .iter()
+            .map(ToString::to_string)
+            .collect()
+    };
+
+    // Sound with one ended on beside another naming none, and with both; with neither the two
+    // name the same instances, none, as before.
+    let one = ending_on(shape(asked), "stopped", "ask", "stop", "q");
+    assert_eq!(said(&one), Vec::<String>::new());
+    let both = ending_on(one.clone(), "skipped", "ask", "skip", "q");
+    assert_eq!(said(&both), Vec::<String>::new());
+    let repeated = "the branches 'stop' and 'skip' of the router 'ask' name the same instances";
+    assert_eq!(said(&shape(asked)), [repeated]);
+
+    // What no run could end on: a branch not declared, one naming an instance, an input not
+    // declared, and a branch of what is no router.
+    let ends = "the workflow 'workflow' ends at 'stopped'";
+    for (router, branch, input, why) in [
+        (
+            "ask",
+            "halt",
+            "q",
+            "on the branch 'halt' of 'ask', which declares no such branch",
+        ),
+        (
+            "ask",
+            "on",
+            "q",
+            "on the branch 'on' of 'ask', which names 'go', and a run ended there would run nothing more: end the workflow with what runs last on that branch, or leave the branch naming no instance",
+        ),
+        (
+            "ask",
+            "stop",
+            "failed",
+            "with the input 'failed' of 'ask', which its node type does not declare",
+        ),
+        (
+            "seed",
+            "stop",
+            "q",
+            "on the branch 'stop' of 'seed', which is no router and takes no branch",
+        ),
+    ] {
+        let workflow = ending_on(shape(&asked[1..]), "stopped", router, branch, input);
+        let workflow = match (router, branch) {
+            ("ask", "stop") => ending_on(shape(asked), "stopped", router, branch, input),
+            _ => workflow,
+        };
+        assert_eq!(said(&workflow), [format!("{ends} {why}")]);
+    }
+
+    // Two endings on one branch, whatever their inputs, and a branch naming none called as an
+    // instance another names - refused only where the workflow ends on a branch of that router.
+    let twice = ending_on(one, "halted", "ask", "stop", "q");
+    assert_eq!(
+        said(&twice),
+        [
+            "the endings 'stopped' and 'halted' are all on the branch 'stop' of the router 'ask', so a run taking it could not tell which"
+        ]
+    );
+    let called: &[(&str, &[&str])] = &[("go", &[]), ("on", &["go"])];
+    assert_eq!(said(&shape(called)), Vec::<String>::new());
+    assert_eq!(
+        said(&ending_on(shape(called), "stopped", "ask", "go", "q")),
+        [
+            "the branch 'go' of the router 'ask' names no instance and is called as the node 'go', which another of its branches names, so an answer naming it could mean either; call it otherwise"
         ]
     );
 }

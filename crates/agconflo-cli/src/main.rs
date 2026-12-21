@@ -77,7 +77,7 @@ enum Command {
         #[command(flatten)]
         text: Text,
         /// For a router's step, an instance its run goes on to; once for each,
-        /// and `--route ""` for none.
+        /// and `--route ""` for none. Or once, the name of the branch it takes.
         #[arg(long = "route", value_name = "INSTANCE")]
         route: Vec<String>,
     },
@@ -113,9 +113,9 @@ impl Files {
 /// answered from standard input, the run going on in this process.
 #[derive(Args)]
 struct Asking {
-    /// Ask on standard error for each step a person performs and read its answer
-    /// from standard input up to a line holding only `.`; a line beginning with
-    /// `.` is written with one more. A router's step takes one instance a line.
+    /// Ask on standard error for each step a person performs and read its answer from standard
+    /// input up to a line holding only `.`; a line beginning with `.` is written with one more.
+    /// A router's step takes one instance a line, or the name of a branch.
     #[arg(long)]
     answers_from_stdin: bool,
 }
@@ -350,7 +350,7 @@ fn refused_answer(refusal: &ScriptedRefusal) -> bool {
 // @A person's step asked for on standard error between its name and how its answer ends,IMPL_MAIN_ASK,impl,[CREQ_COMMAND_ANSWERS_FROM_STDIN],[DEC_ANSWER_ENDS_AT_A_DOT, DEC_RESULT_ON_STANDARD_OUTPUT]
 fn ask(instance: &str, activation: &Activation, routes: Option<&[String]>) {
     let how = match routes {
-        Some(_) => " with one instance a line of those it routes to, or none,",
+        Some(_) => " with one name a line of those it routes to, or none,",
         None => ",",
     };
     eprint!(
@@ -563,9 +563,8 @@ fn path_of(path: &[String], activation: &Activation) -> String {
         .join("/")
 }
 
-/// The step a run awaits, as a person is shown it: the instance, named by its
-/// path as `instance` gives it, the type of context it produces - none for a
-/// router's step, which shows the instances it may name instead - and each
+/// The step a run awaits, as a person is shown it: its path as `instance` gives it, the type of
+/// context it produces, or for a router's step the instances and branches it may name, and each
 /// input by parameter with its rendering.
 // @A router's choices printed with its awaited step,IMPL_MAIN_ROUTES_SHOWN,impl,[CREQ_COMMAND_READS_ROUTE],[DEC_PERSON_ROUTE_IS_THE_ANSWER]
 fn awaited(instance: &str, activation: &Activation, routes: Option<&[String]>) -> String {

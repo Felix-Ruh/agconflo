@@ -19,8 +19,8 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
    ``secrets`` and ``network``, each binding with its sources and
    the ``ending`` each takes, the ``rounds`` it takes its list in and
    ``label``, each router's branches, each workflow's ``output`` or
-   ``endings`` and sections, and each invoked workflow under the instance
-   invoking it.
+   ``endings``, each with the ``branch`` and ``input`` it ends on, and
+   sections, and each invoked workflow under the instance invoking it.
 
    .. code-block:: sh
 
@@ -44,12 +44,14 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A step awaiting a person is answered by its instance
    :id: USE_COMMAND_ANSWER
    :written_in: command
-   :specified_by: CREQ_RUNNER_ANSWERS, CREQ_COMMAND_READS_ROUTE, CREQ_COMMAND_NAMES_INVOKED_STEP, CREQ_KEEPER_ONE_HOLDER, CREQ_HOST_REFUSES_PERSON_ROUTE_NOT_A_BRANCH
+   :specified_by: CREQ_RUNNER_ANSWERS, CREQ_COMMAND_READS_ROUTE, CREQ_COMMAND_NAMES_INVOKED_STEP, CREQ_KEEPER_ONE_HOLDER, CREQ_HOST_REFUSES_PERSON_ROUTE_NOT_A_BRANCH, CREQ_HOST_TAKES_PERSON_BRANCH, CREQ_RUNNER_TELLS_BRANCHES_NAMING_NONE
 
    ``--instance`` as the step was printed, by its path inside an invoked
    workflow; ``--text`` or ``--text-file``; for a router's step ``--route``
-   once for each instance of the branch and no text, ``--route ""`` for
-   none. A tool step the engine could not perform is answered the same way.
+   once for each instance of the branch and no text, or once with the
+   branch's name, ``--route ""`` for none. The step is printed with the
+   names it may be answered with, ``routes to:`` its instances and then the
+   branches naming none. A tool step the engine could not perform is answered the same way.
    With ``--answers-from-stdin``, the steps after it are asked
    (``USE_COMMAND_ANSWERS_FROM_STDIN``).
 
@@ -57,6 +59,7 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
 
       agconflo answer manifest.toml --record run.toml --models models.toml --instance review --text "Approved."
       agconflo answer manifest.toml --record run.toml --models models.toml --instance router --route drafter
+      agconflo answer manifest.toml --record run.toml --models models.toml --instance ask --route stop
       agconflo answer manifest.toml --record run.toml --models models.toml --instance check/experiment --text-file found.txt
 
 .. usage:: A run asks for each step a person performs and takes the answer from standard input
@@ -67,7 +70,8 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
    ``--answers-from-stdin`` on ``run``, ``resume`` or ``answer``. Each step
    is asked on standard error; its answer is the lines written to standard
    input up to one holding only ``.``, a line beginning with ``.`` written
-   with one more, and a router's step takes one instance a line. The run
+   with one more, and a router's step takes one instance a line, or a
+   branch's name (``USE_COMMAND_ANSWER``). The run
    goes on in the same process, its containers and copies kept for as long
    as the answer takes. Where standard input ends first, the run is held
    as without the flag. Ctrl-C, or SIGTERM or SIGHUP, while it asks removes

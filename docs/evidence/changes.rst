@@ -1174,3 +1174,22 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    ``components/routing.rst``; two lines each in ``decisions/changes.rst``
    and ``evidence/changes.rst``; and ``USE_SCRIPT`` in
    ``usage/scripts.rst``.
+
+.. evd:: The impact of an ending on a router's branch being no defect
+   :id: EVD_IMPACT_VALIDATOR_ENDINGS_RESOLVE_BRANCH
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: CREQ_VALIDATOR_ENDINGS_RESOLVE answers to 4 needs, has 6 below it by link and 35 requirements sharing its component, and is named on 9 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_VALIDATOR_ENDINGS_RESOLVE``, on ab15f5c with
+   the needs of Felix-Ruh/agconflo-issues#71's third build step written.
+   Above it: ``FEAT_RUN_ENDS_AT_A_NAMED_ENDING``,
+   ``FEAT_RUN_ENDS_ON_A_BRANCH``, ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS`` and
+   ``STKH_ROUTING``. Below: the marker ``IMPL_WIRING_ENDINGS``,
+   ``TEST_WIRING_ENDINGS_CHECKED`` and ``TEST_WIRING_NODE_ENDINGS_CHECKED``
+   with their runs, and ``USE_ENDINGS``. Beside it: every requirement
+   allocated to ``COMP_WIRING_VALIDATOR``. The lines: the marker in
+   ``wiring.rs``; three in ``decisions/changes.rst`` and two in
+   ``evidence/changes.rst``, of the changes before; two in
+   ``pull-requests.rst``, of ``PR_160`` and ``PR_168``; and ``USE_ENDINGS`` in
+   ``usage/documents.rst``.

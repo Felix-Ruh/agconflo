@@ -14,8 +14,9 @@ What each component does for a workflow ending in one of several named ways
    :statement: When a workflow document holds endings, Topology reader shall read each ending's name and the instance it names in the order written and refuse the document where it names an output too.
 
    Each ending keys its name to the instance's name, or to a table of
-   ``from``, ``ending`` and ``label`` (``CREQ_READER_READS_NODE_ENDINGS``).
-   Any other value, a table without ``from`` or with another key, and
+   ``from``, ``ending`` and ``label`` (``CREQ_READER_READS_NODE_ENDINGS``), or of
+   ``from``, ``branch``, ``input`` and ``label``
+   (``CREQ_READER_READS_ENDING_BRANCH``). Any other value, a table without ``from`` or with another key, and
    ``output`` beside ``endings`` are refused where written.
 
    Failure modes:
@@ -40,14 +41,17 @@ What each component does for a workflow ending in one of several named ways
 
 .. comp_req:: An ending that cannot end a run is a defect
    :id: CREQ_VALIDATOR_ENDINGS_RESOLVE
-   :derived_from: FEAT_RUN_ENDS_AT_A_NAMED_ENDING
+   :derived_from: FEAT_RUN_ENDS_AT_A_NAMED_ENDING, FEAT_RUN_ENDS_ON_A_BRANCH
    :allocated_to: COMP_WIRING_VALIDATOR
    :ears_pattern: unwanted
-   :statement: If an ending names no instance or a router or an instance and ending of it another ending names or a definition designates an output beside its endings, then Wiring validator shall report a defect naming that ending or definition.
+   :statement: If an ending names no instance or a router and no branch of it or what another ending names or a definition designates an output beside its endings, then Wiring validator shall report a defect naming that ending or definition.
 
    Every such ending is reported at once, in the order the definition names
-   them. A failure declared on an ending's instance is refused as on the
-   output's (``CREQ_VALIDATOR_PASS_FAILURE_FITS``).
+   them. What another names is an instance's output, one ending of an
+   instance, or one branch of a router, whatever the input. A failure declared
+   on an ending's instance is refused as on the output's
+   (``CREQ_VALIDATOR_PASS_FAILURE_FITS``). Changed by
+   ``DEC_CHANGE_VALIDATOR_ENDINGS_RESOLVE_BRANCH``: every router was refused.
 
    Failure modes:
 
@@ -325,3 +329,178 @@ What each component does for a workflow ending in one of several named ways
      to be.
    - **An order beside an input of another ending let through**, the two
      sharing no pass (``CREQ_VALIDATOR_ORDERS_PAIRED``).
+
+.. comp_req:: The branch a workflow ends on is read with the input it ends with
+   :id: CREQ_READER_READS_ENDING_BRANCH
+   :derived_from: FEAT_RUN_ENDS_ON_A_BRANCH
+   :allocated_to: COMP_TOPOLOGY_READER
+   :ears_pattern: event
+   :statement: When a workflow's ending is a table holding branch or input, Topology reader shall read the branch it ends on and the router's input that is the result, and refuse one without the other or an ending passed on beside them.
+
+   Whether the router has that branch and that input is the validator's to
+   say (``CREQ_VALIDATOR_ENDING_BRANCH_FITS``).
+
+   Failure modes:
+
+   - **A branch read without its input**, a run ending there with nothing to
+     give back.
+   - **An ending passed on beside a branch kept**, read by nothing.
+
+.. comp_req:: The branch a workflow ends on is written back with its input
+   :id: CREQ_WRITER_WRITES_ENDING_BRANCH
+   :derived_from: FEAT_RUN_ENDS_ON_A_BRANCH
+   :allocated_to: COMP_TOPOLOGY_WRITER
+   :ears_pattern: event
+   :statement: When Topology writer writes a workflow ending on a branch, Topology writer shall write that branch and its input beside the router and refuse them beside an ending passed on.
+
+   Failure modes:
+
+   - **The branch dropped**, the ending then naming a router alone and
+     refused.
+   - **A document written that its reader refuses.**
+
+.. comp_req:: A branch no run could end on is a defect
+   :id: CREQ_VALIDATOR_ENDING_BRANCH_FITS
+   :derived_from: FEAT_RUN_ENDS_ON_A_BRANCH
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :ears_pattern: unwanted
+   :statement: If an ending names a branch of no router or one its router does not declare or one naming instances or an input its router does not declare, then Wiring validator shall report a defect naming that ending and which it is.
+
+   ``DEC_ENDING_BRANCH_NAMES_NO_INSTANCE``. Each is reported alone, the first
+   of them found, as the others turn on it.
+
+   Failure modes:
+
+   - **A misspelt branch let through**, a run that can never end there.
+   - **A branch naming instances let through**, steps drawn that no run
+     reaches.
+   - **An input not declared let through**, a run ending with nothing.
+
+.. comp_req:: A branch naming no instance is not called as an instance beside it
+   :id: CREQ_VALIDATOR_BRANCH_NAMES_APART
+   :derived_from: FEAT_BRANCH_TAKEN_BY_NAME
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :ears_pattern: unwanted
+   :statement: If a branch naming no instance is called as an instance another branch of a router the workflow ends on names, then Wiring validator shall report a defect naming that router and branch.
+
+   An answer naming an instance means the instance
+   (``DEC_BRANCH_TAKEN_BY_ITS_NAME``), so that branch could not be chosen by its
+   name. A router the workflow ends on no branch of is left as it was: naming
+   nothing takes such a branch there.
+
+   Failure modes:
+
+   - **Let through**, and "stop" answered to a question sending the run on.
+   - **Refused of every router**, and a workflow that ran refused.
+
+.. comp_req:: A run ends when its router takes the branch an ending names
+   :id: CREQ_RUN_ENDS_ON_A_BRANCH
+   :derived_from: FEAT_RUN_ENDS_ON_A_BRANCH
+   :allocated_to: COMP_WORKFLOW_RUN
+   :ears_pattern: event
+   :statement: When a router takes the branch one of a workflow's endings names, Workflow run shall end that run at that ending with the very context the router was given on that pass for the input the ending names.
+
+   Before another activation is offered, as at any ending
+   (``CREQ_RUN_ENDS_AT_AN_ENDING``).
+
+   Failure modes:
+
+   - **Ended on another branch naming no instance**, the two taken for one.
+   - **The input of an earlier pass given back**, where the router ran again.
+   - **A new context made for the result**, which the router did not make.
+
+.. comp_req:: A branch reported by its name is taken
+   :id: CREQ_RUN_TAKES_A_BRANCH_BY_NAME
+   :derived_from: FEAT_BRANCH_TAKEN_BY_NAME
+   :allocated_to: COMP_WORKFLOW_RUN
+   :ears_pattern: event
+   :statement: When the caller reports a router's route as the name of a branch, Workflow run shall take the branch of that name as a route naming its instances, and refuse a name the router's instance does not declare.
+
+   The refusal lists the branches declared, and leaves the activation
+   outstanding (``CREQ_RUN_REFUSED_OUTPUT_OUTSTANDING``), as does the refusal
+   of a branch reported for a node that does not route.
+
+   Failure modes:
+
+   - **A misspelt branch taken as none**, the run going nowhere.
+   - **The branch's instances not walked**, where it names some.
+
+.. comp_req:: The record holds the branch taken where it names no instance
+   :id: CREQ_RECORD_HOLDS_THE_BRANCH
+   :derived_from: FEAT_BRANCH_TAKEN_BY_NAME
+   :allocated_to: COMP_RUN_RECORD
+   :ears_pattern: event
+   :statement: When a router's route took a branch naming no instance, Run record shall write that branch beside the route and take it again on resume, and refuse a record whose route took another branch than the run takes.
+
+   ``DEC_RECORD_HOLDS_WHAT_A_LIST_CAME_TO``, since record version 15. Refused
+   too: a branch beside a route naming instances, which say it.
+
+   Failure modes:
+
+   - **Left out**, a resume unable to tell which of two was taken, or ending
+     at the other.
+   - **A route to nowhere resumed as an ending**, where the workflow has a
+     branch naming none now.
+
+.. comp_req:: A router's script names a branch with a string
+   :id: CREQ_HOST_ROUTE_BY_BRANCH
+   :derived_from: FEAT_BRANCH_TAKEN_BY_NAME
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When a router's script names its route with a string in place of a table, Script host shall report it as the name of the branch taken, and fail the activation where it is given neither.
+
+   A name its instance does not declare fails the activation, as any output
+   the run refuses does (``CREQ_RUN_TAKES_A_BRANCH_BY_NAME``).
+
+   Failure modes:
+
+   - **A name in a table taken as a branch's**, a script naming an instance
+     sending its run elsewhere.
+   - **A number taken as a name**, or nothing at all as nowhere.
+
+.. comp_req:: A person's one name is a branch's where it is no route of instances
+   :id: CREQ_HOST_TAKES_PERSON_BRANCH
+   :derived_from: FEAT_BRANCH_TAKEN_BY_NAME
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When a person's answer to a router's step gives one name that is no route of instances and is a branch's, Script host shall report that branch as the step's route.
+
+   Any other answer is refused as before
+   (``CREQ_HOST_REFUSES_BAD_PERSON_ROUTE``,
+   ``CREQ_HOST_REFUSES_PERSON_ROUTE_NOT_A_BRANCH``).
+
+   Failure modes:
+
+   - **A branch's name taken before an instance's**, an answer that ran
+     yesterday going elsewhere.
+   - **A misspelt name refused as a branch's**, where most answers name
+     instances.
+
+.. comp_req:: A person is told the branches naming no instance
+   :id: CREQ_RUNNER_TELLS_BRANCHES_NAMING_NONE
+   :derived_from: FEAT_BRANCH_TAKEN_BY_NAME
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When a run stops awaiting a person at the step of a router with branches naming no instance, Runner shall hand back the names of those branches after the instances the router's edges enter.
+
+   Beside ``CREQ_RUNNER_TELLS_ROUTES``: a person cannot name what they cannot
+   see (``EVD_NO_ENDING_ON_A_BRANCH``).
+
+   Failure modes:
+
+   - **Left out**, and "stop" a way out nobody is told of.
+
+.. comp_req:: A default naming no instance is answered by its name where another names none too
+   :id: CREQ_RUNNER_TAKES_A_DEFAULT_BY_NAME
+   :derived_from: FEAT_BRANCH_TAKEN_BY_NAME, FEAT_DEFAULT_TAKEN_WHERE_NOBODY_ANSWERS
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When a router's default names no instance and another of its branches names none, Runner shall answer the router's step with the default's name.
+
+   As ``CREQ_RUNNER_TAKES_THE_DEFAULT`` answers with a branch's instances,
+   which here say not which branch is meant.
+
+   Failure modes:
+
+   - **Answered with nothing**, and the run refused at a step nobody
+     answers.

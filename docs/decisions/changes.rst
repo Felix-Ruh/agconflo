@@ -3336,3 +3336,43 @@ changed.
      body, and ``USE_SCRIPT``, which hold; a line each of
      ``DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT``, ``DEC_CHANGE_HOST_ONE_CONTEXT``
      and their impact analyses, which are history.
+
+.. dec:: Restated: an ending naming a router is a defect only where it names no branch of it
+   :id: DEC_CHANGE_VALIDATOR_ENDINGS_RESOLVE_BRANCH
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_168
+   :supported_by: EVD_IMPACT_VALIDATOR_ENDINGS_RESOLVE_BRANCH
+   :statement: Agconflo's requirements project shall state CREQ_VALIDATOR_ENDINGS_RESOLVE as reporting an ending on a router only where it names no branch and derive it from FEAT_RUN_ENDS_ON_A_BRANCH too because that parent is new.
+
+   Old: "If an ending names no instance or a router or an instance and ending
+   of it another ending names or a definition ..." New: "If an ending names no
+   instance or a router and no branch of it or what another ending names or a
+   definition ...", the rest unchanged. Its parents gain
+   ``FEAT_RUN_ENDS_ON_A_BRANCH``.
+
+   The justification is the first: what it answers to changed.
+   ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS`` has a workflow end in one of several
+   ways, and ``STKH_ROUTING`` has a node decide which way a run goes;
+   ``FEAT_RUN_ENDS_ON_A_BRANCH`` says of the two that a branch taken may be
+   such a way. An ending on a router with no branch named still names no
+   output (``FEAT_RUN_ENDS_AT_A_NAMED_ENDING``), and two endings on one
+   branch leave a run unable to say which, as two on one output do.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_VALIDATOR_ENDINGS_RESOLVE_BRANCH``):
+
+   - Up: ``FEAT_RUN_ENDS_ON_A_BRANCH`` new;
+     ``FEAT_RUN_ENDS_AT_A_NAMED_ENDING`` unchanged but for its body's list of
+     what is refused; both goals unchanged.
+   - Down: ``IMPL_WIRING_ENDINGS`` counts endings on one branch too;
+     ``TEST_WIRING_ENDINGS_CHECKED`` changes where it reads the sentence for a
+     router, which now says what to name; ``TEST_WIRING_NODE_ENDINGS_CHECKED``
+     holds; their runs are run again; ``USE_ENDINGS`` gains the form.
+   - Sideways, the 35 requirements of the wiring validator: unaffected but
+     ``CREQ_VALIDATOR_ENDING_BRANCH_FITS`` and
+     ``CREQ_VALIDATOR_BRANCH_NAMES_APART``, new beside it, and
+     ``CREQ_VALIDATOR_BRANCHES``, whose body says when two branches naming
+     none repeat one another, its statement standing.
+   - Text: the marker in ``wiring.rs``, retitled; ``USE_ENDINGS``, which
+     holds; the change records and plans before this one, which are history.

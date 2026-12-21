@@ -406,3 +406,177 @@ checked.
    declared: ``check`` exits 4 naming both nodes and the ending.
 
    Catches: the ending left out of the printout; the order kept on both.
+
+.. test_case:: The branch a workflow ends on is read with its input
+   :id: TEST_READER_ENDING_BRANCH_READ
+   :verifies: CREQ_READER_READS_ENDING_BRANCH, CREQ_READER_READS_ENDINGS
+   :test_kind: error_path
+   :coverage: full
+
+   An ending on a branch with its input, alone and labelled, beside one
+   passed on and one by name, which have no branch. A branch without its
+   input, an input without its branch, an input of another kind and an ending
+   passed on beside a branch are each refused where written, read as a
+   sentence.
+
+   Catches: half an ending read; an ending passed on beside a branch kept.
+
+.. test_case:: The branch a workflow ends on is written back with its input
+   :id: TEST_WRITER_ENDING_BRANCH_WRITTEN
+   :verifies: CREQ_WRITER_WRITES_ENDING_BRANCH
+   :test_kind: positive
+   :coverage: full
+
+   An ending on a branch, its keys in another order than the writer's and a
+   comment beside it, is written back byte for byte; on another branch, with
+   another input and a label, it is written anew and read back as the
+   definition. Beside an ending passed on it is refused, the document left as
+   it was.
+
+   Catches: the branch dropped; a document written that its reader refuses.
+
+.. test_case:: An ending on a branch no run could end on is a defect
+   :id: TEST_WIRING_ENDING_BRANCHES_CHECKED
+   :verifies: CREQ_VALIDATOR_ENDING_BRANCH_FITS, CREQ_VALIDATOR_BRANCH_NAMES_APART, CREQ_VALIDATOR_ENDINGS_RESOLVE, CREQ_VALIDATOR_BRANCHES
+   :test_kind: error_path
+   :coverage: full
+
+   A router stopping, skipping or going on: ended on one of the two branches
+   naming none, and on both, no defect; on neither, the two repeat one
+   another. A branch not declared, one naming an instance, an input not
+   declared and a branch of what is no router are each one defect saying
+   which. Two endings on one branch with one input are one defect naming
+   both. A branch naming none called as an instance another names is refused
+   where the workflow ends on a branch of that router, and not where it does
+   not. Each read as a sentence.
+
+   Catches: a misspelt branch let through; two branches told apart by name
+   refused as one; a workflow that ran refused for a branch's name.
+
+.. test_case:: A run ends on the branch its router takes, with the input named
+   :id: TEST_RUN_A_RUN_ENDS_ON_A_BRANCH
+   :verifies: FEAT_RUN_ENDS_ON_A_BRANCH, CREQ_RUN_ENDS_ON_A_BRANCH, CREQ_RECORD_NAMES_THE_ENDING
+   :test_kind: positive
+   :coverage: full
+
+   ``ask`` is given ``q`` and ``failed``, and the workflow ends on ``stop``
+   with ``failed``. On ``stop`` the run ends there with the very context
+   ``ask`` was given, its record naming the ending; on ``on`` it goes on and
+   ends elsewhere; on ``skip``, which names nothing either, nothing more runs
+   and it is no ending. Each record of each run, resumed and driven on, ends
+   with the very record the run ended with.
+
+   Catches: the run ended on another branch naming nothing; the result the
+   other input or a new context.
+
+.. test_case:: A loop's router ends the run with what it was given on that pass
+   :id: TEST_RUN_A_LOOP_ENDS_ON_A_BRANCH
+   :verifies: CREQ_RUN_ENDS_ON_A_BRANCH
+   :test_kind: positive
+   :coverage: partial
+
+   ``ask`` sends ``work`` round twice, then stops: the result is what ``work``
+   made on the third pass. Each record resumes alike.
+
+   Catches: the input of an earlier pass given back.
+
+.. test_case:: A branch is taken by its name, and nothing named takes the one naming none
+   :id: TEST_RUN_A_BRANCH_IS_TAKEN_BY_ITS_NAME
+   :verifies: FEAT_BRANCH_TAKEN_BY_NAME, CREQ_RUN_TAKES_A_BRANCH_BY_NAME, CREQ_RUN_REFUSES_UNDECLARED_BRANCH
+   :test_kind: error_path
+   :coverage: full
+
+   A branch named with nothing outstanding, for a node that does not route
+   and with a name not declared are each refused, and so is no name where two
+   branches name nothing, the branches listed, the step outstanding and
+   counted once. A branch naming an instance, taken by its name, is recorded
+   as that instance's route. Where one branch names nothing, naming nothing
+   takes it, its record that of its name given.
+
+   Catches: a misspelt branch taken as nowhere; the first of two branches
+   taken where nothing was named.
+
+.. test_case:: The branch taken is recorded where it names no instance, and held to on resume
+   :id: TEST_RECORD_BRANCH_RECORDED_AND_RESUMED
+   :verifies: CREQ_RECORD_HOLDS_THE_BRANCH, CREQ_RECORD_REFUSES_DIVERGENCE, CREQ_RECORD_REFUSES_UNREADABLE
+   :test_kind: error_path
+   :coverage: full
+
+   A route taking ``skip`` holds the branch beside a route of none, and
+   resumes to the same record. The branch renamed to one not declared, to one
+   naming an instance or taken out is refused at the router's report, saying
+   why; a route to nowhere resumes where no branch names none, and is refused
+   where one does now. A branch beside a route of instances, or a number for
+   one, is no record's.
+
+   Catches: a resume taking another branch than the run did, or ending where
+   it went on.
+
+.. test_case:: A router's script names a branch with a string
+   :id: TEST_HOST_ROUTE_BY_BRANCH
+   :verifies: CREQ_HOST_ROUTE_BY_BRANCH, CREQ_RUN_TAKES_A_BRANCH_BY_NAME
+   :test_kind: error_path
+   :coverage: full
+
+   ``host.route('both')`` runs both instances of that branch, recorded as
+   their route. A string that is no branch fails the step naming the branches;
+   a branch's name in a table is no instance's; a number, nothing and a
+   context are each refused saying what may be given.
+
+   Catches: a name in a table taken for a branch; nothing given taken as
+   nowhere.
+
+.. test_case:: A person's one name is a branch's where it is no instance's
+   :id: TEST_SCRIPTED_PERSON_NAMES_A_BRANCH
+   :verifies: CREQ_HOST_TAKES_PERSON_BRANCH, CREQ_HOST_REFUSES_BAD_PERSON_ROUTE
+   :test_kind: error_path
+   :coverage: full
+
+   The review loop's router answered with ``again`` hands over the very
+   records it does answered with ``drafter``, and with ``done`` it ends. Two
+   branches' names, and a name that is neither, are refused as instances no
+   edge enters, nothing run.
+
+   Catches: a misspelt name refused as a branch's; two names taken as one.
+
+.. test_case:: An ending on a branch gives back its input's type
+   :id: TEST_PROJECT_AN_ENDING_ON_A_BRANCH_GIVES_BACK_ITS_INPUT
+   :verifies: CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION
+   :test_kind: error_path
+   :coverage: partial
+
+   A workflow ending on a branch with a ``note`` is invoked by a node type
+   giving back a ``note``, and read; by one giving back a ``verdict`` it is
+   refused, naming both.
+
+   Catches: the step given back a context of a type it does not declare,
+   found only once the run ended there.
+
+.. test_case:: A person ends a run on a branch, asked, answering or by default, through the binary
+   :id: TEST_COMMAND_A_WORKFLOW_ENDS_ON_A_BRANCH_A_PERSON_TAKES
+   :verifies: FEAT_RUN_ENDS_ON_A_BRANCH, FEAT_BRANCH_TAKEN_BY_NAME, CREQ_RUNNER_TELLS_BRANCHES_NAMING_NONE, CREQ_RUNNER_TAKES_A_DEFAULT_BY_NAME, CREQ_HOST_TAKES_PERSON_BRANCH, CREQ_COMMAND_PRINTS_STRUCTURE
+   :test_kind: positive
+   :coverage: full
+
+   ``check --structure`` prints each ending's branch and input. Awaited, the
+   step is shown with ``go stop skip``; ``--route ""`` and a misspelt name are
+   refused saying why, and ``--route skip`` ends the run there with the input
+   named, as its record says and a resume again. Asked on standard input,
+   nothing named is refused and asked again, and ``stop`` ends it. Where
+   nobody answers, each of the three defaults is taken and told.
+
+   Catches: "stop" a way out nobody is told of; two branches naming nothing
+   taken for one another; a default naming nothing refused.
+
+.. test_case:: A branch ends a workflow invoked for each item, through the binary
+   :id: TEST_COMMAND_A_BRANCH_ENDS_A_WORKFLOW_INVOKED_FOR_EACH_ITEM
+   :verifies: FEAT_RUN_ENDS_ON_A_BRANCH, CREQ_RUNNER_PASSES_THE_INVOKED_ENDING, CREQ_HOST_ROUTE_BY_BRANCH
+   :test_kind: positive
+   :coverage: full
+
+   ``judge`` is invoked for each word and ends on its router's branch for
+   "stop". Every word fine: the list is gathered and its ending passed on;
+   the second word "stop": the list stops there and the run ends with the
+   word. Each resumes to the same.
+
+   Catches: an invoked run's ending on a branch dropped on the way up.

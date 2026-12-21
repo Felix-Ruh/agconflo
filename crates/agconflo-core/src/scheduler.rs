@@ -284,6 +284,15 @@ impl Passes {
         self.outputs.get(instance).and_then(|made| made.last())
     }
 
+    /// The context `router` was given for its input `input` on its latest pass, when it has run.
+    pub(crate) fn last_given(&self, router: &str, input: &str) -> Option<&Context> {
+        let given = self.given.get(router)?.last()?;
+        given
+            .iter()
+            .find(|(parameter, _)| parameter == input)
+            .map(|(_, context)| context)
+    }
+
     /// The branch `instance` took on its latest pass, when it took one.
     pub(crate) fn last_taken(&self, instance: &str) -> Option<usize> {
         self.routes.get(instance)?.last().copied().flatten()

@@ -49,6 +49,8 @@ fn workflow(projects: &Projects, project: &Project, named: &str, chain: &mut Vec
             "name": ending.name,
             "instance": ending.instance,
             "ending": ending.ending,
+            "branch": ending.branch.as_ref().map(|on| &on.branch),
+            "input": ending.branch.as_ref().map(|on| &on.input),
             "label": ending.label,
         })).collect::<Vec<_>>(),
         "sections": sections,

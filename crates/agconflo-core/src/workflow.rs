@@ -183,9 +183,22 @@ pub struct Ending {
     /// The ending of that instance whose output ends a run there, where its node type declares
     /// endings: an ending passed on.
     pub ending: Option<String>,
+    /// The branch of that instance a run ends on, where the instance is a router; `None` where
+    /// its output ends the run.
+    pub branch: Option<EndingBranch>,
     /// The text labelling the ending with what it was built from, when it has one; nothing the
     /// engine does depends on it.
     pub label: Option<String>,
+}
+
+/// The branch of a router a workflow ends on, and which of the router's inputs the run ends with.
+// @A branch a workflow ends on with the router's input that is its result,TRACE_WORKFLOW_ENDING_BRANCH,trace,[],[DEC_WORKFLOW_ENDS_ON_A_BRANCH]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EndingBranch {
+    /// The branch, as the router's instance names it.
+    pub branch: String,
+    /// The input of the router whose context is the run's result.
+    pub input: String,
 }
 
 /// One branch a router's instance declares: its name, and the instances a
@@ -570,8 +583,32 @@ pub(crate) fn ending_at(
             name: name.to_owned(),
             instance: instance.to_owned(),
             ending: None,
+            branch: None,
             label: None,
         })
         .collect();
+    workflow
+}
+
+/// `workflow` also ending at `name` where `router` takes `branch`, with its input `input`.
+#[cfg(test)]
+pub(crate) fn ending_on(
+    mut workflow: WorkflowDefinition,
+    name: &str,
+    router: &str,
+    branch: &str,
+    input: &str,
+) -> WorkflowDefinition {
+    workflow.designated_outputs.clear();
+    workflow.endings.push(Ending {
+        name: name.to_owned(),
+        instance: router.to_owned(),
+        ending: None,
+        branch: Some(EndingBranch {
+            branch: branch.to_owned(),
+            input: input.to_owned(),
+        }),
+        label: None,
+    });
     workflow
 }

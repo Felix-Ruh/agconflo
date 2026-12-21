@@ -501,8 +501,18 @@ pub enum OutputRefusal {
         /// The instance it named.
         named: String,
     },
+    /// A router named a branch its instance does not declare.
+    // @A branch named that is not declared refused,TRACE_RUN_NO_SUCH_BRANCH,trace,[],[DEC_BRANCH_TAKEN_BY_ITS_NAME]
+    NoSuchBranch {
+        /// The router.
+        instance: String,
+        /// The branch it named.
+        named: String,
+        /// The branches its instance declares.
+        branches: Vec<Branch>,
+    },
     /// A router named instances that are not the instances of any one branch
-    /// its instance declares.
+    /// its instance declares, or named none where more than one branch does.
     NotABranch {
         /// The router.
         instance: String,
@@ -596,17 +606,28 @@ impl fmt::Display for OutputRefusal {
                 named,
                 branches,
             } => {
-                let declared: Vec<String> = branches
-                    .iter()
-                    .map(|branch| format!("{} = {}", branch.name, branch.instances.join(", ")))
-                    .collect();
+                let declared = declared_branches(branches);
+                if named.is_empty() {
+                    return write!(
+                        f,
+                        "{instance} named no instance, and more than one of its branches names none; name the branch it takes: {declared}"
+                    );
+                }
                 write!(
                     f,
-                    "{instance} named {}, which is not one of its branches: {}",
-                    named.join(", "),
-                    declared.join("; ")
+                    "{instance} named {}, which is not one of its branches: {declared}",
+                    named.join(", ")
                 )
             }
+            Self::NoSuchBranch {
+                instance,
+                named,
+                branches,
+            } => write!(
+                f,
+                "{instance} named the branch {named}, which is not one of its branches: {}",
+                declared_branches(branches)
+            ),
             Self::NotAList {
                 instance,
                 reader,
@@ -629,6 +650,15 @@ impl fmt::Display for OutputRefusal {
 }
 
 impl std::error::Error for OutputRefusal {}
+
+/// `branches` as a refusal lists them: each name with the instances it names.
+fn declared_branches(branches: &[Branch]) -> String {
+    let named = |branch: &Branch| match branch.instances.as_slice() {
+        [] => format!("{}, naming no instance", branch.name),
+        instances => format!("{} = {}", branch.name, instances.join(", ")),
+    };
+    branches.iter().map(named).collect::<Vec<_>>().join("; ")
+}
 
 /// One call a model made during an activation, as the activation's performer
 /// reports it: the provider's identifier for it, the node type called, and a
@@ -1222,10 +1252,12 @@ pub(crate) enum Event {
         /// The ending it reached, for an instance whose node type declares endings.
         ending: Option<String>,
     },
-    /// The instances a router's own activation named, accepted.
+    /// The instances a router's own activation named, accepted, and the branch taken where it
+    /// names no instance.
     Routed {
         activation: Activation,
         route: Vec<String>,
+        branch: Option<String>,
     },
     /// The outputs of every part of a pass of `instance`, composed as its
     /// output for that pass.
@@ -1654,15 +1686,9 @@ impl<'a, F> Run<'a, F> {
         self.accept(context, Some(ending))
     }
 
-    /// Report the instances the outstanding activation of a router named for
-    /// its run to go on to, in the order named, none meaning nowhere.
-    ///
-    /// Refused, and nothing recorded, when nothing is outstanding, when the
-    /// activation is not a router's own, when a name is of an instance no edge
-    /// out of the router enters, or when the names are not the instances of
-    /// one branch its instance declares; the activation then stays
-    /// outstanding. Accepted, the input of the router each edge out of it takes
-    /// is walked along that edge into an instance named, and along no other.
+    /// Report the instances the outstanding activation of a router named for its run to go on to,
+    /// in the order named, none meaning the one branch naming none, or nowhere where none does.
+    /// Refused, the activation outstanding, for any names that are not one branch's instances.
     // @A route checked and the router's inputs walked where named,IMPL_RUN_ROUTED,impl,[CREQ_RUN_WALKS_ROUTED, CREQ_RUN_REFUSES_BAD_ROUTE],[DEC_ONE_GRAPH, DEC_ROUTER_PASSES_ON_ITS_INPUTS]
     pub fn routed(&mut self, route: Vec<String>) -> Result<(), OutputRefusal> {
         let outstanding = self
@@ -1686,31 +1712,79 @@ impl<'a, F> Run<'a, F> {
                 named: named.clone(),
             });
         }
-        let branch = if route.is_empty() {
-            None
+        let declared = self.branches_of(&instance);
+        let branch = self.branch_named(&instance, &route);
+        // @Naming nothing refused where more than one branch names none,IMPL_RUN_NAMING_NOTHING,impl,[CREQ_RUN_REFUSES_UNDECLARED_BRANCH],[DEC_BRANCH_TAKEN_BY_ITS_NAME]
+        let fits = if route.is_empty() {
+            let naming_none = declared.iter().filter(|own| own.instances.is_empty());
+            naming_none.count() < 2
         } else {
-            let Some(branch) = self.branch_named(&instance, &route) else {
-                return Err(OutputRefusal::NotABranch {
-                    instance: instance.clone(),
-                    named: route,
-                    branches: self.branches_of(&instance).to_vec(),
-                });
-            };
-            Some(branch)
+            branch.is_some()
         };
+        if !fits {
+            return Err(OutputRefusal::NotABranch {
+                named: route,
+                branches: declared.to_vec(),
+                instance,
+            });
+        }
+        self.take_route(route, branch);
+        Ok(())
+    }
 
+    /// Report the branch the outstanding activation of a router took by its name, as
+    /// [`Run::routed`] reports the instances it names. Refused, the activation outstanding, when
+    /// nothing is, when it is not a router's own, or when its instance declares no such branch.
+    // @A branch reported by its name taken,IMPL_RUN_BRANCH_BY_NAME,impl,[CREQ_RUN_TAKES_A_BRANCH_BY_NAME],[DEC_BRANCH_TAKEN_BY_ITS_NAME]
+    pub fn routed_to_branch(&mut self, named: &str) -> Result<(), OutputRefusal> {
+        let outstanding = self
+            .outstanding
+            .as_ref()
+            .ok_or(OutputRefusal::NothingOutstanding)?;
+        let instance = outstanding.activation.instance().to_owned();
+        if !self.routes(&outstanding.activation) {
+            return Err(OutputRefusal::NotARouter { instance });
+        }
+        let declared = self.branches_of(&instance);
+        let Some(at) = declared.iter().position(|branch| branch.name == named) else {
+            return Err(OutputRefusal::NoSuchBranch {
+                named: named.to_owned(),
+                branches: declared.to_vec(),
+                instance,
+            });
+        };
+        let route = declared[at].instances.clone();
+        self.take_route(route, Some(at));
+        Ok(())
+    }
+
+    /// The route logged last, with the branch it took where it names no instance.
+    pub(crate) fn last_route(&self) -> Option<(&[String], Option<&str>)> {
+        match self.log.last()? {
+            Event::Routed { route, branch, .. } => Some((route, branch.as_deref())),
+            _ => None,
+        }
+    }
+
+    /// `route`, the instances of the branch at `branch` where it is one, taken as the route of
+    /// the outstanding activation, a router's own, and logged.
+    fn take_route(&mut self, route: Vec<String>, branch: Option<usize>) {
         let Some(done) = self.outstanding.take() else {
             unreachable!("an outstanding activation was just read");
         };
         self.held.extend(done.contexts);
         self.passes.routed(&done.activation, branch);
+        let naming_none = branch
+            .filter(|_| route.is_empty())
+            .and_then(|at| self.branches_of(done.activation.instance()).get(at))
+            .map(|branch| branch.name.clone());
         self.log.push(Event::Routed {
             activation: done.activation,
             route,
+            branch: naming_none,
         });
         self.settled_exchanges.push(done.exchanges);
         self.outstanding = self.suspended.take();
-        Ok(())
     }
 
     /// Whether `activation` is a router's own: its instance's, and of a node
@@ -2112,12 +2186,23 @@ impl<'a, F> Run<'a, F> {
     }
 
     /// The context the designated instance produced, when it has; for a workflow naming its
-    /// endings, the first ending whose instance has produced, with what it produced.
+    /// endings, the first whose instance has produced, with what it produced, or whose router
+    /// has taken its branch, with the input it names.
     // @Completion is the designated output alone,TRACE_RUN_RESULT,trace,[],[DEC_COMPLETION_IS_DESIGNATED_OUTPUT]
     pub(crate) fn result(&self) -> Option<RunEnding<F>> {
         // @A run ended at the first ending made,IMPL_RUN_ENDS_AT_AN_ENDING,impl,[CREQ_RUN_ENDS_AT_AN_ENDING],[DEC_RUN_ENDS_AT_A_NAMED_ENDING]
         if !self.definition.endings.is_empty() {
             return self.definition.endings.iter().find_map(|ending| {
+                // @An ending on a branch reached where its router took it,IMPL_RUN_ENDS_ON_A_BRANCH,impl,[CREQ_RUN_ENDS_ON_A_BRANCH],[DEC_WORKFLOW_ENDS_ON_A_BRANCH]
+                if let Some(on) = &ending.branch {
+                    let took = self.passes.last_taken(&ending.instance)?;
+                    let taken = self.branches_of(&ending.instance).get(took)?;
+                    let given = self.passes.last_given(&ending.instance, &on.input)?;
+                    return (taken.name == on.branch).then(|| RunEnding::CompletedAt {
+                        ending: ending.name.clone(),
+                        result: given.clone(),
+                    });
+                }
                 let result = self.passes.latest(&ending.instance)?.clone();
                 // @An ending passed on reached only where its instance reached it,IMPL_RUN_ENDING_PASSED_ON,impl,[CREQ_RUN_ENDS_AT_AN_ENDING],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
                 if let Some(passed) = &ending.ending {
@@ -7242,9 +7327,9 @@ fn node_endings_shape() -> WorkflowDefinition {
     workflow
 }
 
-/// `workflow` run to its end, each instance `reach` names reporting that ending and every
-/// other its name after its first input's text, and each list `list` makes its parts: what
-/// ran, the ending and every record on the way.
+/// `workflow` run to its end, each instance with endings that `reach` names, by its name or its
+/// first input's text, reporting that ending, a router that branch; each output is its name after
+/// that text, and each `list` makes its parts: what ran, the ending and every record on the way.
 #[cfg(test)]
 fn reaching(
     workflow: &WorkflowDefinition,
@@ -7281,7 +7366,17 @@ fn driven(
                     .map(|(_, context)| context.render().into_owned())
                     .unwrap_or_default();
                 walked.push(format!("{name}({given})"));
-                let declared = activation.output().expect("no router here").clone();
+                let forks = activation.output().is_none()
+                    || !run.endings_of(activation.node_type()).is_empty();
+                let at = reach
+                    .iter()
+                    .find(|(who, _)| forks && (*who == name || *who == given))
+                    .map(|(_, ending)| *ending);
+                let Some(declared) = activation.output().cloned() else {
+                    run.routed_to_branch(at.expect("a branch for the router"))
+                        .expect("accepted");
+                    continue;
+                };
                 let made = if name == "list" {
                     let parts: Vec<Context> = list
                         .iter()
@@ -7294,10 +7389,6 @@ fn driven(
                     Context::text(&mut source, declared, format!("{name}({given})"))
                         .expect("issues")
                 };
-                let at = reach
-                    .iter()
-                    .find(|(who, _)| *who == name || *who == given)
-                    .map(|(_, ending)| *ending);
                 match at {
                     Some(ending) => run.produced_ending(made, ending),
                     None => run.produced(made),
@@ -7765,4 +7856,164 @@ fn ordered_after_an_ending_of_a_list() {
     let (walked, _, records) = reaching(&workflow, &reach, &["a", "c", "b"]);
     assert_eq!(walked, ["list()", "judge(a)", "judge(c)", "wrong()"]);
     resumed_alike(&workflow, &reach, &["a", "c", "b"], &records);
+}
+
+// --- a workflow ending on a router's branch --------------------------------------------------
+
+/// `seed` and `other` given to `ask`, which stops, skips or goes on to `go`; the workflow ends on
+/// `stop` with what `other` made, and with what `go` makes.
+#[cfg(test)]
+pub(crate) fn asking_shape() -> WorkflowDefinition {
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Ask", &[("q", "note"), ("failed", "note")], "note").routing(),
+        node_type("Take", &[("input", "note")], "note"),
+    ];
+    let workflow = definition(
+        types,
+        vec![
+            instance("seed", "Src", &[]),
+            instance("other", "Src", &[]),
+            instance("ask", "Ask", &[("q", "seed"), ("failed", "other")]).branching(&[
+                ("stop", &[]),
+                ("skip", &[]),
+                ("on", &["go"]),
+            ]),
+            instance("go", "Take", &[]).taking("input", "ask", "q"),
+        ],
+        &[],
+    );
+    let workflow = crate::workflow::ending_at(workflow, &[("went", "go")]);
+    crate::workflow::ending_on(workflow, "stopped", "ask", "stop", "failed")
+}
+
+#[cfg(test)]
+#[test]
+fn a_run_ends_on_a_branch() {
+    // On `stop` the run ends there with the very context `ask` was given for `failed`; on `on` it
+    // goes on; on `skip`, which names nothing either, it goes nowhere. Each resumes alike.
+    let workflow = asking_shape();
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let asked = ["seed()", "other()", "ask(seed())"];
+
+    let (walked, ending, records) = reaching(&workflow, &[("ask", "stop")], &[]);
+    assert_eq!(walked, asked);
+    let RunEnding::CompletedAt { ending, result } = ending else {
+        panic!("{ending:?}")
+    };
+    assert_eq!(
+        (ending.as_str(), result.render().as_ref(), result.id()),
+        ("stopped", "other()", ContextId::resumed(1)),
+    );
+    let last = records.last().expect("a record");
+    assert!(last.contains("ending = \"stopped\""), "{last}");
+    resumed_alike(&workflow, &[("ask", "stop")], &[], &records);
+
+    let (walked, ending, records) = reaching(&workflow, &[("ask", "on")], &[]);
+    assert_eq!(walked[3..], ["go(seed())"]);
+    assert!(
+        matches!(&ending, RunEnding::CompletedAt { ending, .. } if ending == "went"),
+        "{ending:?}"
+    );
+    resumed_alike(&workflow, &[("ask", "on")], &[], &records);
+
+    let (walked, ending, records) = reaching(&workflow, &[("ask", "skip")], &[]);
+    assert_eq!(walked, asked);
+    assert!(
+        matches!(&ending, RunEnding::Quiescent { waiting } if waiting == &["go"]),
+        "{ending:?}"
+    );
+    resumed_alike(&workflow, &[("ask", "skip")], &[], &records);
+}
+
+#[cfg(test)]
+#[test]
+fn a_loop_ends_on_a_branch() {
+    // `ask` sends `work` round twice and then stops: the run ends with what `ask` was given on the
+    // pass it stopped on.
+    let types = vec![
+        node_type("Work", &[("input", "note")], "note"),
+        node_type("Ask", &[("q", "note")], "note").routing(),
+    ];
+    let mut workflow = definition(
+        types,
+        vec![
+            instance("work", "Work", &[])
+                .taking("input", "ask", "q")
+                .first("input", "s"),
+            instance("ask", "Ask", &[("q", "work")])
+                .branching(&[("again", &["work"]), ("stop", &[])]),
+        ],
+        &[],
+    );
+    workflow = crate::workflow::ending_on(workflow, "stopped", "ask", "stop", "q");
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let reach = [
+        ("work(s)", "again"),
+        ("work(work(s))", "again"),
+        ("work(work(work(s)))", "stop"),
+    ];
+    let (walked, ending, records) = reaching(&workflow, &reach, &[]);
+    assert_eq!(walked.len(), 6, "{walked:?}");
+    assert!(
+        matches!(&ending, RunEnding::CompletedAt { ending, result }
+            if ending == "stopped" && result.render() == "work(work(work(s)))"),
+        "{ending:?}"
+    );
+    resumed_alike(&workflow, &reach, &[], &records);
+}
+
+#[cfg(test)]
+#[test]
+fn a_branch_is_taken_by_its_name() {
+    // `asking_shape` stopped at `ask`: what it may be reported as, each refusal leaving it
+    // outstanding, counted once.
+    let workflow = asking_shape();
+    let mut source = IdSource::new();
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), 10, &mut source).expect("sound");
+    let refusal = |refused: Result<(), OutputRefusal>| refused.expect_err("refused").to_string();
+    assert_eq!(
+        refusal(run.routed_to_branch("stop")),
+        "no activation is outstanding"
+    );
+    assert_eq!(offered(&mut run).instance(), "seed");
+    assert_eq!(
+        refusal(run.routed_to_branch("stop")),
+        "seed was reported naming instances to go on to, and its activation is not a router's own"
+    );
+    for _ in 0..2 {
+        let declared = offered(&mut run).output().expect("declared").clone();
+        run.produced(Context::text(&mut source, declared, "x").expect("issues"))
+            .expect("accepted");
+    }
+    assert_eq!(offered(&mut run).instance(), "ask");
+    let declared = "stop, naming no instance; skip, naming no instance; on = go";
+    assert_eq!(
+        refusal(run.routed_to_branch("halt")),
+        format!("ask named the branch halt, which is not one of its branches: {declared}")
+    );
+    assert_eq!(
+        refusal(run.routed(Vec::new())),
+        format!(
+            "ask named no instance, and more than one of its branches names none; name the branch it takes: {declared}"
+        )
+    );
+    assert_eq!(offered(&mut run).number(), 3);
+
+    // A branch naming instances taken by its name is the route of those instances.
+    run.routed_to_branch("on").expect("a branch");
+    let record = run.record(&source);
+    assert!(record.contains("route = [\"go\"]"), "{record}");
+    assert!(!record.contains("branch = "), "{record}");
+    assert_eq!(offered(&mut run).instance(), "go");
+
+    // Where one branch names none, naming nothing takes it.
+    let mut one = asking_shape();
+    one.instances[2].branches.remove(1);
+    let (_, _, records) = reaching(&one, &[("ask", "stop")], &[]);
+    let (mut run, source) = Run::<Infallible>::resume(&one, &records[2]).expect("it resumes");
+    assert_eq!(offered(&mut run).instance(), "ask");
+    run.routed(Vec::new()).expect("the one branch naming none");
+    assert_eq!(&run.record(&source), records.last().expect("a record"));
 }

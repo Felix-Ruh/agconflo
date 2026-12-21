@@ -23,8 +23,8 @@ fork takes a branch.
    (``DEC_RUN_ENDS_AT_A_NAMED_ENDING``); the result stands alone on standard
    output, the ending named on standard error and in the record
    (``DEC_ENDING_NAMED_BESIDE_THE_RESULT``). An ending naming nothing, a
-   router, or an instance and ending another names, and an output beside
-   endings, are refused before the run.
+   router and no branch of it (``FEAT_RUN_ENDS_ON_A_BRANCH``), or what another
+   ending names, and an output beside endings, are refused before the run.
 
 .. feat_arch:: Endings are read with the workflow, checked by the validator and reached by the run
    :id: ARCH_ENDINGS
@@ -118,3 +118,59 @@ fork takes a branch.
      taken.
    - The run scheduler keeps the order on that ending's passes.
    - The command line prints it with the structure.
+
+.. feat_req:: A run ends where a router takes a branch the workflow ends on
+   :id: FEAT_RUN_ENDS_ON_A_BRANCH
+   :derived_from: STKH_WORKFLOW_ENDS_IN_NAMED_WAYS, STKH_ROUTING
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a router takes a branch that one of its workflow's endings names, Agconflo shall end the run at that ending, its result the context the router was given for the input the ending names.
+
+   Written ``endings = { stop = { from = "ask", branch = "stop", input =
+   "failed" } }`` (``DEC_WORKFLOW_ENDS_ON_A_BRANCH``), the router a script's or
+   a person's. It ends as at any ending (``FEAT_RUN_ENDS_AT_A_NAMED_ENDING``),
+   an invoking step going on along it. Refused before the run: a branch or
+   an input the router does not declare, a branch of what is no router, one
+   that names instances (``DEC_ENDING_BRANCH_NAMES_NO_INSTANCE``), and two
+   endings on one branch.
+
+.. feat_req:: A route may name a branch in place of its instances
+   :id: FEAT_BRANCH_TAKEN_BY_NAME
+   :derived_from: STKH_ROUTING
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a router's activation names a branch its instance declares, Agconflo shall go on as where it names that branch's instances and hold in the run's record which branch naming none was taken.
+
+   Written ``host.route("stop")`` in a script and ``stop`` in a person's answer
+   (``DEC_BRANCH_TAKEN_BY_ITS_NAME``). Two branches naming no instance, one of
+   them a workflow's ending, are told apart by nothing else. Refused: a name
+   the instance does not declare, no name at all where more than one branch
+   names no instance, and before the run, where the workflow ends on a
+   branch of the router, a branch naming none called as an instance another
+   names.
+
+.. feat_arch:: An ending on a branch is read and checked with the workflow's endings and reached by the run
+   :id: ARCH_ENDING_ON_A_BRANCH
+   :realises: FEAT_RUN_ENDS_ON_A_BRANCH
+   :uses: COMP_TOPOLOGY_READER, COMP_TOPOLOGY_WRITER, COMP_WIRING_VALIDATOR, COMP_WORKFLOW_RUN, COMP_PROJECT_READER, COMP_COMMAND_LINE
+   :statement: Agconflo shall allocate ending a run on a router's branch to the topology reader and writer, the wiring validator, the workflow run, the project reader and the command line.
+
+   - The topology reader and writer read and write the branch and the input
+     of an ending.
+   - The wiring validator refuses a branch no run could end on.
+   - The workflow run ends when the router takes the branch.
+   - The project reader holds the input's type to an invoking node type's
+     output, and the command line prints the branch with the structure.
+
+.. feat_arch:: A branch's name is taken by the host and the runner, resolved by the run and kept by the record
+   :id: ARCH_BRANCH_TAKEN_BY_NAME
+   :realises: FEAT_BRANCH_TAKEN_BY_NAME
+   :uses: COMP_WIRING_VALIDATOR, COMP_WORKFLOW_RUN, COMP_RUN_RECORD, COMP_SCRIPT_HOST, COMP_RUNNER
+   :statement: Agconflo shall allocate taking a branch by its name to the wiring validator, the workflow run, the run record, the script host and the runner.
+
+   - The wiring validator refuses a name that could mean an instance.
+   - The workflow run takes the branch named, and the run record holds one
+     naming no instance.
+   - The script host reports the name a script or a person gave.
+   - The runner hands back the names a person may give, and answers with a
+     default's.

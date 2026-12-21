@@ -49,7 +49,7 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A workflow names the ways it ends in place of its one output
    :id: USE_ENDINGS
    :written_in: workflow
-   :specified_by: CREQ_READER_READS_ENDINGS, CREQ_VALIDATOR_ENDINGS_RESOLVE, CREQ_RUN_ENDS_AT_AN_ENDING, CREQ_RECORD_NAMES_THE_ENDING, CREQ_COMMAND_TELLS_THE_ENDING
+   :specified_by: CREQ_READER_READS_ENDINGS, CREQ_VALIDATOR_ENDINGS_RESOLVE, CREQ_RUN_ENDS_AT_AN_ENDING, CREQ_RECORD_NAMES_THE_ENDING, CREQ_COMMAND_TELLS_THE_ENDING, CREQ_READER_READS_ENDING_BRANCH, CREQ_VALIDATOR_ENDING_BRANCH_FITS, CREQ_VALIDATOR_BRANCH_NAMES_APART, CREQ_RUN_ENDS_ON_A_BRANCH
 
    ``endings`` keys each ending's name to the instance whose output ends a
    run there, or to a table of ``from``, ``ending`` and ``label``, where
@@ -58,12 +58,31 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    ending made: its output alone on standard output, ``the run ended at
    <name>`` on standard error, exit status 0, and ``ending = "<name>"`` at
    the top of its record, where a script reads it. Refused: an ending naming
-   no instance, a router, or an instance and ending another names.
+   no instance, a router alone, or what another ending names.
 
    .. code-block:: toml
 
       name = "fix"
       endings = { committed = "push", not_shown = { from = "report", label = "MARK_STOP_ENDS_3" } }
+
+   A run ends on a router's branch where the table holds ``branch`` and
+   ``input`` beside ``from``: once the router takes that branch, with the
+   context it was given for that input. The branch names no instance, and
+   is taken by its name, by a script (``USE_SCRIPT_ROUTE``), a person
+   (``USE_COMMAND_ANSWER``) or the router's ``default``. Refused: a branch
+   naming instances, one or an input the router does not declare, and a
+   branch naming none called as an instance another of its branches names.
+
+   .. code-block:: toml
+
+      name = "gate"
+      endings = { passed = "report", stopped = { from = "ask", branch = "stop", input = "failed" } }
+
+      [instances.ask]
+      node_type = "ask"
+      bindings = { failed = "checks" }
+      branches = { stop = [], again = ["checks"], go_on = ["report"] }
+      default = "stop"
 
 .. usage:: A node type names the ways its step ends, and a binding takes one
    :id: USE_NODE_ENDINGS
@@ -143,7 +162,7 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A person's router names the branch a run nobody answers takes
    :id: USE_DEFAULT
    :written_in: workflow
-   :specified_by: CREQ_READER_READS_DEFAULT, CREQ_RUNNER_TAKES_THE_DEFAULT, CREQ_RUNNER_CHECKS_DEFAULTS
+   :specified_by: CREQ_READER_READS_DEFAULT, CREQ_RUNNER_TAKES_THE_DEFAULT, CREQ_RUNNER_CHECKS_DEFAULTS, CREQ_RUNNER_TAKES_A_DEFAULT_BY_NAME
 
    ``default`` on the instance of a router a person performs names one of
    its branches. A run started, resumed or answered without
@@ -156,7 +175,7 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       [instances.ask_gate_fails]
       node_type = "ask"
       bindings = { failed = "baseline" }
-      branches = { again = ["baseline"], stop = ["ends_4"] }
+      branches = { again = ["baseline"], stop = [] }
       default = "stop"
 
 .. usage:: An instance names the instances it comes after
@@ -201,7 +220,8 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    :specified_by: CREQ_READER_READS_BRANCHES, CREQ_VALIDATOR_BRANCHES, CREQ_RUN_REFUSES_UNDECLARED_BRANCH
 
    Each branch names the instances a route taking it goes on to; every
-   instance an edge out of the router enters is in one branch.
+   instance an edge out of the router enters is in one branch. One may name
+   none: the run goes nowhere from there, or ends (``USE_ENDINGS``).
 
    .. code-block:: toml
 
