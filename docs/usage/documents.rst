@@ -75,7 +75,8 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    script returns the ending's name after its output, ``return
    host.text(host.output, verdict), "code_wrong"``; a node type invoking a
    workflow declares that workflow's endings, and its step reaches the one
-   the run ended at; a person's step has none. A binding
+   the run ended at; a tool's step reaches one of two by its command's exit
+   status (``USE_MANIFEST_TOOL_RESULT``); a person's step has none. A binding
    of its instance names the ending it takes, ``{ from, ending }``, in its
    table or in ``either``, and so does a workflow's ending passing it on.
    Taken part by part, a part ending at another than the first ending stops

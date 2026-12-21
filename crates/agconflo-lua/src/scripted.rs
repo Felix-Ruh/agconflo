@@ -282,9 +282,25 @@ pub enum Supplied {
     },
 }
 
-/// [`answer_scripted`] with `supplied` made the output of the step for
-/// `instance`, and refused as a person's text is.
-// @A step answered with texts composed,TRACE_SCRIPTED_SUPPLY,trace,[],[DEC_TOOL_ANSWER_MADE_BY_THE_HOST]
+/// How a step the caller performed itself came out.
+#[derive(Clone, Copy, Debug)]
+pub enum Supply<'a> {
+    /// It produced this, the step's output.
+    Output(&'a Supplied),
+    /// It produced this, the step's output, reaching this ending.
+    OutputAt {
+        /// The output.
+        supplied: &'a Supplied,
+        /// The ending reached.
+        ending: &'a str,
+    },
+    /// It failed, for this reason.
+    Failed(&'a str),
+}
+
+/// [`answer_scripted`] with `supply` settling the step for `instance`: its output made from the
+/// texts supplied, or the step failed. Refused as a person's text is.
+// @A step answered with texts composed or as failed,TRACE_SCRIPTED_SUPPLY,trace,[],[DEC_TOOL_ANSWER_MADE_BY_THE_HOST, DEC_TOOL_ENDS_BY_EXIT_STATUS, DEC_TOOL_MUST_SUCCEED]
 #[allow(clippy::too_many_arguments)]
 pub async fn supply_scripted(
     definition: &WorkflowDefinition,
@@ -292,7 +308,7 @@ pub async fn supply_scripted(
     roster: &Roster,
     record: &str,
     instance: &str,
-    supplied: &Supplied,
+    supply: Supply<'_>,
     limits: Limits,
     keep: impl FnMut(String),
 ) -> Result<(Outcome, IdSource), ScriptedRefusal> {
@@ -306,7 +322,7 @@ pub async fn supply_scripted(
         limits,
         Some(Answer {
             instance,
-            given: Given::Supplied(supplied),
+            given: Given::Supplied(supply),
         }),
         keep,
     )
@@ -410,7 +426,7 @@ enum Given<'a> {
         route: Option<&'a [String]>,
     },
     Elsewhere(Elsewhere<'a>),
-    Supplied(&'a Supplied),
+    Supplied(Supply<'a>),
 }
 
 /// What answering a step came to, once accepted.
@@ -812,11 +828,21 @@ fn answered(
                 Ok(reported) => reported,
             },
         },
-        Given::Supplied(supplied) => {
+        // @A step the caller performed taken at its ending or as failed,IMPL_SCRIPTED_SUPPLIED,impl,[CREQ_HOST_TAKES_TEXTS_COMPOSED, CREQ_HOST_TAKES_THE_ENDING_SUPPLIED, CREQ_HOST_FAILS_ANSWERED_STEP],[DEC_TOOL_ENDS_BY_EXIT_STATUS, DEC_TOOL_MUST_SUCCEED]
+        Given::Supplied(supply) => {
+            let (supplied, ending) = match supply {
+                Supply::Output(supplied) => (supplied, None),
+                Supply::OutputAt { supplied, ending } => (supplied, Some(ending)),
+                Supply::Failed(reason) => {
+                    return Ok(Answered::Failed(ScriptFailure::Reported {
+                        reason: reason.to_owned(),
+                    }));
+                }
+            };
             if routes {
                 return refusing(|instance| ScriptedRefusal::TextForRouter { instance });
             }
-            match produce(run, supplied, None) {
+            match produce(run, supplied, ending) {
                 Err(failure) => return Ok(Answered::Failed(failure)),
                 Ok(reported) => reported,
             }
@@ -1703,7 +1729,7 @@ proptest::proptest! {
             &offline(),
             records.last().expect("records were handed over"),
             "second",
-            &supplied,
+            Supply::Output(&supplied),
             SMALL,
             |record| after.push(record),
         ));
@@ -1757,7 +1783,7 @@ fn composed_answer_refused() {
         &offline(),
         records.last().expect("a record"),
         "router",
-        &composed,
+        Supply::Output(&composed),
         SMALL,
         |_| handed += 1,
     ));
@@ -1780,7 +1806,7 @@ fn composed_answer_refused() {
             &offline(),
             record,
             instance,
-            &composed,
+            Supply::Output(&composed),
             SMALL,
             |_| handed += 1,
         ));
@@ -1799,7 +1825,7 @@ fn composed_answer_refused() {
         &offline(),
         parked,
         "second",
-        &composed,
+        Supply::Output(&composed),
         SMALL,
         |record| completed.push(record),
     ))
@@ -1827,7 +1853,7 @@ fn composed_answer_exhausted_source() {
             &offline(),
             record,
             "second",
-            &ran_as_a_tool_answers(),
+            Supply::Output(&ran_as_a_tool_answers()),
             SMALL,
             |_| handed += 1,
         ));
@@ -5315,5 +5341,149 @@ fn endings_settled_elsewhere() {
             (instance.as_str(), failure.to_string()),
             ("judge", said.to_owned())
         );
+    }
+}
+
+/// A gate the caller performs, its failure read as a `trouble` where `kept`, and what reads each of
+/// its two endings, or the failure.
+#[cfg(test)]
+fn gated(endings: &str, kept: bool) -> (WorkflowDefinition, Behaviours) {
+    let types = format!(
+        "[types.gate]\nrequired = {{ input = \"note\" }}\noutput = \"note\"\n{endings}\n[types.step]\nrequired = {{ input = \"note\" }}\noutput = \"note\"\n\n[types.mend]\nrequired = {{ input = \"trouble\" }}\noutput = \"note\"\n"
+    );
+    let flow = match (endings.is_empty(), kept) {
+        (false, _) => {
+            "name = \"gated\"\nendings = { good = \"next\", bad = \"sorry\" }\n\n[instances.gate]\nnode_type = \"gate\"\n\n[instances.next]\nnode_type = \"step\"\nbindings = { input = { from = \"gate\", ending = \"passed\" } }\n\n[instances.sorry]\nnode_type = \"step\"\nbindings = { input = { from = \"gate\", ending = \"failed\" } }\n"
+        }
+        (true, true) => {
+            "name = \"gated\"\nendings = { good = \"next\", bad = \"sorry\" }\n\n[instances.gate]\nnode_type = \"gate\"\nfailed = \"trouble\"\n\n[instances.next]\nnode_type = \"step\"\nbindings = { input = \"gate\" }\n\n[instances.sorry]\nnode_type = \"mend\"\nbindings = { input = { failure = \"gate\" } }\n"
+        }
+        (true, false) => {
+            "name = \"gated\"\noutput = \"next\"\n\n[instances.gate]\nnode_type = \"gate\"\n\n[instances.next]\nnode_type = \"step\"\nbindings = { input = \"gate\" }\n"
+        }
+    };
+    let behaviours = Behaviours::new()
+        .person("gate")
+        .define("step", "step.lua", &appending("stepped"))
+        .define("mend", "mend.lua", &appending("mended"));
+    (workflow(&types, flow), behaviours)
+}
+
+/// `supply` settling the gate of a run of `definition` given `x`, and every record handed over
+/// after it.
+#[cfg(test)]
+fn settled_gate(
+    (definition, behaviours): &(WorkflowDefinition, Behaviours),
+    supply: Supply<'_>,
+) -> (RunEnding<ScriptFailure>, Vec<String>) {
+    let mut source = IdSource::new();
+    let argument = note(&mut source, "note", "x");
+    let mut records = Vec::new();
+    let started = block(run_scripted(
+        definition,
+        behaviours,
+        &offline(),
+        Arguments::new().supply("gate", "input", argument),
+        &mut source,
+        20,
+        SMALL,
+        |record| records.push(record),
+    ));
+    assert!(matches!(started, Ok(Outcome::Awaiting(_))), "{started:?}");
+    let awaiting = records.last().expect("a record").clone();
+    let mut after = Vec::new();
+    let answered = block(supply_scripted(
+        definition,
+        behaviours,
+        &offline(),
+        &awaiting,
+        "gate",
+        supply,
+        SMALL,
+        |record| after.push(record),
+    ));
+    match answered {
+        Ok((Outcome::Ended(ending), _)) => (ending, after),
+        other => panic!("expected the run to end, got {other:?}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn supplied_step_ends_or_fails() {
+    let two = gated("endings = [\"passed\", \"failed\"]\n", false);
+    let supplied = ran_as_a_tool_answers();
+    let text = joined(&supplied);
+    for (ending, reached) in [("passed", "good"), ("failed", "bad")] {
+        let at = Supply::OutputAt {
+            supplied: &supplied,
+            ending,
+        };
+        let (ended, records) = settled_gate(&two, at);
+        match ended {
+            RunEnding::CompletedAt { ending, result } => {
+                assert_eq!(ending, reached);
+                assert_eq!(result.render(), format!("{text} stepped"));
+            }
+            other => panic!("expected an ending reached, got {other:?}"),
+        }
+        // Recorded with the output it came with, and resumed to the same end.
+        let resumed = block(resume_scripted(
+            &two.0,
+            &two.1,
+            &offline(),
+            &records[0],
+            SMALL,
+            |_| {},
+        ));
+        assert!(
+            matches!(&resumed, Ok((Outcome::Ended(RunEnding::CompletedAt { ending, .. }), _)) if ending == reached),
+            "{resumed:?}"
+        );
+    }
+
+    // An ending its node type lacks, and none where it declares some, are the run's to refuse.
+    for supply in [
+        Supply::OutputAt {
+            supplied: &supplied,
+            ending: "broken",
+        },
+        Supply::Output(&supplied),
+    ] {
+        let (ended, records) = settled_gate(&two, supply);
+        assert!(
+            matches!(
+                &ended,
+                RunEnding::NodeFailed {
+                    failure: ScriptFailure::OutputRefused(OutputRefusal::EndingUnfit { .. }),
+                    ..
+                }
+            ),
+            "{ended:?}"
+        );
+        assert_eq!(records, Vec::<String>::new());
+    }
+
+    // Failed, it ends the run with the reason as given, or is its pass's result where kept.
+    let (ended, records) = settled_gate(&gated("", false), Supply::Failed("it did not push"));
+    match ended {
+        RunEnding::NodeFailed { instance, failure } => {
+            assert_eq!(
+                (instance.as_str(), failure.to_string().as_str()),
+                ("gate", "it did not push")
+            );
+        }
+        other => panic!("expected the gate to fail, got {other:?}"),
+    }
+    assert_eq!(records, Vec::<String>::new());
+    let (ended, _) = settled_gate(&gated("", true), Supply::Failed("it did not push"));
+    match ended {
+        RunEnding::CompletedAt { ending, result } => {
+            assert_eq!(
+                (ending.as_str(), result.render().as_ref()),
+                ("bad", "it did not push mended")
+            );
+        }
+        other => panic!("expected the failure kept, got {other:?}"),
     }
 }

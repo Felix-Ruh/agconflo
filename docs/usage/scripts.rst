@@ -88,7 +88,8 @@ output (``DEC_USAGE_IS_A_NEED_TYPE``).
    A ``run`` tool step's output has two parts: its status line, whose second
    part is the exit status, and what the command printed. It renders as the
    line ``exit status N`` and then the output. A step whose command did not
-   run, or one a person answered, has no parts.
+   run, or one a person answered, has no parts, nor has one whose command had
+   to succeed: that is what it printed (``USE_MANIFEST_TOOL_RESULT``).
 
    .. code-block:: lua
 

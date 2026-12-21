@@ -120,7 +120,11 @@ fn instance(
         })).collect::<Vec<_>>(),
     });
     if let Some(tool) = project.tool(&instance.node_type) {
-        printed["tool"] = json!({ "secrets": tool.secrets, "network": tool.network });
+        printed["tool"] = json!({
+            "secrets": tool.secrets,
+            "network": tool.network,
+            "must_succeed": tool.must_succeed,
+        });
     }
     if let Some(invoked) = project.invoking(&instance.node_type) {
         let named = from_folder(invoked.path(), projects.folder());

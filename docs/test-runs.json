@@ -3,6 +3,33 @@
   "versions": {
     "": {
       "needs": {
+        "RUN_ANSWERS_FAILURE_GIVES_THE_LAST_PRINTED": {
+          "executes": [
+            "TEST_ANSWERS_FAILURE_GIVES_THE_LAST_PRINTED"
+          ],
+          "id": "RUN_ANSWERS_FAILURE_GIVES_THE_LAST_PRINTED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner answers::failure_gives_the_last_printed",
+          "type": "test_run"
+        },
+        "RUN_ANSWERS_NO_ANSWER_FAILS_THE_STEP": {
+          "executes": [
+            "TEST_ANSWERS_NO_ANSWER_FAILS_THE_STEP"
+          ],
+          "id": "RUN_ANSWERS_NO_ANSWER_FAILS_THE_STEP",
+          "test_outcome": "passed",
+          "title": "agconflo-runner answers::no_answer_fails_the_step",
+          "type": "test_run"
+        },
+        "RUN_ANSWERS_SETTLED_BY_THE_EXIT_STATUS": {
+          "executes": [
+            "TEST_ANSWERS_SETTLED_BY_THE_EXIT_STATUS"
+          ],
+          "id": "RUN_ANSWERS_SETTLED_BY_THE_EXIT_STATUS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner answers::settled_by_the_exit_status",
+          "type": "test_run"
+        },
         "RUN_ASKING_SIGNAL_BESIDE_AN_ANSWER_STOPS_THE_RUN": {
           "executes": [
             "TEST_ASKING_SIGNAL_BESIDE_AN_ANSWER_STOPS_THE_RUN"
@@ -604,6 +631,15 @@
           "id": "RUN_COMMAND_TOOL_KEPT_TO_ITS_GRANT",
           "test_outcome": "passed",
           "title": "agconflo-cli::command tool_kept_to_its_grant",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_TOOL_RESULTS_END_TO_END": {
+          "executes": [
+            "TEST_COMMAND_TOOL_RESULTS_END_TO_END"
+          ],
+          "id": "RUN_COMMAND_TOOL_RESULTS_END_TO_END",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command tool_results_end_to_end",
           "type": "test_run"
         },
         "RUN_COMMAND_TOOL_STEP_TAKES_NO_ANSWER": {
@@ -2163,6 +2199,24 @@
           "title": "agconflo-runner project::tool_folder_faults_refused",
           "type": "test_run"
         },
+        "RUN_PROJECT_TOOL_RESULTS_READ": {
+          "executes": [
+            "TEST_PROJECT_TOOL_RESULTS_READ"
+          ],
+          "id": "RUN_PROJECT_TOOL_RESULTS_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::tool_results_read",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_TOOL_RESULT_FAULTS_REFUSED": {
+          "executes": [
+            "TEST_PROJECT_TOOL_RESULT_FAULTS_REFUSED"
+          ],
+          "id": "RUN_PROJECT_TOOL_RESULT_FAULTS_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::tool_result_faults_refused",
+          "type": "test_run"
+        },
         "RUN_PROJECT_TOOL_SECRETS_AND_NETWORK_DIFFERING_REFUSED": {
           "executes": [
             "TEST_PROJECT_TOOL_SECRETS_AND_NETWORK_DIFFERING_REFUSED"
@@ -3171,6 +3225,15 @@
           "title": "agconflo-runner runner::loops_nest_and_follow_by_invocation",
           "type": "test_run"
         },
+        "RUN_RUNNER_MODELS_CALL_ANSWERED_AS_ANY": {
+          "executes": [
+            "TEST_RUNNER_MODELS_CALL_ANSWERED_AS_ANY"
+          ],
+          "id": "RUN_RUNNER_MODELS_CALL_ANSWERED_AS_ANY",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::models_call_answered_as_any",
+          "type": "test_run"
+        },
         "RUN_RUNNER_MODEL_CALLS_AN_INVOKED_WORKFLOW": {
           "executes": [
             "TEST_RUNNER_MODEL_CALLS_AN_INVOKED_WORKFLOW"
@@ -3495,6 +3558,42 @@
           "title": "agconflo-runner runner::steps_in_their_folders",
           "type": "test_run"
         },
+        "RUN_RUNNER_TEXT_REFUSED_FOR_AN_INVOKED_COMMAND": {
+          "executes": [
+            "TEST_RUNNER_TEXT_REFUSED_FOR_AN_INVOKED_COMMAND"
+          ],
+          "id": "RUN_RUNNER_TEXT_REFUSED_FOR_AN_INVOKED_COMMAND",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::text_refused_for_an_invoked_command",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_TEXT_REFUSED_FOR_A_COMMAND": {
+          "executes": [
+            "TEST_RUNNER_TEXT_REFUSED_FOR_A_COMMAND"
+          ],
+          "id": "RUN_RUNNER_TEXT_REFUSED_FOR_A_COMMAND",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::text_refused_for_a_command",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_TOOL_ENDS_A_LOOP_AND_A_LIST": {
+          "executes": [
+            "TEST_RUNNER_TOOL_ENDS_A_LOOP_AND_A_LIST"
+          ],
+          "id": "RUN_RUNNER_TOOL_ENDS_A_LOOP_AND_A_LIST",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::tool_ends_a_loop_and_a_list",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_TOOL_ENDS_BY_ITS_COMMAND": {
+          "executes": [
+            "TEST_RUNNER_TOOL_ENDS_BY_ITS_COMMAND"
+          ],
+          "id": "RUN_RUNNER_TOOL_ENDS_BY_ITS_COMMAND",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::tool_ends_by_its_command",
+          "type": "test_run"
+        },
         "RUN_RUNNER_TOOL_STEPS_COUNT_AGAINST_BUDGET": {
           "executes": [
             "TEST_RUNNER_TOOL_STEPS_COUNT_AGAINST_BUDGET"
@@ -3520,6 +3619,15 @@
           "id": "RUN_RUNNER_TOOL_TEXT_IS_THE_OUTPUT",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::tool_text_is_the_output",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_TOOL_THAT_HAD_TO_SUCCEED": {
+          "executes": [
+            "TEST_RUNNER_TOOL_THAT_HAD_TO_SUCCEED"
+          ],
+          "id": "RUN_RUNNER_TOOL_THAT_HAD_TO_SUCCEED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::tool_that_had_to_succeed",
           "type": "test_run"
         },
         "RUN_RUNNER_UNBUDGETED_REFUSED": {
@@ -4647,6 +4755,15 @@
           "title": "agconflo-runner sandbox::leftovers_removed",
           "type": "test_run"
         },
+        "RUN_SANDBOX_LOST_OUTPUT_TOLD": {
+          "executes": [
+            "TEST_SANDBOX_LOST_OUTPUT_TOLD"
+          ],
+          "id": "RUN_SANDBOX_LOST_OUTPUT_TOLD",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::lost_output_told",
+          "type": "test_run"
+        },
         "RUN_SANDBOX_NAMED_ANNOTATES_ONLY_THE_INDEX": {
           "executes": [
             "TEST_SANDBOX_NAMED_ANNOTATES_ONLY_THE_INDEX"
@@ -4798,6 +4915,15 @@
           "id": "RUN_SANDBOX_STEP_USER",
           "test_outcome": "passed",
           "title": "agconflo-runner sandbox::step_user",
+          "type": "test_run"
+        },
+        "RUN_SANDBOX_STOPPED_COMMAND_TOLD": {
+          "executes": [
+            "TEST_SANDBOX_STOPPED_COMMAND_TOLD"
+          ],
+          "id": "RUN_SANDBOX_STOPPED_COMMAND_TOLD",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::stopped_command_told",
           "type": "test_run"
         },
         "RUN_SANDBOX_TIME_LIMIT": {
@@ -5581,6 +5707,15 @@
           "id": "RUN_SCRIPTED_SOURCE_HANDED_BACK_ADVANCED",
           "test_outcome": "passed",
           "title": "agconflo-lua scripted::source_handed_back_advanced",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_SUPPLIED_STEP_ENDS_OR_FAILS": {
+          "executes": [
+            "TEST_SCRIPTED_SUPPLIED_STEP_ENDS_OR_FAILS"
+          ],
+          "id": "RUN_SCRIPTED_SUPPLIED_STEP_ENDS_OR_FAILS",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::supplied_step_ends_or_fails",
           "type": "test_run"
         },
         "RUN_SCRIPTED_TOO_LONG_FOR_EVERY_MODEL_FAILS": {

@@ -1174,3 +1174,18 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    ``components/routing.rst``; two lines each in ``decisions/changes.rst``
    and ``evidence/changes.rst``; and ``USE_SCRIPT`` in
    ``usage/scripts.rst``.
+
+.. evd:: The impact of a step with an output for status 0 alone giving what was printed
+   :id: EVD_IMPACT_TOOL_STATUS_APART
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: FEAT_TOOL_STATUS_APART answers to 1 need, has 35 below it by link and 125 requirements sharing its components, and is named on 3 lines outside its definition.
+
+   ``sh scripts/impact.sh FEAT_TOOL_STATUS_APART``, on 665454d with the needs
+   of Felix-Ruh/agconflo-issues#72's second build step written. Above it:
+   ``STKH_COMMAND_STATUS_APART``. Below: four component requirements,
+   ``ARCH_TOOL_STATUS_APART``, six markers, thirteen test cases with nine
+   runs, ``USE_MANIFEST_TOOL_RESULT`` and ``USE_SCRIPT_EXIT_STATUS``. Beside
+   it: every requirement allocated to ``COMP_RUNNER`` (60),
+   ``COMP_SCRIPT_HOST`` (60) and ``COMP_TOOL_PERFORMER`` (5). The lines: two
+   in ``features/tools.rst`` and ``PR_169`` in ``pull-requests.rst``.

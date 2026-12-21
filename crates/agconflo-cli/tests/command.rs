@@ -1106,11 +1106,11 @@ fn tools_printed_with_their_secrets() {
     // A tool naming a secret and the network, a tool naming neither, and a script, printed with no tool.
     assert_eq!(
         tool("pushed"),
-        serde_json::json!({ "secrets": ["key"], "network": true })
+        serde_json::json!({ "secrets": ["key"], "network": true, "must_succeed": false })
     );
     assert_eq!(
         tool("fetched"),
-        serde_json::json!({ "secrets": [], "network": false })
+        serde_json::json!({ "secrets": [], "network": false, "must_succeed": false })
     );
     assert_eq!(tool("first"), serde_json::Value::Null);
 }
@@ -3363,4 +3363,141 @@ fn node_endings_run_through_the_binary() {
         assert_eq!((status, out.as_str()), (0, result), "{err}");
         assert!(err.contains(&format!("the run ended at {ending}")), "{err}");
     }
+}
+
+/// Scripts, by file, for the workflows of tools whose command decides how their step comes out:
+/// `say` makes the command's argument from the brief, `tell` tells what it read.
+const RESULT_SCRIPTS: [(&str, &str); 2] = [
+    (
+        "say.lua",
+        "local given, host = ...\nreturn host.text(host.output, given.brief:render())\n",
+    ),
+    (
+        "tell.lua",
+        "local given, host = ...\nreturn host.text(host.output, 'told ' .. given.what:render())\n",
+    ),
+];
+
+#[test]
+fn tool_results_end_to_end() {
+    needs_docker();
+    let scratch = Scratch::new("tool_results_end_to_end");
+    for (file, text) in RESULT_SCRIPTS {
+        scratch.write(file, text);
+    }
+    scratch.write(
+        "grants.toml",
+        format!("image = \"{IMAGE}\"\nactions = [\"run\"]\n\n[limits]\nseconds = 3\n"),
+    );
+    let types = |endings: &str| {
+        format!(
+            "[types.say]\nrequired = {{ brief = \"note\" }}\noutput = \"note\"\n\n[types.gate]\nrequired = {{ what = \"note\" }}\noutput = \"note\"\n{endings}\n[types.tell]\nrequired = {{ what = \"note\" }}\noutput = \"note\"\n"
+        )
+    };
+    let manifest = |entry: &str| {
+        format!(
+            "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\nsay = \"say.lua\"\ntell = \"tell.lua\"\n\n[tools]\ngate = {{ action = \"run\", command = 'echo \"asked $1\"; sh -c \"$1\"', arguments = [\"what\"]{entry} }}\n"
+        )
+    };
+    let ran = |record: &str, brief: &str| {
+        scratch.ran(&[
+            "run",
+            "manifest.toml",
+            "--grants",
+            "grants.toml",
+            "--record",
+            record,
+            "--arg",
+            "first",
+            "brief",
+            brief,
+        ])
+    };
+
+    // One way where the command passes and another where it fails.
+    scratch.write("types.toml", types("endings = [\"passed\", \"failed\"]\n"));
+    scratch.write("manifest.toml", manifest(""));
+    scratch.write(
+        "flow.toml",
+        "name = \"gated\"\nendings = { good = \"told\", bad = { from = \"gate\", ending = \"failed\" } }\n\n[instances.first]\nnode_type = \"say\"\n\n[instances.gate]\nnode_type = \"gate\"\nbindings = { what = \"first\" }\n\n[instances.told]\nnode_type = \"tell\"\nbindings = { what = { from = \"gate\", ending = \"passed\" } }\n",
+    );
+    let printed = |of_the_gate: &str| {
+        let (status, out, err) = scratch.ran(&[
+            "check",
+            "manifest.toml",
+            "--grants",
+            "grants.toml",
+            "--structure",
+        ]);
+        assert_eq!(status, 0, "{err}");
+        let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON");
+        assert_eq!(printed["instances"][1]["name"], "gate");
+        printed["instances"][1]
+            .pointer(of_the_gate)
+            .cloned()
+            .expect("what is asked of the gate")
+    };
+    assert_eq!(printed("/endings"), serde_json::json!(["passed", "failed"]));
+    assert_eq!(printed("/tool/must_succeed"), false);
+    for (record, brief, ending, result) in [
+        (
+            "zero.toml",
+            "true",
+            "good",
+            "told exit status 0\nasked true\n",
+        ),
+        (
+            "three.toml",
+            "exit 3",
+            "bad",
+            "exit status 3\nasked exit 3\n",
+        ),
+        (
+            "own.toml",
+            "exit 137",
+            "bad",
+            "exit status 137\nasked exit 137\n",
+        ),
+    ] {
+        let (status, out, err) = ran(record, brief);
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+        assert!(err.contains(&format!("the run ended at {ending}")), "{err}");
+    }
+    let (status, out, err) = ran("late.toml", "sleep 30");
+    assert_eq!((status, out.as_str()), (5, ""), "{err}");
+    assert!(
+        err.contains("the node gate failed: the command of the tool gate gave no answer: it was stopped before it came to its end, as the grants' limit of 3 seconds stops a longer one; it printed:\nasked sleep 30"),
+        "{err}"
+    );
+
+    // One that has to succeed, giving back what it printed alone.
+    scratch.write("types.toml", types(""));
+    scratch.write("manifest.toml", manifest(", must_succeed = true"));
+    scratch.write(
+        "flow.toml",
+        "name = \"must\"\noutput = \"told\"\n\n[instances.first]\nnode_type = \"say\"\n\n[instances.gate]\nnode_type = \"gate\"\nbindings = { what = \"first\" }\n\n[instances.told]\nnode_type = \"tell\"\nbindings = { what = \"gate\" }\n",
+    );
+    assert_eq!(printed("/tool/must_succeed"), true);
+    let (status, out, err) = ran("ok.toml", "true");
+    assert_eq!((status, out.as_str()), (0, "told asked true\n"), "{err}");
+    let (status, out, err) = ran("not.toml", "echo no such remote >&2; exit 128");
+    assert_eq!((status, out.as_str()), (5, ""), "{err}");
+    assert!(
+        err.contains("the node gate failed: the command of the tool gate has to succeed and exited with status 128; it printed:\nasked echo no such remote >&2; exit 128\nno such remote"),
+        "{err}"
+    );
+
+    // What no run could do is refused by check and by a run, which leaves no record.
+    scratch.write("types.toml", types("endings = [\"passed\", \"failed\"]\n"));
+    for (status, out, err) in [
+        scratch.ran(&["check", "manifest.toml", "--grants", "grants.toml"]),
+        ran("refused.toml", "true"),
+    ] {
+        assert_eq!((status, out.as_str()), (4, ""), "{err}");
+        assert!(
+            err.contains("the tool gate has to succeed, and its node type declares endings"),
+            "{err}"
+        );
+    }
+    assert!(!scratch.path("refused.toml").exists());
 }

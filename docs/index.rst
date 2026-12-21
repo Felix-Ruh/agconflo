@@ -47,6 +47,7 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    features/invocation
    features/items
    features/endings
+   features/results
    components/context
    components/wiring
    components/topology
@@ -67,6 +68,7 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    components/invocation
    components/items
    components/endings
+   components/results
    tests/context
    tests/wiring
    tests/topology
@@ -87,6 +89,7 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    tests/invocation
    tests/items
    tests/endings
+   tests/results
    code/agconflo-core
    code/agconflo-lua
    code/agconflo-runner

@@ -4,7 +4,7 @@ Decisions on what a tool gives a workflow to go on from
 
 How a tool's step ends two ways, has to succeed or gives a list, and how a
 step's script calls a node type itself (Felix-Ruh/agconflo-issues#72). All
-nine were taken on 2026-12-21 in ``PR_169``.
+were taken on 2026-12-21 in ``PR_169``.
 
 .. dec:: A tool's step ends at its node type's first ending for exit status 0 and at its second for any other
    :id: DEC_TOOL_ENDS_BY_EXIT_STATUS
@@ -47,9 +47,8 @@ nine were taken on 2026-12-21 in ``PR_169``.
    A test suite stopped at its time limit has neither passed nor failed, and
    a gate ended at "failed" by it sends a workflow to mend what is not
    broken. The sandbox tells such a command from one that exited 137 itself
-   by a line its wrapper writes once the command has ended
-   (``EVD_STOPPED_COMMAND_LOOKS_LIKE_137``); a command that kills its wrapper
-   too ends without one. A step of any other tool is answered as before, in
+   (``DEC_COMMAND_END_TOLD``); a command that kills its wrapper too is taken
+   for stopped, since nothing says how it ended. A step of any other tool is answered as before, in
    text (``DEC_TOOL_FAILURE_IS_OUTPUT``).
 
    The alternatives lose:
@@ -59,6 +58,27 @@ nine were taken on 2026-12-21 in ``PR_169``.
    - **The time a step took compared with its limit.** A loaded machine
      takes seconds to start the command, so one that failed just short of its
      limit reads as stopped.
+
+.. dec:: The wrapper of a tool's command says that it ended and what of its output was lost
+   :id: DEC_COMMAND_END_TOLD
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_169
+   :supported_by: EVD_STOPPED_COMMAND_LOOKS_LIKE_137
+   :statement: Agconflo shall write to standard error of a tool step's container, before the command's exit status, a line once the command has ended and beside that status the bytes cut from its output and whether /tmp was full.
+
+   ``DEC_COMMAND_WRAPPED`` leaves the status alone on standard error so that
+   anything else there is the container engine's failure. It still is: the
+   line and the two numbers have one form, and what has another is read as
+   before. The command runs in a shell of its own that writes the line on a
+   descriptor it closes for the command, so the command cannot write it.
+
+   The alternatives lose:
+
+   - **A file in** ``/tmp`` **saying so.** A command may remove it, fill
+     ``/tmp`` so that it cannot be made, or make it.
+   - **The line a cut leaves in the output looked for.** A command may print
+     that line itself.
 
 .. dec:: A tool's entry says that its command has to succeed
    :id: DEC_TOOL_MUST_SUCCEED
@@ -90,6 +110,30 @@ nine were taken on 2026-12-21 in ``PR_169``.
      (``USE_SCRIPT_EXIT_STATUS``).
    - **The whole output in the failure.** It goes to a person's terminal and,
      kept, into the next step's prompt.
+
+.. dec:: A step whose command had to succeed gives back what was printed and no status
+   :id: DEC_SUCCEEDED_GIVES_WHAT_WAS_PRINTED
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_169
+   :statement: Agconflo shall give as the output of a step whose tool's entry says must_succeed what its command printed, as one text, without its exit status.
+
+   The step has an output only where the status is 0, so a line saying so
+   says nothing, and it would open every prompt the output goes into: an
+   issue's text read by ``gh`` is what the steps after it are asked about. It
+   narrows ``DEC_RUN_STATUS_A_PART``, which stands for a step whose status can
+   be another: one with endings keeps the status line, since what is read at
+   its second ending has to say which failure it was. The text is as printed,
+   standard output and standard error together, as any run step's is; ``git
+   push`` says where it pushed on standard error alone.
+
+   The alternatives lose:
+
+   - **The status line kept as for any run step.** Every reader would take it
+     off again, by a script beside the tool.
+   - **Standard output alone, as a list is read.** A line of standard error
+     does no harm in a text as it does among items, and a command whose words
+     go there would come back empty.
 
 .. dec:: A tool's entry says that it prints a list, by its items' type and what separates them
    :id: DEC_TOOL_PRINTS_A_LIST

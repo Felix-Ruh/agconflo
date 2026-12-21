@@ -126,7 +126,7 @@ pub fn perform(
 
     Ok(match action {
         Action::Read => {
-            let Done { status, output } = container.read(environment, &given[0])?;
+            let Done { status, output, .. } = container.read(environment, &given[0])?;
             Supplied::Text(if status == 0 {
                 output
             } else {
@@ -134,7 +134,7 @@ pub fn perform(
             })
         }
         Action::Write => {
-            let Done { status, output } = container.write(environment, &given[0], &given[1])?;
+            let Done { status, output, .. } = container.write(environment, &given[0], &given[1])?;
             Supplied::Text(if status == 0 {
                 format!("wrote {} bytes to {}", given[1].len(), given[0])
             } else {
@@ -142,44 +142,65 @@ pub fn perform(
             })
         }
         Action::Run => {
-            let Done { status, output } = container.run(environment, &given[0])?;
-            ran(status, output)
+            let Done { status, output, .. } = container.run(environment, &given[0])?;
+            status_and_output(status, output)
         }
     })
 }
 
-/// What a step of the run tool fixing `fixed` given `inputs` by parameter is answered
-/// with, performed in `container` in `environment`, or the engine's failure; a step
-/// lacking an input it names, or given one holding a NUL character, runs nothing.
+/// What a fixed command came to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Ran {
+    /// It never ran, and why, in words.
+    Never(String),
+    /// It ran, and this is how.
+    Done(Done),
+}
+
+impl Ran {
+    /// What any run step is answered with for it: its status line and its output apart, or the
+    /// text saying why it never ran.
+    pub fn as_any(self) -> Supplied {
+        match self {
+            Self::Never(why) => Supplied::Text(why),
+            Self::Done(Done { status, output, .. }) => status_and_output(status, output),
+        }
+    }
+}
+
+/// What the command `fixed` came to given `inputs` by parameter, run in `container` in
+/// `environment`, or the engine's failure; a step lacking an input it names, or given one
+/// holding a NUL character, runs nothing.
 // @A fixed command run with its inputs as its arguments,IMPL_PERFORMER_FIXED,impl,[CREQ_PERFORMER_RUNS_FIXED_COMMAND, CREQ_PERFORMER_FAILURE_AS_TEXT],[DEC_RUN_COMMAND_FIXED_BY_THE_MANIFEST, DEC_ARGUMENTS_NAMED_IN_ORDER, DEC_TOOL_FAILURE_IS_OUTPUT]
-pub fn perform_fixed(
+pub fn run_fixed(
     fixed: &Fixed,
     environment: Environment<'_>,
     inputs: &[(String, Context)],
     container: &mut impl Container,
-) -> Result<Supplied, EngineFailure> {
+) -> Result<Ran, EngineFailure> {
     let mut given = Vec::new();
     for parameter in &fixed.arguments {
         let Some((_, context)) = inputs.iter().find(|(name, _)| name == parameter) else {
-            return Ok(Supplied::Text(format!(
+            return Ok(Ran::Never(format!(
                 "the run step was not given its {parameter}, so nothing was done"
             )));
         };
         let text = context.render().into_owned();
         if text.contains('\0') {
-            return Ok(Supplied::Text(format!(
+            return Ok(Ran::Never(format!(
                 "the {parameter} {text:?} holds a NUL character, which no argument can, so nothing was done"
             )));
         }
         given.push(text);
     }
-    let Done { status, output } = container.run_fixed(environment, &fixed.command, &given)?;
-    Ok(ran(status, output))
+    container
+        .run_fixed(environment, &fixed.command, &given)
+        .map(Ran::Done)
 }
 
 /// A command's answer: its status line, the words and `status`, and its `output`.
 // @A command's status line and output given apart,IMPL_PERFORMER_STATUS_APART,impl,[CREQ_PERFORMER_GIVES_STATUS_APART],[DEC_RUN_STATUS_A_PART]
-fn ran(status: i32, output: String) -> Supplied {
+pub(crate) fn status_and_output(status: i32, output: String) -> Supplied {
     let line = Supplied::Composed {
         parts: vec![
             Supplied::Text("exit status".to_owned()),
@@ -332,7 +353,7 @@ proptest! {
     #[test]
     fn run_status_apart(status in any::<i32>(), output in any_text()) {
         let answered = output.clone();
-        let mut stand_in = StandIn::with(move |_| Ok(Done { status, output: answered.clone() }));
+        let mut stand_in = StandIn::with(move |_| Ok(Done::ended(status, answered.clone())));
         let ran = perform(Action::Run, here(Path::new("run.toml")), &inputs(&[("command", "c")]), &mut stand_in)
             .expect("an answer");
 
@@ -517,6 +538,17 @@ fn failure_answered_as_text() {
         "the run step was not given its command, so nothing was done"
     );
     assert_eq!(stand_in.asked(), []);
+}
+
+/// What a fixed command is answered with as any run step is.
+#[cfg(test)]
+fn perform_fixed(
+    fixed: &Fixed,
+    environment: Environment<'_>,
+    inputs: &[(String, Context)],
+    container: &mut impl Container,
+) -> Result<Supplied, EngineFailure> {
+    run_fixed(fixed, environment, inputs, container).map(Ran::as_any)
 }
 
 /// A fixed command handed `arguments`, `$1` first.

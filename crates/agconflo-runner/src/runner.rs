@@ -17,10 +17,11 @@ use agconflo_lua::{
     resume_scripted, run_scripted, settle_scripted, supply_scripted,
 };
 
+use crate::answers::{Answer, by_its_command, settled};
 use crate::grants::{Action, Grants, GrantsFault, Setting, View, read_grants};
 use crate::keeper::{KeeperRefusal, RecordKeeper, Unkept};
 use crate::model_map::{ModelMap, ModelsFault, read_models};
-use crate::performer::{Container, parameters, perform, perform_fixed};
+use crate::performer::{Container, parameters, perform, run_fixed};
 use crate::project::{Invoked, Project, ProjectFault, Projects, read_projects};
 use crate::sandbox::{EngineFailure, Environment, NotReady, Sandbox};
 
@@ -116,6 +117,13 @@ pub enum Refusal {
         /// The model, as the record names it.
         model: String,
     },
+    /// Text was given for a step that goes on from what its tool's command came to.
+    ByItsCommand {
+        /// The step, by its path.
+        step: String,
+        /// The tool's node type.
+        node_type: String,
+    },
 }
 
 impl fmt::Display for Refusal {
@@ -145,6 +153,10 @@ impl fmt::Display for Refusal {
             Self::UnknownModel { model } => write!(
                 f,
                 "the record names the model {model}, which the model mapping does not define; define it to go on with the run"
+            ),
+            Self::ByItsCommand { step, node_type } => write!(
+                f,
+                "{step} goes on from what the command of the tool {node_type} comes to, which no text says; resume the run to have it performed"
             ),
         }
     }
@@ -678,12 +690,19 @@ impl<C: Container> Live<C> {
         // A step inside an invoked run is answered only by the path the run
         // awaits, found without running anything.
         let path: Vec<String> = instance.split('/').map(str::to_owned).collect();
-        let awaited = tree.awaited_path(level, &held)?;
+        let (awaited, by_its_command) = tree.awaited_path(level, &held)?;
         if (path.len() > 1 || awaited.len() > 1) && path != awaited {
             return Err(Refusal::Run(ScriptedRefusal::NotAwaited {
                 answered: instance.to_owned(),
                 offered: (!awaited.is_empty()).then(|| awaited.join("/")),
             }));
+        }
+        // @A text refused for a step that goes on from its command,IMPL_RUNNER_NO_TEXT_FOR_A_COMMAND,impl,[CREQ_RUNNER_REFUSES_TEXT_FOR_A_COMMAND],[DEC_TOOL_ENDS_BY_EXIT_STATUS]
+        if let Some(node_type) = by_its_command.filter(|_| path == awaited) {
+            return Err(Refusal::ByItsCommand {
+                step: instance.to_owned(),
+                node_type,
+            });
         }
         let (outcome, below) = match path.as_slice() {
             [_, rest @ ..] if !rest.is_empty() => (
@@ -1318,14 +1337,21 @@ impl<'p> Tree<'p> {
                     .holding(&tool.secrets)
                     .online(tool.network)
                     .given(&given);
+                    // @A model's call answered as any and a step by its command,IMPL_RUNNER_TOOL_ANSWERED,impl,[CREQ_RUNNER_ENDS_A_TOOLS_STEP, CREQ_RUNNER_FAILS_A_TOOL_THAT_HAD_TO_SUCCEED, CREQ_RUNNER_FAILS_A_STEP_WITHOUT_AN_ANSWER, CREQ_RUNNER_ANSWERS_A_MODELS_CALL_AS_ANY],[DEC_MODELS_CALL_ANSWERED_AS_ANY]
                     let performed = match &tool.fixed {
                         Some(fixed) => {
-                            perform_fixed(fixed, environment, activation.inputs(), container)
+                            run_fixed(fixed, environment, activation.inputs(), container).map(
+                                |ran| match activation.call() {
+                                    Some(_) => Answer::Output(ran.as_any()),
+                                    None => settled(tool, project.endings_of(&tool.node_type), ran),
+                                },
+                            )
                         }
-                        None => perform(tool.action, environment, activation.inputs(), container),
+                        None => perform(tool.action, environment, activation.inputs(), container)
+                            .map(Answer::Output),
                     };
-                    let supplied = match performed {
-                        Ok(supplied) => supplied,
+                    let answer = match performed {
+                        Ok(answer) => answer,
                         Err(failure) => {
                             let mut reached = Reached::here(level, outcome);
                             reached.engine = Some(failure);
@@ -1339,7 +1365,7 @@ impl<'p> Tree<'p> {
                         self.models.roster(),
                         &held,
                         &instance,
-                        &supplied,
+                        answer.supply(),
                         project.limits(),
                         |record| kept.keep(record),
                     )
@@ -1656,16 +1682,25 @@ pub fn from_folder(file: &Path, folder: &Path) -> PathBuf {
 }
 
 impl Tree<'_> {
-    /// The path of the step the run of `level`, whose record is `record`,
-    /// awaits: its own instance, or for a step another workflow performs whose
-    /// run has a record, that instance followed by the path that run awaits.
-    /// Empty when it awaits nothing. Found without running anything.
-    fn awaited_path(&self, level: Level<'_, '_>, record: &str) -> Result<Vec<String>, Refusal> {
+    /// The path of the step the run of `level`, whose record is `record`, awaits, into each invoked
+    /// run that has a record, with the node type of the tool whose command that step goes on from,
+    /// if it does. Empty when it awaits nothing. Found without running anything.
+    fn awaited_path(
+        &self,
+        level: Level<'_, '_>,
+        record: &str,
+    ) -> Result<(Vec<String>, Option<String>), Refusal> {
         let Ok(Outcome::Awaiting(activation)) = awaited_step(level.project.definition(), record)
         else {
-            return Ok(Vec::new());
+            return Ok((Vec::new(), None));
         };
         let mut path = vec![activation.instance().to_owned()];
+        let mut goes_on = level
+            .project
+            .tool(activation.node_type())
+            .filter(|_| activation.call().is_none())
+            .filter(|tool| by_its_command(level.project.endings_of(&tool.node_type)))
+            .map(|tool| tool.node_type.clone());
         if let Some(invoked) = level.project.invoking(activation.node_type()) {
             let file = format!("{}-{}.toml", activation.number(), activation.instance());
             let inner = invoked_folder(level.record).join(file);
@@ -1678,10 +1713,12 @@ impl Tree<'_> {
                     record: &inner,
                     budget: project.budget(),
                 };
-                path.extend(self.awaited_path(below, &text)?);
+                let (inside, tool) = self.awaited_path(below, &text)?;
+                path.extend(inside);
+                goes_on = tool;
             }
         }
-        Ok(path)
+        Ok((path, goes_on))
     }
 }
 
@@ -2968,10 +3005,7 @@ impl Container for Telling {
         self.run(Environment::new("", "", Path::new("")), path)
     }
     fn run(&mut self, _: Environment<'_>, command: &str) -> Result<crate::Done, EngineFailure> {
-        Ok(crate::Done {
-            status: 0,
-            output: command.to_owned(),
-        })
+        Ok(crate::Done::ended(0, command.to_owned()))
     }
     fn run_fixed(
         &mut self,
@@ -3347,7 +3381,7 @@ fn echoing() -> StandIn {
             Asked::Run(command) => format!("ran {command}"),
             other => format!("{other:?}"),
         };
-        Ok(crate::Done { status: 0, output })
+        Ok(crate::Done::ended(0, output))
     })
 }
 
@@ -3503,7 +3537,7 @@ proptest! {
             "",
         );
         let answer = text.clone();
-        let stand_in = StandIn::with(move |_| Ok(crate::Done { status: 0, output: answer.clone() }));
+        let stand_in = StandIn::with(move |_| Ok(crate::Done::ended(0, answer.clone())));
         let sources = Sources { manifest: &manifest, models: None, grants: Some(&grants) };
 
         let stopped = runtime().block_on(start_in(sources, &scratch.path("run.toml"), &brief("x"), |_, _| stand_in.clone()));
@@ -3853,12 +3887,7 @@ fn reading_a_status(scratch: &Scratch) -> std::path::PathBuf {
 /// A stand-in answering every run with status 3 and `out`.
 #[cfg(test)]
 fn exiting_3() -> StandIn {
-    StandIn::with(|_| {
-        Ok(crate::Done {
-            status: 3,
-            output: "out\n".to_owned(),
-        })
-    })
+    StandIn::with(|_| Ok(crate::Done::ended(3, "out\n".to_owned())))
 }
 
 #[cfg(test)]
@@ -4225,10 +4254,7 @@ fn engine_failure_leaves_the_step() {
         Asked::Run(_) => Err(EngineFailure {
             message: "the engine went away".to_owned(),
         }),
-        _ => Ok(crate::Done {
-            status: 0,
-            output: "R".to_owned(),
-        }),
+        _ => Ok(crate::Done::ended(0, "R".to_owned())),
     });
 
     match runtime().block_on(start_in(sources, &record, &brief("x"), |_, _| {
@@ -7052,10 +7078,7 @@ fn invoked_tool_steps() {
             3 => Err(crate::EngineFailure {
                 message: "the engine went away".to_owned(),
             }),
-            _ => Ok(crate::Done {
-                status: 0,
-                output: format!("{asked:?}"),
-            }),
+            _ => Ok(crate::Done::ended(0, format!("{asked:?}"))),
         }
     });
     let record = scratch.path("failing.toml");
@@ -7935,4 +7958,550 @@ fn invoked_ending_passed_on() {
         assert_eq!(top_value(&text, "ending"), ending);
         assert!(text.contains(&format!("ending = \"{reached}\"")), "{text}");
     }
+}
+
+/// The node type `gate`, handed a pattern, and one reading a failure, beside the tests' own.
+#[cfg(test)]
+const GATE_TYPES: &str = "\n[types.gate]\nrequired = { pattern = \"note\" }\noutput = \"note\"\n";
+
+/// A project whose `gate` tool fixes a command, with `entry` in its manifest entry and `endings`
+/// in its node type, and whose workflow is `flow`.
+#[cfg(test)]
+fn gating(scratch: &Scratch, flow: &str, entry: &str, endings: &str) -> PathBuf {
+    let tool = format!(
+        "{{ action = \"run\", command = 'rg -q -e \"$1\"', arguments = [\"pattern\"]{entry} }}"
+    );
+    let manifest = tooled(scratch, flow, &["review"], &[("gate", &tool)], "");
+    scratch.write(
+        "tools.toml",
+        format!("{TOOL_TYPES}{GATE_TYPES}{endings}\n[types.mend]\nrequired = {{ why = \"trouble\" }}\noutput = \"note\"\n"),
+    );
+    scratch.write(
+        "mend.lua",
+        "local given, host = ...\nreturn host.text(host.output, 'mend: ' .. given.why:render())\n",
+    );
+    let text = std::fs::read_to_string(&manifest).expect("the manifest");
+    scratch.write(
+        "manifest.toml",
+        text.replace("[scripts]\n", "[scripts]\nmend = \"mend.lua\"\n"),
+    )
+}
+
+/// A gate ending at `good` where it passes and at `bad` where it fails.
+#[cfg(test)]
+const GATE_FLOW: &str = "name = \"gated\"\nendings = { good = \"next\", bad = { from = \"gate\", ending = \"failed\" } }\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.gate]\nnode_type = \"gate\"\nbindings = { pattern = \"first\" }\n\n[instances.next]\nnode_type = \"add\"\nbindings = { before = { from = \"gate\", ending = \"passed\" } }\n";
+
+/// A gate that had to succeed, its failure read by `sorry`, where `failed` keeps it.
+#[cfg(test)]
+fn must_flow(kept: bool) -> String {
+    let (ends, failed, sorry) = if kept {
+        (
+            "endings = { good = \"next\", bad = \"sorry\" }",
+            "failed = \"trouble\"\n",
+            "\n[instances.sorry]\nnode_type = \"mend\"\nbindings = { why = { failure = \"gate\" } }\n",
+        )
+    } else {
+        ("output = \"next\"", "", "")
+    };
+    format!(
+        "name = \"must\"\n{ends}\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.gate]\nnode_type = \"gate\"\n{failed}bindings = {{ pattern = \"first\" }}\n\n[instances.next]\nnode_type = \"add\"\nbindings = {{ before = \"gate\" }}\n{sorry}"
+    )
+}
+
+/// The ending a run stopped at and its result, or a panic naming how it stopped instead.
+#[cfg(test)]
+fn ended_at(stopped: Result<Stopped, Refusal>) -> (String, String) {
+    match stopped {
+        Ok(Stopped {
+            outcome: Outcome::Ended(RunEnding::CompletedAt { ending, result }),
+            ..
+        }) => (ending, result.render().into_owned()),
+        other => panic!("expected the run to end at an ending, got {other:?}"),
+    }
+}
+
+/// The failure a run ended with, or a panic naming how it stopped instead.
+#[cfg(test)]
+fn failed_at(stopped: Result<Stopped, Refusal>) -> (String, String) {
+    match stopped {
+        Ok(Stopped {
+            outcome: Outcome::Ended(RunEnding::NodeFailed { instance, failure }),
+            ..
+        }) => (instance, failure.to_string()),
+        other => panic!("expected a node to fail, got {other:?}"),
+    }
+}
+
+/// A stand-in whose every command came to `done`.
+#[cfg(test)]
+fn coming_to(done: crate::Done) -> StandIn {
+    StandIn::with(move |_| Ok(done.clone()))
+}
+
+/// A command stopped before its end, having printed `half`.
+#[cfg(test)]
+fn stopped_halfway() -> crate::Done {
+    crate::Done {
+        stopped: Some("it was stopped".to_owned()),
+        ..crate::Done::ended(137, "half\n")
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn tool_ends_by_its_command() {
+    let scratch = Scratch::new("tool_ends_by_its_command");
+    let grants = granting(&scratch, "\"run\"");
+    let manifest = gating(
+        &scratch,
+        GATE_FLOW,
+        "",
+        "endings = [\"passed\", \"failed\"]\n",
+    );
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: Some(&grants),
+    };
+    assert!(
+        check_in(sources, |_, _| echoing()).is_empty(),
+        "{:?}",
+        check_in(sources, |_, _| echoing())
+    );
+
+    for (name, status, ending, result) in [
+        ("zero", 0, "good", "exit status 0\nout\n+c"),
+        ("one", 1, "bad", "exit status 1\nout\n"),
+        ("two", 101, "bad", "exit status 101\nout\n"),
+        ("killed", 137, "bad", "exit status 137\nout\n"),
+    ] {
+        let record = scratch.path(&format!("{name}.toml"));
+        let stand_in = coming_to(crate::Done::ended(status, "out\n"));
+        let stopped = runtime().block_on(start_in(sources, &record, &brief("x"), |_, _| {
+            stand_in.clone()
+        }));
+        assert_eq!(ended_at(stopped), (ending.to_owned(), result.to_owned()));
+        // Resumed, it ends there again and the command is not run again.
+        let resumed = runtime().block_on(resume_in(sources, &record, |_, _| echoing()));
+        assert_eq!(ended_at(resumed), (ending.to_owned(), result.to_owned()));
+    }
+
+    // Stopped, or handed a NUL character: no ending, and the step fails.
+    let stand_in = coming_to(stopped_halfway());
+    let record = scratch.path("stopped.toml");
+    let stopped = runtime().block_on(start_in(sources, &record, &brief("x"), |_, _| {
+        stand_in.clone()
+    }));
+    assert_eq!(
+        failed_at(stopped),
+        (
+            "gate".to_owned(),
+            "the command of the tool gate gave no answer: it was stopped; it printed:\nhalf"
+                .to_owned()
+        )
+    );
+    // The run is where it was, and a resume performs the step again.
+    let resumed = runtime().block_on(resume_in(sources, &record, |_, _| {
+        coming_to(crate::Done::ended(0, ""))
+    }));
+    assert_eq!(ended_at(resumed).0, "good");
+
+    let stand_in = echoing();
+    let stopped = runtime().block_on(start_in(
+        sources,
+        &scratch.path("nul.toml"),
+        &brief("a\u{0}b"),
+        |_, _| stand_in.clone(),
+    ));
+    let (instance, why) = failed_at(stopped);
+    assert_eq!(instance, "gate");
+    assert!(
+        why.starts_with("the command of the tool gate never ran: the pattern")
+            && why.contains("NUL character"),
+        "{why}"
+    );
+    assert_eq!(steps(&stand_in), []);
+}
+
+#[cfg(test)]
+#[test]
+fn tool_that_had_to_succeed() {
+    let scratch = Scratch::new("tool_that_had_to_succeed");
+    let grants = granting(&scratch, "\"run\"");
+    let ran = |kept: bool, done: crate::Done| {
+        let manifest = gating(&scratch, &must_flow(kept), ", must_succeed = true", "");
+        let _ = std::fs::remove_file(scratch.path("run.toml"));
+        runtime().block_on(start_in(
+            Sources {
+                manifest: &manifest,
+                models: None,
+                grants: Some(&grants),
+            },
+            &scratch.path("run.toml"),
+            &brief("x"),
+            |_, _| coming_to(done.clone()),
+        ))
+    };
+    let refused =
+        "the command of the tool gate has to succeed and exited with status 128; it printed:\nno";
+
+    assert_eq!(
+        completed(ran(false, crate::Done::ended(0, "ok\n"))),
+        "ok\n+c"
+    );
+    assert_eq!(
+        failed_at(ran(false, crate::Done::ended(128, "no\n"))),
+        ("gate".to_owned(), refused.to_owned())
+    );
+    let (_, why) = failed_at(ran(false, stopped_halfway()));
+    assert!(why.contains("gave no answer: it was stopped"), "{why}");
+
+    // Kept as its pass's result, the run goes on from it.
+    assert_eq!(
+        ended_at(ran(true, crate::Done::ended(0, "ok\n"))),
+        ("good".to_owned(), "ok\n+c".to_owned())
+    );
+    assert_eq!(
+        ended_at(ran(true, crate::Done::ended(128, "no\n"))),
+        ("bad".to_owned(), format!("mend: {refused}"))
+    );
+    let (ending, why) = ended_at(ran(true, stopped_halfway()));
+    assert_eq!(ending, "bad");
+    assert!(why.contains("gave no answer: it was stopped"), "{why}");
+    // The engine's own failure is no failure of the command: the step is left awaiting.
+    let manifest = gating(&scratch, &must_flow(true), ", must_succeed = true", "");
+    let stopped = runtime().block_on(start_in(
+        Sources {
+            manifest: &manifest,
+            models: None,
+            grants: Some(&grants),
+        },
+        &scratch.path("gone.toml"),
+        &brief("x"),
+        |_, _| StandIn::failing("gone"),
+    ));
+    match stopped {
+        Ok(Stopped {
+            outcome: Outcome::Awaiting(step),
+            engine: Some(_),
+            ..
+        }) => assert_eq!(step.instance(), "gate"),
+        other => panic!("expected the step left awaiting, got {other:?}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn models_call_answered_as_any() {
+    // The gate a model calls, whatever its entry and its node type say of a step of it.
+    let flow = "name = \"asking\"\noutput = \"asker\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.asker]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\ncalls = [\"gate\"]\n";
+    for (name, entry, endings) in [
+        ("must", ", must_succeed = true", ""),
+        ("ends", "", "endings = [\"passed\", \"failed\"]\n"),
+    ] {
+        let scratch = Scratch::new(&format!("models_call_answered_as_any_{name}"));
+        let grants = granting(&scratch, "\"run\"");
+        let manifest = gating(&scratch, flow, entry, endings);
+        let text = std::fs::read_to_string(&manifest).expect("the manifest");
+        scratch.write(
+            "manifest.toml",
+            format!("{text}\n[limits]\nmodel_calls = 8\n"),
+        );
+        let call = |id: &str| {
+            let arguments = "{\"pattern\": \"x\"}".to_owned();
+            (id.to_owned(), "gate".to_owned(), arguments)
+        };
+        let stub = Stub::replying(vec![
+            (String::new(), vec![call("c1")]),
+            (String::new(), vec![call("c2")]),
+            ("done".to_owned(), Vec::new()),
+        ]);
+        let models = models(&scratch, "models.toml", &stub);
+        let mut ran = [crate::Done::ended(2, "bad\n"), stopped_halfway()].into_iter();
+        let stand_in = StandIn::with(move |_| Ok(ran.next().expect("two calls")));
+
+        let stopped = runtime().block_on(start_in(
+            Sources {
+                manifest: &manifest,
+                models: Some(&models),
+                grants: Some(&grants),
+            },
+            &scratch.path("run.toml"),
+            &brief("x"),
+            |_, _| stand_in.clone(),
+        ));
+
+        assert_eq!(completed(stopped), "done+b", "{name}");
+        let last = stub.bodies().pop().expect("a request");
+        let results: Vec<String> = tool_results(&last)
+            .into_iter()
+            .map(|(_, result)| result)
+            .collect();
+        assert_eq!(
+            results,
+            ["exit status 2\nbad\n", "exit status 137\nhalf\n"],
+            "{name}"
+        );
+
+        // A call the engine could not perform is answered by hand, as any tool's is.
+        let stub = Stub::replying(vec![
+            (String::new(), vec![call("c1")]),
+            ("told".to_owned(), Vec::new()),
+        ]);
+        let models = self::models(&scratch, "again.toml", &stub);
+        let sources = Sources {
+            manifest: &manifest,
+            models: Some(&models),
+            grants: Some(&grants),
+        };
+        let record = scratch.path("gone.toml");
+        let gone = runtime().block_on(start_in(sources, &record, &brief("x"), |_, _| {
+            StandIn::failing("gone")
+        }));
+        assert!(
+            matches!(
+                &gone,
+                Ok(Stopped {
+                    engine: Some(_),
+                    ..
+                })
+            ),
+            "{gone:?}"
+        );
+        let answered = runtime().block_on(answer_in(
+            sources,
+            &record,
+            "asker",
+            Some("by hand"),
+            None,
+            |_, _| echoing(),
+        ));
+        assert_eq!(completed(answered), "told+b", "{name}");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn text_refused_for_a_command() {
+    let scratch = Scratch::new("text_refused_for_a_command");
+    let grants = granting(&scratch, "\"run\"");
+    fn sources<'a>(manifest: &'a Path, grants: &'a Path) -> Sources<'a> {
+        Sources {
+            manifest,
+            models: None,
+            grants: Some(grants),
+        }
+    }
+    let gone = |manifest: &Path, record: &Path| {
+        let stopped = runtime().block_on(start_in(
+            sources(manifest, &grants),
+            record,
+            &brief("x"),
+            |_, _| StandIn::failing("gone"),
+        ));
+        assert!(
+            matches!(
+                &stopped,
+                Ok(Stopped {
+                    engine: Some(_),
+                    ..
+                })
+            ),
+            "{stopped:?}"
+        );
+    };
+
+    let manifest = gating(
+        &scratch,
+        GATE_FLOW,
+        "",
+        "endings = [\"passed\", \"failed\"]\n",
+    );
+    let record = scratch.path("run.toml");
+    gone(&manifest, &record);
+    let before = std::fs::read(&record).expect("the record");
+    let answered = runtime().block_on(answer_in(
+        sources(&manifest, &grants),
+        &record,
+        "gate",
+        Some("passed"),
+        None,
+        |_, _| echoing(),
+    ));
+    match answered {
+        Err(refusal @ Refusal::ByItsCommand { .. }) => assert_eq!(
+            refusal.to_string(),
+            "gate goes on from what the command of the tool gate comes to, which no text says; resume the run to have it performed"
+        ),
+        other => panic!("expected the text refused, got {other:?}"),
+    }
+    assert_eq!(std::fs::read(&record).expect("the record"), before);
+    // Another step named is refused as before, and a resume performs the step.
+    let elsewhere = runtime().block_on(answer_in(
+        sources(&manifest, &grants),
+        &record,
+        "next",
+        Some("x"),
+        None,
+        |_, _| echoing(),
+    ));
+    assert!(
+        matches!(&elsewhere, Err(Refusal::Run(ScriptedRefusal::NotAwaited { offered: Some(offered), .. })) if offered == "gate"),
+        "{elsewhere:?}"
+    );
+    let resumed = runtime().block_on(resume_in(sources(&manifest, &grants), &record, |_, _| {
+        echoing()
+    }));
+    assert_eq!(ended_at(resumed).0, "good");
+
+    // A step that only has to succeed is answered by hand as any tool's step.
+    let manifest = gating(&scratch, &must_flow(false), ", must_succeed = true", "");
+    let record = scratch.path("must.toml");
+    gone(&manifest, &record);
+    let answered = runtime().block_on(answer_in(
+        sources(&manifest, &grants),
+        &record,
+        "gate",
+        Some("by hand"),
+        None,
+        |_, _| echoing(),
+    ));
+    assert_eq!(completed(answered), "by hand+c");
+}
+
+/// A script making a list of the words of its input.
+#[cfg(test)]
+const SPLIT: &str = "local given, host = ...\nlocal parts = {}\nfor word in given.before:render():gmatch('%S+') do parts[#parts + 1] = host.text(host.output, word) end\nreturn host.compose(host.output, parts, ' ')\n";
+
+#[cfg(test)]
+#[test]
+fn tool_ends_a_loop_and_a_list() {
+    let scratch = Scratch::new("tool_ends_a_loop_and_a_list");
+    let grants = granting(&scratch, "\"run\"");
+    let two = "endings = [\"passed\", \"failed\"]\n";
+    let ran = |flow: &str, record: &str, stand_in: &StandIn| {
+        let manifest = gating(&scratch, flow, "", two);
+        let text = std::fs::read_to_string(&manifest).expect("the manifest");
+        scratch.write("split.lua", SPLIT);
+        let types = std::fs::read_to_string(scratch.path("tools.toml")).expect("the types");
+        scratch.write(
+            "tools.toml",
+            format!("{types}\n[types.split]\nrequired = {{ before = \"note\" }}\noutput = \"note\"\n\n[types.edit]\nrequired = {{ brief = \"note\", back = \"note\" }}\noutput = \"note\"\n"),
+        );
+        scratch.write(
+            "edit.lua",
+            "local given, host = ...\nreturn host.text(host.output, given.brief:render() .. '<' .. #given.back:render() .. '>')\n",
+        );
+        scratch.write(
+            "manifest.toml",
+            text.replace(
+                "[scripts]\n",
+                "[scripts]\nsplit = \"split.lua\"\nedit = \"edit.lua\"\n",
+            ),
+        );
+        let sources = Sources {
+            manifest: &manifest,
+            models: None,
+            grants: Some(&grants),
+        };
+        assert!(
+            check_in(sources, |_, _| echoing()).is_empty(),
+            "{:?}",
+            check_in(sources, |_, _| echoing())
+        );
+        runtime().block_on(start_in(
+            sources,
+            &scratch.path(record),
+            &brief("a b c"),
+            |_, _| stand_in.clone(),
+        ))
+    };
+    let patterns = |stand_in: &StandIn| -> Vec<String> {
+        steps(stand_in)
+            .into_iter()
+            .map(|asked| match asked {
+                Asked::Fixed(_, arguments) => arguments.join(" "),
+                other => panic!("expected the gate's command, got {other:?}"),
+            })
+            .collect()
+    };
+
+    // Gone back to until the gate passes, each time given what the gate said.
+    let looped = "name = \"looped\"\noutput = \"last\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.edited]\nnode_type = \"edit\"\nbindings = { brief = \"first\", back = { from = \"gate\", ending = \"failed\", first = { text = \"\" } } }\n\n[instances.gate]\nnode_type = \"gate\"\nbindings = { pattern = \"edited\" }\n\n[instances.last]\nnode_type = \"add\"\nbindings = { before = { from = \"gate\", ending = \"passed\" } }\n";
+    let mut statuses = [3, 1, 0].into_iter();
+    let stand_in = StandIn::with(move |_| {
+        Ok(crate::Done::ended(
+            statuses.next().expect("three passes"),
+            "said",
+        ))
+    });
+    assert_eq!(
+        completed(ran(looped, "looped.toml", &stand_in)),
+        "exit status 0\nsaid+c"
+    );
+    assert_eq!(
+        patterns(&stand_in),
+        ["a b c+a<0>", "a b c+a<18>", "a b c+a<18>"]
+    );
+
+    // An item whose command fails ends the list there, and its output goes to the second ending.
+    let listed = "name = \"listed\"\nendings = { good = \"last\", bad = { from = \"gate\", ending = \"failed\" } }\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.items]\nnode_type = \"split\"\nbindings = { before = \"first\" }\n\n[instances.gate]\nnode_type = \"gate\"\nbindings = { pattern = { from = \"items\", each = true } }\n\n[instances.last]\nnode_type = \"add\"\nbindings = { before = { from = \"gate\", ending = \"passed\" } }\n";
+    for (record, failing, ending, asked) in [
+        ("all.toml", "none", "good", &["a", "b", "c+a"][..]),
+        ("second.toml", "b", "bad", &["a", "b"][..]),
+    ] {
+        let stand_in = StandIn::with(move |asked| {
+            let failed = matches!(asked, Asked::Fixed(_, given) if given == &[failing]);
+            Ok(crate::Done::ended(i32::from(failed), ""))
+        });
+        assert_eq!(ended_at(ran(listed, record, &stand_in)).0, ending);
+        assert_eq!(patterns(&stand_in), asked);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn text_refused_for_an_invoked_command() {
+    let scratch = Scratch::new("text_refused_for_an_invoked_command");
+    let grants = granting(&scratch, "\"run\"");
+    stage(
+        &scratch,
+        "stage",
+        &[],
+        20,
+        &["review"],
+        "\n[tools]\ngate = { action = \"run\", command = 'true', arguments = [\"pattern\"] }\n",
+    );
+    scratch.write(
+        "stage/types.toml",
+        format!("{TYPES}{STAGED}{GATE_TYPES}endings = [\"passed\", \"failed\"]\n"),
+    );
+    scratch.write(
+        "stage/flow.toml",
+        "name = \"stage\"\noutput = \"s2\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.s1]\nnode_type = \"gate\"\nbindings = { pattern = \"first\" }\n\n[instances.s2]\nnode_type = \"add\"\nbindings = { before = { either = [{ from = \"s1\", ending = \"passed\" }, { from = \"s1\", ending = \"failed\" }] } }\n",
+    );
+    let manifest = invoking(&scratch, 30, "");
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: Some(&grants),
+    };
+    let record = scratch.path("run.toml");
+    let (stopped, mut live) = runtime()
+        .block_on(start_live_in(sources, &record, &brief("x"), |_, _| {
+            StandIn::failing("gone")
+        }))
+        .expect("it starts");
+    assert_eq!(stopped.path, ["second"]);
+    match runtime().block_on(live.answer("second/s1", Some("passed"), None)) {
+        Err(Refusal::ByItsCommand { step, node_type }) => {
+            assert_eq!((step.as_str(), node_type.as_str()), ("second/s1", "gate"));
+        }
+        other => panic!("expected the text refused, got {other:?}"),
+    }
+    drop(live);
+    let resumed = runtime().block_on(resume_in(sources, &record, |_, _| {
+        coming_to(crate::Done::ended(1, "no"))
+    }));
+    assert_eq!(completed(resumed), "exit status 1\nno+c+c");
 }

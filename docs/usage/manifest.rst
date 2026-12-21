@@ -118,6 +118,39 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
       search = { action = "run", command = 'cd project && rg -n -e "$1" -- "$2"', arguments = ["pattern", "folder"] }
       graph = { action = "run", command = 'sh -c "$graph" graph "$1"', arguments = ["query"], settings = ["graph"], when = "graph" }
 
+.. usage:: A tool's step comes out by what its fixed command came to
+   :id: USE_MANIFEST_TOOL_RESULT
+   :written_in: manifest
+   :specified_by: CREQ_PROJECT_READS_TOOL_RESULT, CREQ_PROJECT_REFUSES_TOOL_RESULT_FAULTS, CREQ_RUNNER_ENDS_A_TOOLS_STEP, CREQ_RUNNER_FAILS_A_TOOL_THAT_HAD_TO_SUCCEED, CREQ_RUNNER_GIVES_ONLY_WHAT_WAS_PRINTED, CREQ_RUNNER_FAILS_A_STEP_WITHOUT_AN_ANSWER, CREQ_RUNNER_ANSWERS_A_MODELS_CALL_AS_ANY, CREQ_RUNNER_REFUSES_TEXT_FOR_A_COMMAND
+   :concerns: TOOL_DOCKER
+
+   A ``run`` tool with a ``command`` whose node type declares two endings
+   ends its step at the first where the command exits 0 and at the second
+   where it exits with any other status (``USE_NODE_ENDINGS``); the output is
+   any run step's, the exit status and what was printed. A command that
+   answers with more statuses turns them into two itself.
+
+   ``must_succeed = true`` fails the step where the command exits with
+   another status than 0, saying the status and the last 2000 characters it
+   printed, which ``failed`` on the instance may keep (``USE_PASS_FAILURE``).
+   Where it exits 0 the output is what it printed alone, standard output and
+   standard error, with no status line.
+
+   For both, a command stopped at the grants' time limit, or never run for a
+   NUL character it was handed, fails the step: it is no answer. A model
+   calling such a tool is answered as by any run tool, with the exit status
+   and what was printed, whatever it is. A step with endings the container
+   engine could not perform is resumed, not answered by hand. Refused: endings
+   on any other tool or other than two, and ``must_succeed`` beside them or
+   without a ``command``.
+
+   .. code-block:: toml
+
+      # in the node types: [types.gate] required = {}, output = "note", endings = ["passed", "failed"]
+      [tools]
+      gate = { action = "run", command = "cd project && sh gate.sh" }
+      push = { action = "run", command = 'cd project && git push origin "$1"', arguments = ["branch"], must_succeed = true }
+
 .. usage:: A manifest names the node types other workflows perform
    :id: USE_MANIFEST_WORKFLOWS
    :written_in: manifest

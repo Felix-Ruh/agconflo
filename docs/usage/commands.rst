@@ -15,7 +15,7 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
    kind, its node type's ``endings`` and ``globals``, its ``script``,
    ``label``, ``section``, ``default``,
    the instances it comes ``after`` and, for a tool, ``tool`` with its
-   ``secrets`` and ``network``, each binding with its sources and
+   ``secrets``, ``network`` and ``must_succeed``, each binding with its sources and
    the ``ending`` each takes, the ``rounds`` it takes its list in and
    ``label``, each router's branches, each workflow's ``output`` or
    ``endings`` and sections, and each invoked workflow under the instance
@@ -48,7 +48,8 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
    ``--instance`` as the step was printed, by its path inside an invoked
    workflow; ``--text`` or ``--text-file``; for a router's step ``--route``
    once for each instance of the branch and no text, ``--route ""`` for
-   none. A tool step the engine could not perform is answered the same way.
+   none. A tool step the engine could not perform is answered the same way,
+   but for one that ends by its command (``USE_MANIFEST_TOOL_RESULT``).
    With ``--answers-from-stdin``, the steps after it are asked
    (``USE_COMMAND_ANSWERS_FROM_STDIN``).
 
