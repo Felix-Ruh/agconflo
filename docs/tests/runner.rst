@@ -735,10 +735,12 @@ catches it.
    :coverage: partial
 
    A script in ``steps/`` whose node type reads the globals
-   ``rules_implement`` and ``issue``, and a person's step: ``check
-   --structure`` exits 0 and prints the script's instance with ``script =
-   "steps/begin.lua"`` and both globals in their order, and the person's
-   with no script and no globals.
+   ``rules_implement`` and ``issue``, a person's step and a module in
+   ``lib/``: ``check --structure`` exits 0 and prints the script's instance
+   with ``script = "steps/begin.lua"`` and both globals in their order, the
+   person's with no script and no globals, and the workflow with the module
+   ``ask`` and its file ``lib/ask.lua``.
 
-   Catches: a script's file or a node type's globals left out of the
-   printout, which a check of each step's question and rules reads.
+   Catches: a script's file, a node type's globals or a workflow's modules
+   left out of the printout, which a check of each step's questions and
+   rules reads.

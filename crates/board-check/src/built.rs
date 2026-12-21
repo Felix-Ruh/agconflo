@@ -11,14 +11,25 @@ struct Need {
     sort: String,
     note: bool,
     content: String,
+    statement: String,
     within: Option<String>,
     leaves: Option<String>,
     enters: Option<String>,
-    asked_at: Option<String>,
+    asked_at: Vec<String>,
     during: Option<String>,
+    bounds: Vec<String>,
+    value: Option<String>,
 }
 
-/// The needs by id, each row's first `within`, `leaves`, `enters`, `asked_at` and `during`.
+impl Need {
+    /// Whether it is a question or a decision, which the build holds and nothing builds.
+    fn held_not_built(&self) -> bool {
+        self.kind == "question" || self.kind == "dec"
+    }
+}
+
+/// The needs by id, each row's first `within`, `leaves`, `enters` and `during`, and every
+/// `asked_at` and `bounds`, each once.
 fn needs_of(query: &Value) -> Result<BTreeMap<String, Need>, String> {
     let rows = query.as_array().ok_or("the needs are no JSON array")?;
     let mut needs = BTreeMap::new();
@@ -29,6 +40,14 @@ fn needs_of(query: &Value) -> Result<BTreeMap<String, Need>, String> {
                 .and_then(Value::as_array)
                 .and_then(|ids| ids.iter().find_map(Value::as_str))
                 .map(str::to_owned)
+        };
+        let every = |name: &str| {
+            let ids: BTreeSet<String> = listed(row, name)
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect();
+            ids.into_iter().collect()
         };
         let id = text("id").ok_or("a need without an id")?;
         let kind = text("type").unwrap_or_default();
@@ -45,11 +64,14 @@ fn needs_of(query: &Value) -> Result<BTreeMap<String, Need>, String> {
                 sort,
                 note,
                 content: text("content").unwrap_or_default(),
+                statement: text("statement").unwrap_or_default(),
                 within: first("within"),
                 leaves: first("leaves"),
                 enters: first("enters"),
-                asked_at: first("asked_at"),
+                asked_at: every("asked_at"),
                 during: first("during"),
+                bounds: every("bounds"),
+                value: text("value"),
             },
         );
     }
@@ -61,6 +83,7 @@ struct Workflow {
     manifest: String,
     invoked_by: Option<usize>,
     output: Option<String>,
+    modules: Vec<(String, String)>,
     instances: BTreeMap<String, usize>,
     sections: BTreeMap<String, usize>,
     endings: BTreeMap<String, usize>,
@@ -82,17 +105,28 @@ struct Instance {
     fills: Vec<(String, String, String)>,
 }
 
+/// What a binding reads: an instance's output or the ending of it named, or what it was given
+/// for an input.
+struct Source {
+    instance: String,
+    input: Option<String>,
+    ending: Option<String>,
+}
+
 struct Binding {
     instance: usize,
     parameter: String,
-    sources: Vec<(String, Option<String>)>,
+    /// None where the binding takes the workflow's argument.
+    sources: Vec<Source>,
     each: bool,
+    caps: Vec<(&'static str, String)>,
     labels: Vec<String>,
 }
 
 struct Order {
     instance: usize,
     after: String,
+    ending: Option<String>,
     labels: Vec<String>,
 }
 
@@ -108,6 +142,7 @@ struct Ending {
     name: String,
     instance: String,
     ending: Option<String>,
+    input: Option<String>,
     labels: Vec<String>,
 }
 
@@ -171,6 +206,10 @@ impl Built {
             manifest,
             invoked_by,
             output: text(printed, "output"),
+            modules: listed(printed, "modules")
+                .iter()
+                .filter_map(|module| Some((text(module, "name")?, text(module, "file")?)))
+                .collect(),
             ..Workflow::default()
         });
         if printed.get("again").and_then(Value::as_bool) == Some(true) {
@@ -198,6 +237,7 @@ impl Built {
                 name,
                 instance: text(ending, "instance").unwrap_or_default(),
                 ending: text(ending, "ending"),
+                input: text(ending, "input"),
                 labels: labels(ending),
             });
         }
@@ -254,14 +294,17 @@ impl Built {
                 parameter: text(binding, "parameter").unwrap_or_default(),
                 sources: listed(binding, "sources")
                     .iter()
-                    .map(|source| {
-                        (
-                            text(source, "instance").unwrap_or_default(),
-                            text(source, "ending"),
-                        )
+                    .map(|source| Source {
+                        instance: text(source, "instance").unwrap_or_default(),
+                        input: text(source, "input"),
+                        ending: text(source, "ending"),
                     })
                     .collect(),
                 each: binding.get("each").and_then(Value::as_bool) == Some(true),
+                caps: ["rounds", "most"]
+                    .into_iter()
+                    .filter_map(|cap| Some((cap, binding.get(cap)?.as_u64()?.to_string())))
+                    .collect(),
                 labels: labels(binding),
             });
         }
@@ -269,6 +312,7 @@ impl Built {
             self.orders.push(Order {
                 instance: index,
                 after: text(after, "instance").unwrap_or_default(),
+                ending: text(after, "ending"),
                 labels: labels(after),
             });
         }
@@ -296,6 +340,17 @@ impl Built {
             Element::Order(index) => &self.orders[index].labels,
             Element::Section(index) => &self.sections[index].labels,
             Element::Ending(index) => &self.endings[index].labels,
+        }
+    }
+
+    /// The workflow holding an element.
+    fn workflow_of(&self, element: Element) -> usize {
+        match element {
+            Element::Instance(index) => self.instances[index].workflow,
+            Element::Binding(index) => self.instances[self.bindings[index].instance].workflow,
+            Element::Order(index) => self.instances[self.orders[index].instance].workflow,
+            Element::Section(index) => self.sections[index].workflow,
+            Element::Ending(index) => self.endings[index].workflow,
         }
     }
 
@@ -360,6 +415,75 @@ impl Built {
         }
     }
 
+    /// The instances that make what `binding` reads, each source's in turn.
+    fn sources_of(&self, binding: &Binding, chain: &mut Vec<usize>) {
+        let workflow = self.instances[binding.instance].workflow;
+        if binding.sources.is_empty() {
+            self.argument_of(binding.instance, &binding.parameter, chain);
+        }
+        for source in &binding.sources {
+            let ending = source.ending.as_deref();
+            self.read_of(
+                workflow,
+                &source.instance,
+                source.input.as_deref(),
+                ending,
+                chain,
+            );
+        }
+    }
+
+    /// The instances that make what is read of `name`: what it was given for `input`, or its
+    /// output or its `ending`.
+    fn read_of(
+        &self,
+        workflow: usize,
+        name: &str,
+        input: Option<&str>,
+        ending: Option<&str>,
+        chain: &mut Vec<usize>,
+    ) {
+        let Some(input) = input else {
+            self.made_by(workflow, name, ending, chain);
+            return;
+        };
+        if let Some(index) = self.instance_in(workflow, name) {
+            if !chain.contains(&index) {
+                chain.push(index);
+                self.given_to(index, input, chain);
+            }
+        }
+    }
+
+    // @An input a binding reads followed to what made it,TRACE_BUILT_INPUTS,trace,[],[DEC_BOARD_CONTEXT_HANDED_ALONG_ITS_ARROWS, DEC_BUILT_ARROW_JOINS_ITS_ENDS]
+    /// The instances that make what the instance `index` is given for `parameter`: its binding's,
+    /// or where nothing binds it, those of the invoking instance's parameter filling it.
+    fn given_to(&self, index: usize, parameter: &str, chain: &mut Vec<usize>) {
+        if let Some(binding) = self
+            .bindings
+            .iter()
+            .find(|binding| binding.instance == index && binding.parameter == parameter)
+        {
+            self.sources_of(binding, chain);
+            return;
+        }
+        self.argument_of(index, parameter, chain);
+    }
+
+    /// The instances that make what the invoking instance gives for `parameter` of the instance
+    /// `index`; none in the top workflow.
+    fn argument_of(&self, index: usize, parameter: &str, chain: &mut Vec<usize>) {
+        let instance = &self.instances[index];
+        let Some(outer) = self.workflows[instance.workflow].invoked_by else {
+            return;
+        };
+        for (filled, inside, its) in &self.instances[outer].fills {
+            if *inside == instance.name && its == parameter {
+                self.given_to(outer, filled, chain);
+            }
+        }
+    }
+
     /// The instances that make what a binding of `name` taking `ending` reads, through every
     /// invoked workflow's output or ending; each instance once.
     fn made_by(&self, workflow: usize, name: &str, ending: Option<&str>, chain: &mut Vec<usize>) {
@@ -378,7 +502,8 @@ impl Built {
             Some(ending) => {
                 if let Some(&at) = invoked.endings.get(ending) {
                     let end = &self.endings[at];
-                    self.made_by(inner, &end.instance, end.ending.as_deref(), chain);
+                    let (input, ending) = (end.input.as_deref(), end.ending.as_deref());
+                    self.read_of(inner, &end.instance, input, ending, chain);
                 }
             }
             None => {
@@ -407,6 +532,86 @@ impl Built {
             }
         }
     }
+}
+
+/// The path of `file` as the manifest `manifest` writes it, from the top manifest's folder, `top`
+/// where that manifest is the top one, each `..` in it resolved.
+fn beside(manifest: &str, file: &str, top: bool) -> String {
+    let folder = match manifest.rsplit_once('/') {
+        Some((folder, _)) if !top => folder,
+        _ => "",
+    };
+    let mut path: Vec<&str> = Vec::new();
+    for part in folder.split('/').chain(file.split('/')) {
+        match part {
+            "" | "." => {}
+            ".." if path.last().is_some_and(|last| *last != "..") => {
+                path.pop();
+            }
+            _ => path.push(part),
+        }
+    }
+    path.join("/")
+}
+
+/// Whether `script` requires the module `name`.
+fn requires(script: &str, name: &str) -> bool {
+    ['\'', '"'].iter().any(|quote| {
+        ["require(", "require ", "require"]
+            .iter()
+            .any(|call| script.contains(&format!("{call}{quote}{name}{quote}")))
+    })
+}
+
+/// The numbers `text` writes in figures, each a word of its own but for the signs around it.
+fn numbers(text: &str) -> Vec<&str> {
+    text.split_whitespace()
+        .map(|word| word.trim_matches(|sign: char| !sign.is_alphanumeric()))
+        .filter(|word| !word.is_empty() && word.chars().all(|digit| digit.is_ascii_digit()))
+        .collect()
+}
+
+/// The limit `text` writes, "3 tries", "2 no's", "3 at most" or "top N", as it stands there.
+fn limit_in(text: &str) -> Option<String> {
+    let words: Vec<&str> = text
+        .split_whitespace()
+        .map(|word| word.trim_matches(|sign: char| !sign.is_alphanumeric()))
+        .collect();
+    (0..words.len()).find_map(|at| {
+        let figure = !words[at].is_empty() && words[at].chars().all(|sign| sign.is_ascii_digit());
+        let more = match &words[at + 1..] {
+            [unit, ..] if figure && ["tries", "times", "no's"].contains(unit) => 1,
+            ["at", "most", ..] if figure => 2,
+            ["N", ..] if words[at] == "top" => 1,
+            _ => return None,
+        };
+        Some(words[at..=at + more].join(" "))
+    })
+}
+
+/// The model steps `text` counts, "3 model steps", if it counts any.
+fn model_steps_in(text: &str) -> Option<usize> {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    words.windows(3).find_map(|three| {
+        let steps = three[2].trim_end_matches(|sign: char| !sign.is_alphanumeric());
+        (three[1] == "model" && steps.starts_with("step"))
+            .then(|| three[0].parse().ok())
+            .flatten()
+    })
+}
+
+/// What `line` sets where it names the decision `id` in a comment: the number after its last `=`
+/// before the comment, nothing where it sets none; `None` for a line not naming it.
+fn set_by(line: &str, id: &str) -> Option<Option<String>> {
+    let (code, comment) = line.split_once("--")?;
+    let named = comment
+        .split(|sign: char| !(sign.is_ascii_alphanumeric() || sign == '_'))
+        .any(|word| word == id);
+    named.then(|| {
+        let value = code.rsplit_once('=')?.1.trim();
+        let number = !value.is_empty() && value.chars().all(|digit| digit.is_ascii_digit());
+        number.then(|| value.to_owned())
+    })
 }
 
 /// The needs, the structure, the elements naming each need, and what the checks found.
@@ -460,12 +665,29 @@ impl Checking<'_> {
         })
     }
 
-    // @A label naming nothing of the board refused,TRACE_BUILT_UNNAMED,trace,[],[DEC_BOARD_ELEMENTS_LABELLED_BY_THEIR_NEEDS]
-    /// Each element no need names, or naming one that is no need or a note.
+    // @A label naming nothing of the board refused,TRACE_BUILT_UNNAMED,trace,[],[DEC_BOARD_ELEMENTS_LABELLED_BY_THEIR_NEEDS, DEC_BOARD_BLOCK_DRAWN_CLOSED]
+    /// Each element no need names, or naming one that is no need or a note; within a block, which
+    /// the board draws closed, each naming anything but a question asked at its step.
     fn elements(&mut self) {
         for element in self.built.all() {
             let described = self.built.describe(element);
             let ids = self.built.labels(element);
+            if let Some((step, _)) = self.block_of(self.built.workflow_of(element)) {
+                let stray: Vec<String> = ids
+                    .iter()
+                    .filter(|id| {
+                        !matches!(element, Element::Instance(_))
+                            || !self
+                                .need(id)
+                                .is_some_and(|need| need.asked_at.iter().any(|at| at == step))
+                    })
+                    .map(|id| {
+                        format!("{described}: labelled {id} inside {step}, where only an instance is, by a question asked there")
+                    })
+                    .collect();
+                self.said.extend(stray);
+                continue;
+            }
             if ids.is_empty() {
                 self.said
                     .push(format!("{described}: labelled with no need of the board"));
@@ -475,9 +697,16 @@ impl Checking<'_> {
                     None => self.said.push(format!(
                         "{described}: labelled {id}, which names no need of the board"
                     )),
-                    Some(need) if need.kind == "question" => self.said.push(format!(
-                        "{described}: labelled {id}, a question, which no element builds"
-                    )),
+                    Some(need) if need.held_not_built() => {
+                        let what = if need.kind == "dec" {
+                            "decision"
+                        } else {
+                            "question"
+                        };
+                        self.said.push(format!(
+                            "{described}: labelled {id}, a {what}, which no element builds"
+                        ));
+                    }
                     Some(need) if need.note => self.said.push(format!(
                         "{described}: labelled {id}, a note, which nothing builds"
                     )),
@@ -499,12 +728,15 @@ impl Checking<'_> {
             })
             .collect();
         for &element in elements {
-            if !matches!(element, Element::Instance(_) | Element::Ending(_)) {
-                let described = self.built.describe(element);
-                self.said.push(format!(
-                    "{id}: a step, built by {described}, which is no instance"
-                ));
+            if matches!(element, Element::Instance(_) | Element::Ending(_))
+                || self.route_in_text(id, need, element)
+            {
+                continue;
             }
+            let described = self.built.describe(element);
+            self.said.push(format!(
+                "{id}: a step, built by {described}, which is no instance"
+            ));
         }
         match instances.as_slice() {
             [] => self
@@ -515,7 +747,7 @@ impl Checking<'_> {
                 let fork = instance.kind == "router"
                     || (instance.endings && !instance.kind.starts_with("person"));
                 let fits = match need.sort.as_str() {
-                    "model" | "code" => instance.kind == "script",
+                    "model" | "code" => instance.kind == "script" || instance.kind == "workflow",
                     "tool" => instance.kind == "tool" && !instance.secrets,
                     "github" => instance.kind == "tool" && instance.secrets,
                     "person" => instance.kind == "person",
@@ -564,9 +796,93 @@ impl Checking<'_> {
         }
     }
 
-    // @A model step asking its question and given its activity's rules,TRACE_BUILT_ASKS,trace,[],[DEC_BUILT_CONTENT_CHECKED_WITH_THE_STRUCTURE, DEC_BOARD_QUESTION_ASKED_WORD_FOR_WORD, DEC_BOARD_RULES_GIVEN_AS_GLOBALS]
-    /// A model step's script asking a model and its one question word for word, and its node type
-    /// reading the global of the question's activity; a code step's script asking no model.
+    // @A route only a fork's text names taken by a binding labelled with the fork,TRACE_BUILT_ROUTE_IN_TEXT,trace,[],[DEC_BOARD_ROUTE_IN_A_STEPS_TEXT]
+    /// Whether `element` is a binding leaving the fork `id` where no arrow of the board is drawn
+    /// from the fork to what it gives to; its route then held as an arrow's is.
+    fn route_in_text(&mut self, id: &str, need: &Need, element: Element) -> bool {
+        let (Element::Binding(index), true) = (
+            element,
+            need.sort == "model_fork" || need.sort == "code_fork",
+        ) else {
+            return false;
+        };
+        let (built, needs) = (self.built, self.needs);
+        let binding = &built.bindings[index];
+        let owner = &built.instances[binding.instance];
+        let leaves = binding.sources.iter().any(|source| {
+            built
+                .instance_in(owner.workflow, &source.instance)
+                .is_some_and(|fork| built.instances[fork].labels.iter().any(|label| label == id))
+        });
+        if !leaves {
+            return false;
+        }
+        let mut given = Vec::new();
+        built.filled(owner.workflow, &owner.name, &binding.parameter, &mut given);
+        let drawn = needs.iter().find(|(_, flow)| {
+            flow.leaves.as_deref() == Some(id)
+                && flow
+                    .enters
+                    .as_deref()
+                    .is_some_and(|enters| self.joins(enters, &given))
+        });
+        match drawn {
+            Some((flow, _)) => {
+                let described = built.describe(element);
+                self.said.push(format!(
+                    "{id}: a route built by {described}, labelled with the fork where the board draws {flow}"
+                ));
+            }
+            None => self.routed(id, id, element),
+        }
+        true
+    }
+
+    // @A script read with the modules it requires,TRACE_BUILT_MODULES,trace,[],[DEC_BUILT_SCRIPT_READ_WITH_ITS_MODULES]
+    /// The script of the instance `index` and every module it requires, directly or through
+    /// another, each its path and its text, nothing for a path that cannot be read; none for an
+    /// instance naming no script.
+    fn texts(&self, index: usize) -> Vec<(String, Option<String>)> {
+        let instance = &self.built.instances[index];
+        let workflow = &self.built.workflows[instance.workflow];
+        let path = |file: &str| beside(&workflow.manifest, file, instance.workflow == 0);
+        let mut texts: Vec<(String, Option<String>)> = Vec::new();
+        let mut pending: Vec<String> = instance.script.iter().map(|file| path(file)).collect();
+        while let Some(at) = pending.pop() {
+            if texts.iter().any(|(read, _)| *read == at) {
+                continue;
+            }
+            let text = (self.script)(&at);
+            let required = workflow
+                .modules
+                .iter()
+                .filter(|(name, _)| text.as_deref().is_some_and(|text| requires(text, name)));
+            pending.extend(required.map(|(_, file)| path(file)));
+            texts.push((at, text));
+        }
+        texts
+    }
+
+    /// The step whose instance invokes the workflow `at`, itself or through another inside it, with
+    /// that instance; none for a workflow the board opens.
+    fn block_of(&self, mut at: usize) -> Option<(&str, usize)> {
+        while let Some(invoking) = self.built.workflows[at].invoked_by {
+            let step = self.built.instances[invoking]
+                .labels
+                .iter()
+                .find(|label| self.need(label).is_some_and(|need| need.kind == "step"));
+            if let Some(step) = step {
+                return Some((step, invoking));
+            }
+            at = self.built.instances[invoking].workflow;
+        }
+        None
+    }
+
+    // @A model step asking its questions and given its activity's rules,TRACE_BUILT_ASKS,trace,[],[DEC_BUILT_CONTENT_CHECKED_WITH_THE_STRUCTURE, DEC_BOARD_QUESTION_ASKED_WORD_FOR_WORD, DEC_BOARD_RULES_GIVEN_AS_GLOBALS, DEC_BOARD_BLOCK_OF_SEVERAL_QUESTIONS, DEC_BOARD_QUESTION_SHARED]
+    /// A model step asking its one question by its script, or each of its questions, as many as its
+    /// text counts, by one instance of the workflow it invokes; each asked word for word by a node
+    /// type reading its activity's rules. A code step asking no model.
     fn asks(&mut self, id: &str, need: &Need, elements: &[Element]) {
         let model = matches!(need.sort.as_str(), "model" | "model_fork");
         let code = matches!(need.sort.as_str(), "code" | "code_fork");
@@ -577,80 +893,283 @@ impl Checking<'_> {
                 _ => None,
             })
             .collect();
-        let ([index], true) = (instances.as_slice(), model || code) else {
+        let ([step], true) = (instances.as_slice(), model || code) else {
             return;
         };
         let (built, needs, sort) = (self.built, self.needs, &need.sort);
-        let instance = &built.instances[*index];
-        let described = built.describe(Element::Instance(*index));
-        let read = instance.script.as_ref().map(|file| {
-            let manifest = &built.workflows[instance.workflow].manifest;
-            let path = match manifest.rsplit_once('/') {
-                Some((folder, _)) if instance.workflow != 0 => format!("{folder}/{file}"),
-                _ => file.clone(),
-            };
-            ((self.script)(&path), path)
-        });
-        let asks_a_model =
-            |script: &str| script.contains("host.complete(") || script.contains("host.decide(");
-        match (&read, model) {
-            (None, true) => self.said.push(format!(
-                "{id}: a {sort} step, built by {described}, which names no script"
-            )),
-            (Some((None, path)), _) => self.said.push(format!(
-                "{id}: built by {described}, whose script {path} cannot be read"
-            )),
-            (Some((Some(script), _)), true) if !asks_a_model(script) => self.said.push(format!(
-                "{id}: a {sort} step, built by {described}, whose script asks no model"
-            )),
-            (Some((Some(script), _)), false) if asks_a_model(script) => self.said.push(format!(
-                "{id}: a {sort} step, built by {described}, whose script asks a model"
-            )),
-            _ => {}
+        let described = built.describe(Element::Instance(*step));
+        let opened = built.instances[*step].invokes.is_some();
+        let inside: Vec<usize> = (0..built.instances.len())
+            .filter(|&at| {
+                at == *step
+                    || self
+                        .block_of(built.instances[at].workflow)
+                        .is_some_and(|(_, invoking)| invoking == *step)
+            })
+            .collect();
+        let mut asking: Vec<(usize, Vec<String>)> = Vec::new();
+        let mut whole = true;
+        for &at in &inside {
+            let texts = self.texts(at);
+            let within = built.describe(Element::Instance(at));
+            for (path, _) in texts.iter().filter(|(_, text)| text.is_none()) {
+                whole = false;
+                self.said.push(format!(
+                    "{id}: built by {within}, whose script {path} cannot be read"
+                ));
+            }
+            let texts: Vec<String> = texts.into_iter().filter_map(|(_, text)| text).collect();
+            if texts
+                .iter()
+                .any(|text| text.contains("host.complete(") || text.contains("host.decide("))
+            {
+                asking.push((at, texts));
+            }
         }
-        if !model {
+        if code {
+            for (at, _) in &asking {
+                let within = built.describe(Element::Instance(*at));
+                self.said.push(format!(
+                    "{id}: a {sort} step, built by {within}, whose script asks a model"
+                ));
+            }
             return;
         }
+        if !opened && built.instances[*step].script.is_none() {
+            self.said.push(format!(
+                "{id}: a {sort} step, built by {described}, which names no script"
+            ));
+        } else if asking.is_empty() && whole {
+            self.said.push(format!(
+                "{id}: a {sort} step, built by {described}, whose script asks no model"
+            ));
+        }
+
         let questions: Vec<(&String, &Need)> = needs
             .iter()
             .filter(|(_, question)| {
-                question.kind == "question" && question.asked_at.as_deref() == Some(id)
+                question.kind == "question" && question.asked_at.iter().any(|at| at == id)
             })
             .collect();
-        let (question_id, question) = match questions.as_slice() {
-            [one] => *one,
-            [] => {
-                self.said
-                    .push(format!("{id}: a {sort} step no question is asked at"));
-                return;
-            }
-            [first, second, ..] => {
-                let (first, second) = (first.0, second.0);
+        if questions.is_empty() {
+            self.said
+                .push(format!("{id}: a {sort} step no question is asked at"));
+        }
+        if let Some(counted) = model_steps_in(&need.content) {
+            if !questions.is_empty() && questions.len() != counted {
                 self.said.push(format!(
-                    "{id}: asked at by two questions, {first} and {second}"
+                    "{id}: questions asked at it: {}, where its text on the board counts {counted} model steps",
+                    questions.len()
                 ));
-                return;
             }
-        };
+        }
+        if !opened && questions.len() > 1 {
+            self.said.push(format!(
+                "{id}: questions asked at it: {}, by {described}, which invokes no workflow asking each in a step of its own",
+                questions.len()
+            ));
+        }
+        for (at, _) in asking.iter().filter(|_| opened) {
+            let labels = &built.instances[*at].labels;
+            if !labels
+                .iter()
+                .any(|label| questions.iter().any(|(id, _)| *id == label))
+            {
+                let within = built.describe(Element::Instance(*at));
+                self.said.push(format!(
+                    "{id}: {within} asks a model and is labelled with no question asked at the step"
+                ));
+            }
+        }
+        for (question_id, question) in questions {
+            let by: Vec<&(usize, Vec<String>)> = asking
+                .iter()
+                .filter(|(at, _)| !opened || built.instances[*at].labels.contains(question_id))
+                .collect();
+            match by.as_slice() {
+                [(at, texts)] => self.asked(id, (question_id, question), *at, texts, whole),
+                [] if whole && !asking.is_empty() => self.said.push(format!(
+                    "{id}: built by {described}, inside which no step asking a model is labelled {question_id}"
+                )),
+                [] => {}
+                [(first, _), (second, _), ..] => {
+                    let first = built.describe(Element::Instance(*first));
+                    let second = built.describe(Element::Instance(*second));
+                    self.said.push(format!(
+                        "{id}: {question_id} asked twice, by {first} and {second}"
+                    ));
+                }
+            }
+        }
+    }
+
+    /// The question asked word for word in one of `texts`, those of the instance `at`, whose node
+    /// type reads the global of the question's activity; the words not held where a text is missing.
+    fn asked(
+        &mut self,
+        id: &str,
+        (question_id, question): (&str, &Need),
+        at: usize,
+        texts: &[String],
+        whole: bool,
+    ) {
+        let described = self.built.describe(Element::Instance(at));
         let words = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
-        if let Some((Some(script), _)) = &read {
-            if !words(script).contains(&words(&question.content)) {
-                self.said.push(format!(
-                    "{id}: built by {described}, whose script does not ask {question_id} word for word"
+        let asked = words(&question.content);
+        if whole && !texts.iter().any(|text| words(text).contains(&asked)) {
+            self.said.push(format!(
+                "{id}: built by {described}, whose script does not ask {question_id} word for word"
+            ));
+        }
+        let Some(activity) = &question.during else {
+            return;
+        };
+        let global = format!(
+            "rules_{}",
+            activity.trim_start_matches("ACT_").to_lowercase()
+        );
+        if !self.built.instances[at].globals.contains(&global) {
+            self.said.push(format!(
+                "{id}: built by {described}, whose node type reads no global {global}"
+            ));
+        }
+    }
+
+    /// The parts holding the need `id`, itself first, outwards.
+    fn around<'n>(&'n self, id: &'n str) -> Vec<&'n str> {
+        let mut around = vec![id];
+        while let Some(outer) = around
+            .last()
+            .and_then(|last| self.need(last))
+            .and_then(|need| need.within.as_deref())
+        {
+            if around.contains(&outer) {
+                break;
+            }
+            around.push(outer);
+        }
+        around
+    }
+
+    // @Each limit held to the value its decision sets,TRACE_BUILT_LIMITS,trace,[],[DEC_BUILT_LIMIT_HELD_TO_ITS_DECISION, DEC_LIMIT_VALUE_ON_ITS_DECISION]
+    /// Each decision bounding a step or part built held to the build and to the board's text, each
+    /// cap a loop takes to the nearest decision bounding a part around it, and each text writing a
+    /// limit to having a decision.
+    fn limits(&mut self) {
+        let (built, needs) = (self.built, self.needs);
+        let limits: Vec<(&String, &Need, &str)> = needs
+            .iter()
+            .filter(|(_, need)| need.kind == "dec")
+            .filter_map(|(id, need)| Some((id, need, need.value.as_deref()?)))
+            .collect();
+        let bounding = |id: &str| {
+            limits
+                .iter()
+                .find(|(_, dec, _)| dec.bounds.iter().any(|b| b == id))
+        };
+        let mut said = Vec::new();
+
+        let mut governed: BTreeSet<(String, String)> = BTreeSet::new();
+        for (index, binding) in built.bindings.iter().enumerate() {
+            let Some(looped) = self
+                .block_of(built.instances[binding.instance].workflow)
+                .map(|(step, _)| step)
+                .or_else(|| self.builds(Element::Instance(binding.instance)))
+            else {
+                continue;
+            };
+            let nearest = self
+                .around(looped)
+                .into_iter()
+                .find_map(|part| Some((part, bounding(part)?)));
+            for (cap, taken) in &binding.caps {
+                let described = built.describe(Element::Binding(index));
+                match nearest {
+                    None => said.push(format!(
+                        "{looped}: {described} takes {cap} = {taken}, which no decision sets"
+                    )),
+                    Some((part, (id, _, value))) => {
+                        governed.insert(((*id).clone(), part.to_owned()));
+                        if taken != value {
+                            said.push(format!(
+                                "{looped}: {described} takes {cap} = {taken}, where {id} sets {value}"
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+
+        let mut scripts: BTreeMap<String, String> = BTreeMap::new();
+        for index in 0..built.instances.len() {
+            for (path, text) in self.texts(index) {
+                scripts.extend(text.map(|text| (path, text)));
+            }
+        }
+        for (id, dec, value) in &limits {
+            if !numbers(&dec.statement).contains(value) {
+                said.push(format!(
+                    "{id}: sets {value}, which its statement does not write"
+                ));
+            }
+            for bounded in dec
+                .bounds
+                .iter()
+                .filter(|bounded| self.named.contains_key(bounded.as_str()))
+            {
+                let Some(need) = self.need(bounded) else {
+                    continue;
+                };
+                let written = numbers(&need.content);
+                if !written.is_empty() && !written.contains(value) {
+                    said.push(format!(
+                        "{bounded}: {id} sets {value}, which its text on the board does not write"
+                    ));
+                }
+                let taken = governed.contains(&((*id).clone(), bounded.clone()));
+                if taken || need.kind == "part" {
+                    if !taken {
+                        said.push(format!(
+                            "{bounded}: {id} sets {value}, which no loop built in it takes as rounds or most"
+                        ));
+                    }
+                    continue;
+                }
+                let set: Vec<(&String, Option<String>)> = scripts
+                    .iter()
+                    .flat_map(|(path, text)| text.lines().map(move |line| (path, line)))
+                    .filter_map(|(path, line)| Some((path, set_by(line, id)?)))
+                    .collect();
+                match set.as_slice() {
+                    [(_, Some(found))] if found == value => {}
+                    [(path, found)] => said.push(format!(
+                        "{bounded}: {path} sets {}, where {id} sets {value}",
+                        found.as_deref().unwrap_or("no number")
+                    )),
+                    [] => said.push(format!(
+                        "{bounded}: {id} sets {value}, which no line of a script names"
+                    )),
+                    [(first, _), (second, _), ..] => said.push(format!(
+                        "{bounded}: {id} is named by two lines, in {first} and {second}"
+                    )),
+                }
+            }
+        }
+
+        for (id, need) in needs {
+            let counts = need.kind == "step" || need.kind == "part";
+            if !counts || !self.named.contains_key(id.as_str()) || bounding(id).is_some() {
+                continue;
+            }
+            if let Some(limit) =
+                limit_in(&need.content).filter(|limit| need.kind == "step" || limit != "top N")
+            {
+                said.push(format!(
+                    "{id}: its text on the board limits it, \"{limit}\", and no decision sets it"
                 ));
             }
         }
-        if let Some(activity) = &question.during {
-            let global = format!(
-                "rules_{}",
-                activity.trim_start_matches("ACT_").to_lowercase()
-            );
-            if !instance.globals.contains(&global) {
-                self.said.push(format!(
-                    "{id}: built by {described}, whose node type reads no global {global}"
-                ));
-            }
-        }
+        self.said.append(&mut said);
     }
 
     // @A part built as a section or a loop's instance invoking its contents,TRACE_BUILT_PARTS,trace,[],[DEC_BOARD_PHASE_IS_A_SECTION, DEC_BOARD_LOOP_IS_AN_INVOKED_WORKFLOW]
@@ -711,10 +1230,65 @@ impl Checking<'_> {
         }
     }
 
+    // @A binding handing a context along a path of arrows,TRACE_BUILT_PATHS,trace,[],[DEC_BOARD_CONTEXT_HANDED_ALONG_ITS_ARROWS, DEC_BUILT_ARROW_JOINS_ITS_ENDS]
+    /// Whether the arrow `id` lies on a path of two or more of the arrows `labels` names from where
+    /// `made` is made to where `given` is given: each starts where the one before ends, in it or
+    /// around it, and none only orders.
+    fn on_path(&self, id: &str, labels: &[String], made: &[usize], given: &[usize]) -> bool {
+        let arrows: Vec<(&str, &str, &str)> = labels
+            .iter()
+            .filter_map(|label| {
+                let need = self.need(label)?;
+                (need.kind == "flow" && need.sort != "orders").then_some(())?;
+                Some((
+                    label.as_str(),
+                    need.leaves.as_deref()?,
+                    need.enters.as_deref()?,
+                ))
+            })
+            .collect();
+        let meet = |one: &str, other: &str| {
+            self.around(one).contains(&other) || self.around(other).contains(&one)
+        };
+        let spread = |mut reached: Vec<usize>, forwards: bool| {
+            let mut at = 0;
+            while let Some(&from) = reached.get(at) {
+                for next in 0..arrows.len() {
+                    let (before, after) = if forwards { (from, next) } else { (next, from) };
+                    if !reached.contains(&next) && meet(arrows[before].2, arrows[after].1) {
+                        reached.push(next);
+                    }
+                }
+                at += 1;
+            }
+            reached
+        };
+        let starts = (0..arrows.len())
+            .filter(|&at| self.joins(arrows[at].1, made))
+            .collect();
+        let ends = (0..arrows.len())
+            .filter(|&at| self.joins(arrows[at].2, given))
+            .collect();
+        let (from_start, to_end) = (spread(starts, true), spread(ends, false));
+        let on = |at: usize| from_start.contains(&at) && to_end.contains(&at);
+        arrows
+            .iter()
+            .position(|(label, ..)| *label == id)
+            .is_some_and(|at| {
+                on(at)
+                    && (0..arrows.len()).any(|other| {
+                        other != at
+                            && on(other)
+                            && (meet(arrows[at].2, arrows[other].1)
+                                || meet(arrows[other].2, arrows[at].1))
+                    })
+            })
+    }
+
     // @An arrow built by elements each joining its two ends,TRACE_BUILT_ENDS,trace,[],[DEC_BUILT_ARROW_JOINS_ITS_ENDS, DEC_BOARD_ORDERING_ARROWS_STAY, DEC_BOARD_FORK_ROUTES_OR_ENDS]
-    /// An arrow built by bindings, or orders where it only orders, each joining its two ends, or by
-    /// an ending passing it out of its workflow; where `held`, one entering its end, an ending
-    /// where that end is a text.
+    /// An arrow built by bindings, or orders where it only orders, each joining its two ends or the
+    /// ends of a path it lies on, or by an ending passing it out of its workflow; where `held`, one
+    /// joining its own two ends, an ending where its end is a text.
     fn flow(&mut self, id: &str, need: &Need, elements: &[Element], held: bool) {
         let (Some(leaves), Some(enters)) = (need.leaves.clone(), need.enters.clone()) else {
             self.said
@@ -732,26 +1306,43 @@ impl Checking<'_> {
                     let binding = &built.bindings[index];
                     let owner = &built.instances[binding.instance];
                     let mut made = Vec::new();
-                    for (source, ending) in &binding.sources {
-                        built.made_by(owner.workflow, source, ending.as_deref(), &mut made);
-                    }
+                    built.sources_of(binding, &mut made);
                     let mut given = Vec::new();
                     built.filled(owner.workflow, &owner.name, &binding.parameter, &mut given);
+                    let direct = self.joins(&leaves, &made)
+                        && self.joins(&enters, &given)
+                        && self.takes_a_route(&leaves, element);
+                    if !direct && self.on_path(id, &binding.labels, &made, &given) {
+                        continue;
+                    }
                     (made, Some(given))
                 }
                 Element::Order(index) if orders => {
                     let order = &built.orders[index];
                     let owner = &built.instances[order.instance];
                     let mut made = Vec::new();
-                    built.made_by(owner.workflow, &order.after, None, &mut made);
+                    let ending = order.ending.as_deref();
+                    built.made_by(owner.workflow, &order.after, ending, &mut made);
+                    let looped = self.builds(Element::Instance(order.instance));
+                    if looped.is_some_and(|part| self.around(&enters).contains(&part)) {
+                        entering = true;
+                        if !self.joins(&leaves, &made) {
+                            self.said.push(format!(
+                                "{id}: built by {described}, which does not leave {leaves}"
+                            ));
+                        }
+                        self.routed(id, &leaves, element);
+                        continue;
+                    }
                     (made, Some(vec![order.instance]))
                 }
                 Element::Ending(index) => {
                     let ending = &built.endings[index];
                     let mut made = Vec::new();
-                    built.made_by(
+                    built.read_of(
                         ending.workflow,
                         &ending.instance,
+                        ending.input.as_deref(),
                         ending.ending.as_deref(),
                         &mut made,
                     );
@@ -805,58 +1396,67 @@ impl Checking<'_> {
         }
     }
 
-    /// An element of an arrow leaving a fork taking one of the fork's routes: a branch of the
-    /// router naming its instance, or an ending of the fork's the binding takes.
+    /// An element of an arrow leaving a fork by none of its routes.
     fn routed(&mut self, id: &str, leaves: &str, element: Element) {
+        if !self.takes_a_route(leaves, element) {
+            let described = self.built.describe(element);
+            self.said.push(format!(
+                "{id}: built by {described}, which leaves the fork {leaves} by none of its routes"
+            ));
+        }
+    }
+
+    /// Whether `element` takes one of the routes of the fork `leaves`, as anything does of what is
+    /// no fork: a branch of the router naming its instance, or an ending the fork reaches or a
+    /// branch of it is passed on by; a binding of an argument the route the outer one takes.
+    fn takes_a_route(&self, leaves: &str, element: Element) -> bool {
         if !self
             .need(leaves)
             .is_some_and(|need| matches!(need.sort.as_str(), "model_fork" | "code_fork" | "ask"))
         {
-            return;
+            return true;
         }
         let forks: Vec<usize> = self
             .named
             .get(leaves)
-            .map(|elements| {
-                elements
-                    .iter()
-                    .filter_map(|element| match element {
-                        Element::Instance(index) => Some(*index),
-                        _ => None,
-                    })
-                    .collect()
+            .into_iter()
+            .flatten()
+            .filter_map(|element| match element {
+                Element::Instance(index) => Some(*index),
+                _ => None,
             })
-            .unwrap_or_default();
-        let [fork] = forks.as_slice() else { return };
+            .collect();
+        let [fork] = forks.as_slice() else {
+            return true;
+        };
         let built = self.built;
         let router = &built.instances[*fork];
-        let taken = match element {
+        let named = |owner: &Instance| {
+            router.kind.ends_with("router")
+                && router.workflow == owner.workflow
+                && router.branches.contains(&owner.name)
+        };
+        let reached = |workflow: usize, name: &str, ending: Option<&str>| {
+            let mut made = Vec::new();
+            built.made_by(workflow, name, ending, &mut made);
+            ending.is_some() && made.contains(fork)
+        };
+        match element {
             Element::Binding(index) => {
                 let binding = &built.bindings[index];
                 let owner = &built.instances[binding.instance];
-                if router.kind.ends_with("router") {
-                    router.workflow == owner.workflow && router.branches.contains(&owner.name)
-                } else {
-                    binding.sources.iter().any(|(source, ending)| {
-                        let mut made = Vec::new();
-                        built.made_by(owner.workflow, source, ending.as_deref(), &mut made);
-                        ending.is_some() && made.contains(fork)
+                named(owner)
+                    || binding.sources.is_empty()
+                    || binding.sources.iter().any(|source| {
+                        reached(owner.workflow, &source.instance, source.ending.as_deref())
                     })
-                }
             }
             Element::Order(index) => {
-                let owner = &built.instances[built.orders[index].instance];
-                router.kind.ends_with("router")
-                    && router.workflow == owner.workflow
-                    && router.branches.contains(&owner.name)
+                let order = &built.orders[index];
+                let owner = &built.instances[order.instance];
+                named(owner) || reached(owner.workflow, &order.after, order.ending.as_deref())
             }
             _ => true,
-        };
-        if !taken {
-            let described = built.describe(element);
-            self.said.push(format!(
-                "{id}: built by {described}, which leaves the fork {leaves} by none of its routes"
-            ));
         }
     }
 }
@@ -923,7 +1523,7 @@ pub fn compare_built(
         .collect();
     let mut waiting: BTreeMap<String, usize> = BTreeMap::new();
     for (id, need) in &needs {
-        if need.note || need.kind == "question" {
+        if need.note || need.held_not_built() {
             continue;
         }
         let elements = checking.named.get(id.as_str()).cloned().unwrap_or_default();
@@ -959,6 +1559,7 @@ pub fn compare_built(
             _ => {}
         }
     }
+    checking.limits();
     let mut refused = checking.said;
     refused.sort();
     refused.dedup();
@@ -1569,7 +2170,7 @@ mod tests {
             .refused;
         one(
             &said,
-            "STEP_EACH: asked at by two questions, QUESTION_EACH and QUESTION_EACH_AGAIN",
+            "STEP_EACH: built by loop/manifest.toml: the instance each, whose script does not ask QUESTION_EACH_AGAIN word for word",
         );
 
         let said = damaged(|structure| {
@@ -1659,5 +2260,853 @@ mod tests {
         let mut chain = Vec::new();
         built.filled(0, "loop", "item", &mut chain);
         assert_eq!(names(chain), ["loop", "each"]);
+    }
+
+    /// `needs` with the need `id` changed by `change`.
+    fn altered(mut needs: Value, id: &str, change: impl Fn(&mut Value)) -> Value {
+        let need = needs
+            .as_array_mut()
+            .expect("needs")
+            .iter_mut()
+            .find(|need| need["id"] == id)
+            .expect("the need");
+        change(need);
+        needs
+    }
+
+    /// `needs` with `more` beside them.
+    fn beside_them(mut needs: Value, more: &[Value]) -> Value {
+        needs
+            .as_array_mut()
+            .expect("needs")
+            .extend(more.iter().cloned());
+        needs
+    }
+
+    /// The sample's scripts, those at the paths of `changed` in their place or beside them.
+    fn scripts_with(changed: &[(&str, &str)]) -> BTreeMap<String, String> {
+        let mut scripts = scripts();
+        for (path, text) in changed {
+            scripts.insert((*path).to_owned(), (*text).to_owned());
+        }
+        scripts
+    }
+
+    fn said(needs: &Value, structure: &Value, scripts: &BTreeMap<String, String>) -> Vec<String> {
+        check_with(needs, structure, false, scripts)
+            .expect("the inputs read")
+            .refused
+    }
+
+    /// The sample with STEP_THINK counting two model steps, built as a workflow asking its two
+    /// questions in a step each and joining the answers by one that asks no model.
+    fn block() -> (Value, Value, BTreeMap<String, String>) {
+        let needs = altered(needs(), "STEP_THINK", |step| {
+            step["content"] = json!("think\n2 model steps: the edit, why")
+        });
+        let needs = beside_them(
+            needs,
+            &[question(
+                "QUESTION_THINK_WHY",
+                "Why does the edit make it?",
+                "STEP_THINK",
+                "ACT_IMPLEMENT",
+            )],
+        );
+        let mut built = structure();
+        let asking = |name: &str, label: &str| {
+            let mut asking = instance(name, "script", label, "");
+            asking["script"] = json!(format!("{name}.lua"));
+            asking["globals"] = json!(["rules_implement"]);
+            asking
+        };
+        let mut join = instance("join", "script", "", "");
+        join["label"] = Value::Null;
+        join["script"] = json!("join.lua");
+        join["bindings"] = json!([
+            {"parameter": "edit", "sources": [source("edit")], "label": null},
+            {"parameter": "why", "sources": [source("why")], "label": null},
+        ]);
+        let think = at(&mut built, "think");
+        think["kind"] = json!("workflow");
+        think["script"] = Value::Null;
+        think["globals"] = json!([]);
+        think["invokes"] = json!({
+            "manifest": "think/manifest.toml", "workflow": "think", "output": "join",
+            "endings": [], "sections": [],
+            "instances": [asking("edit", "QUESTION_THINK"), asking("why", "QUESTION_THINK_WHY"), join],
+        });
+        let scripts = scripts_with(&[
+            (
+                "think/edit.lua",
+                "return host.complete('r', 'Which edit makes the change?')\n",
+            ),
+            (
+                "think/why.lua",
+                "return host.complete('r', 'Why does the edit make it?')\n",
+            ),
+            (
+                "think/join.lua",
+                "return host.compose(host.output, { given.edit, given.why })\n",
+            ),
+        ]);
+        (needs, built, scripts)
+    }
+
+    /// The instance at `at` of the workflow STEP_THINK's instance invokes.
+    fn inside(built: &mut Value, at_: usize) -> &mut Value {
+        &mut at(built, "think")["invokes"]["instances"][at_]
+    }
+
+    #[test]
+    fn a_block_of_several_questions_asks_each_in_a_step_of_its_own() {
+        let (needs, built, scripts) = block();
+        assert_eq!(said(&needs, &built, &scripts), Vec::<String>::new());
+
+        // Fewer or more questions than its text counts.
+        let three = altered(needs.clone(), "STEP_THINK", |step| {
+            step["content"] = json!("think\n3 model steps: the edit, why, how")
+        });
+        assert_eq!(
+            said(&three, &built, &scripts),
+            [
+                "STEP_THINK: questions asked at it: 2, where its text on the board counts 3 model steps"
+            ]
+        );
+        // Two questions asked by one script.
+        let one_script = scripts_with(&[(
+            "think.lua",
+            "host.complete('r', 'Which edit makes the change?')\nhost.complete('r', 'Why does the edit make it?')\n",
+        )]);
+        assert_eq!(
+            said(&needs, &structure(), &one_script),
+            [
+                "STEP_THINK: questions asked at it: 2, by manifest.toml: the instance think, which invokes no workflow asking each in a step of its own"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_question_asked_wrongly_inside_a_block_is_refused() {
+        let (needs, built, scripts) = block();
+        let changed = |change: &dyn Fn(&mut Value)| {
+            let mut changed = built.clone();
+            change(&mut changed);
+            said(&needs, &changed, &scripts)
+        };
+        assert_eq!(
+            changed(&|built| inside(built, 1)["label"] = Value::Null),
+            [
+                "STEP_THINK: built by manifest.toml: the instance think, inside which no step asking a model is labelled QUESTION_THINK_WHY",
+                "STEP_THINK: think/manifest.toml: the instance why asks a model and is labelled with no question asked at the step",
+            ]
+        );
+        assert_eq!(
+            changed(&|built| inside(built, 1)["label"] = json!("QUESTION_THINK")),
+            [
+                "STEP_THINK: QUESTION_THINK asked twice, by think/manifest.toml: the instance edit and think/manifest.toml: the instance why",
+                "STEP_THINK: built by manifest.toml: the instance think, inside which no step asking a model is labelled QUESTION_THINK_WHY",
+            ]
+        );
+        assert_eq!(
+            changed(&|built| inside(built, 1)["globals"] = json!(["rules_review"])),
+            [
+                "STEP_THINK: built by think/manifest.toml: the instance why, whose node type reads no global rules_implement"
+            ]
+        );
+        let mut reworded = scripts.clone();
+        reworded.insert(
+            "think/why.lua".to_owned(),
+            "return host.complete('r', 'Why does this edit make it?')\n".to_owned(),
+        );
+        assert_eq!(
+            said(&needs, &built, &reworded),
+            [
+                "STEP_THINK: built by think/manifest.toml: the instance why, whose script does not ask QUESTION_THINK_WHY word for word"
+            ]
+        );
+        // What the board draws closed names nothing of the board but its questions.
+        let stray = "inside STEP_THINK, where only an instance is, by a question asked there";
+        assert_eq!(
+            changed(&|built| inside(built, 2)["label"] = json!("STEP_FORK")),
+            [
+                "STEP_FORK: a step, built twice, by think/manifest.toml: the instance join and manifest.toml: the instance fork".to_owned(),
+                format!("think/manifest.toml: the instance join: labelled STEP_FORK {stray}"),
+            ]
+        );
+        assert_eq!(
+            changed(&|built| inside(built, 2)["bindings"][0]["label"] = json!("QUESTION_THINK")),
+            [format!(
+                "think/manifest.toml: join's binding edit: labelled QUESTION_THINK {stray}"
+            )]
+        );
+        assert_eq!(
+            changed(&|built| inside(built, 2)["label"] = json!("QUESTION_EACH")),
+            [format!(
+                "think/manifest.toml: the instance join: labelled QUESTION_EACH {stray}"
+            )]
+        );
+        // A cap inside a block is set by a decision as any is.
+        assert_eq!(
+            changed(&|built| inside(built, 2)["bindings"][0]["rounds"] = json!(3)),
+            [
+                "STEP_THINK: think/manifest.toml: join's binding edit takes rounds = 3, which no decision sets"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_code_block_asks_no_model_anywhere_inside() {
+        let mut built = structure();
+        let judge = at(&mut built, "judge");
+        judge["kind"] = json!("workflow");
+        judge["script"] = Value::Null;
+        let mut search = instance("search", "tool", "", "");
+        search["label"] = Value::Null;
+        let mut read = instance("read", "script", "", "");
+        read["label"] = Value::Null;
+        read["script"] = json!("read.lua");
+        judge["invokes"] = json!({
+            "manifest": "judge/manifest.toml", "workflow": "judge", "output": "read",
+            "endings": [], "sections": [], "instances": [search, read],
+        });
+        let with = |read: &str| said(&needs(), &built, &scripts_with(&[("judge/read.lua", read)]));
+        assert_eq!(
+            with("return host.text(host.output, 'found'), 'fine'\n"),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            with("return host.complete('r', 'fine?')\n"),
+            [
+                "STEP_JUDGE: a code_fork step, built by judge/manifest.toml: the instance read, whose script asks a model"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_question_several_steps_ask_is_held_at_each() {
+        let mut shared = altered(needs(), "QUESTION_THINK", |question| {
+            question["asked_at"] = json!(["STEP_THINK", "STEP_EACH", "STEP_THINK"]);
+            question["during"] = json!(["ACT_GATHER"]);
+        });
+        shared
+            .as_array_mut()
+            .expect("needs")
+            .retain(|need| need["id"] != "QUESTION_EACH");
+        let mut built = structure();
+        at(&mut built, "think")["globals"] = json!(["rules_gather"]);
+        assert_eq!(
+            said(&shared, &built, &scripts()),
+            [
+                "STEP_EACH: built by loop/manifest.toml: the instance each, whose script does not ask QUESTION_THINK word for word"
+            ]
+        );
+        let asked = scripts_with(&[(
+            "loop/each.lua",
+            "host.complete('r', 'Of this item: Which edit makes the change?')\n",
+        )]);
+        assert_eq!(said(&shared, &built, &asked), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_script_is_read_with_the_modules_it_requires() {
+        let mut built = structure();
+        built["modules"] = json!([
+            {"name": "ask", "file": "lib/ask.lua"},
+            {"name": "words", "file": "lib/words.lua"},
+        ]);
+        at(&mut built, "loop")["invokes"]["modules"] =
+            json!([{"name": "ask", "file": "../lib/ask.lua"}]);
+        let moved = |ask: &'static str| {
+            scripts_with(&[
+                (
+                    "think.lua",
+                    "local ask = require('ask')\nreturn ask.step(host)\n",
+                ),
+                (
+                    "loop/each.lua",
+                    "return require \"ask\".step(host, 'What in this item matters for the task?')\n",
+                ),
+                ("lib/ask.lua", ask),
+                (
+                    "lib/words.lua",
+                    "return { edit = 'Which edit makes the change?' }\n",
+                ),
+            ])
+        };
+        let asking = "local words = require(\"words\")\nreturn { step = function(host, text) return host.complete('r', text or words.edit) end }\n";
+        // The loop's manifest names no module words, so its step is held to its own question only.
+        assert_eq!(said(&needs(), &built, &moved(asking)), Vec::<String>::new());
+        let silent = "return { step = function(host, text) return text end }\n";
+        let refused = said(&needs(), &built, &moved(silent));
+        one(
+            &refused,
+            "STEP_EACH: a model step, built by loop/manifest.toml: the instance each, whose script asks no model",
+        );
+        one(
+            &refused,
+            "STEP_THINK: a model step, built by manifest.toml: the instance think, whose script asks no model",
+        );
+        let other = "local words = require('words')\nreturn { step = function(host, text) return host.complete('r', text or words.other) end }\n";
+        let mut unasked = moved(other);
+        unasked.insert(
+            "lib/words.lua".to_owned(),
+            "return { other = 'What now?' }\n".to_owned(),
+        );
+        assert_eq!(
+            said(&needs(), &built, &unasked),
+            [
+                "STEP_THINK: built by manifest.toml: the instance think, whose script does not ask QUESTION_THINK word for word"
+            ]
+        );
+
+        let mut gone = moved(asking);
+        gone.remove("lib/words.lua");
+        assert_eq!(
+            said(&needs(), &built, &gone),
+            [
+                "STEP_THINK: built by manifest.toml: the instance think, whose script lib/words.lua cannot be read"
+            ]
+        );
+
+        // A code step requiring a module that asks a model asks one.
+        let mut asked = moved(asking);
+        asked.insert(
+            "loop/judge.lua".to_owned(),
+            "require('ask')\nreturn host.text(host.output, 'fine'), 'fine'\n".to_owned(),
+        );
+        assert_eq!(
+            said(&needs(), &built, &asked),
+            [
+                "STEP_JUDGE: a code_fork step, built by loop/manifest.toml: the instance judge, whose script asks a model"
+            ]
+        );
+    }
+
+    /// The sample with the thought handed to the run step past the loop, its binding labelled
+    /// `label` and reading `source`.
+    fn handed_on(label: &str, source: Value) -> Value {
+        let mut built = structure();
+        at(&mut built, "run")["bindings"]
+            .as_array_mut()
+            .expect("bindings")
+            .push(binding("thought", json!([source]), label));
+        built
+    }
+
+    #[test]
+    fn a_context_is_handed_on_along_a_path_of_arrows() {
+        let path = "FLOW_THINK_FORK FLOW_FORK_EACH FLOW_EACH_JUDGE FLOW_JUDGE_RUN";
+        let sound = |built: &Value| said(&needs(), built, &scripts());
+        assert_eq!(
+            sound(&handed_on(path, source("think"))),
+            Vec::<String>::new()
+        );
+        // Around the loop as a whole, whose own arrow leaves the part its step lies in.
+        assert_eq!(
+            sound(&handed_on(
+                "FLOW_THINK_FORK FLOW_FORK_EACH FLOW_LOOP_RUN",
+                source("think")
+            )),
+            Vec::<String>::new()
+        );
+
+        // A binding reading whichever of two was made is labelled with both arrows, each joined.
+        let either = beside_them(
+            needs(),
+            &[
+                flow("FLOW_THINK_RUN", "hands_on", "STEP_THINK", "STEP_RUN"),
+                flow("FLOW_ASK_RUN", "asks", "STEP_HINT", "STEP_RUN"),
+            ],
+        );
+        let mut whichever = handed_on("FLOW_THINK_RUN FLOW_ASK_RUN", source("think"));
+        let last = at(&mut whichever, "run")["bindings"]
+            .as_array_mut()
+            .and_then(|bindings| bindings.last_mut())
+            .expect("the binding");
+        last["sources"] = json!([source("think"), source("hint")]);
+        assert_eq!(said(&either, &whichever, &scripts()), Vec::<String>::new());
+
+        // A gap: no arrow starts where the second one ends.
+        let gap = sound(&handed_on(
+            "FLOW_THINK_FORK FLOW_FORK_EACH FLOW_JUDGE_RUN",
+            source("think"),
+        ));
+        for arrow in ["FLOW_THINK_FORK", "FLOW_FORK_EACH"] {
+            one(
+                &gap,
+                &format!(
+                    "{arrow}: built by manifest.toml: run's binding thought, which does not enter"
+                ),
+            );
+        }
+        one(
+            &gap,
+            "FLOW_JUDGE_RUN: built by manifest.toml: run's binding thought, which does not leave STEP_JUDGE",
+        );
+
+        // A context made elsewhere than where the path starts.
+        let elsewhere = sound(&handed_on(path, source("read")));
+        one(
+            &elsewhere,
+            "FLOW_THINK_FORK: built by manifest.toml: run's binding thought, which does not leave STEP_THINK",
+        );
+
+        // An arrow that only orders hands nothing on.
+        let ordered = sound(&handed_on("FLOW_READ_RUN", source("read")));
+        one(
+            &ordered,
+            "FLOW_READ_RUN: an arrow that only orders, built by manifest.toml: run's binding thought, which is not an order",
+        );
+
+        // Nor does it carry a path from one arrow on to the next.
+        let bridged = beside_them(
+            needs(),
+            &[flow("FLOW_FORK_JUDGE", "orders", "STEP_FORK", "STEP_JUDGE")],
+        );
+        one(
+            &said(
+                &bridged,
+                &handed_on(
+                    "FLOW_THINK_FORK FLOW_FORK_JUDGE FLOW_JUDGE_RUN",
+                    source("think"),
+                ),
+                &scripts(),
+            ),
+            "FLOW_THINK_FORK: built by manifest.toml: run's binding thought, which does not enter STEP_FORK",
+        );
+
+        // Each arrow of the path still needs an element joining its own two ends.
+        let mut alone = handed_on(path, source("think"));
+        at(&mut alone, "judge")["bindings"][0]["label"] = json!("FLOW_FORK_EACH");
+        one(
+            &sound(&alone),
+            "FLOW_EACH_JUDGE: built by no element entering STEP_JUDGE",
+        );
+    }
+
+    #[test]
+    fn an_input_read_is_followed_to_what_made_it() {
+        let mut built = structure();
+        at(&mut built, "judge")["bindings"]
+            .as_array_mut()
+            .expect("bindings")
+            .push(binding(
+                "item",
+                json!([{"instance": "each", "input": "item", "failure": false, "ending": null}]),
+                "FLOW_THINK_FORK FLOW_FORK_EACH FLOW_EACH_JUDGE",
+            ));
+        assert_eq!(
+            said(&needs(), &built, &scripts()),
+            Vec::<String>::new(),
+            "the item judged is the thought, handed on from outside the loop"
+        );
+        let read = Built::read(&built).expect("it reads");
+        let names = |name: &str, parameter: &str| -> Vec<String> {
+            let binding = read
+                .bindings
+                .iter()
+                .find(|binding| {
+                    read.instances[binding.instance].name == name && binding.parameter == parameter
+                })
+                .expect("the binding");
+            let mut chain = Vec::new();
+            read.sources_of(binding, &mut chain);
+            chain
+                .into_iter()
+                .map(|index| read.instances[index].name.clone())
+                .collect()
+        };
+        assert_eq!(names("hint", "why"), ["ask", "fork", "think"]);
+        assert_eq!(names("judge", "item"), ["each", "fork", "think"]);
+        assert_eq!(names("judge", "answer"), ["each"]);
+    }
+
+    #[test]
+    fn a_route_only_a_forks_text_names_is_labelled_with_the_fork() {
+        let back = |ending: Value, label: &str| {
+            let mut built = structure();
+            at(&mut built, "each")["bindings"] = json!([binding(
+                "again",
+                json!([{"instance": "judge", "input": null, "failure": false, "ending": ending}]),
+                label
+            )]);
+            said(&needs(), &built, &scripts())
+        };
+        assert_eq!(back(json!("wrong"), "STEP_JUDGE"), Vec::<String>::new());
+        assert_eq!(
+            back(Value::Null, "STEP_JUDGE"),
+            [
+                "STEP_JUDGE: built by loop/manifest.toml: each's binding again, which leaves the fork STEP_JUDGE by none of its routes"
+            ]
+        );
+        // A step that is no fork has no route of its own.
+        assert_eq!(
+            back(json!("wrong"), "STEP_EACH"),
+            [
+                "STEP_EACH: a step, built by loop/manifest.toml: each's binding again, which is no instance"
+            ]
+        );
+        assert_eq!(
+            said(
+                &needs(),
+                &handed_on("STEP_THINK", source("think")),
+                &scripts()
+            ),
+            [
+                "STEP_THINK: a step, built by manifest.toml: run's binding thought, which is no instance"
+            ]
+        );
+        // A binding of another step's output takes no route of the fork.
+        let mut other = structure();
+        at(&mut other, "think")["bindings"][0]["label"] = json!("FLOW_READ_THINK STEP_FORK");
+        one(
+            &said(&needs(), &other, &scripts()),
+            "STEP_FORK: a step, built by manifest.toml: think's binding issue, which is no instance",
+        );
+        // Where the board draws the route, its arrow is the label.
+        let mut drawn = structure();
+        at(&mut drawn, "loop")["bindings"][0]["label"] = json!("FLOW_FORK_EACH STEP_FORK");
+        assert_eq!(
+            said(&needs(), &drawn, &scripts()),
+            [
+                "STEP_FORK: a route built by manifest.toml: loop's binding item, labelled with the fork where the board draws FLOW_FORK_EACH"
+            ]
+        );
+    }
+
+    fn limit(id: &str, value: &str, bounds: &str) -> Value {
+        json!({"id": id, "type": "dec", "value": value, "bounds": [bounds],
+            "statement": format!("The workflow shall do it at most {value} times.")})
+    }
+
+    /// The sample with a cap on its loop and a fork counting tries, each set by a decision.
+    fn limited() -> (Value, Value, BTreeMap<String, String>) {
+        let needs = altered(needs(), "STEP_JUDGE", |step| {
+            step["content"] = json!("**fine?**\nor again, 3 tries")
+        });
+        let needs = beside_them(
+            needs,
+            &[
+                limit("DEC_ROUNDS", "4", "PART_LOOP"),
+                limit("DEC_TRIES", "3", "STEP_JUDGE"),
+            ],
+        );
+        let mut built = structure();
+        at(&mut built, "loop")["bindings"][0]["rounds"] = json!(4);
+        let scripts = scripts_with(&[(
+            "loop/judge.lua",
+            "local tries = 3 -- DEC_TRIES\nreturn host.text(host.output, 'fine'), 'fine'\n",
+        )]);
+        (needs, built, scripts)
+    }
+
+    #[test]
+    fn a_limit_is_built_at_the_value_its_decision_sets() {
+        let (needs, built, scripts) = limited();
+        assert_eq!(said(&needs, &built, &scripts), Vec::<String>::new());
+
+        let mut other = built.clone();
+        at(&mut other, "loop")["bindings"][0]["rounds"] = json!(5);
+        assert_eq!(
+            said(&needs, &other, &scripts),
+            [
+                "PART_LOOP: manifest.toml: loop's binding item takes rounds = 5, where DEC_ROUNDS sets 4"
+            ]
+        );
+        let mut uncapped = built.clone();
+        at(&mut uncapped, "loop")["bindings"][0]["rounds"] = Value::Null;
+        assert_eq!(
+            said(&needs, &uncapped, &scripts),
+            ["PART_LOOP: DEC_ROUNDS sets 4, which no loop built in it takes as rounds or most"]
+        );
+
+        let line = |text: &str| {
+            let mut changed = scripts.clone();
+            changed.insert("loop/judge.lua".to_owned(), text.to_owned());
+            said(&needs, &built, &changed)
+        };
+        // A module two workflows share is one file, whose line counts once.
+        let mut shared = built.clone();
+        shared["modules"] = json!([{"name": "caps", "file": "lib/caps.lua"}]);
+        at(&mut shared, "loop")["invokes"]["modules"] =
+            json!([{"name": "caps", "file": "../lib/caps.lua"}]);
+        let mut required = scripts.clone();
+        required.insert(
+            "lib/caps.lua".to_owned(),
+            "return { tries = 3 } -- the tries\nlocal tries = 3 -- DEC_TRIES\n".to_owned(),
+        );
+        let judge = "local caps = require('caps')\nreturn host.text(host.output, 'fine'), 'fine'\n";
+        required.insert("loop/judge.lua".to_owned(), judge.to_owned());
+        required.insert("stopped.lua".to_owned(), judge.to_owned());
+        assert_eq!(said(&needs, &shared, &required), Vec::<String>::new());
+
+        assert_eq!(
+            line("local tries = 2 -- DEC_TRIES\n"),
+            ["STEP_JUDGE: loop/judge.lua sets 2, where DEC_TRIES sets 3"]
+        );
+        assert_eq!(
+            line("-- local tries = 3, DEC_TRIES\nlocal tries = 9\n"),
+            ["STEP_JUDGE: loop/judge.lua sets no number, where DEC_TRIES sets 3"]
+        );
+        assert_eq!(
+            line("local tries = 3 -- DEC_TRIES_ELSEWHERE\n"),
+            ["STEP_JUDGE: DEC_TRIES sets 3, which no line of a script names"]
+        );
+        assert_eq!(
+            line("local tries = 3 -- DEC_TRIES\nlocal more = 3 -- DEC_TRIES\n"),
+            ["STEP_JUDGE: DEC_TRIES is named by two lines, in loop/judge.lua and loop/judge.lua"]
+        );
+    }
+
+    #[test]
+    fn a_limit_no_decision_sets_is_refused() {
+        let (needs, built, scripts) = limited();
+        let without = |id: &str| {
+            let mut fewer = needs.clone();
+            fewer
+                .as_array_mut()
+                .expect("needs")
+                .retain(|need| need["id"] != id);
+            fewer
+        };
+        assert_eq!(
+            said(&without("DEC_ROUNDS"), &built, &scripts),
+            [
+                "PART_LOOP: manifest.toml: loop's binding item takes rounds = 4, which no decision sets"
+            ]
+        );
+        assert_eq!(
+            said(&without("DEC_TRIES"), &built, &scripts),
+            ["STEP_JUDGE: its text on the board limits it, \"3 tries\", and no decision sets it"]
+        );
+
+        // A phase's limit governs a loop in it that no nearer decision bounds.
+        let most = |value: &str| {
+            let phased = altered(without("DEC_ROUNDS"), "PART_ONE", |part| {
+                part["content"] = json!("5 · Findings: each filed; 2 at most")
+            });
+            let mut taken = built.clone();
+            at(&mut taken, "loop")["bindings"][0]["rounds"] = Value::Null;
+            at(&mut taken, "loop")["bindings"][0]["most"] = json!(2);
+            said(
+                &beside_them(phased, &[limit("DEC_MOST", value, "PART_ONE")]),
+                &taken,
+                &scripts,
+            )
+        };
+        assert_eq!(most("2"), Vec::<String>::new());
+        // With a decision on the loop and one on its phase, the loop's own governs its cap.
+        assert_eq!(
+            said(
+                &beside_them(needs.clone(), &[limit("DEC_MOST", "2", "PART_ONE")]),
+                &built,
+                &scripts
+            ),
+            ["PART_ONE: DEC_MOST sets 2, which no loop built in it takes as rounds or most"]
+        );
+        assert_eq!(
+            most("3"),
+            [
+                "PART_LOOP: manifest.toml: loop's binding item takes most = 2, where DEC_MOST sets 3",
+                "PART_ONE: DEC_MOST sets 3, which its text on the board does not write"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_decision_and_its_statement_set_one_value() {
+        let (needs, built, scripts) = limited();
+        let said_of = |statement: &'static str| {
+            let changed = altered(needs.clone(), "DEC_TRIES", move |dec| {
+                dec["statement"] = json!(statement)
+            });
+            said(&changed, &built, &scripts)
+        };
+        assert_eq!(
+            said_of("The workflow shall make an edit at most 2 times."),
+            ["DEC_TRIES: sets 3, which its statement does not write"]
+        );
+        assert_eq!(
+            said_of("The workflow shall make an edit at most 3 times."),
+            Vec::<String>::new()
+        );
+        // Before its phase is built a limit waits with it.
+        let waiting = check_with(&needs, &json!({}), true, &scripts).expect("it reads");
+        assert!(
+            !waiting.refused.iter().any(|line| line.contains("DEC_")),
+            "{:#?}",
+            waiting.refused
+        );
+    }
+
+    #[test]
+    fn a_limit_is_read_out_of_a_text_and_a_line() {
+        for (text, limit) in [
+            ("**passed?**\nor again, 3 tries", Some("3 tries")),
+            ("yes, or after 2 no's: a commit", Some("2 no's")),
+            ("no: fix it, 2 times", Some("2 times")),
+            ("then filed; 3 at most", Some("3 at most")),
+            ("looked at 3 at a time", None),
+            ("a generous top N go on", Some("top N")),
+            ("2 model steps: a title", None),
+            ("the plan's claims and counts, listed", None),
+        ] {
+            assert_eq!(limit_in(text).as_deref(), limit, "{text}");
+        }
+        for (text, steps) in [
+            ("3 model steps: subject", Some(3)),
+            ("1 model step for each part", Some(1)),
+            ("model steps: approach", None),
+            ("model: one edit to one file", None),
+        ] {
+            assert_eq!(model_steps_in(text), steps, "{text}");
+        }
+        for (line, set) in [
+            ("local n = 3 -- DEC_N", Some(Some("3"))),
+            ("local n = 3 -- the tries, DEC_N.", Some(Some("3"))),
+            ("local n = m -- DEC_N", Some(None)),
+            ("host.go() -- DEC_N", Some(None)),
+            ("local n = 3 -- DEC_NEVER", None),
+            ("local n = 3", None),
+        ] {
+            assert_eq!(
+                set_by(line, "DEC_N"),
+                set.map(|value: Option<&str>| value.map(str::to_owned)),
+                "{line}"
+            );
+        }
+        assert_eq!(
+            beside("a/manifest.toml", "../lib/x.lua", false),
+            "lib/x.lua"
+        );
+        assert_eq!(beside("a/manifest.toml", "x.lua", true), "x.lua");
+        assert_eq!(beside("a/b/manifest.toml", "./x.lua", false), "a/b/x.lua");
+    }
+
+    #[test]
+    fn an_order_after_an_ending_or_into_a_loop_is_followed() {
+        let ordered = beside_them(
+            needs(),
+            &[
+                flow("FLOW_JUDGE_BEFORE_RUN", "orders", "STEP_JUDGE", "STEP_RUN"),
+                flow("FLOW_READ_BEFORE_EACH", "orders", "STEP_READ", "STEP_EACH"),
+            ],
+        );
+        let with = |ending: Value, before: &str| {
+            let mut built = structure();
+            at(&mut built, "run")["after"]
+                .as_array_mut()
+                .expect("orders")
+                .push(
+                    json!({"instance": "loop", "ending": ending, "label": "FLOW_JUDGE_BEFORE_RUN"}),
+                );
+            at(&mut built, "loop")["after"] =
+                json!([{"instance": before, "ending": null, "label": "FLOW_READ_BEFORE_EACH"}]);
+            said(&ordered, &built, &scripts())
+        };
+        assert_eq!(with(json!("wrong"), "read"), Vec::<String>::new());
+        assert_eq!(
+            with(Value::Null, "read"),
+            [
+                "FLOW_JUDGE_BEFORE_RUN: built by manifest.toml: run's order after loop, which does not leave STEP_JUDGE",
+                "FLOW_JUDGE_BEFORE_RUN: built by manifest.toml: run's order after loop, which leaves the fork STEP_JUDGE by none of its routes",
+            ]
+        );
+        assert_eq!(
+            with(json!("wrong"), "think"),
+            [
+                "FLOW_READ_BEFORE_EACH: built by manifest.toml: loop's order after think, which does not leave STEP_READ"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_workflow_ending_on_a_branch_passes_on_what_the_router_was_given() {
+        // The ask's stop ends the run with why it asked, which the fork handed it.
+        let ending = |input: Value| {
+            let mut built = structure();
+            built["instances"]
+                .as_array_mut()
+                .expect("instances")
+                .retain(|instance| instance["name"] != "stopped");
+            built["endings"][1] = json!({"name": "stopped", "instance": "ask", "ending": null,
+                "branch": "stop", "input": input, "label": "MARK_STOP FLOW_FORK_STOP"});
+            said(
+                &beside_them(
+                    needs(),
+                    &[flow("FLOW_FORK_STOP", "hands_on", "STEP_FORK", "MARK_STOP")],
+                ),
+                &built,
+                &scripts(),
+            )
+        };
+        assert_eq!(ending(json!("why")), Vec::<String>::new());
+        assert_eq!(
+            ending(json!("nothing")),
+            [
+                "FLOW_FORK_STOP: built by manifest.toml: the ending stopped, which does not leave STEP_FORK"
+            ]
+        );
+    }
+
+    #[test]
+    fn an_argument_taken_inside_a_loop_is_followed_out_of_it() {
+        let mut built = structure();
+        at(&mut built, "each")["bindings"] = json!([{"parameter": "item", "sources": [],
+            "argument": true, "each": true, "label": "FLOW_FORK_EACH"}]);
+        assert_eq!(said(&needs(), &built, &scripts()), Vec::<String>::new());
+        at(&mut built, "each")["bindings"][0]["label"] = json!("FLOW_READ_THINK");
+        let refused = said(&needs(), &built, &scripts());
+        one(
+            &refused,
+            "FLOW_READ_THINK: built by loop/manifest.toml: each's binding item, which does not leave STEP_READ",
+        );
+    }
+
+    #[test]
+    fn what_a_fork_was_given_is_handed_on_whichever_route_is_taken() {
+        // The run step reads what the judge was given, which the loop's own result came from.
+        let judged = |label: &str| {
+            let mut built = structure();
+            at(&mut built, "each")["bindings"] = json!([binding(
+                "again",
+                json!([{"instance": "judge", "input": "answer", "failure": false, "ending": null}]),
+                label,
+            )]);
+            built
+        };
+        let needs = beside_them(
+            needs(),
+            &[flow(
+                "FLOW_JUDGE_EACH",
+                "hands_on",
+                "STEP_JUDGE",
+                "STEP_EACH",
+            )],
+        );
+        let routed = |label: &str| {
+            let mut built = judged(label);
+            let extra = binding(
+                "verdict",
+                json!([{"instance": "judge", "input": null, "failure": false, "ending": "wrong"}]),
+                "FLOW_JUDGE_EACH",
+            );
+            at(&mut built, "each")["bindings"]
+                .as_array_mut()
+                .expect("bindings")
+                .push(extra);
+            said(&needs, &built, &scripts())
+        };
+        assert_eq!(
+            routed("FLOW_EACH_JUDGE FLOW_JUDGE_EACH"),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            routed("FLOW_JUDGE_EACH"),
+            [
+                "FLOW_JUDGE_EACH: built by loop/manifest.toml: each's binding again, which leaves the fork STEP_JUDGE by none of its routes"
+            ]
+        );
     }
 }

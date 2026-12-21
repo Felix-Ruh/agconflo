@@ -487,7 +487,7 @@ to answer, and an existing one was taken only where it answered as well
    :dec_status: proposed
    :decided_on: 2026-12-20
    :decided_in: PR_161
-   :statement: Agconflo's check of its one development workflow shall hold each arrow of its board built by at least one element labelled with it, each joining the arrow's two ends, and leave the number of them to the build.
+   :statement: Agconflo's check of its one development workflow shall hold each arrow of its board built by an element joining the arrow's two ends, and every other element labelled with it joining the ends of a path of arrows its label names.
 
    ``DEC_BOARD_ARROW_IS_ITS_BINDINGS`` built an arrow as one binding for
    each thing its label names, and had check 2 count them; the labels do
@@ -498,7 +498,12 @@ to answer, and an existing one was taken only where it answered as well
    it; through an instance invoking a workflow, also the instance inside
    whose output or ending it gives, or whose parameter it fills. Leaving a
    fork, a router's branch names the instance the arrow goes on to, or the
-   binding takes one of the fork's endings.
+   binding takes one of the fork's endings. A binding handing on what was
+   made further back names every arrow on the way
+   (``DEC_BOARD_CONTEXT_HANDED_ALONG_ITS_ARROWS``): it starts at the first
+   one's start and ends at the last one's end, each arrow starting where the
+   one before it ends or within it, and none of them only orders. How many
+   elements build an arrow is left to the build.
 
    The alternatives lose:
 
@@ -543,3 +548,65 @@ to answer, and an existing one was taken only where it answered as well
 
    - **A command of its own.** The phases' gating would be written twice.
    - **Cypher gates.** They read no script.
+
+.. dec:: A limit is a decision holding its value and bounding an element of the board
+   :id: DEC_LIMIT_VALUE_ON_ITS_DECISION
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_166
+   :statement: Agconflo's requirements metamodel shall hold the number a limit of a workflow's board is set to as the value of the decision setting it, linked to each element of the board it bounds.
+
+   ``RULE_VALUE_RECORDED_AS_A_DECISION`` asks a decision for every limit,
+   and check 3 has to find its number: ``value`` holds it, ``bounds`` names
+   the step or the part it limits. The statement writes the same number, so
+   that it reads by itself, and the check holds the two to each other.
+
+   The alternatives lose:
+
+   - **The number read out of the statement.** "2 times" and "at most 2 of
+     the 3" read alike to a program.
+   - **A field on the step's or the part's need.** Check 1 holds that need
+     to the board, which leaves several numbers open.
+
+.. dec:: A built limit is held to the value its decision sets
+   :id: DEC_BUILT_LIMIT_HELD_TO_ITS_DECISION
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_166
+   :statement: Agconflo's check of its one development workflow shall hold a limit bounding a part to the rounds or the most its loops take and one bounding a step to the one line of a script that names its decision.
+
+   The engine counts a loop's rounds and the items it takes, and the
+   structure prints both. What a fork counts, three tries or two refusals,
+   its script counts, so the line setting the number names the decision:
+   ``local tries = 3 -- DEC_BOARD_EDIT_TRIES``. Both ways: a cap built that
+   no decision sets is refused, and so is a step or a part whose text on the
+   board writes a limit no decision sets.
+
+   The alternatives lose:
+
+   - **Each limit handed to the workflow as an input.** The board draws no
+     arrow for it, and a run could be started with another.
+   - **A module of limits generated from the graph.** A generated file
+     committed, as for the questions
+     (``DEC_BOARD_QUESTION_ASKED_WORD_FOR_WORD``).
+   - **Runs alone, check 4's.** A stub run shows that a fork gives up, and
+     would show the number only by a run made for each.
+
+.. dec:: A step's script is checked together with the modules it requires
+   :id: DEC_BUILT_SCRIPT_READ_WITH_ITS_MODULES
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_166
+   :statement: Agconflo's check of its one development workflow shall read a step's script together with every module that it requires, directly or through another.
+
+   A step may ask its questions through a module it shares with others: the
+   issue workflow's steps all did, and the experiment is one machinery five
+   steps use. ``PR_162`` named the script read alone as its check's weakest
+   point. The structure printed names each workflow's modules and their
+   files.
+
+   The alternatives lose:
+
+   - **Every question and every call written into the step's own script.**
+     The experiment's would stand five times.
+   - **The scripts run by the check.** That is check 4's.

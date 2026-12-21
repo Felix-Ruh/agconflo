@@ -14,8 +14,8 @@ pub fn structure(projects: &Projects) -> Value {
     workflow(projects, root, root.manifest(), &mut Vec::new())
 }
 
-/// One project's workflow, `chain` the files of the workflows invoking it; one already on the
-/// chain is named and not printed again, as a workflow invoking itself would never end.
+/// One project's workflow with its modules' files as its manifest writes them, `chain` the files
+/// of the workflows invoking it; one already on the chain is named and not printed again.
 fn workflow(projects: &Projects, project: &Project, named: &str, chain: &mut Vec<String>) -> Value {
     let definition = project.definition();
     if chain.iter().any(|file| file == named) {
@@ -52,6 +52,10 @@ fn workflow(projects: &Projects, project: &Project, named: &str, chain: &mut Vec
             "label": ending.label,
         })).collect::<Vec<_>>(),
         "sections": sections,
+        "modules": project.modules().iter().map(|module| json!({
+            "name": module.name,
+            "file": module.file,
+        })).collect::<Vec<_>>(),
         "instances": instances,
     })
 }

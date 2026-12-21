@@ -18,8 +18,8 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
    ``secrets``, ``network``, ``must_succeed`` and ``list``, each binding
    with its sources and the ``ending`` each takes, the ``rounds`` it takes
    its list in and ``label``, each router's branches, each workflow's
-   ``output`` or ``endings`` and sections, and each invoked workflow under
-   the instance invoking it.
+   ``output`` or ``endings``, sections and ``modules``, and each invoked
+   workflow under the instance invoking it.
 
    .. code-block:: sh
 
