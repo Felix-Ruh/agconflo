@@ -596,7 +596,9 @@ impl<'t> Reading<'t> {
             name: name.to_owned(),
             node_type,
             bindings,
-            calls: self.calls(table, &key)?,
+            // @What a script calls read apart from what a model may,IMPL_READER_USES,impl,[CREQ_READER_READS_USES],[DEC_USES_APART_FROM_CALLS]
+            uses: self.names(table, &key, "uses")?,
+            calls: self.names(table, &key, "calls")?,
             withheld: Vec::new(),
             branches: self.branches(table, &key)?,
             failed,
@@ -832,16 +834,20 @@ impl<'t> Reading<'t> {
         }
     }
 
-    /// The node types an instance declares calls to, in the order its `calls`
-    /// array lists them, a name listed twice read twice, or none when it has no
-    /// such key. A key that is not an array of strings is refused where it is
-    /// written.
-    // @An instance's calls read in the order written,IMPL_READER_CALLS,impl,[CREQ_READER_CALLS]
-    fn calls(&self, table: &dyn TableLike, key: &[&str]) -> Result<Vec<String>, ReadFault> {
-        let Some(item) = table.get("calls") else {
+    /// The node types an instance lists under `under`, in the order written, a name listed twice
+    /// read twice, or none when it has no such key. A key that is not an array of strings is
+    /// refused where it is written.
+    // @An instance's calls read in the order written,IMPL_READER_CALLS,impl,[CREQ_READER_CALLS, CREQ_READER_READS_USES]
+    fn names(
+        &self,
+        table: &dyn TableLike,
+        key: &[&str],
+        under: &str,
+    ) -> Result<Vec<String>, ReadFault> {
+        let Some(item) = table.get(under) else {
             return Ok(Vec::new());
         };
-        let key = [key, &["calls"]].concat();
+        let key = [key, &[under]].concat();
         let Some(array) = item.as_array() else {
             return Err(self.wrong_type(item.span(), &key, "array", item.type_name()));
         };
@@ -1634,6 +1640,7 @@ impl Written {
                         })
                         .collect(),
                     calls: written.calls.clone(),
+                    uses: Vec::new(),
                     withheld: Vec::new(),
                     branches: Vec::new(),
                     failed: None,
@@ -4031,5 +4038,34 @@ fn most_read() {
         let line = format!("bindings = {{ input = {binding} }}");
         let column = line.find(at).expect("written in the line") + 1;
         assert_eq!((fault.line(), fault.column()), (5, column), "{binding}");
+    }
+}
+
+#[test]
+fn uses_read_in_order() {
+    let text = "name = \"w\"\noutput = \"b\"\n\n[instances.a]\nnode_type = \"source\"\nuses = [\"sink\", \"lookup\", \"sink\", \"nowhere\"]\ncalls = [\"lookup\"]\n\n[instances.b]\nnode_type = \"sink\"\nbindings = { input = \"a\" }\ncalls = [\"sink\"]\n";
+    let (definition, _) = read_workflow("w.toml", text, &catalogue()).expect("it reads");
+    let [a, b] = definition.instances.as_slice() else {
+        panic!("two instances: {definition:?}")
+    };
+    assert_eq!(a.uses, ["sink", "lookup", "sink", "nowhere"]);
+    assert_eq!(a.calls, ["lookup"], "apart from what its model may call");
+    assert!(b.uses.is_empty(), "no key, none used");
+
+    for (line, place, expected, found) in [
+        ("uses = \"sink\"", (4, 8), "array", "string"),
+        ("uses = [\"sink\", 7]", (4, 17), "string", "integer"),
+    ] {
+        let text = format!("name = \"w\"\n\n[instances.a]\n{line}\nnode_type = \"source\"\n");
+        let fault = read_workflow("w.toml", &text, &catalogue()).expect_err("refused");
+        assert_eq!((fault.line(), fault.column()), place, "{fault}");
+        assert_eq!(
+            fault.kind(),
+            &FaultKind::WrongType {
+                key: vec!["instances".to_owned(), "a".to_owned(), "uses".to_owned()],
+                expected,
+                found,
+            }
+        );
     }
 }

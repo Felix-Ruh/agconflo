@@ -42,7 +42,7 @@ pub use record::{
 pub use run::{
     Arguments, Call, CallFault, CallRefusal, Exchange, ExchangeRefusal, GatherRefusal, ItemRefusal,
     NothingOutstanding, OutputRefusal, RefusedCall, Run, RunEnding, SignatureFault, StartRefusal,
-    Step, Tokens,
+    Step, Tokens, Used,
 };
 pub use scheduler::Activation;
 pub use sections::{Section, SectionDefect, Sections, section_defects};

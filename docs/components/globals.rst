@@ -46,8 +46,8 @@ wire drawn to each (``ARCH_GLOBALS``).
    A router makes no output, and an instance declaring a failure or endings
    makes one on some of its branches (``DEC_GLOBAL_ONE_CONTEXT_A_RUN``). An
    instance reads the globals of its own node type and of each node type its
-   model may call. Every such defect is reported at once, in the order the
-   definition names its globals.
+   model or its script may call. Every such defect is reported at once, in
+   the order the definition names its globals.
 
    Failure modes:
 

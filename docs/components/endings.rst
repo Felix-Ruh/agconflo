@@ -235,13 +235,17 @@ What each component does for a workflow ending in one of several named ways
 
    ``DEC_SCRIPT_RETURNS_ITS_ENDING``. Anything else returned fails the step
    (``CREQ_HOST_ONE_CONTEXT``), and a name its node type lacks is refused by
-   the run (``CREQ_RUN_TAKES_THE_ENDING_REACHED``). A call's step has no
-   ending.
+   the run (``CREQ_RUN_TAKES_THE_ENDING_REACHED``). So it is where the step
+   is a call's: a script's is given the ending
+   (``CREQ_HOST_PERFORMS_SCRIPT_CALLS``), and of a model's the output alone
+   is taken, since a model reads what it is told.
 
    Failure modes:
 
    - **The name dropped**, the step failing for reaching none.
    - **A step without endings given one**, its script's second value taken.
+   - **A model's call failed for its two values**, the script of one node type
+     unable to serve a step and a call.
 
 .. comp_req:: An invoked run's ending is its step's
    :id: CREQ_RUNNER_PASSES_THE_INVOKED_ENDING
