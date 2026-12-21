@@ -228,7 +228,8 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    another. Refused: two that could be made on one pass, sources under no
    router in common, and a branch beneath it that makes none of them and
    leads to no end of the workflow, which is most often one forgotten. Beside
-   ``either`` stands no key but ``first`` (``USE_LOOP_FIRST``) and ``label``.
+   ``either`` stands no key but ``first`` (``USE_LOOP_FIRST``), ``otherwise``
+   (``USE_OTHERWISE``) and ``label``.
 
    .. code-block:: toml
 
@@ -269,6 +270,26 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       [instances.builder]             # entered once the draft is approved, gone back to by two routers of its own
       node_type = "build"
       bindings = { draft = { from = "router", input = "draft" }, log = { either = [{ from = "built", input = "log" }, { from = "reviewed", input = "notes" }], first = { text = "" } } }
+
+.. usage:: A binding says what is read where the way taken makes nothing for it
+   :id: USE_OTHERWISE
+   :written_in: workflow
+   :specified_by: CREQ_READER_READS_OTHERWISE, CREQ_SCHEDULER_GIVES_OTHERWISE, CREQ_VALIDATOR_OTHERWISE_FITS, CREQ_RUN_HOLDS_OTHERWISE
+
+   ``otherwise`` beside ``from`` or ``either`` is a text in the form of
+   ``first`` (``USE_LOOP_FIRST``). The instance runs on the passes its other
+   bindings give it: on one whose routes make the source it waits for it, on
+   any other it reads the text, and never the context of another pass. So a
+   step gone back to in two ways reads on each what that way made. Refused:
+   a source made on a way back whose branch does not name the step, where it
+   would go unread, one never made on the step's passes, and ``otherwise``
+   beside ``each`` or ``failure``.
+
+   .. code-block:: toml
+
+      [instances.edit]                # again = ["edit"], ask = ["hint", "edit"] on the router "built"
+      node_type = "edit"
+      bindings = { history = { from = "built", input = "history", first = { text = "" } }, hint = { from = "hint", first = { text = "" }, otherwise = { text = "" } } }
 
 .. usage:: An instance runs once for each part of what a binding carries
    :id: USE_EACH

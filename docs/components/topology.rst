@@ -297,7 +297,8 @@ anything else.
    The shapes are six: two instances sharing a name, a parameter bound twice on
    one instance, a binding naming several sources that is taken part by part, a
    binding naming a type for a failed part that is not taken part by part, a
-   binding taking a failure alone beside a first context, or any failure
+   binding taking a failure alone beside a first context or a text read
+   otherwise, or any failure
    beside an input, parts or a failed part's type, and more than one designated
    output (``DEC_NAMES_AS_KEYS``, ``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``,
    ``DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING``,

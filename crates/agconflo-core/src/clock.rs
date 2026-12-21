@@ -19,7 +19,7 @@ pub(crate) struct Clock {
     /// The routes taken on such a pass: every route on the run's one pass.
     pub(crate) taken: Taken,
     /// The routes taken last by the routers of what is made at most once and waited for.
-    once: Taken,
+    pub(crate) once: Taken,
 }
 
 /// Whose passes a clock tells.
@@ -162,6 +162,53 @@ impl fmt::Display for UnsoundAlternatives {
 
 impl std::error::Error for UnsoundAlternatives {}
 
+/// Why a binding saying what is read otherwise could not be given as it says.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum OtherwiseFault {
+    /// What it carries is made on passes the instance has none for, and would go unread.
+    Unread,
+    /// What it carries is made on none of the instance's passes, and never read.
+    NeverMade,
+}
+
+/// A binding saying what is read otherwise whose source is made on passes its instance does not
+/// read, or on none it runs on.
+// @A binding read otherwise on the wrong passes as a value,TRACE_CLOCK_OTHERWISE_UNFIT,trace,[],[DEC_OTHERWISE_DECLARED_ON_THE_BINDING, DEC_FAILURES_NON_EXHAUSTIVE]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OtherwiseUnfit {
+    /// The instance the binding fills a parameter of.
+    pub instance: String,
+    /// The parameter.
+    pub parameter: String,
+    /// The passes what it carries is made on.
+    pub carried: String,
+    /// The passes the instance runs on.
+    pub runs: String,
+    /// What is wrong.
+    pub fault: OtherwiseFault,
+}
+
+impl fmt::Display for OtherwiseUnfit {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let fault = match self.fault {
+            OtherwiseFault::Unread => {
+                "is made on passes the node has none to read it on, where it would go unread"
+            }
+            OtherwiseFault::NeverMade => {
+                "is made on none of the passes the node runs on, where its otherwise would always be read"
+            }
+        };
+        write!(
+            f,
+            "what '{}' of the node '{}' carries {fault}: it is made on {}, and the node runs on {}",
+            self.parameter, self.instance, self.carried, self.runs
+        )
+    }
+}
+
+impl std::error::Error for OtherwiseUnfit {}
+
 /// The rounds a cycle runs in: the instance taking its list in them, the parameter that list
 /// fills, and the most rounds there may be.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -172,21 +219,19 @@ pub(crate) struct Rounds {
 }
 
 /// One source of a binding or an order: its instance, the branches of that instance it is made on
-/// where the instance routes, and whose passes it is made on.
+/// where the instance routes, and the passes it is made on.
 #[derive(Clone, Debug)]
 pub(crate) struct Source {
     pub(crate) instance: String,
     pub(crate) branches: Option<Vec<usize>>,
-    pub(crate) of: Of,
+    pub(crate) clock: Clock,
 }
 
 /// What a binding carries, after its first context where it declares one, or an order waits for:
-/// its sources, in order, and the passes on which one of them is made; and the passes that first
-/// context starts.
+/// its sources, in order, and the passes that first context is the first of.
 #[derive(Clone, Debug)]
 pub(crate) struct Edge {
     pub(crate) sources: Vec<Source>,
-    pub(crate) clock: Clock,
     pub(crate) starts: Option<Of>,
 }
 
@@ -208,13 +253,17 @@ pub(crate) struct Clocks {
     routes: Routes,
     /// Each instance by its number in those sets.
     numbered: Vec<String>,
-    /// The routes on which each loop goes round again, none for passes no loop goes round.
-    back: Vec<Option<Taken>>,
+    /// For the passes each first context starts, what each after the first follows: for a loop, its
+    /// own routes going back round it.
+    loops: Vec<Clock>,
     /// Every instance whose inputs cannot be paired, in the definition's order.
     unpaired: Vec<Unpaired>,
     /// Every binding whose sources are not alternatives, in the definition's
     /// order.
     unsound: Vec<UnsoundAlternatives>,
+    /// Every binding read otherwise whose source is made on passes its instance does not read or
+    /// on none of its own, in the definition's order.
+    unfit: Vec<OtherwiseUnfit>,
     /// The rounds of each instance on a cycle run in rounds, by the instance.
     rounds: HashMap<String, Rounds>,
     /// Every binding taking its list in rounds off a cycle through that list's source that a
@@ -265,9 +314,10 @@ impl Clocks {
             .holds(taken, |router| went(&self.numbered[router]))
     }
 
-    /// The routes on which the loop at `place` goes round again, none where nothing does.
-    pub(crate) fn back(&self, place: usize) -> Option<Taken> {
-        self.back.get(place).copied().flatten()
+    /// What each of the passes at `place` after the first follows: for a loop, its own passes on
+    /// which it goes round again.
+    pub(crate) fn follows(&self, place: usize) -> Clock {
+        self.loops[place]
     }
 
     /// Every instance whose inputs cannot be paired.
@@ -278,6 +328,12 @@ impl Clocks {
     /// Every binding whose sources are not alternatives.
     pub(crate) fn unsound(&self) -> &[UnsoundAlternatives] {
         &self.unsound
+    }
+
+    /// Every binding read otherwise whose source is made on passes its instance does not read or on
+    /// none of its own.
+    pub(crate) fn unfit(&self) -> &[OtherwiseUnfit] {
+        &self.unfit
     }
 
     /// The rounds the cycle `instance` is on runs in, if it runs in rounds.
@@ -359,6 +415,8 @@ struct Wire<'d> {
     sources: Vec<Named>,
     /// Whether it declares a first context.
     first: bool,
+    /// Whether it declares what is read on a pass its sources are not made on.
+    otherwise: bool,
     /// Whether it takes the output of one instance that does not route, as the edges of a cycle
     /// no router is on do.
     plain: bool,
@@ -405,6 +463,8 @@ struct Work<'d> {
     unpaired: Vec<bool>,
     /// Bindings whose sources are not alternatives, and what is wrong.
     unsound: HashMap<(usize, usize), AlternativesFault>,
+    /// Bindings read otherwise on the wrong passes, and what is wrong.
+    unfit: HashMap<(usize, usize), OtherwiseFault>,
     /// The rounds of each instance on a cycle run in rounds.
     rounds: HashMap<usize, Rounds>,
     /// Bindings taking their list in rounds off a cycle through its source a first starts.
@@ -446,6 +506,7 @@ impl<'d> Work<'d> {
             carried: Vec::new(),
             unpaired: vec![false; count],
             unsound: HashMap::new(),
+            unfit: HashMap::new(),
             rounds: HashMap::new(),
             unround: Vec::new(),
             twice: Vec::new(),
@@ -491,6 +552,7 @@ impl<'d> Work<'d> {
                 named: &binding.parameter,
                 sources,
                 first: binding.first.is_some(),
+                otherwise: binding.otherwise.is_some(),
                 plain,
             });
         }
@@ -510,6 +572,7 @@ impl<'d> Work<'d> {
                 named: &after.instance,
                 sources: vec![source],
                 first: false,
+                otherwise: false,
                 plain,
             });
         }
@@ -680,6 +743,30 @@ impl<'d> Work<'d> {
         }
     }
 
+    /// The wire of `at` whose first context starts the passes the one of `wire` is the first of:
+    /// `wire` itself, or for one read otherwise the first wire that is not, or the first of all.
+    // @A binding read otherwise on the passes the others of its instance start,IMPL_CLOCK_OTHERWISE_FOLLOWS,impl,[CREQ_SCHEDULER_GIVES_OTHERWISE],[DEC_OTHERWISE_DECLARED_ON_THE_BINDING]
+    fn leading(&self, at: usize, wire: usize) -> usize {
+        let wires = &self.nodes[at].wires;
+        let starts = |wire: usize| !wires[wire].otherwise || self.within_a_cycle(at, wire);
+        if starts(wire) {
+            return wire;
+        }
+        let firsts: Vec<usize> = (0..wires.len()).filter(|&at| wires[at].first).collect();
+        let leading = firsts.iter().copied().find(|&at| starts(at));
+        leading.or(firsts.first().copied()).unwrap_or(wire)
+    }
+
+    /// The wires of `at` any of whose sources makes another of the passes the wire `leading`
+    /// starts: itself, or where it is read otherwise every one that is.
+    fn led(&self, at: usize, leading: usize) -> Vec<usize> {
+        let wires = &self.nodes[at].wires;
+        (0..wires.len())
+            .filter(|&wire| wire == leading || wires[leading].otherwise && wires[wire].first)
+            .filter(|&wire| wire == leading || self.leading(at, wire) == leading)
+            .collect()
+    }
+
     /// The instances of each group, each after every one of it that it reads from but through a
     /// binding declaring its first context; those of a cycle no such binding is on, and what
     /// reads from them there, left out.
@@ -724,12 +811,13 @@ impl<'d> Work<'d> {
         }
         for members in ordered {
             let mut back = Vec::new();
-            let mut cycling = Vec::new();
+            let mut firsts = Vec::new();
             for &at in &members {
                 for wire in 0..self.nodes[at].wires.len() {
-                    if self.within_a_cycle(at, wire) {
-                        cycling.push((at, wire));
-                    } else if self.goes_back(at, wire) {
+                    if self.nodes[at].wires[wire].first {
+                        firsts.push((at, wire));
+                    }
+                    if self.goes_back(at, wire) {
                         back.push((at, wire));
                     }
                 }
@@ -747,7 +835,7 @@ impl<'d> Work<'d> {
                 }
                 let carried: Vec<Clock> = back
                     .iter()
-                    .map(|&(at, wire)| self.carry(at, wire))
+                    .map(|&(at, wire)| self.followed(at, wire))
                     .collect();
                 let mut kinds: Vec<(usize, (Of, Taken, Taken))> = Vec::new();
                 let next: Vec<usize> = told
@@ -773,18 +861,97 @@ impl<'d> Work<'d> {
                 }
                 told = next;
             }
-            for (at, wire) in cycling {
+            for (at, wire) in firsts {
                 self.carry(at, wire);
+                self.check_followed(at, wire);
             }
         }
     }
 
-    /// Whether the edge `wire` of `at` declares its first context and is read back from an
-    /// instance `at` reaches.
+    /// Whether the edge `wire` of `at` starts passes with its first context that go on with what is
+    /// read back from an instance `at` reaches; not one within a cycle no router is on.
     fn goes_back(&self, at: usize, wire: usize) -> bool {
-        let wire = &self.nodes[at].wires[wire];
+        let wires = &self.nodes[at].wires;
         let within = |&(source, _): &Named| source.is_some_and(|s| self.group[s] == self.group[at]);
-        wire.first && wire.sources.iter().any(within)
+        wires[wire].first
+            && !self.within_a_cycle(at, wire)
+            && self.leading(at, wire) == wire
+            && self
+                .led(at, wire)
+                .iter()
+                .any(|&led| wires[led].sources.iter().any(within))
+    }
+
+    /// The passes on which what the wires led by the wire `leading` of `at` carry makes another of
+    /// the passes it starts.
+    fn followed(&mut self, at: usize, leading: usize) -> Clock {
+        let made: Vec<Clock> = self
+            .led(at, leading)
+            .into_iter()
+            .map(|wire| self.carry(at, wire))
+            .collect();
+        let first = made[0];
+        let told = self.told_alike(made).unwrap_or_else(|| vec![first]);
+        self.any_of(told)
+    }
+
+    /// Keep the wire `wire` of `at`, whose first context is that of the passes another starts,
+    /// where what it carries is made on a pass no other of them follows.
+    // @A context made on a pass its reader has none after refused,IMPL_CLOCK_OTHERWISE_UNREAD,impl,[CREQ_VALIDATOR_OTHERWISE_FITS],[DEC_OTHERWISE_DECLARED_ON_THE_BINDING]
+    fn check_followed(&mut self, at: usize, wire: usize) {
+        self.unfit.remove(&(at, wire));
+        let made = self.carried[at][wire];
+        let Some(place) = self.started(at, wire).filter(|_| made.of != Of::Never) else {
+            return;
+        };
+        let after = self.loops[place];
+        let followed = made.of == after.of
+            && self.routes.both(made.taken, after.taken) == made.taken
+            && (made.of != Of::Run || self.routes.both(made.once, after.once) == made.once);
+        if self.nodes[at].wires[wire].otherwise && !followed {
+            self.unfit.insert((at, wire), OtherwiseFault::Unread);
+        }
+    }
+
+    /// Keep each wire of `at`, on the passes `clock`, that is read otherwise and starts none, where
+    /// what it carries, on the passes `edges` tells, is made on none of them, or on more than the
+    /// instance has.
+    // @A context made on other passes than its reader runs on refused,IMPL_CLOCK_OTHERWISE_FITS,impl,[CREQ_VALIDATOR_OTHERWISE_FITS],[DEC_OTHERWISE_DECLARED_ON_THE_BINDING]
+    fn check_otherwise(&mut self, at: usize, clock: Clock, edges: &[Clock]) {
+        for (wire, &edge) in edges.iter().enumerate() {
+            if self.needed(at, wire) {
+                continue;
+            }
+            let shared = self.shared(&[clock, edge]);
+            let read = shared.is_some_and(|shared| shared.of == clock.of);
+            let fault = if read || shared.is_some() && self.at_most_once(edge).is_some() {
+                None
+            } else {
+                let (run, made) = (self.told(clock), self.told(edge));
+                let never = self.routes.both(run, made) == NONE;
+                Some(if never {
+                    OtherwiseFault::NeverMade
+                } else {
+                    OtherwiseFault::Unread
+                })
+            };
+            match fault {
+                Some(fault) => self.unfit.insert((at, wire), fault),
+                None => self.unfit.remove(&(at, wire)),
+            };
+        }
+    }
+
+    /// Whether the edge `wire` of `at` holds its instance to the passes it gives something on: not
+    /// one read otherwise, but for its first context.
+    fn needed(&self, at: usize, wire: usize) -> bool {
+        let wire = &self.nodes[at].wires[wire];
+        !wire.otherwise || wire.first
+    }
+
+    /// The routes `clock` tells, those of its passes and those taken last alike.
+    fn told(&mut self, clock: Clock) -> Taken {
+        self.routes.both(clock.taken, clock.once)
     }
 
     /// Work out the clock of `at` from those of what it reads.
@@ -793,15 +960,22 @@ impl<'d> Work<'d> {
             .map(|wire| self.edge(at, wire))
             .collect();
         self.unpaired[at] = false;
+        let needed: Vec<Clock> = edges
+            .iter()
+            .enumerate()
+            .filter(|&(wire, _)| self.needed(at, wire))
+            .map(|(_, &edge)| edge)
+            .collect();
         self.of[at] = if edges.iter().any(|edge| edge.of == Of::Never) {
             NEVER
-        } else if let Some(clock) = self.shared(&edges) {
+        } else if let Some(clock) = self.shared(&needed) {
+            self.check_otherwise(at, clock, &edges);
             clock
         } else {
             // Refused when the run starts: the first input's passes
             // keep what reads it from stalling and hiding the refusal.
             self.unpaired[at] = true;
-            edges
+            needed
                 .iter()
                 .filter(|&&edge| edge != RUN)
                 .find_map(|&edge| self.shared(&[edge]))
@@ -809,15 +983,17 @@ impl<'d> Work<'d> {
         };
     }
 
-    /// The place of the passes the edge `wire` of `at` starts with its first context, once known.
+    /// The place of the passes the first context of the edge `wire` of `at` is the first of, once
+    /// known.
     fn started(&self, at: usize, wire: usize) -> Option<usize> {
         if !self.nodes[at].wires[wire].first {
             return None;
         }
-        if self.within_a_cycle(at, wire) {
+        let leading = self.leading(at, wire);
+        if self.within_a_cycle(at, leading) {
             return self.cycles[at].and_then(|(_, place)| place);
         }
-        self.starts.get(&(at, wire)).copied()
+        self.starts.get(&(at, leading)).copied()
     }
 
     /// The passes the edge `wire` of `at` gives something on: its first context on the first,
@@ -832,12 +1008,14 @@ impl<'d> Work<'d> {
                 if !wired.first || wired.sources.iter().any(unresolved) {
                     return carried;
                 }
+                let leading = self.leading(at, wire);
+                let after = self.followed(at, leading);
                 let next = self.loops.len();
-                let place = *self.given.entry(passes(carried)).or_insert(next);
+                let place = *self.given.entry(passes(after)).or_insert(next);
                 if place == next {
-                    self.loops.push(carried);
+                    self.loops.push(after);
                 }
-                self.starts.insert((at, wire), place);
+                self.starts.insert((at, leading), place);
                 place
             }
         };
@@ -853,19 +1031,35 @@ impl<'d> Work<'d> {
     fn carry(&mut self, at: usize, wire: usize) -> Clock {
         self.unsound.remove(&(at, wire));
         let clock = match self.alternatives(at, wire) {
-            Ok(sources) => sources.into_iter().reduce(|one, other| Clock {
-                of: one.of,
-                taken: self.routes.either(one.taken, other.taken),
-                once: self.routes.either(one.once, other.once),
-            }),
+            Ok(sources) => self.any_of(sources),
             Err((first, fault)) => {
                 self.unsound.insert((at, wire), fault);
-                Some(first)
+                first
             }
         };
-        let clock = clock.unwrap_or(NEVER);
         self.carried[at][wire] = clock;
         clock
+    }
+
+    /// The passes any of `made` is, each those of one loop or of the run: no pass for none.
+    fn any_of(&mut self, made: Vec<Clock>) -> Clock {
+        let any = made.into_iter().reduce(|one, other| Clock {
+            of: one.of,
+            taken: self.routes.either(one.taken, other.taken),
+            once: self.routes.either(one.once, other.once),
+        });
+        any.unwrap_or(NEVER)
+    }
+
+    /// `made` told as passes of one loop or of the run, each as made at most once where they are of
+    /// several; `None` where one of those may come more than once.
+    fn told_alike(&mut self, made: Vec<Clock>) -> Option<Vec<Clock>> {
+        if made.iter().all(|clock| clock.of == made[0].of) {
+            return Some(made);
+        }
+        made.into_iter()
+            .map(|clock| self.at_most_once(clock))
+            .collect()
     }
 
     /// The passes each source of the edge `wire` of `at` is made on, told as those of one loop or
@@ -877,7 +1071,7 @@ impl<'d> Work<'d> {
         wire: usize,
     ) -> Result<Vec<Clock>, (Clock, AlternativesFault)> {
         let named = self.nodes[at].wires[wire].sources.clone();
-        let mut made: Vec<Clock> = named
+        let made: Vec<Clock> = named
             .iter()
             .map(|source| self.made(Some(at), source))
             .collect();
@@ -885,14 +1079,9 @@ impl<'d> Work<'d> {
             return Ok(vec![NEVER]);
         }
         let first = made[0];
-        if made.iter().any(|clock| clock.of != first.of) {
-            for clock in &mut made {
-                match self.at_most_once(*clock) {
-                    Some(once) => *clock = once,
-                    None => return Err((first, AlternativesFault::NoCommonRouter)),
-                }
-            }
-        }
+        let Some(made) = self.told_alike(made) else {
+            return Err((first, AlternativesFault::NoCommonRouter));
+        };
         let mut fault = None;
         for (place, one) in made.iter().enumerate() {
             for other in &made[place + 1..] {
@@ -1132,9 +1321,12 @@ impl<'d> Work<'d> {
     /// of those above both.
     fn parted(&mut self, at: usize) -> Option<String> {
         let told: Vec<Taken> = (0..self.nodes[at].wires.len())
+            .filter(|&wire| self.needed(at, wire))
+            .collect::<Vec<usize>>()
+            .into_iter()
             .map(|wire| {
                 let edge = self.edge(at, wire);
-                self.routes.both(edge.taken, edge.once)
+                self.told(edge)
             })
             .collect();
         for (place, &one) in told.iter().enumerate() {
@@ -1205,6 +1397,7 @@ impl<'d> Work<'d> {
         let ends = self.ends();
         let mut unpaired = Vec::new();
         let mut unsound = Vec::new();
+        let mut unfit = Vec::new();
         for at in 0..self.nodes.len() {
             let name = self.instances[at].name.clone();
             if self.unpaired[at] {
@@ -1223,6 +1416,16 @@ impl<'d> Work<'d> {
                 });
             }
             for wire in 0..self.nodes[at].bindings {
+                let fault = self.unfit.get(&(at, wire)).cloned();
+                if let (false, Some(fault)) = (self.unpaired[at], fault) {
+                    unfit.push(OtherwiseUnfit {
+                        instance: name.clone(),
+                        parameter: self.nodes[at].wires[wire].named.to_owned(),
+                        carried: self.describe_sources(at, &[wire], &mut Vec::new()),
+                        runs: self.describe(at, &mut Vec::new()),
+                        fault,
+                    });
+                }
                 if self.nodes[at].wires[wire].sources.len() < 2 || self.of[at].of == Of::Never {
                     continue;
                 }
@@ -1247,11 +1450,10 @@ impl<'d> Work<'d> {
         Clocks {
             paired,
             numbered: self.numbered.iter().map(name).collect(),
-            back: (0..self.loops.len())
-                .map(|place| self.back(place))
-                .collect(),
+            loops: self.loops,
             unpaired,
             unsound,
+            unfit,
             rounds: self
                 .rounds
                 .iter()
@@ -1264,36 +1466,28 @@ impl<'d> Work<'d> {
     }
 
     /// The clock and the edges of `at`.
-    fn paired(&self, at: usize) -> Paired {
-        let node = &self.nodes[at];
-        let mut edges: Vec<(String, Edge)> = node
-            .wires
-            .iter()
-            .zip(&self.carried[at])
-            .enumerate()
-            .map(|(place, (wire, &clock))| {
-                let starts = self.started(at, place).map(Of::Loop);
-                let sources = wire
-                    .sources
-                    .iter()
-                    .filter_map(|(place, branches)| {
-                        let place = (*place)?;
+    fn paired(&mut self, at: usize) -> Paired {
+        let mut edges: Vec<(String, Edge)> = (0..self.nodes[at].wires.len())
+            .map(|wire| {
+                let starts = self.started(at, wire).map(Of::Loop);
+                let named = self.nodes[at].wires[wire].sources.clone();
+                let sources = named
+                    .into_iter()
+                    .filter_map(|source| {
+                        let clock = self.made(Some(at), &source);
+                        let (place, branches) = source;
                         Some(Source {
-                            instance: self.instances[place].name.clone(),
-                            branches: branches.clone(),
-                            of: self.of[place].of,
+                            instance: self.instances[place?].name.clone(),
+                            branches,
+                            clock,
                         })
                     })
                     .collect();
-                let edge = Edge {
-                    sources,
-                    clock,
-                    starts,
-                };
-                (wire.named.to_owned(), edge)
+                let edge = Edge { sources, starts };
+                (self.nodes[at].wires[wire].named.to_owned(), edge)
             })
             .collect();
-        let orders = edges.split_off(node.bindings);
+        let orders = edges.split_off(self.nodes[at].bindings);
         Paired {
             clock: self.of[at],
             inputs: edges,
@@ -1341,6 +1535,9 @@ impl<'d> Work<'d> {
         seen.push(at);
         let mut telling: Vec<(usize, Clock)> = Vec::new();
         for wire in 0..self.nodes[at].wires.len() {
+            if !self.needed(at, wire) {
+                continue;
+            }
             let edge = self.edge(at, wire);
             let Some(alone) = self.shared(&[edge]) else {
                 continue;
@@ -1356,7 +1553,10 @@ impl<'d> Work<'d> {
         }
         let said: Vec<String> = telling
             .into_iter()
-            .map(|(wire, _)| self.describe_edge(at, wire, seen))
+            .map(|(wire, _)| {
+                let led = self.led(at, self.leading(at, wire));
+                self.describe_wires(at, wire, &led, seen)
+            })
             .collect();
         seen.pop();
         if said.is_empty() {
@@ -1379,6 +1579,18 @@ impl<'d> Work<'d> {
 
     /// The passes the edge `wire` of `at` gives something on, in words.
     fn describe_edge(&mut self, at: usize, wire: usize, seen: &mut Vec<usize>) -> String {
+        self.describe_wires(at, wire, &[wire], seen)
+    }
+
+    /// The passes the edge `wire` of `at` gives something on, in words, those after its first
+    /// context the ones what `led` carry is made on.
+    fn describe_wires(
+        &mut self,
+        at: usize,
+        wire: usize,
+        led: &[usize],
+        seen: &mut Vec<usize>,
+    ) -> String {
         let first = self.nodes[at].wires[wire].first;
         if let (true, Some(cycle)) = (
             first && self.within_a_cycle(at, wire),
@@ -1386,20 +1598,26 @@ impl<'d> Work<'d> {
         ) {
             return cycle;
         }
-        let sources = self.nodes[at].wires[wire].sources.clone();
-        let mut said: Vec<String> = Vec::new();
-        for source in &sources {
-            let source = self.describe_source(at, source, seen);
-            if !said.contains(&source) {
-                said.push(source);
-            }
-        }
-        let said = said.join(" or ");
+        let said = self.describe_sources(at, led, seen);
         if first {
             format!("a first context declared, then {said}")
         } else {
             said
         }
+    }
+
+    /// The passes on which a source of any of `wires` of `at` is made, in words.
+    fn describe_sources(&mut self, at: usize, wires: &[usize], seen: &mut Vec<usize>) -> String {
+        let mut said: Vec<String> = Vec::new();
+        for &wire in wires {
+            for source in self.nodes[at].wires[wire].sources.clone() {
+                let source = self.describe_source(at, &source, seen);
+                if !said.contains(&source) {
+                    said.push(source);
+                }
+            }
+        }
+        said.join(" or ")
     }
 
     /// The passes `source` is made on for `reader`, in words.

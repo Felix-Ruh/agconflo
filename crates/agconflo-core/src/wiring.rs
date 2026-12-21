@@ -528,6 +528,7 @@ fn check_each(
         if routes
             || binding.input.is_some()
             || binding.first.is_some()
+            || binding.otherwise.is_some()
             || !binding.alternatives.is_empty()
         {
             defects.push(WiringDefect::EachUnfit {
@@ -895,6 +896,10 @@ fn check_pairing(definition: &WorkflowDefinition, defects: &mut Vec<WiringDefect
     }
     for unsound in clocks.unsound() {
         defects.push(WiringDefect::UnsoundAlternatives(unsound.clone()));
+    }
+    // @Bindings read otherwise on the wrong passes found by the validator,IMPL_WIRING_OTHERWISE_FITS,impl,[CREQ_VALIDATOR_OTHERWISE_FITS],[DEC_OTHERWISE_DECLARED_ON_THE_BINDING]
+    for unfit in clocks.unfit() {
+        defects.push(WiringDefect::OtherwiseUnfit(unfit.clone()));
     }
 }
 
@@ -2562,6 +2567,14 @@ fn each_checked() {
             unfit("router", "draft"),
         ]
     );
+    let mut otherwise = misplaced.clone();
+    let looped = otherwise
+        .instances
+        .iter_mut()
+        .find(|instance| instance.name == "looped");
+    let binding = &mut looped.expect("an instance").bindings[0];
+    (binding.first, binding.otherwise) = (None, Some(String::new()));
+    assert_eq!(validate_wiring(&otherwise), defects, "read otherwise");
     let places: Vec<(Option<&str>, Option<&str>)> = defects
         .iter()
         .map(|defect| (defect.instance(), defect.parameter()))

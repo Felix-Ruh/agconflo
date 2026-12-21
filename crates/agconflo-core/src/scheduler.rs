@@ -20,6 +20,8 @@ pub(crate) struct Passes {
     /// The first context of each binding declaring one, by its instance and
     /// the parameter it fills.
     firsts: HashMap<(String, String), Context>,
+    /// What each binding declaring it reads where its sources are not made, by the same.
+    otherwise: HashMap<(String, String), Context>,
     /// Each instance's own outputs, the output of its pass `k` at `k`.
     outputs: HashMap<String, Vec<Context>>,
     /// Each router's inputs on each of its passes.
@@ -137,6 +139,13 @@ impl Passes {
             rounds,
             ..Self::default()
         }
+    }
+
+    /// The same passes, whose bindings declaring what is read otherwise give `otherwise`, by
+    /// instance and parameter.
+    pub(crate) fn reading(mut self, otherwise: HashMap<(String, String), Context>) -> Self {
+        self.otherwise = otherwise;
+        self
     }
 
     /// Whether the rounds the instance `rounds` takes its list in have ended: a pass after the
@@ -357,25 +366,35 @@ impl Passes {
     /// Whether the routes taken on pass `pass` of the loop the routers of `taken` are on are among
     /// them, or `None` while it cannot be told yet.
     fn took(&self, taken: Taken, pass: usize) -> Option<bool> {
-        self.clocks.holds(taken, |router| {
-            let ran = self.ran_on.get(router).map_or(&[][..], Vec::as_slice);
-            let at = ran.binary_search(&pass).ok();
-            let routes = self.routes.get(router);
-            match at.zip(routes).and_then(|(at, routes)| routes.get(at)) {
-                Some(Some(branch)) => Went::Branch(*branch),
-                Some(None) => Went::Nowhere,
-                None => Went::Unknown,
-            }
-        })
+        self.clocks.holds(taken, |router| self.went(router, pass))
+    }
+
+    /// What `router` did on pass `pass` of its loop.
+    fn went(&self, router: &str, pass: usize) -> Went {
+        let ran = self.ran_on.get(router).map_or(&[][..], Vec::as_slice);
+        let at = ran.binary_search(&pass).ok();
+        let routes = self.routes.get(router);
+        match at.zip(routes).and_then(|(at, routes)| routes.get(at)) {
+            Some(Some(branch)) => Went::Branch(*branch),
+            Some(None) => Went::Nowhere,
+            None => Went::Unknown,
+        }
+    }
+
+    /// What `router` did last: on the run's one pass, or on its loop's last once that has ended.
+    fn went_last(&self, router: &str) -> Went {
+        self.pass_of(self.clocks.of(router).of, Of::Run, 0)
+            .map_or(Went::Unknown, |pass| self.went(router, pass))
     }
 
     /// The last pass of the loop at `place`, once it has ended: the last anything on it has run,
     /// once the routes taken on it are none of those going back round.
     // @A loop's last pass told by the routes taken on it,IMPL_SCHEDULER_LAST_PASS,impl,[CREQ_SCHEDULER_READS_ENDED_LOOP],[DEC_LOOP_EXIT_COMES_ONCE]
     fn last_pass(&self, place: usize) -> Option<usize> {
-        let back = self.clocks.back(place)?;
+        let back = self.clocks.follows(place);
         let reached = *self.reached.get(&place)?;
-        (self.took(back, reached) == Some(false)).then_some(reached)
+        let ended = back.of == Of::Loop(place) && self.took(back.taken, reached) == Some(false);
+        ended.then_some(reached)
     }
 
     /// The pass of `source` that a reader on pass `pass` of `of` is given: the same of its own
@@ -393,7 +412,7 @@ impl Passes {
     /// Which of its own passes `source` was made on, on the pass a reader on pass `pass` of `of` is
     /// given, once it has been: for an instance that routes, taking a branch the source is on.
     fn made_on(&self, source: &Source, of: Of, pass: usize) -> Option<usize> {
-        let pass = self.pass_of(source.of, of, pass)?;
+        let pass = self.pass_of(source.clock.of, of, pass)?;
         let at = self
             .ran_on
             .get(&source.instance)?
@@ -435,27 +454,74 @@ impl Passes {
     // @A binding's context of the activation's own pass,IMPL_SCHEDULER_ONE_PASS,impl,[CREQ_SCHEDULER_GIVES_ONE_PASS, CREQ_SCHEDULER_GIVES_FIRST],[DEC_PASS_CLOCKS, DEC_FIRST_CONTEXT_DECLARED]
     fn input(&self, instance: &NodeInstance, binding: &Binding, pass: usize) -> Option<&Context> {
         let edge = self.clocks.edge(&instance.name, &binding.parameter)?;
-        let of = self.clocks.of(&instance.name).of;
-        let Some(started) = edge.starts else {
-            return self.carried(instance, binding, edge, of, pass);
+        let mut of = self.clocks.of(&instance.name).of;
+        let mut on = pass;
+        let named = || (instance.name.clone(), binding.parameter.clone());
+        if let Some(started) = edge.starts {
+            let Some(before) = self.pass_of(started, of, pass)?.checked_sub(1) else {
+                return self.firsts.get(&named());
+            };
+            (of, on) = self.followed(started, before)?;
+        }
+        if let Some(carried) = self.carried(instance, binding, edge, of, on) {
+            return Some(carried);
+        }
+        // @What is read otherwise given once the routes make nothing for the pass,IMPL_SCHEDULER_OTHERWISE,impl,[CREQ_SCHEDULER_GIVES_OTHERWISE],[DEC_OTHERWISE_DECLARED_ON_THE_BINDING]
+        let passed_over = binding.otherwise.is_some()
+            && edge
+                .sources
+                .iter()
+                .all(|source| self.not_made(source, of, on))
+            && (edge.starts.is_none() || self.goes_round(instance, edge.starts, of, on));
+        passed_over.then(|| self.otherwise.get(&named())).flatten()
+    }
+
+    /// Whether a binding of `instance` whose first context is that of the passes `starts` carries
+    /// something for the one following pass `on` of `of`: the instance has such a pass.
+    fn goes_round(&self, instance: &NodeInstance, starts: Option<Of>, of: Of, on: usize) -> bool {
+        instance.bindings.iter().any(|binding| {
+            self.clocks
+                .edge(&instance.name, &binding.parameter)
+                .filter(|edge| edge.starts == starts)
+                .is_some_and(|edge| self.carried(instance, binding, edge, of, on).is_some())
+        })
+    }
+
+    /// Whose pass, and which, the pass numbered `before` from 0 of those the passes `started` each
+    /// follow is, or `None` while it cannot be told yet.
+    fn followed(&self, started: Of, before: usize) -> Option<(Of, usize)> {
+        let Of::Loop(place) = started else {
+            return None;
         };
-        let Some(before) = self.pass_of(started, of, pass)?.checked_sub(1) else {
-            return self
-                .firsts
-                .get(&(instance.name.clone(), binding.parameter.clone()));
-        };
-        match edge.clock.of {
-            Of::Loop(_) if edge.clock.of != started => {
+        let after = self.clocks.follows(place);
+        match after.of {
+            Of::Never => None,
+            Of::Run => (before == 0).then_some((Of::Run, 0)),
+            Of::Loop(_) if after.of == started => Some((started, before)),
+            Of::Loop(_) => {
                 let mut from = 0;
                 for _ in 0..before {
-                    from = self.pass_from(edge.clock.taken, from)? + 1;
+                    from = self.pass_from(after.taken, from)? + 1;
                 }
-                let on = self.pass_from(edge.clock.taken, from)?;
-                self.carried(instance, binding, edge, edge.clock.of, on)
+                Some((after.of, self.pass_from(after.taken, from)?))
             }
-            Of::Run if before > 0 => None,
-            _ => self.carried(instance, binding, edge, edge.clock.of, before),
         }
+    }
+
+    /// Whether the routes taken settle that `source` makes nothing a reader on pass `pass` of `of`
+    /// would be given: not on that pass, or not in this run.
+    fn not_made(&self, source: &Source, of: Of, pass: usize) -> bool {
+        let Clock {
+            of: made_on,
+            taken,
+            once,
+        } = source.clock;
+        let never = self.clocks.holds(once, |router| self.went_last(router)) == Some(false);
+        never
+            || matches!(made_on, Of::Loop(_))
+                && self
+                    .pass_of(made_on, of, pass)
+                    .is_some_and(|pass| self.took(taken, pass) == Some(false))
     }
 
     /// The context the one source of `binding` that is made gives a reader on pass `pass` of

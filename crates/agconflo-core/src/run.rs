@@ -8,7 +8,7 @@ use std::marker::PhantomData;
 
 use crate::defect::WiringDefect;
 use crate::scheduler::{Activation, Gathering, Passes, next_activation, next_gathering};
-use crate::workflow::{Branch, NodeType, WorkflowDefinition};
+use crate::workflow::{Binding, Branch, NodeType, WorkflowDefinition};
 use crate::{Context, ContextId, ContextType, IdSource, SourceExhausted, validate_wiring};
 
 /// The contexts a run is given when it starts, each addressed by the instance
@@ -270,12 +270,15 @@ fn signature_faults(definition: &WorkflowDefinition, arguments: &Arguments) -> V
     faults
 }
 
-/// The first context each binding of `definition` declares, with its instance
-/// and parameter, in the definition's order: the text it declares, of the type
-/// its parameter is declared for. Asked only of a definition whose wiring is
-/// sound, so every such parameter is declared.
-pub(crate) fn declared_firsts(
+/// Each context a binding declares as a text, with its instance and parameter.
+pub(crate) type Texts = Vec<(String, String, Context)>;
+
+/// The text each binding of `definition` declares, as `text` finds it, with its
+/// instance and parameter, in the definition's order, and the type its
+/// parameter is declared for. Asked only of a definition whose wiring is sound.
+pub(crate) fn declared_texts(
     definition: &WorkflowDefinition,
+    text: fn(&Binding) -> Option<&String>,
 ) -> Vec<(&str, &str, ContextType, &str)> {
     let mut declared = Vec::new();
     for node in &definition.instances {
@@ -288,7 +291,7 @@ pub(crate) fn declared_firsts(
         };
         for binding in &node.bindings {
             let (Some(text), Some(parameter)) = (
-                &binding.first,
+                text(binding),
                 node_type
                     .required
                     .iter()
@@ -307,14 +310,15 @@ pub(crate) fn declared_firsts(
     declared
 }
 
-/// The first context of each binding of `definition` declaring one, made from
+/// A context of the text each binding of `definition` declares, as `text` finds it, made from
 /// `source`, with its instance and parameter, in the definition's order.
-// @First contexts made when a run starts,IMPL_RUN_MAKES_FIRSTS,impl,[CREQ_RUN_HOLDS_DECLARED_FIRST],[DEC_FIRST_CONTEXT_DECLARED]
-fn made_firsts(
+// @First contexts and what is read otherwise made when a run starts,IMPL_RUN_MAKES_FIRSTS,impl,[CREQ_RUN_HOLDS_DECLARED_FIRST, CREQ_RUN_HOLDS_OTHERWISE],[DEC_FIRST_CONTEXT_DECLARED, DEC_OTHERWISE_RECORDED_AS_A_FIRST]
+fn made_texts(
     definition: &WorkflowDefinition,
+    text: fn(&Binding) -> Option<&String>,
     source: &mut IdSource,
-) -> Result<Vec<(String, String, Context)>, StartRefusal> {
-    declared_firsts(definition)
+) -> Result<Texts, StartRefusal> {
+    declared_texts(definition, text)
         .into_iter()
         .map(|(instance, parameter, context_type, text)| {
             Context::text(source, context_type, text)
@@ -1193,6 +1197,7 @@ pub(crate) struct Recorded<'r> {
     /// The first context of each binding declaring one, with its instance and
     /// parameter, in the definition's order.
     pub(crate) firsts: &'r [(String, String, Context)],
+    pub(crate) otherwise: &'r [(String, String, Context)],
     /// Every exchange, call, output and route the run accepted, in the order it
     /// accepted them.
     pub(crate) log: &'r [Event],
@@ -1254,7 +1259,9 @@ pub struct Run<'a, F> {
     arguments: Arguments,
     /// The first context of each binding declaring one, with its instance and
     /// parameter, in the definition's order.
-    firsts: Vec<(String, String, Context)>,
+    firsts: Texts,
+    /// What each binding declaring it reads where its sources are not made, by the same.
+    otherwise: Texts,
     /// What each instance has produced, pass by pass, and the passes it runs
     /// on.
     passes: Passes,
@@ -1313,8 +1320,9 @@ impl<'a, F> Run<'a, F> {
         source: &mut IdSource,
     ) -> Result<Self, StartRefusal> {
         Self::checked(definition, &arguments)?;
-        let firsts = made_firsts(definition, source)?;
-        Self::begun(definition, arguments, firsts, budget.into())
+        let firsts = made_texts(definition, |binding| binding.first.as_ref(), source)?;
+        let otherwise = made_texts(definition, |binding| binding.otherwise.as_ref(), source)?;
+        Self::begun(definition, arguments, firsts, otherwise, budget.into())
     }
 
     /// Nothing, or the refusal of a run of `definition` given `arguments` for
@@ -1341,22 +1349,27 @@ impl<'a, F> Run<'a, F> {
     pub(crate) fn begun(
         definition: &'a WorkflowDefinition,
         arguments: Arguments,
-        firsts: Vec<(String, String, Context)>,
+        firsts: Texts,
+        otherwise: Texts,
         budget: Option<usize>,
     ) -> Result<Self, StartRefusal> {
-        let given = firsts
-            .iter()
-            .map(|(instance, parameter, context)| {
-                ((instance.clone(), parameter.clone()), context.clone())
-            })
-            .collect();
+        let given = |texts: &Texts| {
+            texts
+                .iter()
+                .map(|(instance, parameter, context)| {
+                    ((instance.clone(), parameter.clone()), context.clone())
+                })
+                .collect()
+        };
 
-        let passes = Passes::new(definition, given);
+        let passes = Passes::new(definition, given(&firsts)).reading(given(&otherwise));
 
-        let started = arguments
-            .iter()
-            .map(|(_, _, context)| context)
-            .chain(firsts.iter().map(|(_, _, context)| context));
+        let started = arguments.iter().map(|(_, _, context)| context).chain(
+            firsts
+                .iter()
+                .chain(&otherwise)
+                .map(|(_, _, context)| context),
+        );
         let held = held_from_the_start(started).map_err(StartRefusal::SharedIdentifiers)?;
 
         Ok(Self {
@@ -1364,6 +1377,7 @@ impl<'a, F> Run<'a, F> {
             passes,
             arguments,
             firsts,
+            otherwise,
             held,
             log: Vec::new(),
             settled_exchanges: Vec::new(),
@@ -2086,6 +2100,7 @@ impl<'a, F> Run<'a, F> {
             spent: self.activations,
             arguments: &self.arguments,
             firsts: &self.firsts,
+            otherwise: &self.otherwise,
             log: &self.log,
             held: self.known(),
         }

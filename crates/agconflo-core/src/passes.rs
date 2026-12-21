@@ -49,8 +49,18 @@ fn fork(name: &str, source: &str, branches: &[(&str, &[&str])]) -> NodeInstance 
     instance(name, name, &[("v", source)]).branching(branches)
 }
 
-/// What a run is given to do: the branch each router takes on each of its passes, and the items
-/// each list step lists on each of its.
+/// `workflow`, the node type of `name` ending at `endings`.
+fn ending_in(mut workflow: WorkflowDefinition, name: &str, endings: &[&str]) -> WorkflowDefinition {
+    for declared in &mut workflow.node_types {
+        if declared.name == name {
+            *declared = declared.clone().ending_in(endings);
+        }
+    }
+    workflow
+}
+
+/// What a run is given to do: the branch each router takes and the ending each step with several
+/// reaches on each of its passes, and the items each list step lists on each of its.
 #[derive(Clone, Debug, Default)]
 struct Played {
     routes: HashMap<String, Vec<usize>>,
@@ -157,7 +167,16 @@ fn go_on(
                         None => note(&mut source, format!("{name}{pass}")),
                     };
                     act.made = Some(made.id());
-                    run.produced(made).expect("of the declared type");
+                    let declared = workflow.node_types.iter().find(|node| node.name == name);
+                    let endings = declared.map_or(&[][..], |declared| declared.endings.as_slice());
+                    if endings.is_empty() {
+                        run.produced(made).expect("of the declared type");
+                    } else {
+                        let reached = played.routes[&name][pass];
+                        act.took = Some(reached);
+                        run.produced_ending(made, &endings[reached])
+                            .expect("a declared ending");
+                    }
                 }
             }
         }
@@ -191,7 +210,7 @@ fn sorted(acts: &[Act]) -> Vec<String> {
 }
 
 /// `workflow` is sound, and run as `played` says activates `expected` in that order; written in the
-/// reverse order it activates the same with the same; and each record of the run goes on as it did.
+/// reverse order each step runs on the same; and each record of the run goes on as it did.
 fn holds(workflow: &WorkflowDefinition, played: &Played, expected: &[&str]) {
     assert_eq!(validate_wiring(workflow), Vec::new());
     let (acts, ending, records) = play(workflow, played);
@@ -203,13 +222,21 @@ fn holds(workflow: &WorkflowDefinition, played: &Played, expected: &[&str]) {
     reversed.instances.reverse();
     let (again, ending, _) = play(&reversed, played);
     assert_eq!(
-        sorted(&again),
-        sorted(&acts),
+        beside(&again, &acts),
+        beside(&acts, &again),
         "written in the reverse order"
     );
     assert!(matches!(ending, RunEnding::Completed(_)), "{ending:?}");
 
     goes_on_from_each_record(workflow, played, &acts, &records);
+}
+
+/// The activations of `acts` as lines, sorted, of the instances that ran among `others` too: a run
+/// stops at its end, before or after a step nothing on the way to it reads.
+fn beside(acts: &[Act], others: &[Act]) -> Vec<String> {
+    let mut both = acts.to_vec();
+    both.retain(|act| others.iter().any(|other| other.instance == act.instance));
+    sorted(&both)
 }
 
 /// Each of `records`, taken before each of `acts`, resumes to the rest of them.
@@ -915,8 +942,17 @@ fn branch_leading_to_no_end_refused() {
             "'a' of the node 'wrong' is given whichever of its sources was made on a pass, and the branch 'odd' of the router 'two' makes none of them and leads to no end of the workflow: the input 'v' of 'one' on the passes on which 'one' takes 'bad', the input 'v' of 'two' on the passes on which 'two' takes 'bad'"
         ]
     );
-    // The control: the branch leading to an end of its own.
+    // The controls: the branch leading to an end of its own; and `wrong` reading the task as well
+    // and those exits otherwise, which has a pass on that branch too.
     assert_eq!(validate_wiring(&workflow(&["odd"])), Vec::new());
+    let mut read_otherwise = workflow(&[]);
+    let wrong = &mut read_otherwise.instances[6];
+    *wrong = wrong.clone().otherwise("a", "=");
+    wrong
+        .bindings
+        .extend(instance("", "", &[("b", "task")]).bindings);
+    read_otherwise.node_types[6] = node_type("wrong", &[("a", "note"), ("b", "note")], "note");
+    assert_eq!(validate_wiring(&read_otherwise), Vec::new());
 }
 
 #[test]
@@ -973,6 +1009,355 @@ fn unpaired(workflow: &WorkflowDefinition) -> Vec<String> {
         .collect()
 }
 
+// --- a text read where a binding's source is not made -----------------------------------
+
+/// `edit`, gone back to by `built` for a failed build, or by a hint `asked` for once it is built:
+/// the history on both ways, the hint on the second alone, `=` read on the other.
+fn hinted(ask: &[&str]) -> Vec<NodeInstance> {
+    vec![
+        step("edit", &[])
+            .taking("back", "built", "v")
+            .first("back", "-"),
+        fork(
+            "built",
+            "edit",
+            &[("again", &["edit"]), ("ask", ask), ("on", &["last"])],
+        ),
+        step("hint", &[]).taking("a", "built", "v"),
+        step("last", &[]).taking("a", "built", "v"),
+    ]
+}
+
+/// `instance`, also reading `hint` as its hint: `-` first and `=` where none was made.
+fn hinting(instance: NodeInstance) -> NodeInstance {
+    let mut instance = instance;
+    let hint = NodeInstance::first(self::instance("", "", &[("hint", "hint")]), "hint", "-");
+    instance
+        .bindings
+        .extend(hint.otherwise("hint", "=").bindings);
+    instance
+}
+
+#[test]
+fn hint_read_on_the_pass_it_was_made_for() {
+    let mut instances = hinted(&["edit", "hint"]);
+    instances[0] = hinting(instances[0].clone());
+    holds(
+        &wired(instances, "last"),
+        &Played::routing(&[("built", &[0, 1, 0, 1, 2])]),
+        &[
+            "edit(-, -)",
+            "built(edit0)",
+            "edit(edit0, =)",
+            "built(edit1)",
+            "hint(edit1)",
+            "edit(edit1, hint0)",
+            "built(edit2)",
+            "edit(edit2, =)",
+            "built(edit3)",
+            "hint(edit3)",
+            "edit(edit3, hint1)",
+            "built(edit4)",
+            "last(edit4)",
+        ],
+    );
+}
+
+#[test]
+fn hint_beside_a_history_of_several_ways_back() {
+    // Three ways back, two forks' and a person's behind a third, the hint the person's alone.
+    let edit = instance("edit", "edit", &[])
+        .either(
+            "back",
+            &[
+                ("built", Some("v")),
+                ("review", Some("v")),
+                ("asked", Some("v")),
+            ],
+        )
+        .first("back", "-");
+    let workflow = wired(
+        vec![
+            hinting(edit),
+            fork("built", "edit", &[("no", &["edit"]), ("yes", &["review"])]),
+            instance("review", "review", &[])
+                .taking("v", "built", "v")
+                .branching(&[("no", &["edit"]), ("yes", &["asked"])]),
+            instance("asked", "asked", &[])
+                .taking("v", "review", "v")
+                .branching(&[("change", &["edit", "hint"]), ("fine", &["done"])]),
+            step("hint", &[]).taking("a", "asked", "v"),
+            step("done", &[]).taking("a", "asked", "v"),
+        ],
+        "done",
+    );
+    holds(
+        &workflow,
+        &Played::routing(&[
+            ("built", &[0, 1, 1, 1]),
+            ("review", &[0, 1, 1]),
+            ("asked", &[0, 1]),
+        ]),
+        &[
+            "edit(-, -)",
+            "built(edit0)",
+            "edit(edit0, =)",
+            "built(edit1)",
+            "review(edit1)",
+            "edit(edit1, =)",
+            "built(edit2)",
+            "review(edit2)",
+            "asked(edit2)",
+            "hint(edit2)",
+            "edit(edit2, hint0)",
+            "built(edit3)",
+            "review(edit3)",
+            "asked(edit3)",
+            "done(edit3)",
+        ],
+    );
+}
+
+#[test]
+fn every_way_back_read_otherwise() {
+    // Neither binding holds the step to its passes: it goes round where either source is made.
+    let mut instances = hinted(&["hint"]);
+    instances[0] = hinting(instances[0].clone().otherwise("back", "~"));
+    holds(
+        &wired(instances, "last"),
+        &Played::routing(&[("built", &[0, 1, 2])]),
+        &[
+            "edit(-, -)",
+            "built(edit0)",
+            "edit(edit0, =)",
+            "built(edit1)",
+            "hint(edit1)",
+            "edit(~, hint0)",
+            "built(edit2)",
+            "last(edit2)",
+        ],
+    );
+}
+
+#[test]
+fn text_read_on_each_pass_a_step_was_passed_by() {
+    // `sum` runs on every pass, reading the note of the pass where there is one: it waits for the
+    // note's fork, and for the note where it is to come, written after both.
+    let workflow = wired(
+        vec![
+            step("sum", &["one", "note"]).otherwise("b", "="),
+            step("one", &[]).taking("back", "r", "v").first("back", "-"),
+            fork("way", "one", &[("side", &["note"]), ("past", &["other"])]),
+            step("other", &[]).taking("a", "way", "v"),
+            step("note", &[]).taking("a", "way", "v"),
+            fork("r", "sum", &[("again", &["one"]), ("on", &["last"])]),
+            step("last", &[]).taking("a", "r", "v"),
+        ],
+        "last",
+    );
+    holds(
+        &workflow,
+        &Played::routing(&[("way", &[1, 0, 1]), ("r", &[0, 0, 1])]),
+        &[
+            "one(-)",
+            "way(one0)",
+            "sum(one0, =)",
+            "other(one0)",
+            "r(sum0)",
+            "one(sum0)",
+            "way(one1)",
+            "note(one1)",
+            "sum(one1, note0)",
+            "r(sum1)",
+            "one(sum1)",
+            "way(one2)",
+            "sum(one2, =)",
+            "other(one2)",
+            "r(sum2)",
+            "last(sum2)",
+        ],
+    );
+}
+
+#[test]
+fn outcome_judged_on_both_endings_of_a_step() {
+    // `ran` ends well or badly; `seen` and, after it, `shown` read a good end alone. `judged` reads
+    // whichever end it was, and both of those otherwise, and goes round again or leaves the loop.
+    let mut judged = instance("judged", "judged", &[("a", "try")])
+        .at_ending("b", "ran", "well")
+        .otherwise("b", "?");
+    judged
+        .bindings
+        .extend(step("", &["seen", "shown"]).bindings);
+    judged.bindings[1].otherwise = None;
+    judged.bindings[1].alternatives = vec![crate::Source {
+        instance: "ran".to_owned(),
+        input: None,
+        failure: false,
+        ending: Some("badly".to_owned()),
+    }];
+    for (at, name) in [(2, "c"), (3, "d")] {
+        judged.bindings[at].parameter = name.to_owned();
+        judged.bindings[at].otherwise = Some("=".to_owned());
+    }
+    let workflow = wired(
+        vec![
+            judged,
+            step("result", &[]).at_ending("a", "judged", "done"),
+            step("try", &[])
+                .at_ending("a", "judged", "again")
+                .first("a", "-"),
+            step("expected", &["try"]),
+            step("ran", &["try"]),
+            step("seen", &[]).at_ending("a", "ran", "well"),
+            step("shown", &["expected", "seen"]).at_ending("c", "ran", "well"),
+        ],
+        "result",
+    );
+    let workflow = ending_in(workflow, "ran", &["well", "badly"]);
+    let workflow = ending_in(workflow, "judged", &["again", "done"]);
+    holds(
+        &workflow,
+        &Played::routing(&[("ran", &[1, 0, 1, 0]), ("judged", &[0, 0, 0, 1])]),
+        &[
+            "try(-)",
+            "expected(try0)",
+            "ran(try0)",
+            "judged(try0, ran0, =, =)",
+            "try(judged0)",
+            "expected(try1)",
+            "ran(try1)",
+            "seen(ran1)",
+            "shown(expected1, seen0, ran1)",
+            "judged(try1, ran1, seen0, shown0)",
+            "try(judged1)",
+            "expected(try2)",
+            "ran(try2)",
+            "judged(try2, ran2, =, =)",
+            "try(judged2)",
+            "expected(try3)",
+            "ran(try3)",
+            "seen(ran3)",
+            "shown(expected3, seen1, ran3)",
+            "judged(try3, ran3, seen1, shown1)",
+            "result(judged3)",
+        ],
+    );
+}
+
+#[test]
+fn text_read_once_a_loop_has_ended_the_other_way() {
+    // `report` reads the task and why the loop was left badly, where it was: it waits for the loop
+    // to end, which the task does not tell, and for nothing where the loop is never entered.
+    let workflow = wired(
+        vec![
+            step("report", &["task", "why"]).otherwise("b", "="),
+            step("task", &[]),
+            fork("way", "task", &[("in", &["one"]), ("past", &["aside"])]),
+            step("aside", &[]).taking("a", "way", "v"),
+            step("one", &[])
+                .taking("a", "way", "v")
+                .taking("back", "r", "v")
+                .first("back", "-"),
+            fork(
+                "r",
+                "one",
+                &[("again", &["one"]), ("bad", &["why"]), ("on", &["fine"])],
+            ),
+            step("why", &[]).taking("a", "r", "v"),
+            step("fine", &[]).taking("a", "r", "v"),
+        ],
+        "report",
+    );
+    let entered = [
+        "task()",
+        "way(task0)",
+        "one(task0, -)",
+        "r(one0)",
+        "one(task0, one0)",
+        "r(one1)",
+    ];
+    holds(
+        &workflow,
+        &Played::routing(&[("way", &[0]), ("r", &[0, 2])]),
+        &[&entered[..], &["report(task0, =)"]].concat(),
+    );
+    holds(
+        &workflow,
+        &Played::routing(&[("way", &[0]), ("r", &[0, 1])]),
+        &[&entered[..], &["why(one1)", "report(task0, why0)"]].concat(),
+    );
+    holds(
+        &workflow,
+        &Played::routing(&[("way", &[1])]),
+        &["task()", "way(task0)", "report(task0, =)"],
+    );
+}
+
+#[test]
+fn text_read_where_rounds_were_never_begun() {
+    let mut instances = vec![
+        step("record", &["ask", "look"]).otherwise("b", "="),
+        step("ask", &[]),
+        fork("way", "ask", &[("find", &["list"]), ("try", &["other"])]),
+        step("other", &[]).taking("a", "way", "v"),
+    ];
+    instances.extend(rounds("look", step("list", &[]).taking("a", "way", "v"), 5));
+    let workflow = wired(instances, "record");
+    holds(
+        &workflow,
+        &Played::routing(&[("way", &[1])]),
+        &["ask()", "way(ask0)", "record(ask0, =)"],
+    );
+    holds(
+        &workflow,
+        &Played::routing(&[("way", &[0])]).listing("list", &[&["x"]]),
+        &[
+            "ask()",
+            "way(ask0)",
+            "list(ask0, -)",
+            "look(x)",
+            "look()",
+            "list(ask0, look0)",
+            "record(ask0, look0)",
+        ],
+    );
+}
+
+#[test]
+fn otherwise_on_the_wrong_passes_refused() {
+    let said = |workflow: &WorkflowDefinition| -> Vec<String> {
+        validate_wiring(workflow)
+            .iter()
+            .map(ToString::to_string)
+            .collect()
+    };
+    // The way back that makes the hint does not name the step reading it: it would go unread.
+    let mut instances = hinted(&["hint"]);
+    instances[0] = hinting(instances[0].clone());
+    assert_eq!(
+        said(&wired(instances, "last")),
+        [
+            "what 'hint' of the node 'edit' carries is made on passes the node has none to read it on, where it would go unread: it is made on the passes on which 'built' takes 'ask', and the node runs on a first context declared, then the passes on which 'built' takes 'again'"
+        ]
+    );
+
+    // A step on one branch reading what the other makes, and one off a loop what each pass makes.
+    let mut instances = hinted(&["edit", "hint"]);
+    instances[0] = hinting(instances[0].clone());
+    instances[3] = step("last", &["hint"])
+        .otherwise("a", "=")
+        .taking("b", "built", "v");
+    instances.push(step("once", &["hint"]).otherwise("a", "="));
+    assert_eq!(
+        said(&wired(instances, "last")),
+        [
+            "what 'a' of the node 'last' carries is made on none of the passes the node runs on, where its otherwise would always be read: it is made on the passes on which 'built' takes 'ask', and the node runs on the passes on which 'built' takes 'on'",
+            "what 'a' of the node 'once' carries is made on passes the node has none to read it on, where it would go unread: it is made on the passes on which 'built' takes 'ask', and the node runs on the run's one pass"
+        ]
+    );
+}
+
 // --- generated chains of loops --------------------------------------------------------
 
 /// One part of a generated workflow, entered from the one before it.
@@ -982,8 +1367,8 @@ enum Part {
     Plain,
     /// A fork whose branches meet again, through a step on one of them.
     Meeting,
-    /// A loop with this many forks going back round it, the last through a step, each leaving it
-    /// badly as well where the bit of the mask is set.
+    /// A loop with this many forks going back round it, a third through a step or, by the fourth bit
+    /// of the mask, with that step's hint beside it; each leaves it badly where its bit is set.
     Loop(usize, u8),
     /// A list taken in rounds.
     Rounds,
@@ -1065,6 +1450,7 @@ fn chained(parts: &[Part]) -> Vec<NodeInstance> {
                 instances.push(reading(&head, &entry));
                 let place = instances.len() - 1;
                 let mut backs: Vec<Read> = Vec::new();
+                let mut hinted = None;
                 let mut from: Read = (head.clone(), None);
                 for fork in 0..*forks {
                     let name = format!("f{at}{fork}");
@@ -1075,7 +1461,13 @@ fn chained(parts: &[Part]) -> Vec<NodeInstance> {
                         let hint = format!("h{at}");
                         enters(&mut instances, &from, 1, &hint);
                         instances.push(reading(&hint, &from));
-                        backs.push((hint, None));
+                        if mask & 8 == 0 {
+                            backs.push((hint, None));
+                        } else {
+                            enters(&mut instances, &from, 1, &head);
+                            backs.push(from.clone());
+                            hinted = Some(hint);
+                        }
                     } else {
                         enters(&mut instances, &from, 1, &head);
                         backs.push(from.clone());
@@ -1091,6 +1483,11 @@ fn chained(parts: &[Part]) -> Vec<NodeInstance> {
                 let whole = instance("", "", &[]).either("back", &sources);
                 let mut head = instances[place].clone();
                 head.bindings.extend(whole.first("back", "-").bindings);
+                if let Some(hint) = hinted {
+                    let hint = instance("", "", &[("hint", &hint)]);
+                    let hint = hint.first("hint", "-").otherwise("hint", "=");
+                    head.bindings.extend(hint.bindings);
+                }
                 instances[place] = head;
                 entry = from;
             }
@@ -1122,8 +1519,8 @@ fn chained(parts: &[Part]) -> Vec<NodeInstance> {
     instances
 }
 
-/// The activation each input of `acts[at]` came from, by its binding, none for a first context;
-/// panics where the binding's sources did not make it.
+/// The activation each input of `acts[at]` came from, by its binding, none for a text its binding
+/// declares; panics where the binding's sources did not make it.
 fn came_from(workflow: &WorkflowDefinition, acts: &[Act], at: usize) -> Vec<Option<usize>> {
     let act = &acts[at];
     let node = workflow
@@ -1143,15 +1540,17 @@ fn came_from(workflow: &WorkflowDefinition, acts: &[Act], at: usize) -> Vec<Opti
                     && (made.made == Some(*id)
                         || made.took.is_some() && made.inputs.iter().any(|(given, _)| given == id))
             });
-            let first = binding.first.as_ref() == Some(text);
-            assert!(from.is_some() != first, "{} given {text}", act.instance);
+            let declared = [&binding.first, &binding.otherwise];
+            let declared = declared.iter().any(|named| named.as_ref() == Some(text));
+            assert!(from.is_some() != declared, "{} given {text}", act.instance);
             from
         })
         .collect()
 }
 
 /// `acts` pair their contexts: none is made from two passes of one instance but across a first
-/// context, and what comes back round a loop was made from the pass before.
+/// context, what comes back round a loop was made from the pass before, and a text is read
+/// otherwise only where nothing was.
 fn paired(workflow: &WorkflowDefinition, acts: &[Act]) {
     // For each activation, the pass of each instance it is made from without a first context.
     let mut made_from: Vec<BTreeMap<&str, usize>> = Vec::new();
@@ -1164,7 +1563,19 @@ fn paired(workflow: &WorkflowDefinition, acts: &[Act]) {
         let mut passes = BTreeMap::from([(act.instance.as_str(), act.pass)]);
         for (binding, from) in node.bindings.iter().zip(came_from(workflow, acts, at)) {
             let Some(from) = from else {
-                assert_eq!(act.pass, 0, "{} given its first again", act.instance);
+                if act.pass > 0 {
+                    // Read otherwise: nothing its source ever made came round from the pass before.
+                    assert!(
+                        binding.otherwise.is_some(),
+                        "{} given its first",
+                        act.said()
+                    );
+                    let made = acts.iter().zip(&made_from).any(|(other, from)| {
+                        other.instance == binding.source
+                            && from.get(act.instance.as_str()) == Some(&(act.pass - 1))
+                    });
+                    assert!(!made, "{} read otherwise", act.said());
+                }
                 continue;
             };
             if binding.first.is_some() {

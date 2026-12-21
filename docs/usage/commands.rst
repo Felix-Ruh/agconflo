@@ -16,8 +16,8 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
    ``label``, ``section``, ``default``,
    the instances it comes ``after`` and, for a tool, ``tool`` with its
    ``secrets`` and ``network``, each binding with its sources and
-   the ``ending`` each takes, the ``rounds`` it takes its list in and
-   ``label``, each router's branches, each workflow's ``output`` or
+   the ``ending`` each takes, the texts it reads ``first`` and
+   ``otherwise``, the ``rounds`` it takes its list in and ``label``, each router's branches, each workflow's ``output`` or
    ``endings`` and sections, and each invoked workflow under the instance
    invoking it.
 

@@ -3,7 +3,7 @@
 use std::fmt;
 
 use crate::ContextType;
-use crate::clock::{Unpaired, UnsoundAlternatives};
+use crate::clock::{OtherwiseUnfit, Unpaired, UnsoundAlternatives};
 
 /// One thing wrong with one workflow definition, carrying the place it
 /// concerns as values - a node instance and a parameter, an instance alone, or
@@ -233,6 +233,10 @@ pub enum WiringDefect {
     /// or none on a branch leading the run to no end, with each source's passes.
     // @Sources that are not alternatives as a defect,TRACE_DEFECT_UNSOUND_ALTERNATIVES,trace,[],[DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON]
     UnsoundAlternatives(UnsoundAlternatives),
+    /// A binding saying what is read otherwise whose source is made on passes its instance does not
+    /// read or on none it runs on, with the passes of each.
+    // @A binding read otherwise on the wrong passes as a defect,TRACE_DEFECT_OTHERWISE_UNFIT,trace,[],[DEC_OTHERWISE_DECLARED_ON_THE_BINDING]
+    OtherwiseUnfit(OtherwiseUnfit),
     /// A binding takes the output of a router, which makes none.
     // @Taking from a router what it does not make as defects,TRACE_DEFECT_ROUTER_OUTPUT,trace,[],[DEC_ROUTER_PASSES_ON_ITS_INPUTS]
     RouterOutputTaken {
@@ -267,7 +271,7 @@ pub enum WiringDefect {
         parameters: Vec<String>,
     },
     /// A binding takes part by part a router's input or what declares a first
-    /// context, or its instance is a router's.
+    /// context or a text read otherwise, or its instance is a router's.
     // @An input taken part by part where it cannot be as a defect,TRACE_DEFECT_EACH_UNFIT,trace,[],[DEC_EACH_ONCE_OF_A_NODE_OUTPUT]
     EachUnfit {
         /// The instance consuming the binding.
@@ -415,6 +419,7 @@ impl WiringDefect {
             }
             Self::Unpaired(unpaired) => Some(&unpaired.instance),
             Self::UnsoundAlternatives(unsound) => Some(&unsound.instance),
+            Self::OtherwiseUnfit(unfit) => Some(&unfit.instance),
             Self::SignatureOutputs { .. }
             | Self::UnresolvedOutput { .. }
             | Self::RouterDesignated { .. }
@@ -443,6 +448,7 @@ impl WiringDefect {
             | Self::RoundsOffACycle { parameter, .. }
             | Self::EndingUnfit { parameter, .. } => Some(parameter),
             Self::UnsoundAlternatives(unsound) => Some(&unsound.parameter),
+            Self::OtherwiseUnfit(unfit) => Some(&unfit.parameter),
             Self::RouterDesignated { .. }
             | Self::RouterCalled { .. }
             | Self::EachTwice { .. }
@@ -687,6 +693,7 @@ impl fmt::Display for WiringDefect {
             },
             Self::Unpaired(unpaired) => unpaired.fmt(f),
             Self::UnsoundAlternatives(unsound) => unsound.fmt(f),
+            Self::OtherwiseUnfit(unfit) => unfit.fmt(f),
             Self::RouterOutputTaken {
                 instance,
                 parameter,
@@ -722,7 +729,7 @@ impl fmt::Display for WiringDefect {
                 parameter,
             } => write!(
                 f,
-                "'{parameter}' of the node '{instance}' is taken part by part, and only a node's output, bound with no input and no first context into a node that does not route, can be"
+                "'{parameter}' of the node '{instance}' is taken part by part, and only a node's output, bound with no input, no first context and nothing read otherwise into a node that does not route, can be"
             ),
             Self::FailedUnfit {
                 instance,
@@ -865,6 +872,7 @@ proptest! {
                 | WiringDefect::PassFailureUnfit { .. }
                 | WiringDefect::PassFailureUntaken { .. }
                 | WiringDefect::Unpaired(_)
+                | WiringDefect::OtherwiseUnfit(_)
                 | WiringDefect::UnresolvedOrder { .. }
                 | WiringDefect::RepeatedOrder { .. }
                 | WiringDefect::OrderedAfterItself { .. }

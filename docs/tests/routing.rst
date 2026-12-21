@@ -651,3 +651,161 @@ written orders and from every record, as in ``tests/repetition``.
 
    Catches: a forgotten branch passed; a branch the run goes on along
    reported.
+
+.. test_case:: A hint made on one of two ways back is read on the pass it was made for and on no other
+   :id: TEST_PASSES_HINT_READ_ON_THE_PASS_IT_WAS_MADE_FOR
+   :verifies: CREQ_SCHEDULER_GIVES_OTHERWISE, CREQ_RUN_HOLDS_OTHERWISE, FEAT_TEXT_READ_OTHERWISE
+   :test_kind: positive
+   :coverage: full
+
+   An edit gone back to by a fork's input alone or, on another branch, with a
+   hint as well: over five passes it reads its first context, then the text,
+   the first hint, the text and the second hint. It waits for each hint,
+   though its history is there before it.
+
+   Catches: the text given while the hint is still to come; an earlier hint
+   read again.
+
+.. test_case:: A hint stands beside a history of three ways back
+   :id: TEST_PASSES_HINT_BESIDE_A_HISTORY_OF_SEVERAL_WAYS_BACK
+   :verifies: CREQ_SCHEDULER_GIVES_OTHERWISE, CREQ_SCHEDULER_GIVES_WHICHEVER
+   :test_kind: positive
+   :coverage: full
+
+   Two forks and a person's step behind a third each send an edit back, its
+   history under ``either``, the hint the last one's alone: on each pass it
+   reads the history of the way taken, and the hint on that one's.
+
+.. test_case:: A step all of whose ways back are read otherwise goes round where one of them came
+   :id: TEST_PASSES_EVERY_WAY_BACK_READ_OTHERWISE
+   :verifies: CREQ_SCHEDULER_GIVES_OTHERWISE
+   :test_kind: error_path
+   :coverage: partial
+
+   An edit's history and hint each made on a branch of its own and each read
+   otherwise: it runs again on each of the two, reading the other's text,
+   and not once the loop is left.
+
+   Catches: the step gone round for ever on passes nothing came back on.
+
+.. test_case:: A step on every pass reads a note on the passes that have one
+   :id: TEST_PASSES_TEXT_READ_ON_EACH_PASS_A_STEP_WAS_PASSED_BY
+   :verifies: CREQ_SCHEDULER_GIVES_OTHERWISE
+   :test_kind: positive
+   :coverage: partial
+
+   Three passes, a fork leading to a note on the second: the step after both
+   waits for the fork, reads the text on the first and third and the note on
+   the second, whichever is written first.
+
+.. test_case:: A loop left on one ending of a step reads both endings of another, and what only one led to otherwise
+   :id: TEST_PASSES_OUTCOME_JUDGED_ON_BOTH_ENDINGS_OF_A_STEP
+   :verifies: CREQ_SCHEDULER_GIVES_OTHERWISE, CREQ_SCHEDULER_GIVES_WHICHEVER, CREQ_SCHEDULER_GIVES_THE_ENDING_TAKEN
+   :test_kind: positive
+   :coverage: full
+
+   A step ends well or badly, two more read a good end alone, one after the
+   other, and a last one reads which end it was and both of those otherwise,
+   then goes round again or leaves the loop by an ending of its own: over
+   four passes it is given that pass's three, or the texts.
+
+.. test_case:: A step off a loop waits for its end before reading otherwise what one exit leads to
+   :id: TEST_PASSES_TEXT_READ_ONCE_A_LOOP_HAS_ENDED_THE_OTHER_WAY
+   :verifies: CREQ_SCHEDULER_GIVES_OTHERWISE, CREQ_SCHEDULER_READS_ENDED_LOOP
+   :test_kind: error_path
+   :coverage: full
+
+   A report reads its task, there at once, and why a loop was left badly: it
+   runs after the loop, with the reason or, left well, with the text; and
+   with the text where the loop was never entered.
+
+   Catches: the text read before the loop has ended; the report held for
+   ever by a loop left the other way or never entered.
+
+.. test_case:: What rounds never begun would have made is read otherwise
+   :id: TEST_PASSES_TEXT_READ_WHERE_ROUNDS_WERE_NEVER_BEGUN
+   :verifies: CREQ_SCHEDULER_GIVES_OTHERWISE, CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED
+   :test_kind: positive
+   :coverage: partial
+
+   Rounds entered on one branch of a fork: on it their reader is given their
+   result, on the other the text.
+
+.. test_case:: A binding read otherwise whose source its reader has no pass for is a defect
+   :id: TEST_PASSES_OTHERWISE_ON_THE_WRONG_PASSES_REFUSED
+   :verifies: CREQ_VALIDATOR_OTHERWISE_FITS
+   :test_kind: error_path
+   :coverage: full
+
+   A hint made on a way back that does not name the edit reading it, a step
+   on one branch reading what the other makes, and one off a loop reading
+   what its passes make: each refused as an author reads it, with the passes
+   of the source and of the step.
+
+   Catches: a hint nobody reads passed; a source never made on the step's
+   passes passed; one pass's context read for all.
+
+.. test_case:: What is read otherwise is read beside every kind of source
+   :id: TEST_READER_OTHERWISE_READ
+   :verifies: CREQ_READER_READS_OTHERWISE, CREQ_READER_FAULT_LOCATED
+   :test_kind: error_path
+   :coverage: full
+
+   Beside an output, a router's input with a first context, an ending and
+   two sources, each read as written, and a binding with a first context
+   alone has none. A string in its place, a table without ``text``, and
+   ``otherwise`` beside ``failure`` are refused at their place.
+
+   Catches: the key read past; the text taken for the first context.
+
+.. test_case:: What is read otherwise is written after the first context, and read back
+   :id: TEST_WRITER_OTHERWISE_WRITTEN
+   :verifies: CREQ_WRITER_WRITES_OTHERWISE, CREQ_WRITER_UNWRITABLE_REFUSED
+   :test_kind: error_path
+   :coverage: full
+
+   A document declaring it, written back unchanged, is the same text.
+   Declared after a first context and beside several sources, each is
+   written and reads back; dropped, the key goes; beside a failure taken
+   alone it is refused.
+
+   Catches: the text dropped on the way out, or written where the reader
+   refuses it.
+
+.. test_case:: What a binding reads otherwise is in the record, and the resumed step is given that very context
+   :id: TEST_RECORD_OTHERWISE_RECORDED
+   :verifies: CREQ_RECORD_HOLDS_OTHERWISE, CREQ_RUN_HOLDS_OTHERWISE
+   :test_kind: positive
+   :coverage: full
+
+   A step passed by its note reads the text: the record names it by the
+   step's instance and parameter in a table of its own, at the version every
+   record has, and the resumed step is given the context under the recorded
+   identifier. The record of a workflow declaring none holds no such table.
+
+   Catches: the text left out; an empty table in every record.
+
+.. test_case:: A record whose text read otherwise is not the workflow's is refused
+   :id: TEST_RECORD_CHANGED_OTHERWISE_REFUSED
+   :verifies: CREQ_RECORD_REFUSES_CHANGED_OTHERWISE
+   :test_kind: error_path
+   :coverage: full
+
+   The workflow declaring another text or none since, the record holding
+   another, and its table renamed to the first contexts': each refused naming
+   the step's parameter, the last as a first context nothing declares. The
+   record as taken resumes.
+
+   Catches: the declared text given in place of the recorded one.
+
+.. test_case:: An edit with a hint on one way back runs end to end through agconflo
+   :id: TEST_COMMAND_HINT_ON_ONE_WAY_BACK_END_TO_END
+   :verifies: FEAT_TEXT_READ_OTHERWISE, CREQ_VALIDATOR_OTHERWISE_FITS, CREQ_COMMAND_PRINTS_STRUCTURE
+   :test_kind: positive
+   :coverage: full
+
+   The shape of ``EVD_LOOPS_IN_A_ROW_REFUSED``: ``agconflo check`` refuses it
+   without ``otherwise``, and with it where the branch making the hint does
+   not name the edit, saying that the hint would go unread. With both,
+   ``--structure`` prints the text, the run gives the hint to the pass after
+   it alone, and the finished record resumes to the same result.

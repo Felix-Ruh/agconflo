@@ -2095,6 +2095,73 @@ const MEET_SCRIPTS: [(&str, &str); 4] = [
 ];
 
 #[test]
+fn hint_on_one_way_back_end_to_end() {
+    // An edit gone back to on two branches, its history on both and a hint made on one.
+    let scratch = Scratch::new("hint_on_one_way_back_end_to_end");
+    scratch.write(
+        "types.toml",
+        "[types.edit]\nrequired = { back = \"note\", hint = \"note\" }\noutput = \"note\"\n\n[types.passed]\nrequired = { v = \"note\" }\nroutes = true\n\n[types.hint]\nrequired = { v = \"note\" }\noutput = \"note\"\n\n[types.last]\nrequired = { v = \"note\" }\noutput = \"note\"\n",
+    );
+    let flow = |ask: &str, otherwise: &str| {
+        scratch.write(
+            "flow.toml",
+            format!("name = \"hinted\"\noutput = \"last\"\n\n[instances.edit]\nnode_type = \"edit\"\nbindings = {{ back = {{ from = \"passed\", input = \"v\", first = {{ text = \"\" }} }}, hint = {{ from = \"hint\", first = {{ text = \"(first)\" }}{otherwise} }} }}\n\n[instances.passed]\nnode_type = \"passed\"\nbindings = {{ v = \"edit\" }}\nbranches = {{ again = [\"edit\"], ask = {ask}, on = [\"last\"] }}\n\n[instances.hint]\nnode_type = \"hint\"\nbindings = {{ v = {{ from = \"passed\", input = \"v\" }} }}\n\n[instances.last]\nnode_type = \"last\"\nbindings = {{ v = {{ from = \"passed\", input = \"v\" }} }}\n"),
+        );
+    };
+    for (file, text) in [
+        (
+            "edit.lua",
+            "return host.text(host.output, given.back:render() .. 'e' .. given.hint:render())",
+        ),
+        (
+            "passed.lua",
+            "local _, n = given.v:render():gsub('e', '')\nhost.route(n == 2 and { 'edit', 'hint' } or n < 4 and { 'edit' } or { 'last' })",
+        ),
+        ("hint.lua", "return host.text(host.output, '(hint)')"),
+        (
+            "last.lua",
+            "return host.text(host.output, given.v:render())",
+        ),
+    ] {
+        scratch.write(file, format!("local given, host = ...\n{text}\n"));
+    }
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 20\n\n[scripts]\nedit = \"edit.lua\"\npassed = \"passed.lua\"\nhint = \"hint.lua\"\nlast = \"last.lua\"\n",
+    );
+    let otherwise = ", otherwise = { text = \"-\" }";
+
+    // Without what to read on the other way back the two share no pass; with it, but the way back
+    // that makes the hint not naming the edit, the hint would go unread.
+    flow("[\"edit\", \"hint\"]", "");
+    let (status, _, err) = scratch.ran(&["check", "manifest.toml"]);
+    assert_eq!(status, 4, "{err}");
+    assert!(err.contains("the inputs of 'edit' come on passes"), "{err}");
+    flow("[\"hint\"]", otherwise);
+    let (status, _, err) = scratch.ran(&["check", "manifest.toml"]);
+    assert_eq!(status, 4, "{err}");
+    assert!(
+        err.contains("what 'hint' of the node 'edit' carries is made on passes the node has none to read it on, where it would go unread"),
+        "{err}"
+    );
+
+    flow("[\"edit\", \"hint\"]", otherwise);
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON on standard output");
+    let bindings = &printed["instances"][0]["bindings"];
+    assert_eq!(bindings[0]["otherwise"], serde_json::Value::Null);
+    assert_eq!(bindings[1]["otherwise"], "-");
+
+    // The hint read on the third pass alone, and the same from the finished record.
+    let result = "e(first)e-e(hint)e-";
+    let (status, out, err) = scratch.ran(&["run", "manifest.toml", "--record", "run.toml"]);
+    assert_eq!((status, out.as_str()), (0, result), "{err}");
+    let (status, out, err) = scratch.ran(&["resume", "manifest.toml", "--record", "run.toml"]);
+    assert_eq!((status, out.as_str()), (0, result), "{err}");
+}
+
+#[test]
 fn branches_meet_end_to_end() {
     let scratch = Scratch::new("branches_meet_end_to_end");
     for (file, text) in MEET_SCRIPTS {

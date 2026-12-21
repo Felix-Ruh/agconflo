@@ -30,7 +30,7 @@ mod writer;
 mod compile_fail;
 
 pub use catalogue::{RepeatedType, RepeatedTypes, TypeCatalogue};
-pub use clock::{AlternativesFault, Unpaired, UnsoundAlternatives};
+pub use clock::{AlternativesFault, OtherwiseFault, OtherwiseUnfit, Unpaired, UnsoundAlternatives};
 pub use context::{Context, ContextType, InvalidTypeName};
 pub use defect::{PassFailureFault, WiringDefect};
 pub use id::{ContextId, IdSource, SourceExhausted};

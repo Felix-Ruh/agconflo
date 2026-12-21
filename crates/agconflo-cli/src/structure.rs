@@ -147,6 +147,7 @@ fn binding(binding: &Binding) -> Value {
             "ending": ending,
         })).collect::<Vec<_>>(),
         "first": binding.first,
+        "otherwise": binding.otherwise,
         "each": binding.each,
         "rounds": binding.rounds,
         "failed": binding.failed.as_ref().map(|failed| failed.as_str()),

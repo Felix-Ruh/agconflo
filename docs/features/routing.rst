@@ -299,3 +299,44 @@ closes the file.
    ``CREQ_RUN_REFUSES_BAD_ROUTE`` and ``CREQ_RUNNER_TELLS_ROUTES`` as they
    stand. The decision it is built against is named here rather than
    linked: ``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``.
+
+.. feat_req:: A node reads a text of its workflow where the way taken makes nothing for it
+   :id: FEAT_TEXT_READ_OTHERWISE
+   :derived_from: STKH_BRANCHES_MEET
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a run takes a route that makes nothing a binding carries, Agconflo shall give the binding's node the text the workflow declares for that case on each pass the node still has.
+
+   The parent has a workflow go on from alternative branches in one node,
+   given what the branch taken made. Two ways into a node need not make the
+   same things: an edit gone back to for a failed build has a history, and
+   one gone back to on a person's hint a history and the hint
+   (``EVD_LOOPS_IN_A_ROW_REFUSED``). Every parameter is given a context
+   (``DEC_EVERY_INPUT_REQUIRED``), so on the way that makes none the
+   workflow says what is read (``DEC_OTHERWISE_DECLARED_ON_THE_BINDING``).
+
+   It can be false while the parent holds where a step of each other way
+   makes the text instead, and costs an activation to say that there is
+   nothing to say.
+
+   It claims no more: the node waits where something is still to come, and
+   the text is the workflow's, not what an earlier pass made.
+
+.. feat_arch:: A text read otherwise splits between the reader, the writer, the validator, the scheduler, the run and the record
+   :id: ARCH_TEXT_READ_OTHERWISE
+   :realises: FEAT_TEXT_READ_OTHERWISE
+   :uses: COMP_TOPOLOGY_READER, COMP_TOPOLOGY_WRITER, COMP_WIRING_VALIDATOR, COMP_RUN_SCHEDULER, COMP_WORKFLOW_RUN, COMP_RUN_RECORD
+   :statement: Agconflo shall allocate a text read otherwise to the topology reader and writer, the wiring validator, the run scheduler, the workflow run and the run record.
+
+   - The topology reader and writer answer for ``otherwise`` beside a
+     binding's sources.
+   - The wiring validator answers for whether the node has a pass for all
+     the binding carries, and one it carries something on.
+   - The run scheduler answers for when the text is given: once the routes
+     taken make nothing, and never before.
+   - The workflow run makes each text one context when it starts, and the run
+     record holds it and refuses another.
+
+   The decisions it is built against:
+   ``DEC_OTHERWISE_DECLARED_ON_THE_BINDING`` and
+   ``DEC_OTHERWISE_RECORDED_AS_A_FIRST``.
