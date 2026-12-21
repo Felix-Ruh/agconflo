@@ -79,7 +79,7 @@ one of its bindings carries (``ARCH_EACH_ITEM``).
    ``DEC_EACH_ONCE_OF_A_NODE_OUTPUT``: whichever of its sources was made is
    not one node's output, and one of them may be a router's input, which is
    never checked as a list (``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``). A document
-   cannot write both, the reader refusing any key beside ``either``; a
+   cannot write both, the reader refusing ``each`` beside ``either``; a
    definition built in code can.
 
    Failure modes:

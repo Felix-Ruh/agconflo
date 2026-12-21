@@ -464,10 +464,12 @@ defined in ``components/topology`` and the run scheduler in ``components/run``.
    :ears_pattern: event
    :statement: When a binding is written as a table holding either, Topology reader shall read each entry of its array, an instance's name or a table of from and input, as a source of that binding, in order.
 
-   ``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``: ``either`` stands alone in its table,
-   and each entry is written as a binding naming that source alone would be,
-   a router's input as a table of ``from`` and ``input``, both needed. A key
-   beside ``either``, ``each`` and ``first`` among them, fewer than two
+   ``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``: ``either`` stands in its table
+   with none of the keys saying what one source is, and with a ``first`` where
+   the binding declares its first context (``CREQ_READER_READS_FIRST``). Each
+   entry is written as a binding naming that source alone would be,
+   a router's input as a table of ``from`` and ``input``, both needed. Any
+   other key beside ``either``, ``each`` among them, fewer than two
    entries, an entry neither a name nor such a table, and a table lacking one
    of the two are refused where they are written
    (``CREQ_READER_FAULT_LOCATED``). Whether the sources are alternatives is

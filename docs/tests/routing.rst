@@ -509,14 +509,16 @@ too. Every failure mode listed in
 
 .. test_case:: A binding written with either names its sources in order
    :id: TEST_READER_EITHER_READ
-   :verifies: CREQ_READER_READS_EITHER, CREQ_READER_FAULT_LOCATED
+   :verifies: CREQ_READER_READS_EITHER, CREQ_READER_READS_FIRST, CREQ_READER_FAULT_LOCATED
    :test_kind: error_path
    :coverage: full
 
    Two names around a router's input, in an inline table and in a table of
    its own: three sources read in order, the first as the binding's own, no
-   first context and not taken part by part. Refused, each at its line and
+   first context and not taken part by part. ``first`` beside two sources is
+   read as the binding's first context. Refused, each at its line and
    column and naming its key: ``each`` beside ``either``, ``from`` beside it,
+   a ``first`` that is a string,
    one entry, none, a string where the array goes, a number among the
    entries, an entry table lacking ``input``, one holding ``each``, and one
    whose ``from`` is a number; the message of one entry read as a sentence.
@@ -534,8 +536,9 @@ too. Every failure mode listed in
    ``either`` is written back unchanged byte for byte, comment and quotes and
    all. A source changed, and a new instance naming a router's input and a
    node, are each written as ``either``, the binding whole with its comment
-   kept, the router's input as a table; down to one source, the binding goes
-   back to the name alone. Each time the document reads back as the
+   kept, the router's input as a table; a first context declared beside the
+   sources is written after them; down to one source and none, the binding
+   goes back to the name alone. Each time the document reads back as the
    definition.
 
    Catches: alternatives dropped on the way back, which reads back as a node

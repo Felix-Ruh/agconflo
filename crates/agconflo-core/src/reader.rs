@@ -899,7 +899,7 @@ impl<'t> Reading<'t> {
 
     /// One binding, written under `key` as `parameter = source`: the instance's name, a table of
     /// `from` and any of `input`, `first`, `each`, `failed` and `label` (`input` needed where none of
-    /// `first`, `each` and `label` is), or a table holding `either` or `failure`, and any `label`.
+    /// `first`, `each` and `label` is), or a table holding `either` and any `first`, or `failure`.
     // @A binding read as an output or a router's input,IMPL_READER_ROUTED_INPUT,impl,[CREQ_READER_READS_ROUTED_INPUT],[DEC_ROUTED_INPUT_BOUND_BY_TABLE]
     fn binding(&self, parameter: &str, source: &Item, key: &[&str]) -> Result<Binding, ReadFault> {
         let at = [key, &[parameter]].concat();
@@ -1054,9 +1054,9 @@ impl<'t> Reading<'t> {
         self.context_type(failed, &at).map(Some)
     }
 
-    /// A binding naming several sources, written under `key` as a table holding `either` alone, an
-    /// array of two or more sources: each an instance's name, or a table of `from` and `input` or
-    /// of `from` and `ending`, or one of `failure` alone.
+    /// A binding naming several sources, written under `key` as a table holding `either`, an array
+    /// of two or more sources, and any `first` and `label`: each source an instance's name, or a
+    /// table of `from` and `input` or of `from` and `ending`, or one of `failure` alone.
     // @A binding naming alternatives read from either,IMPL_READER_EITHER,impl,[CREQ_READER_READS_EITHER],[DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON]
     fn alternatives(
         &self,
@@ -1065,7 +1065,7 @@ impl<'t> Reading<'t> {
         either: &Item,
         key: &[&str],
     ) -> Result<Binding, ReadFault> {
-        self.only(table, key, &["either", "label"])?;
+        self.only(table, key, &["either", "first", "label"])?;
         let at = [key, &["either"]].concat();
         let Some(array) = either.as_array() else {
             return Err(self.wrong_type(either.span(), &at, "array", either.type_name()));
@@ -1084,7 +1084,8 @@ impl<'t> Reading<'t> {
             parameter: parameter.to_owned(),
             source: first.instance.clone(),
             input: first.input.clone(),
-            first: None,
+            // @The first context of a binding naming alternatives read beside them,IMPL_READER_EITHER_FIRST,impl,[CREQ_READER_READS_FIRST],[DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON]
+            first: self.first(table, key)?,
             each: false,
             failed: None,
             failure: first.failure,
@@ -2681,8 +2682,15 @@ fn either_read() {
         assert_eq!((binding.first.as_deref(), binding.each), (None, false));
     }
 
-    // Each fault refused where it is written: any key beside `either`, `each`
-    // among them, named; fewer than two sources; an entry neither a name nor a
+    // A first context beside them, as beside `from`.
+    let text = "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\nbindings = { input = { either = [\"a\", { from = \"r\", input = \"draft\" }], first = { text = \"go\\n\" } } }\n";
+    let (definition, _) = read(text).expect("it reads");
+    let binding = &definition.instances[0].bindings[0];
+    assert_eq!(binding.first.as_deref(), Some("go\n"));
+    assert_eq!(sources(binding).len(), 2);
+
+    // Each fault refused where it is written: any other key beside `either`,
+    // `each` among them, named; fewer than two sources; an entry neither a name nor a
     // table of `from` and `input`, or lacking one of them.
     let refused = |bindings: &str| {
         let fault = read(&format!(
@@ -2695,6 +2703,18 @@ fn either_read() {
     assert_eq!(
         refused("{ input = { either = [\"a\", \"b\"], each = true } }"),
         (5, 45, FaultKind::UnknownKey { key: at(&["each"]) })
+    );
+    assert_eq!(
+        refused("{ input = { either = [\"a\", \"b\"], first = \"go\" } }"),
+        (
+            5,
+            53,
+            FaultKind::WrongType {
+                key: at(&["first"]),
+                expected: "table",
+                found: "string"
+            }
+        )
     );
     assert_eq!(
         refused("{ input = { from = \"a\", either = [\"a\", \"b\"] } }"),

@@ -227,8 +227,8 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    run. They may be the exits of several forks, or of loops after one
    another. Refused: two that could be made on one pass, sources under no
    router in common, and a branch beneath it that makes none of them and
-   leads to no end of the workflow, which is most often one forgotten;
-   ``either`` stands alone in its table.
+   leads to no end of the workflow, which is most often one forgotten. Beside
+   ``either`` stands no key but ``first`` (``USE_LOOP_FIRST``) and ``label``.
 
    .. code-block:: toml
 
@@ -251,7 +251,9 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
 
    An edge going back repeats part of a workflow. ``first`` beside ``from``
    is the text read on the first pass, of the parameter's type; ``--arg``
-   gives no parameter a binding holds. A loop no router ends is stopped by
+   gives no parameter a binding holds. A loop gone back to from several forks
+   has ``first`` beside ``either`` (``USE_EITHER_INPUT``), each later pass
+   reading what the way taken made. A loop no router ends is stopped by
    the budget, or by its rounds (``USE_ROUNDS``). A loop may be entered from
    another's exit: each of its passes, and any step after it, reads what the
    earlier loop made on its last pass. Refused: a loop inside another, which
@@ -264,9 +266,9 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       node_type = "draft"
       bindings = { brief = "brief", previous = { from = "router", input = "draft", first = { text = "" } } }
 
-      [instances.builder]             # entered once the draft is approved, gone back to by its own router
+      [instances.builder]             # entered once the draft is approved, gone back to by two routers of its own
       node_type = "build"
-      bindings = { draft = { from = "router", input = "draft" }, log = { from = "built", input = "log", first = { text = "" } } }
+      bindings = { draft = { from = "router", input = "draft" }, log = { either = [{ from = "built", input = "log" }, { from = "reviewed", input = "notes" }], first = { text = "" } } }
 
 .. usage:: An instance runs once for each part of what a binding carries
    :id: USE_EACH

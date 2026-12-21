@@ -344,7 +344,8 @@ from.
    A document declaring ``failed`` with a comment and an ``either`` taking
    the failure, written back unchanged, is the same text; the type changed
    and a binding taking the failure alone added, each is written and reads
-   back; the type taken out, its key goes.
+   back, and so is the failure first in an ``either`` with a first context
+   beside it; the type taken out, its key goes.
 
    Catches: the key or the source lost on the way out, or kept once gone.
 
