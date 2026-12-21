@@ -61,8 +61,8 @@ fn write_endings(root: &mut dyn TableLike, endings: &[Ending]) {
     }
     let mut table = InlineTable::new();
     for ending in endings {
-        let value = if ending.ending.is_none() && ending.branch.is_none() && ending.label.is_none()
-        {
+        let plain = ending.ending.is_none() && ending.branch.is_none() && ending.input.is_none();
+        let value = if plain && ending.label.is_none() {
             Value::from(ending.instance.as_str())
         } else {
             let mut entry = InlineTable::new();
@@ -74,6 +74,10 @@ fn write_endings(root: &mut dyn TableLike, endings: &[Ending]) {
             if let Some(on) = &ending.branch {
                 entry.insert("branch", Value::from(on.branch.as_str()));
                 entry.insert("input", Value::from(on.input.as_str()));
+            }
+            // @The input a workflow ends with written in its ending,IMPL_WRITER_ENDING_INPUT,impl,[CREQ_WRITER_WRITES_ENDING_INPUT],[DEC_ENDING_GIVES_AN_INPUT]
+            if let Some(input) = &ending.input {
+                entry.insert("input", Value::from(input.as_str()));
             }
             if let Some(label) = &ending.label {
                 entry.insert("label", Value::from(label.as_str()));
@@ -133,12 +137,14 @@ fn written_endings(item: &Item) -> Vec<Ending> {
             };
             let Some(instance) = entry.as_str() else {
                 let entry = entry.as_table_like()?;
+                let (branch, input) = (text(entry, "branch"), text(entry, "input"));
                 return Some(Ending {
                     name: name.to_owned(),
                     instance: text(entry, "from")?,
                     ending: text(entry, "ending"),
-                    branch: text(entry, "branch")
-                        .zip(text(entry, "input"))
+                    input: input.clone().filter(|_| branch.is_none()),
+                    branch: branch
+                        .zip(input)
                         .map(|(branch, input)| EndingBranch { branch, input }),
                     label: text(entry, "label"),
                 });
@@ -148,6 +154,7 @@ fn written_endings(item: &Item) -> Vec<Ending> {
                 instance: instance.to_owned(),
                 ending: None,
                 branch: None,
+                input: None,
                 label: None,
             })
         })
@@ -242,13 +249,11 @@ fn unwritable_shapes(definition: &WorkflowDefinition) -> Vec<UnwritableShape> {
                     parameter: binding.parameter.clone(),
                 });
             }
-            // @An ending beside an input or a failure refused,IMPL_WRITER_ENDING_BESIDE,impl,[CREQ_WRITER_WRITES_NODE_ENDINGS],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+            // @An ending beside a failure refused,IMPL_WRITER_ENDING_BESIDE,impl,[CREQ_WRITER_WRITES_NODE_ENDINGS],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
             if binding
                 .sources()
                 .iter()
-                .any(|&(_, input, failure, ending)| {
-                    ending.is_some() && (input.is_some() || failure)
-                })
+                .any(|&(_, _, failure, ending)| ending.is_some() && failure)
             {
                 shapes.push(UnwritableShape::EndingBeside {
                     instance: instance.name.clone(),
@@ -284,7 +289,7 @@ fn unwritable_shapes(definition: &WorkflowDefinition) -> Vec<UnwritableShape> {
         definition
             .endings
             .iter()
-            .filter(|ending| ending.ending.is_some() && ending.branch.is_some())
+            .filter(|own| own.branch.is_some() && (own.ending.is_some() || own.input.is_some()))
             .map(|ending| UnwritableShape::EndingBesideBranch {
                 ending: ending.name.clone(),
             }),
@@ -488,18 +493,16 @@ fn bound(binding: &Binding) -> Value {
         for (source, input, failure, ending) in binding.sources() {
             match input {
                 None if failure => either.push(Value::InlineTable(failure_of(source))),
-                // @A source naming the ending it takes written with it,IMPL_WRITER_SOURCE_ENDING,impl,[CREQ_WRITER_WRITES_NODE_ENDINGS],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
-                None if ending.is_some() => {
+                None if ending.is_none() => either.push(source),
+                // @A source naming the ending it takes written with it,IMPL_WRITER_SOURCE_ENDING,impl,[CREQ_WRITER_WRITES_NODE_ENDINGS, CREQ_WRITER_WRITES],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE, DEC_INPUT_OF_ANY_STEP]
+                _ => {
                     let mut table = InlineTable::new();
                     table.insert("from", Value::from(source));
-                    table.insert("ending", Value::from(ending.unwrap_or_default()));
-                    either.push(Value::InlineTable(table));
-                }
-                None => either.push(source),
-                Some(input) => {
-                    let mut table = InlineTable::new();
-                    table.insert("from", Value::from(source));
-                    table.insert("input", Value::from(input));
+                    for (key, named) in [("input", input), ("ending", ending)] {
+                        if let Some(named) = named {
+                            table.insert(key, Value::from(named));
+                        }
+                    }
                     either.push(Value::InlineTable(table));
                 }
             }
@@ -785,8 +788,8 @@ pub enum UnwritableShape {
         /// The parameter it fills.
         parameter: String,
     },
-    /// A binding or one of its sources names an ending beside an input or a failure, where a
-    /// document writes an ending with neither.
+    /// A binding or one of its sources names an ending beside a failure, where a document writes
+    /// the failure alone.
     EndingBeside {
         /// The instance binding it.
         instance: String,
@@ -886,7 +889,7 @@ impl fmt::Display for UnwritableShape {
                 parameter,
             } => write!(
                 f,
-                "'{parameter}' of '{instance}' names an ending beside an input or a failure, where a document writes an ending with neither"
+                "'{parameter}' of '{instance}' names an ending beside a failure, where a document writes the failure alone"
             ),
             Self::SeveralOutputs { designated } => write!(
                 f,
@@ -904,7 +907,7 @@ impl fmt::Display for UnwritableShape {
             ),
             Self::EndingBesideBranch { ending } => write!(
                 f,
-                "the workflow's ending '{ending}' passes on an ending and ends on a router's branch, where a document writes one of them"
+                "the workflow's ending '{ending}' ends on a router's branch and names an ending or an input of its own beside it, where a document writes the branch and its input"
             ),
         }
     }
@@ -1723,6 +1726,7 @@ fn endings_written() {
         instance: "b".to_owned(),
         ending: None,
         branch: None,
+        input: None,
         label: None,
     }];
     let refused = write_workflow(&mut document, &definition).expect_err("it is refused");
@@ -1839,18 +1843,30 @@ fn node_endings_written() {
         "{document}"
     );
 
-    // An ending beside an input, or an alternative's beside a failure: refused, the document
-    // left as it was.
+    // An ending beside an input, a binding's and an alternative's, written and read back.
+    let mut inputs = definition.clone();
+    inputs.instances[1].bindings[0].ending = Some("ok".to_owned());
+    inputs.instances[1].bindings[0].input = Some("x".to_owned());
+    inputs.instances[2].bindings[0].input = Some("y".to_owned());
+    write_workflow(&mut document, &inputs).expect("it writes");
+    let written = document.to_string();
+    for expected in [
+        "input = { from = \"a\", input = \"x\", ending = \"ok\" }",
+        "either = [{ from = \"a\", input = \"y\", ending = \"bad\" }, \"b\"]",
+    ] {
+        assert!(written.contains(expected), "{expected} in {written}");
+    }
+    assert_eq!(read_back(&document, &catalogue), inputs);
+
+    // An alternative's beside a failure: refused, the document left as it was.
     let before = document.to_string();
     let mut beside = definition.clone();
-    beside.instances[1].bindings[0].ending = Some("ok".to_owned());
-    beside.instances[1].bindings[0].input = Some("x".to_owned());
     beside.instances[2].bindings[0].alternatives[0].failure = true;
     beside.instances[2].bindings[0].alternatives[0].ending = Some("ok".to_owned());
     let refused = write_workflow(&mut document, &beside).expect_err("it is refused");
     assert_eq!(
         refused.to_string(),
-        "'input' of 'b' names an ending beside an input or a failure, where a document writes an ending with neither; 'input' of 'c' names an ending beside an input or a failure, where a document writes an ending with neither"
+        "'input' of 'c' names an ending beside a failure, where a document writes the failure alone"
     );
     assert_eq!(document.to_string(), before);
 }
@@ -2532,9 +2548,51 @@ branches = { stop = [], skip = [] }
     let refused = write_workflow(&mut document, &definition).expect_err("it is refused");
     assert_eq!(
         refused.to_string(),
-        "the workflow's ending 'stop' passes on an ending and ends on a router's branch, where a document writes one of them"
+        "the workflow's ending 'stop' ends on a router's branch and names an ending or an input of its own beside it, where a document writes the branch and its input"
     );
     assert_eq!(document.to_string(), before);
+}
+
+#[cfg(test)]
+#[test]
+fn ending_input_written() {
+    let catalogue = catalogue();
+    let text = "\
+name = \"w\"
+
+[endings]
+proven = { input = 'case', ending = 'yes', from = 'a' }   # the case itself
+done = \"a\"
+
+[instances.a]
+node_type = \"source\"
+";
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert_eq!(document.to_string(), text);
+
+    // Another input, and one given by the other ending: written anew and read back.
+    definition.endings[0].input = Some("item".to_owned());
+    definition.endings[1].input = Some("x".to_owned());
+    write_workflow(&mut document, &definition).expect("it writes");
+    let written = document.to_string();
+    for expected in [
+        "proven = { from = \"a\", ending = \"yes\", input = \"item\" }",
+        "done = { from = \"a\", input = \"x\" }",
+    ] {
+        assert!(written.contains(expected), "{expected} in {written}");
+    }
+    assert_eq!(read_back(&document, &catalogue), definition);
+
+    // Beside a router's branch, which has its own: refused, the document left as it was.
+    definition.endings[1].branch = Some(EndingBranch {
+        branch: "stop".to_owned(),
+        input: "q".to_owned(),
+    });
+    let refused = write_workflow(&mut document, &definition).expect_err("it is refused");
+    assert_eq!(refused.shapes().len(), 1);
+    assert_eq!(document.to_string(), written);
 }
 
 #[cfg(test)]

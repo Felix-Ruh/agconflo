@@ -1239,3 +1239,71 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    ``USE_NODE_ENDINGS``. Beside it: every requirement allocated to
    ``COMP_RUN_SCHEDULER``. The lines: the marker in ``scheduler.rs``,
    ``PR_168`` and ``USE_NODE_ENDINGS`` in ``usage/documents.rst``.
+
+.. evd:: The impact of an input of an instance that does not route being no defect
+   :id: EVD_IMPACT_VALIDATOR_ROUTED_INPUT
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: CREQ_VALIDATOR_ROUTED_INPUT answers to 6 needs, has 8 below it by link and 44 requirements sharing its component, and is named on 4 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_VALIDATOR_ROUTED_INPUT``, on f4261be with the
+   needs of ``PR_174``'s fourth build step written. Above it:
+   ``FEAT_ROUTE_WALKS_CHOSEN_EDGES`` and ``FEAT_INPUT_AMISS_REFUSED`` with their
+   four goals. Below: two markers, three test cases with their two runs, and
+   ``USE_ROUTED_INPUT``. Beside it: every requirement allocated to
+   ``COMP_WIRING_VALIDATOR``. The lines: the two markers in ``wiring.rs``,
+   ``PR_174`` and ``USE_ROUTED_INPUT``.
+
+.. evd:: The impact of the reader reading an ending beside an input
+   :id: EVD_IMPACT_READER_READS_NODE_ENDINGS
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: CREQ_READER_READS_NODE_ENDINGS answers to 2 needs, has 6 below it by link and 27 requirements sharing its component, and is named on 6 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_READER_READS_NODE_ENDINGS``, on f4261be with the
+   same needs written. Above it: ``FEAT_NODE_ENDS_IN_NAMED_WAYS`` and
+   ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``. Below: three markers,
+   ``TEST_READER_NODE_ENDINGS_READ`` with its run, and ``USE_NODE_ENDINGS``.
+   Beside it: every requirement allocated to ``COMP_TOPOLOGY_READER``. The
+   lines: the markers in ``reader.rs``, ``components/endings.rst``,
+   ``components/routing.rst`` and ``USE_NODE_ENDINGS``.
+
+.. evd:: The impact of the writer writing an ending beside an input
+   :id: EVD_IMPACT_WRITER_WRITES_NODE_ENDINGS
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: CREQ_WRITER_WRITES_NODE_ENDINGS answers to 2 needs, has 5 below it by link and 15 requirements sharing its component, and is named on 3 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_WRITER_WRITES_NODE_ENDINGS``, on f4261be with the
+   same needs written. Above it: the same two. Below: three markers and
+   ``TEST_WRITER_NODE_ENDINGS_WRITTEN`` with its run. Beside it: every
+   requirement allocated to ``COMP_TOPOLOGY_WRITER``. The lines: the markers in
+   ``writer.rs``.
+
+.. evd:: The impact of an ending with an input and no branch being no branch's
+   :id: EVD_IMPACT_READER_READS_ENDING_BRANCH
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: CREQ_READER_READS_ENDING_BRANCH answers to 3 needs, has 4 below it by link and 27 requirements sharing its component, and is named on 3 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_READER_READS_ENDING_BRANCH``, on f4261be with the
+   same needs written. Above it: ``FEAT_RUN_ENDS_ON_A_BRANCH``,
+   ``STKH_ROUTING`` and ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``. Below:
+   ``IMPL_READER_ENDING_BRANCH``, ``TEST_READER_ENDING_BRANCH_READ`` with its
+   run, and ``USE_ENDINGS``. Beside it: every requirement allocated to
+   ``COMP_TOPOLOGY_READER``. The lines: the marker in ``reader.rs``,
+   ``components/endings.rst`` and ``USE_ENDINGS``.
+
+.. evd:: The impact of an ending asked of an output's binding alone
+   :id: EVD_IMPACT_VALIDATOR_NODE_ENDINGS_TAKEN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: CREQ_VALIDATOR_NODE_ENDINGS_TAKEN answers to 2 needs, has 13 below it by link and 44 requirements sharing its component, and is named on 8 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_VALIDATOR_NODE_ENDINGS_TAKEN``, on f4261be with
+   the same needs written. Above it: ``FEAT_NODE_ENDS_IN_NAMED_WAYS`` and
+   ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``. Below: five markers, four test cases
+   with three runs, and ``USE_NODE_ENDINGS``. Beside it: every requirement
+   allocated to ``COMP_WIRING_VALIDATOR``. The lines: the markers in
+   ``wiring.rs``, ``components/endings.rst``, one in ``decisions/changes.rst``
+   and ``USE_NODE_ENDINGS``.

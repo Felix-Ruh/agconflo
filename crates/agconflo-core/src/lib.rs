@@ -29,7 +29,9 @@ mod compile_fail;
 pub use catalogue::{RepeatedType, RepeatedTypes, TypeCatalogue};
 pub use clock::{AlternativesFault, Unpaired, UnsoundAlternatives};
 pub use context::{Context, ContextType, InvalidTypeName};
-pub use defect::{BranchEndingFault, GoesOnFault, PassFailureFault, SupplierFault, WiringDefect};
+pub use defect::{
+    BranchEndingFault, GoesOnFault, InputFault, PassFailureFault, SupplierFault, WiringDefect,
+};
 pub use id::{ContextId, IdSource, SourceExhausted};
 pub use reader::{
     FaultKind, NodeTypeDocument, ReadFault, WorkflowDocument, read_node_types, read_sections,

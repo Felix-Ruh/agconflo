@@ -82,9 +82,9 @@ pub struct Binding {
     /// The instance whose output is wired to it, or whose input when `input`
     /// names one.
     pub source: String,
-    /// The input of that instance the binding carries, when it takes one of a
-    /// router's inputs rather than the instance's output.
-    // @A binding taking a router's input,TRACE_WORKFLOW_ROUTED_INPUT,trace,[],[DEC_ROUTED_INPUT_BOUND_BY_TABLE, DEC_ROUTER_PASSES_ON_ITS_INPUTS]
+    /// The input of that instance the binding carries, when it takes what the
+    /// instance was given rather than its output.
+    // @A binding taking an input of an instance,TRACE_WORKFLOW_ROUTED_INPUT,trace,[],[DEC_ROUTED_INPUT_BOUND_BY_TABLE, DEC_ROUTER_PASSES_ON_ITS_INPUTS, DEC_INPUT_OF_ANY_STEP]
     pub input: Option<String>,
     /// The text of the first context this binding gives its instance, before
     /// any it carries, when it declares one.
@@ -122,8 +122,8 @@ pub struct Binding {
     /// beside the first, which every list does; empty where every other ending stops it.
     // @A binding naming the endings its list goes on at,TRACE_WORKFLOW_GOES_ON,trace,[],[DEC_LIST_GOES_ON_AT_NAMED_ENDINGS]
     pub goes_on: Vec<String>,
-    /// The ending of `source` whose output it carries, where its node type declares endings;
-    /// `None` otherwise.
+    /// The ending of `source` on whose passes it carries that instance's output or input, where
+    /// its node type declares endings; `None` for an input whichever was reached, and otherwise.
     // @A binding naming the ending of its source it takes,TRACE_WORKFLOW_BINDING_ENDING,trace,[],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
     pub ending: Option<String>,
 }
@@ -134,19 +134,19 @@ pub struct Binding {
 pub struct Source {
     /// The instance.
     pub instance: String,
-    /// The input of that instance it carries, when it takes one of a router's
-    /// inputs rather than the instance's output.
+    /// The input of that instance it carries, when it takes what the instance was given rather
+    /// than its output.
     pub input: Option<String>,
     /// Whether it carries the instance's failure rather than its output.
     pub failure: bool,
-    /// The ending of that instance whose output it carries, where the instance's node type
-    /// declares endings.
+    /// The ending of that instance on whose passes it carries its output or input, where the
+    /// instance's node type declares endings.
     pub ending: Option<String>,
 }
 
 impl Binding {
     /// Every source the binding names, each an instance, the input of it taken, if any, whether
-    /// its failure is taken, and the ending whose output is: `source` first, then the
+    /// its failure is taken, and the ending it is taken at: `source` first, then the
     /// alternatives in order.
     pub fn sources(&self) -> Vec<(&str, Option<&str>, bool, Option<&str>)> {
         std::iter::once((
@@ -196,6 +196,10 @@ pub struct Ending {
     /// The branch of that instance a run ends on, where the instance is a router; `None` where
     /// its output ends the run.
     pub branch: Option<EndingBranch>,
+    /// The input of that instance the run ends with, where it is no router and what it was given
+    /// is the result; `None` where its output is.
+    // @An ending giving an input of its instance,TRACE_WORKFLOW_ENDING_INPUT,trace,[],[DEC_ENDING_GIVES_AN_INPUT]
+    pub input: Option<String>,
     /// The text labelling the ending with what it was built from, when it has one; nothing the
     /// engine does depends on it.
     pub label: Option<String>,
@@ -535,12 +539,29 @@ pub(crate) fn instance(name: &str, node_type: &str, bindings: &[(&str, &str)]) -
 
 #[cfg(test)]
 impl NodeInstance {
+    /// The same instance, also binding `parameter` to the output of `source`.
+    pub(crate) fn bound(mut self, parameter: &str, source: &str) -> Self {
+        let own = instance("", "", &[(parameter, source)]);
+        self.bindings.extend(own.bindings);
+        self
+    }
+
+    /// The same instance, its binding of `parameter` taken where its source ended at `ending`.
+    /// Panics when nothing binds `parameter`.
+    pub(crate) fn input_ending(mut self, parameter: &str, ending: &str) -> Self {
+        let mut bindings = self.bindings.iter_mut();
+        let own = bindings.find(|binding| binding.parameter == parameter);
+        own.expect("a binding the instance has names an ending")
+            .ending = Some(ending.to_owned());
+        self
+    }
+
     /// The same instance, also binding `parameter` to the input `input` of the
-    /// router `router`.
-    pub(crate) fn taking(mut self, parameter: &str, router: &str, input: &str) -> Self {
+    /// instance `source`.
+    pub(crate) fn taking(mut self, parameter: &str, source: &str, input: &str) -> Self {
         self.bindings.push(Binding {
             parameter: parameter.to_owned(),
-            source: router.to_owned(),
+            source: source.to_owned(),
             input: Some(input.to_owned()),
             first: None,
             each: false,
@@ -762,6 +783,7 @@ pub(crate) fn ending_at(
             instance: instance.to_owned(),
             ending: None,
             branch: None,
+            input: None,
             label: None,
         })
         .collect();
@@ -802,6 +824,7 @@ pub(crate) fn ending_on(
             branch: branch.to_owned(),
             input: input.to_owned(),
         }),
+        input: None,
         label: None,
     });
     workflow
