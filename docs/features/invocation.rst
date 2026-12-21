@@ -8,9 +8,10 @@ step's output. Every requirement here derives from ``STKH_WORKFLOW_AS_NODE``,
 most with a second parent, and each is written against the decisions in
 ``decisions/invocation``.
 
-What this does not do is what keeps it a slice. Text crosses between the two
-runs, not contexts (``DEC_TEXT_ACROSS_AN_INVOCATION``); an invoked workflow's
-signature is filled by naming its instances, with no mapping of its own
+What this does not do is what keeps it a slice. The two runs share no context
+and no identifier: what crosses is made anew on the other side
+(``DEC_PARTS_ACROSS_AN_INVOCATION``); an invoked workflow's signature is filled
+by naming its instances, with no mapping of its own
 (``DEC_PARAMETER_NAMES_ITS_INSTANCE``); and nothing is shown of a run but its
 records and what the command line prints. The core gains two things a caller
 reports for an outstanding activation, activations spent elsewhere and a
@@ -214,7 +215,7 @@ which is in ``components/context``.
      ``DEC_INVOKED_RECORD_BESIDE_ITS_STEP``,
      ``DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION``,
      ``DEC_INVOKED_ENDING_SETTLES_THE_STEP``, ``DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN``,
-     ``DEC_TEXT_ACROSS_AN_INVOCATION``: the runner.
+     ``DEC_PARTS_ACROSS_AN_INVOCATION``: the runner.
    - ``DEC_INVOKED_NAMED_IN_THE_MANIFEST``, ``DEC_PARAMETER_NAMES_ITS_INSTANCE``:
      the project reader.
    - ``DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION``: the workflow run and the run

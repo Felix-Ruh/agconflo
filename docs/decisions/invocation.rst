@@ -282,7 +282,7 @@ budget as the valve against recursion.
    - No manifest in the repository invokes a workflow
      (``EVD_NO_MANIFEST_INVOKES_A_WORKFLOW``), so nothing relied on the
      sharing; what crosses an invocation is otherwise its parameters and its
-     one output (``DEC_TEXT_ACROSS_AN_INVOCATION``).
+     one output (``DEC_PARTS_ACROSS_AN_INVOCATION``).
    - Several experiments a workflow invokes, each working on a throwaway copy
      of a folder, must not disturb each other
      (Felix-Ruh/agconflo-issues#6), which one copy shared by name through a
@@ -376,7 +376,7 @@ budget as the valve against recursion.
    :decided_in: PR_173
    :supersedes: DEC_TEXT_ACROSS_AN_INVOCATION
    :supported_by: EVD_PARTS_GONE_ACROSS_AN_INVOCATION, EVD_CROSSING_COST
-   :statement: Agconflo shall hand each input of an invoking step to the invoked run and that run's result back as contexts made anew from the receiving run's source, parts of parts included, each of the type it had.
+   :statement: Agconflo shall hand each input of an invoking step to the invoked run and that run's result back as contexts made anew from the receiving run's source, of the type both sides declare, their parts at any depth each of the type it had.
 
    ``DEC_TEXT_ACROSS_AN_INVOCATION`` named what would reopen it, a workflow
    shown to need the parts of an invoked result, and one was: a step asking
@@ -397,6 +397,14 @@ budget as the valve against recursion.
    invoked run's record (``DEC_INVOKED_RECORD_BESIDE_ITS_STEP``), whose
    arguments and result have the shape of what the invoking run holds, so
    what a part was made from stands in the same place there.
+
+   One input can be of another type than its parameter: a step's failure read
+   in place of its output (``DEC_FAILURE_TOLD_APART_BY_TYPE``). The invoked
+   workflow's signature takes the parameter's type and no other, so the
+   failure, always a text, arrives as a text of that type, as it did before,
+   and a script inside cannot tell it from an output. Handed over under its
+   own type it had the invoked run refused. A failure held in a list is a part
+   of it and keeps its type.
 
    A person's answer and an argument given on the command line are texts as
    before (``DEC_PERSON_SUPPLIES_TEXT``,

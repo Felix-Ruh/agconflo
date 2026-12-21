@@ -952,28 +952,27 @@ fn supplied(
                     return Ok(supplied.supply_global(made(global, text)));
                 }
             };
-            let declared = definition
-                .instances
-                .iter()
-                .find(|instance| instance.name == *at)
-                .and_then(|instance| {
-                    definition
-                        .node_types
-                        .iter()
-                        .find(|node_type| node_type.name == instance.node_type)
-                })
-                .and_then(|node_type| {
-                    node_type
-                        .required
-                        .iter()
-                        .find(|parameter| parameter.name == *filled)
-                })
-                .ok_or_else(|| Refusal::Argument {
-                    instance: at.clone(),
-                    parameter: filled.clone(),
-                })?;
-            Ok(supplied.supply(at, filled, made(declared.context_type.clone(), text)))
+            let declared = declared(definition, at, filled).ok_or_else(|| Refusal::Argument {
+                instance: at.clone(),
+                parameter: filled.clone(),
+            })?;
+            Ok(supplied.supply(at, filled, made(declared.clone(), text)))
         })
+}
+
+/// The type `parameter` of `instance` declares in `definition`, or `None` where it has neither.
+fn declared<'d>(
+    definition: &'d WorkflowDefinition,
+    instance: &str,
+    parameter: &str,
+) -> Option<&'d ContextType> {
+    let mut instances = definition.instances.iter();
+    let instance = instances.find(|known| known.name == instance)?;
+    let mut node_types = definition.node_types.iter();
+    let node_type = node_types.find(|known| known.name == instance.node_type)?;
+    let mut parameters = node_type.required.iter();
+    let parameter = parameters.find(|known| known.name == parameter)?;
+    Some(&parameter.context_type)
 }
 
 /// Whether a container engine that cannot be reached refuses what is asked.
@@ -1454,7 +1453,7 @@ impl<'p> Tree<'p> {
     /// How the step `activation` of the run of `level` came out, performed by
     /// starting or resuming - answered with `below` when given - the run of the
     /// workflow `invoked` and driving it as [`Tree::settle`] does, then releasing it.
-    // @A step performed by running the workflow that performs it,IMPL_RUNNER_INVOKE,impl,[CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_RECORD, CREQ_RUNNER_RESUMES_INVOKED, CREQ_RUNNER_HANDS_ON_THE_BUDGET, CREQ_RUNNER_SETTLES_INVOKED_ENDING, CREQ_RUNNER_RELEASES_INVOKED],[DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER, DEC_TEXT_ACROSS_AN_INVOCATION, DEC_INVOKED_RECORD_BESIDE_ITS_STEP, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_INVOKED_ENDING_SETTLES_THE_STEP, DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN]
+    // @A step performed by running the workflow that performs it,IMPL_RUNNER_INVOKE,impl,[CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_RECORD, CREQ_RUNNER_RESUMES_INVOKED, CREQ_RUNNER_HANDS_ON_THE_BUDGET, CREQ_RUNNER_SETTLES_INVOKED_ENDING, CREQ_RUNNER_RELEASES_INVOKED, CREQ_RUNNER_CARRIES_PARTS],[DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER, DEC_PARTS_ACROSS_AN_INVOCATION, DEC_INVOKED_RECORD_BESIDE_ITS_STEP, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_INVOKED_ENDING_SETTLES_THE_STEP, DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN]
     fn invoke<'s, C: Container>(
         &'s self,
         level: Level<'p, 's>,
@@ -1534,28 +1533,33 @@ impl<'p> Tree<'p> {
                 };
                 (kept, outcome)
             } else {
-                let given = |input: &str| {
-                    let mut inputs = activation.inputs().iter();
-                    let found = inputs.find(|(given, _)| given == input);
-                    found.map(|(_, context)| context.render().into_owned())
-                };
-                // @An invoked run given each global it needs from the run invoking it,IMPL_RUNNER_HANDS_ON_GLOBALS,impl,[CREQ_RUNNER_HANDS_ON_GLOBALS],[DEC_GLOBAL_HANDED_ON_BY_THE_INVOKING_RUN, DEC_TEXT_ACROSS_AN_INVOCATION]
-                let globals = definition.globals_needed().into_iter().filter_map(|read| {
-                    let global = read.context_type.as_str().to_owned();
-                    given(&global).map(|text| Argument::Global { global, text })
-                });
-                let arguments: Vec<Argument> = invoked
-                    .fills()
-                    .iter()
-                    .map(|(parameter, instance, filled)| Argument::Parameter {
-                        instance: instance.clone(),
-                        parameter: filled.clone(),
-                        text: given(parameter).unwrap_or_default(),
-                    })
-                    .chain(globals)
-                    .collect();
                 let mut source = IdSource::new();
-                let supplied = supplied(definition, &arguments, &mut source)?;
+                // The step's input `input` made anew; one of another type than `declared`, which
+                // is a step's failure, as its text of that type.
+                let mut given = |input: &str, declared: &ContextType| {
+                    let mut inputs = activation.inputs().iter();
+                    let (_, context) = inputs.find(|(given, _)| given == input)?;
+                    let anew = if context.declared_type() == declared {
+                        context.made_anew(&mut source)
+                    } else {
+                        Context::text(&mut source, declared.clone(), &*context.render())
+                    };
+                    Some(anew.expect("a new source has identifiers to issue"))
+                };
+                let mut supplied = Arguments::new();
+                for (parameter, instance, filled) in invoked.fills() {
+                    let input = declared(definition, instance, filled)
+                        .and_then(|declared| given(parameter, declared));
+                    if let Some(context) = input {
+                        supplied = supplied.supply(instance, filled, context);
+                    }
+                }
+                // @An invoked run given each global it needs from the run invoking it,IMPL_RUNNER_HANDS_ON_GLOBALS,impl,[CREQ_RUNNER_HANDS_ON_GLOBALS],[DEC_GLOBAL_HANDED_ON_BY_THE_INVOKING_RUN, DEC_PARTS_ACROSS_AN_INVOCATION]
+                for read in definition.globals_needed() {
+                    if let Some(context) = given(read.context_type.as_str(), &read.context_type) {
+                        supplied = supplied.supply_global(context);
+                    }
+                }
                 // A keeper finding no folder refuses the run with the reason,
                 // so a folder that cannot be made is told there.
                 let _ = std::fs::create_dir_all(&folder);
@@ -3338,6 +3342,8 @@ fn endings_handed_back() {
 
 #[cfg(test)]
 use crate::testing::{Asked, IMAGE, PYTHON, StandIn, labelled, needs_docker, needs_image};
+#[cfg(test)]
+use agconflo_lua::Supplied;
 
 /// The node types a tool performs in the tests' workflows: `fetch` reads a
 /// path, `exec` runs a command.
@@ -8145,35 +8151,9 @@ fn globals_resumed_at_every_saved_state() {
         models: None,
         grants: Some(&grants),
     };
-    let record = scratch.path("run.toml");
-    let saved = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
-    // Each step answered with its command and its arguments, every record as it was before it saved.
-    let performing = || {
-        let (saved, record) = (saved.clone(), record.clone());
-        StandIn::with(move |asked| {
-            saved.borrow_mut().push(records_of(&record));
-            let Asked::Fixed(command, arguments) = asked else {
-                panic!("expected a fixed command, got {asked:?}")
-            };
-            let output = format!("{command}({})", arguments.join("|"));
-            Ok(crate::Done { status: 0, output })
-        })
-    };
-    let ended = |stopped: Result<Stopped, Refusal>| {
-        completed(stopped);
-        records_of(&record)
-    };
-
-    let whole = performing();
-    let stopped = runtime().block_on(start_in(
-        sources,
-        &record,
-        &started_with(&[("rules", "r")]),
-        |_, _| whole.clone(),
-    ));
-    let last = ended(stopped);
+    let given = started_with(&[("rules", "r")]);
+    let (asked, last) = resumed_at_every_saved_state(sources, &scratch.path("run.toml"), &given, 6);
     assert_eq!(last.len(), 3, "a record of each run");
-    let asked = steps(&whole);
     let ruled: Vec<&Asked> = asked
         .iter()
         .filter(|asked| matches!(asked, Asked::Fixed(command, _) if command == "ruled"))
@@ -8186,13 +8166,47 @@ fn globals_resumed_at_every_saved_state() {
         assert_eq!(arguments[0], "r");
         assert!(arguments[1].contains("read("), "{arguments:?}");
     }
+}
+
+/// Runs what `sources` names, of tools alone, from `given` into `record`, then again from every
+/// state its records had before one of its `count` steps, and panics where a run ends with other
+/// records or performs a step again. Gives back the steps and the records at the end.
+#[cfg(test)]
+fn resumed_at_every_saved_state(
+    sources: Sources<'_>,
+    record: &Path,
+    given: &[Argument],
+    count: usize,
+) -> (Vec<Asked>, std::collections::BTreeMap<PathBuf, String>) {
+    let saved = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    // Each step answered with its command and its arguments, every record as it was before it saved.
+    let performing = || {
+        let (saved, record) = (saved.clone(), record.to_path_buf());
+        StandIn::with(move |asked| {
+            saved.borrow_mut().push(records_of(&record));
+            let Asked::Fixed(command, arguments) = asked else {
+                panic!("expected a fixed command, got {asked:?}")
+            };
+            let output = format!("{command}({})", arguments.join("|"));
+            Ok(crate::Done { status: 0, output })
+        })
+    };
+    let ended = |stopped: Result<Stopped, Refusal>| {
+        completed(stopped);
+        records_of(record)
+    };
+
+    let whole = performing();
+    let stopped = runtime().block_on(start_in(sources, record, given, |_, _| whole.clone()));
+    let last = ended(stopped);
+    let asked = steps(&whole);
 
     let states = saved.take();
-    assert_eq!(states.len(), 6, "one before each tool's step");
+    assert_eq!(states.len(), count, "one before each tool's step");
     for (at, state) in states.iter().enumerate() {
         // As it was, and with each invoked run begun by then at its end and not yet told of.
         let mut states = vec![state.clone()];
-        for begun in state.keys().filter(|path| **path != record) {
+        for begun in state.keys().filter(|path| *path != record) {
             let below = invoked_folder(begun);
             let ended = last.iter();
             let ended = ended.filter(|(path, _)| *path == begun || path.starts_with(&below));
@@ -8208,12 +8222,13 @@ fn globals_resumed_at_every_saved_state() {
                 std::fs::write(path, text).expect("the record is put back");
             }
             let rest = performing();
-            let resumed = runtime().block_on(resume_in(sources, &record, |_, _| rest.clone()));
+            let resumed = runtime().block_on(resume_in(sources, record, |_, _| rest.clone()));
             assert_eq!(ended(resumed), last, "resumed before step {at}");
             let rest = steps(&rest);
             assert!(asked.ends_with(&rest), "resumed before step {at}: {rest:?}");
         }
     }
+    (asked, last)
 }
 
 #[cfg(test)]
@@ -8633,4 +8648,319 @@ fn invoked_ending_keeps_parts() {
         parts,
         [("name", "a".to_owned()), ("note", "stop".to_owned())]
     );
+}
+
+/// Any text or composition of them up to three levels deep, with any separators.
+#[cfg(test)]
+fn any_composition() -> impl Strategy<Value = Supplied> {
+    let text = || proptest::collection::vec(any::<char>(), 0..6).prop_map(String::from_iter);
+    text()
+        .prop_map(Supplied::Text)
+        .prop_recursive(3, 12, 3, move |inner| {
+            (proptest::collection::vec(inner, 0..4), text())
+                .prop_map(|(parts, separator)| Supplied::Composed { parts, separator })
+        })
+}
+
+/// The context `described` describes, of the type `declared`, each level below it of another,
+/// and the Lua that makes it.
+#[cfg(test)]
+fn made_as(described: &Supplied, declared: &str) -> (Context, String) {
+    let quoted = |text: &str| {
+        let bytes: String = text.bytes().map(|byte| format!("\\{byte:03}")).collect();
+        format!("'{bytes}'")
+    };
+    let of_type = ContextType::new(declared).expect("a name");
+    let mut source = IdSource::new();
+    match described {
+        Supplied::Text(text) => (
+            Context::text(&mut source, of_type, text.as_str()).expect("issues"),
+            format!("host.text('{declared}', {})", quoted(text)),
+        ),
+        Supplied::Composed { parts, separator } => {
+            let below = format!("{declared}.");
+            let (parts, made): (Vec<Context>, Vec<String>) =
+                parts.iter().map(|part| made_as(part, &below)).unzip();
+            (
+                Context::compose(&mut source, of_type, &parts, separator).expect("issues"),
+                format!(
+                    "host.compose('{declared}', {{ {} }}, {})",
+                    made.join(", "),
+                    quoted(separator)
+                ),
+            )
+        }
+    }
+}
+
+/// What [`SHAPE`] says of `context`.
+#[cfg(test)]
+fn shape(context: &Context) -> String {
+    let text = context.render();
+    let inside: String = context.parts().iter().map(shape).collect();
+    let declared = context.declared_type().as_str();
+    format!("{declared}:{}:{text}({inside})", text.len())
+}
+
+/// A Lua function naming a context's type and text, and those of its parts at every place.
+#[cfg(test)]
+const SHAPE: &str = "local function shape(c)\n  local inside = {}\n  for i, part in ipairs(c:parts()) do inside[i] = shape(part) end\n  local text = c:render()\n  return c:type() .. ':' .. #text .. ':' .. text .. '(' .. table.concat(inside) .. ')'\nend\n";
+
+#[cfg(test)]
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(48))]
+    /// For any two compositions, one given to a step and one the run's global, a workflow two
+    /// deep reads each as it was made, and what it makes of them comes back so.
+    #[test]
+    fn compositions_cross_two_workflows_deep(
+        input in any_composition(),
+        global in any_composition(),
+    ) {
+        let scratch = Scratch::new("compositions_cross_two_workflows_deep");
+        let (input, making) = made_as(&input, "whole");
+        let (global, making_lore) = made_as(&global, "lore");
+        let manifest = crossing_two_deep(&scratch, &making, &making_lore);
+
+        let stopped = runtime().block_on(start(plain(&manifest), &scratch.path("run.toml"), &[]));
+        let result = match stopped.map(|stopped| stopped.outcome) {
+            Ok(Outcome::Ended(RunEnding::Completed(result))) => result,
+            other => return Err(TestCaseError::fail(format!("not completed: {other:?}"))),
+        };
+        let [read, read_global, back, back_global] = result.parts() else {
+            return Err(TestCaseError::fail(format!("not four parts: {result:?}")));
+        };
+        prop_assert_eq!(read.render(), shape(&input));
+        prop_assert_eq!(read_global.render(), shape(&global));
+        prop_assert_eq!(shape(back), shape(&input));
+        prop_assert_eq!(shape(back_global), shape(&global));
+    }
+}
+
+/// A workflow in `scratch` that makes one context with `making` and its global with
+/// `making_lore`, and hands both two workflows deep, where a script says what each is and gives
+/// both back. Returns its manifest.
+#[cfg(test)]
+fn crossing_two_deep(scratch: &Scratch, making: &str, making_lore: &str) -> PathBuf {
+    scratch.write(
+        "types.toml",
+        "[types.make]\nrequired = {}\noutput = \"whole\"\n\n[types.lore]\nrequired = {}\noutput = \"lore\"\n\n[types.middle]\nrequired = { first = \"whole\" }\noutput = \"whole\"\n\n[types.deep]\nrequired = { only = \"whole\" }\noutput = \"whole\"\n\n[types.look]\nrequired = { seen = \"whole\" }\nglobals = [\"lore\"]\noutput = \"whole\"\n",
+    );
+    for (script, returned) in [
+        ("make", making),
+        ("lore", making_lore),
+        (
+            "deep/look",
+            "host.compose(host.output, { host.text('said', shape(given.seen)), host.text('said', shape(given.lore)), given.seen, given.lore }, '')",
+        ),
+    ] {
+        scratch.write(
+            &format!("{script}.lua"),
+            format!("local given, host = ...\n{SHAPE}return {returned}\n"),
+        );
+    }
+    for (folder, flow, performed) in [
+        (
+            "deep/",
+            "name = \"deep\"\noutput = \"only\"\n\n[instances.only]\nnode_type = \"look\"\n",
+            "types = [\"../types.toml\"]\n\n[scripts]\nlook = \"look.lua\"\n",
+        ),
+        (
+            "middle/",
+            "name = \"middle\"\noutput = \"first\"\n\n[instances.first]\nnode_type = \"deep\"\n",
+            "types = [\"../types.toml\"]\n\n[workflows]\ndeep = \"../deep/manifest.toml\"\n",
+        ),
+        (
+            "",
+            "name = \"top\"\noutput = \"under\"\n\n[globals]\nlore = \"lore\"\n\n[instances.make]\nnode_type = \"make\"\n\n[instances.lore]\nnode_type = \"lore\"\n\n[instances.under]\nnode_type = \"middle\"\nbindings = { first = \"make\" }\n",
+            "types = [\"types.toml\"]\nbudget = 20\n\n[scripts]\nmake = \"make.lua\"\nlore = \"lore.lua\"\n\n[workflows]\nmiddle = \"middle/manifest.toml\"\n",
+        ),
+    ] {
+        scratch.write(&format!("{folder}flow.toml"), flow);
+        scratch.write(
+            &format!("{folder}manifest.toml"),
+            format!("workflow = \"flow.toml\"\n{performed}"),
+        );
+    }
+    scratch.path("manifest.toml")
+}
+
+#[cfg(test)]
+#[test]
+fn compositions_resumed_at_every_saved_state() {
+    // A command's output, itself a list, each part of it handed to a workflow of two commands,
+    // and then the list of what those made.
+    let scratch = Scratch::new("compositions_resumed_at_every_saved_state");
+    scratch.write(
+        "types.toml",
+        "[types.ran]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.look]\nrequired = { seen = \"note\" }\noutput = \"note\"\n",
+    );
+    let ran = "ran = { action = \"run\", command = \"ran\", arguments = [\"text\"] }\n";
+    scratch.write(
+        "look/flow.toml",
+        "name = \"look\"\noutput = \"again\"\n\n[instances.seen]\nnode_type = \"ran\"\n\n[instances.again]\nnode_type = \"ran\"\nbindings = { text = \"seen\" }\n",
+    );
+    scratch.write(
+        "look/manifest.toml",
+        format!("workflow = \"flow.toml\"\ntypes = [\"../types.toml\"]\n\n[tools]\n{ran}"),
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"looking\"\noutput = \"whole\"\n\n[instances.start]\nnode_type = \"ran\"\n\n[instances.each]\nnode_type = \"look\"\nbindings = { seen = { from = \"start\", each = true } }\n\n[instances.whole]\nnode_type = \"look\"\nbindings = { seen = \"each\" }\n",
+    );
+    let manifest = scratch.write(
+        "manifest.toml",
+        format!(
+            "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 40\n\n[tools]\n{ran}\n[workflows]\nlook = \"look/manifest.toml\"\n"
+        ),
+    );
+    let grants = granting(&scratch, "\"run\"");
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: Some(&grants),
+    };
+    let (asked, last) =
+        resumed_at_every_saved_state(sources, &scratch.path("run.toml"), &started_with(&[]), 7);
+    assert_eq!(last.len(), 4, "a record of each run");
+    let given: Vec<String> = asked
+        .into_iter()
+        .map(|asked| match asked {
+            Asked::Fixed(_, arguments) => arguments.concat(),
+            other => panic!("expected a fixed command, got {other:?}"),
+        })
+        .collect();
+    assert_eq!(given[1], "exit status 0");
+    assert_eq!(given[3], "ran(t)");
+    assert!(given[5].contains("ran(exit status 0)"), "{given:?}");
+    // The last run's record holds the compositions it was given, a list of two outputs of two
+    // levels each, beside the two levels of each of its own two outputs.
+    let (_, whole) = last
+        .iter()
+        .find(|(path, _)| path.ends_with("8-whole.toml"))
+        .expect("the last run's record");
+    assert_eq!(whole.matches("\nparts = ").count(), 5 + 4, "{whole}");
+}
+
+#[cfg(test)]
+#[test]
+fn invoked_record_begun_with_a_text() {
+    // A run awaiting a person in a workflow it handed a composition is answered: what is read there
+    // after the answer is what the invoked run's record holds, the parts, or the text alone where
+    // an earlier engine began that record.
+    let scratch = Scratch::new("invoked_record_begun_with_a_text");
+    scratch.write(
+        "types.toml",
+        "[types.lore]\nrequired = {}\noutput = \"lore\"\n\n[types.block]\nrequired = { seen = \"note\" }\noutput = \"note\"\n\n[types.look]\nrequired = { text = \"note\" }\nglobals = [\"lore\"]\noutput = \"note\"\n\n[types.review]\nrequired = { text = \"note\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        "lore.lua",
+        "local given, host = ...\nreturn host.compose(host.output, { host.text('name', 'a'), host.text('cost', '1') }, ' ')\n",
+    );
+    scratch.write(
+        "look.lua",
+        "local given, host = ...\nreturn host.text(host.output, given.text:render() .. ', ' .. #given.lore:parts() .. ' of ' .. given.lore:render())\n",
+    );
+    scratch.write(
+        "block/flow.toml",
+        "name = \"block\"\noutput = \"last\"\n\n[instances.seen]\nnode_type = \"look\"\n\n[instances.review]\nnode_type = \"review\"\nbindings = { text = \"seen\" }\n\n[instances.last]\nnode_type = \"look\"\nbindings = { text = \"review\" }\n",
+    );
+    let block = scratch.write(
+        "block/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"../types.toml\"]\nbudget = 9\npersons = [\"review\"]\n\n[scripts]\nlook = \"../look.lua\"\n",
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"top\"\noutput = \"under\"\n\n[globals]\nlore = \"lore\"\n\n[instances.lore]\nnode_type = \"lore\"\n\n[instances.under]\nnode_type = \"block\"\n",
+    );
+    let manifest = scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 20\n\n[scripts]\nlore = \"lore.lua\"\n\n[workflows]\nblock = \"block/manifest.toml\"\n",
+    );
+    let given = |instance: &str, parameter: &str| Argument::Parameter {
+        instance: instance.to_owned(),
+        parameter: parameter.to_owned(),
+        text: "t".to_owned(),
+    };
+    let runtime = runtime();
+    for (begun_with_a_text, read) in [(false, "2 of a 1"), (true, "0 of a 1")] {
+        let record = scratch.path(&format!("{begun_with_a_text}.toml"));
+        let begun = [given("under", "seen")];
+        let begun = runtime.block_on(start(plain(&manifest), &record, &begun));
+        let (path, step) = awaiting_inside(begun);
+        assert_eq!(
+            (path, step.instance()),
+            (vec!["under".to_owned()], "review")
+        );
+        let inside = invoked_folder(&record).join("2-under.toml");
+        if begun_with_a_text {
+            std::fs::remove_file(&inside).expect("the invoked run's record");
+            let lore = Argument::Global {
+                global: "lore".to_owned(),
+                text: "a 1".to_owned(),
+            };
+            let begun = [given("seen", "text"), lore];
+            let begun = runtime.block_on(start(plain(&block), &inside, &begun));
+            let _ = awaiting(begun);
+        }
+        let text = std::fs::read_to_string(&inside).expect("the invoked run's record");
+        assert!(text.contains(&format!("text = \"t, {read}\"")), "{text}");
+        let answered = answer(plain(&manifest), &record, "under/review", Some("ok"), None);
+        assert_eq!(completed(runtime.block_on(answered)), format!("ok, {read}"));
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn failures_cross_an_invocation() {
+    // A step's failure taken as its pass's result, and a list with the failure of an item in it,
+    // handed to one workflow: the first is a text of the type its parameter declares, and in the
+    // second the failure keeps its type.
+    let scratch = Scratch::new("failures_cross_an_invocation");
+    scratch.write(
+        "types.toml",
+        "[types.make]\nrequired = {}\noutput = \"note\"\n\n[types.work]\nrequired = { x = \"note\" }\noutput = \"note\"\n\n[types.block]\nrequired = { one = \"note\", many = \"note\" }\noutput = \"note\"\n\n[types.tell]\nrequired = { x = \"note\" }\noutput = \"note\"\n\n[types.join]\nrequired = { one = \"note\", many = \"note\" }\noutput = \"note\"\n",
+    );
+    for (script, body) in [
+        (
+            "make",
+            "return host.compose(host.output, { host.text('note', 'a'), host.text('note', 'b') }, '+')\n",
+        ),
+        (
+            "work",
+            "if given.x:render() ~= 'a' then error('broke', 0) end\nreturn host.text(host.output, 'fine')\n",
+        ),
+        (
+            "tell",
+            "local function line(c)\n  local text = c:render():gsub('^the script raised an error: runtime error: ', '')\n  return c:type() .. '=' .. text:match('[^\\n]*')\nend\nlocal told = {}\nfor i, part in ipairs(given.x:parts()) do told[i] = line(part) end\nreturn host.text(host.output, #told > 0 and table.concat(told, ' ') or line(given.x))\n",
+        ),
+        (
+            "join",
+            "return host.text(host.output, given.one:render() .. '; ' .. given.many:render())\n",
+        ),
+    ] {
+        scratch.write(
+            &format!("{script}.lua"),
+            format!("local given, host = ...\n{body}"),
+        );
+    }
+    scratch.write(
+        "block/flow.toml",
+        "name = \"block\"\noutput = \"join\"\n\n[instances.one]\nnode_type = \"tell\"\n\n[instances.many]\nnode_type = \"tell\"\n\n[instances.join]\nnode_type = \"join\"\nbindings = { one = \"one\", many = \"many\" }\n",
+    );
+    scratch.write(
+        "block/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"../types.toml\"]\nbudget = 9\n\n[scripts]\ntell = \"../tell.lua\"\njoin = \"../join.lua\"\n",
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"top\"\noutput = \"under\"\n\n[instances.make]\nnode_type = \"make\"\n\n[instances.whole]\nnode_type = \"work\"\nfailed = \"lost\"\nbindings = { x = \"make\" }\n\n[instances.each]\nnode_type = \"work\"\nbindings = { x = { from = \"make\", each = true, failed = \"lost\" } }\n\n[instances.under]\nnode_type = \"block\"\nbindings = { one = { either = [\"whole\", { failure = \"whole\" }] }, many = \"each\" }\n",
+    );
+    let manifest = scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 20\n\n[scripts]\nmake = \"make.lua\"\nwork = \"work.lua\"\n\n[workflows]\nblock = \"block/manifest.toml\"\n",
+    );
+    let findings = check(plain(&manifest));
+    assert!(findings.is_empty(), "{findings:?}");
+    let stopped = runtime().block_on(start(plain(&manifest), &scratch.path("run.toml"), &[]));
+    assert_eq!(completed(stopped), "note=broke; note=fine lost=broke");
 }

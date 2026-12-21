@@ -217,7 +217,7 @@ that catches it, and where one is caught only in part the case says so.
    An invoking workflow whose middle step is performed by a workflow of two
    scripted steps, whose first instance has the same name as an instance of
    the invoking workflow. The run completes; the middle step's output is the
-   invoked run's result, as text of the type the invoking node type declares;
+   invoked run's result, of the type the invoking node type declares;
    the invoked workflow's first script was given the input's text, and the
    invoking workflow's instance of the same name was given nothing of it.
 
@@ -570,3 +570,72 @@ that catches it, and where one is caught only in part the case says so.
    ends with both.
 
    Catches: its text alone made the output, where the ending is named.
+
+.. test_case:: A composition is read two workflows deep as it was made, and comes back so
+   :id: TEST_RUNNER_COMPOSITIONS_CROSS_TWO_WORKFLOWS_DEEP
+   :verifies: CREQ_RUNNER_CARRIES_PARTS, CREQ_RUNNER_HANDS_ON_GLOBALS, FEAT_INVOKED_PARTS_KEPT
+   :test_kind: positive
+   :coverage: partial
+
+   A property: for any two compositions, of any texts and separators and a
+   type for each of their levels, one the input of a step and one the run's
+   global. A script two workflows down says of each what types and texts it
+   finds at every place, which are those it was made with, and gives both back
+   in one composition; the run ends with both, each alike at every place.
+
+   Catches: an input's or a global's text given alone, an input given as it
+   is, the result's text answering the step.
+
+.. test_case:: A run handing compositions on resumes from any record it kept to the same end
+   :id: TEST_RUNNER_COMPOSITIONS_RESUMED_AT_EVERY_SAVED_STATE
+   :verifies: CREQ_RUNNER_CARRIES_PARTS, CREQ_HOST_MAKES_ELSEWHERE_ANEW, FEAT_INVOKED_RESUMED
+   :test_kind: positive
+   :coverage: partial
+
+   A command's output, two parts and the first of them two, is taken part by
+   part by a workflow of two commands, and the list of what those gave is
+   handed to that workflow whole. Resumed from the records as they were before
+   each of the seven commands, and as they would be had an invoked run ended by
+   then with nobody told, the run ends each time with every record as the run
+   left alone has it and performs no command again. The last invoked run's
+   record holds the list it was given with the parts of its items.
+
+   Catches: a result made anew under other identifiers on a resume, an input
+   given anew to a run that has a record.
+
+.. test_case:: An invoked run whose record holds a text goes on with that text
+   :id: TEST_RUNNER_INVOKED_RECORD_BEGUN_WITH_A_TEXT
+   :verifies: CREQ_RUNNER_CARRIES_PARTS, CREQ_RUNNER_RESUMES_INVOKED
+   :test_kind: positive
+   :coverage: partial
+
+   A workflow handed a global of two parts awaits a person; answered, a script
+   after the answer reads the two parts. With the invoked run's record put in
+   place of one begun with the text of that global alone, as an earlier engine
+   began it, the script reads that text and no part, and the run completes.
+
+   Catches: an input given anew to a run that has a record.
+
+.. test_case:: A step's failure is handed on as its parameter declares, and one in a list keeps its type
+   :id: TEST_RUNNER_FAILURES_CROSS_AN_INVOCATION
+   :verifies: CREQ_RUNNER_CARRIES_PARTS
+   :test_kind: positive
+   :coverage: partial
+
+   A workflow handed a failed step's failure, read beside that step's output,
+   and a list whose second item failed. The run completes: inside, the first is
+   a text of the type its parameter declares, and the list holds an output and
+   a part of the type its failure was declared.
+
+   Catches: a failure given under its own type.
+
+.. test_case:: A list out of a workflow and a sheet into one run through the command
+   :id: TEST_COMMAND_COMPOSITIONS_CROSS_AN_INVOCATION
+   :verifies: FEAT_INVOKED_PARTS_KEPT
+   :test_kind: positive
+   :coverage: partial
+
+   Through the binary, ``check`` passing each: a list of two sheets made in an
+   invoked workflow and taken part by part by the one invoking it, each step
+   reading its sheet's parts by their types; and the same list made outside and
+   read so inside. Each ``run`` exits 0 printing what was read.

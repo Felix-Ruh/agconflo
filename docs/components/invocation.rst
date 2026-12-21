@@ -221,11 +221,11 @@ grammatical subject of the requirements allocated to it, as the gate in
    :ears_pattern: event
    :statement: When a run awaits a step of a node type its manifest names under workflows, Runner shall run that workflow with each input's text for the instance its parameter names and answer the step with its result's text.
 
-   ``DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER``. Each input's text is made a
-   context of the type the invoked instance's parameter declares, as a command
-   line argument is. The result answers the step with its parts
-   (``CREQ_HOST_MAKES_ELSEWHERE_ANEW``), of the type both workflows were
-   checked to declare. A step a model called is performed the same way.
+   ``DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER``. Each text crosses in a context
+   of the type both workflows were checked to declare
+   (``CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION``), with the parts it has
+   (``CREQ_RUNNER_CARRIES_PARTS``). A step a model called is performed the
+   same way.
 
    Failure modes:
 
@@ -398,6 +398,36 @@ grammatical subject of the requirements allocated to it, as the gate in
 
    - **The invoked step's own instance printed**, and a person answering it
      reaching an instance of the same name in the invoking run.
+
+.. comp_req:: An invoked run is given the step's inputs, and the step its result, with their parts
+   :id: CREQ_RUNNER_CARRIES_PARTS
+   :derived_from: FEAT_INVOKED_PARTS_KEPT
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When it starts a run of an invoked workflow, Runner shall give it each of the invoking step's inputs made anew from that run's own source of identifiers and answer the step with the context the run ends with.
+
+   ``DEC_PARTS_ACROSS_AN_INVOCATION``: the inputs its parameters name and the
+   globals it needs (``CREQ_RUNNER_HANDS_ON_GLOBALS``) alike, each made anew
+   (``CREQ_VALUE_MADE_ANEW``), and what the run ends with at an ending too.
+   That one the script host makes anew (``CREQ_HOST_MAKES_ELSEWHERE_ANEW``). A
+   step's failure read in place of its output is a text of another type than
+   the parameter's and is given as one of that. A run that has a record is
+   resumed with what its record holds, a text where the engine that began it
+   handed on the text alone.
+
+   Failure modes:
+
+   - **A failure given under its own type**: the invoked run is refused for an
+     argument of a type its signature does not declare.
+   - **An input's text given alone**: a script inside reading its parts finds
+     none and is told nothing.
+   - **An input given as it is**, under the invoking run's identifiers, which
+     the invoked run's source issues again.
+   - **A global given as its text** where a parameter keeps its parts.
+   - **An input given anew to a run resumed from its record**, in place of the
+     one it holds.
+   - **The result's text answering the step**: a list made inside is refused
+     where it is taken part by part.
 
 .. comp_req:: A step answered with a context made elsewhere has one like it as its output
    :id: CREQ_HOST_MAKES_ELSEWHERE_ANEW

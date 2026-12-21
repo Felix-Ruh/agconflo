@@ -47,9 +47,9 @@ the global types it reads is ``DEC_DECLARED_PARAMETERS``'s and stands.
    the node type invoking it, through any depth and through a workflow
    invoking itself, so the validator, the scheduler, the record and the
    structure meet one more reader and know nothing of invocations
-   (``DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER``). It crosses as text, as every
-   input does (``DEC_TEXT_ACROSS_AN_INVOCATION``). A workflow supplying the
-   type itself uses its own and asks for none.
+   (``DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER``). It crosses as every input
+   does (``DEC_PARTS_ACROSS_AN_INVOCATION``). A workflow supplying the type
+   itself uses its own and asks for none.
 
    The alternatives lose:
 

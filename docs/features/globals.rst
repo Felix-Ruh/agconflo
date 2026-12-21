@@ -41,8 +41,9 @@ workflow names for it or given to the run as an argument.
 
    Through any depth, and written at no level
    (``DEC_GLOBAL_HANDED_ON_BY_THE_INVOKING_RUN``): a step two workflows deep
-   reads the text the first one's step made, or its caller gave. A workflow
-   supplying the type itself uses its own.
+   reads the text the first one's step made, or its caller gave, and the parts
+   it was made of (``FEAT_INVOKED_PARTS_KEPT``). A workflow supplying the type
+   itself uses its own.
 
 .. feat_req:: What a run must be given and where each global comes from is told by a check
    :id: FEAT_GLOBAL_NEEDS_TOLD
