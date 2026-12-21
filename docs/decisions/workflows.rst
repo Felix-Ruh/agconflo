@@ -435,7 +435,7 @@ elsewhere, and none of these changes them.
    The maintainer's words of 2026-12-12: "For the local model see the ~
    memories, I want to use the Q4 version with the Q6 table, as configured for
    dsh." The model the development machine serves, as
-   ``workflows/issue/models.toml`` names it (``DEC_ISSUE_WORKFLOW_ON_STRATA``).
+   ``workflows/issue/models.toml`` names it (``DEC_ISSUE_WORKFLOW_AT_NATIVE_CONTEXT``).
 
    What ``DEC_WORKFLOWS_ON_A_WEAK_MODEL`` held still holds: a workflow is there
    to make a small model do what it could not do in one call, so its worth is
@@ -598,7 +598,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: The issue workflow runs on the local model as Strata serves it, at its whole context
    :id: DEC_ISSUE_WORKFLOW_ON_STRATA
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-17
    :decided_in: PR_121
    :supersedes: DEC_ISSUE_WORKFLOW_ON_TWO_PRESETS
@@ -637,6 +637,47 @@ elsewhere, and none of these changes them.
    Lost: Strata at 65536 tokens beside it for small steps, a second start of
    33 to 70 s whenever a request outgrew it, for a few per cent; and
    llama-server's two presets, at less than half the speed.
+
+   Superseded by ``DEC_ISSUE_WORKFLOW_AT_NATIVE_CONTEXT``: the same server
+   holds the model's native length since 2026-12-20, and the mapping
+   follows it.
+
+.. dec:: The issue workflow runs on the local model as Strata serves it, at its native context of 1048576 tokens
+   :id: DEC_ISSUE_WORKFLOW_AT_NATIVE_CONTEXT
+   :dec_status: accepted
+   :decided_on: 2026-12-20
+   :decided_in: PR_163
+   :supersedes: DEC_ISSUE_WORKFLOW_ON_STRATA
+   :supported_by: EVD_LOCAL_MODEL_NATIVE_CONTEXT, EVD_STRATA_WHOLE_CONTEXT_MEASURED, EVD_COLD_START_ANSWERED_AT_NATIVE_CONTEXT
+   :concerns: WORKFLOW_ISSUE, TOOL_MODEL_SERVER
+   :statement: The issue workflow shall map its role worker to one model, the local model as Strata serves it on the development machine with 1048576 tokens of context, one request at a time, on one device and priced at nothing.
+
+   The maintainer's words of 2026-12-20: "ok, I'd then want to change the
+   400k preset to be a 1m one. if I have any problems with stuttering we can
+   add a second 600k one. also configure the dsh limits for that then", and
+   "and configure all usages to then use that new length".
+
+   The machine's Strata preset holds the model's native length since that
+   day (``EVD_LOCAL_MODEL_NATIVE_CONTEXT``). What the mapping gives a model
+   is where a step is cut off: once a model call's request and answer have
+   taken as many tokens, the call sends no further request
+   (``DEC_FIRST_MODEL_NOT_KNOWN_TOO_SMALL``), so at 409600 a step would stop
+   with the server holding two and a half times as much. Measured at
+   409600, 614400 and 1048576 (``EVD_STRATA_WHOLE_CONTEXT_MEASURED``): the
+   same speed on requests up to about 300,000 tokens and four of four facts
+   found across a prompt of a million; the cost is 10 % fewer experts in
+   graphics memory, 6 GiB more pinned memory and a start of 34 to 140 s
+   instead of 24 to 30, which a call waits through
+   (``EVD_COLD_START_ANSWERED_AT_NATIVE_CONTEXT``). The rest of
+   ``DEC_ISSUE_WORKFLOW_ON_STRATA`` holds: one request at a time, the
+   server's sampling, priced at nothing.
+
+   Lost: keeping 409600, which no longer matches the server and cuts steps
+   off at 40 % of what it holds; 614400, the maintainer's fallback should
+   the machine stutter, which the mapping would then follow.
+
+   Approved by the maintainer on 2026-12-20 with the plan of ``PR_163``:
+   "I also approve it for agconflo".
 
 .. dec:: The edit stage takes an edit as applied when the command applying it exits 0
    :id: DEC_EDIT_APPLIED_BY_ITS_STATUS
