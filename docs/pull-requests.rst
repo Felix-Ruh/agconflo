@@ -2615,10 +2615,10 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    (``DEC_LIMIT_VALUE_ON_ITS_DECISION``), and ``board-check built`` finds
    the value in the build (``DEC_BUILT_LIMIT_HELD_TO_ITS_DECISION``). With
    it, what walking all 92 steps and 132 arrows against checks 2 and 3 on
-   2026-12-21 showed they would refuse though the board draws it: a step
-   asking several questions, or one that other steps ask too
-   (``DEC_BOARD_STEP_ASKS_EVERY_QUESTION``); a question asked through a
-   module (``DEC_BUILT_SCRIPT_READ_WITH_ITS_MODULES``); a context a step
+   2026-12-21 showed they would refuse though the board draws it: a block
+   asking several questions (``DEC_BOARD_BLOCK_OF_SEVERAL_QUESTIONS``), or
+   one that other blocks ask too (``DEC_BOARD_QUESTION_SHARED``); a question
+   asked through a module (``DEC_BUILT_SCRIPT_READ_WITH_ITS_MODULES``); a context a step
    needs from further back than the arrow into it
    (``DEC_BOARD_CONTEXT_HANDED_ALONG_ITS_ARROWS``); and a route only a
    step's text names, "or again" (``DEC_BOARD_ROUTE_IN_A_STEPS_TEXT``). Out
@@ -2688,3 +2688,16 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    board leaves open, until runs are measured. **Most likely to grow:** the
    forms a route takes, as Felix-Ruh/agconflo-issues#71 to #73 add some.
    **Estimate:** 45 min, by ``PR_161`` (30 min) and ``PR_162`` (28 min).
+
+   **Changed from the plan.** A block of several questions was first to be
+   one script asking them all. Before that was committed, a search of the
+   graph for the wording it changed found it against ``STKH_SMALL_STEPS`` and
+   ``DEC_ONE_QUESTION_PER_MODEL_STEP``; it is an instance invoking a workflow
+   now, whose model steps ask one question each, and what is inside a block
+   is labelled by its questions alone (``DEC_BOARD_BLOCK_DRAWN_CLOSED``). A
+   code step may be built so too. The board's limits are ten, bounding
+   thirteen of its elements. Beyond the plan's tests: a cap inside a block, a
+   phase's limit beside a loop's own, a module two workflows share, a binding
+   reading whichever of two was made labelled with both arrows. Three proofs
+   were hollow at first and each got the case it lacked. Build steps 4 to 6
+   are one commit: one file of code, whose parts rest on each other.
