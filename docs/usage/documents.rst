@@ -445,11 +445,12 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    invokes is handed the invoking run's of each it reads and does not key to
    an instance of its own (``USE_MANIFEST_WORKFLOWS``).
 
-   The instance runs once in a run: on no loop and no router's branch, with
-   neither ``failed`` nor endings of its node type. Refused: an entry naming
-   no instance, one making another type, one on any other pass or waiting on a
-   step that reads it, an entry nothing reads, and a node type reading a
-   global of a parameter's name or listing one twice.
+   The instance runs once in a run: on no loop, on no router's branch and
+   behind no step's ending but those of a list that goes on at every one
+   (``USE_GOES_ON``), with neither ``failed`` nor endings of its node type.
+   Refused: an entry naming no instance, one making another type, one on any
+   other pass or waiting on a step that reads it, an entry nothing reads, and
+   a node type reading a global of a parameter's name or listing one twice.
 
    .. code-block:: toml
 

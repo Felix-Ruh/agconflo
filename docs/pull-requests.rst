@@ -2730,9 +2730,9 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    refused to a reader taking it part by part
    (``CREQ_VALIDATOR_EACH_NOT_OF_FAILED``), also at an ending no failed item
    can reach: that would be a requirement changed for work not asked. Merged
-   with ``PR_165``: a step behind an ending that a list always goes on at may
-   supply a global, as it runs exactly once, and one behind an ending a part
-   may stop the list before may not. Cost on a 400-step chain using none of
+   with ``PR_165``: a step behind an ending may supply a global only where the
+   ending is of a list going on at every one, as it then runs exactly once,
+   which ``USE_GLOBALS`` now says. Cost on a 400-step chain using none of
    this, debug builds, least of nine: ``check`` 6.7 s before and 6.5 s after,
    ``run`` 9.4 s and 9.1 s; a list of 300 parts 1.4 s and 1.4 s.
 
