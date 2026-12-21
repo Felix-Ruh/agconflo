@@ -36,7 +36,8 @@ pub use reader::{
     read_workflow,
 };
 pub use record::{
-    Divergence, RecordFault, RecordFaultKind, ResumeRefusal, budget_in, spent_in, tokens_in,
+    Divergence, RecordFault, RecordFaultKind, ResumeRefusal, ShortList, budget_in, short_lists_in,
+    spent_in, tokens_in,
 };
 pub use run::{
     Arguments, Call, CallFault, CallRefusal, Exchange, ExchangeRefusal, GatherRefusal, ItemRefusal,

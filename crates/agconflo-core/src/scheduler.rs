@@ -33,6 +33,8 @@ pub(crate) struct Passes {
     /// For each of those, the outputs of the parts of its pass under way, in the parts' order,
     /// each with the position of the ending it reached, 0 where its node type declares none.
     items: HashMap<String, Vec<(usize, Context)>>,
+    /// For each of those taking no more than a number of its list's parts, that number.
+    most: HashMap<String, usize>,
     /// For each of those whose list goes on at endings it names, those endings, each by its
     /// position among its node type's and its name, in the order declared.
     goes_on: HashMap<String, Vec<(usize, String)>>,
@@ -58,14 +60,15 @@ pub(crate) struct Passes {
     so_far: HashMap<String, Vec<(usize, Context)>>,
 }
 
-/// The outputs of every part of one pass of an instance taken part by part, due to be composed:
-/// the instance, those outputs in the parts' order, apart for each ending the list goes on at, the
-/// separator of the list they came from, and the type the instance declares.
+/// The outputs of every part taken on one pass of an instance taken part by part, due to be
+/// composed: in the parts' order, apart for each ending its list goes on at, with that list's
+/// separator, the instance's type, and of a list taken short the parts taken and those it has.
 #[derive(Clone, Debug)]
 pub(crate) struct Gathering {
     pub(crate) instance: String,
     pub(crate) parts: Vec<Context>,
     pub(crate) going_on: Vec<(String, Vec<Context>)>,
+    pub(crate) short: Option<(usize, usize)>,
     pub(crate) separator: String,
     pub(crate) output: ContextType,
 }
@@ -101,6 +104,16 @@ impl Passes {
                 })
             })
             .map(|instance| instance.name.clone())
+            .collect();
+        let most = definition
+            .instances
+            .iter()
+            .filter_map(|instance| {
+                let mut bindings = instance.bindings.iter();
+                let most = bindings.find(|binding| binding.each)?.most?;
+                let most = usize::try_from(most).unwrap_or(usize::MAX);
+                Some((instance.name.clone(), most))
+            })
             .collect();
         let goes_on = definition
             .instances
@@ -149,10 +162,19 @@ impl Passes {
             each,
             failing,
             ending,
+            most,
             goes_on,
             rounds,
             ..Self::default()
         }
+    }
+
+    /// The parts of `list` that `instance` takes: its first ones, where it names a most.
+    // @No part of a list taken past the most its binding names,IMPL_SCHEDULER_MOST,impl,[CREQ_SCHEDULER_TAKES_NO_FURTHER],[DEC_LIST_TAKEN_SHORT_BY_ITS_BINDING]
+    fn taken<'c>(&self, instance: &str, list: &'c Context) -> &'c [Context] {
+        let parts = list.parts();
+        let most = self.most.get(instance).copied().unwrap_or(usize::MAX);
+        &parts[..parts.len().min(most)]
     }
 
     /// Whether the rounds the instance `rounds` takes its list in have ended: a pass after the
@@ -706,7 +728,7 @@ pub(crate) fn activation_for(
     if let Some(each) = passes.each.get(&instance.name) {
         let done = passes.items.get(&instance.name).map_or(0, Vec::len);
         let (_, given) = inputs.iter_mut().find(|(parameter, _)| parameter == each)?;
-        *given = given.parts().get(done)?.clone();
+        *given = passes.taken(&instance.name, given).get(done)?.clone();
     }
 
     Some(Activation {
@@ -772,9 +794,11 @@ pub(crate) fn next_gathering(
             .get(&instance.name)
             .cloned()
             .unwrap_or_default();
-        if parts.len() < list.parts().len() {
+        let taken = passes.taken(&instance.name, list).len();
+        if parts.len() < taken {
             return None;
         }
+        let of = list.parts().len();
         // @Every part of every round so far gathered,IMPL_SCHEDULER_ROUNDS_SO_FAR,impl,[CREQ_SCHEDULER_GIVES_EVERY_ROUND],[DEC_ROUNDS_GIVE_EVERY_PART_SO_FAR]
         let parts: Vec<(usize, Context)> = match passes.so_far.get(&instance.name) {
             Some(earlier) => earlier.iter().cloned().chain(parts).collect(),
@@ -789,6 +813,7 @@ pub(crate) fn next_gathering(
         Some(Gathering {
             instance: instance.name.clone(),
             parts: ended_at(0),
+            short: (taken < of).then_some((taken, of)),
             going_on: goes_on
                 .map(|(at, name)| (name.clone(), ended_at(*at)))
                 .collect(),
@@ -1817,4 +1842,36 @@ proptest! {
             );
         }
     }
+}
+
+#[cfg(test)]
+#[test]
+fn no_part_offered_past_the_most() {
+    // `work` takes two parts of a list of three: asked alone, the scheduler offers a and b and
+    // then nothing, the list due for gathering as two taken of three.
+    let mut source = IdSource::new();
+    let work = instance("work", "Work", &[("item", "split")]).at_most("item", 2);
+    let workflow = definition(
+        vec![
+            node_type("Src", &[], "item"),
+            node_type("Work", &[("item", "item")], "done"),
+        ],
+        vec![instance("split", "Src", &[]), work],
+        &["work"],
+    );
+    let arguments = Arguments::new();
+    let mut passes = Passes::new(&workflow, HashMap::new());
+    let items = ["a", "b", "c"]
+        .map(|item| Context::text(&mut source, context_type("item"), item).expect("issues"));
+    let list = Context::compose(&mut source, context_type("item"), &items, " ").expect("issues");
+    passes.walked("split", &list);
+    for item in ["a", "b"] {
+        assert!(next_gathering(&workflow, &arguments, &passes).is_none());
+        let offered = next_activation(&workflow, &arguments, &passes).expect("a part to work");
+        assert_eq!(offered.inputs()[0].1.render(), item);
+        passes.produced(&offered, &ctx(&mut source, "done"));
+    }
+    assert!(next_activation(&workflow, &arguments, &passes).is_none());
+    let due = next_gathering(&workflow, &arguments, &passes).expect("both have their outputs");
+    assert_eq!((due.parts.len(), due.short), (2, Some((2, 3))));
 }

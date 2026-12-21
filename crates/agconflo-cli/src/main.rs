@@ -498,6 +498,13 @@ fn report(stopped: &Stopped) -> u8 {
             "agconflo: {step} was answered with its default, {branch}, as the run does not answer from standard input"
         );
     }
+    // @Each list taken short told on standard error,IMPL_MAIN_SHORT_LISTS_TOLD,impl,[CREQ_COMMAND_TELLS_LISTS_TAKEN_SHORT],[DEC_SHORT_LIST_TOLD_WHERE_THE_RUN_STOPS]
+    for list in &stopped.short {
+        eprintln!(
+            "agconflo: {} took the first {} of the {} parts of its list, the most it takes; the rest were left",
+            list.instance, list.taken, list.of
+        );
+    }
     match &stopped.outcome {
         Outcome::Ended(RunEnding::Completed(result)) => print(&result.render()),
         // @The ending reached told beside the result,IMPL_MAIN_ENDING_TOLD,impl,[CREQ_COMMAND_TELLS_THE_ENDING],[DEC_ENDING_NAMED_BESIDE_THE_RESULT]

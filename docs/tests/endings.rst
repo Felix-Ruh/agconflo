@@ -693,8 +693,8 @@ checked.
 
    A property: up to three passes round a router's loop, each with a list of
    its own of up to four parts, each part ending at any of four endings, one
-   of which stops its list. What each reader is given on each pass is what a
-   plain sort of that pass's parts gives, until a part stops one or the passes
+   of which stops its list, and a most of one to five. What each reader is
+   given on each pass is what a plain sort of the parts taken gives, until a part stops one or the passes
    are done; and a run cut at any record on the way, one a case, goes on to the
    same last record.
 
@@ -758,3 +758,88 @@ checked.
 
    Catches: a list inside an invoked workflow stopped, or its ending taken for
    the invoking list's.
+
+.. test_case:: The most parts taken of a list are read
+   :id: TEST_READER_MOST_READ
+   :verifies: CREQ_READER_READS_MOST
+   :test_kind: error_path
+   :coverage: full
+
+   A most beside ``each`` and ``goes_on``, and none without the key. Without
+   ``each``, beside ``rounds``, of 0, below 0 and of another kind it is refused
+   at the key or the number, read as a sentence.
+
+   Catches: a list never taken, or one cut in rounds.
+
+.. test_case:: The most parts taken of a list are written back, and an unchanged number left
+   :id: TEST_WRITER_MOST_WRITTEN
+   :verifies: CREQ_WRITER_WRITES_MOST, CREQ_WRITER_WRITES_ROUNDS
+   :test_kind: positive
+   :coverage: full
+
+   A binding holding a most, and one holding rounds, each with its keys in
+   another order than the writer's, are written back byte for byte. Another
+   number, then none, is written anew and read back as the definition. 0, a
+   number no document holds, one without ``each`` and one beside rounds are
+   refused, the document left as it was.
+
+   Catches: a binding written anew for holding a number, which one with
+   rounds was before; a document written that its reader refuses.
+
+.. test_case:: A list is taken no further than its most
+   :id: TEST_RUN_A_LIST_IS_TAKEN_NO_FURTHER_THAN_ITS_MOST
+   :verifies: FEAT_LIST_TAKEN_SHORT, CREQ_SCHEDULER_TAKES_NO_FURTHER, CREQ_RECORD_HOLDS_LISTS_TAKEN_SHORT
+   :test_kind: positive
+   :coverage: full
+
+   With a most of three: of five parts and of four the first three are judged
+   and gathered, and the record says three of how many; three, one and none
+   are taken whole and nothing is said, and so of a list a part stops before.
+   A part past the most that would have stopped the list is never judged. Each
+   record of each run, resumed and driven on, ends with the very record the
+   run ended with.
+
+   Catches: a part past the most judged; the run stuck waiting for the parts
+   left; a list taken whole said to be short.
+
+.. test_case:: The scheduler offers no part past a list's most
+   :id: TEST_SCHEDULER_NO_PART_OFFERED_PAST_THE_MOST
+   :verifies: CREQ_SCHEDULER_TAKES_NO_FURTHER
+   :test_kind: positive
+   :coverage: partial
+
+   Asked alone, with no run handing over its gathering first, the scheduler
+   offers two parts of a list of three and then none, the list due for
+   gathering as two taken of three.
+
+   Catches: a part past the most offered where the gathering waits.
+
+.. test_case:: What was taken of a list is recorded, read alone, and held to on resume
+   :id: TEST_RECORD_A_LIST_TAKEN_SHORT_RECORDED_AND_HELD_TO
+   :verifies: CREQ_RECORD_HOLDS_LISTS_TAKEN_SHORT, CREQ_RECORD_REFUSES_UNREADABLE
+   :test_kind: error_path
+   :coverage: full
+
+   Two of three items worked: the record read alone gives the instance and
+   both numbers, and that of a list taken whole gives none. Another number and
+   none at all are refused as gathered otherwise; one number missing, one that
+   is no number and a key too many are no record's, read alone or resumed.
+
+   Catches: a record telling another count than the run took.
+
+.. test_case:: A list taken short is told however often the run stops, through the binary
+   :id: TEST_COMMAND_A_LIST_TAKEN_SHORT_IS_TOLD
+   :verifies: FEAT_LIST_TAKEN_SHORT, CREQ_RUNNER_TELLS_LISTS_TAKEN_SHORT, CREQ_COMMAND_TELLS_LISTS_TAKEN_SHORT, CREQ_COMMAND_PRINTS_STRUCTURE
+   :test_kind: positive
+   :coverage: full
+
+   A workflow takes two words of a line and asks a person; another invokes it
+   for two of four lines. ``check --structure`` prints both. Stopped at the
+   first line's question, standard error tells that line's list by its path;
+   stopped at the second's, whose line has two words, it tells the first alone
+   again; answered, the run ends with its result alone on standard output, and
+   the lines left are told too, as on a resume. With no most in the invoked
+   workflow its list is taken whole and nothing of it is told.
+
+   Catches: a list inside an invoked run cut unseen; one told once in the
+   process that took it and not beside the result.

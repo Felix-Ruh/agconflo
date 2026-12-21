@@ -18,7 +18,8 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
    kept on, and, for a tool, ``tool`` with its
    ``secrets`` and ``network``, each binding with its sources and
    the ``ending`` each takes, the ``rounds`` it takes its list in, the
-   endings that list ``goes_on`` at and ``label``, each router's branches, each workflow's ``output`` or
+   endings that list ``goes_on`` at, the ``most`` parts taken of it and
+   ``label``, each router's branches, each workflow's ``output`` or
    ``endings``, each with the ``branch`` and ``input`` it ends on, and
    sections, and each invoked workflow under the instance invoking it.
 

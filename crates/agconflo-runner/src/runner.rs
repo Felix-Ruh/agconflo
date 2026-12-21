@@ -9,8 +9,9 @@ use std::path::{Component, Path, PathBuf};
 use std::pin::Pin;
 
 use agconflo_core::{
-    Activation, Arguments, Context, IdSource, RunEnding, SectionDefect, Step, WiringDefect,
-    WorkflowDefinition, budget_in, section_defects, spent_in, tokens_in, validate_wiring,
+    Activation, Arguments, Context, IdSource, RunEnding, SectionDefect, ShortList, Step,
+    WiringDefect, WorkflowDefinition, budget_in, section_defects, short_lists_in, spent_in,
+    tokens_in, validate_wiring,
 };
 use agconflo_lua::{
     BehaviourFault, CameOut, Elsewhere, Outcome, ScriptFailure, ScriptedRefusal, answer_scripted,
@@ -73,6 +74,9 @@ pub struct Stopped {
     /// Each step the run answered with its default on the way here, by its path, with the
     /// branch taken, first first; empty for a run answering from standard input.
     pub defaults_taken: Vec<(String, String)>,
+    /// Each list the run and the runs it invoked have taken short since it started, as their
+    /// records say, its instance by its path.
+    pub short: Vec<ShortList>,
 }
 
 /// Why a run was not started, resumed or answered. Nothing ran for any of them.
@@ -478,7 +482,7 @@ async fn start_live_in<C: Container>(
     let reached = tree
         .settle(level, prepared.as_mut(), kept, outcome, None)
         .await;
-    let stopped = stopped(kept, reached)?;
+    let stopped = stopped(&tree, record, kept, reached)?;
     Ok((stopped, live))
 }
 
@@ -552,7 +556,7 @@ async fn resume_live_in<C: Container>(
     let reached = tree
         .settle(level, prepared.as_mut(), kept, outcome, None)
         .await;
-    let stopped = stopped(kept, reached)?;
+    let stopped = stopped(&tree, record, kept, reached)?;
     Ok((stopped, live))
 }
 
@@ -715,7 +719,7 @@ impl<C: Container> Live<C> {
         let reached = tree
             .settle(level, prepared.as_mut(), kept, outcome, below)
             .await;
-        stopped(kept, reached)
+        stopped(&tree, record, kept, reached)
     }
 }
 
@@ -1707,10 +1711,41 @@ fn awaited_step(definition: &WorkflowDefinition, record: &str) -> Result<Outcome
     }
 }
 
-/// How a run stopped, with which record `kept`'s file holds when not the latest,
-/// the engine's failure an awaited tool step was left for, and the path to a
-/// step awaited inside a run it invoked.
-fn stopped(kept: &Kept, reached: Result<Reached<'_>, Refusal>) -> Result<Stopped, Refusal> {
+/// Every list the run whose record `text` is, kept at `record`, and the runs it invoked took
+/// short: its own first, then each invoked run's in the order it was invoked, by its path.
+fn taken_short(record: &Path, text: &str) -> Vec<ShortList> {
+    let mut short = short_lists_in(text).unwrap_or_default();
+    let folder = std::fs::read_dir(invoked_folder(record));
+    let mut invoked: Vec<(usize, String, PathBuf)> = folder
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| {
+            let path = entry.ok()?.path();
+            let name = path.file_name()?.to_str()?.strip_suffix(".toml")?;
+            let (number, instance) = name.split_once('-')?;
+            Some((number.parse().ok()?, instance.to_owned(), path.clone()))
+        })
+        .collect();
+    invoked.sort();
+    for (_, instance, path) in invoked {
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        short.extend(taken_short(&path, &text).into_iter().map(|list| ShortList {
+            instance: format!("{instance}/{}", list.instance),
+            ..list
+        }));
+    }
+    short
+}
+
+/// How the run of `tree` kept at `record` stopped, with which record `kept`'s file holds when not
+/// the latest, the engine's failure an awaited tool step was left for, the path to a step awaited
+/// inside a run it invoked, and the lists taken short, where a workflow of `tree` names a most.
+fn stopped(
+    tree: &Tree<'_>,
+    record: &Path,
+    kept: &Kept,
+    reached: Result<Reached<'_>, Refusal>,
+) -> Result<Stopped, Refusal> {
     let unkept = kept.keeper.unkept();
     let reached = reached?;
     let unkept = unkept.or(reached.unkept);
@@ -1725,6 +1760,16 @@ fn stopped(kept: &Kept, reached: Result<Reached<'_>, Refusal>) -> Result<Stopped
         }
         _ => None,
     };
+    // @Lists taken short read from the records once a run stops,IMPL_RUNNER_SHORT_LISTS,impl,[CREQ_RUNNER_TELLS_LISTS_TAKEN_SHORT],[DEC_SHORT_LIST_TOLD_WHERE_THE_RUN_STOPS]
+    let names_a_most = |project: &Project| {
+        let mut instances = project.definition().instances.iter();
+        instances.any(|own| own.bindings.iter().any(|binding| binding.most.is_some()))
+    };
+    let short = if tree.projects.each().any(names_a_most) {
+        taken_short(record, &kept.latest)
+    } else {
+        Vec::new()
+    };
     Ok(Stopped {
         outcome,
         unkept,
@@ -1733,6 +1778,7 @@ fn stopped(kept: &Kept, reached: Result<Reached<'_>, Refusal>) -> Result<Stopped
         path: reached.path,
         default,
         defaults_taken: Vec::new(),
+        short,
     })
 }
 
@@ -2010,6 +2056,7 @@ fn completed(stopped: Result<Stopped, Refusal>) -> String {
             path: _,
             default: _,
             defaults_taken: _,
+            short: _,
         }) => result.render().into_owned(),
         other => panic!("expected the run to complete with its record kept, got {other:?}"),
     }
@@ -2516,6 +2563,7 @@ fn answers_the_awaited_step() {
             path: _,
             default: _,
             defaults_taken: _,
+            short: _,
         }) => assert_eq!(activation.instance(), "second"),
         other => panic!("expected the run to await a person, got {other:?}"),
     }
@@ -3218,6 +3266,7 @@ fn endings_handed_back() {
             path: _,
             default: _,
             defaults_taken: _,
+            short: _,
         })
     ));
     match run("broken", 5, "fails.toml") {
@@ -3233,6 +3282,7 @@ fn endings_handed_back() {
             path: _,
             default: _,
             defaults_taken: _,
+            short: _,
         }) => {
             assert_eq!(instance, "second");
             assert!(message.contains("broke here"), "{message}");
@@ -3249,6 +3299,7 @@ fn endings_handed_back() {
             path: _,
             default: _,
             defaults_taken: _,
+            short: _,
         })
     ));
 
@@ -3272,6 +3323,7 @@ fn endings_handed_back() {
             path: _,
             default: _,
             defaults_taken: _,
+            short: _,
         }) => assert_eq!(waiting, ["third"]),
         other => panic!("expected the run stuck, got {other:?}"),
     }
@@ -3294,6 +3346,7 @@ fn endings_handed_back() {
             path: _,
             default: _,
             defaults_taken: _,
+            short: _,
         }) => {
             assert_eq!(result.render(), "x+a+c+c");
             assert_eq!(unkept.holds, 0);
@@ -3395,6 +3448,7 @@ fn awaiting(stopped: Result<Stopped, Refusal>) -> Activation {
             path: _,
             default: _,
             defaults_taken: _,
+            short: _,
         }) => activation,
         other => panic!("expected the run to await a step, got {other:?}"),
     }
@@ -3529,7 +3583,7 @@ proptest! {
         let stopped = runtime().block_on(start_in(sources, &scratch.path("run.toml"), &brief("x"), |_, _| stand_in.clone()));
 
         match stopped {
-            Ok(Stopped { outcome: Outcome::Ended(RunEnding::Completed(result)), unkept: None, engine: None , routes: _, path: _, default: _, defaults_taken: _ }) => {
+            Ok(Stopped { outcome: Outcome::Ended(RunEnding::Completed(result)), unkept: None, engine: None , routes: _, path: _, default: _, defaults_taken: _, short: _ }) => {
                 prop_assert_eq!(result.render(), text);
                 prop_assert_eq!(result.declared_type().as_str(), "note");
             }
@@ -3636,6 +3690,7 @@ fn tool_steps_count_against_budget() {
                 path: _,
                 default: _,
                 defaults_taken: _,
+                short: _,
             })
         ),
         "{stopped:?}"
@@ -4262,6 +4317,7 @@ fn engine_failure_leaves_the_step() {
             path: _,
             default: _,
             defaults_taken: _,
+            short: _,
         }) => {
             assert_eq!(activation.instance(), "executed");
             assert_eq!(message, "the engine went away");
@@ -5332,6 +5388,7 @@ fn unreachable_engine_not_refused() {
             path: _,
             default: _,
             defaults_taken: _,
+            short: _,
         }) => {
             assert_eq!(engine, failure);
             activation.instance().to_owned()
@@ -6042,6 +6099,7 @@ fn awaiting_inside(stopped: Result<Stopped, Refusal>) -> (Vec<String>, Activatio
             path,
             default: _,
             defaults_taken: _,
+            short: _,
         }) => (path, activation),
         other => panic!("expected the run to await a step, got {other:?}"),
     }

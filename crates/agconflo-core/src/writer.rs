@@ -168,6 +168,17 @@ fn unwritable_shapes(definition: &WorkflowDefinition) -> Vec<UnwritableShape> {
                     parameter: binding.parameter.clone(),
                 });
             }
+            // @The most parts of a list that a document cannot hold refused,IMPL_WRITER_MOST_UNFIT,impl,[CREQ_WRITER_WRITES_MOST],[DEC_LIST_TAKEN_SHORT_BY_ITS_BINDING]
+            let whole = |most: u64| most > 0 && i64::try_from(most).is_ok();
+            if binding
+                .most
+                .is_some_and(|most| !whole(most) || !binding.each || binding.rounds.is_some())
+            {
+                shapes.push(UnwritableShape::MostUnfit {
+                    instance: instance.name.clone(),
+                    parameter: binding.parameter.clone(),
+                });
+            }
             // @Endings a list goes on at that a document cannot hold refused,IMPL_WRITER_GOES_ON_UNFIT,impl,[CREQ_WRITER_WRITES_GOES_ON],[DEC_LIST_GOES_ON_AT_NAMED_ENDINGS]
             let distinct: HashSet<&String> = binding.goes_on.iter().collect();
             if distinct.len() < binding.goes_on.len()
@@ -485,6 +496,10 @@ fn bound(binding: &Binding) -> Value {
     if !binding.goes_on.is_empty() {
         table.insert("goes_on", Value::Array(array(&binding.goes_on)));
     }
+    // @The most parts of a list written beside each,IMPL_WRITER_MOST,impl,[CREQ_WRITER_WRITES_MOST],[DEC_LIST_TAKEN_SHORT_BY_ITS_BINDING]
+    if let Some(most) = binding.most {
+        table.insert("most", Value::from(i64::try_from(most).unwrap_or(i64::MAX)));
+    }
     // @A binding's rounds written beside each,IMPL_WRITER_ROUNDS,impl,[CREQ_WRITER_WRITES_ROUNDS],[DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
     if let Some(rounds) = binding.rounds {
         table.insert(
@@ -540,12 +555,14 @@ fn set_value(table: &mut dyn TableLike, key: &str, new: Value) {
     }
 }
 
-/// Whether two values hold the same string, the same boolean, or the same array
-/// or inline table of those, however each is written.
+/// Whether two values hold the same string, boolean or whole number, or the same
+/// array or inline table of those, however each is written.
 fn same(written: &Value, new: &Value) -> bool {
     match (written, new) {
         (Value::String(written), Value::String(new)) => written.value() == new.value(),
         (Value::Boolean(written), Value::Boolean(new)) => written.value() == new.value(),
+        // @An unchanged number left as it is written,IMPL_WRITER_SAME_NUMBER,impl,[CREQ_WRITER_WRITES_MOST, CREQ_WRITER_WRITES_ROUNDS],[DEC_DOCUMENT_KEEPS_ITS_ORDER]
+        (Value::Integer(written), Value::Integer(new)) => written.value() == new.value(),
         (Value::Array(written), Value::Array(new)) => {
             written.len() == new.len()
                 && written
@@ -691,6 +708,14 @@ pub enum UnwritableShape {
         /// The parameter it fills.
         parameter: String,
     },
+    /// A binding names the most parts of a list without taking it part by part, beside rounds, or
+    /// as a number the reader refuses, where a document writes `most` from 1 up beside `each`.
+    MostUnfit {
+        /// The instance binding it.
+        instance: String,
+        /// The parameter it fills.
+        parameter: String,
+    },
     /// A binding names endings its list goes on at without taking it part by part, or one twice,
     /// where a document writes `goes_on` beside `each`, each ending once.
     GoesOnUnfit {
@@ -776,6 +801,13 @@ impl fmt::Display for UnwritableShape {
             } => write!(
                 f,
                 "'{parameter}' of '{instance}' takes a list in rounds without being taken part by part, or in a number of rounds no document holds, where a document writes rounds from 1 up beside each = true"
+            ),
+            Self::MostUnfit {
+                instance,
+                parameter,
+            } => write!(
+                f,
+                "'{parameter}' of '{instance}' names the most parts of a list without being taken part by part, beside rounds, or as a number no document holds, where a document writes most from 1 up beside each = true"
             ),
             Self::GoesOnUnfit {
                 instance,
@@ -961,6 +993,7 @@ fn apply(definition: &mut WorkflowDefinition, change: &Change) {
                         alternatives: Vec::new(),
                         label: None,
                         rounds: None,
+                        most: None,
                         goes_on: Vec::new(),
                         ending: None,
                     });
@@ -991,6 +1024,7 @@ fn apply(definition: &mut WorkflowDefinition, change: &Change) {
                     alternatives: Vec::new(),
                     label: None,
                     rounds: None,
+                    most: None,
                     goes_on: Vec::new(),
                     ending: None,
                 });
@@ -1282,6 +1316,7 @@ bindings = { input = \"a\" }
         alternatives: Vec::new(),
         label: None,
         rounds: None,
+        most: None,
         goes_on: Vec::new(),
         ending: None,
     });
@@ -1301,6 +1336,7 @@ bindings = { input = \"a\" }
         }],
         label: None,
         rounds: None,
+        most: None,
         goes_on: Vec::new(),
         ending: None,
     };
@@ -1321,6 +1357,7 @@ bindings = { input = \"a\" }
         alternatives: Vec::new(),
         label: None,
         rounds: None,
+        most: None,
         goes_on: Vec::new(),
         ending: None,
     });
@@ -1335,6 +1372,7 @@ bindings = { input = \"a\" }
         alternatives: Vec::new(),
         label: None,
         rounds: None,
+        most: None,
         goes_on: Vec::new(),
         ending: None,
     });
@@ -2416,6 +2454,61 @@ bindings = { item = { goes_on = [ 'kept', 'asked' ], each = true, from = 'list' 
         assert_eq!(
             refused.to_string(),
             "'item' of 'j' names endings its list goes on at without being taken part by part, or names one twice, where a document writes goes_on beside each = true, each ending once"
+        );
+        assert_eq!(document.to_string(), before);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn most_written() {
+    let catalogue = TypeCatalogue::gather(vec![node_type_document(
+        "types.toml",
+        vec![node_type("file", &[("item", "note")], "note")],
+    )])
+    .expect("one type gathers");
+    let text = "\
+name = \"w\"
+
+[instances.f]
+node_type = \"file\"
+bindings = { item = { most = 3, each = true, from = 'list' } }   # the best three
+";
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert_eq!(document.to_string(), text);
+    // So is a binding holding rounds, whose number is the only one beside it.
+    let rounds = text.replace("most = 3", "rounds = 3");
+    let (taken, mut back) = read_workflow("w.toml", &rounds, &catalogue).expect("it reads");
+    write_workflow(&mut back, &taken).expect("it writes");
+    assert_eq!(back.to_string(), rounds);
+
+    for (most, written) in [
+        (Some(5), "{ from = \"list\", each = true, most = 5 }"),
+        (None, "{ from = \"list\", each = true }"),
+    ] {
+        definition.instances[0].bindings[0].most = most;
+        write_workflow(&mut document, &definition).expect("it writes");
+        assert!(document.to_string().contains(written), "{document}");
+        assert_eq!(read_back(&document, &catalogue), definition);
+    }
+
+    // What no document holds is refused, the document left as it was: 0, past the largest whole
+    // number, without each and beside rounds.
+    let before = document.to_string();
+    for (most, each, rounds) in [
+        (0, true, None),
+        (u64::MAX, true, None),
+        (3, false, None),
+        (3, true, Some(2)),
+    ] {
+        let binding = &mut definition.instances[0].bindings[0];
+        (binding.most, binding.each, binding.rounds) = (Some(most), each, rounds);
+        let refused = write_workflow(&mut document, &definition).expect_err("it is refused");
+        assert_eq!(
+            refused.to_string(),
+            "'item' of 'f' names the most parts of a list without being taken part by part, beside rounds, or as a number no document holds, where a document writes most from 1 up beside each = true"
         );
         assert_eq!(document.to_string(), before);
     }

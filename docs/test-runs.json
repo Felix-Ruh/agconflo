@@ -219,6 +219,15 @@
           "title": "agconflo-cli::command a_branch_ends_a_workflow_invoked_for_each_item",
           "type": "test_run"
         },
+        "RUN_COMMAND_A_LIST_TAKEN_SHORT_IS_TOLD": {
+          "executes": [
+            "TEST_COMMAND_A_LIST_TAKEN_SHORT_IS_TOLD"
+          ],
+          "id": "RUN_COMMAND_A_LIST_TAKEN_SHORT_IS_TOLD",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command a_list_taken_short_is_told",
+          "type": "test_run"
+        },
         "RUN_COMMAND_A_WORKFLOW_ENDS_ON_A_BRANCH_A_PERSON_TAKES": {
           "executes": [
             "TEST_COMMAND_A_WORKFLOW_ENDS_ON_A_BRANCH_A_PERSON_TAKES"
@@ -2433,6 +2442,15 @@
           "title": "agconflo-core reader::malformed_calls_located",
           "type": "test_run"
         },
+        "RUN_READER_MOST_READ": {
+          "executes": [
+            "TEST_READER_MOST_READ"
+          ],
+          "id": "RUN_READER_MOST_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::most_read",
+          "type": "test_run"
+        },
         "RUN_READER_NODE_ENDINGS_READ": {
           "executes": [
             "TEST_READER_NODE_ENDINGS_READ"
@@ -2557,6 +2575,15 @@
           "id": "RUN_READER_UNNAMED_KEYS_ARE_READ",
           "test_outcome": "passed",
           "title": "agconflo-core reader::unnamed_keys_are_read",
+          "type": "test_run"
+        },
+        "RUN_RECORD_A_LIST_TAKEN_SHORT_RECORDED_AND_HELD_TO": {
+          "executes": [
+            "TEST_RECORD_A_LIST_TAKEN_SHORT_RECORDED_AND_HELD_TO"
+          ],
+          "id": "RUN_RECORD_A_LIST_TAKEN_SHORT_RECORDED_AND_HELD_TO",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::a_list_taken_short_recorded_and_held_to",
           "type": "test_run"
         },
         "RUN_RECORD_BRANCH_RECORDED_AND_RESUMED": {
@@ -3799,6 +3826,15 @@
           "id": "RUN_RUN_A_LIST_IS_SORTED_BY_ITS_ENDINGS",
           "test_outcome": "passed",
           "title": "agconflo-core run::a_list_is_sorted_by_its_endings",
+          "type": "test_run"
+        },
+        "RUN_RUN_A_LIST_IS_TAKEN_NO_FURTHER_THAN_ITS_MOST": {
+          "executes": [
+            "TEST_RUN_A_LIST_IS_TAKEN_NO_FURTHER_THAN_ITS_MOST"
+          ],
+          "id": "RUN_RUN_A_LIST_IS_TAKEN_NO_FURTHER_THAN_ITS_MOST",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_list_is_taken_no_further_than_its_most",
           "type": "test_run"
         },
         "RUN_RUN_A_LIST_THAT_NEVER_STOPS_IS_READ_BY_ITS_ENDINGS": {
@@ -5151,6 +5187,15 @@
           "title": "agconflo-core scheduler::none_ready_only_when_none",
           "type": "test_run"
         },
+        "RUN_SCHEDULER_NO_PART_OFFERED_PAST_THE_MOST": {
+          "executes": [
+            "TEST_SCHEDULER_NO_PART_OFFERED_PAST_THE_MOST"
+          ],
+          "id": "RUN_SCHEDULER_NO_PART_OFFERED_PAST_THE_MOST",
+          "test_outcome": "passed",
+          "title": "agconflo-core scheduler::no_part_offered_past_the_most",
+          "type": "test_run"
+        },
         "RUN_SCHEDULER_OFFERED_ONCE_PER_PASS": {
           "executes": [
             "TEST_SCHEDULER_OFFERED_ONCE_PER_PASS"
@@ -6481,6 +6526,15 @@
           "id": "RUN_WRITER_LABELS_WRITTEN",
           "test_outcome": "passed",
           "title": "agconflo-core writer::labels_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_MOST_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_MOST_WRITTEN"
+          ],
+          "id": "RUN_WRITER_MOST_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::most_written",
           "type": "test_run"
         },
         "RUN_WRITER_NODE_ENDINGS_WRITTEN": {

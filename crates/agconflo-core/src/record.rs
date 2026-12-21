@@ -480,12 +480,18 @@ impl<'a, F> Run<'a, F> {
                 divergence,
             };
             // A gathering is no activation's: it is taken where the run hands it over.
-            if let Happened::Gathered { context, going_on } = &recorded.what {
+            if let Happened::Gathered {
+                context,
+                going_on,
+                short,
+            } = &recorded.what
+            {
                 let going_on: Vec<(String, Context)> = going_on
                     .iter()
                     .map(|(ending, id)| (ending.clone(), read.contexts[id].clone()))
                     .collect();
-                run.regather(&recorded.instance, &read.contexts[context], &going_on)
+                let output = &read.contexts[context];
+                run.regather(&recorded.instance, output, &going_on, *short)
                     .map_err(diverged)?;
                 replayed += 1;
                 continue;
@@ -627,6 +633,39 @@ pub fn budget_in(record: &str) -> Result<Option<usize>, RecordFault> {
     Reading::new(record).read().map(|read| read.budget)
 }
 
+/// A list a run took no further than the most parts its binding names.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ShortList {
+    /// The instance taking it.
+    pub instance: String,
+    /// The parts taken, its first ones.
+    pub taken: usize,
+    /// The parts it has.
+    pub of: usize,
+}
+
+/// Every list `record` says its run took short, in the order they were gathered - or why it
+/// cannot be read as a record. Nothing is resumed.
+// @What a record says of lists taken short read alone,IMPL_RECORD_SHORT_LISTS_IN,impl,[CREQ_RECORD_HOLDS_LISTS_TAKEN_SHORT],[DEC_SHORT_LIST_TOLD_WHERE_THE_RUN_STOPS]
+pub fn short_lists_in(record: &str) -> Result<Vec<ShortList>, RecordFault> {
+    let read = Reading::new(record).read()?;
+    let short = read
+        .events
+        .into_iter()
+        .filter_map(|event| match event.what {
+            Happened::Gathered {
+                short: Some((taken, of)),
+                ..
+            } => Some(ShortList {
+                instance: event.instance,
+                taken,
+                of,
+            }),
+            _ => None,
+        });
+    Ok(short.collect())
+}
+
 /// Every model the exchanges of `record` name, in order: each that refused a
 /// request with no tokens, then the one that answered with its tokens, if any.
 // @What a record says its model calls took read alone,IMPL_RECORD_TOKENS_IN,impl,[CREQ_RECORD_HOLDS_TOKENS, CREQ_RECORD_HOLDS_THE_MODEL, CREQ_RECORD_HOLDS_THE_OUTGROWN],[DEC_RECORD_HOLDS_THE_MODEL, DEC_RECORD_HOLDS_THE_REFUSERS]
@@ -717,14 +756,16 @@ impl<F> Run<'_, F> {
         }
     }
 
-    /// The recorded composition `recorded`, with `going_on` for the endings its list goes on at,
-    /// taken as the gathering of `instance` the next step hands over, or how the run disagrees.
+    /// The recorded composition `recorded`, with `going_on` for the endings its list goes on at
+    /// and what `short` says was taken of it, taken as the gathering of `instance` the next step
+    /// hands over, or how the run disagrees.
     // @A recorded gathering taken only where the run gathers exactly it,IMPL_RECORD_REGATHERED,impl,[CREQ_RECORD_HOLDS_GATHERINGS],[DEC_RECORD_HOLDS_GATHERINGS]
     fn regather(
         &mut self,
         instance: &str,
         recorded: &Context,
         going_on: &[(String, Context)],
+        short: Option<(usize, usize)>,
     ) -> Result<(), Divergence> {
         match self.step() {
             Step::Gather(gathering) if gathering == instance => {}
@@ -736,7 +777,7 @@ impl<F> Run<'_, F> {
             }
             Step::Ended(_) => return Err(Divergence::NothingOffered),
         }
-        if self.regathered(instance, recorded, going_on) {
+        if self.regathered(instance, recorded, going_on, short) {
             Ok(())
         } else {
             Err(Divergence::GatheredOtherwise)
@@ -874,12 +915,20 @@ fn written_event(event: &Event) -> Table {
             instance,
             output,
             going_on,
+            short,
         } => {
             entry["instance"] = value(instance);
             entry["gathered"] = value(id(output));
             // @The composition of each ending a list goes on at written with the gathering,IMPL_RECORD_GOING_ON,impl,[CREQ_RECORD_HOLDS_ENDINGS_GONE_ON],[DEC_RECORD_HOLDS_WHAT_A_LIST_CAME_TO]
             if !going_on.is_empty() {
                 entry["going_on"] = value(inputs(going_on));
+            }
+            // @How much of a list was taken written where it was taken short,IMPL_RECORD_SHORT,impl,[CREQ_RECORD_HOLDS_LISTS_TAKEN_SHORT],[DEC_RECORD_HOLDS_WHAT_A_LIST_CAME_TO]
+            if let Some((taken, of)) = short {
+                let mut written = InlineTable::new();
+                written.insert("taken", taken.to_string().into());
+                written.insert("of", of.to_string().into());
+                entry["short"] = value(written);
             }
         }
         // @Activations spent elsewhere written with their place,IMPL_RECORD_ELSEWHERE,impl,[CREQ_RECORD_HOLDS_ELSEWHERE],[DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION]
@@ -967,10 +1016,12 @@ enum Happened {
     /// Activations spent elsewhere, and the place named for them.
     Elsewhere { activations: usize, place: String },
     /// The composition of the outputs of every part of a pass, taken as the instance's output for
-    /// it, and that of each ending its list goes on at, by the ending's name.
+    /// it, that of each ending its list goes on at, by the ending's name, and where the list was
+    /// taken short how many parts were taken and how many it has.
     Gathered {
         context: ContextId,
         going_on: Vec<(String, ContextId)>,
+        short: Option<(usize, usize)>,
     },
     /// An item's failure taken as its part's output, and its activation's inputs ordered by
     /// parameter.
@@ -1301,7 +1352,15 @@ impl<'t> Reading<'t> {
             self.only(event, &["event", at], &["instance", "performing", "call"])?;
             Happened::Call(self.call(written, &["event", at, "call"], known, contexts)?)
         } else if let Some(gathered) = event.get("gathered") {
-            self.only(event, &["event", at], &["instance", "gathered", "going_on"])?;
+            self.only(
+                event,
+                &["event", at],
+                &["instance", "gathered", "going_on", "short"],
+            )?;
+            let short = event
+                .get("short")
+                .map(|written| self.short(written, &["event", at, "short"]))
+                .transpose()?;
             let going_on = event
                 .get("going_on")
                 .map(|written| inputs_of(written, &["event", at, "going_on"]))
@@ -1309,6 +1368,7 @@ impl<'t> Reading<'t> {
             Happened::Gathered {
                 context: known(gathered, &["event", at, "gathered"])?,
                 going_on: going_on.unwrap_or_default(),
+                short,
             }
         } else if let Some(failed) = event.get("failed") {
             self.only(
@@ -1363,6 +1423,24 @@ impl<'t> Reading<'t> {
             performing,
             what,
         })
+    }
+
+    /// What `item`, written under `key`, says was taken of a list: its `taken` parts and those it
+    /// has, `of`, each a number and nothing else beside them.
+    fn short(&self, item: &Item, key: &[&str]) -> Result<(usize, usize), RecordFault> {
+        let fields = self.table(item, key)?;
+        self.only(fields, key, &["taken", "of"])?;
+        let number = |name: &str| -> Result<usize, RecordFault> {
+            let at = [key, &[name]].concat();
+            let written = self.needed(fields, item.span(), &at)?;
+            let read = self.number(written, &at)?;
+            usize::try_from(read).map_err(|_| {
+                let found = read.to_string();
+                let key = owned(&at);
+                self.fault(written.span(), RecordFaultKind::NotANumber { key, found })
+            })
+        };
+        Ok((number("taken")?, number("of")?))
     }
 
     /// One call written under `key`: its identifier, node type and inputs.
@@ -4708,4 +4786,89 @@ fn endings_gone_on_recorded_and_resumed() {
         ),
         "{one}"
     );
+}
+
+#[cfg(test)]
+#[test]
+fn a_list_taken_short_recorded_and_held_to() {
+    // `work` takes two of three items: its gathering says so, and reading the record alone gives
+    // it. A record saying otherwise is not what the run gathers, and one malformed is none.
+    let mut workflow = each_flow();
+    let work = instance("work", "Work", &[("item", "split")]);
+    workflow.instances[1] = work.at_most("item", 2);
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(&workflow, Arguments::new(), None, &mut source).expect("sound");
+    let mut worked = 0;
+    loop {
+        match run.step() {
+            Step::Activate(activation) if activation.instance() == "split" => {
+                let items = ["a", "b", "c"].map(|item| {
+                    Context::text(&mut source, context_type("item"), item).expect("issues")
+                });
+                let list = Context::compose(&mut source, context_type("item"), &items, " ");
+                run.produced(list.expect("issues")).expect("a list");
+            }
+            Step::Activate(activation) => {
+                worked += 1;
+                let output = answer(&mut source, &activation);
+                run.produced(output).expect("accepted");
+            }
+            Step::Gather(_) => run.gather(&mut source).expect("due"),
+            Step::Ended(_) => break,
+        }
+    }
+    assert_eq!(worked, 2);
+    let record = run.record(&source);
+    let short = "short = { taken = \"2\", of = \"3\" }";
+    assert!(record.contains(short), "{record}");
+    let told = [ShortList {
+        instance: "work".to_owned(),
+        taken: 2,
+        of: 3,
+    }];
+    assert_eq!(short_lists_in(&record), Ok(told.to_vec()));
+    let (whole, _) = each_flow_completed();
+    assert_eq!(short_lists_in(&whole), Ok(Vec::new()));
+    let (resumed, source) = Run::<()>::resume(&workflow, &record).expect("it resumes");
+    assert_eq!(resumed.record(&source), record);
+
+    for otherwise in [
+        "short = { taken = \"2\", of = \"4\" }",
+        "short = { taken = \"1\", of = \"3\" }",
+        "",
+    ] {
+        let changed = record.replace(short, otherwise);
+        assert!(
+            matches!(
+                Run::<()>::resume(&workflow, &changed).map(|_| ()),
+                Err(ResumeRefusal::Diverged {
+                    divergence: Divergence::GatheredOtherwise,
+                    ..
+                })
+            ),
+            "{otherwise}"
+        );
+    }
+    let key = |last: &str| ["event", "3", "short", last].map(str::to_owned).to_vec();
+    for (malformed, kind) in [
+        (
+            "short = { taken = \"2\" }",
+            RecordFaultKind::MissingKey { key: key("of") },
+        ),
+        (
+            "short = { taken = \"two\", of = \"3\" }",
+            RecordFaultKind::NotANumber {
+                key: key("taken"),
+                found: "two".to_owned(),
+            },
+        ),
+        (
+            "short = { taken = \"2\", of = \"3\", left = \"1\" }",
+            RecordFaultKind::UnexpectedKey { key: key("left") },
+        ),
+    ] {
+        let changed = record.replace(short, malformed);
+        assert_eq!(fault(Run::resume(&workflow, &changed)).kind(), &kind);
+        assert!(short_lists_in(&changed).is_err());
+    }
 }

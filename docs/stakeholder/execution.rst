@@ -781,3 +781,20 @@ run one. Several of these constrain each other, or a goal in
    where a workflow goes on, because each can hold without the others: a
    list can be given back whole by a step that ends one way, and a workflow
    can end in named ways and never go through a list.
+
+.. stkh_req:: A list is taken no further than a number of its items, and what was left is said
+   :id: STKH_LIST_TAKEN_SHORT
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow take no more items of a list than a number it sets, and say how many of how many it took.
+
+   What makes a list does not know how much of it is worth the work: a model
+   asked for the three findings that matter gives four, and each is an issue
+   filed or a run of its own. Which are left has to be seen by whoever reads
+   the run, or a finding is lost where nobody looks. A development workflow
+   was shown to need it on 2026-12-21, "3 at most" of the findings kept
+   (Felix-Ruh/agconflo-issues#71).
+
+   It is separate from ``STKH_EACH_ITEM`` because either can hold without
+   the other: a list can be gone through whole each time, and a limit on
+   what is taken of one would be worth having were its items worked by a
+   single step.

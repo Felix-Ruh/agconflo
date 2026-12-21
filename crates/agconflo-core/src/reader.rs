@@ -148,6 +148,22 @@ pub enum FaultKind {
         /// The key, from the top of the document down.
         key: Vec<String>,
     },
+    /// A binding names the most parts of a list without taking its source part by part. The place
+    /// is the key `most`.
+    MostWithoutEach {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
+    /// A binding's most parts is a whole number below 1. The place is the number.
+    MostNotPositive {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
+    /// A binding names the most parts of a list it takes in rounds. The place is the key `most`.
+    MostBesideRounds {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
     /// A binding names endings its list goes on at without taking its source part by part. The
     /// place is the key `goes_on`.
     GoesOnWithoutEach {
@@ -259,6 +275,21 @@ impl fmt::Display for FaultKind {
             Self::RoundsNotPositive { key } => write!(
                 f,
                 "'{}' is below 1, and the most rounds there may be is a whole number from 1 up",
+                key.join(".")
+            ),
+            Self::MostWithoutEach { key } => write!(
+                f,
+                "'{}' names the most parts of a list, and only a binding taking its source part by part, with each = true, takes a list",
+                key.join(".")
+            ),
+            Self::MostNotPositive { key } => write!(
+                f,
+                "'{}' is below 1, and the most parts taken of a list is a whole number from 1 up",
+                key.join(".")
+            ),
+            Self::MostBesideRounds { key } => write!(
+                f,
+                "'{}' names the most parts of a list taken in 'rounds', and what a round left would be listed by no later one; remove one of them",
                 key.join(".")
             ),
             Self::GoesOnWithoutEach { key } => write!(
@@ -1017,6 +1048,7 @@ impl<'t> Reading<'t> {
                 alternatives: Vec::new(),
                 label: None,
                 rounds: None,
+                most: None,
                 goes_on: Vec::new(),
                 ending: None,
             });
@@ -1043,6 +1075,7 @@ impl<'t> Reading<'t> {
                 alternatives: Vec::new(),
                 label: self.label(table, &at)?,
                 rounds: None,
+                most: None,
                 goes_on: Vec::new(),
                 ending: None,
             });
@@ -1052,6 +1085,7 @@ impl<'t> Reading<'t> {
             &at,
             &[
                 "from", "input", "first", "each", "failed", "label", "rounds", "ending", "goes_on",
+                "most",
             ],
         )?;
         let from = self.needed(source, table, &at, "from")?;
@@ -1060,6 +1094,7 @@ impl<'t> Reading<'t> {
         let failed = self.failed(table, &at, each)?;
         let rounds = self.rounds(table, &at, each)?;
         let goes_on = self.goes_on(table, &at, each)?;
+        let most = self.most(table, &at, each)?;
         // @An ending beside a router's input refused,IMPL_READER_ENDING_BESIDE_INPUT,impl,[CREQ_READER_READS_NODE_ENDINGS],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
         if let (true, Some((written, _))) =
             (table.contains_key("input"), table.get_key_value("ending"))
@@ -1097,6 +1132,7 @@ impl<'t> Reading<'t> {
             alternatives: Vec::new(),
             label: self.label(table, &at)?,
             rounds,
+            most,
             goes_on,
             // @The ending of its source a binding takes read from it,IMPL_READER_BINDING_ENDING,impl,[CREQ_READER_READS_NODE_ENDINGS],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
             ending: self.optional_string(table, &at, "ending")?,
@@ -1123,19 +1159,43 @@ impl<'t> Reading<'t> {
                 FaultKind::RoundsWithoutEach { key: path(&at) },
             ));
         }
-        let Some(cap) = rounds.as_integer() else {
-            return Err(self.wrong_type(rounds.span(), &at, "integer", rounds.type_name()));
+        let below = FaultKind::RoundsNotPositive { key: path(&at) };
+        self.positive(rounds, &at, below).map(Some)
+    }
+
+    /// The most parts the binding written as `binding` under `key` takes of its list, its `most`,
+    /// or `None` when it has none; refused at the key unless the binding is `each` and has no
+    /// `rounds`, and where the value is no whole number from 1 up.
+    // @The most parts taken of a list read from its binding,IMPL_READER_MOST,impl,[CREQ_READER_READS_MOST],[DEC_LIST_TAKEN_SHORT_BY_ITS_BINDING]
+    fn most(
+        &self,
+        binding: &dyn TableLike,
+        key: &[&str],
+        each: bool,
+    ) -> Result<Option<u64>, ReadFault> {
+        let Some((written, most)) = binding.get_key_value("most") else {
+            return Ok(None);
         };
-        u64::try_from(cap)
-            .ok()
-            .filter(|&cap| cap > 0)
-            .map(Some)
-            .ok_or_else(|| {
-                self.fault(
-                    rounds.span(),
-                    FaultKind::RoundsNotPositive { key: path(&at) },
-                )
-            })
+        let at = [key, &["most"]].concat();
+        if !each || binding.contains_key("rounds") {
+            let kind = match each {
+                false => FaultKind::MostWithoutEach { key: path(&at) },
+                true => FaultKind::MostBesideRounds { key: path(&at) },
+            };
+            return Err(self.fault(written.span(), kind));
+        }
+        let below = FaultKind::MostNotPositive { key: path(&at) };
+        self.positive(most, &at, below).map(Some)
+    }
+
+    /// `item`, written under `key`, as a whole number from 1 up, or refused where it is written:
+    /// as `below` for a smaller one.
+    fn positive(&self, item: &Item, key: &[&str], below: FaultKind) -> Result<u64, ReadFault> {
+        let Some(number) = item.as_integer() else {
+            return Err(self.wrong_type(item.span(), key, "integer", item.type_name()));
+        };
+        let number = u64::try_from(number).ok().filter(|&number| number > 0);
+        number.ok_or_else(|| self.fault(item.span(), below))
     }
 
     /// The type of a failed part the binding written as `binding` under `key` declares, its
@@ -1197,6 +1257,7 @@ impl<'t> Reading<'t> {
             alternatives: rest.to_vec(),
             label: self.label(table, key)?,
             rounds: None,
+            most: None,
             goes_on: Vec::new(),
             ending: first.ending.clone(),
         })
@@ -1543,6 +1604,7 @@ impl Written {
                             alternatives: Vec::new(),
                             label: None,
                             rounds: None,
+                            most: None,
                             goes_on: Vec::new(),
                             ending: None,
                         })
@@ -3822,5 +3884,62 @@ fn goes_on_read() {
         let fault = read(binding).expect_err("refused");
         assert_eq!(fault.kind().to_string(), format!("{key} {said}"));
         assert_eq!(fault.line(), 5);
+    }
+}
+
+#[test]
+fn most_read() {
+    // The most parts taken of a list, beside each and what else it takes; none without the key.
+    let read = |binding: &str| {
+        read_workflow(
+            "w.toml",
+            &format!(
+                "name = \"w\"\n\n[instances.file]\nnode_type = \"sink\"\nbindings = {{ input = {binding} }}\n"
+            ),
+            &catalogue(),
+        )
+    };
+    let most = |binding: &str| read(binding).expect("it reads").0.instances[0].bindings[0].most;
+    assert_eq!(
+        most("{ from = \"list\", each = true, most = 3, goes_on = [\"kept\"] }"),
+        Some(3)
+    );
+    assert_eq!(most("{ from = \"list\", each = true }"), None);
+
+    // Without each, beside rounds, below 1 and of another kind: each refused where it is written,
+    // read as a sentence.
+    let key = "'instances.file.bindings.input.most'";
+    for (binding, at, said) in [
+        (
+            "{ from = \"list\", input = \"x\", most = 3 }",
+            "most",
+            "names the most parts of a list, and only a binding taking its source part by part, with each = true, takes a list",
+        ),
+        (
+            "{ from = \"list\", each = true, most = 3, rounds = 2 }",
+            "most",
+            "names the most parts of a list taken in 'rounds', and what a round left would be listed by no later one; remove one of them",
+        ),
+        (
+            "{ from = \"list\", each = true, most = 0 }",
+            "0 }",
+            "is below 1, and the most parts taken of a list is a whole number from 1 up",
+        ),
+        (
+            "{ from = \"list\", each = true, most = -1 }",
+            "-1 }",
+            "is below 1, and the most parts taken of a list is a whole number from 1 up",
+        ),
+        (
+            "{ from = \"list\", each = true, most = \"3\" }",
+            "\"3\"",
+            "is of type string, where type integer is expected",
+        ),
+    ] {
+        let fault = read(binding).expect_err("refused");
+        assert_eq!(fault.kind().to_string(), format!("{key} {said}"));
+        let line = format!("bindings = {{ input = {binding} }}");
+        let column = line.find(at).expect("written in the line") + 1;
+        assert_eq!((fault.line(), fault.column()), (5, column), "{binding}");
     }
 }

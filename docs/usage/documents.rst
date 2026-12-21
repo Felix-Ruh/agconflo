@@ -321,6 +321,24 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       node_type = "check"
       bindings = { claim = { from = "split", each = true, failed = "unchecked" }, about = "task" }
 
+.. usage:: A list is taken no further than its first parts
+   :id: USE_MOST
+   :written_in: workflow
+   :specified_by: CREQ_READER_READS_MOST, CREQ_SCHEDULER_TAKES_NO_FURTHER, CREQ_RECORD_HOLDS_LISTS_TAKEN_SHORT, CREQ_COMMAND_TELLS_LISTS_TAKEN_SHORT
+
+   ``most = N`` beside ``each = true`` takes the first N parts of the list and
+   leaves the rest; the step making the list decides its order. Where any were
+   left, the run says so on standard error each time it stops, a list inside
+   an invoked workflow by its path, and in its record, ``short = { taken =
+   "3", of = "5" }`` beside the gathering. Refused: ``most`` without ``each``,
+   below 1 and beside ``rounds``.
+
+   .. code-block:: toml
+
+      [instances.file_issue]
+      node_type = "file_issue"
+      bindings = { finding = { from = "findings", each = true, most = 3 } }
+
 .. usage:: A list is gone through past the endings it names, and its parts sorted by them
    :id: USE_GOES_ON
    :written_in: workflow

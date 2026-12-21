@@ -219,3 +219,30 @@ fork takes a branch.
    - The workflow run has a composition made for each, and the run record
      holds them.
    - The command line prints the endings with the structure.
+
+.. feat_req:: A list is taken no further than the most parts its binding names, and that is said
+   :id: FEAT_LIST_TAKEN_SHORT
+   :derived_from: STKH_LIST_TAKEN_SHORT
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a binding names the most parts of its list it takes, Agconflo shall take no part past that many of the first and say on standard error and in the run's record how many of how many it took where it left any.
+
+   Written ``finding = { from = "findings", each = true, most = 3 }``
+   (``DEC_LIST_TAKEN_SHORT_BY_ITS_BINDING``). It narrows
+   ``FEAT_EACH_PART_ON_A_PASS`` where a workflow asks for it. A list of as many
+   parts or fewer is taken whole and nothing is said, and so is nothing of one
+   a part stopped before. Refused before the run: ``most`` without ``each``,
+   below 1, and beside ``rounds``.
+
+.. feat_arch:: A list's most is read with its binding, kept by the scheduler and told from the records
+   :id: ARCH_LIST_TAKEN_SHORT
+   :realises: FEAT_LIST_TAKEN_SHORT
+   :uses: COMP_TOPOLOGY_READER, COMP_TOPOLOGY_WRITER, COMP_RUN_SCHEDULER, COMP_RUN_RECORD, COMP_RUNNER, COMP_COMMAND_LINE
+   :statement: Agconflo shall allocate taking a list short to the topology reader and writer, the run scheduler, the run record, the runner and the command line.
+
+   - The topology reader and writer read and write ``most``, the reader
+     refusing it where it says nothing.
+   - The run scheduler offers no part past it.
+   - The run record holds how much was taken, and the runner hands it back
+     from the records of a run and of those it invoked.
+   - The command line tells it, and prints ``most`` with the structure.

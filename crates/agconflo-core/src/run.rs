@@ -1260,11 +1260,13 @@ pub(crate) enum Event {
         branch: Option<String>,
     },
     /// The outputs of every part of a pass of `instance`, composed as its output for that pass,
-    /// those that ended at an ending its list goes on at composed apart, by that ending's name.
+    /// those that ended at an ending its list goes on at apart, by that ending's name, and where
+    /// its list was taken short how many parts were taken and how many it has.
     Gathered {
         instance: String,
         output: Context,
         going_on: Vec<(String, Context)>,
+        short: Option<(usize, usize)>,
     },
     /// The failure of `activation`, taken as the output of the part it was given or as its pass's
     /// result, and the call whose activation was outstanding beneath it when it failed, if one was.
@@ -1593,18 +1595,19 @@ impl<'a, F> Run<'a, F> {
         for (ending, parts) in &gathering.going_on {
             going_on.push((ending.clone(), composed(parts)?));
         }
-        self.take_gathered(gathering.instance, output, going_on);
+        self.take_gathered(gathering.instance, output, going_on, gathering.short);
         Ok(())
     }
 
     /// Take `recorded`, and `going_on` by the ending each is of, as the gathering due of
-    /// `instance`, when they are exactly what [`Run::gather`] would compose, each under an
-    /// identifier of its own the run does not hold. `false`, nothing taken.
+    /// `instance`, when they are exactly what [`Run::gather`] would compose of a list taken as
+    /// `short` says, each under an identifier of its own the run does not hold. `false`, none taken.
     pub(crate) fn regathered(
         &mut self,
         instance: &str,
         recorded: &Context,
         going_on: &[(String, Context)],
+        short: Option<(usize, usize)>,
     ) -> bool {
         let Some(gathering) = self
             .gathering()
@@ -1632,9 +1635,18 @@ impl<'a, F> Run<'a, F> {
                 .all(|(due, own)| due.0 == own.0 && is(&own.1, &due.1));
         let made = std::iter::once(recorded).chain(going_on.iter().map(|(_, context)| context));
         let ids: HashSet<ContextId> = made.map(Context::id).collect();
-        let same = is(recorded, &gathering.parts) && apart && ids.len() == going_on.len() + 1;
+        // @What a recorded gathering says was taken of its list held to it,IMPL_RUN_REGATHERS_SHORT,impl,[CREQ_RECORD_HOLDS_LISTS_TAKEN_SHORT],[DEC_RECORD_HOLDS_WHAT_A_LIST_CAME_TO]
+        let same = short == gathering.short
+            && is(recorded, &gathering.parts)
+            && apart
+            && ids.len() == going_on.len() + 1;
         if same {
-            self.take_gathered(gathering.instance, recorded.clone(), going_on.to_vec());
+            self.take_gathered(
+                gathering.instance,
+                recorded.clone(),
+                going_on.to_vec(),
+                short,
+            );
         }
         same
     }
@@ -1645,12 +1657,13 @@ impl<'a, F> Run<'a, F> {
     }
 
     /// `composed`, and `going_on` for each ending the list goes on at, held and taken as the next
-    /// pass of `instance`, and logged.
+    /// pass of `instance`, and logged with what `short` says was taken of its list.
     fn take_gathered(
         &mut self,
         instance: String,
         composed: Context,
         going_on: Vec<(String, Context)>,
+        short: Option<(usize, usize)>,
     ) {
         self.held.insert(composed.id(), composed.clone());
         for (_, context) in &going_on {
@@ -1661,6 +1674,7 @@ impl<'a, F> Run<'a, F> {
             instance,
             output: composed,
             going_on,
+            short,
         });
     }
 
@@ -8296,11 +8310,12 @@ fn an_ending_gone_on_at_is_passed_on() {
 #[cfg(test)]
 proptest! {
     /// Round a loop of lists whose parts end anywhere, each reader is given on each pass what a
-    /// plain sort of that pass's parts gives its ending, until a part stops a list or the passes
-    /// are done; and a run cut at any record on the way goes on to the same last record.
+    /// plain sort of the parts taken gives its ending, until one stops a list or the passes are
+    /// done; and a run cut at any record on the way goes on to the same last record.
     #[test]
     fn a_list_is_sorted_by_its_endings(
         passes in proptest::collection::vec(proptest::collection::vec(0..7usize, 0..5), 1..4),
+        most in 1..6usize,
         cut in any::<proptest::sample::Index>(),
     ) {
         let types = vec![
@@ -8327,13 +8342,15 @@ proptest! {
             &[],
         );
         let workflow = crate::workflow::ending_at(workflow, &[("halted", "halt")]);
-        let workflow = crate::workflow::ending_on(workflow, "done", "ask", "stop", "v");
+        let mut workflow = crate::workflow::ending_on(workflow, "done", "ask", "stop", "v");
+        workflow.instances[1].bindings[0].most = Some(most as u64);
         prop_assert_eq!(validate_wiring(&workflow), Vec::new());
 
         // 0 halts, and the others are shared out among the three the list goes on at.
         let name = |part: usize| ["halted", "none", "kept", "asked"][if part == 0 { 0 } else { 1 + part % 3 }];
         let mut expected = Vec::new();
         for (pass, parts) in passes.iter().enumerate() {
+            let parts = &parts[..parts.len().min(most)];
             let halts = parts.iter().position(|&part| part == 0);
             if let Some(at) = halts {
                 expected.push(format!("halted: {pass}.{at}"));
@@ -8557,6 +8574,56 @@ fn a_list_that_never_stops_is_read_by_its_endings() {
             assert!(walked.contains(&ran), "{ran} of {walked:?}");
         }
         assert!(matches!(ending, RunEnding::Completed(_)), "{ending:?}");
+        resumed_alike(&workflow, &reach, list, &records);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn a_list_is_taken_no_further_than_its_most() {
+    // `judge` takes the first three parts of its list and leaves the rest, which its record says;
+    // a list of three or fewer is taken whole, and one a part stops is left there, nothing said.
+    let mut workflow = judged_shape();
+    let judge = instance("judge", "Judge", &[("item", "list")]);
+    workflow.instances[1] = judge.at_most("item", 3);
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let reach = |name: &'static str| {
+        let at = if name == "x" { "code_wrong" } else { "fixed" };
+        (name, at)
+    };
+    let reach = ["a", "b", "c", "d", "e", "x"].map(reach);
+    for (list, judged, next, short) in [
+        (
+            &["a", "b", "c", "d", "e"][..],
+            3,
+            "next(judge(a) judge(b) judge(c))",
+            Some("short = { taken = \"3\", of = \"5\" }"),
+        ),
+        (
+            &["a", "b", "c"][..],
+            3,
+            "next(judge(a) judge(b) judge(c))",
+            None,
+        ),
+        (&["a"][..], 1, "next(judge(a))", None),
+        (&[][..], 0, "next()", None),
+        (&["a", "x", "c", "d", "e"][..], 2, "wrong(judge(x))", None),
+        (
+            &["a", "b", "c", "x"][..],
+            3,
+            "next(judge(a) judge(b) judge(c))",
+            Some("short = { taken = \"3\", of = \"4\" }"),
+        ),
+    ] {
+        let (walked, _, records) = reaching(&workflow, &reach, list);
+        let items = walked.iter().filter(|walked| walked.starts_with("judge("));
+        assert_eq!(items.count(), judged, "{walked:?}");
+        assert_eq!(walked.last().map(String::as_str), Some(next));
+        let last = records.last().expect("a record");
+        match short {
+            Some(short) => assert!(last.contains(short), "{last}"),
+            None => assert!(!last.contains("short"), "{last}"),
+        }
         resumed_alike(&workflow, &reach, list, &records);
     }
 }

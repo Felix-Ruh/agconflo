@@ -680,3 +680,92 @@ What each component does for a workflow ending in one of several named ways
    - **Left out**, a resume giving them other identifiers than the record's
      later events name.
    - **One ending's taken for another's**, or one context for two.
+
+.. comp_req:: The most parts taken of a list are read from its binding
+   :id: CREQ_READER_READS_MOST
+   :derived_from: FEAT_LIST_TAKEN_SHORT
+   :allocated_to: COMP_TOPOLOGY_READER
+   :ears_pattern: event
+   :statement: When a binding's table holds most, Topology reader shall read its whole number as the most parts that binding takes of its list, and refuse it without each = true, below 1 or beside rounds.
+
+   Refused where it is written, as ``rounds`` is
+   (``CREQ_READER_READS_ROUNDS``).
+
+   Failure modes:
+
+   - **The key read past**, and every item worked.
+   - **0 read**, a list never taken.
+   - **Read beside rounds**, items left in one round listed by no later one.
+
+.. comp_req:: The most parts taken of a list are written back with it
+   :id: CREQ_WRITER_WRITES_MOST
+   :derived_from: FEAT_LIST_TAKEN_SHORT
+   :allocated_to: COMP_TOPOLOGY_WRITER
+   :ears_pattern: event
+   :statement: When Topology writer writes a binding naming the most parts it takes of its list, Topology writer shall write that number beside each, leave it as written where unchanged and refuse one the reader would refuse.
+
+   Failure modes:
+
+   - **The number dropped**, and every item worked after an editor's change.
+   - **A binding written anew for holding a number**, as one with ``rounds``
+     was whatever had changed.
+
+.. comp_req:: No part of a list is offered past the most its binding takes
+   :id: CREQ_SCHEDULER_TAKES_NO_FURTHER
+   :derived_from: FEAT_LIST_TAKEN_SHORT
+   :allocated_to: COMP_RUN_SCHEDULER
+   :ears_pattern: event
+   :statement: When a binding names the most parts of its list it takes, Run scheduler shall offer that many of the list's first parts at most and name the list for gathering once they have their outputs.
+
+   With how many were taken and how many the list has, where it left any. A
+   part that stops the list before is the list's end as ever
+   (``CREQ_SCHEDULER_PART_ENDING_ELSEWHERE``).
+
+   Failure modes:
+
+   - **A part past it offered.**
+   - **The gathering waited for the parts left**, the run ending stuck.
+   - **Said of a list taken whole**, or of one a part stopped.
+
+.. comp_req:: The record holds how much of a list was taken where it was taken short
+   :id: CREQ_RECORD_HOLDS_LISTS_TAKEN_SHORT
+   :derived_from: FEAT_LIST_TAKEN_SHORT
+   :allocated_to: COMP_RUN_RECORD
+   :ears_pattern: event
+   :statement: When a gathering is of a list taken short, Run record shall write with it how many parts were taken and how many the list has, give them to whoever reads the record alone, and refuse on resume a record saying otherwise than the run does.
+
+   ``DEC_RECORD_HOLDS_WHAT_A_LIST_CAME_TO``. Neither is written of a list taken
+   whole.
+
+   Failure modes:
+
+   - **Left out**, what was left seen by nobody.
+   - **A record of another most resumed**, its items worked by one rule and
+     its rest by another.
+
+.. comp_req:: The runner hands back every list a run and those it invoked took short
+   :id: CREQ_RUNNER_TELLS_LISTS_TAKEN_SHORT
+   :derived_from: FEAT_LIST_TAKEN_SHORT
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When a run stops, Runner shall hand back each list that the records of the run and of every run it invoked say was taken short, by the path of its instance, with how many of how many parts were taken.
+
+   ``DEC_SHORT_LIST_TOLD_WHERE_THE_RUN_STOPS``: the run's own first, then each
+   invoked run's in the order they were invoked, on every stop. Nothing is
+   read again where no workflow the run may invoke names a most.
+
+   Failure modes:
+
+   - **Those of an invoked run left out**, or named as the run's own.
+   - **Those from before a resume left out**, the result read without them.
+
+.. comp_req:: The command line tells each list taken short
+   :id: CREQ_COMMAND_TELLS_LISTS_TAKEN_SHORT
+   :derived_from: FEAT_LIST_TAKEN_SHORT
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: event
+   :statement: When the runner hands back lists taken short, Command line shall tell on standard error, for each, its instance, the parts taken and the parts the list has.
+
+   Failure modes:
+
+   - **Told on standard output**, among the result a script reads.

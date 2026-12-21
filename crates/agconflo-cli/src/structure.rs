@@ -152,6 +152,7 @@ fn binding(binding: &Binding) -> Value {
         "first": binding.first,
         "each": binding.each,
         "goes_on": binding.goes_on,
+        "most": binding.most,
         "rounds": binding.rounds,
         "failed": binding.failed.as_ref().map(|failed| failed.as_str()),
         "label": binding.label,

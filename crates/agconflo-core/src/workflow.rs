@@ -112,6 +112,10 @@ pub struct Binding {
     /// run, when the binding takes that list in rounds; `None` otherwise.
     // @A binding taking its list in rounds with their cap,TRACE_WORKFLOW_ROUNDS,trace,[],[DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
     pub rounds: Option<u64>,
+    /// The most parts of the list it takes part by part that it takes, its first ones; `None`
+    /// where it takes them all.
+    // @A binding naming the most parts of its list it takes,TRACE_WORKFLOW_MOST,trace,[],[DEC_LIST_TAKEN_SHORT_BY_ITS_BINDING]
+    pub most: Option<u64>,
     /// The endings of its instance's node type at which the list it takes part by part goes on,
     /// beside the first, which every list does; empty where every other ending stops it.
     // @A binding naming the endings its list goes on at,TRACE_WORKFLOW_GOES_ON,trace,[],[DEC_LIST_GOES_ON_AT_NAMED_ENDINGS]
@@ -394,6 +398,7 @@ pub(crate) fn instance(name: &str, node_type: &str, bindings: &[(&str, &str)]) -
                 alternatives: Vec::new(),
                 label: None,
                 rounds: None,
+                most: None,
                 goes_on: Vec::new(),
                 ending: None,
             })
@@ -423,6 +428,7 @@ impl NodeInstance {
             alternatives: Vec::new(),
             label: None,
             rounds: None,
+            most: None,
             goes_on: Vec::new(),
             ending: None,
         });
@@ -442,6 +448,7 @@ impl NodeInstance {
             alternatives: Vec::new(),
             label: None,
             rounds: None,
+            most: None,
             goes_on: Vec::new(),
             ending: Some(ending.to_owned()),
         });
@@ -482,6 +489,15 @@ impl NodeInstance {
         taking
     }
 
+    /// The same instance, its binding of `parameter` taking the first `most` parts of what it
+    /// carries. Panics when nothing binds `parameter`.
+    pub(crate) fn at_most(self, parameter: &str, most: u64) -> Self {
+        let mut taking = self.each(parameter);
+        let binding = taking.bindings.iter_mut().find(|binding| binding.each);
+        binding.expect("just made to take its parts").most = Some(most);
+        taking
+    }
+
     /// The same instance, its binding of `parameter` taking a failed part as a part of
     /// `failed`. Panics when nothing binds `parameter`.
     pub(crate) fn failing(mut self, parameter: &str, failed: &str) -> Self {
@@ -515,6 +531,7 @@ impl NodeInstance {
             alternatives: sources.collect(),
             label: None,
             rounds: None,
+            most: None,
             goes_on: Vec::new(),
             ending: None,
         });
@@ -548,6 +565,7 @@ impl NodeInstance {
             alternatives: sources.collect(),
             label: None,
             rounds: None,
+            most: None,
             goes_on: Vec::new(),
             ending: None,
         });

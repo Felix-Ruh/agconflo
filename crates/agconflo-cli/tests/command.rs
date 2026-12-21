@@ -3678,3 +3678,92 @@ fn every_item_judged_two_workflows_deep() {
         assert_eq!((status, out.as_str()), (0, result), "{err}");
     }
 }
+
+#[test]
+fn a_list_taken_short_is_told() {
+    // `line` files the first two words of a line, asking a person where one is "ask"; the top
+    // invokes it for the first two lines. What each list left is told once the run stops, however
+    // often it does.
+    let scratch = Scratch::new("a_list_taken_short_is_told");
+    let inner = |most: &str| {
+        scripted(
+            &scratch,
+            "line",
+            "[types.split]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.file]\nrequired = { word = \"note\" }\noutput = \"note\"\n\n[types.review]\nrequired = { filed = \"note\" }\noutput = \"note\"\n",
+            &format!(
+                "name = \"line\"\noutput = \"review\"\n\n[instances.split]\nnode_type = \"split\"\n\n[instances.file]\nnode_type = \"file\"\nbindings = {{ word = {{ from = \"split\", each = true{most} }} }}\n\n[instances.review]\nnode_type = \"review\"\nbindings = {{ filed = \"file\" }}\n"
+            ),
+            "persons = [\"review\"]",
+            &[
+                ("split", SPLIT),
+                (
+                    "file",
+                    "local given, host = ...\nreturn host.text(host.output, \"filed \" .. given.word:render())\n",
+                ),
+            ],
+        );
+    };
+    inner(", most = 2");
+    scripted(
+        &scratch,
+        "top",
+        "[types.lines]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.line]\nrequired = { split = \"note\" }\noutput = \"note\"\n",
+        "name = \"top\"\noutput = \"line\"\n\n[instances.lines]\nnode_type = \"lines\"\n\n[instances.line]\nnode_type = \"line\"\nbindings = { split = { from = \"lines\", each = true, most = 2 } }\n",
+        "[workflows]\nline = \"../line/manifest.toml\"",
+        &[(
+            "lines",
+            "local given, host = ...\nlocal parts = {}\nfor line in given.text:render():gmatch(\"[^/]+\") do parts[#parts + 1] = host.text(host.output, line) end\nreturn host.compose(host.output, parts, \" / \")\n",
+        )],
+    );
+
+    // Printed with the structure, in both workflows.
+    let (status, out, err) = scratch.ran(&["check", "top/manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("the structure is JSON");
+    let line = &printed["instances"][1];
+    assert_eq!(line["bindings"][0]["most"], 2);
+    assert_eq!(line["invokes"]["instances"][1]["bindings"][0]["most"], 2);
+
+    // Stopped at the first line's review: that line's list is told by its path. Answered, the run
+    // stops at the second's, whose list is as long as its most and has nothing told; answered
+    // again it ends, the lines left told too, each once, and so on a resume.
+    let told = |of: &str, taken: usize, parts: usize| {
+        format!(
+            "agconflo: {of} took the first {taken} of the {parts} parts of its list, the most it takes; the rest were left\n"
+        )
+    };
+    let count = |err: &str| err.matches("of its list, the most it takes").count();
+    let first = told("line/file", 2, 3);
+    let lines = told("line", 2, 4);
+    let mut run = vec!["run", "top/manifest.toml", "--record", "run.toml"];
+    run.extend(["--arg", "lines", "text", "a b c/d e/f/g h i"]);
+    let (status, _, err) = scratch.ran(&run);
+    assert_eq!(status, 3, "{err}");
+    assert!(err.contains(&first), "{err}");
+    assert_eq!(count(&err), 1, "{err}");
+    let answer = |text: &str| {
+        let mut args = vec!["answer", "top/manifest.toml", "--record", "run.toml"];
+        args.extend(["--instance", "line/review", "--text", text]);
+        scratch.ran(&args)
+    };
+    let (status, _, err) = answer("one");
+    assert_eq!(status, 3, "{err}");
+    assert_eq!((err.contains(&first), count(&err)), (true, 1), "{err}");
+    let (status, out, err) = answer("two");
+    assert_eq!((status, out.as_str()), (0, "one / two"), "{err}");
+    assert!(err.contains(&first) && err.contains(&lines), "{err}");
+    assert_eq!(count(&err), 2, "{err}");
+    let (status, out, again) =
+        scratch.ran(&["resume", "top/manifest.toml", "--record", "run.toml"]);
+    assert_eq!((status, out.as_str()), (0, "one / two"), "{again}");
+    assert_eq!(count(&again), 2, "{again}");
+
+    // The control: with no most in the invoked workflow its list is taken whole, and nothing of
+    // it is told.
+    inner("");
+    run[3] = "whole.toml";
+    let (status, out, err) = scratch.ran(&run);
+    assert_eq!(status, 3, "{err}");
+    assert!(out.contains("filed a filed b filed c"), "{out}");
+    assert_eq!(count(&err), 0, "{err}");
+}
