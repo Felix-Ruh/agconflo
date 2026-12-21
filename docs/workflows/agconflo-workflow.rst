@@ -14,9 +14,24 @@ it, and the maintainer's rulings on it.
    the engine: understanding and reproducing, a plan whose every decision
    rests on research or an experiment, the change and its tests, a review
    by hypotheses each tested by experiment, the findings filed, and the
-   proof. It is being built in ``PR_151`` and its folder holds nothing yet;
-   until it replaces them, ``WORKFLOW_ISSUE`` and ``WORKFLOW_RECORD_GOALS``
-   are the workflows to run.
+   proof. It is being built in ``PR_151`` and cannot be run yet: its folder
+   holds no manifest. Until it replaces them, ``WORKFLOW_ISSUE`` and
+   ``WORKFLOW_RECORD_GOALS`` are the workflows to run.
+
+   ``prepare.sh`` builds the image of its tools for the Docker daemon at
+   hand and fetches the crates they build from into
+   ``~/.cache/agconflo-workflow``, or ``$AGCONFLO_WORKFLOW_CACHE``;
+   ``search/start.sh`` starts its search service where it does not run and
+   prints the address its tools reach it at. The service runs until
+   ``docker rm -f agconflo-searxng`` takes it away, which a change of its
+   settings or its image needs too.
+
+   ``commands/`` holds what its steps do at GitHub and on the web, each a file run in a
+   container as ``sh workflow/<name>.sh``, the folder granted as
+   ``workflow`` and the clone as ``project``; the head of each file says
+   what it takes and gives. ``commands/test.sh`` proves them against stubs
+   in about a minute, or those whose name holds a word it is given. It
+   needs the image, ``git`` and ``jq``.
 
    Its requirement is its planning board,
    https://claude.ai/artifact/L4GNe7sCvkFbupgfmLiqQf
@@ -1013,3 +1028,389 @@ it, and the maintainer's rulings on it.
      refused at the first run.
    - **The structure printed without grants.** The engine would print a
      structure no run could follow, for one caller.
+
+.. dec:: The workflow reaches GitHub from commands in a container holding its app's key
+   :id: DEC_GITHUB_REACHED_FROM_A_CONTAINER
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_170
+   :concerns: WORKFLOW_AGCONFLO, TOOL_GH
+   :statement: Agconflo's one development workflow shall reach GitHub only by commands of its own, run by wired steps in a container that is given its app's key as a file and offers no tool to a model.
+
+   ``DEC_ISSUE_WORKFLOW_LOGINS_WIRED`` keeps the issue workflow's pushes on
+   the host, because no container could be given a login that a model's
+   call did not reach as well. Since then a secret belongs to the tools
+   naming it, a container holding one is closed to every model
+   (``DEC_TOOL_SECRET_AS_A_MOUNTED_FILE``, ``DEC_SECRET_CONTAINER_NEVER_CALLED``),
+   and the board draws six GitHub steps in the run
+   (``DEC_BOARD_GITHUB_STEP_HOLDS_A_SECRET``). For this workflow this
+   decision takes that one's place; the issue workflow keeps its own.
+
+   Each step is one file of ``commands/``, by GitHub's REST API with
+   ``curl``, ``openssl`` and ``jq``, and by GraphQL for marking a pull
+   request ready, which REST does not offer. ``openssl`` alone reads the
+   key; the token goes from a variable of the shell to ``curl``'s standard
+   input, so neither stands on a command line, in a file or in what is
+   printed. Commits are made as
+   ``DEC_WORKFLOW_RUN_COMMITS_AS_ITS_ACCOUNT`` says, and nothing merges.
+
+   The alternatives lose:
+
+   - **``gh`` in the image.** It takes its token from its environment, and
+     its answer to a lost connection does not tell whether GitHub took the
+     call (``DEC_GITHUB_CALL_MADE_AGAIN``).
+   - **Staying on the host.** The six steps would be no steps of the run:
+     neither recorded, nor resumed, nor held to the board.
+
+.. dec:: No program the clone names runs beside the app's key
+   :id: DEC_NO_PROGRAM_OF_THE_CLONE_BESIDE_THE_KEY
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_170
+   :concerns: WORKFLOW_AGCONFLO, TOOL_GIT
+   :supported_by: EVD_CLONE_SETTING_READ_THE_KEY
+   :statement: Agconflo's one development workflow shall run git beside its app's key only in a clone whose own git settings are those a plain clone has, without the clone's hooks and without looking into its submodules.
+
+   The commands that push run ``git`` in the container holding the key, on
+   a clone other steps have written to, a model's edits among them, and
+   ``git`` runs programs its settings name. So the names of the clone's
+   settings are read first, which runs nothing, and any beyond the core
+   ones ``git init`` writes, the remotes', the branches' and the user's
+   ends the command before it asks GitHub for anything.
+
+   The alternatives lose:
+
+   - **Each dangerous setting overridden.** ``git`` has dozens that name a
+     program and gains more; the list would be right on the day it is
+     written.
+   - **Nothing but a refusal to edit ``.git``.** The need for the key to be
+     safe would rest on every tool that writes the clone.
+
+.. dec:: Each GitHub command's token is good for what that command does alone
+   :id: DEC_APP_TOKEN_NARROWED_TO_ITS_COMMAND
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_170
+   :concerns: WORKFLOW_AGCONFLO, TOOL_GH
+   :statement: Agconflo's one development workflow shall make a new installation token of its GitHub App for each command that reaches GitHub, asked for with the one repository and the permissions that command needs.
+
+   A command ends within minutes and a token holds an hour, so one token a
+   command does what ``DEC_WORKFLOW_APP_TOKEN_FOR_EACH_CALL`` gets from one
+   for each call; the app's own token is dated as there. GitHub gives a
+   token less than the app may do where the request, made anyway, asks for
+   less: reading an issue then cannot push, and pushing cannot touch the
+   tracker.
+
+   The alternatives lose:
+
+   - **The app's whole reach for each command.** A mistake in one command
+     could write where that command never has to.
+   - **An app for each repository.** Two keys to keep where one is kept.
+
+.. dec:: What the branch holds is asked of GitHub before each push
+   :id: DEC_BRANCH_STATE_ASKED_OF_GITHUB
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_170
+   :concerns: WORKFLOW_AGCONFLO, TOOL_GH
+   :statement: Agconflo's one development workflow shall make each commit it pushes on the commit GitHub says its branch is at, and push nothing where the clone does not hold that commit's tree.
+
+   ``run.sh`` kept the last pushed commit and tree in its variables. A
+   step of a run keeps none, and a run may be resumed in another process.
+   A commit made through the API has another id than the clone's, so the
+   tree is what the two share: the changes sent are those between the
+   branch's tree and the clone's ``HEAD``. A tree the clone does not hold
+   means that somebody else pushed. A push whose answer was lost is found
+   done when it is made again, by the tree and the message.
+
+   The alternatives lose:
+
+   - **The state in a file beside the clone.** It says what a step
+     believes, not what the branch holds, and a step that dies between the
+     push and the file leaves it wrong.
+   - **The state handed from step to step.** Arrows the board does not
+     draw.
+
+.. dec:: The plan's commit is marked in the clone
+   :id: DEC_PLAN_COMMIT_MARKED_IN_THE_CLONE
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_170
+   :concerns: WORKFLOW_AGCONFLO, TOOL_GIT
+   :statement: Agconflo's one development workflow shall set the ref refs/agconflo/plan in its clone to the plan's commit each time it pushes a plan.
+
+   The work's changes are those since the plan: the review reads them as a
+   diff, and the work is one commit on the plan's
+   (``DEC_ISSUE_WORKFLOW_PUSHES_THREE_TIMES`` for the issue workflow, whose
+   script kept the commit in a variable). A plan written anew, on what a
+   person wants kept, is pushed again and moves the ref on. The ref is set
+   before the push, so a push made again finds it, and is never pushed.
+
+   The alternatives lose:
+
+   - **The commit's id handed from step to step.** Arrows the board does
+     not draw.
+   - **The commit found by its message.** A second plan has the same one.
+
+.. dec:: A failed call to GitHub is made again only where that cannot do a thing twice
+   :id: DEC_GITHUB_CALL_MADE_AGAIN
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_170
+   :concerns: WORKFLOW_AGCONFLO, TOOL_GH
+   :statement: Agconflo's one development workflow shall make a call to GitHub that failed for the moment again at most twice, and one that opens, files or comments only where GitHub did not take it.
+
+   A run takes hours, and one answer of 502 would lose it. Reading a
+   thing, sending a blob, a tree or a commit, and moving a branch to a
+   commit come out the same when done twice. Opening a pull request,
+   filing an issue, commenting and making a branch do not: after a lost
+   answer the thing may be there, so the command says so and stops. Made
+   again are a lost or refused connection and the statuses 429, 500, 502,
+   503 and 504, and 403 where GitHub says it is a rate limit; the wait is
+   what ``Retry-After`` asks, up to 60 s, else 2 s and then 4 s. A call is
+   given up after 10 s without a connection, 20 s without a byte, or
+   300 s; GitHub ends a request itself after 10 s of work. A search GitHub
+   says it did not finish is asked again alike.
+
+   The alternatives lose:
+
+   - **``curl --retry``.** It files again after a timeout, as it cannot
+     tell a filing from a read.
+   - **No second try.** A step that failed is run again only when a person
+     resumes the run.
+
+.. dec:: The commands are proved against a stub answering at GitHub's own name
+   :id: DEC_COMMANDS_PROVED_AT_GITHUBS_NAME
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_170
+   :concerns: WORKFLOW_AGCONFLO, TOOL_GH
+   :supported_by: EVD_GITHUB_COMMANDS_RUN_BY_THE_ENGINE, EVD_ISSUE_READ_FROM_A_CONTAINER
+   :statement: Agconflo's one development workflow shall prove its GitHub commands unchanged against a stub that its test makes answer as api.github.com, and give the commands no setting that names another address.
+
+   The test's containers resolve the name to the stub and trust the
+   authority that signed its certificate, as the grants' ``hosts`` and
+   ``trust`` let a run do. So what is tested is what runs, the checking of
+   the certificate included, and a wrong setting can send the token
+   nowhere else. The stub is ``crates/workflow-stub``, built in the tools'
+   image; it keeps the repository with git and refuses what GitHub refuses
+   (``NOTE_STUB_OF_GITHUB``), so a push is proved by the clone's own tree
+   id.
+
+   The alternatives lose:
+
+   - **An address as a setting.** One more place the token could be sent.
+   - **The real GitHub.** Each test would leave branches, issues and pull
+     requests, and no failure could be asked for.
+   - **A curl put before the real one, sending plain HTTP to a stub.** A
+     failure before GitHub took a call and one after are told apart by
+     whether TLS was reached, so the calls never made twice could not be
+     tried.
+   - **A stub in Python**, whose library serves TLS. The repository holds
+     none (``DEC_NO_PYTHON_IN_THE_REPOSITORY``).
+
+.. dec:: A command's list is split by the record separator
+   :id: DEC_LIST_SPLIT_BY_RECORD_SEPARATOR
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_170
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall have each command that prints a list put the character U+001E between two items, take it out of every item's text, and print nothing where there is no item.
+
+   Unicode calls it the record separator. An issue or a page may hold any
+   character, this one too, so what makes the split certain is that the
+   command takes it out of each text it prints. The engine takes such a
+   list apart item by item (Felix-Ruh/agconflo-issues#72).
+
+   The alternatives lose:
+
+   - **An empty line, or a line of dashes.** Issues are full of both, and
+     taking those out would change what a model is given.
+   - **NUL.** No shell variable holds it.
+   - **JSON.** Its reader would be a step the board does not draw.
+
+.. dec:: The tracker is searched for any of a finding's first six words
+   :id: DEC_TRACKER_SEARCHED_FOR_ANY_WORD
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_170
+   :concerns: WORKFLOW_AGCONFLO, TOOL_GH
+   :supported_by: EVD_TRACKER_SEARCH_ANY_WORD
+   :statement: Agconflo's one development workflow shall search its tracker for issues, open or closed, holding any of the first six words given, and hand on the first eight that GitHub answers with.
+
+   A known issue missed is filed twice. Asked for every word, GitHub
+   missed 3 of 10; asked for any of six, none. It costs the model more
+   issues to look at, eight where often one came back, and quality comes
+   first (``DEC_QUALITY_BEFORE_RUNTIME``). Six words are what five ``OR``
+   join, the most GitHub takes. Marks GitHub reads as commands are taken
+   out of the words, so none can leave the repository or exclude an issue.
+   Eight issues are what the issue workflow asks for; each comes with up
+   to 4000 characters of its text where that gave 500, since each is now
+   judged on its own.
+
+   The alternatives lose:
+
+   - **Every word, as the issue workflow asks.** The three misses.
+   - **GitHub's hybrid search.** It missed two, answers ten searches a
+     minute, and was tried with a person's login only.
+
+.. dec:: The search service is published at the address of Docker's default bridge
+   :id: DEC_SEARCH_AT_THE_BRIDGES_GATEWAY
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_170
+   :concerns: WORKFLOW_AGCONFLO, TOOL_DOCKER
+   :supported_by: EVD_SEARCH_REACHED_FROM_A_TOOL
+   :statement: Agconflo's one development workflow shall publish its search service at the gateway address of Docker's default bridge alone, at a port of its own, and hand its tools that address as a setting.
+
+   The engine puts a container whose tool asks for the network on that
+   bridge. ``DEC_OWN_SEARCH_INSTANCE`` left open how such a container
+   reaches the service, and two ways worked. The gateway's address stays
+   the same when the service is made again, so the grants of a run that is
+   resumed still hold. Only this machine and its containers reach it.
+
+   ``search/start.sh`` starts the image dsh uses, by its digest of today,
+   with dsh's settings but for the name and a ``secret_key`` of its own
+   made at each start, with no capabilities and a read-only root; it
+   leaves alone one that runs, and prints the address. The port, 18888, is
+   SearXNG's own 8888 and 10000.
+
+   The alternatives lose:
+
+   - **The service's own address on the bridge.** It changed from one start
+     to the next.
+   - **A port on 127.0.0.1**, as other services of this machine have: no
+     container reaches it.
+   - **The host's network for the tool.** The engine gives none, and it
+     would reach every service of the machine.
+
+.. dec:: A page is fetched only from a public address the command checked itself
+   :id: DEC_PAGE_FROM_A_CHECKED_ADDRESS
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_170
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_PAGE_COMMAND_REFUSED_THIS_MACHINE
+   :statement: Agconflo's one development workflow shall connect for a web page, and for each page it is sent on to, only to a public IPv4 address that its command looked up and checked before connecting.
+
+   A page's address may come from a model, which read it on a stranger's
+   page, and a tool's container reaches this machine and its networks. The
+   host is taken out of the address by ``trurl``, which reads one as
+   ``curl`` does; its addresses are looked up, and one that is private,
+   the machine's own, link-local, shared or reserved refuses the page.
+   ``curl`` is then told to connect to the address checked whatever the
+   page's address says, so neither a second answer of the name's server
+   nor a host the two read differently leads elsewhere. Each redirect goes
+   the same way, five at most. IPv6 is left out: Docker's bridge has none
+   here, and a machine's public IPv6 address is its own.
+
+   Two limits: a machine that has a public IPv4 address of its own is not
+   told from any other, and where the only way out is a proxy, as in dsh,
+   no page is read, since the proxy would do the looking up.
+
+   The alternatives lose:
+
+   - **Refusing addresses by how they are written.** ``0x7f.1``, a name
+     that answers 127.0.0.1 and a redirect all pass.
+   - **``curl -L`` with the first address checked.** The redirect is where
+     a stranger chooses the address.
+   - **A network without the private ranges.** Docker offers none, and the
+     engine gives the bridge.
+
+.. dec:: A page is given as w3m prints its main part, at most 100000 bytes of it
+   :id: DEC_PAGE_AS_W3M_PRINTS_IT
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_170
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_PAGE_TEXT_COMPARED
+   :statement: Agconflo's one development workflow shall give a web page as the text w3m prints of its main part, without running its scripts, cut at a line's end within 100000 bytes with a line saying how much is left out.
+
+   ``w3m`` runs no script and is handed the page rather than its address.
+   The main part is what stands in the page's ``main`` element, or the
+   whole where it has none. The longest page of documentation measured
+   gave 86161 bytes, so 100000 cuts few, and a step reads one page. At most
+   10000000 bytes of a page are read, unpacked, and a site that sends
+   nothing for 15 s, or is not done after 60 s, is given up. What is no
+   text is said to be none by its type or its bytes. All of these end with
+   status 3, apart from the page (0) and a wrong call (2), so a workflow
+   can go on without the page.
+
+   The alternatives lose:
+
+   - **lynx.** The same text with a mark for each button and frame.
+   - **A browser.** It would show pages that are nothing without their
+     scripts, three of the 50 measured, by running a stranger's code
+     beside the network.
+   - **The whole page.** A third of what a model reads of GitHub's pages
+     would be menus.
+
+.. dec:: A search gives ten results, each with its excerpt
+   :id: DEC_SEARCH_GIVES_TEN_RESULTS
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_170
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_OWN_SEARCH_ANSWERS, EVD_OWN_SEARCH_LEFT_WITH_ONE_ENGINE
+   :statement: Agconflo's one development workflow shall hand on the first ten results of a web search, each with its title, its address and at most 600 characters of its excerpt, and fail a search that no engine answered.
+
+   Five results held the answer to 8 of 10 questions, and the tenth held
+   one more; the page after it is a second search. Excerpts matter where
+   the page itself refuses a program, as Stack Overflow's do. A search
+   without a result prints nothing; one where every engine asked was
+   silent is asked again after 5 s and then fails, since "nothing found"
+   would be untrue. That may come: two engines are all the settings the
+   maintainer chose turn on (``DEC_OWN_SEARCH_INSTANCE``), and one of them
+   stopped answering within the hour it was tried in.
+
+   The alternatives lose:
+
+   - **Every result.** Up to 30 came back, for the model to weigh each.
+   - **An empty list where the engines are silent.** A decision would then
+     rest on a search that never happened.
+
+.. dec:: The workflow's tools run in one image
+   :id: DEC_ONE_IMAGE_FOR_THE_TOOLS
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_170
+   :concerns: WORKFLOW_AGCONFLO, TOOL_DOCKER
+   :supported_by: EVD_COMMANDS_IMAGE_COST
+   :statement: Agconflo's one development workflow shall run its project's checks, its GitHub commands and its web commands in containers of one image, which its prepare script builds.
+
+   It is the issue workflow's image with ``curl``, ``openssl``, ``trurl``
+   and ``w3m``. The steps are kept apart by their containers, which hold no
+   more than their tools name, not by their images. Built on the machine,
+   an image has another id each time, and a manifest names an image by its
+   id or not at all (``DEC_TOOL_NAMES_ITS_ENVIRONMENT``), so the tools take
+   the grants' one image.
+
+   The alternatives lose:
+
+   - **A small image for GitHub and the web.** 384 MB and a second build
+     beside an image that is needed anyway, and an id that would have to be
+     written into a manifest at every build.
+   - **A published image for each.** One more publisher would be trusted
+     beside the app's key.
+
+.. dec:: The tool image is tagged by what it is built from
+   :id: DEC_TOOL_IMAGE_TAGGED_BY_ITS_SOURCES
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_170
+   :concerns: WORKFLOW_AGCONFLO, TOOL_DOCKER
+   :supported_by: EVD_IMAGE_GONE_WITH_ITS_TAG
+   :statement: Agconflo's one development workflow shall tag its tool image with a digest of the files it is built from and build it only where no image has that tag.
+
+   A run names its image by id for all its hours, and other checkouts of
+   the repository are prepared meanwhile. With one tag for all, the last
+   one prepared takes the others' image away. Now checkouts that agree
+   share one image, those that differ each keep theirs, and preparing again
+   costs half a second. An image with newer packages of the same sources is
+   built once the old one is removed by hand; images no checkout names any
+   more stay until then too.
+
+   The alternatives lose:
+
+   - **A tag for each checkout.** The same image built again for each, and
+     none of them known when a checkout is gone.
