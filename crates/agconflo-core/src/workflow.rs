@@ -114,6 +114,14 @@ pub struct Binding {
     /// run, when the binding takes that list in rounds; `None` otherwise.
     // @A binding taking its list in rounds with their cap,TRACE_WORKFLOW_ROUNDS,trace,[],[DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
     pub rounds: Option<u64>,
+    /// The most parts of the list it takes part by part that it takes, its first ones; `None`
+    /// where it takes them all.
+    // @A binding naming the most parts of its list it takes,TRACE_WORKFLOW_MOST,trace,[],[DEC_LIST_TAKEN_SHORT_BY_ITS_BINDING]
+    pub most: Option<u64>,
+    /// The endings of its instance's node type at which the list it takes part by part goes on,
+    /// beside the first, which every list does; empty where every other ending stops it.
+    // @A binding naming the endings its list goes on at,TRACE_WORKFLOW_GOES_ON,trace,[],[DEC_LIST_GOES_ON_AT_NAMED_ENDINGS]
+    pub goes_on: Vec<String>,
     /// The ending of `source` whose output it carries, where its node type declares endings;
     /// `None` otherwise.
     // @A binding naming the ending of its source it takes,TRACE_WORKFLOW_BINDING_ENDING,trace,[],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
@@ -165,6 +173,9 @@ impl Binding {
 pub struct After {
     /// The instance it comes after.
     pub instance: String,
+    /// The ending of that instance the order is kept on, or `None` for one kept on its every pass.
+    // @An order naming the ending it is kept on,TRACE_WORKFLOW_ORDER_ENDING,trace,[],[DEC_ORDER_AFTER_AN_ENDING]
+    pub ending: Option<String>,
     /// The text labelling the order with what it was built from, when it has one; nothing the
     /// engine does depends on it.
     pub label: Option<String>,
@@ -182,9 +193,22 @@ pub struct Ending {
     /// The ending of that instance whose output ends a run there, where its node type declares
     /// endings: an ending passed on.
     pub ending: Option<String>,
+    /// The branch of that instance a run ends on, where the instance is a router; `None` where
+    /// its output ends the run.
+    pub branch: Option<EndingBranch>,
     /// The text labelling the ending with what it was built from, when it has one; nothing the
     /// engine does depends on it.
     pub label: Option<String>,
+}
+
+/// The branch of a router a workflow ends on, and which of the router's inputs the run ends with.
+// @A branch a workflow ends on with the router's input that is its result,TRACE_WORKFLOW_ENDING_BRANCH,trace,[],[DEC_WORKFLOW_ENDS_ON_A_BRANCH]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EndingBranch {
+    /// The branch, as the router's instance names it.
+    pub branch: String,
+    /// The input of the router whose context is the run's result.
+    pub input: String,
 }
 
 /// One branch a router's instance declares: its name, and the instances a
@@ -238,6 +262,25 @@ pub struct NodeInstance {
 }
 
 impl NodeInstance {
+    /// The endings at which the list this instance takes part by part goes on beside its node
+    /// type's first, as its binding names them; none for one taking no list.
+    pub(crate) fn goes_on(&self) -> &[String] {
+        let each = self.bindings.iter().find(|binding| binding.each);
+        each.map_or(&[], |binding| binding.goes_on.as_slice())
+    }
+
+    /// Whether this instance, of the node type `declared`, takes a list that no part of it can
+    /// stop: its node type declares endings, and the list goes on at every one of them.
+    // @A list no ending stops told from one that may be,TRACE_WORKFLOW_NEVER_STOPS,trace,[],[DEC_LIST_NEVER_STOPPING_IS_NO_FORK]
+    pub(crate) fn never_stops(&self, declared: &NodeType) -> bool {
+        let goes_on = self.goes_on();
+        !declared.endings.is_empty()
+            && self.bindings.iter().any(|binding| binding.each)
+            && declared.endings[1..]
+                .iter()
+                .all(|ending| goes_on.contains(ending))
+    }
+
     /// Whether a binding of this instance names `source` among its sources, or the instance
     /// comes after it: an edge from `source` enters it.
     // @An edge from any source a binding names or an order,TRACE_WORKFLOW_READS_FROM,trace,[],[DEC_ALTERNATIVES_IN_ONE_BINDING, DEC_ORDER_WAITS_AS_A_BINDING]
@@ -460,6 +503,8 @@ pub(crate) fn instance(name: &str, node_type: &str, bindings: &[(&str, &str)]) -
                 alternatives: Vec::new(),
                 label: None,
                 rounds: None,
+                most: None,
+                goes_on: Vec::new(),
                 ending: None,
             })
             .collect(),
@@ -489,6 +534,8 @@ impl NodeInstance {
             alternatives: Vec::new(),
             label: None,
             rounds: None,
+            most: None,
+            goes_on: Vec::new(),
             ending: None,
         });
         self
@@ -507,6 +554,8 @@ impl NodeInstance {
             alternatives: Vec::new(),
             label: None,
             rounds: None,
+            most: None,
+            goes_on: Vec::new(),
             ending: Some(ending.to_owned()),
         });
         self
@@ -534,6 +583,25 @@ impl NodeInstance {
             .expect("a binding the instance has takes its parts");
         binding.each = true;
         self
+    }
+
+    /// The same instance, its binding of `parameter` taking what it carries part by part, the
+    /// list going on at `endings`. Panics when nothing binds `parameter`.
+    pub(crate) fn going_on(self, parameter: &str, endings: &[&str]) -> Self {
+        let mut taking = self.each(parameter);
+        let binding = taking.bindings.iter_mut().find(|binding| binding.each);
+        let named = endings.iter().map(|&ending| ending.to_owned());
+        binding.expect("just made to take its parts").goes_on = named.collect();
+        taking
+    }
+
+    /// The same instance, its binding of `parameter` taking the first `most` parts of what it
+    /// carries. Panics when nothing binds `parameter`.
+    pub(crate) fn at_most(self, parameter: &str, most: u64) -> Self {
+        let mut taking = self.each(parameter);
+        let binding = taking.bindings.iter_mut().find(|binding| binding.each);
+        binding.expect("just made to take its parts").most = Some(most);
+        taking
     }
 
     /// The same instance, its binding of `parameter` taking a failed part as a part of
@@ -569,6 +637,8 @@ impl NodeInstance {
             alternatives: sources.collect(),
             label: None,
             rounds: None,
+            most: None,
+            goes_on: Vec::new(),
             ending: None,
         });
         self
@@ -601,6 +671,8 @@ impl NodeInstance {
             alternatives: sources.collect(),
             label: None,
             rounds: None,
+            most: None,
+            goes_on: Vec::new(),
             ending: None,
         });
         self
@@ -610,8 +682,19 @@ impl NodeInstance {
     pub(crate) fn coming_after(mut self, instances: &[&str]) -> Self {
         self.after.extend(instances.iter().map(|&instance| After {
             instance: instance.to_owned(),
+            ending: None,
             label: None,
         }));
+        self
+    }
+
+    /// The same instance, also coming after `instance` where it ended at `ending`.
+    pub(crate) fn after_ending(mut self, instance: &str, ending: &str) -> Self {
+        self.after.push(After {
+            instance: instance.to_owned(),
+            ending: Some(ending.to_owned()),
+            label: None,
+        });
         self
     }
 
@@ -663,6 +746,7 @@ pub(crate) fn ending_at(
             name: name.to_owned(),
             instance: instance.to_owned(),
             ending: None,
+            branch: None,
             label: None,
         })
         .collect();
@@ -682,5 +766,28 @@ pub(crate) fn supplying(
             instance: instance.to_owned(),
         })
         .collect();
+    workflow
+}
+
+/// `workflow` also ending at `name` where `router` takes `branch`, with its input `input`.
+#[cfg(test)]
+pub(crate) fn ending_on(
+    mut workflow: WorkflowDefinition,
+    name: &str,
+    router: &str,
+    branch: &str,
+    input: &str,
+) -> WorkflowDefinition {
+    workflow.designated_outputs.clear();
+    workflow.endings.push(Ending {
+        name: name.to_owned(),
+        instance: router.to_owned(),
+        ending: None,
+        branch: Some(EndingBranch {
+            branch: branch.to_owned(),
+            input: input.to_owned(),
+        }),
+        label: None,
+    });
     workflow
 }
