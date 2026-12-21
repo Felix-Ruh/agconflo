@@ -1,0 +1,7 @@
+# The model the workflow's one role, `worker`, is played by (DEC_ISSUE_WORKFLOW_AT_NATIVE_CONTEXT).
+[models]
+# Priced at nothing, so its calls are not counted (DEC_LOCAL_MODEL_PRICED_AT_NOTHING); its answers end at a ceiling (DEC_ISSUE_WORKFLOW_CEILING).
+local = { model = "openai::Qwen4-35B-A3B-UD-Q4_K_XL", endpoint = "http://127.0.0.1:9932/v1/", price = { input = 0, output = 0 }, context = 1048576, device = "gpu", max_tokens = 131072 }
+
+[roles]
+worker = ["local"]

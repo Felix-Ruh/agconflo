@@ -854,3 +854,77 @@ it, and the maintainer's rulings on it.
    a page of the web or an issue. The commands holding the key also run git
    on a clone of their own (``DEC_GITHUB_REACHED_FROM_A_CONTAINER``); this
    keeps the clone's git as the launcher made it for every other step.
+
+.. dec:: What is the project's own lies in a profile folder
+   :id: DEC_BOARD_PROFILE_A_FOLDER
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall take all that is a project's own from one folder, its profile, which a run is granted read-only beside the workflow's commands.
+
+   ``profile.sh`` sets what the launcher needs and a command for each thing
+   a tool asks of the project: its build, its checks, its graph, the rules
+   of an activity, the requirements among some ids. A command longer than a
+   line is a script beside it. Agconflo's are tried on its own graph; a
+   project without a graph leaves those settings empty, and the tools of a
+   graph are then offered to nobody (``DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET``).
+
+   The alternative loses:
+
+   - **One file of settings**, as the issue workflow's profile is: Agconflo's
+     check of its graph is one line of 526 characters there.
+
+.. dec:: The launcher resumes a run past a step's failure
+   :id: DEC_RUN_RESUMED_AFTER_A_FAILURE
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall have its launcher resume a run a step's failure stopped, until the same failure stops it twice in a row.
+
+   A resume performs the failed step again
+   (``DEC_RUN_ENDING_FAILURE_UNRECORDED``), and a run of hours holds
+   hundreds of model steps, each of which may find no usable answer in five
+   tries or meet a server that is starting. The same failure twice is one
+   that a third try would meet as well.
+
+   The alternatives lose:
+
+   - **A number of resumes.** Three passing failures in three places would
+     end a run that is getting on.
+   - **The run left for a person to resume.** It works overnight, and the
+     stages of the issue workflow were each lost for less.
+
+.. dec:: The launcher exits with a status for each ending
+   :id: DEC_ENDING_AS_THE_LAUNCHERS_STATUS
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall have its launcher exit with the status its board gives the ending a run reached, 9 where the change was found wrong and 10 where the run awaits an answer.
+
+   The board writes "ends 0" and "ends 3" to "ends 8", the issue workflow's
+   statuses, and of the other exit only that "the run fails". ``agconflo`` itself
+   exits 0 at every ending and names it in the record (``USE_ENDINGS``), and
+   its 3 for a run awaiting a person would be the board's 3.
+
+.. dec:: A tool's output is limited where it is made
+   :id: DEC_BOARD_OUTPUT_CUT_BY_ITS_COMMAND
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall have each command cut what it prints to what its reader needs, and grant every tool 500000 bytes.
+
+   One limit serves all tools of a run, and an issue with its comments, the
+   work's changes and a whole file have to come whole, while a build's log
+   of any length says what matters at its start and its end. So a log is cut
+   to 12000 or 20000 bytes by its command, and the changes are refused where
+   they pass 400000, about a tenth of what the model holds.
+
+   The alternative loses:
+
+   - **The issue workflow's 12000 bytes for all.** It reads its issue on the
+     host, uncut; read by a tool, Felix-Ruh/agconflo-issues#4 with its
+     comments, 92 kB, would lose its middle, with one line saying so.
