@@ -62,11 +62,15 @@ does there.
 
    What a binding reads is followed to what made it: through the input of a
    step it names, that input's own source, and out of an invoked workflow to
-   what the invoking instance is given. A binding whose label names several
+   what the invoking instance is given, as a binding taking the workflow's
+   argument is; an ending passing on what a router was given likewise. An
+   order starts at the ending it names, and one entering a step inside a loop
+   stands on the loop's instance. A binding whose label names several
    arrows may hand on what was made further back than one of them starts: it
    starts at the start of one and ends at the end of another, and between
    them each arrow starts where the one before ends, in it or around it,
-   none of them only ordering. Such a binding builds none of its arrows,
+   none of them only ordering. So does one reading what a fork was given,
+   whichever route the fork takes. Such a binding builds none of its arrows,
    which each need an element joining their own two ends. A binding labelled
    with a model or code fork, which it leaves by one of its routes, is a
    route only the fork's text names, and is refused where the board draws an

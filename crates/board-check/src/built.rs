@@ -116,6 +116,7 @@ struct Source {
 struct Binding {
     instance: usize,
     parameter: String,
+    /// None where the binding takes the workflow's argument.
     sources: Vec<Source>,
     each: bool,
     caps: Vec<(&'static str, String)>,
@@ -125,6 +126,7 @@ struct Binding {
 struct Order {
     instance: usize,
     after: String,
+    ending: Option<String>,
     labels: Vec<String>,
 }
 
@@ -140,6 +142,7 @@ struct Ending {
     name: String,
     instance: String,
     ending: Option<String>,
+    input: Option<String>,
     labels: Vec<String>,
 }
 
@@ -234,6 +237,7 @@ impl Built {
                 name,
                 instance: text(ending, "instance").unwrap_or_default(),
                 ending: text(ending, "ending"),
+                input: text(ending, "input"),
                 labels: labels(ending),
             });
         }
@@ -308,6 +312,7 @@ impl Built {
             self.orders.push(Order {
                 instance: index,
                 after: text(after, "instance").unwrap_or_default(),
+                ending: text(after, "ending"),
                 labels: labels(after),
             });
         }
@@ -413,20 +418,39 @@ impl Built {
     /// The instances that make what `binding` reads, each source's in turn.
     fn sources_of(&self, binding: &Binding, chain: &mut Vec<usize>) {
         let workflow = self.instances[binding.instance].workflow;
+        if binding.sources.is_empty() {
+            self.argument_of(binding.instance, &binding.parameter, chain);
+        }
         for source in &binding.sources {
-            match &source.input {
-                Some(input) => {
-                    let Some(index) = self.instance_in(workflow, &source.instance) else {
-                        continue;
-                    };
-                    if !chain.contains(&index) {
-                        chain.push(index);
-                        self.given_to(index, input, chain);
-                    }
-                }
-                None => {
-                    self.made_by(workflow, &source.instance, source.ending.as_deref(), chain);
-                }
+            let ending = source.ending.as_deref();
+            self.read_of(
+                workflow,
+                &source.instance,
+                source.input.as_deref(),
+                ending,
+                chain,
+            );
+        }
+    }
+
+    /// The instances that make what is read of `name`: what it was given for `input`, or its
+    /// output or its `ending`.
+    fn read_of(
+        &self,
+        workflow: usize,
+        name: &str,
+        input: Option<&str>,
+        ending: Option<&str>,
+        chain: &mut Vec<usize>,
+    ) {
+        let Some(input) = input else {
+            self.made_by(workflow, name, ending, chain);
+            return;
+        };
+        if let Some(index) = self.instance_in(workflow, name) {
+            if !chain.contains(&index) {
+                chain.push(index);
+                self.given_to(index, input, chain);
             }
         }
     }
@@ -443,6 +467,12 @@ impl Built {
             self.sources_of(binding, chain);
             return;
         }
+        self.argument_of(index, parameter, chain);
+    }
+
+    /// The instances that make what the invoking instance gives for `parameter` of the instance
+    /// `index`; none in the top workflow.
+    fn argument_of(&self, index: usize, parameter: &str, chain: &mut Vec<usize>) {
         let instance = &self.instances[index];
         let Some(outer) = self.workflows[instance.workflow].invoked_by else {
             return;
@@ -472,7 +502,8 @@ impl Built {
             Some(ending) => {
                 if let Some(&at) = invoked.endings.get(ending) {
                     let end = &self.endings[at];
-                    self.made_by(inner, &end.instance, end.ending.as_deref(), chain);
+                    let (input, ending) = (end.input.as_deref(), end.ending.as_deref());
+                    self.read_of(inner, &end.instance, input, ending, chain);
                 }
             }
             None => {
@@ -1200,9 +1231,9 @@ impl Checking<'_> {
     }
 
     // @A binding handing a context along a path of arrows,TRACE_BUILT_PATHS,trace,[],[DEC_BOARD_CONTEXT_HANDED_ALONG_ITS_ARROWS, DEC_BUILT_ARROW_JOINS_ITS_ENDS]
-    /// Whether the arrow `id` lies on a path of the arrows `labels` names from where `made` is made
-    /// to where `given` is given: each starts where the one before ends, in it or around it, and
-    /// none only orders.
+    /// Whether the arrow `id` lies on a path of two or more of the arrows `labels` names from where
+    /// `made` is made to where `given` is given: each starts where the one before ends, in it or
+    /// around it, and none only orders.
     fn on_path(&self, id: &str, labels: &[String], made: &[usize], given: &[usize]) -> bool {
         let arrows: Vec<(&str, &str, &str)> = labels
             .iter()
@@ -1239,10 +1270,19 @@ impl Checking<'_> {
             .filter(|&at| self.joins(arrows[at].2, given))
             .collect();
         let (from_start, to_end) = (spread(starts, true), spread(ends, false));
+        let on = |at: usize| from_start.contains(&at) && to_end.contains(&at);
         arrows
             .iter()
             .position(|(label, ..)| *label == id)
-            .is_some_and(|at| from_start.contains(&at) && to_end.contains(&at))
+            .is_some_and(|at| {
+                on(at)
+                    && (0..arrows.len()).any(|other| {
+                        other != at
+                            && on(other)
+                            && (meet(arrows[at].2, arrows[other].1)
+                                || meet(arrows[other].2, arrows[at].1))
+                    })
+            })
     }
 
     // @An arrow built by elements each joining its two ends,TRACE_BUILT_ENDS,trace,[],[DEC_BUILT_ARROW_JOINS_ITS_ENDS, DEC_BOARD_ORDERING_ARROWS_STAY, DEC_BOARD_FORK_ROUTES_OR_ENDS]
@@ -1269,7 +1309,9 @@ impl Checking<'_> {
                     built.sources_of(binding, &mut made);
                     let mut given = Vec::new();
                     built.filled(owner.workflow, &owner.name, &binding.parameter, &mut given);
-                    let direct = self.joins(&leaves, &made) && self.joins(&enters, &given);
+                    let direct = self.joins(&leaves, &made)
+                        && self.joins(&enters, &given)
+                        && self.takes_a_route(&leaves, element);
                     if !direct && self.on_path(id, &binding.labels, &made, &given) {
                         continue;
                     }
@@ -1279,15 +1321,28 @@ impl Checking<'_> {
                     let order = &built.orders[index];
                     let owner = &built.instances[order.instance];
                     let mut made = Vec::new();
-                    built.made_by(owner.workflow, &order.after, None, &mut made);
+                    let ending = order.ending.as_deref();
+                    built.made_by(owner.workflow, &order.after, ending, &mut made);
+                    let looped = self.builds(Element::Instance(order.instance));
+                    if looped.is_some_and(|part| self.around(&enters).contains(&part)) {
+                        entering = true;
+                        if !self.joins(&leaves, &made) {
+                            self.said.push(format!(
+                                "{id}: built by {described}, which does not leave {leaves}"
+                            ));
+                        }
+                        self.routed(id, &leaves, element);
+                        continue;
+                    }
                     (made, Some(vec![order.instance]))
                 }
                 Element::Ending(index) => {
                     let ending = &built.endings[index];
                     let mut made = Vec::new();
-                    built.made_by(
+                    built.read_of(
                         ending.workflow,
                         &ending.instance,
+                        ending.input.as_deref(),
                         ending.ending.as_deref(),
                         &mut made,
                     );
@@ -1341,63 +1396,67 @@ impl Checking<'_> {
         }
     }
 
-    /// An element of an arrow leaving a fork taking one of the fork's routes: a branch of the
-    /// router naming its instance, or an ending of the fork's the binding takes.
+    /// An element of an arrow leaving a fork by none of its routes.
     fn routed(&mut self, id: &str, leaves: &str, element: Element) {
+        if !self.takes_a_route(leaves, element) {
+            let described = self.built.describe(element);
+            self.said.push(format!(
+                "{id}: built by {described}, which leaves the fork {leaves} by none of its routes"
+            ));
+        }
+    }
+
+    /// Whether `element` takes one of the routes of the fork `leaves`, as anything does of what is
+    /// no fork: a branch of the router naming its instance, or an ending the fork reaches or a
+    /// branch of it is passed on by; a binding of an argument the route the outer one takes.
+    fn takes_a_route(&self, leaves: &str, element: Element) -> bool {
         if !self
             .need(leaves)
             .is_some_and(|need| matches!(need.sort.as_str(), "model_fork" | "code_fork" | "ask"))
         {
-            return;
+            return true;
         }
         let forks: Vec<usize> = self
             .named
             .get(leaves)
-            .map(|elements| {
-                elements
-                    .iter()
-                    .filter_map(|element| match element {
-                        Element::Instance(index) => Some(*index),
-                        _ => None,
-                    })
-                    .collect()
+            .into_iter()
+            .flatten()
+            .filter_map(|element| match element {
+                Element::Instance(index) => Some(*index),
+                _ => None,
             })
-            .unwrap_or_default();
-        let [fork] = forks.as_slice() else { return };
+            .collect();
+        let [fork] = forks.as_slice() else {
+            return true;
+        };
         let built = self.built;
         let router = &built.instances[*fork];
-        let taken = match element {
+        let named = |owner: &Instance| {
+            router.kind.ends_with("router")
+                && router.workflow == owner.workflow
+                && router.branches.contains(&owner.name)
+        };
+        let reached = |workflow: usize, name: &str, ending: Option<&str>| {
+            let mut made = Vec::new();
+            built.made_by(workflow, name, ending, &mut made);
+            ending.is_some() && made.contains(fork)
+        };
+        match element {
             Element::Binding(index) => {
                 let binding = &built.bindings[index];
                 let owner = &built.instances[binding.instance];
-                if router.kind.ends_with("router") {
-                    router.workflow == owner.workflow && router.branches.contains(&owner.name)
-                } else {
-                    binding.sources.iter().any(|source| {
-                        let mut made = Vec::new();
-                        built.made_by(
-                            owner.workflow,
-                            &source.instance,
-                            source.ending.as_deref(),
-                            &mut made,
-                        );
-                        source.ending.is_some() && made.contains(fork)
+                named(owner)
+                    || binding.sources.is_empty()
+                    || binding.sources.iter().any(|source| {
+                        reached(owner.workflow, &source.instance, source.ending.as_deref())
                     })
-                }
             }
             Element::Order(index) => {
-                let owner = &built.instances[built.orders[index].instance];
-                router.kind.ends_with("router")
-                    && router.workflow == owner.workflow
-                    && router.branches.contains(&owner.name)
+                let order = &built.orders[index];
+                let owner = &built.instances[order.instance];
+                named(owner) || reached(owner.workflow, &order.after, order.ending.as_deref())
             }
             _ => true,
-        };
-        if !taken {
-            let described = built.describe(element);
-            self.said.push(format!(
-                "{id}: built by {described}, which leaves the fork {leaves} by none of its routes"
-            ));
         }
     }
 }
@@ -2923,5 +2982,131 @@ mod tests {
         );
         assert_eq!(beside("a/manifest.toml", "x.lua", true), "x.lua");
         assert_eq!(beside("a/b/manifest.toml", "./x.lua", false), "a/b/x.lua");
+    }
+
+    #[test]
+    fn an_order_after_an_ending_or_into_a_loop_is_followed() {
+        let ordered = beside_them(
+            needs(),
+            &[
+                flow("FLOW_JUDGE_BEFORE_RUN", "orders", "STEP_JUDGE", "STEP_RUN"),
+                flow("FLOW_READ_BEFORE_EACH", "orders", "STEP_READ", "STEP_EACH"),
+            ],
+        );
+        let with = |ending: Value, before: &str| {
+            let mut built = structure();
+            at(&mut built, "run")["after"]
+                .as_array_mut()
+                .expect("orders")
+                .push(
+                    json!({"instance": "loop", "ending": ending, "label": "FLOW_JUDGE_BEFORE_RUN"}),
+                );
+            at(&mut built, "loop")["after"] =
+                json!([{"instance": before, "ending": null, "label": "FLOW_READ_BEFORE_EACH"}]);
+            said(&ordered, &built, &scripts())
+        };
+        assert_eq!(with(json!("wrong"), "read"), Vec::<String>::new());
+        assert_eq!(
+            with(Value::Null, "read"),
+            [
+                "FLOW_JUDGE_BEFORE_RUN: built by manifest.toml: run's order after loop, which does not leave STEP_JUDGE",
+                "FLOW_JUDGE_BEFORE_RUN: built by manifest.toml: run's order after loop, which leaves the fork STEP_JUDGE by none of its routes",
+            ]
+        );
+        assert_eq!(
+            with(json!("wrong"), "think"),
+            [
+                "FLOW_READ_BEFORE_EACH: built by manifest.toml: loop's order after think, which does not leave STEP_READ"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_workflow_ending_on_a_branch_passes_on_what_the_router_was_given() {
+        // The ask's stop ends the run with why it asked, which the fork handed it.
+        let ending = |input: Value| {
+            let mut built = structure();
+            built["instances"]
+                .as_array_mut()
+                .expect("instances")
+                .retain(|instance| instance["name"] != "stopped");
+            built["endings"][1] = json!({"name": "stopped", "instance": "ask", "ending": null,
+                "branch": "stop", "input": input, "label": "MARK_STOP FLOW_FORK_STOP"});
+            said(
+                &beside_them(
+                    needs(),
+                    &[flow("FLOW_FORK_STOP", "hands_on", "STEP_FORK", "MARK_STOP")],
+                ),
+                &built,
+                &scripts(),
+            )
+        };
+        assert_eq!(ending(json!("why")), Vec::<String>::new());
+        assert_eq!(
+            ending(json!("nothing")),
+            [
+                "FLOW_FORK_STOP: built by manifest.toml: the ending stopped, which does not leave STEP_FORK"
+            ]
+        );
+    }
+
+    #[test]
+    fn an_argument_taken_inside_a_loop_is_followed_out_of_it() {
+        let mut built = structure();
+        at(&mut built, "each")["bindings"] = json!([{"parameter": "item", "sources": [],
+            "argument": true, "each": true, "label": "FLOW_FORK_EACH"}]);
+        assert_eq!(said(&needs(), &built, &scripts()), Vec::<String>::new());
+        at(&mut built, "each")["bindings"][0]["label"] = json!("FLOW_READ_THINK");
+        let refused = said(&needs(), &built, &scripts());
+        one(
+            &refused,
+            "FLOW_READ_THINK: built by loop/manifest.toml: each's binding item, which does not leave STEP_READ",
+        );
+    }
+
+    #[test]
+    fn what_a_fork_was_given_is_handed_on_whichever_route_is_taken() {
+        // The run step reads what the judge was given, which the loop's own result came from.
+        let judged = |label: &str| {
+            let mut built = structure();
+            at(&mut built, "each")["bindings"] = json!([binding(
+                "again",
+                json!([{"instance": "judge", "input": "answer", "failure": false, "ending": null}]),
+                label,
+            )]);
+            built
+        };
+        let needs = beside_them(
+            needs(),
+            &[flow(
+                "FLOW_JUDGE_EACH",
+                "hands_on",
+                "STEP_JUDGE",
+                "STEP_EACH",
+            )],
+        );
+        let routed = |label: &str| {
+            let mut built = judged(label);
+            let extra = binding(
+                "verdict",
+                json!([{"instance": "judge", "input": null, "failure": false, "ending": "wrong"}]),
+                "FLOW_JUDGE_EACH",
+            );
+            at(&mut built, "each")["bindings"]
+                .as_array_mut()
+                .expect("bindings")
+                .push(extra);
+            said(&needs, &built, &scripts())
+        };
+        assert_eq!(
+            routed("FLOW_EACH_JUDGE FLOW_JUDGE_EACH"),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            routed("FLOW_JUDGE_EACH"),
+            [
+                "FLOW_JUDGE_EACH: built by loop/manifest.toml: each's binding again, which leaves the fork STEP_JUDGE by none of its routes"
+            ]
+        );
     }
 }

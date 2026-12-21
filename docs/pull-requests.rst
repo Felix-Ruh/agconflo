@@ -1544,7 +1544,7 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
 
 .. pull_request:: Replace the issue and record-goals workflows with one workflow built as the board draws it
    :id: PR_151
-   :issues: Felix-Ruh/agconflo-issues#2, Felix-Ruh/agconflo-issues#4, Felix-Ruh/agconflo-issues#35, Felix-Ruh/agconflo-issues#36, Felix-Ruh/agconflo-issues#37, Felix-Ruh/agconflo-issues#38, Felix-Ruh/agconflo-issues#59, Felix-Ruh/agconflo-issues#60, Felix-Ruh/agconflo-issues#61, Felix-Ruh/agconflo-issues#62, Felix-Ruh/agconflo-issues#63, Felix-Ruh/agconflo-issues#64, Felix-Ruh/agconflo-issues#65, Felix-Ruh/agconflo-issues#66, Felix-Ruh/agconflo-issues#69
+   :issues: Felix-Ruh/agconflo-issues#2, Felix-Ruh/agconflo-issues#4, Felix-Ruh/agconflo-issues#35, Felix-Ruh/agconflo-issues#36, Felix-Ruh/agconflo-issues#37, Felix-Ruh/agconflo-issues#38, Felix-Ruh/agconflo-issues#59, Felix-Ruh/agconflo-issues#60, Felix-Ruh/agconflo-issues#61, Felix-Ruh/agconflo-issues#62, Felix-Ruh/agconflo-issues#63, Felix-Ruh/agconflo-issues#64, Felix-Ruh/agconflo-issues#65, Felix-Ruh/agconflo-issues#66, Felix-Ruh/agconflo-issues#69, Felix-Ruh/agconflo-issues#70, Felix-Ruh/agconflo-issues#71, Felix-Ruh/agconflo-issues#72, Felix-Ruh/agconflo-issues#73
 
    **Scope.** One workflow, ``workflows/agconflo-workflow``, replaces the
    issue workflow's chained stages and the record-goals workflow, built one
@@ -2701,3 +2701,52 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    reading whichever of two was made labelled with both arrows. Three proofs
    were hollow at first and each got the case it lacked. Build steps 4 to 6
    are one commit: one file of code, whose parts rest on each other.
+
+.. pull_request:: Record every question the workflow asks, and read what the engine gains for its board
+   :id: PR_171
+
+   **Scope.** The first piece of stage 4 of ``PR_151``, what its phases
+   share: each question the 48 model steps of the board ask is a need of
+   its own, 67 of them, written together so that they fit one another, most
+   of the first phase's and the experiment's worded as the issue workflow
+   measured them; and ``board-check built`` reads what the engine gains for
+   the board in Felix-Ruh/agconflo-issues#70 to #73, found by holding the
+   whole workflow's drafted documents, seven phases and 19 loops, to the
+   board with ``--complete``. Out of scope: those documents and their
+   scripts, which go in once the engine reads them.
+
+   **Requirements.** None changes, and no decision is new:
+   ``DEC_BOARD_QUESTION_IS_A_NEED``, ``DEC_BUILT_ARROW_JOINS_ITS_ENDS`` and
+   ``DEC_BOARD_CONTEXT_HANDED_ALONG_ITS_ARROWS`` hold.
+
+   **Build order.**
+
+   1. ``docs/workflows/agconflo-questions``. Verified by the graph's checks
+      and by counting: each model step asks one at least, and as many as its
+      text writes ("3 model steps").
+   2. ``board-check built``: an order naming the ending it is kept on, or
+      entering a loop on the loop's instance; an ending of a workflow
+      passing on what a router was given; an argument taken inside a loop
+      followed out of it; a path of arrows past a fork by no route of the
+      fork's, of two arrows or more. Verified by its tests and proofs, and
+      by the drafted documents passing.
+
+   **Pitfalls.**
+
+   1. A question that carries its answer's form, which the script adds: the
+      two would drift. A question says what is asked and nothing of how the
+      answer looks.
+   2. A path of one arrow letting a wrong route pass: two are needed.
+   3. The field names the engine will print guessed wrong: ``ending`` on an
+      order, ``input`` on an ending, no source on a binding of an argument.
+      Checked against the engine's printout when its features are merged.
+
+   **Tests.** Positive: each new shape on the sample. Error paths: an order
+   without the ending, or after another step; an ending passing on another
+   input; an argument labelled with an arrow it does not take; what a fork
+   was given labelled with the fork's arrow alone.
+
+   **Most likely wrong:** the questions' wording, which only runs on the
+   local model judge. **Cannot be verified here:** the field names, until
+   the engine prints them. **Most likely to grow:** the questions, as runs
+   show which are answered badly. **Estimate:** 30 min, by ``PR_162``.
