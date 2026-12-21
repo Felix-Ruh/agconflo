@@ -1057,7 +1057,7 @@ impl<'t> Reading<'t> {
     /// A binding naming several sources, written under `key` as a table holding `either` alone, an
     /// array of two or more sources: each an instance's name, or a table of `from` and `input` or
     /// of `from` and `ending`, or one of `failure` alone.
-    // @A binding naming alternatives read from either,IMPL_READER_EITHER,impl,[CREQ_READER_READS_EITHER],[DEC_ALTERNATIVES_IN_ONE_BINDING]
+    // @A binding naming alternatives read from either,IMPL_READER_EITHER,impl,[CREQ_READER_READS_EITHER],[DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON]
     fn alternatives(
         &self,
         parameter: &str,

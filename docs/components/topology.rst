@@ -299,7 +299,7 @@ anything else.
    context or is taken part by part, a binding naming a type for a failed part
    that is not taken part by part, a binding taking a failure beside an input,
    a first context, parts or a failed part's type, and more than one designated
-   output (``DEC_NAMES_AS_KEYS``, ``DEC_ALTERNATIVES_IN_ONE_BINDING``,
+   output (``DEC_NAMES_AS_KEYS``, ``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``,
    ``DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING``,
    ``DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE``, ``DEC_ONE_OUTPUT_KEY``). Every one of them it holds is named, for the reason the
    validator reports every defect: fixing one to learn of the next is a round trip.

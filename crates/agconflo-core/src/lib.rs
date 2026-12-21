@@ -14,8 +14,11 @@ mod context;
 mod defect;
 mod id;
 mod lineage;
+#[cfg(test)]
+mod passes;
 mod reader;
 mod record;
+mod routes;
 mod run;
 mod scheduler;
 mod sections;

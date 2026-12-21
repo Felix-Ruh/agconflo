@@ -222,10 +222,13 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    :specified_by: CREQ_READER_READS_EITHER, CREQ_SCHEDULER_GIVES_WHICHEVER, CREQ_VALIDATOR_REPORTS_SHARED_SOURCES
 
    ``either`` lists a source on each branch, each written as a binding naming
-   it alone would be: a name, or a router and its input. On each pass the
-   instance is given the one made. They must be alternatives: no two made on
-   one pass, all under one router, and every branch beneath it that names an
-   instance making one; ``either`` stands alone in its table.
+   it alone would be: a name, or a router and its input. On each pass one of
+   them is made the instance is given that one, and on any other it does not
+   run. They may be the exits of several forks, or of loops after one
+   another. Refused: two that could be made on one pass, sources under no
+   router in common, and a branch beneath it that makes none of them and
+   leads to no end of the workflow, which is most often one forgotten;
+   ``either`` stands alone in its table.
 
    .. code-block:: toml
 
@@ -237,23 +240,33 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       node_type = "record"
       bindings = { outcome = { either = ["checker", { from = "router", input = "change" }] } }
 
+      [instances.what_went_wrong]
+      node_type = "diagnose"
+      bindings = { shown = { either = [{ from = "tests", input = "log" }, { from = "review", input = "notes" }] } }
+
 .. usage:: A binding going back round a loop declares its first context
    :id: USE_LOOP_FIRST
    :written_in: workflow
-   :specified_by: CREQ_READER_READS_FIRST, CREQ_SCHEDULER_GIVES_FIRST, CREQ_VALIDATOR_CYCLE_STARTED, CREQ_RUN_HOLDS_DECLARED_FIRST, CREQ_SCHEDULER_GIVES_ONE_PASS, CREQ_VALIDATOR_REPORTS_UNPAIRED
+   :specified_by: CREQ_READER_READS_FIRST, CREQ_SCHEDULER_GIVES_FIRST, CREQ_VALIDATOR_CYCLE_STARTED, CREQ_RUN_HOLDS_DECLARED_FIRST, CREQ_SCHEDULER_GIVES_ONE_PASS, CREQ_SCHEDULER_READS_ENDED_LOOP, CREQ_VALIDATOR_REPORTS_UNPAIRED
 
    An edge going back repeats part of a workflow. ``first`` beside ``from``
    is the text read on the first pass, of the parameter's type; ``--arg``
    gives no parameter a binding holds. A loop no router ends is stopped by
-   the budget, or by its rounds (``USE_ROUNDS``). A loop inside another, or
-   after one, is a workflow of its own invoked as a node
-   (``USE_MANIFEST_WORKFLOWS``); in one graph it is a wiring defect.
+   the budget, or by its rounds (``USE_ROUNDS``). A loop may be entered from
+   another's exit: each of its passes, and any step after it, reads what the
+   earlier loop made on its last pass. Refused: a loop inside another, which
+   is a workflow of its own invoked as a node (``USE_MANIFEST_WORKFLOWS``),
+   and a step whose inputs no one run or pass makes together.
 
    .. code-block:: toml
 
       [instances.drafter]
       node_type = "draft"
       bindings = { brief = "brief", previous = { from = "router", input = "draft", first = { text = "" } } }
+
+      [instances.builder]             # entered once the draft is approved, gone back to by its own router
+      node_type = "build"
+      bindings = { draft = { from = "router", input = "draft" }, log = { from = "built", input = "log", first = { text = "" } } }
 
 .. usage:: An instance runs once for each part of what a binding carries
    :id: USE_EACH
@@ -303,9 +316,10 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    what is new. The rounds end on a round after the first whose list has no
    part, or after N. Each round gives every part's output so far; a step
    off the loop reading a step on it is given that step's last output once
-   the rounds have ended, and one coming after it runs then. Refused:
-   ``rounds`` without ``each`` or below 1, on no such loop or one a router
-   is on, and two on one loop.
+   the rounds have ended, and one coming after it runs then. The list step
+   may be entered on a fork's branch or another loop's exit; what reads the
+   rounds is then on that branch. Refused: ``rounds`` without ``each`` or
+   below 1, on no such loop or one a router is on, and two on one loop.
 
    .. code-block:: toml
 

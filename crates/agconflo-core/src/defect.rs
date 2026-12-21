@@ -225,13 +225,13 @@ pub enum WiringDefect {
         /// The cycle's instances, in the definition's order.
         instances: Vec<String>,
     },
-    /// An instance whose inputs come on passes no one of which encloses the
-    /// rest, with each input's passes.
-    // @Inputs that share no pass as a defect,TRACE_DEFECT_UNPAIRED,trace,[],[DEC_UNPAIRED_IS_WIRING]
+    /// An instance whose inputs go round in two loops or are made on routes no pass takes
+    /// together, with each input's passes.
+    // @Inputs that share no pass as a defect,TRACE_DEFECT_UNPAIRED,trace,[],[DEC_NEVER_TOGETHER_IS_WIRING]
     Unpaired(Unpaired),
     /// A binding naming several sources that could be made two on one pass,
-    /// or none on a pass it is read on, with each source's passes.
-    // @Sources that are not alternatives as a defect,TRACE_DEFECT_UNSOUND_ALTERNATIVES,trace,[],[DEC_ALTERNATIVES_IN_ONE_BINDING]
+    /// or none on a branch leading the run to no end, with each source's passes.
+    // @Sources that are not alternatives as a defect,TRACE_DEFECT_UNSOUND_ALTERNATIVES,trace,[],[DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON]
     UnsoundAlternatives(UnsoundAlternatives),
     /// A binding takes the output of a router, which makes none.
     // @Taking from a router what it does not make as defects,TRACE_DEFECT_ROUTER_OUTPUT,trace,[],[DEC_ROUTER_PASSES_ON_ITS_INPUTS]

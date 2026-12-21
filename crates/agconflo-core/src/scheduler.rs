@@ -4,7 +4,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::clock::{Clock, Clocks};
+use crate::clock::{Clock, Clocks, Edge, Of, Source};
+use crate::routes::{NONE, Taken, Went};
 use crate::run::Arguments;
 use crate::workflow::{Binding, NodeInstance, WorkflowDefinition};
 use crate::{Context, ContextType};
@@ -49,6 +50,10 @@ pub(crate) struct Passes {
     rounds: HashMap<String, (NodeInstance, String, u64, Vec<String>)>,
     /// For each of those, the outputs of every part of the rounds gathered so far, in order.
     so_far: HashMap<String, Vec<Context>>,
+    /// The pass of its loop each pass an instance has run was, in order: 0 on the run's one.
+    ran_on: HashMap<String, Vec<usize>>,
+    /// The last pass of each loop anything on it has run.
+    reached: HashMap<usize, usize>,
 }
 
 /// The outputs of every part of one pass of an instance taken part by part,
@@ -142,8 +147,7 @@ impl Passes {
         let Some((node, parameter, cap, members)) = self.rounds.get(rounds) else {
             return false;
         };
-        let pass = self.runs(rounds);
-        if pass == 0 {
+        if self.runs(rounds) == 0 {
             return false;
         }
         let capped = |member: &String| u64::try_from(self.runs(member)).unwrap_or(u64::MAX) >= *cap;
@@ -153,7 +157,7 @@ impl Passes {
         node.bindings
             .iter()
             .find(|binding| binding.parameter == *parameter)
-            .and_then(|binding| self.input(node, binding, pass))
+            .and_then(|binding| self.input(node, binding, self.next_pass(rounds)?))
             .is_some_and(|list| list.parts().is_empty())
     }
 
@@ -186,6 +190,7 @@ impl Passes {
         let made = if self.each.contains_key(&activation.instance) {
             &mut self.items
         } else {
+            self.ran(&activation.instance);
             &mut self.outputs
         };
         made.entry(activation.instance.clone())
@@ -217,6 +222,7 @@ impl Passes {
             self.activated.insert(instance.clone());
             self.gathered_since.clear();
         }
+        self.ran(&instance);
         self.outputs
             .entry(instance.clone())
             .or_default()
@@ -230,6 +236,7 @@ impl Passes {
     pub(crate) fn failed(&mut self, activation: &Activation, failure: &Context) {
         self.activated.insert(activation.instance.clone());
         self.gathered_since.clear();
+        self.ran(&activation.instance);
         self.outputs
             .entry(activation.instance.clone())
             .or_default()
@@ -252,6 +259,7 @@ impl Passes {
                 .extend(parts);
         }
         self.gathered_since.insert(instance.to_owned());
+        self.ran(instance);
         self.outputs
             .entry(instance.to_owned())
             .or_default()
@@ -272,6 +280,7 @@ impl Passes {
         let instance = activation.instance.clone();
         self.activated.insert(instance.clone());
         self.gathered_since.clear();
+        self.ran(&instance);
         self.given
             .entry(instance.clone())
             .or_default()
@@ -303,62 +312,100 @@ impl Passes {
             .max(self.routes.get(instance).map_or(0, Vec::len))
     }
 
-    /// The pass of `router` on which it took one of `branches` for the time
-    /// numbered `nth` from 0, once it has.
-    fn taking(&self, router: &str, branches: &[usize], nth: usize) -> Option<usize> {
-        self.routes
-            .get(router)?
-            .iter()
-            .enumerate()
-            .filter(|(_, took)| took.is_some_and(|branch| branches.contains(&branch)))
-            .map(|(pass, _)| pass)
-            .nth(nth)
+    /// Keep the pass of its loop the pass `instance` is ending was, before what it made is kept.
+    fn ran(&mut self, instance: &str) {
+        let on = self
+            .next_pass(instance)
+            .unwrap_or_else(|| self.runs(instance));
+        if let Of::Loop(place) = self.clocks.of(instance).of {
+            let reached = self.reached.entry(place).or_default();
+            *reached = on.max(*reached);
+        }
+        self.ran_on.entry(instance.to_owned()).or_default().push(on);
     }
 
-    /// Pass `pass` of `from` as the pass of `to` it is part of, `to` enclosing
-    /// `from`, or `None` while it cannot be told yet.
-    // @A pass found on the passes enclosing it,IMPL_SCHEDULER_ENCLOSING_PASS,impl,[CREQ_SCHEDULER_READS_ENCLOSING_PASS],[DEC_PASS_CLOCKS]
-    fn pass_of(&self, from: &Clock, pass: usize, to: &Clock) -> Option<usize> {
-        let mut at = from.clone();
-        let mut pass = pass;
+    /// The pass of its loop `instance` runs next, 0 on the run's one pass: the first after those it
+    /// has run on which its routers took the routes to it. `None` where there is no such pass,
+    /// or none can be told yet.
+    // @An instance's next pass the next its routes lead to,IMPL_SCHEDULER_NEXT_PASS,impl,[CREQ_SCHEDULER_GIVES_ONE_PASS, CREQ_SCHEDULER_GIVES_WHICHEVER],[DEC_PASSES_ARE_A_LOOPS_ROUTES]
+    fn next_pass(&self, instance: &str) -> Option<usize> {
+        let Clock { of, taken, .. } = self.clocks.of(instance);
+        let last = self.ran_on.get(instance).and_then(|ran| ran.last());
+        match of {
+            Of::Never => None,
+            Of::Run => last.is_none().then_some(0),
+            Of::Loop(_) => self.pass_from(taken, last.map_or(0, |last| last + 1)),
+        }
+    }
+
+    /// The first pass, `from` on, on which the routers of `taken` took one of its routes, or `None`
+    /// while it cannot be told yet.
+    fn pass_from(&self, taken: Taken, from: usize) -> Option<usize> {
+        if taken == NONE {
+            return None;
+        }
+        let mut pass = from;
         loop {
-            if at == *to {
-                return Some(pass);
-            }
-            match &at {
-                Clock::Branch { router, branches } => {
-                    let taken = self.taking(router, branches, pass)?;
-                    if let Clock::Branch {
-                        router: outside,
-                        branches: more,
-                    } = to
-                        && outside == router
-                    {
-                        // The same router's passes on a set of branches this
-                        // one is part of: counted among them.
-                        return Some(self.counted(router, more, taken));
-                    }
-                    at = self.clocks.of(router).clone();
-                    pass = taken;
-                }
-                Clock::Given(_) | Clock::Cycle(_) => {
-                    at = Clock::Once;
-                    pass = 0;
-                }
-                Clock::Once | Clock::Never => return None,
+            match self.took(taken, pass) {
+                Some(true) => return Some(pass),
+                Some(false) => pass += 1,
+                None => return None,
             }
         }
     }
 
-    /// How many of `router`'s passes before its pass `before` took one of
-    /// `branches`.
-    fn counted(&self, router: &str, branches: &[usize], before: usize) -> usize {
-        self.routes.get(router).map_or(0, |routes| {
-            routes[..before.min(routes.len())]
-                .iter()
-                .filter(|took| took.is_some_and(|branch| branches.contains(&branch)))
-                .count()
+    /// Whether the routes taken on pass `pass` of the loop the routers of `taken` are on are among
+    /// them, or `None` while it cannot be told yet.
+    fn took(&self, taken: Taken, pass: usize) -> Option<bool> {
+        self.clocks.holds(taken, |router| {
+            let ran = self.ran_on.get(router).map_or(&[][..], Vec::as_slice);
+            let at = ran.binary_search(&pass).ok();
+            let routes = self.routes.get(router);
+            match at.zip(routes).and_then(|(at, routes)| routes.get(at)) {
+                Some(Some(branch)) => Went::Branch(*branch),
+                Some(None) => Went::Nowhere,
+                None => Went::Unknown,
+            }
         })
+    }
+
+    /// The last pass of the loop at `place`, once it has ended: the last anything on it has run,
+    /// once the routes taken on it are none of those going back round.
+    // @A loop's last pass told by the routes taken on it,IMPL_SCHEDULER_LAST_PASS,impl,[CREQ_SCHEDULER_READS_ENDED_LOOP],[DEC_LOOP_EXIT_COMES_ONCE]
+    fn last_pass(&self, place: usize) -> Option<usize> {
+        let back = self.clocks.back(place)?;
+        let reached = *self.reached.get(&place)?;
+        (self.took(back, reached) == Some(false)).then_some(reached)
+    }
+
+    /// The pass of `source` that a reader on pass `pass` of `of` is given: the same of its own
+    /// passes, the run's one, and the last of a loop it is off, once that has ended.
+    // @A pass found on the passes enclosing it,IMPL_SCHEDULER_ENCLOSING_PASS,impl,[CREQ_SCHEDULER_READS_ENCLOSING_PASS, CREQ_SCHEDULER_READS_ENDED_LOOP],[DEC_PASS_CLOCKS, DEC_LOOP_EXIT_COMES_ONCE]
+    fn pass_of(&self, source: Of, of: Of, pass: usize) -> Option<usize> {
+        match source {
+            Of::Never => None,
+            Of::Run => Some(0),
+            Of::Loop(_) if source == of => Some(pass),
+            Of::Loop(place) => self.last_pass(place),
+        }
+    }
+
+    /// Which of its own passes `source` was made on, on the pass a reader on pass `pass` of `of` is
+    /// given, once it has been: for an instance that routes, taking a branch the source is on.
+    fn made_on(&self, source: &Source, of: Of, pass: usize) -> Option<usize> {
+        let pass = self.pass_of(source.of, of, pass)?;
+        let at = self
+            .ran_on
+            .get(&source.instance)?
+            .binary_search(&pass)
+            .ok()?;
+        if let Some(branches) = &source.branches {
+            let took = (*self.routes.get(&source.instance)?.get(at)?)?;
+            if !branches.contains(&took) {
+                return None;
+            }
+        }
+        Some(at)
     }
 
     /// The output `instance` made on its pass `pass`, once it has.
@@ -374,117 +421,78 @@ impl Passes {
         if let Some(rounds) = self.off_rounds(&instance.name, source) {
             return (self.ended(rounds) && self.latest(source).is_some()).then_some(());
         }
-        let edge = self.clocks.order(&instance.name, source);
-        let mine = self.clocks.of(&instance.name);
-        let carried = self.pass_of(mine, pass, edge)?;
-        match edge {
-            Clock::Branch { router, branches } if router == source => {
-                self.taking(source, branches, carried).map(|_| ())
-            }
-            _ => self.made(source, carried).map(|_| ()),
-        }
+        let edge = self.clocks.order(&instance.name, source)?;
+        let of = self.clocks.of(&instance.name).of;
+        edge.sources
+            .iter()
+            .find_map(|source| self.made_on(source, of, pass))
+            .map(|_| ())
     }
 
-    /// The context a binding of `instance` naming several sources gives on pass
-    /// `carried` of its own passes, `edge`: that of the one source made, found
-    /// by following the routes down its routers; `None` while one is not taken.
-    // @The one source made found down its routers,IMPL_SCHEDULER_WHICHEVER,impl,[CREQ_SCHEDULER_GIVES_WHICHEVER],[DEC_ALTERNATIVES_IN_ONE_BINDING]
-    fn alternative(
-        &self,
-        instance: &NodeInstance,
-        binding: &Binding,
-        edge: &Clock,
-        carried: usize,
-    ) -> Option<&Context> {
-        let Clock::Branch { router, branches } = edge else {
-            return None;
-        };
-        let sources = binding.sources();
-        let paths = self.clocks.paths(&instance.name, &binding.parameter);
-        let mut router = router.as_str();
-        let mut pass = self.taking(router, branches, carried)?;
-        let mut candidates: Vec<usize> = (0..paths.len()).collect();
-        let mut depth = 0;
-        loop {
-            let took = (*self.routes.get(router)?.get(pass)?)?;
-            candidates.retain(|&at| {
-                paths[at]
-                    .get(depth)
-                    .is_some_and(|(_, on)| on.contains(&took))
-            });
-            let &first = candidates.first()?;
-            let on = &paths[first][depth].1;
-            if paths[first].len() == depth + 1 {
-                // Sources are exclusive, so the one whose path ends here is alone.
-                return match sources[first] {
-                    (source, Some(input), _, _) if source == router => self
-                        .given
-                        .get(router)?
-                        .get(pass)?
-                        .iter()
-                        .find(|(parameter, _)| parameter == input)
-                        .map(|(_, given)| given),
-                    // An instance declaring its failure: what it made or failed with on that pass.
-                    (source, None, _, _) if source == router => self.made(source, pass),
-                    (source, _, _, _) => self.made(source, self.counted(router, on, pass)),
-                };
-            }
-            pass = self.counted(router, on, pass);
-            router = &paths[first][depth + 1].0;
-            depth += 1;
-        }
-    }
-
-    /// The context `binding` gives `instance` on its pass `pass`, or `None` while it has none:
+    /// The context `binding` gives `instance` on pass `pass` of its loop, or `None` while it has none:
     /// the one made on that pass of what it carries, or on the pass enclosing it, its declared
     /// first on pass 0 when it declares one, and of the one source made when it names several.
     // @A binding's context of the activation's own pass,IMPL_SCHEDULER_ONE_PASS,impl,[CREQ_SCHEDULER_GIVES_ONE_PASS, CREQ_SCHEDULER_GIVES_FIRST],[DEC_PASS_CLOCKS, DEC_FIRST_CONTEXT_DECLARED]
     fn input(&self, instance: &NodeInstance, binding: &Binding, pass: usize) -> Option<&Context> {
-        let edge = self.clocks.edge(&instance.name, &binding.parameter);
-        let mine = self.clocks.of(&instance.name);
-        let mut carried = self.pass_of(mine, pass, edge)?;
-        if !binding.alternatives.is_empty() {
-            return self.alternative(instance, binding, edge, carried);
-        }
-        if binding.first.is_some() {
-            if carried == 0 {
-                return self
-                    .firsts
-                    .get(&(instance.name.clone(), binding.parameter.clone()));
-            }
-            carried -= 1;
-        }
-        let source = binding.source.as_str();
-        // @What reads rounds from off their cycle given its source's last output once ended,IMPL_SCHEDULER_ROUNDS_READ_ONCE,impl,[CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED],[DEC_ROUNDS_READ_ONCE_ENDED]
-        if let Some(rounds) = self.off_rounds(&instance.name, source) {
-            return (carried == 0 && self.ended(rounds))
-                .then(|| self.latest(source))
-                .flatten();
-        }
-        let branches = match edge {
-            Clock::Given(inner) => match inner.as_ref() {
-                Clock::Branch { router, branches } if router == source => Some(branches),
-                _ => None,
-            },
-            Clock::Branch { router, branches } if router == source => Some(branches),
-            _ => None,
+        let edge = self.clocks.edge(&instance.name, &binding.parameter)?;
+        let of = self.clocks.of(&instance.name).of;
+        let Some(started) = edge.starts else {
+            return self.carried(instance, binding, edge, of, pass);
         };
-        match branches {
-            Some(branches) => {
-                let taken = self.taking(source, branches, carried)?;
-                match &binding.input {
-                    None => self.made(source, taken),
+        let Some(before) = self.pass_of(started, of, pass)?.checked_sub(1) else {
+            return self
+                .firsts
+                .get(&(instance.name.clone(), binding.parameter.clone()));
+        };
+        match edge.clock.of {
+            Of::Loop(_) if edge.clock.of != started => {
+                let mut from = 0;
+                for _ in 0..before {
+                    from = self.pass_from(edge.clock.taken, from)? + 1;
+                }
+                let on = self.pass_from(edge.clock.taken, from)?;
+                self.carried(instance, binding, edge, edge.clock.of, on)
+            }
+            Of::Run if before > 0 => None,
+            _ => self.carried(instance, binding, edge, edge.clock.of, before),
+        }
+    }
+
+    /// The context the one source of `binding` that is made gives a reader on pass `pass` of
+    /// `of`, or `None` while none is.
+    // @The one source made on a pass found among a binding's,IMPL_SCHEDULER_WHICHEVER,impl,[CREQ_SCHEDULER_GIVES_WHICHEVER],[DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON]
+    fn carried(
+        &self,
+        instance: &NodeInstance,
+        binding: &Binding,
+        edge: &Edge,
+        of: Of,
+        pass: usize,
+    ) -> Option<&Context> {
+        let named = binding.sources();
+        edge.sources
+            .iter()
+            .zip(named)
+            .find_map(|(source, (_, input, _, _))| {
+                // @What reads rounds from off their cycle given its source's last output once ended,IMPL_SCHEDULER_ROUNDS_READ_ONCE,impl,[CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED],[DEC_ROUNDS_READ_ONCE_ENDED]
+                if let Some(rounds) = self.off_rounds(&instance.name, &source.instance) {
+                    return self
+                        .ended(rounds)
+                        .then(|| self.latest(&source.instance))
+                        .flatten();
+                }
+                let at = self.made_on(source, of, pass)?;
+                match input {
+                    None => self.made(&source.instance, at),
                     Some(input) => self
                         .given
-                        .get(source)?
-                        .get(taken)?
+                        .get(&source.instance)?
+                        .get(at)?
                         .iter()
                         .find(|(parameter, _)| parameter == input)
                         .map(|(_, given)| given),
                 }
-            }
-            None => self.made(source, carried),
-        }
+            })
     }
 }
 
@@ -575,12 +583,7 @@ pub(crate) fn activation_for(
         .node_types
         .iter()
         .find(|declared| declared.name == instance.node_type)?;
-    let pass = passes.runs(&instance.name);
-    match passes.clocks.of(&instance.name) {
-        Clock::Never => return None,
-        Clock::Once if pass > 0 => return None,
-        _ => {}
-    }
+    let pass = passes.next_pass(&instance.name)?;
     if passes.past_the_rounds(&instance.name, pass) {
         return None;
     }
@@ -639,12 +642,7 @@ pub(crate) fn next_gathering(
             .node_types
             .iter()
             .find(|declared| declared.name == instance.node_type)?;
-        let pass = passes.runs(&instance.name);
-        match passes.clocks.of(&instance.name) {
-            Clock::Never => return None,
-            Clock::Once if pass > 0 => return None,
-            _ => {}
-        }
+        let pass = passes.next_pass(&instance.name)?;
         if passes.past_the_rounds(&instance.name, pass) {
             return None;
         }
@@ -711,6 +709,7 @@ type Produced = HashMap<String, Context>;
 impl Passes {
     /// `output` as the next pass of `instance`, which does not route.
     fn walked(&mut self, instance: &str, output: &Context) {
+        self.ran(instance);
         self.outputs
             .entry(instance.to_owned())
             .or_default()
@@ -1156,7 +1155,7 @@ fn offered_once_per_pass() {
 }
 
 #[cfg(test)]
-use crate::clock::Unpaired;
+use crate::clock::{Unpaired, said};
 
 /// `workflow` with the bindings of `given`, each an instance and a parameter,
 /// declaring an empty first context.
@@ -1233,22 +1232,19 @@ fn unpaired_inputs_reported() {
         unpaired_of(&sound, &[("d", "feedback"), ("z", "input")]),
         []
     );
-    let clocks = Clocks::new(&declaring(&sound, &[("d", "feedback"), ("z", "input")]));
-    let on = |branches: &[usize]| Clock::Branch {
-        router: "r".to_owned(),
-        branches: branches.to_vec(),
-    };
+    let declared = declaring(&sound, &[("d", "feedback"), ("z", "input")]);
+    let on = |branches: &str| format!("the passes on which 'r' takes {branches}");
     // A branch's node reading one of every pass, and one made once, runs on
     // the branch's passes; two sets of one router's branches, on the passes
     // of the branch both name.
-    assert_eq!(clocks.of("j"), &on(&[1, 2]));
-    assert_eq!(clocks.of("k"), &on(&[1, 2]));
-    assert_eq!(clocks.of("l"), &on(&[2]));
-    assert_eq!(clocks.of("n"), &on(&[1]));
-    assert_eq!(clocks.of("z"), &Clock::Cycle("z".to_owned()));
-    let clocks = Clocks::new(&sound);
-    assert_eq!(clocks.of("d"), &Clock::Never);
-    assert_eq!(clocks.of("j"), &Clock::Never);
+    assert_eq!(said(&declared, "j"), on("'both' or 'on'"));
+    assert_eq!(said(&declared, "k"), on("'both' or 'on'"));
+    assert_eq!(said(&declared, "l"), on("'on'"));
+    let (back, forward) = (on("'back' or 'both'"), on("'both' or 'on'"));
+    assert_eq!(said(&declared, "n"), format!("{back} and {forward}"));
+    assert_eq!(said(&declared, "z"), "the passes of the cycle through 'z'");
+    assert_eq!(said(&sound, "d"), "no pass");
+    assert_eq!(said(&sound, "j"), "no pass");
     assert_eq!(unpaired_of(&sound, &[]), []);
 
     // A node joining two branches of one router.
@@ -1275,11 +1271,12 @@ fn unpaired_inputs_reported() {
                 ),
             ],
             orders: Vec::new(),
+            parted: Some("r".to_owned()),
         }]
     );
 
-    // The loop's drafter, on every pass of the loop, also reading one made on
-    // a branch's passes alone.
+    // The loop's drafter, on every pass of the loop, also reading back one made
+    // on a branch's passes alone.
     let mut slower = looping(
         &[("back", &["d"]), ("side", &["d", "s"])],
         vec![instance("s", "Take", &[]).taking("input", "r", "draft")],
@@ -1297,7 +1294,7 @@ fn unpaired_inputs_reported() {
     );
     drafter.bindings[1].input = Some("draft".to_owned());
     slower.instances[1] = drafter;
-    let found = unpaired_of(&slower, &[("d", "feedback")]);
+    let found = unpaired_of(&slower, &[("d", "feedback"), ("d", "aside")]);
     assert_eq!(found.len(), 1, "{found:?}");
     assert_eq!(found[0].instance, "d");
     assert_eq!(
@@ -1311,7 +1308,7 @@ fn unpaired_inputs_reported() {
             ),
             (
                 "aside".to_owned(),
-                "the passes on which 'r' takes 'side'".to_owned()
+                "a first context declared, then the passes on which 'r' takes 'side'".to_owned()
             ),
         ]
     );
@@ -1340,12 +1337,10 @@ fn unpaired_inputs_reported() {
         &["c"],
     );
     assert_eq!(unpaired_of(&cycle, &[("a", "input")]), []);
-    let clocks = Clocks::new(&declaring(&cycle, &[("a", "input")]));
-    let through_a = Clock::Cycle("a".to_owned());
-    assert_eq!(
-        [clocks.of("a"), clocks.of("b"), clocks.of("c")],
-        [&through_a, &through_a, &through_a]
-    );
+    let started = declaring(&cycle, &[("a", "input")]);
+    for on_it in ["a", "b", "c"] {
+        assert_eq!(said(&started, on_it), "the passes of the cycle through 'a'");
+    }
     let two = definition(
         types,
         vec![
@@ -1370,6 +1365,7 @@ fn unpaired_inputs_reported() {
                 ),
             ],
             orders: Vec::new(),
+            parted: None,
         }]
     );
 }
@@ -1471,16 +1467,14 @@ fn tallied(
 #[test]
 fn alternatives_paired() {
     // Three sources under two routers, one inside the other's branch: the
-    // binding is on the outer router's passes on both its branches, and so is
-    // its node and the loop's router reading it.
+    // binding is on the passes of every one of them, and so is its node and
+    // the loop's router reading it.
     let clocks = Clocks::new(&nested_only_if());
-    let outer = Clock::Branch {
-        router: "confirmed".to_owned(),
-        branches: vec![0, 1],
-    };
-    assert_eq!(clocks.edge("tally", "a"), &outer);
-    assert_eq!(clocks.of("tally"), &outer);
-    assert_eq!(clocks.of("more"), &outer);
+    let each_way = "the passes on which 'made' takes 'yes' or the passes on which 'made' takes 'no' or the passes on which 'confirmed' takes 'no'";
+    for name in ["tally", "more"] {
+        assert_eq!(said(&nested_only_if(), name), each_way);
+    }
+    assert_eq!(clocks.of("tally"), clocks.of("more"));
     assert_eq!(clocks.unsound(), []);
     assert_eq!(clocks.unpaired(), []);
     // The loop's own router reading the alternatives, on the passes of the
@@ -1511,22 +1505,16 @@ fn alternatives_paired() {
     );
     let clocks = Clocks::new(&around);
     assert_eq!(
-        clocks.of("more"),
-        &Clock::Branch {
-            router: "ran".to_owned(),
-            branches: vec![0, 1],
-        }
+        said(&around, "more"),
+        "the passes on which 'ran' takes 'yes' or the passes on which 'ran' takes 'no'"
     );
     assert_eq!(clocks.unsound(), []);
     assert_eq!(clocks.unpaired(), []);
-    // The chain of early endings: the report on both branches of the first.
+    // The chain of early endings: the report on each way out.
     let clocks = Clocks::new(&endings());
     assert_eq!(
-        clocks.of("report"),
-        &Clock::Branch {
-            router: "a".to_owned(),
-            branches: vec![0, 1],
-        }
+        said(&endings(), "report"),
+        "the passes on which 'a' takes 'stop' or the passes on which 'b' takes 'stop' or the passes on which 'c' takes 'stop' or the passes on which 'c' takes 'ok'"
     );
     assert_eq!(clocks.unsound(), []);
 }

@@ -263,18 +263,22 @@ closes the file.
    :derived_from: STKH_BRANCHES_MEET, STKH_WIRING_CHECKED
    :ears_pattern: unwanted
    :verification_method: test
-   :statement: If two sources a binding names could be made on one pass or a branch their routers could take would make none of them, then Agconflo shall reject the workflow before any node in it runs.
+   :statement: If two sources a binding names could be made on one pass or a branch their routers could take makes none of them and leads the run to no end, then Agconflo shall reject the workflow before any node in it runs.
 
    ``STKH_BRANCHES_MEET`` gives the node what the branch taken made: two
-   sources made on one pass leave it two contexts and no rule for choosing,
-   and a branch making none of them leaves it nothing, so it waits for ever.
-   Both follow from the wiring alone (``DEC_PASS_CLOCKS``), so
-   ``STKH_WIRING_CHECKED`` rejects them before any node runs, rather than
+   sources made on one pass leave it two contexts and no rule for choosing.
+   A branch making none of them is none the node goes on from, and the run
+   goes on along it without the node; where it leads to no end of the
+   workflow, the run could only stop there, which is the branch an author
+   forgot to name. Both follow from the wiring alone (``DEC_PASS_CLOCKS``),
+   so ``STKH_WIRING_CHECKED`` rejects them before any node runs, rather than
    half way through a run.
 
    It can be false while both parents hold only if a binding's sources could
-   never be made two on one pass or none at all, which a workflow's author
-   writing them by hand does not ensure.
+   never be made two on one pass and no branch beside them were forgotten,
+   which a workflow's author writing them by hand does not ensure.
+
+   Restated by ``DEC_CHANGE_ALTERNATIVES_CHECKED_WHERE_NO_END``.
 
 .. feat_arch:: Branches meeting splits between the reader, the validator and the scheduler
    :id: ARCH_BRANCHES_MEET
@@ -294,4 +298,4 @@ closes the file.
    choices take them in under ``CREQ_WRITER_WRITES``,
    ``CREQ_RUN_REFUSES_BAD_ROUTE`` and ``CREQ_RUNNER_TELLS_ROUTES`` as they
    stand. The decision it is built against is named here rather than
-   linked: ``DEC_ALTERNATIVES_IN_ONE_BINDING``.
+   linked: ``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``.

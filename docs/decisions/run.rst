@@ -590,7 +590,7 @@ to leave every one of them open.
    was made on the pass the branch was taken, and a brief made once reaches
    every pass. An instance whose inputs share no pass has none to be given
    them on, and its workflow is refused before anything runs
-   (``DEC_UNPAIRED_IS_WIRING``). It runs once per pass, so it runs again
+   (``DEC_NEVER_TOGETHER_IS_WIRING``). It runs once per pass, so it runs again
    exactly when its next pass's inputs are there, which is what
    ``DEC_RUN_AGAIN_ON_SOMETHING_NEW`` and ``DEC_ONCE_RUN_OUTPUTS_STAND`` each
    had to say apart.
@@ -663,7 +663,7 @@ to leave every one of them open.
    would leave a document saying something its run does not do.
 
    An input from passes a node's own enclose - a brief a person edits on some
-   passes, read on every one - is refused by ``DEC_UNPAIRED_IS_WIRING``.
+   passes, read on every one - is refused by ``DEC_NEVER_TOGETHER_IS_WIRING``.
    Holding the latest context made on an earlier pass, Lustre's ``current``,
    declared on the binding that reads it, is how that would be met. No
    workflow needs it yet, so it is not built.
@@ -771,7 +771,7 @@ to leave every one of them open.
 
 .. dec:: A node whose inputs share no pass is a defect of the wiring, alternatives apart
    :id: DEC_UNPAIRED_IS_WIRING
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-17
    :decided_in: PR_124
    :supersedes: DEC_PAIRING_IS_WIRING
@@ -822,7 +822,7 @@ to leave every one of them open.
    order on every pass of a loop, and the checks for cycles and pairing
    reach an order as they reach a binding: a cycle an order closes that no
    first context starts is refused, and so is an instance whose orders and
-   inputs share no pass (``DEC_UNPAIRED_IS_WIRING``). What the requirements
+   inputs share no pass (``DEC_NEVER_TOGETHER_IS_WIRING``). What the requirements
    say of a router's edges holds of an order; what they say of bindings and
    inputs does not reach it, and an order has requirements of its own.
 

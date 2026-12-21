@@ -322,7 +322,7 @@ development workflow, lets alternative branches meet again in one binding.
 
 .. dec:: Alternative branches meet in one binding naming a source on each
    :id: DEC_ALTERNATIVES_IN_ONE_BINDING
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-17
    :decided_in: PR_124
    :supported_by: EVD_STEPS_SKIP_THEMSELVES, EVD_BRANCHES_MEET_PROTOTYPE
@@ -381,7 +381,7 @@ development workflow, lets alternative branches meet again in one binding.
    loop's state among them, so it is said once, on the step that fails, as
    ``failed = "<type>"``, and taken with ``{ failure = "<instance>" }``,
    alone or in ``either`` beside the step's output
-   (``DEC_ALTERNATIVES_IN_ONE_BINDING``). Refused: a failure of the type the
+   (``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``). Refused: a failure of the type the
    step gives back, which could not be told apart; one on a router, which
    makes nothing it could stand in for; one on a step taking a list part by
    part, whose binding says it (``DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING``);

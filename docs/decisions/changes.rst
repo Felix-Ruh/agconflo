@@ -3336,3 +3336,85 @@ changed.
      body, and ``USE_SCRIPT``, which hold; a line each of
      ``DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT``, ``DEC_CHANGE_HOST_ONE_CONTEXT``
      and their impact analyses, which are history.
+
+.. dec:: Restated: a branch making none of a binding's sources is rejected only where it leads the run to no end
+   :id: DEC_CHANGE_ALTERNATIVES_CHECKED_WHERE_NO_END
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_167
+   :supported_by: EVD_IMPACT_ALTERNATIVES_CHECKED_WHERE_NO_END
+   :statement: Agconflo's requirements project shall state FEAT_ALTERNATIVES_CHECKED as rejecting a branch making none of a binding's sources only where it leads the run to no end because its parents need no more.
+
+   Old: "If two sources a binding names could be made on one pass or a
+   branch their routers could take would make none of them, then Agconflo
+   shall reject the workflow before any node in it runs." New: "If two
+   sources a binding names could be made on one pass or a branch their
+   routers could take makes none of them and leads the run to no end, then
+   Agconflo shall reject the workflow before any node in it runs."
+
+   Raised by Felix-Ruh/agconflo-issues#70, which is context and not the
+   argument. The justification is the second: it is wrong against its own
+   parents. ``STKH_BRANCHES_MEET`` lets a workflow go on from alternative
+   branches in one node; it says nothing of a branch beside them, along
+   which the workflow goes on without that node. ``STKH_WIRING_CHECKED``
+   rejects an invalid workflow, and a workflow whose third branch leads to
+   its end is none: a node on some branches of a router was never invalid
+   for not being on the others, whether it reads one source or two. The
+   body's reason, that such a node "waits for ever", held of how passes were
+   counted (``DEC_PASSES_ARE_A_LOOPS_ROUTES``) and not of the workflow. Nor
+   did the engine reject what the statement said it did: the branches of the
+   topmost router were let through. What the parents do need is kept: a
+   branch on which the run could only stop is a mistake in the wiring, found
+   before anything runs.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_ALTERNATIVES_CHECKED_WHERE_NO_END``):
+
+   - Up, both: the justification; unchanged.
+   - Down: ``CREQ_VALIDATOR_REPORTS_SHARED_SOURCES`` changes in its own
+     record; ``ARCH_BRANCHES_MEET`` holds; of the markers
+     ``IMPL_CLOCK_ALTERNATIVES_COVER`` is written anew and the others hold;
+     ``TEST_WIRING_UNSOUND_ALTERNATIVES_REPORTED`` and
+     ``TEST_WIRING_PASS_FAILURE_ALTERNATIVES_COVERED`` keep their verdicts,
+     their uncovered branches leading to no end, the first with the
+     message's new words; ``TEST_COMMAND_BRANCHES_MEET_END_TO_END`` and
+     ``TEST_SCHEDULER_ALTERNATIVES_PAIRED`` hold; two cases are new; all are
+     run again; ``USE_EITHER_INPUT`` changes with it.
+   - Sideways, the 32 requirements of the wiring validator and
+     ``FEAT_BINDING_TAKES_WHICHEVER``: unaffected.
+   - Text: the plan names the change.
+
+.. dec:: Restated: the validator reports a branch making none of a binding's sources only where it leads to no end
+   :id: DEC_CHANGE_VALIDATOR_REPORTS_SHARED_SOURCES_WHERE_NO_END
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_167
+   :supported_by: EVD_IMPACT_VALIDATOR_REPORTS_SHARED_SOURCES_WHERE_NO_END
+   :statement: Agconflo's requirements project shall state CREQ_VALIDATOR_REPORTS_SHARED_SOURCES as reporting a branch making none of a binding's sources only where it leads to no end because its parent now says so.
+
+   Old: "If two sources a binding names could be made on one pass or are not
+   under one router or a branch of a router above them would make none of
+   them, then Wiring validator shall report a defect naming that binding and
+   the passes of its sources." New: "If two sources of a binding could be
+   made on one pass or are not under one router or a branch of one above
+   them makes none and leads to no end, then Wiring validator shall report a
+   defect naming the binding and its sources' passes."
+
+   The justification is the first: its parent,
+   ``FEAT_ALTERNATIVES_CHECKED``, changed
+   (``DEC_CHANGE_ALTERNATIVES_CHECKED_WHERE_NO_END``), and this is the
+   parent's sentence said of the validator. Its failure mode of a first
+   context beside the sources goes with the refusal of one
+   (``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``), and that of a branch making
+   none of them becomes two, one forgotten passed and one the run goes on
+   along reported.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_VALIDATOR_REPORTS_SHARED_SOURCES_WHERE_NO_END``):
+
+   - Up: changed above; the two goals unchanged.
+   - Down: as for the parent.
+   - Sideways, the 32 requirements of the wiring validator: unaffected;
+     ``CREQ_VALIDATOR_REPORTS_UNPAIRED`` is asked of the same definitions.
+   - Text: the four markers hold or are written anew with their code; the
+     plan names the change; ``USE_EITHER_INPUT`` changes with it.

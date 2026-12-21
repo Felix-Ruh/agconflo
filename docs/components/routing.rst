@@ -464,7 +464,7 @@ defined in ``components/topology`` and the run scheduler in ``components/run``.
    :ears_pattern: event
    :statement: When a binding is written as a table holding either, Topology reader shall read each entry of its array, an instance's name or a table of from and input, as a source of that binding, in order.
 
-   ``DEC_ALTERNATIVES_IN_ONE_BINDING``: ``either`` stands alone in its table,
+   ``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``: ``either`` stands alone in its table,
    and each entry is written as a binding naming that source alone would be,
    a router's input as a table of ``from`` and ``input``, both needed. A key
    beside ``either``, ``each`` and ``first`` among them, fewer than two
@@ -491,10 +491,11 @@ defined in ``components/topology`` and the run scheduler in ``components/run``.
    :ears_pattern: event
    :statement: When a binding names several sources, Run scheduler shall give its instance on each pass the context of the source made on that pass, and none on a pass on which none was made.
 
-   ``DEC_ALTERNATIVES_IN_ONE_BINDING``. Which source was made on a pass is
-   read from the routes the run took, down every router the sources lie
-   under, and the source's own pass is counted among its router's passes on
-   its branches, as an enclosing pass is (``CREQ_SCHEDULER_READS_ENCLOSING_PASS``).
+   ``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``. The instance's passes are those
+   on which the routes taken make one of the sources; the others it goes
+   past, a pass of a router that named nothing among them. Sources that are
+   exits of several loops are made at most once between them, and so is its
+   one pass (``CREQ_SCHEDULER_READS_ENDED_LOOP``).
 
    Failure modes:
 
@@ -503,35 +504,36 @@ defined in ``components/topology`` and the run scheduler in ``components/run``.
      branch taken out of turn.
    - **A pass of an inner router counted as the outer one's**, and the
      wrong attempt's context given beneath a second choice.
-   - **Something given on a pass the router went nowhere**, where the node
-     is to wait as every branch's node does.
+   - **Something given on a pass that made none of them.**
+   - **A pass that made none of them waited on**, and the node held on it
+     through every later pass that makes one.
 
 .. comp_req:: Sources of one binding that are not alternatives are a defect
    :id: CREQ_VALIDATOR_REPORTS_SHARED_SOURCES
    :derived_from: FEAT_ALTERNATIVES_CHECKED
    :allocated_to: COMP_WIRING_VALIDATOR
    :ears_pattern: unwanted
-   :statement: If two sources a binding names could be made on one pass or are not under one router or a branch of a router above them would make none of them, then Wiring validator shall report a defect naming that binding and the passes of its sources.
+   :statement: If two sources of a binding could be made on one pass or are not under one router or a branch of one above them makes none and leads to no end, then Wiring validator shall report a defect naming the binding and its sources' passes.
 
-   ``DEC_ALTERNATIVES_IN_ONE_BINDING``. Asked, as whether inputs share a
-   pass is, of a definition carrying no other defect
+   ``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``. Asked, as whether inputs share
+   a pass is, of a definition carrying no other defect
    (``CREQ_VALIDATOR_REPORTS_UNPAIRED``); each source is first checked as a
-   binding naming it alone would be. A branch naming no instance needs no
-   source: a route to it goes nowhere. A first context declared beside the
-   sources is reported the same way, as a fault of its own: a binding naming
-   several declares none, and a document cannot write one there, the reader
-   refusing any key beside ``either``.
+   binding naming it alone would be. One router above them may stand above
+   loops they leave. A branch leads to an end where it goes back round its
+   loop, or where the workflow's output or one of its endings can be made
+   once it is taken; a branch naming no instance needs neither, a route to
+   it going nowhere. The other branches of the topmost router are not asked.
+   Restated by ``DEC_CHANGE_VALIDATOR_REPORTS_SHARED_SOURCES_WHERE_NO_END``.
 
    Failure modes:
 
-   - **A first context beside the sources passed**, which no document could
-     have written and no rule says what it starts.
    - **Two sources one branch makes passed**, and the node given one of two
      contexts by no rule.
    - **A source made on every pass passed beside one on a branch**, the
      same fault one level up.
    - **Sources under two routers side by side passed**, when both can run.
-   - **A branch beneath making none of them passed**, and the node waiting
-     for ever on that branch's passes.
+   - **A forgotten branch passed**, and a run that can only stop on it.
+   - **A branch the run goes on along reported**, and a step after the bad
+     exits of two forks refused for their good ones.
    - **The defect reported without the binding or the passes**, and the
      author left to find which source is at fault.

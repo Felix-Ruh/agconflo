@@ -111,7 +111,7 @@ fn written_endings(item: &Item) -> Vec<Ending> {
 /// Every shape `definition` holds that a workflow document cannot express, each named once: two
 /// instances under one name, a parameter bound twice, a first context or parts beside alternatives,
 /// a failed part's type without parts, and more than one output.
-// @Every unwritable shape named before anything is edited,IMPL_WRITER_REFUSE,impl,[CREQ_WRITER_UNWRITABLE_REFUSED],[DEC_NAMES_AS_KEYS, DEC_ONE_OUTPUT_KEY, DEC_ALTERNATIVES_IN_ONE_BINDING, DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING]
+// @Every unwritable shape named before anything is edited,IMPL_WRITER_REFUSE,impl,[CREQ_WRITER_UNWRITABLE_REFUSED],[DEC_NAMES_AS_KEYS, DEC_ONE_OUTPUT_KEY, DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON, DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING]
 fn unwritable_shapes(definition: &WorkflowDefinition) -> Vec<UnwritableShape> {
     let mut shapes = Vec::new();
 
@@ -386,7 +386,7 @@ fn write_bindings(written: &mut dyn TableLike, bindings: &[Binding]) {
 /// What a binding is written as: the name of the instance whose output it carries, a table of it,
 /// the input taken, the first context's text and `each = true`, as it has them, or for one naming
 /// several sources a table holding `either`, each source written as a binding naming it alone.
-// @A binding written as a name or as a table of from and input,IMPL_WRITER_ROUTED_INPUT,impl,[CREQ_WRITER_WRITES],[DEC_ROUTED_INPUT_BOUND_BY_TABLE, DEC_FIRST_CONTEXT_DECLARED, DEC_EACH_DECLARED_ON_THE_BINDING, DEC_ALTERNATIVES_IN_ONE_BINDING]
+// @A binding written as a name or as a table of from and input,IMPL_WRITER_ROUTED_INPUT,impl,[CREQ_WRITER_WRITES],[DEC_ROUTED_INPUT_BOUND_BY_TABLE, DEC_FIRST_CONTEXT_DECLARED, DEC_EACH_DECLARED_ON_THE_BINDING, DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON]
 fn bound(binding: &Binding) -> Value {
     if !binding.alternatives.is_empty() {
         let mut either = Array::new();

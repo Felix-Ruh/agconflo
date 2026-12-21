@@ -86,9 +86,10 @@ from.
    declaring none, none reported and its loop on no pass; and a cycle of two
    instances no router is on, declaring its first context, read by a third on
    its passes. A join of two branches no route takes together, a loop's own
-   node reading a branch of it, and a join of two separate cycles no router
-   is on: each reported, naming the instance and the passes each of its
-   inputs comes on.
+   node reading a branch of it back beside every pass, and a join of two
+   separate cycles no router is on: each reported, naming the instance and
+   the passes each of its inputs comes on, the first with the router parting
+   them.
 
    Catches: two branches no route takes together passed; a loop's node
    reading a branch of the loop passed; a join of two branches a route takes
@@ -142,7 +143,7 @@ from.
 
    Catches: the instance found only when a run starts.
 
-.. test_case:: Loops nested in, following or beside one another in one graph are defects
+.. test_case:: A loop nested in another in one graph is a defect, one following or beside it is not
    :id: TEST_WIRING_LOOPS_COMPOSED_IN_ONE_GRAPH_REPORTED
    :verifies: CREQ_VALIDATOR_REPORTS_UNPAIRED, FEAT_PASSES_PAIRED_BEFORE_RUN
    :test_kind: error_path
@@ -152,16 +153,13 @@ from.
    loop making two attempts at each line a loop over a list picks: one defect,
    the attempt, its line on the outer loop's passes and its attempts so far on
    the inner loop's, in the words an author reads. A loop over what a first
-   loop gathered, read when that loop is done: only instances of the second
-   loop are reported, among them its first, its list on the first router's
-   'done' passes and its results on the second loop's own. Two loops over one
-   list, their results joined: one defect, the join, each input on its own
-   router's 'done' passes. The controls: the loop over the list alone, and the
-   attempts at a line given once, carry no defect.
+   loop gathered, read when that loop is done, and two loops over one list,
+   their results joined, carry none; nor do the controls, the loop over the
+   list alone and the attempts at a line given once.
 
-   Catches: a change to how passes enclose one another that runs any of the
-   three with the contexts of two passes paired, or leaves it waiting for
-   ever, rather than refusing it before anything runs.
+   Catches: a loop inside another run with the contexts of two passes
+   paired, or waiting for ever, rather than refused before anything runs; a
+   loop refused for coming after another.
 
 .. test_case:: A run of a workflow with a cycle nothing starts is refused
    :id: TEST_RUN_CYCLE_UNSTARTED_REFUSED
@@ -552,3 +550,190 @@ from.
    "after 'z' on" the passes of ``z``.
 
    Catches: orders left out of the pairing; an order named as a parameter.
+
+.. test_case:: Two sets of routes are one exactly where they hold the same, and settled as soon as they can be
+   :id: TEST_ROUTES_SETS_OF_ROUTES_TOLD_APART
+   :verifies: CREQ_SCHEDULER_REPORTS_UNPAIRED, CREQ_SCHEDULER_READS_ENDED_LOOP
+   :test_kind: property
+   :coverage: partial
+
+   Any two sets over four routers of two branches, each written as routers
+   taking branches, met and joined in any way: they are held at one place
+   exactly where they hold the same of all 81 routes. For each of those
+   routes and any part of it told, a set answers yes or no where every way
+   of going on agrees, and that it cannot tell yet where they do not.
+
+   Catches: a loop taken as ended, or a pass as one of a step's, before the
+   routes settle it.
+
+.. test_case:: Sixty choices one after another and beside each other are held in under a thousand nodes
+   :id: TEST_ROUTES_SETS_OF_ROUTES_STAY_SMALL
+   :verifies: CREQ_SCHEDULER_REPORTS_UNPAIRED
+   :test_kind: positive
+   :coverage: partial
+
+   Sixty choices whose branches meet again, each made after the one before,
+   and sixty made beside each other, all read together: the same set, told
+   apart by sixty routers, and fewer than 1,000 nodes held for both.
+
+   Catches: a workflow's check growing with every combination of its
+   branches.
+
+The cases that follow are whole runs of workflows whose loops follow one
+another, in the module ``passes`` of ``agconflo-core``. Each says what every
+activation is given, runs the workflow written in both orders to the same
+activations, and resumes it from the record before every step to the rest of
+them.
+
+.. test_case:: A loop entered from the exit of another runs after it, its passes given that exit
+   :id: TEST_PASSES_LOOPS_IN_A_ROW_RUN
+   :verifies: CREQ_SCHEDULER_READS_ENDED_LOOP, FEAT_ENDED_LOOP_SERVES
+   :test_kind: positive
+   :coverage: full
+
+   A loop of three passes, one of two entered on its router's exit, and a
+   step after that one's: both passes of the second loop are given the third
+   draft of the first, and the last step the second's.
+
+   Catches: the context taken once, the second loop stalling on its second
+   pass; the first or an earlier pass read.
+
+.. test_case:: Exits loops apart are read together, and what each ended loop made on its last pass
+   :id: TEST_PASSES_EXITS_OF_LOOPS_READ_BESIDE_EACH_OTHER
+   :verifies: CREQ_SCHEDULER_READS_ENDED_LOOP, FEAT_ENDED_LOOP_SERVES
+   :test_kind: positive
+   :coverage: full
+
+   Three loops in a row: a step reads the exit of the first beside that of
+   the last, another the first loop's draft with no exit of its own beside
+   it, and the third loop's drafter reads that draft on each of its passes.
+   Each is given the draft of the pass the first loop was left on.
+
+   Catches: an exit's step forgetting which loops ended before it; the
+   latest or first pass of an ended loop read.
+
+.. test_case:: A list taken part by part in the body of a later loop is gone through on each of its passes
+   :id: TEST_PASSES_LIST_TAKEN_IN_THE_BODY_OF_A_LATER_LOOP
+   :verifies: CREQ_SCHEDULER_READS_ENDED_LOOP, CREQ_SCHEDULER_GIVES_EACH_PART
+   :test_kind: positive
+   :coverage: partial
+
+   The second of two loops lists items on each of its passes, takes them part
+   by part and goes round on what they gave: two items, then one, each pass
+   gathered before its router runs.
+
+.. test_case:: Rounds entered on a branch run on it alone, their result met with the other branch's
+   :id: TEST_PASSES_ROUNDS_ENTERED_ON_A_BRANCH_RUN
+   :verifies: CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED, CREQ_SCHEDULER_GIVES_WHICHEVER
+   :test_kind: positive
+   :coverage: full
+
+   A fork to a list gone through in rounds or to one step, met in one
+   binding: on the first branch the reader is given every part of two rounds
+   once they have ended, on the other that step's output, the rounds never
+   begun.
+
+   Catches: the rounds' result read as the run's one pass, both sources then
+   seeming made on it.
+
+.. test_case:: Four rounds side by side after a loop's exit are all read by a step on a later loop
+   :id: TEST_PASSES_ROUNDS_BESIDE_EACH_OTHER_AFTER_AN_EXIT_RUN
+   :verifies: CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED, CREQ_SCHEDULER_READS_ENDED_LOOP
+   :test_kind: positive
+   :coverage: full
+
+   Four lists each gone through in rounds, all entered on one loop's exit,
+   their results read by a drafter gone back to by a fork behind it: both of
+   its passes are given all four.
+
+.. test_case:: An order across a loop's exit is kept by that loop's last pass
+   :id: TEST_PASSES_ORDERS_ACROSS_AN_EXIT_KEPT
+   :verifies: CREQ_SCHEDULER_READS_ENDED_LOOP, CREQ_SCHEDULER_WAITS_FOR_ORDERS
+   :test_kind: positive
+   :coverage: full
+
+   A later loop's drafter comes after a step the first loop runs on every
+   pass of its own, written to run late: the drafter runs only once that
+   step has made the last of them, and on its second pass without waiting
+   again.
+
+   Catches: an order across an exit kept by the first pass.
+
+.. test_case:: A step reading a fork's exit and each pass of a later loop waits for the one and runs on each of the other
+   :id: TEST_PASSES_EXITS_READ_ON_EACH_PASS_OF_A_LATER_LOOP
+   :verifies: CREQ_SCHEDULER_READS_ENCLOSING_PASS
+   :test_kind: positive
+   :coverage: partial
+
+   A step off a loop reads its drafter and the exit of a fork beside the
+   loop: it runs on each of three passes, each given that pass's draft and
+   the one exit.
+
+.. test_case:: A first context is read on the loop's first pass, not on the reader's
+   :id: TEST_PASSES_FIRST_CONTEXT_READ_ON_THE_LOOPS_FIRST_PASS_ALONE
+   :verifies: CREQ_SCHEDULER_GIVES_FIRST
+   :test_kind: error_path
+   :coverage: partial
+
+   A step on a branch the loop takes on its second pass and one after its
+   exit each read what went round before the pass they are on, their
+   bindings declaring a first context: neither is given it.
+
+   Catches: the context given on the instance's first pass, not the
+   binding's.
+
+.. test_case:: A loop's exit beside passes that loop drives is a defect
+   :id: TEST_PASSES_EXIT_BESIDE_PASSES_ITS_LOOP_DRIVES_REFUSED
+   :verifies: CREQ_VALIDATOR_REPORTS_UNPAIRED, CREQ_SCHEDULER_REPORTS_UNPAIRED
+   :test_kind: error_path
+   :coverage: partial
+
+   A history reading every draft back from a first context, on one pass more
+   than the loop, read beside the loop's exit: refused, in the words an
+   author reads. The control: the exit read without it.
+
+   Catches: the step after the exit run once for each entry of the history.
+
+.. test_case:: Two inputs parted at a router loops further up are a defect
+   :id: TEST_PASSES_INPUTS_PARTED_LOOPS_FURTHER_UP_REFUSED
+   :verifies: CREQ_VALIDATOR_REPORTS_UNPAIRED, CREQ_SCHEDULER_REPORTS_UNPAIRED
+   :test_kind: error_path
+   :coverage: partial
+
+   The exit of a loop beside the exit of a second loop entered only where
+   the first is left another way: refused, naming the first loop's router.
+   The controls: the two read as alternatives, and the exits one run takes.
+
+   Catches: two exits each read as made once, and no run making both.
+
+.. test_case:: A loop inside a loop is a defect, and one loop gone back to by both routers is not
+   :id: TEST_PASSES_LOOP_INSIDE_A_LOOP_REFUSED
+   :verifies: CREQ_VALIDATOR_REPORTS_UNPAIRED, CREQ_SCHEDULER_REPORTS_UNPAIRED
+   :test_kind: error_path
+   :coverage: partial
+
+   A loop entered on each pass of another whose router reads what it leaves:
+   its drafter refused, and nothing beside it. The control: both routers
+   going back to the one drafter.
+
+   Catches: a loop inside another passed as one after it.
+
+.. test_case:: Any chain of loops pairs its contexts, ends, and runs the same in any order and from any record
+   :id: TEST_PASSES_CHAINS_OF_LOOPS_PAIRED
+   :verifies: CREQ_SCHEDULER_READS_ENDED_LOOP, CREQ_SCHEDULER_GIVES_ONE_PASS, CREQ_SCHEDULER_GIVES_WHICHEVER, FEAT_ENDED_LOOP_SERVES
+   :test_kind: property
+   :coverage: full
+
+   Chains of up to five parts: steps, forks meeting again, loops with one to
+   three ways back and as many ways out, and rounds, with up to six steps
+   more reading any two outputs of it, kept where the workflow stays sound.
+   Every chain is sound, and a run of it whose routers go back three times
+   at most reaches one of its ends. Judged from its activations alone, no
+   clock asked: none is made from two passes of one step but across a first
+   context, what comes back round a loop is made from the pass before, and
+   a first context is given once. Written in reverse and resumed from three
+   of its records, the chain runs the same.
+
+   Catches: a context of another pass given; a loop taken as ended while
+   another way back leads round it; a pass that made none of a binding's
+   sources waited on.

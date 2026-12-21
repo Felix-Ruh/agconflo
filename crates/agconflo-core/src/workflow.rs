@@ -102,7 +102,7 @@ pub struct Binding {
     pub failure: bool,
     /// The sources after the first, `source` and `input`, when the binding names
     /// several and carries whichever of them was made on a pass; empty otherwise.
-    // @A binding naming alternative sources,TRACE_WORKFLOW_ALTERNATIVES,trace,[],[DEC_ALTERNATIVES_IN_ONE_BINDING]
+    // @A binding naming alternative sources,TRACE_WORKFLOW_ALTERNATIVES,trace,[],[DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON]
     pub alternatives: Vec<Source>,
     /// The text labelling the binding with what it was built from, when it has one; nothing
     /// the engine does depends on it.
@@ -234,7 +234,7 @@ pub struct NodeInstance {
 impl NodeInstance {
     /// Whether a binding of this instance names `source` among its sources, or the instance
     /// comes after it: an edge from `source` enters it.
-    // @An edge from any source a binding names or an order,TRACE_WORKFLOW_READS_FROM,trace,[],[DEC_ALTERNATIVES_IN_ONE_BINDING, DEC_ORDER_WAITS_AS_A_BINDING]
+    // @An edge from any source a binding names or an order,TRACE_WORKFLOW_READS_FROM,trace,[],[DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON, DEC_ORDER_WAITS_AS_A_BINDING]
     pub fn reads_from(&self, source: &str) -> bool {
         self.after.iter().any(|after| after.instance == source)
             || self.bindings.iter().any(|binding| {

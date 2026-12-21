@@ -1305,7 +1305,7 @@ impl<'a, F> Run<'a, F> {
     /// declaring one made from `source`, the source the caller makes the run's
     /// contexts from; and the identifiers of the arguments and those first
     /// contexts last, against each other and everything they were composed from.
-    // @A run of a defective workflow does not start,IMPL_RUN_REFUSES_DEFECTS,impl,[CREQ_RUN_REFUSES_DEFECTS, CREQ_RUN_REFUSAL_NAMES_EVERY_DEFECT, CREQ_RUN_REFUSES_UNPAIRED],[DEC_RUN_REFUSED_UNLESS_EVERY_INPUT_GIVEN, DEC_UNPAIRED_IS_WIRING]
+    // @A run of a defective workflow does not start,IMPL_RUN_REFUSES_DEFECTS,impl,[CREQ_RUN_REFUSES_DEFECTS, CREQ_RUN_REFUSAL_NAMES_EVERY_DEFECT, CREQ_RUN_REFUSES_UNPAIRED],[DEC_RUN_REFUSED_UNLESS_EVERY_INPUT_GIVEN, DEC_NEVER_TOGETHER_IS_WIRING]
     pub fn start(
         definition: &'a WorkflowDefinition,
         arguments: Arguments,
@@ -3607,13 +3607,14 @@ fn unpaired_run_refused() {
                 ),
             ],
             orders: Vec::new(),
+            parted: Some("r".to_owned()),
         })])
     );
     assert_eq!(
         refused.to_string(),
         "the workflow carries 1 wiring defect: the inputs of 'j' come on passes no one of which \
          encloses the others, so no activation of it could be given one pass's contexts: 'left' \
-         on the passes on which 'r' takes 'back', 'right' on the passes on which 'r' takes 'on'"
+         on the passes on which 'r' takes 'back', 'right' on the passes on which 'r' takes 'on'; no one route of 'r' leads to them all"
     );
 
     // The control: the loop with its join reading the two branches a route
