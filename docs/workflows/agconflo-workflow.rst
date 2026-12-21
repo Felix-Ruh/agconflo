@@ -14,9 +14,17 @@ it, and the maintainer's rulings on it.
    the engine: understanding and reproducing, a plan whose every decision
    rests on research or an experiment, the change and its tests, a review
    by hypotheses each tested by experiment, the findings filed, and the
-   proof. It is being built in ``PR_151`` and its folder holds nothing yet;
-   until it replaces them, ``WORKFLOW_ISSUE`` and ``WORKFLOW_RECORD_GOALS``
-   are the workflows to run.
+   proof. It is being built in ``PR_151`` and cannot be run yet: its folder
+   holds no manifest. Until it replaces them, ``WORKFLOW_ISSUE`` and
+   ``WORKFLOW_RECORD_GOALS`` are the workflows to run.
+
+   ``prepare.sh`` builds the image of its tools for the Docker daemon at
+   hand and fetches the crates they build from into
+   ``~/.cache/agconflo-workflow``, or ``$AGCONFLO_WORKFLOW_CACHE``;
+   ``search/start.sh`` starts its search service where it does not run and
+   prints the address its tools reach it at. The service runs until
+   ``docker rm -f agconflo-searxng`` takes it away, which a change of its
+   settings or its image needs too.
 
    Its requirement is its planning board,
    https://claude.ai/artifact/L4GNe7sCvkFbupgfmLiqQf
