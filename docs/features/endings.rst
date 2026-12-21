@@ -56,16 +56,18 @@ fork takes a branch.
    a person's, endings other than the invoked workflow's, a failure declared
    beside endings, and an ending beside a router's input.
 
-.. feat_req:: A part of a list ending other than at its node type's first ending stops the list
+.. feat_req:: A part of a list ending where the list does not go on stops the list
    :id: FEAT_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST
    :derived_from: STKH_WORKFLOW_ENDS_IN_NAMED_WAYS
    :ears_pattern: event
    :verification_method: test
-   :statement: When a part an instance takes part by part ends at another than its node type's first ending, Agconflo shall run no later part of that list and give that part's output to what takes the ending it reached.
+   :statement: When a part an instance takes part by part ends at an ending its list does not go on at, Agconflo shall run no later part of that list and give that part's output to what takes the ending it reached.
 
-   ``DEC_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST``. Parts ending at the first
-   ending are gathered as any (``FEAT_EACH_RESULTS_COMPOSED``); a pass a part
-   ended elsewhere gathers nothing.
+   ``DEC_LIST_GOES_ON_AT_NAMED_ENDINGS``: a list goes on at its node type's
+   first ending and at those its binding names
+   (``FEAT_LIST_GOES_ON_AT_NAMED_ENDINGS``). A pass a part ended elsewhere
+   gathers nothing. Changed by ``DEC_CHANGE_PART_ENDING_ELSEWHERE_GOES_ON``:
+   the first ending alone had let a list go on.
 
 .. feat_arch:: A node type's endings are read and checked as branches, routed by the scheduler and held by the record
    :id: ARCH_NODE_ENDINGS
@@ -174,3 +176,46 @@ fork takes a branch.
    - The script host reports the name a script or a person gave.
    - The runner hands back the names a person may give, and answers with a
      default's.
+
+.. feat_req:: A list gone through gives each ending it goes on at the parts that ended there
+   :id: FEAT_LIST_GOES_ON_AT_NAMED_ENDINGS
+   :derived_from: STKH_ITEMS_APART_BY_ENDING
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When every part of a list has ended at an ending the list goes on at, Agconflo shall give what takes each such ending the outputs of the parts that ended there, in the parts' order, and a list of none where none did.
+
+   Written ``item = { from = "rules", each = true, goes_on = ["broken"] }``
+   (``DEC_LIST_GOES_ON_AT_NAMED_ENDINGS``); the node type's first ending needs
+   no naming. All are given on one pass
+   (``DEC_LIST_GONE_THROUGH_ENDS_TOGETHER``): a step may read two, an order
+   after one is kept there, and a workflow passes on one of them. A list with
+   no part is gone through. Refused before the run: ``goes_on`` without
+   ``each``, naming no ending, one twice, the first or one the node type does
+   not declare; two of a workflow's endings passing on endings made together;
+   two of them in one ``either``.
+
+.. feat_req:: A list no ending stops is taken in rounds, each ending given every round's parts so far
+   :id: FEAT_LIST_NEVER_STOPPING_IN_ROUNDS
+   :derived_from: STKH_ITEMS_NAMED_BY_RESULTS, STKH_ITEMS_APART_BY_ENDING
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a list going on at every ending of its instance's node type is taken in rounds, Agconflo shall go round as for a step ending one way and give what takes each ending the parts that ended there in every round so far.
+
+   ``DEC_LIST_NEVER_STOPPING_IS_NO_FORK``. The step making the list may read
+   one of the endings back, its first context declared. With one ending the
+   list stops at, ``rounds`` is refused, as the loop is a fork's.
+
+.. feat_arch:: The endings a list goes on at are read, checked, followed and recorded where its parts are
+   :id: ARCH_LIST_GOES_ON
+   :realises: FEAT_LIST_GOES_ON_AT_NAMED_ENDINGS, FEAT_LIST_NEVER_STOPPING_IN_ROUNDS
+   :uses: COMP_TOPOLOGY_READER, COMP_TOPOLOGY_WRITER, COMP_WIRING_VALIDATOR, COMP_RUN_SCHEDULER, COMP_WORKFLOW_RUN, COMP_RUN_RECORD, COMP_COMMAND_LINE
+   :statement: Agconflo shall allocate a list going on at named endings to the topology reader and writer, the wiring validator, the run scheduler, the workflow run, the run record and the command line.
+
+   - The topology reader and writer read and write ``goes_on``.
+   - The wiring validator refuses an ending a list cannot be said to go on
+     at, and workflow endings made together.
+   - The run scheduler offers the next part, puts every such ending on the
+     pass the list was gone through on, and gives each its parts.
+   - The workflow run has a composition made for each, and the run record
+     holds them.
+   - The command line prints the endings with the structure.

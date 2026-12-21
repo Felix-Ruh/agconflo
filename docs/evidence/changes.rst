@@ -1193,3 +1193,34 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    ``evidence/changes.rst``, of the changes before; two in
    ``pull-requests.rst``, of ``PR_160`` and ``PR_168``; and ``USE_ENDINGS`` in
    ``usage/documents.rst``.
+
+.. evd:: The impact of a part stopping its list only where the list does not go on
+   :id: EVD_IMPACT_PART_ENDING_ELSEWHERE_GOES_ON
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: FEAT_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST answers to 1 need, has 13 below it by link, 47 requirements sharing its components and 1 feature requirement sharing its architecture, and is named on 1 line outside its definition.
+
+   ``sh scripts/impact.sh FEAT_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST``, on
+   54b374c with the needs of Felix-Ruh/agconflo-issues#71's fourth build step
+   written. Above it: ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``. Below:
+   ``CREQ_SCHEDULER_PART_ENDING_ELSEWHERE``,
+   ``CREQ_RECORD_HOLDS_THE_ENDING_REACHED``, ``ARCH_NODE_ENDINGS``, three
+   markers, three test cases with their runs, and ``USE_NODE_ENDINGS``. Beside
+   it: every requirement allocated to the run scheduler and the run record,
+   and ``FEAT_NODE_ENDS_IN_NAMED_WAYS``. The line: ``PR_168``.
+
+.. evd:: The impact of the scheduler ending a pass only where its list does not go on
+   :id: EVD_IMPACT_SCHEDULER_PART_ENDING_ELSEWHERE_GOES_ON
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: CREQ_SCHEDULER_PART_ENDING_ELSEWHERE answers to 2 needs, has 4 below it by link and 20 requirements sharing its component, and is named on 3 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_SCHEDULER_PART_ENDING_ELSEWHERE``, on 54b374c
+   with the same needs written. Above it:
+   ``FEAT_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST`` and
+   ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``. Below: the marker
+   ``IMPL_SCHEDULER_ENDING_REACHED``,
+   ``TEST_RUN_A_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST`` with its run, and
+   ``USE_NODE_ENDINGS``. Beside it: every requirement allocated to
+   ``COMP_RUN_SCHEDULER``. The lines: the marker in ``scheduler.rs``,
+   ``PR_168`` and ``USE_NODE_ENDINGS`` in ``usage/documents.rst``.

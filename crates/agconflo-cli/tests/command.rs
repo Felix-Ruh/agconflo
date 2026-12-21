@@ -3587,3 +3587,94 @@ fn a_branch_ends_a_workflow_invoked_for_each_item() {
 
 /// A script giving back each word of its input `text` as a list.
 const SPLIT: &str = "local given, host = ...\nlocal parts = {}\nfor word in given.text:render():gmatch(\"%S+\") do parts[#parts + 1] = host.text(host.output, word) end\nreturn host.compose(host.output, parts, \" \")\n";
+
+#[test]
+fn every_item_judged_two_workflows_deep() {
+    // `line` sorts the words of one line: each judged `no` or `yes`, all of them, unless one is
+    // "stop", which halts it. The top invokes it for each line and goes on past a halted one.
+    let scratch = Scratch::new("every_item_judged_two_workflows_deep");
+    scripted(
+        &scratch,
+        "line",
+        "[types.split]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.judge]\nrequired = { word = \"note\" }\noutput = \"note\"\nendings = [\"no\", \"yes\", \"halt\"]\n\n[types.tell]\nrequired = { no = \"note\", yes = \"note\" }\noutput = \"note\"\n",
+        "name = \"line\"\nendings = { sorted = \"tell\", halted = { from = \"judge\", ending = \"halt\" } }\n\n[instances.split]\nnode_type = \"split\"\n\n[instances.judge]\nnode_type = \"judge\"\nbindings = { word = { from = \"split\", each = true, goes_on = [\"yes\"] } }\n\n[instances.tell]\nnode_type = \"tell\"\nbindings = { no = { from = \"judge\", ending = \"no\" }, yes = { from = \"judge\", ending = \"yes\" } }\n",
+        "",
+        &[
+            ("split", SPLIT),
+            (
+                "judge",
+                "local given, host = ...\nlocal word = given.word:render()\nlocal at = word == \"stop\" and \"halt\" or (word:find(\"!\") and \"yes\" or \"no\")\nreturn host.text(host.output, word), at\n",
+            ),
+            (
+                "tell",
+                "local given, host = ...\nreturn host.text(host.output, \"no[\" .. given.no:render() .. \"] yes[\" .. given.yes:render() .. \"]\")\n",
+            ),
+        ],
+    );
+    let flow = |goes_on: &str| {
+        format!(
+            "name = \"top\"\nendings = {{ told = \"tell\" }}\n\n[instances.lines]\nnode_type = \"lines\"\n\n[instances.line]\nnode_type = \"line\"\nbindings = {{ split = {{ from = \"lines\", each = true, goes_on = [\"{goes_on}\"] }} }}\n\n[instances.tell]\nnode_type = \"tell\"\nbindings = {{ no = {{ from = \"line\", ending = \"sorted\" }}, yes = {{ from = \"line\", ending = \"halted\" }} }}\n"
+        )
+    };
+    let top = |goes_on: &str| {
+        scripted(
+            &scratch,
+            "top",
+            "[types.lines]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.line]\nrequired = { split = \"note\" }\noutput = \"note\"\nendings = [\"sorted\", \"halted\"]\n\n[types.tell]\nrequired = { no = \"note\", yes = \"note\" }\noutput = \"note\"\n",
+            &flow(goes_on),
+            "[workflows]\nline = \"../line/manifest.toml\"",
+            &[
+                (
+                    "lines",
+                    "local given, host = ...\nlocal parts = {}\nfor line in given.text:render():gmatch(\"[^/]+\") do parts[#parts + 1] = host.text(host.output, line) end\nreturn host.compose(host.output, parts, \" / \")\n",
+                ),
+                (
+                    "tell",
+                    "local given, host = ...\nreturn host.text(host.output, \"sorted \" .. given.no:render() .. \"; halted at \" .. given.yes:render())\n",
+                ),
+            ],
+        );
+    };
+
+    // Printed: what each list goes on at. A misspelt ending is refused, saying so.
+    top("halted");
+    let (status, out, err) = scratch.ran(&["check", "top/manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("the structure is JSON");
+    let line = &printed["instances"][1];
+    assert_eq!(
+        line["bindings"][0]["goes_on"],
+        serde_json::json!(["halted"])
+    );
+    assert_eq!(
+        line["invokes"]["instances"][1]["bindings"][0]["goes_on"],
+        serde_json::json!(["yes"])
+    );
+    top("halt");
+    let (status, _, err) = scratch.ran(&["check", "top/manifest.toml"]);
+    assert_eq!(status, 4, "{err}");
+    assert!(
+        err.contains("'split' of the node 'line' names the ending 'halt' its list goes on at, which its node type does not declare"),
+        "{err}"
+    );
+
+    // Three lines, the second halted at its second word: every line gone through, each sorted by
+    // its own words, and the halted one apart. Then one where every word is a no.
+    top("halted");
+    for (record, text, result) in [
+        (
+            "mixed.toml",
+            "a b! c/d! stop e!/f!",
+            "sorted no[a c] yes[b!] / no[] yes[f!]; halted at stop",
+        ),
+        ("none.toml", "a b", "sorted no[a b] yes[]; halted at "),
+    ] {
+        let run = ["run", "top/manifest.toml", "--record", record];
+        let (status, out, err) =
+            scratch.ran(&[&run[..], &["--arg", "lines", "text", text]].concat());
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+        assert!(err.contains("the run ended at told"), "{err}");
+        let (status, out, err) = scratch.ran(&["resume", "top/manifest.toml", "--record", record]);
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+    }
+}

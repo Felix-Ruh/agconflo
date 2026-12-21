@@ -325,8 +325,9 @@ impl<'d> Work<'d> {
             .filter(|instance| {
                 instance.failed.is_some()
                     || definition.node_types.iter().any(|declared| {
-                        declared.name == instance.node_type
-                            && (declared.routes() || !declared.endings.is_empty())
+                        // @A list no ending stops left out of the forks,IMPL_CLOCK_NEVER_STOPS,impl,[CREQ_SCHEDULER_LIST_NEVER_STOPS],[DEC_LIST_NEVER_STOPPING_IS_NO_FORK]
+                        let forks = !declared.endings.is_empty() && !instance.never_stops(declared);
+                        declared.name == instance.node_type && (declared.routes() || forks)
                     })
             })
             .map(|instance| instance.name.as_str())
@@ -428,6 +429,18 @@ impl<'d> Work<'d> {
                     .find(|declared| declared.name == instance.node_type)
             })
             .map_or(&[], |declared| declared.endings.as_slice())
+    }
+
+    /// The branches the passes of the instance `name`, one with endings, lie on: each ending's
+    /// position, but for those its list goes on at, which lie on the first's.
+    // @The endings a list goes on at on the passes of the first,IMPL_CLOCK_GOES_ON,impl,[CREQ_SCHEDULER_GIVES_ENDINGS_GONE_ON],[DEC_LIST_GONE_THROUGH_ENDS_TOGETHER, DEC_PASS_CLOCKS]
+    fn forks_of(&self, name: &str) -> Vec<usize> {
+        let goes_on = self.instance(name).map_or(&[][..], NodeInstance::goes_on);
+        let endings = self.endings_of(name).iter().enumerate();
+        endings
+            .filter(|(_, ending)| !goes_on.contains(ending))
+            .map(|(position, _)| position)
+            .collect()
     }
 
     /// Whether `instance` takes `binding`'s source's output from an instance
@@ -570,13 +583,16 @@ impl<'d> Work<'d> {
             &[]
         };
         if !endings.is_empty() {
+            let forks = self.forks_of(source);
             let branches = match ending {
-                Some(taken) => endings
-                    .iter()
-                    .position(|declared| declared == taken)
-                    .into_iter()
-                    .collect(),
-                None => (0..endings.len()).collect(),
+                Some(taken) => {
+                    let position = endings.iter().position(|declared| declared == taken);
+                    position
+                        .map(|at| if forks.contains(&at) { at } else { 0 })
+                        .into_iter()
+                        .collect()
+                }
+                None => forks,
             };
             return Clock::Branch {
                 router: source.to_owned(),
@@ -741,10 +757,10 @@ impl<'d> Work<'d> {
                 continue;
             }
             let next = &under[0][depth + 1].0;
-            let endings = self.endings_of(next).len();
+            let endings = self.forks_of(next);
             let every: Vec<usize> = self.instance(next).map_or_else(Vec::new, |router| {
-                if endings > 0 {
-                    return (0..endings).collect();
+                if !endings.is_empty() {
+                    return endings;
                 }
                 if router.failed.is_some() {
                     return vec![0, 1];
@@ -1077,10 +1093,19 @@ impl<'d> Work<'d> {
             Clock::Cycle(first) => format!("the passes of the cycle through '{first}'"),
             Clock::Branch { router, branches } if !self.endings_of(router).is_empty() => {
                 let endings = self.endings_of(router);
+                let forks = self.forks_of(router);
+                // The endings made on the passes of the one at `position`: with the first, every
+                // one a list goes on at.
+                let made = |position: usize| -> String {
+                    let on = (0..endings.len())
+                        .filter(|at| *at == position || (position == 0 && !forks.contains(at)));
+                    let named: Vec<String> = on.map(|at| format!("'{}'", endings[at])).collect();
+                    named.join(" and ")
+                };
                 let named: Vec<String> = branches
                     .iter()
-                    .filter_map(|&position| endings.get(position))
-                    .map(|ending| format!("'{ending}'"))
+                    .filter(|&&position| position < endings.len())
+                    .map(|&position| made(position))
                     .collect();
                 format!(
                     "the passes on which '{router}' ended at {}",

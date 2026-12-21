@@ -762,3 +762,22 @@ run one. Several of these constrain each other, or a goal in
    It is separate from ``STKH_WORKFLOW_AS_NODE`` because either can hold
    without the other: a workflow ending one way can be invoked, and a
    workflow ending in named ways would be worth having run alone.
+
+.. stkh_req:: Every item of a list is gone through, and those that ended each way handed on apart
+   :id: STKH_ITEMS_APART_BY_ENDING
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow go through every item of a list whose step ends in several ways, and hand on the items that ended each way apart from the others.
+
+   Judging each item of a list sorts it: a rule is broken or not, a finding
+   kept or dropped, a requirement allowed to change while the others are
+   still to be judged. What comes after reads one kind alone, and needs
+   every item judged. A list stopping at the first item of the second kind
+   gives neither (``EVD_LIST_STOPS_AT_A_JUDGED_ITEM``). A development
+   workflow was shown to need it on 2026-12-21
+   (Felix-Ruh/agconflo-issues#71).
+
+   It is separate from ``STKH_EACH_ITEM``, which gives every result back as
+   one list, and from ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``, whose ways say
+   where a workflow goes on, because each can hold without the others: a
+   list can be given back whole by a step that ends one way, and a workflow
+   can end in named ways and never go through a list.

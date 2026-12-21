@@ -151,6 +151,7 @@ fn binding(binding: &Binding) -> Value {
         })).collect::<Vec<_>>(),
         "first": binding.first,
         "each": binding.each,
+        "goes_on": binding.goes_on,
         "rounds": binding.rounds,
         "failed": binding.failed.as_ref().map(|failed| failed.as_str()),
         "label": binding.label,

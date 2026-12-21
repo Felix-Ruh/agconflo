@@ -605,7 +605,7 @@ component requirement whose subject is anything else.
    type, kind, its node type's endings and globals, its script's file as
    its manifest writes it, its label, its bindings with their
    sources and the ending each takes, first context, parts taken, rounds,
-   failed type and label, its branches, its default, its calls, and the
+   the endings its list goes on at, failed type and label, its branches, its default, its calls, and the
    instances it comes after with the ending each order is kept on and their
    labels; for a tool's instance, the
    secrets its tool names and whether it asks for the network; under an

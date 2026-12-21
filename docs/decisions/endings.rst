@@ -6,7 +6,7 @@ How a workflow ends in one of several named ways, and how the instance
 invoking it goes on along the one reached (Felix-Ruh/agconflo-issues#62).
 The first seven were taken on 2026-12-20 in ``PR_160``, on the measurement of
 ``EVD_INVOKED_ENDING_EARLY_FAILS``; the last of them supersedes the signature
-of one designated output. The nine after them were taken on 2026-12-21 in
+of one designated output. The ten after them were taken on 2026-12-21 in
 ``PR_168``: an ending that lets a list go on, one on a router's branch, an
 order after one, and a list taken no further than its first parts
 (Felix-Ruh/agconflo-issues#71).
@@ -84,7 +84,7 @@ order after one, and a list taken no further than its first parts
 
 .. dec:: A part ending other than at its node type's first ending stops its list
    :id: DEC_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST
-   :dec_status: proposed
+   :dec_status: superseded
    :decided_on: 2026-12-20
    :decided_in: PR_160
    :statement: Agconflo shall gather the parts of a list while each ends at the first ending its node type declares, and end the pass at another with the output of the first part ending there, running no later part.
@@ -226,6 +226,34 @@ order after one, and a list taken no further than its first parts
      context, or endings read back out of text.
    - **The passes of a reader counted by the parts ending there.** A list
      is taken part by part by its reader already, with ``each = true``.
+
+.. dec:: A list no ending stops is no fork, and may be taken in rounds
+   :id: DEC_LIST_NEVER_STOPPING_IS_NO_FORK
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_168
+   :supported_by: EVD_LIST_STOPS_AT_A_JUDGED_ITEM
+   :statement: Agconflo shall take an instance whose list goes on at every ending of its node type as no fork, put what takes its endings on its own passes, and let that list be taken in rounds.
+
+   ``DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE`` runs an instance with endings as a
+   router of them, and a loop through a router takes no ``rounds``, as the
+   router ends it. Where no ending stops the list there is one way on from
+   it, so nothing is chosen: the loop ends as any does that no router is on,
+   on a list with no part or at its cap
+   (``DEC_ROUNDS_END_ON_AN_EMPTY_LIST``), and each ending is given every
+   round's parts so far, as one output is
+   (``DEC_ROUNDS_GIVE_EVERY_PART_SO_FAR``). The need was met while a
+   development workflow's documents were written: a loop asking what each
+   round's items came to, and reading one kind back.
+
+   The alternatives lose:
+
+   - **Rounds on every list with endings.** Where a part stops the list, the
+     round is left half gone through, and whether the rounds go on would
+     have to be said by a second rule beside the ending's readers.
+   - **Kept a fork, with rounds let through one branch of it.** The passes
+     of a cycle and of a branch are of two kinds (``DEC_PASS_CLOCKS``), and a
+     cycle on one branch is what a router's loop is.
 
 .. dec:: A workflow ends on a router's branch, given one of the router's inputs
    :id: DEC_WORKFLOW_ENDS_ON_A_BRANCH

@@ -99,9 +99,11 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    table or in ``either``, and so does a workflow's ending passing it on.
    Taken part by part, a part ending at another than the first ending stops
    the list: no later part runs, nothing is gathered, and that part's output
-   goes to that ending's readers. A step with endings is a fork of them: a
+   goes to that ending's readers; a list goes on past the endings its binding
+   names (``USE_GOES_ON``). A step with endings is a fork of them: a
    loop through it goes round on the ending leading back, and takes no
-   ``rounds`` (``USE_ROUNDS``). Refused: a binding naming no ending or one
+   ``rounds`` (``USE_ROUNDS``) but where its list goes on at every ending.
+   Refused: a binding naming no ending or one
    not declared, an ending nothing takes, an instance with endings as the
    output, endings on a router's type, ``failed`` beside endings, and
    ``ending`` beside ``input``.
@@ -319,6 +321,38 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       node_type = "check"
       bindings = { claim = { from = "split", each = true, failed = "unchecked" }, about = "task" }
 
+.. usage:: A list is gone through past the endings it names, and its parts sorted by them
+   :id: USE_GOES_ON
+   :written_in: workflow
+   :specified_by: CREQ_READER_READS_GOES_ON, CREQ_VALIDATOR_GOES_ON_FITS, CREQ_VALIDATOR_ENDINGS_TOLD_APART, CREQ_SCHEDULER_LIST_GOES_ON, CREQ_SCHEDULER_GIVES_ENDINGS_GONE_ON, CREQ_SCHEDULER_LIST_NEVER_STOPS, CREQ_RUN_GATHERS_EACH_ENDING
+
+   ``goes_on = ["broken"]`` beside ``each = true`` names the endings of the
+   instance's node type past which the list goes on; at the first it always
+   does, and at any other it stops (``USE_NODE_ENDINGS``). Once every part has
+   ended, what takes each of those endings is given the outputs of the parts
+   that ended there, in the parts' order, a list of none where none did; all
+   on one pass, so a step may read two of them. One that nothing reads needs
+   no reader. Taken so at every ending, a list may be taken in ``rounds``
+   (``USE_ROUNDS``), each ending given every round's parts so far. Refused:
+   ``goes_on`` without ``each``, naming no ending, the first, one twice or one
+   not declared, two of a workflow's endings passing on two of them, and two
+   of them in one ``either``.
+
+   .. code-block:: toml
+
+      # types: endings = ["kept_to", "broken", "unreadable"]
+      [instances.judge]
+      node_type = "judge"
+      bindings = { rule = { from = "rules", each = true, goes_on = ["broken"] } }
+
+      [instances.mend]
+      node_type = "mend"
+      bindings = { rules = { from = "judge", ending = "broken", each = true } }
+
+      [instances.give_up]
+      node_type = "give_up"
+      bindings = { rule = { from = "judge", ending = "unreadable" } }
+
 .. usage:: A list is gone through in rounds until a round's list has no part
    :id: USE_ROUNDS
    :written_in: workflow
@@ -333,7 +367,7 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    the rounds have ended, one coming after it runs then, and a workflow
    whose output or ending it is ends then. Refused:
    ``rounds`` without ``each`` or below 1, on no such loop or one a router
-   is on, and two on one loop.
+   or a list with an ending that stops it is on, and two on one loop.
 
    .. code-block:: toml
 

@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::clock::Clocks;
-use crate::defect::{BranchEndingFault, PassFailureFault, WiringDefect};
+use crate::defect::{BranchEndingFault, GoesOnFault, PassFailureFault, WiringDefect};
 use crate::workflow::{
     Binding, EndingBranch, NodeInstance, NodeType, Parameter, WorkflowDefinition,
 };
@@ -41,6 +41,7 @@ pub fn validate_wiring(definition: &WorkflowDefinition) -> Vec<WiringDefect> {
         check_calls(instance, &declarations, &mut defects);
         check_branches(instance, definition, &declarations, &mut defects);
         check_each(instance, &declarations, &mut defects);
+        check_goes_on(instance, &declarations, &mut defects);
         check_failed(instance, &declarations, &instances, &mut defects);
         check_pass_failure(instance, definition, &declarations, &mut defects);
     }
@@ -598,6 +599,36 @@ fn check_each(
     }
 }
 
+/// The endings each binding of `instance` names its list to go on at: a defect for each where the
+/// binding takes no list, and for one its node type declares first or not at all. A node type
+/// that does not resolve is asked for none.
+// @The endings a list goes on at held to its node type's,IMPL_WIRING_GOES_ON,impl,[CREQ_VALIDATOR_GOES_ON_FITS],[DEC_LIST_GOES_ON_AT_NAMED_ENDINGS]
+fn check_goes_on(
+    instance: &NodeInstance,
+    declarations: &HashMap<&str, &NodeType>,
+    defects: &mut Vec<WiringDefect>,
+) {
+    let Some(declared) = declarations.get(instance.node_type.as_str()) else {
+        return;
+    };
+    for binding in &instance.bindings {
+        for ending in &binding.goes_on {
+            let fault = match declared.endings.iter().position(|own| own == ending) {
+                _ if !binding.each => GoesOnFault::WithoutEach,
+                None => GoesOnFault::NotDeclared,
+                Some(0) => GoesOnFault::First,
+                Some(_) => continue,
+            };
+            defects.push(WiringDefect::GoesOnUnfit {
+                instance: instance.name.clone(),
+                parameter: binding.parameter.clone(),
+                ending: ending.clone(),
+                fault,
+            });
+        }
+    }
+}
+
 /// The bindings of `instance` saying what a failed part is: one taking nothing part by part, or
 /// naming the type its node type gives back, a defect; and one taking part by part the list of an
 /// instance whose binding takes failed parts, a defect. A source that does not resolve is left.
@@ -790,6 +821,30 @@ fn check_endings(
             });
         }
     }
+    // @Endings passed on that one list makes together refused,IMPL_WIRING_ENDINGS_TOGETHER,impl,[CREQ_VALIDATOR_ENDINGS_TOLD_APART],[DEC_LIST_GONE_THROUGH_ENDS_TOGETHER]
+    for instance in definition
+        .instances
+        .iter()
+        .filter(|own| !own.goes_on().is_empty())
+    {
+        let first = declarations
+            .get(instance.node_type.as_str())
+            .and_then(|declared| declared.endings.first());
+        let together: Vec<(&String, &String)> = definition
+            .endings
+            .iter()
+            .filter(|ending| ending.instance == instance.name)
+            .filter_map(|ending| Some((ending.ending.as_ref()?, &ending.name)))
+            .filter(|(passed, _)| first == Some(*passed) || instance.goes_on().contains(passed))
+            .collect();
+        let passed: HashSet<&String> = together.iter().map(|(passed, _)| *passed).collect();
+        if passed.len() > 1 {
+            defects.push(WiringDefect::EndingsMadeTogether {
+                instance: instance.name.clone(),
+                endings: together.iter().map(|(_, name)| (*name).clone()).collect(),
+            });
+        }
+    }
     for (router, branch, endings) in branches {
         if endings.len() > 1 {
             defects.push(WiringDefect::EndingsOnOneBranch {
@@ -883,6 +938,17 @@ fn check_node_endings(
         } else if let Some(named) = &ending.ending {
             taken.insert((ending.instance.clone(), named.clone()));
         }
+    }
+    // @The endings a list goes on at taken by its binding and the first with any of them,IMPL_WIRING_GONE_ON_TAKEN,impl,[CREQ_VALIDATOR_NODE_ENDINGS_TAKEN],[DEC_LIST_GONE_THROUGH_ENDS_TOGETHER]
+    for instance in &definition.instances {
+        let at = |ending: &String| (instance.name.clone(), ending.clone());
+        let goes_on = instance.goes_on();
+        if let Some(first) = endings_of(&instance.name).first() {
+            if goes_on.iter().any(|ending| taken.contains(&at(ending))) {
+                taken.insert(at(first));
+            }
+        }
+        taken.extend(goes_on.iter().map(at));
     }
     // @An output ending in several ways refused,IMPL_WIRING_OUTPUT_WITH_ENDINGS,impl,[CREQ_VALIDATOR_NODE_ENDINGS_TAKEN],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
     for output in &definition.designated_outputs {
@@ -4051,5 +4117,191 @@ fn ending_branches_checked() {
         [
             "the branch 'go' of the router 'ask' names no instance and is called as the node 'go', which another of its branches names, so an answer naming it could mean either; call it otherwise"
         ]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn goes_on_checked() {
+    // `judge` takes a list, each part ending at `none`, `kept` or `halted`; `take` reads the
+    // ending it is given, and `halt` where the list was halted.
+    let types = vec![
+        node_type("List", &[], "note"),
+        node_type("Judge", &[("item", "note")], "note").ending_in(&["none", "kept", "halted"]),
+        node_type("Take", &[("input", "note")], "note"),
+    ];
+    let shape = |goes_on: &[&str], taken: &[(&str, &str)]| {
+        let mut instances = vec![
+            instance("list", "List", &[]),
+            instance("judge", "Judge", &[("item", "list")]).going_on("item", goes_on),
+        ];
+        let mut ends = Vec::new();
+        for &(name, ending) in taken {
+            instances.push(instance(name, "Take", &[]).at_ending("input", "judge", ending));
+            ends.push((name, name));
+        }
+        ending_at(definition(types.clone(), instances, &[]), &ends)
+    };
+    let said = |workflow: &WorkflowDefinition| -> Vec<String> {
+        validate_wiring(workflow)
+            .iter()
+            .map(ToString::to_string)
+            .collect()
+    };
+    let halt = ("halt", "halted");
+    let untaken = |ending: &str| {
+        format!(
+            "the node 'judge' can end at '{ending}', and nothing takes what it makes there nor ends the workflow there"
+        )
+    };
+
+    // Sound: the first ending read, or the one gone on at, or both. Naming it is taking it, and
+    // it takes the first with it only where something reads it.
+    for taken in [
+        &[halt, ("a", "none")][..],
+        &[halt, ("a", "kept")][..],
+        &[halt, ("a", "none"), ("b", "kept")][..],
+    ] {
+        assert_eq!(said(&shape(&["kept"], taken)), Vec::<String>::new());
+    }
+    assert_eq!(said(&shape(&["kept"], &[halt])), [untaken("none")]);
+    assert_eq!(
+        said(&shape(&["kept"], &[("a", "kept")])),
+        [untaken("halted")]
+    );
+    let mut ordered = shape(&["kept"], &[halt]);
+    ordered
+        .instances
+        .push(instance("next", "List", &[]).after_ending("judge", "kept"));
+    assert_eq!(said(&ordered), Vec::<String>::new());
+
+    // The first ending named, one not declared, and one named where no list is taken.
+    let taken = &[halt, ("a", "none"), ("b", "kept")][..];
+    let names = "'item' of the node 'judge' names the ending";
+    assert_eq!(
+        said(&shape(&["none", "kept", "maybe"], taken)),
+        [
+            format!(
+                "{names} 'none' its list goes on at, which its node type declares first, where a list always goes on; name the others alone"
+            ),
+            format!("{names} 'maybe' its list goes on at, which its node type does not declare"),
+        ]
+    );
+    let mut whole = shape(&["kept"], taken);
+    whole.instances[1].bindings[0].each = false;
+    assert_eq!(
+        said(&whole),
+        [format!(
+            "{names} 'kept' its list goes on at, where it takes no list: only a binding taken part by part does"
+        )]
+    );
+
+    // Two workflow endings passing on what is made at once are one defect; two on one ending are
+    // the endings on one instance, as ever; and one beside an ending that stops the list is sound.
+    let passing = |passed: &[(&str, &str)]| {
+        let mut workflow = shape(&["kept"], &[]);
+        for &(name, ending) in passed {
+            workflow = ending_at_also(workflow, name, "judge", ending);
+        }
+        workflow
+    };
+    assert_eq!(
+        said(&passing(&[("x", "none"), ("y", "kept"), ("z", "halted")])),
+        [
+            "the endings 'x' and 'y' are all made at once when the node 'judge' has gone through its list, so a run could not tell which it reached"
+        ]
+    );
+    assert_eq!(
+        said(&passing(&[("y", "kept"), ("z", "halted")])),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        said(&passing(&[("x", "kept"), ("y", "kept"), ("z", "halted")])),
+        [
+            "the endings 'x' and 'y' all end with the output of the node 'judge', so a run reaching it could not tell which"
+        ]
+    );
+
+    // Made on one pass, an ending gone on at and the first are no alternatives, and with the one
+    // that stops the list each is; an order after one beside an input of the other is sound.
+    let either = |one: &str, other: &str| {
+        let mut workflow = shape(&["kept"], &[halt, ("a", one)]);
+        workflow.instances[3].bindings[0]
+            .alternatives
+            .push(crate::workflow::Source {
+                instance: "judge".to_owned(),
+                input: None,
+                failure: false,
+                ending: Some(other.to_owned()),
+            });
+        workflow
+    };
+    assert_eq!(
+        said(&either("none", "kept")),
+        [
+            "'input' of the node 'a' is given whichever of its sources was made on a pass, and two of them could be made on one pass: the ending 'none' of 'judge' on the passes on which 'judge' ended at 'none' and 'kept', the ending 'kept' of 'judge' on the passes on which 'judge' ended at 'none' and 'kept'"
+        ]
+    );
+    assert_eq!(said(&either("kept", "halted")), Vec::<String>::new());
+    let mut beside = shape(&["kept"], &[halt, ("a", "none")]);
+    beside.instances[3] = beside.instances[3].clone().after_ending("judge", "kept");
+    assert_eq!(said(&beside), Vec::<String>::new());
+}
+
+/// `workflow` also ending at `name` where `instance` ends at `passed`.
+#[cfg(test)]
+fn ending_at_also(
+    mut workflow: WorkflowDefinition,
+    name: &str,
+    instance: &str,
+    passed: &str,
+) -> WorkflowDefinition {
+    workflow.endings.push(crate::workflow::Ending {
+        name: name.to_owned(),
+        instance: instance.to_owned(),
+        ending: Some(passed.to_owned()),
+        branch: None,
+        label: None,
+    });
+    workflow
+}
+
+#[cfg(test)]
+#[test]
+fn rounds_with_endings_checked() {
+    // `find` lists what `judge` is to look at and reads back what it kept: rounds go round only
+    // where no ending stops the list.
+    let types = vec![
+        node_type("Find", &[("seen", "note")], "note"),
+        node_type("Judge", &[("item", "note")], "note").ending_in(&["none", "kept", "asked"]),
+        node_type("Take", &[("input", "note")], "note"),
+    ];
+    let shape = |goes_on: &[&str]| {
+        let mut judge = instance("judge", "Judge", &[("item", "find")]).going_on("item", goes_on);
+        judge.bindings[0].rounds = Some(3);
+        let take = |name: &str, ending: &str| {
+            instance(name, "Take", &[]).at_ending("input", "judge", ending)
+        };
+        definition(
+            types.clone(),
+            vec![
+                instance("find", "Find", &[])
+                    .at_ending("seen", "judge", "kept")
+                    .first("seen", ""),
+                judge,
+                take("a", "none"),
+                take("b", "kept"),
+                take("c", "asked"),
+            ],
+            &["b"],
+        )
+    };
+    assert_eq!(validate_wiring(&shape(&["kept", "asked"])), vec![]);
+    assert_eq!(
+        validate_wiring(&shape(&["kept"])),
+        [WiringDefect::RoundsOffACycle {
+            instance: "judge".to_owned(),
+            parameter: "item".to_owned(),
+        }]
     );
 }

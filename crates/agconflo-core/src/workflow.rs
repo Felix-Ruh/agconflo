@@ -112,6 +112,10 @@ pub struct Binding {
     /// run, when the binding takes that list in rounds; `None` otherwise.
     // @A binding taking its list in rounds with their cap,TRACE_WORKFLOW_ROUNDS,trace,[],[DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
     pub rounds: Option<u64>,
+    /// The endings of its instance's node type at which the list it takes part by part goes on,
+    /// beside the first, which every list does; empty where every other ending stops it.
+    // @A binding naming the endings its list goes on at,TRACE_WORKFLOW_GOES_ON,trace,[],[DEC_LIST_GOES_ON_AT_NAMED_ENDINGS]
+    pub goes_on: Vec<String>,
     /// The ending of `source` whose output it carries, where its node type declares endings;
     /// `None` otherwise.
     // @A binding naming the ending of its source it takes,TRACE_WORKFLOW_BINDING_ENDING,trace,[],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
@@ -248,6 +252,25 @@ pub struct NodeInstance {
 }
 
 impl NodeInstance {
+    /// The endings at which the list this instance takes part by part goes on beside its node
+    /// type's first, as its binding names them; none for one taking no list.
+    pub(crate) fn goes_on(&self) -> &[String] {
+        let each = self.bindings.iter().find(|binding| binding.each);
+        each.map_or(&[], |binding| binding.goes_on.as_slice())
+    }
+
+    /// Whether this instance, of the node type `declared`, takes a list that no part of it can
+    /// stop: its node type declares endings, and the list goes on at every one of them.
+    // @A list no ending stops told from one that may be,TRACE_WORKFLOW_NEVER_STOPS,trace,[],[DEC_LIST_NEVER_STOPPING_IS_NO_FORK]
+    pub(crate) fn never_stops(&self, declared: &NodeType) -> bool {
+        let goes_on = self.goes_on();
+        !declared.endings.is_empty()
+            && self.bindings.iter().any(|binding| binding.each)
+            && declared.endings[1..]
+                .iter()
+                .all(|ending| goes_on.contains(ending))
+    }
+
     /// Whether a binding of this instance names `source` among its sources, or the instance
     /// comes after it: an edge from `source` enters it.
     // @An edge from any source a binding names or an order,TRACE_WORKFLOW_READS_FROM,trace,[],[DEC_ALTERNATIVES_IN_ONE_BINDING, DEC_ORDER_WAITS_AS_A_BINDING]
@@ -371,6 +394,7 @@ pub(crate) fn instance(name: &str, node_type: &str, bindings: &[(&str, &str)]) -
                 alternatives: Vec::new(),
                 label: None,
                 rounds: None,
+                goes_on: Vec::new(),
                 ending: None,
             })
             .collect(),
@@ -399,6 +423,7 @@ impl NodeInstance {
             alternatives: Vec::new(),
             label: None,
             rounds: None,
+            goes_on: Vec::new(),
             ending: None,
         });
         self
@@ -417,6 +442,7 @@ impl NodeInstance {
             alternatives: Vec::new(),
             label: None,
             rounds: None,
+            goes_on: Vec::new(),
             ending: Some(ending.to_owned()),
         });
         self
@@ -444,6 +470,16 @@ impl NodeInstance {
             .expect("a binding the instance has takes its parts");
         binding.each = true;
         self
+    }
+
+    /// The same instance, its binding of `parameter` taking what it carries part by part, the
+    /// list going on at `endings`. Panics when nothing binds `parameter`.
+    pub(crate) fn going_on(self, parameter: &str, endings: &[&str]) -> Self {
+        let mut taking = self.each(parameter);
+        let binding = taking.bindings.iter_mut().find(|binding| binding.each);
+        let named = endings.iter().map(|&ending| ending.to_owned());
+        binding.expect("just made to take its parts").goes_on = named.collect();
+        taking
     }
 
     /// The same instance, its binding of `parameter` taking a failed part as a part of
@@ -479,6 +515,7 @@ impl NodeInstance {
             alternatives: sources.collect(),
             label: None,
             rounds: None,
+            goes_on: Vec::new(),
             ending: None,
         });
         self
@@ -511,6 +548,7 @@ impl NodeInstance {
             alternatives: sources.collect(),
             label: None,
             rounds: None,
+            goes_on: Vec::new(),
             ending: None,
         });
         self

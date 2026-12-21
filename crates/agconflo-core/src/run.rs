@@ -1259,9 +1259,13 @@ pub(crate) enum Event {
         route: Vec<String>,
         branch: Option<String>,
     },
-    /// The outputs of every part of a pass of `instance`, composed as its
-    /// output for that pass.
-    Gathered { instance: String, output: Context },
+    /// The outputs of every part of a pass of `instance`, composed as its output for that pass,
+    /// those that ended at an ending its list goes on at composed apart, by that ending's name.
+    Gathered {
+        instance: String,
+        output: Context,
+        going_on: Vec<(String, Context)>,
+    },
     /// The failure of `activation`, taken as the output of the part it was given or as its pass's
     /// result, and the call whose activation was outstanding beneath it when it failed, if one was.
     Failed {
@@ -1570,46 +1574,67 @@ impl<'a, F> Run<'a, F> {
     }
 
     /// Compose, from `source`, the outputs of every part of the pass the gathering due is of, in
-    /// the parts' order, under its instance's declared output type and joined as its list was, and
-    /// take the composition as that instance's output for the pass. Refused, with nothing taken.
+    /// the parts' order, apart for each ending its list goes on at, as its instance's type and
+    /// joined as its list was, and take them as that pass's. Refused, with nothing taken.
     // @A gathering composed from the caller's source and taken,IMPL_RUN_GATHER,impl,[CREQ_RUN_GATHERS],[DEC_GATHERING_COMPOSED_BY_THE_CALLER, DEC_GATHERED_WITH_THE_LIST_SEPARATOR]
     pub fn gather(&mut self, source: &mut IdSource) -> Result<(), GatherRefusal> {
         let gathering = self
             .gathering()
             .filter(|_| self.outstanding.is_none() && self.called.is_none())
             .ok_or(GatherRefusal::NothingDue)?;
-        let composed = Context::compose(
-            source,
-            gathering.output.clone(),
-            &gathering.parts,
-            &gathering.separator,
-        )
-        .map_err(|_| GatherRefusal::SourceExhausted)?;
-        self.take_gathered(gathering.instance, composed);
+        // @A composition made for each ending a list goes on at,IMPL_RUN_GATHERS_APART,impl,[CREQ_RUN_GATHERS_EACH_ENDING],[DEC_LIST_GONE_THROUGH_ENDS_TOGETHER, DEC_GATHERING_COMPOSED_BY_THE_CALLER]
+        let mut composed = |parts: &[Context]| {
+            let of = gathering.output.clone();
+            Context::compose(source, of, parts, &gathering.separator)
+                .map_err(|_| GatherRefusal::SourceExhausted)
+        };
+        let output = composed(&gathering.parts)?;
+        let mut going_on = Vec::new();
+        for (ending, parts) in &gathering.going_on {
+            going_on.push((ending.clone(), composed(parts)?));
+        }
+        self.take_gathered(gathering.instance, output, going_on);
         Ok(())
     }
 
-    /// Take `recorded` as the gathering due of `instance`, when it is exactly what
-    /// [`Run::gather`] would compose: of the declared type, joined as the list was, its parts the
-    /// very outputs in order, and an identifier the run does not hold. `false`, nothing taken.
-    pub(crate) fn regathered(&mut self, instance: &str, recorded: &Context) -> bool {
+    /// Take `recorded`, and `going_on` by the ending each is of, as the gathering due of
+    /// `instance`, when they are exactly what [`Run::gather`] would compose, each under an
+    /// identifier of its own the run does not hold. `false`, nothing taken.
+    pub(crate) fn regathered(
+        &mut self,
+        instance: &str,
+        recorded: &Context,
+        going_on: &[(String, Context)],
+    ) -> bool {
         let Some(gathering) = self
             .gathering()
             .filter(|gathering| gathering.instance == instance)
         else {
             return false;
         };
-        let same = recorded.declared_type() == &gathering.output
-            && recorded.separator() == Some(gathering.separator.as_str())
-            && recorded.parts().len() == gathering.parts.len()
-            && recorded
-                .parts()
+        let is = |recorded: &Context, parts: &[Context]| {
+            recorded.declared_type() == &gathering.output
+                && recorded.separator() == Some(gathering.separator.as_str())
+                && recorded.parts().len() == parts.len()
+                && recorded
+                    .parts()
+                    .iter()
+                    .zip(parts)
+                    .all(|(part, made)| part.is(made))
+                && !self.holds(recorded.id())
+        };
+        // @Each recorded composition of a list gone through held to its ending's,IMPL_RUN_REGATHERS_APART,impl,[CREQ_RECORD_HOLDS_ENDINGS_GONE_ON],[DEC_RECORD_HOLDS_WHAT_A_LIST_CAME_TO]
+        let apart = going_on.len() == gathering.going_on.len()
+            && gathering
+                .going_on
                 .iter()
-                .zip(&gathering.parts)
-                .all(|(part, made)| part.is(made))
-            && !self.holds(recorded.id());
+                .zip(going_on)
+                .all(|(due, own)| due.0 == own.0 && is(&own.1, &due.1));
+        let made = std::iter::once(recorded).chain(going_on.iter().map(|(_, context)| context));
+        let ids: HashSet<ContextId> = made.map(Context::id).collect();
+        let same = is(recorded, &gathering.parts) && apart && ids.len() == going_on.len() + 1;
         if same {
-            self.take_gathered(gathering.instance, recorded.clone());
+            self.take_gathered(gathering.instance, recorded.clone(), going_on.to_vec());
         }
         same
     }
@@ -1619,13 +1644,23 @@ impl<'a, F> Run<'a, F> {
         next_gathering(self.definition, &self.arguments, &self.passes)
     }
 
-    /// `composed` held and taken as the next pass of `instance`, and logged.
-    fn take_gathered(&mut self, instance: String, composed: Context) {
+    /// `composed`, and `going_on` for each ending the list goes on at, held and taken as the next
+    /// pass of `instance`, and logged.
+    fn take_gathered(
+        &mut self,
+        instance: String,
+        composed: Context,
+        going_on: Vec<(String, Context)>,
+    ) {
         self.held.insert(composed.id(), composed.clone());
-        self.passes.gathered(&instance, &composed);
+        for (_, context) in &going_on {
+            self.held.insert(context.id(), context.clone());
+        }
+        self.passes.gathered(&instance, &composed, &going_on);
         self.log.push(Event::Gathered {
             instance,
             output: composed,
+            going_on,
         });
     }
 
@@ -1848,7 +1883,8 @@ impl<'a, F> Run<'a, F> {
             .iter()
             .find(|own| own.name == instance)?;
         let first = self.endings_of(&own.node_type).first().map(String::as_str);
-        if own.bindings.iter().any(|binding| binding.each) && ending == first {
+        let goes_on = ending.is_some_and(|ending| own.goes_on().iter().any(|on| on == ending));
+        if own.bindings.iter().any(|binding| binding.each) && (ending == first || goes_on) {
             return None;
         }
         self.definition.instances.iter().find_map(|reader| {
@@ -2203,27 +2239,20 @@ impl<'a, F> Run<'a, F> {
                         result: given.clone(),
                     });
                 }
-                let made = self.passes.latest(&ending.instance);
+                // @An ending passed on reached only where its instance reached it,IMPL_RUN_ENDING_PASSED_ON,impl,[CREQ_RUN_ENDS_AT_AN_ENDING],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW, DEC_LIST_GONE_THROUGH_ENDS_TOGETHER]
+                let made = match &ending.ending {
+                    None => self.passes.latest(&ending.instance),
+                    Some(passed) => {
+                        let mut instances = self.definition.instances.iter();
+                        let own = instances.find(|own| own.name == ending.instance)?;
+                        let mut declared = self.endings_of(&own.node_type).iter();
+                        let at = declared.position(|declared| declared == passed)?;
+                        self.passes.latest_at(&ending.instance, passed, at)
+                    }
+                };
                 let result = made
                     .filter(|_| self.passes.settled(&ending.instance))?
                     .clone();
-                // @An ending passed on reached only where its instance reached it,IMPL_RUN_ENDING_PASSED_ON,impl,[CREQ_RUN_ENDS_AT_AN_ENDING],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
-                if let Some(passed) = &ending.ending {
-                    let node_type = self
-                        .definition
-                        .instances
-                        .iter()
-                        .find(|instance| instance.name == ending.instance)?
-                        .node_type
-                        .as_str();
-                    let at = self
-                        .endings_of(node_type)
-                        .iter()
-                        .position(|declared| declared == passed)?;
-                    if self.passes.last_taken(&ending.instance) != Some(at) {
-                        return None;
-                    }
-                }
                 Some(RunEnding::CompletedAt {
                     ending: ending.name.clone(),
                     result,
@@ -6928,7 +6957,13 @@ fn rounds_recorded(
                     Context::text(&mut source, declared, format!("{name}({given})"))
                         .expect("issues")
                 };
-                run.produced(made).expect("declared");
+                // With endings, an item with a dash reaches the first and any other the second.
+                let at = usize::from(!given.starts_with('-'));
+                match run.endings_of(activation.node_type()).get(at) {
+                    Some(ending) => run.produced_ending(made, ending),
+                    None => run.produced(made),
+                }
+                .expect("declared");
             }
         }
     }
@@ -8064,5 +8099,464 @@ fn a_run_ends_once_its_rounds_have() {
                 }
             }
         }
+    }
+}
+
+// --- a list that goes on past an ending --------------------------------------------------------
+
+/// `judge` takes `list` part by part, each ending at `none`, at `kept`, where the list goes on, or
+/// at `halted`: `dropped` and `kept` read the first two, `pair` both, `again` the kept part by part
+/// and `all` that, `halt` the third. The workflow ends with `last`, reading the rest, or `halt`.
+#[cfg(test)]
+fn sorted_shape() -> WorkflowDefinition {
+    let types = vec![
+        node_type("List", &[], "item"),
+        node_type("Judge", &[("item", "item")], "note").ending_in(&["none", "kept", "halted"]),
+        node_type("Take", &[("input", "note")], "note"),
+        node_type("Pair", &[("input", "note"), ("also", "note")], "note"),
+    ];
+    let workflow = definition(
+        types,
+        vec![
+            instance("list", "List", &[]),
+            instance("judge", "Judge", &[("item", "list")]).going_on("item", &["kept"]),
+            instance("dropped", "Take", &[]).at_ending("input", "judge", "none"),
+            instance("kept", "Take", &[]).at_ending("input", "judge", "kept"),
+            instance("pair", "Pair", &[])
+                .at_ending("input", "judge", "kept")
+                .at_ending("also", "judge", "none"),
+            instance("again", "Take", &[])
+                .at_ending("input", "judge", "kept")
+                .each("input"),
+            instance("all", "Pair", &[("input", "again"), ("also", "dropped")]),
+            instance("last", "Pair", &[("input", "all"), ("also", "pair")]).coming_after(&["kept"]),
+            instance("halt", "Take", &[]).at_ending("input", "judge", "halted"),
+        ],
+        &[],
+    );
+    crate::workflow::ending_at(workflow, &[("sorted", "last"), ("halted", "halt")])
+}
+
+#[cfg(test)]
+#[test]
+fn a_list_goes_on_at_an_ending_it_names() {
+    let workflow = sorted_shape();
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let mut reversed = workflow.clone();
+    reversed.instances.reverse();
+    let reach = [
+        ("a", "none"),
+        ("b", "kept"),
+        ("c", "none"),
+        ("d", "kept"),
+        ("x", "halted"),
+    ];
+    let run = |workflow: &WorkflowDefinition, list: &[&str]| {
+        let (mut walked, ending, records) = reaching(workflow, &reach, list);
+        resumed_alike(workflow, &reach, list, &records);
+        let RunEnding::CompletedAt { ending, result } = ending else {
+            panic!("{ending:?}")
+        };
+        walked.sort();
+        (walked, ending, result.render().into_owned())
+    };
+    let ran = |of: &[&str]| -> Vec<String> {
+        let mut ran: Vec<String> = of.iter().map(|&walked| walked.to_owned()).collect();
+        ran.sort();
+        ran
+    };
+    for workflow in [&workflow, &reversed] {
+        // The second and fourth end where the list goes on: every part judged, each reader given
+        // the parts that ended at its ending, in the parts' order, a step reading both run once.
+        let (walked, ending, _) = run(workflow, &["a", "b", "c", "d"]);
+        assert_eq!(ending, "sorted");
+        assert_eq!(
+            walked,
+            ran(&[
+                "list()",
+                "judge(a)",
+                "judge(b)",
+                "judge(c)",
+                "judge(d)",
+                "gathered judge",
+                "dropped(judge(a) judge(c))",
+                "kept(judge(b) judge(d))",
+                "pair(judge(b) judge(d))",
+                "again(judge(b))",
+                "again(judge(d))",
+                "gathered again",
+                "all(again(judge(b)) again(judge(d)))",
+                "last(all(again(judge(b)) again(judge(d))))",
+            ])
+        );
+
+        // None ends there, or there is no part at all: its readers run all the same, given a list
+        // of none, and what takes it part by part runs for none.
+        for (list, dropped, judged) in [
+            (
+                &["a", "c"][..],
+                "judge(a) judge(c)",
+                &["judge(a)", "judge(c)"][..],
+            ),
+            (&[][..], "", &[][..]),
+        ] {
+            let (walked, ending, _) = run(workflow, list);
+            assert_eq!(ending, "sorted");
+            let dropped = format!("dropped({dropped})");
+            let mut of = vec!["list()", "gathered judge", &dropped, "kept()", "pair()"];
+            of.extend(["gathered again", "all()", "last(all())"]);
+            of.extend(judged);
+            assert_eq!(walked, ran(&of));
+        }
+
+        // One that stops the list, after one it went on past: nothing after it is judged, and
+        // its reader alone runs.
+        let (walked, ending, result) = run(workflow, &["a", "b", "x", "d"]);
+        assert_eq!(
+            walked,
+            ran(&[
+                "list()",
+                "judge(a)",
+                "judge(b)",
+                "judge(x)",
+                "halt(judge(x))"
+            ])
+        );
+        assert_eq!(
+            (ending.as_str(), result.as_str()),
+            ("halted", "halt(judge(x))")
+        );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn an_ending_gone_on_at_is_passed_on() {
+    // The workflow ends at `kept` once the list was gone through, with the parts that ended there,
+    // none among them, and at `halted` where a part stopped it; a failed part, kept as its
+    // result, stands among the first ending's.
+    let types = vec![
+        node_type("List", &[], "item"),
+        node_type("Judge", &[("item", "item")], "note").ending_in(&["none", "kept", "halted"]),
+    ];
+    let judge = instance("judge", "Judge", &[("item", "list")])
+        .going_on("item", &["kept"])
+        .failing("item", "lost");
+    let mut workflow = definition(types, vec![instance("list", "List", &[]), judge], &[]);
+    workflow = crate::workflow::ending_at(workflow, &[("kept", "judge"), ("halted", "judge")]);
+    for ending in &mut workflow.endings {
+        ending.ending = Some(ending.name.clone());
+    }
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let reach = [("a", "none"), ("b", "kept"), ("x", "halted")];
+    for (list, at, with) in [
+        (&["a", "b"][..], "kept", "judge(b)"),
+        (&["a"][..], "kept", ""),
+        (&["b", "x", "b"][..], "halted", "judge(x)"),
+    ] {
+        let mut reversed = workflow.clone();
+        reversed.endings.reverse();
+        for workflow in [&workflow, &reversed] {
+            let (_, ending, records) = reaching(workflow, &reach, list);
+            assert!(
+                matches!(&ending, RunEnding::CompletedAt { ending, result } if ending == at && result.render() == with),
+                "{ending:?}"
+            );
+            resumed_alike(workflow, &reach, list, &records);
+        }
+    }
+
+    let mut taken = workflow.clone();
+    taken.endings[0].ending = Some("none".to_owned());
+    let mut source = IdSource::new();
+    let mut run =
+        Run::<Infallible>::start(&taken, Arguments::new(), None, &mut source).expect("sound");
+    assert_eq!(offered(&mut run).instance(), "list");
+    let made = list(&mut source, 2, "/");
+    run.produced(made).expect("a list");
+    assert_eq!(offered(&mut run).instance(), "judge");
+    run.fail_item("broke", &mut source)
+        .expect("kept as its result");
+    assert_eq!(offered(&mut run).instance(), "judge");
+    let kept = Context::text(&mut source, context_type("note"), "fine").expect("issues");
+    run.produced_ending(kept, "kept").expect("declared");
+
+    // A source with one identifier left cannot issue both compositions: nothing is taken, and
+    // the gathering stays due.
+    assert!(matches!(run.step(), Step::Gather(_)));
+    let mut last = IdSource::resumed_at(Some(u64::MAX));
+    assert_eq!(run.gather(&mut last), Err(GatherRefusal::SourceExhausted));
+    assert!(matches!(run.step(), Step::Gather(_)));
+    run.gather(&mut source).expect("due");
+    assert!(
+        matches!(run.step(), Step::Ended(RunEnding::CompletedAt { result, .. }) if result.render() == "broke")
+    );
+}
+
+#[cfg(test)]
+proptest! {
+    /// Round a loop of lists whose parts end anywhere, each reader is given on each pass what a
+    /// plain sort of that pass's parts gives its ending, until a part stops a list or the passes
+    /// are done; and a run cut at any record on the way goes on to the same last record.
+    #[test]
+    fn a_list_is_sorted_by_its_endings(
+        passes in proptest::collection::vec(proptest::collection::vec(0..7usize, 0..5), 1..4),
+        cut in any::<proptest::sample::Index>(),
+    ) {
+        let types = vec![
+            node_type("List", &[("back", "note")], "item"),
+            node_type("Judge", &[("item", "item")], "note")
+                .ending_in(&["none", "halted", "kept", "asked"]),
+            node_type("Pair", &[("none", "note"), ("kept", "note"), ("asked", "note")], "note"),
+            node_type("Take", &[("input", "note")], "note"),
+            node_type("Route", &[("v", "note")], "note").routing(),
+        ];
+        let workflow = definition(
+            types,
+            vec![
+                instance("list", "List", &[]).taking("back", "ask", "v").first("back", ""),
+                instance("judge", "Judge", &[("item", "list")]).going_on("item", &["asked", "kept"]),
+                instance("sorted", "Pair", &[])
+                    .at_ending("none", "judge", "none")
+                    .at_ending("kept", "judge", "kept")
+                    .at_ending("asked", "judge", "asked"),
+                instance("ask", "Route", &[("v", "sorted")])
+                    .branching(&[("again", &["list"]), ("stop", &[])]),
+                instance("halt", "Take", &[]).at_ending("input", "judge", "halted"),
+            ],
+            &[],
+        );
+        let workflow = crate::workflow::ending_at(workflow, &[("halted", "halt")]);
+        let workflow = crate::workflow::ending_on(workflow, "done", "ask", "stop", "v");
+        prop_assert_eq!(validate_wiring(&workflow), Vec::new());
+
+        // 0 halts, and the others are shared out among the three the list goes on at.
+        let name = |part: usize| ["halted", "none", "kept", "asked"][if part == 0 { 0 } else { 1 + part % 3 }];
+        let mut expected = Vec::new();
+        for (pass, parts) in passes.iter().enumerate() {
+            let halts = parts.iter().position(|&part| part == 0);
+            if let Some(at) = halts {
+                expected.push(format!("halted: {pass}.{at}"));
+                break;
+            }
+            let at = |ending: &str| -> String {
+                let there = parts.iter().enumerate().filter(|(_, part)| name(**part) == ending);
+                there.map(|(at, _)| format!("{pass}.{at}")).collect::<Vec<_>>().join(" ")
+            };
+            expected.push(format!("{}|{}|{}", at("none"), at("kept"), at("asked")));
+        }
+
+        // Each part's text says its pass and its place, so what a run is asked says how to answer.
+        let drive = |mut run: Run<'_, Infallible>, mut source: IdSource| {
+            let mut records = Vec::new();
+            let mut listed = run.recorded().log.iter().filter(|event| {
+                matches!(event, Event::Output { activation, .. } if activation.instance() == "list")
+            }).count();
+            loop {
+                records.push(run.record(&source));
+                let activation = match run.step() {
+                    Step::Ended(ending) => return (ending, records),
+                    Step::Gather(_) => {
+                        run.gather(&mut source).expect("due");
+                        continue;
+                    }
+                    Step::Activate(activation) => activation,
+                };
+                let given: Vec<String> = activation
+                    .inputs()
+                    .iter()
+                    .map(|(_, context)| context.render().into_owned())
+                    .collect();
+                let mut text = |declared: &str, text: &str| {
+                    Context::text(&mut source, context_type(declared), text).expect("issues")
+                };
+                match activation.instance() {
+                    "list" => {
+                        let items: Vec<Context> = (0..passes[listed].len())
+                            .map(|at| text("item", &format!("{listed}.{at}")))
+                            .collect();
+                        listed += 1;
+                        let made = Context::compose(&mut source, context_type("item"), &items, " ");
+                        run.produced(made.expect("issues")).expect("a list");
+                    }
+                    "judge" => {
+                        let (pass, at) = given[0].split_once('.').expect("a pass and a place");
+                        let part = passes[pass.parse::<usize>().expect("a pass")]
+                            [at.parse::<usize>().expect("a place")];
+                        let made = text("note", &given[0]);
+                        run.produced_ending(made, name(part)).expect("declared");
+                    }
+                    "sorted" => {
+                        let made = text("note", &given.join("|"));
+                        run.produced(made).expect("a note");
+                    }
+                    "ask" => {
+                        let at = if listed < passes.len() { "again" } else { "stop" };
+                        run.routed_to_branch(at).expect("a branch");
+                    }
+                    _ => {
+                        let made = text("note", &format!("halted: {}", given[0]));
+                        run.produced(made).expect("a note");
+                    }
+                }
+            }
+        };
+        let mut source = IdSource::new();
+        let run = Run::<Infallible>::start(&workflow, Arguments::new(), None, &mut source)
+            .expect("sound");
+        let (ending, records) = drive(run, source);
+        let last = records.last().expect("a record").clone();
+        let made: Vec<String> = {
+            let (run, _) = Run::<Infallible>::resume(&workflow, &last).expect("it resumes");
+            let log = run.recorded().log.to_vec();
+            log.into_iter()
+                .filter_map(|event| match event {
+                    Event::Output { activation, output, .. }
+                        if ["sorted", "halt"].contains(&activation.instance()) =>
+                    {
+                        Some(output.render().into_owned())
+                    }
+                    _ => None,
+                })
+                .collect()
+        };
+        prop_assert_eq!(&made, &expected);
+        let halted = expected.last().is_some_and(|last| last.starts_with("halted"));
+        let at = if halted { "halted" } else { "done" };
+        prop_assert!(
+            matches!(&ending, RunEnding::CompletedAt { ending, result }
+                if ending == at && Some(&result.render().into_owned()) == expected.last()),
+            "{:?}", ending
+        );
+        let record = &records[cut.index(records.len())];
+        let (run, source) = Run::<Infallible>::resume(&workflow, record).expect("it resumes");
+        let (_, after) = drive(run, source);
+        prop_assert_eq!(after.last(), Some(&last));
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn rounds_of_a_list_that_never_stops() {
+    // `look` ends at `missed` or `found`, going on at both; `candidates` reads back what was found,
+    // `decide` reads it once the rounds have ended, and `rest` what was missed: each round gives
+    // each ending every round's parts so far. An item with a dash is missed.
+    let shape = |cap: u64| {
+        let mut workflow = rounds_shape(cap, false);
+        workflow.node_types[2] =
+            node_type("Look", &[("item", "item")], "found").ending_in(&["missed", "found"]);
+        let look = instance("look", "Look", &[("item", "candidates")]).going_on("item", &["found"]);
+        workflow.instances[3] = look;
+        workflow.instances[3].bindings[0].rounds = Some(cap);
+        workflow.instances[0] =
+            instance("decide", "Decide", &[]).at_ending("facts", "look", "found");
+        workflow.instances[2] = instance("candidates", "Candidates", &[("brief", "seed")])
+            .at_ending("more", "look", "found")
+            .first("more", "");
+        workflow.node_types.push(node_type(
+            "Rest",
+            &[("facts", "found"), ("decided", "note")],
+            "note",
+        ));
+        workflow.instances.push(
+            instance("rest", "Rest", &[("decided", "decide")]).at_ending("facts", "look", "missed"),
+        );
+        workflow.designated_outputs = vec!["rest".to_owned()];
+        workflow
+    };
+    let lists: &[&[&str]] = &[&["a", "-b"], &["-c"], &["d"], &[]];
+    for (cap, found, missed) in [
+        (5, "look(a) look(d)", "look(-b) look(-c)"),
+        (2, "look(a)", "look(-b) look(-c)"),
+    ] {
+        let workflow = shape(cap);
+        assert_eq!(validate_wiring(&workflow), Vec::new());
+        let mut records = Vec::new();
+        let (walked, decided, ending) = rounds_recorded(&workflow, lists, None, &mut records);
+        assert_eq!(decided.as_deref(), Some(found), "{walked:?}");
+        let expected = format!("rest({missed})");
+        assert!(
+            matches!(&ending, RunEnding::Completed(result) if result.render() == expected),
+            "{ending:?}"
+        );
+        for record in &records {
+            Run::<Infallible>::resume(&workflow, record).expect("it resumes");
+        }
+        let last = records.last().expect("a record");
+        let (run, _) = Run::<Infallible>::resume(&workflow, last).expect("it resumes");
+        let log = run.recorded().log.iter();
+        let read_back: Vec<String> = log
+            .filter_map(|event| match event {
+                Event::Output { activation, .. } if activation.instance() == "candidates" => {
+                    Some(activation.inputs()[1].1.render().into_owned())
+                }
+                _ => None,
+            })
+            .collect();
+        let each_round = ["", "look(a)", "look(a)", "look(a) look(d)"];
+        assert_eq!(read_back, each_round[..read_back.len()]);
+        assert_eq!(read_back.len(), if cap == 5 { 4 } else { 2 });
+
+        // A workflow passing on what was found ends with it once the rounds have ended.
+        let mut passing = workflow.clone();
+        passing
+            .instances
+            .retain(|own| own.name != "decide" && own.name != "rest");
+        passing = crate::workflow::ending_at(passing, &[("facts", "look")]);
+        passing.endings[0].ending = Some("found".to_owned());
+        assert_eq!(validate_wiring(&passing), Vec::new());
+        let (_, _, ending) = rounds_recorded(&passing, lists, None, &mut Vec::new());
+        assert!(
+            matches!(&ending, RunEnding::CompletedAt { result, .. } if result.render() == found),
+            "{ending:?}"
+        );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn a_list_that_never_stops_is_read_by_its_endings() {
+    // `judge` ends at `none` or `kept` and goes on at both, so nothing it does is a branch: each
+    // reader lies on the list's own pass and is given what ended at its ending, one coming after
+    // an ending runs, and what is on no branch joins them.
+    let types = vec![
+        node_type("List", &[], "item"),
+        node_type("Judge", &[("item", "item")], "note").ending_in(&["none", "kept"]),
+        node_type("Take", &[("input", "note")], "note"),
+        node_type("Pair", &[("input", "note"), ("also", "note")], "note"),
+        node_type("Src", &[], "note"),
+    ];
+    let workflow = definition(
+        types,
+        vec![
+            instance("list", "List", &[]),
+            instance("judge", "Judge", &[("item", "list")]).going_on("item", &["kept"]),
+            instance("dropped", "Take", &[]).at_ending("input", "judge", "none"),
+            instance("kept", "Take", &[]).at_ending("input", "judge", "kept"),
+            instance("after", "Src", &[]).after_ending("judge", "kept"),
+            instance("aside", "Src", &[]),
+            instance("pair", "Pair", &[("input", "dropped"), ("also", "kept")])
+                .coming_after(&["after", "aside"]),
+        ],
+        &["pair"],
+    );
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let reach = [("a", "none"), ("b", "kept"), ("c", "kept")];
+    for (list, dropped, kept) in [
+        (&["b", "a", "c"][..], "judge(a)", "judge(b) judge(c)"),
+        (&["a"][..], "judge(a)", ""),
+        (&[][..], "", ""),
+    ] {
+        let (walked, ending, records) = reaching(&workflow, &reach, list);
+        for ran in [
+            format!("dropped({dropped})"),
+            format!("kept({kept})"),
+            "after()".to_owned(),
+            format!("pair(dropped({dropped}))"),
+        ] {
+            assert!(walked.contains(&ran), "{ran} of {walked:?}");
+        }
+        assert!(matches!(ending, RunEnding::Completed(_)), "{ending:?}");
+        resumed_alike(&workflow, &reach, list, &records);
     }
 }

@@ -148,6 +148,17 @@ pub enum FaultKind {
         /// The key, from the top of the document down.
         key: Vec<String>,
     },
+    /// A binding names endings its list goes on at without taking its source part by part. The
+    /// place is the key `goes_on`.
+    GoesOnWithoutEach {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
+    /// A binding's `goes_on` names no ending. The place is the array.
+    GoesOnNamesNone {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
     /// A workflow names both its endings and an output. The place is the key `output`.
     EndingsBesideOutput {
         /// The key, from the top of the document down.
@@ -159,7 +170,8 @@ pub enum FaultKind {
         /// The key, from the top of the document down.
         key: Vec<String>,
     },
-    /// A node type declares one ending twice. The place is the second.
+    /// A node type declares one ending twice, or a binding names one its list goes on at twice.
+    /// The place is the second.
     EndingTwice {
         /// The key, from the top of the document down.
         key: Vec<String>,
@@ -247,6 +259,16 @@ impl fmt::Display for FaultKind {
             Self::RoundsNotPositive { key } => write!(
                 f,
                 "'{}' is below 1, and the most rounds there may be is a whole number from 1 up",
+                key.join(".")
+            ),
+            Self::GoesOnWithoutEach { key } => write!(
+                f,
+                "'{}' names endings a list goes on at, and only a binding taking its source part by part, with each = true, takes a list",
+                key.join(".")
+            ),
+            Self::GoesOnNamesNone { key } => write!(
+                f,
+                "'{}' names no ending the list goes on at; name one, or leave the key out where every ending but the first stops the list",
                 key.join(".")
             ),
             Self::EndingsBesideOutput { key } => write!(
@@ -872,24 +894,57 @@ impl<'t> Reading<'t> {
                 FaultKind::EndingsOnARouter { key: path(&at) },
             ));
         }
+        self.ending_names(item, &at)
+    }
+
+    /// The names of endings `item` lists, written under `key`, in the order written; refused
+    /// where it is no array of strings, and at a name written twice.
+    fn ending_names(&self, item: &Item, key: &[&str]) -> Result<Vec<String>, ReadFault> {
         let Some(array) = item.as_array() else {
-            return Err(self.wrong_type(item.span(), &at, "array", item.type_name()));
+            return Err(self.wrong_type(item.span(), key, "array", item.type_name()));
         };
         let mut endings: Vec<String> = Vec::new();
         for entry in array {
             let Some(name) = entry.as_str() else {
-                return Err(self.wrong_type(entry.span(), &at, "string", entry.type_name()));
+                return Err(self.wrong_type(entry.span(), key, "string", entry.type_name()));
             };
             if endings.iter().any(|ending| ending == name) {
                 return Err(self.fault(
                     entry.span(),
                     FaultKind::EndingTwice {
-                        key: path(&at),
+                        key: path(key),
                         ending: name.to_owned(),
                     },
                 ));
             }
             endings.push(name.to_owned());
+        }
+        Ok(endings)
+    }
+
+    /// The endings at which the list the binding written as `binding` under `key` takes goes on,
+    /// its `goes_on`, none without the key; refused at the key unless the binding is `each`, and
+    /// at an array naming none or one twice.
+    // @The endings a list goes on at read from its binding,IMPL_READER_GOES_ON,impl,[CREQ_READER_READS_GOES_ON],[DEC_LIST_GOES_ON_AT_NAMED_ENDINGS]
+    fn goes_on(
+        &self,
+        binding: &dyn TableLike,
+        key: &[&str],
+        each: bool,
+    ) -> Result<Vec<String>, ReadFault> {
+        let Some((written, item)) = binding.get_key_value("goes_on") else {
+            return Ok(Vec::new());
+        };
+        let at = [key, &["goes_on"]].concat();
+        if !each {
+            return Err(self.fault(
+                written.span(),
+                FaultKind::GoesOnWithoutEach { key: path(&at) },
+            ));
+        }
+        let endings = self.ending_names(item, &at)?;
+        if endings.is_empty() {
+            return Err(self.fault(item.span(), FaultKind::GoesOnNamesNone { key: path(&at) }));
         }
         Ok(endings)
     }
@@ -962,6 +1017,7 @@ impl<'t> Reading<'t> {
                 alternatives: Vec::new(),
                 label: None,
                 rounds: None,
+                goes_on: Vec::new(),
                 ending: None,
             });
         }
@@ -987,6 +1043,7 @@ impl<'t> Reading<'t> {
                 alternatives: Vec::new(),
                 label: self.label(table, &at)?,
                 rounds: None,
+                goes_on: Vec::new(),
                 ending: None,
             });
         }
@@ -994,7 +1051,7 @@ impl<'t> Reading<'t> {
             table,
             &at,
             &[
-                "from", "input", "first", "each", "failed", "label", "rounds", "ending",
+                "from", "input", "first", "each", "failed", "label", "rounds", "ending", "goes_on",
             ],
         )?;
         let from = self.needed(source, table, &at, "from")?;
@@ -1002,6 +1059,7 @@ impl<'t> Reading<'t> {
         let each = self.flag(table, &at, "each")?;
         let failed = self.failed(table, &at, each)?;
         let rounds = self.rounds(table, &at, each)?;
+        let goes_on = self.goes_on(table, &at, each)?;
         // @An ending beside a router's input refused,IMPL_READER_ENDING_BESIDE_INPUT,impl,[CREQ_READER_READS_NODE_ENDINGS],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
         if let (true, Some((written, _))) =
             (table.contains_key("input"), table.get_key_value("ending"))
@@ -1039,6 +1097,7 @@ impl<'t> Reading<'t> {
             alternatives: Vec::new(),
             label: self.label(table, &at)?,
             rounds,
+            goes_on,
             // @The ending of its source a binding takes read from it,IMPL_READER_BINDING_ENDING,impl,[CREQ_READER_READS_NODE_ENDINGS],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
             ending: self.optional_string(table, &at, "ending")?,
         })
@@ -1138,6 +1197,7 @@ impl<'t> Reading<'t> {
             alternatives: rest.to_vec(),
             label: self.label(table, key)?,
             rounds: None,
+            goes_on: Vec::new(),
             ending: first.ending.clone(),
         })
     }
@@ -1483,6 +1543,7 @@ impl Written {
                             alternatives: Vec::new(),
                             label: None,
                             rounds: None,
+                            goes_on: Vec::new(),
                             ending: None,
                         })
                         .collect(),
@@ -3708,5 +3769,58 @@ fn ending_branch_read() {
         let fault = read(ending).expect_err("refused");
         assert_eq!(fault.kind().to_string(), said);
         assert_eq!(fault.line(), 2);
+    }
+}
+
+#[test]
+fn goes_on_read() {
+    // The endings a list goes on at, in the order written, beside each and rounds; none without
+    // the key.
+    let read = |binding: &str| {
+        read_workflow(
+            "w.toml",
+            &format!(
+                "name = \"w\"\n\n[instances.judge]\nnode_type = \"sink\"\nbindings = {{ input = {binding} }}\n"
+            ),
+            &catalogue(),
+        )
+    };
+    let (definition, _) =
+        read("{ from = \"list\", each = true, goes_on = [\"kept\", \"asked\"], rounds = 3 }")
+            .expect("it reads");
+    let binding = &definition.instances[0].bindings[0];
+    assert_eq!(binding.goes_on, ["kept", "asked"]);
+    assert_eq!((binding.each, binding.rounds), (true, Some(3)));
+    let (definition, _) = read("{ from = \"list\", each = true }").expect("it reads");
+    assert!(definition.instances[0].bindings[0].goes_on.is_empty());
+
+    // Without each, naming none, one twice, or a value of another kind: each refused where it is
+    // written, read as a sentence.
+    let key = "'instances.judge.bindings.input.goes_on'";
+    for (binding, said) in [
+        (
+            "{ from = \"list\", goes_on = [\"kept\"], ending = \"x\" }",
+            "names endings a list goes on at, and only a binding taking its source part by part, with each = true, takes a list",
+        ),
+        (
+            "{ from = \"list\", each = true, goes_on = [] }",
+            "names no ending the list goes on at; name one, or leave the key out where every ending but the first stops the list",
+        ),
+        (
+            "{ from = \"list\", each = true, goes_on = [\"kept\", \"kept\"] }",
+            "names the ending 'kept' twice",
+        ),
+        (
+            "{ from = \"list\", each = true, goes_on = \"kept\" }",
+            "is of type string, where type array is expected",
+        ),
+        (
+            "{ from = \"list\", each = true, goes_on = [3] }",
+            "is of type integer, where type string is expected",
+        ),
+    ] {
+        let fault = read(binding).expect_err("refused");
+        assert_eq!(fault.kind().to_string(), format!("{key} {said}"));
+        assert_eq!(fault.line(), 5);
     }
 }

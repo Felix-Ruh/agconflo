@@ -593,3 +593,168 @@ checked.
    to a run not yet ended, and the last to one that has.
 
    Catches: the run ended after its first round, or never at the cap.
+
+.. test_case:: The endings a list goes on at are read
+   :id: TEST_READER_GOES_ON_READ
+   :verifies: CREQ_READER_READS_GOES_ON
+   :test_kind: error_path
+   :coverage: full
+
+   Two endings beside ``each`` and ``rounds``, read in the order written, and
+   none without the key. Without ``each``, naming none, one twice, and values
+   of other kinds are each refused where written, read as a sentence.
+
+   Catches: the key read past; a key that says nothing read.
+
+.. test_case:: The endings a list goes on at are written back
+   :id: TEST_WRITER_GOES_ON_WRITTEN
+   :verifies: CREQ_WRITER_WRITES_GOES_ON
+   :test_kind: positive
+   :coverage: full
+
+   A binding whose keys stand in another order than the writer's is written
+   back byte for byte; one ending taken out, then the last, it is written anew
+   and read back as the definition. Without ``each``, and with an ending
+   twice, it is refused, the document left as it was.
+
+   Catches: the endings dropped, or a document written that its reader
+   refuses.
+
+.. test_case:: An ending a list cannot go on at is a defect, and so are endings made together
+   :id: TEST_WIRING_GOES_ON_CHECKED
+   :verifies: CREQ_VALIDATOR_GOES_ON_FITS, CREQ_VALIDATOR_ENDINGS_TOLD_APART, CREQ_VALIDATOR_NODE_ENDINGS_TAKEN, CREQ_VALIDATOR_REPORTS_SHARED_SOURCES
+   :test_kind: error_path
+   :coverage: full
+
+   A list ending at ``none``, ``kept``, where it goes on, and ``halted``:
+   sound where something reads either of the first two, by a binding or an
+   order; with neither read, the first is untaken, and ``kept`` never is. The
+   first ending named, one not declared, and one named where no list is taken
+   are each a defect saying which. Two workflow endings passing on the first
+   two are one defect, two on one ending the one they always were, and one
+   beside ``halted`` is sound. In one ``either`` the first two are refused as
+   made on one pass, both named, and either with ``halted`` is sound.
+
+   Catches: a misspelt ending let through; an ending nobody reads refused
+   though it was named; an ending of the workflow no run reaches.
+
+.. test_case:: Rounds are taken of a list no ending stops, and of no other
+   :id: TEST_WIRING_ROUNDS_WITH_ENDINGS_CHECKED
+   :verifies: CREQ_SCHEDULER_LIST_NEVER_STOPS, CREQ_VALIDATOR_ROUNDS_ON_A_CYCLE
+   :test_kind: error_path
+   :coverage: full
+
+   The step making the list reads one ending back, with ``rounds``: sound with
+   both later endings named, and with one left out refused as rounds off a
+   cycle.
+
+   Catches: rounds refused on a loop nothing leaves, or let through on one a
+   part may leave.
+
+.. test_case:: A list is gone through past the endings it names, each reader given its own
+   :id: TEST_RUN_A_LIST_GOES_ON_AT_AN_ENDING_IT_NAMES
+   :verifies: FEAT_LIST_GOES_ON_AT_NAMED_ENDINGS, CREQ_SCHEDULER_LIST_GOES_ON, CREQ_SCHEDULER_GIVES_ENDINGS_GONE_ON, CREQ_RUN_GATHERS_EACH_ENDING, CREQ_SCHEDULER_PART_ENDING_ELSEWHERE, CREQ_RECORD_HOLDS_ENDINGS_GONE_ON
+   :test_kind: positive
+   :coverage: full
+
+   Of four parts the second and fourth end where the list goes on: all four
+   are judged, the readers of each ending given its parts in order, one
+   reading both run once, and one taking the kept part by part run for each.
+   Where none ends there, and where the list has no part, the same readers run
+   on a list of none and the last for no part. A part ending where the list
+   does not go on, after one where it did, stops it: nothing later is judged
+   and its reader alone runs. In the document's order and reversed, each
+   record of each run, resumed and driven on, ends with the very record the
+   run ended with.
+
+   Catches: the list stopped where it is to go on, or gone on where it is to
+   stop; a reader given another ending's parts; a step reading two never run.
+
+.. test_case:: An ending a list goes on at ends the workflow passing it on, and all are made or none
+   :id: TEST_RUN_AN_ENDING_GONE_ON_AT_IS_PASSED_ON
+   :verifies: CREQ_SCHEDULER_GIVES_ENDINGS_GONE_ON, CREQ_RUN_GATHERS_EACH_ENDING, CREQ_RUN_ENDS_AT_AN_ENDING, CREQ_SCHEDULER_LIST_GOES_ON
+   :test_kind: error_path
+   :coverage: full
+
+   The workflow ends at ``kept`` once the list was gone through, with the
+   parts that ended there or none, and at ``halted`` where a part stopped it,
+   whichever ending it names first. A part whose failure is kept stands among
+   the first ending's. With a source that can issue one identifier and not
+   two, the gathering is refused and stays due, nothing taken.
+
+   Catches: an ending passed on made where the list was stopped; half of what
+   a gathering makes taken.
+
+.. test_case:: Any lists round a loop are sorted by their endings pass by pass
+   :id: TEST_RUN_A_LIST_IS_SORTED_BY_ITS_ENDINGS
+   :verifies: FEAT_LIST_GOES_ON_AT_NAMED_ENDINGS, CREQ_SCHEDULER_LIST_GOES_ON, CREQ_SCHEDULER_GIVES_ENDINGS_GONE_ON, CREQ_RECORD_HOLDS_ENDINGS_GONE_ON
+   :test_kind: positive
+   :coverage: full
+
+   A property: up to three passes round a router's loop, each with a list of
+   its own of up to four parts, each part ending at any of four endings, one
+   of which stops its list. What each reader is given on each pass is what a
+   plain sort of that pass's parts gives, until a part stops one or the passes
+   are done; and a run cut at any record on the way, one a case, goes on to the
+   same last record.
+
+   Catches: one pass's parts read on another's; the endings' order in the
+   binding taken for the node type's.
+
+.. test_case:: A list no ending stops is read by its endings on its own pass
+   :id: TEST_RUN_A_LIST_THAT_NEVER_STOPS_IS_READ_BY_ITS_ENDINGS
+   :verifies: CREQ_SCHEDULER_LIST_NEVER_STOPS, CREQ_SCHEDULER_GIVES_ENDINGS_GONE_ON, CREQ_SCHEDULER_KEEPS_ORDERS_AT_ENDINGS
+   :test_kind: positive
+   :coverage: full
+
+   ``judge`` ends at ``none`` or ``kept`` and goes on at both: each ending's
+   reader is given its parts or none, a step after ``kept`` runs, and one
+   joining them with a step on no branch runs once. Each record resumes alike.
+
+   Catches: every reader given the first ending's parts.
+
+.. test_case:: Rounds of a list no ending stops give each ending every round's parts so far
+   :id: TEST_RUN_ROUNDS_OF_A_LIST_THAT_NEVER_STOPS
+   :verifies: FEAT_LIST_NEVER_STOPPING_IN_ROUNDS, CREQ_SCHEDULER_LIST_NEVER_STOPS, CREQ_SCHEDULER_GIVES_EVERY_ROUND, CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED, CREQ_RUN_ENDS_ONCE_ROUNDS_HAVE
+   :test_kind: positive
+   :coverage: full
+
+   Three rounds whose items are found or missed, ended by an empty list and by
+   their cap: the step making the lists reads back what was found so far,
+   round by round, and steps off the loop are given all that was found, and
+   all that was missed, once the rounds have ended. A workflow passing on what
+   was found ends with all of it. Every record resumes.
+
+   Catches: one round's parts alone given; one ending's rounds given to the
+   other's readers.
+
+.. test_case:: What each ending was given is recorded, and held to on resume
+   :id: TEST_RECORD_ENDINGS_GONE_ON_RECORDED_AND_RESUMED
+   :verifies: CREQ_RECORD_HOLDS_ENDINGS_GONE_ON, CREQ_RECORD_HOLDS_GATHERINGS, CREQ_RECORD_REFUSES_DIVERGENCE
+   :test_kind: error_path
+   :coverage: full
+
+   The gathering's entry names the composition of each ending the list goes on
+   at, and resumes to the same record; cut before the gathering, the resumed
+   run makes the very record again. An ending left out, one the list does not
+   go on at, two swapped, the first's given for one, one too many, and one
+   empty context for two are each refused as gathered otherwise.
+
+   Catches: a resume taking one ending's parts for another's; compositions
+   made again under other identifiers.
+
+.. test_case:: Every item is judged, two workflows deep, through the binary
+   :id: TEST_COMMAND_EVERY_ITEM_JUDGED_TWO_WORKFLOWS_DEEP
+   :verifies: FEAT_LIST_GOES_ON_AT_NAMED_ENDINGS, CREQ_COMMAND_PRINTS_STRUCTURE, CREQ_RUNNER_PASSES_THE_INVOKED_ENDING, CREQ_VALIDATOR_GOES_ON_FITS
+   :test_kind: positive
+   :coverage: full
+
+   A workflow sorts the words of a line, halting at "stop"; another invokes it
+   for each line and goes on past a halted one. ``check --structure`` prints
+   what each list goes on at, and a misspelt ending is refused. Three lines,
+   the second halted: each is gone through, sorted by its own words, the
+   halted one apart; where no word is a yes and no line halts, both lists of
+   them are empty. Each resumes to the same.
+
+   Catches: a list inside an invoked workflow stopped, or its ending taken for
+   the invoking list's.

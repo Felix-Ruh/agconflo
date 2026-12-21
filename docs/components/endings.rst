@@ -153,7 +153,10 @@ What each component does for a workflow ending in one of several named ways
    Every such defect is reported at once. A failure declared beside endings
    is refused (``CREQ_VALIDATOR_PASS_FAILURE_FITS``). An order naming an
    ending takes it, the instance ordered running from there; one naming the
-   instance alone takes none.
+   instance alone takes none. A binding naming an ending its list goes on at
+   takes it, and where something reads one of those the first ending is taken
+   with them, as the run goes on from the pass they share
+   (``DEC_LIST_GONE_THROUGH_ENDS_TOGETHER``).
 
    Failure modes:
 
@@ -180,12 +183,15 @@ What each component does for a workflow ending in one of several named ways
    - **A loop through such an instance taken as a cycle no router is on**,
      its readers given its output on every pass.
 
-.. comp_req:: A part ending elsewhere ends its pass and no later part runs
+.. comp_req:: A part ending where its list does not go on ends its pass and no later part runs
    :id: CREQ_SCHEDULER_PART_ENDING_ELSEWHERE
    :derived_from: FEAT_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST
    :allocated_to: COMP_RUN_SCHEDULER
    :ears_pattern: event
-   :statement: When a part an instance takes part by part ends at another than its node type's first ending, Run scheduler shall end that pass with that part's output and offer no later part of it and gather nothing.
+   :statement: When a part an instance takes part by part ends at an ending its list does not go on at, Run scheduler shall end that pass with that part's output and offer no later part of it and gather nothing.
+
+   Changed by ``DEC_CHANGE_SCHEDULER_PART_ENDING_ELSEWHERE_GOES_ON``: every
+   ending but the first had ended the pass.
 
    Failure modes:
 
@@ -522,3 +528,155 @@ What each component does for a workflow ending in one of several named ways
    - **Ended after the first round** (``EVD_ROUNDS_CUT_SHORT_BY_THE_OUTPUT``),
      what the later rounds would have found lost unseen.
    - **Never ended**, where the rounds stop at their cap.
+
+.. comp_req:: The endings a list goes on at are read from its binding
+   :id: CREQ_READER_READS_GOES_ON
+   :derived_from: FEAT_LIST_GOES_ON_AT_NAMED_ENDINGS
+   :allocated_to: COMP_TOPOLOGY_READER
+   :ears_pattern: event
+   :statement: When a binding's table holds goes_on, Topology reader shall read its names in the order written as the endings its list goes on at, and refuse it without each = true, naming none or naming one twice.
+
+   Refused where it is written. Whether the node type declares each is the
+   validator's to say (``CREQ_VALIDATOR_GOES_ON_FITS``).
+
+   Failure modes:
+
+   - **The key read past**, the list stopping where its document says it
+     goes on.
+   - **An empty list of endings read**, a key that says nothing and that a
+     document written back would lose.
+
+.. comp_req:: The endings a list goes on at are written back with it
+   :id: CREQ_WRITER_WRITES_GOES_ON
+   :derived_from: FEAT_LIST_GOES_ON_AT_NAMED_ENDINGS
+   :allocated_to: COMP_TOPOLOGY_WRITER
+   :ears_pattern: event
+   :statement: When Topology writer writes a binding naming endings its list goes on at, Topology writer shall write them beside each and refuse to write what the reader would refuse.
+
+   Failure modes:
+
+   - **The endings dropped**, a list stopping after an editor's change.
+   - **Written without each, or one twice.**
+
+.. comp_req:: An ending a list cannot be said to go on at is a defect
+   :id: CREQ_VALIDATOR_GOES_ON_FITS
+   :derived_from: FEAT_LIST_GOES_ON_AT_NAMED_ENDINGS
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :ears_pattern: unwanted
+   :statement: If a binding names as going on an ending its instance's node type does not declare or declares first or names one while taking no list, then Wiring validator shall report a defect naming that binding, the ending and which it is.
+
+   A document cannot write the last, the reader refusing it; a definition
+   built in code can.
+
+   Failure modes:
+
+   - **A misspelt ending let through**, and the list stopping at the one
+     meant.
+   - **The first ending let through**, a reader taking the others for ones
+     that stop the list.
+
+.. comp_req:: Workflow endings made together are a defect
+   :id: CREQ_VALIDATOR_ENDINGS_TOLD_APART
+   :derived_from: FEAT_LIST_GOES_ON_AT_NAMED_ENDINGS, FEAT_RUN_ENDS_AT_A_NAMED_ENDING
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :ears_pattern: unwanted
+   :statement: If more than one of a workflow's endings passes on an ending that one list goes on at, then Wiring validator shall report one defect naming that list's instance and those endings.
+
+   The first ending among them, which every list goes on at. All are made
+   once the list was gone through, so a run would end at whichever is named
+   first and never at another. Two passing on one ending are the defect of
+   ``CREQ_VALIDATOR_ENDINGS_RESOLVE``.
+
+   Failure modes:
+
+   - **Let through**, an ending no run ever reaches.
+   - **One beside an ending that stops the list refused**, which a run tells
+     apart.
+
+.. comp_req:: A list goes on past a part ending where its binding says so
+   :id: CREQ_SCHEDULER_LIST_GOES_ON
+   :derived_from: FEAT_LIST_GOES_ON_AT_NAMED_ENDINGS
+   :allocated_to: COMP_RUN_SCHEDULER
+   :ears_pattern: event
+   :statement: When a part ends at an ending its list goes on at, Run scheduler shall offer the list's next part, and name for gathering, once every part has its output, those of each such ending apart in the parts' order.
+
+   A part whose failure is kept as its result
+   (``FEAT_EACH_FAILED_ITEM_KEPT``) reached no ending, and stands among the
+   first's.
+
+   Failure modes:
+
+   - **The list stopped there**, as measured
+     (``EVD_LIST_STOPS_AT_A_JUDGED_ITEM``).
+   - **A part given under an ending it did not reach**, or under two.
+   - **The parts of an earlier pass gathered with this one's.**
+
+.. comp_req:: What takes an ending a list goes on at is given it where the list was gone through
+   :id: CREQ_SCHEDULER_GIVES_ENDINGS_GONE_ON
+   :derived_from: FEAT_LIST_GOES_ON_AT_NAMED_ENDINGS
+   :allocated_to: COMP_RUN_SCHEDULER
+   :ears_pattern: event
+   :statement: When a list was gone through on a pass, Run scheduler shall give on that pass to what takes each ending it goes on at the composition of the parts that ended there, made for that very pass.
+
+   ``DEC_LIST_GONE_THROUGH_ENDS_TOGETHER``: on the passes of the first
+   ending, so that a step may read two of them, and an order and a workflow's
+   ending find them there.
+
+   Failure modes:
+
+   - **On passes of their own**, a step reading two refused for sharing none.
+   - **The whole of the parts given**, or the first ending's.
+   - **Another pass's given**, round a loop.
+   - **Given where a part stopped the list.**
+
+.. comp_req:: A list no ending stops lies on its own passes
+   :id: CREQ_SCHEDULER_LIST_NEVER_STOPS
+   :derived_from: FEAT_LIST_NEVER_STOPPING_IN_ROUNDS
+   :allocated_to: COMP_RUN_SCHEDULER
+   :ears_pattern: event
+   :statement: When a list goes on at every ending of its instance's node type, Run scheduler shall put what takes any of them on that instance's own passes, as what reads a step ending one way is.
+
+   ``DEC_LIST_NEVER_STOPPING_IS_NO_FORK``. A loop through it is then a cycle no
+   router is on, which may run in rounds
+   (``CREQ_VALIDATOR_ROUNDS_ON_A_CYCLE``); each round's gathering names every
+   round's parts so far (``CREQ_SCHEDULER_GIVES_EVERY_ROUND``), for each ending
+   its own.
+
+   Failure modes:
+
+   - **Taken for a fork**, and ``rounds`` refused on a loop nothing leaves.
+   - **A list an ending stops taken for none**, its readers run on every
+     pass.
+
+.. comp_req:: A gathering makes a composition for each ending its list goes on at
+   :id: CREQ_RUN_GATHERS_EACH_ENDING
+   :derived_from: FEAT_LIST_GOES_ON_AT_NAMED_ENDINGS
+   :allocated_to: COMP_WORKFLOW_RUN
+   :ears_pattern: event
+   :statement: When a gathering is due of a list going on at named endings, Workflow run shall have a composition made for the first ending and for each of those from the one source, and take all of them or none.
+
+   As ``CREQ_RUN_GATHERS`` has one made: of the type the node type declares,
+   joined by the list's separator.
+
+   Failure modes:
+
+   - **Some taken where the source ran out**, a reader waiting for ever for
+     the rest.
+   - **An ending with no part given no composition**, its readers never run.
+
+.. comp_req:: The record holds what each ending a list goes on at was given
+   :id: CREQ_RECORD_HOLDS_ENDINGS_GONE_ON
+   :derived_from: FEAT_LIST_GOES_ON_AT_NAMED_ENDINGS
+   :allocated_to: COMP_RUN_RECORD
+   :ears_pattern: event
+   :statement: When a run's record is written, Run record shall write with each gathering the composition of each ending its list goes on at, by the ending's name, and on resume take them only where the run would compose those very parts.
+
+   ``DEC_RECORD_HOLDS_WHAT_A_LIST_CAME_TO``, beside
+   ``CREQ_RECORD_HOLDS_GATHERINGS``. Each is a context of its own, also where
+   none has a part.
+
+   Failure modes:
+
+   - **Left out**, a resume giving them other identifiers than the record's
+     later events name.
+   - **One ending's taken for another's**, or one context for two.

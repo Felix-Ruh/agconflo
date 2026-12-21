@@ -480,8 +480,12 @@ impl<'a, F> Run<'a, F> {
                 divergence,
             };
             // A gathering is no activation's: it is taken where the run hands it over.
-            if let Happened::Gathered(context) = &recorded.what {
-                run.regather(&recorded.instance, &read.contexts[context])
+            if let Happened::Gathered { context, going_on } = &recorded.what {
+                let going_on: Vec<(String, Context)> = going_on
+                    .iter()
+                    .map(|(ending, id)| (ending.clone(), read.contexts[id].clone()))
+                    .collect();
+                run.regather(&recorded.instance, &read.contexts[context], &going_on)
                     .map_err(diverged)?;
                 replayed += 1;
                 continue;
@@ -491,7 +495,7 @@ impl<'a, F> Run<'a, F> {
                 .map_err(diverged)?;
 
             match &recorded.what {
-                Happened::Gathered(_) => unreachable!("a gathering is taken above"),
+                Happened::Gathered { .. } => unreachable!("a gathering is taken above"),
                 Happened::Output { inputs, .. } | Happened::Routed { inputs, .. } => {
                     let mut offered: Vec<(String, ContextId)> = activation
                         .inputs()
@@ -713,10 +717,15 @@ impl<F> Run<'_, F> {
         }
     }
 
-    /// The recorded composition `recorded` taken as the gathering of `instance` the next step
-    /// hands over, or how the run disagrees.
+    /// The recorded composition `recorded`, with `going_on` for the endings its list goes on at,
+    /// taken as the gathering of `instance` the next step hands over, or how the run disagrees.
     // @A recorded gathering taken only where the run gathers exactly it,IMPL_RECORD_REGATHERED,impl,[CREQ_RECORD_HOLDS_GATHERINGS],[DEC_RECORD_HOLDS_GATHERINGS]
-    fn regather(&mut self, instance: &str, recorded: &Context) -> Result<(), Divergence> {
+    fn regather(
+        &mut self,
+        instance: &str,
+        recorded: &Context,
+        going_on: &[(String, Context)],
+    ) -> Result<(), Divergence> {
         match self.step() {
             Step::Gather(gathering) if gathering == instance => {}
             Step::Gather(offered) => return Err(Divergence::OtherOffered { offered }),
@@ -727,7 +736,7 @@ impl<F> Run<'_, F> {
             }
             Step::Ended(_) => return Err(Divergence::NothingOffered),
         }
-        if self.regathered(instance, recorded) {
+        if self.regathered(instance, recorded, going_on) {
             Ok(())
         } else {
             Err(Divergence::GatheredOtherwise)
@@ -861,9 +870,17 @@ fn written_event(event: &Event) -> Table {
             entry["inputs"] = value(inputs(activation.inputs()));
         }
         // @A gathering written as its instance and its composition,IMPL_RECORD_GATHERINGS,impl,[CREQ_RECORD_HOLDS_GATHERINGS],[DEC_RECORD_HOLDS_GATHERINGS]
-        Event::Gathered { instance, output } => {
+        Event::Gathered {
+            instance,
+            output,
+            going_on,
+        } => {
             entry["instance"] = value(instance);
             entry["gathered"] = value(id(output));
+            // @The composition of each ending a list goes on at written with the gathering,IMPL_RECORD_GOING_ON,impl,[CREQ_RECORD_HOLDS_ENDINGS_GONE_ON],[DEC_RECORD_HOLDS_WHAT_A_LIST_CAME_TO]
+            if !going_on.is_empty() {
+                entry["going_on"] = value(inputs(going_on));
+            }
         }
         // @Activations spent elsewhere written with their place,IMPL_RECORD_ELSEWHERE,impl,[CREQ_RECORD_HOLDS_ELSEWHERE],[DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION]
         Event::Elsewhere {
@@ -949,9 +966,12 @@ enum Happened {
     Call(Call),
     /// Activations spent elsewhere, and the place named for them.
     Elsewhere { activations: usize, place: String },
-    /// The composition of the outputs of every part of a pass, taken as the
-    /// instance's output for it.
-    Gathered(ContextId),
+    /// The composition of the outputs of every part of a pass, taken as the instance's output for
+    /// it, and that of each ending its list goes on at, by the ending's name.
+    Gathered {
+        context: ContextId,
+        going_on: Vec<(String, ContextId)>,
+    },
     /// An item's failure taken as its part's output, and its activation's inputs ordered by
     /// parameter.
     Failed {
@@ -1281,8 +1301,15 @@ impl<'t> Reading<'t> {
             self.only(event, &["event", at], &["instance", "performing", "call"])?;
             Happened::Call(self.call(written, &["event", at, "call"], known, contexts)?)
         } else if let Some(gathered) = event.get("gathered") {
-            self.only(event, &["event", at], &["instance", "gathered"])?;
-            Happened::Gathered(known(gathered, &["event", at, "gathered"])?)
+            self.only(event, &["event", at], &["instance", "gathered", "going_on"])?;
+            let going_on = event
+                .get("going_on")
+                .map(|written| inputs_of(written, &["event", at, "going_on"]))
+                .transpose()?;
+            Happened::Gathered {
+                context: known(gathered, &["event", at, "gathered"])?,
+                going_on: going_on.unwrap_or_default(),
+            }
         } else if let Some(failed) = event.get("failed") {
             self.only(
                 event,
@@ -4560,5 +4587,125 @@ fn branch_recorded_and_resumed() {
             RecordFaultKind::WrongType { .. }
         ),
         "{number}"
+    );
+}
+
+// --- a list gone on past an ending ---------------------------------------------------------------
+
+#[cfg(test)]
+#[test]
+fn endings_gone_on_recorded_and_resumed() {
+    // `judge` takes two items, one ending at `none` and one at `kept`, where the list goes on: its
+    // gathering holds what each ending was given, and nothing beside it where none is named.
+    let workflow = {
+        let types = vec![
+            node_type("List", &[], "item"),
+            node_type("Judge", &[("item", "item")], "note").ending_in(&["none", "kept", "asked"]),
+        ];
+        let judge =
+            instance("judge", "Judge", &[("item", "list")]).going_on("item", &["asked", "kept"]);
+        let workflow = definition(types, vec![instance("list", "List", &[]), judge], &[]);
+        let mut workflow = crate::workflow::ending_at(workflow, &[("kept", "judge")]);
+        workflow.endings[0].ending = Some("kept".to_owned());
+        workflow
+    };
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(&workflow, Arguments::new(), 10, &mut source).expect("starts");
+    let item = |source: &mut IdSource, text: &str| {
+        Context::text(source, context_type("item"), text).expect("issues")
+    };
+    let items = [item(&mut source, "a"), item(&mut source, "b")];
+    let list = Context::compose(&mut source, context_type("item"), &items, " ").expect("issues");
+    let mut before = String::new();
+    loop {
+        match run.step() {
+            Step::Activate(activation) if activation.instance() == "list" => {
+                run.produced(list.clone()).expect("a list");
+            }
+            Step::Activate(activation) => {
+                let at = if activation.inputs()[0].1.render() == "a" {
+                    "none"
+                } else {
+                    "kept"
+                };
+                let output = note(&mut source, at);
+                run.produced_ending(output, at).expect("declared");
+            }
+            Step::Gather(_) => {
+                before = run.record(&source);
+                run.gather(&mut source).expect("due");
+            }
+            Step::Ended(_) => break,
+        }
+    }
+    let record = run.record(&source);
+    let events = events_of(&record);
+    let gathered = events.last().expect("the gathering");
+    let keys: Vec<&str> = gathered.iter().map(|(key, _)| key).collect();
+    assert_eq!(keys, ["instance", "gathered", "going_on"], "{record}");
+    // Three parts' worth of contexts before it: the items, their list and the two outputs.
+    assert_eq!(gathered["gathered"].as_str(), Some("5"));
+    assert_eq!(
+        gathered["going_on"].to_string().trim(),
+        "{ kept = \"6\", asked = \"7\" }"
+    );
+    let (resumed, source) = Run::<()>::resume(&workflow, &record).expect("it resumes");
+    assert_eq!(resumed.record(&source), record);
+
+    // Cut before the gathering, it is due again and gives the very record.
+    let (mut cut, mut source) = Run::<()>::resume(&workflow, &before).expect("it resumes");
+    assert!(matches!(cut.step(), Step::Gather(_)));
+    cut.gather(&mut source).expect("due");
+    assert_eq!(cut.record(&source), record);
+
+    // An ending left out, one the list does not go on at, the two swapped, the first ending's
+    // given for one, and one context for both: none is what the run gathers there.
+    let going_on = "going_on = { kept = \"6\", asked = \"7\" }";
+    for otherwise in [
+        "going_on = { kept = \"6\" }",
+        "going_on = { kept = \"6\", none = \"7\" }",
+        "going_on = { kept = \"7\", asked = \"6\" }",
+        "going_on = { kept = \"5\", asked = \"7\" }",
+        "going_on = { kept = \"6\", asked = \"7\", none = \"5\" }",
+        "",
+    ] {
+        let changed = record.replace(going_on, otherwise);
+        assert_ne!(changed, record, "the edit landed");
+        assert!(
+            matches!(
+                Run::<()>::resume(&workflow, &changed).map(|_| ()),
+                Err(ResumeRefusal::Diverged {
+                    report: 3,
+                    divergence: Divergence::GatheredOtherwise,
+                    ..
+                })
+            ),
+            "{otherwise}"
+        );
+    }
+
+    // Of a list with no part each composition is alike, and still a context of its own: one for
+    // both, the other gone from the record, is refused.
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(&workflow, Arguments::new(), 10, &mut source).expect("starts");
+    assert!(matches!(run.step(), Step::Activate(_)));
+    let nothing = Context::compose(&mut source, context_type("item"), [], " ").expect("issues");
+    run.produced(nothing).expect("a list of none");
+    run.gather(&mut source).expect("due");
+    let mut one: toml_edit::DocumentMut = run.record(&source).parse().expect("TOML");
+    let gathered = one["event"].as_array_of_tables_mut().expect("events");
+    let going_on = gathered.get_mut(1).expect("the gathering");
+    assert_eq!(going_on["going_on"]["asked"].as_str(), Some("3"));
+    going_on["going_on"]["asked"] = value("2");
+    one["context"].as_table_mut().expect("contexts").remove("3");
+    assert!(
+        matches!(
+            Run::<()>::resume(&workflow, &one.to_string()).map(|_| ()),
+            Err(ResumeRefusal::Diverged {
+                divergence: Divergence::GatheredOtherwise,
+                ..
+            })
+        ),
+        "{one}"
     );
 }
