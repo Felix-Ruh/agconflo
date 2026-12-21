@@ -1239,3 +1239,17 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    ``USE_NODE_ENDINGS``. Beside it: every requirement allocated to
    ``COMP_RUN_SCHEDULER``. The lines: the marker in ``scheduler.rs``,
    ``PR_168`` and ``USE_NODE_ENDINGS`` in ``usage/documents.rst``.
+
+.. evd:: The impact of a workflow's argument taken part by part being no defect
+   :id: EVD_IMPACT_EACH_WIRING_CHECKED_ARGUMENT
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: FEAT_EACH_WIRING_CHECKED answers to 2 needs, has 11 below it by link and 40 requirements sharing its component, and is named on 1 line outside its definition.
+
+   ``sh scripts/impact.sh FEAT_EACH_WIRING_CHECKED``, on ad955ca with the needs
+   of Felix-Ruh/agconflo-issues#73's third build step written. Above it:
+   ``STKH_EACH_ITEM`` and ``STKH_WIRING_CHECKED``. Below: three component
+   requirements, ``ARCH_EACH_WIRING_CHECKED``, the marker ``IMPL_WIRING_EACH``,
+   three test cases with two runs, and ``USE_EACH``. Beside it: every
+   requirement allocated to ``COMP_WIRING_VALIDATOR``. The line: ``PR_174`` in
+   ``pull-requests.rst``.

@@ -225,6 +225,20 @@ fn unwritable_shapes(definition: &WorkflowDefinition) -> Vec<UnwritableShape> {
                     parameter: binding.parameter.clone(),
                 });
             }
+            // @An argument taken beside what a document cannot write with it refused,IMPL_WRITER_BESIDE_ARGUMENT,impl,[CREQ_WRITER_WRITES_ARGUMENT],[DEC_ARGUMENT_TAKEN_PART_BY_PART]
+            let of_a_source = !binding.source.is_empty()
+                || !binding.alternatives.is_empty()
+                || binding.input.is_some()
+                || binding.first.is_some()
+                || binding.failure
+                || binding.rounds.is_some()
+                || binding.ending.is_some();
+            if binding.argument && of_a_source {
+                shapes.push(UnwritableShape::BesideArgument {
+                    instance: instance.name.clone(),
+                    parameter: binding.parameter.clone(),
+                });
+            }
             // @A failure taken beside what a document cannot write with it refused,IMPL_WRITER_BESIDE_FAILURE,impl,[CREQ_WRITER_UNWRITABLE_REFUSED],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE]
             let beside = binding.failure
                 && (binding.input.is_some()
@@ -512,7 +526,8 @@ fn bound(binding: &Binding) -> Value {
     if binding.failure {
         return labelled(failure_of(&binding.source), binding);
     }
-    if binding.input.is_none()
+    if !binding.argument
+        && binding.input.is_none()
         && binding.first.is_none()
         && !binding.each
         && binding.label.is_none()
@@ -522,7 +537,12 @@ fn bound(binding: &Binding) -> Value {
         return Value::from(binding.source.as_str());
     }
     let mut table = InlineTable::new();
-    table.insert("from", Value::from(binding.source.as_str()));
+    // @A binding taking the workflow's argument written as argument,IMPL_WRITER_ARGUMENT,impl,[CREQ_WRITER_WRITES_ARGUMENT],[DEC_ARGUMENT_TAKEN_PART_BY_PART]
+    if binding.argument {
+        table.insert("argument", Value::from(true));
+    } else {
+        table.insert("from", Value::from(binding.source.as_str()));
+    }
     if let Some(input) = &binding.input {
         table.insert("input", Value::from(input.as_str()));
     }
@@ -785,6 +805,14 @@ pub enum UnwritableShape {
         /// The parameter it fills.
         parameter: String,
     },
+    /// A binding takes the workflow's argument and also names a source, or what goes with one
+    /// alone, where a document writes `argument` in its place.
+    BesideArgument {
+        /// The instance binding it.
+        instance: String,
+        /// The parameter it fills.
+        parameter: String,
+    },
     /// A binding or one of its sources names an ending beside an input or a failure, where a
     /// document writes an ending with neither.
     EndingBeside {
@@ -880,6 +908,13 @@ impl fmt::Display for UnwritableShape {
             } => write!(
                 f,
                 "'{parameter}' of '{instance}' takes a failure with something more, where a document writes failure alone"
+            ),
+            Self::BesideArgument {
+                instance,
+                parameter,
+            } => write!(
+                f,
+                "'{parameter}' of '{instance}' takes the workflow's argument with a source or what goes with one, where a document writes argument in its place"
             ),
             Self::EndingBeside {
                 instance,
@@ -1055,6 +1090,7 @@ fn apply(definition: &mut WorkflowDefinition, change: &Change) {
                         alternatives: Vec::new(),
                         label: None,
                         rounds: None,
+                        argument: false,
                         most: None,
                         goes_on: Vec::new(),
                         ending: None,
@@ -1086,6 +1122,7 @@ fn apply(definition: &mut WorkflowDefinition, change: &Change) {
                     alternatives: Vec::new(),
                     label: None,
                     rounds: None,
+                    argument: false,
                     most: None,
                     goes_on: Vec::new(),
                     ending: None,
@@ -1378,6 +1415,7 @@ bindings = { input = \"a\" }
         alternatives: Vec::new(),
         label: None,
         rounds: None,
+        argument: false,
         most: None,
         goes_on: Vec::new(),
         ending: None,
@@ -1398,6 +1436,7 @@ bindings = { input = \"a\" }
         }],
         label: None,
         rounds: None,
+        argument: false,
         most: None,
         goes_on: Vec::new(),
         ending: None,
@@ -1419,6 +1458,7 @@ bindings = { input = \"a\" }
         alternatives: Vec::new(),
         label: None,
         rounds: None,
+        argument: false,
         most: None,
         goes_on: Vec::new(),
         ending: None,
@@ -1434,6 +1474,7 @@ bindings = { input = \"a\" }
         alternatives: Vec::new(),
         label: None,
         rounds: None,
+        argument: false,
         most: None,
         goes_on: Vec::new(),
         ending: None,
@@ -2676,4 +2717,66 @@ fn uses_written() {
     assert_eq!(changed.matches("uses").count(), 1, "{changed}");
     let (read, _) = read_workflow("w.toml", &changed, &catalogue).expect("it reads again");
     assert_eq!(read, definition);
+}
+
+#[cfg(test)]
+#[test]
+fn argument_written() {
+    let text = "name = \"w\"\noutput = \"b\"\n\n[instances.a]\nnode_type = \"sink\"\nbindings = { input = { each=true, argument = true } }   # its list\n\n[instances.b]\nnode_type = \"sink\"\nbindings = { input = \"a\" }\n";
+    let catalogue = catalogue();
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+    let mut written = |definition: &WorkflowDefinition| {
+        write_workflow(&mut document, definition).map(|()| document.to_string())
+    };
+    assert_eq!(
+        written(&definition).as_deref(),
+        Ok(text),
+        "unchanged, left as it is"
+    );
+
+    // One bound since, one no longer bound, and one new: each reads back as it is held.
+    let taking = definition.instances[0].bindings.remove(0);
+    let wired = definition.instances[1].bindings.remove(0);
+    definition.instances[0].bindings.push(wired);
+    definition.instances[1].bindings.push(taking.clone());
+    let mut added = definition.instances[1].clone();
+    added.name = "c".to_owned();
+    added.bindings[0].each = false;
+    added.bindings[0].label = Some("FLOW".to_owned());
+    let mut bare = added.clone();
+    bare.name = "d".to_owned();
+    bare.bindings[0].label = None;
+    definition.instances.extend([added, bare]);
+    let changed = written(&definition).expect("it writes");
+    assert!(
+        changed.contains("bindings = { input = { argument = true, each = true } }"),
+        "{changed}"
+    );
+    let (read, _) = read_workflow("w.toml", &changed, &catalogue).expect("it reads again");
+    assert_eq!(read, definition);
+
+    // With a source, or what goes with one alone, a document has no place for it.
+    let beside = [
+        Binding {
+            source: "a".to_owned(),
+            ..taking.clone()
+        },
+        Binding {
+            first: Some("go".to_owned()),
+            ..taking.clone()
+        },
+        Binding {
+            rounds: Some(2),
+            ..taking
+        },
+    ];
+    for binding in beside {
+        definition.instances[1].bindings = vec![binding];
+        let refused = written(&definition).expect_err("refused");
+        assert_eq!(
+            refused.to_string(),
+            "'input' of 'b' takes the workflow's argument with a source or what goes with one, where a document writes argument in its place"
+        );
+    }
 }

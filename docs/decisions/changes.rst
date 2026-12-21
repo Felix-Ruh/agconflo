@@ -3485,3 +3485,44 @@ changed.
    - Sideways, the 20 requirements of the run scheduler: as above.
    - Text: the marker in ``scheduler.rs``, retitled; ``PR_168``; and
      ``USE_NODE_ENDINGS``, which holds.
+
+.. dec:: Restated: what is rejected as taken part by part is named, a workflow's argument not among it
+   :id: DEC_CHANGE_EACH_WIRING_CHECKED_ARGUMENT
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_174
+   :supported_by: EVD_IMPACT_EACH_WIRING_CHECKED_ARGUMENT
+   :statement: Agconflo's requirements project shall state FEAT_EACH_WIRING_CHECKED as rejecting another instance's input and a declared first context taken part by part because its parents ask no rejection of a workflow a run can go through.
+
+   Old: "... or takes part by part what is not a node's output or is a
+   router's instance taking an input part by part, ..." New: "... or takes part
+   by part another instance's input or a first context it declares or is a
+   router's taking an input part by part, ...", the rest unchanged.
+
+   Raised by Felix-Ruh/agconflo-issues#73, whose workflow goes through a list
+   it is given, which is context and not the argument. The justification is
+   the second. ``STKH_WIRING_CHECKED`` has an invalid workflow rejected before
+   it runs, and ``STKH_EACH_ITEM`` a step run once for each item of a list. A
+   workflow's argument is no node's output, and one taken part by part names
+   nothing a run could not do: given a list, it goes through it, and what it
+   is given is known only once it is run. What the statement meant to reject,
+   it now names: an input no check has seen to be a list, and a text that is
+   none.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_EACH_WIRING_CHECKED_ARGUMENT``):
+
+   - Up, ``STKH_EACH_ITEM`` and ``STKH_WIRING_CHECKED``: the justification;
+     unchanged.
+   - Down: ``CREQ_VALIDATOR_EACH_ONCE``, ``CREQ_VALIDATOR_EACH_OF_AN_OUTPUT`` and
+     ``CREQ_VALIDATOR_EACH_NOT_OF_ALTERNATIVES`` hold as stated, none naming an
+     argument, their bodies naming the decision that supersedes the one they
+     named; ``ARCH_EACH_WIRING_CHECKED`` holds; ``IMPL_WIRING_EACH`` holds, its
+     condition asking for an input, a first context, alternatives and a
+     router; the two test cases there were hold and their runs are run again,
+     ``TEST_WIRING_ARGUMENT_BINDINGS_CHECKED`` is new; ``USE_EACH`` gains the
+     form.
+   - Sideways, the 40 requirements of the wiring validator: unaffected. Those
+     asking what a binding names, as ``CREQ_VALIDATOR_BINDING_RESOLVES`` does,
+     find no source in one taking an argument.
+   - Text: ``PR_174``, which names it as changing.

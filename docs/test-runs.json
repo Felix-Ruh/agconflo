@@ -246,6 +246,15 @@
           "title": "agconflo-cli::command an_order_after_an_ending_through_the_binary",
           "type": "test_run"
         },
+        "RUN_COMMAND_ARGUMENT_PART_BY_PART_END_TO_END": {
+          "executes": [
+            "TEST_COMMAND_ARGUMENT_PART_BY_PART_END_TO_END"
+          ],
+          "id": "RUN_COMMAND_ARGUMENT_PART_BY_PART_END_TO_END",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command argument_part_by_part_end_to_end",
+          "type": "test_run"
+        },
         "RUN_COMMAND_ASKING_RUN_LET_GO_INSIDE_AN_INVOKED_RUN": {
           "executes": [
             "TEST_COMMAND_ASKING_RUN_LET_GO_INSIDE_AN_INVOKED_RUN"
@@ -2514,6 +2523,15 @@
           "title": "agconflo-core reader::any_text_is_read_or_refused",
           "type": "test_run"
         },
+        "RUN_READER_ARGUMENT_READ": {
+          "executes": [
+            "TEST_READER_ARGUMENT_READ"
+          ],
+          "id": "RUN_READER_ARGUMENT_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::argument_read",
+          "type": "test_run"
+        },
         "RUN_READER_BRANCHES_READ": {
           "executes": [
             "TEST_READER_BRANCHES_READ"
@@ -4026,6 +4044,24 @@
           "title": "agconflo-runner runner::steps_in_their_folders",
           "type": "test_run"
         },
+        "RUN_RUNNER_TEXTS_GIVEN_MAKE_A_LIST": {
+          "executes": [
+            "TEST_RUNNER_TEXTS_GIVEN_MAKE_A_LIST"
+          ],
+          "id": "RUN_RUNNER_TEXTS_GIVEN_MAKE_A_LIST",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::texts_given_make_a_list",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_TEXT_HANDED_IN_FOR_A_LIST_REFUSED": {
+          "executes": [
+            "TEST_RUNNER_TEXT_HANDED_IN_FOR_A_LIST_REFUSED"
+          ],
+          "id": "RUN_RUNNER_TEXT_HANDED_IN_FOR_A_LIST_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::text_handed_in_for_a_list_refused",
+          "type": "test_run"
+        },
         "RUN_RUNNER_TEXT_REFUSED_FOR_AN_INVOKED_COMMAND": {
           "executes": [
             "TEST_RUNNER_TEXT_REFUSED_FOR_AN_INVOKED_COMMAND"
@@ -4251,6 +4287,15 @@
           "title": "agconflo-core run::argument_for_no_parameter_is_refused",
           "type": "test_run"
         },
+        "RUN_RUN_ARGUMENT_GONE_THROUGH_ON_EVERY_PASS": {
+          "executes": [
+            "TEST_RUN_ARGUMENT_GONE_THROUGH_ON_EVERY_PASS"
+          ],
+          "id": "RUN_RUN_ARGUMENT_GONE_THROUGH_ON_EVERY_PASS",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::argument_gone_through_on_every_pass",
+          "type": "test_run"
+        },
         "RUN_RUN_ARGUMENT_OF_WRONG_TYPE_IS_REFUSED": {
           "executes": [
             "TEST_RUN_ARGUMENT_OF_WRONG_TYPE_IS_REFUSED"
@@ -4258,6 +4303,24 @@
           "id": "RUN_RUN_ARGUMENT_OF_WRONG_TYPE_IS_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-core run::argument_of_wrong_type_is_refused",
+          "type": "test_run"
+        },
+        "RUN_RUN_ARGUMENT_TAKEN_NO_FURTHER_THAN_ITS_MOST": {
+          "executes": [
+            "TEST_RUN_ARGUMENT_TAKEN_NO_FURTHER_THAN_ITS_MOST"
+          ],
+          "id": "RUN_RUN_ARGUMENT_TAKEN_NO_FURTHER_THAN_ITS_MOST",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::argument_taken_no_further_than_its_most",
+          "type": "test_run"
+        },
+        "RUN_RUN_ARGUMENT_THAT_IS_NO_LIST_REFUSED": {
+          "executes": [
+            "TEST_RUN_ARGUMENT_THAT_IS_NO_LIST_REFUSED"
+          ],
+          "id": "RUN_RUN_ARGUMENT_THAT_IS_NO_LIST_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::argument_that_is_no_list_refused",
           "type": "test_run"
         },
         "RUN_RUN_A_BRANCH_IS_TAKEN_BY_ITS_NAME": {
@@ -6636,6 +6699,15 @@
           "title": "agconflo-core wiring::alternative_sources_checked",
           "type": "test_run"
         },
+        "RUN_WIRING_ARGUMENT_BINDINGS_CHECKED": {
+          "executes": [
+            "TEST_WIRING_ARGUMENT_BINDINGS_CHECKED"
+          ],
+          "id": "RUN_WIRING_ARGUMENT_BINDINGS_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::argument_bindings_checked",
+          "type": "test_run"
+        },
         "RUN_WIRING_BINDING_TO_MISSING_INSTANCE_IS_REPORTED": {
           "executes": [
             "TEST_WIRING_BINDING_TO_MISSING_INSTANCE_IS_REPORTED"
@@ -7147,6 +7219,15 @@
           "id": "RUN_WRITER_AFTER_WRITTEN",
           "test_outcome": "passed",
           "title": "agconflo-core writer::after_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_ARGUMENT_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_ARGUMENT_WRITTEN"
+          ],
+          "id": "RUN_WRITER_ARGUMENT_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::argument_written",
           "type": "test_run"
         },
         "RUN_WRITER_BRANCHES_WRITTEN": {

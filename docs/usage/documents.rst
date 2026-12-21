@@ -289,7 +289,7 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: An instance runs once for each part of what a binding carries
    :id: USE_EACH
    :written_in: workflow
-   :specified_by: CREQ_READER_READS_EACH, CREQ_VALIDATOR_EACH_ONCE, CREQ_VALIDATOR_EACH_OF_AN_OUTPUT, CREQ_SCHEDULER_GIVES_EACH_PART, CREQ_RUN_GATHERS, CREQ_RUN_REFUSES_NOT_A_LIST
+   :specified_by: CREQ_READER_READS_EACH, CREQ_VALIDATOR_EACH_ONCE, CREQ_VALIDATOR_EACH_OF_AN_OUTPUT, CREQ_SCHEDULER_GIVES_EACH_PART, CREQ_RUN_GATHERS, CREQ_RUN_REFUSES_NOT_A_LIST, CREQ_READER_READS_ARGUMENT, CREQ_SCHEDULER_GIVES_ARGUMENT_PARTS, CREQ_RUN_REFUSES_ARGUMENT_NOT_A_LIST
 
    ``each = true`` beside ``from`` runs the instance once for each part of
    that node's output, each run given one part for the parameter; whatever
@@ -308,6 +308,19 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       [instances.check]
       node_type = "check"
       bindings = { claim = { from = "split", each = true }, about = "task" }
+
+   ``argument = true`` in the place of ``from`` goes through a list the
+   workflow is given: the parameter is one nothing binds, filled by the step
+   invoking the workflow, or by ``--arg`` once for each item
+   (``USE_COMMAND_RUN``). A run given a text for it by an invoking step, or a
+   part of another type, is refused before it starts. Without ``each`` it
+   says in words, and with a ``label``, what a parameter no binding names is.
+
+   .. code-block:: toml
+
+      [instances.alternative]
+      node_type = "alternative"
+      bindings = { one = { argument = true, each = true }, about = "task" }
 
    ``failed`` beside ``each = true`` keeps an item whose run fails as that
    item's result, and the runs go on: in the item's place stands a text of the

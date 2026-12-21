@@ -79,8 +79,12 @@ impl NodeType {
 pub struct Binding {
     /// The parameter of the consuming instance this binding fills.
     pub parameter: String,
+    /// Whether it takes the workflow's argument for the parameter, and no source: a parameter
+    /// nothing binds, said in words, or one whose argument is taken part by part.
+    // @A binding taking the workflow's argument,TRACE_WORKFLOW_ARGUMENT,trace,[],[DEC_ARGUMENT_TAKEN_PART_BY_PART]
+    pub argument: bool,
     /// The instance whose output is wired to it, or whose input when `input`
-    /// names one.
+    /// names one; empty where it takes the workflow's argument.
     pub source: String,
     /// The input of that instance the binding carries, when it takes one of a
     /// router's inputs rather than the instance's output.
@@ -147,8 +151,11 @@ pub struct Source {
 impl Binding {
     /// Every source the binding names, each an instance, the input of it taken, if any, whether
     /// its failure is taken, and the ending whose output is: `source` first, then the
-    /// alternatives in order.
+    /// alternatives in order; none for one taking the workflow's argument.
     pub fn sources(&self) -> Vec<(&str, Option<&str>, bool, Option<&str>)> {
+        if self.argument {
+            return Vec::new();
+        }
         std::iter::once((
             self.source.as_str(),
             self.input.as_deref(),
@@ -283,6 +290,14 @@ impl NodeInstance {
             && declared.endings[1..]
                 .iter()
                 .all(|ending| goes_on.contains(ending))
+    }
+
+    /// The binding filling `parameter`, or `None` for one the workflow's argument fills, whether
+    /// no binding names it or one says so.
+    // @A parameter taking the workflow's argument bound by nothing,TRACE_WORKFLOW_WIRED,trace,[],[DEC_ARGUMENT_TAKEN_PART_BY_PART, DEC_SIGNATURE_WITH_ENDINGS]
+    pub fn wired(&self, parameter: &str) -> Option<&Binding> {
+        let mut bindings = self.bindings.iter();
+        bindings.find(|binding| binding.parameter == parameter && !binding.argument)
     }
 
     /// Whether a binding of this instance names `source` among its sources, or the instance
@@ -478,6 +493,15 @@ impl NodeInstance {
         self
     }
 
+    /// The same instance, `parameter` taking the workflow's argument part by part.
+    pub(crate) fn each_argument(mut self, parameter: &str) -> Self {
+        let mut taking = instance("", "", &[(parameter, "")]).bindings.remove(0);
+        taking.argument = true;
+        taking.each = true;
+        self.bindings.push(taking);
+        self
+    }
+
     /// The same instance, its script also declared to call `uses`.
     pub(crate) fn with_uses(mut self, uses: &[&str]) -> Self {
         self.uses = uses.iter().map(|&name| name.to_owned()).collect();
@@ -517,6 +541,7 @@ pub(crate) fn instance(name: &str, node_type: &str, bindings: &[(&str, &str)]) -
                 alternatives: Vec::new(),
                 label: None,
                 rounds: None,
+                argument: false,
                 most: None,
                 goes_on: Vec::new(),
                 ending: None,
@@ -549,6 +574,7 @@ impl NodeInstance {
             alternatives: Vec::new(),
             label: None,
             rounds: None,
+            argument: false,
             most: None,
             goes_on: Vec::new(),
             ending: None,
@@ -569,6 +595,7 @@ impl NodeInstance {
             alternatives: Vec::new(),
             label: None,
             rounds: None,
+            argument: false,
             most: None,
             goes_on: Vec::new(),
             ending: Some(ending.to_owned()),
@@ -652,6 +679,7 @@ impl NodeInstance {
             alternatives: sources.collect(),
             label: None,
             rounds: None,
+            argument: false,
             most: None,
             goes_on: Vec::new(),
             ending: None,
@@ -686,6 +714,7 @@ impl NodeInstance {
             alternatives: sources.collect(),
             label: None,
             rounds: None,
+            argument: false,
             most: None,
             goes_on: Vec::new(),
             ending: None,

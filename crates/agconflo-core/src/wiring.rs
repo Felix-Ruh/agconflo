@@ -602,7 +602,7 @@ fn branch_ending_fault(
 /// The bindings `instance` takes part by part: each beside an input, a first context or
 /// alternatives, or on a router's instance, a defect, and more than one a defect naming them all.
 /// A node type that does not resolve is not asked whether it routes.
-// @Bindings taken part by part checked where they stand,IMPL_WIRING_EACH,impl,[CREQ_VALIDATOR_EACH_ONCE, CREQ_VALIDATOR_EACH_OF_AN_OUTPUT, CREQ_VALIDATOR_EACH_NOT_OF_ALTERNATIVES],[DEC_EACH_ONCE_OF_A_NODE_OUTPUT]
+// @Bindings taken part by part checked where they stand,IMPL_WIRING_EACH,impl,[CREQ_VALIDATOR_EACH_ONCE, CREQ_VALIDATOR_EACH_OF_AN_OUTPUT, CREQ_VALIDATOR_EACH_NOT_OF_ALTERNATIVES],[DEC_EACH_OF_AN_OUTPUT_OR_AN_ARGUMENT]
 fn check_each(
     instance: &NodeInstance,
     declarations: &HashMap<&str, &NodeType>,
@@ -691,7 +691,8 @@ fn check_failed(
                 .any(|own| own.each && own.failed.is_some())
         };
         if binding.each
-            && let Some(source) = instances.get(binding.source.as_str())
+            && let Some((source, _, _, _)) = binding.sources().first()
+            && let Some(source) = instances.get(source)
             && takes_failures(source)
         {
             defects.push(WiringDefect::EachOfFailed {
@@ -4929,5 +4930,67 @@ fn uses_resolved() {
     assert_eq!(
         places,
         [(Some("a"), Some("ghost")), (Some("a"), Some("fork"))]
+    );
+}
+
+#[test]
+fn argument_bindings_checked() {
+    let types = vec![
+        node_type("source", &[], "note"),
+        node_type("pair", &[("left", "note"), ("right", "note")], "note"),
+        node_type("route", &[("left", "note")], "note").routing(),
+    ];
+    let pair = |name: &str| instance(name, "pair", &[]);
+    let shape = |instances: Vec<NodeInstance>| {
+        let mut every = vec![instance("s", "source", &[])];
+        every.extend(instances);
+        definition(types.clone(), every, &["s"])
+    };
+    // Taken part by part beside another taken whole, and beside one nothing binds.
+    let sound = instance("one", "pair", &[("right", "s")]).each_argument("left");
+    assert_eq!(validate_wiring(&shape(vec![sound])), []);
+    let sound = pair("one").each_argument("left");
+    assert_eq!(validate_wiring(&shape(vec![sound])), []);
+
+    // No source is no instance, one of no name among them: neither its failed parts nor a cycle.
+    let unnamed = instance("", "pair", &[("left", "s"), ("right", "one")])
+        .each("left")
+        .failing("left", "lost");
+    let taking = instance("one", "pair", &[("right", "s")]).each_argument("left");
+    assert_eq!(validate_wiring(&shape(vec![unnamed, taking])), []);
+
+    // As a binding of a source is: one at most, by no router, once for a parameter its type has.
+    let mut twice = instance("twice", "pair", &[("left", "s")]);
+    twice = twice.each_argument("left");
+    let wrong = shape(vec![
+        pair("two").each_argument("left").each_argument("right"),
+        instance("router", "route", &[]).each_argument("left"),
+        twice,
+        pair("lost").each_argument("middle"),
+        pair("alike").each_argument("left").failing("left", "note"),
+    ]);
+    let defects = validate_wiring(&wrong);
+    assert_eq!(
+        defects,
+        [
+            WiringDefect::EachTwice {
+                instance: "two".to_owned(),
+                parameters: vec!["left".to_owned(), "right".to_owned()],
+            },
+            WiringDefect::EachUnfit {
+                instance: "router".to_owned(),
+                parameter: "left".to_owned(),
+            },
+            bound_twice("twice", "left"),
+            undeclared("lost", "middle"),
+            WiringDefect::FailedUnfit {
+                instance: "alike".to_owned(),
+                parameter: "left".to_owned(),
+            },
+        ]
+    );
+    assert_eq!(
+        defects[1].to_string(),
+        "'left' of the node 'router' is taken part by part, and only a node's output, bound with no input and no first context, or the workflow's argument can be, by a node that does not route"
     );
 }

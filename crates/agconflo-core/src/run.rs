@@ -10,7 +10,7 @@ use crate::defect::WiringDefect;
 use crate::scheduler::{
     Activation, Gathering, Passes, given_global, next_activation, next_gathering,
 };
-use crate::workflow::{Branch, GlobalRead, NodeType, WorkflowDefinition};
+use crate::workflow::{Branch, GlobalRead, NodeInstance, NodeType, Parameter, WorkflowDefinition};
 use crate::{Context, ContextId, ContextType, IdSource, SourceExhausted, validate_wiring};
 
 /// The contexts a run is given when it starts, each addressed by the instance
@@ -189,6 +189,18 @@ pub enum SignatureFault {
         /// The parameter it named.
         parameter: String,
     },
+    /// The argument of a parameter taken part by part is no list of that parameter's type.
+    // @An argument that is no list as values,TRACE_RUN_ARGUMENT_LIST,trace,[],[DEC_ARGUMENT_TAKEN_PART_BY_PART]
+    ArgumentNotAList {
+        /// The instance.
+        instance: String,
+        /// The parameter.
+        parameter: String,
+        /// The type each part has to be of.
+        expected: ContextType,
+        /// The type of the first part of another, or `None` for a text, which has no parts.
+        part: Option<ContextType>,
+    },
     /// A global the workflow reads that no instance of it supplies and no argument gives.
     // @A global not given or given amiss as values,TRACE_RUN_GLOBAL_FAULT,trace,[],[DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT]
     GlobalUnfilled(GlobalRead),
@@ -245,6 +257,22 @@ impl fmt::Display for SignatureFault {
                 f,
                 "{instance}.{parameter} is not a parameter of this workflow"
             ),
+            Self::ArgumentNotAList {
+                instance,
+                parameter,
+                expected,
+                part,
+            } => {
+                write!(
+                    f,
+                    "{instance}.{parameter} takes its argument part by part, as a list of {}, and was given ",
+                    expected.as_str()
+                )?;
+                match part {
+                    None => f.write_str("a text, which has no parts"),
+                    Some(part) => write!(f, "a list with a part of the type {}", part.as_str()),
+                }
+            }
             Self::GlobalUnfilled(read) => {
                 write!(
                     f,
@@ -290,7 +318,7 @@ fn signature_faults(definition: &WorkflowDefinition, arguments: &Arguments) -> V
         };
 
         for parameter in &declared.required {
-            if node.bindings.iter().any(|b| b.parameter == parameter.name) {
+            if node.wired(&parameter.name).is_some() {
                 continue;
             }
             matched.push((&node.name, &parameter.name));
@@ -313,7 +341,9 @@ fn signature_faults(definition: &WorkflowDefinition, arguments: &Arguments) -> V
                         supplied: context.declared_type().clone(),
                     });
                 }
-                Some(_) => {}
+                Some(context) => {
+                    faults.extend(argument_not_a_list(node, parameter, context));
+                }
                 None => faults.push(SignatureFault::ParameterUnfilled {
                     instance: node.name.clone(),
                     parameter: parameter.name.clone(),
@@ -334,6 +364,31 @@ fn signature_faults(definition: &WorkflowDefinition, arguments: &Arguments) -> V
 
     global_faults(definition, arguments, &mut faults);
     faults
+}
+
+/// The fault of `context`, given for `parameter` of `node`, where that takes its argument part by
+/// part: a text, or a composition with a part of another type. `None` for any other parameter.
+// @An argument taken part by part refused unless it is a list,IMPL_RUN_ARGUMENT_LIST,impl,[CREQ_RUN_REFUSES_ARGUMENT_NOT_A_LIST],[DEC_ARGUMENT_TAKEN_PART_BY_PART, DEC_EACH_TAKES_PARTS_OF_ITS_TYPE]
+fn argument_not_a_list(
+    node: &NodeInstance,
+    parameter: &Parameter,
+    context: &Context,
+) -> Option<SignatureFault> {
+    let mut bindings = node.bindings.iter();
+    bindings.find(|binding| binding.each && binding.parameter == parameter.name)?;
+    let part = match context.separator() {
+        None => None,
+        Some(_) => {
+            let mut parts = context.parts().iter();
+            Some(parts.find(|part| *part.declared_type() != parameter.context_type)?)
+        }
+    };
+    Some(SignatureFault::ArgumentNotAList {
+        instance: node.name.clone(),
+        parameter: parameter.name.clone(),
+        expected: parameter.context_type.clone(),
+        part: part.map(|part| part.declared_type().clone()),
+    })
 }
 
 /// Every way the arguments fail to give each global no instance supplies exactly once: each not
@@ -2063,9 +2118,10 @@ impl<'a, F> Run<'a, F> {
             return None;
         }
         self.definition.instances.iter().find_map(|reader| {
-            let binding = reader.bindings.iter().find(|b| {
-                b.each && b.input.is_none() && b.source == instance && b.ending.as_deref() == ending
-            })?;
+            let binding = reader
+                .bindings
+                .iter()
+                .find(|b| b.each && b.sources() == [(instance, None, false, ending)])?;
             let declared = self
                 .definition
                 .node_types
@@ -9488,4 +9544,179 @@ fn scripts_call_given_its_globals() {
     let record = run.record(&source);
     let (resumed, _) = Run::<Infallible>::resume(&workflow, &record).expect("it resumes");
     assert_eq!(resumed.record(&source), record);
+}
+
+// --- the workflow's argument taken part by part ---------------------------------------
+
+/// `judge` takes its `item` from the workflow's argument part by part, and `about` from the router
+/// after it, which goes back to it or on to `all`, whose output is the result.
+#[cfg(test)]
+fn argument_shape() -> WorkflowDefinition {
+    let types = vec![
+        node_type("Judge", &[("item", "item"), ("about", "note")], "note"),
+        node_type("Route", &[("input", "note")], "note").routing(),
+        node_type("Take", &[("input", "note")], "note"),
+    ];
+    let judge = instance("judge", "Judge", &[])
+        .each_argument("item")
+        .taking("about", "again", "input")
+        .first("about", "go");
+    let again = instance("again", "Route", &[("input", "judge")])
+        .branching(&[("more", &["judge"]), ("done", &["all"])]);
+    let all = instance("all", "Take", &[]).taking("input", "again", "input");
+    definition(types, vec![judge, again, all], &["all"])
+}
+
+/// A list of `items`, each of the type `item`.
+#[cfg(test)]
+fn items(source: &mut IdSource, items: &[&str]) -> Context {
+    let items: Vec<Context> = items
+        .iter()
+        .map(|item| Context::text(source, context_type("item"), *item).expect("issues"))
+        .collect();
+    Context::compose(source, context_type("item"), &items, " ").expect("issues")
+}
+
+#[cfg(test)]
+#[test]
+fn argument_gone_through_on_every_pass() {
+    let workflow = argument_shape();
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    for (given, twice) in [(&["a", "b"][..], true), (&["a"], false), (&[], true)] {
+        let mut source = IdSource::new();
+        let list = items(&mut source, given);
+        let arguments = Arguments::new().supply("judge", "item", list.clone());
+        let mut run =
+            Run::<Infallible>::start(&workflow, arguments, 50, &mut source).expect("a list");
+        let answers: &[(&str, &[&str])] = if twice {
+            &[("again", &["judge", "all"])]
+        } else {
+            &[("again", &["all"])]
+        };
+        let (mut seen, mut records) = (Vec::new(), Vec::new());
+        let ended = driven(&mut run, &mut source, &mut seen, answers, &mut records);
+        assert!(ended.is_some(), "{seen:?}");
+
+        // Each pass goes through the whole list, one part a run, in order.
+        let judged: Vec<ContextId> = seen
+            .iter()
+            .filter(|(name, _)| name == "judge")
+            .map(|(_, inputs)| inputs[0].1)
+            .collect();
+        let parts: Vec<ContextId> = list.parts().iter().map(Context::id).collect();
+        let passes = if twice { 2 } else { 1 };
+        assert_eq!(judged, parts.repeat(passes), "{given:?}");
+
+        // Resumed from every record, it goes on to the same.
+        let last = run.record(&source);
+        for (record, before) in &records {
+            let (mut resumed, mut from) =
+                Run::<Infallible>::resume(&workflow, record).expect("it resumes");
+            let mut again = seen[..*before].to_vec();
+            driven(
+                &mut resumed,
+                &mut from,
+                &mut again,
+                answers,
+                &mut Vec::new(),
+            );
+            assert_eq!(again, seen);
+            assert_eq!(resumed.record(&from), last);
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn argument_that_is_no_list_refused() {
+    let workflow = argument_shape();
+    let mut source = IdSource::new();
+    let told = |workflow: &WorkflowDefinition, given: Option<Context>, source: &mut IdSource| {
+        let mut arguments = Arguments::new();
+        if let Some(given) = given {
+            arguments = arguments.supply("judge", "item", given);
+        }
+        match Run::<Infallible>::start(workflow, arguments, 50, source) {
+            Err(StartRefusal::Signature(faults)) => {
+                let told: Vec<String> = faults.iter().map(ToString::to_string).collect();
+                told.join("; ")
+            }
+            Err(other) => panic!("expected a signature fault, got {other}"),
+            Ok(_) => String::new(),
+        }
+    };
+    let list = items(&mut source, &["a"]);
+    let text = ctx(&mut source, "item");
+    let note = ctx(&mut source, "note");
+    let mixed = [list.parts()[0].clone(), note.clone()];
+    let mixed = Context::compose(&mut source, context_type("item"), &mixed, " ").expect("issues");
+    let named = "judge.item takes its argument part by part, as a list of item, and was given ";
+    assert_eq!(
+        told(&workflow, Some(text.clone()), &mut source),
+        format!("{named}a text, which has no parts")
+    );
+    assert_eq!(
+        told(&workflow, Some(mixed), &mut source),
+        format!("{named}a list with a part of the type note")
+    );
+    // Its other faults are any parameter's.
+    assert_eq!(
+        told(&workflow, None, &mut source),
+        "judge.item is declared for item and no argument fills it"
+    );
+    assert_eq!(
+        told(&workflow, Some(note), &mut source),
+        "judge.item is declared for item and was given note"
+    );
+
+    // Said without parts it is a parameter nothing binds, and takes either.
+    let mut whole = workflow.clone();
+    whole.instances[0].bindings[0].each = false;
+    assert_eq!(validate_wiring(&whole), Vec::new());
+    let mut unsaid = whole.clone();
+    unsaid.instances[0].bindings.remove(0);
+    for given in [&list, &text] {
+        assert_eq!(told(&whole, Some(given.clone()), &mut source), "");
+        let started = |workflow: &WorkflowDefinition| {
+            let arguments = Arguments::new().supply("judge", "item", given.clone());
+            let mut source = IdSource::resumed_at(Some(100));
+            let mut run = Run::<Infallible>::start(workflow, arguments, 50, &mut source)
+                .expect("either is an argument");
+            let offered = offered(&mut run);
+            assert!(offered.inputs()[0].1.is(given));
+            run.record(&source)
+        };
+        assert_eq!(started(&whole), started(&unsaid));
+    }
+    // A run's record holding a text is none a workflow taking parts would have made.
+    let arguments = Arguments::new().supply("judge", "item", text);
+    let run = Run::<Infallible>::start(&whole, arguments, 50, &mut source).expect("a text");
+    let record = run.record(&source);
+    match Run::<Infallible>::resume(&workflow, &record) {
+        Err(refusal) => assert!(refusal.to_string().contains(named), "{refusal}"),
+        Ok(_) => panic!("expected the record refused"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn argument_taken_no_further_than_its_most() {
+    let mut workflow = argument_shape();
+    workflow.instances[0] = workflow.instances[0].clone().at_most("item", 2);
+    // An instance of no name reads what `judge` made and makes a text: `judge`, whose argument comes
+    // from no source, is on no cycle with it and does not take that text for its list.
+    workflow
+        .node_types
+        .push(node_type("Src", &[("input", "note")], "item"));
+    let unnamed = instance("", "Src", &[("input", "judge")]);
+    workflow.instances.insert(0, unnamed);
+    let mut source = IdSource::new();
+    let list = items(&mut source, &["a", "b", "c"]);
+    let arguments = Arguments::new().supply("judge", "item", list);
+    let mut run = Run::<Infallible>::start(&workflow, arguments, 50, &mut source).expect("a list");
+    let mut seen = Vec::new();
+    let answers: &[(&str, &[&str])] = &[("again", &["all"])];
+    driven(&mut run, &mut source, &mut seen, answers, &mut Vec::new());
+    let names: Vec<&str> = seen.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(names, ["judge", "judge", "", "again", "all"]);
 }

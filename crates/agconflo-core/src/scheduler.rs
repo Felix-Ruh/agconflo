@@ -734,11 +734,7 @@ pub(crate) fn activation_for(
 
     let mut inputs = Vec::new();
     for parameter in &declared.required {
-        let context = match instance
-            .bindings
-            .iter()
-            .find(|b| b.parameter == parameter.name)
-        {
+        let context = match instance.wired(&parameter.name) {
             Some(binding) => passes.input(instance, binding, pass)?,
             None => arguments.context_for(&instance.name, &parameter.name)?,
         };
@@ -755,7 +751,7 @@ pub(crate) fn activation_for(
         }
     }
 
-    // @The part of the next part's pass given for a binding taken part by part,IMPL_SCHEDULER_EACH_PART,impl,[CREQ_SCHEDULER_GIVES_EACH_PART],[DEC_EACH_PART_ON_A_PASS]
+    // @The part of the next part's pass given for a binding taken part by part,IMPL_SCHEDULER_EACH_PART,impl,[CREQ_SCHEDULER_GIVES_EACH_PART, CREQ_SCHEDULER_GIVES_ARGUMENT_PARTS],[DEC_EACH_PART_ON_A_PASS]
     if let Some(each) = passes.each.get(&instance.name) {
         let done = passes.items.get(&instance.name).map_or(0, Vec::len);
         let (_, given) = inputs.iter_mut().find(|(parameter, _)| parameter == each)?;
@@ -805,11 +801,7 @@ pub(crate) fn next_gathering(
         }
         let mut list = None;
         for parameter in &declared.required {
-            let context = match instance
-                .bindings
-                .iter()
-                .find(|b| b.parameter == parameter.name)
-            {
+            let context = match instance.wired(&parameter.name) {
                 Some(binding) => passes.input(instance, binding, pass)?,
                 None => arguments.context_for(&instance.name, &parameter.name)?,
             };

@@ -156,6 +156,7 @@ fn instance(
 fn binding(binding: &Binding) -> Value {
     json!({
         "parameter": binding.parameter,
+        "argument": binding.argument,
         "sources": binding.sources().into_iter().map(|(instance, input, failure, ending)| json!({
             "instance": instance,
             "input": input,

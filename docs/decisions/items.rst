@@ -188,7 +188,7 @@ rounds, its results naming the items of the next round.
    proposed". Written ``item = { from = "split", each = true, failed =
    "unchecked" }``: where the list is taken is where its items are told
    apart, and one binding of an instance takes parts
-   (``DEC_EACH_ONCE_OF_A_NODE_OUTPUT``).
+   (``DEC_EACH_OF_AN_OUTPUT_OR_AN_ARGUMENT``).
 
    Said where a workflow is invoked was the alternative, and lost twice: the
    step's output would be a failure where its readers take the type its node

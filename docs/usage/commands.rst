@@ -20,7 +20,8 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
    instances it comes ``after``, each with the ``ending`` the order is kept
    on, and, for a tool, ``tool`` with its ``secrets``, ``network``,
    ``must_succeed`` and ``list``, each binding with its sources and the
-   ``ending`` each takes, the ``rounds`` it takes its list in, the endings
+   ``ending`` each takes, or ``argument`` for one of the workflow's, the
+   ``rounds`` it takes its list in, the endings
    that list ``goes_on`` at, the ``most`` parts taken of it and ``label``,
    each router's branches, each workflow's ``output`` or ``endings``, each
    with the ``branch`` and ``input`` it ends on, its sections, its
@@ -36,10 +37,13 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A run is started with a new record file and its arguments
    :id: USE_COMMAND_RUN
    :written_in: command
-   :specified_by: CREQ_RUNNER_STARTS, CREQ_KEEPER_REFUSES_EXISTING, CREQ_RUNNER_ARGUMENTS_AS_TEXT, CREQ_RUNNER_REFUSES_UNKNOWN_ARGUMENT, CREQ_COMMAND_READS_GLOBALS
+   :specified_by: CREQ_RUNNER_STARTS, CREQ_KEEPER_REFUSES_EXISTING, CREQ_RUNNER_ARGUMENTS_AS_TEXT, CREQ_RUNNER_REFUSES_UNKNOWN_ARGUMENT, CREQ_RUNNER_TEXTS_A_LIST, CREQ_COMMAND_READS_GLOBALS
 
    ``--arg`` gives an instance's parameter that nothing binds a text,
-   ``--arg-file`` a file's text, each as instance, parameter, value.
+   ``--arg-file`` a file's text, each as instance, parameter, value. Given
+   once each, but for a parameter whose argument is taken part by part
+   (``USE_EACH``): each text for that is one item, those of files after the
+   others.
    ``--global`` and ``--global-file`` give a global no instance supplies
    (``USE_GLOBALS``), as type and value. A text beginning with ``-`` goes in
    a file.

@@ -4581,3 +4581,103 @@ fn fills_end_to_end() {
     }
     assert!(!scratch.path("run.toml").exists());
 }
+
+#[test]
+fn argument_part_by_part_end_to_end() {
+    let scratch = Scratch::new("argument_part_by_part_end_to_end");
+    scratch.write(
+        "types.toml",
+        "[types.judge]\nrequired = { rule = \"note\", work = \"note\" }\noutput = \"note\"\nendings = [\"kept\", \"broken\"]\n\n[types.tell]\nrequired = { kept = \"note\", broken = \"note\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        "judge.lua",
+        "local given, host = ...\nlocal rule = given.rule:render()\nreturn host.text(host.output, rule .. '@' .. given.work:render()), rule:find('no') and 'broken' or 'kept'\n",
+    );
+    scratch.write(
+        "tell.lua",
+        "local given, host = ...\nreturn host.text(host.output, #given.kept:parts() .. ' kept, broken: ' .. given.broken:render())\n",
+    );
+    let flow = |rule: &str| {
+        format!(
+            "name = \"rules\"\noutput = \"tell\"\n\n[instances.judge]\nnode_type = \"judge\"\nbindings = {{ rule = {rule} }}\n\n[instances.tell]\nnode_type = \"tell\"\nbindings = {{ kept = {{ from = \"judge\", ending = \"kept\" }}, broken = {{ from = \"judge\", ending = \"broken\" }} }}\n"
+        )
+    };
+    let each = "{ argument = true, each = true, goes_on = [\"broken\"], label = \"FLOW_RULES\" }";
+    scratch.write("flow.toml", flow(each));
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\njudge = \"judge.lua\"\ntell = \"tell.lua\"\n",
+    );
+    scratch.write("long.txt", "no\nend");
+
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON");
+    let bindings = &printed["instances"][0]["bindings"];
+    assert_eq!(bindings.as_array().map(Vec::len), Some(1));
+    assert_eq!(bindings[0]["argument"], true);
+    assert_eq!(bindings[0]["sources"], serde_json::json!([]));
+    assert_eq!(bindings[0]["each"], true);
+    assert_eq!(bindings[0]["label"], "FLOW_RULES");
+    assert_eq!(printed["instances"][1]["bindings"][0]["argument"], false);
+
+    // Each text is an item, those of files after the others.
+    let run = [
+        "run",
+        "manifest.toml",
+        "--record",
+        "run.toml",
+        "--arg",
+        "judge",
+        "rule",
+        "one",
+        "--arg-file",
+        "judge",
+        "rule",
+        "long.txt",
+        "--arg",
+        "judge",
+        "work",
+        "w",
+        "--arg",
+        "judge",
+        "rule",
+        "two",
+    ];
+    let (status, out, err) = scratch.ran(&run);
+    assert_eq!(status, 0, "{err}");
+    assert_eq!(out.trim_end(), "2 kept, broken: no\nend@w");
+    let (status, out, _) = scratch.ran(&["resume", "manifest.toml", "--record", "run.toml"]);
+    assert_eq!((status, out.trim_end()), (0, "2 kept, broken: no\nend@w"));
+
+    // Given none, the run is refused naming what is missing, and leaves no record.
+    let (status, _, err) = scratch.ran(&[
+        "run",
+        "manifest.toml",
+        "--record",
+        "none.toml",
+        "--arg",
+        "judge",
+        "work",
+        "w",
+    ]);
+    assert_eq!(status, 4, "{err}");
+    assert!(
+        err.contains("judge.rule is declared for note and no argument fills it"),
+        "{err}"
+    );
+    assert!(!scratch.path("none.toml").exists());
+    // A source beside it is refused where it is written.
+    scratch.write(
+        "flow.toml",
+        flow("{ argument = true, each = true, from = \"tell\" }"),
+    );
+    let (status, _, err) = scratch.ran(&["check", "manifest.toml"]);
+    assert_eq!(status, 4);
+    assert!(
+        err.contains(
+            "flow.toml:6:53: 'instances.judge.bindings.rule.from' is not a key this table holds"
+        ),
+        "{err}"
+    );
+}

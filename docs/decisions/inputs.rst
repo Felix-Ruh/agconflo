@@ -108,7 +108,8 @@ on 2026-12-22 in ``PR_174``.
    :statement: Agconflo shall make the texts a person gives for a parameter whose argument is taken part by part the items of its list, in the order given, joined by a line end.
 
    ``--arg go it x --arg go it y`` is a list of two, and ``--arg go it x`` of
-   one, so a workflow written to be invoked can be run alone. A text has no
+   one, so a workflow written to be invoked can be run alone. The texts of
+   ``--arg-file`` come after those of ``--arg``, as any arguments' do. A text has no
    parts of its own, and given as it is would run the step for nothing
    (``EVD_TEXT_TAKEN_PART_BY_PART_GIVES_NOTHING``). No ``--arg`` for it is
    refused as for any parameter. Any other parameter takes one text, as before.

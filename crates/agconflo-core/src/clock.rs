@@ -455,7 +455,8 @@ impl<'d> Work<'d> {
     /// that does not route: a binding a cycle no router is on can be made of.
     /// A binding naming several sources is on a router's branches, and is not.
     fn plain(&self, binding: &Binding) -> bool {
-        binding.alternatives.is_empty()
+        !binding.argument
+            && binding.alternatives.is_empty()
             && binding.input.is_none()
             && !self.routers.contains(binding.source.as_str())
     }
@@ -807,7 +808,8 @@ impl<'d> Work<'d> {
         self.visiting.push(name.to_owned());
 
         let mut inputs: Vec<(String, Clock)> = Vec::new();
-        for binding in &instance.bindings {
+        // @An argument pairing with every pass,IMPL_CLOCK_ARGUMENT,impl,[CREQ_SCHEDULER_GIVES_ARGUMENT_PARTS],[DEC_ARGUMENT_TAKEN_PART_BY_PART]
+        for binding in instance.bindings.iter().filter(|b| !b.argument) {
             if inputs
                 .iter()
                 .any(|(parameter, _)| *parameter == binding.parameter)

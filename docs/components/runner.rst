@@ -606,7 +606,8 @@ component requirement whose subject is anything else.
    type, kind, its node type's endings and globals, those a workflow it
    invokes needs among them, its script's file as its manifest writes it,
    its label, its bindings with their
-   sources and the ending each takes, first context, parts taken, rounds,
+   sources and the ending each takes, or whether one takes the workflow's
+   argument, first context, parts taken, rounds,
    the endings its list goes on at and the most parts taken of it, failed
    type and label, its branches, its default, its calls, what its script
    uses, and the instances it comes after with the ending each order is

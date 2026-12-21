@@ -1102,7 +1102,7 @@ fn said_to_fill<'w>(
             }),
             (None, _) => {
                 let bound = workflow.instances.iter().any(|instance| {
-                    let mut bindings = instance.bindings.iter();
+                    let mut bindings = instance.bindings.iter().filter(|own| !own.argument);
                     bindings.any(|binding| written(&instance.name, &binding.parameter))
                 });
                 mismatches.push(Mismatch::FillsNothing {
@@ -1313,11 +1313,7 @@ fn unbound(workflow: &WorkflowDefinition) -> Vec<(String, String, ContextType)> 
             continue;
         };
         for parameter in &declared.required {
-            if !instance
-                .bindings
-                .iter()
-                .any(|binding| binding.parameter == parameter.name)
-            {
+            if instance.wired(&parameter.name).is_none() {
                 unbound.push((
                     instance.name.clone(),
                     parameter.name.clone(),

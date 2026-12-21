@@ -498,7 +498,7 @@ async fn start_live_in<C: Container>(
     let prepared = prepared(sources, &projects, record, make, Unreachable::GoesOn)?;
     let projects = provided(projects, prepared.as_ref());
     let mut source = IdSource::new();
-    let supplied = supplied(projects.root().definition(), arguments, &mut source)?;
+    let supplied = supplied(projects.root().definition(), arguments, true, &mut source)?;
     let kept = Kept::new(RecordKeeper::new_run(record).map_err(Refusal::Record)?);
     let mut live = Live {
         record: record.to_owned(),
@@ -964,15 +964,17 @@ fn environment(name: &str) -> Option<String> {
     std::env::var(name).ok()
 }
 
-/// Each argument as a context of the type its parameter declares or of the
-/// global's own, issued by `source`, or a refusal for the first naming no
-/// instance's parameter or no global.
-// @Each argument made a context of the type its parameter declares,IMPL_RUNNER_ARGUMENTS,impl,[CREQ_RUNNER_ARGUMENTS_AS_TEXT, CREQ_RUNNER_REFUSES_UNKNOWN_ARGUMENT, CREQ_RUNNER_GLOBAL_AS_TEXT],[DEC_ARGUMENTS_AS_TEXT_PER_PARAMETER, DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT]
+/// Each argument as a context of its parameter's type or of the global's own, issued by `source`, or
+/// a refusal for the first naming neither; `by_a_person`, the texts for a parameter whose argument
+/// is taken part by part are the items of one list.
+// @Each argument made a context of the type its parameter declares,IMPL_RUNNER_ARGUMENTS,impl,[CREQ_RUNNER_ARGUMENTS_AS_TEXT, CREQ_RUNNER_REFUSES_UNKNOWN_ARGUMENT, CREQ_RUNNER_GLOBAL_AS_TEXT, CREQ_RUNNER_TEXTS_A_LIST],[DEC_ARGUMENTS_AS_TEXT_PER_PARAMETER, DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT, DEC_EACH_ARGUMENT_TEXT_AN_ITEM]
 fn supplied(
     definition: &WorkflowDefinition,
     arguments: &[Argument],
+    by_a_person: bool,
     source: &mut IdSource,
 ) -> Result<Arguments, Refusal> {
+    let mut listed: Vec<(&str, &str)> = Vec::new();
     arguments
         .iter()
         .try_fold(Arguments::new(), |supplied, argument| {
@@ -1011,7 +1013,41 @@ fn supplied(
                     instance: at.clone(),
                     parameter: filled.clone(),
                 })?;
-            Ok(supplied.supply(at, filled, made(declared.context_type.clone(), text)))
+            if !by_a_person || !taken_by_parts(definition, at, filled) {
+                return Ok(supplied.supply(at, filled, made(declared.context_type.clone(), text)));
+            }
+            if listed.contains(&(at, filled)) {
+                return Ok(supplied);
+            }
+            listed.push((at, filled));
+            let items: Vec<Context> = arguments
+                .iter()
+                .filter_map(|given| match given {
+                    Argument::Parameter {
+                        instance,
+                        parameter,
+                        text,
+                    } if (instance, parameter) == (at, filled) => {
+                        Some(made(declared.context_type.clone(), text))
+                    }
+                    _ => None,
+                })
+                .collect();
+            let list = Context::compose(source, declared.context_type.clone(), &items, "\n")
+                .expect("a new source has identifiers to issue");
+            Ok(supplied.supply(at, filled, list))
+        })
+}
+
+/// Whether the instance `at` of `definition` takes the workflow's argument for `parameter` part by
+/// part.
+fn taken_by_parts(definition: &WorkflowDefinition, at: &str, parameter: &str) -> bool {
+    let mut instances = definition.instances.iter();
+    instances
+        .find(|instance| instance.name == at)
+        .is_some_and(|instance| {
+            let mut bindings = instance.bindings.iter();
+            bindings.any(|own| own.parameter == parameter && own.argument && own.each)
         })
 }
 
@@ -1273,7 +1309,8 @@ fn parts_of_no_list(project: &Project) -> Vec<ToolFault> {
     let mut faults = Vec::new();
     for instance in instances {
         for binding in instance.bindings.iter().filter(|binding| binding.each) {
-            if let Some(tool) = no_list(&binding.source) {
+            let sources = binding.sources();
+            if let Some(tool) = sources.iter().find_map(|(source, ..)| no_list(source)) {
                 faults.push(ToolFault::PartsOfNoList {
                     instance: instance.name.clone(),
                     parameter: binding.parameter.clone(),
@@ -1633,7 +1670,7 @@ impl<'p> Tree<'p> {
                     .chain(globals)
                     .collect();
                 let mut source = IdSource::new();
-                let supplied = supplied(definition, &arguments, &mut source)?;
+                let supplied = supplied(definition, &arguments, false, &mut source)?;
                 // A keeper finding no folder refuses the run with the reason,
                 // so a folder that cannot be made is told there.
                 let _ = std::fs::create_dir_all(&folder);
@@ -9920,4 +9957,117 @@ fn globals_given_to_what_a_script_calls() {
     assert_eq!(completed(stopped), result);
     let resumed = runtime().block_on(resume_in(sources, &record, |_, _| echoing()));
     assert_eq!(completed(resumed), result);
+}
+
+// --- an argument taken part by part -----------------------------------------------
+
+/// A workflow in `scratch`'s folder `folder` whose one step, `go`, takes `it` from its argument part
+/// by part and `about` whole, saying both. Returns its manifest.
+#[cfg(test)]
+fn going_through(scratch: &Scratch, folder: &str) -> PathBuf {
+    scratch.write(
+        &format!("{folder}types.toml"),
+        "[types.say]\nrequired = { it = \"note\", about = \"note\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        &format!("{folder}say.lua"),
+        "local given, host = ...\nreturn host.text(host.output, '(' .. given.it:render() .. '/' .. given.about:render() .. ')')\n",
+    );
+    scratch.write(
+        &format!("{folder}flow.toml"),
+        "name = \"going\"\noutput = \"go\"\n\n[instances.go]\nnode_type = \"say\"\nbindings = { it = { argument = true, each = true } }\n",
+    );
+    scratch.write(
+        &format!("{folder}manifest.toml"),
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\nsay = \"say.lua\"\n",
+    )
+}
+
+/// The text `text` for the parameter `parameter` of `instance`.
+#[cfg(test)]
+fn text_for(instance: &str, parameter: &str, text: &str) -> Argument {
+    Argument::Parameter {
+        instance: instance.to_owned(),
+        parameter: parameter.to_owned(),
+        text: text.to_owned(),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn texts_given_make_a_list() {
+    let scratch = Scratch::new("texts_given_make_a_list");
+    let manifest = going_through(&scratch, "");
+    assert!(check(plain(&manifest)).is_empty());
+    let record = scratch.path("run.toml");
+    let ran = |arguments: &[Argument]| {
+        let _ = std::fs::remove_file(&record);
+        runtime().block_on(start(plain(&manifest), &record, arguments))
+    };
+    let it = |text: &str| text_for("go", "it", text);
+    let about = text_for("go", "about", "z");
+
+    // Each text an item as it is, in the order given, whatever stands between them.
+    let result = "(x/z)\n(two\nlines /z)\n(/z)\n(x/z)";
+    let given = [it("x"), it("two\nlines "), about.clone(), it(""), it("x")];
+    assert_eq!(completed(ran(&given)), result);
+    let resumed = runtime().block_on(resume(plain(&manifest), &record));
+    assert_eq!(completed(resumed), result);
+    assert_eq!(completed(ran(&[it("x"), about.clone()])), "(x/z)");
+
+    // None is refused as for any parameter, and another is given one text alone.
+    for (arguments, told) in [
+        (
+            vec![about.clone()],
+            "go.it is declared for note and no argument fills it",
+        ),
+        (
+            vec![it("x"), about.clone(), about],
+            "go.about was given more than one argument",
+        ),
+    ] {
+        match ran(&arguments) {
+            Err(refusal) => assert!(refusal.to_string().contains(told), "{refusal}"),
+            other => panic!("expected the run refused, got {other:?}"),
+        }
+        assert!(!record.exists());
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn text_handed_in_for_a_list_refused() {
+    let scratch = Scratch::new("text_handed_in_for_a_list_refused");
+    going_through(&scratch, "in/");
+    scratch.write(
+        "types.toml",
+        "[types.say]\nrequired = { it = \"note\" }\noutput = \"note\"\n\n[types.into]\nrequired = { it = \"note\", about = \"note\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        "say.lua",
+        "local given, host = ...\nreturn host.text(host.output, given.it:render())\n",
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"over\"\noutput = \"into\"\n\n[instances.first]\nnode_type = \"say\"\n\n[instances.into]\nnode_type = \"into\"\nbindings = { it = \"first\", about = \"first\" }\n",
+    );
+    let manifest = scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\nsay = \"say.lua\"\n\n[workflows]\ninto = { manifest = \"in/manifest.toml\", fills = { it = \"go.it\", about = \"go.about\" } }\n",
+    );
+    // What a step hands on is a list only where it is one: a text is not made an item.
+    let record = scratch.path("run.toml");
+    let stopped = runtime().block_on(start(
+        plain(&manifest),
+        &record,
+        &[text_for("first", "it", "a\nb")],
+    ));
+    let told = match stopped {
+        Err(refusal) => refusal.to_string(),
+        Ok(stopped) => failed_at(Ok(stopped)).1,
+    };
+    assert!(
+        told.contains("go.it takes its argument part by part, as a list of note, and was given a text, which has no parts"),
+        "{told}"
+    );
 }

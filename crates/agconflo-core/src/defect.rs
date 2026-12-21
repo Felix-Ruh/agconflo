@@ -274,7 +274,7 @@ pub enum WiringDefect {
         router: String,
     },
     /// An instance takes more than one input part by part.
-    // @Two inputs taken part by part as a defect,TRACE_DEFECT_EACH_TWICE,trace,[],[DEC_EACH_ONCE_OF_A_NODE_OUTPUT]
+    // @Two inputs taken part by part as a defect,TRACE_DEFECT_EACH_TWICE,trace,[],[DEC_EACH_OF_AN_OUTPUT_OR_AN_ARGUMENT]
     EachTwice {
         /// The instance.
         instance: String,
@@ -283,7 +283,7 @@ pub enum WiringDefect {
     },
     /// A binding takes part by part a router's input or what declares a first
     /// context, or its instance is a router's.
-    // @An input taken part by part where it cannot be as a defect,TRACE_DEFECT_EACH_UNFIT,trace,[],[DEC_EACH_ONCE_OF_A_NODE_OUTPUT]
+    // @An input taken part by part where it cannot be as a defect,TRACE_DEFECT_EACH_UNFIT,trace,[],[DEC_EACH_OF_AN_OUTPUT_OR_AN_ARGUMENT]
     EachUnfit {
         /// The instance consuming the binding.
         instance: String,
@@ -1016,7 +1016,7 @@ impl fmt::Display for WiringDefect {
                 parameter,
             } => write!(
                 f,
-                "'{parameter}' of the node '{instance}' is taken part by part, and only a node's output, bound with no input and no first context into a node that does not route, can be"
+                "'{parameter}' of the node '{instance}' is taken part by part, and only a node's output, bound with no input and no first context, or the workflow's argument can be, by a node that does not route"
             ),
             Self::FailedUnfit {
                 instance,

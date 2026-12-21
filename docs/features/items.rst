@@ -25,12 +25,13 @@ is said on the binding that carries it.
    :derived_from: STKH_EACH_ITEM, STKH_WIRING_CHECKED
    :ears_pattern: unwanted
    :verification_method: test
-   :statement: If an instance takes more than one input part by part or takes part by part what is not a node's output or is a router's instance taking an input part by part, then Agconflo shall reject that workflow.
+   :statement: If an instance takes more than one input part by part or takes part by part another instance's input or a first context it declares or is a router's taking an input part by part, then Agconflo shall reject that workflow.
 
-   ``DEC_EACH_ONCE_OF_A_NODE_OUTPUT``. Each of these, left to run, does
+   ``DEC_EACH_OF_AN_OUTPUT_OR_AN_ARGUMENT``. Each of these, left to run, does
    something nobody wrote: a second input taken part by part is given whole
-   (``EVD_TWO_EACH_SILENTLY_WRONG``), a first context is a text with no part,
-   and a router running once per part would take a branch per part.
+   (``EVD_TWO_EACH_SILENTLY_WRONG``), another instance's input was never
+   checked as a list, a first context is a text with no part, and a router
+   running once per part would take a branch per part.
 
 .. feat_arch:: Running a step for each item is answered by the scheduler and composed by the caller
    :id: ARCH_EACH_ITEM
@@ -66,8 +67,8 @@ is said on the binding that carries it.
    :statement: Agconflo shall allocate rejecting a binding taken part by part where it cannot be to the wiring validator and the wiring defect.
 
    The validator finds it with the definition's other defects
-   (``DEC_EACH_ONCE_OF_A_NODE_OUTPUT``), and the defect carries the instance,
-   and the parameter where one binding is at fault, as values. A run of the
+   (``DEC_EACH_OF_AN_OUTPUT_OR_AN_ARGUMENT``), and the defect carries the
+   instance, and the parameter where one binding is at fault, as values. A run of the
    workflow is refused as for any wiring defect, and ``agconflo check`` names
    it.
 

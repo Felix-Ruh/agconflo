@@ -200,6 +200,12 @@ pub enum FaultKind {
         /// The key, from the top of the document down.
         key: Vec<String>,
     },
+    /// A binding says that it does not take the workflow's argument, where one that does not names
+    /// its source. The place is the value.
+    ArgumentFalse {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
     /// A workflow's ending names an ending passed on beside a router's branch, where a router ends
     /// in no named way. The place is the key `ending`.
     EndingBesideBranch {
@@ -318,6 +324,11 @@ impl fmt::Display for FaultKind {
             Self::EndingBesideInput { key } => write!(
                 f,
                 "'{}' names an ending beside 'input', and the input of a router it carries ends in no named way; remove one of them",
+                key.join(".")
+            ),
+            Self::ArgumentFalse { key } => write!(
+                f,
+                "'{}' is false, where a binding that takes no argument of the workflow names its source with 'from'",
                 key.join(".")
             ),
             Self::EndingBesideBranch { key } => write!(
@@ -1060,6 +1071,45 @@ impl<'t> Reading<'t> {
         })
     }
 
+    /// A binding taking the workflow's argument for `parameter`, written under `key` as a table of
+    /// `argument = true` and any of `each`, what goes beside that but `rounds`, and `label`;
+    /// refused at any other key, and where `argument` is not true.
+    // @A binding taking the workflow's argument read from argument,IMPL_READER_ARGUMENT,impl,[CREQ_READER_READS_ARGUMENT],[DEC_ARGUMENT_TAKEN_PART_BY_PART]
+    fn argument(
+        &self,
+        parameter: &str,
+        table: &dyn TableLike,
+        argument: &Item,
+        key: &[&str],
+    ) -> Result<Binding, ReadFault> {
+        self.only(
+            table,
+            key,
+            &["argument", "each", "failed", "goes_on", "most", "label"],
+        )?;
+        if !self.flag(table, key, "argument")? {
+            let key = path(&[key, &["argument"]].concat());
+            return Err(self.fault(argument.span(), FaultKind::ArgumentFalse { key }));
+        }
+        let each = self.flag(table, key, "each")?;
+        Ok(Binding {
+            parameter: parameter.to_owned(),
+            argument: true,
+            source: String::new(),
+            input: None,
+            first: None,
+            each,
+            failed: self.failed(table, key, each)?,
+            failure: false,
+            alternatives: Vec::new(),
+            label: self.label(table, key)?,
+            rounds: None,
+            most: self.most(table, key, each)?,
+            goes_on: self.goes_on(table, key, each)?,
+            ending: None,
+        })
+    }
+
     /// One binding, written under `key` as `parameter = source`: the instance's name, a table of
     /// `from` and any of `input`, `first`, `each`, `failed` and `label` (`input` needed where none of
     /// `first`, `each` and `label` is), or a table holding `either` or `failure`, and any `label`.
@@ -1078,6 +1128,7 @@ impl<'t> Reading<'t> {
                 alternatives: Vec::new(),
                 label: None,
                 rounds: None,
+                argument: false,
                 most: None,
                 goes_on: Vec::new(),
                 ending: None,
@@ -1088,6 +1139,9 @@ impl<'t> Reading<'t> {
         };
         if let Some(either) = table.get("either") {
             return self.alternatives(parameter, table, either, &at);
+        }
+        if let Some(argument) = table.get("argument") {
+            return self.argument(parameter, table, argument, &at);
         }
         // @A binding taking an instance's failure read from failure,IMPL_READER_FAILURE_SOURCE,impl,[CREQ_READER_READS_PASS_FAILURE],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE]
         if let Some(failure) = table.get("failure") {
@@ -1105,6 +1159,7 @@ impl<'t> Reading<'t> {
                 alternatives: Vec::new(),
                 label: self.label(table, &at)?,
                 rounds: None,
+                argument: false,
                 most: None,
                 goes_on: Vec::new(),
                 ending: None,
@@ -1164,6 +1219,7 @@ impl<'t> Reading<'t> {
             rounds,
             most,
             goes_on,
+            argument: false,
             // @The ending of its source a binding takes read from it,IMPL_READER_BINDING_ENDING,impl,[CREQ_READER_READS_NODE_ENDINGS],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
             ending: self.optional_string(table, &at, "ending")?,
         })
@@ -1287,6 +1343,7 @@ impl<'t> Reading<'t> {
             alternatives: rest.to_vec(),
             label: self.label(table, key)?,
             rounds: None,
+            argument: false,
             most: None,
             goes_on: Vec::new(),
             ending: first.ending.clone(),
@@ -1634,6 +1691,7 @@ impl Written {
                             alternatives: Vec::new(),
                             label: None,
                             rounds: None,
+                            argument: false,
                             most: None,
                             goes_on: Vec::new(),
                             ending: None,
@@ -4066,6 +4124,83 @@ fn uses_read_in_order() {
                 expected,
                 found,
             }
+        );
+    }
+}
+
+#[test]
+fn argument_read() {
+    let read = |binding: &str| {
+        let text = format!(
+            "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\nbindings = {{ input = {binding} }}\n"
+        );
+        read_workflow("w.toml", &text, &catalogue()).map(|(definition, _)| {
+            let next = definition.instances.into_iter().next();
+            next.expect("one instance").bindings.remove(0)
+        })
+    };
+    // With all that goes beside parts, and with nothing: no source, and its parameter unbound.
+    let whole = read(
+        "{ argument = true, each = true, failed = \"lost\", goes_on = [\"broken\"], most = 3, label = \"FLOW\" }",
+    )
+    .expect("it reads");
+    assert!(whole.argument && whole.each);
+    assert_eq!(whole.sources(), []);
+    assert_eq!(whole.failed.as_ref().map(ContextType::as_str), Some("lost"));
+    assert_eq!((whole.goes_on.len(), whole.most), (1, Some(3)));
+    assert_eq!(whole.label.as_deref(), Some("FLOW"));
+    let bare = read("{ argument = true }").expect("it reads");
+    assert!(bare.argument && !bare.each && bare.label.is_none());
+    assert!(
+        !read("{ from = \"a\", each = true }")
+            .expect("it reads")
+            .argument
+    );
+
+    // Refused where it is written: what goes with a source, an argument that is none, and what
+    // goes with parts alone.
+    let refused = |binding: &str| read(binding).expect_err("refused").to_string();
+    for (binding, column, told) in [
+        (
+            "{ argument = true, from = \"a\" }",
+            41,
+            "'instances.next.bindings.input.from' is not a key this table holds",
+        ),
+        (
+            "{ argument = true, first = { text = \"\" } }",
+            41,
+            "'instances.next.bindings.input.first' is not a key this table holds",
+        ),
+        (
+            "{ argument = true, each = true, rounds = 2 }",
+            54,
+            "'instances.next.bindings.input.rounds' is not a key this table holds",
+        ),
+        (
+            "{ argument = false, each = true }",
+            35,
+            "'instances.next.bindings.input.argument' is false, where a binding that takes no argument of the workflow names its source with 'from'",
+        ),
+        (
+            "{ argument = \"go\" }",
+            35,
+            "'instances.next.bindings.input.argument' is of type string, where type boolean is expected",
+        ),
+        (
+            "{ argument = true, most = 3 }",
+            41,
+            "'instances.next.bindings.input.most'",
+        ),
+        (
+            "{ argument = true, failed = \"lost\" }",
+            41,
+            "'instances.next.bindings.input.failed' says what a failed part is",
+        ),
+    ] {
+        let said = refused(binding);
+        assert!(
+            said.starts_with(&format!("w.toml:5:{column}: {told}")),
+            "{said}"
         );
     }
 }

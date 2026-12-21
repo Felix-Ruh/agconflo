@@ -3,7 +3,8 @@ Components of inputs read where they are needed
 ===============================================
 
 What the project reader does so that a manifest says which parameter of an
-invoked workflow each parameter fills.
+invoked workflow each parameter fills, and what each component does so that a
+workflow's argument is gone through part by part.
 
 .. comp_req:: What each parameter fills is read from a workflows entry
    :id: CREQ_PROJECT_READS_FILLS
@@ -45,3 +46,87 @@ invoked workflow each parameter fills.
    - **The first of two pairs written alike taken** without a word.
    - **A parameter bound inside taken**, and the run refusing to start for an
      argument it does not take.
+
+.. comp_req:: A binding taking the workflow's argument is read in the place of a source
+   :id: CREQ_READER_READS_ARGUMENT
+   :derived_from: FEAT_ARGUMENT_PART_BY_PART
+   :allocated_to: COMP_TOPOLOGY_READER
+   :ears_pattern: event
+   :statement: When a binding's table holds argument as true, Topology reader shall read it as taking the workflow's argument from no source, with any each and what goes beside that but rounds, and refuse at its place any other key.
+
+   ``DEC_ARGUMENT_TAKEN_PART_BY_PART``. ``goes_on``, ``most`` and ``failed`` are
+   read as beside a source; ``rounds`` go round the step making the list, which
+   an argument has none of. Without ``each`` it says what a parameter no binding
+   names is, and may carry a ``label``. ``argument = false`` is refused: such a
+   binding names a source.
+
+   Failure modes:
+
+   - **Read as a binding of an instance named by no name**, waited for for ever.
+   - **A source beside it passed over**, and which of the two is taken nowhere
+     said.
+
+.. comp_req:: A binding taking the workflow's argument is written back
+   :id: CREQ_WRITER_WRITES_ARGUMENT
+   :derived_from: FEAT_ARGUMENT_PART_BY_PART
+   :allocated_to: COMP_TOPOLOGY_WRITER
+   :ears_pattern: event
+   :statement: When Topology writer writes a definition, Topology writer shall write a binding taking the workflow's argument as argument in the place of a source, keep an unchanged one as written, and refuse one that names a source too.
+
+   Failure modes:
+
+   - **Written as a binding of a name that is empty.**
+   - **What goes with a source alone dropped** beside it, without a word.
+
+.. comp_req:: A parameter taking the workflow's argument is given it on every pass
+   :id: CREQ_SCHEDULER_GIVES_ARGUMENT_PARTS
+   :derived_from: FEAT_ARGUMENT_PART_BY_PART
+   :allocated_to: COMP_RUN_SCHEDULER
+   :ears_pattern: event
+   :statement: When an instance's binding takes the workflow's argument part by part, Run scheduler shall give the instance the argument's parts on each pass its other inputs come on, as it gives those of a list another instance made.
+
+   An argument is there from the start and pairs with every pass, so an
+   instance in a loop goes through it again on each
+   (``CREQ_SCHEDULER_GIVES_EACH_PART``).
+
+   Failure modes:
+
+   - **Its passes paired with the loop's**, and the workflow refused, or the
+     list gone through on the first pass alone.
+   - **Waited for as an instance's output**, and the run ending able to go no
+     further.
+
+.. comp_req:: A run given no list where it takes one does not start
+   :id: CREQ_RUN_REFUSES_ARGUMENT_NOT_A_LIST
+   :derived_from: FEAT_ARGUMENT_NOT_A_LIST_REFUSED, FEAT_ARGUMENT_PART_BY_PART
+   :allocated_to: COMP_WORKFLOW_RUN
+   :ears_pattern: unwanted
+   :statement: If the argument of a parameter taken part by part is a text or holds a part of another type, then Workflow run shall refuse to start naming the parameter, its type and which of the two it was given.
+
+   Beside the other faults of a run's arguments, all told at once
+   (``CREQ_RUN_REFUSES_UNFILLED_SIGNATURE``): the parameter is one nothing
+   binds, whether or not a binding says so. A record holding such an argument
+   is refused on resume as its start would be
+   (``CREQ_RECORD_REFUSES_WHAT_START_REFUSES``).
+
+   Failure modes:
+
+   - **The parameter taken for a bound one**, its argument then refused as
+     matching nothing.
+   - **A list of none refused.** It is one.
+
+.. comp_req:: The texts given for a parameter taken part by part are made one list
+   :id: CREQ_RUNNER_TEXTS_A_LIST
+   :derived_from: FEAT_ARGUMENT_PART_BY_PART
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When a person gives texts for a parameter whose argument is taken part by part, Runner shall supply the run one list of them in the order given, each text exactly an item of the parameter's type.
+
+   ``DEC_EACH_ARGUMENT_TEXT_AN_ITEM``. What a step hands to an invoked workflow
+   is no person's text and is given as it is.
+
+   Failure modes:
+
+   - **A text split**, or trimmed.
+   - **A step's text made an item**, and a workflow handed no list running
+     once on all of it.
