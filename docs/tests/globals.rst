@@ -286,7 +286,7 @@ checked.
    listing what nothing else in it reads: each refused with a sentence naming
    the manifest's line, the node type and the global, both of two told at once.
    A parameter named as a global two workflows need, one below the other, is
-   refused in the workflow holding it, saying which instance to rename.
+   refused in the workflow holding it, saying to give it another name.
 
    Catches: a listed global dropped without a word; one justified by its own
    listing; two inputs of one name let through to a step.

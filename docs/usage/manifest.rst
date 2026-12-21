@@ -165,11 +165,15 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A manifest names the node types other workflows perform
    :id: USE_MANIFEST_WORKFLOWS
    :written_in: manifest
-   :specified_by: CREQ_PROJECT_READS_WORKFLOWS, CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION, CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_RECORD, CREQ_RUNNER_HANDS_ON_THE_BUDGET, CREQ_RUNNER_SETTLES_INVOKED_ENDING, CREQ_RUNNER_INVOKED_TOOLS, CREQ_PROJECT_HANDS_ON_GLOBALS, CREQ_PROJECT_REFUSES_MISMATCHED_GLOBALS
+   :specified_by: CREQ_PROJECT_READS_WORKFLOWS, CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION, CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_RECORD, CREQ_RUNNER_HANDS_ON_THE_BUDGET, CREQ_RUNNER_SETTLES_INVOKED_ENDING, CREQ_RUNNER_INVOKED_TOOLS, CREQ_PROJECT_HANDS_ON_GLOBALS, CREQ_PROJECT_REFUSES_MISMATCHED_GLOBALS, CREQ_PROJECT_READS_FILLS, CREQ_PROJECT_REFUSES_FILLS
 
    By the path of each workflow's manifest. Each parameter of the node type
    is named for the instance of the invoked workflow it fills, an instance
-   with one parameter nothing binds, of the same type; the node type's
+   with one parameter nothing binds, of the same type. Where it is not, a
+   table takes the path's place, its ``fills`` saying of a parameter which it
+   fills, as the instance, a dot and that one's parameter; several may fill
+   parameters of one instance, and those left out go by their names. Every
+   parameter the workflow leaves unbound is filled by one. The node type's
    output is of the type of that workflow's output. ``agconflo check`` names
    every mismatch. An invoked run is given what the invoking run has left of
    its budget, or its own manifest's when smaller, and no budget where the
@@ -184,3 +188,4 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
 
       [workflows]
       check = "stages/check/manifest.toml"
+      each_item = { manifest = "item/manifest.toml", fills = { item = "edit.item", approach = "edit.approach" } }

@@ -196,8 +196,8 @@ allocates to them.
      ``DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION``,
      ``DEC_INVOKED_ENDING_SETTLES_THE_STEP``, ``DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN``,
      ``DEC_TEXT_ACROSS_AN_INVOCATION``: the runner.
-   - ``DEC_INVOKED_NAMED_IN_THE_MANIFEST``, ``DEC_PARAMETER_NAMES_ITS_INSTANCE``:
-     the project reader.
+   - ``DEC_INVOKED_NAMED_IN_THE_MANIFEST``,
+     ``DEC_FILLS_SAID_WHERE_NAMES_DO_NOT``: the project reader.
    - ``DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION``: the workflow run and the run
      record.
    - ``DEC_INVOKED_ENDING_SETTLES_THE_STEP``: the script host and the command

@@ -3941,3 +3941,119 @@ fn script_calls_end_to_end() {
         "{err}"
     );
 }
+
+#[test]
+fn fills_end_to_end() {
+    let scratch = Scratch::new("fills_end_to_end");
+    let saying = |names: &str| {
+        format!(
+            "local given, host = ...\nlocal said = {{}}\nfor _, name in ipairs({{ {names} }}) do said[#said + 1] = name .. '=' .. given[name]:render() end\nreturn host.text(host.output, '(' .. table.concat(said, ' ') .. ')')\n"
+        )
+    };
+    let edit = "[types.edit]\nrequired = { item = \"note\", approach = \"plan\", hint = \"note\" }\noutput = \"note\"\n";
+    // The lowest takes three things from outside, two of them at one step.
+    scratch.write(
+        "low/types.toml",
+        format!("{edit}\n[types.hinted]\nrequired = {{ text = \"note\" }}\noutput = \"note\"\n"),
+    );
+    scratch.write("low/edit.lua", saying("'item', 'approach', 'hint'"));
+    scratch.write("low/hinted.lua", saying("'text'"));
+    scratch.write(
+        "low/flow.toml",
+        "name = \"low\"\noutput = \"edit\"\n\n[instances.edit]\nnode_type = \"edit\"\nbindings = { hint = \"hinted\" }\n\n[instances.hinted]\nnode_type = \"hinted\"\n",
+    );
+    scratch.write(
+        "low/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\nedit = \"edit.lua\"\nhinted = \"hinted.lua\"\n",
+    );
+    // The middle one hands on what its one step is given, by names of its own.
+    scratch.write(
+        "mid/types.toml",
+        "[types.under]\nrequired = { what = \"note\", how = \"plan\", hinted = \"note\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        "mid/flow.toml",
+        "name = \"mid\"\noutput = \"under\"\n\n[instances.under]\nnode_type = \"under\"\n",
+    );
+    let under = "{ manifest = \"../low/manifest.toml\", fills = { what = \"edit.item\", how = \"edit.approach\" } }";
+    let mid = |under: &str| {
+        format!(
+            "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[workflows]\nunder = {under}\n"
+        )
+    };
+    scratch.write("mid/manifest.toml", mid(under));
+    scratch.write(
+        "types.toml",
+        "[types.given]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.plan]\nrequired = { text = \"note\" }\noutput = \"plan\"\n\n[types.each_item]\nrequired = { item = \"note\", approach = \"plan\", hint = \"note\" }\noutput = \"note\"\n",
+    );
+    scratch.write("given.lua", saying("'text'"));
+    scratch.write(
+        "flow.toml",
+        "name = \"top\"\noutput = \"each\"\n\n[instances.a]\nnode_type = \"given\"\n\n[instances.b]\nnode_type = \"plan\"\n\n[instances.each]\nnode_type = \"each_item\"\nbindings = { item = \"a\", approach = \"b\", hint = \"a\" }\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\ngiven = \"given.lua\"\nplan = \"given.lua\"\n\n[workflows]\neach_item = { manifest = \"mid/manifest.toml\", fills = { item = \"under.what\", approach = \"under.how\", hint = \"under.hinted\" } }\n",
+    );
+
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON");
+    let each = &printed["instances"][2];
+    let fills = |of: &serde_json::Value| -> Vec<String> {
+        let every = of["fills"].as_array().expect("what each fills").iter();
+        let named = |one: &serde_json::Value, key: &str| one[key].as_str().map(str::to_owned);
+        every
+            .map(|one| {
+                ["parameter", "instance", "its_parameter"]
+                    .map(|key| named(one, key).expect("a name"))
+                    .join(">")
+            })
+            .collect()
+    };
+    assert_eq!(
+        fills(each),
+        ["item>under>what", "approach>under>how", "hint>under>hinted"]
+    );
+    assert_eq!(
+        fills(&each["invokes"]["instances"][0]),
+        ["what>edit>item", "how>edit>approach", "hinted>hinted>text"]
+    );
+
+    let result = "(item=(text=x) approach=(text=y) hint=(text=(text=x)))";
+    let run = [
+        "run",
+        "manifest.toml",
+        "--record",
+        "run.toml",
+        "--arg",
+        "a",
+        "text",
+        "x",
+        "--arg",
+        "b",
+        "text",
+        "y",
+    ];
+    let (status, out, err) = scratch.ran(&run);
+    assert_eq!((status, out.trim_end()), (0, result), "{err}");
+    let resume = ["resume", "manifest.toml", "--record", "run.toml"];
+    let (status, out, err) = scratch.ran(&resume);
+    assert_eq!((status, out.trim_end()), (0, result), "{err}");
+
+    // Said amiss in the workflow below: named by check with the file and the place, and no run.
+    scratch.write(
+        "mid/manifest.toml",
+        mid(&under.replace("edit.approach", "edit.aproach")),
+    );
+    std::fs::remove_file(scratch.path("run.toml")).expect("the record");
+    for arguments in [&["check", "manifest.toml"][..], &run[..]] {
+        let (status, _, err) = scratch.ran(arguments);
+        assert_eq!(status, 4, "{err}");
+        assert!(
+            err.contains("mid/manifest.toml:5:82: under, performed by the workflow ../low/manifest.toml: its parameter how is said to fill edit.aproach, which is no parameter of the workflow"),
+            "{err}"
+        );
+    }
+    assert!(!scratch.path("run.toml").exists());
+}

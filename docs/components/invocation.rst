@@ -190,10 +190,11 @@ grammatical subject of the requirements allocated to it, as the gate in
    :ears_pattern: unwanted
    :statement: If a node type a manifest names under workflows is undeclared or performed otherwise too or does not match that workflow's signature, then Project reader shall refuse the manifest naming the node type and the mismatch.
 
-   ``DEC_PARAMETER_NAMES_ITS_INSTANCE``. They match when each parameter names
-   an instance of the invoked workflow with exactly one unbound parameter, of
-   the parameter's type; when every unbound parameter of that workflow is so
-   named; when the node type's output is of the type of that workflow's
+   ``DEC_FILLS_SAID_WHERE_NAMES_DO_NOT``. They match when each parameter fills
+   exactly one unbound parameter of the invoked workflow, of the parameter's
+   type, as its entry says (``CREQ_PROJECT_READS_FILLS``) or the only one of
+   the instance it is named as; when every unbound parameter of that workflow
+   is so filled; when the node type's output is of the type of that workflow's
    designated output; and when it declares the endings that workflow names,
    in any order (``DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE``). The signature is every parameter of
    the invoked workflow's instances that nothing binds
@@ -222,6 +223,8 @@ grammatical subject of the requirements allocated to it, as the gate in
    :statement: When a run awaits a step of a node type its manifest names under workflows, Runner shall run that workflow with each input's text for the instance its parameter names and answer the step with its result's text.
 
    ``DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER``, ``DEC_TEXT_ACROSS_AN_INVOCATION``.
+   The instance a parameter names is the one it fills, by its own name or as
+   its entry's ``fills`` says (``CREQ_PROJECT_READS_FILLS``).
    Each input's text is made a context of the type the invoked instance's
    parameter declares, as a command line argument is, and the result's text
    becomes a context of the type the invoking node type declares, as a
