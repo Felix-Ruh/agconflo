@@ -988,3 +988,28 @@ it, and the maintainer's rulings on it.
      merging it must not bring the wrong change with it.
    - **One branch for each issue.** A second run's record would replace the
      first's where that is not merged yet.
+
+.. dec:: The launcher prints the structure the build is held to the board by
+   :id: DEC_STRUCTURE_PRINTED_BY_THE_LAUNCHER
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall have its launcher print the structure a run would follow under the grants it writes for one, for the check holding the build to its board to read.
+
+   ``agconflo check`` prints a structure only where nothing would refuse a
+   run (``DEC_STRUCTURE_PRINTED_BY_CHECK``), and a workflow with tools is
+   refused without grants. The launcher writes a run's, so ``run.sh
+   --structure`` with the rotate fixture's profile lets the check of the
+   build see also a setting, a folder or a secret that a tool names and no
+   run is given. It needs no project, no key, for which it writes a line
+   saying there is none, and no tool image: the grants name the small one
+   the tool tests pin, which is looked for and never run.
+
+   The alternatives lose:
+
+   - **Grants of the check's own.** A second list of the settings, and a
+     tool naming one the launcher does not give would pass the check and be
+     refused at the first run.
+   - **The structure printed without grants.** The engine would print a
+     structure no run could follow, for one caller.

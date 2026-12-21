@@ -1,7 +1,8 @@
 # How Agconflo itself is worked on by the workflow (WORKFLOW_AGCONFLO). run.sh reads it with ".", profile_dir set to
 # this folder, which a run is granted read-only as /work/profile; the commands run in /work, the project at project.
 
-IMAGE=$(cat "$profile_dir/../../.local/image-$(docker info --format '{{.ID}}' 2> /dev/null)" 2> /dev/null) ||
+IMAGE=${AGCONFLO_TOOLS_IMAGE:-$(cat "$profile_dir/../../.local/image-$(docker info --format '{{.ID}}' 2> /dev/null)" 2> /dev/null)}
+[ -n "$IMAGE" ] ||
   { echo "profile: no tool image for this Docker daemon yet; run sh workflows/agconflo-workflow/prepare.sh first" >&2; exit 2; }
 CACHE=${AGCONFLO_WORKFLOW_CACHE:-$HOME/.cache/agconflo-workflow}
 STEP_SECONDS=1800

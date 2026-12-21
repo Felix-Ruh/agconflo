@@ -1,7 +1,8 @@
 # How the rotate fixture is worked on: a shell project with a small graph, and stand-ins in commands/ for GitHub and
 # the web. run.sh reads it with ".", profile_dir set to this folder.
 
-IMAGE=$(cat "$profile_dir/../../../.local/image-$(docker info --format '{{.ID}}' 2> /dev/null)" 2> /dev/null) ||
+IMAGE=${AGCONFLO_TOOLS_IMAGE:-$(cat "$profile_dir/../../../.local/image-$(docker info --format '{{.ID}}' 2> /dev/null)" 2> /dev/null)}
+[ -n "$IMAGE" ] ||
   { echo "profile: no tool image for this Docker daemon yet; run sh workflows/agconflo-workflow/prepare.sh first" >&2; exit 2; }
 STEP_SECONDS=120
 SEARCH=false

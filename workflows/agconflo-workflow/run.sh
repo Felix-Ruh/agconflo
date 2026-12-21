@@ -1,12 +1,12 @@
 #!/bin/sh
-# Work one issue in a clone of the project, in one run of the workflow (WORKFLOW_AGCONFLO says the rest):
-#   sh run.sh --issue N --project DIR --profile FOLDER [--out DIR] [--base REV] [--models FILE] [--agconflo BINARY]
-#             [--privileged-engine] [--ask]; with --gate for --issue N only the project's checks; or --resume OUT [--ask]
+# Work one issue in a clone of the project, in one run of the workflow (WORKFLOW_AGCONFLO says the rest): sh run.sh --issue N
+# --project DIR --profile FOLDER [--out DIR] [--base REV] [--models FILE] [--agconflo BINARY] [--privileged-engine] [--ask], or
+# --gate for --issue N: the project's checks alone; or --resume OUT [--ask]; or --structure --profile FOLDER: what a run follows.
 
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
-issue="" project="" profile="" out="" base="" models="" agconflo="" privileged=false gate_only=false resume="" ask=false
+issue="" project="" profile="" out="" base="" models="" agconflo="" privileged=false gate_only=false resume="" ask=false structure=false
 refuse() { echo "run.sh: $1" >&2; exit 2; }
 
 while [ $# -gt 0 ]; do
@@ -14,6 +14,7 @@ while [ $# -gt 0 ]; do
     --privileged-engine) privileged=true; shift; continue ;;
     --gate) gate_only=true; shift; continue ;;
     --ask) ask=true; shift; continue ;;
+    --structure) structure=true; shift; continue ;;
     --issue | --project | --profile | --out | --base | --models | --agconflo | --resume) ;;
     *) refuse "unknown argument: $1" ;;
   esac
@@ -124,13 +125,16 @@ fi
 
 # --- a new run -------------------------------------------------------------------------------
 
-[ -n "$project" ] && [ -n "$profile" ] || refuse "--project and --profile are required"
+[ -n "$profile" ] || refuse "--profile is required"
+if [ "$structure" = false ]; then
+  [ -n "$project" ] || refuse "--project is required"
+  git -C "$project" rev-parse --git-dir > /dev/null 2>&1 || refuse "$project is not a git repository"
+  [ "$gate_only" = true ] || [ -n "$issue" ] || refuse "--issue is required"
+fi
 case $issue in *[!0-9]*) refuse "--issue takes an issue's number, not $issue" ;; esac
-[ "$gate_only" = true ] || [ -n "$issue" ] || refuse "--issue is required"
 [ "${AGCONFLO_DAEMON_CONFINED:-}" = true ] && privileged=true
 [ -f "$profile/profile.sh" ] || refuse "$profile holds no profile.sh"
 [ -z "$out" ] || [ ! -e "$out" ] || refuse "$out exists already; a run gets a folder of its own"
-git -C "$project" rev-parse --git-dir > /dev/null 2>&1 || refuse "$project is not a git repository"
 models=${models:-$here/models.toml}
 [ -f "$models" ] || refuse "there are no models at $models"
 agconflo=${agconflo:-$here/../../target/debug/agconflo}
@@ -148,7 +152,7 @@ for key in IMAGE BUILD GATE ACTIVITIES RULES FORM_OF_AN_ISSUE; do
   eval "value=\$$key"
   [ -n "$value" ] || refuse "the profile does not set $key"
 done
-if [ "$gate_only" = false ]; then
+if [ "$gate_only" = false ] && [ "$structure" = false ]; then
   for key in TRACKER REPOSITORY BASE_BRANCH ACCOUNT; do
     eval "value=\$$key"
     [ -n "$value" ] || refuse "a run on an issue opens a pull request, and the profile does not set $key"
@@ -162,6 +166,58 @@ for key in $SETTINGS; do
   case $value in "
 "*) refuse "the profile's $key begins with a line end, which a setting drops" ;; esac
 done
+
+# laid_out: the workflow and the profile as this run uses them, whatever becomes of the checkout; a profile's own
+# commands take the place of the workflow's of the same name.
+laid_out() {
+  mkdir -p "$out/workflow" "$out/profile" && (cd "$here" && tar -cf - --exclude=./.local .) | tar -xf - -C "$out/workflow" &&
+    cp -R "$profile_dir/." "$out/profile/" && cp "$models" "$out/models.toml" || refuse "the workflow could not be copied into $out"
+  [ ! -d "$out/profile/commands" ] || cp "$out/profile/commands"/* "$out/workflow/commands/" || refuse "the profile's commands could not be copied"
+}
+
+# grants: what the run's tools may touch at most; each tool narrows it (DEC_TOOL_NAMES_ITS_FOLDERS).
+grants() {
+  printf 'image = "%s"\nactions = ["run"]\nnetwork = true\n' "$IMAGE"
+  [ -z "$proxy" ] || printf 'proxy = "%s"\n' "$proxy"
+  printf '\n[folders.project]\npath = "project"\nwritable = true\n\n[folders.workflow]\npath = "../workflow/commands"\n\n[folders.profile]\npath = "../profile"\n'
+  [ -z "$CACHE" ] || printf '\n[folders.cache]\npath = "%s"\nwritable = true\n' "$CACHE"
+  if [ -n "$hosts" ]; then
+    printf '\n[hosts]\n'
+    for pair in $hosts; do printf '"%s" = "%s"\n' "${pair%%=*}" "${pair#*=}"; done
+  fi
+  printf '\n[settings]\n'
+  for key in $SETTINGS; do
+    eval "value=\$$key"
+    printf "%s = '''%s'''\n" "$(printf %s "$key" | tr 'A-Z' 'a-z')" "$value"
+  done
+  printf 'issue = "%s"\ntracker = "%s"\nrepository = "%s"\nbase_branch = "%s"\nbranch = "%s"\n' \
+    "$issue" "$TRACKER" "$REPOSITORY" "$BASE_BRANCH" "$branch"
+  printf 'github_client = "%s"\ngithub_installation = "%s"\nsearch_url = "%s"\n' "${CLIENT_ID:-}" "${INSTALLATION_ID:-}" "$searched"
+  [ -z "$ACCOUNT" ] || printf '\n[secrets]\ngithub = "%s"\n' "$ACCOUNT/app.pem"
+  printf '\n[limits]\nseconds = %s\noutput = 500000\ntmp = 2147483648\n' "$STEP_SECONDS"
+  [ -n "$ENGINE" ] || return 0
+  printf '\n[docker]\nimage = "%s"\n%s\nimages = [' "$ENGINE" "$confinement"
+  apart=""
+  for loaded in $ENGINE_IMAGES; do
+    printf '%s"%s"' "$apart" "$loaded"
+    apart=", "
+  done
+  printf ']\n'
+}
+
+# The structure alone: what a run's grants would let through, with no project, no key and no engine of the steps'
+# (DEC_STRUCTURE_PRINTED_BY_THE_LAUNCHER).
+if [ "$structure" = true ]; then
+  out=$(mktemp -d "${TMPDIR:-/tmp}/agconflo-structure.XXXXXX") || refuse "no folder can be made for it"
+  trap 'rm -rf "$out"' EXIT
+  mkdir -p "$out/work/project" "$out/account" && echo "no key" > "$out/account/app.pem" || refuse "$out cannot be written"
+  ACCOUNT=$out/account CACHE="" ENGINE="" proxy="" hosts="" searched="" branch="workflow/issue-$issue"
+  laid_out
+  grants > "$out/work/grants.toml"
+  "$agconflo" check --structure "$out/workflow/manifest.toml" --models "$out/models.toml" --grants "$out/work/grants.toml" 2> "$out/said.txt" ||
+    refuse "the workflow would be refused: $(cat "$out/said.txt")"
+  exit 0
+fi
 
 # How a step reaches out: through the caller's proxy, and each of HOSTS as it resolves here.
 proxy=${HTTPS_PROXY:-${https_proxy:-${HTTP_PROXY:-${http_proxy:-}}}}
@@ -215,11 +271,7 @@ for file in $COPY; do
     refuse "the profile's file $file cannot be copied from $project"
 done
 
-# The workflow and the profile as this run uses them, whatever becomes of the checkout.
-(cd "$here" && tar -cf - --exclude=./.local .) | tar -xf - -C "$out/workflow" && mkdir -p "$out/profile" &&
-  cp -R "$profile_dir/." "$out/profile/" && cp "$models" "$out/models.toml" || refuse "the workflow could not be copied into $out"
-# A profile's own commands take the place of the workflow's of the same name.
-[ ! -d "$out/profile/commands" ] || cp "$out/profile/commands"/* "$out/workflow/commands/" || refuse "the profile's commands could not be copied"
+laid_out
 
 searched=""
 if [ "$gate_only" = false ]; then
@@ -229,35 +281,6 @@ if [ "$gate_only" = false ]; then
 fi
 branch="workflow/issue-$issue"
 
-# grants: what the run's tools may touch at most; each tool narrows it (DEC_TOOL_NAMES_ITS_FOLDERS).
-grants() {
-  printf 'image = "%s"\nactions = ["run"]\nnetwork = true\n' "$IMAGE"
-  [ -z "$proxy" ] || printf 'proxy = "%s"\n' "$proxy"
-  printf '\n[folders.project]\npath = "project"\nwritable = true\n\n[folders.workflow]\npath = "../workflow/commands"\n\n[folders.profile]\npath = "../profile"\n'
-  [ -z "$CACHE" ] || printf '\n[folders.cache]\npath = "%s"\nwritable = true\n' "$CACHE"
-  if [ -n "$hosts" ]; then
-    printf '\n[hosts]\n'
-    for pair in $hosts; do printf '"%s" = "%s"\n' "${pair%%=*}" "${pair#*=}"; done
-  fi
-  printf '\n[settings]\n'
-  for key in $SETTINGS; do
-    eval "value=\$$key"
-    printf "%s = '''%s'''\n" "$(printf %s "$key" | tr 'A-Z' 'a-z')" "$value"
-  done
-  printf 'issue = "%s"\ntracker = "%s"\nrepository = "%s"\nbase_branch = "%s"\nbranch = "%s"\n' \
-    "$issue" "$TRACKER" "$REPOSITORY" "$BASE_BRANCH" "$branch"
-  printf 'github_client = "%s"\ngithub_installation = "%s"\nsearch_url = "%s"\n' "${CLIENT_ID:-}" "${INSTALLATION_ID:-}" "$searched"
-  [ -z "$ACCOUNT" ] || printf '\n[secrets]\ngithub = "%s"\n' "$ACCOUNT/app.pem"
-  printf '\n[limits]\nseconds = %s\noutput = 500000\ntmp = 2147483648\n' "$STEP_SECONDS"
-  [ -n "$ENGINE" ] || return 0
-  printf '\n[docker]\nimage = "%s"\n%s\nimages = [' "$ENGINE" "$confinement"
-  apart=""
-  for loaded in $ENGINE_IMAGES; do
-    printf '%s"%s"' "$apart" "$loaded"
-    apart=", "
-  done
-  printf ']\n'
-}
 grants > "$out/work/grants.toml"
 printf 'issue=%s\ntracker=%s\nrepository=%s\nbase_branch=%s\nbranch=%s\ngithub_client=%s\ngithub_installation=%s\n' \
   "$issue" "$TRACKER" "$REPOSITORY" "$BASE_BRANCH" "$branch" "${CLIENT_ID:-}" "${INSTALLATION_ID:-}" > "$out/github.env"

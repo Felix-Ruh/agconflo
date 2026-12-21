@@ -238,6 +238,9 @@ jobs:
 
       # The one workflow as built held to its board's needs
       # (DEC_BUILT_CHECKED_BY_THE_BOARD_TOOL); licence-gated likewise.
+      - name: Pull the image the built check looks for
+        run: docker pull "$(sed -n 's/.*\(alpine@sha256:[0-9a-f]*\).*/\1/p' crates/agconflo-runner/src/testing.rs | head -n 1)"
+
       - name: Built check
         id: built
         run: sh scripts/built-check.sh
