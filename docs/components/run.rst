@@ -106,8 +106,8 @@ component requirement whose subject is anything else.
      every test whose parameters happen to be declared alphabetically.
    - **A context reaching a parameter it was not bound to.** Two parameters of
      one type make this invisible to any type check.
-   - **A global context included.** A node type declares the global types it
-     reads and nothing supplies them, so anything arriving under that heading was
+   - **A context included that the node type does not name.** What is neither a
+     parameter nor a global it reads (``CREQ_SCHEDULER_GIVES_GLOBALS``) was
      invented.
    - **A parameter bound but omitted from the activation.**
      ``CREQ_SCHEDULER_READY_WHEN_BOUND`` waited for it, and dropping it here

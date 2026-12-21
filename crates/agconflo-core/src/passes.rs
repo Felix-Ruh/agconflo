@@ -7,7 +7,7 @@ use std::convert::Infallible;
 
 use proptest::prelude::*;
 
-use crate::workflow::{context_type, definition, ending_at, instance, node_type};
+use crate::workflow::{context_type, definition, ending_at, ending_on, instance, node_type};
 use crate::{
     Arguments, Context, ContextId, IdSource, NodeInstance, Run, RunEnding, Step,
     WorkflowDefinition, validate_wiring,
@@ -216,7 +216,7 @@ fn holds(workflow: &WorkflowDefinition, played: &Played, expected: &[&str]) {
     let (acts, ending, records) = play(workflow, played);
     let lines: Vec<String> = acts.iter().map(Act::said).collect();
     assert_eq!(lines, expected);
-    assert!(matches!(ending, RunEnding::Completed(_)), "{ending:?}");
+    assert!(completed(&ending), "{ending:?}");
 
     let mut reversed = workflow.clone();
     reversed.instances.reverse();
@@ -226,9 +226,17 @@ fn holds(workflow: &WorkflowDefinition, played: &Played, expected: &[&str]) {
         beside(&acts, &again),
         "written in the reverse order"
     );
-    assert!(matches!(ending, RunEnding::Completed(_)), "{ending:?}");
+    assert!(completed(&ending), "{ending:?}");
 
     goes_on_from_each_record(workflow, played, &acts, &records);
+}
+
+/// Whether a run ended at its output or an ending of its workflow.
+fn completed(ending: &RunEnding<Infallible>) -> bool {
+    matches!(
+        ending,
+        RunEnding::Completed(_) | RunEnding::CompletedAt { .. }
+    )
 }
 
 /// The activations of `acts` as lines, sorted, of the instances that ran among `others` too: a run
@@ -1329,6 +1337,199 @@ fn text_read_where_rounds_were_never_begun() {
             "record(ask0, look0)",
         ],
     );
+}
+
+#[test]
+fn endings_a_list_goes_on_at_read_otherwise_in_a_later_loop() {
+    // A loop entered on another's exit judges each item of a list, the list going on past a broken
+    // one and stopped by one unreadable. `sum` reads what came of each ending, or `=` on a pass
+    // that did not reach it, and `log` runs after each list gone through.
+    let sum = step("sum", &["list"])
+        .at_ending("b", "judge", "broken")
+        .otherwise("b", "=")
+        .at_ending("c", "judge", "unreadable")
+        .otherwise("c", "=")
+        .at_ending("d", "judge", "kept")
+        .otherwise("d", "=");
+    let list = step("list", &[])
+        .taking("a", "r1", "v")
+        .taking("back", "way", "v")
+        .first("back", "-");
+    let mut instances = vec![
+        step("last", &[]).taking("a", "way", "v"),
+        step("log", &["list"]).after_ending("judge", "broken"),
+        sum,
+        fork("way", "sum", &[("again", &["list"]), ("on", &["last"])]),
+        instance("judge", "judge", &[("item", "list")]).going_on("item", &["broken"]),
+        list,
+    ];
+    instances.extend(round("one", step("one", &[]), "r1", &["list"]));
+    let workflow = ending_in(
+        wired(instances, "last"),
+        "judge",
+        &["kept", "broken", "unreadable"],
+    );
+    // By what `judge` does in turn, gatherings among it: three items, one broken; two, the second
+    // unreadable; and none.
+    let played = Played::routing(&[
+        ("r1", &[0, 1]),
+        ("judge", &[0, 1, 0, 0, 1, 2]),
+        ("way", &[0, 0, 1]),
+    ])
+    .listing("list", &[&["r", "s", "t"], &["u", "w"], &[]]);
+    holds(
+        &workflow,
+        &played,
+        &[
+            "one(-)",
+            "r1(one0)",
+            "one(one0)",
+            "r1(one1)",
+            "list(one1, -)",
+            "judge(r)",
+            "judge(s)",
+            "judge(t)",
+            "judge()",
+            "log(r+s+t)",
+            "sum(r+s+t, judge1, =, judge0+judge2)",
+            "way(sum0)",
+            "list(one1, sum0)",
+            "judge(u)",
+            "judge(w)",
+            "sum(u+w, =, judge5, =)",
+            "way(sum1)",
+            "list(one1, sum1)",
+            "judge()",
+            "log()",
+            "sum(, , =, )",
+            "way(sum2)",
+            "last(sum2)",
+        ],
+    );
+}
+
+#[test]
+fn rounds_nothing_stops_after_an_exit_run() {
+    // Rounds of a list going on at both its endings, entered on one branch once a loop has ended:
+    // no fork, so the cycle runs in rounds. `known` reads those known, or the other branch's guess.
+    let mut instances = vec![
+        step("way", &[])
+            .taking("v", "r1", "v")
+            .branching(&[("find", &["list"]), ("try", &["guess"])]),
+        step("guess", &[]).taking("a", "way", "v"),
+        step("answer", &[]).at_ending("a", "look", "open"),
+    ];
+    let mut entered = rounds("look", step("list", &[]).taking("a", "way", "v"), 5);
+    entered[0].bindings[1].source = "answer".to_owned();
+    entered[1].bindings[0].goes_on = vec!["open".to_owned()];
+    instances.extend(entered);
+    instances.extend(round("one", step("one", &[]), "r1", &["way"]));
+    let endings = &["known", "open"];
+    let mut known = instance("known", "known", &[]).either("a", &[("look", None), ("guess", None)]);
+    known.bindings[0].ending = Some("known".to_owned());
+    let joined = [instances.clone(), vec![known]].concat();
+    let joined = ending_in(wired(joined, "known"), "look", endings);
+    // Two rounds that list something, and one that lists nothing.
+    let found = Played::routing(&[("r1", &[0, 1]), ("way", &[0]), ("look", &[1, 0, 0, 0])])
+        .listing("list", &[&["x", "y"], &["z"]]);
+    let ran = [
+        "one(-)",
+        "r1(one0)",
+        "one(one0)",
+        "r1(one1)",
+        "way(one1)",
+        "list(one1, -)",
+        "look(x)",
+        "look(y)",
+        "look()",
+        "answer(look0)",
+        "list(one1, answer0)",
+        "look(z)",
+        "look()",
+        "answer(look0)",
+        "list(one1, answer1)",
+    ];
+    holds(
+        &joined,
+        &found,
+        &[&ran[..], &["known(look1+look3)"]].concat(),
+    );
+    let tried = Played::routing(&[("r1", &[1]), ("way", &[1])]);
+    holds(
+        &joined,
+        &tried,
+        &[
+            "one(-)",
+            "r1(one0)",
+            "way(one0)",
+            "guess(one0)",
+            "known(guess0)",
+        ],
+    );
+
+    // Ended by what the rounds answer, the run goes through them all first.
+    let unread = instance("rest", "rest", &[]).at_ending("a", "look", "known");
+    let answered = [instances, vec![unread]].concat();
+    let answered = ending_in(wired(answered, "answer"), "look", endings);
+    let answered = ending_at(answered, &[("answered", "answer"), ("guessed", "guess")]);
+    assert_eq!(validate_wiring(&answered), Vec::new());
+    let (acts, ending, _) = play(&answered, &found);
+    let lines: Vec<String> = acts.iter().map(Act::said).collect();
+    assert_eq!(lines, ran);
+    let RunEnding::CompletedAt { ending, result } = ending else {
+        panic!("{ending:?}")
+    };
+    assert_eq!(
+        (ending.as_str(), &*result.render()),
+        ("answered", "answer1")
+    );
+}
+
+#[test]
+fn loops_left_on_a_branch_that_ends_the_run() {
+    // Two loops in a row, each also left by a branch naming no instance, on which the run ends
+    // with the draft; `wrong` reads what either was left badly with, those branches making none.
+    let mut instances = vec![
+        instance("wrong", "wrong", &[]).either("a", &[("r1", Some("v")), ("r2", Some("v"))]),
+        step("done", &[]).taking("a", "r2", "v"),
+    ];
+    instances.extend(round("one", step("one", &[]), "r1", &["two"]));
+    let two = step("two", &[]).taking("a", "r1", "v");
+    instances.extend(round("two", two, "r2", &["done"]));
+    for instance in &mut instances {
+        if !instance.branches.is_empty() {
+            let more = [("bad", vec!["wrong".to_owned()]), ("stop", Vec::new())];
+            instance
+                .branches
+                .extend(more.map(|(name, instances)| crate::Branch {
+                    name: name.to_owned(),
+                    instances,
+                }));
+        }
+    }
+    let workflow = ending_at(
+        wired(instances, "done"),
+        &[("done", "done"), ("wrong", "wrong")],
+    );
+    let workflow = ending_on(workflow, "first", "r1", "stop", "v");
+    let workflow = ending_on(workflow, "second", "r2", "stop", "v");
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let ways: [(&[usize], &[usize], &str, &str); 5] = [
+        (&[0, 3], &[], "first", "one1"),
+        (&[0, 1], &[0, 3], "second", "two1"),
+        (&[2], &[], "wrong", "wrong0"),
+        (&[1], &[2], "wrong", "wrong0"),
+        (&[1], &[0, 1], "done", "done0"),
+    ];
+    for (first, second, named, made) in ways {
+        let played = Played::routing(&[("r1", first), ("r2", second)]);
+        let (acts, ending, records) = play(&workflow, &played);
+        let RunEnding::CompletedAt { ending, result } = ending else {
+            panic!("{ending:?}")
+        };
+        assert_eq!((ending.as_str(), &*result.render()), (named, made));
+        goes_on_from_each_record(&workflow, &played, &acts, &records);
+    }
 }
 
 #[test]

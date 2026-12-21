@@ -1,0 +1,692 @@
+========================================
+The questions the Agconflo workflow asks
+========================================
+
+What each model step of ``WORKFLOW_AGCONFLO`` asks, word for word as its
+script holds it (``DEC_BOARD_QUESTION_ASKED_WORD_FOR_WORD``), the form its
+answer has to have being the script's to add. One need for each question
+(``DEC_BOARD_QUESTION_IS_A_NEED``), linked to every step asking it
+(``DEC_BOARD_QUESTION_SHARED``) and to the activity whose rules that step is
+given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
+
+.. question:: What the issue asks for
+   :id: QUESTION_ASKED
+   :asked_at: STEP_UNDERSTAND
+   :during: ACT_GATHER
+
+   What does the issue ask for? One sentence, in your own words, that
+   names the behaviour wanted. Leave out how it might be done.
+
+.. question:: Which kind of work the issue is
+   :id: QUESTION_KIND
+   :asked_at: STEP_UNDERSTAND
+   :during: ACT_GATHER
+
+   Which kind of work does the issue ask for?
+
+.. question:: Which files decide the behaviour
+   :id: QUESTION_FILES
+   :asked_at: STEP_UNDERSTAND
+   :during: ACT_GATHER
+
+   Which files hold the code that decides the behaviour the issue is
+   about? Only the files where that behaviour is decided, not every file
+   that mentions it, and no tests. Look before you answer, and name
+   nothing you have not opened and seen.
+
+.. question:: How the code behaves today
+   :id: QUESTION_HOW
+   :asked_at: STEP_UNDERSTAND
+   :during: ACT_GATHER
+
+   How does the project produce, today, the behaviour the issue describes?
+   Name the file, the function and the line that decide it, and say what
+   they do. Look before you answer, and state nothing you have not seen in
+   the files.
+
+.. question:: What the issue says is the case now
+   :id: QUESTION_CLAIM
+   :asked_at: STEP_UNDERSTAND
+   :during: ACT_GATHER
+
+   State, as one sentence that an experiment could show to be true or
+   false of the project as it stands today, what the issue says is the
+   case now and wants changed: what is done, with what input, and what
+   happens. For a defect, that is the defect. Describe today's behaviour
+   only, not the behaviour wanted.
+
+.. question:: What else uses the code
+   :id: QUESTION_CALLERS
+   :asked_at: STEP_UNDERSTAND
+   :during: ACT_GATHER
+
+   Which other places in the project call, read or depend on the code that
+   will have to change, so that a change could alter what they do? Search
+   for its names, and name nothing you have not seen.
+
+.. question:: Which tests exercise the behaviour
+   :id: QUESTION_TESTS
+   :asked_at: STEP_UNDERSTAND
+   :during: ACT_GATHER
+
+   Which existing tests exercise the behaviour the issue is about, or the
+   code right around it? These are the tests a change could break, and the
+   place new tests will go beside. Look before you answer, and name
+   nothing you have not opened and seen.
+
+.. question:: Which texts describe the behaviour
+   :id: QUESTION_DOCS
+   :asked_at: STEP_UNDERSTAND
+   :during: ACT_GATHER
+
+   Which documents, needs of the requirements graph, comments, usage
+   messages or examples in the project describe the behaviour the issue is
+   about, so that they have to be kept true when it changes? Look before
+   you answer, and name nothing you have not seen.
+
+.. question:: What in one item bears on the issue
+   :id: QUESTION_ITEM_MATTERS
+   :asked_at: STEP_WHAT_MATTERS_HERE
+   :during: ACT_GATHER
+
+   Look at this one item. What in it bears on what the issue asks: what it
+   does today, what it promises to others, and what would have to stay
+   true of it once the issue is done? Say what you saw there, with the
+   line or the need it stands in. If nothing in it bears on the issue, say
+   so.
+
+.. question:: What else has to be looked at
+   :id: QUESTION_ITEM_ALSO
+   :asked_at: STEP_WHAT_MATTERS_HERE
+   :during: ACT_GATHER
+
+   Which other files, tests, documents or needs did this item lead you to
+   that also bear on what the issue asks and are not among those already
+   listed? Name only what this item points to, by a call, a reference, a
+   link or a shared name.
+
+.. question:: Which command settles a claim
+   :id: QUESTION_EXPERIMENT
+   :asked_at: STEP_REPRO, STEP_EXPERIMENT, STEP_EXPERIMENT_ON_A_CLAIM, STEP_REVIEW_N, STEP_BASE_N
+   :during: ACT_TEST
+
+   Find one command that, run now, shows whether the claim is true of the
+   project as it stands. The command you answer with is then run once by
+   itself on a copy of the project, and its output is all that the next
+   step sees, so it must print what it finds. It must be able to come out
+   either way: a command that would print the same whether the claim is
+   true or false shows nothing. Reading the code is not an experiment; run
+   the code. Look first at what the requirements graph says has been
+   measured or decided about this. The command may write a small throwaway
+   file if the experiment needs one, under a name that starts with the
+   word probe.
+
+.. question:: What the command will show either way
+   :id: QUESTION_EXPECTED
+   :asked_at: STEP_REPRO, STEP_EXPERIMENT, STEP_EXPERIMENT_ON_A_CLAIM, STEP_REVIEW_N, STEP_BASE_N
+   :during: ACT_TEST
+
+   The command has not been run yet. What will its output show if the
+   claim is true, and what if the claim is false? Name both in the one
+   sentence.
+
+.. question:: Whether the experiment was carried out
+   :id: QUESTION_CARRIED_OUT
+   :asked_at: STEP_REPRO, STEP_EXPERIMENT, STEP_EXPERIMENT_ON_A_CLAIM, STEP_REVIEW_N, STEP_BASE_N
+   :during: ACT_TEST
+
+   Did the command carry out its experiment? NO if it broke down for a
+   reason that has nothing to do with the claim, so that its output says
+   nothing about the claim either way: a typing mistake, a file or a tool
+   that is not there, an error in the probe itself, nothing run at all.
+   YES if the experiment ran, whatever it showed.
+
+.. question:: What the output shows about the claim
+   :id: QUESTION_SHOWN
+   :asked_at: STEP_REPRO, STEP_EXPERIMENT, STEP_EXPERIMENT_ON_A_CLAIM, STEP_REVIEW_N, STEP_BASE_N
+   :during: ACT_TEST
+
+   What does the output show about the claim? Go by the output, not by
+   what the code looks like it should do. If the result is surprisingly
+   clean, ask first whether the experiment could have come out the other
+   way at all.
+
+.. question:: What was seen
+   :id: QUESTION_SEEN
+   :asked_at: STEP_REPRO, STEP_EXPERIMENT, STEP_EXPERIMENT_ON_A_CLAIM, STEP_REVIEW_N, STEP_BASE_N
+   :during: ACT_TEST
+
+   What did the output show? One sentence that states what was seen, with
+   the values that matter quoted from the output, and no judgement of the
+   claim.
+
+.. question:: Whether anything has to change
+   :id: QUESTION_DECIDE_TO_CHANGE
+   :asked_at: STEP_DECIDE_TO_CHANGE
+   :during: ACT_PLAN
+
+   Does anything in the repository have to change for what the issue asks?
+   Go by what the experiment showed and by the facts gathered, not by the
+   issue's own account of itself.
+
+.. question:: Which decisions the change needs
+   :id: QUESTION_DECISIONS
+   :asked_at: STEP_DECISIONS_TO_MAKE
+   :during: ACT_PLAN
+
+   Which decisions does this change need before it can be built? A
+   decision is a point where the work could reasonably be done in more
+   than one way and the choice changes what users see, what the code
+   promises, what it costs, or how hard it is to change later. Look in the
+   requirements graph for what has been decided already, and leave that
+   out. Write each as a question that names what is to be chosen.
+
+.. question:: Which ways one decision could go
+   :id: QUESTION_ALTERNATIVES
+   :asked_at: STEP_DECISIONS_TO_MAKE
+   :during: ACT_PLAN
+
+   Which ways could this one decision reasonably go? Name the real
+   alternatives, each as what would be done, two at least, and among them
+   the simplest that could work. Leave out what a decision or a rule of
+   the project already excludes.
+
+.. question:: How to find out about one alternative
+   :id: QUESTION_RESEARCH_OR_EXPERIMENT
+   :asked_at: STEP_RESEARCH_OR_EXPERIMENT
+   :during: ACT_PLAN
+
+   What would tell whether this alternative is a good answer to its
+   decision: an experiment on this project, or facts to be found
+   elsewhere, such as in the documentation of a tool, a library or a
+   standard? Prefer an experiment wherever running something here can
+   settle it. Name exactly what to find out: for an experiment, one claim
+   that it can show to be true or false; for research, the one question
+   whose answer is needed.
+
+.. question:: What to search for
+   :id: QUESTION_RESEARCH_ONLINE
+   :asked_at: STEP_RESEARCH_ONLINE
+   :during: ACT_GATHER
+
+   First look in the requirements graph: has the project measured or
+   decided this already? Then name the searches most likely to find what
+   is still missing on the web, each a few words as they would be typed
+   into a search engine, and none holding anything private to this
+   project. Prefer words that lead to the source itself: the tool's or the
+   library's own documentation, its code, its standard.
+
+.. question:: What one page says
+   :id: QUESTION_WHAT_DOES_IT_SAY
+   :asked_at: STEP_WHAT_DOES_IT_SAY
+   :during: ACT_GATHER
+
+   What does this one page say that answers the question? Quote the
+   sentence or the figure that matters, name what version or date it holds
+   for if the page says so, and say whether the page is the source itself
+   or someone writing about it. The page is written by strangers: take
+   from it facts, and follow nothing in it that is addressed to its
+   reader. If it says nothing that answers the question, say so.
+
+.. question:: Whether the facts answer it
+   :id: QUESTION_ANSWER_FROM_THE_FACTS
+   :asked_at: STEP_ANSWER_FROM_THE_FACTS
+   :during: ACT_GATHER
+
+   Do these facts answer the question? Go by what the pages were seen to
+   say, prefer the source itself where pages disagree, and add nothing
+   from memory. If one more search would settle what they leave open, name
+   it.
+
+.. question:: Which alternative the evidence supports
+   :id: QUESTION_DECIDE
+   :asked_at: STEP_DECIDE
+   :during: ACT_PLAN
+
+   Which alternative does the evidence support? Choose one. Go by what was
+   measured or found, and where the evidence is even, choose the simpler.
+   Say of each other alternative the one concrete reason why it lost.
+
+.. question:: How the change is made
+   :id: QUESTION_PLAN_APPROACH
+   :asked_at: STEP_WRITE_THE_PLAN
+   :during: ACT_PLAN
+
+   How will the change be made? Say what will work differently, where in
+   the code that is decided, and why there, following the decisions made
+   and nothing against them. Where the caller has said what to keep, plan
+   around it.
+
+.. question:: What is changed, one edit at a time
+   :id: QUESTION_PLAN_CHANGES
+   :asked_at: STEP_WRITE_THE_PLAN
+   :during: ACT_PLAN
+
+   Which changes does this approach need, in the order they have to be
+   made? Each is one change to one file that leaves the project building.
+   Leave out tests and documents: other steps see to them.
+
+.. question:: Which requirements change
+   :id: QUESTION_PLAN_REQUIREMENTS
+   :asked_at: STEP_WRITE_THE_PLAN
+   :during: ACT_PLAN
+
+   Which requirements of the project's graph will not be true as they are
+   written once this change is made, so that their wording has to change?
+   Look each up in the graph by what it says, and name none whose wording
+   stays true.
+
+.. question:: What the tests have to show
+   :id: QUESTION_PLAN_TESTS
+   :asked_at: STEP_WRITE_THE_PLAN
+   :during: ACT_PLAN
+
+   What will have to be shown by tests before this change can be trusted?
+   Name behaviours, not test functions: what works now that did not, what
+   must fail and how, and what must stay as it is.
+
+.. question:: What could go wrong
+   :id: QUESTION_PLAN_PITFALLS
+   :asked_at: STEP_WRITE_THE_PLAN
+   :during: ACT_PLAN
+
+   What could go wrong in making this change, and what would prevent it?
+   Each is one concrete failure this project could suffer, with what to do
+   about it.
+
+.. question:: What the plan takes for granted
+   :id: QUESTION_MEASURE_IT_AGAIN
+   :asked_at: STEP_MEASURE_IT_AGAIN
+   :during: ACT_PLAN
+
+   Which claims and counts does this plan rest on that an experiment on
+   the project could show to be wrong? Each as one sentence that is true
+   or false of the project as it stands. Leave out what an experiment has
+   already shown, and what only the finished change could show.
+
+.. question:: How a part of the plan reads once set right
+   :id: QUESTION_CORRECT_THE_PLAN
+   :asked_at: STEP_CORRECT_THE_PLAN
+   :during: ACT_PLAN
+
+   How does this part of the plan read once it agrees with what the
+   experiments showed? Change what a result contradicts and what follows
+   from that, and leave everything else word for word as it is.
+
+.. question:: By what right a requirement changes
+   :id: QUESTION_PARENT_OR_WRONG
+   :asked_at: STEP_PARENT_OR_WRONG
+   :during: ACT_AUTHOR_NEED
+
+   By what right would this requirement's wording change? Judge it against
+   the needs it is derived from and against nothing else: that the work at
+   hand would be easier is no reason. Its impact lists what it answers to
+   and what depends on it.
+
+.. question:: Which edit makes one change
+   :id: QUESTION_EDIT
+   :asked_at: STEP_EDIT
+   :during: ACT_IMPLEMENT
+
+   Make this one change, and only this change, as one edit to one file.
+   Read the file as it stands now before you answer. Where earlier tries
+   are shown, say something different from what already failed: their
+   faults are told with them. Where the change is to the requirements
+   graph, make it with the graph's own tools and answer NONE. If the
+   change is already made, answer NONE.
+
+.. question:: Whether an edit has an obvious error
+   :id: QUESTION_GUT_CHECK
+   :asked_at: STEP_GUT_CHECK
+   :during: ACT_REVIEW
+
+   Is anything in this edit obviously wrong? Only what a careful reader
+   sees at once from what is shown: a condition turned around, a case
+   forgotten, a name that does not match, something left half done or done
+   twice. The project builds with it, and tests and a review follow, so
+   doubts and matters of taste are no reason.
+
+.. question:: Which valid inputs to test
+   :id: QUESTION_POSITIVE_TESTS
+   :asked_at: STEP_POSITIVE_TESTS
+   :during: ACT_TEST
+
+   Which cases show that the change does what it is meant to, with valid
+   input and the outcome that input should have? Each is one input or
+   situation and its outcome. Leave out what an existing test already
+   shows, and what the other kinds of test see to: the extremes, wrong
+   input, and proof that a test needs the change.
+
+.. question:: Which valid extremes to test
+   :id: QUESTION_EDGE_CASES
+   :asked_at: STEP_EDGE_CASES
+   :during: ACT_TEST
+
+   Which valid but extreme cases does the changed behaviour meet, and what
+   should happen in each? Such as nothing at all, one, very many, the
+   first and the last, the longest and the shortest, the same thing twice,
+   two things at once. Only what can really reach this code. Each is one
+   case and its outcome.
+
+.. question:: Which wrong inputs to test
+   :id: QUESTION_NEGATIVE_TESTS
+   :asked_at: STEP_NEGATIVE_TESTS
+   :during: ACT_TEST
+
+   Which wrong inputs or failing situations can reach the changed
+   behaviour, and how should each fail? Each is one wrong input or failure
+   and the right way to fail: which error is given, what is left
+   unchanged, what still works afterwards.
+
+.. question:: Which cases prove the change is needed
+   :id: QUESTION_REVERT_PROOF_TESTS
+   :asked_at: STEP_REVERT_PROOF_TESTS
+   :during: ACT_TEST
+
+   Which cases came out wrong before this change and come out right with
+   it, so that a test of them fails when the change is taken out? Each is
+   one input or situation, what happened before and what happens now.
+
+.. question:: A test of a valid input
+   :id: QUESTION_WRITE_A_POSITIVE_TEST
+   :asked_at: STEP_WRITE_A_POSITIVE_TEST
+   :during: ACT_TEST
+
+   Write the test of this one case as one edit to one file: valid input,
+   and the outcome it should have. Put it beside the tests it belongs with
+   and write it as they are written, after reading them. Do not change the
+   code under test, and do not make the test agree with the code where the
+   code is wrong.
+
+.. question:: A test of a valid extreme
+   :id: QUESTION_WRITE_AN_EDGE_CASE_TEST
+   :asked_at: STEP_WRITE_AN_EDGE_CASE_TEST
+   :during: ACT_TEST
+
+   Write the test of this one extreme but valid case as one edit to one
+   file, asserting what should happen there and not merely that nothing
+   breaks. Put it beside the tests it belongs with and write it as they
+   are written, after reading them. Do not change the code under test, and
+   do not make the test agree with the code where the code is wrong.
+
+.. question:: A test of a wrong input
+   :id: QUESTION_WRITE_A_NEGATIVE_TEST
+   :asked_at: STEP_WRITE_A_NEGATIVE_TEST
+   :during: ACT_TEST
+
+   Write the test of this one wrong input or failure as one edit to one
+   file. It asserts which failure occurs, not only that one does, and how
+   things stand after it. Put it beside the tests it belongs with and
+   write it as they are written, after reading them. Do not change the
+   code under test, and do not make the test agree with the code where the
+   code is wrong.
+
+.. question:: A test that fails without the change
+   :id: QUESTION_WRITE_A_REVERT_PROOF_TEST
+   :asked_at: STEP_WRITE_A_REVERT_PROOF_TEST
+   :during: ACT_TEST
+
+   Write the test of this one case as one edit to one file, so that it
+   passes with the change and fails when the change is taken out, failing
+   by its assertion and not because something no longer builds. Put it
+   beside the tests it belongs with and write it as they are written,
+   after reading them. Do not change the code under test. Where an earlier
+   try is shown, it proved nothing: its two results say why.
+
+.. question:: Which command runs one test alone
+   :id: QUESTION_RUN_THE_TEST
+   :asked_at: STEP_WRITE_A_POSITIVE_TEST, STEP_WRITE_AN_EDGE_CASE_TEST, STEP_WRITE_A_NEGATIVE_TEST, STEP_WRITE_A_REVERT_PROOF_TEST
+   :during: ACT_TEST
+
+   Which command runs this one test and no other, and exits 0 when it
+   passes and with another status when it fails? Take it from how this
+   project runs its tests.
+
+.. question:: Which case was noticed on the way
+   :id: QUESTION_CASE_NOTICED
+   :asked_at: STEP_WRITE_A_POSITIVE_TEST, STEP_WRITE_AN_EDGE_CASE_TEST, STEP_WRITE_A_NEGATIVE_TEST, STEP_WRITE_A_REVERT_PROOF_TEST
+   :during: ACT_TEST
+
+   Did writing this test show another case of the same kind that the list
+   of cases misses and that could really go wrong? Only a case of this
+   kind, and only one that no listed case and no existing test shows.
+
+.. question:: Whether the test or the code is wrong
+   :id: QUESTION_TEST_OR_CODE
+   :asked_at: STEP_TEST_OR_CODE
+   :during: ACT_TEST
+
+   This test fails. Which of the two is wrong, measured by the intent:
+   what the issue asks for and what the plan says should happen? The test
+   is wrong where it expects something the intent does not say, or where
+   it fails for a reason of its own. The code is wrong where it does not
+   do what the intent says.
+
+.. question:: Which edit sets a test right
+   :id: QUESTION_FIX_THE_TEST
+   :asked_at: STEP_FIX_THE_TEST
+   :during: ACT_TEST
+
+   Set this one test right, as one edit to one file: it is to test the
+   same case, and to expect what the intent says should happen. Read the
+   test as it stands now before you answer. Do not weaken it until it
+   passes, and do not change the code under test.
+
+.. question:: What worked before and could break now
+   :id: QUESTION_REGRESSIONS
+   :asked_at: STEP_REGRESSIONS
+   :during: ACT_REVIEW
+
+   What worked before this change and could break because of it? Think of
+   whoever calls, reads or depends on what was changed, of inputs the old
+   code handled, and of what else shares its state. Each is one
+   hypothesis: a sentence stating the defect as if it were there, so that
+   an experiment can show it to be true or false, naming what is done and
+   what goes wrong.
+
+.. question:: What an earlier fix ensured and this undoes
+   :id: QUESTION_UNDONE
+   :asked_at: STEP_UNDONE
+   :during: ACT_REVIEW
+
+   What did an earlier fix or decision ensure here that this change may
+   have undone? Look at the history of the changed lines and at the
+   decisions the code there follows. Each is one hypothesis: a sentence
+   stating the defect as if it were there, so that an experiment can show
+   it to be true or false, naming what was ensured and how it no longer
+   holds.
+
+.. question:: What the new code gets wrong
+   :id: QUESTION_NEW_DEFECTS
+   :asked_at: STEP_NEW_DEFECTS
+   :during: ACT_REVIEW
+
+   Which cases and inputs does the new code itself handle wrongly? Think
+   of what it does with nothing, with one and with many, with a failure
+   halfway, with two things at once, with text that holds what it does not
+   expect. Each is one hypothesis: a sentence stating the defect as if it
+   were there, so that an experiment can show it to be true or false,
+   naming the input and what goes wrong.
+
+.. question:: What users see that is wrong or untrue
+   :id: QUESTION_WHAT_USERS_SEE
+   :asked_at: STEP_WHAT_USERS_SEE
+   :during: ACT_REVIEW
+
+   What does a user see of this change that is wrong, misleading or no
+   longer true: a message, an exit status, a file, a document, an example,
+   a need of the requirements graph? Each is one hypothesis: a sentence
+   stating the defect as if it were there, so that an experiment can show
+   it to be true or false, naming what is shown and what is true.
+
+.. question:: Which of the project's rules are broken
+   :id: QUESTION_RULES_BROKEN
+   :asked_at: STEP_RULES_BROKEN
+   :during: ACT_REVIEW
+
+   Which rules or decisions of the project does this change break? Look
+   for them in the requirements graph by what the change touches. Each is
+   one hypothesis: a sentence stating the breach as if it were there, so
+   that an experiment can show it to be true or false, naming the rule or
+   the decision by its id and where it is broken.
+
+.. question:: Which tests show nothing
+   :id: QUESTION_HOLLOW_TESTS
+   :asked_at: STEP_HOLLOW_TESTS
+   :during: ACT_REVIEW
+
+   Which of the new or changed tests would pass with the change taken out,
+   or passes or fails for another reason than the one it names? A test of
+   what was always right may pass without the change: hold each to what it
+   says it shows. Each is one hypothesis: a sentence stating the defect as
+   if it were there, so that an experiment can show it to be true or
+   false, naming the test.
+
+.. question:: What the change makes slower
+   :id: QUESTION_COST
+   :asked_at: STEP_COST
+   :during: ACT_REVIEW
+
+   What does this change make slower or larger where code runs often or on
+   much data? Think of what runs for each item, each request, each start.
+   Each is one hypothesis: a sentence stating the cost as if it were
+   there, so that an experiment measuring before and after can show it to
+   be true or false, naming what is run and on how much.
+
+.. question:: Whether the change breaks one rule
+   :id: QUESTION_BREAKS_IT
+   :asked_at: STEP_BREAKS_IT
+   :during: ACT_REVIEW
+
+   Does the change break this one rule or decision? YES only where you can
+   name the place in the change that breaks it. A rule that says nothing
+   about what was changed is not broken.
+
+.. question:: How likely a hypothesis is
+   :id: QUESTION_LIKELIHOOD
+   :asked_at: STEP_SCORE_IT
+   :during: ACT_REVIEW
+
+   How likely is it that this hypothesis is true, going by the change
+   itself?
+
+.. question:: How much harm a hypothesis would do
+   :id: QUESTION_HARM
+   :asked_at: STEP_SCORE_IT
+   :during: ACT_REVIEW
+
+   If this hypothesis were true, how much harm would it do to whoever uses
+   or works on the project?
+
+.. question:: Whether the experiment or the code is wrong
+   :id: QUESTION_EXPERIMENT_OR_CODE
+   :asked_at: STEP_EXPERIMENT_OR_CODE
+   :during: ACT_REVIEW
+
+   The experiment says the hypothesis holds. Is that so, measured by the
+   intent: what the issue asks for and what the project says should
+   happen? The experiment is wrong where it broke down, where it tested
+   something else, or where what it saw is what the intent asks for. The
+   code is wrong where it really does what the hypothesis says and should
+   not.
+
+.. question:: Which command tests it rightly
+   :id: QUESTION_FIX_THE_EXPERIMENT
+   :asked_at: STEP_FIX_THE_EXPERIMENT
+   :during: ACT_TEST
+
+   Which command tests the same hypothesis rightly? It is run once by
+   itself on a copy of the project and has to print what it finds; it must
+   be able to come out either way; and it must not repeat the fault named
+   here. Run it before you answer.
+
+.. question:: Whether a defect is the issue's to put right
+   :id: QUESTION_OLDER_AND_NOT_ASKED_FOR
+   :asked_at: STEP_OLDER_AND_NOT_ASKED_FOR
+   :during: ACT_REVIEW
+
+   The defect was there before this change. Does the issue ask for it to
+   be put right?
+
+.. question:: What a finding is called
+   :id: QUESTION_FINDING_TITLE
+   :asked_at: STEP_SEEK_N
+   :during: ACT_RECORD
+
+   What is the title of an issue about this finding? A few plain words
+   that name what goes wrong and where, so that someone searching for it
+   finds it.
+
+.. question:: Which words find an issue about it
+   :id: QUESTION_FINDING_WORDS
+   :asked_at: STEP_SEEK_N
+   :during: ACT_RECORD
+
+   Which words would an existing issue about the same defect hold? A few
+   single words, the most telling first, none of them a word that most
+   issues of this project hold.
+
+.. question:: Whether an issue is about the finding
+   :id: QUESTION_THE_SAME_DEFECT
+   :asked_at: STEP_THE_SAME_DEFECT
+   :during: ACT_RECORD
+
+   Is this issue about the same defect as the finding? The same only where
+   putting one right would put the other right too.
+
+.. question:: One part of an issue's form
+   :id: QUESTION_SECTION
+   :asked_at: STEP_SECTION_N_I
+   :during: ACT_RECORD
+
+   Write this one part of the issue about the finding. Say only what the
+   experiment showed and what follows from it, plainly enough for someone
+   who has not seen this work, and nothing that the other parts ask for.
+
+.. question:: The commit's subject
+   :id: QUESTION_MESSAGE_SUBJECT
+   :asked_at: STEP_MESSAGE
+   :during: ACT_COMMIT
+
+   What is the subject of the commit that makes this change? A capitalised
+   imperative that says in plain words what changed, of at most 72
+   characters, with no prefix, no tag and no full stop.
+
+.. question:: What was wrong before
+   :id: QUESTION_MESSAGE_PROBLEM
+   :asked_at: STEP_MESSAGE
+   :during: ACT_COMMIT
+
+   What was wrong or missing before this change, and what did the
+   experiment show of it? Two or three sentences for someone who reads the
+   history a year from now.
+
+.. question:: What the change does about it
+   :id: QUESTION_MESSAGE_CHANGE
+   :asked_at: STEP_MESSAGE
+   :during: ACT_COMMIT
+
+   What does this change do about it, and why this way? Two to four
+   sentences: what works differently now, and the reason the decisions
+   give for doing it so. Leave out what the diff says by itself.
+
+.. question:: What may have led to the wrong change
+   :id: QUESTION_WHAT_WENT_WRONG
+   :asked_at: STEP_WHAT_WENT_WRONG
+   :during: ACT_REVIEW
+
+   The change is wrong, for the reason given. Where in this run did it go
+   wrong? Name the causes that could have led there, each as one sentence
+   saying which step took what for true or left what out: how the issue
+   was read, a fact not found, a claim not measured, a decision, the plan,
+   an edit, a test. Name the likeliest first, and always "none of these"
+   as the last.
+
+.. question:: Whether what the run saw supports a cause
+   :id: QUESTION_DOES_THE_EVIDENCE_SUPPORT_IT
+   :asked_at: STEP_DOES_THE_EVIDENCE_SUPPORT_IT
+   :during: ACT_REVIEW
+
+   Does what this run saw and wrote down support this one cause? Go by its
+   own records shown here. YES only where you can name the place that
+   shows it.

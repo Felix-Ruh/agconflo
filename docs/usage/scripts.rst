@@ -10,7 +10,8 @@ output (``DEC_USAGE_IS_A_NEED_TYPE``).
    :written_in: script
    :specified_by: CREQ_HOST_RUNS_THE_SCRIPT, CREQ_HOST_ONE_CONTEXT, CREQ_HOST_NOTHING_OUTSIDE, CREQ_VALUE_RENDER_JOINED
 
-   It is handed its inputs by parameter and the host functions.
+   It is handed its inputs by parameter, each global its node type reads by
+   its type's name (``USE_GLOBALS``), and the host functions.
    ``host.output`` is the type its output is declared as, ``host.text``
    makes a context of a text, ``host.compose`` one of contexts, and
    ``:render()`` reads one as text.
@@ -19,7 +20,8 @@ output (``DEC_USAGE_IS_A_NEED_TYPE``).
 
       local given, host = ...
       local claim = given.claim:render()
-      return host.text(host.output, "CLAIM " .. claim)
+      local rules = given.rules:render()
+      return host.text(host.output, "CLAIM " .. claim .. "\nRULES " .. rules)
 
 .. usage:: A script requires a module by its name
    :id: USE_SCRIPT_REQUIRE
@@ -70,15 +72,16 @@ output (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A router's script names where its run goes
    :id: USE_SCRIPT_ROUTE
    :written_in: script
-   :specified_by: CREQ_HOST_ROUTE_NAMED, CREQ_HOST_REFUSES_ROUTE, CREQ_RUN_REFUSES_BAD_ROUTE
+   :specified_by: CREQ_HOST_ROUTE_NAMED, CREQ_HOST_REFUSES_ROUTE, CREQ_RUN_REFUSES_BAD_ROUTE, CREQ_HOST_ROUTE_BY_BRANCH, CREQ_RUN_TAKES_A_BRANCH_BY_NAME
 
-   Once, with the instances of one branch in any order, or none; the script
-   returns nothing.
+   Once, with the instances of one branch in any order, or none, in a table;
+   or with a string, the branch's name, which tells apart two branches naming
+   no instance (``USE_ENDINGS``). The script returns nothing.
 
    .. code-block:: lua
 
       local given, host = ...
-      host.route({ 'drafter' })
+      if given.verdict:render() == 'give up' then host.route('stop') else host.route({ 'drafter' }) end
 
 .. usage:: A script reads a command's exit status apart from its output
    :id: USE_SCRIPT_EXIT_STATUS

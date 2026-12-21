@@ -235,8 +235,9 @@ asked for.
    :statement: When a router's script names the instances its run goes on to, Script host shall report those names as the activation's route and no output.
 
    ``DEC_ROUTER_DECLARED``: through ``host.route``, with none or several
-   names, once in an activation. Naming none is a router deciding its run goes
-   nowhere from here. The script returns nothing
+   names, once in an activation, or a branch by its name
+   (``CREQ_HOST_ROUTE_BY_BRANCH``). Naming none is a router deciding its run
+   goes nowhere from here. The script returns nothing
    (``CREQ_HOST_ONE_CONTEXT``), and nothing is reported as its output
    (``DEC_ROUTER_PASSES_ON_ITS_INPUTS``).
 
@@ -360,7 +361,9 @@ asked for.
    An edge is a binding whose source is the router, carrying one of its
    inputs; one taking the router's output is refused as a defect of its own
    (``CREQ_VALIDATOR_ROUTER_GIVES_ONLY_INPUTS``). A branch repeats another when it
-   names the same instances, in whatever order and however often. An instance
+   names the same instances, in whatever order and however often, none among
+   them; one the workflow ends on repeats none, its name telling it apart
+   (``DEC_BRANCH_TAKEN_BY_ITS_NAME``). An instance
    named twice in one branch is reported once.
 
    Failure modes:
@@ -381,7 +384,9 @@ asked for.
    :statement: If the caller reports a router's route naming instances that are not those of one branch its instance declares, then Workflow run shall refuse that route naming the branches declared.
 
    The same instances in another order, or one named twice, are that branch.
-   Naming none is not refused (``CREQ_RUN_REFUSES_BAD_ROUTE``). As every
+   Naming none is refused only where more than one branch names none, as it
+   says not which; it takes the one that does, and goes nowhere where none
+   does. As every
    refused output, it leaves the activation outstanding
    (``CREQ_RUN_REFUSED_OUTPUT_OUTSTANDING``), and the refusal lists each
    branch with its instances, so that whoever named it can name one.

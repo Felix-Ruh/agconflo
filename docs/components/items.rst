@@ -174,10 +174,14 @@ one of its bindings carries (``ARCH_EACH_ITEM``).
    ``DEC_EACH_TAKES_PARTS_OF_ITS_TYPE``. The output of an instance that itself
    takes an input part by part is a part of its gathering, and is not checked
    as a list; its gathering is a composition of parts of the type its readers
-   take.
+   take. An output made at an ending is asked to be a list by the readers of
+   that ending alone; one that ends its list elsewhere is no part of a
+   gathering, and is asked as any.
 
    Failure modes:
 
+   - **A text refused for the reader of an ending it was not made at**
+     (``EVD_TEXT_REFUSED_FOR_ANOTHER_ENDINGS_READER``).
    - **A text taken**, and no activation and an empty result
      (``EVD_TEXT_TAKEN_PART_BY_PART_GIVES_NOTHING``).
    - **A part of another type taken**, and a parameter given a context of a

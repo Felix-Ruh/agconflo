@@ -8,7 +8,9 @@ use std::fmt;
 use toml_edit::{Array, InlineTable, Item, Table, TableLike, Value};
 
 use crate::reader::WorkflowDocument;
-use crate::workflow::{After, Binding, Branch, Ending, NodeInstance, WorkflowDefinition};
+use crate::workflow::{
+    After, Binding, Branch, Ending, EndingBranch, GlobalSource, NodeInstance, WorkflowDefinition,
+};
 
 /// Puts `definition` into `document`, or refuses to write it at all, naming
 /// every shape it holds that a workflow document cannot express.
@@ -38,6 +40,7 @@ pub fn write_workflow(
         }
     }
     write_endings(root, &definition.endings);
+    write_globals(root, &definition.globals);
     write_instances(root, &definition.instances);
     Ok(())
 }
@@ -58,13 +61,19 @@ fn write_endings(root: &mut dyn TableLike, endings: &[Ending]) {
     }
     let mut table = InlineTable::new();
     for ending in endings {
-        let value = if ending.ending.is_none() && ending.label.is_none() {
+        let value = if ending.ending.is_none() && ending.branch.is_none() && ending.label.is_none()
+        {
             Value::from(ending.instance.as_str())
         } else {
             let mut entry = InlineTable::new();
             entry.insert("from", Value::from(ending.instance.as_str()));
             if let Some(passed) = &ending.ending {
                 entry.insert("ending", Value::from(passed.as_str()));
+            }
+            // @A branch a workflow ends on written with its input,IMPL_WRITER_ENDING_BRANCH,impl,[CREQ_WRITER_WRITES_ENDING_BRANCH],[DEC_WORKFLOW_ENDS_ON_A_BRANCH]
+            if let Some(on) = &ending.branch {
+                entry.insert("branch", Value::from(on.branch.as_str()));
+                entry.insert("input", Value::from(on.input.as_str()));
             }
             if let Some(label) = &ending.label {
                 entry.insert("label", Value::from(label.as_str()));
@@ -74,6 +83,41 @@ fn write_endings(root: &mut dyn TableLike, endings: &[Ending]) {
         table.insert(&ending.name, value);
     }
     root.insert("endings", Item::Value(Value::InlineTable(table)));
+}
+
+/// `globals` written under `globals` in `root`, each the type keying its instance: an entry left as
+/// written where the document holds it already, one gone removed and one added put last. The last
+/// one gone removes the key.
+// @A workflow's globals written back entry by entry,IMPL_WRITER_GLOBALS,impl,[CREQ_WRITER_WRITES_GLOBALS],[DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT, DEC_DOCUMENT_KEEPS_ITS_ORDER]
+fn write_globals(root: &mut dyn TableLike, globals: &[GlobalSource]) {
+    if globals.is_empty() {
+        let written = root.get("globals").and_then(Item::as_table_like);
+        if written.is_some_and(|written| !written.is_empty()) {
+            root.remove("globals");
+        }
+        return;
+    }
+    if !root.contains_key("globals") {
+        root.insert(
+            "globals",
+            Item::Value(Value::InlineTable(InlineTable::new())),
+        );
+    }
+    let Some(table) = root.get_mut("globals").and_then(Item::as_table_like_mut) else {
+        unreachable!("a workflow document read without refusal keeps its globals in a table");
+    };
+    let kept: HashSet<&str> = globals
+        .iter()
+        .map(|global| global.context_type.as_str())
+        .collect();
+    remove_all_but(table, &kept);
+    for global in globals {
+        set_value(
+            table,
+            global.context_type.as_str(),
+            Value::from(global.instance.as_str()),
+        );
+    }
 }
 
 /// The endings `item` holds as a workflow document writes them, in the order written.
@@ -87,22 +131,24 @@ fn written_endings(item: &Item) -> Vec<Ending> {
             let text = |table: &dyn TableLike, key: &str| {
                 table.get(key).and_then(Item::as_str).map(str::to_owned)
             };
-            let (instance, ending, label) = match entry.as_str() {
-                Some(instance) => (instance.to_owned(), None, None),
-                None => {
-                    let entry = entry.as_table_like()?;
-                    (
-                        text(entry, "from")?,
-                        text(entry, "ending"),
-                        text(entry, "label"),
-                    )
-                }
+            let Some(instance) = entry.as_str() else {
+                let entry = entry.as_table_like()?;
+                return Some(Ending {
+                    name: name.to_owned(),
+                    instance: text(entry, "from")?,
+                    ending: text(entry, "ending"),
+                    branch: text(entry, "branch")
+                        .zip(text(entry, "input"))
+                        .map(|(branch, input)| EndingBranch { branch, input }),
+                    label: text(entry, "label"),
+                });
             };
             Some(Ending {
                 name: name.to_owned(),
-                instance,
-                ending,
-                label,
+                instance: instance.to_owned(),
+                ending: None,
+                branch: None,
+                label: None,
             })
         })
         .collect()
@@ -158,6 +204,27 @@ fn unwritable_shapes(definition: &WorkflowDefinition) -> Vec<UnwritableShape> {
                     parameter: binding.parameter.clone(),
                 });
             }
+            // @The most parts of a list that a document cannot hold refused,IMPL_WRITER_MOST_UNFIT,impl,[CREQ_WRITER_WRITES_MOST],[DEC_LIST_TAKEN_SHORT_BY_ITS_BINDING]
+            let whole = |most: u64| most > 0 && i64::try_from(most).is_ok();
+            if binding
+                .most
+                .is_some_and(|most| !whole(most) || !binding.each || binding.rounds.is_some())
+            {
+                shapes.push(UnwritableShape::MostUnfit {
+                    instance: instance.name.clone(),
+                    parameter: binding.parameter.clone(),
+                });
+            }
+            // @Endings a list goes on at that a document cannot hold refused,IMPL_WRITER_GOES_ON_UNFIT,impl,[CREQ_WRITER_WRITES_GOES_ON],[DEC_LIST_GOES_ON_AT_NAMED_ENDINGS]
+            let distinct: HashSet<&String> = binding.goes_on.iter().collect();
+            if distinct.len() < binding.goes_on.len()
+                || !(binding.each || binding.goes_on.is_empty())
+            {
+                shapes.push(UnwritableShape::GoesOnUnfit {
+                    instance: instance.name.clone(),
+                    parameter: binding.parameter.clone(),
+                });
+            }
             // @A failure taken beside what a document cannot write with it refused,IMPL_WRITER_BESIDE_FAILURE,impl,[CREQ_WRITER_UNWRITABLE_REFUSED],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE]
             let beside = binding.failure
                 && (binding.input.is_some()
@@ -192,6 +259,19 @@ fn unwritable_shapes(definition: &WorkflowDefinition) -> Vec<UnwritableShape> {
         }
     }
 
+    // @A global supplied twice refused,IMPL_WRITER_GLOBAL_TWICE,impl,[CREQ_WRITER_WRITES_GLOBALS],[DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT]
+    for (at, global) in definition.globals.iter().enumerate() {
+        let earlier = definition.globals[..at]
+            .iter()
+            .filter(|earlier| earlier.context_type == global.context_type)
+            .count();
+        if earlier == 1 {
+            shapes.push(UnwritableShape::RepeatedGlobal {
+                global: global.context_type.as_str().to_owned(),
+            });
+        }
+    }
+
     if definition.designated_outputs.len() > 1 {
         shapes.push(UnwritableShape::SeveralOutputs {
             designated: definition.designated_outputs.clone(),
@@ -201,6 +281,15 @@ fn unwritable_shapes(definition: &WorkflowDefinition) -> Vec<UnwritableShape> {
     if !definition.endings.is_empty() && !definition.designated_outputs.is_empty() {
         shapes.push(UnwritableShape::EndingsBesideOutput);
     }
+    shapes.extend(
+        definition
+            .endings
+            .iter()
+            .filter(|ending| ending.ending.is_some() && ending.branch.is_some())
+            .map(|ending| UnwritableShape::EndingBesideBranch {
+                ending: ending.name.clone(),
+            }),
+    );
     shapes
 }
 
@@ -328,8 +417,8 @@ fn write_calls(written: &mut dyn TableLike, calls: &[String]) {
 }
 
 /// The orders of one instance made to be exactly `after`, in their order: a list naming the
-/// same instances with the same labels is left alone however it is written, another replaced
-/// whole, and none removes the key.
+/// same instances with the same endings and labels is left alone however it is written, another
+/// replaced whole, and none removes the key.
 // @An instance's orders written as after,IMPL_WRITER_AFTER,impl,[CREQ_WRITER_WRITES_AFTER],[DEC_ORDER_WRITTEN_AS_AFTER]
 fn write_after(written: &mut dyn TableLike, after: &[After]) {
     if after.is_empty() {
@@ -339,19 +428,24 @@ fn write_after(written: &mut dyn TableLike, after: &[After]) {
     set_value(written, "after", Value::Array(orders(after)));
 }
 
-/// `after` as an array: an unlabelled order as the instance's name, a labelled one as a table
-/// of `from` and `label`.
+/// `after` as an array: an order with neither ending nor label as the instance's name, another as
+/// a table of `from` and those it has.
+// @An order's ending written with it,IMPL_WRITER_ORDER_ENDING,impl,[CREQ_WRITER_WRITES_ORDER_ENDING],[DEC_ORDER_AFTER_AN_ENDING]
 fn orders(after: &[After]) -> Array {
     after
         .iter()
-        .map(|order| match &order.label {
-            None => Value::from(order.instance.as_str()),
-            Some(label) => {
-                let mut table = InlineTable::new();
-                table.insert("from", Value::from(order.instance.as_str()));
-                table.insert("label", Value::from(label.as_str()));
-                Value::InlineTable(table)
+        .map(|order| {
+            if order.ending.is_none() && order.label.is_none() {
+                return Value::from(order.instance.as_str());
             }
+            let mut table = InlineTable::new();
+            table.insert("from", Value::from(order.instance.as_str()));
+            for (key, text) in [("ending", &order.ending), ("label", &order.label)] {
+                if let Some(text) = text {
+                    table.insert(key, Value::from(text.as_str()));
+                }
+            }
+            Value::InlineTable(table)
         })
         .collect()
 }
@@ -446,6 +540,14 @@ fn bound(binding: &Binding) -> Value {
     if let Some(failed) = &binding.failed {
         table.insert("failed", Value::from(failed.as_str()));
     }
+    // @The endings a list goes on at written beside each,IMPL_WRITER_GOES_ON,impl,[CREQ_WRITER_WRITES_GOES_ON],[DEC_LIST_GOES_ON_AT_NAMED_ENDINGS]
+    if !binding.goes_on.is_empty() {
+        table.insert("goes_on", Value::Array(array(&binding.goes_on)));
+    }
+    // @The most parts of a list written beside each,IMPL_WRITER_MOST,impl,[CREQ_WRITER_WRITES_MOST],[DEC_LIST_TAKEN_SHORT_BY_ITS_BINDING]
+    if let Some(most) = binding.most {
+        table.insert("most", Value::from(i64::try_from(most).unwrap_or(i64::MAX)));
+    }
     // @A binding's rounds written beside each,IMPL_WRITER_ROUNDS,impl,[CREQ_WRITER_WRITES_ROUNDS],[DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
     if let Some(rounds) = binding.rounds {
         table.insert(
@@ -514,12 +616,14 @@ fn set_value(table: &mut dyn TableLike, key: &str, new: Value) {
     }
 }
 
-/// Whether two values hold the same string, the same boolean, or the same array
-/// or inline table of those, however each is written.
+/// Whether two values hold the same string, boolean or whole number, or the same
+/// array or inline table of those, however each is written.
 fn same(written: &Value, new: &Value) -> bool {
     match (written, new) {
         (Value::String(written), Value::String(new)) => written.value() == new.value(),
         (Value::Boolean(written), Value::Boolean(new)) => written.value() == new.value(),
+        // @An unchanged number left as it is written,IMPL_WRITER_SAME_NUMBER,impl,[CREQ_WRITER_WRITES_MOST, CREQ_WRITER_WRITES_ROUNDS],[DEC_DOCUMENT_KEEPS_ITS_ORDER]
+        (Value::Integer(written), Value::Integer(new)) => written.value() == new.value(),
         (Value::Array(written), Value::Array(new)) => {
             written.len() == new.len()
                 && written
@@ -665,6 +769,22 @@ pub enum UnwritableShape {
         /// The parameter it fills.
         parameter: String,
     },
+    /// A binding names the most parts of a list without taking it part by part, beside rounds, or
+    /// as a number the reader refuses, where a document writes `most` from 1 up beside `each`.
+    MostUnfit {
+        /// The instance binding it.
+        instance: String,
+        /// The parameter it fills.
+        parameter: String,
+    },
+    /// A binding names endings its list goes on at without taking it part by part, or one twice,
+    /// where a document writes `goes_on` beside `each`, each ending once.
+    GoesOnUnfit {
+        /// The instance binding it.
+        instance: String,
+        /// The parameter it fills.
+        parameter: String,
+    },
     /// A binding takes an instance's failure with an input, a first context, `each` or `failed`,
     /// where a document writes `failure` alone.
     BesideFailure {
@@ -688,6 +808,17 @@ pub enum UnwritableShape {
     },
     /// An output designated beside the endings named in its place, where a document holds one.
     EndingsBesideOutput,
+    /// More than one instance is named to supply one global.
+    RepeatedGlobal {
+        /// The global's context type.
+        global: String,
+    },
+    /// An ending of the workflow passes on an ending and ends on a router's branch, where a
+    /// document writes one of them.
+    EndingBesideBranch {
+        /// The workflow's ending.
+        ending: String,
+    },
 }
 
 impl fmt::Display for UnwritableDefinition {
@@ -737,6 +868,20 @@ impl fmt::Display for UnwritableShape {
                 f,
                 "'{parameter}' of '{instance}' takes a list in rounds without being taken part by part, or in a number of rounds no document holds, where a document writes rounds from 1 up beside each = true"
             ),
+            Self::MostUnfit {
+                instance,
+                parameter,
+            } => write!(
+                f,
+                "'{parameter}' of '{instance}' names the most parts of a list without being taken part by part, beside rounds, or as a number no document holds, where a document writes most from 1 up beside each = true"
+            ),
+            Self::GoesOnUnfit {
+                instance,
+                parameter,
+            } => write!(
+                f,
+                "'{parameter}' of '{instance}' names endings its list goes on at without being taken part by part, or names one twice, where a document writes goes_on beside each = true, each ending once"
+            ),
             Self::BesideFailure {
                 instance,
                 parameter,
@@ -761,6 +906,14 @@ impl fmt::Display for UnwritableShape {
                 f,
                 "an output is designated beside the endings named in its place, where a document holds one of them"
             ),
+            Self::RepeatedGlobal { global } => write!(
+                f,
+                "the global '{global}' is supplied more than once, where a document names one instance for it"
+            ),
+            Self::EndingBesideBranch { ending } => write!(
+                f,
+                "the workflow's ending '{ending}' passes on an ending and ends on a router's branch, where a document writes one of them"
+            ),
         }
     }
 }
@@ -779,7 +932,7 @@ use crate::reader::{Pools, any_written, catalogue, read_workflow};
 #[cfg(test)]
 use crate::wiring::validate_wiring;
 #[cfg(test)]
-use crate::workflow::{instance, node_type};
+use crate::workflow::{context_type, instance, node_type};
 #[cfg(test)]
 use proptest::collection::vec;
 #[cfg(test)]
@@ -911,6 +1064,8 @@ fn apply(definition: &mut WorkflowDefinition, change: &Change) {
                         alternatives: Vec::new(),
                         label: None,
                         rounds: None,
+                        most: None,
+                        goes_on: Vec::new(),
                         ending: None,
                     });
                 }
@@ -941,6 +1096,8 @@ fn apply(definition: &mut WorkflowDefinition, change: &Change) {
                     alternatives: Vec::new(),
                     label: None,
                     rounds: None,
+                    most: None,
+                    goes_on: Vec::new(),
                     ending: None,
                 });
             }
@@ -1232,6 +1389,8 @@ bindings = { input = \"a\" }
         alternatives: Vec::new(),
         label: None,
         rounds: None,
+        most: None,
+        goes_on: Vec::new(),
         ending: None,
     });
     definition.instances[1].bindings.push(Binding {
@@ -1251,6 +1410,8 @@ bindings = { input = \"a\" }
         }],
         label: None,
         rounds: None,
+        most: None,
+        goes_on: Vec::new(),
         ending: None,
     });
     definition.instances[1].bindings.push(Binding {
@@ -1265,6 +1426,8 @@ bindings = { input = \"a\" }
         alternatives: Vec::new(),
         label: None,
         rounds: None,
+        most: None,
+        goes_on: Vec::new(),
         ending: None,
     });
     definition.instances[1].bindings.push(Binding {
@@ -1279,6 +1442,8 @@ bindings = { input = \"a\" }
         alternatives: Vec::new(),
         label: None,
         rounds: None,
+        most: None,
+        goes_on: Vec::new(),
         ending: None,
     });
     definition.designated_outputs = vec!["a".to_owned(), "b".to_owned()];
@@ -1561,6 +1726,7 @@ fn endings_written() {
         name: "done".to_owned(),
         instance: "b".to_owned(),
         ending: None,
+        branch: None,
         label: None,
     }];
     let refused = write_workflow(&mut document, &definition).expect_err("it is refused");
@@ -1570,6 +1736,76 @@ fn endings_written() {
         UnwritableShape::EndingsBesideOutput.to_string(),
         "an output is designated beside the endings named in its place, where a document holds one of them"
     );
+}
+
+#[test]
+fn globals_written() {
+    // A table of its own, with a comment, is written back byte for byte.
+    let text = "name = \"w\"\noutput = \"b\"\n\n[globals]   # read by many\npolicy = \"a\"   # as it was\nbrief = 'b'\n\n[instances.a]\nnode_type = \"source\"\n\n[instances.b]\nnode_type = \"sink\"\nbindings = { input = \"a\" }\n";
+    let catalogue = catalogue();
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert_eq!(document.to_string(), text);
+
+    // One supplied by another instance, one gone and one added: what is kept keeps its place and
+    // its comment.
+    definition.globals[0].instance = "b".to_owned();
+    definition.globals[1].context_type = context_type("rules");
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert!(
+        document
+            .to_string()
+            .contains("[globals]   # read by many\npolicy = \"b\"   # as it was\nrules = \"b\"\n"),
+        "{document}"
+    );
+    assert_eq!(read_back(&document, &catalogue), definition);
+
+    // None left, the key goes; one again, it is written anew and read back. A table written with
+    // none in it stays.
+    let none = text.replace(
+        "policy = \"a\"   # as it was\nbrief = 'b'\n",
+        "# none yet\n",
+    );
+    let (empty, mut kept) = read_workflow("w.toml", &none, &catalogue).expect("it reads");
+    write_workflow(&mut kept, &empty).expect("it writes");
+    assert_eq!(kept.to_string(), none);
+    assert!(none.contains("[globals]   # read by many\n# none yet\n"));
+    let supplied = definition.globals.split_off(1);
+    definition.globals.clear();
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert!(!document.to_string().contains("globals"), "{document}");
+    assert_eq!(read_back(&document, &catalogue), definition);
+    definition.globals = supplied;
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert_eq!(read_back(&document, &catalogue), definition);
+
+    // Inline and as dotted keys, one changed and one added are read back as the definition.
+    for written in ["globals = { policy = 'a' }", "globals.policy = 'a'"] {
+        let text = text.replace("output = \"b\"\n", &format!("output = \"b\"\n{written}\n"));
+        let text = text.replace(
+            "[globals]   # read by many\npolicy = \"a\"   # as it was\nbrief = 'b'\n",
+            "",
+        );
+        let (mut other, mut document) =
+            read_workflow("w.toml", &text, &catalogue).expect("it reads");
+        assert_eq!(other.globals.len(), 1, "{text}");
+        other.globals[0].instance = "b".to_owned();
+        other.globals.push(definition.globals[0].clone());
+        write_workflow(&mut document, &other).expect("it writes");
+        assert_eq!(read_back(&document, &catalogue), other, "{document}");
+    }
+
+    // One supplied three times is refused, named once, the document left as it was.
+    let before = document.to_string();
+    definition.globals = vec![definition.globals[0].clone(); 3];
+    let refused = write_workflow(&mut document, &definition).expect_err("it is refused");
+    assert_eq!(
+        refused.to_string(),
+        "the global 'rules' is supplied more than once, where a document names one instance for it"
+    );
+    assert_eq!(refused.shapes().len(), 1);
+    assert_eq!(document.to_string(), before);
 }
 
 #[test]
@@ -2295,4 +2531,211 @@ bindings = { input = { either = ['s', { failure = 's' }] } }
     let written = document.to_string();
     assert!(!written.contains("failed"), "{written}");
     assert_eq!(read_back(&document, &catalogue), definition);
+}
+
+#[cfg(test)]
+#[test]
+fn order_ending_written() {
+    let catalogue = TypeCatalogue::gather(vec![node_type_document(
+        "types.toml",
+        vec![node_type("source", &[], "note")],
+    )])
+    .expect("one type gathers");
+    let text = "\
+name = \"w\"
+
+[instances.a]
+node_type = \"source\"
+
+[instances.b]
+node_type = \"source\"
+after = [ { ending = 'none', from = 'a' } ]   # where none failed
+";
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+
+    // Written back unchanged, left as written.
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert_eq!(document.to_string(), text);
+
+    // Another ending, then one beside a label, then none: each written anew and read back.
+    for (ending, label, written) in [
+        (
+            Some("failed"),
+            None,
+            "{ from = \"a\", ending = \"failed\" }",
+        ),
+        (
+            Some("failed"),
+            Some("L"),
+            "{ from = \"a\", ending = \"failed\", label = \"L\" }",
+        ),
+        (None, None, "[\"a\"]"),
+    ] {
+        definition.instances[1].after[0].ending = ending.map(str::to_owned);
+        definition.instances[1].after[0].label = label.map(str::to_owned);
+        write_workflow(&mut document, &definition).expect("it writes");
+        assert!(document.to_string().contains(written), "{document}");
+        assert_eq!(read_back(&document, &catalogue), definition);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn ending_branch_written() {
+    let catalogue = TypeCatalogue::gather(vec![node_type_document(
+        "types.toml",
+        vec![node_type("ask", &[("q", "note")], "note").routing()],
+    )])
+    .expect("one type gathers");
+    let text = "\
+name = \"w\"
+
+[endings]
+stop = { input = 'q', branch = 'stop', from = 'r' }   # the way out
+
+[instances.r]
+node_type = \"ask\"
+branches = { stop = [], skip = [] }
+";
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+
+    // Written back unchanged, left as written.
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert_eq!(document.to_string(), text);
+
+    // On another branch with another input, labelled: written anew and read back.
+    definition.endings[0].branch = Some(EndingBranch {
+        branch: "skip".to_owned(),
+        input: "p".to_owned(),
+    });
+    definition.endings[0].label = Some("L".to_owned());
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert!(
+        document
+            .to_string()
+            .contains("stop = { from = \"r\", branch = \"skip\", input = \"p\", label = \"L\" }"),
+        "{document}"
+    );
+    assert_eq!(read_back(&document, &catalogue), definition);
+
+    // Beside an ending passed on, refused, the document left as it was.
+    let before = document.to_string();
+    definition.endings[0].ending = Some("fail".to_owned());
+    let refused = write_workflow(&mut document, &definition).expect_err("it is refused");
+    assert_eq!(
+        refused.to_string(),
+        "the workflow's ending 'stop' passes on an ending and ends on a router's branch, where a document writes one of them"
+    );
+    assert_eq!(document.to_string(), before);
+}
+
+#[cfg(test)]
+#[test]
+fn goes_on_written() {
+    let catalogue = TypeCatalogue::gather(vec![node_type_document(
+        "types.toml",
+        vec![node_type("judge", &[("item", "note")], "note")],
+    )])
+    .expect("one type gathers");
+    let text = "\
+name = \"w\"
+
+[instances.j]
+node_type = \"judge\"
+bindings = { item = { goes_on = [ 'kept', 'asked' ], each = true, from = 'list' } }   # sorted
+";
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+
+    // Written back unchanged, left as written.
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert_eq!(document.to_string(), text);
+
+    // One taken out, then the last: written anew each time and read back.
+    for (goes_on, written) in [
+        (
+            vec!["asked".to_owned()],
+            "{ from = \"list\", each = true, goes_on = [\"asked\"] }",
+        ),
+        (Vec::new(), "{ from = \"list\", each = true }"),
+    ] {
+        definition.instances[0].bindings[0].goes_on = goes_on;
+        write_workflow(&mut document, &definition).expect("it writes");
+        assert!(document.to_string().contains(written), "{document}");
+        assert_eq!(read_back(&document, &catalogue), definition);
+    }
+
+    // Without each, or an ending twice: one unwritable shape, the document left as it was.
+    let before = document.to_string();
+    let binding = |definition: &mut WorkflowDefinition, each: bool, goes_on: &[&str]| {
+        let binding = &mut definition.instances[0].bindings[0];
+        binding.each = each;
+        binding.goes_on = goes_on.iter().map(|&ending| ending.to_owned()).collect();
+    };
+    for (each, goes_on) in [(false, &["kept"][..]), (true, &["kept", "kept"][..])] {
+        binding(&mut definition, each, goes_on);
+        let refused = write_workflow(&mut document, &definition).expect_err("it is refused");
+        assert_eq!(
+            refused.to_string(),
+            "'item' of 'j' names endings its list goes on at without being taken part by part, or names one twice, where a document writes goes_on beside each = true, each ending once"
+        );
+        assert_eq!(document.to_string(), before);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn most_written() {
+    let catalogue = TypeCatalogue::gather(vec![node_type_document(
+        "types.toml",
+        vec![node_type("file", &[("item", "note")], "note")],
+    )])
+    .expect("one type gathers");
+    let text = "\
+name = \"w\"
+
+[instances.f]
+node_type = \"file\"
+bindings = { item = { most = 3, each = true, from = 'list' } }   # the best three
+";
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert_eq!(document.to_string(), text);
+    // So is a binding holding rounds, whose number is the only one beside it.
+    let rounds = text.replace("most = 3", "rounds = 3");
+    let (taken, mut back) = read_workflow("w.toml", &rounds, &catalogue).expect("it reads");
+    write_workflow(&mut back, &taken).expect("it writes");
+    assert_eq!(back.to_string(), rounds);
+
+    for (most, written) in [
+        (Some(5), "{ from = \"list\", each = true, most = 5 }"),
+        (None, "{ from = \"list\", each = true }"),
+    ] {
+        definition.instances[0].bindings[0].most = most;
+        write_workflow(&mut document, &definition).expect("it writes");
+        assert!(document.to_string().contains(written), "{document}");
+        assert_eq!(read_back(&document, &catalogue), definition);
+    }
+
+    // What no document holds is refused, the document left as it was: 0, past the largest whole
+    // number, without each and beside rounds.
+    let before = document.to_string();
+    for (most, each, rounds) in [
+        (0, true, None),
+        (u64::MAX, true, None),
+        (3, false, None),
+        (3, true, Some(2)),
+    ] {
+        let binding = &mut definition.instances[0].bindings[0];
+        (binding.most, binding.each, binding.rounds) = (Some(most), each, rounds);
+        let refused = write_workflow(&mut document, &definition).expect_err("it is refused");
+        assert_eq!(
+            refused.to_string(),
+            "'item' of 'f' names the most parts of a list without being taken part by part, beside rounds, or as a number no document holds, where a document writes most from 1 up beside each = true"
+        );
+        assert_eq!(document.to_string(), before);
+    }
 }

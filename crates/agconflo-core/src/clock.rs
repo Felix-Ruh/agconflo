@@ -272,6 +272,8 @@ pub(crate) struct Clocks {
     /// For each cycle more than one binding takes its list in rounds on, those bindings by their
     /// instance and parameter, in the definition's order.
     twice: Vec<Vec<(String, String)>>,
+    /// The passes, in words, of each instance supplying a global that are not the run's one pass.
+    repeated: HashMap<String, String>,
 }
 
 impl Clocks {
@@ -351,6 +353,12 @@ impl Clocks {
     /// instance and parameter.
     pub(crate) fn rounds_twice(&self) -> &[Vec<(String, String)>] {
         &self.twice
+    }
+
+    /// The passes, in words, that `instance`, named to supply a global, runs on, or none where it
+    /// runs on the run's one pass.
+    pub(crate) fn repeated(&self, instance: &str) -> Option<&str> {
+        self.repeated.get(instance).map(String::as_str)
     }
 }
 
@@ -557,7 +565,8 @@ impl<'d> Work<'d> {
             });
         }
         let bindings = wires.len();
-        // Each order is kept on the passes a binding of its instance's output would carry.
+        // Each order is kept on the passes a binding of its instance's output, or of the ending it
+        // names, would carry.
         // @An instance's orders among the edges its passes are chosen from,IMPL_CLOCK_ORDERS_PAIRED,impl,[CREQ_SCHEDULER_WAITS_FOR_ORDERS, CREQ_VALIDATOR_ORDERS_PAIRED],[DEC_ORDER_WAITS_AS_A_BINDING, DEC_PASS_CLOCKS]
         for after in &instance.after {
             if wires[bindings..]
@@ -566,7 +575,8 @@ impl<'d> Work<'d> {
             {
                 continue;
             }
-            let source = self.source(instance, &after.instance, false, None);
+            // @An order kept on the passes of the ending it names,IMPL_CLOCK_ORDER_ENDING,impl,[CREQ_SCHEDULER_KEEPS_ORDERS_AT_ENDINGS],[DEC_ORDER_AFTER_AN_ENDING]
+            let source = self.source(instance, &after.instance, false, after.ending.as_deref());
             let plain = source.1.is_none();
             wires.push(Wire {
                 named: &after.instance,
@@ -579,7 +589,7 @@ impl<'d> Work<'d> {
         let routes = match (self.endings_of(instance), &instance.failed) {
             ([], Some(_)) => Some(2),
             ([], None) => self.routes(instance).then_some(instance.branches.len()),
-            (endings, _) => Some(endings.len()),
+            (endings, _) => (!self.never_stops(instance)).then_some(endings.len()),
         };
         Node {
             routes,
@@ -603,6 +613,22 @@ impl<'d> Work<'d> {
             .map_or(&[], |declared| declared.endings.as_slice())
     }
 
+    /// Whether `instance` takes a list that no part of it can stop.
+    // @A list no ending stops left out of the forks,IMPL_CLOCK_NEVER_STOPS,impl,[CREQ_SCHEDULER_LIST_NEVER_STOPS],[DEC_LIST_NEVER_STOPPING_IS_NO_FORK]
+    fn never_stops(&self, instance: &NodeInstance) -> bool {
+        self.node_types
+            .get(instance.node_type.as_str())
+            .is_some_and(|declared| instance.never_stops(declared))
+    }
+
+    /// The branches the passes of `instance`, one with endings, lie on: each ending's position, but
+    /// for those its list goes on at, which lie on the first's.
+    // @The endings a list goes on at on the passes of the first,IMPL_CLOCK_GOES_ON,impl,[CREQ_SCHEDULER_GIVES_ENDINGS_GONE_ON],[DEC_LIST_GONE_THROUGH_ENDS_TOGETHER, DEC_PASS_CLOCKS]
+    fn forks_of(&self, instance: &NodeInstance) -> Vec<usize> {
+        let stops = |ending: &String| !instance.goes_on().contains(ending);
+        positions(self.endings_of(instance), stops)
+    }
+
     /// The instance `source` and the branches of it on which it makes what an edge of `reader`
     /// carries: a router's naming `reader`; of one declaring its failure, its output or its
     /// failure where `failure`; of one with endings, the one named or all of them.
@@ -620,9 +646,17 @@ impl<'d> Work<'d> {
         let named = self.instances[place];
         // @An instance with endings a router of its endings,IMPL_CLOCK_ENDING_BRANCHES,impl,[CREQ_SCHEDULER_GIVES_THE_ENDING_TAKEN],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
         let endings = self.endings_of(named);
-        let branches = if !endings.is_empty() {
-            let taken = |declared: &String| ending.is_none_or(|ending| declared == ending);
-            Some(positions(endings, taken))
+        let branches = if self.never_stops(named) {
+            None
+        } else if !endings.is_empty() {
+            let forks = self.forks_of(named);
+            Some(match ending {
+                Some(ending) => positions(endings, |declared| declared == ending)
+                    .into_iter()
+                    .map(|at| if forks.contains(&at) { at } else { 0 })
+                    .collect(),
+                None => forks,
+            })
         } else if named.failed.is_some() {
             Some(vec![usize::from(failure)])
         } else {
@@ -1266,16 +1300,25 @@ impl<'d> Work<'d> {
         let designated = definition
             .designated_outputs
             .iter()
-            .map(|name| (name, None));
-        let endings = definition
-            .endings
-            .iter()
-            .map(|ending| (&ending.instance, ending.ending.as_deref()));
+            .map(|name| (name, None, None));
+        let endings = definition.endings.iter().map(|ending| {
+            let branch = ending.branch.as_ref().map(|on| on.branch.as_str());
+            (&ending.instance, ending.ending.as_deref(), branch)
+        });
         let ends: Vec<Named> = designated
             .chain(endings)
-            .map(|(name, ending)| match self.places.get(name.as_str()) {
-                Some(&place) => self.source(self.instances[place], name, false, ending),
-                None => (None, None),
+            .map(|(name, ending, branch)| {
+                let Some(&place) = self.places.get(name.as_str()) else {
+                    return (None, None);
+                };
+                let instance = self.instances[place];
+                match branch {
+                    Some(on) => {
+                        let taken = positions(&instance.branches, |branch| branch.name == on);
+                        (Some(place), Some(taken))
+                    }
+                    None => self.source(instance, name, false, ending),
+                }
             })
             .collect();
         ends.iter().map(|end| self.made(None, end)).collect()
@@ -1299,7 +1342,7 @@ impl<'d> Work<'d> {
         for &number in &routers[parted.max(1)..] {
             let router = self.numbered[number];
             for branch in 0..self.nodes[router].routes.unwrap_or(0) {
-                if self.names_nothing(router, branch) {
+                if self.leads_nowhere(router, branch) {
                     continue;
                 }
                 let taken = self.taking(router, &[branch]);
@@ -1367,11 +1410,14 @@ impl<'d> Work<'d> {
         })
     }
 
-    /// Whether the branch at `branch` of `router` is a router's naming no instance.
-    fn names_nothing(&self, router: usize, branch: usize) -> bool {
+    /// Whether nothing is made on the branch at `branch` of `router`: a router's naming no instance,
+    /// or an ending its list goes on at, made on the first's.
+    fn leads_nowhere(&self, router: usize, branch: usize) -> bool {
         let instance = self.instances[router];
-        self.endings_of(instance).is_empty()
-            && instance.failed.is_none()
+        if !self.endings_of(instance).is_empty() {
+            return !self.forks_of(instance).contains(&branch);
+        }
+        instance.failed.is_none()
             && instance
                 .branches
                 .get(branch)
@@ -1443,6 +1489,19 @@ impl<'d> Work<'d> {
                 }
             }
         }
+        // @A supplier off the run's one pass told in words,IMPL_CLOCK_SUPPLIERS,impl,[CREQ_VALIDATOR_GLOBAL_MADE_ONCE],[DEC_GLOBAL_ONE_CONTEXT_A_RUN, DEC_PASS_CLOCKS]
+        let definition = self.definition;
+        let suppliers = definition.globals.iter();
+        let repeated = suppliers
+            .filter_map(|global| self.places.get(global.instance.as_str()).copied())
+            .filter(|&at| self.of[at] != RUN)
+            .collect::<Vec<usize>>()
+            .into_iter()
+            .map(|at| {
+                let passes = self.describe(at, &mut Vec::new());
+                (self.instances[at].name.clone(), passes)
+            })
+            .collect();
         let paired = (0..self.nodes.len())
             .map(|at| (self.instances[at].name.clone(), self.paired(at)))
             .collect();
@@ -1462,6 +1521,7 @@ impl<'d> Work<'d> {
             routes: self.routes,
             unround: self.unround,
             twice: self.twice,
+            repeated,
         }
     }
 
@@ -1632,10 +1692,19 @@ impl<'d> Work<'d> {
             return self.describe(*place, seen);
         };
         let router = self.instances[*place];
-        let named: Vec<String> = branches
-            .iter()
-            .map(|&branch| format!("'{}'", self.branch_name(*place, branch)))
-            .collect();
+        let forks = self.forks_of(router);
+        // The endings made on the passes of the one at `branch`: with the first, every one a list
+        // goes on at.
+        let made = |branch: usize| -> String {
+            let gone_on =
+                (1..self.endings_of(router).len()).filter(|at| branch == 0 && !forks.contains(at));
+            let named: Vec<String> = std::iter::once(branch)
+                .chain(gone_on)
+                .map(|at| format!("'{}'", self.branch_name(*place, at)))
+                .collect();
+            named.join(" and ")
+        };
+        let named: Vec<String> = branches.iter().map(|&branch| made(branch)).collect();
         let (name, named) = (&router.name, named.join(" or "));
         if !self.endings_of(router).is_empty() {
             return format!("the passes on which '{name}' ended at {named}");

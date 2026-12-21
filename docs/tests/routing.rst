@@ -733,6 +733,50 @@ written orders and from every record, as in ``tests/repetition``.
    Rounds entered on one branch of a fork: on it their reader is given their
    result, on the other the text.
 
+.. test_case:: What came of each ending a list goes on at is read otherwise in a loop entered on another's exit
+   :id: TEST_PASSES_ENDINGS_A_LIST_GOES_ON_AT_READ_OTHERWISE_IN_A_LATER_LOOP
+   :verifies: CREQ_SCHEDULER_GIVES_OTHERWISE, CREQ_SCHEDULER_GIVES_ENDINGS_GONE_ON, CREQ_SCHEDULER_KEEPS_ORDERS_AT_ENDINGS, CREQ_SCHEDULER_READS_ENDED_LOOP
+   :test_kind: positive
+   :coverage: full
+
+   Entered once a first loop has ended, a loop of three passes judges a list
+   whose items end at three endings: gone through past a broken item, stopped
+   at an unreadable one, and empty. A step reading each of the three endings
+   otherwise is given that pass's items of each, a list of none among them,
+   or the text for the endings that pass did not reach; a step after the
+   broken ones runs where the list was gone through.
+
+   Catches: the text read in place of an empty list, or the items of an
+   earlier pass; the stopped list's reader waiting for it to be gone through.
+
+.. test_case:: Rounds of a list nothing stops run after another loop, their endings met with another branch
+   :id: TEST_PASSES_ROUNDS_NOTHING_STOPS_AFTER_AN_EXIT_RUN
+   :verifies: CREQ_SCHEDULER_LIST_NEVER_STOPS, CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED, CREQ_SCHEDULER_GIVES_WHICHEVER, CREQ_RUN_ENDS_ONCE_ROUNDS_HAVE
+   :test_kind: positive
+   :coverage: full
+
+   Once a loop has ended, one branch goes through a list in rounds, each item
+   ending at one of two endings it goes on at; a step reads what ended at one
+   of them, or the other branch's guess. Ended by what the rounds answer, the
+   run goes through every round and ends with the last answer.
+
+   Catches: the list taken for a fork, and its rounds refused; the run ended
+   after the first round.
+
+.. test_case:: Loops in a row are left on a branch that ends the run
+   :id: TEST_PASSES_LOOPS_LEFT_ON_A_BRANCH_THAT_ENDS_THE_RUN
+   :verifies: CREQ_RUN_ENDS_ON_A_BRANCH, CREQ_SCHEDULER_READS_ENDED_LOOP, CREQ_VALIDATOR_REPORTS_SHARED_SOURCES
+   :test_kind: positive
+   :coverage: full
+
+   Two loops in a row, each also left badly or by a branch naming no
+   instance, on which the run ends: each of the five ways out ends the run at
+   its own ending with what that way made, and each record resumes so. The
+   step reading what either was left badly with is no defect for the
+   branches that end the run.
+
+   Catches: a branch ending the run taken for one forgotten.
+
 .. test_case:: A binding read otherwise whose source its reader has no pass for is a defect
    :id: TEST_PASSES_OTHERWISE_ON_THE_WRONG_PASSES_REFUSED
    :verifies: CREQ_VALIDATOR_OTHERWISE_FITS

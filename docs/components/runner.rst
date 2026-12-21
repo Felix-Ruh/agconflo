@@ -600,12 +600,17 @@ component requirement whose subject is anything else.
    :statement: When check is given --structure and nothing would refuse a run, Command line shall print the structure of the manifest's workflow and of every workflow it invokes as JSON on standard output.
 
    Each workflow's output or its endings, each with the instance, the
-   ending of it passed on and the label. Each instance with its name, node
-   type, kind, its node type's endings and globals, its script's file as
-   its manifest writes it, its label, its bindings with their
+   ending of it passed on or the branch and input it ends on, and the
+   label, and its modules, each its name and its file as its manifest writes
+   it. Each instance with its name, node
+   type, kind, its node type's endings and globals, those a workflow it
+   invokes needs among them, its script's file as its manifest writes it,
+   its label, its bindings with their
    sources and the ending each takes, first context, text read otherwise,
-   parts taken, rounds, failed type and label, its branches, its default, its calls, and the
-   instances it comes after with their labels; for a tool's instance, the
+   parts taken, rounds, the endings its list goes on at and the most parts
+   taken of it, failed type and label, its branches, its default, its calls,
+   and the instances it comes after with the ending each order is kept on
+   and their labels; for a tool's instance, the
    secrets its tool names and whether it asks for the network; under an
    instance invoking a workflow, which instance each parameter fills and
    that workflow's structure. A workflow
