@@ -162,13 +162,16 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: An instance names the instances it comes after
    :id: USE_AFTER
    :written_in: workflow
-   :specified_by: CREQ_READER_READS_AFTER, CREQ_SCHEDULER_WAITS_FOR_ORDERS
+   :specified_by: CREQ_READER_READS_AFTER, CREQ_SCHEDULER_WAITS_FOR_ORDERS, CREQ_READER_READS_ORDER_ENDING, CREQ_VALIDATOR_ORDER_ENDING_DECLARED, CREQ_SCHEDULER_KEEPS_ORDERS_AT_ENDINGS
 
    ``after`` on an instance lists instances it comes after, each a name, or
-   a table of ``from`` and ``label`` (``USE_LABEL``). The instance runs on a
-   pass once each has made the pass paired with it, as a binding of its
-   output would wait, and is given nothing of theirs; after a router, it
-   runs where a route names it, and the router's branch names it.
+   a table of ``from`` and any ``ending`` and ``label`` (``USE_LABEL``). The
+   instance runs on a pass once each has made the pass paired with it, as a
+   binding of its output would wait, and is given nothing of theirs; after a
+   router, it runs where a route names it, and the router's branch names it.
+   With ``ending``, one the named instance's node type declares
+   (``USE_NODE_ENDINGS``), it runs where that instance reached that ending
+   and nowhere else; without, however it ended.
 
    .. code-block:: toml
 
@@ -176,6 +179,10 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       node_type = "repro"
       bindings = { claim = "understand" }
       after = ["baseline", { from = "candidates", label = "FLOW_CANDIDATES_TO_REPRO" }]
+
+      [instances.review]
+      node_type = "review"
+      after = [{ from = "tests", ending = "none_failed" }]
 
 .. usage:: A router's node type declares that it routes and no output
    :id: USE_ROUTER_TYPE

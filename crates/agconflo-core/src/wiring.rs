@@ -716,8 +716,8 @@ fn check_endings(
 }
 
 /// Each binding, alternative and workflow ending taking an instance with endings names one it
-/// declares, none names one elsewhere, and no such instance is the output; every ending declared
-/// is taken or passed on. Routers and instances named nowhere are not looked at.
+/// declares, none and no order names one elsewhere, and no such instance is the output; every
+/// ending declared is taken, ordered after or passed on. Instances named nowhere are left.
 // @A node type's endings each named where taken and taken somewhere,IMPL_WIRING_NODE_ENDINGS,impl,[CREQ_VALIDATOR_NODE_ENDINGS_TAKEN],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE, DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
 fn check_node_endings(
     definition: &WorkflowDefinition,
@@ -762,6 +762,24 @@ fn check_node_endings(
                 } else if let Some(named) = named {
                     taken.insert((source.to_owned(), named.to_owned()));
                 }
+            }
+        }
+        // @An order after an ending held to its instance's and taking it,IMPL_WIRING_ORDER_ENDING,impl,[CREQ_VALIDATOR_ORDER_ENDING_DECLARED, CREQ_VALIDATOR_NODE_ENDINGS_TAKEN],[DEC_ORDER_AFTER_AN_ENDING]
+        for after in &instance.after {
+            let Some(named) = &after.ending else {
+                continue;
+            };
+            if !instances.contains_key(after.instance.as_str()) {
+                continue;
+            }
+            if fits(&after.instance, Some(named)) {
+                taken.insert((after.instance.clone(), named.clone()));
+            } else {
+                defects.push(WiringDefect::OrderEndingUnfit {
+                    instance: instance.name.clone(),
+                    after: after.instance.clone(),
+                    named: named.clone(),
+                });
             }
         }
     }
@@ -3752,6 +3770,105 @@ fn node_endings_checked() {
         named(&validate_wiring(&nested)),
         [
             "'input' of the node 'w' is given whichever of its sources was made on a pass, and the branch 'fail' of the router 'x' makes none of them: the ending 'pass' of 'x' on the passes on which 'x' ended at 'pass', 'y' on the passes on which 'r' takes 'no'"
+        ]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn order_endings_checked() {
+    // `judge` ends at `none`, which only an order takes, or at `failed`, which `fix` reads.
+    let types = vec![
+        node_type("Judge", &[], "note").ending_in(&["none", "failed"]),
+        node_type("Src", &[], "note"),
+        node_type("Take", &[("input", "note")], "note"),
+        node_type("Route", &[("x", "note")], "note").routing(),
+    ];
+    let shape = |next: NodeInstance| {
+        ending_at(
+            definition(
+                types.clone(),
+                vec![
+                    instance("judge", "Judge", &[]),
+                    next,
+                    instance("fix", "Take", &[]).at_ending("input", "judge", "failed"),
+                ],
+                &[],
+            ),
+            &[("next", "next"), ("fix", "fix")],
+        )
+    };
+    let next = || instance("next", "Src", &[]);
+    let named =
+        |defects: &[WiringDefect]| defects.iter().map(ToString::to_string).collect::<Vec<_>>();
+    assert_eq!(
+        validate_wiring(&shape(next().after_ending("judge", "none"))),
+        vec![]
+    );
+
+    // Named alone the order is kept at every ending and takes none of them.
+    let untaken = "the node 'judge' can end at 'none', and nothing takes what it makes there nor ends the workflow there";
+    assert_eq!(
+        named(&validate_wiring(&shape(next().coming_after(&["judge"])))),
+        [untaken]
+    );
+
+    // An ending its node type does not declare; one of a node declaring none, and of a router,
+    // whose branches are no endings; and one of an instance that is not there, named once.
+    let unfit = "the node 'next' comes after 'judge' ending at 'maybe', which its node type does not declare";
+    assert_eq!(
+        named(&validate_wiring(&shape(
+            next().after_ending("judge", "maybe")
+        ))),
+        [unfit, untaken]
+    );
+    let mut plain = shape(next().after_ending("judge", "none"));
+    plain
+        .instances
+        .push(instance("last", "Src", &[]).after_ending("fix", "none"));
+    assert_eq!(
+        named(&validate_wiring(&plain)),
+        [
+            "the node 'last' comes after 'fix' ending at 'none', which its node type does not declare"
+        ]
+    );
+    let mut routed = shape(next().after_ending("judge", "none"));
+    routed
+        .instances
+        .push(instance("r", "Route", &[("x", "fix")]).branching(&[("none", &["last"])]));
+    routed
+        .instances
+        .push(instance("last", "Src", &[]).after_ending("r", "none"));
+    assert_eq!(
+        named(&validate_wiring(&routed)),
+        ["the node 'last' comes after 'r' ending at 'none', which its node type does not declare"]
+    );
+    assert_eq!(
+        named(&validate_wiring(&shape(
+            next().after_ending("ghost", "none")
+        ))),
+        [
+            "the node 'next' comes after 'ghost', which this workflow does not carry",
+            untaken
+        ]
+    );
+
+    // Two orders after one instance are one named twice, whatever their endings.
+    let twice = next()
+        .after_ending("judge", "none")
+        .after_ending("judge", "failed");
+    assert_eq!(
+        named(&validate_wiring(&shape(twice))),
+        ["the node 'next' names 'judge' more than once among the nodes it comes after"]
+    );
+
+    // An order after one ending beside a binding of the other share no pass.
+    let mut both = shape(next().after_ending("judge", "none"));
+    both.instances[2] = both.instances[2].clone().after_ending("judge", "none");
+    assert_eq!(
+        named(&validate_wiring(&both)),
+        [
+            "the inputs and orders of 'fix' come on passes no one of which encloses the others, so no activation of it could be given one pass's contexts: 'input' on the passes on which 'judge' ended at 'failed', after 'judge' on the passes on which 'judge' ended at 'none'"
         ]
     );
 }

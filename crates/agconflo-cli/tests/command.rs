@@ -1579,7 +1579,7 @@ fn orders_run_checked_and_printed() {
     let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON on standard output");
     assert_eq!(
         printed["instances"][1]["after"],
-        serde_json::json!([{ "instance": "a", "label": "FLOW_A_TO_B" }])
+        serde_json::json!([{ "instance": "a", "ending": null, "label": "FLOW_A_TO_B" }])
     );
     assert_eq!(printed["instances"][2]["after"], serde_json::json!([]));
     scratch.project(&ordered(""), 20);
@@ -3363,4 +3363,87 @@ fn node_endings_run_through_the_binary() {
         assert_eq!((status, out.as_str()), (0, result), "{err}");
         assert!(err.contains(&format!("the run ended at {ending}")), "{err}");
     }
+}
+
+/// A workflow of scripts written in `folder` as its `manifest.toml`, `types.toml` and `flow.toml`:
+/// `keys` the manifest's own beside its documents, and each script by its node type.
+fn scripted(
+    scratch: &Scratch,
+    folder: &str,
+    types: &str,
+    flow: &str,
+    keys: &str,
+    scripts: &[(&str, &str)],
+) {
+    let at = |file: &str| format!("{folder}/{file}");
+    scratch.write(&at("types.toml"), types);
+    scratch.write(&at("flow.toml"), flow);
+    let mut manifest = format!(
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 60\n{keys}\n[scripts]\n"
+    );
+    for (node_type, script) in scripts {
+        scratch.write(&at(&format!("{node_type}.lua")), script);
+        manifest.push_str(&format!("{node_type} = \"{node_type}.lua\"\n"));
+    }
+    scratch.write(&at("manifest.toml"), manifest);
+}
+
+/// A script giving back its name and its input `x`, or its name alone where it has none.
+const SAYS: &str = "local given, host = ...\nreturn host.text(host.output, host.output .. \": \" .. (given.x and given.x:render() or \"\"))\n";
+
+#[test]
+fn an_order_after_an_ending_through_the_binary() {
+    // `tests` ends at `none_failed` or `failed` as it is told; `review` comes after the first and
+    // `fix` takes the second. The order's ending is printed, and refused where not declared.
+    let scratch = Scratch::new("an_order_after_an_ending_through_the_binary");
+    let types = "[types.tests]\nrequired = { told = \"word\" }\noutput = \"tested\"\nendings = [\"none_failed\", \"failed\"]\n\n[types.review]\noutput = \"reviewed\"\n\n[types.fix]\nrequired = { x = \"tested\" }\noutput = \"fixed\"\n";
+    let flow = |ending: &str| {
+        format!(
+            "name = \"ordered\"\nendings = {{ reviewed = \"review\", fixed = \"fix\" }}\n\n[instances.tests]\nnode_type = \"tests\"\n\n[instances.review]\nnode_type = \"review\"\nafter = [{{ from = \"tests\", ending = \"{ending}\" }}]\n\n[instances.fix]\nnode_type = \"fix\"\nbindings = {{ x = {{ from = \"tests\", ending = \"failed\" }} }}\n"
+        )
+    };
+    let scripts = [
+        (
+            "tests",
+            "local given, host = ...\nreturn host.text(host.output, \"ran\"), given.told:render()\n",
+        ),
+        ("review", SAYS),
+        ("fix", SAYS),
+    ];
+    scripted(&scratch, "w", types, &flow("none_failed"), "", &scripts);
+    let (status, out, err) = scratch.ran(&["check", "w/manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("the structure is JSON");
+    assert_eq!(
+        printed["instances"][1]["after"],
+        serde_json::json!([{ "instance": "tests", "ending": "none_failed", "label": null }])
+    );
+    for (told, result, ending) in [
+        ("none_failed", "reviewed: ", "reviewed"),
+        ("failed", "fixed: ran", "fixed"),
+    ] {
+        let record = format!("{told}.toml");
+        let (status, out, err) = scratch.ran(&[
+            "run",
+            "w/manifest.toml",
+            "--record",
+            &record,
+            "--arg",
+            "tests",
+            "told",
+            told,
+        ]);
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+        assert!(err.contains(&format!("the run ended at {ending}")), "{err}");
+        let ran = if told == "failed" { "fix" } else { "review" };
+        assert_eq!(recorded(&scratch, &record), ["tests", ran]);
+    }
+
+    scripted(&scratch, "w", types, &flow("passed"), "", &scripts);
+    let (status, out, err) = scratch.ran(&["check", "w/manifest.toml"]);
+    assert_eq!((status, out.as_str()), (4, ""), "{err}");
+    assert!(
+        err.contains("the node 'review' comes after 'tests' ending at 'passed', which its node type does not declare"),
+        "{err}"
+    );
 }

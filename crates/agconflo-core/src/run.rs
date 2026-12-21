@@ -7252,8 +7252,18 @@ fn reaching(
     list: &[&str],
 ) -> (Vec<String>, RunEnding<Infallible>, Vec<String>) {
     let mut source = IdSource::new();
-    let mut run =
-        Run::<Infallible>::start(workflow, Arguments::new(), 40, &mut source).expect("sound");
+    let run = Run::<Infallible>::start(workflow, Arguments::new(), 40, &mut source).expect("sound");
+    driven(run, source, reach, list)
+}
+
+/// `run` driven on to its end, its contexts made from `source`, answered as [`reaching`] says.
+#[cfg(test)]
+fn driven(
+    mut run: Run<'_, Infallible>,
+    mut source: IdSource,
+    reach: &[(&str, &str)],
+    list: &[&str],
+) -> (Vec<String>, RunEnding<Infallible>, Vec<String>) {
     let (mut walked, mut records) = (Vec::new(), Vec::new());
     loop {
         records.push(run.record(&source));
@@ -7601,4 +7611,158 @@ fn a_list_is_asked_of_the_ending_its_reader_takes() {
     let text = note(&mut source, "fixed");
     run.produced_ending(text, "fixed")
         .expect("a part of the gathering is no list");
+}
+
+// --- an order after an ending -------------------------------------------------------------
+
+/// Every record of a run of `workflow` that `reaching` drove with `reach` and `list`, resumed and
+/// driven on with the same answers, ends with the very record that run ended with.
+#[cfg(test)]
+fn resumed_alike(
+    workflow: &WorkflowDefinition,
+    reach: &[(&str, &str)],
+    list: &[&str],
+    records: &[String],
+) {
+    let last = records.last().expect("a run hands over a record");
+    for (at, record) in records.iter().enumerate() {
+        let (run, source) = Run::<Infallible>::resume(workflow, record)
+            .unwrap_or_else(|refusal| panic!("record {at} does not resume: {refusal}\n{record}"));
+        let (_, _, after) = driven(run, source, reach, list);
+        assert_eq!(after.last(), Some(last), "record {at} goes on otherwise");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn ordered_after_an_ending() {
+    // `next` comes after `judge` where it ended at `none`, `tidy` after it however it ended, and
+    // `fix` takes `failed`. In the document's order and reversed, from every record.
+    let shape = || {
+        let types = vec![
+            node_type("Judge", &[], "note").ending_in(&["none", "failed"]),
+            node_type("Src", &[], "note"),
+            node_type("Take", &[("input", "note")], "note"),
+            node_type("Pair", &[("input", "note"), ("tidied", "note")], "note"),
+        ];
+        let workflow = definition(
+            types,
+            vec![
+                instance("next", "Src", &[]).after_ending("judge", "none"),
+                instance("tidy", "Src", &[]).coming_after(&["judge"]),
+                instance("judge", "Judge", &[]),
+                instance("fix", "Take", &[]).at_ending("input", "judge", "failed"),
+                instance("went", "Pair", &[("input", "next"), ("tidied", "tidy")]),
+                instance("fixed", "Pair", &[("input", "fix"), ("tidied", "tidy")]),
+            ],
+            &[],
+        );
+        crate::workflow::ending_at(workflow, &[("went", "went"), ("fixed", "fixed")])
+    };
+    let mut reversed = shape();
+    reversed.instances.reverse();
+    for workflow in [shape(), reversed] {
+        assert_eq!(validate_wiring(&workflow), Vec::new());
+        for (at, runs, never, ends) in [
+            ("none", "next()", "fix(", "went"),
+            ("failed", "fix(judge())", "next(", "fixed"),
+        ] {
+            let reach = [("judge", at)];
+            let (walked, ending, records) = reaching(&workflow, &reach, &[]);
+            assert_eq!(walked[0], "judge()", "{walked:?}");
+            assert_eq!(walked.len(), 4, "{walked:?}");
+            for ran in [runs, "tidy()"] {
+                assert!(walked.iter().any(|walked| walked == ran), "{walked:?}");
+            }
+            assert!(
+                !walked.iter().any(|walked| walked.starts_with(never)),
+                "an order after an ending not reached is never kept: {walked:?}"
+            );
+            assert!(
+                matches!(&ending, RunEnding::CompletedAt { ending, .. } if ending == ends),
+                "{ending:?}"
+            );
+            resumed_alike(&workflow, &reach, &[], &records);
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn ordered_after_an_ending_pass_by_pass() {
+    // `judge` ends at `again` twice and then at `done`: `log`, written first and after `again`,
+    // runs once after each of those passes and not after the last.
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Judge", &[("input", "note")], "note").ending_in(&["again", "done"]),
+        node_type("Work", &[("input", "note")], "note"),
+    ];
+    let workflow = definition(
+        types,
+        vec![
+            instance("log", "Src", &[]).after_ending("judge", "again"),
+            instance("judge", "Judge", &[("input", "work")]).first("input", "s"),
+            instance("work", "Work", &[]).at_ending("input", "judge", "again"),
+            instance("out", "Work", &[]).at_ending("input", "judge", "done"),
+        ],
+        &["out"],
+    );
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let reach = [
+        ("s", "again"),
+        ("work(judge(s))", "again"),
+        ("work(judge(work(judge(s))))", "done"),
+    ];
+    let (walked, _, records) = reaching(&workflow, &reach, &[]);
+    let names: Vec<&str> = walked
+        .iter()
+        .filter_map(|walked| walked.split('(').next())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "judge", "log", "work", "judge", "log", "work", "judge", "out"
+        ]
+    );
+    resumed_alike(&workflow, &reach, &[], &records);
+
+    // The way round led by an order alone: `work` reads nothing and comes after `again`.
+    let mut ordered = workflow.clone();
+    ordered.instances[2] = instance("work", "Src", &[]).after_ending("judge", "again");
+    assert_eq!(validate_wiring(&ordered), Vec::new());
+    let reach = [("s", "again"), ("work()", "done")];
+    let (walked, _, records) = reaching(&ordered, &reach, &[]);
+    assert_eq!(
+        walked,
+        [
+            "judge(s)",
+            "log()",
+            "work()",
+            "judge(work())",
+            "out(judge(work()))"
+        ]
+    );
+    resumed_alike(&ordered, &reach, &[], &records);
+}
+
+#[cfg(test)]
+#[test]
+fn ordered_after_an_ending_of_a_list() {
+    // `next` comes after the list `judge` takes where its every part was fixed, once it is
+    // gathered, and `wrong` where a part stopped it.
+    let mut workflow = judged_shape();
+    workflow.node_types.push(node_type("Src", &[], "note"));
+    workflow.instances[2] = instance("next", "Src", &[]).after_ending("judge", "fixed");
+    workflow.instances[3] = instance("wrong", "Src", &[]).after_ending("judge", "code_wrong");
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let reach = [("a", "fixed"), ("b", "fixed"), ("c", "code_wrong")];
+    let (walked, _, records) = reaching(&workflow, &reach, &["a", "b"]);
+    assert_eq!(
+        walked,
+        ["list()", "judge(a)", "judge(b)", "gathered judge", "next()"]
+    );
+    resumed_alike(&workflow, &reach, &["a", "b"], &records);
+    let (walked, _, records) = reaching(&workflow, &reach, &["a", "c", "b"]);
+    assert_eq!(walked, ["list()", "judge(a)", "judge(c)", "wrong()"]);
+    resumed_alike(&workflow, &reach, &["a", "c", "b"], &records);
 }

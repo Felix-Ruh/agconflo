@@ -14,7 +14,8 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
    it would follow as JSON on standard output: each instance with its
    kind, its node type's ``endings`` and ``globals``, its ``script``,
    ``label``, ``section``, ``default``,
-   the instances it comes ``after`` and, for a tool, ``tool`` with its
+   the instances it comes ``after``, each with the ``ending`` the order is
+   kept on, and, for a tool, ``tool`` with its
    ``secrets`` and ``network``, each binding with its sources and
    the ``ending`` each takes, the ``rounds`` it takes its list in and
    ``label``, each router's branches, each workflow's ``output`` or

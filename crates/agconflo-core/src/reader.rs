@@ -541,8 +541,8 @@ impl<'t> Reading<'t> {
     }
 
     /// The instances an instance comes after, under `after` in the instance's table written
-    /// under `key`: an array of names, or of tables of `from` and any `label`, in the order
-    /// written, or none when it has no such key. Anything else is refused where it is written.
+    /// under `key`: an array of names, or of tables of `from` and any `ending` and `label`, in the
+    /// order written, or none when it has no such key. Anything else is refused where it is written.
     // @An instance's orders read from after,IMPL_READER_AFTER,impl,[CREQ_READER_READS_AFTER],[DEC_ORDER_WRITTEN_AS_AFTER]
     fn after(&self, table: &dyn TableLike, key: &[&str]) -> Result<Vec<After>, ReadFault> {
         let Some(item) = table.get("after") else {
@@ -558,6 +558,7 @@ impl<'t> Reading<'t> {
                 if let Some(name) = entry.as_str() {
                     return Ok(After {
                         instance: name.to_owned(),
+                        ending: None,
                         label: None,
                     });
                 }
@@ -570,13 +571,15 @@ impl<'t> Reading<'t> {
                     ));
                 };
                 let order: &dyn TableLike = order;
-                self.only(order, &key, &["from", "label"])?;
+                self.only(order, &key, &["from", "ending", "label"])?;
                 let at = [&key[..], &["from"]].concat();
                 let from = order.get("from").ok_or_else(|| {
                     self.fault(entry.span(), FaultKind::MissingKey { key: path(&at) })
                 })?;
                 Ok(After {
                     instance: self.string(from, &at)?.to_owned(),
+                    // @The ending an order is kept on read from it,IMPL_READER_ORDER_ENDING,impl,[CREQ_READER_READS_ORDER_ENDING],[DEC_ORDER_AFTER_AN_ENDING]
+                    ending: self.optional_string(order, &key, "ending")?,
                     label: self.label(order, &key)?,
                 })
             })
@@ -3260,6 +3263,7 @@ fn after_read() {
     let read = |text: &str| read_workflow("w.toml", text, &catalogue());
     let order = |instance: &str, label: Option<&str>| After {
         instance: instance.to_owned(),
+        ending: None,
         label: label.map(str::to_owned),
     };
 
@@ -3543,5 +3547,52 @@ fn node_endings_read() {
     assert_eq!(
         beside.kind().to_string(),
         "'instances.b.bindings.input.ending' names an ending beside 'input', and the input of a router it carries ends in no named way; remove one of them"
+    );
+}
+
+#[test]
+fn order_ending_read() {
+    // An order's table naming an ending, alone and beside a label, and one naming neither.
+    let read = |after: &str| {
+        read_workflow(
+            "w.toml",
+            &format!("name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\nafter = {after}\n"),
+            &catalogue(),
+        )
+    };
+    let (definition, _) = read(
+        "[{ from = \"a\", ending = \"none\" }, { from = \"b\", ending = \"kept\", label = \"L\" }, \"c\"]",
+    )
+    .expect("it reads");
+    let orders: Vec<(&str, Option<&str>, Option<&str>)> = definition.instances[0]
+        .after
+        .iter()
+        .map(|after| {
+            (
+                after.instance.as_str(),
+                after.ending.as_deref(),
+                after.label.as_deref(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        orders,
+        [
+            ("a", Some("none"), None),
+            ("b", Some("kept"), Some("L")),
+            ("c", None, None)
+        ]
+    );
+
+    // An ending of another kind refused where it is written, and one without `from`.
+    let fault = read("[{ from = \"a\", ending = 3 }]").expect_err("refused");
+    assert_eq!(
+        fault.kind().to_string(),
+        "'instances.next.after.ending' is of type integer, where type string is expected"
+    );
+    let fault = read("[{ ending = \"none\" }]").expect_err("refused");
+    assert_eq!(
+        fault.kind().to_string(),
+        "'instances.next.after.from' is missing"
     );
 }

@@ -92,3 +92,29 @@ fork takes a branch.
    - The runner takes an invoked run's ending as its step's, and the project
      reader holds an invoking node type to its workflow's endings and refuses
      endings on a person's step.
+
+.. feat_req:: An order naming an ending is kept where its instance reached that ending
+   :id: FEAT_ORDER_AFTER_AN_ENDING
+   :derived_from: STKH_ORDER_WITHOUT_DATA, STKH_WORKFLOW_ENDS_IN_NAMED_WAYS
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When an order names an ending of the instance it comes after, Agconflo shall keep it on each pass on which that instance reached that ending and on no other.
+
+   Written ``after = [{ from = "judge", ending = "none" }]``
+   (``DEC_ORDER_AFTER_AN_ENDING``). An order naming the instance alone is kept
+   on its every pass, whichever ending it reached. An ending only an order
+   names is taken: a run goes on from there. Refused before the run: an
+   ending the instance's node type does not declare.
+
+.. feat_arch:: An order's ending is read, checked and followed where the order is
+   :id: ARCH_ORDER_AFTER_AN_ENDING
+   :realises: FEAT_ORDER_AFTER_AN_ENDING
+   :uses: COMP_TOPOLOGY_READER, COMP_TOPOLOGY_WRITER, COMP_WIRING_VALIDATOR, COMP_RUN_SCHEDULER, COMP_COMMAND_LINE
+   :statement: Agconflo shall allocate keeping an order at an ending to the topology reader and writer, the wiring validator, the run scheduler and the command line.
+
+   - The topology reader and writer read and write the ending beside the
+     order.
+   - The wiring validator refuses one not declared, and counts the ending
+     taken.
+   - The run scheduler keeps the order on that ending's passes.
+   - The command line prints it with the structure.

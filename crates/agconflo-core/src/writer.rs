@@ -327,8 +327,8 @@ fn write_calls(written: &mut dyn TableLike, calls: &[String]) {
 }
 
 /// The orders of one instance made to be exactly `after`, in their order: a list naming the
-/// same instances with the same labels is left alone however it is written, another replaced
-/// whole, and none removes the key.
+/// same instances with the same endings and labels is left alone however it is written, another
+/// replaced whole, and none removes the key.
 // @An instance's orders written as after,IMPL_WRITER_AFTER,impl,[CREQ_WRITER_WRITES_AFTER],[DEC_ORDER_WRITTEN_AS_AFTER]
 fn write_after(written: &mut dyn TableLike, after: &[After]) {
     if after.is_empty() {
@@ -338,19 +338,24 @@ fn write_after(written: &mut dyn TableLike, after: &[After]) {
     set_value(written, "after", Value::Array(orders(after)));
 }
 
-/// `after` as an array: an unlabelled order as the instance's name, a labelled one as a table
-/// of `from` and `label`.
+/// `after` as an array: an order with neither ending nor label as the instance's name, another as
+/// a table of `from` and those it has.
+// @An order's ending written with it,IMPL_WRITER_ORDER_ENDING,impl,[CREQ_WRITER_WRITES_ORDER_ENDING],[DEC_ORDER_AFTER_AN_ENDING]
 fn orders(after: &[After]) -> Array {
     after
         .iter()
-        .map(|order| match &order.label {
-            None => Value::from(order.instance.as_str()),
-            Some(label) => {
-                let mut table = InlineTable::new();
-                table.insert("from", Value::from(order.instance.as_str()));
-                table.insert("label", Value::from(label.as_str()));
-                Value::InlineTable(table)
+        .map(|order| {
+            if order.ending.is_none() && order.label.is_none() {
+                return Value::from(order.instance.as_str());
             }
+            let mut table = InlineTable::new();
+            table.insert("from", Value::from(order.instance.as_str()));
+            for (key, text) in [("ending", &order.ending), ("label", &order.label)] {
+                if let Some(text) = text {
+                    table.insert(key, Value::from(text.as_str()));
+                }
+            }
+            Value::InlineTable(table)
         })
         .collect()
 }
@@ -2197,4 +2202,51 @@ bindings = { input = { either = ['s', { failure = 's' }] } }
     let written = document.to_string();
     assert!(!written.contains("failed"), "{written}");
     assert_eq!(read_back(&document, &catalogue), definition);
+}
+
+#[cfg(test)]
+#[test]
+fn order_ending_written() {
+    let catalogue = TypeCatalogue::gather(vec![node_type_document(
+        "types.toml",
+        vec![node_type("source", &[], "note")],
+    )])
+    .expect("one type gathers");
+    let text = "\
+name = \"w\"
+
+[instances.a]
+node_type = \"source\"
+
+[instances.b]
+node_type = \"source\"
+after = [ { ending = 'none', from = 'a' } ]   # where none failed
+";
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+
+    // Written back unchanged, left as written.
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert_eq!(document.to_string(), text);
+
+    // Another ending, then one beside a label, then none: each written anew and read back.
+    for (ending, label, written) in [
+        (
+            Some("failed"),
+            None,
+            "{ from = \"a\", ending = \"failed\" }",
+        ),
+        (
+            Some("failed"),
+            Some("L"),
+            "{ from = \"a\", ending = \"failed\", label = \"L\" }",
+        ),
+        (None, None, "[\"a\"]"),
+    ] {
+        definition.instances[1].after[0].ending = ending.map(str::to_owned);
+        definition.instances[1].after[0].label = label.map(str::to_owned);
+        write_workflow(&mut document, &definition).expect("it writes");
+        assert!(document.to_string().contains(written), "{document}");
+        assert_eq!(read_back(&document, &catalogue), definition);
+    }
 }

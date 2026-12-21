@@ -147,7 +147,9 @@ What each component does for a workflow ending in one of several named ways
    :statement: If a binding or ending takes an instance with endings naming none it declares or names an ending where none is declared or an ending is taken by nothing or the output has endings, then Wiring validator shall report a defect naming it.
 
    Every such defect is reported at once. A failure declared beside endings
-   is refused (``CREQ_VALIDATOR_PASS_FAILURE_FITS``).
+   is refused (``CREQ_VALIDATOR_PASS_FAILURE_FITS``). An order naming an
+   ending takes it, the instance ordered running from there; one naming the
+   instance alone takes none.
 
    Failure modes:
 
@@ -261,3 +263,65 @@ What each component does for a workflow ending in one of several named ways
 
    - **The step read**, every answer then refused by the run for reaching
      no ending.
+
+.. comp_req:: The ending an order is kept on is read from it
+   :id: CREQ_READER_READS_ORDER_ENDING
+   :derived_from: FEAT_ORDER_AFTER_AN_ENDING
+   :allocated_to: COMP_TOPOLOGY_READER
+   :ears_pattern: event
+   :statement: When an entry of after is a table holding ending, Topology reader shall read it as the ending of the instance named that the order is kept on.
+
+   Beside ``from`` and any ``label`` (``CREQ_READER_READS_AFTER``). Whether
+   the instance has that ending is the validator's to say
+   (``CREQ_VALIDATOR_ORDER_ENDING_DECLARED``).
+
+   Failure modes:
+
+   - **The key read past**, and the order kept at every ending.
+
+.. comp_req:: The ending an order is kept on is written back with it
+   :id: CREQ_WRITER_WRITES_ORDER_ENDING
+   :derived_from: FEAT_ORDER_AFTER_AN_ENDING
+   :allocated_to: COMP_TOPOLOGY_WRITER
+   :ears_pattern: event
+   :statement: When Topology writer writes an order kept on an ending, Topology writer shall write that ending beside the instance it comes after.
+
+   Failure modes:
+
+   - **The ending dropped**, or the order written as its instance's name
+     alone, kept at every ending after an editor's change.
+
+.. comp_req:: An order after an ending its instance does not reach is a defect
+   :id: CREQ_VALIDATOR_ORDER_ENDING_DECLARED
+   :derived_from: FEAT_ORDER_AFTER_AN_ENDING
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :ears_pattern: unwanted
+   :statement: If an order names an ending that the node type of the instance it comes after does not declare, then Wiring validator shall report a defect naming both instances and that ending.
+
+   A router's branch is no ending: an order after a router is kept where a
+   route names the instance (``CREQ_SCHEDULER_WAITS_FOR_ORDERS``). An instance
+   the definition does not carry is that defect alone
+   (``CREQ_VALIDATOR_ORDER_RESOLVES``), and one named twice, whatever the
+   endings, that one (``CREQ_VALIDATOR_ORDER_ONCE``).
+
+   Failure modes:
+
+   - **Let through**, and an instance waiting for ever.
+
+.. comp_req:: An order naming an ending is kept on that ending's passes
+   :id: CREQ_SCHEDULER_KEEPS_ORDERS_AT_ENDINGS
+   :derived_from: FEAT_ORDER_AFTER_AN_ENDING
+   :allocated_to: COMP_RUN_SCHEDULER
+   :ears_pattern: event
+   :statement: When an order names an ending, Run scheduler shall work out the passes it is kept on as those of a binding taking that ending of the instance it comes after.
+
+   For an instance taking a list part by part, the pass the list was gathered
+   or stopped on. An order naming no ending is kept on every pass
+   (``EVD_ORDER_KEPT_AT_EVERY_ENDING``).
+
+   Failure modes:
+
+   - **Kept at another ending**, the step run where its order says it is not
+     to be.
+   - **An order beside an input of another ending let through**, the two
+     sharing no pass (``CREQ_VALIDATOR_ORDERS_PAIRED``).

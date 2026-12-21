@@ -308,3 +308,101 @@ checked.
    Catches: a text refused for a reader of another ending, the shape of
    ``EVD_TEXT_REFUSED_FOR_ANOTHER_ENDINGS_READER``; the part that stopped a
    list taken as a list of nothing.
+
+.. test_case:: The ending an order is kept on is read
+   :id: TEST_READER_ORDER_ENDING_READ
+   :verifies: CREQ_READER_READS_ORDER_ENDING, CREQ_READER_READS_AFTER
+   :test_kind: error_path
+   :coverage: full
+
+   An entry of ``after`` with an ending, one with an ending and a label, and
+   a name, which has neither. An ending of another kind and one without
+   ``from`` are refused where written, each message read as a sentence.
+
+   Catches: the ending passed over; a table naming no instance read.
+
+.. test_case:: The ending an order is kept on is written back
+   :id: TEST_WRITER_ORDER_ENDING_WRITTEN
+   :verifies: CREQ_WRITER_WRITES_ORDER_ENDING, CREQ_WRITER_WRITES_AFTER
+   :test_kind: positive
+   :coverage: full
+
+   An order with an ending, its keys in another order and quoted otherwise
+   than the writer would, is written back byte for byte; another ending, one
+   beside a label and none are written anew and read back as the definition,
+   the last as the instance's name.
+
+   Catches: the ending dropped, or written as the definition no longer holds
+   it.
+
+.. test_case:: An order after an ending not declared is a defect, and one after an ending takes it
+   :id: TEST_WIRING_ORDER_ENDINGS_CHECKED
+   :verifies: CREQ_VALIDATOR_ORDER_ENDING_DECLARED, CREQ_VALIDATOR_NODE_ENDINGS_TAKEN, CREQ_VALIDATOR_ORDERS_PAIRED, CREQ_VALIDATOR_ORDER_ONCE
+   :test_kind: error_path
+   :coverage: full
+
+   ``judge`` ends at ``none``, which an order alone takes, or at ``failed``,
+   which a binding does: no defect. With the order naming ``judge`` alone,
+   ``none`` is taken by nothing. An ending not declared, one of a node
+   declaring none and one of a router are each a defect; an instance not
+   carried is that defect alone; two orders after ``judge`` at two endings
+   name it twice; an order after one ending beside an input of the other
+   share no pass, both named. Each read as a sentence.
+
+   Catches: an ending an order takes called untaken; an order no run could
+   keep let through; a router's branch taken for an ending.
+
+.. test_case:: An order after an ending is kept where that ending was reached and never where not
+   :id: TEST_RUN_ORDERED_AFTER_AN_ENDING
+   :verifies: FEAT_ORDER_AFTER_AN_ENDING, CREQ_SCHEDULER_KEEPS_ORDERS_AT_ENDINGS
+   :test_kind: positive
+   :coverage: full
+
+   ``next`` comes after ``judge`` at ``none``, ``tidy`` after ``judge``
+   alone, and ``fix`` takes ``failed``. ``judge`` ending at ``none``:
+   ``next`` and ``tidy`` run; at ``failed``: ``fix`` and ``tidy``, ``next``
+   never. In the document's order and reversed, and each record of each run,
+   resumed and driven on, ends with the very record the run ended with.
+
+   Catches: an order after an ending kept at another; one naming the
+   instance alone kept at one ending only.
+
+.. test_case:: An order after an ending is kept pass by pass round a loop
+   :id: TEST_RUN_ORDERED_AFTER_AN_ENDING_PASS_BY_PASS
+   :verifies: CREQ_SCHEDULER_KEEPS_ORDERS_AT_ENDINGS
+   :test_kind: positive
+   :coverage: full
+
+   ``judge`` ends at ``again`` twice, then at ``done``; ``log``, written first
+   and after ``again``, runs once after each of the first two passes and not
+   after the third. So too where an order after ``again`` is all that leads
+   round the loop. Each record resumes alike.
+
+   Catches: the order kept by another pass, or by the loop's last.
+
+.. test_case:: An order after an ending of a list waits for the list
+   :id: TEST_RUN_ORDERED_AFTER_AN_ENDING_OF_A_LIST
+   :verifies: CREQ_SCHEDULER_KEEPS_ORDERS_AT_ENDINGS, CREQ_SCHEDULER_WAITS_FOR_ORDERS
+   :test_kind: positive
+   :coverage: full
+
+   ``judge`` takes a list part by part. Every part at ``fixed``: ``next``,
+   after that ending, runs once the list is gathered; a part at
+   ``code_wrong``: ``wrong``, after that one, runs and ``next`` does not.
+   Each record resumes alike.
+
+   Catches: the order kept by the first part.
+
+.. test_case:: A step ordered after one ending of another runs only there, through the binary
+   :id: TEST_COMMAND_AN_ORDER_AFTER_AN_ENDING_THROUGH_THE_BINARY
+   :verifies: FEAT_ORDER_AFTER_AN_ENDING, CREQ_COMMAND_PRINTS_STRUCTURE, CREQ_VALIDATOR_ORDER_ENDING_DECLARED
+   :test_kind: positive
+   :coverage: full
+
+   ``tests`` ends as it is told, ``review`` comes after ``none_failed`` and
+   ``fix`` takes ``failed``. ``check --structure`` prints the order's ending.
+   ``agconflo run`` runs ``review`` where none failed and ``fix`` where one
+   did, never both, as the record says. An order after an ending not
+   declared: ``check`` exits 4 naming both nodes and the ending.
+
+   Catches: the ending left out of the printout; the order kept on both.

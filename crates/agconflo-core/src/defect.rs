@@ -342,6 +342,16 @@ pub enum WiringDefect {
         /// The instance.
         instance: String,
     },
+    /// An order names an ending the node type of the instance it comes after does not declare.
+    // @An order after an ending not declared as a defect,TRACE_DEFECT_ORDER_ENDING_UNFIT,trace,[],[DEC_ORDER_AFTER_AN_ENDING]
+    OrderEndingUnfit {
+        /// The instance coming after it.
+        instance: String,
+        /// The instance it comes after.
+        after: String,
+        /// The ending named, as it was written.
+        named: String,
+    },
     /// A binding takes its list in rounds, and its instance and that list's source are on no one
     /// cycle a first context starts, with no router on it.
     // @Rounds off a cycle as a defect,TRACE_DEFECT_ROUNDS_OFF_A_CYCLE,trace,[],[DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
@@ -405,6 +415,7 @@ impl WiringDefect {
             | Self::UnresolvedOrder { instance, .. }
             | Self::RepeatedOrder { instance, .. }
             | Self::OrderedAfterItself { instance }
+            | Self::OrderEndingUnfit { instance, .. }
             | Self::RoundsOffACycle { instance, .. }
             | Self::EndingsOnOneInstance { instance, .. }
             | Self::EndingUnfit { instance, .. }
@@ -464,6 +475,7 @@ impl WiringDefect {
             | Self::UnresolvedOrder { .. }
             | Self::RepeatedOrder { .. }
             | Self::OrderedAfterItself { .. }
+            | Self::OrderEndingUnfit { .. }
             | Self::EndingsBesideOutput { .. }
             | Self::UnresolvedEnding { .. }
             | Self::RouterEnding { .. }
@@ -789,6 +801,14 @@ impl fmt::Display for WiringDefect {
                 f,
                 "the node '{instance}' comes after itself, so it can never run"
             ),
+            Self::OrderEndingUnfit {
+                instance,
+                after,
+                named,
+            } => write!(
+                f,
+                "the node '{instance}' comes after '{after}' ending at '{named}', which its node type does not declare"
+            ),
             Self::RoundsOffACycle {
                 instance,
                 parameter,
@@ -874,7 +894,8 @@ proptest! {
                 | WiringDefect::EndingsOnOneInstance { .. }
                 | WiringDefect::PassedEndingUnfit { .. }
                 | WiringDefect::OutputWithEndings { .. }
-                | WiringDefect::EndingUntaken { .. } => continue,
+                | WiringDefect::EndingUntaken { .. }
+                | WiringDefect::OrderEndingUnfit { .. } => continue,
             }
 
             let (Some(named), Some(parameter)) = (defect.instance(), defect.parameter()) else {

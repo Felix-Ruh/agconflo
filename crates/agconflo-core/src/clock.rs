@@ -793,14 +793,17 @@ impl<'d> Work<'d> {
             let clock = self.edge(instance, &binding.parameter);
             inputs.push((binding.parameter.clone(), clock));
         }
-        // Each order is kept on the passes a binding of its instance's output would carry.
+        // Each order is kept on the passes a binding of its instance's output, or of the ending it
+        // names, would carry.
         // @An instance's orders among the edges its passes are chosen from,IMPL_CLOCK_ORDERS_PAIRED,impl,[CREQ_SCHEDULER_WAITS_FOR_ORDERS, CREQ_VALIDATOR_ORDERS_PAIRED],[DEC_ORDER_WAITS_AS_A_BINDING, DEC_PASS_CLOCKS]
         let mut orders: Vec<(String, Clock)> = Vec::new();
         for after in &instance.after {
             if orders.iter().any(|(named, _)| *named == after.instance) {
                 continue;
             }
-            let clock = self.source_clock(instance, &after.instance, false, None);
+            // @An order kept on the passes of the ending it names,IMPL_CLOCK_ORDER_ENDING,impl,[CREQ_SCHEDULER_KEEPS_ORDERS_AT_ENDINGS],[DEC_ORDER_AFTER_AN_ENDING]
+            let clock =
+                self.source_clock(instance, &after.instance, false, after.ending.as_deref());
             orders.push((after.instance.clone(), clock));
         }
         let every: Vec<(String, Clock)> = inputs.iter().chain(&orders).cloned().collect();

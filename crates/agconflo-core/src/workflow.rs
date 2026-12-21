@@ -163,6 +163,9 @@ impl Binding {
 pub struct After {
     /// The instance it comes after.
     pub instance: String,
+    /// The ending of that instance the order is kept on, or `None` for one kept on its every pass.
+    // @An order naming the ending it is kept on,TRACE_WORKFLOW_ORDER_ENDING,trace,[],[DEC_ORDER_AFTER_AN_ENDING]
+    pub ending: Option<String>,
     /// The text labelling the order with what it was built from, when it has one; nothing the
     /// engine does depends on it.
     pub label: Option<String>,
@@ -504,8 +507,19 @@ impl NodeInstance {
     pub(crate) fn coming_after(mut self, instances: &[&str]) -> Self {
         self.after.extend(instances.iter().map(|&instance| After {
             instance: instance.to_owned(),
+            ending: None,
             label: None,
         }));
+        self
+    }
+
+    /// The same instance, also coming after `instance` where it ended at `ending`.
+    pub(crate) fn after_ending(mut self, instance: &str, ending: &str) -> Self {
+        self.after.push(After {
+            instance: instance.to_owned(),
+            ending: Some(ending.to_owned()),
+            label: None,
+        });
         self
     }
 

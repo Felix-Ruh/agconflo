@@ -116,6 +116,7 @@ fn instance(
         "default": instance.default,
         "after": instance.after.iter().map(|after| json!({
             "instance": after.instance,
+            "ending": after.ending,
             "label": after.label,
         })).collect::<Vec<_>>(),
     });
