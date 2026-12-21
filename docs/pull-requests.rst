@@ -2604,3 +2604,87 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    maintainer's other use of the machine. **Cannot be verified here:** a
    step that really grows past 409600 tokens, a run of minutes a request.
    **Most likely to grow:** the 614400 fallback. **Estimate:** 1.5 h.
+
+.. pull_request:: Hold the built workflow's limits, questions and handed-on contexts to its board
+   :id: PR_166
+
+   **Scope.** Stage 3 of ``PR_151``, check 3's second half: each limit the
+   board writes, "3 tries" or "a generous top N", is built at the value the
+   decision setting it names. A limit is a decision with a ``value``, linked
+   by ``bounds`` to the element of the board it limits
+   (``DEC_LIMIT_VALUE_ON_ITS_DECISION``), and ``board-check built`` finds
+   the value in the build (``DEC_BUILT_LIMIT_HELD_TO_ITS_DECISION``). With
+   it, what walking all 92 steps and 132 arrows against checks 2 and 3 on
+   2026-12-21 showed they would refuse though the board draws it: a step
+   asking several questions, or one that other steps ask too
+   (``DEC_BOARD_STEP_ASKS_EVERY_QUESTION``); a question asked through a
+   module (``DEC_BUILT_SCRIPT_READ_WITH_ITS_MODULES``); a context a step
+   needs from further back than the arrow into it
+   (``DEC_BOARD_CONTEXT_HANDED_ALONG_ITS_ARROWS``); and a route only a
+   step's text names, "or again" (``DEC_BOARD_ROUTE_IN_A_STEPS_TEXT``). Out
+   of scope: what the engine lacks for the board, found on the same walk,
+   filed as Felix-Ruh/agconflo-issues#70 to #73 and built beside this;
+   the build itself.
+
+   **Requirements.** ``CREQ_COMMAND_PRINTS_STRUCTURE``'s body and
+   ``USE_COMMAND_CHECK`` gain each workflow's modules, its statement
+   stands. ``DEC_BUILT_ARROW_JOINS_ITS_ENDS``, proposed in ``PR_161``, is
+   restated for a path of arrows. The metamodel gains the field ``value``
+   and the link ``bounds``, and loses the rule holding a question to one
+   step.
+
+   **Build order.**
+
+   1. This plan and its decisions.
+   2. The metamodel: ``value``, ``bounds``, their schema rules, each with a
+      fixture failing without it; a question at several steps conformant.
+      Verified by ``docs-selftest/`` and ``ubc config``.
+   3. ``agconflo-cli``: each workflow printed with its modules. Verified by
+      the command line's test.
+   4. ``board-check built``: a step's script read with the modules it
+      requires; every question asked at it held, as many as its text
+      counts. Verified by its tests.
+   5. ``board-check built``: a binding followed to the maker of an input it
+      reads; one labelled with a path of arrows held to the path's ends;
+      one labelled with a fork whose text names its route. Verified by its
+      tests.
+   6. ``board-check built``: each limit, both ways, and the decisions
+      setting the board's ten. Verified by its tests, and by the script on
+      the real graph.
+
+   **Pitfalls.**
+
+   1. A path of arrows that lets a step read anything: every arrow on it
+      is named, each starts where the one before ends, none only orders,
+      and each is still built by an element joining its own two ends.
+   2. A limit written in a script's comment and not in its code: the line
+      naming the decision has to set the value before the comment.
+   3. The board's number changed and the decision's not: the value has to
+      be among the numbers the bounded element's text writes, where it
+      writes any.
+   4. A cap built that no decision sets: every ``rounds`` and ``most`` of
+      a loop needs a decision bounding the loop or a part holding it.
+   5. A module required by a code step that asks a model: the step is then
+      refused as asking one, so what code steps share is a module of its
+      own.
+   6. A module looked for beside the wrong manifest: each is read from the
+      folder of the manifest naming it, as a script is.
+
+   **Tests.** Positive: the sample with a limit of each kind, a step of two
+   questions, one question at two steps, a question in a module required by
+   a module, and a binding along three arrows, clean. Error paths, each a
+   drift the check exists to catch, made on the sample: a value other than
+   the decision's in a script, in ``rounds`` and in ``most``; the line
+   missing, or there twice; a cap no decision sets; a step whose text
+   limits it and no decision does; a decision whose value its element's text
+   does not write; more or fewer questions than the text counts; one of two
+   questions not asked; a path with a gap, one along an arrow that only
+   orders, one whose element starts or ends elsewhere, an arrow built by a
+   path alone; a route labelled with a step an arrow leaves for the same
+   reader; each schema rule's offender.
+
+   **Most likely wrong:** where a limit's line may stand, which stage 4's
+   scripts settle. **Cannot be verified here:** the values of the caps the
+   board leaves open, until runs are measured. **Most likely to grow:** the
+   forms a route takes, as Felix-Ruh/agconflo-issues#71 to #73 add some.
+   **Estimate:** 45 min, by ``PR_161`` (30 min) and ``PR_162`` (28 min).

@@ -416,3 +416,78 @@ it, and the maintainer's rulings on it.
    - **A binding from "Read the issue" to each model step reading it.**
      Arrows the board says it does not draw, each entering a loop's
      workflow as a parameter, and every one refused by check 2.
+
+.. dec:: A model step asks every question the graph records for it
+   :id: DEC_BOARD_STEP_ASKS_EVERY_QUESTION
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_166
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall have a model step ask every question the graph records for it, as many as its board's text counts, a question several steps ask recorded once and linked to each.
+
+   The board draws one block where several model calls are meant: "3 model
+   steps: subject, problem, change", "2 model steps: a title, words to
+   search", "model steps: approach, changes, tests, pitfalls". Each is one
+   instance whose script asks a model several times, every call given what
+   its question needs and nothing of the others' talk, as separate steps
+   would. The five blocks running an experiment, "repro", "Experiment"
+   twice, "review-n" and "base-n", ask the same questions of different
+   claims.
+
+   The alternatives lose:
+
+   - **One question to a step.** The parts of a message would be asked in
+     one breath, which the issue workflow split for quality, and the board
+     says "3 model steps".
+   - **An instance for each question.** The board draws one block, and a
+     step built twice is refused (``DEC_BOARD_ELEMENTS_LABELLED_BY_THEIR_NEEDS``).
+   - **The same question recorded once for each step.** Five copies of one
+     text to keep alike.
+
+.. dec:: What a step needs from further back comes along its board's arrows
+   :id: DEC_BOARD_CONTEXT_HANDED_ALONG_ITS_ARROWS
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_166
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall hand a step what a step further back made or was given only along a path of its board's arrows, the binding labelled with every arrow of the path.
+
+   An arrow's label names what it is for, and a step often needs more of
+   what led to it: "Correct the plan" is handed "the results", and needs
+   the plan the claims were taken from; "passed?" is handed "BUILD's
+   status", and hands on "the edit, its diff, the history so far". A tool
+   between two steps gives back only what its command printed. The board
+   shows the way such a context takes, arrow after arrow, so the binding
+   names that way, and a context that no path of arrows leads to a step
+   cannot be given to it. What reaches nearly every step is a global
+   context instead (``DEC_BOARD_ISSUE_TEXT_A_GLOBAL``).
+
+   The alternatives lose:
+
+   - **Each step packing what it was given into what it makes.** A tool
+     cannot, and what a step reads would then hide in a context named for
+     something else.
+   - **More arrows on the board.** The maintainer asked for it to be
+     "mainly the graph and clear things".
+   - **A binding labelled with the last arrow alone.** Nothing would tell a
+     context drawn to a step from one wired past the board.
+
+.. dec:: A route only a step's text names is labelled with the step
+   :id: DEC_BOARD_ROUTE_IN_A_STEPS_TEXT
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_166
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall label a binding taking a fork's route that only the fork's text on its board names, and no arrow draws, with the need of that fork.
+
+   Two forks write a way back that no arrow draws: "passed?", "or again, 3
+   tries", back to the edit, and "proves it?", "no: fix it, 2 times", back
+   to the test. An ending a step's text names, "fails: ends 6", is labelled
+   with the step already (``NOTE_BUILT_CHECK_EXPECTED``).
+
+   The alternatives lose:
+
+   - **Two arrows added to the board.** It says what is meant, and is the
+     maintainer's to change.
+   - **The binding labelled with an arrow near it.** It would name a way the
+     context does not take.
