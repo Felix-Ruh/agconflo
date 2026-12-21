@@ -4,6 +4,8 @@
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
+pub mod taken;
+
 /// One need of the board, as the graph's query gives it.
 #[derive(Debug)]
 struct Need {
@@ -1600,7 +1602,7 @@ mod tests {
     /// Two phases, a group in the second, a GitHub step, a model step, a model fork routing into a
     /// loop of a model step and a code fork with endings, an ask, a person's step, a tool, marks
     /// for two endings and a note, and arrows of every kind.
-    fn needs() -> Value {
+    pub(super) fn needs() -> Value {
         json!([
             need("PART_ONE", "part", "phase", ""),
             need("PART_TWO", "part", "phase", ""),
@@ -1707,7 +1709,7 @@ mod tests {
     }
 
     /// The workflow the sample needs above are built as, sound in every respect.
-    fn structure() -> Value {
+    pub(super) fn structure() -> Value {
         let mut read = instance("read", "tool", "STEP_READ", "one");
         read["tool"] = json!({"secrets": ["github"], "network": true});
         let mut think = instance("think", "script", "STEP_THINK", "one");
@@ -1822,7 +1824,7 @@ mod tests {
         refused(&structure)
     }
 
-    fn one(said: &[String], part: &str) {
+    pub(super) fn one(said: &[String], part: &str) {
         assert!(
             said.iter().any(|line| line.contains(part)),
             "{part:?} not in {said:#?}"

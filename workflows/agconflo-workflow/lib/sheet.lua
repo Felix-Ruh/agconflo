@@ -62,7 +62,7 @@ end
 
 -- What an item written "what: why" is about: the text before its first colon and blank, or all of it.
 function M.about(item)
-  return ((item:match("^(.-):%s") or item):gsub("^`", ""):gsub("`$", ""))
+  return ((item:match("^(.-):%s") or item):gsub("^`", ""):gsub("`$", ""):gsub("^%./", ""))
 end
 
 -- What a command gave back: its exit status and what it printed, or no status and its text where

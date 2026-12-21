@@ -930,3 +930,28 @@ it, and the maintainer's rulings on it.
    - **The issue workflow's 12000 bytes for all.** It reads its issue on the
      host, uncut; read by a tool, Felix-Ruh/agconflo-issues#4 with its
      comments, 92 kB, would lose its middle, with one line saying so.
+
+.. dec:: Runs are held to the board by what their records hold
+   :id: DEC_RUNS_HELD_TO_THE_BOARD
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's board tool shall name each step, arrow, loop and text of a workflow's board that none of the runs whose records it is given took.
+
+   Check 4 of ``PR_151``: "Model-free runs on a stub model take every arrow
+   and reach every ending." ``board-check taken NEEDS STRUCTURE RECORD...``
+   reads the records, those of invoked runs among them, against the
+   structure they ran. A step is taken once performed, a text once a run
+   ended there or its element was used, and an arrow once a step was given,
+   by the binding that joins the arrow's two ends, a context its source
+   made, at the ending the binding takes; an empty one, a declared first
+   text and one handed on from further back do not count. An arrow that
+   only orders is taken once its step ran after what it follows.
+
+   The alternatives lose:
+
+   - **A list of the steps each scenario passes, written beside it.** It
+     says what its author believes, and has to be changed with every step.
+   - **The steps alone.** Two arrows into one step, an edit's first try and
+     its return, would both count as taken by either.
