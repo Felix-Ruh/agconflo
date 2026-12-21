@@ -149,11 +149,45 @@ M.paragraph = {
   end,
 }
 
--- A list, an item to a line: spec.item what an item is, spec.most and spec.least how many. Read as
--- a table of items, empty where spec.none is the case.
+-- An item that begins with a file's path or a need's id as "NAME: the rest", whatever quotes, dash or line
+-- number a model put beside the name, the line kept in the rest; or nothing where no name begins it.
+local function named(item)
+  local name, rest = item:gsub("^[%*_`\"'%[]+", ""):match("^([^%s`%*\"'%]]+)(.*)$")
+  if not name then
+    return nil
+  end
+  local bare_name = name:gsub("[,:]+$", ""):gsub("^%./", "")
+  local apart = #bare_name < #name and name:find("[,:]$") ~= nil
+  local path, line = bare_name:match("^(.-)[:#]L?(%d[%d%-,\xE2\x80\x93]*)$")
+  local inside, after = rest:match("^[`%*\"'%]]*%s*%(lines? (%d[^)]*)%)(.*)$")
+  if inside then
+    line, rest = inside, after
+  end
+  local text = rest:gsub("^[`%*\"'%]]+", ""):gsub("^%s+", "")
+  for _, mark in ipairs({ ":", "\xE2\x80\x94", "\xE2\x80\x93", "-" }) do
+    if text:sub(1, #mark) == mark then
+      text, apart = trim(text:sub(#mark + 1)), true
+      break
+    end
+  end
+  path = path or bare_name
+  if text == "" or not (apart or path:find("[%./_]")) then
+    return nil
+  end
+  return path .. ": " .. (line and (line:find("^%d+$") and "line " or "lines ") .. line .. ", " or "") .. text
+end
+
+-- A list, an item to a line: spec.item what an item is, spec.most and spec.least how many, and spec.named
+-- what name begins each, which spec.item then follows. Read as a table of items, empty where spec.none is
+-- the case.
 M.list = {
   say = function(spec)
     local most = spec.most and "a list of at most " .. spec.most .. " items" or "a list, as long as it has to be"
+    if spec.named then
+      return "Your answer is " .. most .. ", one item on each line, each item in the layout NAME: TEXT, where NAME is "
+        .. spec.named .. " and nothing else, without a line number, and TEXT is " .. spec.item
+        .. ". Write nothing else: no heading, no numbering, nothing before or after the list." .. none_said(spec)
+    end
     return "Your answer is " .. most .. ", one item on each line, each item " .. (spec.item or "one sentence")
       .. ", and nothing else: no heading, no numbering, nothing before or after the list." .. none_said(spec)
   end,
@@ -169,6 +203,12 @@ M.list = {
         local fault = too_long(item, spec.limit or 400, "an item")
         if fault then
           return nil, fault
+        end
+        if spec.named then
+          item = named(item)
+          if not item then
+            return nil, "an item was not in the layout NAME: TEXT, beginning with " .. spec.named
+          end
         end
         items[#items + 1] = item
       end

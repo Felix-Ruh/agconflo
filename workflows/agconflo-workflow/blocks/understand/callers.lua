@@ -4,7 +4,8 @@ local sheet = require('sheet')
 
 return sheet.list(host, ask.ask(host, {
   form = "list",
-  item = "a file's path from the project's folder, a colon, and what there uses the code",
+  named = "a file's path from the project's folder",
+  item = "what there uses the code",
   none = "nothing else uses it",
   issue = given.issue,
   rules = given.rules_gather,

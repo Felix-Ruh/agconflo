@@ -5,10 +5,12 @@ local sheet = require('sheet')
 local part = sheet.read(given.part)
 local name = part.PART:render()
 local paragraph = name == "APPROACH"
+local named = { CHANGES = "a file's path from the project's folder", REQUIREMENTS = "a requirement's id" }
 local answer = ask.ask(host, {
   form = paragraph and "paragraph" or "list",
   limit = paragraph and 2500 or 800,
-  item = "written as the items of this part are written now",
+  named = named[name],
+  item = named[name] and "written as in this part now" or "written as the items of this part are written now",
   none = (name == "REQUIREMENTS" or name == "PITFALLS") and "nothing of this part is left" or nil,
   issue = given.issue,
   rules = given.rules_plan,

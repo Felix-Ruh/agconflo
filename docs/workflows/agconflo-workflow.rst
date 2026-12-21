@@ -1414,3 +1414,31 @@ it, and the maintainer's rulings on it.
 
    - **A tag for each checkout.** The same image built again for each, and
      none of them known when a checkout is gone.
+
+.. dec:: An item that begins with a name is read into one layout, whatever stands between
+   :id: DEC_NAMED_ITEMS_READ_INTO_ONE_LAYOUT
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_NAMED_ITEMS_ON_THE_LOCAL_MODEL
+   :statement: Agconflo's one development workflow shall ask for items about a file or a need in the layout NAME: TEXT and read what a model answers into it, asking again only where no name begins an item.
+
+   Code sorts these items by their name: what was looked at already, which
+   file to edit, which requirement to analyse. The model puts a dash where
+   a colon was asked for, quotes, a line number or bold around the name,
+   and each says the same. ``lib/forms.lua`` takes the marks off and moves
+   the line into the text, where it is still of use. An item naming nothing
+   cannot be sorted and is asked for again, with the reason.
+
+   What several items say of one file is joined to one, as each file is
+   looked at once and all that was said of it has to reach that step.
+
+   The alternatives lose:
+
+   - **Refusing every other mark.** A second answer, 5 to 30 s of the
+     model, for a dash.
+   - **The name found by each step that sorts.** Seven steps read such
+     items, and one that forgets takes a whole sentence for a path.
+   - **Two questions, one for the names and one for each text.** It would
+     double the steps for what one line holds.

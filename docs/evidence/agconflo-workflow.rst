@@ -180,3 +180,24 @@ while its commands, its image and its search service were built.
    ``trust``. The plan was the text of the steps before it. Run again with
    no address granted but a proxy, every one of the 29 connections went
    through it, and what the proxy was sent held no token.
+
+.. evd:: Asked for a path, a colon and why, the local model puts a line number and a dash
+   :id: EVD_NAMED_ITEMS_ON_THE_LOCAL_MODEL
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Of four lists of items asked for as a path or an id, a colon and why, two came as path, colon, line number and a dash; asked for in the layout NAME: TEXT without a line number, all ten items of the four lists came as asked.
+
+   ``blocks/understand`` run by itself, twice, on the rotate fixture and its
+   issue, with Qwen4-35B-A3B Q4 at ``127.0.0.1:9932``, the workflow's own
+   mapping. In the first run the files deciding the behaviour and their
+   callers came as ``rotate.sh:8`` and ``tests/run.sh:24``, each followed by
+   a dash and the reason; the tests and the texts came as asked.
+   ``tests/run.sh`` stood in two items with different line numbers, which
+   code sorting by the path would have taken for one and dropped the
+   second. The second run asked in the new words.
+
+   The eight steps took 2 to 32 s each in the first run and up to 82 s in
+   the second, while whole test suites ran beside it, with up to eight calls
+   of their tools. What they said of the script was true, line numbers
+   included.

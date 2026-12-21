@@ -4,7 +4,8 @@ local sheet = require('sheet')
 
 return sheet.list(host, ask.ask(host, {
   form = "list",
-  item = "a requirement's id, a colon, and how its wording has to read",
+  named = "a requirement's id",
+  item = "how its wording has to read",
   none = "every requirement stays true as it is written",
   limit = 800,
   issue = given.issue,

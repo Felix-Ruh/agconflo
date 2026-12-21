@@ -4,8 +4,8 @@ local sheet = require('sheet')
 
 return sheet.list(host, ask.ask(host, {
   form = "list",
-  item = "a file's path from the project's folder, a colon, and what is changed there, each name of the code "
-    .. "between backquotes",
+  named = "a file's path from the project's folder",
+  item = "what is changed there, each name of the code between backquotes",
   least = 1,
   limit = 800,
   issue = given.issue,

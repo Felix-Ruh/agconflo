@@ -40,16 +40,14 @@ for _, change in ipairs(plan.CHANGES:parts()) do
   add("change", change)
 end
 
-local listed = {}
+local texts = sheet.apart()
 local function text(item)
-  local about = sheet.about(item)
-  if not listed[about] then
-    listed[about] = true
-    add("text", "Where this change makes it untrue, make it true again, and leave it alone where it does not: " .. item)
+  if not texts.holds(item) then
+    texts.add(item)
   end
 end
 for _, item in ipairs(understood.DOCS:parts()) do
-  text(item:render())
+  texts.add(item:render())
 end
 local changed = plan.CHANGES:render()
 for _, found in ipairs(names.found(host, changed)) do
@@ -64,5 +62,8 @@ if offered.needs_naming then
       text(need:render())
     end
   end
+end
+for _, item in ipairs(texts.items) do
+  add("text", "Where this change makes it untrue, make it true again, and leave it alone where it does not: " .. item)
 end
 return sheet.list(host, items)

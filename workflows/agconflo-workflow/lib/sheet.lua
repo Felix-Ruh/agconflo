@@ -60,9 +60,34 @@ function M.items(...)
   return items
 end
 
--- What an item written "what: why" is about: the text before its first colon and blank, or all of it.
+-- What an item written "what: why" is about, the text before its first colon and blank or all of it, and
+-- the rest, "" where it has none.
 function M.about(item)
-  return ((item:match("^(.-):%s") or item):gsub("^`", ""):gsub("`$", ""):gsub("^%./", ""))
+  local what, why = item:match("^(.-):%s+(.*)$")
+  what = (what or item):gsub("^`", ""):gsub("`$", ""):gsub("^%./", "")
+  return what, why or ""
+end
+
+-- An item for each thing the items added are about: a list to add to and to take the items from, in the order
+-- first added. What a further item says of a thing listed is joined to it.
+function M.apart()
+  local at, apart = {}, { items = {} }
+  function apart.holds(item)
+    return at[M.about(item)] ~= nil
+  end
+  function apart.add(item)
+    local what, why = M.about(item)
+    if what == "" then
+      return
+    end
+    if not at[what] then
+      apart.items[#apart.items + 1] = item
+      at[what] = #apart.items
+    elseif why ~= "" and not apart.items[at[what]]:find(why, 1, true) then
+      apart.items[at[what]] = apart.items[at[what]] .. "; " .. why
+    end
+  end
+  return apart
 end
 
 -- What a command gave back: its exit status and what it printed, or no status and its text where

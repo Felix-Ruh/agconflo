@@ -5,36 +5,32 @@ local given, host = ...
 local names = require('names')
 local sheet = require('sheet')
 
-local listed, items = {}, {}
-local function add(item)
-  local about = sheet.about(item)
-  if about ~= "" and not listed[about] then
-    listed[about] = true
-    items[#items + 1] = item
-  end
-end
-
-local looked_at = given.seen:parts()
+local listed = sheet.apart()
+local looked_at, done = given.seen:parts(), {}
 for _, seen in ipairs(looked_at) do
-  listed[sheet.about(sheet.field(seen, "ITEM"))] = true
+  done[sheet.about(sheet.field(seen, "ITEM"))] = true
 end
 if #looked_at > 0 then
   for _, seen in ipairs(looked_at) do
     local also = sheet.read(seen).ALSO
     for _, item in ipairs(also and also:parts() or {}) do
-      add(item:render())
+      if not done[sheet.about(item:render())] then
+        listed.add(item:render())
+      end
     end
   end
-  return sheet.list(host, items)
+  return sheet.list(host, listed.items)
 end
 
 local understood = sheet.read(given.understood)
 for _, name in ipairs({ "FILES", "CALLERS", "TESTS", "DOCS" }) do
   for _, item in ipairs(understood[name]:parts()) do
-    add(item:render())
+    listed.add(item:render())
   end
 end
 for _, found in ipairs(names.found(host, understood.HOW:render() .. "\n" .. understood.FILES:render())) do
-  add(found)
+  if not listed.holds(found) then
+    listed.add(found)
+  end
 end
-return sheet.list(host, items)
+return sheet.list(host, listed.items)
