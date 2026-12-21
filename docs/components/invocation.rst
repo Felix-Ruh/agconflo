@@ -200,7 +200,9 @@ grammatical subject of the requirements allocated to it, as the gate in
    (``DEC_SIGNATURE_WITH_ENDINGS``), and its output the type the
    node type of its designated instance declares. A workflow designating no
    output, or several, is refused by its own wiring check before this one is
-   asked. Every mismatch of a manifest is named, not only the first.
+   asked. Every mismatch of a manifest is named, not only the first, and
+   those of the node type's globals beside them
+   (``CREQ_PROJECT_REFUSES_MISMATCHED_GLOBALS``).
 
    Failure modes:
 

@@ -8,7 +8,9 @@ use std::fmt;
 use toml_edit::{Array, InlineTable, Item, Table, TableLike, Value};
 
 use crate::reader::WorkflowDocument;
-use crate::workflow::{After, Binding, Branch, Ending, NodeInstance, WorkflowDefinition};
+use crate::workflow::{
+    After, Binding, Branch, Ending, GlobalSource, NodeInstance, WorkflowDefinition,
+};
 
 /// Puts `definition` into `document`, or refuses to write it at all, naming
 /// every shape it holds that a workflow document cannot express.
@@ -38,6 +40,7 @@ pub fn write_workflow(
         }
     }
     write_endings(root, &definition.endings);
+    write_globals(root, &definition.globals);
     write_instances(root, &definition.instances);
     Ok(())
 }
@@ -74,6 +77,41 @@ fn write_endings(root: &mut dyn TableLike, endings: &[Ending]) {
         table.insert(&ending.name, value);
     }
     root.insert("endings", Item::Value(Value::InlineTable(table)));
+}
+
+/// `globals` written under `globals` in `root`, each the type keying its instance: an entry left as
+/// written where the document holds it already, one gone removed and one added put last. The last
+/// one gone removes the key.
+// @A workflow's globals written back entry by entry,IMPL_WRITER_GLOBALS,impl,[CREQ_WRITER_WRITES_GLOBALS],[DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT, DEC_DOCUMENT_KEEPS_ITS_ORDER]
+fn write_globals(root: &mut dyn TableLike, globals: &[GlobalSource]) {
+    if globals.is_empty() {
+        let written = root.get("globals").and_then(Item::as_table_like);
+        if written.is_some_and(|written| !written.is_empty()) {
+            root.remove("globals");
+        }
+        return;
+    }
+    if !root.contains_key("globals") {
+        root.insert(
+            "globals",
+            Item::Value(Value::InlineTable(InlineTable::new())),
+        );
+    }
+    let Some(table) = root.get_mut("globals").and_then(Item::as_table_like_mut) else {
+        unreachable!("a workflow document read without refusal keeps its globals in a table");
+    };
+    let kept: HashSet<&str> = globals
+        .iter()
+        .map(|global| global.context_type.as_str())
+        .collect();
+    remove_all_but(table, &kept);
+    for global in globals {
+        set_value(
+            table,
+            global.context_type.as_str(),
+            Value::from(global.instance.as_str()),
+        );
+    }
 }
 
 /// The endings `item` holds as a workflow document writes them, in the order written.
@@ -188,6 +226,19 @@ fn unwritable_shapes(definition: &WorkflowDefinition) -> Vec<UnwritableShape> {
                     parameter: binding.parameter.clone(),
                 });
             }
+        }
+    }
+
+    // @A global supplied twice refused,IMPL_WRITER_GLOBAL_TWICE,impl,[CREQ_WRITER_WRITES_GLOBALS],[DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT]
+    for (at, global) in definition.globals.iter().enumerate() {
+        let earlier = definition.globals[..at]
+            .iter()
+            .filter(|earlier| earlier.context_type == global.context_type)
+            .count();
+        if earlier == 1 {
+            shapes.push(UnwritableShape::RepeatedGlobal {
+                global: global.context_type.as_str().to_owned(),
+            });
         }
     }
 
@@ -676,6 +727,11 @@ pub enum UnwritableShape {
     },
     /// An output designated beside the endings named in its place, where a document holds one.
     EndingsBesideOutput,
+    /// More than one instance is named to supply one global.
+    RepeatedGlobal {
+        /// The global's context type.
+        global: String,
+    },
 }
 
 impl fmt::Display for UnwritableDefinition {
@@ -749,6 +805,10 @@ impl fmt::Display for UnwritableShape {
                 f,
                 "an output is designated beside the endings named in its place, where a document holds one of them"
             ),
+            Self::RepeatedGlobal { global } => write!(
+                f,
+                "the global '{global}' is supplied more than once, where a document names one instance for it"
+            ),
         }
     }
 }
@@ -767,7 +827,7 @@ use crate::reader::{Pools, any_written, catalogue, read_workflow};
 #[cfg(test)]
 use crate::wiring::validate_wiring;
 #[cfg(test)]
-use crate::workflow::{instance, node_type};
+use crate::workflow::{context_type, instance, node_type};
 #[cfg(test)]
 use proptest::collection::vec;
 #[cfg(test)]
@@ -1562,6 +1622,76 @@ fn endings_written() {
         UnwritableShape::EndingsBesideOutput.to_string(),
         "an output is designated beside the endings named in its place, where a document holds one of them"
     );
+}
+
+#[test]
+fn globals_written() {
+    // A table of its own, with a comment, is written back byte for byte.
+    let text = "name = \"w\"\noutput = \"b\"\n\n[globals]   # read by many\npolicy = \"a\"   # as it was\nbrief = 'b'\n\n[instances.a]\nnode_type = \"source\"\n\n[instances.b]\nnode_type = \"sink\"\nbindings = { input = \"a\" }\n";
+    let catalogue = catalogue();
+    let (mut definition, mut document) =
+        read_workflow("w.toml", text, &catalogue).expect("it reads");
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert_eq!(document.to_string(), text);
+
+    // One supplied by another instance, one gone and one added: what is kept keeps its place and
+    // its comment.
+    definition.globals[0].instance = "b".to_owned();
+    definition.globals[1].context_type = context_type("rules");
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert!(
+        document
+            .to_string()
+            .contains("[globals]   # read by many\npolicy = \"b\"   # as it was\nrules = \"b\"\n"),
+        "{document}"
+    );
+    assert_eq!(read_back(&document, &catalogue), definition);
+
+    // None left, the key goes; one again, it is written anew and read back. A table written with
+    // none in it stays.
+    let none = text.replace(
+        "policy = \"a\"   # as it was\nbrief = 'b'\n",
+        "# none yet\n",
+    );
+    let (empty, mut kept) = read_workflow("w.toml", &none, &catalogue).expect("it reads");
+    write_workflow(&mut kept, &empty).expect("it writes");
+    assert_eq!(kept.to_string(), none);
+    assert!(none.contains("[globals]   # read by many\n# none yet\n"));
+    let supplied = definition.globals.split_off(1);
+    definition.globals.clear();
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert!(!document.to_string().contains("globals"), "{document}");
+    assert_eq!(read_back(&document, &catalogue), definition);
+    definition.globals = supplied;
+    write_workflow(&mut document, &definition).expect("it writes");
+    assert_eq!(read_back(&document, &catalogue), definition);
+
+    // Inline and as dotted keys, one changed and one added are read back as the definition.
+    for written in ["globals = { policy = 'a' }", "globals.policy = 'a'"] {
+        let text = text.replace("output = \"b\"\n", &format!("output = \"b\"\n{written}\n"));
+        let text = text.replace(
+            "[globals]   # read by many\npolicy = \"a\"   # as it was\nbrief = 'b'\n",
+            "",
+        );
+        let (mut other, mut document) =
+            read_workflow("w.toml", &text, &catalogue).expect("it reads");
+        assert_eq!(other.globals.len(), 1, "{text}");
+        other.globals[0].instance = "b".to_owned();
+        other.globals.push(definition.globals[0].clone());
+        write_workflow(&mut document, &other).expect("it writes");
+        assert_eq!(read_back(&document, &catalogue), other, "{document}");
+    }
+
+    // One supplied three times is refused, named once, the document left as it was.
+    let before = document.to_string();
+    definition.globals = vec![definition.globals[0].clone(); 3];
+    let refused = write_workflow(&mut document, &definition).expect_err("it is refused");
+    assert_eq!(
+        refused.to_string(),
+        "the global 'rules' is supplied more than once, where a document names one instance for it"
+    );
+    assert_eq!(refused.shapes().len(), 1);
+    assert_eq!(document.to_string(), before);
 }
 
 #[test]

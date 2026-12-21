@@ -327,6 +327,24 @@
           "title": "agconflo-cli::command fixed_command_end_to_end",
           "type": "test_run"
         },
+        "RUN_COMMAND_GLOBALS_GIVEN_BY_THEIR_TYPE": {
+          "executes": [
+            "TEST_COMMAND_GLOBALS_GIVEN_BY_THEIR_TYPE"
+          ],
+          "id": "RUN_COMMAND_GLOBALS_GIVEN_BY_THEIR_TYPE",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command globals_given_by_their_type",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_GLOBALS_OF_EACH_WORKFLOW_PRINTED": {
+          "executes": [
+            "TEST_COMMAND_GLOBALS_OF_EACH_WORKFLOW_PRINTED"
+          ],
+          "id": "RUN_COMMAND_GLOBALS_OF_EACH_WORKFLOW_PRINTED",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command globals_of_each_workflow_printed",
+          "type": "test_run"
+        },
         "RUN_COMMAND_GRANTS_HANDED_ON": {
           "executes": [
             "TEST_COMMAND_GRANTS_HANDED_ON"
@@ -424,6 +442,15 @@
           "id": "RUN_COMMAND_MODULE_SHARED",
           "test_outcome": "passed",
           "title": "agconflo-cli::command module_shared",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_NEEDED_GLOBALS_NAMED_BY_CHECK": {
+          "executes": [
+            "TEST_COMMAND_NEEDED_GLOBALS_NAMED_BY_CHECK"
+          ],
+          "id": "RUN_COMMAND_NEEDED_GLOBALS_NAMED_BY_CHECK",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command needed_globals_named_by_check",
           "type": "test_run"
         },
         "RUN_COMMAND_NODE_ENDINGS_RUN_THROUGH_THE_BINARY": {
@@ -1009,6 +1036,15 @@
           "id": "RUN_HOST_FREE_MODEL_NOT_COUNTED",
           "test_outcome": "passed",
           "title": "agconflo-lua host::free_model_not_counted",
+          "type": "test_run"
+        },
+        "RUN_HOST_GLOBALS_BY_THEIR_TYPE": {
+          "executes": [
+            "TEST_HOST_GLOBALS_BY_THEIR_TYPE"
+          ],
+          "id": "RUN_HOST_GLOBALS_BY_THEIR_TYPE",
+          "test_outcome": "passed",
+          "title": "agconflo-lua host::globals_by_their_type",
           "type": "test_run"
         },
         "RUN_HOST_INPUTS_BY_PARAMETER_NAME": {
@@ -1992,6 +2028,15 @@
           "title": "agconflo-runner project::invoked_unreadable_refused",
           "type": "test_run"
         },
+        "RUN_PROJECT_INVOKING_TYPE_READS_WHAT_IS_NEEDED": {
+          "executes": [
+            "TEST_PROJECT_INVOKING_TYPE_READS_WHAT_IS_NEEDED"
+          ],
+          "id": "RUN_PROJECT_INVOKING_TYPE_READS_WHAT_IS_NEEDED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::invoking_type_reads_what_is_needed",
+          "type": "test_run"
+        },
         "RUN_PROJECT_LIMITS_DEFAULT_WHEN_ABSENT": {
           "executes": [
             "TEST_PROJECT_LIMITS_DEFAULT_WHEN_ABSENT"
@@ -1999,6 +2044,15 @@
           "id": "RUN_PROJECT_LIMITS_DEFAULT_WHEN_ABSENT",
           "test_outcome": "passed",
           "title": "agconflo-runner project::limits_default_when_absent",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_MISMATCHED_GLOBALS_REFUSED": {
+          "executes": [
+            "TEST_PROJECT_MISMATCHED_GLOBALS_REFUSED"
+          ],
+          "id": "RUN_PROJECT_MISMATCHED_GLOBALS_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::mismatched_globals_refused",
           "type": "test_run"
         },
         "RUN_PROJECT_MISMATCHED_INVOCATION_REFUSED": {
@@ -2143,6 +2197,15 @@
           "id": "RUN_PROJECT_SCRIPTS_KEPT_EXACTLY",
           "test_outcome": "passed",
           "title": "agconflo-runner project::scripts_kept_exactly",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_SUPPLIER_INVOKING_A_READER_REPORTED": {
+          "executes": [
+            "TEST_PROJECT_SUPPLIER_INVOKING_A_READER_REPORTED"
+          ],
+          "id": "RUN_PROJECT_SUPPLIER_INVOKING_A_READER_REPORTED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::supplier_invoking_a_reader_reported",
           "type": "test_run"
         },
         "RUN_PROJECT_TOOL_FAULTS_REFUSED": {
@@ -2332,6 +2395,15 @@
           "id": "RUN_READER_FIRST_READ",
           "test_outcome": "passed",
           "title": "agconflo-core reader::first_read",
+          "type": "test_run"
+        },
+        "RUN_READER_GLOBALS_READ": {
+          "executes": [
+            "TEST_READER_GLOBALS_READ"
+          ],
+          "id": "RUN_READER_GLOBALS_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::globals_read",
           "type": "test_run"
         },
         "RUN_READER_LABEL_READ": {
@@ -2566,6 +2638,24 @@
           "id": "RUN_RECORD_GATHERING_RECORDED_AND_RESUMED",
           "test_outcome": "passed",
           "title": "agconflo-core record::gathering_recorded_and_resumed",
+          "type": "test_run"
+        },
+        "RUN_RECORD_GLOBALS_OTHERWISE_REFUSED": {
+          "executes": [
+            "TEST_RECORD_GLOBALS_OTHERWISE_REFUSED"
+          ],
+          "id": "RUN_RECORD_GLOBALS_OTHERWISE_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::globals_otherwise_refused",
+          "type": "test_run"
+        },
+        "RUN_RECORD_GLOBALS_RECORDED_AND_RESUMED": {
+          "executes": [
+            "TEST_RECORD_GLOBALS_RECORDED_AND_RESUMED"
+          ],
+          "id": "RUN_RECORD_GLOBALS_RECORDED_AND_RESUMED",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::globals_recorded_and_resumed",
           "type": "test_run"
         },
         "RUN_RECORD_HOLDS_EXCHANGES": {
@@ -2892,6 +2982,15 @@
           "title": "agconflo-runner runner::budget_handed_on",
           "type": "test_run"
         },
+        "RUN_RUNNER_CALLED_WORKFLOW_GIVEN_GLOBALS": {
+          "executes": [
+            "TEST_RUNNER_CALLED_WORKFLOW_GIVEN_GLOBALS"
+          ],
+          "id": "RUN_RUNNER_CALLED_WORKFLOW_GIVEN_GLOBALS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::called_workflow_given_globals",
+          "type": "test_run"
+        },
         "RUN_RUNNER_CHECK_FINDS_UNSTARTED_LOOP": {
           "executes": [
             "TEST_RUNNER_CHECK_FINDS_UNSTARTED_LOOP"
@@ -3052,6 +3151,33 @@
           "id": "RUN_RUNNER_FIXED_TOOL_PARAMETERS_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::fixed_tool_parameters_refused",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_GLOBALS_GIVEN_AMISS_REFUSE_THE_RUN": {
+          "executes": [
+            "TEST_RUNNER_GLOBALS_GIVEN_AMISS_REFUSE_THE_RUN"
+          ],
+          "id": "RUN_RUNNER_GLOBALS_GIVEN_AMISS_REFUSE_THE_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::globals_given_amiss_refuse_the_run",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_GLOBALS_HANDED_TWO_WORKFLOWS_DEEP": {
+          "executes": [
+            "TEST_RUNNER_GLOBALS_HANDED_TWO_WORKFLOWS_DEEP"
+          ],
+          "id": "RUN_RUNNER_GLOBALS_HANDED_TWO_WORKFLOWS_DEEP",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::globals_handed_two_workflows_deep",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_GLOBALS_RESUMED_AT_EVERY_SAVED_STATE": {
+          "executes": [
+            "TEST_RUNNER_GLOBALS_RESUMED_AT_EVERY_SAVED_STATE"
+          ],
+          "id": "RUN_RUNNER_GLOBALS_RESUMED_AT_EVERY_SAVED_STATE",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::globals_resumed_at_every_saved_state",
           "type": "test_run"
         },
         "RUN_RUNNER_HANDS_THE_TOOL_ITS_REACH": {
@@ -3259,6 +3385,15 @@
           "id": "RUN_RUNNER_PERFORMS_TOOL_STEPS",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::performs_tool_steps",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_PERSON_ROUTER_AND_TOOL_GIVEN_GLOBALS": {
+          "executes": [
+            "TEST_RUNNER_PERSON_ROUTER_AND_TOOL_GIVEN_GLOBALS"
+          ],
+          "id": "RUN_RUNNER_PERSON_ROUTER_AND_TOOL_GIVEN_GLOBALS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::person_router_and_tool_given_globals",
           "type": "test_run"
         },
         "RUN_RUNNER_PERSON_ROUTER_TAKES_ITS_DEFAULT_WHERE_NOBODY_ANSWERS": {
@@ -3549,6 +3684,15 @@
           "title": "agconflo-runner runner::unknown_recorded_model_refused",
           "type": "test_run"
         },
+        "RUN_RUNNER_UNPASSED_GLOBAL_REFUSED": {
+          "executes": [
+            "TEST_RUNNER_UNPASSED_GLOBAL_REFUSED"
+          ],
+          "id": "RUN_RUNNER_UNPASSED_GLOBAL_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::unpassed_global_refused",
+          "type": "test_run"
+        },
         "RUN_RUNNER_UNREACHABLE_ENGINE_NOT_REFUSED": {
           "executes": [
             "TEST_RUNNER_UNREACHABLE_ENGINE_NOT_REFUSED"
@@ -3565,6 +3709,15 @@
           "id": "RUN_RUNNER_VIEWS_END_TO_END",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::views_end_to_end",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_WITHHELD_CALLS_GLOBALS_STILL_NEEDED": {
+          "executes": [
+            "TEST_RUNNER_WITHHELD_CALLS_GLOBALS_STILL_NEEDED"
+          ],
+          "id": "RUN_RUNNER_WITHHELD_CALLS_GLOBALS_STILL_NEEDED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::withheld_calls_globals_still_needed",
           "type": "test_run"
         },
         "RUN_RUN_ACCEPTED_OUTPUTS_ARE_ALL_NEW": {
@@ -3727,6 +3880,15 @@
           "id": "RUN_RUN_CALLED_OUTPUT_OF_UNDECLARED_TYPE_IS_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-core run::called_output_of_undeclared_type_is_refused",
+          "type": "test_run"
+        },
+        "RUN_RUN_CALLED_TYPE_GIVEN_ITS_GLOBALS": {
+          "executes": [
+            "TEST_RUN_CALLED_TYPE_GIVEN_ITS_GLOBALS"
+          ],
+          "id": "RUN_RUN_CALLED_TYPE_GIVEN_ITS_GLOBALS",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::called_type_given_its_globals",
           "type": "test_run"
         },
         "RUN_RUN_CALL_OUTPUT_GOES_BACK_TO_THE_CALLER": {
@@ -3927,6 +4089,15 @@
           "title": "agconflo-core run::gathering_spends_no_budget",
           "type": "test_run"
         },
+        "RUN_RUN_GATHERING_WAITS_FOR_A_GLOBAL": {
+          "executes": [
+            "TEST_RUN_GATHERING_WAITS_FOR_A_GLOBAL"
+          ],
+          "id": "RUN_RUN_GATHERING_WAITS_FOR_A_GLOBAL",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::gathering_waits_for_a_global",
+          "type": "test_run"
+        },
         "RUN_RUN_GATHERING_WAITS_FOR_ITS_ORDER": {
           "executes": [
             "TEST_RUN_GATHERING_WAITS_FOR_ITS_ORDER"
@@ -3943,6 +4114,33 @@
           "id": "RUN_RUN_GATHER_REFUSED_WHEN_NOTHING_IS_DUE",
           "test_outcome": "passed",
           "title": "agconflo-core run::gather_refused_when_nothing_is_due",
+          "type": "test_run"
+        },
+        "RUN_RUN_GLOBALS_GIVEN_AMISS_REFUSED": {
+          "executes": [
+            "TEST_RUN_GLOBALS_GIVEN_AMISS_REFUSED"
+          ],
+          "id": "RUN_RUN_GLOBALS_GIVEN_AMISS_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::globals_given_amiss_refused",
+          "type": "test_run"
+        },
+        "RUN_RUN_GLOBAL_GATHERED_FROM_A_LIST": {
+          "executes": [
+            "TEST_RUN_GLOBAL_GATHERED_FROM_A_LIST"
+          ],
+          "id": "RUN_RUN_GLOBAL_GATHERED_FROM_A_LIST",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::global_gathered_from_a_list",
+          "type": "test_run"
+        },
+        "RUN_RUN_GLOBAL_SHARING_AN_IDENTIFIER_REFUSED": {
+          "executes": [
+            "TEST_RUN_GLOBAL_SHARING_AN_IDENTIFIER_REFUSED"
+          ],
+          "id": "RUN_RUN_GLOBAL_SHARING_AN_IDENTIFIER_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::global_sharing_an_identifier_refused",
           "type": "test_run"
         },
         "RUN_RUN_IDLE_INSTANCE_DOES_NOT_MAKE_IT_STUCK": {
@@ -4069,6 +4267,15 @@
           "id": "RUN_RUN_ONE_CONTEXT_FOR_TWO_PARAMETERS_STARTS",
           "test_outcome": "passed",
           "title": "agconflo-core run::one_context_for_two_parameters_starts",
+          "type": "test_run"
+        },
+        "RUN_RUN_ONE_GLOBAL_FOR_EVERY_ACTIVATION": {
+          "executes": [
+            "TEST_RUN_ONE_GLOBAL_FOR_EVERY_ACTIVATION"
+          ],
+          "id": "RUN_RUN_ONE_GLOBAL_FOR_EVERY_ACTIVATION",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::one_global_for_every_activation",
           "type": "test_run"
         },
         "RUN_RUN_ORDERED_AFTER_ANOTHER": {
@@ -4863,6 +5070,15 @@
           "title": "agconflo-core scheduler::alternatives_paired",
           "type": "test_run"
         },
+        "RUN_SCHEDULER_CALLED_TYPES_GLOBALS_AWAITED": {
+          "executes": [
+            "TEST_SCHEDULER_CALLED_TYPES_GLOBALS_AWAITED"
+          ],
+          "id": "RUN_SCHEDULER_CALLED_TYPES_GLOBALS_AWAITED",
+          "test_outcome": "passed",
+          "title": "agconflo-core scheduler::called_types_globals_awaited",
+          "type": "test_run"
+        },
         "RUN_SCHEDULER_EACH_PARAMETER_GETS_ITS_OWN": {
           "executes": [
             "TEST_SCHEDULER_EACH_PARAMETER_GETS_ITS_OWN"
@@ -4890,13 +5106,13 @@
           "title": "agconflo-core scheduler::every_input_is_awaited",
           "type": "test_run"
         },
-        "RUN_SCHEDULER_GLOBALS_ARE_NOT_GIVEN": {
+        "RUN_SCHEDULER_GLOBALS_GIVEN_ONCE_THERE": {
           "executes": [
-            "TEST_SCHEDULER_GLOBALS_ARE_NOT_GIVEN"
+            "TEST_SCHEDULER_GLOBALS_GIVEN_ONCE_THERE"
           ],
-          "id": "RUN_SCHEDULER_GLOBALS_ARE_NOT_GIVEN",
+          "id": "RUN_SCHEDULER_GLOBALS_GIVEN_ONCE_THERE",
           "test_outcome": "passed",
-          "title": "agconflo-core scheduler::globals_are_not_given",
+          "title": "agconflo-core scheduler::globals_given_once_there",
           "type": "test_run"
         },
         "RUN_SCHEDULER_INPUTS_IGNORE_INSTANCE_ORDER": {
@@ -5799,6 +6015,24 @@
           "title": "agconflo-core wiring::failed_checked",
           "type": "test_run"
         },
+        "RUN_WIRING_GLOBALS_CHECKED": {
+          "executes": [
+            "TEST_WIRING_GLOBALS_CHECKED"
+          ],
+          "id": "RUN_WIRING_GLOBALS_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::globals_checked",
+          "type": "test_run"
+        },
+        "RUN_WIRING_INPUTS_NAMED_ONCE_CHECKED": {
+          "executes": [
+            "TEST_WIRING_INPUTS_NAMED_ONCE_CHECKED"
+          ],
+          "id": "RUN_WIRING_INPUTS_NAMED_ONCE_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::inputs_named_once_checked",
+          "type": "test_run"
+        },
         "RUN_WIRING_INSTANCE_OF_MISSING_TYPE_IS_REPORTED": {
           "executes": [
             "TEST_WIRING_INSTANCE_OF_MISSING_TYPE_IS_REPORTED"
@@ -6015,6 +6249,24 @@
           "title": "agconflo-core wiring::singly_bound_parameters_pass",
           "type": "test_run"
         },
+        "RUN_WIRING_SUPPLIERS_MADE_ONCE_CHECKED": {
+          "executes": [
+            "TEST_WIRING_SUPPLIERS_MADE_ONCE_CHECKED"
+          ],
+          "id": "RUN_WIRING_SUPPLIERS_MADE_ONCE_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::suppliers_made_once_checked",
+          "type": "test_run"
+        },
+        "RUN_WIRING_SUPPLIER_WAITING_ON_A_READER_REPORTED": {
+          "executes": [
+            "TEST_WIRING_SUPPLIER_WAITING_ON_A_READER_REPORTED"
+          ],
+          "id": "RUN_WIRING_SUPPLIER_WAITING_ON_A_READER_REPORTED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::supplier_waiting_on_a_reader_reported",
+          "type": "test_run"
+        },
         "RUN_WIRING_TYPE_DISAGREEMENT_IS_REPORTED": {
           "executes": [
             "TEST_WIRING_TYPE_DISAGREEMENT_IS_REPORTED"
@@ -6184,6 +6436,15 @@
           "id": "RUN_WRITER_FIRST_WRITTEN",
           "test_outcome": "passed",
           "title": "agconflo-core writer::first_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_GLOBALS_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_GLOBALS_WRITTEN"
+          ],
+          "id": "RUN_WRITER_GLOBALS_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::globals_written",
           "type": "test_run"
         },
         "RUN_WRITER_LABELLED_ALTERNATIVES_AND_FAILURES_WRITTEN": {
