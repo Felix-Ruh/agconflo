@@ -27,11 +27,12 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A workflow names its instances, their bindings and its output
    :id: USE_WORKFLOW
    :written_in: workflow
-   :specified_by: CREQ_READER_WORKFLOW, CREQ_VALIDATOR_BINDING_RESOLVES, CREQ_RUN_COMPLETES, CREQ_READER_CALLS
+   :specified_by: CREQ_READER_WORKFLOW, CREQ_VALIDATOR_BINDING_RESOLVES, CREQ_RUN_COMPLETES, CREQ_READER_CALLS, CREQ_READER_READS_USES, CREQ_VALIDATOR_USE_RESOLVES
 
    A binding names, for each parameter, the instance whose output it reads;
    an instance with a parameter nothing binds takes it as an argument of the
-   run. ``calls`` names the node types an instance's model may call.
+   run. ``calls`` names the node types an instance's model may call, ``uses``
+   those its script calls itself (``USE_SCRIPT_CALL``).
 
    .. code-block:: toml
 
@@ -94,7 +95,8 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    script returns the ending's name after its output, ``return
    host.text(host.output, verdict), "code_wrong"``; a node type invoking a
    workflow declares that workflow's endings, and its step reaches the one
-   the run ended at; a person's step has none. A binding
+   the run ended at; a tool's step reaches one of two by its command's exit
+   status (``USE_MANIFEST_TOOL_RESULT``); a person's step has none. A binding
    of its instance names the ending it takes, ``{ from, ending }``, in its
    table or in ``either``, and so does a workflow's ending passing it on.
    Taken part by part, a part ending at another than the first ending stops
@@ -329,8 +331,9 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    that node's output, each run given one part for the parameter; whatever
    reads the instance is given their outputs composed in the parts' order. The
    list is a composition its maker's script returns, ``host.compose(type,
-   parts, separator)``, its parts of the parameter's type; a list with no part
-   runs nothing. A run once for each item that has a router or a loop inside is
+   parts, separator)``, its parts of the parameter's type, or what a tool
+   prints (``USE_MANIFEST_TOOL_RESULT``); a list with no part runs nothing. A
+   run once for each item that has a router or a loop inside is
    a workflow the node type names (``USE_MANIFEST_WORKFLOWS``).
 
    .. code-block:: toml
@@ -470,15 +473,15 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A workflow names the step whose output many others read unwired
    :id: USE_GLOBALS
    :written_in: workflow
-   :specified_by: CREQ_READER_READS_GLOBALS, CREQ_VALIDATOR_GLOBAL_SUPPLIED, CREQ_VALIDATOR_GLOBAL_MADE_ONCE, CREQ_VALIDATOR_SUPPLIER_WAITS_ON_NO_READER, CREQ_VALIDATOR_INPUTS_NAMED_ONCE, CREQ_SCHEDULER_GIVES_GLOBALS, CREQ_SCHEDULER_WAITS_FOR_GLOBALS, CREQ_RUN_GIVES_CALLED_GLOBALS, CREQ_RUN_REFUSES_UNGIVEN_GLOBAL, CREQ_PROJECT_HANDS_ON_GLOBALS, CREQ_RUNNER_HANDS_ON_GLOBALS, CREQ_COMMAND_READS_GLOBALS, CREQ_COMMAND_NAMES_NEEDED_GLOBALS
+   :specified_by: CREQ_READER_READS_GLOBALS, CREQ_VALIDATOR_GLOBAL_SUPPLIED, CREQ_VALIDATOR_GLOBAL_MADE_ONCE, CREQ_VALIDATOR_SUPPLIER_WAITS_ON_NO_READER, CREQ_VALIDATOR_INPUTS_NAMED_ONCE, CREQ_SCHEDULER_GIVES_GLOBALS, CREQ_SCHEDULER_WAITS_FOR_GLOBALS, CREQ_SCHEDULER_WAITS_FOR_USED_GLOBALS, CREQ_RUN_GIVES_CALLED_GLOBALS, CREQ_RUN_REFUSES_UNGIVEN_GLOBAL, CREQ_PROJECT_HANDS_ON_GLOBALS, CREQ_RUNNER_HANDS_ON_GLOBALS, CREQ_COMMAND_READS_GLOBALS, CREQ_COMMAND_NAMES_NEEDED_GLOBALS
 
    ``globals`` in a node type lists the context types its steps read with no
    binding, and ``[globals]`` at the top of the workflow keys one to the
    instance whose output it is. Each step reading it waits for that output,
    wherever either is written, and every one is given the same context, as an
-   input named by the type. So is a step a model calls, and the model is asked
-   for no global. A global keyed to no instance is an argument of the run,
-   given with ``--global`` (``USE_COMMAND_RUN``) and named by
+   input named by the type. So is a step a model or a script calls, and
+   neither fills in a global. A global keyed to no instance is an argument of
+   the run, given with ``--global`` (``USE_COMMAND_RUN``) and named by
    ``agconflo check``; a run does not start without it. A workflow a step
    invokes is handed the invoking run's of each it reads and does not key to
    an instance of its own (``USE_MANIFEST_WORKFLOWS``).

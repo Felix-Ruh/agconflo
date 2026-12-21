@@ -42,6 +42,7 @@ pub fn validate_wiring(definition: &WorkflowDefinition) -> Vec<WiringDefect> {
         check_instance(instance, &declarations, &instances, &shared, &mut defects);
         check_orders(instance, &instances, &mut defects);
         check_calls(instance, &declarations, &mut defects);
+        check_uses(instance, &declarations, &mut defects);
         check_branches(instance, definition, &declarations, &mut defects);
         check_each(instance, &declarations, &mut defects);
         check_goes_on(instance, &declarations, &mut defects);
@@ -449,6 +450,33 @@ fn check_calls(
                 instance: instance.name.clone(),
                 name: call.clone(),
             });
+        }
+    }
+}
+
+/// Every node type an instance's script may call is one the definition carries, and no router's,
+/// which gives nothing back; a name listed twice is looked at once.
+// @What a script calls resolved to a type that gives something back,IMPL_WIRING_USES,impl,[CREQ_VALIDATOR_USE_RESOLVES],[DEC_USES_APART_FROM_CALLS]
+fn check_uses(
+    instance: &NodeInstance,
+    declarations: &HashMap<&str, &NodeType>,
+    defects: &mut Vec<WiringDefect>,
+) {
+    let mut looked_at = HashSet::new();
+    for used in &instance.uses {
+        if !looked_at.insert(used.as_str()) {
+            continue;
+        }
+        match declarations.get(used.as_str()) {
+            None => defects.push(WiringDefect::UnresolvedUse {
+                instance: instance.name.clone(),
+                unresolved: used.clone(),
+            }),
+            Some(declared) if declared.routes() => defects.push(WiringDefect::RouterUsed {
+                instance: instance.name.clone(),
+                router: used.clone(),
+            }),
+            Some(_) => {}
         }
     }
 }
@@ -4818,4 +4846,53 @@ fn suppliers_beside_endings_checked() {
             )]
         );
     }
+}
+
+#[test]
+fn uses_resolved() {
+    let types = vec![
+        node_type("source", &[], "note"),
+        // A name no provider accepts as a tool's, which a script may call all the same.
+        node_type("look up", &[("query", "note")], "note").ending_in(&["found", "none"]),
+        node_type("fork", &[("input", "note")], "note").routing(),
+    ];
+    let using = |uses: &[&str]| {
+        definition(
+            types.clone(),
+            vec![instance("a", "source", &[]).with_uses(uses)],
+            &["a"],
+        )
+    };
+    assert_eq!(validate_wiring(&using(&["look up", "look up"])), []);
+
+    let report = validate_wiring(&using(&["ghost", "fork", "ghost", "look up"]));
+    assert_eq!(
+        report,
+        [
+            WiringDefect::UnresolvedUse {
+                instance: "a".to_owned(),
+                unresolved: "ghost".to_owned(),
+            },
+            WiringDefect::RouterUsed {
+                instance: "a".to_owned(),
+                router: "fork".to_owned(),
+            },
+        ]
+    );
+    let said: Vec<String> = report.iter().map(ToString::to_string).collect();
+    assert_eq!(
+        said,
+        [
+            "the script of the node 'a' uses 'ghost', which this workflow does not carry",
+            "the script of the node 'a' uses 'fork', a router, which makes nothing to give back",
+        ]
+    );
+    let places: Vec<(Option<&str>, Option<&str>)> = report
+        .iter()
+        .map(|defect| (defect.instance(), defect.call()))
+        .collect();
+    assert_eq!(
+        places,
+        [(Some("a"), Some("ghost")), (Some("a"), Some("fork"))]
+    );
 }

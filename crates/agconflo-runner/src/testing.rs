@@ -452,12 +452,7 @@ impl StandIn {
     /// A stand-in answering every step with status 0 and `output`.
     pub(crate) fn answering(output: &str) -> Self {
         let output = output.to_owned();
-        Self::with(move |_| {
-            Ok(crate::Done {
-                status: 0,
-                output: output.clone(),
-            })
-        })
+        Self::with(move |_| Ok(crate::Done::ended(0, output.clone())))
     }
 
     /// A stand-in answering every step with the engine's failure, `message`.

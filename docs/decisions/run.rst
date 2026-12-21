@@ -980,6 +980,7 @@ to leave every one of them open.
    :dec_status: proposed
    :decided_on: 2026-12-21
    :decided_in: PR_167
+   :supported_by: EVD_ROUTES_DOUBLE_BESIDE_A_PICK
    :statement: Agconflo shall hold the routes something is made on as a decision diagram over the workflow's routers, each set of routes held once.
 
    Three questions are asked of the routes: whether two sets have one in
@@ -989,6 +990,12 @@ to leave every one of them open.
    the later routers asked first and equal sets held once, each question is a
    walk of it. A test holds sixty choices, one after another and beside each
    other, to fewer than 1,000 nodes.
+
+   It is no bound for every workflow: a binding picking one of n steps, each
+   reading a fork of its own before the pick and one after it, needs sets
+   doubling with n, seconds at 16 and half a minute at 20
+   (``EVD_ROUTES_DOUBLE_BESIDE_A_PICK``). No workflow at hand is near it, and
+   it costs time, never a wrong pairing.
 
    The alternatives lose:
 

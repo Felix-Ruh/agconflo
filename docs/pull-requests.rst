@@ -2714,6 +2714,132 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    already say. ``agconflo check`` and ``run`` on a chain of 400 steps take
    less time than before (``EVD_LOOPS_IN_A_ROW_RUN``).
 
+   Merged with ``PR_165``, a global's supplier still runs on the run's one
+   pass and waits for no route; one behind an exit is refused, though it runs
+   once at most, as it may never run. With ``PR_168``, a list no ending stops
+   is no fork here either, an order after an ending and a branch the run ends
+   on are told as routes are, and an ending a list goes on at may be read
+   otherwise. The record's version is ``PR_169``'s: the table of the texts
+   read otherwise stands only in the record of a workflow declaring one. The
+   comparison run again with lists going on, between the integration branch
+   and the merge, found no difference of another kind
+   (``EVD_PASSES_COMPARED_ON_RANDOM_WORKFLOWS``).
+
+.. pull_request:: Let a workflow go on from what a tool did, and a script call one
+   :id: PR_169
+   :issues: Felix-Ruh/agconflo-issues#72
+
+   **Scope.** What one block of the one development workflow does with a
+   tool takes three instances today (``EVD_TOOL_RESULTS_NOT_GONE_ON_FROM``).
+   Four things, each usable alone and each cuttable: a run tool with a fixed
+   command ends its step at the first of two endings where it exits 0 and at
+   the second otherwise (``DEC_TOOL_ENDS_BY_EXIT_STATUS``); ``must_succeed``
+   fails the step where it does not (``DEC_TOOL_MUST_SUCCEED``); ``list``
+   makes what it prints a list of items (``DEC_TOOL_PRINTS_A_LIST``); and a
+   script calls the node types its instance names under ``uses`` with
+   ``host.call`` (``DEC_USES_APART_FROM_CALLS``,
+   ``DEC_SCRIPT_CALL_IS_AN_ACTIVATION``). A command that never ran or was
+   stopped at its time limit is no answer
+   (``DEC_COMMAND_WITHOUT_AN_ANSWER_FAILS``), nor is a list that was cut
+   (``DEC_CUT_LIST_FAILS_ITS_STEP``). A model's call is answered as before
+   (``DEC_MODELS_CALL_ANSWERED_AS_ANY``). Out of scope: a list handed to an
+   invoked workflow, whose inputs are texts
+   (Felix-Ruh/agconflo-issues#73); more than two ways out of a command.
+
+   **Requirements.** Added: four goals, and below them the project reader
+   reading and refusing what a tool's entry says; the sandbox telling a
+   command stopped and an output not whole; the runner answering the step;
+   the topology reader, writer and validator for ``uses``; the run and its
+   record taking a script's call; the script host making it. Changed, with a
+   change record: ``FEAT_TOOL_STATUS_APART``, which has the output of every
+   step that ran a command hold its status as a part, more than its parent
+   asks of one that has an output only where the status is 0. In its body
+   alone: ``CREQ_HOST_TAKES_THE_ENDING_RETURNED``, whose "a call's step has
+   no ending" ends with a script's call.
+
+   **Build order.**
+
+   1. The plan: goals, evidence and decisions.
+   2. ``agconflo-runner`` and ``agconflo-lua``: a stopped command told apart;
+      a tool's step ending by its status or failing as ``must_succeed``;
+      ``check`` refusing what no run could do. Verified by the sandbox's,
+      performer's and runner's tests and through the binary.
+   3. The printed list. Verified the same way.
+   4. ``agconflo-core``: ``uses`` read, written and checked; a script's call
+      taken, given its ending and recorded. Verified by the core's tests.
+   5. ``agconflo-lua``, ``agconflo-runner`` and ``agconflo-cli``:
+      ``host.call`` and ``host.uses``; the structure printed. Verified by
+      the script host's tests and through the binary, resumed at every
+      record.
+
+   **Pitfalls.**
+
+   1. A command that exits 137 itself, killed for its memory, taken for one
+      stopped at its limit: the wrapper says that the command ended.
+   2. A model's call to a tool with endings refused by the run, which gives a
+      call none: the ending goes only with a step's own and a script's call.
+   3. A list whose last line end makes an empty item, or an empty list one
+      item: a blank piece is none.
+   4. A warning taken for an item: the list is standard output alone.
+   5. A script run again after a call calling again: its calls answered from
+      the record in order, before anything is performed.
+   6. A script's inputs in another order each process: taken in the order
+      the node type declares its parameters.
+   7. A provider naming a model's call as a script's is named: the record
+      says which made it, and each is looked for among its own.
+   8. ``return host.call(...)`` refused as a context the run holds: what a
+      call gave is held with the calling step until that is done.
+   9. A step answered by hand after the engine failed, where a text can name
+      no ending and is no list: refused, the run left as it was.
+
+   **Tests.** Positive: a tool at each ending, in a loop, an item of a list
+   ending elsewhere; a list of none, one and many, blank lines and another
+   separator; a script calling a tool, an invoked workflow and a scripted
+   type, before and after a model, in a router's script. Error paths, at
+   length: a command stopped at its limit, one that killed its wrapper, one
+   handed a NUL, for each of the three; a list cut and one that filled
+   ``/tmp``; another status than 0, its failure kept as the pass's result; a
+   call failing in the middle of three, alone and kept; every record of a
+   run of calls resumed, no command run twice; a record whose call differs;
+   a script calling what its instance does not name, with a parameter
+   missing, unknown, of another type and of no context; a secret tool under
+   ``uses`` beside a model that is not offered it, and under both keys;
+   ``check``'s refusals, each read as a sentence.
+
+   **Most likely wrong:** a blank piece as no item, where a list some day
+   means one. **Cannot be verified here:** a command killed for its memory.
+   **Most likely to grow:** the ways out of a command, should a workflow draw
+   a third.
+
+   **Changed from the plan.** A list's entry was first to name the type of
+   its items beside their separator; ``list`` is the separator alone, since
+   ``check`` refuses a list read part by part whose type is not the
+   parameter's, so the key could hold one value only
+   (``DEC_TOOL_PRINTS_A_LIST``). A step whose command had to succeed gives
+   back only what was printed, asked for while it was built
+   (``DEC_SUCCEEDED_GIVES_WHAT_WAS_PRINTED``), so ``FEAT_TOOL_STATUS_APART``
+   changed in build step 2 and not with the list. Added beyond the plan:
+   ``each = true`` over a tool that prints no list is refused before a run
+   (``DEC_PARTS_OF_A_TOOL_NEED_ITS_LIST``); the wrapper says that a command
+   ended and what of its output was lost (``DEC_COMMAND_END_TOLD``); and a
+   model's call to a scripted node type or a workflow with endings takes its
+   output, where the ending failed the model's step before. What the issue
+   counted as one run of a list's reader was two, one on the status line
+   (``EVD_TOOL_RESULTS_NOT_GONE_ON_FROM``).
+
+   Measured: a tool's step takes as long as before, 98 ms against 96, the
+   median of 40 each, and over 16 commands in two images its output and its
+   status are the same bytes. Going through a list of 1500 items takes 39 s
+   in a debug build, as it did before: the record is written whole after
+   each step.
+
+   Merged with ``PR_165``, an instance reads as its own the globals of what
+   its script may call, as it does those of what its model may: it waits for
+   them, a run not given one is refused, and what a run does not provide
+   under ``uses`` is withheld as under ``calls``. With ``PR_168``, a list a
+   tool judges goes on past its second ending where the binding says so, and
+   the record moves to version 16.
+
 .. pull_request:: Let endings keep a list going, end a workflow on a branch, and order a step
    :id: PR_168
    :issues: Felix-Ruh/agconflo-issues#71

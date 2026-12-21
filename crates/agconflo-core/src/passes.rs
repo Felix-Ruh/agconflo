@@ -971,6 +971,37 @@ fn branch_leading_to_no_end_refused() {
 }
 
 #[test]
+fn ending_a_list_goes_on_at_no_branch_left_out() {
+    // `wrong` reads what each ending `judge` stops or goes through its list at came to, or `note`.
+    // What ended at `broken` came to the first: with the list going on there, nothing is left out.
+    let mut wrong = instance("wrong", "wrong", &[])
+        .either("a", &[("judge", None), ("judge", None), ("note", None)]);
+    wrong.bindings[0].ending = Some("kept".to_owned());
+    wrong.bindings[0].alternatives[0].ending = Some("unreadable".to_owned());
+    let workflow = |judge: NodeInstance| {
+        let instances = vec![
+            step("task", &[]),
+            fork("way", "task", &[("judged", &["items"]), ("not", &["note"])]),
+            step("items", &[]).taking("a", "way", "v"),
+            step("note", &[]).taking("a", "way", "v"),
+            judge,
+            wrong.clone(),
+            step("aside", &[]).at_ending("a", "judge", "broken"),
+        ];
+        let endings = &["kept", "broken", "unreadable"];
+        ending_in(wired(instances, "wrong"), "judge", endings)
+    };
+    let judge = instance("judge", "judge", &[("item", "items")]);
+    let going_on = judge.clone().going_on("item", &["broken"]);
+    assert_eq!(validate_wiring(&workflow(going_on)), Vec::new());
+    // The control: a list stopped there leads to `aside` alone, which ends nothing.
+    let said = validate_wiring(&workflow(judge.each("item")));
+    assert_eq!(said.len(), 1);
+    let named = "the branch 'broken' of the router 'judge' makes none of them and leads to no end";
+    assert!(said[0].to_string().contains(named), "{}", said[0]);
+}
+
+#[test]
 fn router_naming_nothing_passed_over_by_its_joined_readers() {
     // `join` reads a branch of a fork or one of a fork beneath it, which names nothing on the first
     // pass: `join` does not run on it, and runs on the next.
@@ -1427,6 +1458,7 @@ fn rounds_nothing_stops_after_an_exit_run() {
     let endings = &["known", "open"];
     let mut known = instance("known", "known", &[]).either("a", &[("look", None), ("guess", None)]);
     known.bindings[0].ending = Some("known".to_owned());
+    let known = known.at_ending("b", "look", "open").otherwise("b", "=");
     let joined = [instances.clone(), vec![known]].concat();
     let joined = ending_in(wired(joined, "known"), "look", endings);
     // Two rounds that list something, and one that lists nothing.
@@ -1452,7 +1484,7 @@ fn rounds_nothing_stops_after_an_exit_run() {
     holds(
         &joined,
         &found,
-        &[&ran[..], &["known(look1+look3)"]].concat(),
+        &[&ran[..], &["known(look1+look3, look0)"]].concat(),
     );
     let tried = Played::routing(&[("r1", &[1]), ("way", &[1])]);
     holds(
@@ -1463,7 +1495,7 @@ fn rounds_nothing_stops_after_an_exit_run() {
             "r1(one0)",
             "way(one0)",
             "guess(one0)",
-            "known(guess0)",
+            "known(guess0, =)",
         ],
     );
 
@@ -1488,11 +1520,10 @@ fn rounds_nothing_stops_after_an_exit_run() {
 #[test]
 fn loops_left_on_a_branch_that_ends_the_run() {
     // Two loops in a row, each also left by a branch naming no instance, on which the run ends
-    // with the draft; `wrong` reads what either was left badly with, those branches making none.
-    let mut instances = vec![
-        instance("wrong", "wrong", &[]).either("a", &[("r1", Some("v")), ("r2", Some("v"))]),
-        step("done", &[]).taking("a", "r2", "v"),
-    ];
+    // with the draft; `wrong` reads what either was left badly with. The good way out leads to a
+    // router alone, whose one branch ends the run too.
+    let mut instances =
+        vec![instance("wrong", "wrong", &[]).either("a", &[("r1", Some("v")), ("r2", Some("v"))])];
     instances.extend(round("one", step("one", &[]), "r1", &["two"]));
     let two = step("two", &[]).taking("a", "r1", "v");
     instances.extend(round("two", two, "r2", &["done"]));
@@ -1507,22 +1538,22 @@ fn loops_left_on_a_branch_that_ends_the_run() {
                 }));
         }
     }
-    let workflow = ending_at(
-        wired(instances, "done"),
-        &[("done", "done"), ("wrong", "wrong")],
-    );
+    let done = step("done", &[]).taking("v", "r2", "v");
+    instances.push(done.branching(&[("over", &[])]));
+    let workflow = ending_at(wired(instances, "wrong"), &[("wrong", "wrong")]);
     let workflow = ending_on(workflow, "first", "r1", "stop", "v");
     let workflow = ending_on(workflow, "second", "r2", "stop", "v");
+    let workflow = ending_on(workflow, "done", "done", "over", "v");
     assert_eq!(validate_wiring(&workflow), Vec::new());
     let ways: [(&[usize], &[usize], &str, &str); 5] = [
         (&[0, 3], &[], "first", "one1"),
         (&[0, 1], &[0, 3], "second", "two1"),
         (&[2], &[], "wrong", "wrong0"),
         (&[1], &[2], "wrong", "wrong0"),
-        (&[1], &[0, 1], "done", "done0"),
+        (&[1], &[0, 1], "done", "two1"),
     ];
     for (first, second, named, made) in ways {
-        let played = Played::routing(&[("r1", first), ("r2", second)]);
+        let played = Played::routing(&[("r1", first), ("r2", second), ("done", &[0])]);
         let (acts, ending, records) = play(&workflow, &played);
         let RunEnding::CompletedAt { ending, result } = ending else {
             panic!("{ending:?}")

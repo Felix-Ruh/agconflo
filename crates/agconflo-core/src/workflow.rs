@@ -240,8 +240,12 @@ pub struct NodeInstance {
     /// the workflow lists them, a name listed twice kept twice.
     // @Calls declared on the instance,TRACE_WORKFLOW_CALLS,trace,[],[DEC_CALLS_DECLARED_ON_THE_INSTANCE]
     pub calls: Vec<String>,
-    /// The node types the workflow lists among its calls and a run does not provide, taken out of
-    /// them; what they read is still read by the instance.
+    /// The node types this instance's script may call itself, in the order the workflow lists
+    /// them, a name listed twice kept twice.
+    // @What a script calls declared apart from what a model may,TRACE_WORKFLOW_USES,trace,[],[DEC_USES_APART_FROM_CALLS]
+    pub uses: Vec<String>,
+    /// The node types the workflow lists under calls or uses and a run does not provide, taken
+    /// out of both; what they read is still read by the instance.
     // @Calls a run does not provide kept apart,TRACE_WORKFLOW_WITHHELD,trace,[],[DEC_GLOBAL_WAITED_FOR, DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET]
     pub withheld: Vec<String>,
     /// The branches a router's instance declares, in the order the workflow
@@ -333,12 +337,16 @@ pub struct GlobalSource {
 
 impl WorkflowDefinition {
     /// The global context types `instance` reads, each once: those its own node type declares, in
-    /// their order, then those of each node type the workflow lists among its calls, provided or
-    /// withheld. A node type the definition does not carry reads none.
-    // @An instance reads a called node type's globals as its own,IMPL_WORKFLOW_GLOBALS_READ,impl,[CREQ_VALIDATOR_GLOBAL_SUPPLIED],[DEC_GLOBAL_WAITED_FOR]
+    /// their order, then those of each node type the workflow lists under calls or uses, provided
+    /// or withheld. A node type the definition does not carry reads none.
+    // @An instance reads a called node type's globals as its own,IMPL_WORKFLOW_GLOBALS_READ,impl,[CREQ_VALIDATOR_GLOBAL_SUPPLIED, CREQ_SCHEDULER_WAITS_FOR_USED_GLOBALS],[DEC_GLOBAL_WAITED_FOR]
     pub fn globals_read_by<'d>(&'d self, instance: &NodeInstance) -> Vec<&'d ContextType> {
         let mut read: Vec<&ContextType> = Vec::new();
-        let called = instance.calls.iter().chain(&instance.withheld);
+        let called = instance
+            .calls
+            .iter()
+            .chain(&instance.uses)
+            .chain(&instance.withheld);
         for name in std::iter::once(&instance.node_type).chain(called) {
             let declared = self
                 .node_types
@@ -473,6 +481,12 @@ impl NodeInstance {
         self.calls = calls.iter().map(|&name| name.to_owned()).collect();
         self
     }
+
+    /// The same instance, its script also declared to call `uses`.
+    pub(crate) fn with_uses(mut self, uses: &[&str]) -> Self {
+        self.uses = uses.iter().map(|&name| name.to_owned()).collect();
+        self
+    }
 }
 
 /// Parameters from `(name, context type)` pairs, in the order given.
@@ -514,6 +528,7 @@ pub(crate) fn instance(name: &str, node_type: &str, bindings: &[(&str, &str)]) -
             })
             .collect(),
         calls: Vec::new(),
+        uses: Vec::new(),
         withheld: Vec::new(),
         branches: Vec::new(),
         failed: None,

@@ -654,6 +654,20 @@ written orders and from every record, as in ``tests/repetition``.
    Catches: a forgotten branch passed; a branch the run goes on along
    reported; a text read otherwise taken for an end of the run.
 
+.. test_case:: An ending a list goes on at is no branch left out of a binding of the others
+   :id: TEST_PASSES_ENDING_A_LIST_GOES_ON_AT_NO_BRANCH_LEFT_OUT
+   :verifies: CREQ_VALIDATOR_REPORTS_SHARED_SOURCES, CREQ_SCHEDULER_GIVES_ENDINGS_GONE_ON
+   :test_kind: error_path
+   :coverage: full
+
+   A step reading what a list's items came to at the first ending or at one
+   that stops the list, or another branch's note: sound where the list goes
+   on at the ending between. The control: a list stopped at that one is
+   refused, the ending named.
+
+   Catches: an ending whose items come with the first's taken for a branch of
+   its own, and the workflow refused for it.
+
 .. test_case:: A hint made on one of two ways back is read on the pass it was made for and on no other
    :id: TEST_PASSES_HINT_READ_ON_THE_PASS_IT_WAS_MADE_FOR
    :verifies: CREQ_SCHEDULER_GIVES_OTHERWISE, CREQ_RUN_HOLDS_OTHERWISE, FEAT_TEXT_READ_OTHERWISE
@@ -757,11 +771,12 @@ written orders and from every record, as in ``tests/repetition``.
 
    Once a loop has ended, one branch goes through a list in rounds, each item
    ending at one of two endings it goes on at; a step reads what ended at one
-   of them, or the other branch's guess. Ended by what the rounds answer, the
-   run goes through every round and ends with the last answer.
+   of them, or the other branch's guess, and what ended at the other
+   otherwise. Ended by what the rounds answer, the run goes through every
+   round and ends with the last answer.
 
-   Catches: the list taken for a fork, and its rounds refused; the run ended
-   after the first round.
+   Catches: the list taken for a fork, and its rounds refused; every item
+   given for one ending's; the run ended after the first round.
 
 .. test_case:: Loops in a row are left on a branch that ends the run
    :id: TEST_PASSES_LOOPS_LEFT_ON_A_BRANCH_THAT_ENDS_THE_RUN
@@ -770,10 +785,11 @@ written orders and from every record, as in ``tests/repetition``.
    :coverage: full
 
    Two loops in a row, each also left badly or by a branch naming no
-   instance, on which the run ends: each of the five ways out ends the run at
-   its own ending with what that way made, and each record resumes so. The
-   step reading what either was left badly with is no defect for the
-   branches that end the run.
+   instance, on which the run ends; the second's good way out leads to a
+   router alone, one of whose branches ends the run too. Each of the five
+   ways out ends the run at its own ending with what that way made, and each
+   record resumes so. The step reading what either was left badly with is no
+   defect for the branches that end the run, at once or further on.
 
    Catches: a branch ending the run taken for one forgotten.
 

@@ -343,6 +343,29 @@ is of an instance naming another it comes after.
    was made it found a step gone round for ever on passes nothing came back
    on.
 
+   Once ``PR_165`` and ``PR_168`` were merged, 72,000 more were given to the
+   integration branch at 347c7d1 and to the merge, with lists going on at
+   endings, orders after an ending and ends on a router's branch drawn too:
+   79,650 runs were the same and 30 of the same two kinds. For who runs when,
+   a list going on at some endings is a plain step whose endings gone on at
+   are its first, and one nothing stops a step without endings
+   (``DEC_LIST_GONE_THROUGH_ENDS_TOGETHER``): each workflow of such lists was
+   refused or accepted as its twin written so, 7,094 of them, and 4,919 of
+   4,927 runs gave the steps beside the lists the same. In the other eight a
+   list with no item goes round itself, where the run stops for want of
+   progress (``DEC_NO_GATHERING_WITHOUT_PROGRESS``) and the twin goes on.
+
+.. evd:: The sets of routes double with each fork standing on both sides of the one picking a source
+   :id: EVD_ROUTES_DOUBLE_BESIDE_A_PICK
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: At da4cd9f, check of a binding of n sources, each on one of n branches and reading one fork numbered before the picking one and one after it, took 0.09 s at n = 12, 1.6 s at 16, 5 s at 18 and 25 s at 20.
+
+   The forks numbered last are asked first, and only then which source was
+   picked, so every combination of theirs is a set of its own. The engine at
+   5f823cc refused the shape, from n = 4 to 16. A chain of 200 routers, each
+   with a second branch, was checked in 0.39 s, and by that engine in 0.35.
+
 .. evd:: The five shapes refused before run through the binary, and check and run take no longer
    :id: EVD_LOOPS_IN_A_ROW_RUN
    :evd_kind: measurement

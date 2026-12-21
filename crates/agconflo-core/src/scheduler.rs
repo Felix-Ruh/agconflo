@@ -691,6 +691,7 @@ pub struct Activation {
     pub(crate) instance: String,
     pub(crate) node_type: String,
     pub(crate) call: Option<String>,
+    pub(crate) by_script: bool,
     pub(crate) inputs: Vec<(String, Context)>,
     pub(crate) output: Option<ContextType>,
     pub(crate) number: usize,
@@ -721,6 +722,13 @@ impl Activation {
     /// issued it, or `None` for an instance's own activation.
     pub fn call(&self) -> Option<&str> {
         self.call.as_deref()
+    }
+
+    /// Whether this activation performs a call the instance's script made itself, which reaches
+    /// one of its node type's endings as an instance's own does.
+    // @A call told as the script's or the model's,TRACE_SCHEDULER_BY_SCRIPT,trace,[],[DEC_SCRIPT_CALL_IS_AN_ACTIVATION]
+    pub fn called_by_script(&self) -> bool {
+        self.by_script
     }
 
     /// One context per parameter the instance's node type declares, each named
@@ -822,6 +830,7 @@ pub(crate) fn activation_for(
         instance: instance.name.clone(),
         node_type: declared.name.clone(),
         call: None,
+        by_script: false,
         inputs,
         output: declared.output().cloned(),
         number: 0,

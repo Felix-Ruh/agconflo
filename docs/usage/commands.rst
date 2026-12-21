@@ -16,18 +16,17 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
    ``--structure`` prints, where nothing would refuse a run, the structure
    it would follow as JSON on standard output: each instance with its
    kind, its node type's ``endings`` and ``globals``, its ``script``,
-   ``label``, ``section``, ``default``,
-   the instances it comes ``after``, each with the ``ending`` the order is
-   kept on, and, for a tool, ``tool`` with its
-   ``secrets`` and ``network``, each binding with its sources and
-   the ``ending`` each takes, the texts it reads ``first`` and
-   ``otherwise``, the ``rounds`` it takes its list in, the
-   endings that list ``goes_on`` at, the ``most`` parts taken of it and
-   ``label``, each router's branches, each workflow's ``output`` or
-   ``endings``, each with the ``branch`` and ``input`` it ends on, its
-   sections, its ``modules`` and its ``globals``, each ``type`` with the
-   ``instance`` supplying it or null, and each invoked workflow under the
-   instance invoking it.
+   ``label``, ``section``, ``default``, its ``calls`` and ``uses``, the
+   instances it comes ``after``, each with the ``ending`` the order is kept
+   on, and, for a tool, ``tool`` with its ``secrets``, ``network``,
+   ``must_succeed`` and ``list``, each binding with its sources and the
+   ``ending`` each takes, the texts it reads ``first`` and ``otherwise``,
+   the ``rounds`` it takes its list in, the endings that list ``goes_on``
+   at, the ``most`` parts taken of it and ``label``, each router's branches,
+   each workflow's ``output`` or ``endings``, each with the ``branch`` and
+   ``input`` it ends on, its sections, its ``modules`` and its ``globals``,
+   each ``type`` with the ``instance`` supplying it or null, and each
+   invoked workflow under the instance invoking it.
 
    .. code-block:: sh
 
@@ -62,7 +61,9 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
    once for each instance of the branch and no text, or once with the
    branch's name, ``--route ""`` for none. The step is printed with the
    names it may be answered with, ``routes to:`` its instances and then the
-   branches naming none. A tool step the engine could not perform is answered the same way.
+   branches naming none. A tool step the engine could not perform is
+   answered the same way, but for one that ends by its command or prints a
+   list (``USE_MANIFEST_TOOL_RESULT``).
    With ``--answers-from-stdin``, the steps after it are asked
    (``USE_COMMAND_ANSWERS_FROM_STDIN``).
 
