@@ -878,3 +878,55 @@ run one. Several of these constrain each other, or a goal in
    only what was wired to it. It is separate because either can hold without
    the other: every step can be given exactly what is wired to it with no
    context read otherwise, and one read by many could reach a step unrecorded.
+
+.. stkh_req:: A step reads what an earlier step was given
+   :id: STKH_STEP_READS_WHAT_ANOTHER_WAS_GIVEN
+   :stakeholder: user
+   :statement: Agconflo shall let a step of a workflow read what an earlier step was given as well as what it made.
+
+   What is judged is judged for what it was made for: the edit beside the item
+   it was to do, the verdict on a test beside the test. The one development
+   workflow the maintainer approved on 2026-12-18 draws many steps judging a
+   thing two or three steps after it was made
+   (Felix-Ruh/agconflo-issues#73), where a step's output alone could be read
+   (``EVD_INPUTS_NOT_READ_WHERE_NEEDED``). Shown to be needed, it is a goal
+   without asking (``STKH_ENGINE_FROM_WORKFLOW_NEEDS``).
+
+   It is separate from ``STKH_EXPLICIT_CONTEXT`` because either can hold
+   without the other: a step can be given exactly what is wired to it where
+   only outputs can be wired, and could be given what another step was given
+   with no wire saying so.
+
+.. stkh_req:: A workflow goes through a list whoever runs it hands over
+   :id: STKH_LIST_HANDED_TO_A_WORKFLOW
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow run a step once for each item of a list given to it by whoever runs it, a person or another workflow.
+
+   Each item of a list can itself be a list: the alternatives of each
+   decision. The one development workflow draws one loop inside another so,
+   the inner one's list the item the outer one is at
+   (Felix-Ruh/agconflo-issues#73), and a workflow could go through no list but
+   one of its own making (``EVD_INPUTS_NOT_READ_WHERE_NEEDED``). Shown to be
+   needed, it is a goal without asking (``STKH_ENGINE_FROM_WORKFLOW_NEEDS``).
+
+   It is separate from ``STKH_EACH_ITEM`` because either can hold without the
+   other: the lists a workflow's own steps make can all be gone through where
+   none can be handed to it, and one handed to it could be the only one it
+   goes through.
+
+.. stkh_req:: A workflow says what each thing it hands to another is for
+   :id: STKH_HANDED_OVER_BY_NAME
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow invoking another say which input of which of that workflow's steps each thing it hands over is.
+
+   An invoked workflow's first step may work on two things from outside, as an
+   edit on its item and the approach to take, drawn so in the one development
+   workflow (Felix-Ruh/agconflo-issues#73). A thing handed over was named for
+   the one step it went to, which could take no second
+   (``EVD_INPUTS_NOT_READ_WHERE_NEEDED``). Shown to be needed, it is a goal
+   without asking (``STKH_ENGINE_FROM_WORKFLOW_NEEDS``).
+
+   It is separate from ``STKH_WORKFLOW_AS_NODE`` because either can hold
+   without the other: a workflow each of whose steps takes one thing from
+   outside can be invoked, and a mapping could be written for one that is only
+   run by a person.

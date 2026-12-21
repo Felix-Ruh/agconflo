@@ -30,7 +30,7 @@ rounds, its results naming the items of the next round.
 
 .. dec:: One input of an instance is taken part by part, and only a node's output
    :id: DEC_EACH_ONCE_OF_A_NODE_OUTPUT
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-17
    :decided_in: PR_122
    :supported_by: EVD_TWO_EACH_SILENTLY_WRONG

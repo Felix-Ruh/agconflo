@@ -198,16 +198,17 @@ pub struct Invoked {
     given: PathBuf,
     /// The file it resolves to, which every manifest naming it shares.
     path: PathBuf,
-    /// For each parameter of the node type, in the order it declares them: the
-    /// parameter, then the instance of the invoked workflow it fills and that
-    /// instance's one unbound parameter.
+    /// What the entry says of the node type's parameters: each it names, the instance and the
+    /// parameter it fills, joined by a dot, and where that is said.
+    said: Vec<(String, String, Place)>,
+    /// For each parameter of the node type, in the order it declares them: the parameter, then the
+    /// instance of the invoked workflow it fills and which of that instance's parameters.
     fills: Vec<(String, String, String)>,
 }
 
 impl Invoked {
-    /// For each parameter of the node type, in the order it declares them: the
-    /// parameter, the instance of the invoked workflow it fills, and that
-    /// instance's one parameter nothing binds.
+    /// For each parameter of the node type, in the order it declares them: the parameter, the
+    /// instance of the invoked workflow it fills, and which of that instance's parameters.
     pub fn fills(&self) -> &[(String, String, String)] {
         &self.fills
     }
@@ -297,6 +298,43 @@ pub enum Mismatch {
         /// The instance's parameters nothing binds.
         unbound: Vec<String>,
     },
+    /// The entry says what a parameter fills that the node type does not declare.
+    FillsUndeclared {
+        /// The parameter, as the entry names it.
+        parameter: String,
+    },
+    /// The entry says that a parameter fills what is no parameter the invoked workflow leaves to
+    /// be filled.
+    FillsNothing {
+        /// The parameter.
+        parameter: String,
+        /// What it is said to fill, as the entry writes it.
+        named: String,
+        /// Whether that is a parameter a binding of the workflow fills.
+        bound: bool,
+    },
+    /// What a parameter is said to fill names two parameters, a name holding a dot.
+    FillsEither {
+        /// The parameter.
+        parameter: String,
+        /// What it is said to fill, as the entry writes it.
+        named: String,
+    },
+    /// The entry says of several parameters that they fill one.
+    FilledTwice {
+        /// The instance of the parameter filled.
+        instance: String,
+        /// That parameter.
+        parameter: String,
+        /// The parameters filling it, in the order the entry names them.
+        by: Vec<String>,
+    },
+    /// A parameter the entry says nothing of names an instance whose every parameter nothing
+    /// binds is filled by another.
+    NothingLeft {
+        /// The parameter.
+        parameter: String,
+    },
     /// A parameter is not of the type of the parameter it fills.
     ParameterType {
         /// The parameter.
@@ -349,14 +387,60 @@ impl fmt::Display for Mismatch {
             Self::NoInstance { parameter } => {
                 write!(
                     f,
-                    "its parameter {parameter} names no instance of the workflow"
+                    "its parameter {parameter} names no instance of the workflow, and fills does not say what it fills"
                 )
             }
-            Self::NotOneUnbound { parameter, unbound } => write!(
+            Self::NotOneUnbound { parameter, unbound } => {
+                write!(
+                    f,
+                    "its parameter {parameter} names an instance with {} parameters nothing binds ({}), where it fills one",
+                    unbound.len(),
+                    unbound.join(", ")
+                )?;
+                match unbound.first() {
+                    Some(first) => write!(
+                        f,
+                        "; say which under fills, as fills = {{ {parameter} = \"{parameter}.{first}\" }}"
+                    ),
+                    None => Ok(()),
+                }
+            }
+            Self::FillsUndeclared { parameter } => write!(
                 f,
-                "its parameter {parameter} names an instance with {} parameters nothing binds ({}), where it fills one",
-                unbound.len(),
-                unbound.join(", ")
+                "fills says what its parameter {parameter} fills, and it declares none of that name"
+            ),
+            Self::FillsNothing {
+                parameter,
+                named,
+                bound: true,
+            } => write!(
+                f,
+                "its parameter {parameter} is said to fill {named}, which a binding of the workflow fills"
+            ),
+            Self::FillsNothing {
+                parameter,
+                named,
+                bound: false,
+            } => write!(
+                f,
+                "its parameter {parameter} is said to fill {named}, which is no parameter of the workflow; one is written as its instance, a dot and its name"
+            ),
+            Self::FillsEither { parameter, named } => write!(
+                f,
+                "its parameter {parameter} is said to fill {named}, which two parameters of the workflow are written as; name one of their instances otherwise"
+            ),
+            Self::FilledTwice {
+                instance,
+                parameter,
+                by,
+            } => write!(
+                f,
+                "its parameters {} are said to fill {instance}'s parameter {parameter}, which takes one",
+                by.join(" and ")
+            ),
+            Self::NothingLeft { parameter } => write!(
+                f,
+                "its parameter {parameter} fills nothing: fills has others fill what the instance {parameter} takes"
             ),
             Self::ParameterType {
                 parameter,
@@ -402,7 +486,7 @@ impl fmt::Display for Mismatch {
             ),
             Self::GlobalNamedAsParameter { global } => write!(
                 f,
-                "its parameter {global} is named as the global {global} the workflow needs, and a step is given each input under its name; give the workflow's instance {global} another name"
+                "its parameter {global} is named as the global {global} the workflow needs, and a step is given each input under its name; give the parameter another name and say under fills what it fills"
             ),
         }
     }
@@ -859,7 +943,7 @@ pub fn read_project(manifest: &Path) -> Result<Project, ProjectFault> {
 /// resolves to, its faults wrapped in the workflow it is; then every node type
 /// a workflows table names checked against the workflow performing it, and
 /// the manifest refused with every mismatch it has.
-// @Every manifest a workflows table reaches read once and each invocation matched,IMPL_PROJECT_READ_WORKFLOWS,impl,[CREQ_PROJECT_READS_WORKFLOWS, CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION, CREQ_PROJECT_REFUSES_UNREADABLE],[DEC_INVOKED_NAMED_IN_THE_MANIFEST, DEC_PARAMETER_NAMES_ITS_INSTANCE]
+// @Every manifest a workflows table reaches read once and each invocation matched,IMPL_PROJECT_READ_WORKFLOWS,impl,[CREQ_PROJECT_READS_WORKFLOWS, CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION, CREQ_PROJECT_REFUSES_UNREADABLE],[DEC_INVOKED_NAMED_IN_THE_MANIFEST, DEC_FILLS_SAID_WHERE_NAMES_DO_NOT]
 pub fn read_projects(manifest: &Path) -> Result<Projects, ProjectFault> {
     let named = manifest.display().to_string();
     let root = resolved(manifest, &named).map_err(ProjectFault::File)?;
@@ -902,7 +986,7 @@ pub fn read_projects(manifest: &Path) -> Result<Projects, ProjectFault> {
                 Ok(filled) => fills.push((path.clone(), index, filled)),
                 Err(mismatches) => {
                     mismatched.extend(mismatches.into_iter().map(|mismatch| Mismatched {
-                        place: invoked.named.clone(),
+                        place: invoked.place_of(&mismatch).clone(),
                         node_type: invoked.node_type.clone(),
                         manifest: invoked.manifest.clone(),
                         mismatch,
@@ -974,6 +1058,79 @@ fn globals_handed_on(read: &mut BTreeMap<PathBuf, Project>) -> BTreeMap<PathBuf,
     needed
 }
 
+impl Invoked {
+    /// Where `mismatch` is written: in the entry's `fills` for what that says, and otherwise where
+    /// the node type is named.
+    fn place_of(&self, mismatch: &Mismatch) -> &Place {
+        let of = match mismatch {
+            Mismatch::FillsUndeclared { parameter }
+            | Mismatch::FillsNothing { parameter, .. }
+            | Mismatch::FillsEither { parameter, .. }
+            | Mismatch::ParameterType { parameter, .. } => Some(parameter),
+            Mismatch::FilledTwice { by, .. } => by.last(),
+            _ => None,
+        };
+        let said = self.said.iter().find(|(said, _, _)| Some(said) == of);
+        said.map_or(&self.named, |(_, _, place)| place)
+    }
+}
+
+/// The instance and the parameter of `workflow` that `said` has each parameter fill, of those
+/// `unbound`, for each it finds one for, and what is wrong with the others.
+// @What a manifest says a parameter fills found in the invoked workflow,IMPL_PROJECT_FILLS_FOUND,impl,[CREQ_PROJECT_REFUSES_FILLS],[DEC_FILLS_SAID_WHERE_NAMES_DO_NOT]
+fn said_to_fill<'w>(
+    said: &[(String, String, Place)],
+    declared: &NodeType,
+    workflow: &WorkflowDefinition,
+    unbound: &'w [(String, String, ContextType)],
+    mismatches: &mut Vec<Mismatch>,
+) -> Vec<(String, &'w (String, String, ContextType))> {
+    let mut found: Vec<(String, &(String, String, ContextType))> = Vec::new();
+    for (parameter, named, _) in said {
+        let parameter = parameter.clone();
+        if !declared.required.iter().any(|own| own.name == parameter) {
+            mismatches.push(Mismatch::FillsUndeclared { parameter });
+            continue;
+        }
+        let written = |instance: &str, its: &str| format!("{instance}.{its}") == *named;
+        let mut every = unbound.iter().filter(|(at, its, _)| written(at, its));
+        match (every.next(), every.next()) {
+            (Some(one), None) => found.push((parameter, one)),
+            (Some(_), Some(_)) => mismatches.push(Mismatch::FillsEither {
+                parameter,
+                named: named.clone(),
+            }),
+            (None, _) => {
+                let bound = workflow.instances.iter().any(|instance| {
+                    let mut bindings = instance.bindings.iter();
+                    bindings.any(|binding| written(&instance.name, &binding.parameter))
+                });
+                mismatches.push(Mismatch::FillsNothing {
+                    parameter,
+                    named: named.clone(),
+                    bound,
+                });
+            }
+        }
+    }
+    for (at, (_, filled)) in found.iter().enumerate() {
+        let same = |(_, other): &&(String, &(String, String, ContextType))| other == filled;
+        let by: Vec<String> = found
+            .iter()
+            .filter(same)
+            .map(|(by, _)| by.clone())
+            .collect();
+        if by.len() > 1 && !found[..at].iter().any(|earlier| same(&earlier)) {
+            mismatches.push(Mismatch::FilledTwice {
+                instance: filled.0.clone(),
+                parameter: filled.1.clone(),
+                by,
+            });
+        }
+    }
+    found
+}
+
 /// The file `path` resolves to, every link and `..` followed, or why not,
 /// naming it `named`.
 fn resolved(path: &Path, named: &str) -> Result<PathBuf, FileFault> {
@@ -984,8 +1141,8 @@ fn resolved(path: &Path, named: &str) -> Result<PathBuf, FileFault> {
 }
 
 /// For each parameter of the node type `invoked` names, in the order `invoking` declares them, the
-/// instance of `workflow` it fills and that instance's one unbound parameter - or every way they do
-/// not match, the globals the node type lists and the workflow's `needed` ones among them.
+/// instance of `workflow` and its parameter it fills: as its entry says, or the one left unfilled on
+/// the instance named as it; or every way they do not match, `needed` globals among them.
 fn matched(
     invoking: &WorkflowDefinition,
     invoked: &Invoked,
@@ -1000,13 +1157,23 @@ fn matched(
         return Err(vec![Mismatch::Undeclared]);
     };
     let unbound = unbound(workflow);
-    let unbound_of = |instance: &str| -> Vec<&(String, String, ContextType)> {
-        unbound.iter().filter(|(at, _, _)| at == instance).collect()
+    let mut mismatches = Vec::new();
+    let said = said_to_fill(&invoked.said, declared, workflow, &unbound, &mut mismatches);
+    let speaks_of = |parameter: &str| invoked.said.iter().any(|(said, _, _)| said == parameter);
+    let left_on = |instance: &str| -> Vec<&(String, String, ContextType)> {
+        let of = unbound.iter().filter(|(at, _, _)| at == instance);
+        of.filter(|left| !said.iter().any(|(_, filled)| filled == left))
+            .collect()
     };
 
-    let mut mismatches = Vec::new();
     let mut fills = Vec::new();
     for parameter in &declared.required {
+        if speaks_of(&parameter.name) {
+            if let Some((_, filled)) = said.iter().find(|(said, _)| *said == parameter.name) {
+                fill(parameter, filled, &mut fills, &mut mismatches);
+            }
+            continue;
+        }
         if !workflow
             .instances
             .iter()
@@ -1017,16 +1184,12 @@ fn matched(
             });
             continue;
         }
-        match unbound_of(&parameter.name).as_slice() {
-            [(instance, filled, context_type)] => {
-                if *context_type != parameter.context_type {
-                    mismatches.push(Mismatch::ParameterType {
-                        parameter: parameter.name.clone(),
-                        declared: parameter.context_type.as_str().to_owned(),
-                        invoked: context_type.as_str().to_owned(),
-                    });
-                }
-                fills.push((parameter.name.clone(), instance.clone(), filled.clone()));
+        match left_on(&parameter.name).as_slice() {
+            [filled] => fill(parameter, filled, &mut fills, &mut mismatches),
+            [] if said.iter().any(|(_, filled)| filled.0 == parameter.name) => {
+                mismatches.push(Mismatch::NothingLeft {
+                    parameter: parameter.name.clone(),
+                });
             }
             others => mismatches.push(Mismatch::NotOneUnbound {
                 parameter: parameter.name.clone(),
@@ -1034,12 +1197,11 @@ fn matched(
             }),
         }
     }
-    for (instance, parameter, _) in &unbound {
-        if !declared
-            .required
-            .iter()
-            .any(|declared| declared.name == *instance)
-        {
+    for left in &unbound {
+        let (instance, parameter, _) = left;
+        let named_as_it = |own: &Parameter| own.name == *instance && !speaks_of(&own.name);
+        let filled = said.iter().any(|(_, filled)| *filled == left);
+        if !filled && !declared.required.iter().any(named_as_it) {
             mismatches.push(Mismatch::Unfilled {
                 instance: instance.clone(),
                 parameter: parameter.clone(),
@@ -1119,6 +1281,24 @@ fn matched(
     }
 }
 
+/// `parameter` filling `filled`, an instance's parameter and its type, added to `fills`, and to
+/// `mismatches` where the two are of different types.
+fn fill(
+    parameter: &Parameter,
+    (instance, filled, context_type): &(String, String, ContextType),
+    fills: &mut Vec<(String, String, String)>,
+    mismatches: &mut Vec<Mismatch>,
+) {
+    if *context_type != parameter.context_type {
+        mismatches.push(Mismatch::ParameterType {
+            parameter: parameter.name.clone(),
+            declared: parameter.context_type.as_str().to_owned(),
+            invoked: context_type.as_str().to_owned(),
+        });
+    }
+    fills.push((parameter.name.clone(), instance.clone(), filled.clone()));
+}
+
 /// Every parameter of `workflow`'s instances that no binding fills: the
 /// instance, the parameter and its type, in the order of the instances and of
 /// each node type's parameters.
@@ -1162,14 +1342,15 @@ fn read_one(manifest: &Path, named: &str) -> Result<Project, ProjectFault> {
     let invoked = written
         .workflows
         .iter()
-        .map(|(node_type, file, named)| {
-            let given = directory.join(file);
+        .map(|entry| {
+            let given = directory.join(&entry.manifest);
             Ok(Invoked {
-                node_type: node_type.clone(),
-                manifest: file.clone(),
-                named: named.clone(),
-                path: resolved(&given, file).map_err(ProjectFault::File)?,
+                node_type: entry.node_type.clone(),
+                manifest: entry.manifest.clone(),
+                named: entry.named.clone(),
+                path: resolved(&given, &entry.manifest).map_err(ProjectFault::File)?,
                 given,
+                said: entry.said.clone(),
                 fills: Vec::new(),
             })
         })
@@ -1273,7 +1454,7 @@ fn tools(manifest: &Manifest) -> Result<Vec<Tool>, ProjectFault> {
             manifest
                 .workflows
                 .iter()
-                .map(|(node_type, _, place)| (node_type, place, "a workflow")),
+                .map(|entry| (&entry.node_type, &entry.named, "a workflow")),
         );
     for (node_type, place, way) in named {
         match performed
@@ -1512,6 +1693,15 @@ struct WrittenTool {
     list: Option<(String, Place)>,
 }
 
+/// One entry of the workflows table as the manifest writes it: the node type, the manifest of the
+/// workflow performing it, where it is named, and what it says each parameter fills, with where.
+struct WrittenWorkflow {
+    node_type: String,
+    manifest: String,
+    named: Place,
+    said: Vec<(String, String, Place)>,
+}
+
 /// A manifest's values, with its paths as it writes them, and where it names
 /// each node type a script, a person or a tool performs.
 struct Manifest {
@@ -1524,7 +1714,7 @@ struct Manifest {
     named_scripts: Vec<(String, Place)>,
     named_persons: Vec<(String, Place)>,
     tools: Vec<WrittenTool>,
-    workflows: Vec<(String, String, Place)>,
+    workflows: Vec<WrittenWorkflow>,
     limits: Limits,
 }
 
@@ -1609,12 +1799,7 @@ impl Manifest {
         if let Some(item) = root.get("workflows") {
             let table = toml.table(item, &key("workflows"))?;
             for (node_type, item) in table.iter() {
-                let file = toml.string(item, &path(&key("workflows"), node_type))?;
-                workflows.push((
-                    node_type.to_owned(),
-                    file.to_owned(),
-                    key_place(&toml, table, node_type),
-                ));
+                workflows.push(written_workflow(&toml, table, node_type, item)?);
             }
         }
 
@@ -1650,6 +1835,62 @@ impl Manifest {
             limits,
         })
     }
+}
+
+/// The entry `node_type` of the workflows table `table`, `item`: the path of a manifest, or a table
+/// of `manifest` and any `fills`, itself a table of texts by parameter - or its first fault.
+// @What a workflows entry says its parameters fill read from fills,IMPL_PROJECT_READS_FILLS,impl,[CREQ_PROJECT_READS_FILLS],[DEC_FILLS_SAID_WHERE_NAMES_DO_NOT]
+fn written_workflow(
+    toml: &Toml<'_>,
+    table: &dyn toml_edit::TableLike,
+    node_type: &str,
+    item: &toml_edit::Item,
+) -> Result<WrittenWorkflow, (Place, KeyFault)> {
+    let key = path(&path(&[], "workflows"), node_type);
+    let named = key_place(toml, table, node_type);
+    if let Some(manifest) = item.as_str() {
+        return Ok(WrittenWorkflow {
+            node_type: node_type.to_owned(),
+            manifest: manifest.to_owned(),
+            named,
+            said: Vec::new(),
+        });
+    }
+    let entry = toml.table(item, &key).map_err(|(place, _)| {
+        (
+            place,
+            KeyFault::WrongKind {
+                key: key.clone(),
+                expected: "a manifest's path or a table",
+                found: crate::text::article(item.type_name()),
+            },
+        )
+    })?;
+    toml.only(entry, &key, &["manifest", "fills"])?;
+    let manifest = toml
+        .string(
+            toml.needed(entry, &key, "manifest")?,
+            &path(&key, "manifest"),
+        )?
+        .to_owned();
+    let mut said = Vec::new();
+    if let Some(item) = entry.get("fills") {
+        let under = path(&key, "fills");
+        for (parameter, item) in toml.table(item, &under)?.iter() {
+            let filled = toml.string(item, &path(&under, parameter))?;
+            said.push((
+                parameter.to_owned(),
+                filled.to_owned(),
+                toml.place(item.span()),
+            ));
+        }
+    }
+    Ok(WrittenWorkflow {
+        node_type: node_type.to_owned(),
+        manifest,
+        named,
+        said,
+    })
 }
 
 /// The tool `node_type`, whose entry of `table` is `item`: its action as a
@@ -3550,7 +3791,7 @@ fn mismatched_globals_refused() {
     let named = handing(&scratch, "", "", "rules");
     assert_eq!(
         refused(&named),
-        "in the workflow /mid/manifest.toml: /mid/manifest.toml:9:1: low, performed by the workflow ../low/manifest.toml: its parameter rules is named as the global rules the workflow needs, and a step is given each input under its name; give the workflow's instance rules another name"
+        "in the workflow /mid/manifest.toml: /mid/manifest.toml:9:1: low, performed by the workflow ../low/manifest.toml: its parameter rules is named as the global rules the workflow needs, and a step is given each input under its name; give the parameter another name and say under fills what it fills"
     );
 
     read_projects(&handing(&scratch, "", "", "claim")).expect("a matching project is read");
@@ -3877,4 +4118,283 @@ fn person_used_by_a_script_refused() {
         }
         other => panic!("expected the person refused, got {other:?}"),
     }
+}
+
+// --- what an entry's fills say ---------------------------------------------------
+
+/// A project in `scratch` whose node type `edit`, requiring `required`, the workflow in `edit/`
+/// performs by the entry `entry`. That one's `edit` takes `item`, `approach` and a `hint` it is
+/// bound to be given by `more`, which takes `text`; `a.b` and `a` have two parameters written alike.
+#[cfg(test)]
+fn filling(scratch: &Scratch, required: &str, entry: &str, twins: bool) -> PathBuf {
+    let types = "[types.given]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.edit]\nrequired = { item = \"note\", approach = \"plan\", hint = \"note\" }\noutput = \"note\"\n\n[types.c]\nrequired = { c = \"note\" }\noutput = \"note\"\n\n[types.bc]\nrequired = { \"b.c\" = \"note\" }\noutput = \"note\"\n";
+    let alike = if twins {
+        "\n[instances.\"a.b\"]\nnode_type = \"c\"\n\n[instances.a]\nnode_type = \"bc\"\n"
+    } else {
+        ""
+    };
+    let scripts = "[scripts]\ngiven = \"given.lua\"\nc = \"given.lua\"\nbc = \"given.lua\"\n";
+    scratch.write("edit/given.lua", GIVEN);
+    scratch.write("edit/types.toml", types);
+    scratch.write(
+        "edit/flow.toml",
+        format!(
+            "name = \"edit\"\noutput = \"edit\"\n\n[instances.edit]\nnode_type = \"edit\"\nbindings = {{ hint = \"more\" }}\n\n[instances.more]\nnode_type = \"given\"\n{alike}"
+        ),
+    );
+    scratch.write(
+        "edit/manifest.toml",
+        format!(
+            "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n{scripts}edit = \"given.lua\"\n"
+        ),
+    );
+    scratch.write("given.lua", GIVEN);
+    scratch.write(
+        "types.toml",
+        format!(
+            "[types.given]\nrequired = {{ text = \"note\" }}\noutput = \"note\"\n\n[types.edit]\nrequired = {{ {required} }}\noutput = \"note\"\n"
+        ),
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"top\"\noutput = \"start\"\n\n[instances.start]\nnode_type = \"given\"\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        format!(
+            "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\ngiven = \"given.lua\"\n\n[workflows]\nedit = {entry}\n"
+        ),
+    )
+}
+
+#[cfg(test)]
+#[test]
+fn fills_read_and_matched() {
+    let scratch = Scratch::new("project_fills_read_and_matched");
+    let filled = |required: &str, entry: &str| -> Vec<String> {
+        let projects =
+            read_projects(&filling(&scratch, required, entry, false)).expect("the entry is read");
+        let invoked = projects.root().invoking("edit").expect("invoked");
+        assert_eq!(invoked.manifest, "edit/manifest.toml");
+        let every = invoked.fills().iter();
+        every
+            .map(|(parameter, instance, its)| format!("{parameter}>{instance}>{its}"))
+            .collect()
+    };
+    // All said, in the order the node type declares them and not the entry's.
+    let of_two = "item = \"note\", approach = \"plan\", more = \"note\"";
+    assert_eq!(
+        filled(
+            of_two,
+            "{ manifest = \"edit/manifest.toml\", fills = { more = \"more.text\", approach = \"edit.approach\", item = \"edit.item\" } }"
+        ),
+        ["item>edit>item", "approach>edit>approach", "more>more>text"]
+    );
+    // The short form beside it: `more` by its own name, and `edit` what is left on that instance.
+    assert_eq!(
+        filled(
+            "edit = \"note\", how = \"plan\", more = \"note\"",
+            "{ manifest = \"edit/manifest.toml\", fills = { how = \"edit.approach\" } }"
+        ),
+        ["edit>edit>item", "how>edit>approach", "more>more>text"]
+    );
+    // A parameter named as an instance may be said to fill another.
+    assert_eq!(
+        filled(
+            "more = \"note\", how = \"plan\", edit = \"note\"",
+            "{ manifest = \"edit/manifest.toml\", fills = { more = \"edit.item\", how = \"edit.approach\", edit = \"more.text\" } }"
+        ),
+        ["more>edit>item", "how>edit>approach", "edit>more>text"]
+    );
+
+    // An entry of the wrong kind, and a table with a key it does not take, without its manifest,
+    // or whose fills are no texts, each refused where it is written.
+    for (entry, at, told) in [
+        (
+            "7",
+            "7",
+            "workflows.edit holds an integer, not a manifest's path or a table",
+        ),
+        (
+            "{ manifest = \"edit/manifest.toml\", fill = {} }",
+            "fill = ",
+            "workflows.edit.fill is not a key",
+        ),
+        (
+            "{ fills = {} }",
+            "workflow = ",
+            "workflows.edit.manifest is missing",
+        ),
+        (
+            "{ manifest = 7 }",
+            "7",
+            "workflows.edit.manifest holds an integer, not a string",
+        ),
+        (
+            "{ manifest = \"edit/manifest.toml\", fills = \"edit.item\" }",
+            "\"edit.item\"",
+            "workflows.edit.fills holds a string, not a table",
+        ),
+        (
+            "{ manifest = \"edit/manifest.toml\", fills = { item = [\"edit\", \"item\"] } }",
+            "[\"edit\"",
+            "workflows.edit.fills.item holds an array, not a string",
+        ),
+    ] {
+        let manifest = filling(&scratch, of_two, entry, false);
+        let (place, fault) = manifest_fault(read_project(&manifest));
+        assert!(fault.to_string().starts_with(told), "{entry}: {fault}");
+        let written = std::fs::read_to_string(&manifest).expect("the manifest");
+        let line = written.lines().nth(place.line - 1).expect("the line");
+        assert_eq!(line.find(at), Some(place.column - 1), "{line}");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn fills_amiss_refused() {
+    let scratch = Scratch::new("project_fills_amiss_refused");
+    // What each mismatch says, and the text of the manifest it is placed at.
+    let told = |required: &str, fills: &str, twins: bool| -> Vec<(String, String)> {
+        let entry = format!("{{ manifest = \"edit/manifest.toml\", fills = {{ {fills} }} }}");
+        let manifest = filling(&scratch, required, &entry, twins);
+        let written = std::fs::read_to_string(&manifest).expect("the manifest");
+        match read_projects(&manifest) {
+            Err(ProjectFault::Mismatched(mismatched)) => mismatched
+                .iter()
+                .map(|found| {
+                    let line = written.lines().nth(found.place.line - 1).expect("a line");
+                    let at = &line[found.place.column - 1..];
+                    let at = at.split([',', ' ']).next().expect("a word");
+                    (found.mismatch.to_string(), at.to_owned())
+                })
+                .collect(),
+            other => panic!("expected a mismatch for {fills}, got {other:?}"),
+        }
+    };
+    let said = |found: &[(&str, &str)]| -> Vec<(String, String)> {
+        let every = found.iter();
+        every
+            .map(|(told, at)| ((*told).to_owned(), (*at).to_owned()))
+            .collect()
+    };
+    let three = "item = \"note\", approach = \"plan\", more = \"note\"";
+    let item_and_approach = "item = \"edit.item\", approach = \"edit.approach\"";
+
+    // On the node type's side.
+    assert_eq!(
+        told(
+            three,
+            &format!("{item_and_approach}, itme = \"edit.item\""),
+            false
+        ),
+        said(&[(
+            "fills says what its parameter itme fills, and it declares none of that name",
+            "\"edit.item\""
+        )])
+    );
+    // On the workflow's: no such parameter, one bound inside, and what is then left unfilled.
+    assert_eq!(
+        told(
+            three,
+            "item = \"edit.itme\", approach = \"edit.hint\"",
+            false
+        ),
+        said(&[
+            (
+                "its parameter item is said to fill edit.itme, which is no parameter of the workflow; one is written as its instance, a dot and its name",
+                "\"edit.itme\""
+            ),
+            (
+                "its parameter approach is said to fill edit.hint, which a binding of the workflow fills",
+                "\"edit.hint\""
+            ),
+            (
+                "no parameter of it fills edit's parameter item, which nothing in the workflow binds",
+                "edit"
+            ),
+            (
+                "no parameter of it fills edit's parameter approach, which nothing in the workflow binds",
+                "edit"
+            ),
+        ])
+    );
+    // Said to fill another's, one named as an instance does not fill that one too.
+    assert_eq!(
+        told(
+            "more = \"note\", how = \"plan\"",
+            "more = \"edit.item\", how = \"edit.approach\"",
+            false
+        ),
+        said(&[(
+            "no parameter of it fills more's parameter text, which nothing in the workflow binds",
+            "edit"
+        )])
+    );
+    // One filled twice, said once and where the second says so.
+    assert_eq!(
+        told(
+            "item = \"note\", approach = \"plan\", more = \"note\", again = \"note\"",
+            &format!("{item_and_approach}, again = \"edit.item\""),
+            false
+        ),
+        said(&[(
+            "its parameters item and again are said to fill edit's parameter item, which takes one",
+            "\"edit.item\""
+        )])
+    );
+    // By the short form beside it: an instance with nothing left, and one with two.
+    assert_eq!(
+        told(
+            "item = \"note\", approach = \"plan\", more = \"note\", edit = \"note\"",
+            item_and_approach,
+            false
+        ),
+        said(&[(
+            "its parameter edit fills nothing: fills has others fill what the instance edit takes",
+            "edit"
+        )])
+    );
+    assert_eq!(
+        told(
+            "edit = \"note\", more = \"note\"",
+            "more = \"more.text\"",
+            false
+        ),
+        said(&[(
+            "its parameter edit names an instance with 2 parameters nothing binds (item, approach), where it fills one; say which under fills, as fills = { edit = \"edit.item\" }",
+            "edit"
+        )])
+    );
+    // Of another type than what it fills, and written as two parameters are.
+    assert_eq!(
+        told(
+            three,
+            "item = \"edit.approach\", approach = \"edit.item\"",
+            false
+        ),
+        said(&[
+            (
+                "its parameter item is of the type note, and the parameter it fills of plan",
+                "\"edit.approach\""
+            ),
+            (
+                "its parameter approach is of the type plan, and the parameter it fills of note",
+                "\"edit.item\""
+            ),
+        ])
+    );
+    let twice = told(
+        "item = \"note\", approach = \"plan\", more = \"note\", c = \"note\"",
+        &format!("{item_and_approach}, c = \"a.b.c\""),
+        true,
+    );
+    assert_eq!(
+        twice[0],
+        (
+            "its parameter c is said to fill a.b.c, which two parameters of the workflow are written as; name one of their instances otherwise".to_owned(),
+            "\"a.b.c\"".to_owned()
+        )
+    );
+    assert_eq!(twice.len(), 3, "and both are left unfilled: {twice:?}");
 }
