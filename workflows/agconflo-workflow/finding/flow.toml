@@ -1,0 +1,42 @@
+# One finding kept, searched for in the tracker, then filed (PART_FINDINGS_EACH_FINDING).
+name = "finding"
+
+[endings]
+filed = { from = "file_it", label = "FLOW_FILE_IT_TO_REVERT_LABEL" }
+noted = { from = "each_issue_found", ending = "the_same", label = "MARK_YES_NOTED" }
+
+[instances.seek_n]
+node_type = "seek_n"
+label = "STEP_SEEK_N"
+
+[instances.search]
+node_type = "search"
+label = "STEP_SEARCH"
+
+[instances.search.bindings]
+words = { from = "seek_n", label = "FLOW_SEEK_N_TO_SEARCH" }
+
+[instances.each_issue_found]
+node_type = "each_issue_found"
+label = "PART_FINDINGS_EACH_ISSUE_FOUND"
+
+[instances.each_issue_found.bindings]
+issue = { from = "search", each = true, label = "FLOW_SEARCH_TO_THE_SAME_DEFECT" }
+finding = { from = "seek_n", input = "finding", label = "FLOW_REVIEW_TO_FINDINGS FLOW_SEEK_N_TO_SEARCH FLOW_SEARCH_TO_THE_SAME_DEFECT" }
+
+[instances.section_n_i]
+node_type = "section_n_i"
+label = "STEP_SECTION_N_I"
+
+[instances.section_n_i.bindings]
+compared = { from = "each_issue_found", ending = "another", label = "FLOW_FINDINGS_EACH_ISSUE_FOUND_TO_SECTION_N_I" }
+finding = { from = "seek_n", input = "finding", label = "FLOW_REVIEW_TO_FINDINGS FLOW_SEEK_N_TO_SEARCH FLOW_SEARCH_TO_THE_SAME_DEFECT FLOW_FINDINGS_EACH_ISSUE_FOUND_TO_SECTION_N_I" }
+title = { from = "seek_n", label = "FLOW_SEEK_N_TO_SEARCH FLOW_SEARCH_TO_THE_SAME_DEFECT FLOW_FINDINGS_EACH_ISSUE_FOUND_TO_SECTION_N_I" }
+
+[instances.file_it]
+node_type = "file_it"
+label = "STEP_FILE_IT"
+
+[instances.file_it.bindings]
+sections = { from = "section_n_i", label = "FLOW_SECTION_N_I_TO_FILE_IT" }
+title = { from = "section_n_i", input = "title", label = "FLOW_SEEK_N_TO_SEARCH FLOW_SEARCH_TO_THE_SAME_DEFECT FLOW_FINDINGS_EACH_ISSUE_FOUND_TO_SECTION_N_I FLOW_SECTION_N_I_TO_FILE_IT" }

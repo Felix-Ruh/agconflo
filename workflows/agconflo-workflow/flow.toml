@@ -1,0 +1,591 @@
+# The one development workflow's phases, as its planning board draws them (WORKFLOW_AGCONFLO).
+name = "agconflo"
+
+[endings]
+committed = { from = "push_the_work", label = "MARK_ENDS_0_COMMITTED FLOW_PUSH_THE_WORK_TO_ENDS_0_COMMITTED" }
+not_shown = { from = "ask_not_shown", branch = "stop", input = "tried", label = "MARK_STOP_ENDS_3" }
+gate_fails = { from = "ask_the_gate_fails", branch = "stop", input = "failed", label = "MARK_STOP_ENDS_4" }
+no_edit_passed = { from = "each_change_made", ending = "no_edit_passed", label = "MARK_STOP_ENDS_5 MARK_NONE_IN_3_TRIES_ENDS_5" }
+final_gate_fails = { from = "gate", ending = "failed", label = "STEP_GATE" }
+requirement_stands = { from = "each_requirement", ending = "requirement_stands", label = "MARK_STOP_ENDS_7 MARK_PARENT_OR_WRONG_NEXT_NEITHER_ENDS_7" }
+nothing_to_change = { from = "ask_change_nothing", branch = "agree", input = "why", label = "MARK_AGREE_ENDS_8 MARK_NONE_ENDS_8" }
+change_is_wrong = { from = "record_what_went_wrong", label = "MARK_THEN_THE_RUN_FAILS FLOW_RECORD_WHAT_WENT_WRONG_TO_THEN_THE_RUN_FAILS" }
+
+[globals]
+issue = "read_the_issue"
+
+[sections.understand]
+title = "1 · Understand and reproduce: nothing changes yet"
+label = "PART_UNDERSTAND"
+
+[sections.plan]
+title = "2 · Plan: every decision settled by evidence first"
+label = "PART_PLAN"
+
+[sections.build]
+title = "3 · Build: the implementation, then its tests"
+label = "PART_BUILD"
+
+[sections.tests]
+title = "Tests: four kinds, each its own branch"
+within = "build"
+label = "PART_TESTS"
+
+[sections.review]
+title = "4 · Review: hypotheses, each tested by experiment"
+label = "PART_REVIEW"
+
+[sections.hypotheses]
+title = "Hypotheses: seven kinds, each its own branch"
+within = "review"
+label = "PART_HYPOTHESES"
+
+[sections.findings]
+title = "5 · Findings: each one kept searched for, then filed"
+label = "PART_FINDINGS"
+
+[sections.prove]
+title = "6 · Prove and finish"
+label = "PART_PROVE"
+
+[sections.wrong]
+title = "Other exit: the change is wrong"
+label = "PART_CHANGE_IS_WRONG"
+
+# 1 · Understand and reproduce
+
+[instances.read_the_issue]
+node_type = "read_the_issue"
+section = "understand"
+label = "STEP_READ_THE_ISSUE"
+
+[instances.understand]
+node_type = "understand"
+section = "understand"
+label = "STEP_UNDERSTAND"
+
+[instances.understand.bindings]
+issue = { from = "read_the_issue", label = "FLOW_READ_THE_ISSUE_TO_UNDERSTAND" }
+
+[instances.candidates]
+node_type = "candidates"
+section = "understand"
+label = "STEP_CANDIDATES"
+uses = ["names_in"]
+
+[instances.candidates.bindings]
+understood = { from = "understand", label = "FLOW_UNDERSTAND_TO_CANDIDATES" }
+seen = { from = "each_item", first = { text = "" }, label = "FLOW_WHAT_MATTERS_HERE_TO_CANDIDATES" }
+
+[instances.each_item]
+node_type = "each_item"
+section = "understand"
+label = "PART_UNDERSTAND_EACH_ITEM"
+
+[instances.each_item.bindings]
+what_matters_here = { from = "candidates", each = true, rounds = 5, label = "FLOW_CANDIDATES_TO_WHAT_MATTERS_HERE" }
+
+[instances.baseline]
+node_type = "baseline"
+section = "understand"
+label = "STEP_BASELINE"
+after = [{ from = "each_item", label = "FLOW_UNDERSTAND_EACH_ITEM_TO_BASELINE" }]
+
+[instances.baseline.bindings]
+again = { from = "ask_the_gate_fails", input = "failed", first = { text = "" }, label = "FLOW_ASK_THE_GATE_FAILS_TO_BASELINE" }
+
+[instances.ask_the_gate_fails]
+node_type = "ask_the_gate_fails"
+section = "understand"
+label = "STEP_ASK_THE_GATE_FAILS"
+branches = { again = ["baseline"], stop = [] }
+default = "stop"
+
+[instances.ask_the_gate_fails.bindings]
+failed = { from = "baseline", ending = "failed", label = "FLOW_BASELINE_TO_ASK_THE_GATE_FAILS" }
+
+[instances.repro]
+node_type = "repro"
+section = "understand"
+label = "STEP_REPRO"
+after = [{ from = "baseline", ending = "passed", label = "FLOW_BASELINE_TO_REPRO" }]
+
+[instances.repro.bindings]
+understood = { from = "understand", label = "FLOW_UNDERSTAND_TO_REPRO" }
+hint = { from = "the_hint_for_repro", first = { text = "" }, label = "FLOW_THE_HINT_FOR_REPRO_TO_REPRO" }
+tried = { from = "ask_not_shown", input = "tried", first = { text = "" }, label = "FLOW_REPRO_TO_ASK_NOT_SHOWN FLOW_ASK_NOT_SHOWN_TO_THE_HINT_FOR_REPRO FLOW_THE_HINT_FOR_REPRO_TO_REPRO" }
+
+[instances.ask_not_shown]
+node_type = "ask_not_shown"
+section = "understand"
+label = "STEP_ASK_NOT_SHOWN"
+branches = { hint = ["the_hint_for_repro"], stop = [] }
+default = "stop"
+
+[instances.ask_not_shown.bindings]
+tried = { from = "repro", ending = "not_shown", label = "FLOW_REPRO_TO_ASK_NOT_SHOWN" }
+
+[instances.the_hint_for_repro]
+node_type = "the_hint_for_repro"
+section = "understand"
+label = "STEP_THE_HINT_FOR_REPRO"
+
+[instances.the_hint_for_repro.bindings]
+tried = { from = "ask_not_shown", input = "tried", label = "FLOW_ASK_NOT_SHOWN_TO_THE_HINT_FOR_REPRO" }
+
+[instances.decide_to_change]
+node_type = "decide_to_change"
+section = "understand"
+label = "STEP_DECIDE_TO_CHANGE"
+
+[instances.decide_to_change.bindings]
+shown = { from = "repro", ending = "shown", label = "FLOW_REPRO_TO_DECIDE_TO_CHANGE" }
+facts = { from = "each_item", label = "FLOW_UNDERSTAND_EACH_ITEM_TO_DECIDE_TO_CHANGE" }
+
+[instances.ask_change_nothing]
+node_type = "ask_change_nothing"
+section = "understand"
+label = "STEP_ASK_CHANGE_NOTHING"
+branches = { change_it = ["what_to_change"], agree = [] }
+default = "agree"
+
+[instances.ask_change_nothing.bindings]
+why = { from = "decide_to_change", ending = "nothing", label = "FLOW_DECIDE_TO_CHANGE_TO_ASK_CHANGE_NOTHING" }
+
+[instances.what_to_change]
+node_type = "what_to_change"
+section = "understand"
+label = "STEP_WHAT_TO_CHANGE"
+
+[instances.what_to_change.bindings]
+why = { from = "ask_change_nothing", input = "why", label = "FLOW_ASK_CHANGE_NOTHING_TO_WHAT_TO_CHANGE" }
+
+[instances.open_the_pr]
+node_type = "open_the_pr"
+section = "understand"
+label = "STEP_OPEN_THE_PR"
+
+[instances.open_the_pr.bindings]
+why = { either = [{ from = "decide_to_change", ending = "change" }, "what_to_change"], label = "FLOW_DECIDE_TO_CHANGE_TO_OPEN_THE_PR FLOW_WHAT_TO_CHANGE_TO_OPEN_THE_PR" }
+
+# 2 · Plan
+
+[instances.decisions_to_make]
+node_type = "decisions_to_make"
+section = "plan"
+label = "STEP_DECISIONS_TO_MAKE"
+
+[instances.decisions_to_make.bindings]
+pull_request = { from = "open_the_pr", label = "FLOW_OPEN_THE_PR_TO_DECISIONS_TO_MAKE" }
+why = { from = "open_the_pr", input = "why", label = "FLOW_DECIDE_TO_CHANGE_TO_OPEN_THE_PR FLOW_WHAT_TO_CHANGE_TO_OPEN_THE_PR FLOW_OPEN_THE_PR_TO_DECISIONS_TO_MAKE" }
+understood = { from = "understand", label = "FLOW_UNDERSTAND_TO_PLAN" }
+facts = { from = "each_item", label = "FLOW_UNDERSTAND_TO_PLAN" }
+shown = { from = "repro", ending = "shown", label = "FLOW_UNDERSTAND_TO_PLAN" }
+
+[instances.each_decision]
+node_type = "each_decision"
+section = "plan"
+label = "PART_PLAN_EACH_DECISION"
+
+[instances.each_decision.bindings]
+each_alternative = { from = "decisions_to_make", each = true, label = "FLOW_DECISIONS_TO_MAKE_TO_RESEARCH_OR_EXPERIMENT" }
+
+[instances.write_the_plan]
+node_type = "write_the_plan"
+section = "plan"
+label = "STEP_WRITE_THE_PLAN"
+
+[instances.write_the_plan.bindings]
+decided = { from = "each_decision", label = "FLOW_DECIDE_TO_WRITE_THE_PLAN" }
+keep = { from = "each_requirement", ending = "plan_around_it", first = { text = "" }, label = "FLOW_WHAT_TO_KEEP_TO_WRITE_THE_PLAN" }
+before = { from = "each_requirement", input = "plan", ending = "plan_around_it", first = { text = "" }, label = "FLOW_CORRECT_THE_PLAN_TO_THE_PLAN_PUSHED FLOW_THE_PLAN_PUSHED_TO_REQUIREMENTS_CHANGED FLOW_REQUIREMENTS_CHANGED_TO_IMPACT FLOW_IMPACT_TO_PARENT_OR_WRONG FLOW_PARENT_OR_WRONG_TO_ASK_CHANGE_IT_ANYWAY FLOW_ASK_CHANGE_IT_ANYWAY_TO_WHAT_TO_KEEP FLOW_WHAT_TO_KEEP_TO_WRITE_THE_PLAN" }
+understood = { from = "understand", label = "FLOW_UNDERSTAND_TO_PLAN" }
+facts = { from = "each_item", label = "FLOW_UNDERSTAND_TO_PLAN" }
+shown = { from = "repro", ending = "shown", label = "FLOW_UNDERSTAND_TO_PLAN" }
+
+[instances.measure_it_again]
+node_type = "measure_it_again"
+section = "plan"
+label = "STEP_MEASURE_IT_AGAIN"
+
+[instances.measure_it_again.bindings]
+plan = { from = "write_the_plan", label = "FLOW_WRITE_THE_PLAN_TO_MEASURE_IT_AGAIN" }
+
+[instances.each_claim]
+node_type = "each_claim"
+section = "plan"
+label = "PART_PLAN_EACH_CLAIM"
+
+[instances.each_claim.bindings]
+experiment = { from = "measure_it_again", each = true, label = "FLOW_MEASURE_IT_AGAIN_TO_EXPERIMENT_ON_A_CLAIM" }
+
+[instances.correct_the_plan]
+node_type = "correct_the_plan"
+section = "plan"
+label = "STEP_CORRECT_THE_PLAN"
+
+[instances.correct_the_plan.bindings]
+results = { from = "each_claim", label = "FLOW_PLAN_EACH_CLAIM_TO_CORRECT_THE_PLAN" }
+plan = { from = "write_the_plan", label = "FLOW_WRITE_THE_PLAN_TO_MEASURE_IT_AGAIN FLOW_MEASURE_IT_AGAIN_TO_EXPERIMENT_ON_A_CLAIM FLOW_PLAN_EACH_CLAIM_TO_CORRECT_THE_PLAN" }
+
+[instances.the_plan_pushed]
+node_type = "the_plan_pushed"
+section = "plan"
+label = "STEP_THE_PLAN_PUSHED"
+
+[instances.the_plan_pushed.bindings]
+plan = { from = "correct_the_plan", label = "FLOW_CORRECT_THE_PLAN_TO_THE_PLAN_PUSHED" }
+
+[instances.requirements_changed]
+node_type = "requirements_changed"
+section = "plan"
+label = "STEP_REQUIREMENTS_CHANGED"
+uses = ["markers_in", "requirements_among"]
+
+[instances.requirements_changed.bindings]
+pushed = { from = "the_plan_pushed", label = "FLOW_THE_PLAN_PUSHED_TO_REQUIREMENTS_CHANGED" }
+plan = { from = "the_plan_pushed", input = "plan", label = "FLOW_CORRECT_THE_PLAN_TO_THE_PLAN_PUSHED FLOW_THE_PLAN_PUSHED_TO_REQUIREMENTS_CHANGED" }
+
+[instances.each_requirement]
+node_type = "each_requirement"
+section = "plan"
+label = "PART_PLAN_EACH_REQUIREMENT"
+
+[instances.each_requirement.bindings]
+impact = { from = "requirements_changed", each = true, goes_on = ["allowed"], label = "FLOW_REQUIREMENTS_CHANGED_TO_IMPACT" }
+plan = { from = "requirements_changed", input = "plan", label = "FLOW_CORRECT_THE_PLAN_TO_THE_PLAN_PUSHED FLOW_THE_PLAN_PUSHED_TO_REQUIREMENTS_CHANGED FLOW_REQUIREMENTS_CHANGED_TO_IMPACT FLOW_IMPACT_TO_PARENT_OR_WRONG" }
+
+[instances.why_the_requirement_may_change]
+node_type = "why_the_requirement_may_change"
+section = "plan"
+label = "STEP_WHY_THE_REQUIREMENT_MAY_CHANGE"
+
+[instances.why_the_requirement_may_change.bindings]
+asking = { from = "each_requirement", ending = "allowed", each = true, label = "FLOW_ASK_CHANGE_IT_ANYWAY_TO_WHY_THE_REQUIREMENT_MAY_CHANGE" }
+
+[instances.the_work_list]
+node_type = "the_work_list"
+section = "plan"
+label = "STEP_THE_WORK_LIST"
+uses = ["names_in"]
+
+[instances.the_work_list.bindings]
+reasons = { from = "each_requirement", ending = "reason_found", label = "FLOW_PLAN_EACH_REQUIREMENT_TO_THE_WORK_LIST" }
+allowed = { from = "each_requirement", ending = "allowed", label = "FLOW_ASK_CHANGE_IT_ANYWAY_TO_WHY_THE_REQUIREMENT_MAY_CHANGE FLOW_WHY_THE_REQUIREMENT_MAY_CHANGE_TO_THE_WORK_LIST" }
+rulings = { from = "why_the_requirement_may_change", label = "FLOW_WHY_THE_REQUIREMENT_MAY_CHANGE_TO_THE_WORK_LIST" }
+plan = { from = "correct_the_plan", label = "FLOW_CORRECT_THE_PLAN_TO_THE_PLAN_PUSHED FLOW_THE_PLAN_PUSHED_TO_REQUIREMENTS_CHANGED FLOW_REQUIREMENTS_CHANGED_TO_IMPACT FLOW_PLAN_EACH_REQUIREMENT_TO_THE_WORK_LIST" }
+understood = { from = "understand", label = "FLOW_UNDERSTAND_TO_PLAN" }
+
+# 3 · Build
+
+[instances.each_change_made]
+node_type = "each_change_made"
+section = "build"
+label = "PART_BUILD_EACH_ITEM"
+
+[instances.each_change_made.bindings]
+item = { from = "the_work_list", each = true, label = "FLOW_THE_WORK_LIST_TO_EDIT" }
+approach = { from = "correct_the_plan", label = "FLOW_PLAN_TO_BUILD" }
+
+[instances.four_branches]
+node_type = "four_branches"
+section = "tests"
+label = "STEP_FOUR_BRANCHES"
+uses = ["diff_of_the_work"]
+
+[instances.four_branches.bindings]
+commits = { from = "each_change_made", ending = "committed", label = "FLOW_APPROVED_TO_FOUR_BRANCHES" }
+plan = { from = "correct_the_plan", label = "FLOW_PLAN_TO_BUILD" }
+
+[instances.positive_tests]
+node_type = "positive_tests"
+section = "tests"
+label = "STEP_POSITIVE_TESTS"
+
+[instances.positive_tests.bindings]
+change = { from = "four_branches", label = "FLOW_FOUR_BRANCHES_TO_POSITIVE_TESTS" }
+noticed = { from = "each_positive_case", first = { text = "" }, label = "FLOW_WRITE_A_POSITIVE_TEST_TO_POSITIVE_TESTS" }
+
+[instances.each_positive_case]
+node_type = "each_positive_case"
+section = "tests"
+label = "PART_TESTS_EACH_POSITIVE_CASE"
+
+[instances.each_positive_case.bindings]
+case = { from = "positive_tests", each = true, rounds = 3, label = "FLOW_POSITIVE_TESTS_TO_WRITE_A_POSITIVE_TEST" }
+change = { from = "four_branches", label = "FLOW_FOUR_BRANCHES_TO_POSITIVE_TESTS FLOW_POSITIVE_TESTS_TO_WRITE_A_POSITIVE_TEST" }
+
+[instances.edge_cases]
+node_type = "edge_cases"
+section = "tests"
+label = "STEP_EDGE_CASES"
+
+[instances.edge_cases.bindings]
+change = { from = "four_branches", label = "FLOW_FOUR_BRANCHES_TO_EDGE_CASES" }
+noticed = { from = "each_edge_case", first = { text = "" }, label = "FLOW_WRITE_AN_EDGE_CASE_TEST_TO_EDGE_CASES" }
+
+[instances.each_edge_case]
+node_type = "each_edge_case"
+section = "tests"
+label = "PART_TESTS_EACH_EDGE_CASE"
+
+[instances.each_edge_case.bindings]
+case = { from = "edge_cases", each = true, rounds = 3, label = "FLOW_EDGE_CASES_TO_WRITE_AN_EDGE_CASE_TEST" }
+change = { from = "four_branches", label = "FLOW_FOUR_BRANCHES_TO_EDGE_CASES FLOW_EDGE_CASES_TO_WRITE_AN_EDGE_CASE_TEST" }
+
+[instances.negative_tests]
+node_type = "negative_tests"
+section = "tests"
+label = "STEP_NEGATIVE_TESTS"
+
+[instances.negative_tests.bindings]
+change = { from = "four_branches", label = "FLOW_FOUR_BRANCHES_TO_NEGATIVE_TESTS" }
+noticed = { from = "each_negative_case", first = { text = "" }, label = "FLOW_WRITE_A_NEGATIVE_TEST_TO_NEGATIVE_TESTS" }
+
+[instances.each_negative_case]
+node_type = "each_negative_case"
+section = "tests"
+label = "PART_TESTS_EACH_NEGATIVE_CASE"
+
+[instances.each_negative_case.bindings]
+case = { from = "negative_tests", each = true, rounds = 3, label = "FLOW_NEGATIVE_TESTS_TO_WRITE_A_NEGATIVE_TEST" }
+change = { from = "four_branches", label = "FLOW_FOUR_BRANCHES_TO_NEGATIVE_TESTS FLOW_NEGATIVE_TESTS_TO_WRITE_A_NEGATIVE_TEST" }
+
+[instances.revert_proof_tests]
+node_type = "revert_proof_tests"
+section = "tests"
+label = "STEP_REVERT_PROOF_TESTS"
+
+[instances.revert_proof_tests.bindings]
+change = { from = "four_branches", label = "FLOW_FOUR_BRANCHES_TO_REVERT_PROOF_TESTS" }
+noticed = { from = "each_revert_proof_case", ending = "proven", first = { text = "" }, label = "FLOW_WRITE_A_REVERT_PROOF_TEST_TO_REVERT_PROOF_TESTS" }
+
+[instances.each_revert_proof_case]
+node_type = "each_revert_proof_case"
+section = "tests"
+label = "PART_TESTS_EACH_REVERT_PROOF_CASE"
+
+[instances.each_revert_proof_case.bindings]
+case = { from = "revert_proof_tests", each = true, rounds = 3, goes_on = ["given_up"], label = "FLOW_REVERT_PROOF_TESTS_TO_WRITE_A_REVERT_PROOF_TEST" }
+change = { from = "four_branches", label = "FLOW_FOUR_BRANCHES_TO_REVERT_PROOF_TESTS FLOW_REVERT_PROOF_TESTS_TO_WRITE_A_REVERT_PROOF_TEST" }
+
+[instances.all_new_tests_run]
+node_type = "all_new_tests_run"
+section = "tests"
+label = "STEP_ALL_NEW_TESTS_RUN"
+
+[instances.all_new_tests_run.bindings]
+positive = { from = "each_positive_case", label = "FLOW_TESTS_EACH_POSITIVE_CASE_TO_ALL_NEW_TESTS_RUN" }
+edge = { from = "each_edge_case", label = "FLOW_TESTS_EACH_EDGE_CASE_TO_ALL_NEW_TESTS_RUN" }
+negative = { from = "each_negative_case", label = "FLOW_TESTS_EACH_NEGATIVE_CASE_TO_ALL_NEW_TESTS_RUN" }
+revert_proof = { from = "each_revert_proof_case", ending = "proven", label = "FLOW_TESTS_EACH_REVERT_PROOF_CASE_TO_ALL_NEW_TESTS_RUN" }
+fixed = { from = "each_failed_test", ending = "fixed", first = { text = "" }, label = "FLOW_FIX_THE_TEST_TO_ALL_NEW_TESTS_RUN" }
+
+[instances.any_failed]
+node_type = "any_failed"
+section = "tests"
+label = "STEP_ANY_FAILED"
+
+[instances.any_failed.bindings]
+results = { from = "all_new_tests_run", label = "FLOW_ALL_NEW_TESTS_RUN_TO_ANY_FAILED" }
+fixed = { from = "all_new_tests_run", input = "fixed", label = "FLOW_FIX_THE_TEST_TO_ALL_NEW_TESTS_RUN FLOW_ALL_NEW_TESTS_RUN_TO_ANY_FAILED" }
+
+[instances.each_failed_test]
+node_type = "each_failed_test"
+section = "tests"
+label = "PART_TESTS_EACH_FAILED_TEST"
+
+[instances.each_failed_test.bindings]
+test = { from = "any_failed", ending = "failed", each = true, label = "FLOW_ANY_FAILED_TO_TEST_OR_CODE" }
+change = { from = "four_branches", label = "FLOW_FOUR_BRANCHES_TO_POSITIVE_TESTS FLOW_POSITIVE_TESTS_TO_WRITE_A_POSITIVE_TEST FLOW_TESTS_EACH_POSITIVE_CASE_TO_ALL_NEW_TESTS_RUN FLOW_ALL_NEW_TESTS_RUN_TO_ANY_FAILED FLOW_ANY_FAILED_TO_TEST_OR_CODE" }
+
+# 4 · Review
+
+[instances.seven_branches]
+node_type = "seven_branches"
+section = "hypotheses"
+label = "STEP_SEVEN_BRANCHES"
+uses = ["diff_of_the_work"]
+after = [{ from = "any_failed", ending = "none", label = "FLOW_ANY_FAILED_TO_SEVEN_BRANCHES" }]
+
+[instances.seven_branches.bindings]
+change = { from = "four_branches", label = "FLOW_BUILD_TO_REVIEW" }
+facts = { from = "each_item", label = "FLOW_UNDERSTAND_TO_REVIEW" }
+
+[instances.regressions]
+node_type = "regressions"
+section = "hypotheses"
+label = "STEP_REGRESSIONS"
+bindings = { work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_REGRESSIONS" } }
+
+[instances.undone]
+node_type = "undone"
+section = "hypotheses"
+label = "STEP_UNDONE"
+bindings = { work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_UNDONE" } }
+
+[instances.new_defects]
+node_type = "new_defects"
+section = "hypotheses"
+label = "STEP_NEW_DEFECTS"
+bindings = { work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_NEW_DEFECTS" } }
+
+[instances.what_users_see]
+node_type = "what_users_see"
+section = "hypotheses"
+label = "STEP_WHAT_USERS_SEE"
+bindings = { work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_WHAT_USERS_SEE" } }
+
+[instances.rules_broken]
+node_type = "rules_broken"
+section = "hypotheses"
+label = "STEP_RULES_BROKEN"
+bindings = { work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_RULES_BROKEN" } }
+
+[instances.hollow_tests]
+node_type = "hollow_tests"
+section = "hypotheses"
+label = "STEP_HOLLOW_TESTS"
+bindings = { work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_HOLLOW_TESTS" } }
+
+[instances.cost]
+node_type = "cost"
+section = "hypotheses"
+label = "STEP_COST"
+bindings = { work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_COST" } }
+
+[instances.rules_and_decisions_of_the_change]
+node_type = "rules_and_decisions_of_the_change"
+section = "hypotheses"
+label = "STEP_RULES_AND_DECISIONS_OF_THE_CHANGE"
+uses = ["rules_of_the_change", "decisions_of_the_change"]
+bindings = { work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_RULES_AND_DECISIONS_OF_THE_CHANGE" } }
+
+[instances.each_rule]
+node_type = "each_rule"
+section = "hypotheses"
+label = "PART_HYPOTHESES_EACH_RULE"
+
+[instances.each_rule.bindings]
+rule = { from = "rules_and_decisions_of_the_change", each = true, goes_on = ["kept_to"], label = "FLOW_RULES_AND_DECISIONS_OF_THE_CHANGE_TO_BREAKS_IT" }
+work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_RULES_AND_DECISIONS_OF_THE_CHANGE FLOW_RULES_AND_DECISIONS_OF_THE_CHANGE_TO_BREAKS_IT" }
+
+[instances.all_hypotheses]
+node_type = "all_hypotheses"
+section = "review"
+label = "STEP_ALL_HYPOTHESES"
+
+[instances.all_hypotheses.bindings]
+regressions = { from = "regressions", label = "FLOW_REGRESSIONS_TO_ALL_HYPOTHESES" }
+undone = { from = "undone", label = "FLOW_UNDONE_TO_ALL_HYPOTHESES" }
+new_defects = { from = "new_defects", label = "FLOW_NEW_DEFECTS_TO_ALL_HYPOTHESES" }
+what_users_see = { from = "what_users_see", label = "FLOW_WHAT_USERS_SEE_TO_ALL_HYPOTHESES" }
+rules_broken = { from = "rules_broken", label = "FLOW_RULES_BROKEN_TO_ALL_HYPOTHESES" }
+hollow_tests = { from = "hollow_tests", label = "FLOW_HOLLOW_TESTS_TO_ALL_HYPOTHESES" }
+cost = { from = "cost", label = "FLOW_COST_TO_ALL_HYPOTHESES" }
+broken = { from = "each_rule", ending = "broken", label = "FLOW_HYPOTHESES_EACH_RULE_TO_ALL_HYPOTHESES" }
+
+[instances.each_to_score]
+node_type = "each_to_score"
+section = "review"
+label = "PART_HYPOTHESES_EACH_TO_SCORE"
+
+[instances.each_to_score.bindings]
+hypothesis = { from = "all_hypotheses", each = true, label = "FLOW_ALL_HYPOTHESES_TO_SCORE_IT" }
+
+[instances.sort]
+node_type = "sort"
+section = "review"
+label = "STEP_SORT"
+bindings = { scores = { from = "each_to_score", label = "FLOW_HYPOTHESES_EACH_TO_SCORE_TO_SORT" } }
+
+[instances.each_hypothesis]
+node_type = "each_hypothesis"
+section = "review"
+label = "PART_REVIEW_EACH_HYPOTHESIS"
+
+[instances.each_hypothesis.bindings]
+hypothesis = { from = "sort", each = true, goes_on = ["kept"], label = "FLOW_SORT_TO_REVIEW_N" }
+change = { from = "four_branches", label = "FLOW_BUILD_TO_REVIEW" }
+
+# 5 · Findings
+
+[instances.each_finding]
+node_type = "each_finding"
+section = "findings"
+label = "PART_FINDINGS_EACH_FINDING"
+after = [{ from = "each_hypothesis", ending = "next", label = "FLOW_REVIEW_EACH_HYPOTHESIS_TO_SEEK_N" }]
+
+[instances.each_finding.bindings]
+finding = { from = "each_hypothesis", ending = "kept", each = true, most = 3, goes_on = ["noted"], label = "FLOW_REVIEW_TO_FINDINGS" }
+
+# 6 · Prove and finish
+
+[instances.each_change_proved]
+node_type = "each_change_proved"
+section = "prove"
+label = "PART_PROVE_EACH_CHANGE"
+after = [{ from = "each_finding", ending = "filed", label = "FLOW_FILE_IT_TO_REVERT_LABEL" }]
+
+[instances.each_change_proved.bindings]
+revert_label = { from = "each_change_made", ending = "committed", each = true, label = "FLOW_BUILD_TO_PROVE" }
+
+[instances.gate]
+node_type = "gate"
+section = "prove"
+label = "STEP_GATE"
+after = [{ from = "each_change_proved", label = "FLOW_REVERT_LABEL_TO_GATE" }]
+
+[instances.message]
+node_type = "message"
+section = "prove"
+label = "STEP_MESSAGE"
+
+[instances.message.bindings]
+gate = { from = "gate", ending = "passed", label = "FLOW_GATE_TO_MESSAGE" }
+plan = { from = "correct_the_plan", label = "FLOW_PLAN_TO_PROVE" }
+shown = { from = "repro", ending = "shown", label = "FLOW_UNDERSTAND_TO_PROVE" }
+change = { from = "four_branches", label = "FLOW_BUILD_TO_PROVE" }
+
+[instances.one_commit]
+node_type = "one_commit"
+section = "prove"
+label = "STEP_ONE_COMMIT"
+uses = ["commit_on_the_plan"]
+
+[instances.one_commit.bindings]
+message = { from = "message", label = "FLOW_MESSAGE_TO_ONE_COMMIT" }
+
+[instances.push_the_work]
+node_type = "push_the_work"
+section = "prove"
+label = "STEP_PUSH_THE_WORK"
+bindings = { commit = { from = "one_commit", label = "FLOW_ONE_COMMIT_TO_PUSH_THE_WORK" } }
+
+# Other exit: the change is wrong
+
+[instances.what_went_wrong]
+node_type = "what_went_wrong"
+section = "wrong"
+label = "STEP_WHAT_WENT_WRONG"
+
+[instances.what_went_wrong.bindings]
+why = { either = [{ from = "each_failed_test", ending = "code_wrong" }, { from = "each_hypothesis", ending = "changes_own" }], label = "FLOW_TEST_OR_CODE_TO_WHAT_WENT_WRONG FLOW_OLDER_AND_NOT_ASKED_FOR_TO_WHAT_WENT_WRONG" }
+
+[instances.each_cause]
+node_type = "each_cause"
+section = "wrong"
+label = "PART_CHANGE_IS_WRONG_EACH_CAUSE"
+
+[instances.each_cause.bindings]
+cause = { from = "what_went_wrong", each = true, label = "FLOW_WHAT_WENT_WRONG_TO_DOES_THE_EVIDENCE_SUPPORT_IT" }
+why = { from = "what_went_wrong", input = "why", label = "FLOW_TEST_OR_CODE_TO_WHAT_WENT_WRONG FLOW_OLDER_AND_NOT_ASKED_FOR_TO_WHAT_WENT_WRONG FLOW_WHAT_WENT_WRONG_TO_DOES_THE_EVIDENCE_SUPPORT_IT" }
+
+[instances.record_what_went_wrong]
+node_type = "record_what_went_wrong"
+section = "wrong"
+label = "STEP_RECORD_WHAT_WENT_WRONG"
+uses = ["record_in_its_own_pr"]
+
+[instances.record_what_went_wrong.bindings]
+causes = { from = "each_cause", label = "FLOW_CHANGE_IS_WRONG_EACH_CAUSE_TO_RECORD_WHAT_WENT_WRONG" }

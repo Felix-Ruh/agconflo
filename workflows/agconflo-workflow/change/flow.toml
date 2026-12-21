@@ -1,0 +1,73 @@
+# One edit of the work list, tried until it builds and the gut check lets it by (PART_BUILD_EACH_ITEM).
+name = "change"
+
+[endings]
+committed = { from = "approved", ending = "yes", label = "FLOW_APPROVED_TO_FOUR_BRANCHES" }
+no_edit_passed = { from = "ask_no_edit_passed", branch = "stop", input = "tries", label = "MARK_STOP_ENDS_5 MARK_NONE_IN_3_TRIES_ENDS_5" }
+
+[instances.edit]
+node_type = "edit"
+label = "STEP_EDIT"
+calls = ["read", "search", "list", "graph", "impact", "need_set", "need_insert", "need_link", "need_delete"]
+
+[instances.edit.bindings]
+history = { either = [{ from = "passed", ending = "again" }, { from = "approved", ending = "no" }, { from = "the_hint_for_the_edit", input = "tries" }], first = { text = "" }, label = "STEP_PASSED FLOW_APPROVED_TO_EDIT FLOW_PASSED_TO_ASK_NO_EDIT_PASSED FLOW_ASK_NO_EDIT_PASSED_TO_THE_HINT_FOR_THE_EDIT FLOW_THE_HINT_FOR_THE_EDIT_TO_EDIT" }
+hint = { from = "the_hint_for_the_edit", first = { text = "" }, otherwise = { text = "" }, label = "FLOW_THE_HINT_FOR_THE_EDIT_TO_EDIT" }
+
+[instances.apply]
+node_type = "apply"
+label = "STEP_APPLY"
+
+[instances.apply.bindings]
+edit = { from = "edit", label = "FLOW_EDIT_TO_APPLY" }
+
+[instances.check]
+node_type = "check"
+label = "STEP_CHECK"
+
+[instances.check.bindings]
+applied = { from = "apply", label = "FLOW_APPLY_TO_CHECK" }
+
+[instances.passed]
+node_type = "passed"
+label = "STEP_PASSED"
+
+[instances.passed.bindings]
+checked = { from = "check", label = "FLOW_CHECK_TO_PASSED" }
+applied = { from = "check", input = "applied", label = "FLOW_APPLY_TO_CHECK FLOW_CHECK_TO_PASSED" }
+edit = { from = "edit", label = "FLOW_EDIT_TO_APPLY FLOW_APPLY_TO_CHECK FLOW_CHECK_TO_PASSED" }
+history = { from = "edit", input = "history", label = "FLOW_EDIT_TO_APPLY FLOW_APPLY_TO_CHECK FLOW_CHECK_TO_PASSED" }
+
+[instances.ask_no_edit_passed]
+node_type = "ask_no_edit_passed"
+label = "STEP_ASK_NO_EDIT_PASSED"
+branches = { hint = ["the_hint_for_the_edit"], stop = [] }
+default = "stop"
+
+[instances.ask_no_edit_passed.bindings]
+tries = { from = "passed", ending = "none", label = "FLOW_PASSED_TO_ASK_NO_EDIT_PASSED" }
+
+[instances.the_hint_for_the_edit]
+node_type = "the_hint_for_the_edit"
+label = "STEP_THE_HINT_FOR_THE_EDIT"
+
+[instances.the_hint_for_the_edit.bindings]
+tries = { from = "ask_no_edit_passed", input = "tries", label = "FLOW_ASK_NO_EDIT_PASSED_TO_THE_HINT_FOR_THE_EDIT" }
+
+[instances.gut_check]
+node_type = "gut_check"
+label = "STEP_GUT_CHECK"
+
+[instances.gut_check.bindings]
+work = { from = "passed", ending = "yes", label = "FLOW_PASSED_TO_GUT_CHECK" }
+item = { from = "edit", input = "item", label = "FLOW_THE_WORK_LIST_TO_EDIT FLOW_EDIT_TO_APPLY FLOW_APPLY_TO_CHECK FLOW_CHECK_TO_PASSED FLOW_PASSED_TO_GUT_CHECK" }
+
+[instances.approved]
+node_type = "approved"
+label = "STEP_APPROVED"
+uses = ["commit_the_edit"]
+
+[instances.approved.bindings]
+verdict = { from = "gut_check", label = "FLOW_GUT_CHECK_TO_APPROVED" }
+work = { from = "gut_check", input = "work", label = "FLOW_PASSED_TO_GUT_CHECK FLOW_GUT_CHECK_TO_APPROVED" }
+item = { from = "gut_check", input = "item", label = "FLOW_THE_WORK_LIST_TO_EDIT FLOW_EDIT_TO_APPLY FLOW_APPLY_TO_CHECK FLOW_CHECK_TO_PASSED FLOW_PASSED_TO_GUT_CHECK FLOW_GUT_CHECK_TO_APPROVED" }

@@ -1,0 +1,30 @@
+# One case proven by its test failing without the change (PART_TESTS_EACH_REVERT_PROOF_CASE).
+name = "revert_proof_case"
+
+[endings]
+proven = { from = "proves_it", ending = "yes", input = "test", label = "FLOW_TESTS_EACH_REVERT_PROOF_CASE_TO_ALL_NEW_TESTS_RUN FLOW_WRITE_A_REVERT_PROOF_TEST_TO_REVERT_PROOF_TESTS" }
+given_up = { from = "proves_it", ending = "given_up", label = "STEP_PROVES_IT" }
+
+[instances.write_the_test]
+node_type = "write_the_test"
+label = "STEP_WRITE_A_REVERT_PROOF_TEST"
+calls = ["read", "search", "list", "graph", "write", "need_insert", "need_set", "need_link"]
+
+[instances.write_the_test.bindings]
+tried = { from = "proves_it", ending = "no", first = { text = "" }, label = "STEP_PROVES_IT" }
+
+[instances.run_it_twice]
+node_type = "run_it_twice"
+label = "STEP_RUN_IT_TWICE"
+
+[instances.run_it_twice.bindings]
+test = { from = "write_the_test", label = "FLOW_WRITE_A_REVERT_PROOF_TEST_TO_RUN_IT_TWICE" }
+
+[instances.proves_it]
+node_type = "proves_it"
+label = "STEP_PROVES_IT"
+
+[instances.proves_it.bindings]
+results = { from = "run_it_twice", label = "FLOW_RUN_IT_TWICE_TO_PROVES_IT" }
+test = { from = "run_it_twice", input = "test", label = "FLOW_WRITE_A_REVERT_PROOF_TEST_TO_RUN_IT_TWICE FLOW_RUN_IT_TWICE_TO_PROVES_IT" }
+tried = { from = "write_the_test", input = "tried", label = "FLOW_WRITE_A_REVERT_PROOF_TEST_TO_RUN_IT_TWICE FLOW_RUN_IT_TWICE_TO_PROVES_IT" }

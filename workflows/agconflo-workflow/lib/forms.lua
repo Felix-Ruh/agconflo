@@ -1,0 +1,276 @@
+-- The forms an answer can be asked in. Each says itself in a prompt and reads an answer: the value
+-- its step goes on with, or nothing and what is wrong with it.
+local M = {}
+
+local function trim(s)
+  return (s:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+M.trim = trim
+
+-- A short answer without emphasis, quotes or closing stops around it.
+local function bare(s)
+  s = trim(s):gsub("^[%*_`\"']+", ""):gsub("[%*_`\"']+$", ""):gsub("[%.!]+$", "")
+  return trim(s)
+end
+
+-- An answer without the code fence a model puts around it at times.
+local function unfenced(s)
+  s = trim(s)
+  return s:match("^```[%w_%-]*\n(.-)\n?```$") or s
+end
+
+-- The lines of `text` that hold anything, trimmed.
+function M.lines(text)
+  local found = {}
+  for line in (text or ""):gmatch("[^\n]+") do
+    if trim(line) ~= "" then
+      found[#found + 1] = trim(line)
+    end
+  end
+  return found
+end
+
+local function none_said(spec)
+  return spec.none and " If " .. spec.none .. ", answer with the single word NONE." or ""
+end
+
+local function is_none(text, spec)
+  return spec.none and bare(text):upper() == "NONE"
+end
+
+local function too_long(text, most, what)
+  if #text > most then
+    return what .. " was " .. #text .. " characters long, longer than " .. most
+  end
+end
+
+-- The words offered, each with what it means: spec.options, { word, meaning } in order.
+local function options_said(spec)
+  local parts = {}
+  for _, option in ipairs(spec.options) do
+    parts[#parts + 1] = option[1] .. " (" .. option[2] .. ")"
+  end
+  return table.concat(parts, "; ")
+end
+
+local function option_of(word, spec)
+  for _, option in ipairs(spec.options) do
+    if bare(word):lower() == option[1]:lower() then
+      return option[1]
+    end
+  end
+end
+
+-- One word of those offered. Read as that word.
+M.word = {
+  say = function(spec)
+    return "Your answer is exactly one of these words, and nothing else: " .. options_said(spec) .. "."
+  end,
+  read = function(text, spec)
+    local word = option_of(text, spec)
+    if word then
+      return word
+    end
+    return nil, "it was not one of the words offered"
+  end,
+}
+
+-- One word of those offered and what goes with it, on one line. Read as { word =, why = }.
+M.verdict = {
+  say = function(spec)
+    return "Your answer is one line and nothing else: one of these words, a colon, and "
+      .. (spec.why or "one sentence saying why") .. ". The words: " .. options_said(spec) .. "."
+  end,
+  read = function(text, spec)
+    local line = trim(unfenced(text))
+    local word, why = line:match("^([^:\n]+):%s*([^\n]+)$")
+    if not word then
+      return nil, "it was not one line of a word, a colon and what goes with it"
+    end
+    local chosen = option_of(word, spec)
+    if not chosen then
+      return nil, "the word before the colon was none of those offered"
+    end
+    local fault = too_long(why, spec.limit or 600, "what follows the word")
+    if fault then
+      return nil, fault
+    end
+    return { word = chosen, why = trim(why) }
+  end,
+}
+
+-- One sentence, or nothing where spec.none is the case. Read as the sentence, or "".
+M.line = {
+  say = function(spec)
+    return "Your answer is one sentence on one line, and nothing else: no heading, no list, nothing before or after it."
+      .. none_said(spec)
+  end,
+  read = function(text, spec)
+    local line = trim(text)
+    if is_none(line, spec) then
+      return ""
+    end
+    if line == "" then
+      return nil, "it was empty"
+    end
+    if line:find("\n") then
+      return nil, "it had more than one line"
+    end
+    local fault = too_long(line, spec.limit or 400, "it")
+    if fault then
+      return nil, fault
+    end
+    return line
+  end,
+}
+
+-- A few sentences in one paragraph. Read as the paragraph.
+M.paragraph = {
+  say = function(spec)
+    return "Your answer is one paragraph of at most " .. (spec.limit or 1200)
+      .. " characters, and nothing else: no heading, no list, nothing before or after it." .. none_said(spec)
+  end,
+  read = function(text, spec)
+    local paragraph = trim(unfenced(text))
+    if is_none(paragraph, spec) then
+      return ""
+    end
+    if paragraph == "" then
+      return nil, "it was empty"
+    end
+    if paragraph:find("\n%s*\n") then
+      return nil, "it had more than one paragraph"
+    end
+    local fault = too_long(paragraph, spec.limit or 1200, "it")
+    if fault then
+      return nil, fault
+    end
+    return (paragraph:gsub("%s*\n%s*", " "))
+  end,
+}
+
+-- A list, an item to a line: spec.item what an item is, spec.most and spec.least how many. Read as
+-- a table of items, empty where spec.none is the case.
+M.list = {
+  say = function(spec)
+    local most = spec.most and "a list of at most " .. spec.most .. " items" or "a list, as long as it has to be"
+    return "Your answer is " .. most .. ", one item on each line, each item " .. (spec.item or "one sentence")
+      .. ", and nothing else: no heading, no numbering, nothing before or after the list." .. none_said(spec)
+  end,
+  read = function(text, spec)
+    text = unfenced(text)
+    if is_none(text, spec) then
+      return {}
+    end
+    local items = {}
+    for _, raw in ipairs(M.lines(text)) do
+      local item = trim((raw:gsub("^[%-%*•]%s+", ""):gsub("^%d+[%.%)]%s+", "")))
+      if item ~= "" then
+        local fault = too_long(item, spec.limit or 400, "an item")
+        if fault then
+          return nil, fault
+        end
+        items[#items + 1] = item
+      end
+    end
+    if #items == 0 then
+      return nil, "it held no item"
+    end
+    if spec.most and #items > spec.most then
+      return nil, "it held " .. #items .. " items, more than " .. spec.most
+    end
+    if spec.least and #items < spec.least then
+      return nil, "it held " .. #items .. " items, fewer than " .. spec.least
+    end
+    return items
+  end,
+}
+
+-- One shell command. Read as the command, or "" where spec.none is the case.
+M.command = {
+  say = function(spec)
+    return "Your answer is one shell command on one line, as it would be typed, and nothing else: no explanation, no "
+      .. "code fence. It is run by `sh -c` in the folder " .. (spec.folder or "of the project") .. "." .. none_said(spec)
+  end,
+  read = function(text, spec)
+    local line = trim(unfenced(text):gsub("^`+", ""):gsub("`+$", ""))
+    if is_none(line, spec) then
+      return ""
+    end
+    if line == "" then
+      return nil, "it was empty"
+    end
+    if line:find("\n") then
+      return nil, "it had more than one line"
+    end
+    local fault = too_long(line, spec.limit or 1500, "it")
+    if fault then
+      return nil, fault
+    end
+    return line
+  end,
+}
+
+-- One edit to one file, as the command applying it reads it. Read as that text, or "NONE" where
+-- spec.none is the case.
+M.edit = {
+  say = function(spec)
+    return "Your answer is one edit to one file, in exactly this layout and nothing else:\n\n"
+      .. "FILE: <path of the file, from the project folder>\n<<<<<<< FIND\n"
+      .. "<lines as they stand in the file now, copied exactly, enough of them to occur only once>\n=======\n"
+      .. "<the lines that replace them>\n>>>>>>> END\n\n"
+      .. "Copy the FIND lines character for character, indentation included. Keep the edit as small as the change "
+      .. "allows. To create a new file, leave the FIND part empty. To add lines, FIND the line they follow and repeat "
+      .. "it at the top of the replacement." .. none_said(spec)
+  end,
+  read = function(text, spec)
+    if is_none(text, spec) then
+      return "NONE"
+    end
+    local path, find, put =
+      unfenced(text):match("^%s*FILE:%s*([^\n]+)\n<<<<<<< FIND\n(.-)\n?=======\n(.-)\n?>>>>>>> END%s*$")
+    if not path then
+      return nil, "it was not in the layout FILE / <<<<<<< FIND / ======= / >>>>>>> END"
+    end
+    path = trim(path):gsub("^`+", ""):gsub("`+$", "")
+    if path == "" or path:find("^/") or path:find("%.%.") or path:find("%s") then
+      return nil, "the path was empty, absolute, held `..` or held a space"
+    end
+    return "FILE: " .. path .. "\n<<<<<<< FIND\n" .. find .. "\n=======\n" .. put .. "\n>>>>>>> END"
+  end,
+}
+
+-- Each tool a step may offer, as a prompt names it.
+local TOOLS = {
+  read = "read (path, lines): a file of the project with its lines numbered, where lines is FIRST-LAST, such as "
+    .. "40-80, or empty for the whole file",
+  search = "search (pattern, folder): each line of the project's files that a regular expression matches, as "
+    .. "path:line:text, where folder is . for the whole project",
+  list = "list (folder): the files in a folder of the project and in every folder within it, where folder is . for "
+    .. "the whole project",
+  history = "history (path, lines): the commits that last changed those lines of a file, each with its message and "
+    .. "what it changed there",
+  graph = "graph (query): the rows a Cypher query returns from the project's requirements graph, which holds what the "
+    .. "project requires, decides and has measured",
+  impact = "impact (id): the project's impact analysis of one requirement: what it answers to, what depends on it, "
+    .. "what shares its place and every text naming it",
+  try = "try (command): runs a shell command in a throwaway copy of the project and gives back its exit status and "
+    .. "what it printed",
+  need_set = "need_set (id, property, value): sets one property of the need with that id: its title, its content (the "
+    .. "body, as plain text), or an option such as statement or a link list, which an empty value removes",
+  need_insert = "need_insert (after, type, id, title): inserts a new need of that type right after the need after, "
+    .. "holding its id alone, to be filled in with need_set and need_link",
+  need_link = "need_link (id, link, target): adds target to the need's link of that name, such as supported_by, once",
+  need_delete = "need_delete (id): deletes a need this run inserted, and no other",
+}
+
+-- The line of each tool of `names`, in order.
+function M.described(names)
+  local lines = {}
+  for _, name in ipairs(names) do
+    lines[#lines + 1] = TOOLS[name] or error("no such tool: " .. tostring(name))
+  end
+  return lines
+end
+
+return M

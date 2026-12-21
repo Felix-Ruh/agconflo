@@ -1,0 +1,8 @@
+# One case of its kind, written as a test (PART_TESTS_EACH_POSITIVE_CASE).
+name = "positive_case"
+output = "write_the_test"
+
+[instances.write_the_test]
+node_type = "write_the_test"
+label = "STEP_WRITE_A_POSITIVE_TEST"
+calls = ["read", "search", "list", "graph", "write", "need_insert", "need_set", "need_link"]

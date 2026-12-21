@@ -1,0 +1,36 @@
+# One requirement the plan changes, and by what right (PART_PLAN_EACH_REQUIREMENT).
+name = "requirement"
+
+[endings]
+reason_found = { from = "parent_or_wrong", ending = "reason", label = "MARK_PARENT_OR_WRONG_NEXT_NEITHER_ENDS_7 FLOW_PLAN_EACH_REQUIREMENT_TO_THE_WORK_LIST" }
+allowed = { from = "ask_change_it_anyway", branch = "allow_it", input = "asking", label = "FLOW_ASK_CHANGE_IT_ANYWAY_TO_WHY_THE_REQUIREMENT_MAY_CHANGE" }
+plan_around_it = { from = "what_to_keep", label = "FLOW_WHAT_TO_KEEP_TO_WRITE_THE_PLAN" }
+requirement_stands = { from = "ask_change_it_anyway", branch = "stop", input = "asking", label = "MARK_STOP_ENDS_7 MARK_PARENT_OR_WRONG_NEXT_NEITHER_ENDS_7" }
+
+[instances.impact]
+node_type = "impact"
+label = "STEP_IMPACT"
+
+[instances.parent_or_wrong]
+node_type = "parent_or_wrong"
+label = "STEP_PARENT_OR_WRONG"
+
+[instances.parent_or_wrong.bindings]
+impact = { from = "impact", label = "FLOW_IMPACT_TO_PARENT_OR_WRONG" }
+requirement = { from = "impact", input = "requirement", label = "FLOW_REQUIREMENTS_CHANGED_TO_IMPACT FLOW_IMPACT_TO_PARENT_OR_WRONG" }
+
+[instances.ask_change_it_anyway]
+node_type = "ask_change_it_anyway"
+label = "STEP_ASK_CHANGE_IT_ANYWAY"
+branches = { allow_it = [], plan_around_it = ["what_to_keep"], stop = [] }
+default = "stop"
+
+[instances.ask_change_it_anyway.bindings]
+asking = { from = "parent_or_wrong", ending = "neither", label = "FLOW_PARENT_OR_WRONG_TO_ASK_CHANGE_IT_ANYWAY" }
+
+[instances.what_to_keep]
+node_type = "what_to_keep"
+label = "STEP_WHAT_TO_KEEP"
+
+[instances.what_to_keep.bindings]
+asking = { from = "ask_change_it_anyway", input = "asking", label = "FLOW_ASK_CHANGE_IT_ANYWAY_TO_WHAT_TO_KEEP" }

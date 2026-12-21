@@ -1,0 +1,7 @@
+# One claim of the plan, held to an experiment (PART_PLAN_EACH_CLAIM).
+name = "claim"
+output = "experiment"
+
+[instances.experiment]
+node_type = "experiment"
+label = "STEP_EXPERIMENT_ON_A_CLAIM"
