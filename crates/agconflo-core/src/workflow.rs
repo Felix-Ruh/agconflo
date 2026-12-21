@@ -263,6 +263,49 @@ pub struct WorkflowDefinition {
     pub designated_outputs: Vec<String>,
     /// The ways this workflow ends, in place of a designated output, in the order it names them.
     pub endings: Vec<Ending>,
+    /// The global context types this workflow supplies itself, in the order it names them.
+    pub globals: Vec<GlobalSource>,
+}
+
+/// One global context type a workflow supplies itself: the type, and the instance whose output
+/// every node reading it is given.
+// @A global supplied by an instance's output,TRACE_WORKFLOW_GLOBAL_SOURCE,trace,[],[DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GlobalSource {
+    /// The global context type.
+    pub context_type: ContextType,
+    /// The instance whose output it is.
+    pub instance: String,
+}
+
+impl WorkflowDefinition {
+    /// The global context types `instance` reads, each once: those its own node type declares, in
+    /// their order, then those of each node type a model performing it may call. A node type the
+    /// definition does not carry reads none.
+    // @An instance reads a called node type's globals as its own,IMPL_WORKFLOW_GLOBALS_READ,impl,[CREQ_VALIDATOR_GLOBAL_SUPPLIED],[DEC_GLOBAL_WAITED_FOR]
+    pub fn globals_read_by<'d>(&'d self, instance: &NodeInstance) -> Vec<&'d ContextType> {
+        let mut read: Vec<&ContextType> = Vec::new();
+        for name in std::iter::once(&instance.node_type).chain(&instance.calls) {
+            let declared = self
+                .node_types
+                .iter()
+                .find(|declared| declared.name == *name);
+            for global in declared.iter().flat_map(|declared| &declared.globals) {
+                if !read.contains(&global) {
+                    read.push(global);
+                }
+            }
+        }
+        read
+    }
+
+    /// The instance this workflow names to supply `global`, the first when it names several.
+    pub fn supplier_of(&self, global: &ContextType) -> Option<&str> {
+        self.globals
+            .iter()
+            .find(|source| source.context_type == *global)
+            .map(|source| source.instance.as_str())
+    }
 }
 
 // --- test builders -----------------------------------------------------------
@@ -540,6 +583,7 @@ pub(crate) fn definition(
         instances,
         designated_outputs: designated.iter().map(|&name| name.to_owned()).collect(),
         endings: Vec::new(),
+        globals: Vec::new(),
     }
 }
 
@@ -557,6 +601,22 @@ pub(crate) fn ending_at(
             instance: instance.to_owned(),
             ending: None,
             label: None,
+        })
+        .collect();
+    workflow
+}
+
+/// `workflow` supplying each global of `globals`, as `(context type, instance)` pairs.
+#[cfg(test)]
+pub(crate) fn supplying(
+    mut workflow: WorkflowDefinition,
+    globals: &[(&str, &str)],
+) -> WorkflowDefinition {
+    workflow.globals = globals
+        .iter()
+        .map(|&(global, instance)| GlobalSource {
+            context_type: context_type(global),
+            instance: instance.to_owned(),
         })
         .collect();
     workflow

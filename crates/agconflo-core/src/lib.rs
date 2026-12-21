@@ -29,7 +29,7 @@ mod compile_fail;
 pub use catalogue::{RepeatedType, RepeatedTypes, TypeCatalogue};
 pub use clock::{AlternativesFault, Unpaired, UnsoundAlternatives};
 pub use context::{Context, ContextType, InvalidTypeName};
-pub use defect::{PassFailureFault, WiringDefect};
+pub use defect::{PassFailureFault, SupplierFault, WiringDefect};
 pub use id::{ContextId, IdSource, SourceExhausted};
 pub use reader::{
     FaultKind, NodeTypeDocument, ReadFault, WorkflowDocument, read_node_types, read_sections,
@@ -47,7 +47,7 @@ pub use scheduler::Activation;
 pub use sections::{Section, SectionDefect, Sections, section_defects};
 pub use wiring::validate_wiring;
 pub use workflow::{
-    After, Binding, Branch, Ending, NodeInstance, NodeType, Parameter, Produces, Source,
-    WorkflowDefinition,
+    After, Binding, Branch, Ending, GlobalSource, NodeInstance, NodeType, Parameter, Produces,
+    Source, WorkflowDefinition,
 };
 pub use writer::{UnwritableDefinition, UnwritableShape, write_workflow};

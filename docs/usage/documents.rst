@@ -348,3 +348,44 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       [instances.outcome]
       node_type = "outcome"
       bindings = { result = { either = ["edit", { failure = "edit" }] } }
+
+.. usage:: A workflow names the step whose output many others read unwired
+   :id: USE_GLOBALS
+   :written_in: workflow
+   :specified_by: CREQ_READER_READS_GLOBALS, CREQ_VALIDATOR_GLOBAL_SUPPLIED, CREQ_VALIDATOR_GLOBAL_MADE_ONCE, CREQ_VALIDATOR_SUPPLIER_WAITS_ON_NO_READER, CREQ_VALIDATOR_INPUTS_NAMED_ONCE
+
+   ``globals`` in a node type lists the context types its steps read with no
+   binding, and ``[globals]`` at the top of the workflow keys one to the
+   instance whose output it is. That instance runs once in a run: on no loop
+   and no router's branch, with neither ``failed`` nor endings of its node
+   type. Refused: an entry naming no instance, one making another type, one
+   on any other pass or waiting on a step that reads it, an entry nothing
+   reads, and a node type reading a global of a parameter's name or listing
+   one twice.
+
+   .. code-block:: toml
+
+      # in the node type document
+      [types.plan]
+      required = { facts = "note" }
+      globals = ["issue"]
+      output = "note"
+
+   .. code-block:: toml
+
+      # in the workflow document
+      name = "work"
+      output = "plan"
+
+      [globals]
+      issue = "read_issue"
+
+      [instances.read_issue]
+      node_type = "read_issue"
+
+      [instances.look]
+      node_type = "look"
+
+      [instances.plan]
+      node_type = "plan"
+      bindings = { facts = "look" }
