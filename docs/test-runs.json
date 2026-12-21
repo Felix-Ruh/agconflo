@@ -3657,6 +3657,15 @@
           "title": "agconflo-core run::argument_of_wrong_type_is_refused",
           "type": "test_run"
         },
+        "RUN_RUN_A_LIST_IS_ASKED_OF_THE_ENDING_ITS_READER_TAKES": {
+          "executes": [
+            "TEST_RUN_A_LIST_IS_ASKED_OF_THE_ENDING_ITS_READER_TAKES"
+          ],
+          "id": "RUN_RUN_A_LIST_IS_ASKED_OF_THE_ENDING_ITS_READER_TAKES",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_list_is_asked_of_the_ending_its_reader_takes",
+          "type": "test_run"
+        },
         "RUN_RUN_A_LOOP_THROUGH_AN_ENDING_GOES_ROUND": {
           "executes": [
             "TEST_RUN_A_LOOP_THROUGH_AN_ENDING_GOES_ROUND"

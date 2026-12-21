@@ -291,3 +291,20 @@ checked.
 
    Catches: a later part run past one ending elsewhere; the invoked run's
    ending dropped; an ending left out of the printout.
+
+.. test_case:: A list is asked for only at the ending its reader takes
+   :id: TEST_RUN_A_LIST_IS_ASKED_OF_THE_ENDING_ITS_READER_TAKES
+   :verifies: CREQ_RUN_REFUSES_NOT_A_LIST, FEAT_EACH_NOT_A_LIST_REFUSED
+   :test_kind: error_path
+   :coverage: partial
+
+   ``judge`` ends at ``none`` or ``found``, and ``fix`` takes ``found`` part
+   by part. A text at ``none`` is taken and given to that ending's reader; a
+   text at ``found`` is refused as no list, naming both, the activation
+   outstanding until a list comes, whose first part ``fix`` is given. A text
+   made at the ending that stops a list is refused where that ending's reader
+   takes it part by part, and one gathered with the others is not.
+
+   Catches: a text refused for a reader of another ending, the shape of
+   ``EVD_TEXT_REFUSED_FOR_ANOTHER_ENDINGS_READER``; the part that stopped a
+   list taken as a list of nothing.

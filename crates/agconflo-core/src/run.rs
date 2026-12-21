@@ -1758,23 +1758,29 @@ impl<'a, F> Run<'a, F> {
         })
     }
 
-    /// The refusal of `output`, an output of `instance`, for the first instance taking it part by
-    /// part: a text, or a composition with a part of another type than that parameter's. `None`
-    /// when nothing takes it so, it is such a list, or `instance` gives parts its gathering joins.
-    fn not_a_list(&self, instance: &str, output: &Context) -> Option<OutputRefusal> {
-        let gives_parts = self
+    /// The refusal of `output`, made by `instance` at `ending`, for the first instance taking it
+    /// part by part: a text, or a composition with a part of another type than that parameter's.
+    /// `None` when nothing takes it so, it is such a list, or a gathering joins it to others.
+    // @An output held to the lists of the readers taking the ending it was made at,IMPL_RUN_LIST_OF_ITS_ENDING,impl,[CREQ_RUN_REFUSES_NOT_A_LIST],[DEC_EACH_TAKES_PARTS_OF_ITS_TYPE, DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+    fn not_a_list(
+        &self,
+        instance: &str,
+        output: &Context,
+        ending: Option<&str>,
+    ) -> Option<OutputRefusal> {
+        let own = self
             .definition
             .instances
             .iter()
-            .any(|own| own.name == instance && own.bindings.iter().any(|binding| binding.each));
-        if gives_parts {
+            .find(|own| own.name == instance)?;
+        let first = self.endings_of(&own.node_type).first().map(String::as_str);
+        if own.bindings.iter().any(|binding| binding.each) && ending == first {
             return None;
         }
         self.definition.instances.iter().find_map(|reader| {
-            let binding = reader
-                .bindings
-                .iter()
-                .find(|b| b.each && b.input.is_none() && b.source == instance)?;
+            let binding = reader.bindings.iter().find(|b| {
+                b.each && b.input.is_none() && b.source == instance && b.ending.as_deref() == ending
+            })?;
             let declared = self
                 .definition
                 .node_types
@@ -1849,7 +1855,7 @@ impl<'a, F> Run<'a, F> {
         }
         // @An output taken part by part checked as a list of its reader's type,IMPL_RUN_NOT_A_LIST,impl,[CREQ_RUN_REFUSES_NOT_A_LIST],[DEC_EACH_TAKES_PARTS_OF_ITS_TYPE]
         if activation.call().is_none()
-            && let Some(refusal) = self.not_a_list(&instance, &context)
+            && let Some(refusal) = self.not_a_list(&instance, &context, ending)
         {
             return Err(refusal);
         }
@@ -7516,4 +7522,83 @@ fn a_loop_through_an_ending_goes_round() {
             if result.render() == "out(judge(work(judge(work(judge(start))))))"),
         "{ending:?}"
     );
+}
+
+#[cfg(test)]
+#[test]
+fn a_list_is_asked_of_the_ending_its_reader_takes() {
+    // `fix` takes part by part what `judge` makes at `found`: a text at `none` goes to `next`, and
+    // one at `found` is refused as no list, the activation outstanding, until a list comes.
+    let types = vec![
+        node_type("Judge", &[], "note").ending_in(&["none", "found"]),
+        node_type("Take", &[("input", "note")], "note"),
+    ];
+    let workflow = definition(
+        types,
+        vec![
+            instance("judge", "Judge", &[]),
+            instance("next", "Take", &[]).at_ending("input", "judge", "none"),
+            instance("fix", "Take", &[])
+                .at_ending("input", "judge", "found")
+                .each("input"),
+        ],
+        &[],
+    );
+    let workflow = crate::workflow::ending_at(workflow, &[("next", "next"), ("fix", "fix")]);
+    assert_eq!(validate_wiring(&workflow), Vec::new());
+    let (walked, ending, _) = reaching(&workflow, &[("judge", "none")], &[]);
+    assert_eq!(walked, ["judge()", "next(judge())"]);
+    assert!(
+        matches!(&ending, RunEnding::CompletedAt { ending, .. } if ending == "next"),
+        "{ending:?}"
+    );
+
+    let mut source = IdSource::new();
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), None, &mut source).expect("sound");
+    assert_eq!(offered(&mut run).instance(), "judge");
+    let note = |source: &mut IdSource, text: &str| {
+        Context::text(source, context_type("note"), text).expect("issues")
+    };
+    let text = note(&mut source, "one");
+    let refusal = run
+        .produced_ending(text, "found")
+        .expect_err("a text is no list");
+    assert!(
+        matches!(&refusal, OutputRefusal::NotAList { instance, reader, .. }
+            if instance == "judge" && reader == "fix"),
+        "{refusal:?}"
+    );
+    let parts = [note(&mut source, "one"), note(&mut source, "two")];
+    let made = Context::compose(&mut source, context_type("note"), &parts, " ").expect("issues");
+    assert_eq!(offered(&mut run).instance(), "judge");
+    run.produced_ending(made, "found").expect("a list");
+    assert_eq!(offered(&mut run).inputs()[0].1.render(), "one");
+
+    // A part ending its list is handed on as it is: taken part by part, it is to be a list.
+    let mut judged = judged_shape();
+    judged.instances[3] = judged.instances[3].clone().each("input");
+    assert_eq!(validate_wiring(&judged), Vec::new());
+    let mut run =
+        Run::<Infallible>::start(&judged, Arguments::new(), None, &mut source).expect("sound");
+    assert_eq!(offered(&mut run).instance(), "list");
+    let items: Vec<Context> = ["a", "b"]
+        .iter()
+        .map(|&item| Context::text(&mut source, context_type("item"), item).expect("issues"))
+        .collect();
+    let made = Context::compose(&mut source, context_type("item"), &items, " ").expect("issues");
+    run.produced(made).expect("a list");
+    assert_eq!(offered(&mut run).instance(), "judge");
+    let text = note(&mut source, "wrong");
+    let refusal = run
+        .produced_ending(text, "code_wrong")
+        .expect_err("the part that stops the list is no list");
+    assert!(
+        matches!(&refusal, OutputRefusal::NotAList { instance, reader, .. }
+            if instance == "judge" && reader == "wrong"),
+        "{refusal:?}"
+    );
+    let text = note(&mut source, "fixed");
+    run.produced_ending(text, "fixed")
+        .expect("a part of the gathering is no list");
 }
