@@ -34,7 +34,7 @@ error[needs.schema_network_violation]
 error[needs.schema_network_violation]
   --> (need)
       fixtures/rule_link_targets.rst:75:4
-  DEC_WRONG_TARGETS:supported_by/DEC_TARGETS: "evd" was expected (dec-supported-by-must-point-at-evidence[40]/local_fail)
+  DEC_WRONG_TARGETS:supported_by/DEC_TARGETS: "dec" is not one of "evd" or "wrong_turn" (dec-supported-by-must-point-at-evidence[40]/local_fail)
 error[needs.schema_network_violation]
   --> (need)
       fixtures/rule_link_targets.rst:75:4

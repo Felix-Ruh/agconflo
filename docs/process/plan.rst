@@ -333,3 +333,20 @@ decides itself rather than asking.
    :statement: An agent working in a chat shall analyse every defect of a batch before implementing any of them, and ask for one approval covering the batch.
 
    No implementing the first while the second is still unapproved.
+
+.. rule:: A plan goes past the wrong turns of earlier changes for its issue
+   :id: RULE_PLAN_PAST_THE_WRONG_TURNS
+   :during: ACT_PLAN
+   :derived_from: STKH_SELF_HOSTING
+   :after: RULE_START_PLAN_FROM_ITS_PULL_REQUEST
+   :follows: DEC_WRONG_TURN_IS_A_NEED_TYPE
+   :ears_pattern: event
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: When it plans a change for an issue, An agent shall read the wrong turns of earlier changes for it, as MATCH (w:wrong_turn) WHERE w.issues CONTAINS "issues#44" RETURN w.id, w.observation, w.content finds issue 44's.
+
+   A wrong turn is a change a workflow's run made for the issue and found
+   wrong, with the causes its records support. The plan says what it does
+   otherwise, and a decision taken because of one names it in
+   ``supported_by``. No rows means that no run got that far.

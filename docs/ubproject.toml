@@ -184,6 +184,12 @@ directive = "question"
 title = "Question"
 prefix = "QUESTION_"
 
+[[needs.types]]
+# Why the change of a development workflow's run was found wrong (DEC_WRONG_TURN_IS_A_NEED_TYPE).
+directive = "wrong_turn"
+title = "Wrong turn"
+prefix = "WRONG_"
+
 # -----------------------------------------------------------------------------
 # Links, none dangling when written (DEC_NO_LINK_DANGLES); which types each joins is a schema rule.
 # -----------------------------------------------------------------------------
@@ -468,8 +474,8 @@ nullable = true
 schema = { type = "string", enum = ["manifest", "models", "grants", "workflow", "types", "script", "command"] }
 
 [needs.fields.issues]
-# DEC_PULL_REQUEST_IS_A_NEED_TYPE
-description = "The issues this pull request works on, as Felix-Ruh/agconflo-issues#N, separated by a comma and a blank."
+# DEC_PULL_REQUEST_IS_A_NEED_TYPE, DEC_WRONG_TURN_IS_A_NEED_TYPE
+description = "The issues this pull request works on, or whose change took this wrong turn, as Felix-Ruh/agconflo-issues#N, separated by a comma and a blank."
 nullable = true
 schema = { type = "string", pattern = "^Felix-Ruh/agconflo-issues#[0-9]+(, Felix-Ruh/agconflo-issues#[0-9]+)*$" }
 

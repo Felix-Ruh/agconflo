@@ -610,3 +610,42 @@ to answer, and an existing one was taken only where it answered as well
    - **Every question and every call written into the step's own script.**
      The experiment's would stand five times.
    - **The scripts run by the check.** That is check 4's.
+
+.. dec:: Why a run's change was found wrong is a need of its own
+   :id: DEC_WRONG_TURN_IS_A_NEED_TYPE
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_172
+   :statement: Agconflo's requirements metamodel shall hold why a development workflow's change was found wrong as a need of type wrong_turn naming the change's issue, which a decision or a rule may rest on as on evidence.
+
+   Where a test or the review shows the change itself to be wrong, the
+   run ends, and the board has it write down why first. The maintainer, on
+   2026-12-18: "it'd make more sense to then document what exactly went
+   wrong somewhere (probably in it's own pr as a new type of evidence
+   node), so that the next implementation can avoid the same error"; and,
+   of the need type being the agent's to design, "yes, you design this
+   pls."
+
+   A ``wrong_turn`` says in its ``observation`` what was wrong with the
+   change, on what day it was seen, and whose issue it was for, in the
+   field a pull request names its issues by. Its body holds the causes the
+   run named, those its own records support each with the place that shows
+   it, and the others. Whoever plans the next change of the issue finds it
+   by that issue (``RULE_PLAN_PAST_THE_WRONG_TURNS``), and a decision taken
+   because of it names it in ``supported_by``.
+
+   The alternatives lose:
+
+   - **An evidence with a fifth kind.** The kind of an evidence says how to
+     obtain it again (``DEC_EVIDENCE_SAYS_HOW_OBTAINED``); this was measured
+     as any evidence is, and what sets it apart is what it is about. An
+     evidence names no issue, so nobody would find it by the one they work
+     on.
+   - **A flaw.** A ``flaw`` is a defect of a workflow, open until it is
+     fixed; this is a defect of one change that was never merged, and
+     nothing closes it.
+   - **A comment on the issue.** No query reaches it, and no decision can
+     rest on it.
+   - **A field saying where it went wrong**: in the reading, the plan, an
+     edit. The causes say so in words, there may be several, and nothing
+     yet reads them by place.

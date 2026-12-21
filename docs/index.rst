@@ -147,6 +147,7 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    evidence/globals
    evidence/knowledge
    evidence/issue-workflow
+   evidence/wrong-turns
    process/activities
    process/start
    process/tools

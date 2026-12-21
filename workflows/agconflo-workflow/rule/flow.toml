@@ -2,8 +2,8 @@
 name = "rule"
 
 [endings]
-broken = { from = "breaks_it", ending = "yes", label = "MARK_YES_A_HYPOTHESIS FLOW_HYPOTHESES_EACH_RULE_TO_ALL_HYPOTHESES" }
-kept_to = { from = "breaks_it", ending = "no", label = "STEP_BREAKS_IT" }
+broken = { from = "breaks_it", ending = "broken", label = "MARK_YES_A_HYPOTHESIS FLOW_HYPOTHESES_EACH_RULE_TO_ALL_HYPOTHESES" }
+kept_to = { from = "breaks_it", ending = "kept_to", label = "STEP_BREAKS_IT" }
 
 [instances.breaks_it]
 node_type = "breaks_it"
