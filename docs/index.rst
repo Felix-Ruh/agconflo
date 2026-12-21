@@ -94,6 +94,7 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    code/junit-to-needs
    code/workflow-edit
    code/board-check
+   code/workflow-stub
    code/scripts
    decisions/context
    decisions/workflow

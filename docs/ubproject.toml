@@ -644,6 +644,31 @@ needs_fields = [
     { name = "follows", type = "list[str]", default = [] },
 ]
 
+# The same shape for workflow-stub, whose markers are all traces (DEC_TRACE_MARKERS).
+[codelinks.projects.workflow-stub]
+remote_url_pattern = "https://github.com/Felix-Ruh/agconflo/blob/{commit}/{path}#L{line}"
+
+[codelinks.projects.workflow-stub.source_discover]
+src_dir = "../crates"
+include = ["**/workflow-stub/src/**/*.rs"]
+comment_type = "rust"
+
+[codelinks.projects.workflow-stub.analyse]
+get_oneline_needs = true
+get_need_id_refs = false
+
+[codelinks.projects.workflow-stub.analyse.oneline_comment_style]
+start_sequence = "@"
+end_sequence = "\n"
+field_split_char = ","
+needs_fields = [
+    { name = "title", type = "str" },
+    { name = "id", type = "str" },
+    { name = "type", type = "str", default = "impl" },
+    { name = "implements", type = "list[str]", default = [] },
+    { name = "follows", type = "list[str]", default = [] },
+]
+
 # The same shape for agconflo-runner.
 [codelinks.projects.agconflo-runner]
 remote_url_pattern = "https://github.com/Felix-Ruh/agconflo/blob/{commit}/{path}#L{line}"

@@ -26,6 +26,13 @@ it, and the maintainer's rulings on it.
    ``docker rm -f agconflo-searxng`` takes it away, which a change of its
    settings or its image needs too.
 
+   ``commands/`` holds what its steps do at GitHub, each a file run in a
+   container as ``sh workflow/<name>.sh``, the folder granted as
+   ``workflow`` and the clone as ``project``; the head of each file says
+   what it takes and gives. ``commands/test.sh`` proves them against stubs
+   in about a minute, or those whose name holds a word it is given. It
+   needs the image, ``git`` and ``jq``.
+
    Its requirement is its planning board,
    https://claude.ai/artifact/L4GNe7sCvkFbupgfmLiqQf
    (``DEC_PLANNING_BOARD_IS_THE_REQUIREMENT``), recorded element by element
@@ -458,6 +465,30 @@ it, and the maintainer's rulings on it.
    - **Staying on the host.** The six steps would be no steps of the run:
      neither recorded, nor resumed, nor held to the board.
 
+.. dec:: No program the clone names runs beside the app's key
+   :id: DEC_NO_PROGRAM_OF_THE_CLONE_BESIDE_THE_KEY
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_170
+   :concerns: WORKFLOW_AGCONFLO, TOOL_GIT
+   :supported_by: EVD_CLONE_SETTING_READ_THE_KEY
+   :statement: Agconflo's one development workflow shall run git beside its app's key only in a clone whose own git settings are those a plain clone has, without the clone's hooks and without looking into its submodules.
+
+   The commands that push run ``git`` in the container holding the key, on
+   a clone other steps have written to, a model's edits among them, and
+   ``git`` runs programs its settings name. So the names of the clone's
+   settings are read first, which runs nothing, and any beyond the core
+   ones ``git init`` writes, the remotes', the branches' and the user's
+   ends the command before it asks GitHub for anything.
+
+   The alternatives lose:
+
+   - **Each dangerous setting overridden.** ``git`` has dozens that name a
+     program and gains more; the list would be right on the day it is
+     written.
+   - **Nothing but a refusal to edit ``.git``.** The need for the key to be
+     safe would rest on every tool that writes the clone.
+
 .. dec:: Each GitHub command's token is good for what that command does alone
    :id: DEC_APP_TOKEN_NARROWED_TO_ITS_COMMAND
    :dec_status: proposed
@@ -503,6 +534,27 @@ it, and the maintainer's rulings on it.
    - **The state handed from step to step.** Arrows the board does not
      draw.
 
+.. dec:: The plan's commit is marked in the clone
+   :id: DEC_PLAN_COMMIT_MARKED_IN_THE_CLONE
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_170
+   :concerns: WORKFLOW_AGCONFLO, TOOL_GIT
+   :statement: Agconflo's one development workflow shall set the ref refs/agconflo/plan in its clone to the plan's commit each time it pushes a plan.
+
+   The work's changes are those since the plan: the review reads them as a
+   diff, and the work is one commit on the plan's
+   (``DEC_ISSUE_WORKFLOW_PUSHES_THREE_TIMES`` for the issue workflow, whose
+   script kept the commit in a variable). A plan written anew, on what a
+   person wants kept, is pushed again and moves the ref on. The ref is set
+   before the push, so a push made again finds it, and is never pushed.
+
+   The alternatives lose:
+
+   - **The commit's id handed from step to step.** Arrows the board does
+     not draw.
+   - **The commit found by its message.** A second plan has the same one.
+
 .. dec:: A failed call to GitHub is made again only where that cannot do a thing twice
    :id: DEC_GITHUB_CALL_MADE_AGAIN
    :dec_status: proposed
@@ -520,7 +572,8 @@ it, and the maintainer's rulings on it.
    503 and 504, and 403 where GitHub says it is a rate limit; the wait is
    what ``Retry-After`` asks, up to 60 s, else 2 s and then 4 s. A call is
    given up after 10 s without a connection, 20 s without a byte, or
-   300 s; GitHub ends a request itself after 10 s of work.
+   300 s; GitHub ends a request itself after 10 s of work. A search GitHub
+   says it did not finish is asked again alike.
 
    The alternatives lose:
 
@@ -528,6 +581,36 @@ it, and the maintainer's rulings on it.
      tell a filing from a read.
    - **No second try.** A step that failed is run again only when a person
      resumes the run.
+
+.. dec:: The commands are proved against a stub answering at GitHub's own name
+   :id: DEC_COMMANDS_PROVED_AT_GITHUBS_NAME
+   :dec_status: proposed
+   :decided_on: 2026-12-21
+   :decided_in: PR_170
+   :concerns: WORKFLOW_AGCONFLO, TOOL_GH
+   :supported_by: EVD_GITHUB_COMMANDS_RUN_BY_THE_ENGINE, EVD_ISSUE_READ_FROM_A_CONTAINER
+   :statement: Agconflo's one development workflow shall prove its GitHub commands unchanged against a stub that its test makes answer as api.github.com, and give the commands no setting that names another address.
+
+   The test's containers resolve the name to the stub and trust the
+   authority that signed its certificate, as the grants' ``hosts`` and
+   ``trust`` let a run do. So what is tested is what runs, the checking of
+   the certificate included, and a wrong setting can send the token
+   nowhere else. The stub is ``crates/workflow-stub``, built in the tools'
+   image; it keeps the repository with git and refuses what GitHub refuses
+   (``NOTE_STUB_OF_GITHUB``), so a push is proved by the clone's own tree
+   id.
+
+   The alternatives lose:
+
+   - **An address as a setting.** One more place the token could be sent.
+   - **The real GitHub.** Each test would leave branches, issues and pull
+     requests, and no failure could be asked for.
+   - **A curl put before the real one, sending plain HTTP to a stub.** A
+     failure before GitHub took a call and one after are told apart by
+     whether TLS was reached, so the calls never made twice could not be
+     tried.
+   - **A stub in Python**, whose library serves TLS. The repository holds
+     none (``DEC_NO_PYTHON_IN_THE_REPOSITORY``).
 
 .. dec:: A command's list is split by the record separator
    :id: DEC_LIST_SPLIT_BY_RECORD_SEPARATOR
