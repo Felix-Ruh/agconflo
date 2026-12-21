@@ -687,6 +687,42 @@
           "title": "agconflo-core context::empty_type_refused",
           "type": "test_run"
         },
+        "RUN_CONTEXT_MADE_ANEW_ALIKE": {
+          "executes": [
+            "TEST_CONTEXT_MADE_ANEW_ALIKE"
+          ],
+          "id": "RUN_CONTEXT_MADE_ANEW_ALIKE",
+          "test_outcome": "passed",
+          "title": "agconflo-core context::made_anew_alike",
+          "type": "test_run"
+        },
+        "RUN_CONTEXT_MADE_ANEW_EDGE_CASES": {
+          "executes": [
+            "TEST_CONTEXT_MADE_ANEW_EDGE_CASES"
+          ],
+          "id": "RUN_CONTEXT_MADE_ANEW_EDGE_CASES",
+          "test_outcome": "passed",
+          "title": "agconflo-core context::made_anew_edge_cases",
+          "type": "test_run"
+        },
+        "RUN_CONTEXT_MADE_ANEW_ONCE_EACH": {
+          "executes": [
+            "TEST_CONTEXT_MADE_ANEW_ONCE_EACH"
+          ],
+          "id": "RUN_CONTEXT_MADE_ANEW_ONCE_EACH",
+          "test_outcome": "passed",
+          "title": "agconflo-core context::made_anew_once_each",
+          "type": "test_run"
+        },
+        "RUN_CONTEXT_MADE_ANEW_SOURCE_RUNS_OUT": {
+          "executes": [
+            "TEST_CONTEXT_MADE_ANEW_SOURCE_RUNS_OUT"
+          ],
+          "id": "RUN_CONTEXT_MADE_ANEW_SOURCE_RUNS_OUT",
+          "test_outcome": "passed",
+          "title": "agconflo-core context::made_anew_source_runs_out",
+          "type": "test_run"
+        },
         "RUN_CONTEXT_PARTS_ARE_ORIGINALS": {
           "executes": [
             "TEST_CONTEXT_PARTS_ARE_ORIGINALS"
