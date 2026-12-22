@@ -227,7 +227,7 @@
  "QUESTION_PARENT_OR_WRONG": [
   {
    "when": [
-    "REQ_RENAMES: renames"
+    "## The requirement and how the plan would have it read\n\nREQ_RENAMES: renames"
    ],
    "say": "PARENT: its goal says every log now",
    "times": "always"

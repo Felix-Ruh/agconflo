@@ -10,4 +10,4 @@ forms = "../lib/forms.lua"
 sheet = "../lib/sheet.lua"
 
 [workflows]
-each_alternative = { manifest = "../alternative/manifest.toml", fills = { alternative = "research_or_experiment.alternative" } }
+each_alternative = { manifest = "../alternative/manifest.toml", fills = { facts = "research_or_experiment.facts", alternative = "research_or_experiment.alternative" } }

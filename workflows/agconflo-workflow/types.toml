@@ -58,7 +58,7 @@ required = { understood = "text", pull_request = "text", why = "text", shown = "
 output = "text"
 
 [types.each_decision]
-required = { alternative = "text", understood = "text", facts = "text" }
+required = { facts = "text", alternative = "text", understood = "text" }
 output = "text"
 
 [types.each_attempt]

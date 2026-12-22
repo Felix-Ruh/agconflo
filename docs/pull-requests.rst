@@ -3967,7 +3967,9 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    ways to decide a question tried by what the project does today
    (``DEC_WAYS_CARRIED_OUT_AND_NOT_RATED``), and the maintainer that "choose the
    simpler" where the evidence is even invites the quick and dirty way
-   (``DEC_CLEAN_WAY_NOT_THE_SMALL_ONE``).
+   (``DEC_CLEAN_WAY_NOT_THE_SMALL_ONE``). Every question of the workflow was
+   then read against what its step is handed
+   (``DEC_STEP_HANDED_WHAT_ITS_QUESTION_NAMES``).
 
    **Build order.**
 

@@ -52,7 +52,8 @@
  "QUESTION_RESEARCH_OR_EXPERIMENT": [
   {
    "when": [
-    "ALTERNATIVE:\ncount characters"
+    "ALTERNATIVE:\ncount characters",
+    "It says what `wrap` promises, which has to stay true."
    ],
    "say": "EXPERIMENT: Counting characters breaks no test.",
    "times": "always"

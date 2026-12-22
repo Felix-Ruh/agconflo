@@ -12,7 +12,10 @@ local verdict = ask.ask(host, {
   },
   issue = given.issue,
   rules = given.rules_plan,
-  facts = { { "The decision and the alternative", given.alternative } },
+  facts = {
+    { "What was seen in each file, test, text and need it touches", given.facts },
+    { "The decision and the alternative", given.alternative },
+  },
   question = [[What would tell whether this alternative is a good answer to its decision: an experiment on this
     project, or facts to be found elsewhere, such as in the documentation of a tool, a library or a standard?
     Prefer an experiment wherever running something here can settle it: what a tool or a library this project uses

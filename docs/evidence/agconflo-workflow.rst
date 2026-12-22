@@ -764,3 +764,24 @@ while its commands, its image and its search service were built.
    Asked on the same plan with the sentence that a claim names what is done and
    what comes out, and that what is right or enough is for no experiment to say,
    the local model named two claims, both of that kind. It was asked once.
+
+.. evd:: Three questions of the workflow told a step to go by what it was not handed
+   :id: EVD_QUESTIONS_NAME_WHAT_IS_NOT_HANDED
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Of the 66 scripts that ask a model, each read against what its step is handed, three told the step to go by something it was not handed, and a fourth had it read again what the run had read before.
+
+   - The step that decides was to hold each alternative to the project's
+     requirements and decisions, and was handed the evidence alone.
+   - The judge of what comes out otherwise was to say whether it is asked for,
+     and was not handed what the run had decided
+     (``EVD_DECIDED_OUTCOME_MARKED_UNASKED``).
+   - The judge of a requirement's change was to say whether a need above it
+     changes too, and was not handed the other requirements the plan changes.
+   - The step choosing how to try an alternative read the files again for each,
+     which on Agconflo takes minutes, and was not handed what the first phase
+     had seen in them.
+
+   A step told so finds the thing with its tools, where it has any, or answers
+   without it and does not say so.

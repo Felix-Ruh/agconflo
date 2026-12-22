@@ -2569,3 +2569,27 @@ it, and the maintainer's rulings on it.
      thorough way then has nothing against it.
    - **A step of its own that lists what each alternative leaves wrong**, before
      the one that decides. Not needed while the one question names it each time.
+
+.. dec:: A step is handed everything its question tells it to go by
+   :id: DEC_STEP_HANDED_WHAT_ITS_QUESTION_NAMES
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_QUESTIONS_NAME_WHAT_IS_NOT_HANDED
+   :statement: Agconflo's one development workflow shall hand each step that asks a model every fact its question tells it to go by, where an earlier step of the run has found that fact.
+
+   The maintainer on 2026-12-22 of the first run on Agconflo itself: to be
+   analysed is "which inputs you'd expect and which ones it actually got in
+   reality".
+
+   What is alike for all items of a list stands before what differs, so the
+   model reads it once for all of them.
+
+   The alternatives lose:
+
+   - **The step's tools find it.** It takes minutes for each item, two steps may
+     find different things, and a judge without tools has none.
+   - **Everything handed to every step.** What a question does not name draws an
+     answer to something else: the step told what comes out otherwise is left
+     without the issue on purpose (``DEC_FOUND_BY_ONE_JUDGED_BY_ANOTHER``).
