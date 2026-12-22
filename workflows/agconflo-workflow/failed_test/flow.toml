@@ -9,6 +9,7 @@ code_wrong = { from = "ask_the_change_is_wrong", branch = "agree", input = "why"
 node_type = "test_or_code"
 label = "STEP_TEST_OR_CODE"
 calls = ["read", "search", "list", "graph"]
+uses = ["run_before"]
 
 [instances.ask_the_change_is_wrong]
 node_type = "ask_the_change_is_wrong"
@@ -30,7 +31,7 @@ why = { from = "ask_the_change_is_wrong", input = "why", label = "FLOW_ASK_A_TES
 node_type = "fix_the_test"
 label = "STEP_FIX_THE_TEST"
 calls = ["read", "search", "list", "graph", "need_insert", "need_set", "need_link"]
-uses = ["apply_test", "commit_the_edit"]
+uses = ["apply_test", "commit_the_edit", "note_older", "take_out"]
 
 [instances.fix_the_test.bindings]
 why = { either = [{ from = "test_or_code", ending = "test_wrong" }, "why_the_test_is_wrong"], label = "FLOW_TEST_OR_CODE_TO_FIX_THE_TEST FLOW_WHY_THE_TEST_IS_WRONG_TO_FIX_THE_TEST" }

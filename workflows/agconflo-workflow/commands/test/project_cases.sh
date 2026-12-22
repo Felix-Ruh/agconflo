@@ -137,6 +137,12 @@ run run-twice "$(sheet 'false' "$one" x x x)"
 is "a test failing either way proves nothing" "$status" 1
 run run-twice "$(printf 'KIND:\nx\n\nWHY NONE WAS WRITTEN:\ny\n')"
 is "no test" "$status:$said" "1:there is no test to run"
+run run-before "$(sheet 'sh tests/one.sh; echo "so: $?"; sh tests/one.sh' "$one" x x x)"
+is "a test of what the change puts right fails before it" "$status:$said" "1:so: 1"
+run run-before "$(sheet 'true' "$one" x x x)"
+is "one of what stood passes before it" "$status" 0
+run run-before "$(sheet '' "$one" x x x)"
+is "none is run where there is none" "$status:$said" "125:there is no test to run"
 is "the clone is left alone" "$(g status --porcelain)$(g rev-parse HEAD)" "$one"
 is "no copy is left" "$(ls "$work/tmp")" ""
 
@@ -202,6 +208,20 @@ is "no command" "$status:$said" "1:experiment: no command was found to run"
 run try 'pwd'
 is "a command tried in the project" "$said" "$work/project"
 
+# A defect older than the change, met by a test
+run work older
+is "none is noted yet" "$status:$said" "0:"
+run note-older "nothing and nothing give nothing" "Nothing and nothing are refused."
+run note-older "another" "A second one, with a \"quote\"."
+run work older
+is "each noted is an item" "$(printf '%s' "$said" | tr '\036' '#')" 'Nothing and nothing are refused.#A second one, with a "quote".#'
+is "nothing is changed by it" "$(g status --porcelain)$(g show --format= --stat HEAD)" ""
+said=$(renew="" sh workflow/run-tests.sh "$(sheet 'sh tests/one.sh' "$one" 'positive test' tests/one.sh '2 and 3 give 5')" \
+  "$(sheet 'false' "$two" 'edge case test' tests/two.sh 'nothing and nothing give nothing')" "" "" "" 2>&1 | tr '\036' '#')
+is "the test that met it is not run again" "$(printf '%s' "$said" | grep '^COMMAND')" "$(printf "COMMAND: sh tests/one.sh\nCOMMAND: the project's own checks, all of them")"
+run note-older x ""
+is "a defect without words is none" "$status" 2
+
 # The work as a whole
 generated=docs/runs; export generated
 run work diff
@@ -214,6 +234,24 @@ holds "a test later changed is left in" "$said" "left in, for it could not be ta
 is "and nothing half done" "$(g status --porcelain)" ""
 run take-out "$one"
 is "a test taken out" "$said:$([ -f project/tests/one.sh ] && echo there)" "taken out: wip positive test: 2 and 3 give 5:"
+# Three tests in one file, each added right after the one before, the last one changed since.
+stood=$(g rev-parse HEAD)
+printf 'start\n' > project/tests/all
+run commit-edit change "tests/all: a file"
+for word in first second third; do
+  printf '%s() {\n  same\n}\n' "$word" >> project/tests/all
+  run commit-edit "edge case test" "$word"
+  eval "$word=\$said"
+done
+sed -i 's/^third() {$/third() { # so/' project/tests/all
+run commit-edit fix third
+run take-out "$second"
+is "one between two others is taken out alone" "$said:$(tr '\n' ' ' < project/tests/all)" \
+  "taken out: wip edge case test: second:start first() {   same } third() { # so   same } "
+run take-out "$third"
+is "one changed since is left in" "$said" "left in, for it could not be taken out alone: wip edge case test: third"
+is "and nothing of it done" "$(g status --porcelain)$(grep -c 'CONFLICT\|<<<<' project/tests/all)" 0
+g reset -q --hard "$stood"
 run commit-on-the-plan "$(printf 'Add rather than subtract\n\nIt was wrong.')"
 is "one commit on the plan's" "$status:$(g rev-list --count refs/agconflo/plan..HEAD):$said" "0:1:$(g rev-parse HEAD)"
 message=$(g log -1 --format=%B)

@@ -1649,3 +1649,58 @@ it, and the maintainer's rulings on it.
      each with its own instructions.
    - **A revert proof only of tests that stand.** What the change put right
      may have no test yet.
+
+.. dec:: A defect a test meets that is older than the change goes to the review
+   :id: DEC_OLDER_DEFECT_A_TEST_MET
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_175
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_FIRST_LIVE_RUN
+   :statement: Agconflo's one development workflow shall run a failed test without the change as well, and take one that shows an older defect the issue does not ask about out of the work and into the review as a hypothesis.
+
+   The board asks of a failed test which fits the intent, the test or the
+   code. A test of what was wrong before and is not asked for fits neither:
+   the code is wrong by the project's requirements, and the change is not at
+   fault. The review has the way for such a defect: tried again on the code
+   before the change, searched for in the tracker, filed. The maintainer's
+   words of 2026-12-18 on findings: "that's more thought as when other steps
+   before it find issues somewhere, that those can file a finding and these
+   just get collected and validated etc in that last step."
+
+   So the step is told how the test comes out without the change, and may
+   say that it shows an older defect where it fails there too. The defect is
+   noted in a commit that changes nothing, the test taken out, and the step
+   gathering the hypotheses adds what was noted. No arrow is added to the
+   board: the test still goes the way of one to be set right.
+
+   The alternatives lose:
+
+   - **Tests only of what the change alters.** Which case that is shows when
+     it is run, and a defect met on the way would be passed over.
+   - **The defect put right in the same work.** Three of the four fixes of
+     the issue workflow's first review changed what nobody had asked for
+     (``EVD_FIRST_FULL_RUN``).
+   - **Decided by code**, whatever fails without the change being older. A
+     test that is broken itself fails there too, and so does one of what the
+     issue asks for and the change does not reach.
+
+.. dec:: A commit is taken out of the work also where others stand right beside it
+   :id: DEC_TAKEN_OUT_WITHOUT_ITS_NEIGHBOURS
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_175
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall take a commit's change out by git's revert and, where that conflicts, by its reversed patch without the lines around it, and leave all as it was where later work changed the same lines.
+
+   Tests are written one below the other. Git's revert takes the lines around
+   a change as part of it, so a test could not be taken out once another
+   stood beside it, and neither could one of two changes to neighbouring
+   lines, whose revert proof then showed nothing. What such a patch takes out
+   has to stand in the file word for word, so a later change of it still
+   refuses.
+
+   The alternative loses:
+
+   - **A model removing it.** It is asked where even the patch does not fit;
+     asked each time, it would rewrite by hand what is known exactly.

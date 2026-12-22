@@ -19,10 +19,22 @@ required = { why = "text", test = "text" }
 output = "text"
 globals = ["issue", "rules_test"]
 
+[types.run_before]
+required = { test = "text" }
+output = "text"
+
 [types.apply_test]
 required = { edit = "text" }
 output = "text"
 
 [types.commit_the_edit]
 required = { kind = "text", what = "text" }
+output = "text"
+
+[types.note_older]
+required = { case = "text", defect = "text" }
+output = "text"
+
+[types.take_out]
+required = { commit = "text" }
 output = "text"

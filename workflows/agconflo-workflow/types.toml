@@ -297,6 +297,10 @@ output = "text"
 required = {}
 output = "text"
 
+[types.older_defects]
+required = {}
+output = "text"
+
 [types.gate]
 required = {}
 output = "text"

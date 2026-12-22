@@ -487,6 +487,7 @@ work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_RULES_AND_DECI
 node_type = "all_hypotheses"
 section = "review"
 label = "STEP_ALL_HYPOTHESES"
+uses = ["older_defects"]
 
 [instances.all_hypotheses.bindings]
 regressions = { from = "regressions", label = "FLOW_REGRESSIONS_TO_ALL_HYPOTHESES" }

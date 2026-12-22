@@ -1,0 +1,87 @@
+{
+ "QUESTION_EDGE_CASES": [
+  {
+   "say": "a folder in it named like a log: left as it is\na log rotated before: its copy is kept"
+  }
+ ],
+ "QUESTION_WRITE_AN_EDGE_CASE_TEST": [
+  {
+   "when": [
+    "## The case to test\n\na folder in it named like a log: left as it is"
+   ],
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n=======\ntest_a_folder_named_like_a_log() {\n  d=$(mktemp -d)\n  mkdir \"$d/x.log\"\n  sh \"$here/rotate.sh\" \"$d\" || return 1\n  check kept test -d \"$d/x.log\" || return 1\n  rm -rf \"$d\"\n}\n\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "## The case to test\n\na log rotated before: its copy is kept"
+   ],
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n=======\ntest_an_earlier_copy_is_kept() {\n  d=$(mktemp -d)\n  echo old > \"$d/x.log.1\"\n  echo new > \"$d/x.log\"\n  sh \"$here/rotate.sh\" \"$d\" || return 1\n  check kept grep -q old \"$d/x.log.1\" || return 1\n  rm -rf \"$d\"\n}\n\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n>>>>>>> END"
+  }
+ ],
+ "QUESTION_RUN_THE_TEST": [
+  {
+   "when": [
+    "test_a_folder_named_like_a_log() {"
+   ],
+   "say": "sh tests/run.sh test_a_folder_named_like_a_log"
+  },
+  {
+   "when": [
+    "test_an_earlier_copy_is_kept() {"
+   ],
+   "say": "sh tests/run.sh test_an_earlier_copy_is_kept"
+  }
+ ],
+ "QUESTION_TEST_OR_CODE": [
+  {
+   "when": [
+    "a folder in it named like a log: left as it is",
+    "It fails there too (exit status 1):",
+    "OLDER"
+   ],
+   "say": "OLDER: A folder named like a log is renamed, though it is no log."
+  },
+  {
+   "when": [
+    "a log rotated before: its copy is kept",
+    "It fails there too (exit status 1):",
+    "OLDER"
+   ],
+   "say": "OLDER: A log is renamed over the copy of an earlier one."
+  }
+ ],
+ "QUESTION_SHOWN": [
+  {
+   "when": [
+    "A folder named like a log is renamed, though it is no log."
+   ],
+   "say": "true",
+   "times": "always"
+  },
+  {
+   "when": [
+    "A log is renamed over the copy of an earlier one."
+   ],
+   "say": "true",
+   "times": "always"
+  }
+ ],
+ "QUESTION_EXPERIMENT_OR_CODE": [
+  {
+   "say": "CODE: it is so",
+   "times": "always"
+  }
+ ],
+ "QUESTION_OLDER_AND_NOT_ASKED_FOR": [
+  {
+   "say": "NO: it speaks of names with a space alone",
+   "times": "always"
+  }
+ ],
+ "QUESTION_THE_SAME_DEFECT": [
+  {
+   "say": "NO: it is about something else",
+   "times": "always"
+  }
+ ]
+}

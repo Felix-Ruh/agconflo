@@ -302,3 +302,34 @@ while its commands, its image and its search service were built.
    with a ``*`` or a ``?``, and the last ones took 171 to 692 s each to
    write: a folder and a link named like a log, which the change cannot
    alter.
+
+.. evd:: The first whole run on the local model threw a right change away over an older defect
+   :id: EVD_FIRST_LIVE_RUN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: On the rotate fixture the one workflow ran 2 h 36 min on the local model: the right fix of two characters, 39 tests written, and then the end as a wrong change, over a test of what the script had always done to a folder named like a log.
+
+   The workflow as of 2110555, Qwen4-35B-A3B Q4 at ``127.0.0.1:9932``, with
+   the fixture's stand-ins for GitHub and the web: 711 requests, 152 min in
+   the model, 1.5 million tokens written at 164 a second. Other work ran on
+   the machine beside it for the first hour.
+
+   - **Understanding and reproducing**, 12 min: the line and the cause right,
+     nine items looked at, the defect shown at the first attempt.
+   - **The plan**, 21 min: 15 claims it rests on each tried, one of them
+     false, the script's length, and the plan corrected for it.
+   - **The change**, 1 min: the directory quoted in the one loop, nothing
+     else touched.
+   - **The tests**, 119 min: 4 positive cases, 16 edge cases, no wrong input,
+     19 revert proofs, each of these proven
+     (``EVD_REVERT_PROOFS_REPEATED_TESTS``).
+   - **The end**, 3 min. Four tests failed together: three of a folder named
+     ``x.log``, which the script renames with the change and without it, and
+     one that a later edit had replaced. Of the first the model said that the
+     code is wrong, by the requirement that what is no log stays as it is.
+     That is so, was so before the change, and the issue does not ask for it.
+     Causes were looked for in the plan, held to the run's records, and
+     recorded in a pull request of their own, as drawn.
+
+   The review, the filing and the last proof were not reached.

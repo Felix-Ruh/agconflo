@@ -1,6 +1,6 @@
 #!/bin/sh
 # The work done since the plan was pushed: sh workflow/work.sh diff, whole or not at all, what the setting `generated`
-# names left out; or sh workflow/work.sh commits, a line each with its kind.
+# names left out; commits, a line each with its kind; or older, the defects noted by note-older.sh, a list.
 
 . "$(dirname "$0")/project.sh"
 since=refs/agconflo/plan
@@ -16,5 +16,6 @@ case ${1:-} in
     cat "$scratch/diff"
     ;;
   commits) git_w log --reverse --format='%h %s' "$since..HEAD" ;;
-  *) stop "usage: sh workflow/work.sh diff|commits" 2 ;;
+  older) git_w log --reverse --format='%b%x1e' --grep='^wip older defect: ' "$since..HEAD" | tr -d '\n' ;;
+  *) stop "usage: sh workflow/work.sh diff|commits|older" 2 ;;
 esac

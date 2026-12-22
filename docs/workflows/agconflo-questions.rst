@@ -461,7 +461,8 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    what the issue asks for and what the plan says should happen? The test
    is wrong where it expects something the intent does not say, or where
    it fails for a reason of its own. The code is wrong where it does not
-   do what the intent says.
+   do what the intent says. What was so before this change, and the issue
+   does not ask for, is no fault of the change.
 
 .. question:: Which edit sets a test right
    :id: QUESTION_FIX_THE_TEST
@@ -469,7 +470,8 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :during: ACT_TEST
 
    Set this one test right, as one edit to one file: it is to test the
-   same case, and to expect what the intent says should happen. Read the
+   same case, and to expect what the intent says should happen. Where what
+   it shows stood before the change, take the test out instead. Read the
    test as it stands now before you answer. Do not weaken it until it
    passes, and do not change the code under test.
 
