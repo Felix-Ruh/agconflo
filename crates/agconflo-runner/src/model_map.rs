@@ -1530,20 +1530,20 @@ fn contexts_read() {
     }
 }
 
-/// The issue workflow's own mapping, read with its one endpoint replaced by
+/// The one workflow's own mapping, read with its one endpoint replaced by
 /// `stub`'s; a panic where the mapping names no such endpoint.
 #[cfg(test)]
-fn issue_mapping(scratch: &Scratch, stub: &Stub) -> ModelMap {
+fn workflow_mapping(scratch: &Scratch, stub: &Stub) -> ModelMap {
     let own = std::fs::read_to_string(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../workflows/issue/models.toml"),
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../workflows/agconflo-workflow/models.toml"),
     )
-    .expect("the issue workflow's mapping");
+    .expect("the workflow's mapping");
     let pointed = own.replace("http://127.0.0.1:9932/v1/", &stub.base);
     assert_ne!(
         pointed, own,
         "the mapping names the local server's endpoint"
     );
-    mapped(scratch, &pointed).expect("the issue workflow's mapping reads")
+    mapped(scratch, &pointed).expect("the workflow's mapping reads")
 }
 
 /// A stub answering first with a call to `lookup`, then with "done", each
@@ -1614,10 +1614,10 @@ fn worker_looked_up(map: &ModelMap) -> RunEnding<ScriptFailure> {
 
 #[cfg(test)]
 #[test]
-fn issue_workflow_mapping_read() {
+fn workflow_mapping_read() {
     let stub = Stub::answering("a");
-    let scratch = Scratch::new("issue_workflow_mapping_read");
-    let map = issue_mapping(&scratch, &stub);
+    let scratch = Scratch::new("workflow_mapping_read");
+    let map = workflow_mapping(&scratch, &stub);
     let roster = map.roster();
     assert_eq!(roster.first("worker"), Some("local"));
     assert_eq!(
@@ -1628,10 +1628,10 @@ fn issue_workflow_mapping_read() {
 
 #[cfg(test)]
 #[test]
-fn issue_workflow_step_grows_past_409600() {
+fn workflow_step_grows_past_409600() {
     let stub = looking_up_at(500_000);
-    let scratch = Scratch::new("issue_workflow_step_grows_past_409600");
-    match worker_looked_up(&issue_mapping(&scratch, &stub)) {
+    let scratch = Scratch::new("workflow_step_grows_past_409600");
+    match worker_looked_up(&workflow_mapping(&scratch, &stub)) {
         RunEnding::Completed(result) => assert_eq!(result.render(), "done"),
         other => panic!("expected the step to go on past 409600 tokens, got {other:?}"),
     }
@@ -1640,10 +1640,10 @@ fn issue_workflow_step_grows_past_409600() {
 
 #[cfg(test)]
 #[test]
-fn issue_workflow_step_outgrows_its_window() {
+fn workflow_step_outgrows_its_window() {
     let stub = looking_up_at(1_048_576);
-    let scratch = Scratch::new("issue_workflow_step_outgrows_its_window");
-    match worker_looked_up(&issue_mapping(&scratch, &stub)) {
+    let scratch = Scratch::new("workflow_step_outgrows_its_window");
+    match worker_looked_up(&workflow_mapping(&scratch, &stub)) {
         RunEnding::NodeFailed { instance, failure } => {
             assert_eq!(instance, "asker");
             assert_eq!(

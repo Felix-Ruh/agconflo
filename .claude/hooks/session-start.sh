@@ -59,10 +59,10 @@ pull_images() {
     done
 }
 
-# Prepares the issue workflow unless its image and cache are there and its stamp matches what they are built from.
-prepare_issue_workflow() {
-    dir=workflows/issue
-    cache=${AGCONFLO_ISSUE_CACHE:-$HOME/.cache/agconflo-issue}
+# Prepares the workflow unless its image and cache are there and its stamp matches what they are built from.
+prepare_workflow() {
+    dir=workflows/agconflo-workflow
+    cache=${AGCONFLO_WORKFLOW_CACHE:-$HOME/.cache/agconflo-workflow}
     daemon=$(docker info --format '{{.ID}}')
     stamp=$(cat Cargo.lock rust-toolchain.toml "$dir/image/Dockerfile" tools/cargo-nextest crates/workflow-edit/src/*.rs |
         sha256sum | cut -c1-64)
@@ -82,7 +82,7 @@ if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
 fi
 if docker info >/dev/null 2>&1; then
     step "the images the tool tests pin" pull_images
-    step "the issue workflow's image and crate cache" prepare_issue_workflow
+    step "the workflow's image and crate cache" prepare_workflow
 else
     failed="$failed, Docker (no daemon answers: the tool tests and the development workflows cannot run)"
 fi

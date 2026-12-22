@@ -139,7 +139,7 @@ selftest() {
     expect "a document of needs is not covered" "$(style docs/process/plan.rst)" ""
     expect "the metamodel's configuration is covered" "$(style docs/ubproject.toml)" "#"
     expect "a metamodel fixture is not covered" "$(style docs-selftest/fixtures/ok_usage.rst)" ""
-    expect "a fixture is not covered" "$(style workflows/issue/fixtures/wrap/project/x.sh)" ""
+    expect "a fixture is not covered" "$(style workflows/agconflo-workflow/fixtures/wrap/project/x.sh)" ""
     expect "the commit hook is covered" "$(style .githooks/pre-commit)" "#"
     ranges=$(printf '@@ -2,0 +3,2 @@\n@@ -9 +11 @@\n@@ -20,3 +22,0 @@\n' | added_ranges | tr '\n' ';')
     expect "the lines a diff adds" "$ranges" "3 4;11 11;"

@@ -1,8 +1,0 @@
-workflow = "flow.toml"
-types = ["types.toml"]
-
-[scripts]
-given = "../../lib/given.lua"
-
-[tools]
-sh = { action = "run", folders = { project = "copy" }, network = true }

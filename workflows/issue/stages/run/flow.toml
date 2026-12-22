@@ -1,9 +1,0 @@
-name = "run"
-output = "run"
-
-[instances.command]
-node_type = "given"
-
-[instances.run]
-node_type = "sh"
-bindings = { command = "command" }

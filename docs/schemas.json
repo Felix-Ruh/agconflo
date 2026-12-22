@@ -958,6 +958,23 @@
       }
     },
     {
+      "id": "replaces-must-point-at-a-workflow",
+      "severity": "violation",
+      "message": "Only a workflow takes a workflow's place; which ones can be run is asked by this link. items with no contains, since most replace none.",
+      "select": {},
+      "validate": {
+        "network": {
+          "replaces": {
+            "items": {
+              "local": {
+                "$ref": "#/$defs/type-workflow"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "id": "flaw-refines-only-flaws",
       "severity": "violation",
       "message": "A flaw that is part of another names that one; a refines link to anything else is no part of a flaw.",
