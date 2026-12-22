@@ -346,7 +346,7 @@ while its commands, its image and its search service were built.
    the 21 stood in place of an edit and were refused as out of its layout, so
    the step asked again. The one in place of a list was taken: eight lines of
    reasoning and the word NONE itself, each sent through the steps that write a
-   test, ten minutes in all, one of them refused five times.
+   test, 15 minutes in all, one of them refused five times.
 
 .. evd:: The first review on the local model called what was intended a wrong experiment
    :id: EVD_INTENDED_CALLED_A_WRONG_EXPERIMENT
@@ -359,10 +359,44 @@ while its commands, its image and its search service were built.
    3)`` gives two lines, since the crate counts bytes. The judge: "what it
    saw is what the intent asks for, so the hypothesis misreads it as a
    defect", as no line is longer than the width. The experiment was made anew
-   to test the same, which could
-   only come out the same; after the third the board's rule takes the code as
-   wrong, and the run ends (``DEC_BOARD_EXPERIMENT_FIXES``).
+   to test the same, which could only come out the same; after the third the
+   board's rule takes the code as wrong, and the run ends
+   (``DEC_BOARD_EXPERIMENT_FIXES``).
 
    Of the ten hypotheses listed, four more were no defect even if true: two
    say what the change is or that it is right, and two that a line of a
    character too many is broken now, which is what the issue asks for.
+
+.. evd:: The second whole live run found its own change wrong and named the cause
+   :id: EVD_SECOND_LIVE_RUN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: On the wrap fixture the one workflow ran 65 min on the local model: a right-looking fix of one term, whose review then showed a line that fit before and is broken now, the run ending as a wrong change with the cause recorded.
+
+   The workflow as of f206101, stopped after an hour and gone on with as of
+   d3632e8 for its last four minutes, Qwen4-35B-A3B Q4 at
+   ``127.0.0.1:9932``, with the fixture's stand-ins for GitHub and the web:
+   415 requests, 56 min in the model, 0.56 million tokens written at 166 a
+   second. The issue: words that fill the width exactly make a line one
+   character too long.
+
+   - **Understanding and reproducing**, 2 min; **the plan**, 9 min: 12 claims,
+     11 true and one unsettled. It charged the space between two words, and
+     said nothing of what ``str::len`` counts.
+   - **The change and its text**, 7 min: the one term, and the test the plan
+     names.
+   - **The tests**, 27 min: 7 edge cases; 9 negative cases that were none,
+     15 min (``EVD_NONE_AFTER_OTHER_WORDS``); 2 revert proofs, each by a test
+     that stood. All 17 passed.
+   - **The review**, 18 min to its first hypothesis judged: ``wrap("a é", 3)``
+     gives two lines, where the code before the change gives one, since the
+     crate counts bytes and its document says characters. One judge called
+     that intended (``EVD_INTENDED_CALLED_A_WRONG_EXPERIMENT``), the next, asked
+     with a word for it, the change's fault, going by the document.
+   - **What went wrong**, 2 min: that the plan took a byte's count for a
+     character's, with six more causes held to the records, and the finding
+     with the command showing it, in a pull request of its own.
+
+   Two whole runs of a changed workflow, no comparison of one with another.
+   The findings were not filed and the last proof not reached.
