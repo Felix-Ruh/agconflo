@@ -265,6 +265,10 @@ output = "text"
 required = { ids = "text" }
 output = "text"
 
+[types.record_of_a_decision]
+required = {}
+output = "text"
+
 [types.record_of_a_change]
 required = {}
 output = "text"

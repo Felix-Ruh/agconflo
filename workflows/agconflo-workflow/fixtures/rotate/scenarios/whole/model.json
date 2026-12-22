@@ -219,6 +219,32 @@
  "QUESTION_EDIT": [
   {
    "when": [
+    "Record in the requirements graph this one decision",
+    "How is the name kept one word?"
+   ],
+   "say": "NONE",
+   "calls": [
+    [
+     "need_insert",
+     {
+      "after": "DEC_SHELL_ALONE",
+      "type": "dec",
+      "id": "DEC_NAME_QUOTED",
+      "title": "The name is quoted where it is used"
+     }
+    ],
+    [
+     "need_set",
+     {
+      "id": "DEC_NAME_QUOTED",
+      "property": "statement",
+      "value": "rotate.sh shall quote the folder's name wherever it uses it."
+     }
+    ]
+   ]
+  },
+  {
+   "when": [
     "Record why REQ_RENAMES"
    ],
    "say": "NONE",

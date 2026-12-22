@@ -267,7 +267,7 @@ asking = { from = "each_requirement", ending = "allowed", each = true, label = "
 node_type = "the_work_list"
 section = "plan"
 label = "STEP_THE_WORK_LIST"
-uses = ["names_in", "record_of_a_change", "needs_naming"]
+uses = ["names_in", "record_of_a_decision", "record_of_a_change", "needs_naming"]
 
 [instances.the_work_list.bindings]
 reasons = { from = "each_requirement", ending = "reason_found", label = "FLOW_PLAN_EACH_REQUIREMENT_TO_THE_WORK_LIST" }

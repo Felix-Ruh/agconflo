@@ -1,6 +1,6 @@
--- Code, no model: everything to be edited, an item each, in the order it is done: of each requirement that
--- changes the record of its change and then its wording, then each change of the code, then each text the
--- change makes untrue.
+-- Code, no model: everything to be edited, an item each, in the order it is done: the record of each decision
+-- of the plan, of each requirement that changes the record of its change and then its wording, each change of
+-- the code, then each text the change makes untrue.
 local given, host = ...
 local names = require('names')
 local sheet = require('sheet')
@@ -14,6 +14,13 @@ end
 local items = {}
 local function add(kind, what)
   items[#items + 1] = sheet.make(host, { { "KIND", kind }, { "WHAT", what } })
+end
+
+local decided = offered.record_of_a_decision and host.call("record_of_a_decision", {}):render() or ""
+if decided ~= "" then
+  for _, item in ipairs(plan.DECISIONS:parts()) do
+    add("record", "Record in the requirements graph this one decision the plan made. " .. decided .. "\n\n" .. item:render())
+  end
 end
 
 local record = offered.record_of_a_change and host.call("record_of_a_change", {}):render() or ""
