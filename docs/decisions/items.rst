@@ -262,9 +262,9 @@ rounds, its results naming the items of the next round.
    after the first, each costing a step, before a step outside the list ends
    the run anyway. Only an invoked workflow's failure was the other: a model
    step failing inside an item, with no workflow invoked, would end the run.
-   A failure inside an invoked run crosses as a text
-   (``DEC_TEXT_ACROSS_AN_INVOCATION``), so whether it is the run's crosses
-   beside it.
+   A failure inside an invoked run crosses as its reason, a text
+   (``DEC_INVOKED_ENDING_SETTLES_THE_STEP``), so whether it is the run's
+   crosses beside it.
 
 .. dec:: Rounds are declared with their cap on the binding taking the list
    :id: DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING

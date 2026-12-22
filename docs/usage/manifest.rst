@@ -165,7 +165,7 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A manifest names the node types other workflows perform
    :id: USE_MANIFEST_WORKFLOWS
    :written_in: manifest
-   :specified_by: CREQ_PROJECT_READS_WORKFLOWS, CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION, CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_RECORD, CREQ_RUNNER_HANDS_ON_THE_BUDGET, CREQ_RUNNER_SETTLES_INVOKED_ENDING, CREQ_RUNNER_INVOKED_TOOLS, CREQ_PROJECT_HANDS_ON_GLOBALS, CREQ_PROJECT_REFUSES_MISMATCHED_GLOBALS, CREQ_PROJECT_READS_FILLS, CREQ_PROJECT_REFUSES_FILLS
+   :specified_by: CREQ_PROJECT_READS_WORKFLOWS, CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION, CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_RECORD, CREQ_RUNNER_HANDS_ON_THE_BUDGET, CREQ_RUNNER_SETTLES_INVOKED_ENDING, CREQ_RUNNER_INVOKED_TOOLS, CREQ_PROJECT_HANDS_ON_GLOBALS, CREQ_PROJECT_REFUSES_MISMATCHED_GLOBALS, CREQ_PROJECT_READS_FILLS, CREQ_PROJECT_REFUSES_FILLS, CREQ_RUNNER_CARRIES_PARTS
 
    By the path of each workflow's manifest. Each parameter of the node type
    is named for the instance of the invoked workflow it fills, an instance
@@ -175,9 +175,14 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
    parameters of one instance, and those left out go by their names. Every
    parameter the workflow leaves unbound is filled by one. The node type's
    output is of the type of that workflow's output. ``agconflo check`` names
-   every mismatch. An invoked run is given what the invoking run has left of
-   its budget, or its own manifest's when smaller, and no budget where the
-   invoking run has none.
+   every mismatch. What the workflow is handed and what it gives back keep
+   their parts, each of the type it had: a composition a script made outside is
+   read inside by its ``:parts()``, a list handed in is taken part by part
+   inside and one made inside part by part outside (``USE_EACH``). A step's failure read in place of its output
+   (``USE_PASS_FAILURE``) is handed on as a text of the parameter's type, and
+   comes back from a router's branch (``USE_ENDINGS``) as one of the output's.
+   An invoked run is given what the invoking run has left of its budget, or its
+   own manifest's when smaller, and no budget where the invoking run has none.
 
    A global the invoked workflow reads and does not supply itself is handed
    to it by the invoking run, at any depth and with nothing written for it

@@ -8,9 +8,10 @@ step's output. Every requirement here derives from ``STKH_WORKFLOW_AS_NODE``,
 most with a second parent, and each is written against the decisions in
 ``decisions/invocation``.
 
-What this does not do is what keeps it a slice. Text crosses between the two
-runs, not contexts (``DEC_TEXT_ACROSS_AN_INVOCATION``); an invoked workflow's
-signature is filled by naming its instances, with no mapping of its own
+What this does not do is what keeps it a slice. The two runs share no context
+and no identifier: what crosses is made anew on the other side
+(``DEC_PARTS_ACROSS_AN_INVOCATION``); an invoked workflow's signature is filled
+by naming its instances, with no mapping of its own
 (``DEC_PARAMETER_NAMES_ITS_INSTANCE``); and nothing is shown of a run but its
 records and what the command line prints. The core gains two things a caller
 reports for an outstanding activation, activations spent elsewhere and a
@@ -30,13 +31,14 @@ of an invoked workflow is kept to the grants of the run it belongs to
 
 Each requirement was checked by hand against the two questions every body
 here answers: could it be false while its parents hold, and could they hold
-while it is false? Two statements are ``event``, three ``unwanted`` and two
+while it is false? Three statements are ``event``, three ``unwanted`` and two
 ``ubiquitous``.
 
-The feature's architecture closes the file. It realises all seven
-requirements and names the components they are divided between, all of them
-existing; ``components/invocation`` holds the requirements this feature
-allocates to them.
+The feature's architecture closes the file, that of the parts that cross
+apart from the rest. It names the components the requirements are divided
+between, all of them existing; ``components/invocation`` holds the
+requirements this feature allocates to them, but for the context value's,
+which is in ``components/context``.
 
 .. feat_req:: A step a workflow performs runs that workflow and goes on with its result
    :id: FEAT_INVOKED_PERFORMED
@@ -159,6 +161,24 @@ allocates to them.
    result, that is no result - and every failure is still reported, as text
    a later node may take for data.
 
+.. feat_req:: What crosses an invocation keeps its parts
+   :id: FEAT_INVOKED_PARTS_KEPT
+   :derived_from: STKH_WORKFLOW_AS_NODE, STKH_EXPLICIT_CONTEXT
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a workflow performs a step, Agconflo shall give that workflow's run the step's inputs and the step that run's result with the parts they had, parts of parts included and each of the type it had.
+
+   ``STKH_EXPLICIT_CONTEXT`` gives a node exactly the contexts wired to it,
+   and a workflow invoked as a node stands where a script's node would, which
+   is given a composition with its parts and gives one back.
+
+   It can be false while both parents hold in their letter: a host handing
+   the text across invokes the workflow and gives it every byte wired to it,
+   and a list is a list on one side of the invocation only. It claims no more
+   than its parents: under which identifiers the parts are held on either
+   side is a decision, and what never had a part, a person's answer or a text
+   typed for a run, has none to keep.
+
 .. feat_arch:: Invoking a workflow is answered by the runner, counted by the run and kept by the record
    :id: ARCH_INVOCATION
    :realises: FEAT_INVOKED_PERFORMED, FEAT_INVOKED_MISMATCH_REFUSED, FEAT_INVOKED_BUDGET_SHARED, FEAT_INVOKED_RECORD_SCOPED, FEAT_INVOKED_RESUMED, FEAT_INVOKED_PERSON_STEP, FEAT_INVOKED_FAILURE_FAILS_STEP
@@ -175,8 +195,8 @@ allocates to them.
    - The run record answers what a resumed run must count: it writes what
      was spent elsewhere, and where, and replays it.
    - The script host answers a step handed to its caller with what the caller
-     brings back: text with what was spent for it, a failure, or a budget run
-     out.
+     brings back: a context with what was spent for it, a failure, or a budget
+     run out.
    - The project reader answers what performs each node type: it reads the
      manifest's workflows, every manifest reachable once, and refuses an
      invocation whose signature does not match.
@@ -195,10 +215,27 @@ allocates to them.
      ``DEC_INVOKED_RECORD_BESIDE_ITS_STEP``,
      ``DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION``,
      ``DEC_INVOKED_ENDING_SETTLES_THE_STEP``, ``DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN``,
-     ``DEC_TEXT_ACROSS_AN_INVOCATION``: the runner.
+     ``DEC_PARTS_ACROSS_AN_INVOCATION``: the runner.
    - ``DEC_INVOKED_NAMED_IN_THE_MANIFEST``,
      ``DEC_FILLS_SAID_WHERE_NAMES_DO_NOT``: the project reader.
    - ``DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION``: the workflow run and the run
      record.
    - ``DEC_INVOKED_ENDING_SETTLES_THE_STEP``: the script host and the command
      line.
+
+.. feat_arch:: A context crosses an invocation by the context value, the script host and the runner
+   :id: ARCH_INVOKED_PARTS
+   :realises: FEAT_INVOKED_PARTS_KEPT
+   :uses: COMP_CONTEXT_VALUE, COMP_SCRIPT_HOST, COMP_RUNNER
+   :statement: Agconflo shall allocate keeping parts across an invocation to the context value, the script host and the runner.
+
+   - The context value makes a context anew from another source of
+     identifiers, its parts with it.
+   - The runner gives an invoked run each of the step's inputs so, from that
+     run's source, and hands back the context that run ended with.
+   - The script host makes that one anew from the invoking run's source,
+     which only it holds (``DEC_TOOL_ANSWER_MADE_BY_THE_HOST``), and reports
+     it as the step's output.
+
+   Built against ``DEC_PARTS_ACROSS_AN_INVOCATION``. The run and its record
+   meet an argument or an output that is a composition as any other.

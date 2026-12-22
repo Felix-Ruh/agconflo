@@ -4725,6 +4725,89 @@ fn script_calls_end_to_end() {
 }
 
 #[test]
+fn compositions_cross_an_invocation() {
+    // A list made in an invoked workflow, each item a list of its own, taken part by part by the
+    // workflow that invoked it; then a sheet made there and read part by name inside.
+    let scratch = Scratch::new("compositions_cross_an_invocation");
+    scratch.write(
+        "types.toml",
+        "[types.make]\nrequired = { go = \"note\" }\noutput = \"sheet\"\n\n[types.read]\nrequired = { one = \"sheet\" }\noutput = \"note\"\n\n[types.made]\nrequired = { inner = \"note\" }\noutput = \"sheet\"\n\n[types.told]\nrequired = { inner = \"sheet\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        "make.lua",
+        "local given, host = ...\nlocal function sheet(name, cost)\n  return host.compose(host.output, { host.text('name', name), host.text('cost', cost) }, ' ')\nend\nreturn host.compose(host.output, { sheet('a', '1'), sheet('b', '2') }, '; ')\n",
+    );
+    scratch.write(
+        "read.lua",
+        "local given, host = ...\nlocal function read(one)\n  local found = {}\n  for i, part in ipairs(one:parts()) do\n    found[i] = #part:parts() > 0 and '[' .. read(part) .. ']' or part:type() .. '=' .. part:render()\n  end\n  return table.concat(found, ', ')\nend\nreturn host.text(host.output, read(given.one))\n",
+    );
+    let manifest = |folder: &str, performed: &str| {
+        let types = if folder.is_empty() { "" } else { "../" };
+        scratch.write(
+            &format!("{folder}manifest.toml"),
+            format!(
+                "workflow = \"flow.toml\"\ntypes = [\"{types}types.toml\"]\nbudget = 20\n\n{performed}"
+            ),
+        );
+    };
+    for (folder, node_type) in [("made", "make"), ("told", "read")] {
+        scratch.write(
+            &format!("{folder}/flow.toml"),
+            format!("name = \"{folder}\"\noutput = \"inner\"\n\n[instances.inner]\nnode_type = \"{node_type}\"\n"),
+        );
+        manifest(
+            &format!("{folder}/"),
+            &format!("[scripts]\n{node_type} = \"../{node_type}.lua\"\n"),
+        );
+    }
+    let run = |record: &str, argument: [&str; 3]| {
+        let (status, out, err) = scratch.ran(&["check", "manifest.toml"]);
+        assert_eq!(status, 0, "{out}{err}");
+        let [instance, parameter, text] = argument;
+        scratch.ran(&[
+            "run",
+            "manifest.toml",
+            "--record",
+            record,
+            "--arg",
+            instance,
+            parameter,
+            text,
+        ])
+    };
+
+    scratch.write(
+        "flow.toml",
+        "name = \"outer\"\noutput = \"each\"\n\n[instances.block]\nnode_type = \"made\"\n\n[instances.each]\nnode_type = \"read\"\nbindings = { one = { from = \"block\", each = true } }\n",
+    );
+    manifest(
+        "",
+        "[scripts]\nread = \"read.lua\"\n\n[workflows]\nmade = \"made/manifest.toml\"\n",
+    );
+    let (status, out, err) = run("list.toml", ["block", "inner", "x"]);
+    assert_eq!(
+        (status, out.as_str()),
+        (0, "name=a, cost=1; name=b, cost=2"),
+        "{err}"
+    );
+
+    scratch.write(
+        "flow.toml",
+        "name = \"outer\"\noutput = \"block\"\n\n[instances.make]\nnode_type = \"make\"\n\n[instances.block]\nnode_type = \"told\"\nbindings = { inner = \"make\" }\n",
+    );
+    manifest(
+        "",
+        "[scripts]\nmake = \"make.lua\"\n\n[workflows]\ntold = \"told/manifest.toml\"\n",
+    );
+    let (status, out, err) = run("sheet.toml", ["make", "go", "x"]);
+    assert_eq!(
+        (status, out.as_str()),
+        (0, "[name=a, cost=1], [name=b, cost=2]"),
+        "{err}"
+    );
+}
+
+#[test]
 fn fills_end_to_end() {
     let scratch = Scratch::new("fills_end_to_end");
     let saying = |names: &str| {

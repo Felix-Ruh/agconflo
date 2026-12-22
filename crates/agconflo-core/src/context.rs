@@ -1,6 +1,7 @@
 //! The context value: identified, typed, and unchangeable once created.
 
 use std::borrow::Cow;
+use std::collections::HashMap;
 use std::fmt;
 use std::sync::Arc;
 
@@ -113,6 +114,36 @@ impl Context {
             separator: separator.into(),
         };
         Ok(Self::new(id, declared_type, composed))
+    }
+
+    /// This context made anew for the run `source` issues for: its type and content as they are,
+    /// its parts at any depth made anew too, one held at two places once. Refused, giving back
+    /// nothing, when the source runs out on the way.
+    // @A context made anew with its parts from another source,IMPL_CONTEXT_MADE_ANEW,impl,[CREQ_VALUE_MADE_ANEW],[DEC_PARTS_ACROSS_AN_INVOCATION, NOTE_CONTEXT_NO_RECURSION]
+    pub fn made_anew(&self, source: &mut IdSource) -> Result<Self, SourceExhausted> {
+        let mut made: HashMap<*const Node, Context> = HashMap::new();
+        let mut pending = vec![(self, false)];
+        while let Some((context, parts_made)) = pending.pop() {
+            let place = Arc::as_ptr(&context.0);
+            if made.contains_key(&place) {
+                continue;
+            }
+            let declared = context.declared_type().clone();
+            let anew = match &context.0.content {
+                Content::Text(text) => Self::text(source, declared, &**text)?,
+                Content::Composed { parts, .. } if !parts_made => {
+                    pending.push((context, true));
+                    pending.extend(parts.iter().rev().map(|part| (part, false)));
+                    continue;
+                }
+                Content::Composed { parts, separator } => {
+                    let parts = parts.iter().map(|part| &made[&Arc::as_ptr(&part.0)]);
+                    Self::compose(source, declared, parts, separator)?
+                }
+            };
+            made.insert(place, anew);
+        }
+        Ok(made[&Arc::as_ptr(&self.0)].clone())
     }
 
     /// A text context read back from a run's record, under the identifier it
@@ -350,6 +381,36 @@ fn compose_notes(source: &mut IdSource, parts: &[&Context], separator: &str) -> 
     Context::compose(source, note(), parts.iter().copied(), separator).unwrap()
 }
 
+/// What a pool of contexts is made of: for each its type, its text or separator, and which
+/// earlier ones it is composed of.
+#[cfg(test)]
+type Pool = Vec<(String, String, Vec<Index>)>;
+
+#[cfg(test)]
+fn any_pool() -> impl Strategy<Value = Pool> {
+    vec(
+        (any_type_name(), any_text(), vec(any::<Index>(), 0..3)),
+        1..6,
+    )
+}
+
+/// The contexts `pool` describes, each a text or a composition of earlier ones.
+#[cfg(test)]
+fn pooled(source: &mut IdSource, pool: &Pool) -> Vec<Context> {
+    let mut contexts: Vec<Context> = Vec::new();
+    for (entry, (name, text, picks)) in pool.iter().enumerate() {
+        let declared = ContextType::new(name).unwrap();
+        let context = if entry == 0 || picks.is_empty() {
+            Context::text(source, declared, text.as_str()).unwrap()
+        } else {
+            let parts = picks.iter().map(|pick| &contexts[pick.index(entry)]);
+            Context::compose(source, declared, parts, text).unwrap()
+        };
+        contexts.push(context);
+    }
+    contexts
+}
+
 #[cfg(test)]
 proptest! {
     #[test]
@@ -377,29 +438,50 @@ proptest! {
 
     #[test]
     fn parts_are_originals(
-        // Each entry is text, or - when it picks earlier entries - a
-        // composition of them.
-        pool in vec((any_type_name(), any_text(), vec(any::<Index>(), 0..3)), 1..6),
+        pool in any_pool(),
         picks in vec(any::<Index>(), 0..12),
     ) {
         let mut source = IdSource::new();
-        let mut contexts: Vec<Context> = Vec::new();
-        for (entry, (name, text, entry_picks)) in pool.iter().enumerate() {
-            let declared = ContextType::new(name).unwrap();
-            let context = if entry == 0 || entry_picks.is_empty() {
-                Context::text(&mut source, declared, text.as_str()).unwrap()
-            } else {
-                let parts = entry_picks.iter().map(|pick| &contexts[pick.index(entry)]);
-                Context::compose(&mut source, declared, parts, text).unwrap()
-            };
-            contexts.push(context);
-        }
+        let contexts = pooled(&mut source, &pool);
         let given: Vec<&Context> = picks.iter().map(|pick| pick.get(&contexts)).collect();
 
         let composed = compose_notes(&mut source, &given, ", ");
         let expected: Vec<ContextId> = given.iter().map(|part| part.id()).collect();
         let actual: Vec<ContextId> = composed.parts().iter().map(Context::id).collect();
         prop_assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn made_anew_alike(pool in any_pool(), pick in any::<Index>()) {
+        const FIRST: u64 = 1_000;
+        let contexts = pooled(&mut IdSource::new(), &pool);
+        let context = pick.get(&contexts);
+        let mut source = IdSource::resumed_at(Some(FIRST));
+        let anew = context.made_anew(&mut source).unwrap();
+        let again = context.made_anew(&mut IdSource::resumed_at(Some(FIRST))).unwrap();
+        prop_assert_eq!(anew.render(), context.render());
+
+        // Compared place by place: one context stands for each of the original's.
+        let mut stands_for: HashMap<ContextId, ContextId> = HashMap::new();
+        let mut pending = vec![(context, &anew, &again)];
+        while let Some((was, now, repeated)) = pending.pop() {
+            prop_assert!(!was.is(now));
+            prop_assert_eq!(now.declared_type(), was.declared_type());
+            prop_assert_eq!(now.separator(), was.separator());
+            prop_assert_eq!(now.parts().len(), was.parts().len());
+            if was.separator().is_none() {
+                prop_assert_eq!(now.render(), was.render());
+            }
+            prop_assert_eq!(*stands_for.entry(was.id()).or_insert(now.id()), now.id());
+            prop_assert_eq!(repeated.id(), now.id());
+            let both = now.parts().iter().zip(repeated.parts());
+            pending.extend(was.parts().iter().zip(both).map(|(was, (now, repeated))| (was, now, repeated)));
+        }
+        let mut issued: Vec<u64> = stands_for.values().map(|id| id.value()).collect();
+        issued.sort_unstable();
+        let after = FIRST + stands_for.len() as u64;
+        prop_assert_eq!(issued, (FIRST..after).collect::<Vec<_>>());
+        prop_assert_eq!(source.position(), Some(after));
     }
 
     #[test]
@@ -520,6 +602,68 @@ fn deep_nesting_drops() {
     assert!(
         bottom_alive.upgrade().is_none(),
         "the chain was not released"
+    );
+}
+
+#[test]
+fn made_anew_once_each() {
+    // Each level holds the one below twice: DEPTH + 1 contexts, reached along two to the DEPTH
+    // paths, a level for each frame a recursive walk would spend.
+    let mut source = IdSource::new();
+    let mut context = Context::text(&mut source, note(), "bottom").unwrap();
+    for _ in 0..DEPTH {
+        context = compose_notes(&mut source, &[&context, &context], "");
+    }
+    let mut other = IdSource::new();
+    let anew = context.made_anew(&mut other).unwrap();
+    assert_eq!(other.position(), Some(DEPTH as u64 + 1));
+
+    let mut level = &anew;
+    let mut levels = 0;
+    while let [one, two] = level.parts() {
+        assert!(one.is(two), "one context held twice");
+        level = one;
+        levels += 1;
+    }
+    assert_eq!((levels, level.render().as_ref()), (DEPTH, "bottom"));
+}
+
+#[test]
+fn made_anew_edge_cases() {
+    let mut source = IdSource::new();
+    let none = compose_notes(&mut source, &[], ", ");
+    let anew = none.made_anew(&mut IdSource::new()).unwrap();
+    assert_eq!(anew.separator(), Some(", "), "no parts is no text");
+
+    // Two contexts of two sources under one identifier.
+    let mut source = IdSource::new();
+    let one = Context::text(&mut source, note(), "one").unwrap();
+    let other = Context::text(&mut IdSource::new(), note(), "other").unwrap();
+    assert_eq!(one.id(), other.id());
+    let both = compose_notes(&mut source, &[&one, &other], " ");
+
+    let anew = both.made_anew(&mut IdSource::new()).unwrap();
+    assert_eq!(anew.render(), "one other");
+    assert_ne!(anew.parts()[0].id(), anew.parts()[1].id());
+}
+
+#[test]
+fn made_anew_source_runs_out() {
+    let mut source = IdSource::new();
+    let one = Context::text(&mut source, note(), "one").unwrap();
+    let two = Context::text(&mut source, note(), "two").unwrap();
+    let both = compose_notes(&mut source, &[&one, &two], " ");
+
+    // Room for the two parts and not for the composition, then for all three.
+    let mut short = IdSource::resumed_at(Some(u64::MAX - 1));
+    let refused = both.made_anew(&mut short);
+    assert_eq!(refused.map(|context| context.id()), Err(SourceExhausted));
+    assert_eq!(short.position(), None, "it stays exhausted");
+    assert_eq!(both.render(), "one two");
+    let made = both.made_anew(&mut IdSource::resumed_at(Some(u64::MAX - 2)));
+    assert_eq!(
+        made.expect("three identifiers are left").render(),
+        "one two"
     );
 }
 

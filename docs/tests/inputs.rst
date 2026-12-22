@@ -156,6 +156,21 @@ The tests of ``components/inputs`` and of the features above them.
    Catches: the invoked workflow run once on the whole text; the whole run
    refused in its middle.
 
+.. test_case:: A list within a list is gone through two workflows deep
+   :id: TEST_RUNNER_LIST_WITHIN_A_LIST_GONE_THROUGH
+   :verifies: FEAT_ARGUMENT_PART_BY_PART, CREQ_SCHEDULER_GIVES_ARGUMENT_PARTS, CREQ_RUNNER_CARRIES_PARTS, CREQ_RUNNER_FAILS_A_STEP_HANDING_NO_LIST, CREQ_PROJECT_READS_FILLS
+   :test_kind: positive
+   :coverage: full
+
+   A step makes a list of lists of lists; a workflow run for each item goes
+   through that one's items, and the workflow it runs for each of those through
+   its. Two items of two and of one, an item of none, and one whose one item
+   has none: each is judged once, the results joined as the lists were, and a
+   resume gives the same. Where one item within is a text, the step fails
+   saying which parameter takes a list.
+
+   Catches: a list handed in as its text; the outer list gone through inside.
+
 .. test_case:: Through the binary a workflow goes through what it is given
    :id: TEST_COMMAND_ARGUMENT_PART_BY_PART_END_TO_END
    :verifies: FEAT_ARGUMENT_PART_BY_PART, CREQ_COMMAND_PRINTS_STRUCTURE, CREQ_READER_READS_ARGUMENT
