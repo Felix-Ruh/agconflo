@@ -17,6 +17,7 @@ bindings = { written = "write" }
 [instances.noticed]
 node_type = "noticed"
 label = "QUESTION_CASE_NOTICED"
+uses = ["commits_of_the_work"]
 bindings = { written = "write", change = { from = "write", input = "change" } }
 
 [instances.test]

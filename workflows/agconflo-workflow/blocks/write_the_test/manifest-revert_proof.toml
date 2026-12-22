@@ -23,3 +23,4 @@ need_insert = { action = "run", command = 'sh workflow/need.sh insert "$1" "$2" 
 need_link = { action = "run", command = 'sh workflow/need.sh link "$1" "$2" "$3"', arguments = ["id", "link", "target"], container = "work", settings = ["graph_files", "graph_check"], when = "graph_files", network = true }
 apply_test = { action = "run", command = 'sh workflow/apply-test.sh "$1"', arguments = ["edit"], container = "work", settings = ["graph_files", "build", "graph_check"], network = true }
 commit_the_edit = { action = "run", command = 'sh workflow/commit-edit.sh "$1" "$2"', arguments = ["kind", "what"], container = "work", network = true, must_succeed = true }
+commits_of_the_work = { action = "run", command = "sh workflow/work.sh commits", container = "look", folders = { project = "read-only" }, must_succeed = true }

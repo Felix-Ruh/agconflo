@@ -447,9 +447,10 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :asked_at: STEP_WRITE_A_POSITIVE_TEST, STEP_WRITE_AN_EDGE_CASE_TEST, STEP_WRITE_A_NEGATIVE_TEST, STEP_WRITE_A_REVERT_PROOF_TEST
    :during: ACT_TEST
 
-   Did writing this test show another case of the same kind that the list
-   of cases misses and that could really go wrong? Only a case of this
-   kind, and only one that no listed case and no existing test shows.
+   Did writing this test show another case of the same kind that this
+   change could make come out wrong? Only one whose outcome depends on what
+   was changed, and only one that none of the cases tested so far shows.
+   Say the case and its outcome, and nothing about the tests.
 
 .. question:: Whether the test or the code is wrong
    :id: QUESTION_TEST_OR_CODE
