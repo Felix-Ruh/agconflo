@@ -10873,3 +10873,54 @@ fn list_within_a_list_gone_through() {
         "{why}"
     );
 }
+
+#[cfg(test)]
+#[test]
+fn part_of_an_argument_failing_is_kept() {
+    let scratch = Scratch::new("part_of_an_argument_failing_is_kept");
+    let manifest = going_through(&scratch, "");
+    scratch.write(
+        "types.toml",
+        "[types.say]\nrequired = { it = \"note\", about = \"note\" }\noutput = \"note\"\n\n[types.sort]\nrequired = { said = \"note\", it = \"note\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        "say.lua",
+        "local given, host = ...\nif given.it:render() == 'bad' then error('no') end\nreturn host.text(host.output, given.it:render())\n",
+    );
+    scratch.write(
+        "sort.lua",
+        "local given, host = ...\nlocal told = {}\nfor at, part in ipairs(given.said:parts()) do told[at] = given.it:parts()[at]:render() .. '=' .. part:type() end\nreturn host.text(host.output, table.concat(told, ','))\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\nsay = \"say.lua\"\nsort = \"sort.lua\"\n",
+    );
+    let flow = |failed: &str| {
+        scratch.write(
+            "flow.toml",
+            format!("name = \"kept\"\noutput = \"sort\"\n\n[instances.go]\nnode_type = \"say\"\nbindings = {{ it = {{ argument = true, each = true{failed} }} }}\n\n[instances.sort]\nnode_type = \"sort\"\nbindings = {{ said = \"go\", it = {{ from = \"go\", input = \"it\" }} }}\n"),
+        );
+    };
+    let given = ["a", "bad", "c"].map(|text| text_for("go", "it", text));
+    let given = [&given[..], &[text_for("go", "about", "z")]].concat();
+
+    // Its place in the results tells the item: the list is read beside them, whole.
+    flow(", failed = \"lost\"");
+    assert!(
+        check(plain(&manifest)).is_empty(),
+        "{:?}",
+        check(plain(&manifest))
+    );
+    let record = scratch.path("run.toml");
+    let result = "a=note,bad=lost,c=note";
+    let stopped = runtime().block_on(start(plain(&manifest), &record, &given));
+    assert_eq!(completed(stopped), result);
+    let resumed = runtime().block_on(resume(plain(&manifest), &record));
+    assert_eq!(completed(resumed), result);
+
+    // Without it the first part to fail ends the run.
+    flow("");
+    let record = scratch.path("ended.toml");
+    let (instance, _) = failed_at(runtime().block_on(start(plain(&manifest), &record, &given)));
+    assert_eq!(instance, "go");
+}

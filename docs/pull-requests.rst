@@ -3327,6 +3327,25 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    grow:** what is taken part by part, should a workflow draw a step going
    through what another went through. **Estimate:** 1.5 h, by ``PR_169``.
 
+   **Changed from the plan.** A step handing in what is no list where the
+   workflow it invokes takes one fails, saying so, and its ``failed`` may keep
+   that; as planned, the whole run was refused in its middle, as one that
+   could not start (``CREQ_RUNNER_FAILS_A_STEP_HANDING_NO_LIST``). It showed when
+   ``PR_173`` was tried beside this one. An argument also takes ``goes_on`` and
+   ``most``, which came with ``PR_168``. Two refusals of before say what to
+   write under ``fills``: an instance with several parameters nothing binds,
+   and a parameter named as a global.
+
+   ``PR_169``, ``PR_168``, ``PR_167``, ``PR_170`` and ``PR_173`` were merged in as
+   they came. ``PR_167`` works out passes anew, so what the fourth step had
+   built on the old way was fitted to it: an argument makes no edge, an input
+   is an edge as its step's output is, and it is read on the pass of its own
+   its step made it on. Five runs try that, each in both orders of writing and
+   from every record: an argument in the second of two loops, an input of a
+   step on every other pass, one beside ``first`` and ``otherwise``, one at an
+   ending, and rounds whose way back is an input. With ``PR_173`` a list of
+   lists goes through two workflows deep, the case the plan had wait for it.
+
    **Changed from the plan, of its fourth build step.** What each step was given
    is held beside what it made, pass by pass, for the steps something reads an
    input of, where the plan had each step's wiring asked again: a chain, a first

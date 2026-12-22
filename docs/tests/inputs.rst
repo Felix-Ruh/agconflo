@@ -171,6 +171,19 @@ The tests of ``components/inputs`` and of the features above them.
 
    Catches: a list handed in as its text; the outer list gone through inside.
 
+.. test_case:: A part of an argument that fails is kept in its place
+   :id: TEST_RUNNER_PART_OF_AN_ARGUMENT_FAILING_IS_KEPT
+   :verifies: CREQ_READER_READS_ARGUMENT, CREQ_SCHEDULER_GIVES_ARGUMENT_PARTS, CREQ_SCHEDULER_GIVES_THE_WHOLE_LIST, CREQ_RUN_TAKES_ITEM_FAILURE
+   :test_kind: error_path
+   :coverage: partial
+
+   Of three items the second fails: where the binding says ``failed``, a step
+   reading the results beside the whole list finds the failure at the second
+   place, and a resume gives the same; where it does not, the run ends there.
+
+   Catches: what goes beside a list left out for one that is an argument; the
+   results and the list read out of step.
+
 .. test_case:: Through the binary a workflow goes through what it is given
    :id: TEST_COMMAND_ARGUMENT_PART_BY_PART_END_TO_END
    :verifies: FEAT_ARGUMENT_PART_BY_PART, CREQ_COMMAND_PRINTS_STRUCTURE, CREQ_READER_READS_ARGUMENT

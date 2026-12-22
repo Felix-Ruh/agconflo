@@ -4296,6 +4296,15 @@
           "title": "agconflo-runner runner::parts_of_no_list_refused",
           "type": "test_run"
         },
+        "RUN_RUNNER_PART_OF_AN_ARGUMENT_FAILING_IS_KEPT": {
+          "executes": [
+            "TEST_RUNNER_PART_OF_AN_ARGUMENT_FAILING_IS_KEPT"
+          ],
+          "id": "RUN_RUNNER_PART_OF_AN_ARGUMENT_FAILING_IS_KEPT",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::part_of_an_argument_failing_is_kept",
+          "type": "test_run"
+        },
         "RUN_RUNNER_PERFORMS_INVOKED": {
           "executes": [
             "TEST_RUNNER_PERFORMS_INVOKED"
