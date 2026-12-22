@@ -2544,7 +2544,7 @@ it, and the maintainer's rulings on it.
    :decided_on: 2026-12-22
    :decided_in: PR_179
    :concerns: WORKFLOW_AGCONFLO
-   :supported_by: EVD_WAYS_TRIED_AS_THE_CODE_STANDS
+   :supported_by: EVD_WAYS_TRIED_AS_THE_CODE_STANDS, EVD_WHOLE_CHANGE_IN_ONE_EXPERIMENT
    :statement: Agconflo's one development workflow shall name the alternatives of a decision without rating them, and try each by an experiment that carries it out on a copy of the project.
 
    The step that decides goes by the evidence, and "where the evidence is even"
@@ -2553,8 +2553,9 @@ it, and the maintainer's rulings on it.
    brings.
 
    An alternative that alters a text alone is tried by whether the text is true
-   as it would read then, and one that takes more than a few lines to carry out
-   by the one thing it rests on that nobody has tried and that would sink it.
+   as it would read then. Of any other the one thing is carried out that would
+   sink it if it were false, in some twenty lines at one place, as an experiment
+   is one command.
 
    The alternatives lose:
 

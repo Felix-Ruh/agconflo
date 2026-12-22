@@ -287,6 +287,24 @@ How an agent makes a commit and a pull request, and who pushes and merges.
    origin is a local path is refused too, so a clone's origin is set to the
    repository on GitHub.
 
+.. rule:: A clone is given the checkout's identity and signing
+   :id: RULE_CLONE_GIVEN_THE_IDENTITY
+   :during: ACT_SETUP
+   :derived_from: STKH_SELF_HOSTING
+   :supported_by: EVD_CLONES_COMMITTED_UNDER_ANOTHER_ADDRESS, EVD_UNSIGNED_COMMITS_BLOCK_THE_MERGE
+   :concerns: TOOL_GIT
+   :ears_pattern: event
+   :audience: all
+   :authority: do
+   :checked: review
+   :statement: When it has made a clone of the repository, An agent shall copy the identity and the signing the checkout's own configuration holds into the clone's before its first commit.
+
+   Git takes nothing of a checkout's own configuration along. What is copied is
+   ``user.name``, ``user.email``, ``commit.gpgsign``, ``gpg.format``,
+   ``user.signingkey`` and ``gpg.ssh.allowedSignersFile``, each as
+   ``git config --local`` gives it there. An agent that has another make a
+   clone tells it so.
+
 .. rule:: No decision is merged while it is proposed
    :id: RULE_NO_PROPOSED_DECISION_MERGED
    :during: ACT_COMMIT

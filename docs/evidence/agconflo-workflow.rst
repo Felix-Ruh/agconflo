@@ -837,3 +837,18 @@ while its commands, its image and its search service were built.
    did not compile. Two of the three attempts at the claim went that way. In six
    runs on small projects 91 commands had 10 to 1508 characters, and 8 times a
    command was asked for again over its length.
+
+.. evd:: A whole change was to be shown by one experiment
+   :id: EVD_WHOLE_CHANGE_IN_ONE_EXPERIMENT
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Asked how to try the first way of a decision on Felix-Ruh/agconflo-issues#41, the local model wanted all of it built by one command: both gaps closed, the record's version raised, six properties shown.
+
+   8 min on it was still reading for that. The question had said that where the
+   way takes more than a few lines, the one thing it rests on is to be tried. Told that an experiment is one command
+   altering one place by some twenty lines at most, the model answered the same
+   recorded request twice with the change of one function, one input and what
+   comes out then. On a way of ``wrap`` to alter a text it asked for research
+   three times of four, until this case stood first in the question, and for an
+   experiment on the text three times of three then.

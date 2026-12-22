@@ -250,14 +250,18 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    with the inputs in question, and not read about. Name exactly what to find
    out: for an experiment, one claim that it can show to be true or false; for
    research, the one question whose answer is needed. An experiment tries the
-   alternative itself. Where a few lines carry it out, that is done on a copy
-   of the project, and the claim says what comes out then, for which inputs,
-   and what still comes out as before. Where it takes more, the claim is the
-   one thing the alternative rests on that nobody has tried yet and that
-   would sink it if it were false. Where it alters a text alone, the claim is
-   that the text, as it would read then, is true, for an input that could
-   prove it false. What the decision says already of the project today is
-   known, and tells the alternatives apart in nothing.
+   alternative itself. Where it alters a text alone, the claim is that the
+   text, as it would read then, is true, for an input that could prove it
+   false. Where it alters code, it is one shell command, run once on a copy
+   of the project, that alters one place of the code, by some twenty lines at
+   most, and shows what comes out then: so the claim is not the whole
+   alternative but the one thing in it that would sink it if it were false:
+   the one change that brings it about, one input, what comes out then, and
+   at most that the tests of that place still pass. Leave out what else the
+   alternative takes, such as other files, a version, a text or a second
+   case, and what every way to decide this would have to do as well. What the
+   decision says already of the project today is known, and tells the
+   alternatives apart in nothing.
 
 .. question:: What to search for
    :id: QUESTION_RESEARCH_ONLINE
