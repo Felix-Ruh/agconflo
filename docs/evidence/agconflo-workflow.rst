@@ -514,3 +514,17 @@ while its commands, its image and its search service were built.
      back from the review, so another judgement would have ended the run.
    - **The texts**: two paragraphs of 557 and 534 characters that say what was
      wrong and what is done about it, each once.
+
+.. evd:: Asked what an item leads to beside what is listed, the model was not shown the list
+   :id: EVD_ITEMS_NAMED_AGAIN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: In the first run on Agconflo itself the first five of 30 items took 5.5 min each, 4 of them on what else each leads to: 51 names, 26 of them listed already and 15 new, 7 of these a test or a marker of a file listed.
+
+   Felix-Ruh/agconflo-issues#41, 30 items after its understanding. The step
+   is asked for what is not among those already listed, and was not shown
+   which these are, so each name came with its reason again. At that pace the
+   30 items would have taken 2.7 h, and their new names a second round as
+   long or longer. The run was stopped there and gone on with from its
+   finished understanding.

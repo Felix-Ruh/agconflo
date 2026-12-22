@@ -102,8 +102,9 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
    Which other files, tests, documents or needs did this item lead you to
    that also bear on what the issue asks and are not among those already
-   listed? Name only what this item points to, by a call, a reference, a
-   link or a shared name.
+   listed, nor a part of one, such as a test or a marker in a file listed?
+   Name only what this item points to, by a call, a reference, a link or a
+   shared name.
 
 .. question:: Which command settles a claim
    :id: QUESTION_EXPERIMENT

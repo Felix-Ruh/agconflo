@@ -942,9 +942,11 @@ it, and the maintainer's rulings on it.
 
    A resume performs the failed step again
    (``DEC_RUN_ENDING_FAILURE_UNRECORDED``), and a run of hours holds
-   hundreds of model steps, each of which may find no usable answer in five
-   tries or meet a server that is starting. The same failure twice is one
-   that a third try would meet as well.
+   hundreds of model steps, each of which may meet a server that is
+   starting. The same failure twice is one that a third try would meet as
+   well; a step that found no usable answer in five tries meets it at once,
+   being answered from the record (``EVD_RUN_ENDED_OVER_A_LENGTH``), until
+   Felix-Ruh/agconflo-issues#76 lets a resume ask anew.
 
    The alternatives lose:
 
@@ -1866,3 +1868,24 @@ it, and the maintainer's rulings on it.
      this run, and not the answers asked for again over a few words.
    - **An answer cut to its length.** What stands at its end is lost without
      a word, and an edit or a command cut is another one.
+
+.. dec:: An item is handed over with the names of all that are listed
+   :id: DEC_ITEM_HANDED_WITH_THE_NAMES_LISTED
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_177
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_ITEMS_NAMED_AGAIN
+   :statement: Agconflo's one development workflow shall hand each item its understanding goes through over with the names of every item listed so far, and show them to the step asking what else the item leads to.
+
+   The names go along the board's arrow from the candidates to the item, and
+   only that one question reads them: what an item came to is kept without
+   them. A test or a marker of a file listed is no item of its own, as the
+   file is looked at with them.
+
+   The alternatives lose:
+
+   - **A round fewer.** It would cut what is found late with what is named
+     twice.
+   - **Names dropped by code alone**, as it was: right for the list, and the
+     time was already spent on giving the reason for each.

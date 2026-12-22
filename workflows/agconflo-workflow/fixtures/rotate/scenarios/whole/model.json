@@ -2,9 +2,18 @@
  "QUESTION_ITEM_ALSO": [
   {
    "when": [
-    "README.md: says"
+    "README.md: says",
+    "## Already listed, each looked at by itself\n\nrotate.sh, "
    ],
    "say": "tests/count.txt: counts the tests\nREADME.md: again"
+  },
+  {
+   "when": [
+    "tests/count.txt: counts",
+    "## Already listed, each looked at by itself\n\nrotate.sh, ",
+    ", tests/count.txt\n"
+   ],
+   "say": "NONE"
   }
  ],
  "QUESTION_CARRIED_OUT": [
