@@ -3918,3 +3918,45 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely wrong:** how a model writes a plan with a first one in
    sight, which no stand-in shows. **Estimate:** 2 to 3 h to build, from the
    day's steps; built in half an hour.
+
+.. pull_request:: Let a run be paused between two steps
+   :id: PR_180
+   :issues: Felix-Ruh/agconflo-issues#79
+
+   **Scope.** Asked for by the maintainer on 2026-12-22: "is it possible to
+   pause the workflow? Doesn't have to be immediately, but basically I'd like
+   for all nodes to finish but pause execution to the next one, so it's easily
+   pausable. this of course means everything has to be persisted (though because
+   of crashes that would probably make sense anyway?)." Persisted it is already:
+   the record is written after each output and each answer of a model. New is
+   that a run ends by itself between two steps. The plan was shown to the
+   maintainer the same day with the words that it is begun unless they want it
+   otherwise.
+
+   **Decisions.** ``DEC_PAUSE_BETWEEN_TWO_STEPS``,
+   ``DEC_PAUSE_ASKED_BESIDE_THE_RECORD``.
+
+   **Build order.**
+
+   1. The script host: what its caller gives back on a record says whether the
+      run goes on.
+   2. The runner: one request for the run and every run it invokes, looked for
+      before a tool's and a workflow's step as well.
+   3. ``agconflo pause``, and the status and line of a paused run.
+   4. The one workflow's launcher: ``--pause OUT``, and a paused run told as one.
+
+   **Pitfalls.**
+
+   1. A run resumed inside a step and asked to pause at once must finish that
+      step, or it never gets past it.
+   2. Only the innermost run performs steps: asked of the outer one alone, a
+      pause comes hours late.
+   3. A request outliving its run pauses the next one at once.
+
+   **Tests.** Between two steps and at the start; a step begun; a person's step;
+   at each depth, by a stand-in asking during each tool's step; an old request;
+   refusals; from the command line with a model that answers only once let to.
+
+   **Most likely wrong:** how long a person waits for a step to end; on the local
+   model a step took up to 5 min. **Estimate:** 80 to 110 min, from the engine
+   features merged on 2026-12-22.

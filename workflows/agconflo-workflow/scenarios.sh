@@ -32,9 +32,21 @@ one() {
     "$address" > "$at/models.toml"
 
   if [ -f "$own/answers" ]; then set -- --ask; exec < "$own/answers"; else set --; exec < /dev/null; fi
+  # One to be paused is asked to once it has begun.
+  if [ -f "$own/paused" ]; then
+    (until [ -s "$at/run/run.toml" ]; do sleep 0.1; done; sh "$here/run.sh" --pause "$at/run") > "$at/paused.txt" 2>&1 &
+    pausing=$!
+  fi
   sh "$here/run.sh" --issue 7 --project "$at/source" --profile "$at/profile" --out "$at/run" --models "$at/models.toml" \
     --agconflo "$agconflo" "$@" > "$at/said.txt" 2>&1
   status=$?
+  # And then gone on with.
+  if [ -f "$own/paused" ]; then
+    kill "$pausing" 2> /dev/null
+    [ "$status" = 11 ] || { echo "it ended with $status and was not paused: $(cat "$at/paused.txt")"; return; }
+    sh "$here/run.sh" --resume "$at/run" >> "$at/said.txt" 2>&1
+    status=$?
+  fi
   got="$status $(sed -n '/^\[/q; s/^ending = "\(.*\)"$/\1/p' "$at/run/run.toml" 2> /dev/null)"
   [ "$got" = "$(cat "$own/ends")" ] ||
     { echo "it ended with '$got', not '$(cat "$own/ends")'"; tail -n 4 "$at/said.txt"; grep -m 3 'NO ANSWER' "$at/asked.log"; return; }

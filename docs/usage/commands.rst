@@ -118,10 +118,11 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A script driving agconflo reads how a run stopped from its exit status
    :id: USE_EXIT_STATUS
    :written_in: command
-   :specified_by: CREQ_COMMAND_EXIT_STATUS, CREQ_COMMAND_RESULT_ON_STDOUT, CREQ_COMMAND_FAILURE_ON_STDERR
+   :specified_by: CREQ_COMMAND_EXIT_STATUS, CREQ_COMMAND_RESULT_ON_STDOUT, CREQ_COMMAND_FAILURE_ON_STDERR, CREQ_COMMAND_TELLS_WHERE_IT_PAUSED
 
    A result or an awaited step is all that goes to standard output; the
-   statuses are ``DEC_EXIT_STATUS_PER_ENDING``'s.
+   statuses are ``DEC_EXIT_STATUS_PER_ENDING``'s, and 9 for a run that was
+   paused (``USE_COMMAND_PAUSE``).
 
    .. code-block:: sh
 
@@ -130,5 +131,21 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
       case $status in
         0) echo "completed: $(cat out.txt)" ;;
         3) echo "awaiting: $(cat out.txt)" ;;
+        9) echo "paused" ;;
         *) echo "stopped with $status" ;;
       esac
+
+.. usage:: A run is paused between two steps
+   :id: USE_COMMAND_PAUSE
+   :written_in: command
+   :specified_by: CREQ_COMMAND_ASKS_A_RUN_TO_PAUSE, CREQ_COMMAND_TELLS_WHERE_IT_PAUSED, CREQ_RUNNER_PAUSES_BETWEEN_STEPS
+
+   Given the record of a run in progress, from any terminal. The run finishes
+   the step it performs, which may take minutes, begins no other, says which
+   step it goes on with, and exits with status 9; ``agconflo resume`` goes on
+   from there.
+
+   .. code-block:: sh
+
+      agconflo pause run.toml
+      agconflo resume manifest.toml --record run.toml --models models.toml

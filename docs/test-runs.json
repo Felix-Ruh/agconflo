@@ -633,6 +633,15 @@
           "title": "agconflo-cli::command orders_run_checked_and_printed",
           "type": "test_run"
         },
+        "RUN_COMMAND_PAUSED_AND_RESUMED": {
+          "executes": [
+            "TEST_COMMAND_PAUSED_AND_RESUMED"
+          ],
+          "id": "RUN_COMMAND_PAUSED_AND_RESUMED",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command paused_and_resumed",
+          "type": "test_run"
+        },
         "RUN_COMMAND_PERSON_ROUTES": {
           "executes": [
             "TEST_COMMAND_PERSON_ROUTES"
@@ -1594,6 +1603,24 @@
           "id": "RUN_KEEPER_KILLED_HOLDER_RELEASES",
           "test_outcome": "passed",
           "title": "agconflo-runner keeper::killed_holder_releases",
+          "type": "test_run"
+        },
+        "RUN_KEEPER_PAUSE_ASKED_ONLY_OF_A_RUN_GOING_ON": {
+          "executes": [
+            "TEST_KEEPER_PAUSE_ASKED_ONLY_OF_A_RUN_GOING_ON"
+          ],
+          "id": "RUN_KEEPER_PAUSE_ASKED_ONLY_OF_A_RUN_GOING_ON",
+          "test_outcome": "passed",
+          "title": "agconflo-runner keeper::pause_asked_only_of_a_run_going_on",
+          "type": "test_run"
+        },
+        "RUN_KEEPER_PAUSE_OF_AN_INVOKED_RUN_ASKED_OF_THE_RUN_STARTED": {
+          "executes": [
+            "TEST_KEEPER_PAUSE_OF_AN_INVOKED_RUN_ASKED_OF_THE_RUN_STARTED"
+          ],
+          "id": "RUN_KEEPER_PAUSE_OF_AN_INVOKED_RUN_ASKED_OF_THE_RUN_STARTED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner keeper::pause_of_an_invoked_run_asked_of_the_run_started",
           "type": "test_run"
         },
         "RUN_KEEPER_RECORD_REPLACED_WHOLE": {
@@ -4332,6 +4359,24 @@
           "title": "agconflo-runner runner::part_of_an_argument_failing_is_kept",
           "type": "test_run"
         },
+        "RUN_RUNNER_PAUSES_AT_EVERY_DEPTH": {
+          "executes": [
+            "TEST_RUNNER_PAUSES_AT_EVERY_DEPTH"
+          ],
+          "id": "RUN_RUNNER_PAUSES_AT_EVERY_DEPTH",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::pauses_at_every_depth",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_PAUSE_WAITS_FOR_EVERY_CALL_OF_A_STEP": {
+          "executes": [
+            "TEST_RUNNER_PAUSE_WAITS_FOR_EVERY_CALL_OF_A_STEP"
+          ],
+          "id": "RUN_RUNNER_PAUSE_WAITS_FOR_EVERY_CALL_OF_A_STEP",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::pause_waits_for_every_call_of_a_step",
+          "type": "test_run"
+        },
         "RUN_RUNNER_PERFORMS_INVOKED": {
           "executes": [
             "TEST_RUNNER_PERFORMS_INVOKED"
@@ -4519,6 +4564,15 @@
           "id": "RUN_RUNNER_REFUSES_WITHOUT_GRANTS",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::refuses_without_grants",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_REQUEST_OF_AN_EARLIER_RUN_HEEDED_BY_NONE": {
+          "executes": [
+            "TEST_RUNNER_REQUEST_OF_AN_EARLIER_RUN_HEEDED_BY_NONE"
+          ],
+          "id": "RUN_RUNNER_REQUEST_OF_AN_EARLIER_RUN_HEEDED_BY_NONE",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::request_of_an_earlier_run_heeded_by_none",
           "type": "test_run"
         },
         "RUN_RUNNER_RESUMED_INSIDE_NESTED_LOOPS": {
@@ -6654,6 +6708,15 @@
           "title": "agconflo-lua scripted::arguments_from_another_source_fail",
           "type": "test_run"
         },
+        "RUN_SCRIPTED_ASKED_AT_THE_START_BEGINS_NOTHING": {
+          "executes": [
+            "TEST_SCRIPTED_ASKED_AT_THE_START_BEGINS_NOTHING"
+          ],
+          "id": "RUN_SCRIPTED_ASKED_AT_THE_START_BEGINS_NOTHING",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::asked_at_the_start_begins_nothing",
+          "type": "test_run"
+        },
         "RUN_SCRIPTED_AWAITING_IS_NOT_QUIESCENT": {
           "executes": [
             "TEST_SCRIPTED_AWAITING_IS_NOT_QUIESCENT"
@@ -6661,6 +6724,15 @@
           "id": "RUN_SCRIPTED_AWAITING_IS_NOT_QUIESCENT",
           "test_outcome": "passed",
           "title": "agconflo-lua scripted::awaiting_is_not_quiescent",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_BEGUN_STEP_FINISHED_BEFORE_A_PAUSE": {
+          "executes": [
+            "TEST_SCRIPTED_BEGUN_STEP_FINISHED_BEFORE_A_PAUSE"
+          ],
+          "id": "RUN_SCRIPTED_BEGUN_STEP_FINISHED_BEFORE_A_PAUSE",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::begun_step_finished_before_a_pause",
           "type": "test_run"
         },
         "RUN_SCRIPTED_CALLEE_OF_A_LONG_CALL_USES_ITS_MODEL": {
@@ -6987,6 +7059,15 @@
           "title": "agconflo-lua scripted::pass_failure_settled_elsewhere",
           "type": "test_run"
         },
+        "RUN_SCRIPTED_PAUSES_BETWEEN_TWO_STEPS": {
+          "executes": [
+            "TEST_SCRIPTED_PAUSES_BETWEEN_TWO_STEPS"
+          ],
+          "id": "RUN_SCRIPTED_PAUSES_BETWEEN_TWO_STEPS",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::pauses_between_two_steps",
+          "type": "test_run"
+        },
         "RUN_SCRIPTED_PERSON_AS_CALLEE": {
           "executes": [
             "TEST_SCRIPTED_PERSON_AS_CALLEE"
@@ -7030,6 +7111,15 @@
           "id": "RUN_SCRIPTED_PERSON_ROUTES",
           "test_outcome": "passed",
           "title": "agconflo-lua scripted::person_routes",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_PERSON_STEP_AWAITED_THOUGH_ASKED_TO_PAUSE": {
+          "executes": [
+            "TEST_SCRIPTED_PERSON_STEP_AWAITED_THOUGH_ASKED_TO_PAUSE"
+          ],
+          "id": "RUN_SCRIPTED_PERSON_STEP_AWAITED_THOUGH_ASKED_TO_PAUSE",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::person_step_awaited_though_asked_to_pause",
           "type": "test_run"
         },
         "RUN_SCRIPTED_PERSON_STEP_HANDED_OVER": {

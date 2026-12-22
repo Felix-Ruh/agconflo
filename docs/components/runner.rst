@@ -665,3 +665,101 @@ component requirement whose subject is anything else.
 
    - **The sections of an invoked workflow not checked**, as a workflow's
      wiring would be.
+
+.. comp_req:: A run asked to pause is handed back before its next step
+   :id: CREQ_HOST_STOPS_BEFORE_A_STEP
+   :derived_from: FEAT_RUNNER_PAUSED_WHERE_ASKED
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When the caller of a scripted run asks for a pause on being handed a record, Script host shall finish a step already begun and hand back the next step unperformed.
+
+   ``DEC_PAUSE_BETWEEN_TWO_STEPS``. A step is begun once the run holds an
+   answer or a call of it, also one of an earlier start. A person's step is
+   awaited as ever, since the run stops there by itself.
+
+   Failure modes:
+
+   - **Stopped in the midst of a step**, between a model's answer and the call
+     it made.
+   - **A run resumed inside a step and paused again before it**, which never
+     gets past that step however often it is resumed.
+   - **The step handed back counted as performed**, and left out on a resume.
+
+.. comp_req:: One request pauses a run and every run it invoked
+   :id: CREQ_RUNNER_PAUSES_BETWEEN_STEPS
+   :derived_from: FEAT_RUNNER_PAUSED_WHERE_ASKED
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When a pause is asked for beside the record of the run a person started, Runner shall perform no further step of that run or of a run it invoked and hand back the step it paused before with its path.
+
+   ``DEC_PAUSE_ASKED_BESIDE_THE_RECORD``. A call a model makes of a tool or a
+   workflow belongs to the step making it, and is performed. The request is
+   taken back once the run has paused.
+
+   Failure modes:
+
+   - **An invoked run going on to its end**, hours after the pause was asked
+     for, since only the run a person started was asked.
+   - **The request left behind**, and a run resumed pausing at once.
+
+.. comp_req:: A request to pause left by an earlier run is cleared
+   :id: CREQ_RUNNER_HEEDS_NO_OLD_PAUSE
+   :derived_from: FEAT_RUNNER_PAUSED_WHERE_ASKED
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When it comes to hold the record file of a run, Runner shall clear a request to pause left beside that file.
+
+   A run may end, or its process be ended, between the request and the next
+   step.
+
+   Failure modes:
+
+   - **A resume that pauses before it did anything**, for a request made of a
+     run that is no more.
+   - **Cleared before the file is held**, and a request made of the run still
+     holding it lost.
+
+.. comp_req:: A pause is asked only of a run in progress
+   :id: CREQ_KEEPER_ASKS_THE_HOLDER_TO_PAUSE
+   :derived_from: FEAT_RUNNER_PAUSED_WHERE_ASKED
+   :allocated_to: COMP_RECORD_KEEPER
+   :ears_pattern: event
+   :statement: When it is asked to pause the run of a record file, Record keeper shall leave the request beside that file where a run holds it and refuse where none does.
+
+   Failure modes:
+
+   - **A request left where no run is**, and the person waiting for a pause
+     that nothing answers.
+   - **A request beside an invoked run's record**, where no run looks for it:
+     named by that record, the run is asked where the run a person started is.
+   - **A lock file made beside a record that is not there.**
+
+.. comp_req:: The command line asks a run to pause
+   :id: CREQ_COMMAND_ASKS_A_RUN_TO_PAUSE
+   :derived_from: FEAT_RUNNER_PAUSED_WHERE_ASKED
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: event
+   :statement: When it is given pause with a record file, Command line shall ask the run holding that file to pause, say on standard error when it will, and exit without waiting for it.
+
+   Refused, with status 4, where no run holds the file.
+
+   Failure modes:
+
+   - **Waiting for the step to end**, which may take minutes, with nothing said.
+   - **Status 0 where nothing was asked**, and a script taking the computer for
+     free.
+
+.. comp_req:: The command line says where a run paused
+   :id: CREQ_COMMAND_TELLS_WHERE_IT_PAUSED
+   :derived_from: FEAT_RUNNER_PAUSED_WHERE_ASKED, FEAT_RUNNER_TELLS_HOW_IT_STOPPED
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: event
+   :statement: When a run stops paused, Command line shall name on standard error the step it goes on with, print nothing on standard output, and exit with status 9.
+
+   A status of its own (``DEC_EXIT_STATUS_PER_ENDING``): a script driving the
+   command line resumes a paused run and not one a node failed in.
+
+   Failure modes:
+
+   - **Status 3**, and a caller asking a person for an answer nobody needs.
+   - **The step named without its path**, inside an invoked run.

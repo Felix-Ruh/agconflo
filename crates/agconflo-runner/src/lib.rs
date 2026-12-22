@@ -32,7 +32,7 @@ pub use grants::{
     Action, CommandLimits, Docker, DockerFault, Folder, FolderFault, Grants, GrantsFault,
     ReachFault, Secret, SecretFault, Setting, View, read_grants,
 };
-pub use keeper::{KeeperRefusal, RecordKeeper, Unkept};
+pub use keeper::{KeeperRefusal, PauseRefusal, RecordKeeper, Unkept, ask_to_pause};
 pub use model_map::{ModelMap, ModelsFault, read_models};
 pub use performer::{Container, Ran, parameters, perform, run_fixed};
 pub use project::{

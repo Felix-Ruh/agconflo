@@ -143,6 +143,21 @@ const TWO_MODELS: &str = "name = \"two\"\noutput = \"third\"\n\n[instances.first
 /// its one branch.
 const STOPPED: &str = "name = \"stopped\"\noutput = \"second\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.route]\nnode_type = \"stop\"\nbindings = { before = \"first\" }\nbranches = { on = [\"second\"] }\n\n[instances.second]\nnode_type = \"add\"\nbindings = { before = { from = \"route\", input = \"before\" } }\n";
 
+/// The HTTP response of a provider in OpenAI's chat-completions format answering `answer`.
+fn completion(answer: &str) -> String {
+    let reply = serde_json::json!({
+        "id": "c", "object": "chat.completion", "created": 0, "model": "stub",
+        "choices": [{"index": 0, "finish_reason": "stop",
+                     "message": {"role": "assistant", "content": answer}}],
+        "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}
+    })
+    .to_string();
+    format!(
+        "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{reply}",
+        reply.len()
+    )
+}
+
 /// A stub provider in OpenAI's chat-completions format, answering every
 /// request with one text or holding every one open, and counting them.
 struct Stub {
@@ -175,18 +190,7 @@ impl Stub {
                     held.push(connection);
                     continue;
                 };
-                let reply = serde_json::json!({
-                    "id": "c", "object": "chat.completion", "created": 0, "model": "stub",
-                    "choices": [{"index": 0, "finish_reason": "stop",
-                                 "message": {"role": "assistant", "content": answer}}],
-                    "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}
-                })
-                .to_string();
-                let _ = write!(
-                    connection,
-                    "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{reply}",
-                    reply.len()
-                );
+                let _ = connection.write_all(completion(answer).as_bytes());
             }
         });
         Self { base, requests }
@@ -208,6 +212,29 @@ impl Stub {
             std::thread::sleep(Duration::from_millis(10));
         }
     }
+}
+
+/// A stub provider answering every request with `answer` once it is let to: requests counted, and
+/// the switch letting it.
+fn answering_once_let(answer: &'static str) -> (Stub, Arc<std::sync::atomic::AtomicBool>) {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a loopback port");
+    let base = format!("http://{}/v1/", listener.local_addr().expect("an address"));
+    let (requests, lets) = (Arc::new(Mutex::new(0)), Arc::default());
+    let (counted, let_to): (_, Arc<std::sync::atomic::AtomicBool>) =
+        (requests.clone(), Arc::clone(&lets));
+    std::thread::spawn(move || {
+        for mut connection in listener.incoming().flatten() {
+            if !read_request(&mut connection) {
+                continue;
+            }
+            *counted.lock().expect("the count") += 1;
+            while !let_to.load(std::sync::atomic::Ordering::SeqCst) {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            let _ = connection.write_all(completion(answer).as_bytes());
+        }
+    });
+    (Stub { base, requests }, lets)
 }
 
 /// Whether one whole HTTP request was read from `connection`.
@@ -430,6 +457,69 @@ fn resumed_after_a_kill() {
     ]);
     assert_eq!((status, out.as_str()), (0, "helped"), "{err}");
     assert_eq!(counting.requests(), 1);
+}
+
+#[test]
+fn paused_and_resumed() {
+    let scratch = Scratch::new("paused_and_resumed");
+    scratch.project(TWO_MODELS, 5);
+    let (counting, lets) = answering_once_let("counted");
+    let helping = Stub::answering("helped");
+    scratch.models("models.toml", &helping, &counting);
+    let files = [
+        "manifest.toml",
+        "--record",
+        "run.toml",
+        "--models",
+        "models.toml",
+    ];
+
+    let mut running = Running(
+        scratch
+            .agconflo(&[&["run"], &files[..], &["--arg", "first", "brief", "x"]].concat())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("the run started"),
+    );
+    counting.until(1);
+    // Asked while its second step waits for its model: told at once, and the run goes on.
+    let (status, out, err) = scratch.ran(&["pause", "run.toml"]);
+    assert_eq!((status, out.as_str()), (0, ""), "{err}");
+    assert!(err.contains("once the step it performs is done"), "{err}");
+    assert!(running.0.try_wait().expect("its state").is_none());
+
+    lets.store(true, std::sync::atomic::Ordering::SeqCst);
+    let status = running.0.wait().expect("it stops").code();
+    let mut said = (String::new(), String::new());
+    let (out, err) = (running.0.stdout.take(), running.0.stderr.take());
+    out.expect("piped")
+        .read_to_string(&mut said.0)
+        .expect("text");
+    err.expect("piped")
+        .read_to_string(&mut said.1)
+        .expect("text");
+    assert_eq!((status, said.0.as_str()), (Some(9), ""), "{}", said.1);
+    assert!(
+        said.1.contains("the run is paused before third"),
+        "{}",
+        said.1
+    );
+    assert_eq!(helping.requests(), 0, "the step after it is not begun");
+
+    let (status, out, err) = scratch.ran(&[&["resume"], &files[..]].concat());
+    assert_eq!((status, out.as_str()), (0, "helped"), "{err}");
+    assert_eq!((counting.requests(), helping.requests()), (1, 1));
+
+    // Over, and never there: nothing to pause.
+    for record in ["run.toml", "none.toml"] {
+        let (status, out, err) = scratch.ran(&["pause", record]);
+        assert_eq!((status, out.as_str()), (4, ""), "{err}");
+        assert!(
+            err.contains(&format!("no run holds the record {record}")),
+            "{err}"
+        );
+    }
 }
 
 #[test]
