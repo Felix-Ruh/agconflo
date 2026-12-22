@@ -369,7 +369,7 @@ arguments other than text are given.
 
 .. dec:: A run pauses between two steps and never inside one
    :id: DEC_PAUSE_BETWEEN_TWO_STEPS
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_180
    :statement: Agconflo shall pause a run only before a step it has not begun, a step's own calls of tools and workflows being part of that step.
@@ -392,9 +392,12 @@ arguments other than text are given.
    - **After the step of the run a person started**, whose invoked run is then
      finished first. On the one workflow such a step is a whole phase.
 
+   Accepted by the maintainer on 2026-12-22 with ``PR_180``, asked for an ok
+   for ``main``: "you got my ok".
+
 .. dec:: A pause is asked for by a file beside the record
    :id: DEC_PAUSE_ASKED_BESIDE_THE_RECORD
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_180
    :statement: Agconflo shall take the request to pause a run from a file beside the run's record, which agconflo pause leaves there and the run looks for before each step.
@@ -415,9 +418,12 @@ arguments other than text are given.
    - **A socket the run listens on.** It could answer when the pause is reached,
      which the run's own status and line say as well.
 
+   Accepted by the maintainer on 2026-12-22 with ``PR_180``, asked for an ok
+   for ``main``: "you got my ok".
+
 .. dec:: A step is begun anew where its replay shows that it failed on its answers
    :id: DEC_ANEW_TOLD_BY_THE_REPLAY
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_182
    :supported_by: EVD_REPLAY_TELLS_THE_FAILURES_APART, EVD_RUN_ENDED_OVER_A_LENGTH
@@ -448,9 +454,12 @@ arguments other than text are given.
      progress, and its path is what a launcher would have to find out.
    - **``answer --anew``.** A run that awaits a person has not failed.
 
+   Accepted by the maintainer on 2026-12-22 with ``PR_182``, asked for an ok
+   for ``main``: "you got my ok".
+
 .. dec:: A step begun anew is another activation
    :id: DEC_ANEW_IS_ANOTHER_ACTIVATION
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_182
    :statement: Agconflo shall take a step begun anew as another activation of its instance, numbered and counted as any, the one let go staying spent.
@@ -473,9 +482,12 @@ arguments other than text are given.
      names as a failure, and a workflow it calls would be resumed from the
      record of the run the failed one called.
 
+   Accepted by the maintainer on 2026-12-22 with ``PR_182``, asked for an ok
+   for ``main``: "you got my ok".
+
 .. dec:: An activation let go is an event of the record, at version 17
    :id: DEC_LET_GO_RECORDED
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_182
    :statement: Agconflo shall record an activation let go as an event naming it by its number and the call it was performing, its exchanges left as they stand, and write records at version 17.
@@ -503,9 +515,12 @@ arguments other than text are given.
      and a failure that ends a run is not recorded either
      (``DEC_RUN_ENDING_FAILURE_UNRECORDED``).
 
+   Accepted by the maintainer on 2026-12-22 with ``PR_182``, asked for an ok
+   for ``main``: "you got my ok".
+
 .. dec:: What is begun anew is the whole step that failed, in the innermost run
    :id: DEC_ANEW_IS_THE_WHOLE_STEP
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_182
    :statement: Agconflo shall begin anew the instance's own step of the innermost run that failed, whatever call of it failed, and leave as it is what its tools have changed.
@@ -530,9 +545,12 @@ arguments other than text are given.
    - **The folder put back.** The engine knows what it granted and not what in
      it is the workflow's; a copy for each step would be made for all of them.
 
+   Accepted by the maintainer on 2026-12-22 with ``PR_182``, asked for an ok
+   for ``main``: "you got my ok".
+
 .. dec:: A step is begun anew only for a failure another answer may help
    :id: DEC_ANEW_ONLY_WHERE_ANSWERS_HELP
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_182
    :supported_by: EVD_REPLAY_TELLS_THE_FAILURES_APART
@@ -551,3 +569,6 @@ arguments other than text are given.
 
    **Every failure** was the alternative, and loses: an hour of a step's answers
    would be thrown away for a server that was starting.
+
+   Accepted by the maintainer on 2026-12-22 with ``PR_182``, asked for an ok
+   for ``main``: "you got my ok".

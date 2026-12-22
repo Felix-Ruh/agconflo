@@ -379,20 +379,19 @@ sh .claude/hooks/graph-files.sh --selftest > /dev/null ||
     fail "the hook guarding the graph's documents did not refuse what it must - run 'sh .claude/hooks/graph-files.sh --selftest'"
 
 # --- self-tests from a worktree ----------------------------------------------
-# A commit from a linked worktree hands this hook GIT_DIR and GIT_INDEX_FILE as
-# absolute paths into the repository, and the two self-tests above build scratch
-# repositories with plain git commands. scripts/worktree-selftest.sh commits from
-# a linked worktree of a throwaway repository and checks that both self-tests
-# leave it alone. It runs them three times over, about forty seconds on Windows,
-# so it runs only when this hook, either script or the test itself is staged.
-# CI runs it unconditionally.
+# DEC_HOOK_TESTS_WITHOUT_THE_REPOSITORY.
 
 if git diff --cached --name-only |
     grep -qE '^(\.githooks/pre-commit|scripts/(comment-rules|change-records|worktree-selftest)\.sh)$'; then
     echo "pre-commit: self-tests from a worktree"
     sh scripts/worktree-selftest.sh ||
-        fail "a self-test changed the repository it was run for - run 'sh scripts/worktree-selftest.sh'"
+        fail "a test changed the repository being committed to, or a check read another index - run 'sh scripts/worktree-selftest.sh'"
 fi
+
+# --- the repository's variables ----------------------------------------------
+# Unset for everything below, none of which reads what is staged (DEC_HOOK_TESTS_WITHOUT_THE_REPOSITORY).
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
 
 # --- rust --------------------------------------------------------------------
 # Written before the first crate existed and skipped until it did, so that it

@@ -2277,7 +2277,7 @@ it, and the maintainer's rulings on it.
 
 .. dec:: The launcher asks a run to pause and tells one that did by a status of its own
    :id: DEC_LAUNCHER_PAUSES_A_RUN
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_180
    :concerns: WORKFLOW_AGCONFLO
@@ -2291,9 +2291,17 @@ it, and the maintainer's rulings on it.
    10, a step awaiting an answer, it says that the run goes on once it is asked
    to. The run's cache is kept for that, as for a run that is stopped.
 
+   Where a step fails while a pause is asked for, the launcher stops there as
+   well and resumes nothing. The resume that follows a failure
+   (``DEC_RUN_RESUMED_AFTER_A_FAILURE``) takes an old request back, as every
+   start does, and the run went on to its end though it had said that it stops.
+
+   Accepted by the maintainer on 2026-12-22 with ``PR_180``, asked for an ok
+   for ``main``: "you got my ok".
+
 .. dec:: The launcher has a failed step begun anew
    :id: DEC_LAUNCHER_BEGINS_A_FAILED_STEP_ANEW
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_182
    :concerns: WORKFLOW_AGCONFLO
@@ -2323,3 +2331,6 @@ it, and the maintainer's rulings on it.
      launcher would have to know the words of the workflow's scripts.
    - **Resumed as recorded first, and anew after the same failure twice.** The
      first of the two asks nothing and changes nothing.
+
+   Accepted by the maintainer on 2026-12-22 with ``PR_182``, asked for an ok
+   for ``main``: "you got my ok".
