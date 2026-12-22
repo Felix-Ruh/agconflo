@@ -3995,6 +3995,9 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
       * - ``DEC_ANEW_ONLY_WHERE_ANSWERS_HELP``
         - Not for a request that brought no answer
         - For every failure
+      * - ``DEC_LAUNCHER_BEGINS_A_FAILED_STEP_ANEW``
+        - Whatever failed, the replay telling the rest
+        - By the failure's text; as recorded first
 
    No requirement is changed.
 
@@ -4012,8 +4015,8 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
       only to the outer run, nothing is begun anew.
    3. An inner request that failed reaches the outer run as a text, and would
       have its step's answers thrown away.
-   4. A launcher comparing failures by their text meets another text for each
-      new answer, and would never stop.
+   4. A step begun anew finds what its first attempt did to the project: one that
+      changed it before it asked would do so twice.
 
    **Tests.** At three depths; at the spending limit, below it and above it; the
    record from every state, by a property. What has to be refused or kept: a
