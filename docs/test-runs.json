@@ -4053,13 +4053,13 @@
           "title": "agconflo-runner runner::texts_given_make_a_list",
           "type": "test_run"
         },
-        "RUN_RUNNER_TEXT_HANDED_IN_FOR_A_LIST_REFUSED": {
+        "RUN_RUNNER_TEXT_HANDED_IN_FOR_A_LIST_FAILS_ITS_STEP": {
           "executes": [
-            "TEST_RUNNER_TEXT_HANDED_IN_FOR_A_LIST_REFUSED"
+            "TEST_RUNNER_TEXT_HANDED_IN_FOR_A_LIST_FAILS_ITS_STEP"
           ],
-          "id": "RUN_RUNNER_TEXT_HANDED_IN_FOR_A_LIST_REFUSED",
+          "id": "RUN_RUNNER_TEXT_HANDED_IN_FOR_A_LIST_FAILS_ITS_STEP",
           "test_outcome": "passed",
-          "title": "agconflo-runner runner::text_handed_in_for_a_list_refused",
+          "title": "agconflo-runner runner::text_handed_in_for_a_list_fails_its_step",
           "type": "test_run"
         },
         "RUN_RUNNER_TEXT_REFUSED_FOR_AN_INVOKED_COMMAND": {

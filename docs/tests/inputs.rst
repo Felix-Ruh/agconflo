@@ -140,16 +140,19 @@ The tests of ``components/inputs`` and of the features above them.
 
    Catches: a text split at its line end; an empty item dropped.
 
-.. test_case:: A text a step hands in for a list is refused
-   :id: TEST_RUNNER_TEXT_HANDED_IN_FOR_A_LIST_REFUSED
-   :verifies: CREQ_RUN_REFUSES_ARGUMENT_NOT_A_LIST, CREQ_RUNNER_TEXTS_A_LIST, FEAT_ARGUMENT_NOT_A_LIST_REFUSED
+.. test_case:: A text a step hands in for a list fails that step
+   :id: TEST_RUNNER_TEXT_HANDED_IN_FOR_A_LIST_FAILS_ITS_STEP
+   :verifies: CREQ_RUNNER_FAILS_A_STEP_HANDING_NO_LIST, CREQ_RUN_REFUSES_ARGUMENT_NOT_A_LIST, CREQ_RUNNER_TEXTS_A_LIST, FEAT_ARGUMENT_NOT_A_LIST_REFUSED
    :test_kind: error_path
    :coverage: full
 
    A step's text of two lines filling a parameter the workflow it invokes takes
-   part by part: refused saying that it has no parts.
+   part by part: the step fails naming the workflow, the parameter and that a
+   text has no parts, no run of that workflow is recorded, and a resume comes to
+   the same. Kept by ``failed`` on the step, the run goes on from it.
 
-   Catches: the invoked workflow run once on the whole text.
+   Catches: the invoked workflow run once on the whole text; the whole run
+   refused in its middle.
 
 .. test_case:: Through the binary a workflow goes through what it is given
    :id: TEST_COMMAND_ARGUMENT_PART_BY_PART_END_TO_END

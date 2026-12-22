@@ -130,3 +130,20 @@ workflow's argument is gone through part by part.
    - **A text split**, or trimmed.
    - **A step's text made an item**, and a workflow handed no list running
      once on all of it.
+
+.. comp_req:: A step handing in no list where its workflow takes one fails
+   :id: CREQ_RUNNER_FAILS_A_STEP_HANDING_NO_LIST
+   :derived_from: FEAT_ARGUMENT_NOT_A_LIST_REFUSED
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If the workflow a step invokes takes an input of it part by part and is given no list for that, then Runner shall fail the step naming the workflow and the parameter and what it was given, nothing counted as spent.
+
+   What a step made is known once it is run, so this is no fault of the
+   documents: the step fails as one whose workflow failed does
+   (``CREQ_RUNNER_SETTLES_INVOKED_ENDING``), and its ``failed`` may keep it.
+
+   Failure modes:
+
+   - **The whole run refused** in its middle, as one that could not start.
+   - **What the invoked run was given to spend counted**, though it ran
+     nothing.

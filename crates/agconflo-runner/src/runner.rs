@@ -10,8 +10,8 @@ use std::pin::Pin;
 
 use agconflo_core::{
     Activation, Arguments, Context, ContextType, IdSource, RunEnding, SectionDefect, ShortList,
-    Step, WiringDefect, WorkflowDefinition, budget_in, section_defects, short_lists_in, spent_in,
-    tokens_in, validate_wiring,
+    SignatureFault, StartRefusal, Step, WiringDefect, WorkflowDefinition, budget_in,
+    section_defects, short_lists_in, spent_in, tokens_in, validate_wiring,
 };
 use agconflo_lua::{
     BehaviourFault, CameOut, Elsewhere, Outcome, ScriptFailure, ScriptedRefusal, answer_scripted,
@@ -1711,8 +1711,21 @@ impl<'p> Tree<'p> {
             }
             let reached = reached?;
             let unkept = kept.keeper.release().or(reached.unkept);
+            let manifest = from_folder(invoked.path(), self.projects.folder());
+            let manifest = manifest.display();
             let ending = match reached.outcome {
                 Ok(Outcome::Ended(ending)) => ending,
+                // @A step failed for handing in no list where its workflow takes one,IMPL_RUNNER_NO_LIST_HANDED_IN,impl,[CREQ_RUNNER_FAILS_A_STEP_HANDING_NO_LIST],[DEC_ARGUMENT_TAKEN_PART_BY_PART]
+                Err(ScriptedRefusal::Start(refusal)) if of_no_list(&refusal) => {
+                    return Ok(Performed::Settled {
+                        activations: 0,
+                        place,
+                        came_out: Came::Failed(format!(
+                            "the workflow {manifest} was not started: {refusal}"
+                        )),
+                        unkept,
+                    });
+                }
                 outcome => {
                     return Ok(Performed::Stopped(Reached {
                         outcome,
@@ -1721,8 +1734,6 @@ impl<'p> Tree<'p> {
                     }));
                 }
             };
-            let manifest = from_folder(invoked.path(), self.projects.folder());
-            let manifest = manifest.display();
             let failed = matches!(ending, RunEnding::NodeFailed { .. });
             let came_out = match ending {
                 RunEnding::Completed(result) => Came::Text(result.render().into_owned()),
@@ -1804,6 +1815,15 @@ impl<'p> Tree<'p> {
 // @A script's call come out as a step and a model's as any,IMPL_RUNNER_MADE_BY_A_MODEL,impl,[CREQ_RUNNER_ANSWERS_A_MODELS_CALL_AS_ANY, CREQ_RUNNER_SETTLES_A_SCRIPTS_CALL_AS_A_STEP],[DEC_MODELS_CALL_ANSWERED_AS_ANY, DEC_SCRIPT_CALL_IS_AN_ACTIVATION]
 fn made_by_a_model(activation: &Activation) -> bool {
     activation.call().is_some() && !activation.called_by_script()
+}
+
+/// Whether `refusal` is of arguments alone that are no list where a parameter is taken part by part.
+fn of_no_list(refusal: &StartRefusal) -> bool {
+    let StartRefusal::Signature(faults) = refusal else {
+        return false;
+    };
+    let mut faults = faults.iter();
+    faults.all(|fault| matches!(fault, SignatureFault::ArgumentNotAList { .. }))
 }
 
 /// The folder the records of the runs a run invokes are kept in: its record
@@ -10036,38 +10056,50 @@ fn texts_given_make_a_list() {
 
 #[cfg(test)]
 #[test]
-fn text_handed_in_for_a_list_refused() {
-    let scratch = Scratch::new("text_handed_in_for_a_list_refused");
+fn text_handed_in_for_a_list_fails_its_step() {
+    let scratch = Scratch::new("text_handed_in_for_a_list_fails_its_step");
     going_through(&scratch, "in/");
     scratch.write(
         "types.toml",
-        "[types.say]\nrequired = { it = \"note\" }\noutput = \"note\"\n\n[types.into]\nrequired = { it = \"note\", about = \"note\" }\noutput = \"note\"\n",
+        "[types.say]\nrequired = { it = \"note\" }\noutput = \"note\"\n\n[types.into]\nrequired = { it = \"note\", about = \"note\" }\noutput = \"note\"\n\n[types.mend]\nrequired = { why = \"trouble\" }\noutput = \"note\"\n",
     );
     scratch.write(
         "say.lua",
-        "local given, host = ...\nreturn host.text(host.output, given.it:render())\n",
+        "local given, host = ...\nreturn host.text(host.output, (given.it or given.why):render())\n",
     );
-    scratch.write(
-        "flow.toml",
-        "name = \"over\"\noutput = \"into\"\n\n[instances.first]\nnode_type = \"say\"\n\n[instances.into]\nnode_type = \"into\"\nbindings = { it = \"first\", about = \"first\" }\n",
-    );
+    let flow = |ends: &str, kept: &str| {
+        scratch.write(
+            "flow.toml",
+            format!("name = \"over\"\n{ends}\n\n[instances.first]\nnode_type = \"say\"\n\n[instances.into]\nnode_type = \"into\"\n{kept}"),
+        );
+    };
+    let wired = "bindings = { it = \"first\", about = \"first\" }\n";
+    flow("output = \"into\"", wired);
     let manifest = scratch.write(
         "manifest.toml",
-        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\nsay = \"say.lua\"\n\n[workflows]\ninto = { manifest = \"in/manifest.toml\", fills = { it = \"go.it\", about = \"go.about\" } }\n",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\nsay = \"say.lua\"\nmend = \"say.lua\"\n\n[workflows]\ninto = { manifest = \"in/manifest.toml\", fills = { it = \"go.it\", about = \"go.about\" } }\n",
     );
-    // What a step hands on is a list only where it is one: a text is not made an item.
+    // What a step hands on is a list only where it is one: a text is not made an item. The step
+    // fails, with nothing of the workflow run, and a resume comes to the same.
+    let told = "the workflow in/manifest.toml was not started: the workflow carries 1 signature fault: go.it takes its argument part by part, as a list of note, and was given a text, which has no parts";
     let record = scratch.path("run.toml");
-    let stopped = runtime().block_on(start(
-        plain(&manifest),
-        &record,
-        &[text_for("first", "it", "a\nb")],
-    ));
-    let told = match stopped {
-        Err(refusal) => refusal.to_string(),
-        Ok(stopped) => failed_at(Ok(stopped)).1,
-    };
-    assert!(
-        told.contains("go.it takes its argument part by part, as a list of note, and was given a text, which has no parts"),
-        "{told}"
+    let given = [text_for("first", "it", "a\nb")];
+    let stopped = runtime().block_on(start(plain(&manifest), &record, &given));
+    assert_eq!(failed_at(stopped), ("into".to_owned(), told.to_owned()));
+    assert!(!records_in(&scratch.path("run.toml.invoked")).contains(&"2-into.toml".to_owned()));
+    let resumed = runtime().block_on(resume(plain(&manifest), &record));
+    assert_eq!(failed_at(resumed).1, told);
+
+    // Kept as its pass's result, the run goes on from it.
+    flow(
+        "endings = { through = \"last\", stuck = \"mend\" }",
+        &format!(
+            "failed = \"trouble\"\n{wired}\n[instances.mend]\nnode_type = \"mend\"\nbindings = {{ why = {{ failure = \"into\" }} }}\n\n[instances.last]\nnode_type = \"say\"\nbindings = {{ it = \"into\" }}\n"
+        ),
     );
+    let record = scratch.path("kept.toml");
+    let stopped = runtime().block_on(start(plain(&manifest), &record, &given));
+    assert_eq!(ended_at(stopped), ("stuck".to_owned(), told.to_owned()));
+    let resumed = runtime().block_on(resume(plain(&manifest), &record));
+    assert_eq!(ended_at(resumed), ("stuck".to_owned(), told.to_owned()));
 }
