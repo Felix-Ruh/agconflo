@@ -400,3 +400,22 @@ while its commands, its image and its search service were built.
 
    Two whole runs of a changed workflow, no comparison of one with another.
    The findings were not filed and the last proof not reached.
+
+.. evd:: Eleven of thirteen claims tested were what a file says, and one of these came out false
+   :id: EVD_CLAIMS_ON_THE_TEXT_TESTED_BY_RUNNING
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: In the second live run on rotate 11 of the 13 claims its plan rests on said what stands in a file. Testing all took 18 min, a true one was judged false, and the model's reasons for changing nothing then replaced the approach.
+
+   The claim judged false: line 9 of ``rotate.sh`` is ``[ -e "$f" ] ||
+   continue``. It is. The step finding the experiment is told that reading
+   the code is none, so it ran the script on a folder with a space and on one
+   without; that the first renamed nothing was taken as the claim refuted.
+
+   Each part of the plan was then asked for as it reads once it agrees with
+   the results. For the approach the model found that the result refutes
+   nothing and answered with the 2,200 characters of how it came to that,
+   ending "I therefore change nothing: the APPROACH remains word for word as
+   written". No word was offered for that, so the text became the approach
+   each later step was shown.

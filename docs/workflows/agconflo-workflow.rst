@@ -1748,3 +1748,26 @@ it, and the maintainer's rulings on it.
      second time what the step before it has judged.
    - **Taken as wrong after the third time**, as it was. A right change would
      end as a wrong one for doing what the issue asks.
+
+.. dec:: A part of a plan that needs no correction is answered with one word
+   :id: DEC_UNCHANGED_PART_SAID_IN_ONE_WORD
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_175
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_CLAIMS_ON_THE_TEXT_TESTED_BY_RUNNING
+   :statement: Agconflo's one development workflow shall let the step correcting a part of a plan answer that nothing in it has to change, and keep that part as it was, whatever reasons stand before the answer.
+
+   A result seldom touches more than one part, and each part is asked for.
+   Writing a long part out again word for word is what a model does worst.
+
+   What a claim says of a file's text is settled by printing the text, and
+   what a look at the file shows is no longer listed as a claim to test, as
+   the plan's writer had the file before it.
+
+   The alternatives lose:
+
+   - **Asking only for the parts a result touches.** Which these are is a
+     judgement too, a question more for each part.
+   - **Comparing the answer with the part**, to see whether it is one. Where a
+     part changes rightly, how much it may change cannot be told by code.

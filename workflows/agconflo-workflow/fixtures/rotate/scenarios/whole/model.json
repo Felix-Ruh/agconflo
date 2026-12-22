@@ -195,7 +195,7 @@
    "when": [
     "to give: TESTS"
    ],
-   "say": "a folder with a space in its name is rotated",
+   "say": "Neither result says anything of a test, so this part stays word for word.\n\nSAME",
    "times": "always"
   },
   {
@@ -653,6 +653,15 @@
   },
   {
    "say": "NO: it is about something else",
+   "times": "always"
+  }
+ ],
+ "QUESTION_POSITIVE_TESTS": [
+  {
+   "when": [
+    "a folder with a space in its name is rotated"
+   ],
+   "say": "a folder without a space: its log is renamed",
    "times": "always"
   }
  ]

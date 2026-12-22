@@ -116,10 +116,11 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    step sees, so it must print what it finds. It must be able to come out
    either way: a command that would print the same whether the claim is
    true or false shows nothing. Reading the code is not an experiment; run
-   the code. Look first at what the requirements graph says has been
-   measured or decided about this. The command may write a small throwaway
-   file if the experiment needs one, under a name that starts with the
-   word probe.
+   the code. Only a claim about the text itself, what stands where or how
+   often, is settled by a command printing that text. Look first at what
+   the requirements graph says has been measured or decided about this. The
+   command may write a small throwaway file if the experiment needs one,
+   under a name that starts with the word probe.
 
 .. question:: What the command will show either way
    :id: QUESTION_EXPECTED
@@ -302,7 +303,8 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    Which claims and counts does this plan rest on that an experiment on
    the project could show to be wrong? Each as one sentence that is true
    or false of the project as it stands. Leave out what an experiment has
-   already shown, and what only the finished change could show.
+   already shown, what a look at the file shows, such as what a line of it
+   says, and what only the finished change could show.
 
 .. question:: How a part of the plan reads once set right
    :id: QUESTION_CORRECT_THE_PLAN

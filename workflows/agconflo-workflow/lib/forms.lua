@@ -31,7 +31,14 @@ function M.lines(text)
 end
 
 local function none_said(spec)
-  return spec.none and " If " .. spec.none .. ", answer with the single word NONE." or ""
+  return (spec.none and " If " .. spec.none .. ", answer with the single word NONE." or "")
+    .. (spec.same and " If " .. spec.same .. ", answer with the single word SAME." or "")
+end
+
+-- Whether an answer ends in SAME, where that is offered: what was asked about stays as it is.
+function M.same(text, spec)
+  local lines = M.lines(text)
+  return spec.same ~= nil and #lines > 0 and bare(lines[#lines]):upper() == "SAME"
 end
 
 local function is_none(text, spec)
