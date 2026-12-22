@@ -96,7 +96,7 @@
       "type": "shape",
       "w": 176,
       "x": 24,
-      "y": 1237
+      "y": 1420
     },
     "e123": {
       "h": 626,
@@ -2482,7 +2482,7 @@
     },
     "e458": {
       "color": "blue",
-      "h": 206,
+      "h": 440,
       "text": "For each difference",
       "type": "container",
       "w": 212,
@@ -2500,14 +2500,14 @@
       "y": 962
     },
     "e460": {
-      "text": "no: a decision",
+      "text": "yes: a decision",
       "type": "text",
       "x": 24,
-      "y": 1112
+      "y": 1300
     },
     "e461": {
       "from": "e458",
-      "label": "each no",
+      "label": "each yes",
       "to": "e122",
       "type": "arrow"
     },
@@ -2556,6 +2556,35 @@
       "from": "e463",
       "label": "each, and if asked for",
       "to": "e131",
+      "type": "arrow"
+    },
+    "e468": {
+      "text": "no: a hypothesis",
+      "type": "text",
+      "x": 24,
+      "y": 1326
+    },
+    "e469": {
+      "color": "blue",
+      "h": 136,
+      "kind": "diamond",
+      "text": "**Has its code to be altered?** (new)\nmodel: for what the issue asks",
+      "type": "shape",
+      "w": 192,
+      "x": 14,
+      "y": 1150
+    },
+    "e470": {
+      "from": "e459",
+      "label": "no: the difference",
+      "to": "e469",
+      "type": "arrow"
+    },
+    "e471": {
+      "dash": true,
+      "from": "e458",
+      "label": "each the change leaves as it is",
+      "to": "e265",
       "type": "arrow"
     }
   }

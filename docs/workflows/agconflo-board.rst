@@ -335,6 +335,15 @@ text beside them a mark, each arrow a flow, every one naming its element in
    **Does the issue settle it?** (new)
    model: its words, or no
 
+.. step:: Has its code to be altered?
+   :id: STEP_HAS_ITS_CODE_TO_BE_ALTERED
+   :board: e469
+   :step_kind: model_fork
+   :within: PART_PLAN_EACH_DIFFERENCE
+
+   **Has its code to be altered?** (new)
+   model: for what the issue asks
+
 .. step:: Research or experiment?
    :id: STEP_RESEARCH_OR_EXPERIMENT
    :board: e125
@@ -1227,12 +1236,19 @@ text beside them a mark, each arrow a flow, every one naming its element in
 
    yes: a hypothesis
 
-.. mark:: no: a decision
-   :id: MARK_NO_A_DECISION
+.. mark:: yes: a decision
+   :id: MARK_YES_A_DECISION
    :board: e460
    :within: PART_PLAN_EACH_DIFFERENCE
 
-   no: a decision
+   yes: a decision
+
+.. mark:: no: a hypothesis
+   :id: MARK_NO_A_HYPOTHESIS
+   :board: e468
+   :within: PART_PLAN_EACH_DIFFERENCE
+
+   no: a hypothesis
 
 .. mark:: stop: ends 4
    :id: MARK_STOP_ENDS_4
@@ -1680,9 +1696,25 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :id: FLOW_PLAN_EACH_DIFFERENCE_TO_DECISIONS_TO_MAKE
    :board: e461
    :flow_kind: hands_on
-   :carries: each no
+   :carries: each yes
    :leaves: PART_PLAN_EACH_DIFFERENCE
    :enters: STEP_DECISIONS_TO_MAKE
+
+.. flow:: Does the issue settle it? to Has its code to be altered?
+   :id: FLOW_DOES_THE_ISSUE_SETTLE_IT_TO_HAS_ITS_CODE_TO_BE_ALTERED
+   :board: e470
+   :flow_kind: hands_on
+   :carries: no: the difference
+   :leaves: STEP_DOES_THE_ISSUE_SETTLE_IT
+   :enters: STEP_HAS_ITS_CODE_TO_BE_ALTERED
+
+.. flow:: For each difference to All hypotheses
+   :id: FLOW_PLAN_EACH_DIFFERENCE_TO_ALL_HYPOTHESES
+   :board: e471
+   :flow_kind: from_back
+   :carries: each the change leaves as it is
+   :leaves: PART_PLAN_EACH_DIFFERENCE
+   :enters: STEP_ALL_HYPOTHESES
 
 .. flow:: understand to repro
    :id: FLOW_UNDERSTAND_TO_REPRO

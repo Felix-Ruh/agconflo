@@ -209,6 +209,19 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    say which of the two is to hold? Go by its words alone and not by what
    would be a small change: that the issue does not speak of it is a NO.
 
+.. question:: Whether the change alters the code of a difference anyway
+   :id: QUESTION_ITS_CODE_ALTERED
+   :asked_at: STEP_HAS_ITS_CODE_TO_BE_ALTERED
+   :during: ACT_PLAN
+
+   A text of this project and its code differ here, and the issue does not
+   say which of the two is to hold. Does the code the difference lies in have
+   to be altered for what the issue asks? Go by where the code stands: name
+   the line that has to be altered for the issue, and the line that makes the
+   difference. YES if they are the same, whatever altering it for the
+   difference as well would mean; NO if the one can be altered and the other
+   stays as it is.
+
 .. question:: Which ways one decision could go
    :id: QUESTION_ALTERNATIVES
    :asked_at: STEP_DECISIONS_TO_MAKE

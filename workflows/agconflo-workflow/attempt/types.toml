@@ -147,7 +147,7 @@ output = "text"
 endings = ["broken", "kept_to"]
 
 [types.all_hypotheses]
-required = { work = "text", regressions = "text", undone = "text", new_defects = "text", what_users_see = "text", rules_broken = "text", hollow_tests = "text", cost = "text", broken = "text" }
+required = { work = "text", regressions = "text", undone = "text", new_defects = "text", what_users_see = "text", rules_broken = "text", hollow_tests = "text", cost = "text", broken = "text", apart = "text" }
 output = "text"
 
 [types.each_to_score]

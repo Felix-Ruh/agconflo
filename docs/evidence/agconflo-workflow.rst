@@ -668,3 +668,18 @@ while its commands, its image and its search service were built.
 
    The three alternatives of the decision before were each tried by an
    experiment, two of them by the same one: what the code does today.
+
+.. evd:: Asked where a difference stands, a model tells what a change alters anyway
+   :id: EVD_WHERE_A_DIFFERENCE_STANDS
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Asked to name the line an issue has altered and the line a difference lies in, the local model told both of wrap's differences rightly each of 3 times: the one in the condition the fix changes, the one in the line above it.
+
+   The two are the comment's characters against the bytes counted, in the
+   condition on line 11 the issue has altered, and its spaces against any blank,
+   on line 10. It took 2 to 36 s an answer.
+
+   Made a decision like the first, the second had taken a run 10 min for the
+   first of its four alternatives, most of them reading web pages
+   (``EVD_THIRTY_PAGES_FOR_ONE_LINE``).

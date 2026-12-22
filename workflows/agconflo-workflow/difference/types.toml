@@ -4,4 +4,10 @@
 required = { difference = "text" }
 output = "text"
 globals = ["issue", "rules_plan"]
-endings = ["open", "settled"]
+endings = ["no", "yes"]
+
+[types.code_altered]
+required = { difference = "text", understood = "text" }
+output = "text"
+globals = ["issue", "rules_plan"]
+endings = ["yes", "no"]

@@ -3,6 +3,7 @@ types = ["types.toml"]
 
 [scripts]
 issue_settles = "issue_settles.lua"
+code_altered = "code_altered.lua"
 
 [modules]
 ask = "../lib/ask.lua"

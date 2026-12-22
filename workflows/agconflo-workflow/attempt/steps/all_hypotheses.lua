@@ -1,6 +1,6 @@
 -- Code, no model: every hypothesis of every kind, one said twice in the same words once, and first the defects
--- the work's tests met that stood before the change, for the review to test and file, what a reader of an edit
--- still doubted when it went in, and what the plan's experiments showed to come out otherwise unasked.
+-- known to stand before the change, for the review to test and file, what a reader of an edit still doubted when
+-- it went in, and what the plan's experiments showed to come out otherwise unasked.
 local given, host = ...
 local sheet = require('sheet')
 
@@ -26,6 +26,7 @@ local function add(hypotheses, kind)
   end
 end
 add(host.call("older_defects", {}), "a defect older than the change, met by a test")
+add(given.apart, "a difference between text and code that the change leaves as it is")
 local work, unasked = sheet.read(given.work), {}
 if work["WHAT A READER OF AN EDIT STILL DOUBTED WHEN IT WENT IN"] then
   add(work["WHAT A READER OF AN EDIT STILL DOUBTED WHEN IT WENT IN"], "a doubt left by a reader of an edit")

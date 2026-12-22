@@ -1,10 +1,19 @@
-# One difference between the project's texts and its code, held to the issue's own words (PART_PLAN_EACH_DIFFERENCE).
+# One difference between the project's texts and its code: settled by the issue, decided with this change, or left as it is
+# and filed (PART_PLAN_EACH_DIFFERENCE).
 name = "difference"
 
 [endings]
-open = { from = "issue_settles", ending = "open", label = "MARK_NO_A_DECISION FLOW_PLAN_EACH_DIFFERENCE_TO_DECISIONS_TO_MAKE" }
-settled = { from = "issue_settles", ending = "settled", label = "STEP_DOES_THE_ISSUE_SETTLE_IT" }
+open = { from = "code_altered", ending = "yes", label = "MARK_YES_A_DECISION FLOW_PLAN_EACH_DIFFERENCE_TO_DECISIONS_TO_MAKE" }
+apart = { from = "code_altered", ending = "no", label = "MARK_NO_A_HYPOTHESIS FLOW_PLAN_EACH_DIFFERENCE_TO_ALL_HYPOTHESES" }
+settled = { from = "issue_settles", ending = "yes", label = "STEP_DOES_THE_ISSUE_SETTLE_IT" }
 
 [instances.issue_settles]
 node_type = "issue_settles"
 label = "STEP_DOES_THE_ISSUE_SETTLE_IT"
+
+[instances.code_altered]
+node_type = "code_altered"
+label = "STEP_HAS_ITS_CODE_TO_BE_ALTERED"
+
+[instances.code_altered.bindings]
+difference = { from = "issue_settles", ending = "no", label = "FLOW_DOES_THE_ISSUE_SETTLE_IT_TO_HAS_ITS_CODE_TO_BE_ALTERED" }

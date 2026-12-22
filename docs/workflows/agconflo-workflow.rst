@@ -2406,7 +2406,8 @@ it, and the maintainer's rulings on it.
    finding and asks only what the issue's own words say of it, a yes with the
    words quoted. What follows is code: a difference between text and code that
    the issue does not settle is a decision, with its alternatives, their
-   experiments and their evidence; an outcome that changes and that the issue
+   experiments and their evidence, where the change alters its code anyway
+   (``DEC_DIFFERENCE_LEFT_AS_IT_IS_IS_FILED``); an outcome that changes and that the issue
    does not ask for is tried, goes back to the plan marked so, and is a
    hypothesis of the review if it is still so. Leaving something for an issue of
    its own is an alternative like any other.
@@ -2485,3 +2486,27 @@ it, and the maintainer's rulings on it.
      help, before it knows what the first gives.
    - **Fewer pages of each search.** The first is often about the thing and not
      from it (``DEC_PAGES_READ_PER_SEARCH``).
+
+.. dec:: A difference whose code the change leaves as it is goes to the review and is filed
+   :id: DEC_DIFFERENCE_LEFT_AS_IT_IS_IS_FILED
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_WHERE_A_DIFFERENCE_STANDS
+   :statement: Agconflo's one development workflow shall decide a difference between text and code with the change where the change has to alter that code, and else hand it to the review as a hypothesis.
+
+   The maintainer on 2026-12-18 of what earlier steps come across: "those can
+   file a finding and these just get collected and validated etc in that last
+   step". The review tries it on the code before the change too, finds it older
+   and not asked for, and has it filed.
+
+   The question goes by where the code stands and not by whether the difference
+   matters, which a model answers with what would be a small change
+   (``EVD_FOUND_AND_ARGUED_AWAY``).
+
+   The alternatives lose:
+
+   - **Each a decision of this change.** Its alternatives are tried and its
+     outcome is work nobody asked for.
+   - **Those the change leaves alone dropped.** They were found, and are lost.

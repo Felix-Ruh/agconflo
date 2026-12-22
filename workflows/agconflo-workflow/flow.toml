@@ -156,7 +156,8 @@ section = "plan"
 label = "PART_PLAN_EACH_DIFFERENCE"
 
 [instances.each_difference.bindings]
-difference = { from = "where_text_and_code_differ", each = true, goes_on = ["settled"], label = "FLOW_UNDERSTAND_TO_PLAN" }
+difference = { from = "where_text_and_code_differ", each = true, goes_on = ["settled", "apart"], label = "FLOW_UNDERSTAND_TO_PLAN" }
+understood = { from = "understand", label = "FLOW_UNDERSTAND_TO_PLAN" }
 
 [instances.decisions_to_make]
 node_type = "decisions_to_make"
@@ -186,6 +187,7 @@ node_type = "each_attempt"
 label = "PART_ATTEMPT"
 
 [instances.each_attempt.bindings]
+apart = { from = "each_difference", ending = "apart", label = "FLOW_PLAN_EACH_DIFFERENCE_TO_ALL_HYPOTHESES" }
 decided = { from = "each_decision", label = "FLOW_DECIDE_TO_WRITE_THE_PLAN" }
 found = { from = "each_attempt", ending = "again", first = { text = "" }, label = "FLOW_CORRECTED_ALREADY_TO_WRITE_THE_PLAN" }
 understood = { from = "understand", label = "FLOW_UNDERSTAND_TO_PLAN FLOW_DECIDE_TO_WRITE_THE_PLAN" }
