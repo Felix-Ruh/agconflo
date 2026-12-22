@@ -164,8 +164,8 @@ does.
    we should do a planning session together where you render the exact
    graph and I make more proposals which parst can be split further, and
    you can also make suggestions. But thats for later". The workflow it
-   plans removes ``STOPGAP_STAGES_CHAINED_BY_A_SCRIPT``; the agent brings
-   its own proposals to split as well.
+   plans is ``WORKFLOW_AGCONFLO``, whose steps were settled so on its board;
+   the agent brings its own proposals to split as well.
 
 .. rule:: A model step's thinking is not capped
    :id: RULE_NO_CAP_ON_THINKING

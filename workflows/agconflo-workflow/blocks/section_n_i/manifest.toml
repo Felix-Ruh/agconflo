@@ -1,0 +1,15 @@
+workflow = "flow.toml"
+types = ["types.toml"]
+
+[scripts]
+parts = "parts.lua"
+section = "section.lua"
+sections = "sections.lua"
+
+[modules]
+ask = "../../lib/ask.lua"
+forms = "../../lib/forms.lua"
+sheet = "../../lib/sheet.lua"
+
+[tools]
+form_of_an_issue = { action = "run", command = 'printf %s "$form_of_an_issue"', container = "look", folders = { project = "read-only" }, settings = ["form_of_an_issue"], must_succeed = true }

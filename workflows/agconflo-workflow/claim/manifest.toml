@@ -1,0 +1,5 @@
+workflow = "flow.toml"
+types = ["types.toml"]
+
+[workflows]
+experiment = { manifest = "../blocks/experiment/manifest.toml", fills = { what = "find.what" } }

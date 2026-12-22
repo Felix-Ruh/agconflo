@@ -2,9 +2,10 @@
 Fixture: ok_knowledge
 =====================
 
-.. The control for the two knowledge fixtures beside it: every link and field
-   of a rule, an activity and a tool used as intended, so this file's golden
-   records no diagnostics. A rule that fires here is too wide.
+.. The control for the two knowledge fixtures beside it and rule_wrong_turn:
+   every link and field of a rule, an activity, a tool and a wrong turn used
+   as intended, so this file's golden records no diagnostics. A rule that
+   fires here is too wide.
 
    Each EARS pattern appears once with an agent as its subject, since the
    grammar rules select on the pattern and so apply to rules unchanged.
@@ -38,12 +39,18 @@ Fixture: ok_knowledge
    :concerns: TOOL_KO
    :observation: A query naming a label the graph lacks returned no rows and exit 0.
 
+.. wrong_turn:: A change that asked the graph for a label it lacks
+   :id: WRONG_KO
+   :issues: Felix-Ruh/agconflo-issues#1
+   :observed_on: 2026-12-12
+   :observation: The change took an empty answer for a graph without such needs.
+
 .. dec:: A decision about the tool and a component
    :id: DEC_KO
    :dec_status: accepted
    :decided_on: 2026-12-12
    :decided_in: PR_1
-   :supported_by: EVD_KO
+   :supported_by: EVD_KO, WRONG_KO
    :concerns: TOOL_KO, COMP_KO
    :statement: Agconflo's development shall ask its graph through the tool with strict checking.
 
@@ -51,7 +58,7 @@ Fixture: ok_knowledge
    :id: RULE_KO_UBIQUITOUS
    :during: ACT_KO_GATHER, ACT_KO_COMMIT
    :derived_from: STKH_KO
-   :supported_by: EVD_KO
+   :supported_by: EVD_KO, WRONG_KO
    :follows: DEC_KO
    :concerns: TOOL_KO, COMP_KO
    :ears_pattern: ubiquitous

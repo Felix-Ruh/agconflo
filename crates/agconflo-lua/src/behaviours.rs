@@ -111,10 +111,11 @@ impl Behaviours {
         let mut asked: Vec<&str> = Vec::new();
         let mut faults = Vec::new();
 
-        let named = definition
-            .instances
-            .iter()
-            .flat_map(|instance| std::iter::once(&instance.node_type).chain(&instance.calls));
+        let named = definition.instances.iter().flat_map(|instance| {
+            std::iter::once(&instance.node_type)
+                .chain(&instance.calls)
+                .chain(&instance.uses)
+        });
         for node_type in named {
             let node_type = node_type.as_str();
             if asked.contains(&node_type) {

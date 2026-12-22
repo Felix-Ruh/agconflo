@@ -9,8 +9,11 @@ These are the choices the loading slice is written against.
 Unlike the decisions about what a workflow is, the first two here rest on
 measurements, and ``evidence/topology`` holds them. Each was taken against a
 named release, so re-opening either starts with re-measuring it. The next two are
-judgements that follow from decisions already taken. The last rests on
-measurements again, taken when the writer was about to be built on them.
+judgements that follow from decisions already taken. The fifth rests on
+measurements again, taken when the writer was about to be built on them, and
+the sixth and seventh are judgements made so that a workflow can be held to
+what it was built from. The eighth, a judgement too, is how an instance names
+the instances it comes after.
 
 .. dec:: Topology is stored as TOML
    :id: DEC_TOPOLOGY_IN_TOML
@@ -177,3 +180,92 @@ measurements again, taken when the writer was about to be built on them.
    a binding names its parameter. The order that does carry meaning is a node type's
    parameters (``DEC_DECLARED_PARAMETERS``), and those are in type documents,
    which are not written here.
+
+.. dec:: An instance and a binding carry a label the engine reads and runs by nothing
+   :id: DEC_LABEL_ON_INSTANCES_AND_BINDINGS
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_155
+   :statement: Agconflo shall read a label written as the text of a label key on an instance's table or a binding's table, keep it with that instance or binding, and run by nothing it says.
+
+   So that a workflow can be held to what it was built from element by
+   element, as the one development workflow to its planning board
+   (``DEC_PLANNING_BOARD_IS_THE_REQUIREMENT``), each element says what it
+   builds, and the engine, which reads it, prints it with the structure
+   (``DEC_STRUCTURE_PRINTED_BY_CHECK``). A binding written as a plain name
+   is labelled in its table form, ``{ from = "x", label = "..." }``. The
+   label is any text: the engine knows nothing of what it names
+   (``RULE_ENGINE_KNOWS_NO_WORKFLOW``).
+
+   The alternatives lose:
+
+   - **A comment naming the need.** Nothing reads a comment, so a check
+     would have to read the documents again itself, and could read them
+     otherwise than the engine does.
+   - **A key the engine passes over, as it does any other.** The writer
+     keeps such keys, but nothing carries them to a check: the structure
+     printed holds what the engine read.
+   - **A key named for a requirements graph, as ``need``.** The engine would
+     know of the graph that one workflow is checked against.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: A workflow document's sections are read apart from the definition a run follows
+   :id: DEC_SECTIONS_READ_APART
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_156
+   :statement: Agconflo shall read a workflow document's sections and each instance's section apart from the workflow definition a run follows, checking and printing them without running by them.
+
+   A section groups instances as a person draws them, a phase or a group
+   of a planning board, and nothing a run does depends on it. Read apart,
+   the run model every run, record and resume rests on is unchanged, and
+   the writer, which keeps every key it does not read
+   (``CREQ_WRITER_KEEPS_UNREAD``), keeps them as written.
+
+   The alternatives lose:
+
+   - **Sections in the definition.** Every place a definition is built
+     would carry them, the writer would have to write them, and a run would
+     hold what it never uses.
+   - **A workflow invoked for each section.** Each binding crossing a
+     section would become a parameter, a binding to it and an output
+     (``DEC_BOARD_PHASE_IS_A_SECTION``).
+   - **A document for each section.** A workflow is one document, and a
+     section within a section would still need a key.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: An instance names the instances it comes after in a list of its own, apart from its bindings
+   :id: DEC_ORDER_WRITTEN_AS_AFTER
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_158
+   :statement: Agconflo shall read the instances an instance comes after from an after array on its table, each entry a name or a table of from and label, and hold them apart from its bindings.
+
+   An order fills no parameter, and a binding is keyed by the parameter it
+   fills (``DEC_NAMES_AS_KEYS``). Held apart in the definition as well,
+   each place that walks an instance's bindings goes on finding parameters
+   alone, and the places an order has to reach are named where it is built:
+   the passes, the cycles, a router's edges, readiness and the writer. An
+   entry is labelled as a binding is (``DEC_LABEL_ON_INSTANCES_AND_BINDINGS``),
+   in its table form.
+
+   The alternatives lose:
+
+   - **A binding with no parameter.** A binding's key is its parameter, so
+     an order would need a made-up one, which a type could declare.
+   - **A binding marked as an order in the definition.** The engine's code
+     reads a binding's parameter in more than forty places, among them the
+     checks of declared and repeated parameters, the record's inputs and
+     the writer's table; each would have to pass an order over, and one
+     that did not would hand a step an order as an input or refuse it as
+     undeclared.
+   - **A table keyed by the instance, as** ``after = { a = {} }``. It says
+     no more than the array for an order without a label, and reads as a
+     binding.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".

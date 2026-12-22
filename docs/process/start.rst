@@ -128,10 +128,12 @@ starts with names the query that lists them (``DEC_ONE_LINE_ENTRY``).
    :checked: review
    :statement: When a task names a development workflow, An agent shall find it with MATCH (w:workflow) RETURN w.id, w.title, w.path and read how it is run in that need's content.
 
-   A task asking for an issue to be fixed by a workflow means the issue
-   workflow, ``WORKFLOW_ISSUE``; the other, ``WORKFLOW_RECORD_GOALS``, records
-   goals. A workflow's need says how it is prepared and run, and its flaws
-   and stopgaps name it in ``concerns``.
+   A task asking for an issue to be fixed by a workflow means
+   ``WORKFLOW_AGCONFLO``; the others the query lists are those it took the
+   place of, which it names in ``replaces``
+   (``DEC_REPLACED_WORKFLOW_KEPT_AS_A_NEED``), and none of them can be run.
+   A workflow's need says how it is prepared and run, and its flaws and
+   stopgaps name it in ``concerns``.
 
 .. rule:: What a workflow cannot do yet is asked before it is used
    :id: RULE_START_WHAT_A_WORKFLOW_CANNOT_DO
@@ -144,7 +146,7 @@ starts with names the query that lists them (``DEC_ONE_LINE_ENTRY``).
    :audience: all
    :authority: do
    :checked: review
-   :statement: When a task is to be done by a development workflow, An agent shall ask what that workflow cannot do yet, as MATCH (s:stopgap)-[:concerns]->(w:workflow {id: "WORKFLOW_ISSUE"}) RETURN s.title, s.content asks of the issue workflow.
+   :statement: When a task is to be done by a development workflow, An agent shall ask what that workflow cannot do yet, as MATCH (s:stopgap)-[:concerns]->(w:workflow {id: "WORKFLOW_AGCONFLO"}) RETURN s.title, s.content asks of the Agconflo workflow.
 
    A stopgap that rules the task out is not designed around
    (``RULE_NO_DESIGN_AROUND_THE_ENGINE``): its ``removed_by`` names the issue

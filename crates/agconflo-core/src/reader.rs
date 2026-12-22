@@ -11,8 +11,10 @@ use toml_edit::{Document, DocumentMut, Item, TableLike, Value};
 
 use crate::catalogue::TypeCatalogue;
 use crate::context::{ContextType, InvalidTypeName};
+use crate::sections::{Section, Sections};
 use crate::workflow::{
-    Binding, Branch, NodeInstance, NodeType, Parameter, Produces, Source, WorkflowDefinition,
+    After, Binding, Branch, Ending, EndingBranch, GlobalSource, NodeInstance, NodeType, Parameter,
+    Produces, Source, WorkflowDefinition,
 };
 
 /// The node types one document declares, under the name its caller gave the
@@ -135,6 +137,75 @@ pub enum FaultKind {
         /// The key, from the top of the document down.
         key: Vec<String>,
     },
+    /// A binding takes a list in rounds without taking its source part by part. The place is the
+    /// key `rounds`.
+    RoundsWithoutEach {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
+    /// A binding's most rounds is a whole number below 1. The place is the key `rounds`.
+    RoundsNotPositive {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
+    /// A binding names the most parts of a list without taking its source part by part. The place
+    /// is the key `most`.
+    MostWithoutEach {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
+    /// A binding's most parts is a whole number below 1. The place is the number.
+    MostNotPositive {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
+    /// A binding names the most parts of a list it takes in rounds. The place is the key `most`.
+    MostBesideRounds {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
+    /// A binding names endings its list goes on at without taking its source part by part. The
+    /// place is the key `goes_on`.
+    GoesOnWithoutEach {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
+    /// A binding's `goes_on` names no ending. The place is the array.
+    GoesOnNamesNone {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
+    /// A workflow names both its endings and an output. The place is the key `output`.
+    EndingsBesideOutput {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
+    /// A router's node type declares endings, where a router makes no output to end with. The
+    /// place is the key `endings`.
+    EndingsOnARouter {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
+    /// A node type declares one ending twice, or a binding names one its list goes on at twice.
+    /// The place is the second.
+    EndingTwice {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+        /// The ending written twice.
+        ending: String,
+    },
+    /// A binding says that it does not take the workflow's argument, where one that does not names
+    /// its source. The place is the value.
+    ArgumentFalse {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
+    /// A workflow's ending names an ending passed on beside a router's branch, where a router ends
+    /// in no named way. The place is the key `ending`.
+    EndingBesideBranch {
+        /// The key, from the top of the document down.
+        key: Vec<String>,
+    },
     /// A node type declares its output standing, which no output is: an
     /// instance reads a context made outside its passes from the pass it
     /// belongs to. The place is the key declaring it.
@@ -194,6 +265,64 @@ impl fmt::Display for FaultKind {
             Self::FailedWithoutEach { key } => write!(
                 f,
                 "'{}' says what a failed part is, and only a binding taking its source part by part, with each = true, has parts",
+                key.join(".")
+            ),
+            Self::RoundsWithoutEach { key } => write!(
+                f,
+                "'{}' takes a list in rounds, and only a binding taking its source part by part, with each = true, takes a list",
+                key.join(".")
+            ),
+            Self::RoundsNotPositive { key } => write!(
+                f,
+                "'{}' is below 1, and the most rounds there may be is a whole number from 1 up",
+                key.join(".")
+            ),
+            Self::MostWithoutEach { key } => write!(
+                f,
+                "'{}' names the most parts of a list, and only a binding taking its source part by part, with each = true, takes a list",
+                key.join(".")
+            ),
+            Self::MostNotPositive { key } => write!(
+                f,
+                "'{}' is below 1, and the most parts taken of a list is a whole number from 1 up",
+                key.join(".")
+            ),
+            Self::MostBesideRounds { key } => write!(
+                f,
+                "'{}' names the most parts of a list taken in 'rounds', and what a round left would be listed by no later one; remove one of them",
+                key.join(".")
+            ),
+            Self::GoesOnWithoutEach { key } => write!(
+                f,
+                "'{}' names endings a list goes on at, and only a binding taking its source part by part, with each = true, takes a list",
+                key.join(".")
+            ),
+            Self::GoesOnNamesNone { key } => write!(
+                f,
+                "'{}' names no ending the list goes on at; name one, or leave the key out where every ending but the first stops the list",
+                key.join(".")
+            ),
+            Self::EndingsBesideOutput { key } => write!(
+                f,
+                "'{}' names the workflow's one output beside 'endings', which name the ways it ends in its place; remove one of them",
+                key.join(".")
+            ),
+            Self::EndingsOnARouter { key } => write!(
+                f,
+                "'{}' names endings for a router's type, and a router makes no output to end with",
+                key.join(".")
+            ),
+            Self::EndingTwice { key, ending } => {
+                write!(f, "'{}' names the ending '{ending}' twice", key.join("."))
+            }
+            Self::ArgumentFalse { key } => write!(
+                f,
+                "'{}' is false, where a binding that takes no argument of the workflow names its source with 'from'",
+                key.join(".")
+            ),
+            Self::EndingBesideBranch { key } => write!(
+                f,
+                "'{}' names an ending passed on beside 'branch', and a router ends in no named way; remove one of them",
                 key.join(".")
             ),
             Self::EntryMarked { key } => write!(
@@ -302,12 +431,25 @@ pub fn read_workflow(
     if let Some(output) = parsed.get("output") {
         designated_outputs.push(reading.string(output, &["output"])?.to_owned());
     }
+    let endings = reading.endings(parsed.as_table())?;
+    if !endings.is_empty()
+        && let Some((written, _)) = parsed.get_key_value("output")
+    {
+        return Err(reading.fault(
+            written.span(),
+            FaultKind::EndingsBesideOutput {
+                key: vec!["output".to_owned()],
+            },
+        ));
+    }
 
     let definition = WorkflowDefinition {
         name,
         node_types: catalogue.node_types().to_vec(),
         instances,
         designated_outputs,
+        endings,
+        globals: reading.global_sources(parsed.as_table())?,
     };
     let document = WorkflowDocument {
         document: document.to_owned(),
@@ -315,6 +457,49 @@ pub fn read_workflow(
         crlf: text.contains("\r\n"),
     };
     Ok((definition, document))
+}
+
+/// The sections a workflow document declares under `sections`, each a table of an optional
+/// `title`, `within` and `label`, and the `section` each instance names; a key a section's table
+/// does not take, or a value of the wrong kind, refused where it is written.
+// @A workflow document's sections read apart from its definition,IMPL_READER_SECTIONS,impl,[CREQ_READER_READS_SECTIONS],[DEC_SECTIONS_READ_APART]
+pub fn read_sections(document: &str, text: &str) -> Result<Sections, ReadFault> {
+    let reading = Reading { document, text };
+    let parsed = reading.parse()?;
+    let mut read = Sections::default();
+    if let Some(item) = parsed.get("sections") {
+        for (name, written) in reading.table(item, &["sections"])?.iter() {
+            let key = ["sections", name];
+            let table = reading.table(written, &key)?;
+            reading.only(table, &key, &["title", "within", "label"])?;
+            let text = |name: &str| -> Result<Option<String>, ReadFault> {
+                table
+                    .get(name)
+                    .map(|item| {
+                        reading
+                            .string(item, &[&key[..], &[name]].concat())
+                            .map(str::to_owned)
+                    })
+                    .transpose()
+            };
+            read.sections.push(Section {
+                name: name.to_owned(),
+                title: text("title")?,
+                within: text("within")?,
+                label: text("label")?,
+            });
+        }
+    }
+    if let Some(item) = parsed.get("instances") {
+        for (instance, written) in reading.table(item, &["instances"])?.iter() {
+            let key = ["instances", instance];
+            if let Some(section) = reading.table(written, &key)?.get("section") {
+                let section = reading.string(section, &[&key[..], &["section"]].concat())?;
+                read.placed.push((instance.to_owned(), section.to_owned()));
+            }
+        }
+    }
+    Ok(read)
 }
 
 /// One document being read: what its caller calls it, and its text, which is
@@ -411,10 +596,202 @@ impl<'t> Reading<'t> {
             name: name.to_owned(),
             node_type,
             bindings,
-            calls: self.calls(table, &key)?,
+            // @What a script calls read apart from what a model may,IMPL_READER_USES,impl,[CREQ_READER_READS_USES],[DEC_USES_APART_FROM_CALLS]
+            uses: self.names(table, &key, "uses")?,
+            calls: self.names(table, &key, "calls")?,
+            withheld: Vec::new(),
             branches: self.branches(table, &key)?,
             failed,
+            label: self.label(table, &key)?,
+            default: self.default(table, &key)?,
+            after: self.after(table, &key)?,
         })
+    }
+
+    /// The instances an instance comes after, under `after` in the instance's table written
+    /// under `key`: an array of names, or of tables of `from` and any `ending` and `label`, in the
+    /// order written, or none when it has no such key. Anything else is refused where it is written.
+    // @An instance's orders read from after,IMPL_READER_AFTER,impl,[CREQ_READER_READS_AFTER],[DEC_ORDER_WRITTEN_AS_AFTER]
+    fn after(&self, table: &dyn TableLike, key: &[&str]) -> Result<Vec<After>, ReadFault> {
+        let Some(item) = table.get("after") else {
+            return Ok(Vec::new());
+        };
+        let key = [key, &["after"]].concat();
+        let Some(array) = item.as_array() else {
+            return Err(self.wrong_type(item.span(), &key, "array", item.type_name()));
+        };
+        array
+            .iter()
+            .map(|entry| {
+                if let Some(name) = entry.as_str() {
+                    return Ok(After {
+                        instance: name.to_owned(),
+                        ending: None,
+                        label: None,
+                    });
+                }
+                let Some(order) = entry.as_inline_table() else {
+                    return Err(self.wrong_type(
+                        entry.span(),
+                        &key,
+                        "string or table",
+                        entry.type_name(),
+                    ));
+                };
+                let order: &dyn TableLike = order;
+                self.only(order, &key, &["from", "ending", "label"])?;
+                let at = [&key[..], &["from"]].concat();
+                let from = order.get("from").ok_or_else(|| {
+                    self.fault(entry.span(), FaultKind::MissingKey { key: path(&at) })
+                })?;
+                Ok(After {
+                    instance: self.string(from, &at)?.to_owned(),
+                    // @The ending an order is kept on read from it,IMPL_READER_ORDER_ENDING,impl,[CREQ_READER_READS_ORDER_ENDING],[DEC_ORDER_AFTER_AN_ENDING]
+                    ending: self.optional_string(order, &key, "ending")?,
+                    label: self.label(order, &key)?,
+                })
+            })
+            .collect()
+    }
+
+    /// The ways the workflow written as `root` ends, under `endings`, each keyed by its name to the
+    /// instance whose output ends a run there or a table of `from`, any `ending` or `branch` and
+    /// `input`, and any `label`, in the order written; anything else is refused where written.
+    // @A workflow's endings read in the order written,IMPL_READER_ENDINGS,impl,[CREQ_READER_READS_ENDINGS],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
+    fn endings(&self, root: &dyn TableLike) -> Result<Vec<Ending>, ReadFault> {
+        let Some(item) = root.get("endings") else {
+            return Ok(Vec::new());
+        };
+        let mut endings = Vec::new();
+        for (name, entry) in self.table(item, &["endings"])?.iter() {
+            let key = ["endings", name];
+            let ending = if let Some(instance) = entry.as_str() {
+                Ending {
+                    name: name.to_owned(),
+                    instance: instance.to_owned(),
+                    ending: None,
+                    branch: None,
+                    input: None,
+                    label: None,
+                }
+            } else if let Some(table) = entry.as_table_like() {
+                self.only(table, &key, &["from", "ending", "branch", "input", "label"])?;
+                let from = self.needed(entry, table, &key, "from")?;
+                let branch = self.ending_branch(entry, table, &key)?;
+                // @The input a workflow ends with read from its ending,IMPL_READER_ENDING_INPUT,impl,[CREQ_READER_READS_ENDING_INPUT],[DEC_ENDING_GIVES_AN_INPUT]
+                let input = match branch {
+                    Some(_) => None,
+                    None => self.optional_string(table, &key, "input")?,
+                };
+                Ending {
+                    name: name.to_owned(),
+                    instance: self.string(from, &["endings", name, "from"])?.to_owned(),
+                    ending: self.optional_string(table, &key, "ending")?,
+                    branch,
+                    input,
+                    label: self.label(table, &key)?,
+                }
+            } else {
+                return Err(self.wrong_type(
+                    entry.span(),
+                    &key,
+                    "string or table",
+                    entry.type_name(),
+                ));
+            };
+            endings.push(ending);
+        }
+        Ok(endings)
+    }
+
+    /// The global context types the workflow written as `root` supplies itself, under `globals`,
+    /// each keyed by its type to the name of the instance supplying it, in the order written; none
+    /// without the key. A value of another kind is refused where it is written.
+    // @A workflow's globals read in the order written,IMPL_READER_GLOBALS,impl,[CREQ_READER_READS_GLOBALS],[DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT]
+    fn global_sources(&self, root: &dyn TableLike) -> Result<Vec<GlobalSource>, ReadFault> {
+        let Some(item) = root.get("globals") else {
+            return Ok(Vec::new());
+        };
+        let table = self.table(item, &["globals"])?;
+        table
+            .iter()
+            .map(|(name, supplier)| {
+                let key = ["globals", name];
+                let written = table.key(name).and_then(|written| written.span());
+                Ok(GlobalSource {
+                    context_type: self.context_type_at(Some(name), "string", written, &key)?,
+                    instance: self.string(supplier, &key)?.to_owned(),
+                })
+            })
+            .collect()
+    }
+
+    /// The router's branch the ending written as `entry` under `key` ends a run on, its `branch`
+    /// and `input`, or `None` where it has no `branch`; refused without the `input`, and at the
+    /// key `ending` beside them.
+    // @A branch a workflow ends on read with the input it ends with,IMPL_READER_ENDING_BRANCH,impl,[CREQ_READER_READS_ENDING_BRANCH],[DEC_WORKFLOW_ENDS_ON_A_BRANCH]
+    fn ending_branch(
+        &self,
+        entry: &Item,
+        table: &dyn TableLike,
+        key: &[&str],
+    ) -> Result<Option<EndingBranch>, ReadFault> {
+        if !table.contains_key("branch") {
+            return Ok(None);
+        }
+        if let Some((written, _)) = table.get_key_value("ending") {
+            return Err(self.fault(
+                written.span(),
+                FaultKind::EndingBesideBranch {
+                    key: path(&[key, &["ending"]].concat()),
+                },
+            ));
+        }
+        let named = |name: &str| -> Result<String, ReadFault> {
+            let item = self.needed(entry, table, key, name)?;
+            Ok(self.string(item, &[key, &[name]].concat())?.to_owned())
+        };
+        Ok(Some(EndingBranch {
+            branch: named("branch")?,
+            input: named("input")?,
+        }))
+    }
+
+    /// The branch named by the `default` key of an instance's table written under `key`, or
+    /// `None` when it has none; any other kind of value is refused where it is written.
+    // @A router's default branch read from its instance,IMPL_READER_DEFAULT,impl,[CREQ_READER_READS_DEFAULT],[DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS]
+    fn default(&self, table: &dyn TableLike, key: &[&str]) -> Result<Option<String>, ReadFault> {
+        table
+            .get("default")
+            .map(|default| {
+                self.string(default, &[key, &["default"]].concat())
+                    .map(str::to_owned)
+            })
+            .transpose()
+    }
+
+    /// The text of the key `name` of a table written under `key`, or `None` when it has none;
+    /// any other kind of value is refused where it is written.
+    fn optional_string(
+        &self,
+        table: &dyn TableLike,
+        key: &[&str],
+        name: &str,
+    ) -> Result<Option<String>, ReadFault> {
+        table
+            .get(name)
+            .map(|item| {
+                self.string(item, &[key, &[name]].concat())
+                    .map(str::to_owned)
+            })
+            .transpose()
+    }
+
+    /// The text of the `label` key of an instance's or a binding's table written under `key`,
+    /// or `None` when it has none; any other kind of value is refused where it is written.
+    // @A label read as the text it is,IMPL_READER_LABEL,impl,[CREQ_READER_READS_LABEL],[DEC_LABEL_ON_INSTANCES_AND_BINDINGS]
+    fn label(&self, table: &dyn TableLike, key: &[&str]) -> Result<Option<String>, ReadFault> {
+        self.optional_string(table, key, "label")
     }
 
     /// The branches an instance declares under `branches`, a table keying the
@@ -465,16 +842,20 @@ impl<'t> Reading<'t> {
         }
     }
 
-    /// The node types an instance declares calls to, in the order its `calls`
-    /// array lists them, a name listed twice read twice, or none when it has no
-    /// such key. A key that is not an array of strings is refused where it is
-    /// written.
-    // @An instance's calls read in the order written,IMPL_READER_CALLS,impl,[CREQ_READER_CALLS]
-    fn calls(&self, table: &dyn TableLike, key: &[&str]) -> Result<Vec<String>, ReadFault> {
-        let Some(item) = table.get("calls") else {
+    /// The node types an instance lists under `under`, in the order written, a name listed twice
+    /// read twice, or none when it has no such key. A key that is not an array of strings is
+    /// refused where it is written.
+    // @An instance's calls read in the order written,IMPL_READER_CALLS,impl,[CREQ_READER_CALLS, CREQ_READER_READS_USES]
+    fn names(
+        &self,
+        table: &dyn TableLike,
+        key: &[&str],
+        under: &str,
+    ) -> Result<Vec<String>, ReadFault> {
+        let Some(item) = table.get(under) else {
             return Ok(Vec::new());
         };
-        let key = [key, &["calls"]].concat();
+        let key = [key, &[under]].concat();
         let Some(array) = item.as_array() else {
             return Err(self.wrong_type(item.span(), &key, "array", item.type_name()));
         };
@@ -558,7 +939,83 @@ impl<'t> Reading<'t> {
             required,
             globals: self.globals(declaration, &key)?,
             produces,
+            endings: self.node_endings(declaration, &key, routes)?,
         })
+    }
+
+    /// The endings the node type declared under `key` reaches, its `endings`, in the order
+    /// written, or none without the key; refused at the key on a router's type, and at a name
+    /// written twice.
+    // @A node type's endings read beside its output,IMPL_READER_NODE_ENDINGS,impl,[CREQ_READER_READS_NODE_ENDINGS],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+    fn node_endings(
+        &self,
+        declaration: &dyn TableLike,
+        key: &[&str],
+        routes: bool,
+    ) -> Result<Vec<String>, ReadFault> {
+        let Some((written, item)) = declaration.get_key_value("endings") else {
+            return Ok(Vec::new());
+        };
+        let at = [key, &["endings"]].concat();
+        if routes {
+            return Err(self.fault(
+                written.span(),
+                FaultKind::EndingsOnARouter { key: path(&at) },
+            ));
+        }
+        self.ending_names(item, &at)
+    }
+
+    /// The names of endings `item` lists, written under `key`, in the order written; refused
+    /// where it is no array of strings, and at a name written twice.
+    fn ending_names(&self, item: &Item, key: &[&str]) -> Result<Vec<String>, ReadFault> {
+        let Some(array) = item.as_array() else {
+            return Err(self.wrong_type(item.span(), key, "array", item.type_name()));
+        };
+        let mut endings: Vec<String> = Vec::new();
+        for entry in array {
+            let Some(name) = entry.as_str() else {
+                return Err(self.wrong_type(entry.span(), key, "string", entry.type_name()));
+            };
+            if endings.iter().any(|ending| ending == name) {
+                return Err(self.fault(
+                    entry.span(),
+                    FaultKind::EndingTwice {
+                        key: path(key),
+                        ending: name.to_owned(),
+                    },
+                ));
+            }
+            endings.push(name.to_owned());
+        }
+        Ok(endings)
+    }
+
+    /// The endings at which the list the binding written as `binding` under `key` takes goes on,
+    /// its `goes_on`, none without the key; refused at the key unless the binding is `each`, and
+    /// at an array naming none or one twice.
+    // @The endings a list goes on at read from its binding,IMPL_READER_GOES_ON,impl,[CREQ_READER_READS_GOES_ON],[DEC_LIST_GOES_ON_AT_NAMED_ENDINGS]
+    fn goes_on(
+        &self,
+        binding: &dyn TableLike,
+        key: &[&str],
+        each: bool,
+    ) -> Result<Vec<String>, ReadFault> {
+        let Some((written, item)) = binding.get_key_value("goes_on") else {
+            return Ok(Vec::new());
+        };
+        let at = [key, &["goes_on"]].concat();
+        if !each {
+            return Err(self.fault(
+                written.span(),
+                FaultKind::GoesOnWithoutEach { key: path(&at) },
+            ));
+        }
+        let endings = self.ending_names(item, &at)?;
+        if endings.is_empty() {
+            return Err(self.fault(item.span(), FaultKind::GoesOnNamesNone { key: path(&at) }));
+        }
+        Ok(endings)
     }
 
     /// What `declaration` says a node of its type produces: the output it
@@ -611,10 +1068,50 @@ impl<'t> Reading<'t> {
         })
     }
 
+    /// A binding taking the workflow's argument for `parameter`, written under `key` as a table of
+    /// `argument = true` and any of `each`, what goes beside that but `rounds`, and `label`;
+    /// refused at any other key, and where `argument` is not true.
+    // @A binding taking the workflow's argument read from argument,IMPL_READER_ARGUMENT,impl,[CREQ_READER_READS_ARGUMENT],[DEC_ARGUMENT_TAKEN_PART_BY_PART]
+    fn argument(
+        &self,
+        parameter: &str,
+        table: &dyn TableLike,
+        argument: &Item,
+        key: &[&str],
+    ) -> Result<Binding, ReadFault> {
+        self.only(
+            table,
+            key,
+            &["argument", "each", "failed", "goes_on", "most", "label"],
+        )?;
+        if !self.flag(table, key, "argument")? {
+            let key = path(&[key, &["argument"]].concat());
+            return Err(self.fault(argument.span(), FaultKind::ArgumentFalse { key }));
+        }
+        let each = self.flag(table, key, "each")?;
+        Ok(Binding {
+            parameter: parameter.to_owned(),
+            argument: true,
+            source: String::new(),
+            input: None,
+            first: None,
+            otherwise: None,
+            each,
+            failed: self.failed(table, key, each)?,
+            failure: false,
+            alternatives: Vec::new(),
+            label: self.label(table, key)?,
+            rounds: None,
+            most: self.most(table, key, each)?,
+            goes_on: self.goes_on(table, key, each)?,
+            ending: None,
+        })
+    }
+
     /// One binding, written under `key` as `parameter = source`: the instance's name, a table of
-    /// `from` and any of `input`, `first`, `each` and `failed` (`input` needed where neither `first`
-    /// nor `each` is), or a table holding `either` alone or `failure` alone.
-    // @A binding read as an output or a router's input,IMPL_READER_ROUTED_INPUT,impl,[CREQ_READER_READS_ROUTED_INPUT],[DEC_ROUTED_INPUT_BOUND_BY_TABLE]
+    /// `from` and any of the keys that go with it, `input` needed where no other but `failed` and
+    /// `rounds` is, or a table holding `either` or `failure`.
+    // @A binding read as an output or an input of an instance,IMPL_READER_ROUTED_INPUT,impl,[CREQ_READER_READS_ROUTED_INPUT],[DEC_ROUTED_INPUT_BOUND_BY_TABLE, DEC_INPUT_OF_ANY_STEP]
     fn binding(&self, parameter: &str, source: &Item, key: &[&str]) -> Result<Binding, ReadFault> {
         let at = [key, &[parameter]].concat();
         if let Some(source) = source.as_str() {
@@ -623,10 +1120,17 @@ impl<'t> Reading<'t> {
                 source: source.to_owned(),
                 input: None,
                 first: None,
+                otherwise: None,
                 each: false,
                 failed: None,
                 failure: false,
                 alternatives: Vec::new(),
+                label: None,
+                rounds: None,
+                argument: false,
+                most: None,
+                goes_on: Vec::new(),
+                ending: None,
             });
         }
         let Some(table) = source.as_table_like() else {
@@ -635,9 +1139,12 @@ impl<'t> Reading<'t> {
         if let Some(either) = table.get("either") {
             return self.alternatives(parameter, table, either, &at);
         }
+        if let Some(argument) = table.get("argument") {
+            return self.argument(parameter, table, argument, &at);
+        }
         // @A binding taking an instance's failure read from failure,IMPL_READER_FAILURE_SOURCE,impl,[CREQ_READER_READS_PASS_FAILURE],[DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE]
         if let Some(failure) = table.get("failure") {
-            self.only(table, &at, &["failure"])?;
+            self.only(table, &at, &["failure", "label"])?;
             return Ok(Binding {
                 parameter: parameter.to_owned(),
                 source: self
@@ -645,19 +1152,47 @@ impl<'t> Reading<'t> {
                     .to_owned(),
                 input: None,
                 first: None,
+                otherwise: None,
                 each: false,
                 failed: None,
                 failure: true,
                 alternatives: Vec::new(),
+                label: self.label(table, &at)?,
+                rounds: None,
+                argument: false,
+                most: None,
+                goes_on: Vec::new(),
+                ending: None,
             });
         }
-        self.only(table, &at, &["from", "input", "first", "each", "failed"])?;
+        self.only(
+            table,
+            &at,
+            &[
+                "from",
+                "input",
+                "first",
+                "otherwise",
+                "each",
+                "failed",
+                "label",
+                "rounds",
+                "ending",
+                "goes_on",
+                "most",
+            ],
+        )?;
         let from = self.needed(source, table, &at, "from")?;
         // @Whether a binding is taken part by part read from it,IMPL_READER_EACH,impl,[CREQ_READER_READS_EACH],[DEC_EACH_DECLARED_ON_THE_BINDING]
         let each = self.flag(table, &at, "each")?;
         let failed = self.failed(table, &at, each)?;
+        let rounds = self.rounds(table, &at, each)?;
+        let goes_on = self.goes_on(table, &at, each)?;
+        let most = self.most(table, &at, each)?;
         let input = if table.contains_key("input")
-            || !(table.contains_key("first") || table.contains_key("each"))
+            || !["first", "otherwise", "each", "label", "ending"]
+                .iter()
+                .any(|key| table.contains_key(key))
         {
             let input = self.needed(source, table, &at, "input")?;
             Some(
@@ -673,12 +1208,79 @@ impl<'t> Reading<'t> {
                 .string(from, &[&at[..], &["from"]].concat())?
                 .to_owned(),
             input,
-            first: self.first(table, &at)?,
+            first: self.text_beside(table, &at, "first")?,
+            otherwise: self.text_beside(table, &at, "otherwise")?,
             each,
             failed,
             failure: false,
             alternatives: Vec::new(),
+            label: self.label(table, &at)?,
+            rounds,
+            most,
+            goes_on,
+            argument: false,
+            // @The ending of its source a binding takes read from it,IMPL_READER_BINDING_ENDING,impl,[CREQ_READER_READS_NODE_ENDINGS],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+            ending: self.optional_string(table, &at, "ending")?,
         })
+    }
+
+    /// The most rounds the binding written as `binding` under `key` takes its list in, its
+    /// `rounds`, or `None` when it has none; refused at the key unless the binding is `each` and
+    /// the value a whole number from 1 up.
+    // @A binding's rounds read from it,IMPL_READER_ROUNDS,impl,[CREQ_READER_READS_ROUNDS],[DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
+    fn rounds(
+        &self,
+        binding: &dyn TableLike,
+        key: &[&str],
+        each: bool,
+    ) -> Result<Option<u64>, ReadFault> {
+        let Some((written, rounds)) = binding.get_key_value("rounds") else {
+            return Ok(None);
+        };
+        let at = [key, &["rounds"]].concat();
+        if !each {
+            return Err(self.fault(
+                written.span(),
+                FaultKind::RoundsWithoutEach { key: path(&at) },
+            ));
+        }
+        let below = FaultKind::RoundsNotPositive { key: path(&at) };
+        self.positive(rounds, &at, below).map(Some)
+    }
+
+    /// The most parts the binding written as `binding` under `key` takes of its list, its `most`,
+    /// or `None` when it has none; refused at the key unless the binding is `each` and has no
+    /// `rounds`, and where the value is no whole number from 1 up.
+    // @The most parts taken of a list read from its binding,IMPL_READER_MOST,impl,[CREQ_READER_READS_MOST],[DEC_LIST_TAKEN_SHORT_BY_ITS_BINDING]
+    fn most(
+        &self,
+        binding: &dyn TableLike,
+        key: &[&str],
+        each: bool,
+    ) -> Result<Option<u64>, ReadFault> {
+        let Some((written, most)) = binding.get_key_value("most") else {
+            return Ok(None);
+        };
+        let at = [key, &["most"]].concat();
+        if !each || binding.contains_key("rounds") {
+            let kind = match each {
+                false => FaultKind::MostWithoutEach { key: path(&at) },
+                true => FaultKind::MostBesideRounds { key: path(&at) },
+            };
+            return Err(self.fault(written.span(), kind));
+        }
+        let below = FaultKind::MostNotPositive { key: path(&at) };
+        self.positive(most, &at, below).map(Some)
+    }
+
+    /// `item`, written under `key`, as a whole number from 1 up, or refused where it is written:
+    /// as `below` for a smaller one.
+    fn positive(&self, item: &Item, key: &[&str], below: FaultKind) -> Result<u64, ReadFault> {
+        let Some(number) = item.as_integer() else {
+            return Err(self.wrong_type(item.span(), key, "integer", item.type_name()));
+        };
+        let number = u64::try_from(number).ok().filter(|&number| number > 0);
+        number.ok_or_else(|| self.fault(item.span(), below))
     }
 
     /// The type of a failed part the binding written as `binding` under `key` declares, its
@@ -703,9 +1305,10 @@ impl<'t> Reading<'t> {
         self.context_type(failed, &at).map(Some)
     }
 
-    /// A binding naming several sources, written under `key` as a table holding `either` alone, an
-    /// array of two or more sources: each an instance's name, or a table of `from` and `input`.
-    // @A binding naming alternatives read from either,IMPL_READER_EITHER,impl,[CREQ_READER_READS_EITHER],[DEC_ALTERNATIVES_IN_ONE_BINDING]
+    /// A binding naming several sources, written under `key` as a table holding `either`, an array
+    /// of two or more sources, and any `first`, `otherwise` and `label`: each source an instance's
+    /// name, or a table of `from` and any of `input` and `ending`, or one of `failure` alone.
+    // @A binding naming alternatives read from either,IMPL_READER_EITHER,impl,[CREQ_READER_READS_EITHER],[DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON]
     fn alternatives(
         &self,
         parameter: &str,
@@ -713,7 +1316,7 @@ impl<'t> Reading<'t> {
         either: &Item,
         key: &[&str],
     ) -> Result<Binding, ReadFault> {
-        self.only(table, key, &["either"])?;
+        self.only(table, key, &["either", "first", "otherwise", "label"])?;
         let at = [key, &["either"]].concat();
         let Some(array) = either.as_array() else {
             return Err(self.wrong_type(either.span(), &at, "array", either.type_name()));
@@ -732,23 +1335,32 @@ impl<'t> Reading<'t> {
             parameter: parameter.to_owned(),
             source: first.instance.clone(),
             input: first.input.clone(),
-            first: None,
+            // @The first context of a binding naming alternatives read beside them,IMPL_READER_EITHER_FIRST,impl,[CREQ_READER_READS_FIRST],[DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON]
+            first: self.text_beside(table, key, "first")?,
+            otherwise: self.text_beside(table, key, "otherwise")?,
             each: false,
             failed: None,
             failure: first.failure,
             alternatives: rest.to_vec(),
+            label: self.label(table, key)?,
+            rounds: None,
+            argument: false,
+            most: None,
+            goes_on: Vec::new(),
+            ending: first.ending.clone(),
         })
     }
 
     /// One source of a binding's `either`, written under `key`: an instance's name, a table of
-    /// `from` and `input`, the router and the input of it carried, both needed, or a table holding
-    /// `failure` alone, the instance whose failure is carried.
+    /// `from` and `input` or `ending` or both, or a table holding `failure` alone, the instance
+    /// whose failure is carried.
     fn source(&self, entry: &Value, key: &[&str]) -> Result<Source, ReadFault> {
         if let Some(name) = entry.as_str() {
             return Ok(Source {
                 instance: name.to_owned(),
                 input: None,
                 failure: false,
+                ending: None,
             });
         }
         let Some(table) = entry.as_inline_table() else {
@@ -763,9 +1375,9 @@ impl<'t> Reading<'t> {
                     .to_owned(),
                 input: None,
                 failure: true,
+                ending: None,
             });
         }
-        self.only(table, key, &["from", "input"])?;
         let named = |name: &str| -> Result<String, ReadFault> {
             let at = [key, &[name]].concat();
             let item = table.get(name).ok_or_else(|| {
@@ -773,25 +1385,42 @@ impl<'t> Reading<'t> {
             })?;
             Ok(self.string(item, &at)?.to_owned())
         };
+        // @A source of an either naming the ending it takes,IMPL_READER_SOURCE_ENDING,impl,[CREQ_READER_READS_NODE_ENDINGS],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+        self.only(table, key, &["from", "input", "ending"])?;
+        let ending = table
+            .contains_key("ending")
+            .then(|| named("ending"))
+            .transpose()?;
+        let input = if ending.is_none() || table.contains_key("input") {
+            Some(named("input")?)
+        } else {
+            None
+        };
         Ok(Source {
             instance: named("from")?,
-            input: Some(named("input")?),
+            input,
             failure: false,
+            ending,
         })
     }
 
-    /// The text of the first context the binding written as `binding` under
-    /// `key` declares: its `first`, a table holding `text`, a string, and
+    /// The text the binding written as `binding` under `key` declares under
+    /// `name`, `first` or `otherwise`: a table holding `text`, a string, and
     /// nothing else, or `None` when it declares none.
-    // @A binding's first context read as a text,IMPL_READER_FIRST,impl,[CREQ_READER_READS_FIRST],[DEC_FIRST_CONTEXT_DECLARED]
-    fn first(&self, binding: &dyn TableLike, key: &[&str]) -> Result<Option<String>, ReadFault> {
-        let Some(first) = binding.get("first") else {
+    // @A binding's first context and what is read otherwise read as texts,IMPL_READER_FIRST,impl,[CREQ_READER_READS_FIRST, CREQ_READER_READS_OTHERWISE],[DEC_FIRST_CONTEXT_DECLARED, DEC_OTHERWISE_DECLARED_ON_THE_BINDING]
+    fn text_beside(
+        &self,
+        binding: &dyn TableLike,
+        key: &[&str],
+        name: &str,
+    ) -> Result<Option<String>, ReadFault> {
+        let Some(declared) = binding.get(name) else {
             return Ok(None);
         };
-        let at = [key, &["first"]].concat();
-        let table = self.table(first, &at)?;
+        let at = [key, &[name]].concat();
+        let table = self.table(declared, &at)?;
         self.only(table, &at, &["text"])?;
-        let text = self.needed(first, table, &at, "text")?;
+        let text = self.needed(declared, table, &at, "text")?;
         Ok(Some(
             self.string(text, &[&at[..], &["text"]].concat())?
                 .to_owned(),
@@ -1062,18 +1691,32 @@ impl Written {
                             input: None,
                             source: source.clone(),
                             first: None,
+                            otherwise: None,
                             each: false,
                             failed: None,
                             failure: false,
                             alternatives: Vec::new(),
+                            label: None,
+                            rounds: None,
+                            argument: false,
+                            most: None,
+                            goes_on: Vec::new(),
+                            ending: None,
                         })
                         .collect(),
                     calls: written.calls.clone(),
+                    uses: Vec::new(),
+                    withheld: Vec::new(),
                     branches: Vec::new(),
                     failed: None,
+                    label: None,
+                    default: None,
+                    after: Vec::new(),
                 })
                 .collect(),
             designated_outputs: self.output.iter().cloned().collect(),
+            endings: Vec::new(),
+            globals: Vec::new(),
         }
     }
 }
@@ -1430,6 +2073,8 @@ bindings = { input = \"a\" }
                 instance("b", "sink", &[("input", "a")]),
             ],
             designated_outputs: vec!["b".to_owned()],
+            endings: Vec::new(),
+            globals: Vec::new(),
         }
     );
 }
@@ -1447,6 +2092,8 @@ fn empty_documents_read() {
             node_types: catalogue.node_types().to_vec(),
             instances: Vec::new(),
             designated_outputs: Vec::new(),
+            endings: Vec::new(),
+            globals: Vec::new(),
         }
     );
     // A wiring question, and the one the validator refuses for its signature
@@ -2270,6 +2917,59 @@ fn failed_read() {
 }
 
 #[test]
+fn otherwise_read() {
+    let read = |bindings: &str| {
+        let text = format!(
+            "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\nbindings = {bindings}\n"
+        );
+        read_workflow("w.toml", &text, &catalogue())
+    };
+    // Beside an output, a router's input, an ending and several sources, with a first context and
+    // without: each read as written, and none where none is declared.
+    let (definition, _) = read(
+        "{ a = { from = \"x\", otherwise = { text = \"none\\n\" } }, b = { from = \"r\", input = \"draft\", first = { text = \"go\" }, otherwise = { text = \"\" } }, c = { from = \"x\", ending = \"well\", otherwise = { text = \"badly\" } }, d = { either = [\"x\", \"y\"], otherwise = { text = \"neither\" } }, e = { from = \"x\", first = { text = \"go\" } } }",
+    )
+    .expect("it reads");
+    let texts: Vec<(&str, Option<&str>, Option<&str>)> = definition.instances[0]
+        .bindings
+        .iter()
+        .map(|binding| {
+            (
+                binding.parameter.as_str(),
+                binding.first.as_deref(),
+                binding.otherwise.as_deref(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        texts,
+        [
+            ("a", None, Some("none\n")),
+            ("b", Some("go"), Some("")),
+            ("c", None, Some("badly")),
+            ("d", None, Some("neither")),
+            ("e", Some("go"), None),
+        ]
+    );
+    assert_eq!(definition.instances[0].bindings[0].input, None);
+
+    // One that is no table, holds no text, or stands beside a failure, refused where it is written.
+    let refused = |bindings: &str| read(bindings).expect_err("refused").to_string();
+    assert_eq!(
+        refused("{ a = { from = \"x\", otherwise = \"none\" } }"),
+        "w.toml:5:44: 'instances.next.bindings.a.otherwise' is of type string, where type table is expected"
+    );
+    assert_eq!(
+        refused("{ a = { from = \"x\", otherwise = {} } }"),
+        "w.toml:5:44: 'instances.next.bindings.a.otherwise.text' is missing"
+    );
+    assert_eq!(
+        refused("{ a = { failure = \"x\", otherwise = { text = \"\" } } }"),
+        "w.toml:5:35: 'instances.next.bindings.a.otherwise' is not a key this table holds"
+    );
+}
+
+#[test]
 fn either_read() {
     let key = |parts: &[&str]| {
         parts
@@ -2282,7 +2982,7 @@ fn either_read() {
         binding
             .sources()
             .into_iter()
-            .map(|(source, input, _)| (source.to_owned(), input.map(str::to_owned)))
+            .map(|(source, input, _, _)| (source.to_owned(), input.map(str::to_owned)))
             .collect()
     };
 
@@ -2304,8 +3004,15 @@ fn either_read() {
         assert_eq!((binding.first.as_deref(), binding.each), (None, false));
     }
 
-    // Each fault refused where it is written: any key beside `either`, `each`
-    // among them, named; fewer than two sources; an entry neither a name nor a
+    // A first context beside them, as beside `from`.
+    let text = "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\nbindings = { input = { either = [\"a\", { from = \"r\", input = \"draft\" }], first = { text = \"go\\n\" } } }\n";
+    let (definition, _) = read(text).expect("it reads");
+    let binding = &definition.instances[0].bindings[0];
+    assert_eq!(binding.first.as_deref(), Some("go\n"));
+    assert_eq!(sources(binding).len(), 2);
+
+    // Each fault refused where it is written: any other key beside `either`,
+    // `each` among them, named; fewer than two sources; an entry neither a name nor a
     // table of `from` and `input`, or lacking one of them.
     let refused = |bindings: &str| {
         let fault = read(&format!(
@@ -2318,6 +3025,18 @@ fn either_read() {
     assert_eq!(
         refused("{ input = { either = [\"a\", \"b\"], each = true } }"),
         (5, 45, FaultKind::UnknownKey { key: at(&["each"]) })
+    );
+    assert_eq!(
+        refused("{ input = { either = [\"a\", \"b\"], first = \"go\" } }"),
+        (
+            5,
+            53,
+            FaultKind::WrongType {
+                key: at(&["first"]),
+                expected: "table",
+                found: "string"
+            }
+        )
     );
     assert_eq!(
         refused("{ input = { from = \"a\", either = [\"a\", \"b\"] } }"),
@@ -2601,7 +3320,7 @@ fn pass_failure_read() {
     assert!(taken.alternatives.is_empty() && taken.input.is_none());
     assert_eq!(
         definition.instances[2].bindings[0].sources(),
-        [("w", None, false), ("w", None, true)]
+        [("w", None, false, None), ("w", None, true, None)]
     );
 
     // Each wrong shape refused at its key.
@@ -2640,4 +3359,980 @@ fn pass_failure_read() {
             key: key(&["instances", "w", "bindings", "input", "either", "input"]),
         }
     );
+}
+
+#[test]
+fn label_read() {
+    let key = |parts: &[&str]| {
+        parts
+            .iter()
+            .map(|&part| part.to_owned())
+            .collect::<Vec<_>>()
+    };
+    let read = |text: &str| read_workflow("w.toml", text, &catalogue());
+
+    // On the instance, and on a binding in each of its table forms, a label is read as written;
+    // a table of `from` and `label` alone is the plain binding it labels, with no input needed.
+    let text = "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\nlabel = \"STEP_NEXT\"\nbindings = { input = { from = \"a\", label = \"plain\" }, hint = { from = \"r\", input = \"draft\", label = \"routed\" }, more = { from = \"next\", first = { text = \"\" }, label = \"back\" }, part = { from = \"s\", each = true, label = \"each\" }, one = { either = [\"x\", \"y\"], label = \"either\" }, fail = { failure = \"z\", label = \"failure\" }, bare = \"b\" }\n";
+    let (definition, _) = read(text).expect("it reads");
+    let instance = &definition.instances[0];
+    assert_eq!(instance.label.as_deref(), Some("STEP_NEXT"));
+    let labels: Vec<(&str, &str, Option<&str>, Option<&str>)> = instance
+        .bindings
+        .iter()
+        .map(|b| {
+            (
+                b.parameter.as_str(),
+                b.source.as_str(),
+                b.input.as_deref(),
+                b.label.as_deref(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        labels,
+        [
+            ("input", "a", None, Some("plain")),
+            ("hint", "r", Some("draft"), Some("routed")),
+            ("more", "next", None, Some("back")),
+            ("part", "s", None, Some("each")),
+            ("one", "x", None, Some("either")),
+            ("fail", "z", None, Some("failure")),
+            ("bare", "b", None, None),
+        ]
+    );
+    assert!(instance.bindings[3].each && instance.bindings[5].failure);
+    assert_eq!(instance.bindings[2].first.as_deref(), Some(""));
+
+    // A key the engine does not read is still passed over beside a label, kept for whoever wrote it.
+    let (definition, _) = read(
+        "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\nnote = \"for an editor\"\nlabel = \"L\"\n",
+    )
+    .expect("it reads");
+    assert_eq!(definition.instances[0].label.as_deref(), Some("L"));
+
+    // A label other than a text is refused where it is written; a table holding a label and no
+    // source still needs its `from`, and one with `from` alone still needs its input.
+    let refused = |instance: &str| {
+        let fault = read(&format!(
+            "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\n{instance}\n"
+        ))
+        .expect_err("refused");
+        (fault.line(), fault.kind().clone())
+    };
+    assert_eq!(
+        refused("label = 3"),
+        (
+            5,
+            FaultKind::WrongType {
+                key: key(&["instances", "next", "label"]),
+                expected: "string",
+                found: "integer"
+            }
+        )
+    );
+    assert_eq!(
+        refused("bindings = { input = { from = \"a\", label = [\"x\"] } }"),
+        (
+            5,
+            FaultKind::WrongType {
+                key: key(&["instances", "next", "bindings", "input", "label"]),
+                expected: "string",
+                found: "array"
+            }
+        )
+    );
+    assert_eq!(
+        refused("bindings = { input = { label = \"x\" } }").1,
+        FaultKind::MissingKey {
+            key: key(&["instances", "next", "bindings", "input", "from"])
+        }
+    );
+    assert_eq!(
+        refused("bindings = { input = { from = \"a\" } }").1,
+        FaultKind::MissingKey {
+            key: key(&["instances", "next", "bindings", "input", "input"])
+        }
+    );
+}
+
+#[test]
+fn sections_read() {
+    let key = |parts: &[&str]| {
+        parts
+            .iter()
+            .map(|&part| part.to_owned())
+            .collect::<Vec<_>>()
+    };
+    // Nested three deep, titled and labelled, each instance naming its own; the definition a run
+    // follows reads the same document and passes the sections over.
+    let text = "name = \"w\"\n\n[sections.plan]\ntitle = \"2 · Plan\"\nlabel = \"PART_PLAN\"\n\n[sections.each]\nwithin = \"plan\"\n\n[sections.inner]\nwithin = \"each\"\n\n[instances.decide]\nnode_type = \"sink\"\nsection = \"plan\"\n\n[instances.try]\nnode_type = \"source\"\nsection = \"inner\"\n\n[instances.loose]\nnode_type = \"source\"\n";
+    let read = read_sections("w.toml", text).expect("it reads");
+    assert_eq!(
+        read.sections,
+        [
+            Section {
+                name: "plan".to_owned(),
+                title: Some("2 · Plan".to_owned()),
+                within: None,
+                label: Some("PART_PLAN".to_owned())
+            },
+            Section {
+                name: "each".to_owned(),
+                title: None,
+                within: Some("plan".to_owned()),
+                label: None
+            },
+            Section {
+                name: "inner".to_owned(),
+                title: None,
+                within: Some("each".to_owned()),
+                label: None
+            },
+        ]
+    );
+    assert_eq!(
+        read.placed,
+        [
+            ("decide".to_owned(), "plan".to_owned()),
+            ("try".to_owned(), "inner".to_owned())
+        ]
+    );
+    let (definition, _) = read_workflow("w.toml", text, &catalogue()).expect("it reads");
+    assert_eq!(definition.instances.len(), 3);
+    assert_eq!(
+        read_sections("w.toml", "name = \"w\"\n").expect("it reads"),
+        Sections::default()
+    );
+
+    // A key a section's table does not take, and values of the wrong kind, refused where written.
+    let refused = |text: &str| {
+        let fault = read_sections("w.toml", text).expect_err("refused");
+        (fault.line(), fault.kind().clone())
+    };
+    assert_eq!(
+        refused("[sections.plan]\nlayer = 2\n"),
+        (
+            2,
+            FaultKind::UnknownKey {
+                key: key(&["sections", "plan", "layer"])
+            }
+        )
+    );
+    assert_eq!(
+        refused("[sections.plan]\nwithin = 3\n"),
+        (
+            2,
+            FaultKind::WrongType {
+                key: key(&["sections", "plan", "within"]),
+                expected: "string",
+                found: "integer"
+            }
+        )
+    );
+    assert_eq!(
+        refused("sections = 3\n"),
+        (
+            1,
+            FaultKind::WrongType {
+                key: key(&["sections"]),
+                expected: "table",
+                found: "integer"
+            }
+        )
+    );
+    assert_eq!(
+        refused("[instances.a]\nnode_type = \"sink\"\nsection = [\"plan\"]\n"),
+        (
+            3,
+            FaultKind::WrongType {
+                key: key(&["instances", "a", "section"]),
+                expected: "string",
+                found: "array"
+            }
+        )
+    );
+}
+
+#[test]
+fn default_read() {
+    // A person's router's default is read as the branch it names; whether that branch exists, and
+    // whether a person answers the router, is the check's to say.
+    let text = "name = \"w\"\n\n[instances.ask]\nnode_type = \"sink\"\ndefault = \"stop\"\nbranches = { stop = [], again = [\"ask\"] }\n";
+    let (definition, _) = read_workflow("w.toml", text, &catalogue()).expect("it reads");
+    assert_eq!(definition.instances[0].default.as_deref(), Some("stop"));
+    let (definition, _) = read_workflow(
+        "w.toml",
+        "name = \"w\"\n\n[instances.ask]\nnode_type = \"sink\"\n",
+        &catalogue(),
+    )
+    .expect("it reads");
+    assert_eq!(definition.instances[0].default, None);
+    let fault = read_workflow(
+        "w.toml",
+        "name = \"w\"\n\n[instances.ask]\nnode_type = \"sink\"\ndefault = [\"stop\"]\n",
+        &catalogue(),
+    )
+    .expect_err("refused");
+    assert_eq!(
+        (fault.line(), fault.kind().clone()),
+        (
+            5,
+            FaultKind::WrongType {
+                key: vec![
+                    "instances".to_owned(),
+                    "ask".to_owned(),
+                    "default".to_owned()
+                ],
+                expected: "string",
+                found: "array"
+            }
+        )
+    );
+}
+
+#[test]
+fn after_read() {
+    let key = |parts: &[&str]| {
+        parts
+            .iter()
+            .map(|&part| part.to_owned())
+            .collect::<Vec<_>>()
+    };
+    let read = |text: &str| read_workflow("w.toml", text, &catalogue());
+    let order = |instance: &str, label: Option<&str>| After {
+        instance: instance.to_owned(),
+        ending: None,
+        label: label.map(str::to_owned),
+    };
+
+    // Names and labelled tables in the order written, apart from the bindings; whether each names
+    // an instance is the validator's to say.
+    let text = "name = \"w\"\n\n[instances.repro]\nnode_type = \"sink\"\nbindings = { input = \"a\" }\nafter = [\"baseline\", { from = \"loop\", label = \"FLOW_LOOP_TO_REPRO\" }, \"ghost\"]\n";
+    let (definition, _) = read(text).expect("it reads");
+    let instance = &definition.instances[0];
+    assert_eq!(
+        instance.after,
+        [
+            order("baseline", None),
+            order("loop", Some("FLOW_LOOP_TO_REPRO")),
+            order("ghost", None)
+        ]
+    );
+    assert_eq!(instance.bindings.len(), 1);
+    let (definition, _) =
+        read("name = \"w\"\n\n[instances.a]\nnode_type = \"sink\"\n").expect("it reads");
+    assert_eq!(definition.instances[0].after, []);
+
+    // Anything else refused where it is written.
+    let refused = |after: &str| {
+        let fault = read(&format!(
+            "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\n{after}\n"
+        ))
+        .expect_err("refused");
+        (fault.line(), fault.kind().clone())
+    };
+    let at = key(&["instances", "next", "after"]);
+    assert_eq!(
+        refused("after = \"a\""),
+        (
+            5,
+            FaultKind::WrongType {
+                key: at.clone(),
+                expected: "array",
+                found: "string"
+            }
+        )
+    );
+    assert_eq!(
+        refused("after = [3]").1,
+        FaultKind::WrongType {
+            key: at.clone(),
+            expected: "string or table",
+            found: "integer"
+        }
+    );
+    assert_eq!(
+        refused("after = [{ label = \"L\" }]").1,
+        FaultKind::MissingKey {
+            key: key(&["instances", "next", "after", "from"])
+        }
+    );
+    assert_eq!(
+        refused("after = [{ from = \"a\", input = \"x\" }]").1,
+        FaultKind::UnknownKey {
+            key: key(&["instances", "next", "after", "input"])
+        }
+    );
+    assert_eq!(
+        refused("after = [{ from = 3 }]").1,
+        FaultKind::WrongType {
+            key: key(&["instances", "next", "after", "from"]),
+            expected: "string",
+            found: "integer"
+        }
+    );
+    assert_eq!(
+        refused("after = [{ from = \"a\", label = 3 }]").1,
+        FaultKind::WrongType {
+            key: key(&["instances", "next", "after", "label"]),
+            expected: "string",
+            found: "integer"
+        }
+    );
+}
+
+#[test]
+fn rounds_read() {
+    let key = |parts: &[&str]| {
+        parts
+            .iter()
+            .map(|&part| part.to_owned())
+            .collect::<Vec<_>>()
+    };
+    let read = |binding: &str| {
+        read_workflow(
+            "w.toml",
+            &format!(
+                "name = \"w\"\n\n[instances.look]\nnode_type = \"sink\"\nbindings = {{ input = {binding} }}\n"
+            ),
+            &catalogue(),
+        )
+    };
+
+    // Beside each, the most rounds is read and no input needed; a binding without it has none.
+    let (definition, _) = read("{ from = \"list\", each = true, rounds = 3 }").expect("it reads");
+    assert_eq!(definition.instances[0].bindings[0].rounds, Some(3));
+    assert!(definition.instances[0].bindings[0].each);
+    let (definition, _) = read("{ from = \"list\", each = true }").expect("it reads");
+    assert_eq!(definition.instances[0].bindings[0].rounds, None);
+
+    // Without each, from 0 down, and of another kind: refused at the key.
+    let at = key(&["instances", "look", "bindings", "input", "rounds"]);
+    let refused = |binding: &str| read(binding).expect_err("refused").kind().clone();
+    assert_eq!(
+        refused("{ from = \"list\", rounds = 3 }"),
+        FaultKind::RoundsWithoutEach { key: at.clone() }
+    );
+    for cap in ["0", "-1"] {
+        assert_eq!(
+            refused(&format!(
+                "{{ from = \"list\", each = true, rounds = {cap} }}"
+            )),
+            FaultKind::RoundsNotPositive { key: at.clone() },
+            "{cap}"
+        );
+    }
+    assert_eq!(
+        refused("{ from = \"list\", each = true, rounds = \"3\" }"),
+        FaultKind::WrongType {
+            key: at.clone(),
+            expected: "integer",
+            found: "string"
+        }
+    );
+    let said = |binding: &str| read(binding).expect_err("refused").kind().to_string();
+    assert_eq!(
+        said("{ from = \"list\", rounds = 3 }"),
+        "'instances.look.bindings.input.rounds' takes a list in rounds, and only a binding taking its source part by part, with each = true, takes a list"
+    );
+    assert_eq!(
+        said("{ from = \"list\", each = true, rounds = 0 }"),
+        "'instances.look.bindings.input.rounds' is below 1, and the most rounds there may be is a whole number from 1 up"
+    );
+}
+
+#[test]
+fn endings_read() {
+    let read = |top: &str| {
+        read_workflow(
+            "w.toml",
+            &format!(
+                "name = \"w\"\n{top}\n\n[instances.a]\nnode_type = \"source\"\n\n[instances.b]\nnode_type = \"sink\"\nbindings = {{ input = \"a\" }}\n"
+            ),
+            &catalogue(),
+        )
+    };
+    let ending = |name: &str, instance: &str, label: Option<&str>| Ending {
+        name: name.to_owned(),
+        instance: instance.to_owned(),
+        ending: None,
+        branch: None,
+        input: None,
+        label: label.map(str::to_owned),
+    };
+
+    // Inline, and as a table of their own, in the order written, a label kept; no output.
+    for top in [
+        "endings = { done = \"b\", early = { from = \"a\", label = \"MARK_EARLY\" } }",
+        "\n[endings]\ndone = \"b\"\nearly = { from = \"a\", label = \"MARK_EARLY\" }",
+    ] {
+        let (definition, _) = read(top).expect("it reads");
+        assert_eq!(
+            definition.endings,
+            [
+                ending("done", "b", None),
+                ending("early", "a", Some("MARK_EARLY"))
+            ],
+            "{top}"
+        );
+        assert!(definition.designated_outputs.is_empty());
+    }
+    let (definition, _) = read("output = \"b\"").expect("it reads");
+    assert!(definition.endings.is_empty());
+
+    // Beside an output, refused at `output`; an entry of another kind, or a table without
+    // `from` or holding another key, refused where it is written.
+    let refused = |top: &str| read(top).expect_err("refused");
+    let fault = refused("output = \"b\"\nendings = { done = \"b\" }");
+    assert_eq!(
+        fault.kind(),
+        &FaultKind::EndingsBesideOutput {
+            key: vec!["output".to_owned()]
+        }
+    );
+    assert_eq!(
+        fault.kind().to_string(),
+        "'output' names the workflow's one output beside 'endings', which name the ways it ends in its place; remove one of them"
+    );
+    assert!(matches!(
+        refused("endings = { done = 3 }").kind(),
+        FaultKind::WrongType {
+            expected: "string or table",
+            ..
+        }
+    ));
+    assert!(matches!(
+        refused("endings = { done = { label = \"x\" } }").kind(),
+        FaultKind::MissingKey { .. }
+    ));
+    assert!(matches!(
+        refused("endings = { done = { from = \"b\", each = true } }").kind(),
+        FaultKind::UnknownKey { .. }
+    ));
+    assert!(matches!(
+        refused("endings = \"b\"").kind(),
+        FaultKind::WrongType { .. }
+    ));
+}
+
+#[test]
+fn globals_read() {
+    let read = |top: &str| {
+        read_workflow(
+            "w.toml",
+            &format!(
+                "name = \"w\"\noutput = \"a\"\n{top}\n\n[instances.a]\nnode_type = \"source\"\n"
+            ),
+            &catalogue(),
+        )
+    };
+    let supplied = |global: &str, instance: &str| GlobalSource {
+        context_type: context_type(global),
+        instance: instance.to_owned(),
+    };
+
+    // Inline, and as a table of its own, in the order written and looked up nowhere.
+    for top in [
+        "globals = { policy = \"a\", brief = \"nowhere\" }",
+        "\n[globals]\npolicy = \"a\"\nbrief = \"nowhere\"",
+    ] {
+        let (definition, _) = read(top).expect("it reads");
+        assert_eq!(
+            definition.globals,
+            [supplied("policy", "a"), supplied("brief", "nowhere")],
+            "{top}"
+        );
+    }
+    let (definition, _) = read("").expect("it reads");
+    assert!(definition.globals.is_empty());
+
+    // Refused where it is written, and named as a sentence.
+    let refused = |top: &str| {
+        let fault = read(top).expect_err("refused");
+        (fault.line(), fault.column(), fault.kind().to_string())
+    };
+    assert_eq!(
+        refused("globals = \"a\""),
+        (
+            3,
+            11,
+            "'globals' is of type string, where type table is expected".to_owned()
+        )
+    );
+    assert_eq!(
+        refused("\n[globals]\npolicy = { from = \"a\" }"),
+        (
+            5,
+            10,
+            "'globals.policy' is of type inline table, where type string is expected".to_owned()
+        )
+    );
+    assert_eq!(
+        refused("\n[globals]\n\"\" = \"a\""),
+        (
+            5,
+            1,
+            "'globals.' is not a context type: a context type name must not be empty".to_owned()
+        )
+    );
+}
+
+#[test]
+fn node_endings_read() {
+    // A node type's endings in the order written; none without the key.
+    let text = "[types.check]\nrequired = { input = \"note\" }\noutput = \"note\"\nendings = [\"pass\", \"fail\"]\n\n[types.plain]\noutput = \"note\"\n";
+    let read = read_node_types("types.toml", text).expect("it reads");
+    let endings: Vec<(&str, Vec<&str>)> = read
+        .node_types()
+        .iter()
+        .map(|declared| {
+            (
+                declared.name.as_str(),
+                declared.endings.iter().map(String::as_str).collect(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        endings,
+        [("check", vec!["pass", "fail"]), ("plain", vec![])]
+    );
+
+    // On a router's type, and one named twice, refused at the key, read as sentences.
+    let refused = |text: &str| read_node_types("types.toml", text).expect_err("refused");
+    let router = refused("[types.route]\nroutes = true\nendings = [\"a\"]\n");
+    assert_eq!(
+        router.kind(),
+        &FaultKind::EndingsOnARouter {
+            key: vec!["types".to_owned(), "route".to_owned(), "endings".to_owned()]
+        }
+    );
+    assert_eq!(
+        router.kind().to_string(),
+        "'types.route.endings' names endings for a router's type, and a router makes no output to end with"
+    );
+    let twice = refused("[types.check]\noutput = \"note\"\nendings = [\"a\", \"a\"]\n");
+    assert_eq!(
+        twice.kind().to_string(),
+        "'types.check.endings' names the ending 'a' twice"
+    );
+    assert!(matches!(
+        refused("[types.check]\noutput = \"note\"\nendings = \"a\"\n").kind(),
+        FaultKind::WrongType { .. }
+    ));
+
+    // A binding naming the ending it takes, an alternative naming one, and a workflow ending
+    // passing one on.
+    let (definition, _) = read_workflow(
+        "w.toml",
+        "name = \"w\"\nendings = { fine = \"b\", broken = { from = \"a\", ending = \"fail\" } }\n\n[instances.a]\nnode_type = \"source\"\n\n[instances.b]\nnode_type = \"sink\"\nbindings = { input = { from = \"a\", ending = \"pass\" } }\n\n[instances.c]\nnode_type = \"sink\"\nbindings = { input = { either = [{ from = \"a\", ending = \"fail\" }, \"b\"] } }\n",
+        &catalogue(),
+    )
+    .expect("it reads");
+    assert_eq!(
+        definition.instances[1].bindings[0].ending.as_deref(),
+        Some("pass")
+    );
+    assert_eq!(definition.instances[1].bindings[0].input, None);
+    assert_eq!(
+        definition.instances[2].bindings[0].sources(),
+        [("a", None, false, Some("fail")), ("b", None, false, None)]
+    );
+    assert_eq!(definition.endings[1].ending.as_deref(), Some("fail"));
+
+    // An input taken where its step ended at one of them, alone, beside a first and an alternative's.
+    let (definition, _) = read_workflow(
+        "w.toml",
+        "name = \"w\"\n\n[instances.b]\nnode_type = \"sink\"\nbindings = { input = { from = \"a\", input = \"x\", ending = \"pass\", first = { text = \"t\" } } }\n\n[instances.c]\nnode_type = \"sink\"\nbindings = { input = { either = [{ from = \"a\", ending = \"fail\", input = \"x\" }, { from = \"a\", input = \"y\" }] } }\n",
+        &catalogue(),
+    )
+    .expect("it reads");
+    let bindings = |at: usize| &definition.instances[at].bindings[0];
+    assert_eq!(
+        bindings(0).sources(),
+        [("a", Some("x"), false, Some("pass"))]
+    );
+    assert_eq!(bindings(0).first.as_deref(), Some("t"));
+    assert_eq!(
+        bindings(1).sources(),
+        [
+            ("a", Some("x"), false, Some("fail")),
+            ("a", Some("y"), false, None)
+        ]
+    );
+}
+
+#[test]
+fn ending_input_read() {
+    // An ending giving an input of its instance, alone, where it ended at one, and labelled; one
+    // on a branch keeps its own.
+    let read = |endings: &str| {
+        read_workflow(
+            "w.toml",
+            &format!("name = \"w\"\nendings = {{ {endings} }}\n"),
+            &catalogue(),
+        )
+    };
+    let (definition, _) = read(
+        "proven = { from = \"p\", ending = \"yes\", input = \"case\" }, given = { from = \"g\", input = \"x\", label = \"L\" }, stop = { from = \"ask\", branch = \"stop\", input = \"why\" }, done = \"d\"",
+    )
+    .expect("it reads");
+    let read_as: Vec<(Option<&str>, Option<&str>, bool)> = definition
+        .endings
+        .iter()
+        .map(|own| {
+            (
+                own.input.as_deref(),
+                own.ending.as_deref(),
+                own.branch.is_some(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        read_as,
+        [
+            (Some("case"), Some("yes"), false),
+            (Some("x"), None, false),
+            (None, None, true),
+            (None, None, false)
+        ]
+    );
+    let fault = read("given = { from = \"g\", input = 3 }").expect_err("refused");
+    assert_eq!(
+        fault.kind().to_string(),
+        "'endings.given.input' is of type integer, where type string is expected"
+    );
+}
+
+#[test]
+fn order_ending_read() {
+    // An order's table naming an ending, alone and beside a label, and one naming neither.
+    let read = |after: &str| {
+        read_workflow(
+            "w.toml",
+            &format!("name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\nafter = {after}\n"),
+            &catalogue(),
+        )
+    };
+    let (definition, _) = read(
+        "[{ from = \"a\", ending = \"none\" }, { from = \"b\", ending = \"kept\", label = \"L\" }, \"c\"]",
+    )
+    .expect("it reads");
+    let orders: Vec<(&str, Option<&str>, Option<&str>)> = definition.instances[0]
+        .after
+        .iter()
+        .map(|after| {
+            (
+                after.instance.as_str(),
+                after.ending.as_deref(),
+                after.label.as_deref(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        orders,
+        [
+            ("a", Some("none"), None),
+            ("b", Some("kept"), Some("L")),
+            ("c", None, None)
+        ]
+    );
+
+    // An ending of another kind refused where it is written, and one without `from`.
+    let fault = read("[{ from = \"a\", ending = 3 }]").expect_err("refused");
+    assert_eq!(
+        fault.kind().to_string(),
+        "'instances.next.after.ending' is of type integer, where type string is expected"
+    );
+    let fault = read("[{ ending = \"none\" }]").expect_err("refused");
+    assert_eq!(
+        fault.kind().to_string(),
+        "'instances.next.after.from' is missing"
+    );
+}
+
+#[test]
+fn ending_branch_read() {
+    // An ending on a router's branch, with the input that is the result, alone and labelled; an
+    // ending passed on and one by name have no branch.
+    let read = |endings: &str| {
+        read_workflow(
+            "w.toml",
+            &format!("name = \"w\"\nendings = {{ {endings} }}\n"),
+            &catalogue(),
+        )
+    };
+    let on = |branch: &str, input: &str| {
+        Some(EndingBranch {
+            branch: branch.to_owned(),
+            input: input.to_owned(),
+        })
+    };
+    let (definition, _) = read(
+        "stop = { from = \"ask\", branch = \"stop\", input = \"failed\" }, skip = { from = \"ask\", branch = \"no\", input = \"q\", label = \"L\" }, bad = { from = \"c\", ending = \"fail\" }, done = \"d\"",
+    )
+    .expect("it reads");
+    let read_as: Vec<_> = definition
+        .endings
+        .iter()
+        .map(|ending| {
+            (
+                ending.instance.as_str(),
+                ending.branch.clone(),
+                ending.ending.as_deref(),
+                ending.label.as_deref(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        read_as,
+        [
+            ("ask", on("stop", "failed"), None, None),
+            ("ask", on("no", "q"), None, Some("L")),
+            ("c", None, Some("fail"), None),
+            ("d", None, None, None)
+        ]
+    );
+
+    // A branch without its input, one of another kind, and an ending passed on beside a branch:
+    // each refused where it is written, read as a sentence.
+    for (ending, said) in [
+        (
+            "stop = { from = \"ask\", branch = \"stop\" }",
+            "'endings.stop.input' is missing",
+        ),
+        (
+            "stop = { from = \"ask\", branch = \"stop\", input = 3 }",
+            "'endings.stop.input' is of type integer, where type string is expected",
+        ),
+        (
+            "stop = { from = \"ask\", branch = \"stop\", input = \"q\", ending = \"no\" }",
+            "'endings.stop.ending' names an ending passed on beside 'branch', and a router ends in no named way; remove one of them",
+        ),
+    ] {
+        let fault = read(ending).expect_err("refused");
+        assert_eq!(fault.kind().to_string(), said);
+        assert_eq!(fault.line(), 2);
+    }
+}
+
+#[test]
+fn goes_on_read() {
+    // The endings a list goes on at, in the order written, beside each and rounds; none without
+    // the key.
+    let read = |binding: &str| {
+        read_workflow(
+            "w.toml",
+            &format!(
+                "name = \"w\"\n\n[instances.judge]\nnode_type = \"sink\"\nbindings = {{ input = {binding} }}\n"
+            ),
+            &catalogue(),
+        )
+    };
+    let (definition, _) =
+        read("{ from = \"list\", each = true, goes_on = [\"kept\", \"asked\"], rounds = 3 }")
+            .expect("it reads");
+    let binding = &definition.instances[0].bindings[0];
+    assert_eq!(binding.goes_on, ["kept", "asked"]);
+    assert_eq!((binding.each, binding.rounds), (true, Some(3)));
+    let (definition, _) = read("{ from = \"list\", each = true }").expect("it reads");
+    assert!(definition.instances[0].bindings[0].goes_on.is_empty());
+
+    // Without each, naming none, one twice, or a value of another kind: each refused where it is
+    // written, read as a sentence.
+    let key = "'instances.judge.bindings.input.goes_on'";
+    for (binding, said) in [
+        (
+            "{ from = \"list\", goes_on = [\"kept\"], ending = \"x\" }",
+            "names endings a list goes on at, and only a binding taking its source part by part, with each = true, takes a list",
+        ),
+        (
+            "{ from = \"list\", each = true, goes_on = [] }",
+            "names no ending the list goes on at; name one, or leave the key out where every ending but the first stops the list",
+        ),
+        (
+            "{ from = \"list\", each = true, goes_on = [\"kept\", \"kept\"] }",
+            "names the ending 'kept' twice",
+        ),
+        (
+            "{ from = \"list\", each = true, goes_on = \"kept\" }",
+            "is of type string, where type array is expected",
+        ),
+        (
+            "{ from = \"list\", each = true, goes_on = [3] }",
+            "is of type integer, where type string is expected",
+        ),
+    ] {
+        let fault = read(binding).expect_err("refused");
+        assert_eq!(fault.kind().to_string(), format!("{key} {said}"));
+        assert_eq!(fault.line(), 5);
+    }
+}
+
+#[test]
+fn most_read() {
+    // The most parts taken of a list, beside each and what else it takes; none without the key.
+    let read = |binding: &str| {
+        read_workflow(
+            "w.toml",
+            &format!(
+                "name = \"w\"\n\n[instances.file]\nnode_type = \"sink\"\nbindings = {{ input = {binding} }}\n"
+            ),
+            &catalogue(),
+        )
+    };
+    let most = |binding: &str| read(binding).expect("it reads").0.instances[0].bindings[0].most;
+    assert_eq!(
+        most("{ from = \"list\", each = true, most = 3, goes_on = [\"kept\"] }"),
+        Some(3)
+    );
+    assert_eq!(most("{ from = \"list\", each = true }"), None);
+
+    // Without each, beside rounds, below 1 and of another kind: each refused where it is written,
+    // read as a sentence.
+    let key = "'instances.file.bindings.input.most'";
+    for (binding, at, said) in [
+        (
+            "{ from = \"list\", input = \"x\", most = 3 }",
+            "most",
+            "names the most parts of a list, and only a binding taking its source part by part, with each = true, takes a list",
+        ),
+        (
+            "{ from = \"list\", each = true, most = 3, rounds = 2 }",
+            "most",
+            "names the most parts of a list taken in 'rounds', and what a round left would be listed by no later one; remove one of them",
+        ),
+        (
+            "{ from = \"list\", each = true, most = 0 }",
+            "0 }",
+            "is below 1, and the most parts taken of a list is a whole number from 1 up",
+        ),
+        (
+            "{ from = \"list\", each = true, most = -1 }",
+            "-1 }",
+            "is below 1, and the most parts taken of a list is a whole number from 1 up",
+        ),
+        (
+            "{ from = \"list\", each = true, most = \"3\" }",
+            "\"3\"",
+            "is of type string, where type integer is expected",
+        ),
+    ] {
+        let fault = read(binding).expect_err("refused");
+        assert_eq!(fault.kind().to_string(), format!("{key} {said}"));
+        let line = format!("bindings = {{ input = {binding} }}");
+        let column = line.find(at).expect("written in the line") + 1;
+        assert_eq!((fault.line(), fault.column()), (5, column), "{binding}");
+    }
+}
+
+#[test]
+fn uses_read_in_order() {
+    let text = "name = \"w\"\noutput = \"b\"\n\n[instances.a]\nnode_type = \"source\"\nuses = [\"sink\", \"lookup\", \"sink\", \"nowhere\"]\ncalls = [\"lookup\"]\n\n[instances.b]\nnode_type = \"sink\"\nbindings = { input = \"a\" }\ncalls = [\"sink\"]\n";
+    let (definition, _) = read_workflow("w.toml", text, &catalogue()).expect("it reads");
+    let [a, b] = definition.instances.as_slice() else {
+        panic!("two instances: {definition:?}")
+    };
+    assert_eq!(a.uses, ["sink", "lookup", "sink", "nowhere"]);
+    assert_eq!(a.calls, ["lookup"], "apart from what its model may call");
+    assert!(b.uses.is_empty(), "no key, none used");
+
+    for (line, place, expected, found) in [
+        ("uses = \"sink\"", (4, 8), "array", "string"),
+        ("uses = [\"sink\", 7]", (4, 17), "string", "integer"),
+    ] {
+        let text = format!("name = \"w\"\n\n[instances.a]\n{line}\nnode_type = \"source\"\n");
+        let fault = read_workflow("w.toml", &text, &catalogue()).expect_err("refused");
+        assert_eq!((fault.line(), fault.column()), place, "{fault}");
+        assert_eq!(
+            fault.kind(),
+            &FaultKind::WrongType {
+                key: vec!["instances".to_owned(), "a".to_owned(), "uses".to_owned()],
+                expected,
+                found,
+            }
+        );
+    }
+}
+
+#[test]
+fn argument_read() {
+    let read = |binding: &str| {
+        let text = format!(
+            "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\nbindings = {{ input = {binding} }}\n"
+        );
+        read_workflow("w.toml", &text, &catalogue()).map(|(definition, _)| {
+            let next = definition.instances.into_iter().next();
+            next.expect("one instance").bindings.remove(0)
+        })
+    };
+    // With all that goes beside parts, and with nothing: no source, and its parameter unbound.
+    let whole = read(
+        "{ argument = true, each = true, failed = \"lost\", goes_on = [\"broken\"], most = 3, label = \"FLOW\" }",
+    )
+    .expect("it reads");
+    assert!(whole.argument && whole.each);
+    assert_eq!(whole.sources(), []);
+    assert_eq!(whole.failed.as_ref().map(ContextType::as_str), Some("lost"));
+    assert_eq!((whole.goes_on.len(), whole.most), (1, Some(3)));
+    assert_eq!(whole.label.as_deref(), Some("FLOW"));
+    let bare = read("{ argument = true }").expect("it reads");
+    assert!(bare.argument && !bare.each && bare.label.is_none());
+    assert!(
+        !read("{ from = \"a\", each = true }")
+            .expect("it reads")
+            .argument
+    );
+
+    // Refused where it is written: what goes with a source, an argument that is none, and what
+    // goes with parts alone.
+    let refused = |binding: &str| read(binding).expect_err("refused").to_string();
+    for (binding, column, told) in [
+        (
+            "{ argument = true, from = \"a\" }",
+            41,
+            "'instances.next.bindings.input.from' is not a key this table holds",
+        ),
+        (
+            "{ argument = true, first = { text = \"\" } }",
+            41,
+            "'instances.next.bindings.input.first' is not a key this table holds",
+        ),
+        (
+            "{ argument = true, otherwise = { text = \"\" } }",
+            41,
+            "'instances.next.bindings.input.otherwise' is not a key this table holds",
+        ),
+        (
+            "{ argument = true, each = true, rounds = 2 }",
+            54,
+            "'instances.next.bindings.input.rounds' is not a key this table holds",
+        ),
+        (
+            "{ argument = false, each = true }",
+            35,
+            "'instances.next.bindings.input.argument' is false, where a binding that takes no argument of the workflow names its source with 'from'",
+        ),
+        (
+            "{ argument = \"go\" }",
+            35,
+            "'instances.next.bindings.input.argument' is of type string, where type boolean is expected",
+        ),
+        (
+            "{ argument = true, most = 3 }",
+            41,
+            "'instances.next.bindings.input.most'",
+        ),
+        (
+            "{ argument = true, failed = \"lost\" }",
+            41,
+            "'instances.next.bindings.input.failed' says what a failed part is",
+        ),
+    ] {
+        let said = refused(binding);
+        assert!(
+            said.starts_with(&format!("w.toml:5:{column}: {told}")),
+            "{said}"
+        );
+    }
 }

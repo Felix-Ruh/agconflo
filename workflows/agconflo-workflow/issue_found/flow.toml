@@ -1,0 +1,10 @@
+# One issue found, held against the finding (PART_FINDINGS_EACH_ISSUE_FOUND).
+name = "issue_found"
+
+[endings]
+another = { from = "the_same_defect", ending = "another", label = "FLOW_FINDINGS_EACH_ISSUE_FOUND_TO_SECTION_N_I" }
+the_same = { from = "the_same_defect", ending = "the_same", label = "MARK_YES_NOTED" }
+
+[instances.the_same_defect]
+node_type = "the_same_defect"
+label = "STEP_THE_SAME_DEFECT"

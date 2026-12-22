@@ -1,0 +1,16 @@
+# One hypothesis about the change, held to an experiment on the project as it stands.
+name = "review_n"
+output = "came_to"
+
+[instances.to_try]
+node_type = "to_try"
+
+[instances.experiment]
+node_type = "experiment"
+bindings = { what = { from = "to_try", ending = "yes" } }
+
+[instances.came_to]
+node_type = "came_to"
+
+[instances.came_to.bindings]
+seen = { either = ["experiment", { from = "to_try", ending = "no" }] }

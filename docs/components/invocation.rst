@@ -108,7 +108,7 @@ grammatical subject of the requirements allocated to it, as the gate in
 
    - **Reported after the answer**, to an activation no longer outstanding,
      and refused.
-   - **Dropped when the answer is refused**, as a text for a router's step
+   - **Dropped when the answer is refused**, as a context for a router's step
      is: then nothing at all is reported, the refusal is handed back, and the
      record is as it was.
 
@@ -190,16 +190,20 @@ grammatical subject of the requirements allocated to it, as the gate in
    :ears_pattern: unwanted
    :statement: If a node type a manifest names under workflows is undeclared or performed otherwise too or does not match that workflow's signature, then Project reader shall refuse the manifest naming the node type and the mismatch.
 
-   ``DEC_PARAMETER_NAMES_ITS_INSTANCE``. They match when each parameter names
-   an instance of the invoked workflow with exactly one unbound parameter, of
-   the parameter's type; when every unbound parameter of that workflow is so
-   named; and when the node type's output is of the type of that workflow's
-   designated output. The signature is every parameter of
+   ``DEC_FILLS_SAID_WHERE_NAMES_DO_NOT``. They match when each parameter fills
+   exactly one unbound parameter of the invoked workflow, of the parameter's
+   type, as its entry says (``CREQ_PROJECT_READS_FILLS``) or the only one of
+   the instance it is named as; when every unbound parameter of that workflow
+   is so filled; when the node type's output is of the type of that workflow's
+   designated output; and when it declares the endings that workflow names,
+   in any order (``DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE``). The signature is every parameter of
    the invoked workflow's instances that nothing binds
-   (``DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS``), and its output the type the
+   (``DEC_SIGNATURE_WITH_ENDINGS``), and its output the type the
    node type of its designated instance declares. A workflow designating no
    output, or several, is refused by its own wiring check before this one is
-   asked. Every mismatch of a manifest is named, not only the first.
+   asked. Every mismatch of a manifest is named, not only the first, and
+   those of the node type's globals beside them
+   (``CREQ_PROJECT_REFUSES_MISMATCHED_GLOBALS``).
 
    Failure modes:
 
@@ -218,11 +222,14 @@ grammatical subject of the requirements allocated to it, as the gate in
    :ears_pattern: event
    :statement: When a run awaits a step of a node type its manifest names under workflows, Runner shall run that workflow with each input's text for the instance its parameter names and answer the step with its result's text.
 
-   ``DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER``, ``DEC_TEXT_ACROSS_AN_INVOCATION``.
-   Each input's text is made a context of the type the invoked instance's
-   parameter declares, as a command line argument is, and the result's text
-   becomes a context of the type the invoking node type declares, as a
-   person's text does. A step a model called is performed the same way.
+   ``DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER``.
+   The instance a parameter names is the one it fills, by its own name or as
+   its entry's ``fills`` says (``CREQ_PROJECT_READS_FILLS``). Each text
+   crosses in a context
+   of the type both workflows were checked to declare
+   (``CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION``), with the parts it has
+   (``CREQ_RUNNER_CARRIES_PARTS``). A step a model called is performed the
+   same way.
 
    Failure modes:
 
@@ -395,3 +402,59 @@ grammatical subject of the requirements allocated to it, as the gate in
 
    - **The invoked step's own instance printed**, and a person answering it
      reaching an instance of the same name in the invoking run.
+
+.. comp_req:: An invoked run is given the step's inputs, and the step its result, with their parts
+   :id: CREQ_RUNNER_CARRIES_PARTS
+   :derived_from: FEAT_INVOKED_PARTS_KEPT
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When it starts a run of an invoked workflow, Runner shall give it each of the invoking step's inputs made anew from that run's own source of identifiers and answer the step with the context the run ends with.
+
+   ``DEC_PARTS_ACROSS_AN_INVOCATION``: the inputs its parameters name and the
+   globals it needs (``CREQ_RUNNER_HANDS_ON_GLOBALS``) alike, each made anew
+   (``CREQ_VALUE_MADE_ANEW``), and what the run ends with at an ending too.
+   That one the script host makes anew (``CREQ_HOST_MAKES_ELSEWHERE_ANEW``). A
+   step's failure read in place of its output is a text of another type than
+   the parameter's and is given as one of that; one the run ends with, given
+   back by a router's branch (``CREQ_RUN_ENDS_ON_A_BRANCH``), answers the step
+   as a text of the type the step declares. A run that has a record is
+   resumed with what its record holds, a text where the engine that began it
+   handed on the text alone.
+
+   Failure modes:
+
+   - **A failure given under its own type**: the invoked run is refused for an
+     argument of a type its signature does not declare.
+   - **A failure answering the step under its own type**: the step fails for
+     an output it does not declare, though the run it invoked ended well.
+   - **An input's text given alone**: a script inside reading its parts finds
+     none and is told nothing.
+   - **An input given as it is**, under the invoking run's identifiers, which
+     the invoked run's source issues again.
+   - **A global given as its text** where a parameter keeps its parts.
+   - **An input given anew to a run resumed from its record**, in place of the
+     one it holds.
+   - **The result's text answering the step**: a list made inside is refused
+     where it is taken part by part.
+
+.. comp_req:: A step answered with a context made elsewhere has one like it as its output
+   :id: CREQ_HOST_MAKES_ELSEWHERE_ANEW
+   :derived_from: FEAT_INVOKED_PARTS_KEPT
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When the awaited step is answered with a context made elsewhere, Script host shall report as its output that context made anew from the resumed run's source of identifiers.
+
+   ``DEC_PARTS_ACROSS_AN_INVOCATION``. The source a resumed run goes on with
+   comes back inside the host's call (``DEC_TOOL_ANSWER_MADE_BY_THE_HOST``),
+   so what its caller made is from another one. Making it anew keeps its type
+   and its parts (``CREQ_VALUE_MADE_ANEW``); one of another type than the step
+   declares is refused by the run, as any output is. The ending its caller
+   names goes with it (``CREQ_RUNNER_PASSES_THE_INVOKED_ENDING``).
+
+   Failure modes:
+
+   - **Reported as it was made**: under an identifier the run holds already,
+     and refused, or under one the run's source issues again later.
+   - **Its text alone made the output**: a list made elsewhere has no item.
+   - **A source running out part way**: the step completed with less than was
+     made, or a record handed over for a step that failed.

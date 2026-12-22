@@ -1,0 +1,74 @@
+# One hypothesis, tested by an experiment, on the change and on the base (PART_REVIEW_EACH_HYPOTHESIS).
+name = "hypothesis"
+
+[endings]
+next = { from = "confirmed", ending = "no", label = "MARK_NO_NEXT" }
+kept = { from = "older_and_not_asked_for", ending = "yes", label = "MARK_YES_KEPT_FOR_FILING FLOW_REVIEW_TO_FINDINGS" }
+changes_own = { from = "ask_the_change_is_wrong", branch = "agree", input = "why", label = "MARK_AGREE_AS_THE_CHANGE_S_OWN FLOW_OLDER_AND_NOT_ASKED_FOR_TO_WHAT_WENT_WRONG" }
+
+[instances.review_n]
+node_type = "review_n"
+label = "STEP_REVIEW_N"
+
+[instances.review_n.bindings]
+fixed = { from = "fix_the_experiment", first = { text = "" }, label = "FLOW_FIX_THE_EXPERIMENT_TO_REVIEW_N" }
+
+[instances.confirmed]
+node_type = "confirmed"
+label = "STEP_CONFIRMED"
+
+[instances.confirmed.bindings]
+seen = { from = "review_n", label = "FLOW_REVIEW_N_TO_CONFIRMED" }
+
+[instances.experiment_or_code]
+node_type = "experiment_or_code"
+label = "STEP_EXPERIMENT_OR_CODE"
+calls = ["read", "search", "list", "graph"]
+
+[instances.experiment_or_code.bindings]
+seen = { from = "confirmed", ending = "yes", label = "FLOW_CONFIRMED_TO_EXPERIMENT_OR_CODE" }
+fixed = { from = "review_n", input = "fixed", label = "FLOW_FIX_THE_EXPERIMENT_TO_REVIEW_N FLOW_REVIEW_N_TO_CONFIRMED FLOW_CONFIRMED_TO_EXPERIMENT_OR_CODE" }
+change = { from = "review_n", input = "change", label = "FLOW_BUILD_TO_REVIEW FLOW_REVIEW_N_TO_CONFIRMED FLOW_CONFIRMED_TO_EXPERIMENT_OR_CODE" }
+
+[instances.fix_the_experiment]
+node_type = "fix_the_experiment"
+label = "STEP_FIX_THE_EXPERIMENT"
+calls = ["read", "search", "list", "graph", "try"]
+
+[instances.fix_the_experiment.bindings]
+why = { either = [{ from = "experiment_or_code", ending = "experiment_wrong" }, "why_the_experiment_is_wrong"], label = "FLOW_EXPERIMENT_OR_CODE_TO_FIX_THE_EXPERIMENT FLOW_WHY_THE_EXPERIMENT_IS_WRONG_TO_FIX_THE_EXPERIMENT" }
+seen = { from = "experiment_or_code", input = "seen", label = "FLOW_CONFIRMED_TO_EXPERIMENT_OR_CODE FLOW_EXPERIMENT_OR_CODE_TO_FIX_THE_EXPERIMENT" }
+fixed = { from = "experiment_or_code", input = "fixed", label = "FLOW_FIX_THE_EXPERIMENT_TO_REVIEW_N FLOW_REVIEW_N_TO_CONFIRMED FLOW_CONFIRMED_TO_EXPERIMENT_OR_CODE FLOW_EXPERIMENT_OR_CODE_TO_FIX_THE_EXPERIMENT" }
+
+[instances.base_n]
+node_type = "base_n"
+label = "STEP_BASE_N"
+
+[instances.base_n.bindings]
+why = { from = "experiment_or_code", ending = "code_wrong", label = "FLOW_EXPERIMENT_OR_CODE_TO_BASE_N" }
+seen = { from = "experiment_or_code", input = "seen", ending = "code_wrong", label = "FLOW_CONFIRMED_TO_EXPERIMENT_OR_CODE FLOW_EXPERIMENT_OR_CODE_TO_BASE_N" }
+
+[instances.older_and_not_asked_for]
+node_type = "older_and_not_asked_for"
+label = "STEP_OLDER_AND_NOT_ASKED_FOR"
+
+[instances.older_and_not_asked_for.bindings]
+base = { from = "base_n", label = "FLOW_BASE_N_TO_OLDER_AND_NOT_ASKED_FOR" }
+why = { from = "base_n", input = "why", label = "FLOW_EXPERIMENT_OR_CODE_TO_BASE_N FLOW_BASE_N_TO_OLDER_AND_NOT_ASKED_FOR" }
+seen = { from = "base_n", input = "seen", label = "FLOW_CONFIRMED_TO_EXPERIMENT_OR_CODE FLOW_EXPERIMENT_OR_CODE_TO_BASE_N FLOW_BASE_N_TO_OLDER_AND_NOT_ASKED_FOR" }
+
+[instances.ask_the_change_is_wrong]
+node_type = "ask_the_change_is_wrong"
+label = "STEP_ASK_THE_REVIEW_SAYS_THE_CHANGE_IS_WRONG"
+branches = { experiment_is_wrong = ["why_the_experiment_is_wrong"], agree = [] }
+default = "agree"
+
+[instances.ask_the_change_is_wrong.bindings]
+why = { from = "older_and_not_asked_for", ending = "no", label = "FLOW_OLDER_AND_NOT_ASKED_FOR_TO_ASK_THE_REVIEW_SAYS_THE_CHANGE_IS_WRONG" }
+
+[instances.why_the_experiment_is_wrong]
+node_type = "why_the_experiment_is_wrong"
+label = "STEP_WHY_THE_EXPERIMENT_IS_WRONG"
+
+[instances.why_the_experiment_is_wrong.bindings]
+why = { from = "ask_the_change_is_wrong", input = "why", label = "FLOW_ASK_THE_REVIEW_SAYS_THE_CHANGE_IS_WRONG_TO_WHY_THE_EXPERIMENT_IS_WRONG" }

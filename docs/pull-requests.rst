@@ -1542,6 +1542,1006 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    a run not let go, left nothing, where the same failure left a container
    and a volume for each of them before.
 
+.. pull_request:: Replace the issue and record-goals workflows with one workflow built as the board draws it
+   :id: PR_151
+   :issues: Felix-Ruh/agconflo-issues#2, Felix-Ruh/agconflo-issues#4, Felix-Ruh/agconflo-issues#35, Felix-Ruh/agconflo-issues#36, Felix-Ruh/agconflo-issues#37, Felix-Ruh/agconflo-issues#38, Felix-Ruh/agconflo-issues#59, Felix-Ruh/agconflo-issues#60, Felix-Ruh/agconflo-issues#61, Felix-Ruh/agconflo-issues#62, Felix-Ruh/agconflo-issues#63, Felix-Ruh/agconflo-issues#64, Felix-Ruh/agconflo-issues#65, Felix-Ruh/agconflo-issues#66, Felix-Ruh/agconflo-issues#69, Felix-Ruh/agconflo-issues#70, Felix-Ruh/agconflo-issues#71, Felix-Ruh/agconflo-issues#72, Felix-Ruh/agconflo-issues#73
+
+   **Scope.** One workflow, ``workflows/agconflo-workflow``, replaces the
+   issue workflow's chained stages and the record-goals workflow, built one
+   to one as the planning board drawn with the maintainer
+   (https://claude.ai/artifact/L4GNe7sCvkFbupgfmLiqQf) draws it. The board
+   is the requirement, in the maintainer's words of 2026-12-19: "that board
+   is now the requirement. And the engine is built for the requirements. So
+   may question was how to make sure that it *doesn't* differ, and to
+   validate/test that it doesn't". Where the engine cannot express what the
+   board draws, the engine gains the feature; the board is not changed to
+   fit the engine. The maintainer's rulings are on
+   Felix-Ruh/agconflo-issues#4, entries 1 to 30.
+
+   **How the work is merged.** Every pull request of the work targets this
+   one's branch, ``step/agconflo-workflow/integration``, and is merged there
+   once checked; this pull request is merged into ``main`` only with the
+   maintainer's ok: "don't merge the PR for this whole workflow, unless I
+   give the ok, even if it's finished", and "work on this whole
+   implementation on a seperate branch, so you can do prs to that and merge
+   those automatically, just not into main". Decisions made on the way stay
+   proposed until the maintainer accepts them together before that merge,
+   which ``RULE_NO_PROPOSED_DECISION_MERGED`` then holds.
+
+   **The ok.** On 2026-12-22 the maintainer, asked whether this may be merged
+   into ``main`` and whether the review should get one round to correct a
+   change it finds wrong, said "yes to both". The 178 decisions that stood
+   proposed are accepted with it. The run on Felix-Ruh/agconflo-issues#41 was
+   under way then and is recorded after the merge, and the round for the
+   review is built after it, in a pull request of its own.
+
+   **How the build is shown to be the board.** Four checks, each tested by
+   making every kind of drift it is to catch:
+
+   1. The board against the graph: each node and each arrow of the board,
+      and each text beside them, maps to exactly one need, and each such
+      need to one element of the board. The maintainer: "be sure to have a
+      script in the end, which for each arrow in the graph and for each
+      node, proves there is a 1:1 mapping and everything really got into
+      the requirements."
+   2. The graph against the structure the engine would run, both ways.
+   3. Each model step's question, the rules of its activity, and each
+      limit against the decision naming its value.
+   4. Model-free runs on a stub model take every arrow and reach every
+      ending.
+
+   **Stages**, each a pull request into this branch: the board as
+   requirements and check 1 (``PR_153``); the engine features the board
+   needs; checks 2 and 3; the workflow, phase by phase; check 4; live runs
+   on the local model, the two fixtures and then
+   Felix-Ruh/agconflo-issues#41; the old workflows removed.
+
+.. pull_request:: Wait for the step's own container before signalling during a step
+   :id: PR_152
+   :issues: Felix-Ruh/agconflo-issues#59
+
+   **Scope.** Felix-Ruh/agconflo-issues#59, which blocked commits on this
+   work's branches: ``TEST_COMMAND_SIGNAL_DURING_A_STEP_ENDS_AT_ONCE``
+   waited for any container labelled with its record, and the short-lived
+   container filling a folder's copy bears that label too, so under load
+   the signal could end ``agconflo`` before the step's own container was
+   made, and the container made afterwards was left running. The test now
+   waits for a running container labelled ``agconflo.container`` as well.
+   No requirement or decision changes.
+
+   **Tests.** The test binary run 12 at once: with the old wait 1 of 36
+   runs failed, leaving the step's container and its copy volume; with the
+   new one 0 of 108, and nothing labelled was left after either.
+
+.. pull_request:: Record the planning board as requirements, checked one to one
+   :id: PR_153
+   :issues: Felix-Ruh/agconflo-issues#4
+
+   **Scope.** Stage 1 of ``PR_151``. Every element of the planning board
+   but its legend and headings becomes one need of the graph: its blocks,
+   its sections, its arrows and the texts beside them. A normalized
+   snapshot of the board is kept in the repository, and a tool of the
+   workspace proves the snapshot and those needs map one to one, both
+   ways, in the commit hook and CI; run on a fresh export of the board from
+   a chat, it proves the board itself. The board is recorded as it stands
+   (``DEC_BOARD_RECORDED_AS_IT_STANDS``): what the engine needs to read it
+   is the next stage's. Also here, the maintainer's rulings of
+   Felix-Ruh/agconflo-issues#4 that the board does not draw, as accepted
+   decisions quoting them.
+
+   **Requirements.** None of the engine's changes. The metamodel gains four
+   need types, three links and four fields.
+
+   **Build order.**
+
+   1. The metamodel: the types ``step``, ``part``, ``flow`` and ``mark``;
+      the links ``within``, ``leaves`` and ``enters``; the fields
+      ``step_kind``, ``part_kind``, ``flow_kind`` and ``board``; their
+      schema rules, each with a fixture failing without it. Verified by
+      ``docs-selftest/`` and ``ubc config``.
+   2. The tool ``board-check``: ``normalize`` turns the board's export into
+      the snapshot, ``compare`` sets the snapshot against the needs and
+      names every element without its need, need without its element, and
+      difference of kind, text, section, end or label. Wired into the hook
+      and CI by ``scripts/board-check.sh``. Verified by its tests.
+   3. The snapshot ``docs/board.json`` and the needs, generated once from
+      the export of the board, in ``docs/workflows/agconflo-workflow.rst``
+      with ``WORKFLOW_AGCONFLO``. Verified by ``compare`` finding nothing,
+      on the snapshot and on a fresh export.
+
+   **Pitfalls.**
+
+   1. The legend's samples counted as steps: everything inside the
+      legend's section, and the headings above the graph, are left out by
+      rule, and a test holds it.
+   2. A section found by geometry: an element belongs to the smallest
+      section enclosing it; one straddling two edges belongs to none of
+      them and is named as such.
+   3. Markup in a block's text: ``**`` and the marker " (new)" are dropped
+      from a title, and the rest of the text kept whole.
+   4. The board changed by the maintainer between an export and a commit:
+      ``compare`` run on a fresh export at the end of every stage, not only
+      on the snapshot.
+   5. A need's id repeated where two blocks share a title, as the four
+      "Write the test" do: qualified by their section.
+
+   **Tests.** Positive: the real snapshot and needs compare clean; a
+   normalized export normalized again is unchanged. Error paths, each a
+   drift the check exists to catch, made on a copy and expected refused,
+   naming both sides: an element without a need; a need without an
+   element; two needs for one element; a block's kind or colour changed; a
+   title or text changed; an element moved into another section; an
+   arrow's end moved; a label changed; an arrow made dashed or pink; a
+   text beside a block changed; a legend sample given a need; an export
+   missing a field ``normalize`` needs.
+
+   **Most likely wrong:** which element a text beside a block belongs to,
+   taken from geometry. **Cannot be verified here:** how the board renders
+   what the snapshot holds. **Most likely to grow:** the schema rules'
+   fixtures.
+
+   **Changed from the plan.** Two arrows of the board end at a text
+   ("ends 0: committed", "then: the run fails"), so an arrow may start or
+   end at a mark as well as a step or a part, and the two rules holding its
+   ends are named for an element of the board. Before the snapshot was
+   taken, the board gained the maintainer's rulings it did not draw yet: a
+   seventh hypothesis branch, Cost; the rules and decisions of the change
+   in place of the rules linked to the changed files; the gut check on the
+   one model. The test that a normalized export normalized again is
+   unchanged became one that an export normalizes the same in any order of
+   its lines, since a snapshot is not an export. Before the first commit
+   of this work could be made, the hook's test run failed on a flaky test
+   of ``PR_149``'s, fixed first in ``PR_152``.
+
+.. pull_request:: Map every construct of the board to one construct of the engine
+   :id: PR_154
+   :issues: Felix-Ruh/agconflo-issues#4, Felix-Ruh/agconflo-issues#60, Felix-Ruh/agconflo-issues#61, Felix-Ruh/agconflo-issues#62, Felix-Ruh/agconflo-issues#63, Felix-Ruh/agconflo-issues#64, Felix-Ruh/agconflo-issues#65, Felix-Ruh/agconflo-issues#66
+
+   **Scope.** Stage 2 of ``PR_151``: for every construct the planning board
+   draws, the one construct of the workflow's documents it is built as, so
+   that check 2 can hold the built workflow to the board element by
+   element; and for each the engine lacks, a feature filed in terms that
+   hold for any workflow (``RULE_ENGINE_LIMIT_IS_A_FINDING``), then planned
+   and built in a pull request of its own into the integration branch, as
+   ``DEC_PLANNING_BOARD_IS_THE_REQUIREMENT`` asks. This pull request holds
+   the mapping and its decisions; the features' plans are their own.
+
+   **What the board draws, counted on its needs.** 92 steps: model steps,
+   code, tool steps, GitHub steps and persons, 8 model forks, 5 code forks,
+   7 asks. 28 parts: 7 phases, 2 groups, 19 loops, 6 of them with an arrow
+   back that adds items. 132 flows: 68 between steps of one part, 15
+   entering a loop, 20 leaving a section from a step inside it, 7 between
+   phases, 8 from phase to phase, 8 that only order; several carry more
+   than one thing ("the edit, its diff, the history so far"). 20 marks:
+   endings ("ends 4", "then: the run fails"), routes ("no: next", "yes:
+   kept for filing") and four notes.
+
+   **The mapping, as far as the engine reaches today.** A model step, code,
+   a tool step, a GitHub step, a person: one instance each. A model fork: a
+   router whose script asks the model and routes by its answer, one
+   instance (measured on 2026-12-19, ``USE_SCRIPT_COMPLETE``). A code fork:
+   a router. A loop: an instance taking its list part by part
+   (``USE_EACH``), the loop's contents the workflow it invokes once for each
+   part where they are more than one step; parts run one after another
+   (``DEC_EACH_PART_ON_A_PASS``), and Felix-Ruh/agconflo-issues#11 keeps in
+   order the parts writing a shared folder, so the implementation loop
+   needs nothing more. An arrow into a loop: a binding of the loop's
+   instance, its parameter named for the step it enters
+   (``USE_MANIFEST_WORKFLOWS``). An arrow between steps of one document: a
+   binding.
+
+   **What the engine lacks, each filed and to be built:** 1 as
+   Felix-Ruh/agconflo-issues#60, 2 as #61, 3 as #62, 4 as #63, 5 as #64, 6
+   as #65 and 7 as #66.
+
+   1. An ask's default: a person's router takes a declared route where the
+      run does not answer from standard input, rather than holding it.
+   2. A loop whose parts add parts: one round for the parts each round's
+      results name, ending on a round that adds none, within a cap.
+   3. Endings of a workflow: an invoked workflow ends at one of several
+      named endings, and the instance invoking it routes on which; the top
+      workflow's ending is the run's result. An arrow leaving a loop from a
+      step inside it, and the board's endings, need it.
+   4. A binding that only orders: the instance after it runs once the
+      instance before has, taking nothing from it.
+   5. Sections of a workflow document: its instances grouped in named
+      sections, nested, which the engine reads, checks and prints but does
+      not run by, so that a phase or a group of the board is one.
+   6. Labels: each instance, binding and section naming the need of the
+      board it builds, read and printed by the engine; with it, a key a
+      workflow document holds and the engine does not read is refused, as
+      ``DEC_UNKNOWN_KEYS_REFUSED`` refuses one in a manifest (an unknown key
+      on an instance was accepted without a word on 2026-12-19).
+   7. The structure printed: ``agconflo`` printing the instances, bindings,
+      routes, sections and labels of a workflow and every workflow it
+      invokes, for check 2.
+
+   **Decisions to settle here**, each with alternatives and a probe where a
+   measurement can settle it: where a phase is (a section, a document of
+   its own, a workflow invoked); how an arrow carrying several things is
+   built (one composition, or one binding for each); how an arrow from
+   phase to phase is built (the bindings between the two phases' steps
+   that carry what its label names); how the board's endings reach the
+   caller's exit status (the engine's ending printed, and the launcher
+   giving the status, since Agconflo's own 3 means a step awaits a person,
+   ``DEC_EXIT_STATUS_PER_ENDING``); whether the arrows that only order
+   stay, which changes the board.
+
+   **Build order.** The mapping's decisions recorded and the seven
+   features filed. Then each feature in a pull request of its own, its plan
+   in its need, in the order the workflow's phases need them: labels and
+   the structure printed first, as check 2 rests on them; then sections,
+   endings, the ask's default, the growing loop and the binding that only
+   orders.
+
+   **Pitfalls.**
+
+   1. A feature shaped for this workflow alone: each is filed and built for
+      any workflow (``RULE_ENGINE_KNOWS_NO_WORKFLOW``).
+   2. A mapping with exceptions: every construct maps one way, or check 2
+      cannot hold it.
+   3. An arrow counted twice: an arrow into a loop is one binding of the
+      loop's instance, not also one inside it.
+
+   **Most likely wrong:** the count of features; a probe may show one of
+   them unnecessary, as for the ordered loop and the model fork.
+   **Cannot be verified here:** how the features read together in a
+   workflow of 92 steps, until stage 4 builds it. **Most likely to grow:**
+   endings, which reach the record, a resume and the command line.
+
+.. pull_request:: Label a workflow's elements and print the structure the engine would run
+   :id: PR_155
+   :issues: Felix-Ruh/agconflo-issues#65, Felix-Ruh/agconflo-issues#66
+
+   **Scope.** Features 6 and 7 of ``PR_154``, which check 2 rests on. An
+   instance and a binding of a workflow document may carry a ``label``, a
+   text the engine reads, keeps and prints but runs by nothing
+   (``DEC_LABEL_ON_INSTANCES_AND_BINDINGS``); the writer writes it. ``agconflo
+   check --structure`` prints, where nothing would refuse a run, the
+   structure the engine would run as JSON: every instance with its node
+   type, its kind and its label, every binding with its source and label,
+   every router's branches, and every invoked workflow nested under the
+   instance invoking it (``DEC_STRUCTURE_PRINTED_BY_CHECK``). Out of scope:
+   refusing a key a workflow document holds and the engine does not read,
+   which Felix-Ruh/agconflo-issues#65 asked; a workflow document passes
+   over such keys on purpose, for the writer keeps them for whoever wrote
+   them (``DEC_UNKNOWN_KEYS_REFUSED``, ``CREQ_WRITER_KEEPS_UNREAD``), so the
+   work is designed around it (``RULE_COLLISION_ON_ITS_OWN_TERMS``): a
+   misspelt label is found by check 2 as an element without one. Out of
+   scope as well: sections, which ``PR_154``'s feature 5 adds and the
+   structure will print then.
+
+   **Requirements.** Added: a goal of labelling a workflow's elements and
+   one of showing the structure a run would follow; the features beneath;
+   the topology reader reading a label, the topology writer writing it, and
+   the command line printing the structure. None changes.
+
+   **Build order.**
+
+   1. ``agconflo-core``: ``label`` on an instance and on a binding, read
+      from an instance's table and from a binding's table, which may then
+      hold ``from`` and ``label`` alone; written by the writer and removed
+      where the definition holds none. Verified by the reader's and the
+      writer's tests, a round trip keeping every label.
+   2. ``agconflo-cli`` and ``agconflo-runner``: ``check --structure``
+      printing the JSON from the projects ``read_projects`` resolves, the
+      usage and the requirements with it. Verified by the command line's
+      tests on a workflow invoking one holding a loop and a person's
+      router.
+
+   **Pitfalls.**
+
+   1. A binding written as a plain name cannot hold a key: labelling it
+      needs its table form, ``{ from = "x", label = "..." }``, which today
+      means a router's input and needs ``input``; the reader must read
+      ``from`` with ``label`` alone as the plain binding it labels.
+   2. The writer dropping a key it was not told of, as it once dropped
+      ``either``: a round trip of a document holding every kind of labelled
+      binding, and a rewrite changing one binding beside a labelled one.
+   3. A structure printed for a workflow ``check`` refuses: nothing is
+      printed on standard output then, and the refusal is reported as
+      ``check`` reports it.
+   4. An invoked workflow named by a path a reader cannot follow: each is
+      printed with its manifest as the file relative to the top manifest's
+      folder, as a failure names it (``PR_144``).
+   5. A model step told from code by its document: the engine cannot, both
+      are scripts, so the kind printed is what the documents declare
+      (script, router, person, person's router, tool, invoked workflow), and
+      check 3 tells a model's step by its script.
+
+   **Tests.** Positive: a label on an instance, on a binding by name of its
+   source, on a router's input, on a back edge, on a binding taking parts,
+   and on ``either``, each read and kept through a round trip; the
+   structure of a workflow invoking one holding a loop and a person's
+   router, printed as JSON with every label, branch and nested invocation.
+   Error paths, at length: a label that is not a text refused at its key; a
+   binding table holding ``label`` alone, with no source, refused; the
+   writer asked to remove a label removing that key alone, the comment
+   beside it kept; ``--structure`` on a workflow ``check`` refuses prints
+   nothing on standard output and exits as ``check`` does; a document
+   holding a key the engine does not read is still passed over and kept by
+   the writer, as before.
+
+   **Most likely wrong:** the JSON's shape, until check 2 reads it; a
+   field it needs may be missing. **Cannot be verified here:** a label on
+   an element of a workflow some editor wrote. **Most likely to grow:** the
+   kinds printed, once sections and endings exist.
+
+   **Changed from the plan.** The command-line test prints a workflow
+   invoking one that ends in a person's step, not a router and a loop; a
+   test was added for a workflow invoking itself, which ``check`` lets pass
+   and whose printout would otherwise never end, so a workflow already on
+   the way to itself is named with ``again`` and not printed again. The
+   printout also names, under an instance invoking a workflow, the instance
+   each parameter fills, which check 2 needs to follow an arrow into a
+   loop. ``from_folder`` of the runner became public, so the printout names
+   an invoked workflow as a failure does. A writer test for a label on
+   ``either`` and on ``failure`` was added in review.
+
+.. pull_request:: Group a workflow document's instances into sections
+   :id: PR_156
+   :issues: Felix-Ruh/agconflo-issues#64
+
+   **Scope.** Feature 5 of ``PR_154``. A workflow document may declare
+   sections, ``[sections.<name>]`` with an optional ``title``, ``within``
+   naming the section holding it, and ``label``; an instance names the
+   section it lies in with ``section``. The engine reads them apart from
+   the definition a run follows (``DEC_SECTIONS_READ_APART``), so a run is
+   unchanged by them and the writer keeps them as it keeps any key it does
+   not read; ``agconflo check`` refuses an instance or a section naming a
+   section that is not there, sections holding one another in a circle, a
+   section holding nothing, and a key a section's table does not take; and
+   ``check --structure`` prints them, each instance with its section. Out
+   of scope: a binding's place, which the instances it joins give.
+
+   **Requirements.** Added: a goal of grouping a workflow's steps as a
+   person draws them; the features of sections read and checked, and of
+   sections printed; the topology reader reading them, the check refusing
+   faulty ones, and the command line printing them. None changes.
+
+   **Build order.**
+
+   1. ``agconflo-core``: ``read_sections`` reading a workflow document's
+      sections and each instance's section, every fault at its key, and
+      ``section_defects`` naming each faulty section or reference.
+      Verified by the reader's tests and the defects' tests, and a writer
+      test keeping sections through a change of the definition.
+   2. ``agconflo-runner`` and ``agconflo-cli``: the project keeping each
+      document's sections, ``check`` reporting their defects for the
+      workflow and every workflow it invokes, ``--structure`` printing
+      them. Verified by the command line's tests.
+
+   **Pitfalls.**
+
+   1. A section read into the definition would change the run model every
+      run, record and resume rests on, for what runs by nothing: read apart.
+   2. The writer removing the sections it does not know: it keeps every key
+      it does not read (``CREQ_WRITER_KEEPS_UNREAD``), held by a test.
+   3. An instance's ``section`` passed over by the definition's reader, as
+      every key it does not read is, and read by ``read_sections`` alone:
+      the two readings must name the same instances.
+   4. Sections in a circle: found by following ``within`` from each, with
+      the circle named once.
+
+   **Tests.** Positive: sections nested three deep, titled and labelled,
+   instances in each, read and printed; a document with no sections read as
+   before. Error paths, at length: an instance naming a section not there;
+   a section within one not there; two sections within each other; a
+   section holding no instance and no section; a key a section's table does
+   not take; a title or a ``within`` of the wrong kind; each refused by
+   ``check`` naming the section or instance, in the workflow invoked as in
+   the first; and nothing printed by ``--structure`` then.
+
+   **Most likely wrong:** whether a section holding nothing must be
+   refused; the board has none, and an editor may want one empty for a
+   while. **Cannot be verified here:** sections a person's editor writes.
+   **Most likely to grow:** what a section may say beside its title.
+
+.. pull_request:: Let a person's router take a declared default where nobody answers
+   :id: PR_157
+   :issues: Felix-Ruh/agconflo-issues#60
+
+   **Scope.** Feature 1 of ``PR_154``. The instance of a person's router
+   may declare ``default``, the name of one of its branches. A run started,
+   resumed or answered without ``--answers-from-stdin`` that reaches such a
+   step takes that branch as the person's answer, records it as any route
+   answered, and goes on, where today it holds the run with exit 3; a run
+   answering from standard input asks as before
+   (``DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS``). The run says which default
+   it took: the runner hands back each step answered so, and the command
+   line tells it on standard error. ``agconflo check`` refuses a default
+   naming no branch of its instance, and one on an instance no person
+   answers. Out of scope: a default for a person's step that is not a
+   router, which no workflow needs: the board's steps taking a caller's
+   words are reached only through an ask's routes.
+
+   **Requirements.** Added: the goal of a run nobody watches going on past
+   a step its caller would otherwise be asked; the feature of a default
+   taken there; the topology reader and writer reading and writing it, the
+   runner taking it and refusing a faulty one, and the command line telling
+   it. None changes: ``CREQ_RUNNER_ANSWERS`` and the held run's answer
+   stand, the default being answered through them.
+
+   **Build order.**
+
+   1. ``agconflo-core``: ``default`` on an instance, read and written.
+      Verified by the reader's and the writer's tests.
+   2. ``agconflo-runner``: the start, resume and answer that hold a run
+      answering each awaited person's router declaring a default with that
+      branch, through the held run, until a step without one or the end;
+      the defaults taken handed back; ``check`` refusing a faulty default.
+      Verified by the runner's tests, nested inside an invoked workflow too.
+   3. ``agconflo-cli``: each default taken told on standard error; usage.
+      Verified by the command line's tests, with and without the flag.
+
+   **Pitfalls.**
+
+   1. A default taken in a run answering from standard input, which would
+      take the ask away from its caller: only the entry points that do not
+      hold the run take it, and a test answers from standard input past a
+      step declaring one.
+   2. A default answered as text: a router takes a route, the instances of
+      the branch, as ``--route`` gives them.
+   3. A loop of defaults that never ends: each answer is a step of the run,
+      counted against its budget as any.
+   4. A default inside an invoked workflow answered at the top: the
+      awaited step's path is answered, as ``agconflo answer`` answers it.
+   5. A resume taking a default again: the record holds the route, and a
+      resume replays it without asking anything.
+
+   **Tests.** Positive: a run without the flag going past a person's router
+   on its default to completion, the record holding the route; the same
+   inside an invoked workflow; a resume of the record replaying it.
+   Error paths, at length: a run with the flag asking at the same step and
+   taking the route given, not the default; a router without a default
+   still holding the run with exit 3; ``check`` refusing a default naming
+   no branch and one on a router no person answers; a default that is not
+   a text refused at its key.
+
+   **Most likely wrong:** whether a default should be refused on a script's
+   router, where it would never be taken; it is, so a misplaced one is
+   found. **Cannot be verified here:** a caller other than the command line
+   reading the defaults handed back. **Most likely to grow:** a default for
+   a person's step that is not a router, if a workflow needs one.
+
+   **Changed from the plan.** The three steps were built and committed as
+   one, the commit hook comparing the committed test runs with the runs of
+   every test present. The runner hands back two fields where one was
+   planned: the default the awaited step declares, which a run answering
+   from standard input offers, and the defaults taken on the way. A test of
+   a default taken after an answer was added, its entry point otherwise
+   unproven.
+
+.. pull_request:: Order a step after another without handing it anything
+   :id: PR_158
+   :issues: Felix-Ruh/agconflo-issues#63
+
+   **Scope.** Feature 4 of ``PR_154``. An instance may name, under
+   ``after``, instances it comes after. It runs on a pass only once each of
+   them has made the pass its own pairs with, as a binding of their output
+   would wait: an output; for an instance taking a list part by part, the
+   gathering of its parts; for a router, a route naming the instance. It
+   is given nothing of theirs (``DEC_ORDER_WAITS_AS_A_BINDING``). The list
+   is written on the instance apart from its bindings, each entry a name
+   or a table of ``from`` and ``label`` (``DEC_ORDER_WRITTEN_AS_AFTER``).
+   The record holds nothing new: its events show the order kept, and a
+   resume refuses a record whose events break it
+   (``DEC_ORDER_KEPT_BY_THE_EVENTS``). ``agconflo check`` refuses an order
+   naming no instance, one naming an instance twice, a cycle an order
+   closes that no first context starts, and an instance whose orders and
+   inputs share no pass; ``--structure`` prints each instance's orders.
+   Today an ``after`` key is passed over without a word and the instance
+   may run first (``EVD_AFTER_PASSED_OVER``).
+
+   Of the board's eight arrows that only order, five join two instances,
+   one is the route of the fork "any failed?" into the review it names,
+   built as an order on the router, and two end at an ending, which is
+   Felix-Ruh/agconflo-issues#62's. Out of scope: orders in the definitions
+   the property tests generate, whose oracle would have to learn them;
+   targeted tests cover each shape instead.
+
+   **Requirements.** Added: the goal of an author ordering two steps that
+   share no data; the feature of an order kept; the topology reader and
+   writer reading and writing ``after``; the scheduler waiting for an
+   instance's orders before its activation and its gathering; the
+   validator refusing an order naming no instance or one twice, a cycle an
+   order closes, and orders sharing no pass with the inputs; the command
+   printing them. None changes. An order is an edge into its instance that
+   carries nothing, so the requirements on a router's edges
+   (``CREQ_VALIDATOR_BRANCHES``, ``CREQ_RUN_WALKS_ROUTED``) hold of it as
+   written, while those on bindings and inputs do not reach it.
+
+   **Build order.**
+
+   1. ``agconflo-core``: ``after`` on an instance, read and written; the
+      passes worked out with orders among an instance's edges, and cycles
+      followed through them; the scheduler waiting for them; an order
+      counted as an edge out of the instance it names; the validator's
+      defects; the usage. Verified by the reader's, the writer's, the
+      scheduler's, the validator's and the record's tests.
+   2. ``agconflo-cli``: ``--structure`` printing each instance's orders; a
+      run through the command line keeping an order its document's order
+      contradicts; ``check`` naming each defect. Verified by the command
+      line's tests.
+
+   **Pitfalls.**
+
+   1. An order passed over where an edge is walked: the routes a router
+      may take, both the run's refusal of a route naming an instance no
+      edge enters and the routes the runner offers a person; the cycles;
+      the pairing. Each has a test.
+   2. An empty list gathered before its instance's orders are kept: a
+      gathering waits for them as an activation does.
+   3. An order handed on as an input: an activation carries one context
+      for each parameter, and a test asserts nothing more.
+   4. An order kept by any pass: on a loop's second pass the later step
+      waits for the earlier one's second, not its first.
+   5. An order on a router released by any route: it waits for a route
+      naming its instance, which runs on those passes only.
+   6. An order on a list taken part by part released by its first part: it
+      waits for the gathering.
+   7. Orders dropped or left behind when an editor writes a definition
+      back into its document.
+   8. A defect naming an order as if it were a parameter.
+
+   **Tests.** Positive: the shape measured, run with its instances in the
+   document's order and reversed, the later step made after the earlier
+   each time; an order inside a loop, paired pass by pass; an order on a
+   router; one on a list taken part by part; a resume of the record.
+   Error paths, at length: ``check`` refusing an order naming no instance,
+   which would otherwise wait for ever and end the run without its output;
+   one naming an instance twice; an instance after itself and a cycle of
+   two orders, neither of which could ever run; an order whose passes
+   share none with the inputs', which would pair contexts of two passes;
+   an empty list gathered only once its order is kept; a router's other
+   branch never releasing the ordered instance; a record whose earlier
+   event is moved after the later one refused on resume, showing the order
+   checked and not only kept; an ``after`` that is not an array, and an
+   entry that is neither a name nor a table of ``from`` and ``label``,
+   refused at its key.
+
+   **Most likely wrong:** that an order after an instance declaring its
+   failure waits for its output alone, as a binding of its output does; a
+   step ordered after one that may fail might want either. **Cannot be
+   verified here:** how check 2 holds the board's six orders, until stage
+   3 builds it. **Most likely to grow:** the validator's defects, if an
+   order that a binding already implies should be said.
+
+   **Changed from the plan.** An instance after itself is a defect of its
+   own: the cycle defect would have said it "reads its own output". Two
+   lines written beside an order for symmetry were left out, no test being
+   able to fail without them: an order's own check for a cycle no router is
+   on, which resolves through the cycle's binding, a cycle of orders alone
+   being refused; and an instance stalled where an order's passes never
+   start, which is never offered anyway. A test of an order on passes other
+   than its instance's own was added, after two revert proofs of the pairing
+   passed without it. The unpaired defect says "orders" where an instance
+   has orders alone. The record's test resumes a record made without the
+   order against the workflow with it, rather than one whose events were
+   moved. The body of ``CREQ_COMMAND_PRINTS_STRUCTURE`` and
+   ``USE_COMMAND_CHECK`` list the orders printed, the usage also the
+   default and the sections it had left out; the introductions of
+   ``features/topology`` and ``evidence/repetition`` were brought up to
+   date.
+
+.. pull_request:: Run a step again for the items its results name, until none are new
+   :id: PR_159
+   :issues: Felix-Ruh/agconflo-issues#61
+
+   **Scope.** Feature 2 of ``PR_154``. Six loops of the board are a list
+   step, a "for each" over its list and an arrow back into the list step,
+   from a step inside the loop or, for research, from the step answering
+   after it, with no router. Built as drawn, the arrow back is a binding of
+   the list step declaring its first context, and the run never ends
+   (``EVD_ROUNDS_NEVER_END``). The binding taking the list part by part
+   declares ``rounds = N`` (``DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING``):
+   the cycle through it and its list step is then run in rounds, one a
+   pass, ending on a pass after the first whose list has no part, or once
+   N rounds have run; what is new is the list step's to say
+   (``DEC_ROUNDS_END_ON_AN_EMPTY_LIST``). On each pass the instance gives
+   every part's output of every round so far, in order
+   (``DEC_ROUNDS_GIVE_EVERY_PART_SO_FAR``). An instance off the cycle
+   reading one on it, or ordered after one, runs once the rounds have
+   ended, given that instance's last output
+   (``DEC_ROUNDS_READ_ONCE_ENDED``). The record holds nothing new
+   (``DEC_ROUNDS_KEPT_BY_THE_RECORD_AS_IT_IS``). ``agconflo check``
+   refuses ``rounds`` on a binding not taken part by part, and rounds whose
+   instance is on no cycle through its list's source that a first context
+   starts; the reader refuses a ``rounds`` that is not a positive number;
+   ``--structure`` prints it. Out of scope: rounds on a cycle a router is
+   on, which no loop of the board is.
+
+   **Requirements.** Added: the goal of a step run again for the items its
+   results name; its feature; the reader and writer reading and writing
+   ``rounds``; the scheduler ending the rounds, giving every part so far,
+   and running what reads them from off the cycle once they have ended;
+   the validator's two defects; the command printing it. Changed, each with
+   its change record: ``FEAT_EACH_RESULTS_COMPOSED``, wrong for an instance
+   in rounds, whose parents (``STKH_EACH_ITEM``, the results given back as
+   one list in the items' order) want every round's results, the step
+   answering after the loop answering from all of them.
+
+   **Build order.**
+
+   1. ``agconflo-core``: ``rounds`` read and written; the clock giving an
+      edge from off the cycle into it the cycle's enclosing passes; the
+      scheduler ending the rounds, composing every part so far, and holding
+      what reads them from off the cycle until the end; the validator; the
+      changed requirement; the usage. Verified by the reader's, writer's,
+      run's, validator's and record's tests.
+   2. ``agconflo-cli``: ``--structure`` printing the cap; both measured
+      shapes run through the binary to their end. Verified by the command
+      line's tests.
+
+   **Pitfalls.**
+
+   1. Rounds that never end because a list step lists again what it
+      listed: the cap ends them, and the tests hold a list step doing so.
+   2. A step off the cycle run on the first round, or starved while the
+      cycle runs, the measured faults: it waits for the end, then runs once.
+   3. An empty first list: the first pass gathers an empty composition, as
+      any list does, and the rounds end on the next pass with nothing new.
+   4. The end seen by the steps of the cycle: on the last pass the
+      instance makes nothing, so nothing on the cycle runs again.
+   5. The cap counting activations or parts rather than rounds.
+   6. A failed item in a round kept as its part's output and composed with
+      the others.
+   7. A resume: the end follows from the record, which holds the rounds'
+      gatherings, so a resume of a finished record ends alike and one
+      taken mid-round goes on.
+   8. An order from off the cycle (Felix-Ruh/agconflo-issues#63) kept by
+      the end, not by the first round.
+
+   **Tests.** Positive: the measured shape fed back from inside the loop,
+   ``a b``, then ``c``, then ``d``, then nothing: three rounds, ``decide``
+   given all four results once; the shape fed back from a step after the
+   loop, ended by its cap of two, ``decide`` given the last answer; both in
+   the document's order and reversed; a resume of each record. Error paths,
+   at length: an empty first list; a list step listing everything again,
+   ended by the cap; a failed item in a round; ``check`` refusing rounds on
+   a binding not taken part by part and rounds on no cycle; the reader
+   refusing a cap of 0, of -1 and of a text; a record whose rounds differ
+   refused on resume.
+
+   **Most likely wrong:** leaving what is new to the list step, where an
+   engine comparing texts would end rounds a careless list step would not;
+   the cap stops them either way. **Cannot be verified here:** how a model
+   step lists only what is new, until a live run. **Most likely to grow:**
+   the clock, if rounds are ever wanted on a router's branch.
+
+   **Changed from the plan.** ``rounds`` on a binding not taken part by
+   part is refused by the reader at its key, as ``failed`` is, rather than
+   by the validator; ``check`` still refuses it. The cap ends the rounds
+   once every instance of the cycle has run that many passes, not once the
+   list's instance has: built so first, the step answering after the loop
+   on the cycle had not yet answered the last round, and the instances of
+   the cycle are offered no pass past the cap. The review of the first
+   build step found three defects, each fixed with a test failing without
+   the fix: two lists taken in rounds on one cycle ran under the later cap,
+   the earlier one's rounds given back one at a time, and are now a defect
+   (``CREQ_VALIDATOR_ROUNDS_ONCE_ON_A_CYCLE``); a reader whose binding from
+   the cycle declares its first context was given the rounds' output on
+   every pass after their end and ran until the budget was spent, and now
+   has its first context on the first pass and the rounds' result on one
+   (``DEC_ROUNDS_READ_ONCE_ENDED`` and its requirement say "given once"
+   rather than "runs once"); the writer wrote a cap past what a document
+   holds as that largest number, and now refuses it. A line of the reader
+   no test could fail without was left out. ``USE_LOOP_FIRST`` names the
+   rounds beside the budget as what stops a loop no router ends.
+
+.. pull_request:: Let a workflow end in one of several named ways
+   :id: PR_160
+   :issues: Felix-Ruh/agconflo-issues#62
+
+   **Scope.** Feature 3 of ``PR_154``. The board ends its run at named
+   endings ("ends 0: committed" to "ends 8"), most on a fork's route
+   inside a phase, each phase a workflow the top one invokes; and three
+   forks inside a "for each" leave it by another way than its results.
+   Today a workflow ending early fails the step invoking it, and the run
+   (``EVD_INVOKED_ENDING_EARLY_FAILS``). Here a workflow declares
+   ``endings`` in place of ``output``, each a name and the instance whose
+   output, or an invoked instance's named ending, ends a run there
+   (``DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW``); a run ends at the first
+   made (``DEC_RUN_ENDS_AT_A_NAMED_ENDING``). A node type declares
+   ``endings`` beside its output; its instance makes its output and takes
+   one of them on each pass, and a binding names the one it takes
+   (``DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE``). A part of a list ending
+   other than at its node type's first ending stops the list
+   (``DEC_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST``). A script returns its
+   ending after its output (``DEC_SCRIPT_RETURNS_ITS_ENDING``); an invoked
+   run's ending is its invoking step's. The result stays alone on standard
+   output, the ending named on standard error and in the record
+   (``DEC_ENDING_NAMED_BESIDE_THE_RESULT``), at record version 14.
+   ``agconflo check`` refuses ``output`` beside ``endings``, an ending
+   naming nothing or a router, a binding by name of an instance with
+   endings or naming one its node type lacks, an ending nothing takes
+   and the workflow does not pass on, endings on a router's node type, a
+   person's step with endings, and a node type invoking a workflow whose
+   endings differ from its own. ``--structure`` prints them. Out of
+   scope: an ending's exit status, the launcher's
+   (``DEC_BOARD_ENDINGS_GIVEN_STATUS_BY_THE_LAUNCHER``).
+
+   **Requirements.** Added: the goal of a workflow ending in one of
+   several named ways; its features for the workflow's endings, a node
+   type's, and a part's ending stopping its list; the reader, writer,
+   validator, clock, scheduler, run, record, script host, runner and
+   command line requirements for each. Changed, each with its change
+   record: ``CREQ_VALIDATOR_ONE_OUTPUT``, which reports a definition
+   designating no output, as one with endings does, and is wrong for its
+   parents where a workflow ends in named ways. Superseded:
+   ``DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS``, whose "exactly one designated
+   output" becomes one designated output or the endings declared, on
+   ``EVD_INVOKED_ENDING_EARLY_FAILS``. Kept: ``DEC_RUN_ENDS_ONE_WAY``, an
+   ending reached being a completion, and ``CREQ_RUN_COMPLETES``, which
+   says what a run with one designated output does.
+
+   **Build order.**
+
+   1. ``agconflo-core``, a workflow's endings: read, written and checked;
+      a run ending at the first made, named in ``RunEnding``; the record
+      at version 14. Verified by the reader's, writer's, validator's,
+      run's and record's tests.
+   2. ``agconflo-core``, a node type's endings: read and checked; the
+      clock and scheduler routing on them, a binding naming one, an ending
+      passed on; a part ending elsewhere stopping its list. Verified by
+      the same, and the scheduler's.
+   3. ``agconflo-lua`` and ``agconflo-runner``: a script returning its
+      ending; an invoked run's ending its invoking step's; ``check``
+      holding an invoking node type to its workflow's endings. Verified by
+      the host's and runner's tests.
+   4. ``agconflo-cli``: the ending told and the structure printed; the
+      measured shapes run through the binary. Verified by the command
+      line's tests.
+
+   **Pitfalls.**
+
+   1. Two endings made on one pass, or one made after another: the first
+      ends the run, and a resume ends at the same.
+   2. An ending passed on from an invoked instance completing the run
+      only on the passes that instance took it.
+   3. A part ending elsewhere: no later part runs, no gathering is made,
+      and the record's resume stops the list alike.
+   4. A binding by name of an instance with endings, whose reader would
+      run on every ending: refused.
+   5. Records at version 13 no longer resumed: refused with the version,
+      as each move of the version has been.
+   6. A workflow without endings changed in any way: its run, record and
+      standard output stay as they are, but for the record's version.
+   7. An ending's output of another type than the workflow's node type
+      declares, through an invocation.
+   8. "then: the run fails" taken as an ending: it stays a failure.
+
+   **Tests.** Positive: the measured shapes, a phase ending early and
+   its invoking workflow going on along that ending or passing it on as
+   its own; a run ending at each of two endings; both in the document's
+   order and reversed; a resume of each record; a script returning its
+   ending. Error paths, at length: each of ``check``'s refusals above, as
+   a person reads it, since each would otherwise end a run quiescent or
+   route a reader on an ending it never took; a script returning an
+   ending its node type lacks, or none, failing its step; a part ending
+   elsewhere, no later part run; a record of another version, or whose
+   recorded ending the run would not reach, refused on resume; a
+   workflow without endings giving the same standard output as before.
+
+   **Most likely wrong:** a part ending elsewhere stopping its list,
+   where a loop might want every part run first; the board's three such
+   loops want the first. **Cannot be verified here:** a launcher reading
+   the ending and giving the status, until stage 4 builds it. **Most
+   likely to grow:** the record and the runner, as endings cross an
+   invocation and a resume.
+
+   **Changed from the plan.** The command line's line telling the ending
+   and the runner's check of an ending's output type came in build step 1,
+   which needed both to compile and to be checked. Three requirements the
+   plan did not name changed, each with its record:
+   ``FEAT_WIRING_ONE_DESIGNATED_OUTPUT`` (step 1), and
+   ``FEAT_BEHAVIOUR_ONE_CONTEXT`` and ``CREQ_HOST_ONE_CONTEXT`` (step 3), a
+   name after the one context being no second output; step 1's own
+   ``FEAT_RUN_ENDS_AT_A_NAMED_ENDING``, ``CREQ_RUN_ENDS_AT_AN_ENDING`` and
+   ``CREQ_VALIDATOR_ENDINGS_RESOLVE`` were restated in step 2 for an ending
+   passed on, two endings passing on two endings of one instance being no
+   defect, a shape the board's top workflow needs. Refused beyond the
+   plan, each found while building and tested: an ending beside a router's
+   input, which nothing read; one beside an input or a failure, which the
+   writer would drop; an instance with endings as the workflow's output,
+   reported before with a false sentence. The record holds each output's
+   ending on its event besides the run's at its top. A finished record
+   naming at its top an ending its events do not reach resumes to the one
+   they reach rather than being refused, the top read as a string and
+   written again. ``rounds`` stays refused on a loop through a step with
+   endings, a fork of them; the board's failed-tests loop goes back
+   through "any failed?", so it is a routed loop and needs none.
+   Measured through the binary, the shape of
+   ``EVD_INVOKED_ENDING_EARLY_FAILS`` runs: invoked once for each of
+   ``go stop go``, the list stops at "stop" and the run ends at the ending
+   passing it on. Cost on a 400-step chain without endings: ``check`` +3%,
+   ``run`` +2%. Build step 1's commit message counts seven new tests where
+   there are six.
+
+.. pull_request:: Check the built workflow against its board, element by element
+   :id: PR_161
+   :issues: Felix-Ruh/agconflo-issues#4
+
+   **Scope.** Stage 3 of ``PR_151``, check 2: the structure ``agconflo
+   check --structure`` prints of ``workflows/agconflo-workflow`` held to
+   the needs recording its planning board, both ways, by ``board-check
+   built`` (``DEC_BUILT_CHECKED_BY_THE_BOARD_TOOL``), in the commit hook
+   and CI. Every element of the build is labelled with the needs it builds
+   (``DEC_BOARD_ELEMENTS_LABELLED_BY_THEIR_NEEDS``); the check names each
+   need nothing builds, each element no need names, and each built
+   otherwise than its need says: a step's kind, a part's form, what holds
+   it, an arrow's ends and route. A phase's needs are held once its section
+   is declared, all of them with ``--complete``
+   (``DEC_BUILT_CHECKED_PHASE_BY_PHASE``), so the hook holds stage 4's
+   phases as they come and, today, names all seven not built. Out of
+   scope: check 3, each model step's question, the rules it is given and
+   each limit, a pull request of its own after this one, with what reaches
+   a model step undrawn ("the issue's text reaches most model steps and is
+   not drawn each time", the board's description); the engine's behaviour
+   along each arrow, check 4's.
+
+   **Decisions.** How three constructs are built, settled on the board's
+   needs where ``PR_154`` left them open: every loop an instance invoking
+   a workflow of its contents (``DEC_BOARD_LOOP_IS_AN_INVOKED_WORKFLOW``),
+   since 11 of the 19 hold one step and two of those a fork; a fork a
+   router or a step with endings (``DEC_BOARD_FORK_ROUTES_OR_ENDS``); a
+   GitHub step a tool naming a secret (``DEC_BOARD_GITHUB_STEP_HOLDS_A_SECRET``).
+   And how an arrow is held: by its ends, not by a count of its things
+   (``DEC_BUILT_ARROW_JOINS_ITS_ENDS``), which 16 of the 27 labels leaving a
+   fork do not give; the bodies of ``DEC_BOARD_ARROW_IS_ITS_BINDINGS`` and
+   ``DEC_BOARD_PHASE_ARROW_IS_ITS_BINDINGS``, which said check 2 counts
+   them, say so.
+
+   **Requirements.** ``CREQ_COMMAND_PRINTS_STRUCTURE``'s body and
+   ``USE_COMMAND_CHECK`` gain a tool's secrets and network, printed so a
+   GitHub step is told from a tool step; its statement stands.
+
+   **Build order.**
+
+   1. The plan and its decisions.
+   2. ``agconflo-cli``: each tool instance printed with its secrets and
+      whether it asks for the network. Verified by the command line's
+      structure test.
+   3. ``board-check built NEEDS STRUCTURE [--complete]``: the
+      correspondence ``NOTE_BUILT_CHECK_EXPECTED`` sets out, both ways.
+      Verified by its tests, each damaging a sound sample of the board's
+      shapes.
+   4. ``scripts/built-check.sh``, in the hook and CI's docs job beside the
+      board check: the needs queried, the workflow's structure printed
+      where its manifest exists and empty where not. Verified by its run
+      on the real needs, every phase named not built, and on a damaged
+      copy.
+
+   **Pitfalls.**
+
+   1. A label naming a need of the wrong kind, a binding labelled with a
+      step: refused as built otherwise than its need.
+   2. A step inside a loop's workflow placed by its section alone: with
+      none, the instance invoking that workflow holds it.
+   3. A workflow invoking itself, printed with ``again``: followed once.
+   4. A need named in two labels where it may be built once, a step or a
+      part: refused as built twice.
+   5. A whole phase removed passing as not built: ``--complete`` holds it
+      once stage 4 ends, and each phase's own pull request holds it until
+      then.
+   6. A note taken for a route: a mark beginning "**Net:**" is built by
+      nothing, and one labelled is refused.
+
+   **Tests.** Positive: a sample of every construct sound, both ways
+   clean; an empty structure naming every phase not built and passing;
+   the same failing with ``--complete``. Error paths, each a drift the
+   check exists to catch, made on the sample and expected refused naming
+   the need and the element: a step missing from a built phase; an
+   instance unlabelled, or labelled with no need or a note; a step built
+   twice; each kind changed, a script for a tool, a tool without its
+   secret for a GitHub step, an ask without its default, a fork that
+   routes nothing; a step in another section; a loop not invoking a
+   workflow or taking no list part by part; an arrow built by nothing, one
+   joining other ends, one leaving a fork by no route; an order built as a
+   binding; a mark built by nothing; a structure that is not one.
+
+   **Most likely wrong:** the rules for routes and marks, which stage 4's
+   first phase with a fork meets first. **Cannot be verified here:** that
+   stage 4's build fits them, nor which grants ``check`` is given there.
+   **Most likely to grow:** the kinds table, as the engine gains forms.
+
+   **Changed from the plan.** With the workflow's manifest present,
+   ``scripts/built-check.sh`` stops with exit 2 saying it is not wired
+   yet, rather than printing the structure: the models and grants
+   ``check`` is given are stage 4's to settle, and nothing exists to test
+   them on. An arrow is held to enter its end only where the phases of
+   both its ends are built: building the tests' sample showed an arrow
+   passed out of a loop by its workflow's ending existing before the phase
+   it enters, which would otherwise be refused. A need not built waits on
+   the first phase of its ends not built. Tests beyond the plan: an
+   instance labelled with an arrow, a workflow printed ``again``, a part
+   built twice, a step named by an ending alone, and an invoked workflow
+   followed to what makes its output, which the board's snowball loops
+   need. Measured through the binary on the real graph: the seven phases
+   wait, 268 needs, the 272 less the four notes, in 4 ms; the script adds
+   0.14 s to a commit.
+
+.. pull_request:: Check each model step's question and the rules it is given
+   :id: PR_162
+   :issues: Felix-Ruh/agconflo-issues#4
+
+   **Scope.** Stage 3 of ``PR_151``, check 3's first half: each model step
+   of the one workflow asks the question the graph records for it word for
+   word, and is given the rules of its activity. A question is a need of
+   its own, linked to its step and its activity
+   (``DEC_BOARD_QUESTION_IS_A_NEED``); the step's script holds it
+   (``DEC_BOARD_QUESTION_ASKED_WORD_FOR_WORD``); the rules come as a global
+   context the step's node type reads (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``),
+   and so does the issue's text, which the board's description says reaches
+   most model steps undrawn (``DEC_BOARD_ISSUE_TEXT_A_GLOBAL``). ``board-check
+   built`` holds both, phase by phase, beside check 2
+   (``DEC_BUILT_CONTENT_CHECKED_WITH_THE_STRUCTURE``), and tells a model step
+   from a code step by whether its script asks a model. Out of scope: each
+   limit against its decision, check 3's second half, a pull request of
+   its own; supplying globals to a run, which nothing does today, measured
+   and filed as Felix-Ruh/agconflo-issues#69 and built before stage 4.
+
+   **Requirements.** ``CREQ_COMMAND_PRINTS_STRUCTURE``'s body and
+   ``USE_COMMAND_CHECK`` gain each instance's script and its node type's
+   globals; its statement stands. The metamodel gains the type
+   ``question``, the link ``asked_at`` and ``during`` from a question.
+
+   **Build order.**
+
+   1. The plan and its decisions.
+   2. The metamodel: ``question``, ``asked_at``, ``during`` for a
+      question, their schema rules, each with a fixture failing without
+      it. Verified by ``docs-selftest/``.
+   3. ``agconflo-cli``: each instance printed with its script's file and
+      its node type's globals. Verified by the command line's test.
+   4. ``board-check built --root DIR``: the questions read with the
+      needs, each script read from the top manifest's folder, and the
+      checks. Verified by its tests, each damaging the sample.
+   5. ``scripts/built-check.sh`` querying the questions too. Verified by
+      its run on the real graph.
+
+   **Pitfalls.**
+
+   1. A question wrapped otherwise in the script than in the graph:
+      compared with every run of blanks taken as one.
+   2. A question asked at a code step, or at two steps: refused by the
+      schema rules.
+   3. A model step whose phase is not built yet held to a question: it
+      waits, as check 2's needs do.
+   4. A script naming the question's text in a comment only, so the model
+      is never asked it: not caught here; check 4's stub runs see the
+      prompt sent.
+   5. A global's name for an activity spelt otherwise: one rule makes it,
+      ``rules_`` and the activity's id without ``ACT_`` in lower case.
+
+   **Tests.** Positive: the sample with questions, scripts and globals
+   clean; a question wrapped across lines matching. Error paths, each a
+   drift the check exists to catch: a question reworded in the script; a
+   model step no question is asked at, or two; a node type reading no
+   global of its activity's rules, or another activity's; a model step
+   whose script asks no model, and a code step whose script asks one; a
+   script the structure names that cannot be read; each schema rule's
+   offender.
+
+   **Most likely wrong:** telling a script that asks a model by
+   ``host.complete`` and ``host.decide`` in its text, which a module
+   required by it could do instead. **Cannot be verified here:** the
+   globals given to a run, until Felix-Ruh/agconflo-issues#69. **Most
+   likely to grow:** the questions themselves, one for each of the 48
+   model steps, written in stage 4.
+
+   **Changed from the plan.** The review found the top workflow's scripts
+   looked for in its manifest's folder a second time where the top
+   manifest is given with its folder, since the printout names the top
+   manifest as given and an invoked one from the top manifest's folder;
+   the top workflow's scripts are read at ``--root`` itself, with a test
+   that failed before the fix. Refused beyond the plan: a label naming a
+   question, and a model step whose instance names no script. A question
+   is no need to build, so it neither waits nor is refused as unbuilt.
+   Measured through the script on the real graph: no question is recorded
+   yet, every phase waits, and a structure building one real model step
+   with a script refuses it as one no question is asked at.
+
 .. pull_request:: Run the issue workflow at the local model's native context of 1048576 tokens
    :id: PR_163
 
@@ -1611,3 +2611,1256 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    maintainer's other use of the machine. **Cannot be verified here:** a
    step that really grows past 409600 tokens, a run of minutes a request.
    **Most likely to grow:** the 614400 fallback. **Estimate:** 1.5 h.
+
+.. pull_request:: Run loops one after another, gone back to from several forks, their exits joined
+   :id: PR_167
+   :issues: Felix-Ruh/agconflo-issues#70
+
+   **Scope.** Four shapes a workflow needs in one document are refused as
+   defects of its wiring (``EVD_LOOPS_IN_A_ROW_REFUSED``): a loop entered
+   from another loop's exit, rounds among them; a loop gone back to from
+   several forks; a step after the exits of several forks; and an input only
+   one of several ways back makes. A route out of a loop is taken at most
+   once, so what follows it is read as what was made once is, and so is
+   what the ended loop made on its last pass
+   (``DEC_LOOP_EXIT_COMES_ONCE``). An instance's passes are held as those of
+   one loop on which its routers took certain routes
+   (``DEC_PASSES_ARE_A_LOOPS_ROUTES``), those routes as decision diagrams
+   (``DEC_ROUTES_AS_DECISION_DIAGRAMS``). ``either`` takes sources that
+   leave a branch uncovered, where the run can still end once it is taken,
+   and ``first`` beside it (``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``). A
+   binding may say what is read on a pass its source is not made on
+   (``DEC_OTHERWISE_DECLARED_ON_THE_BINDING``,
+   ``DEC_OTHERWISE_RECORDED_AS_A_FIRST``). Refused still: a loop inside
+   another in one graph, and inputs no pass takes together
+   (``DEC_NEVER_TOGETHER_IS_WIRING``). Cuttable: ``otherwise``, a commit of
+   its own.
+
+   **Requirements.** Added: features and component requirements for an
+   ended loop read by what follows it, a loop gone round by several ways,
+   and a text read where nothing is made. Changed, each with its change
+   record: ``FEAT_ALTERNATIVES_CHECKED`` and
+   ``CREQ_VALIDATOR_REPORTS_SHARED_SOURCES``, which reject a binding for any
+   branch making none of its sources. Their parent wants a workflow to go on
+   from alternative branches in one node and says nothing of a branch
+   beside them; "it waits for ever", their reason, was the engine's own way
+   of counting passes. Superseded: ``DEC_UNPAIRED_IS_WIRING`` and
+   ``DEC_ALTERNATIVES_IN_ONE_BINDING``.
+
+   **Build order.**
+
+   1. This plan, its decisions proposed, its evidence.
+   2. ``agconflo-core``: the clock and the scheduler on the new form;
+      ``either`` with branches uncovered; the changed requirements; the
+      usage. Verified by the core's tests, by whole runs of the shapes
+      below, and by a property over generated workflows.
+   3. ``either`` beside ``first`` read and written; the usage.
+   4. ``otherwise`` read, written, checked, given, recorded and printed; the
+      usage.
+   5. The measured shapes run through the command line, and the costs.
+
+   **Pitfalls.**
+
+   1. A step given the context of another pass, silently: the invariant
+      below is tested over generated workflows from each run's own
+      activations, without asking the clock.
+   2. A workflow accepted until now refused, or run otherwise: random
+      workflows are run by the engine before and after, outside the
+      repository, and compared activation by activation.
+   3. A loop's exit read on passes the loop itself drives, one too many.
+   4. An exit taken for one while another way back still leads round.
+   5. ``first`` read on the first pass of the reader rather than of the
+      loop, by a step on a branch or off the loop.
+   6. A refusal that blames no router the author can see: each names every
+      input's passes.
+   7. The text read otherwise given while the context is still to come.
+   8. Sets of routes growing with every choice: held once each, bounded by
+      a test.
+
+   **Tests.** Positive: the shapes measured; four loops in rounds side by
+   side after one exit, read by a step itself on a loop; three loops in a
+   row whose last exit is read beside the first's; an edit gone back to
+   from two routers and from a step behind a third; a loop whose body takes
+   a list part by part; an order across an exit; a step reading a fork's
+   exit and each pass of a later loop. Each written in both orders and
+   resumed from every record of its run. The property, over generated
+   workflows: no activation is made from two passes of one step but across
+   a first context, and a run whose routers leave their loops ends. Error
+   paths, at length, as an author reads them: a loop inside a loop; two
+   inputs parted at a router two loops up; an exit beside passes its loop
+   drives; two ways back one pass could both take; a branch forgotten in
+   an ``either``, named; a hint made on a way back its reader is not on;
+   a record whose text read otherwise is not the workflow's.
+
+   **Most likely wrong:** a pairing no test shape reaches; the comparison
+   with the engine before covers only what that one accepted. **Cannot be
+   verified here:** the one workflow's own loops, not built yet. **Most
+   likely to grow:** the refusals, as authors meet them.
+
+   **Changed from the plan.** The comparison with the engine before found
+   what the shapes did not (``EVD_PASSES_COMPARED_ON_RANDOM_WORKFLOWS``): a
+   first context given on the reader's first pass rather than the loop's,
+   silently; a step after an exit no alternative to one on the loop; and,
+   with ``otherwise``, a step gone round for ever on passes nothing came
+   back on. Each was fixed in the commit it belongs to, with a test. Twenty
+   of 103,308 runs differ from the old engine's, where that one held a step
+   for ever or gave it a later pass's context, and one workflow of 8,610 is
+   refused that it passed or refused by the order its steps are written in;
+   so the second pitfall is met but for those. A loop's exit beside a history
+   that loop drives, which the first build took, stays refused. Two forks of
+   one pass are read together where one route of each makes both, inside a
+   loop as outside one, which the plan did not say. A refusal names the
+   router its inputs part at, where one does. Three conditions no test could
+   fail without were left out, among them a check of whether a loop is a
+   step's own, which the order the loops are worked out in already answers. A
+   fourth passed ``either`` read otherwise though a branch of its routers
+   leads to no end; a run taking it could only stop, so it is refused as any
+   is. The feature planned for a loop gone round by several ways was not
+   needed: a first context beside several sources is what
+   ``FEAT_FIRST_CONTEXT_DECLARED`` and ``FEAT_BINDING_TAKES_WHICHEVER``
+   already say. ``agconflo check`` and ``run`` on a chain of 400 steps take
+   less time than before (``EVD_LOOPS_IN_A_ROW_RUN``).
+
+   Merged with ``PR_165``, a global's supplier still runs on the run's one
+   pass and waits for no route; one behind an exit is refused, though it runs
+   once at most, as it may never run. With ``PR_168``, a list no ending stops
+   is no fork here either, an order after an ending and a branch the run ends
+   on are told as routes are, and an ending a list goes on at may be read
+   otherwise. The record's version is ``PR_169``'s: the table of the texts
+   read otherwise stands only in the record of a workflow declaring one. The
+   comparison run again with lists going on, between the integration branch
+   and the merge, found no difference of another kind
+   (``EVD_PASSES_COMPARED_ON_RANDOM_WORKFLOWS``).
+
+.. pull_request:: Let a workflow go on from what a tool did, and a script call one
+   :id: PR_169
+   :issues: Felix-Ruh/agconflo-issues#72
+
+   **Scope.** What one block of the one development workflow does with a
+   tool takes three instances today (``EVD_TOOL_RESULTS_NOT_GONE_ON_FROM``).
+   Four things, each usable alone and each cuttable: a run tool with a fixed
+   command ends its step at the first of two endings where it exits 0 and at
+   the second otherwise (``DEC_TOOL_ENDS_BY_EXIT_STATUS``); ``must_succeed``
+   fails the step where it does not (``DEC_TOOL_MUST_SUCCEED``); ``list``
+   makes what it prints a list of items (``DEC_TOOL_PRINTS_A_LIST``); and a
+   script calls the node types its instance names under ``uses`` with
+   ``host.call`` (``DEC_USES_APART_FROM_CALLS``,
+   ``DEC_SCRIPT_CALL_IS_AN_ACTIVATION``). A command that never ran or was
+   stopped at its time limit is no answer
+   (``DEC_COMMAND_WITHOUT_AN_ANSWER_FAILS``), nor is a list that was cut
+   (``DEC_CUT_LIST_FAILS_ITS_STEP``). A model's call is answered as before
+   (``DEC_MODELS_CALL_ANSWERED_AS_ANY``). Out of scope: a list handed to an
+   invoked workflow, whose inputs are texts
+   (Felix-Ruh/agconflo-issues#73); more than two ways out of a command.
+
+   **Requirements.** Added: four goals, and below them the project reader
+   reading and refusing what a tool's entry says; the sandbox telling a
+   command stopped and an output not whole; the runner answering the step;
+   the topology reader, writer and validator for ``uses``; the run and its
+   record taking a script's call; the script host making it. Changed, with a
+   change record: ``FEAT_TOOL_STATUS_APART``, which has the output of every
+   step that ran a command hold its status as a part, more than its parent
+   asks of one that has an output only where the status is 0. In its body
+   alone: ``CREQ_HOST_TAKES_THE_ENDING_RETURNED``, whose "a call's step has
+   no ending" ends with a script's call.
+
+   **Build order.**
+
+   1. The plan: goals, evidence and decisions.
+   2. ``agconflo-runner`` and ``agconflo-lua``: a stopped command told apart;
+      a tool's step ending by its status or failing as ``must_succeed``;
+      ``check`` refusing what no run could do. Verified by the sandbox's,
+      performer's and runner's tests and through the binary.
+   3. The printed list. Verified the same way.
+   4. ``agconflo-core``: ``uses`` read, written and checked; a script's call
+      taken, given its ending and recorded. Verified by the core's tests.
+   5. ``agconflo-lua``, ``agconflo-runner`` and ``agconflo-cli``:
+      ``host.call`` and ``host.uses``; the structure printed. Verified by
+      the script host's tests and through the binary, resumed at every
+      record.
+
+   **Pitfalls.**
+
+   1. A command that exits 137 itself, killed for its memory, taken for one
+      stopped at its limit: the wrapper says that the command ended.
+   2. A model's call to a tool with endings refused by the run, which gives a
+      call none: the ending goes only with a step's own and a script's call.
+   3. A list whose last line end makes an empty item, or an empty list one
+      item: a blank piece is none.
+   4. A warning taken for an item: the list is standard output alone.
+   5. A script run again after a call calling again: its calls answered from
+      the record in order, before anything is performed.
+   6. A script's inputs in another order each process: taken in the order
+      the node type declares its parameters.
+   7. A provider naming a model's call as a script's is named: the record
+      says which made it, and each is looked for among its own.
+   8. ``return host.call(...)`` refused as a context the run holds: what a
+      call gave is held with the calling step until that is done.
+   9. A step answered by hand after the engine failed, where a text can name
+      no ending and is no list: refused, the run left as it was.
+
+   **Tests.** Positive: a tool at each ending, in a loop, an item of a list
+   ending elsewhere; a list of none, one and many, blank lines and another
+   separator; a script calling a tool, an invoked workflow and a scripted
+   type, before and after a model, in a router's script. Error paths, at
+   length: a command stopped at its limit, one that killed its wrapper, one
+   handed a NUL, for each of the three; a list cut and one that filled
+   ``/tmp``; another status than 0, its failure kept as the pass's result; a
+   call failing in the middle of three, alone and kept; every record of a
+   run of calls resumed, no command run twice; a record whose call differs;
+   a script calling what its instance does not name, with a parameter
+   missing, unknown, of another type and of no context; a secret tool under
+   ``uses`` beside a model that is not offered it, and under both keys;
+   ``check``'s refusals, each read as a sentence.
+
+   **Most likely wrong:** a blank piece as no item, where a list some day
+   means one. **Cannot be verified here:** a command killed for its memory.
+   **Most likely to grow:** the ways out of a command, should a workflow draw
+   a third.
+
+   **Changed from the plan.** A list's entry was first to name the type of
+   its items beside their separator; ``list`` is the separator alone, since
+   ``check`` refuses a list read part by part whose type is not the
+   parameter's, so the key could hold one value only
+   (``DEC_TOOL_PRINTS_A_LIST``). A step whose command had to succeed gives
+   back only what was printed, asked for while it was built
+   (``DEC_SUCCEEDED_GIVES_WHAT_WAS_PRINTED``), so ``FEAT_TOOL_STATUS_APART``
+   changed in build step 2 and not with the list. Added beyond the plan:
+   ``each = true`` over a tool that prints no list is refused before a run
+   (``DEC_PARTS_OF_A_TOOL_NEED_ITS_LIST``); the wrapper says that a command
+   ended and what of its output was lost (``DEC_COMMAND_END_TOLD``); and a
+   model's call to a scripted node type or a workflow with endings takes its
+   output, where the ending failed the model's step before. What the issue
+   counted as one run of a list's reader was two, one on the status line
+   (``EVD_TOOL_RESULTS_NOT_GONE_ON_FROM``).
+
+   Measured: a tool's step takes as long as before, 98 ms against 96, the
+   median of 40 each, and over 16 commands in two images its output and its
+   status are the same bytes. Going through a list of 1500 items takes 39 s
+   in a debug build, as it did before: the record is written whole after
+   each step.
+
+   Merged with ``PR_165``, an instance reads as its own the globals of what
+   its script may call, as it does those of what its model may: it waits for
+   them, a run not given one is refused, and what a run does not provide
+   under ``uses`` is withheld as under ``calls``. With ``PR_168``, a list a
+   tool judges goes on past its second ending where the binding says so, and
+   the record moves to version 16.
+
+.. pull_request:: Let endings keep a list going, end a workflow on a branch, and order a step
+   :id: PR_168
+   :issues: Felix-Ruh/agconflo-issues#71
+
+   **Scope.** What ``PR_160``'s endings cannot say, each measured. A list
+   stops at the first part ending otherwise
+   (``EVD_LIST_STOPS_AT_A_JUDGED_ITEM``): beside ``each = true``, ``goes_on
+   = ["broken"]`` names the endings the list goes on past
+   (``DEC_LIST_GOES_ON_AT_NAMED_ENDINGS``), and once it was gone through the
+   readers of each are given the parts that ended there, all on one pass
+   (``DEC_LIST_GONE_THROUGH_ENDS_TOGETHER``). A workflow cannot end where a
+   router takes a branch (``EVD_NO_ENDING_ON_A_BRANCH``): an ending names a
+   router, its branch and the input that is the result
+   (``DEC_WORKFLOW_ENDS_ON_A_BRANCH``), the branch naming no instance
+   (``DEC_ENDING_BRANCH_NAMES_NO_INSTANCE``), and a script, a person and a
+   default take a branch by its name (``DEC_BRANCH_TAKEN_BY_ITS_NAME``). An
+   order names the ending it is kept on (``EVD_ORDER_KEPT_AT_EVERY_ENDING``,
+   ``DEC_ORDER_AFTER_AN_ENDING``). ``most = 3`` takes a list no further than
+   its first three parts, said in the record and on standard error
+   (``DEC_LIST_TAKEN_SHORT_BY_ITS_BINDING``,
+   ``DEC_SHORT_LIST_TOLD_WHERE_THE_RUN_STOPS``). The record moves to
+   version 15 (``DEC_RECORD_HOLDS_WHAT_A_LIST_CAME_TO``). One defect met
+   while measuring is put right first: a text made at one ending refused for
+   the reader of another (``EVD_TEXT_REFUSED_FOR_ANOTHER_ENDINGS_READER``).
+   Out of scope: one ending of a workflow reached two ways; a list with
+   endings taken in rounds, refused as before; a tool's step with endings.
+   Cuttable: the default naming no instance beside another such branch.
+
+   **Requirements.** Added: two goals, a list whose items are told apart by
+   how each ended and one taken no further than a number the workflow sets;
+   their features, those of a run ending on a branch, a branch taken by its
+   name and an order after an ending; the reader's, writer's, validator's,
+   scheduler's, run's, record's, script host's, runner's and command line's
+   requirements for each. Changed, each with its change record:
+   ``FEAT_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST`` and
+   ``CREQ_SCHEDULER_PART_ENDING_ELSEWHERE``, which say by an ending's place
+   that it stops the list and are wrong for their goal, that the workflow
+   goes on according to the way reached, the second justification; and
+   ``CREQ_VALIDATOR_ENDINGS_RESOLVE``, which reports every ending naming a
+   router, because a feature it answers to is new, the first. Superseded:
+   ``DEC_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST``. Kept:
+   ``DEC_ROUTER_BRANCHES_DECLARED``, a route of instances still one of the
+   declared sets, and ``CREQ_VALIDATOR_BRANCHES``, whose body says when two
+   branches naming none repeat one another.
+
+   **Build order.**
+
+   1. ``agconflo-core``: an output held to its readers' lists only by the
+      readers taking the ending it was made at. Verified by the run's test.
+   2. An order after an ending: read, written, checked, paired, kept and
+      printed. Verified by the reader's, writer's, validator's and run's
+      tests.
+   3. A workflow ending on a branch and a branch taken by its name, from the
+      reader to the command line, the record at version 15. Verified by
+      tests at each, and through the binary.
+   4. A list going on at named endings. Verified by the same, and by a
+      property over lists of any endings.
+   5. A list taken short, told by the runner and the command line.
+   6. One workflow holding all four through the binary, the cost measured,
+      and what the whole review finds.
+
+   **Pitfalls.**
+
+   1. Two endings gone on at on passes of their own: a step reading both
+      refused or waiting for ever, and ``either`` of them accepted.
+   2. A list stopped on one pass of a loop and gone through on the next:
+      each pass's compositions read from another's.
+   3. A resume from a record cut between the last part and the gathering, or
+      after it, giving the compositions other identifiers.
+   4. ``route = []`` replayed as going nowhere where it took a branch.
+   5. A workflow ending on two endings of one list, made at once: refused,
+      as a run could not tell which.
+   6. A person answering nothing where two branches name nothing: refused,
+      the run held, not taken as the first.
+   7. A branch naming no instance called as an instance another names: a
+      person's answer would take the other.
+   8. An order after an ending nobody else takes: ``check`` still calling
+      that ending untaken.
+   9. A nested list's going on lost on the way up: an invoked workflow's
+      ending passed on is its step's, and only the invoking binding says
+      whether its own list goes on.
+   10. A list cut at ``most`` told twice, or told where a part stopped it
+       before.
+   11. A workflow using none of this changed in any way but its record's
+       version.
+
+   **Tests.** Positive: a list of three whose second part ends at an ending
+   gone on at, at a stopping one, and at both in turn; no part ending at one
+   gone on at, its reader given an empty list and a reader taking it part by
+   part running for none; both one workflow within another; a branch ending
+   a workflow invoked for each item; a default reaching such an ending; a
+   list of five taken to three. A property: over lists of any endings, what
+   each reader is given is what a plain sort of the parts gives. Error
+   paths, at length, since each would otherwise end a run stuck or route it
+   where nobody said: every refusal, naming which it is; an order after an
+   ending never reached, its instance never run; a branch no instance
+   declares, by a script and by a person, who answers again; nothing named
+   where two branches name nothing; a record whose compositions, counts or
+   branch are not the run's. Each run resumed from every record it handed
+   over. A workflow of ``PR_160`` giving the same results as before.
+
+   **Most likely wrong:** the readers of an ending gone on at running where
+   no part ended there, which a workflow may want skipped; it can say so
+   with a router reading the empty list. **Cannot be verified here:** the
+   four merged with the three features built beside them. **Most likely to
+   grow:** the record and the runner, as before.
+
+   **Changed from the plan.** A list whose every ending goes on may be taken
+   in rounds, asked for while this was built, as the drafted documents of a
+   workflow needed it: nothing it does leaves the loop, so it is left out of
+   the clock's forks (``DEC_LIST_NEVER_STOPPING_IS_NO_FORK``). With an ending
+   that stops it, rounds stay refused. Three defects of the engine as it was
+   were met and put right, each with a test failing without it. A part that
+   stops a list, a text its reader takes part by part, gave that reader an
+   empty list and is refused now, beside the text refused for the reader of
+   another ending the plan names. A run whose output or ending is made in
+   rounds ended after the first round
+   (``EVD_ROUNDS_CUT_SHORT_BY_THE_OUTPUT``,
+   ``CREQ_RUN_ENDS_ONCE_ROUNDS_HAVE``). The writer wrote a binding holding a
+   number anew whatever had changed. An empty ``goes_on`` is refused, which
+   the plan did not say, as is a branch naming none called as an instance
+   beside it. The list a step keeping its items' failures gives back stays
+   refused to a reader taking it part by part
+   (``CREQ_VALIDATOR_EACH_NOT_OF_FAILED``), also at an ending no failed item
+   can reach: that would be a requirement changed for work not asked. Merged
+   with ``PR_165``: a step behind an ending may supply a global only where the
+   ending is of a list going on at every one, as it then runs exactly once,
+   which ``USE_GLOBALS`` now says. Cost on a 400-step chain using none of
+   this, debug builds, least of nine: ``check`` 6.7 s before and 6.5 s after,
+   ``run`` 9.4 s and 9.1 s; a list of 300 parts 1.4 s and 1.4 s.
+
+.. pull_request:: Supply a run with the global contexts its node types read
+   :id: PR_165
+   :issues: Felix-Ruh/agconflo-issues#69
+
+   **Scope.** A node type may declare the global context types it reads, and
+   nothing supplies them: every step reading one runs without it and nobody
+   is told (``EVD_GLOBAL_READ_AS_NOTHING``). Here a workflow document's
+   ``[globals]`` table names the instance whose output supplies a type, and
+   each other global its nodes read is an argument of its run
+   (``DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT``), given with ``--global``
+   and ``--global-file`` (``DEC_GLOBAL_GIVEN_BY_ITS_TYPE``). An invoked
+   workflow that does not supply one it needs is handed the invoking run's,
+   through any depth, without its being written at each level
+   (``DEC_GLOBAL_HANDED_ON_BY_THE_INVOKING_RUN``). A global has one context
+   for a run, so what supplies it makes one output
+   (``DEC_GLOBAL_ONE_CONTEXT_A_RUN``), and its readers wait for it
+   (``DEC_GLOBAL_WAITED_FOR``). A step is given it as an input named by its
+   type, recorded as one (``DEC_GLOBAL_GIVEN_AS_AN_INPUT``); the record holds
+   those given to the run (``DEC_GLOBAL_ARGUMENTS_RECORDED_APART``). Scripts,
+   persons, routers, tools fixing their command and steps a model calls read
+   globals alike; a tool whose command is not handed one its node type reads
+   is refused. ``agconflo check`` names what a run must be given, and
+   ``--structure`` where each global comes from
+   (``DEC_GLOBAL_NEEDS_TOLD_BY_CHECK``). Out of scope: a supplier on a loop,
+   on a router's branch or with endings, which is refused.
+
+   **Refused before anything runs.** By ``check`` and ``run``: a ``[globals]``
+   entry naming no instance, an instance making another type or a router, or
+   a type nothing in the workflow reads; a supplier that could make no output
+   or more than one; one that waits on a reader of its own global; a node type
+   two of whose inputs would share a name; a node type invoking a workflow and
+   declaring a global that workflow does not need; a tool not handed a global
+   its node type reads. By ``run``: a global not given and supplied by
+   nothing, one given that nothing reads, one an instance supplies given too,
+   and one given twice.
+
+   **Requirements.** Added: the goal of a context many steps read without a
+   wire to each; its features for a global given, handed on, refused and
+   told; the reader, writer, validator, scheduler, run, record, project
+   reader, runner and command line requirements for each. No statement
+   changes. Three bodies say nothing supplies a global and are brought up to
+   date: ``ARCH_RUN``, ``CREQ_SCHEDULER_ACTIVATION_CARRIES`` and
+   ``CREQ_COMMAND_PRINTS_STRUCTURE``; ``TEST_SCHEDULER_GLOBALS_ARE_NOT_GIVEN``,
+   which holds that an activation carries no global, gives way to one holding
+   that it carries each it reads.
+
+   **Build order.**
+
+   1. This plan, its decisions and the measurement.
+   2. ``agconflo-core``: ``[globals]`` read, written and checked. Verified by
+      the reader's, writer's and validator's tests.
+   3. ``agconflo-core``: readers waiting for a global and given it, a called
+      step too; a run's global arguments held to its signature; the record.
+      Verified by the scheduler's, run's, record's and script host's tests.
+   4. ``agconflo-runner``: what an invoked workflow needs read into the node
+      type invoking it, and given to its run; tools. Verified by the project
+      reader's and runner's tests.
+   5. ``agconflo-cli``: the flags, what ``check`` names, the structure; the
+      measured shapes run through the binary; the cost. Verified by the
+      command line's tests.
+
+   **Pitfalls.**
+
+   1. An empty list gathered before the global its instance reads is there:
+      a gathering waits as an activation does.
+   2. A supplier waiting on a reader through an order, a list in rounds, an
+      invoked workflow or a call: the run would stop with nothing to do. Each
+      is followed.
+   3. A supplier on the run's one pass that is still a fork, by a failure or
+      endings of its own: the run's one pass alone does not refuse it.
+   4. A router handing on its inputs: a global among them is no input a
+      binding may take from it.
+   5. Two inputs of one name in a script's table and a record's, the second
+      written over the first: refused, for an invoking node type too, whose
+      parameters are named by instances of the invoked workflow.
+   6. A workflow invoking itself: what it needs is worked out until nothing
+      more is found, not by following it for ever.
+   7. A model's call dropped where a setting is empty taking the only reader
+      of a global with it: a run given that global would be refused on one
+      project and not on another.
+   8. An invoked run resumed from its record: it is given nothing anew, and
+      its record holds what it was given.
+   9. A workflow without globals changed in its run, record or cost.
+
+   **Tests.** Positive: a global from an argument and from an instance, read
+   on every pass of a loop, in rounds, by each part of a list, by a called
+   step and two workflows deep, the supplier written after its readers; one
+   context under one identifier in each; a run resumed from every record it
+   kept, the invoked runs' among them; a fixed tool, a person and a router
+   given one. Error paths, at length, since each was silent: every refusal
+   above, as a person reads it, naming the type and where it is read; a
+   record given another global, or none, refused on resume. Through the
+   binary: the measured shapes run, checked, printed and refused.
+
+   **Most likely wrong:** refusing a supplier on a branch every path of
+   which makes it, which clocks do not tell from one left out. **Cannot be
+   verified here:** a model reading one, until a live run. **Most likely to
+   grow:** which instances may supply a global, as the clocks learn more of
+   loops and forks.
+
+   **Changed from the plan.** A parameter spelt as a global the invoked
+   workflow needs is refused by the project reader, at the manifest, and not
+   by the validator alone: such a parameter is named by an instance of the
+   invoked workflow, which is what has to be renamed. A call a run does not
+   provide is kept on its instance apart from the others
+   (``CREQ_RUNNER_WITHHELD_CALLS_COUNTED``), so that a run is given the same
+   globals whatever its grants. Refused beyond the plan's list: one given
+   under an empty name, and one sharing its identifier with another argument,
+   which only a caller in Rust can give. The architecture is four needs, one
+   for each build step after the plan, and the bodies of
+   ``DEC_SIGNATURE_WITH_ENDINGS``,
+   ``CREQ_RUNNER_REFUSES_UNGRANTED``, ``CREQ_RUNNER_REFUSES_UNPASSED_PARAMETER``
+   and ``CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION`` were brought up to date
+   beside the three named. ``--global`` takes no text beginning with ``-``, as
+   ``--arg`` takes none, so its usage points to ``--global-file``. Through the
+   binary: a loop, rounds, lists two workflows deep and a workflow invoking
+   itself read globals of both sources; an invoked workflow edited between a
+   stop and its resume, so that it needs another, is refused naming it. Cost
+   on a 400-step chain without globals: ``check`` 780 ms before and 790 ms
+   after, ``run`` 1400 ms and 1340 ms, both within their spread.
+
+.. pull_request:: Hold the built workflow's limits, questions and handed-on contexts to its board
+   :id: PR_166
+
+   **Scope.** Stage 3 of ``PR_151``, check 3's second half: each limit the
+   board writes, "3 tries" or "a generous top N", is built at the value the
+   decision setting it names. A limit is a decision with a ``value``, linked
+   by ``bounds`` to the element of the board it limits
+   (``DEC_LIMIT_VALUE_ON_ITS_DECISION``), and ``board-check built`` finds
+   the value in the build (``DEC_BUILT_LIMIT_HELD_TO_ITS_DECISION``). With
+   it, what walking all 92 steps and 132 arrows against checks 2 and 3 on
+   2026-12-21 showed they would refuse though the board draws it: a block
+   asking several questions (``DEC_BOARD_BLOCK_OF_SEVERAL_QUESTIONS``), or
+   one that other blocks ask too (``DEC_BOARD_QUESTION_SHARED``); a question
+   asked through a module (``DEC_BUILT_SCRIPT_READ_WITH_ITS_MODULES``); a context a step
+   needs from further back than the arrow into it
+   (``DEC_BOARD_CONTEXT_HANDED_ALONG_ITS_ARROWS``); and a route only a
+   step's text names, "or again" (``DEC_BOARD_ROUTE_IN_A_STEPS_TEXT``). Out
+   of scope: what the engine lacks for the board, found on the same walk,
+   filed as Felix-Ruh/agconflo-issues#70 to #73 and built beside this;
+   the build itself.
+
+   **Requirements.** ``CREQ_COMMAND_PRINTS_STRUCTURE``'s body and
+   ``USE_COMMAND_CHECK`` gain each workflow's modules, its statement
+   stands. ``DEC_BUILT_ARROW_JOINS_ITS_ENDS``, proposed in ``PR_161``, is
+   restated for a path of arrows. The metamodel gains the field ``value``
+   and the link ``bounds``, and loses the rule holding a question to one
+   step.
+
+   **Build order.**
+
+   1. This plan and its decisions.
+   2. The metamodel: ``value``, ``bounds``, their schema rules, each with a
+      fixture failing without it; a question at several steps conformant.
+      Verified by ``docs-selftest/`` and ``ubc config``.
+   3. ``agconflo-cli``: each workflow printed with its modules. Verified by
+      the command line's test.
+   4. ``board-check built``: a step's script read with the modules it
+      requires; every question asked at it held, as many as its text
+      counts. Verified by its tests.
+   5. ``board-check built``: a binding followed to the maker of an input it
+      reads; one labelled with a path of arrows held to the path's ends;
+      one labelled with a fork whose text names its route. Verified by its
+      tests.
+   6. ``board-check built``: each limit, both ways, and the decisions
+      setting the board's ten. Verified by its tests, and by the script on
+      the real graph.
+
+   **Pitfalls.**
+
+   1. A path of arrows that lets a step read anything: every arrow on it
+      is named, each starts where the one before ends, none only orders,
+      and each is still built by an element joining its own two ends.
+   2. A limit written in a script's comment and not in its code: the line
+      naming the decision has to set the value before the comment.
+   3. The board's number changed and the decision's not: the value has to
+      be among the numbers the bounded element's text writes, where it
+      writes any.
+   4. A cap built that no decision sets: every ``rounds`` and ``most`` of
+      a loop needs a decision bounding the loop or a part holding it.
+   5. A module required by a code step that asks a model: the step is then
+      refused as asking one, so what code steps share is a module of its
+      own.
+   6. A module looked for beside the wrong manifest: each is read from the
+      folder of the manifest naming it, as a script is.
+
+   **Tests.** Positive: the sample with a limit of each kind, a step of two
+   questions, one question at two steps, a question in a module required by
+   a module, and a binding along three arrows, clean. Error paths, each a
+   drift the check exists to catch, made on the sample: a value other than
+   the decision's in a script, in ``rounds`` and in ``most``; the line
+   missing, or there twice; a cap no decision sets; a step whose text
+   limits it and no decision does; a decision whose value its element's text
+   does not write; more or fewer questions than the text counts; one of two
+   questions not asked; a path with a gap, one along an arrow that only
+   orders, one whose element starts or ends elsewhere, an arrow built by a
+   path alone; a route labelled with a step an arrow leaves for the same
+   reader; each schema rule's offender.
+
+   **Most likely wrong:** where a limit's line may stand, which stage 4's
+   scripts settle. **Cannot be verified here:** the values of the caps the
+   board leaves open, until runs are measured. **Most likely to grow:** the
+   forms a route takes, as Felix-Ruh/agconflo-issues#71 to #73 add some.
+   **Estimate:** 45 min, by ``PR_161`` (30 min) and ``PR_162`` (28 min).
+
+   **Changed from the plan.** A block of several questions was first to be
+   one script asking them all. Before that was committed, a search of the
+   graph for the wording it changed found it against ``STKH_SMALL_STEPS`` and
+   ``DEC_ONE_QUESTION_PER_MODEL_STEP``; it is an instance invoking a workflow
+   now, whose model steps ask one question each, and what is inside a block
+   is labelled by its questions alone (``DEC_BOARD_BLOCK_DRAWN_CLOSED``). A
+   code step may be built so too. The board's limits are ten, bounding
+   thirteen of its elements. Beyond the plan's tests: a cap inside a block, a
+   phase's limit beside a loop's own, a module two workflows share, a binding
+   reading whichever of two was made labelled with both arrows. Three proofs
+   were hollow at first and each got the case it lacked. Build steps 4 to 6
+   are one commit: one file of code, whose parts rest on each other.
+
+.. pull_request:: Record every question the workflow asks, and read what the engine gains for its board
+   :id: PR_171
+
+   **Scope.** The first piece of stage 4 of ``PR_151``, what its phases
+   share: each question the 48 model steps of the board ask is a need of
+   its own, 67 of them, written together so that they fit one another, most
+   of the first phase's and the experiment's worded as the issue workflow
+   measured them; and ``board-check built`` reads what the engine gains for
+   the board in Felix-Ruh/agconflo-issues#70 to #73, found by holding the
+   whole workflow's drafted documents, seven phases and 19 loops, to the
+   board with ``--complete``. Out of scope: those documents and their
+   scripts, which go in once the engine reads them.
+
+   **Requirements.** None changes, and no decision is new:
+   ``DEC_BOARD_QUESTION_IS_A_NEED``, ``DEC_BUILT_ARROW_JOINS_ITS_ENDS`` and
+   ``DEC_BOARD_CONTEXT_HANDED_ALONG_ITS_ARROWS`` hold.
+
+   **Build order.**
+
+   1. ``docs/workflows/agconflo-questions``. Verified by the graph's checks
+      and by counting: each model step asks one at least, and as many as its
+      text writes ("3 model steps").
+   2. ``board-check built``: an order naming the ending it is kept on, or
+      entering a loop on the loop's instance; an ending of a workflow
+      passing on what a router was given; an argument taken inside a loop
+      followed out of it; a path of arrows past a fork by no route of the
+      fork's, of two arrows or more. Verified by its tests and proofs, and
+      by the drafted documents passing.
+
+   **Pitfalls.**
+
+   1. A question that carries its answer's form, which the script adds: the
+      two would drift. A question says what is asked and nothing of how the
+      answer looks.
+   2. A path of one arrow letting a wrong route pass: two are needed.
+   3. The field names the engine will print guessed wrong: ``ending`` on an
+      order, ``input`` on an ending, no source on a binding of an argument.
+      Checked against the engine's printout when its features are merged.
+
+   **Tests.** Positive: each new shape on the sample. Error paths: an order
+   without the ending, or after another step; an ending passing on another
+   input; an argument labelled with an arrow it does not take; what a fork
+   was given labelled with the fork's arrow alone.
+
+   **Most likely wrong:** the questions' wording, which only runs on the
+   local model judge. **Cannot be verified here:** the field names, until
+   the engine prints them. **Most likely to grow:** the questions, as runs
+   show which are answered badly. **Estimate:** 30 min, by ``PR_162``.
+
+.. pull_request:: Build the one workflow's documents and scripts as its board draws them
+   :id: PR_172
+
+   **Scope.** Stage 4 of ``PR_151``: ``workflows/agconflo-workflow``, whole.
+   Its documents were drafted first and all at once, the top workflow of
+   seven phases and a workflow for each of the 19 loops, and held to the
+   board with ``--complete`` before any script was written: every need of
+   the board but its four notes is named, each step and part built once,
+   each arrow joined at both ends. Drafting them showed what the engine
+   lacks, built in Felix-Ruh/agconflo-issues#69 to #73; until those are
+   merged this branch has the flows and the shared modules and no manifest,
+   which ``scripts/built-check.sh`` would refuse. Then the manifests, types,
+   scripts and commands go in phase by phase, each held by the checks as its
+   section comes. Out of scope: check 4's stub runs (stage 5), live runs.
+
+   **How it is laid out.** The top workflow at the folder's root, each loop
+   in a folder of its own, a block asking several questions in
+   ``blocks/<name>``. ``lib/`` holds what scripts share: ``ask`` (one
+   question, its answer read in a form, asked again up to five times),
+   ``forms``, ``sheet`` (named fields handed on as one context, read field
+   by field from its parts, and lists). ``commands/`` holds what tools run,
+   granted read-only as ``workflow``, a tool's command being ``sh
+   workflow/<name>.sh "$1"``. Every context is of the type ``text`` but the
+   globals ``issue`` and ``rules_<activity>``.
+
+   **What holds for every step.**
+
+   - A model step's script holds its question in one ``[[...]]`` text and
+     calls ``ask.step`` or ``ask.ask`` with the form, ``rules =
+     given.rules_<activity>``, ``issue = given.issue`` where it needs it, and
+     its facts, those that change least first. Nothing about the form stands
+     in the question.
+   - A fork is a script with endings returning its reason and the ending; its
+     answer has the form ``verdict``, a word and why. An ask is a person's
+     router with a default, and a branch naming no instance ends its
+     workflow. A person's step shows what it is given and takes text.
+   - A step reads what was made further back by a binding labelled with every
+     arrow on the way, mostly as an input of the step before.
+   - A tool that checks or tests works on a copy made fresh for that run,
+     since a container's copy is made once and would hold old code. A tool's
+     output is cut at the grants' limit: what must be whole says so and
+     fails.
+   - An edit is applied to the run's clone by code, committed there unsigned,
+     and reaches GitHub only by the commands holding the app's key.
+
+   **Phase 1.** ``understand`` is a block of eight questions (what is asked,
+   the kind, the files, how it behaves, the claim, callers, tests, texts)
+   giving a sheet. ``candidates`` lists the files, callers, tests and texts
+   of the sheet and, by ``names_in``, the files naming what ``how`` names;
+   later rounds list what the items turned up and was not yet listed.
+   ``what_matters_here`` is a block of two: what matters, what else to look
+   at. ``baseline`` and ``gate`` run the project's GATE. The experiment is
+   one block, ``blocks/experiment``, used by five steps: a command found (or
+   given, for ``base_n`` and a fixed experiment), what it should show, the
+   run in a throwaway copy, whether it was carried out, what it showed, what
+   was seen; up to three attempts while nothing is settled; its result a
+   sheet of claim, command, expected, observed, verdict. ``repro`` wraps it
+   with the endings shown and not shown.
+
+   **Phase 2.** ``decisions_to_make`` is a block: the decisions, then the
+   alternatives of each, so that each decision's item is the list of its
+   alternatives, each naming its decision. ``research_online`` names queries
+   and searches them itself, so that an item is one page for one query;
+   ``what_does_it_say`` is given the page's text. ``record_the_evidence``
+   writes an evidence need. ``write_the_plan`` is a block of five:
+   approach, changes, requirements, tests, pitfalls. ``correct_the_plan`` is
+   a block asking of each part of the plan a result contradicts, and passes
+   the plan on where none does. ``requirements_changed`` holds the plan's
+   list to the graph, which a model once named a decision in, and adds those
+   the changed files' markers name. ``parent_or_wrong`` also answers that a
+   requirement's wording does not change. ``the_work_list``: the record of
+   each changed requirement first, then each change, then each text made
+   untrue.
+
+   **Phase 3.** ``edit`` answers in the form ``workflow-edit file`` applies,
+   or NONE where it changed the graph with its tools or nothing is left to
+   do. ``passed`` reads the statuses of applying and checking, and hands on
+   the history with this try added. ``approved`` commits. ``four_branches``
+   gives each kind the diff and the intent. Writing a test is a block of
+   three: the edit, applied by its script; the command running that test
+   alone; a case noticed. ``run_it_twice`` runs that command with the change
+   and with its commits taken out. ``proves_it`` takes the test out where it
+   gives up. ``all_new_tests_run`` runs each test's command and prints a
+   result for each. ``any_failed`` lists the failed ones with how often each
+   was fixed, and ``test_or_code`` takes the code as wrong after three.
+
+   **Phase 4.** Each of the seven kinds lists hypotheses, as many as found.
+   ``rules_and_decisions_of_the_change`` queries the rules of the activities
+   the change went through, less what the gate checks, and the decisions the
+   nearest markers name. ``all_hypotheses`` drops one said twice in the same
+   words. ``score_it`` is a block of two, ``sort`` multiplies them.
+   ``base_n`` runs the same command on the code before the change;
+   ``older_and_not_asked_for`` asks only where it held there too.
+
+   **Phases 5, 6 and the other exit.** ``seek_n`` is a block of two,
+   ``section_n_i`` one asking for each part of the profile's form,
+   ``message`` one of three. ``revert_label`` takes one commit out in a copy
+   and runs the gate, which must fail; commits of tests, records and the
+   graph alone are passed over, and a run that broke down counts as broken,
+   not as caught. ``one_commit`` puts the work on the plan's commit.
+   ``record_what_went_wrong`` writes a new kind of evidence in a pull
+   request of its own.
+
+   **The launcher** makes the clone and the grants, asks the graph for the
+   rules of each activity (audience ``all`` or ``workflow``) and hands them
+   to the run as globals, starts the search service, refuses an issue that
+   has a branch or a pull request already, maps the endings to the board's
+   statuses, and tells a draft whose run ended early.
+
+   **Build order.** 1. The flows and the modules. 2. The manifests, types
+   and a stub script for each step, the check wired to ``check
+   --structure`` in ``scripts/built-check.sh``. 3. The commands and the
+   launcher. 4. Each phase's scripts, the first as the pattern for the
+   others. 5. ``--complete``.
+
+   **Pitfalls.**
+
+   1. A new Rust test makes Agconflo's own gate fail until
+      ``docs/test-runs.json`` is written again, which no step of the board
+      does: the profile's GATE has to do it.
+   2. A test's commit and a change's touching the same lines, so that the
+      change cannot be taken out alone: said as not shown, never as caught.
+   3. Prompts holding a tool's "exit status 0" line: such a tool has to
+      succeed, and gives back only what it printed.
+   4. The review saying one thing eight times in other words, measured as 5
+      of 20 before: seen in runs first, since the board draws no step for it.
+
+   **Tests.** The two checks, phase by phase; the modules by a run of their
+   own on a stub model, each form read rightly, wrongly and asked again; the
+   commands by their own test script.
+
+   **Most likely wrong:** how much one block should hold, which runs show.
+   **Cannot be verified here:** quality on the local model. **Most likely to
+   grow:** the commands of phase 3. **Estimate:** none yet; no past work is
+   like it. To be made from phase 1's own time.
+
+   **Changed from the plan.** The manifests and types went in last and all at
+   once, written by a program from the flows and the scripts, once the engine
+   took every shape the flows have. The eleven runs of stage 5 came with
+   them, as they showed what no reading had: the evidence on an alternative
+   did not say which alternative it was on, so no decision could be made; a
+   test set right by an edit of one line was run by a command guessed from
+   that line; a case noticed while a test was written was lost once the test
+   was written again; and one new test failing made the project's gate a
+   second failed test (``DEC_BOARD_GATE_AMONG_THE_RESULTS``). The check of
+   what the runs took read lists as they were recorded before ``PR_168``.
+   The second pitfall stands as written: no run has met it yet.
+
+.. pull_request:: Read an input where it is needed, in a step, a list and an invoked workflow
+   :id: PR_174
+   :issues: Felix-Ruh/agconflo-issues#73
+
+   **Scope.** A step whose only work is passing something along stands in
+   today for each of three things (``EVD_INPUTS_NOT_READ_WHERE_NEEDED``),
+   each usable alone and each cuttable. A binding reads an input of any step,
+   not of a router alone, on the passes its output would be read on
+   (``DEC_INPUT_OF_ANY_STEP``), the whole list where that step takes it part
+   by part (``DEC_INPUT_TAKEN_BY_PARTS_IS_ITS_LIST``), and so does a
+   workflow's ending (``DEC_ENDING_GIVES_AN_INPUT``). A parameter nothing
+   binds takes its argument part by part
+   (``DEC_ARGUMENT_TAKEN_PART_BY_PART``), each ``--arg`` for it one item
+   (``DEC_EACH_ARGUMENT_TEXT_AN_ITEM``). And a manifest's ``[workflows]``
+   entry says which inner parameter each parameter fills, where its name does
+   not (``DEC_FILLS_SAID_WHERE_NAMES_DO_NOT``). It stands on ``PR_169``. Out
+   of scope: a list handed into an invoked workflow keeping its parts, which
+   is Felix-Ruh/agconflo-issues#74's and needed before this is merged; an
+   input of another step taken part by part, which no workflow draws.
+
+   **Requirements.** Added: three goals, and below them the topology reader
+   and writer reading and writing an argument binding and an ending's input;
+   the validator refusing what no run could do with either; the clock and
+   the scheduler giving a step's input to its reader; the run refusing an
+   argument that is no list; the runner making a list of the texts given; the
+   project reader reading and holding ``fills``; the command line printing
+   each. Changed, each with its change record:
+   ``CREQ_VALIDATOR_ROUTED_INPUT``, which has an input of a step that does
+   not route a defect, more than its parents, about routers, ask; and
+   ``FEAT_EACH_WIRING_CHECKED``, which rejects every list that is no node's
+   output, the workflow's argument among them, where its parents ask that an
+   invalid workflow be rejected and this one can be run. Superseded:
+   ``DEC_EACH_ONCE_OF_A_NODE_OUTPUT`` and ``DEC_PARAMETER_NAMES_ITS_INSTANCE``,
+   the second by its own condition.
+
+   **Build order.**
+
+   1. This plan, its goals, decisions and measurement.
+   2. ``agconflo-runner``: ``fills`` read, held to both sides and used.
+      Verified by the project reader's and runner's tests and through the
+      binary.
+   3. ``agconflo-core``, ``agconflo-runner`` and ``agconflo-cli``: an argument
+      taken part by part. Verified by the reader's, writer's, validator's,
+      run's, record's and runner's tests and through the binary.
+   4. ``agconflo-core``: an input of any step read, in a binding, in
+      ``either`` and in a workflow's ending, once the branches changing how
+      passes are worked out are merged. Verified by the same, in a loop, in
+      rounds, resumed, and through the binary two workflows deep.
+
+   **Pitfalls.**
+
+   1. An argument binding counted as binding its parameter: the workflow then
+      asks for no argument, and waits for ever. Every place asking what is
+      bound is found by hand, and a test asks each.
+   2. An argument that is a text taken as a list of nothing: refused at the
+      start, and a text from the command line made an item.
+   3. Two parameters filling one, or none: the run given an argument twice, or
+      refused after every step before it was paid for. Each is refused as the
+      manifest is read.
+   4. A dotted name read as the wrong pair: looked up among the pairs there
+      are.
+   5. An input read before its step has run, as it could be: the reader waits,
+      or a loop would read the pass before.
+   6. An input read through a chain of steps, a first context, whichever of
+      several sources, or an argument: each step's own wiring is asked.
+   7. The part given in place of the list, for a step taking it part by part.
+   8. A cycle closed through an input: found as one through an output is, or
+      the run ends able to make no further progress.
+   9. A router's input changed by any of it: read as before, its tests
+      untouched.
+
+   **Tests.** Positive: each shape alone; an input in a loop, in rounds, of a
+   gathered list, through three steps, beside an ending, in ``either`` and as
+   a workflow's result; a list given by ``--arg`` once, twice and from a file;
+   a list within a list two workflows deep, the inner gone through for each
+   part of the outer; ``fills`` for two parameters of one step beside a third
+   named by the short form; each resumed from every record. Error paths, at
+   length, since each was silent or would be: every refusal of ``check``, as a
+   person reads it; a composition of another type's parts given for a list; an
+   inner step failing for one part; an argument binding with ``from`` or
+   ``rounds`` or ``first`` beside it; ``fills`` naming a parameter there is
+   none of, on either side, one bound inside, and one filled twice.
+
+   **Most likely wrong:** each ``--arg`` as one item, where a person may
+   expect one text to be split. **Cannot be verified here:** the one
+   workflow's own documents, until its branch reads them. **Most likely to
+   grow:** what is taken part by part, should a workflow draw a step going
+   through what another went through. **Estimate:** 1.5 h, by ``PR_169``.
+
+   **Changed from the plan.** A step handing in what is no list where the
+   workflow it invokes takes one fails, saying so, and its ``failed`` may keep
+   that; as planned, the whole run was refused in its middle, as one that
+   could not start (``CREQ_RUNNER_FAILS_A_STEP_HANDING_NO_LIST``). It showed when
+   ``PR_173`` was tried beside this one. An argument also takes ``goes_on`` and
+   ``most``, which came with ``PR_168``. Two refusals of before say what to
+   write under ``fills``: an instance with several parameters nothing binds,
+   and a parameter named as a global.
+
+   ``PR_169``, ``PR_168``, ``PR_167``, ``PR_170`` and ``PR_173`` were merged in as
+   they came. ``PR_167`` works out passes anew, so what the fourth step had
+   built on the old way was fitted to it: an argument makes no edge, an input
+   is an edge as its step's output is, and it is read on the pass of its own
+   its step made it on. Five runs try that, each in both orders of writing and
+   from every record: an argument in the second of two loops, an input of a
+   step on every other pass, one beside ``first`` and ``otherwise``, one at an
+   ending, and rounds whose way back is an input. With ``PR_173`` a list of
+   lists goes through two workflows deep, the case the plan had wait for it.
+
+   **Changed from the plan, of its fourth build step.** What each step was given
+   is held beside what it made, pass by pass, for the steps something reads an
+   input of, where the plan had each step's wiring asked again: a chain, a first
+   context, whichever of several sources and an argument then need nothing of
+   their own, and a router's inputs were held so already. A binding of an input
+   may name no ending of a step with endings, since what the step was given
+   does not turn on how it ended. Four requirements more than the plan named
+   are restated, each with its record: those having the reader and the writer
+   refuse an ending beside any input, the reader an ending's input without a
+   branch, and the validator every binding naming no ending. A router's input
+   beside an ending is refused by the validator, which knows a router.
+
+.. pull_request:: Keep a composition's parts across an invocation
+   :id: PR_173
+
+   **Scope.** What a step hands to a workflow it invokes, and what that
+   workflow gives back, crosses as the text it renders to: a list made inside
+   is refused where it is taken part by part outside, and a script reading
+   the parts of what it was handed finds none and is told nothing
+   (``EVD_PARTS_GONE_ACROSS_AN_INVOCATION``). Here each context crosses with
+   its parts, parts of parts included, each of the type it had
+   (``DEC_PARTS_ACROSS_AN_INVOCATION``): an input for a parameter, a global
+   handed on, and the result, at an ending or not. It renders to the text
+   that crossed before. The branch stands on ``PR_165``, whose handing on of
+   globals it changes, and is merged after it. Out of scope: a person's
+   answer and what the command line takes, which are texts; a failure, which
+   is its reason; an argument taken part by part inside, which is
+   Felix-Ruh/agconflo-issues#73's; and a context coming back to the run it
+   came from taken as that run's own (``EVD_CROSSING_COST``).
+
+   **Requirements.** Added: the feature of parts kept across an invocation,
+   its architecture, and three component requirements: the context value
+   makes a context anew from another source, the script host makes the output
+   of a step performed elsewhere so, and the runner carries contexts both
+   ways. No statement changes. ``CREQ_RUNNER_PERFORMS_INVOKED``,
+   ``CREQ_RUNNER_HANDS_ON_GLOBALS`` and ``FEAT_GLOBAL_HANDED_ON`` say that
+   text crosses, and it does; their bodies, and every other naming the
+   decision superseded, are brought up to date.
+
+   **Build order.**
+
+   1. This plan, its decision and the measurements.
+   2. ``agconflo-core``: a context made anew from another source. Verified by
+      the context value's tests.
+   3. ``agconflo-lua`` and ``agconflo-runner``: a step settled with the
+      context the invoked run made, so that its list is taken part by part.
+      Verified by the script host's and the runner's tests.
+   4. ``agconflo-runner``: inputs and globals handed on so. Verified by the
+      runner's and the command line's tests, the measured shapes through the
+      binary, and the cost again.
+
+   **Pitfalls.**
+
+   1. A context held at two places made anew at each: one whose parts each
+      hold the one below twice, thirty deep, is thirty-one contexts and would
+      become a billion. Each is made once.
+   2. A nesting followed through the call stack: 100,000 levels end the
+      process (``NOTE_CONTEXT_NO_RECURSION``).
+   3. The result reported as the invoked run made it: its identifiers are
+      ones the invoking run holds, and it is refused, or ones that run's
+      source issues later, and the step after is.
+   4. Contexts told apart by identifier while made anew: a composition of two
+      sources' contexts would lose one of them.
+   5. A run stopped between the invoked run's end and the invoking run's
+      record of it: the result is made anew a second time, and has to come
+      out under the same identifiers.
+   6. A record of an invoked run begun before this change, holding a text
+      where the invoking step has a composition: resumed as it is.
+   7. A result with no part taken for a text: an empty list runs nothing and
+      is refused nowhere.
+   8. A source running out part way through a composition: the step fails
+      saying so, and nothing half made is reported.
+   9. A workflow handing only texts across changed in its records or cost.
+
+   **Tests.** Positive: any composition, its types and separators drawn at
+   random, handed through an invoked workflow and compared part by part, its
+   text byte for byte; a list of lists made inside, each item handed to a
+   workflow that takes its parts part by part; a composition handed two
+   workflows deep, as an input and as a global; a result at an ending; an
+   empty list; a call a model makes, which is answered with the text. Resumed
+   from every record a run kept, the invoked runs' as they then stood, each
+   reaching the same record. Error paths: a text where a list is taken is
+   refused as before; a part of another type than the reader takes is refused
+   naming the reader; a source with too few identifiers left fails the step
+   and leaves the record as it was; a router's step settled with a context is
+   refused with nothing spent. Through the binary: the measured shapes run.
+
+   **Most likely wrong:** leaving a context that comes back a new one, should
+   a loop hand many short parts through a workflow on many passes. **Cannot be
+   verified here:** a model's lists crossing, until a live run. **Most likely
+   to grow:** what ``check`` says of a list that crosses: one holding failed
+   items, taken part by part outside, is refused only when it is reported.
+
+   **Changed from the plan.** The plan had every context cross under its own
+   type. A step's failure read in place of its output is of another type than
+   the parameter or the output it stands for, and crossed as text before:
+   handed in, it had the invoked run refused, which an existing test showed,
+   and given back by a router's branch, the invoking step, which a test
+   written for that showed. Both cross as a text of the declared type
+   (``DEC_PARTS_ACROSS_AN_INVOCATION``), so a script on the other side cannot
+   tell one from an output, as it could not before. The runner's requirement
+   was written with step 4, not step 3, where half of it was not yet true.
+
+   ``PR_168``, ``PR_169``, ``PR_167`` and ``PR_170`` were merged in after step
+   4. Three shapes the first two brought are held by tests of their own: a
+   script calling a workflow, a list going on past a named ending, and a
+   workflow ended by a router's branch with what the router was given.
+
+   Measured again on the merged branch against the integration branch:
+   workflows handing only texts across leave the same records byte for byte,
+   and those handing compositions records of the sizes ``EVD_CROSSING_COST``
+   gives. All 33 revert proofs hold there.
+
+.. pull_request:: Reach GitHub and the web from the one workflow's own commands
+   :id: PR_170
+
+   **Scope.** What the one workflow does outside itself, before any manifest
+   is written: the commands behind the board's six GitHub steps and the
+   comment on a draft whose run ended early, the two behind research
+   online, the image they run in, and the start of the search service, all
+   under ``workflows/agconflo-workflow``. Each is a file a tool of the
+   manifest runs as ``sh workflow/<name>.sh "$1"``
+   (``USE_MANIFEST_TOOL_COMMAND``), the folder ``commands/`` granted
+   read-only as ``workflow``. GitHub is reached from the container
+   (``DEC_GITHUB_REACHED_FROM_A_CONTAINER``) by a token made for the
+   command (``DEC_APP_TOKEN_NARROWED_TO_ITS_COMMAND``), the web by a search
+   service at the bridge (``DEC_SEARCH_AT_THE_BRIDGES_GATEWAY``) and by a
+   command that reaches public addresses alone
+   (``DEC_PAGE_FROM_A_CHECKED_ADDRESS``). Out of scope: the manifests, the
+   launcher and the session-start hook, which come with the workflow
+   itself; the engine, which nothing here changes. Cuttable: the CI job,
+   if a runner cannot build the image.
+
+   **Requirements.** None added or changed.
+
+   **Commands.** ``read-issue`` gives an issue and all its comments as
+   text; ``open-pull-request`` makes the branch and its draft pull request;
+   ``push-plan`` writes the plan into the pull request's need and pushes
+   it; ``push-work`` pushes the work and marks the pull request ready;
+   ``search-issues`` gives the issues holding any of six words, a list;
+   ``file-issue`` files one and gives its number; ``comment`` comments on
+   the draft of a run that ended; ``search-web`` gives the title, address
+   and excerpt of each result, a list; ``read-page`` gives one page as
+   text.
+
+   **Build order.**
+
+   1. This plan, its decisions and the evidence they rest on.
+   2. The image and ``prepare.sh``; the start of the search service.
+   3. The GitHub commands, and ``test.sh`` proving them against a stub of
+      GitHub's API.
+   4. The web commands and their tests; the search measured on ten
+      questions; one live read of an issue through the container.
+   5. The CI job running ``test.sh``.
+
+   **Pitfalls.**
+
+   1. The token in a process list, a file or an answer printed: the stub
+      hands out a token the tests look for in all three.
+   2. A pull request opened or an issue filed twice after a lost answer:
+      only a call GitHub did not take is made again.
+   3. A push over somebody else's commit: the branch is only moved forward,
+      from the commit GitHub says it is at.
+   4. A pull request of another branch retitled through a mixed-up number:
+      each push checks that the pull request is the branch's.
+   5. An executable bit, a link, a deletion or a binary file lost on the
+      way: the tree GitHub makes must have the clone's id.
+   6. An issue handed on cut or empty: comments past the first hundred are
+      fetched, and what could not be read is said.
+   7. A page's address leading into this machine by another spelling, a
+      name, a redirect or a second lookup.
+   8. A stub that takes anything: it computes ids as git does, checks the
+      signature, the dates and the permissions, and answers as GitHub's
+      own description of its API says.
+   9. A test of a refusal passing because the network was missing: each is
+      paired with a plain request that does get through.
+
+   **Tests.** ``commands/test.sh``, through the shell a tool step uses, in a
+   container made as the engine makes one. Positive: each command once,
+   from the issue read to the pull request ready, with a file executable,
+   one deleted, one binary, a link, and a message of quotes and several
+   lines. Error paths, at length, each asserting what is said and what was
+   left on GitHub: the token refused, the key missing, each status an
+   answer may have, an answer that never comes, one lost after GitHub took
+   the call, an answer that is no JSON, a rate limit; the base not on
+   GitHub, a branch or a pull request there already, a branch moved by
+   somebody else, an empty diff; an issue without a text, one that is a
+   pull request, one with 230 comments; a separator inside an issue; for a
+   page every private range, by number, by name, by redirect and by
+   another spelling, a page too long, too slow, without text, not there;
+   for the search no result, no engine answering and no service.
+
+   **Most likely wrong:** a permission a narrowed token turns out to lack,
+   since only the reading of an issue is tried on the real GitHub.
+   **Cannot be verified here:** the pushes, the pull request and the filing
+   against the real GitHub. **Most likely to grow:** the reading of pages,
+   whose shapes are strangers'.
+
+   **Changed from the plan.** The stub is a crate of the workspace,
+   ``workflow-stub``: a first one in Python was never pushed, since the
+   repository holds none (``DEC_NO_PYTHON_IN_THE_REPOSITORY``). It serves TLS
+   by ``openssl``, so the commands are tested unchanged. The push commands
+   take no number of a pull request, as the board hands them none, and find
+   it by the run's branch, which is what pitfall 4 comes to. ``push-plan``
+   marks the plan's commit in the clone, at the word of whoever builds the
+   manifests (``DEC_PLAN_COMMIT_MARKED_IN_THE_CLONE``).
+
+   The review found, each fixed with a case or a trial that failed before:
+   ``git`` running a program named in the clone's settings beside the app's
+   key (``EVD_CLONE_SETTING_READ_THE_KEY``); the tool image taken away by
+   another checkout's build (``EVD_IMAGE_GONE_WITH_ITS_TAG``); a search
+   service that never came up again once the checkout it was started from
+   was gone, and two of three started at once failing; a page whose main
+   element never closes costing 20 s and its text; ``test.sh`` leaving its
+   containers behind when its output was closed. Five proofs were hollow at
+   first, and their cases were mended.
+
+   Measured: 74 cases in 68 to 73 s on this machine while others used it,
+   66 s on a runner of GitHub's, whose job takes two minutes; 90 revert
+   proofs, all run again on the merged branch. Known and left: the search rests on two
+   engines, one of which stopped within the hour
+   (``EVD_OWN_SEARCH_LEFT_WITH_ONE_ENGINE``), and no page of Stack Overflow
+   can be read.
+
+.. pull_request:: Run the one workflow on the local model, and put right what the runs show
+   :id: PR_175
+
+   **Scope.** Stage 6 of ``PR_151``: whole runs on the local model, on the
+   fixtures ``rotate`` and ``wrap`` and then on
+   Felix-Ruh/agconflo-issues#41, the maintainer's choice of a first real
+   task, each measured and recorded as evidence. What a run shows to be wrong
+   in the workflow is put right here. Changed besides: what a run on Agconflo
+   needs and a fixture does not. Out of scope: making a run shorter, since
+   quality comes first (``DEC_QUALITY_BEFORE_RUNTIME``); what costs time
+   without bringing anything is recorded as a flaw.
+
+   **Build order.**
+
+   1. ``--into BRANCH``, and Agconflo's own gate passing inside a tool step.
+   2. ``rotate``, judged against its issue and against the run of the issue
+      workflow it had: 3 h 56 min, three of its four review fixes changing
+      what nobody asked for (``EVD_FIRST_FULL_RUN``).
+   3. ``wrap`` likewise: 52 to 81 min.
+   4. The issue, on the integration branch, its pull request into that branch.
+      The draft of the issue workflow's run on it, Felix-Ruh/agconflo#145, is
+      closed and its branch deleted first, as the maintainer ruled on
+      2026-12-18.
+
+   **How a run is judged.** By its ending and the commit, read as a
+   stranger's: does it do what the issue asks, and nothing else? By each
+   phase: what was found that is not so, what was missed that a reader of the
+   code sees. By its costs: time, requests, tries refused for their form.
+
+   **Pitfalls.**
+
+   1. A fault put right while a run is under way does not reach it: a run
+      works on its own copy of the workflow.
+   2. Tests run beside a run slow its model, which works on the processor
+      too, so times are upper bounds where work went on beside.
+   3. One run is one sample of a model that answers otherwise the next time.
+      Nothing is changed for a single bad answer, only for what the wiring or
+      a question lets through.
+
+   **Most likely wrong:** how long a run on Agconflo takes. **Cannot be
+   verified here:** a run with a person at the asks, which the scenario
+   ``whole`` stands in for. **Estimate:** ``rotate`` 1.5 to 3 h from its
+   first 30 minutes; ``wrap`` 1 to 2 h; the issue 5 to 9 h, from the issue
+   workflow's 1.5 h for understanding and planning alone.
+
+   **Changed from the plan.** ``wrap`` ran before the issue: one experiment
+   on Agconflo had taken the issue workflow 40 min, so a fault was cheaper to
+   meet on a fixture. ``rotate`` ran twice, since its first run threw a right
+   change away (``EVD_FIRST_LIVE_RUN``); the second committed it
+   (``EVD_THIRD_LIVE_RUN``). The issue is run after this is merged, from the
+   integration branch as planned, and measured in a pull request of its own.
+
+   The runs asked for more of the workflow than the plan foresaw. A test or a
+   hypothesis may show what is
+   older than the change or what is intended, and the board's two ways were
+   each time given a word for it (``DEC_OLDER_DEFECT_A_TEST_MET``,
+   ``DEC_TRUE_AND_INTENDED_IS_NO_DEFECT``). A case whose test stands gets no
+   second one (``DEC_STANDING_TEST_TAKEN``), and an answer that ends in NONE
+   after its reasons is read for what it is (``DEC_NONE_AFTER_OTHER_WORDS``).
+   A part of a plan can be left as it is
+   (``DEC_UNCHANGED_PART_SAID_IN_ONE_WORD``), and the texts a run leaves are
+   held to the length of the project's (``DEC_TEXTS_AS_SHORT_AS_THE_PROJECTS``).
+   What costs time without bringing anything was put right where a run
+   showed it, not only recorded: an engine only for the tools that ask for
+   one (``DEC_ENGINE_ASKED_BY_THE_TOOL``) and the cheap checks after each edit
+   (``DEC_EDIT_HELD_TO_THE_CHEAP_CHECKS``).
+
+.. pull_request:: Take the issue and record-goals workflows away
+   :id: PR_176
+
+   **Scope.** Stage 7 of ``PR_151``: ``workflows/issue`` and
+   ``workflows/record-goals`` are removed, now that ``WORKFLOW_AGCONFLO``
+   does their work (``DEC_ONE_WORKFLOW_REPLACES_TWO``). What named them is
+   pointed at the one workflow: the session-start hook prepares its image,
+   the runner's test of a workflow's model mapping reads its mapping, the
+   rules' examples ask of it. Out of scope: ``main``, which gets all of this
+   with ``PR_151`` and the maintainer's ok, and the caches and images of the
+   old workflows on a machine, which ``main`` uses until then.
+
+   **Their needs.** Their decisions and evidence stay
+   (``DEC_ISSUE_WORKFLOW_DECISIONS_KEPT``,
+   ``DEC_REPLACED_WORKFLOW_KEPT_AS_A_NEED``). Three stopgaps go with what
+   they stood in for; the fourth, steps run one after another, is the
+   engine's and stays, now of the one workflow.
+
+   **Build order.** 1. The metamodel: ``replaces``, and a flaw ``gone``,
+   each with its fixture. 2. The folders, and what names them in code,
+   scripts and the hook. 3. The needs.
+
+   **Pitfalls.** 1. A session on ``main`` and one here share a machine: each
+   prepares its own image, and neither takes the other's away. 2. A rule's
+   example naming a workflow that is gone: every need's text is searched for
+   the two folders and ids.
+
+   **Merged only** once the one workflow has passed its runs (``PR_175``).
+
+.. pull_request:: Run the one workflow on its first issue, and put right what the runs show
+   :id: PR_177
+
+   **Scope.** What ``PR_175`` left of stage 6 of ``PR_151``: a whole run of
+   the one workflow on Felix-Ruh/agconflo-issues#41, the first on Agconflo
+   itself, from the integration branch and into it; and before it one on the
+   ``wrap`` fixture with the wrong turn standing in the project that the last
+   run there recorded (``EVD_SECOND_LIVE_RUN``). Each is measured and
+   recorded, and what it shows to be wrong in the workflow is put right here.
+   Out of scope: the work of the issue itself, which its run opens a pull
+   request of its own for, and whether the review gets a round to correct the
+   change, which is the maintainer's to decide.
+
+   **Build order.**
+
+   1. ``wrap`` with the wrong turn: does the next run plan past it?
+   2. The draft Felix-Ruh/agconflo#145 closed and its branch deleted, as the
+      maintainer ruled on 2026-12-18, then the issue's run.
+   3. The run judged as ``PR_175`` says: its ending, the commit read as a
+      stranger's, each phase, its costs.
+
+   **Changed from the plan.** The maintainer gave the ok to merge ``PR_151``
+   while the issue's run was in its first phase. What the runs had shown by
+   then to be wrong is merged with it, as no defect known is left in what goes
+   into ``main`` (``RULE_OWN_FINDINGS_FIXED_BEFORE_THE_MERGE``): an answer's
+   length counted in bytes, which had ended a run, and two questions that made
+   the issue's first phase three times as long. Judging the issue's run goes
+   into the next pull request.
+
+   **Pitfalls.**
+
+   1. The run takes a night, and what is changed here does not reach it. It
+      can be stopped, given the changed workflow and gone on with, its record
+      answering for what was done; a step whose questions changed after it
+      had begun is done again.
+   2. Tests run beside it slow its model.
+   3. A run ending in a failure of form is not helped by a resume, which is
+      answered from the record (``EVD_RUN_ENDED_OVER_A_LENGTH``).
+
+   **Most likely wrong:** how long it takes. **Cannot be verified here:**
+   what a second run on the same issue would do. **Estimate:** the issue 8 to
+   12 h, from one experiment on Agconflo having taken the issue workflow
+   40 min and a run on a fixture 60 to 70 min.

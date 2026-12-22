@@ -3,6 +3,60 @@
   "versions": {
     "": {
       "needs": {
+        "RUN_ANSWERS_BLANK_PIECES_ARE_NO_ITEMS": {
+          "executes": [
+            "TEST_ANSWERS_BLANK_PIECES_ARE_NO_ITEMS"
+          ],
+          "id": "RUN_ANSWERS_BLANK_PIECES_ARE_NO_ITEMS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner answers::blank_pieces_are_no_items",
+          "type": "test_run"
+        },
+        "RUN_ANSWERS_FAILURE_GIVES_THE_LAST_PRINTED": {
+          "executes": [
+            "TEST_ANSWERS_FAILURE_GIVES_THE_LAST_PRINTED"
+          ],
+          "id": "RUN_ANSWERS_FAILURE_GIVES_THE_LAST_PRINTED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner answers::failure_gives_the_last_printed",
+          "type": "test_run"
+        },
+        "RUN_ANSWERS_LIST_NOT_WHOLE_FAILS_THE_STEP": {
+          "executes": [
+            "TEST_ANSWERS_LIST_NOT_WHOLE_FAILS_THE_STEP"
+          ],
+          "id": "RUN_ANSWERS_LIST_NOT_WHOLE_FAILS_THE_STEP",
+          "test_outcome": "passed",
+          "title": "agconflo-runner answers::list_not_whole_fails_the_step",
+          "type": "test_run"
+        },
+        "RUN_ANSWERS_NO_ANSWER_FAILS_THE_STEP": {
+          "executes": [
+            "TEST_ANSWERS_NO_ANSWER_FAILS_THE_STEP"
+          ],
+          "id": "RUN_ANSWERS_NO_ANSWER_FAILS_THE_STEP",
+          "test_outcome": "passed",
+          "title": "agconflo-runner answers::no_answer_fails_the_step",
+          "type": "test_run"
+        },
+        "RUN_ANSWERS_PRINTED_ITEMS_COME_BACK": {
+          "executes": [
+            "TEST_ANSWERS_PRINTED_ITEMS_COME_BACK"
+          ],
+          "id": "RUN_ANSWERS_PRINTED_ITEMS_COME_BACK",
+          "test_outcome": "passed",
+          "title": "agconflo-runner answers::printed_items_come_back",
+          "type": "test_run"
+        },
+        "RUN_ANSWERS_SETTLED_BY_THE_EXIT_STATUS": {
+          "executes": [
+            "TEST_ANSWERS_SETTLED_BY_THE_EXIT_STATUS"
+          ],
+          "id": "RUN_ANSWERS_SETTLED_BY_THE_EXIT_STATUS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner answers::settled_by_the_exit_status",
+          "type": "test_run"
+        },
         "RUN_ASKING_SIGNAL_BESIDE_AN_ANSWER_STOPS_THE_RUN": {
           "executes": [
             "TEST_ASKING_SIGNAL_BESIDE_AN_ANSWER_STOPS_THE_RUN"
@@ -183,6 +237,24 @@
           "title": "agconflo-cli::command answers_from_stdin",
           "type": "test_run"
         },
+        "RUN_COMMAND_AN_ORDER_AFTER_AN_ENDING_THROUGH_THE_BINARY": {
+          "executes": [
+            "TEST_COMMAND_AN_ORDER_AFTER_AN_ENDING_THROUGH_THE_BINARY"
+          ],
+          "id": "RUN_COMMAND_AN_ORDER_AFTER_AN_ENDING_THROUGH_THE_BINARY",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command an_order_after_an_ending_through_the_binary",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_ARGUMENT_PART_BY_PART_END_TO_END": {
+          "executes": [
+            "TEST_COMMAND_ARGUMENT_PART_BY_PART_END_TO_END"
+          ],
+          "id": "RUN_COMMAND_ARGUMENT_PART_BY_PART_END_TO_END",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command argument_part_by_part_end_to_end",
+          "type": "test_run"
+        },
         "RUN_COMMAND_ASKING_RUN_LET_GO_INSIDE_AN_INVOKED_RUN": {
           "executes": [
             "TEST_COMMAND_ASKING_RUN_LET_GO_INSIDE_AN_INVOKED_RUN"
@@ -199,6 +271,33 @@
           "id": "RUN_COMMAND_ASKING_RUN_LET_GO_ON_A_SIGNAL",
           "test_outcome": "passed",
           "title": "agconflo-cli::command asking_run_let_go_on_a_signal",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_A_BRANCH_ENDS_A_WORKFLOW_INVOKED_FOR_EACH_ITEM": {
+          "executes": [
+            "TEST_COMMAND_A_BRANCH_ENDS_A_WORKFLOW_INVOKED_FOR_EACH_ITEM"
+          ],
+          "id": "RUN_COMMAND_A_BRANCH_ENDS_A_WORKFLOW_INVOKED_FOR_EACH_ITEM",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command a_branch_ends_a_workflow_invoked_for_each_item",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_A_LIST_TAKEN_SHORT_IS_TOLD": {
+          "executes": [
+            "TEST_COMMAND_A_LIST_TAKEN_SHORT_IS_TOLD"
+          ],
+          "id": "RUN_COMMAND_A_LIST_TAKEN_SHORT_IS_TOLD",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command a_list_taken_short_is_told",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_A_WORKFLOW_ENDS_ON_A_BRANCH_A_PERSON_TAKES": {
+          "executes": [
+            "TEST_COMMAND_A_WORKFLOW_ENDS_ON_A_BRANCH_A_PERSON_TAKES"
+          ],
+          "id": "RUN_COMMAND_A_WORKFLOW_ENDS_ON_A_BRANCH_A_PERSON_TAKES",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command a_workflow_ends_on_a_branch_a_person_takes",
           "type": "test_run"
         },
         "RUN_COMMAND_BRANCHES_MEET_END_TO_END": {
@@ -219,6 +318,24 @@
           "title": "agconflo-cli::command commands_reach_the_runner",
           "type": "test_run"
         },
+        "RUN_COMMAND_COMPOSITIONS_CROSS_AN_INVOCATION": {
+          "executes": [
+            "TEST_COMMAND_COMPOSITIONS_CROSS_AN_INVOCATION"
+          ],
+          "id": "RUN_COMMAND_COMPOSITIONS_CROSS_AN_INVOCATION",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command compositions_cross_an_invocation",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_DEFAULT_TAKEN_WHERE_NOBODY_ANSWERS_AND_TOLD": {
+          "executes": [
+            "TEST_COMMAND_DEFAULT_TAKEN_WHERE_NOBODY_ANSWERS_AND_TOLD"
+          ],
+          "id": "RUN_COMMAND_DEFAULT_TAKEN_WHERE_NOBODY_ANSWERS_AND_TOLD",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command default_taken_where_nobody_answers_and_told",
+          "type": "test_run"
+        },
         "RUN_COMMAND_EACH_PART_RUN_END_TO_END": {
           "executes": [
             "TEST_COMMAND_EACH_PART_RUN_END_TO_END"
@@ -226,6 +343,15 @@
           "id": "RUN_COMMAND_EACH_PART_RUN_END_TO_END",
           "test_outcome": "passed",
           "title": "agconflo-cli::command each_part_run_end_to_end",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_ENDINGS_TOLD": {
+          "executes": [
+            "TEST_COMMAND_ENDINGS_TOLD"
+          ],
+          "id": "RUN_COMMAND_ENDINGS_TOLD",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command endings_told",
           "type": "test_run"
         },
         "RUN_COMMAND_ENGINE_FAILURE_HELD_WHEN_ASKING": {
@@ -253,6 +379,24 @@
           "id": "RUN_COMMAND_ENVIRONMENT_UNGRANTED_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-cli::command environment_ungranted_refused",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_EVERY_ITEM_JUDGED_TWO_WORKFLOWS_DEEP": {
+          "executes": [
+            "TEST_COMMAND_EVERY_ITEM_JUDGED_TWO_WORKFLOWS_DEEP"
+          ],
+          "id": "RUN_COMMAND_EVERY_ITEM_JUDGED_TWO_WORKFLOWS_DEEP",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command every_item_judged_two_workflows_deep",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_EVERY_KIND_OF_ENDING_IN_ONE_WORKFLOW": {
+          "executes": [
+            "TEST_COMMAND_EVERY_KIND_OF_ENDING_IN_ONE_WORKFLOW"
+          ],
+          "id": "RUN_COMMAND_EVERY_KIND_OF_ENDING_IN_ONE_WORKFLOW",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command every_kind_of_ending_in_one_workflow",
           "type": "test_run"
         },
         "RUN_COMMAND_EXIT_STATUS_PER_ENDING": {
@@ -291,6 +435,24 @@
           "title": "agconflo-cli::command failure_on_standard_error",
           "type": "test_run"
         },
+        "RUN_COMMAND_FAULTY_SECTIONS_REFUSED_BY_CHECK": {
+          "executes": [
+            "TEST_COMMAND_FAULTY_SECTIONS_REFUSED_BY_CHECK"
+          ],
+          "id": "RUN_COMMAND_FAULTY_SECTIONS_REFUSED_BY_CHECK",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command faulty_sections_refused_by_check",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_FILLS_END_TO_END": {
+          "executes": [
+            "TEST_COMMAND_FILLS_END_TO_END"
+          ],
+          "id": "RUN_COMMAND_FILLS_END_TO_END",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command fills_end_to_end",
+          "type": "test_run"
+        },
         "RUN_COMMAND_FIXED_COMMAND_END_TO_END": {
           "executes": [
             "TEST_COMMAND_FIXED_COMMAND_END_TO_END"
@@ -298,6 +460,24 @@
           "id": "RUN_COMMAND_FIXED_COMMAND_END_TO_END",
           "test_outcome": "passed",
           "title": "agconflo-cli::command fixed_command_end_to_end",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_GLOBALS_GIVEN_BY_THEIR_TYPE": {
+          "executes": [
+            "TEST_COMMAND_GLOBALS_GIVEN_BY_THEIR_TYPE"
+          ],
+          "id": "RUN_COMMAND_GLOBALS_GIVEN_BY_THEIR_TYPE",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command globals_given_by_their_type",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_GLOBALS_OF_EACH_WORKFLOW_PRINTED": {
+          "executes": [
+            "TEST_COMMAND_GLOBALS_OF_EACH_WORKFLOW_PRINTED"
+          ],
+          "id": "RUN_COMMAND_GLOBALS_OF_EACH_WORKFLOW_PRINTED",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command globals_of_each_workflow_printed",
           "type": "test_run"
         },
         "RUN_COMMAND_GRANTS_HANDED_ON": {
@@ -316,6 +496,24 @@
           "id": "RUN_COMMAND_HELD_RECORD_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-cli::command held_record_refused",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_HINT_ON_ONE_WAY_BACK_END_TO_END": {
+          "executes": [
+            "TEST_COMMAND_HINT_ON_ONE_WAY_BACK_END_TO_END"
+          ],
+          "id": "RUN_COMMAND_HINT_ON_ONE_WAY_BACK_END_TO_END",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command hint_on_one_way_back_end_to_end",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_INPUTS_OF_EVERY_KIND_OF_STEP_END_TO_END": {
+          "executes": [
+            "TEST_COMMAND_INPUTS_OF_EVERY_KIND_OF_STEP_END_TO_END"
+          ],
+          "id": "RUN_COMMAND_INPUTS_OF_EVERY_KIND_OF_STEP_END_TO_END",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command inputs_of_every_kind_of_step_end_to_end",
           "type": "test_run"
         },
         "RUN_COMMAND_INPUT_ENDING_HOLDS_THE_RUN": {
@@ -372,6 +570,15 @@
           "title": "agconflo-cli::command killed_tool_step_performed_alone",
           "type": "test_run"
         },
+        "RUN_COMMAND_LOOPS_FOLLOW_ONE_ANOTHER_END_TO_END": {
+          "executes": [
+            "TEST_COMMAND_LOOPS_FOLLOW_ONE_ANOTHER_END_TO_END"
+          ],
+          "id": "RUN_COMMAND_LOOPS_FOLLOW_ONE_ANOTHER_END_TO_END",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command loops_follow_one_another_end_to_end",
+          "type": "test_run"
+        },
         "RUN_COMMAND_MISUSE_EXITS_2": {
           "executes": [
             "TEST_COMMAND_MISUSE_EXITS_2"
@@ -399,6 +606,33 @@
           "title": "agconflo-cli::command module_shared",
           "type": "test_run"
         },
+        "RUN_COMMAND_NEEDED_GLOBALS_NAMED_BY_CHECK": {
+          "executes": [
+            "TEST_COMMAND_NEEDED_GLOBALS_NAMED_BY_CHECK"
+          ],
+          "id": "RUN_COMMAND_NEEDED_GLOBALS_NAMED_BY_CHECK",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command needed_globals_named_by_check",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_NODE_ENDINGS_RUN_THROUGH_THE_BINARY": {
+          "executes": [
+            "TEST_COMMAND_NODE_ENDINGS_RUN_THROUGH_THE_BINARY"
+          ],
+          "id": "RUN_COMMAND_NODE_ENDINGS_RUN_THROUGH_THE_BINARY",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command node_endings_run_through_the_binary",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_ORDERS_RUN_CHECKED_AND_PRINTED": {
+          "executes": [
+            "TEST_COMMAND_ORDERS_RUN_CHECKED_AND_PRINTED"
+          ],
+          "id": "RUN_COMMAND_ORDERS_RUN_CHECKED_AND_PRINTED",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command orders_run_checked_and_printed",
+          "type": "test_run"
+        },
         "RUN_COMMAND_PERSON_ROUTES": {
           "executes": [
             "TEST_COMMAND_PERSON_ROUTES"
@@ -406,6 +640,15 @@
           "id": "RUN_COMMAND_PERSON_ROUTES",
           "test_outcome": "passed",
           "title": "agconflo-cli::command person_routes",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_PRINTED_LIST_END_TO_END": {
+          "executes": [
+            "TEST_COMMAND_PRINTED_LIST_END_TO_END"
+          ],
+          "id": "RUN_COMMAND_PRINTED_LIST_END_TO_END",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command printed_list_end_to_end",
           "type": "test_run"
         },
         "RUN_COMMAND_RESULT_ON_STANDARD_OUTPUT": {
@@ -435,6 +678,15 @@
           "title": "agconflo-cli::command resumed_and_answered_ask_on_stdin",
           "type": "test_run"
         },
+        "RUN_COMMAND_ROUNDS_RUN_CHECKED_AND_PRINTED": {
+          "executes": [
+            "TEST_COMMAND_ROUNDS_RUN_CHECKED_AND_PRINTED"
+          ],
+          "id": "RUN_COMMAND_ROUNDS_RUN_CHECKED_AND_PRINTED",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command rounds_run_checked_and_printed",
+          "type": "test_run"
+        },
         "RUN_COMMAND_ROUTER_ANSWERED_FROM_STDIN": {
           "executes": [
             "TEST_COMMAND_ROUTER_ANSWERED_FROM_STDIN"
@@ -442,6 +694,24 @@
           "id": "RUN_COMMAND_ROUTER_ANSWERED_FROM_STDIN",
           "test_outcome": "passed",
           "title": "agconflo-cli::command router_answered_from_stdin",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_SCRIPTS_AND_GLOBALS_PRINTED": {
+          "executes": [
+            "TEST_COMMAND_SCRIPTS_AND_GLOBALS_PRINTED"
+          ],
+          "id": "RUN_COMMAND_SCRIPTS_AND_GLOBALS_PRINTED",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command scripts_and_globals_printed",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_SCRIPT_CALLS_END_TO_END": {
+          "executes": [
+            "TEST_COMMAND_SCRIPT_CALLS_END_TO_END"
+          ],
+          "id": "RUN_COMMAND_SCRIPT_CALLS_END_TO_END",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command script_calls_end_to_end",
           "type": "test_run"
         },
         "RUN_COMMAND_SCRIPT_READS_EXIT_STATUS": {
@@ -460,6 +730,15 @@
           "id": "RUN_COMMAND_SECOND_SIGNAL_DURING_THE_REMOVAL",
           "test_outcome": "passed",
           "title": "agconflo-cli::command second_signal_during_the_removal",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_SECTIONS_CHECKED_AND_PRINTED": {
+          "executes": [
+            "TEST_COMMAND_SECTIONS_CHECKED_AND_PRINTED"
+          ],
+          "id": "RUN_COMMAND_SECTIONS_CHECKED_AND_PRINTED",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command sections_checked_and_printed",
           "type": "test_run"
         },
         "RUN_COMMAND_SIGNAL_DURING_A_STEP_ENDS_AT_ONCE": {
@@ -489,6 +768,42 @@
           "title": "agconflo-cli::command signal_with_the_input_ending_right_after",
           "type": "test_run"
         },
+        "RUN_COMMAND_STRUCTURE_NOT_PRINTED_WHERE_CHECK_REFUSES": {
+          "executes": [
+            "TEST_COMMAND_STRUCTURE_NOT_PRINTED_WHERE_CHECK_REFUSES"
+          ],
+          "id": "RUN_COMMAND_STRUCTURE_NOT_PRINTED_WHERE_CHECK_REFUSES",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command structure_not_printed_where_check_refuses",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_STRUCTURE_OF_A_WORKFLOW_INVOKING_ITSELF_ENDS": {
+          "executes": [
+            "TEST_COMMAND_STRUCTURE_OF_A_WORKFLOW_INVOKING_ITSELF_ENDS"
+          ],
+          "id": "RUN_COMMAND_STRUCTURE_OF_A_WORKFLOW_INVOKING_ITSELF_ENDS",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command structure_of_a_workflow_invoking_itself_ends",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_STRUCTURE_PRINTED": {
+          "executes": [
+            "TEST_COMMAND_STRUCTURE_PRINTED"
+          ],
+          "id": "RUN_COMMAND_STRUCTURE_PRINTED",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command structure_printed",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_TOOLS_PRINTED_WITH_THEIR_SECRETS": {
+          "executes": [
+            "TEST_COMMAND_TOOLS_PRINTED_WITH_THEIR_SECRETS"
+          ],
+          "id": "RUN_COMMAND_TOOLS_PRINTED_WITH_THEIR_SECRETS",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command tools_printed_with_their_secrets",
+          "type": "test_run"
+        },
         "RUN_COMMAND_TOOL_KEPT_TO_ITS_GRANT": {
           "executes": [
             "TEST_COMMAND_TOOL_KEPT_TO_ITS_GRANT"
@@ -496,6 +811,15 @@
           "id": "RUN_COMMAND_TOOL_KEPT_TO_ITS_GRANT",
           "test_outcome": "passed",
           "title": "agconflo-cli::command tool_kept_to_its_grant",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_TOOL_RESULTS_END_TO_END": {
+          "executes": [
+            "TEST_COMMAND_TOOL_RESULTS_END_TO_END"
+          ],
+          "id": "RUN_COMMAND_TOOL_RESULTS_END_TO_END",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command tool_results_end_to_end",
           "type": "test_run"
         },
         "RUN_COMMAND_TOOL_STEP_TAKES_NO_ANSWER": {
@@ -550,6 +874,42 @@
           "id": "RUN_CONTEXT_EMPTY_TYPE_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-core context::empty_type_refused",
+          "type": "test_run"
+        },
+        "RUN_CONTEXT_MADE_ANEW_ALIKE": {
+          "executes": [
+            "TEST_CONTEXT_MADE_ANEW_ALIKE"
+          ],
+          "id": "RUN_CONTEXT_MADE_ANEW_ALIKE",
+          "test_outcome": "passed",
+          "title": "agconflo-core context::made_anew_alike",
+          "type": "test_run"
+        },
+        "RUN_CONTEXT_MADE_ANEW_EDGE_CASES": {
+          "executes": [
+            "TEST_CONTEXT_MADE_ANEW_EDGE_CASES"
+          ],
+          "id": "RUN_CONTEXT_MADE_ANEW_EDGE_CASES",
+          "test_outcome": "passed",
+          "title": "agconflo-core context::made_anew_edge_cases",
+          "type": "test_run"
+        },
+        "RUN_CONTEXT_MADE_ANEW_ONCE_EACH": {
+          "executes": [
+            "TEST_CONTEXT_MADE_ANEW_ONCE_EACH"
+          ],
+          "id": "RUN_CONTEXT_MADE_ANEW_ONCE_EACH",
+          "test_outcome": "passed",
+          "title": "agconflo-core context::made_anew_once_each",
+          "type": "test_run"
+        },
+        "RUN_CONTEXT_MADE_ANEW_SOURCE_RUNS_OUT": {
+          "executes": [
+            "TEST_CONTEXT_MADE_ANEW_SOURCE_RUNS_OUT"
+          ],
+          "id": "RUN_CONTEXT_MADE_ANEW_SOURCE_RUNS_OUT",
+          "test_outcome": "passed",
+          "title": "agconflo-core context::made_anew_source_runs_out",
           "type": "test_run"
         },
         "RUN_CONTEXT_PARTS_ARE_ORIGINALS": {
@@ -903,6 +1263,15 @@
           "title": "agconflo-lua host::free_model_not_counted",
           "type": "test_run"
         },
+        "RUN_HOST_GLOBALS_BY_THEIR_TYPE": {
+          "executes": [
+            "TEST_HOST_GLOBALS_BY_THEIR_TYPE"
+          ],
+          "id": "RUN_HOST_GLOBALS_BY_THEIR_TYPE",
+          "test_outcome": "passed",
+          "title": "agconflo-lua host::globals_by_their_type",
+          "type": "test_run"
+        },
         "RUN_HOST_INPUTS_BY_PARAMETER_NAME": {
           "executes": [
             "TEST_HOST_INPUTS_BY_PARAMETER_NAME"
@@ -1090,6 +1459,15 @@
           "id": "RUN_HOST_REFUSED_OUTPUT_FAILS_WITH_THE_REFUSAL",
           "test_outcome": "passed",
           "title": "agconflo-lua host::refused_output_fails_with_the_refusal",
+          "type": "test_run"
+        },
+        "RUN_HOST_ROUTE_BY_BRANCH": {
+          "executes": [
+            "TEST_HOST_ROUTE_BY_BRANCH"
+          ],
+          "id": "RUN_HOST_ROUTE_BY_BRANCH",
+          "test_outcome": "passed",
+          "title": "agconflo-lua host::route_by_branch",
           "type": "test_run"
         },
         "RUN_HOST_ROUTE_NAMED": {
@@ -1686,33 +2064,6 @@
           "title": "agconflo-runner model_map::devices_read",
           "type": "test_run"
         },
-        "RUN_MODEL_MAP_ISSUE_WORKFLOW_MAPPING_READ": {
-          "executes": [
-            "TEST_MODEL_MAP_ISSUE_WORKFLOW_MAPPING_READ"
-          ],
-          "id": "RUN_MODEL_MAP_ISSUE_WORKFLOW_MAPPING_READ",
-          "test_outcome": "passed",
-          "title": "agconflo-runner model_map::issue_workflow_mapping_read",
-          "type": "test_run"
-        },
-        "RUN_MODEL_MAP_ISSUE_WORKFLOW_STEP_GROWS_PAST_409600": {
-          "executes": [
-            "TEST_MODEL_MAP_ISSUE_WORKFLOW_STEP_GROWS_PAST_409600"
-          ],
-          "id": "RUN_MODEL_MAP_ISSUE_WORKFLOW_STEP_GROWS_PAST_409600",
-          "test_outcome": "passed",
-          "title": "agconflo-runner model_map::issue_workflow_step_grows_past_409600",
-          "type": "test_run"
-        },
-        "RUN_MODEL_MAP_ISSUE_WORKFLOW_STEP_OUTGROWS_ITS_WINDOW": {
-          "executes": [
-            "TEST_MODEL_MAP_ISSUE_WORKFLOW_STEP_OUTGROWS_ITS_WINDOW"
-          ],
-          "id": "RUN_MODEL_MAP_ISSUE_WORKFLOW_STEP_OUTGROWS_ITS_WINDOW",
-          "test_outcome": "passed",
-          "title": "agconflo-runner model_map::issue_workflow_step_outgrows_its_window",
-          "type": "test_run"
-        },
         "RUN_MODEL_MAP_PRICES_READ": {
           "executes": [
             "TEST_MODEL_MAP_PRICES_READ"
@@ -1776,6 +2127,357 @@
           "title": "agconflo-runner model_map::unset_variable_refused",
           "type": "test_run"
         },
+        "RUN_MODEL_MAP_WORKFLOW_MAPPING_READ": {
+          "executes": [
+            "TEST_MODEL_MAP_WORKFLOW_MAPPING_READ"
+          ],
+          "id": "RUN_MODEL_MAP_WORKFLOW_MAPPING_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-runner model_map::workflow_mapping_read",
+          "type": "test_run"
+        },
+        "RUN_MODEL_MAP_WORKFLOW_STEP_GROWS_PAST_409600": {
+          "executes": [
+            "TEST_MODEL_MAP_WORKFLOW_STEP_GROWS_PAST_409600"
+          ],
+          "id": "RUN_MODEL_MAP_WORKFLOW_STEP_GROWS_PAST_409600",
+          "test_outcome": "passed",
+          "title": "agconflo-runner model_map::workflow_step_grows_past_409600",
+          "type": "test_run"
+        },
+        "RUN_MODEL_MAP_WORKFLOW_STEP_OUTGROWS_ITS_WINDOW": {
+          "executes": [
+            "TEST_MODEL_MAP_WORKFLOW_STEP_OUTGROWS_ITS_WINDOW"
+          ],
+          "id": "RUN_MODEL_MAP_WORKFLOW_STEP_OUTGROWS_ITS_WINDOW",
+          "test_outcome": "passed",
+          "title": "agconflo-runner model_map::workflow_step_outgrows_its_window",
+          "type": "test_run"
+        },
+        "RUN_PASSES_ARGUMENT_GONE_THROUGH_ON_EACH_PASS_OF_A_LATER_LOOP": {
+          "executes": [
+            "TEST_PASSES_ARGUMENT_GONE_THROUGH_ON_EACH_PASS_OF_A_LATER_LOOP"
+          ],
+          "id": "RUN_PASSES_ARGUMENT_GONE_THROUGH_ON_EACH_PASS_OF_A_LATER_LOOP",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::argument_gone_through_on_each_pass_of_a_later_loop",
+          "type": "test_run"
+        },
+        "RUN_PASSES_BRANCH_LEADING_TO_NO_END_REFUSED": {
+          "executes": [
+            "TEST_PASSES_BRANCH_LEADING_TO_NO_END_REFUSED"
+          ],
+          "id": "RUN_PASSES_BRANCH_LEADING_TO_NO_END_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::branch_leading_to_no_end_refused",
+          "type": "test_run"
+        },
+        "RUN_PASSES_CHAINS_OF_LOOPS_PAIRED": {
+          "executes": [
+            "TEST_PASSES_CHAINS_OF_LOOPS_PAIRED"
+          ],
+          "id": "RUN_PASSES_CHAINS_OF_LOOPS_PAIRED",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::chains_of_loops_paired",
+          "type": "test_run"
+        },
+        "RUN_PASSES_ENDINGS_A_LIST_GOES_ON_AT_READ_OTHERWISE_IN_A_LATER_LOOP": {
+          "executes": [
+            "TEST_PASSES_ENDINGS_A_LIST_GOES_ON_AT_READ_OTHERWISE_IN_A_LATER_LOOP"
+          ],
+          "id": "RUN_PASSES_ENDINGS_A_LIST_GOES_ON_AT_READ_OTHERWISE_IN_A_LATER_LOOP",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::endings_a_list_goes_on_at_read_otherwise_in_a_later_loop",
+          "type": "test_run"
+        },
+        "RUN_PASSES_ENDING_A_LIST_GOES_ON_AT_NO_BRANCH_LEFT_OUT": {
+          "executes": [
+            "TEST_PASSES_ENDING_A_LIST_GOES_ON_AT_NO_BRANCH_LEFT_OUT"
+          ],
+          "id": "RUN_PASSES_ENDING_A_LIST_GOES_ON_AT_NO_BRANCH_LEFT_OUT",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::ending_a_list_goes_on_at_no_branch_left_out",
+          "type": "test_run"
+        },
+        "RUN_PASSES_EVERY_WAY_BACK_READ_OTHERWISE": {
+          "executes": [
+            "TEST_PASSES_EVERY_WAY_BACK_READ_OTHERWISE"
+          ],
+          "id": "RUN_PASSES_EVERY_WAY_BACK_READ_OTHERWISE",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::every_way_back_read_otherwise",
+          "type": "test_run"
+        },
+        "RUN_PASSES_EXITS_JOINED_RUN": {
+          "executes": [
+            "TEST_PASSES_EXITS_JOINED_RUN"
+          ],
+          "id": "RUN_PASSES_EXITS_JOINED_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::exits_joined_run",
+          "type": "test_run"
+        },
+        "RUN_PASSES_EXITS_OF_LOOPS_READ_BESIDE_EACH_OTHER": {
+          "executes": [
+            "TEST_PASSES_EXITS_OF_LOOPS_READ_BESIDE_EACH_OTHER"
+          ],
+          "id": "RUN_PASSES_EXITS_OF_LOOPS_READ_BESIDE_EACH_OTHER",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::exits_of_loops_read_beside_each_other",
+          "type": "test_run"
+        },
+        "RUN_PASSES_EXITS_READ_ON_EACH_PASS_OF_A_LATER_LOOP": {
+          "executes": [
+            "TEST_PASSES_EXITS_READ_ON_EACH_PASS_OF_A_LATER_LOOP"
+          ],
+          "id": "RUN_PASSES_EXITS_READ_ON_EACH_PASS_OF_A_LATER_LOOP",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::exits_read_on_each_pass_of_a_later_loop",
+          "type": "test_run"
+        },
+        "RUN_PASSES_EXIT_BESIDE_PASSES_ITS_LOOP_DRIVES_REFUSED": {
+          "executes": [
+            "TEST_PASSES_EXIT_BESIDE_PASSES_ITS_LOOP_DRIVES_REFUSED"
+          ],
+          "id": "RUN_PASSES_EXIT_BESIDE_PASSES_ITS_LOOP_DRIVES_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::exit_beside_passes_its_loop_drives_refused",
+          "type": "test_run"
+        },
+        "RUN_PASSES_EXIT_MET_BESIDE_EACH_PASS_OF_ITS_LOOP": {
+          "executes": [
+            "TEST_PASSES_EXIT_MET_BESIDE_EACH_PASS_OF_ITS_LOOP"
+          ],
+          "id": "RUN_PASSES_EXIT_MET_BESIDE_EACH_PASS_OF_ITS_LOOP",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::exit_met_beside_each_pass_of_its_loop",
+          "type": "test_run"
+        },
+        "RUN_PASSES_FIRST_CONTEXT_READ_ON_THE_LOOPS_FIRST_PASS_ALONE": {
+          "executes": [
+            "TEST_PASSES_FIRST_CONTEXT_READ_ON_THE_LOOPS_FIRST_PASS_ALONE"
+          ],
+          "id": "RUN_PASSES_FIRST_CONTEXT_READ_ON_THE_LOOPS_FIRST_PASS_ALONE",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::first_context_read_on_the_loops_first_pass_alone",
+          "type": "test_run"
+        },
+        "RUN_PASSES_HINT_BESIDE_A_HISTORY_OF_SEVERAL_WAYS_BACK": {
+          "executes": [
+            "TEST_PASSES_HINT_BESIDE_A_HISTORY_OF_SEVERAL_WAYS_BACK"
+          ],
+          "id": "RUN_PASSES_HINT_BESIDE_A_HISTORY_OF_SEVERAL_WAYS_BACK",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::hint_beside_a_history_of_several_ways_back",
+          "type": "test_run"
+        },
+        "RUN_PASSES_HINT_READ_ON_THE_PASS_IT_WAS_MADE_FOR": {
+          "executes": [
+            "TEST_PASSES_HINT_READ_ON_THE_PASS_IT_WAS_MADE_FOR"
+          ],
+          "id": "RUN_PASSES_HINT_READ_ON_THE_PASS_IT_WAS_MADE_FOR",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::hint_read_on_the_pass_it_was_made_for",
+          "type": "test_run"
+        },
+        "RUN_PASSES_INPUTS_PARTED_LOOPS_FURTHER_UP_REFUSED": {
+          "executes": [
+            "TEST_PASSES_INPUTS_PARTED_LOOPS_FURTHER_UP_REFUSED"
+          ],
+          "id": "RUN_PASSES_INPUTS_PARTED_LOOPS_FURTHER_UP_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::inputs_parted_loops_further_up_refused",
+          "type": "test_run"
+        },
+        "RUN_PASSES_INPUT_READ_AT_THE_ENDING_OF_EACH_PASS": {
+          "executes": [
+            "TEST_PASSES_INPUT_READ_AT_THE_ENDING_OF_EACH_PASS"
+          ],
+          "id": "RUN_PASSES_INPUT_READ_AT_THE_ENDING_OF_EACH_PASS",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::input_read_at_the_ending_of_each_pass",
+          "type": "test_run"
+        },
+        "RUN_PASSES_INPUT_READ_FIRST_AND_OTHERWISE_ROUND_A_LOOP": {
+          "executes": [
+            "TEST_PASSES_INPUT_READ_FIRST_AND_OTHERWISE_ROUND_A_LOOP"
+          ],
+          "id": "RUN_PASSES_INPUT_READ_FIRST_AND_OTHERWISE_ROUND_A_LOOP",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::input_read_first_and_otherwise_round_a_loop",
+          "type": "test_run"
+        },
+        "RUN_PASSES_INPUT_READ_ON_ITS_STEPS_OWN_PASSES_OF_A_LOOP": {
+          "executes": [
+            "TEST_PASSES_INPUT_READ_ON_ITS_STEPS_OWN_PASSES_OF_A_LOOP"
+          ],
+          "id": "RUN_PASSES_INPUT_READ_ON_ITS_STEPS_OWN_PASSES_OF_A_LOOP",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::input_read_on_its_steps_own_passes_of_a_loop",
+          "type": "test_run"
+        },
+        "RUN_PASSES_JOINED_EXITS_OF_A_LOOP_GO_BACK_ROUND_IT": {
+          "executes": [
+            "TEST_PASSES_JOINED_EXITS_OF_A_LOOP_GO_BACK_ROUND_IT"
+          ],
+          "id": "RUN_PASSES_JOINED_EXITS_OF_A_LOOP_GO_BACK_ROUND_IT",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::joined_exits_of_a_loop_go_back_round_it",
+          "type": "test_run"
+        },
+        "RUN_PASSES_LIST_TAKEN_IN_THE_BODY_OF_A_LATER_LOOP": {
+          "executes": [
+            "TEST_PASSES_LIST_TAKEN_IN_THE_BODY_OF_A_LATER_LOOP"
+          ],
+          "id": "RUN_PASSES_LIST_TAKEN_IN_THE_BODY_OF_A_LATER_LOOP",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::list_taken_in_the_body_of_a_later_loop",
+          "type": "test_run"
+        },
+        "RUN_PASSES_LOOPS_IN_A_ROW_RUN": {
+          "executes": [
+            "TEST_PASSES_LOOPS_IN_A_ROW_RUN"
+          ],
+          "id": "RUN_PASSES_LOOPS_IN_A_ROW_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::loops_in_a_row_run",
+          "type": "test_run"
+        },
+        "RUN_PASSES_LOOPS_LEFT_ON_A_BRANCH_THAT_ENDS_THE_RUN": {
+          "executes": [
+            "TEST_PASSES_LOOPS_LEFT_ON_A_BRANCH_THAT_ENDS_THE_RUN"
+          ],
+          "id": "RUN_PASSES_LOOPS_LEFT_ON_A_BRANCH_THAT_ENDS_THE_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::loops_left_on_a_branch_that_ends_the_run",
+          "type": "test_run"
+        },
+        "RUN_PASSES_LOOP_INSIDE_A_LOOP_REFUSED": {
+          "executes": [
+            "TEST_PASSES_LOOP_INSIDE_A_LOOP_REFUSED"
+          ],
+          "id": "RUN_PASSES_LOOP_INSIDE_A_LOOP_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::loop_inside_a_loop_refused",
+          "type": "test_run"
+        },
+        "RUN_PASSES_ORDERS_ACROSS_AN_EXIT_KEPT": {
+          "executes": [
+            "TEST_PASSES_ORDERS_ACROSS_AN_EXIT_KEPT"
+          ],
+          "id": "RUN_PASSES_ORDERS_ACROSS_AN_EXIT_KEPT",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::orders_across_an_exit_kept",
+          "type": "test_run"
+        },
+        "RUN_PASSES_OTHERWISE_ON_THE_WRONG_PASSES_REFUSED": {
+          "executes": [
+            "TEST_PASSES_OTHERWISE_ON_THE_WRONG_PASSES_REFUSED"
+          ],
+          "id": "RUN_PASSES_OTHERWISE_ON_THE_WRONG_PASSES_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::otherwise_on_the_wrong_passes_refused",
+          "type": "test_run"
+        },
+        "RUN_PASSES_OUTCOME_JUDGED_ON_BOTH_ENDINGS_OF_A_STEP": {
+          "executes": [
+            "TEST_PASSES_OUTCOME_JUDGED_ON_BOTH_ENDINGS_OF_A_STEP"
+          ],
+          "id": "RUN_PASSES_OUTCOME_JUDGED_ON_BOTH_ENDINGS_OF_A_STEP",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::outcome_judged_on_both_endings_of_a_step",
+          "type": "test_run"
+        },
+        "RUN_PASSES_ROUNDS_BESIDE_EACH_OTHER_AFTER_AN_EXIT_RUN": {
+          "executes": [
+            "TEST_PASSES_ROUNDS_BESIDE_EACH_OTHER_AFTER_AN_EXIT_RUN"
+          ],
+          "id": "RUN_PASSES_ROUNDS_BESIDE_EACH_OTHER_AFTER_AN_EXIT_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::rounds_beside_each_other_after_an_exit_run",
+          "type": "test_run"
+        },
+        "RUN_PASSES_ROUNDS_CLOSED_THROUGH_AN_INPUT_RUN": {
+          "executes": [
+            "TEST_PASSES_ROUNDS_CLOSED_THROUGH_AN_INPUT_RUN"
+          ],
+          "id": "RUN_PASSES_ROUNDS_CLOSED_THROUGH_AN_INPUT_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::rounds_closed_through_an_input_run",
+          "type": "test_run"
+        },
+        "RUN_PASSES_ROUNDS_ENTERED_ON_A_BRANCH_RUN": {
+          "executes": [
+            "TEST_PASSES_ROUNDS_ENTERED_ON_A_BRANCH_RUN"
+          ],
+          "id": "RUN_PASSES_ROUNDS_ENTERED_ON_A_BRANCH_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::rounds_entered_on_a_branch_run",
+          "type": "test_run"
+        },
+        "RUN_PASSES_ROUNDS_NOTHING_STOPS_AFTER_AN_EXIT_RUN": {
+          "executes": [
+            "TEST_PASSES_ROUNDS_NOTHING_STOPS_AFTER_AN_EXIT_RUN"
+          ],
+          "id": "RUN_PASSES_ROUNDS_NOTHING_STOPS_AFTER_AN_EXIT_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::rounds_nothing_stops_after_an_exit_run",
+          "type": "test_run"
+        },
+        "RUN_PASSES_ROUTER_NAMING_NOTHING_PASSED_OVER_BY_ITS_JOINED_READERS": {
+          "executes": [
+            "TEST_PASSES_ROUTER_NAMING_NOTHING_PASSED_OVER_BY_ITS_JOINED_READERS"
+          ],
+          "id": "RUN_PASSES_ROUTER_NAMING_NOTHING_PASSED_OVER_BY_ITS_JOINED_READERS",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::router_naming_nothing_passed_over_by_its_joined_readers",
+          "type": "test_run"
+        },
+        "RUN_PASSES_SEVERAL_WAYS_BACK_RUN": {
+          "executes": [
+            "TEST_PASSES_SEVERAL_WAYS_BACK_RUN"
+          ],
+          "id": "RUN_PASSES_SEVERAL_WAYS_BACK_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::several_ways_back_run",
+          "type": "test_run"
+        },
+        "RUN_PASSES_TEXT_READ_ONCE_A_LOOP_HAS_ENDED_THE_OTHER_WAY": {
+          "executes": [
+            "TEST_PASSES_TEXT_READ_ONCE_A_LOOP_HAS_ENDED_THE_OTHER_WAY"
+          ],
+          "id": "RUN_PASSES_TEXT_READ_ONCE_A_LOOP_HAS_ENDED_THE_OTHER_WAY",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::text_read_once_a_loop_has_ended_the_other_way",
+          "type": "test_run"
+        },
+        "RUN_PASSES_TEXT_READ_ON_EACH_PASS_A_STEP_WAS_PASSED_BY": {
+          "executes": [
+            "TEST_PASSES_TEXT_READ_ON_EACH_PASS_A_STEP_WAS_PASSED_BY"
+          ],
+          "id": "RUN_PASSES_TEXT_READ_ON_EACH_PASS_A_STEP_WAS_PASSED_BY",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::text_read_on_each_pass_a_step_was_passed_by",
+          "type": "test_run"
+        },
+        "RUN_PASSES_TEXT_READ_WHERE_ROUNDS_WERE_NEVER_BEGUN": {
+          "executes": [
+            "TEST_PASSES_TEXT_READ_WHERE_ROUNDS_WERE_NEVER_BEGUN"
+          ],
+          "id": "RUN_PASSES_TEXT_READ_WHERE_ROUNDS_WERE_NEVER_BEGUN",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::text_read_where_rounds_were_never_begun",
+          "type": "test_run"
+        },
+        "RUN_PASSES_WAYS_BACK_ONE_PASS_COULD_BOTH_TAKE_REFUSED": {
+          "executes": [
+            "TEST_PASSES_WAYS_BACK_ONE_PASS_COULD_BOTH_TAKE_REFUSED"
+          ],
+          "id": "RUN_PASSES_WAYS_BACK_ONE_PASS_COULD_BOTH_TAKE_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::ways_back_one_pass_could_both_take_refused",
+          "type": "test_run"
+        },
         "RUN_PERFORMER_ACTIONS_PERFORMED": {
           "executes": [
             "TEST_PERFORMER_ACTIONS_PERFORMED"
@@ -1792,6 +2494,15 @@
           "id": "RUN_PERFORMER_ENGINE_FAILURE_PASSED",
           "test_outcome": "passed",
           "title": "agconflo-runner performer::engine_failure_passed",
+          "type": "test_run"
+        },
+        "RUN_PERFORMER_ERRORS_KEPT_APART": {
+          "executes": [
+            "TEST_PERFORMER_ERRORS_KEPT_APART"
+          ],
+          "id": "RUN_PERFORMER_ERRORS_KEPT_APART",
+          "test_outcome": "passed",
+          "title": "agconflo-runner performer::errors_kept_apart",
           "type": "test_run"
         },
         "RUN_PERFORMER_FAILURE_ANSWERED_AS_TEXT": {
@@ -1848,6 +2559,24 @@
           "title": "agconflo-runner performer::text_kept_exactly",
           "type": "test_run"
         },
+        "RUN_PROJECT_AN_ENDING_GIVES_BACK_AN_INPUT": {
+          "executes": [
+            "TEST_PROJECT_AN_ENDING_GIVES_BACK_AN_INPUT"
+          ],
+          "id": "RUN_PROJECT_AN_ENDING_GIVES_BACK_AN_INPUT",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::an_ending_gives_back_an_input",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_AN_ENDING_ON_A_BRANCH_GIVES_BACK_ITS_INPUT": {
+          "executes": [
+            "TEST_PROJECT_AN_ENDING_ON_A_BRANCH_GIVES_BACK_ITS_INPUT"
+          ],
+          "id": "RUN_PROJECT_AN_ENDING_ON_A_BRANCH_GIVES_BACK_ITS_INPUT",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::an_ending_on_a_branch_gives_back_its_input",
+          "type": "test_run"
+        },
         "RUN_PROJECT_ENVIRONMENT_FAULTS_REFUSED": {
           "executes": [
             "TEST_PROJECT_ENVIRONMENT_FAULTS_REFUSED"
@@ -1864,6 +2593,24 @@
           "id": "RUN_PROJECT_FAULTS_CARRY_THEIR_PLACE",
           "test_outcome": "passed",
           "title": "agconflo-runner project::faults_carry_their_place",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_FILLS_AMISS_REFUSED": {
+          "executes": [
+            "TEST_PROJECT_FILLS_AMISS_REFUSED"
+          ],
+          "id": "RUN_PROJECT_FILLS_AMISS_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::fills_amiss_refused",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_FILLS_READ_AND_MATCHED": {
+          "executes": [
+            "TEST_PROJECT_FILLS_READ_AND_MATCHED"
+          ],
+          "id": "RUN_PROJECT_FILLS_READ_AND_MATCHED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::fills_read_and_matched",
           "type": "test_run"
         },
         "RUN_PROJECT_FIXED_COMMAND_FAULTS_REFUSED": {
@@ -1884,6 +2631,15 @@
           "title": "agconflo-runner project::invoked_unreadable_refused",
           "type": "test_run"
         },
+        "RUN_PROJECT_INVOKING_TYPE_READS_WHAT_IS_NEEDED": {
+          "executes": [
+            "TEST_PROJECT_INVOKING_TYPE_READS_WHAT_IS_NEEDED"
+          ],
+          "id": "RUN_PROJECT_INVOKING_TYPE_READS_WHAT_IS_NEEDED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::invoking_type_reads_what_is_needed",
+          "type": "test_run"
+        },
         "RUN_PROJECT_LIMITS_DEFAULT_WHEN_ABSENT": {
           "executes": [
             "TEST_PROJECT_LIMITS_DEFAULT_WHEN_ABSENT"
@@ -1891,6 +2647,15 @@
           "id": "RUN_PROJECT_LIMITS_DEFAULT_WHEN_ABSENT",
           "test_outcome": "passed",
           "title": "agconflo-runner project::limits_default_when_absent",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_MISMATCHED_GLOBALS_REFUSED": {
+          "executes": [
+            "TEST_PROJECT_MISMATCHED_GLOBALS_REFUSED"
+          ],
+          "id": "RUN_PROJECT_MISMATCHED_GLOBALS_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::mismatched_globals_refused",
           "type": "test_run"
         },
         "RUN_PROJECT_MISMATCHED_INVOCATION_REFUSED": {
@@ -1938,6 +2703,24 @@
           "title": "agconflo-runner project::paths_from_the_manifest",
           "type": "test_run"
         },
+        "RUN_PROJECT_PERSON_USED_BY_A_SCRIPT_REFUSED": {
+          "executes": [
+            "TEST_PROJECT_PERSON_USED_BY_A_SCRIPT_REFUSED"
+          ],
+          "id": "RUN_PROJECT_PERSON_USED_BY_A_SCRIPT_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::person_used_by_a_script_refused",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_PERSON_WITH_ENDINGS_REFUSED": {
+          "executes": [
+            "TEST_PROJECT_PERSON_WITH_ENDINGS_REFUSED"
+          ],
+          "id": "RUN_PROJECT_PERSON_WITH_ENDINGS_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::person_with_endings_refused",
+          "type": "test_run"
+        },
         "RUN_PROJECT_READS_FIXED_COMMAND": {
           "executes": [
             "TEST_PROJECT_READS_FIXED_COMMAND"
@@ -1963,6 +2746,15 @@
           "id": "RUN_PROJECT_READS_TOOLS",
           "test_outcome": "passed",
           "title": "agconflo-runner project::reads_tools",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_READS_TOOL_ENGINE": {
+          "executes": [
+            "TEST_PROJECT_READS_TOOL_ENGINE"
+          ],
+          "id": "RUN_PROJECT_READS_TOOL_ENGINE",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::reads_tool_engine",
           "type": "test_run"
         },
         "RUN_PROJECT_READS_TOOL_ENVIRONMENT": {
@@ -2028,6 +2820,24 @@
           "title": "agconflo-runner project::scripts_kept_exactly",
           "type": "test_run"
         },
+        "RUN_PROJECT_SUPPLIER_INVOKING_A_READER_REPORTED": {
+          "executes": [
+            "TEST_PROJECT_SUPPLIER_INVOKING_A_READER_REPORTED"
+          ],
+          "id": "RUN_PROJECT_SUPPLIER_INVOKING_A_READER_REPORTED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::supplier_invoking_a_reader_reported",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_TOOL_ENGINE_DIFFERING_REFUSED": {
+          "executes": [
+            "TEST_PROJECT_TOOL_ENGINE_DIFFERING_REFUSED"
+          ],
+          "id": "RUN_PROJECT_TOOL_ENGINE_DIFFERING_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::tool_engine_differing_refused",
+          "type": "test_run"
+        },
         "RUN_PROJECT_TOOL_FAULTS_REFUSED": {
           "executes": [
             "TEST_PROJECT_TOOL_FAULTS_REFUSED"
@@ -2044,6 +2854,42 @@
           "id": "RUN_PROJECT_TOOL_FOLDER_FAULTS_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-runner project::tool_folder_faults_refused",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_TOOL_LIST_FAULTS_REFUSED": {
+          "executes": [
+            "TEST_PROJECT_TOOL_LIST_FAULTS_REFUSED"
+          ],
+          "id": "RUN_PROJECT_TOOL_LIST_FAULTS_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::tool_list_faults_refused",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_TOOL_LIST_READ": {
+          "executes": [
+            "TEST_PROJECT_TOOL_LIST_READ"
+          ],
+          "id": "RUN_PROJECT_TOOL_LIST_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::tool_list_read",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_TOOL_RESULTS_READ": {
+          "executes": [
+            "TEST_PROJECT_TOOL_RESULTS_READ"
+          ],
+          "id": "RUN_PROJECT_TOOL_RESULTS_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::tool_results_read",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_TOOL_RESULT_FAULTS_REFUSED": {
+          "executes": [
+            "TEST_PROJECT_TOOL_RESULT_FAULTS_REFUSED"
+          ],
+          "id": "RUN_PROJECT_TOOL_RESULT_FAULTS_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::tool_result_faults_refused",
           "type": "test_run"
         },
         "RUN_PROJECT_TOOL_SECRETS_AND_NETWORK_DIFFERING_REFUSED": {
@@ -2082,6 +2928,15 @@
           "title": "agconflo-core reader::absent_output_is_no_output",
           "type": "test_run"
         },
+        "RUN_READER_AFTER_READ": {
+          "executes": [
+            "TEST_READER_AFTER_READ"
+          ],
+          "id": "RUN_READER_AFTER_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::after_read",
+          "type": "test_run"
+        },
         "RUN_READER_ANY_TEXT_IS_READ_OR_REFUSED": {
           "executes": [
             "TEST_READER_ANY_TEXT_IS_READ_OR_REFUSED"
@@ -2089,6 +2944,15 @@
           "id": "RUN_READER_ANY_TEXT_IS_READ_OR_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-core reader::any_text_is_read_or_refused",
+          "type": "test_run"
+        },
+        "RUN_READER_ARGUMENT_READ": {
+          "executes": [
+            "TEST_READER_ARGUMENT_READ"
+          ],
+          "id": "RUN_READER_ARGUMENT_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::argument_read",
           "type": "test_run"
         },
         "RUN_READER_BRANCHES_READ": {
@@ -2107,6 +2971,15 @@
           "id": "RUN_READER_CALLS_READ_IN_ORDER",
           "test_outcome": "passed",
           "title": "agconflo-core reader::calls_read_in_order",
+          "type": "test_run"
+        },
+        "RUN_READER_DEFAULT_READ": {
+          "executes": [
+            "TEST_READER_DEFAULT_READ"
+          ],
+          "id": "RUN_READER_DEFAULT_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::default_read",
           "type": "test_run"
         },
         "RUN_READER_EACH_READ": {
@@ -2143,6 +3016,33 @@
           "id": "RUN_READER_EMPTY_DOCUMENTS_READ",
           "test_outcome": "passed",
           "title": "agconflo-core reader::empty_documents_read",
+          "type": "test_run"
+        },
+        "RUN_READER_ENDINGS_READ": {
+          "executes": [
+            "TEST_READER_ENDINGS_READ"
+          ],
+          "id": "RUN_READER_ENDINGS_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::endings_read",
+          "type": "test_run"
+        },
+        "RUN_READER_ENDING_BRANCH_READ": {
+          "executes": [
+            "TEST_READER_ENDING_BRANCH_READ"
+          ],
+          "id": "RUN_READER_ENDING_BRANCH_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::ending_branch_read",
+          "type": "test_run"
+        },
+        "RUN_READER_ENDING_INPUT_READ": {
+          "executes": [
+            "TEST_READER_ENDING_INPUT_READ"
+          ],
+          "id": "RUN_READER_ENDING_INPUT_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::ending_input_read",
           "type": "test_run"
         },
         "RUN_READER_ENTRY_MARK_REFUSED": {
@@ -2190,6 +3090,33 @@
           "title": "agconflo-core reader::first_read",
           "type": "test_run"
         },
+        "RUN_READER_GLOBALS_READ": {
+          "executes": [
+            "TEST_READER_GLOBALS_READ"
+          ],
+          "id": "RUN_READER_GLOBALS_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::globals_read",
+          "type": "test_run"
+        },
+        "RUN_READER_GOES_ON_READ": {
+          "executes": [
+            "TEST_READER_GOES_ON_READ"
+          ],
+          "id": "RUN_READER_GOES_ON_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::goes_on_read",
+          "type": "test_run"
+        },
+        "RUN_READER_LABEL_READ": {
+          "executes": [
+            "TEST_READER_LABEL_READ"
+          ],
+          "id": "RUN_READER_LABEL_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::label_read",
+          "type": "test_run"
+        },
         "RUN_READER_LISTS_KEPT_APART": {
           "executes": [
             "TEST_READER_LISTS_KEPT_APART"
@@ -2208,6 +3135,24 @@
           "title": "agconflo-core reader::malformed_calls_located",
           "type": "test_run"
         },
+        "RUN_READER_MOST_READ": {
+          "executes": [
+            "TEST_READER_MOST_READ"
+          ],
+          "id": "RUN_READER_MOST_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::most_read",
+          "type": "test_run"
+        },
+        "RUN_READER_NODE_ENDINGS_READ": {
+          "executes": [
+            "TEST_READER_NODE_ENDINGS_READ"
+          ],
+          "id": "RUN_READER_NODE_ENDINGS_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::node_endings_read",
+          "type": "test_run"
+        },
         "RUN_READER_OPTIONAL_PARAMETERS_REFUSED": {
           "executes": [
             "TEST_READER_OPTIONAL_PARAMETERS_REFUSED"
@@ -2215,6 +3160,24 @@
           "id": "RUN_READER_OPTIONAL_PARAMETERS_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-core reader::optional_parameters_refused",
+          "type": "test_run"
+        },
+        "RUN_READER_ORDER_ENDING_READ": {
+          "executes": [
+            "TEST_READER_ORDER_ENDING_READ"
+          ],
+          "id": "RUN_READER_ORDER_ENDING_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::order_ending_read",
+          "type": "test_run"
+        },
+        "RUN_READER_OTHERWISE_READ": {
+          "executes": [
+            "TEST_READER_OTHERWISE_READ"
+          ],
+          "id": "RUN_READER_OTHERWISE_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::otherwise_read",
           "type": "test_run"
         },
         "RUN_READER_PARAMETER_ORDER_IS_KEPT": {
@@ -2253,6 +3216,15 @@
           "title": "agconflo-core reader::reads_what_is_written",
           "type": "test_run"
         },
+        "RUN_READER_ROUNDS_READ": {
+          "executes": [
+            "TEST_READER_ROUNDS_READ"
+          ],
+          "id": "RUN_READER_ROUNDS_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::rounds_read",
+          "type": "test_run"
+        },
         "RUN_READER_ROUTED_INPUT_READ": {
           "executes": [
             "TEST_READER_ROUTED_INPUT_READ"
@@ -2280,6 +3252,15 @@
           "title": "agconflo-core reader::routes_read",
           "type": "test_run"
         },
+        "RUN_READER_SECTIONS_READ": {
+          "executes": [
+            "TEST_READER_SECTIONS_READ"
+          ],
+          "id": "RUN_READER_SECTIONS_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::sections_read",
+          "type": "test_run"
+        },
         "RUN_READER_STANDING_REFUSED": {
           "executes": [
             "TEST_READER_STANDING_REFUSED"
@@ -2298,6 +3279,33 @@
           "title": "agconflo-core reader::unnamed_keys_are_read",
           "type": "test_run"
         },
+        "RUN_READER_USES_READ_IN_ORDER": {
+          "executes": [
+            "TEST_READER_USES_READ_IN_ORDER"
+          ],
+          "id": "RUN_READER_USES_READ_IN_ORDER",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::uses_read_in_order",
+          "type": "test_run"
+        },
+        "RUN_RECORD_A_LIST_TAKEN_SHORT_RECORDED_AND_HELD_TO": {
+          "executes": [
+            "TEST_RECORD_A_LIST_TAKEN_SHORT_RECORDED_AND_HELD_TO"
+          ],
+          "id": "RUN_RECORD_A_LIST_TAKEN_SHORT_RECORDED_AND_HELD_TO",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::a_list_taken_short_recorded_and_held_to",
+          "type": "test_run"
+        },
+        "RUN_RECORD_BRANCH_RECORDED_AND_RESUMED": {
+          "executes": [
+            "TEST_RECORD_BRANCH_RECORDED_AND_RESUMED"
+          ],
+          "id": "RUN_RECORD_BRANCH_RECORDED_AND_RESUMED",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::branch_recorded_and_resumed",
+          "type": "test_run"
+        },
         "RUN_RECORD_CHANGED_FIRST_REFUSED": {
           "executes": [
             "TEST_RECORD_CHANGED_FIRST_REFUSED"
@@ -2305,6 +3313,15 @@
           "id": "RUN_RECORD_CHANGED_FIRST_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-core record::changed_first_refused",
+          "type": "test_run"
+        },
+        "RUN_RECORD_CHANGED_OTHERWISE_REFUSED": {
+          "executes": [
+            "TEST_RECORD_CHANGED_OTHERWISE_REFUSED"
+          ],
+          "id": "RUN_RECORD_CHANGED_OTHERWISE_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::changed_otherwise_refused",
           "type": "test_run"
         },
         "RUN_RECORD_CONTEXTS_KEPT": {
@@ -2352,6 +3369,15 @@
           "title": "agconflo-core record::elsewhere_replayed",
           "type": "test_run"
         },
+        "RUN_RECORD_ENDINGS_GONE_ON_RECORDED_AND_RESUMED": {
+          "executes": [
+            "TEST_RECORD_ENDINGS_GONE_ON_RECORDED_AND_RESUMED"
+          ],
+          "id": "RUN_RECORD_ENDINGS_GONE_ON_RECORDED_AND_RESUMED",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::endings_gone_on_recorded_and_resumed",
+          "type": "test_run"
+        },
         "RUN_RECORD_EXCHANGES_KEPT": {
           "executes": [
             "TEST_RECORD_EXCHANGES_KEPT"
@@ -2386,6 +3412,24 @@
           "id": "RUN_RECORD_GATHERING_RECORDED_AND_RESUMED",
           "test_outcome": "passed",
           "title": "agconflo-core record::gathering_recorded_and_resumed",
+          "type": "test_run"
+        },
+        "RUN_RECORD_GLOBALS_OTHERWISE_REFUSED": {
+          "executes": [
+            "TEST_RECORD_GLOBALS_OTHERWISE_REFUSED"
+          ],
+          "id": "RUN_RECORD_GLOBALS_OTHERWISE_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::globals_otherwise_refused",
+          "type": "test_run"
+        },
+        "RUN_RECORD_GLOBALS_RECORDED_AND_RESUMED": {
+          "executes": [
+            "TEST_RECORD_GLOBALS_RECORDED_AND_RESUMED"
+          ],
+          "id": "RUN_RECORD_GLOBALS_RECORDED_AND_RESUMED",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::globals_recorded_and_resumed",
           "type": "test_run"
         },
         "RUN_RECORD_HOLDS_EXCHANGES": {
@@ -2458,6 +3502,24 @@
           "id": "RUN_RECORD_NO_BUDGET_RECORDED_AND_RESUMED",
           "test_outcome": "passed",
           "title": "agconflo-core record::no_budget_recorded_and_resumed",
+          "type": "test_run"
+        },
+        "RUN_RECORD_ORDER_KEPT_BY_THE_EVENTS": {
+          "executes": [
+            "TEST_RECORD_ORDER_KEPT_BY_THE_EVENTS"
+          ],
+          "id": "RUN_RECORD_ORDER_KEPT_BY_THE_EVENTS",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::order_kept_by_the_events",
+          "type": "test_run"
+        },
+        "RUN_RECORD_OTHERWISE_RECORDED": {
+          "executes": [
+            "TEST_RECORD_OTHERWISE_RECORDED"
+          ],
+          "id": "RUN_RECORD_OTHERWISE_RECORDED",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::otherwise_recorded",
           "type": "test_run"
         },
         "RUN_RECORD_OUTSTANDING_NOT_CHARGED_AGAIN": {
@@ -2550,6 +3612,15 @@
           "title": "agconflo-core record::routes_kept",
           "type": "test_run"
         },
+        "RUN_RECORD_SCRIPT_CALLS_KEPT": {
+          "executes": [
+            "TEST_RECORD_SCRIPT_CALLS_KEPT"
+          ],
+          "id": "RUN_RECORD_SCRIPT_CALLS_KEPT",
+          "test_outcome": "passed",
+          "title": "agconflo-core record::script_calls_kept",
+          "type": "test_run"
+        },
         "RUN_RECORD_SOURCE_CONTINUES": {
           "executes": [
             "TEST_RECORD_SOURCE_CONTINUES"
@@ -2602,6 +3673,24 @@
           "id": "RUN_RECORD_VERSION_ONE_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-core record::version_one_refused",
+          "type": "test_run"
+        },
+        "RUN_ROUTES_SETS_OF_ROUTES_STAY_SMALL": {
+          "executes": [
+            "TEST_ROUTES_SETS_OF_ROUTES_STAY_SMALL"
+          ],
+          "id": "RUN_ROUTES_SETS_OF_ROUTES_STAY_SMALL",
+          "test_outcome": "passed",
+          "title": "agconflo-core routes::sets_of_routes_stay_small",
+          "type": "test_run"
+        },
+        "RUN_ROUTES_SETS_OF_ROUTES_TOLD_APART": {
+          "executes": [
+            "TEST_ROUTES_SETS_OF_ROUTES_TOLD_APART"
+          ],
+          "id": "RUN_ROUTES_SETS_OF_ROUTES_TOLD_APART",
+          "test_outcome": "passed",
+          "title": "agconflo-core routes::sets_of_routes_told_apart",
           "type": "test_run"
         },
         "RUN_RUNNER_ANSWERED_IN_PLACE_COUNTS_ITS_SPEND_ONCE": {
@@ -2694,6 +3783,15 @@
           "title": "agconflo-runner runner::awaited_inside_after_a_gathering_not_yet_made",
           "type": "test_run"
         },
+        "RUN_RUNNER_A_BRANCHS_INPUT_COMES_BACK_AS_DECLARED": {
+          "executes": [
+            "TEST_RUNNER_A_BRANCHS_INPUT_COMES_BACK_AS_DECLARED"
+          ],
+          "id": "RUN_RUNNER_A_BRANCHS_INPUT_COMES_BACK_AS_DECLARED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::a_branchs_input_comes_back_as_declared",
+          "type": "test_run"
+        },
         "RUN_RUNNER_BUDGET_HANDED_ON": {
           "executes": [
             "TEST_RUNNER_BUDGET_HANDED_ON"
@@ -2701,6 +3799,15 @@
           "id": "RUN_RUNNER_BUDGET_HANDED_ON",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::budget_handed_on",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_CALLED_WORKFLOW_GIVEN_GLOBALS": {
+          "executes": [
+            "TEST_RUNNER_CALLED_WORKFLOW_GIVEN_GLOBALS"
+          ],
+          "id": "RUN_RUNNER_CALLED_WORKFLOW_GIVEN_GLOBALS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::called_workflow_given_globals",
           "type": "test_run"
         },
         "RUN_RUNNER_CHECK_FINDS_UNSTARTED_LOOP": {
@@ -2748,6 +3855,33 @@
           "title": "agconflo-runner runner::check_runs_nothing",
           "type": "test_run"
         },
+        "RUN_RUNNER_COMPOSITIONS_CROSS_A_SCRIPTS_CALL": {
+          "executes": [
+            "TEST_RUNNER_COMPOSITIONS_CROSS_A_SCRIPTS_CALL"
+          ],
+          "id": "RUN_RUNNER_COMPOSITIONS_CROSS_A_SCRIPTS_CALL",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::compositions_cross_a_scripts_call",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_COMPOSITIONS_CROSS_TWO_WORKFLOWS_DEEP": {
+          "executes": [
+            "TEST_RUNNER_COMPOSITIONS_CROSS_TWO_WORKFLOWS_DEEP"
+          ],
+          "id": "RUN_RUNNER_COMPOSITIONS_CROSS_TWO_WORKFLOWS_DEEP",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::compositions_cross_two_workflows_deep",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_COMPOSITIONS_RESUMED_AT_EVERY_SAVED_STATE": {
+          "executes": [
+            "TEST_RUNNER_COMPOSITIONS_RESUMED_AT_EVERY_SAVED_STATE"
+          ],
+          "id": "RUN_RUNNER_COMPOSITIONS_RESUMED_AT_EVERY_SAVED_STATE",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::compositions_resumed_at_every_saved_state",
+          "type": "test_run"
+        },
         "RUN_RUNNER_CONTAINERS_GO_BEFORE_THE_RECORD": {
           "executes": [
             "TEST_RUNNER_CONTAINERS_GO_BEFORE_THE_RECORD"
@@ -2755,6 +3889,24 @@
           "id": "RUN_RUNNER_CONTAINERS_GO_BEFORE_THE_RECORD",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::containers_go_before_the_record",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_DEFAULTS_THAT_CANNOT_BE_TAKEN_REFUSED_BY_CHECK": {
+          "executes": [
+            "TEST_RUNNER_DEFAULTS_THAT_CANNOT_BE_TAKEN_REFUSED_BY_CHECK"
+          ],
+          "id": "RUN_RUNNER_DEFAULTS_THAT_CANNOT_BE_TAKEN_REFUSED_BY_CHECK",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::defaults_that_cannot_be_taken_refused_by_check",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_DEFAULT_TAKEN_AFTER_AN_ANSWER": {
+          "executes": [
+            "TEST_RUNNER_DEFAULT_TAKEN_AFTER_AN_ANSWER"
+          ],
+          "id": "RUN_RUNNER_DEFAULT_TAKEN_AFTER_AN_ANSWER",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::default_taken_after_an_answer",
           "type": "test_run"
         },
         "RUN_RUNNER_DOCKER_NOT_READY_REFUSED": {
@@ -2829,6 +3981,24 @@
           "title": "agconflo-runner runner::environment_shared_end_to_end",
           "type": "test_run"
         },
+        "RUN_RUNNER_FAILED_CALL_OF_A_TOOL_FAILS_THE_STEP": {
+          "executes": [
+            "TEST_RUNNER_FAILED_CALL_OF_A_TOOL_FAILS_THE_STEP"
+          ],
+          "id": "RUN_RUNNER_FAILED_CALL_OF_A_TOOL_FAILS_THE_STEP",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::failed_call_of_a_tool_fails_the_step",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_FAILURES_CROSS_AN_INVOCATION": {
+          "executes": [
+            "TEST_RUNNER_FAILURES_CROSS_AN_INVOCATION"
+          ],
+          "id": "RUN_RUNNER_FAILURES_CROSS_AN_INVOCATION",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::failures_cross_an_invocation",
+          "type": "test_run"
+        },
         "RUN_RUNNER_FAILURE_INSIDE_NESTED_LOOPS_FAILS_THE_RUN": {
           "executes": [
             "TEST_RUNNER_FAILURE_INSIDE_NESTED_LOOPS_FAILS_THE_RUN"
@@ -2845,6 +4015,51 @@
           "id": "RUN_RUNNER_FIXED_TOOL_PARAMETERS_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::fixed_tool_parameters_refused",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_GLOBALS_GIVEN_AMISS_REFUSE_THE_RUN": {
+          "executes": [
+            "TEST_RUNNER_GLOBALS_GIVEN_AMISS_REFUSE_THE_RUN"
+          ],
+          "id": "RUN_RUNNER_GLOBALS_GIVEN_AMISS_REFUSE_THE_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::globals_given_amiss_refuse_the_run",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_GLOBALS_GIVEN_TO_WHAT_A_SCRIPT_CALLS": {
+          "executes": [
+            "TEST_RUNNER_GLOBALS_GIVEN_TO_WHAT_A_SCRIPT_CALLS"
+          ],
+          "id": "RUN_RUNNER_GLOBALS_GIVEN_TO_WHAT_A_SCRIPT_CALLS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::globals_given_to_what_a_script_calls",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_GLOBALS_HANDED_TWO_WORKFLOWS_DEEP": {
+          "executes": [
+            "TEST_RUNNER_GLOBALS_HANDED_TWO_WORKFLOWS_DEEP"
+          ],
+          "id": "RUN_RUNNER_GLOBALS_HANDED_TWO_WORKFLOWS_DEEP",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::globals_handed_two_workflows_deep",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_GLOBALS_RESUMED_AT_EVERY_SAVED_STATE": {
+          "executes": [
+            "TEST_RUNNER_GLOBALS_RESUMED_AT_EVERY_SAVED_STATE"
+          ],
+          "id": "RUN_RUNNER_GLOBALS_RESUMED_AT_EVERY_SAVED_STATE",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::globals_resumed_at_every_saved_state",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_HANDS_THE_ENGINE_ASKED": {
+          "executes": [
+            "TEST_RUNNER_HANDS_THE_ENGINE_ASKED"
+          ],
+          "id": "RUN_RUNNER_HANDS_THE_ENGINE_ASKED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::hands_the_engine_asked",
           "type": "test_run"
         },
         "RUN_RUNNER_HANDS_THE_TOOL_ITS_REACH": {
@@ -2883,6 +4098,24 @@
           "title": "agconflo-runner runner::held_run_keeps_its_copy",
           "type": "test_run"
         },
+        "RUN_RUNNER_INVOKED_ENDING_KEEPS_PARTS": {
+          "executes": [
+            "TEST_RUNNER_INVOKED_ENDING_KEEPS_PARTS"
+          ],
+          "id": "RUN_RUNNER_INVOKED_ENDING_KEEPS_PARTS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::invoked_ending_keeps_parts",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_INVOKED_ENDING_PASSED_ON": {
+          "executes": [
+            "TEST_RUNNER_INVOKED_ENDING_PASSED_ON"
+          ],
+          "id": "RUN_RUNNER_INVOKED_ENDING_PASSED_ON",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::invoked_ending_passed_on",
+          "type": "test_run"
+        },
         "RUN_RUNNER_INVOKED_FAILURE_FAILS_STEP": {
           "executes": [
             "TEST_RUNNER_INVOKED_FAILURE_FAILS_STEP"
@@ -2892,6 +4125,15 @@
           "title": "agconflo-runner runner::invoked_failure_fails_step",
           "type": "test_run"
         },
+        "RUN_RUNNER_INVOKED_LIST_TAKEN_PART_BY_PART": {
+          "executes": [
+            "TEST_RUNNER_INVOKED_LIST_TAKEN_PART_BY_PART"
+          ],
+          "id": "RUN_RUNNER_INVOKED_LIST_TAKEN_PART_BY_PART",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::invoked_list_taken_part_by_part",
+          "type": "test_run"
+        },
         "RUN_RUNNER_INVOKED_PERSON_STEP_BY_PATH": {
           "executes": [
             "TEST_RUNNER_INVOKED_PERSON_STEP_BY_PATH"
@@ -2899,6 +4141,15 @@
           "id": "RUN_RUNNER_INVOKED_PERSON_STEP_BY_PATH",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::invoked_person_step_by_path",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_INVOKED_RECORD_BEGUN_WITH_A_TEXT": {
+          "executes": [
+            "TEST_RUNNER_INVOKED_RECORD_BEGUN_WITH_A_TEXT"
+          ],
+          "id": "RUN_RUNNER_INVOKED_RECORD_BEGUN_WITH_A_TEXT",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::invoked_record_begun_with_a_text",
           "type": "test_run"
         },
         "RUN_RUNNER_INVOKED_RECORD_BESIDE": {
@@ -2946,6 +4197,33 @@
           "title": "agconflo-runner runner::item_failures_of_invocations",
           "type": "test_run"
         },
+        "RUN_RUNNER_LISTS_PAST_ENDINGS_KEEP_THEIR_PARTS": {
+          "executes": [
+            "TEST_RUNNER_LISTS_PAST_ENDINGS_KEEP_THEIR_PARTS"
+          ],
+          "id": "RUN_RUNNER_LISTS_PAST_ENDINGS_KEEP_THEIR_PARTS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::lists_past_endings_keep_their_parts",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_LIST_ANSWERED_FOR_A_MODEL_AND_NOT_BY_HAND": {
+          "executes": [
+            "TEST_RUNNER_LIST_ANSWERED_FOR_A_MODEL_AND_NOT_BY_HAND"
+          ],
+          "id": "RUN_RUNNER_LIST_ANSWERED_FOR_A_MODEL_AND_NOT_BY_HAND",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::list_answered_for_a_model_and_not_by_hand",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_LIST_WITHIN_A_LIST_GONE_THROUGH": {
+          "executes": [
+            "TEST_RUNNER_LIST_WITHIN_A_LIST_GONE_THROUGH"
+          ],
+          "id": "RUN_RUNNER_LIST_WITHIN_A_LIST_GONE_THROUGH",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::list_within_a_list_gone_through",
+          "type": "test_run"
+        },
         "RUN_RUNNER_LOOPS_NEST_AND_FOLLOW_BY_INVOCATION": {
           "executes": [
             "TEST_RUNNER_LOOPS_NEST_AND_FOLLOW_BY_INVOCATION"
@@ -2953,6 +4231,15 @@
           "id": "RUN_RUNNER_LOOPS_NEST_AND_FOLLOW_BY_INVOCATION",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::loops_nest_and_follow_by_invocation",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_MODELS_CALL_ANSWERED_AS_ANY": {
+          "executes": [
+            "TEST_RUNNER_MODELS_CALL_ANSWERED_AS_ANY"
+          ],
+          "id": "RUN_RUNNER_MODELS_CALL_ANSWERED_AS_ANY",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::models_call_answered_as_any",
           "type": "test_run"
         },
         "RUN_RUNNER_MODEL_CALLS_AN_INVOKED_WORKFLOW": {
@@ -3027,6 +4314,24 @@
           "title": "agconflo-runner runner::offers_a_tool_only_where_set",
           "type": "test_run"
         },
+        "RUN_RUNNER_PARTS_OF_NO_LIST_REFUSED": {
+          "executes": [
+            "TEST_RUNNER_PARTS_OF_NO_LIST_REFUSED"
+          ],
+          "id": "RUN_RUNNER_PARTS_OF_NO_LIST_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::parts_of_no_list_refused",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_PART_OF_AN_ARGUMENT_FAILING_IS_KEPT": {
+          "executes": [
+            "TEST_RUNNER_PART_OF_AN_ARGUMENT_FAILING_IS_KEPT"
+          ],
+          "id": "RUN_RUNNER_PART_OF_AN_ARGUMENT_FAILING_IS_KEPT",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::part_of_an_argument_failing_is_kept",
+          "type": "test_run"
+        },
         "RUN_RUNNER_PERFORMS_INVOKED": {
           "executes": [
             "TEST_RUNNER_PERFORMS_INVOKED"
@@ -3043,6 +4348,24 @@
           "id": "RUN_RUNNER_PERFORMS_TOOL_STEPS",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::performs_tool_steps",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_PERSON_ROUTER_AND_TOOL_GIVEN_GLOBALS": {
+          "executes": [
+            "TEST_RUNNER_PERSON_ROUTER_AND_TOOL_GIVEN_GLOBALS"
+          ],
+          "id": "RUN_RUNNER_PERSON_ROUTER_AND_TOOL_GIVEN_GLOBALS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::person_router_and_tool_given_globals",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_PERSON_ROUTER_TAKES_ITS_DEFAULT_WHERE_NOBODY_ANSWERS": {
+          "executes": [
+            "TEST_RUNNER_PERSON_ROUTER_TAKES_ITS_DEFAULT_WHERE_NOBODY_ANSWERS"
+          ],
+          "id": "RUN_RUNNER_PERSON_ROUTER_TAKES_ITS_DEFAULT_WHERE_NOBODY_ANSWERS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::person_router_takes_its_default_where_nobody_answers",
           "type": "test_run"
         },
         "RUN_RUNNER_PERSON_ROUTES": {
@@ -3070,6 +4393,15 @@
           "id": "RUN_RUNNER_PRICED_RUN_NOT_COUNTED",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::priced_run_not_counted",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_PRINTED_LIST_GONE_THROUGH": {
+          "executes": [
+            "TEST_RUNNER_PRINTED_LIST_GONE_THROUGH"
+          ],
+          "id": "RUN_RUNNER_PRINTED_LIST_GONE_THROUGH",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::printed_list_gone_through",
           "type": "test_run"
         },
         "RUN_RUNNER_RECORDED_SPEND_COUNTED": {
@@ -3243,6 +4575,24 @@
           "title": "agconflo-runner runner::runs_to_completion",
           "type": "test_run"
         },
+        "RUN_RUNNER_SCRIPT_CALLS_AN_INVOKED_WORKFLOW": {
+          "executes": [
+            "TEST_RUNNER_SCRIPT_CALLS_AN_INVOKED_WORKFLOW"
+          ],
+          "id": "RUN_RUNNER_SCRIPT_CALLS_AN_INVOKED_WORKFLOW",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::script_calls_an_invoked_workflow",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_SCRIPT_CALLS_TOOLS_AND_RESUMES_FROM_EVERY_RECORD": {
+          "executes": [
+            "TEST_RUNNER_SCRIPT_CALLS_TOOLS_AND_RESUMES_FROM_EVERY_RECORD"
+          ],
+          "id": "RUN_RUNNER_SCRIPT_CALLS_TOOLS_AND_RESUMES_FROM_EVERY_RECORD",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::script_calls_tools_and_resumes_from_every_record",
+          "type": "test_run"
+        },
         "RUN_RUNNER_SCRIPT_READS_STATUS_APART": {
           "executes": [
             "TEST_RUNNER_SCRIPT_READS_STATUS_APART"
@@ -3250,6 +4600,15 @@
           "id": "RUN_RUNNER_SCRIPT_READS_STATUS_APART",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::script_reads_status_apart",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_SECRET_TOOL_CALLED_BY_A_SCRIPT_AND_OFFERED_TO_NO_MODEL": {
+          "executes": [
+            "TEST_RUNNER_SECRET_TOOL_CALLED_BY_A_SCRIPT_AND_OFFERED_TO_NO_MODEL"
+          ],
+          "id": "RUN_RUNNER_SECRET_TOOL_CALLED_BY_A_SCRIPT_AND_OFFERED_TO_NO_MODEL",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::secret_tool_called_by_a_script_and_offered_to_no_model",
           "type": "test_run"
         },
         "RUN_RUNNER_STEPS_IN_THEIR_ENVIRONMENT": {
@@ -3268,6 +4627,60 @@
           "id": "RUN_RUNNER_STEPS_IN_THEIR_FOLDERS",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::steps_in_their_folders",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_TEXTS_GIVEN_MAKE_A_LIST": {
+          "executes": [
+            "TEST_RUNNER_TEXTS_GIVEN_MAKE_A_LIST"
+          ],
+          "id": "RUN_RUNNER_TEXTS_GIVEN_MAKE_A_LIST",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::texts_given_make_a_list",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_TEXT_HANDED_IN_FOR_A_LIST_FAILS_ITS_STEP": {
+          "executes": [
+            "TEST_RUNNER_TEXT_HANDED_IN_FOR_A_LIST_FAILS_ITS_STEP"
+          ],
+          "id": "RUN_RUNNER_TEXT_HANDED_IN_FOR_A_LIST_FAILS_ITS_STEP",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::text_handed_in_for_a_list_fails_its_step",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_TEXT_REFUSED_FOR_AN_INVOKED_COMMAND": {
+          "executes": [
+            "TEST_RUNNER_TEXT_REFUSED_FOR_AN_INVOKED_COMMAND"
+          ],
+          "id": "RUN_RUNNER_TEXT_REFUSED_FOR_AN_INVOKED_COMMAND",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::text_refused_for_an_invoked_command",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_TEXT_REFUSED_FOR_A_COMMAND": {
+          "executes": [
+            "TEST_RUNNER_TEXT_REFUSED_FOR_A_COMMAND"
+          ],
+          "id": "RUN_RUNNER_TEXT_REFUSED_FOR_A_COMMAND",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::text_refused_for_a_command",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_TOOL_ENDS_A_LOOP_AND_A_LIST": {
+          "executes": [
+            "TEST_RUNNER_TOOL_ENDS_A_LOOP_AND_A_LIST"
+          ],
+          "id": "RUN_RUNNER_TOOL_ENDS_A_LOOP_AND_A_LIST",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::tool_ends_a_loop_and_a_list",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_TOOL_ENDS_BY_ITS_COMMAND": {
+          "executes": [
+            "TEST_RUNNER_TOOL_ENDS_BY_ITS_COMMAND"
+          ],
+          "id": "RUN_RUNNER_TOOL_ENDS_BY_ITS_COMMAND",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::tool_ends_by_its_command",
           "type": "test_run"
         },
         "RUN_RUNNER_TOOL_STEPS_COUNT_AGAINST_BUDGET": {
@@ -3297,6 +4710,15 @@
           "title": "agconflo-runner runner::tool_text_is_the_output",
           "type": "test_run"
         },
+        "RUN_RUNNER_TOOL_THAT_HAD_TO_SUCCEED": {
+          "executes": [
+            "TEST_RUNNER_TOOL_THAT_HAD_TO_SUCCEED"
+          ],
+          "id": "RUN_RUNNER_TOOL_THAT_HAD_TO_SUCCEED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::tool_that_had_to_succeed",
+          "type": "test_run"
+        },
         "RUN_RUNNER_UNBUDGETED_REFUSED": {
           "executes": [
             "TEST_RUNNER_UNBUDGETED_REFUSED"
@@ -3324,6 +4746,15 @@
           "title": "agconflo-runner runner::unknown_recorded_model_refused",
           "type": "test_run"
         },
+        "RUN_RUNNER_UNPASSED_GLOBAL_REFUSED": {
+          "executes": [
+            "TEST_RUNNER_UNPASSED_GLOBAL_REFUSED"
+          ],
+          "id": "RUN_RUNNER_UNPASSED_GLOBAL_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::unpassed_global_refused",
+          "type": "test_run"
+        },
         "RUN_RUNNER_UNREACHABLE_ENGINE_NOT_REFUSED": {
           "executes": [
             "TEST_RUNNER_UNREACHABLE_ENGINE_NOT_REFUSED"
@@ -3340,6 +4771,15 @@
           "id": "RUN_RUNNER_VIEWS_END_TO_END",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::views_end_to_end",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_WITHHELD_CALLS_GLOBALS_STILL_NEEDED": {
+          "executes": [
+            "TEST_RUNNER_WITHHELD_CALLS_GLOBALS_STILL_NEEDED"
+          ],
+          "id": "RUN_RUNNER_WITHHELD_CALLS_GLOBALS_STILL_NEEDED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::withheld_calls_globals_still_needed",
           "type": "test_run"
         },
         "RUN_RUN_ACCEPTED_OUTPUTS_ARE_ALL_NEW": {
@@ -3387,6 +4827,78 @@
           "title": "agconflo-core run::alternative_taken_part_by_part_gives_its_gathering",
           "type": "test_run"
         },
+        "RUN_RUN_AN_ENDING_GONE_ON_AT_IS_PASSED_ON": {
+          "executes": [
+            "TEST_RUN_AN_ENDING_GONE_ON_AT_IS_PASSED_ON"
+          ],
+          "id": "RUN_RUN_AN_ENDING_GONE_ON_AT_IS_PASSED_ON",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::an_ending_gone_on_at_is_passed_on",
+          "type": "test_run"
+        },
+        "RUN_RUN_AN_ENDING_REPORTED_UNFIT_IS_REFUSED": {
+          "executes": [
+            "TEST_RUN_AN_ENDING_REPORTED_UNFIT_IS_REFUSED"
+          ],
+          "id": "RUN_RUN_AN_ENDING_REPORTED_UNFIT_IS_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::an_ending_reported_unfit_is_refused",
+          "type": "test_run"
+        },
+        "RUN_RUN_AN_INPUT_IS_ONE_OF_SEVERAL_SOURCES": {
+          "executes": [
+            "TEST_RUN_AN_INPUT_IS_ONE_OF_SEVERAL_SOURCES"
+          ],
+          "id": "RUN_RUN_AN_INPUT_IS_ONE_OF_SEVERAL_SOURCES",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::an_input_is_one_of_several_sources",
+          "type": "test_run"
+        },
+        "RUN_RUN_AN_INPUT_IS_READ_OF_ITS_PASS_ROUND_A_LOOP": {
+          "executes": [
+            "TEST_RUN_AN_INPUT_IS_READ_OF_ITS_PASS_ROUND_A_LOOP"
+          ],
+          "id": "RUN_RUN_AN_INPUT_IS_READ_OF_ITS_PASS_ROUND_A_LOOP",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::an_input_is_read_of_its_pass_round_a_loop",
+          "type": "test_run"
+        },
+        "RUN_RUN_AN_INPUT_IS_READ_ONCE_ITS_STEP_HAS_RUN": {
+          "executes": [
+            "TEST_RUN_AN_INPUT_IS_READ_ONCE_ITS_STEP_HAS_RUN"
+          ],
+          "id": "RUN_RUN_AN_INPUT_IS_READ_ONCE_ITS_STEP_HAS_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::an_input_is_read_once_its_step_has_run",
+          "type": "test_run"
+        },
+        "RUN_RUN_AN_INPUT_IS_READ_WHERE_ITS_STEP_ENDED": {
+          "executes": [
+            "TEST_RUN_AN_INPUT_IS_READ_WHERE_ITS_STEP_ENDED"
+          ],
+          "id": "RUN_RUN_AN_INPUT_IS_READ_WHERE_ITS_STEP_ENDED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::an_input_is_read_where_its_step_ended",
+          "type": "test_run"
+        },
+        "RUN_RUN_AN_INPUT_OF_A_STEP_ON_ROUNDS_IS_READ_ONCE_THEY_ENDED": {
+          "executes": [
+            "TEST_RUN_AN_INPUT_OF_A_STEP_ON_ROUNDS_IS_READ_ONCE_THEY_ENDED"
+          ],
+          "id": "RUN_RUN_AN_INPUT_OF_A_STEP_ON_ROUNDS_IS_READ_ONCE_THEY_ENDED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::an_input_of_a_step_on_rounds_is_read_once_they_ended",
+          "type": "test_run"
+        },
+        "RUN_RUN_AN_INPUT_ROUND_A_FAILING_STEP_IS_READ_OF_ITS_PASS": {
+          "executes": [
+            "TEST_RUN_AN_INPUT_ROUND_A_FAILING_STEP_IS_READ_OF_ITS_PASS"
+          ],
+          "id": "RUN_RUN_AN_INPUT_ROUND_A_FAILING_STEP_IS_READ_OF_ITS_PASS",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::an_input_round_a_failing_step_is_read_of_its_pass",
+          "type": "test_run"
+        },
         "RUN_RUN_ARGUMENTS_SHARING_AN_IDENTIFIER_ARE_REFUSED": {
           "executes": [
             "TEST_RUN_ARGUMENTS_SHARING_AN_IDENTIFIER_ARE_REFUSED"
@@ -3414,6 +4926,15 @@
           "title": "agconflo-core run::argument_for_no_parameter_is_refused",
           "type": "test_run"
         },
+        "RUN_RUN_ARGUMENT_GONE_THROUGH_ON_EVERY_PASS": {
+          "executes": [
+            "TEST_RUN_ARGUMENT_GONE_THROUGH_ON_EVERY_PASS"
+          ],
+          "id": "RUN_RUN_ARGUMENT_GONE_THROUGH_ON_EVERY_PASS",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::argument_gone_through_on_every_pass",
+          "type": "test_run"
+        },
         "RUN_RUN_ARGUMENT_OF_WRONG_TYPE_IS_REFUSED": {
           "executes": [
             "TEST_RUN_ARGUMENT_OF_WRONG_TYPE_IS_REFUSED"
@@ -3421,6 +4942,150 @@
           "id": "RUN_RUN_ARGUMENT_OF_WRONG_TYPE_IS_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-core run::argument_of_wrong_type_is_refused",
+          "type": "test_run"
+        },
+        "RUN_RUN_ARGUMENT_TAKEN_NO_FURTHER_THAN_ITS_MOST": {
+          "executes": [
+            "TEST_RUN_ARGUMENT_TAKEN_NO_FURTHER_THAN_ITS_MOST"
+          ],
+          "id": "RUN_RUN_ARGUMENT_TAKEN_NO_FURTHER_THAN_ITS_MOST",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::argument_taken_no_further_than_its_most",
+          "type": "test_run"
+        },
+        "RUN_RUN_ARGUMENT_THAT_IS_NO_LIST_REFUSED": {
+          "executes": [
+            "TEST_RUN_ARGUMENT_THAT_IS_NO_LIST_REFUSED"
+          ],
+          "id": "RUN_RUN_ARGUMENT_THAT_IS_NO_LIST_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::argument_that_is_no_list_refused",
+          "type": "test_run"
+        },
+        "RUN_RUN_A_BRANCH_IS_TAKEN_BY_ITS_NAME": {
+          "executes": [
+            "TEST_RUN_A_BRANCH_IS_TAKEN_BY_ITS_NAME"
+          ],
+          "id": "RUN_RUN_A_BRANCH_IS_TAKEN_BY_ITS_NAME",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_branch_is_taken_by_its_name",
+          "type": "test_run"
+        },
+        "RUN_RUN_A_LIST_GOES_ON_AT_AN_ENDING_IT_NAMES": {
+          "executes": [
+            "TEST_RUN_A_LIST_GOES_ON_AT_AN_ENDING_IT_NAMES"
+          ],
+          "id": "RUN_RUN_A_LIST_GOES_ON_AT_AN_ENDING_IT_NAMES",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_list_goes_on_at_an_ending_it_names",
+          "type": "test_run"
+        },
+        "RUN_RUN_A_LIST_IS_ASKED_OF_THE_ENDING_ITS_READER_TAKES": {
+          "executes": [
+            "TEST_RUN_A_LIST_IS_ASKED_OF_THE_ENDING_ITS_READER_TAKES"
+          ],
+          "id": "RUN_RUN_A_LIST_IS_ASKED_OF_THE_ENDING_ITS_READER_TAKES",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_list_is_asked_of_the_ending_its_reader_takes",
+          "type": "test_run"
+        },
+        "RUN_RUN_A_LIST_IS_SORTED_BY_ITS_ENDINGS": {
+          "executes": [
+            "TEST_RUN_A_LIST_IS_SORTED_BY_ITS_ENDINGS"
+          ],
+          "id": "RUN_RUN_A_LIST_IS_SORTED_BY_ITS_ENDINGS",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_list_is_sorted_by_its_endings",
+          "type": "test_run"
+        },
+        "RUN_RUN_A_LIST_IS_TAKEN_NO_FURTHER_THAN_ITS_MOST": {
+          "executes": [
+            "TEST_RUN_A_LIST_IS_TAKEN_NO_FURTHER_THAN_ITS_MOST"
+          ],
+          "id": "RUN_RUN_A_LIST_IS_TAKEN_NO_FURTHER_THAN_ITS_MOST",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_list_is_taken_no_further_than_its_most",
+          "type": "test_run"
+        },
+        "RUN_RUN_A_LIST_TAKEN_PART_BY_PART_IS_READ_WHOLE": {
+          "executes": [
+            "TEST_RUN_A_LIST_TAKEN_PART_BY_PART_IS_READ_WHOLE"
+          ],
+          "id": "RUN_RUN_A_LIST_TAKEN_PART_BY_PART_IS_READ_WHOLE",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_list_taken_part_by_part_is_read_whole",
+          "type": "test_run"
+        },
+        "RUN_RUN_A_LIST_THAT_NEVER_STOPS_IS_READ_BY_ITS_ENDINGS": {
+          "executes": [
+            "TEST_RUN_A_LIST_THAT_NEVER_STOPS_IS_READ_BY_ITS_ENDINGS"
+          ],
+          "id": "RUN_RUN_A_LIST_THAT_NEVER_STOPS_IS_READ_BY_ITS_ENDINGS",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_list_that_never_stops_is_read_by_its_endings",
+          "type": "test_run"
+        },
+        "RUN_RUN_A_LOOP_ENDS_ON_A_BRANCH": {
+          "executes": [
+            "TEST_RUN_A_LOOP_ENDS_ON_A_BRANCH"
+          ],
+          "id": "RUN_RUN_A_LOOP_ENDS_ON_A_BRANCH",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_loop_ends_on_a_branch",
+          "type": "test_run"
+        },
+        "RUN_RUN_A_LOOP_GOES_BACK_ON_AN_INPUT_AT_AN_ENDING": {
+          "executes": [
+            "TEST_RUN_A_LOOP_GOES_BACK_ON_AN_INPUT_AT_AN_ENDING"
+          ],
+          "id": "RUN_RUN_A_LOOP_GOES_BACK_ON_AN_INPUT_AT_AN_ENDING",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_loop_goes_back_on_an_input_at_an_ending",
+          "type": "test_run"
+        },
+        "RUN_RUN_A_LOOP_THROUGH_AN_ENDING_GOES_ROUND": {
+          "executes": [
+            "TEST_RUN_A_LOOP_THROUGH_AN_ENDING_GOES_ROUND"
+          ],
+          "id": "RUN_RUN_A_LOOP_THROUGH_AN_ENDING_GOES_ROUND",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_loop_through_an_ending_goes_round",
+          "type": "test_run"
+        },
+        "RUN_RUN_A_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST": {
+          "executes": [
+            "TEST_RUN_A_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST"
+          ],
+          "id": "RUN_RUN_A_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_part_ending_elsewhere_stops_its_list",
+          "type": "test_run"
+        },
+        "RUN_RUN_A_RUN_ENDS_ONCE_ITS_ROUNDS_HAVE": {
+          "executes": [
+            "TEST_RUN_A_RUN_ENDS_ONCE_ITS_ROUNDS_HAVE"
+          ],
+          "id": "RUN_RUN_A_RUN_ENDS_ONCE_ITS_ROUNDS_HAVE",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_run_ends_once_its_rounds_have",
+          "type": "test_run"
+        },
+        "RUN_RUN_A_RUN_ENDS_ON_A_BRANCH": {
+          "executes": [
+            "TEST_RUN_A_RUN_ENDS_ON_A_BRANCH"
+          ],
+          "id": "RUN_RUN_A_RUN_ENDS_ON_A_BRANCH",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_run_ends_on_a_branch",
+          "type": "test_run"
+        },
+        "RUN_RUN_A_RUN_ENDS_WITH_AN_INPUT": {
+          "executes": [
+            "TEST_RUN_A_RUN_ENDS_WITH_AN_INPUT"
+          ],
+          "id": "RUN_RUN_A_RUN_ENDS_WITH_AN_INPUT",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_run_ends_with_an_input",
           "type": "test_run"
         },
         "RUN_RUN_BAD_ROUTE_REFUSED": {
@@ -3475,6 +5140,24 @@
           "id": "RUN_RUN_CALLED_OUTPUT_OF_UNDECLARED_TYPE_IS_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-core run::called_output_of_undeclared_type_is_refused",
+          "type": "test_run"
+        },
+        "RUN_RUN_CALLED_TYPE_GIVEN_ITS_GLOBALS": {
+          "executes": [
+            "TEST_RUN_CALLED_TYPE_GIVEN_ITS_GLOBALS"
+          ],
+          "id": "RUN_RUN_CALLED_TYPE_GIVEN_ITS_GLOBALS",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::called_type_given_its_globals",
+          "type": "test_run"
+        },
+        "RUN_RUN_CALL_NOT_USED_IS_REFUSED": {
+          "executes": [
+            "TEST_RUN_CALL_NOT_USED_IS_REFUSED"
+          ],
+          "id": "RUN_RUN_CALL_NOT_USED_IS_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::call_not_used_is_refused",
           "type": "test_run"
         },
         "RUN_RUN_CALL_OUTPUT_GOES_BACK_TO_THE_CALLER": {
@@ -3594,6 +5277,15 @@
           "title": "agconflo-core run::empty_list_gathers_without_activation",
           "type": "test_run"
         },
+        "RUN_RUN_ENDINGS_GONE_ON_AT_MEET_ALTERNATIVES": {
+          "executes": [
+            "TEST_RUN_ENDINGS_GONE_ON_AT_MEET_ALTERNATIVES"
+          ],
+          "id": "RUN_RUN_ENDINGS_GONE_ON_AT_MEET_ALTERNATIVES",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::endings_gone_on_at_meet_alternatives",
+          "type": "test_run"
+        },
         "RUN_RUN_EXCHANGES_HELD_WITH_THEIR_ACTIVATION": {
           "executes": [
             "TEST_RUN_EXCHANGES_HELD_WITH_THEIR_ACTIVATION"
@@ -3619,6 +5311,15 @@
           "id": "RUN_RUN_FAILED_ITEM_CALL_NOT_THE_NEXT_PARTS",
           "test_outcome": "passed",
           "title": "agconflo-core run::failed_item_call_not_the_next_parts",
+          "type": "test_run"
+        },
+        "RUN_RUN_FAILED_SCRIPTS_CALL_FAILS_ITS_STEP": {
+          "executes": [
+            "TEST_RUN_FAILED_SCRIPTS_CALL_FAILS_ITS_STEP"
+          ],
+          "id": "RUN_RUN_FAILED_SCRIPTS_CALL_FAILS_ITS_STEP",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::failed_scripts_call_fails_its_step",
           "type": "test_run"
         },
         "RUN_RUN_FAILURE_WITH_NO_ACTIVATION_IS_REFUSED": {
@@ -3675,6 +5376,24 @@
           "title": "agconflo-core run::gathering_spends_no_budget",
           "type": "test_run"
         },
+        "RUN_RUN_GATHERING_WAITS_FOR_A_GLOBAL": {
+          "executes": [
+            "TEST_RUN_GATHERING_WAITS_FOR_A_GLOBAL"
+          ],
+          "id": "RUN_RUN_GATHERING_WAITS_FOR_A_GLOBAL",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::gathering_waits_for_a_global",
+          "type": "test_run"
+        },
+        "RUN_RUN_GATHERING_WAITS_FOR_ITS_ORDER": {
+          "executes": [
+            "TEST_RUN_GATHERING_WAITS_FOR_ITS_ORDER"
+          ],
+          "id": "RUN_RUN_GATHERING_WAITS_FOR_ITS_ORDER",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::gathering_waits_for_its_order",
+          "type": "test_run"
+        },
         "RUN_RUN_GATHER_REFUSED_WHEN_NOTHING_IS_DUE": {
           "executes": [
             "TEST_RUN_GATHER_REFUSED_WHEN_NOTHING_IS_DUE"
@@ -3684,6 +5403,33 @@
           "title": "agconflo-core run::gather_refused_when_nothing_is_due",
           "type": "test_run"
         },
+        "RUN_RUN_GLOBALS_GIVEN_AMISS_REFUSED": {
+          "executes": [
+            "TEST_RUN_GLOBALS_GIVEN_AMISS_REFUSED"
+          ],
+          "id": "RUN_RUN_GLOBALS_GIVEN_AMISS_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::globals_given_amiss_refused",
+          "type": "test_run"
+        },
+        "RUN_RUN_GLOBAL_GATHERED_FROM_A_LIST": {
+          "executes": [
+            "TEST_RUN_GLOBAL_GATHERED_FROM_A_LIST"
+          ],
+          "id": "RUN_RUN_GLOBAL_GATHERED_FROM_A_LIST",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::global_gathered_from_a_list",
+          "type": "test_run"
+        },
+        "RUN_RUN_GLOBAL_SHARING_AN_IDENTIFIER_REFUSED": {
+          "executes": [
+            "TEST_RUN_GLOBAL_SHARING_AN_IDENTIFIER_REFUSED"
+          ],
+          "id": "RUN_RUN_GLOBAL_SHARING_AN_IDENTIFIER_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::global_sharing_an_identifier_refused",
+          "type": "test_run"
+        },
         "RUN_RUN_IDLE_INSTANCE_DOES_NOT_MAKE_IT_STUCK": {
           "executes": [
             "TEST_RUN_IDLE_INSTANCE_DOES_NOT_MAKE_IT_STUCK"
@@ -3691,6 +5437,15 @@
           "id": "RUN_RUN_IDLE_INSTANCE_DOES_NOT_MAKE_IT_STUCK",
           "test_outcome": "passed",
           "title": "agconflo-core run::idle_instance_does_not_make_it_stuck",
+          "type": "test_run"
+        },
+        "RUN_RUN_INPUTS_FOLLOWED_BACK_GIVE_WHAT_WAS_MADE": {
+          "executes": [
+            "TEST_RUN_INPUTS_FOLLOWED_BACK_GIVE_WHAT_WAS_MADE"
+          ],
+          "id": "RUN_RUN_INPUTS_FOLLOWED_BACK_GIVE_WHAT_WAS_MADE",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::inputs_followed_back_give_what_was_made",
           "type": "test_run"
         },
         "RUN_RUN_INPUTS_GIVEN_WHERE_NOTHING_BINDS": {
@@ -3808,6 +5563,87 @@
           "id": "RUN_RUN_ONE_CONTEXT_FOR_TWO_PARAMETERS_STARTS",
           "test_outcome": "passed",
           "title": "agconflo-core run::one_context_for_two_parameters_starts",
+          "type": "test_run"
+        },
+        "RUN_RUN_ONE_GLOBAL_FOR_EVERY_ACTIVATION": {
+          "executes": [
+            "TEST_RUN_ONE_GLOBAL_FOR_EVERY_ACTIVATION"
+          ],
+          "id": "RUN_RUN_ONE_GLOBAL_FOR_EVERY_ACTIVATION",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::one_global_for_every_activation",
+          "type": "test_run"
+        },
+        "RUN_RUN_ORDERED_AFTER_ANOTHER": {
+          "executes": [
+            "TEST_RUN_ORDERED_AFTER_ANOTHER"
+          ],
+          "id": "RUN_RUN_ORDERED_AFTER_ANOTHER",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::ordered_after_another",
+          "type": "test_run"
+        },
+        "RUN_RUN_ORDERED_AFTER_AN_ENDING": {
+          "executes": [
+            "TEST_RUN_ORDERED_AFTER_AN_ENDING"
+          ],
+          "id": "RUN_RUN_ORDERED_AFTER_AN_ENDING",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::ordered_after_an_ending",
+          "type": "test_run"
+        },
+        "RUN_RUN_ORDERED_AFTER_AN_ENDING_OF_A_LIST": {
+          "executes": [
+            "TEST_RUN_ORDERED_AFTER_AN_ENDING_OF_A_LIST"
+          ],
+          "id": "RUN_RUN_ORDERED_AFTER_AN_ENDING_OF_A_LIST",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::ordered_after_an_ending_of_a_list",
+          "type": "test_run"
+        },
+        "RUN_RUN_ORDERED_AFTER_AN_ENDING_PASS_BY_PASS": {
+          "executes": [
+            "TEST_RUN_ORDERED_AFTER_AN_ENDING_PASS_BY_PASS"
+          ],
+          "id": "RUN_RUN_ORDERED_AFTER_AN_ENDING_PASS_BY_PASS",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::ordered_after_an_ending_pass_by_pass",
+          "type": "test_run"
+        },
+        "RUN_RUN_ORDERED_AFTER_A_LIST": {
+          "executes": [
+            "TEST_RUN_ORDERED_AFTER_A_LIST"
+          ],
+          "id": "RUN_RUN_ORDERED_AFTER_A_LIST",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::ordered_after_a_list",
+          "type": "test_run"
+        },
+        "RUN_RUN_ORDERED_AFTER_A_ROUTER": {
+          "executes": [
+            "TEST_RUN_ORDERED_AFTER_A_ROUTER"
+          ],
+          "id": "RUN_RUN_ORDERED_AFTER_A_ROUTER",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::ordered_after_a_router",
+          "type": "test_run"
+        },
+        "RUN_RUN_ORDERED_ON_PASSES_OF_ANOTHER": {
+          "executes": [
+            "TEST_RUN_ORDERED_ON_PASSES_OF_ANOTHER"
+          ],
+          "id": "RUN_RUN_ORDERED_ON_PASSES_OF_ANOTHER",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::ordered_on_passes_of_another",
+          "type": "test_run"
+        },
+        "RUN_RUN_ORDERED_PASS_BY_PASS": {
+          "executes": [
+            "TEST_RUN_ORDERED_PASS_BY_PASS"
+          ],
+          "id": "RUN_RUN_ORDERED_PASS_BY_PASS",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::ordered_pass_by_pass",
           "type": "test_run"
         },
         "RUN_RUN_OUTPUT_COMPOSING_HELD_PARTS_IS_ACCEPTED": {
@@ -3954,6 +5790,15 @@
           "title": "agconflo-core run::quiescent_names_only_unproduced",
           "type": "test_run"
         },
+        "RUN_RUN_READERS_TAKE_THE_ENDING_REACHED": {
+          "executes": [
+            "TEST_RUN_READERS_TAKE_THE_ENDING_REACHED"
+          ],
+          "id": "RUN_RUN_READERS_TAKE_THE_ENDING_REACHED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::readers_take_the_ending_reached",
+          "type": "test_run"
+        },
         "RUN_RUN_REFUSAL_CARRIES_EVERY_DEFECT": {
           "executes": [
             "TEST_RUN_REFUSAL_CARRIES_EVERY_DEFECT"
@@ -4008,6 +5853,87 @@
           "title": "agconflo-core run::result_is_the_designated_context",
           "type": "test_run"
         },
+        "RUN_RUN_ROUNDS_END_AT_THEIR_CAP": {
+          "executes": [
+            "TEST_RUN_ROUNDS_END_AT_THEIR_CAP"
+          ],
+          "id": "RUN_RUN_ROUNDS_END_AT_THEIR_CAP",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::rounds_end_at_their_cap",
+          "type": "test_run"
+        },
+        "RUN_RUN_ROUNDS_KEEP_A_FAILED_ITEM": {
+          "executes": [
+            "TEST_RUN_ROUNDS_KEEP_A_FAILED_ITEM"
+          ],
+          "id": "RUN_RUN_ROUNDS_KEEP_A_FAILED_ITEM",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::rounds_keep_a_failed_item",
+          "type": "test_run"
+        },
+        "RUN_RUN_ROUNDS_OF_A_LIST_STEP_LISTING_EVERYTHING_AGAIN": {
+          "executes": [
+            "TEST_RUN_ROUNDS_OF_A_LIST_STEP_LISTING_EVERYTHING_AGAIN"
+          ],
+          "id": "RUN_RUN_ROUNDS_OF_A_LIST_STEP_LISTING_EVERYTHING_AGAIN",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::rounds_of_a_list_step_listing_everything_again",
+          "type": "test_run"
+        },
+        "RUN_RUN_ROUNDS_OF_A_LIST_THAT_NEVER_STOPS": {
+          "executes": [
+            "TEST_RUN_ROUNDS_OF_A_LIST_THAT_NEVER_STOPS"
+          ],
+          "id": "RUN_RUN_ROUNDS_OF_A_LIST_THAT_NEVER_STOPS",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::rounds_of_a_list_that_never_stops",
+          "type": "test_run"
+        },
+        "RUN_RUN_ROUNDS_OTHER_THAN_RECORDED_REFUSED": {
+          "executes": [
+            "TEST_RUN_ROUNDS_OTHER_THAN_RECORDED_REFUSED"
+          ],
+          "id": "RUN_RUN_ROUNDS_OTHER_THAN_RECORDED_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::rounds_other_than_recorded_refused",
+          "type": "test_run"
+        },
+        "RUN_RUN_ROUNDS_READ_TWICE_BY_A_BINDING_DECLARING_ITS_FIRST": {
+          "executes": [
+            "TEST_RUN_ROUNDS_READ_TWICE_BY_A_BINDING_DECLARING_ITS_FIRST"
+          ],
+          "id": "RUN_RUN_ROUNDS_READ_TWICE_BY_A_BINDING_DECLARING_ITS_FIRST",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::rounds_read_twice_by_a_binding_declaring_its_first",
+          "type": "test_run"
+        },
+        "RUN_RUN_ROUNDS_RESUMED": {
+          "executes": [
+            "TEST_RUN_ROUNDS_RESUMED"
+          ],
+          "id": "RUN_RUN_ROUNDS_RESUMED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::rounds_resumed",
+          "type": "test_run"
+        },
+        "RUN_RUN_ROUNDS_UNTIL_A_LIST_IS_EMPTY": {
+          "executes": [
+            "TEST_RUN_ROUNDS_UNTIL_A_LIST_IS_EMPTY"
+          ],
+          "id": "RUN_RUN_ROUNDS_UNTIL_A_LIST_IS_EMPTY",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::rounds_until_a_list_is_empty",
+          "type": "test_run"
+        },
+        "RUN_RUN_ROUNDS_WITH_AN_EMPTY_FIRST_LIST": {
+          "executes": [
+            "TEST_RUN_ROUNDS_WITH_AN_EMPTY_FIRST_LIST"
+          ],
+          "id": "RUN_RUN_ROUNDS_WITH_AN_EMPTY_FIRST_LIST",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::rounds_with_an_empty_first_list",
+          "type": "test_run"
+        },
         "RUN_RUN_ROUTED_INTO_AN_ALTERNATIVE": {
           "executes": [
             "TEST_RUN_ROUTED_INTO_AN_ALTERNATIVE"
@@ -4033,6 +5959,42 @@
           "id": "RUN_RUN_ROUTE_NOT_A_BRANCH_REFUSED",
           "test_outcome": "passed",
           "title": "agconflo-core run::route_not_a_branch_refused",
+          "type": "test_run"
+        },
+        "RUN_RUN_RUNS_AT_THEIR_ENDINGS_RESUMED": {
+          "executes": [
+            "TEST_RUN_RUNS_AT_THEIR_ENDINGS_RESUMED"
+          ],
+          "id": "RUN_RUN_RUNS_AT_THEIR_ENDINGS_RESUMED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::runs_at_their_endings_resumed",
+          "type": "test_run"
+        },
+        "RUN_RUN_RUNS_END_AT_THEIR_ENDINGS": {
+          "executes": [
+            "TEST_RUN_RUNS_END_AT_THEIR_ENDINGS"
+          ],
+          "id": "RUN_RUN_RUNS_END_AT_THEIR_ENDINGS",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::runs_end_at_their_endings",
+          "type": "test_run"
+        },
+        "RUN_RUN_SCRIPTS_CALL_GIVEN_ITS_GLOBALS": {
+          "executes": [
+            "TEST_RUN_SCRIPTS_CALL_GIVEN_ITS_GLOBALS"
+          ],
+          "id": "RUN_RUN_SCRIPTS_CALL_GIVEN_ITS_GLOBALS",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::scripts_call_given_its_globals",
+          "type": "test_run"
+        },
+        "RUN_RUN_SCRIPTS_CALL_OFFERED_AND_GIVEN_BACK": {
+          "executes": [
+            "TEST_RUN_SCRIPTS_CALL_OFFERED_AND_GIVEN_BACK"
+          ],
+          "id": "RUN_RUN_SCRIPTS_CALL_OFFERED_AND_GIVEN_BACK",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::scripts_call_offered_and_given_back",
           "type": "test_run"
         },
         "RUN_RUN_SIGNATURE_FILLED_EXACTLY_STARTS": {
@@ -4242,6 +6204,15 @@
           "title": "agconflo-runner sandbox::leftovers_removed",
           "type": "test_run"
         },
+        "RUN_SANDBOX_LOST_OUTPUT_TOLD": {
+          "executes": [
+            "TEST_SANDBOX_LOST_OUTPUT_TOLD"
+          ],
+          "id": "RUN_SANDBOX_LOST_OUTPUT_TOLD",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::lost_output_told",
+          "type": "test_run"
+        },
         "RUN_SANDBOX_NAMED_ANNOTATES_ONLY_THE_INDEX": {
           "executes": [
             "TEST_SANDBOX_NAMED_ANNOTATES_ONLY_THE_INDEX"
@@ -4276,6 +6247,15 @@
           "id": "RUN_SANDBOX_NOTHING_LEFT_RUNNING",
           "test_outcome": "passed",
           "title": "agconflo-runner sandbox::nothing_left_running",
+          "type": "test_run"
+        },
+        "RUN_SANDBOX_NO_ENGINE_UNASKED": {
+          "executes": [
+            "TEST_SANDBOX_NO_ENGINE_UNASKED"
+          ],
+          "id": "RUN_SANDBOX_NO_ENGINE_UNASKED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::no_engine_unasked",
           "type": "test_run"
         },
         "RUN_SANDBOX_NO_ENGINE_UNGRANTED": {
@@ -4395,6 +6375,15 @@
           "title": "agconflo-runner sandbox::step_user",
           "type": "test_run"
         },
+        "RUN_SANDBOX_STOPPED_COMMAND_TOLD": {
+          "executes": [
+            "TEST_SANDBOX_STOPPED_COMMAND_TOLD"
+          ],
+          "id": "RUN_SANDBOX_STOPPED_COMMAND_TOLD",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::stopped_command_told",
+          "type": "test_run"
+        },
         "RUN_SANDBOX_TIME_LIMIT": {
           "executes": [
             "TEST_SANDBOX_TIME_LIMIT"
@@ -4458,6 +6447,15 @@
           "title": "agconflo-core scheduler::alternatives_paired",
           "type": "test_run"
         },
+        "RUN_SCHEDULER_CALLED_TYPES_GLOBALS_AWAITED": {
+          "executes": [
+            "TEST_SCHEDULER_CALLED_TYPES_GLOBALS_AWAITED"
+          ],
+          "id": "RUN_SCHEDULER_CALLED_TYPES_GLOBALS_AWAITED",
+          "test_outcome": "passed",
+          "title": "agconflo-core scheduler::called_types_globals_awaited",
+          "type": "test_run"
+        },
         "RUN_SCHEDULER_EACH_PARAMETER_GETS_ITS_OWN": {
           "executes": [
             "TEST_SCHEDULER_EACH_PARAMETER_GETS_ITS_OWN"
@@ -4485,13 +6483,13 @@
           "title": "agconflo-core scheduler::every_input_is_awaited",
           "type": "test_run"
         },
-        "RUN_SCHEDULER_GLOBALS_ARE_NOT_GIVEN": {
+        "RUN_SCHEDULER_GLOBALS_GIVEN_ONCE_THERE": {
           "executes": [
-            "TEST_SCHEDULER_GLOBALS_ARE_NOT_GIVEN"
+            "TEST_SCHEDULER_GLOBALS_GIVEN_ONCE_THERE"
           ],
-          "id": "RUN_SCHEDULER_GLOBALS_ARE_NOT_GIVEN",
+          "id": "RUN_SCHEDULER_GLOBALS_GIVEN_ONCE_THERE",
           "test_outcome": "passed",
-          "title": "agconflo-core scheduler::globals_are_not_given",
+          "title": "agconflo-core scheduler::globals_given_once_there",
           "type": "test_run"
         },
         "RUN_SCHEDULER_INPUTS_IGNORE_INSTANCE_ORDER": {
@@ -4528,6 +6526,15 @@
           "id": "RUN_SCHEDULER_NONE_READY_ONLY_WHEN_NONE",
           "test_outcome": "passed",
           "title": "agconflo-core scheduler::none_ready_only_when_none",
+          "type": "test_run"
+        },
+        "RUN_SCHEDULER_NO_PART_OFFERED_PAST_THE_MOST": {
+          "executes": [
+            "TEST_SCHEDULER_NO_PART_OFFERED_PAST_THE_MOST"
+          ],
+          "id": "RUN_SCHEDULER_NO_PART_OFFERED_PAST_THE_MOST",
+          "test_outcome": "passed",
+          "title": "agconflo-core scheduler::no_part_offered_past_the_most",
           "type": "test_run"
         },
         "RUN_SCHEDULER_OFFERED_ONCE_PER_PASS": {
@@ -4591,6 +6598,15 @@
           "id": "RUN_SCHEDULER_WHICHEVER_GIVEN",
           "test_outcome": "passed",
           "title": "agconflo-core scheduler::whichever_given",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_ANOTHER_CALL_ON_RESUME_FAILS_THE_RUN": {
+          "executes": [
+            "TEST_SCRIPTED_ANOTHER_CALL_ON_RESUME_FAILS_THE_RUN"
+          ],
+          "id": "RUN_SCRIPTED_ANOTHER_CALL_ON_RESUME_FAILS_THE_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::another_call_on_resume_fails_the_run",
           "type": "test_run"
         },
         "RUN_SCRIPTED_ANSWERED_FAILURE_ENDS_RUN": {
@@ -4746,6 +6762,24 @@
           "title": "agconflo-lua scripted::each_part_scripted",
           "type": "test_run"
         },
+        "RUN_SCRIPTED_ENDINGS_RETURNED_BY_SCRIPTS": {
+          "executes": [
+            "TEST_SCRIPTED_ENDINGS_RETURNED_BY_SCRIPTS"
+          ],
+          "id": "RUN_SCRIPTED_ENDINGS_RETURNED_BY_SCRIPTS",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::endings_returned_by_scripts",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_ENDINGS_SETTLED_ELSEWHERE": {
+          "executes": [
+            "TEST_SCRIPTED_ENDINGS_SETTLED_ELSEWHERE"
+          ],
+          "id": "RUN_SCRIPTED_ENDINGS_SETTLED_ELSEWHERE",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::endings_settled_elsewhere",
+          "type": "test_run"
+        },
         "RUN_SCRIPTED_EXCHANGES_REPORTED_BEFORE_CALLS": {
           "executes": [
             "TEST_SCRIPTED_EXCHANGES_REPORTED_BEFORE_CALLS"
@@ -4762,6 +6796,15 @@
           "id": "RUN_SCRIPTED_EXHAUSTED_SOURCE_FAILS_THE_STEP",
           "test_outcome": "passed",
           "title": "agconflo-lua scripted::exhausted_source_fails_the_step",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_FAILING_CALL_FAILS_THE_STEP_THAT_MADE_IT": {
+          "executes": [
+            "TEST_SCRIPTED_FAILING_CALL_FAILS_THE_STEP_THAT_MADE_IT"
+          ],
+          "id": "RUN_SCRIPTED_FAILING_CALL_FAILS_THE_STEP_THAT_MADE_IT",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::failing_call_fails_the_step_that_made_it",
           "type": "test_run"
         },
         "RUN_SCRIPTED_FREE_REFUSAL_SPARES_THE_UNPRICED_LIMIT": {
@@ -4800,6 +6843,15 @@
           "title": "agconflo-lua scripted::interrupted_call_resumes",
           "type": "test_run"
         },
+        "RUN_SCRIPTED_INTERRUPTED_INSIDE_A_SCRIPT_CALL": {
+          "executes": [
+            "TEST_SCRIPTED_INTERRUPTED_INSIDE_A_SCRIPT_CALL"
+          ],
+          "id": "RUN_SCRIPTED_INTERRUPTED_INSIDE_A_SCRIPT_CALL",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::interrupted_inside_a_script_call",
+          "type": "test_run"
+        },
         "RUN_SCRIPTED_INTERRUPTED_RUN_RESUMES": {
           "executes": [
             "TEST_SCRIPTED_INTERRUPTED_RUN_RESUMES"
@@ -4834,6 +6886,33 @@
           "id": "RUN_SCRIPTED_KNOWN_SIZE_PASSES_A_SMALL_MODEL",
           "test_outcome": "passed",
           "title": "agconflo-lua scripted::known_size_passes_a_small_model",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_MADE_ELSEWHERE_EXHAUSTED_SOURCE": {
+          "executes": [
+            "TEST_SCRIPTED_MADE_ELSEWHERE_EXHAUSTED_SOURCE"
+          ],
+          "id": "RUN_SCRIPTED_MADE_ELSEWHERE_EXHAUSTED_SOURCE",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::made_elsewhere_exhausted_source",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_MADE_ELSEWHERE_KEEPS_PARTS": {
+          "executes": [
+            "TEST_SCRIPTED_MADE_ELSEWHERE_KEEPS_PARTS"
+          ],
+          "id": "RUN_SCRIPTED_MADE_ELSEWHERE_KEEPS_PARTS",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::made_elsewhere_keeps_parts",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_MODELS_CALL_REACHES_NO_ENDING": {
+          "executes": [
+            "TEST_SCRIPTED_MODELS_CALL_REACHES_NO_ENDING"
+          ],
+          "id": "RUN_SCRIPTED_MODELS_CALL_REACHES_NO_ENDING",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::models_call_reaches_no_ending",
           "type": "test_run"
         },
         "RUN_SCRIPTED_MODEL_YIELDS": {
@@ -4933,6 +7012,15 @@
           "id": "RUN_SCRIPTED_PERSON_BETWEEN_MODEL_CALLS",
           "test_outcome": "passed",
           "title": "agconflo-lua scripted::person_between_model_calls",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_PERSON_NAMES_A_BRANCH": {
+          "executes": [
+            "TEST_SCRIPTED_PERSON_NAMES_A_BRANCH"
+          ],
+          "id": "RUN_SCRIPTED_PERSON_NAMES_A_BRANCH",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::person_names_a_branch",
           "type": "test_run"
         },
         "RUN_SCRIPTED_PERSON_ROUTES": {
@@ -5151,6 +7239,42 @@
           "title": "agconflo-lua scripted::same_workflow_two_providers",
           "type": "test_run"
         },
+        "RUN_SCRIPTED_SCRIPT_CALLS_BOUNDED": {
+          "executes": [
+            "TEST_SCRIPTED_SCRIPT_CALLS_BOUNDED"
+          ],
+          "id": "RUN_SCRIPTED_SCRIPT_CALLS_BOUNDED",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::script_calls_bounded",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_SCRIPT_CALLS_PERFORMED": {
+          "executes": [
+            "TEST_SCRIPTED_SCRIPT_CALLS_PERFORMED"
+          ],
+          "id": "RUN_SCRIPTED_SCRIPT_CALLS_PERFORMED",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::script_calls_performed",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_SCRIPT_CALL_REFUSED": {
+          "executes": [
+            "TEST_SCRIPTED_SCRIPT_CALL_REFUSED"
+          ],
+          "id": "RUN_SCRIPTED_SCRIPT_CALL_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::script_call_refused",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_SCRIPT_GIVES_BACK_WHAT_A_CALL_GAVE": {
+          "executes": [
+            "TEST_SCRIPTED_SCRIPT_GIVES_BACK_WHAT_A_CALL_GAVE"
+          ],
+          "id": "RUN_SCRIPTED_SCRIPT_GIVES_BACK_WHAT_A_CALL_GAVE",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::script_gives_back_what_a_call_gave",
+          "type": "test_run"
+        },
         "RUN_SCRIPTED_SOURCE_HANDED_BACK_ADVANCED": {
           "executes": [
             "TEST_SCRIPTED_SOURCE_HANDED_BACK_ADVANCED"
@@ -5158,6 +7282,15 @@
           "id": "RUN_SCRIPTED_SOURCE_HANDED_BACK_ADVANCED",
           "test_outcome": "passed",
           "title": "agconflo-lua scripted::source_handed_back_advanced",
+          "type": "test_run"
+        },
+        "RUN_SCRIPTED_SUPPLIED_STEP_ENDS_OR_FAILS": {
+          "executes": [
+            "TEST_SCRIPTED_SUPPLIED_STEP_ENDS_OR_FAILS"
+          ],
+          "id": "RUN_SCRIPTED_SUPPLIED_STEP_ENDS_OR_FAILS",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::supplied_step_ends_or_fails",
           "type": "test_run"
         },
         "RUN_SCRIPTED_TOO_LONG_FOR_EVERY_MODEL_FAILS": {
@@ -5187,6 +7320,15 @@
           "title": "agconflo-lua scripted::unrefused_calls_performed",
           "type": "test_run"
         },
+        "RUN_SCRIPTED_USED_TYPE_WITHOUT_A_SCRIPT_REFUSED": {
+          "executes": [
+            "TEST_SCRIPTED_USED_TYPE_WITHOUT_A_SCRIPT_REFUSED"
+          ],
+          "id": "RUN_SCRIPTED_USED_TYPE_WITHOUT_A_SCRIPT_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-lua scripted::used_type_without_a_script_refused",
+          "type": "test_run"
+        },
         "RUN_SCRIPTED_WORKFLOWS_RUN_TO_COMPLETION": {
           "executes": [
             "TEST_SCRIPTED_WORKFLOWS_RUN_TO_COMPLETION"
@@ -5194,6 +7336,24 @@
           "id": "RUN_SCRIPTED_WORKFLOWS_RUN_TO_COMPLETION",
           "test_outcome": "passed",
           "title": "agconflo-lua scripted::workflows_run_to_completion",
+          "type": "test_run"
+        },
+        "RUN_SECTIONS_SECTION_DEFECTS_NAMED": {
+          "executes": [
+            "TEST_SECTIONS_SECTION_DEFECTS_NAMED"
+          ],
+          "id": "RUN_SECTIONS_SECTION_DEFECTS_NAMED",
+          "test_outcome": "passed",
+          "title": "agconflo-core sections::section_defects_named",
+          "type": "test_run"
+        },
+        "RUN_SECTIONS_SOUND_SECTIONS_HAVE_NO_DEFECT": {
+          "executes": [
+            "TEST_SECTIONS_SOUND_SECTIONS_HAVE_NO_DEFECT"
+          ],
+          "id": "RUN_SECTIONS_SOUND_SECTIONS_HAVE_NO_DEFECT",
+          "test_outcome": "passed",
+          "title": "agconflo-core sections::sound_sections_have_no_defect",
           "type": "test_run"
         },
         "RUN_WIRING_AGREEING_WIRES_PASS": {
@@ -5239,6 +7399,15 @@
           "id": "RUN_WIRING_ALTERNATIVE_SOURCES_CHECKED",
           "test_outcome": "passed",
           "title": "agconflo-core wiring::alternative_sources_checked",
+          "type": "test_run"
+        },
+        "RUN_WIRING_ARGUMENT_BINDINGS_CHECKED": {
+          "executes": [
+            "TEST_WIRING_ARGUMENT_BINDINGS_CHECKED"
+          ],
+          "id": "RUN_WIRING_ARGUMENT_BINDINGS_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::argument_bindings_checked",
           "type": "test_run"
         },
         "RUN_WIRING_BINDING_TO_MISSING_INSTANCE_IS_REPORTED": {
@@ -5322,6 +7491,24 @@
           "title": "agconflo-core wiring::empty_definition_is_refused_for_its_signature",
           "type": "test_run"
         },
+        "RUN_WIRING_ENDINGS_CHECKED": {
+          "executes": [
+            "TEST_WIRING_ENDINGS_CHECKED"
+          ],
+          "id": "RUN_WIRING_ENDINGS_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::endings_checked",
+          "type": "test_run"
+        },
+        "RUN_WIRING_ENDING_BRANCHES_CHECKED": {
+          "executes": [
+            "TEST_WIRING_ENDING_BRANCHES_CHECKED"
+          ],
+          "id": "RUN_WIRING_ENDING_BRANCHES_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::ending_branches_checked",
+          "type": "test_run"
+        },
         "RUN_WIRING_EVERY_BROKEN_WIRE_IS_REPORTED": {
           "executes": [
             "TEST_WIRING_EVERY_BROKEN_WIRE_IS_REPORTED"
@@ -5347,6 +7534,42 @@
           "id": "RUN_WIRING_FAILED_CHECKED",
           "test_outcome": "passed",
           "title": "agconflo-core wiring::failed_checked",
+          "type": "test_run"
+        },
+        "RUN_WIRING_GLOBALS_CHECKED": {
+          "executes": [
+            "TEST_WIRING_GLOBALS_CHECKED"
+          ],
+          "id": "RUN_WIRING_GLOBALS_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::globals_checked",
+          "type": "test_run"
+        },
+        "RUN_WIRING_GOES_ON_CHECKED": {
+          "executes": [
+            "TEST_WIRING_GOES_ON_CHECKED"
+          ],
+          "id": "RUN_WIRING_GOES_ON_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::goes_on_checked",
+          "type": "test_run"
+        },
+        "RUN_WIRING_INPUTS_NAMED_ONCE_CHECKED": {
+          "executes": [
+            "TEST_WIRING_INPUTS_NAMED_ONCE_CHECKED"
+          ],
+          "id": "RUN_WIRING_INPUTS_NAMED_ONCE_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::inputs_named_once_checked",
+          "type": "test_run"
+        },
+        "RUN_WIRING_INPUTS_TAKEN_CHECKED": {
+          "executes": [
+            "TEST_WIRING_INPUTS_TAKEN_CHECKED"
+          ],
+          "id": "RUN_WIRING_INPUTS_TAKEN_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::inputs_taken_checked",
           "type": "test_run"
         },
         "RUN_WIRING_INSTANCE_OF_MISSING_TYPE_IS_REPORTED": {
@@ -5403,6 +7626,15 @@
           "title": "agconflo-core wiring::name_defects_reported_together",
           "type": "test_run"
         },
+        "RUN_WIRING_NODE_ENDINGS_CHECKED": {
+          "executes": [
+            "TEST_WIRING_NODE_ENDINGS_CHECKED"
+          ],
+          "id": "RUN_WIRING_NODE_ENDINGS_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::node_endings_checked",
+          "type": "test_run"
+        },
         "RUN_WIRING_NO_DEFECT_IS_REPORTED_TWICE": {
           "executes": [
             "TEST_WIRING_NO_DEFECT_IS_REPORTED_TWICE"
@@ -5410,6 +7642,33 @@
           "id": "RUN_WIRING_NO_DEFECT_IS_REPORTED_TWICE",
           "test_outcome": "passed",
           "title": "agconflo-core wiring::no_defect_is_reported_twice",
+          "type": "test_run"
+        },
+        "RUN_WIRING_ORDERS_ENTER_A_ROUTERS_BRANCHES": {
+          "executes": [
+            "TEST_WIRING_ORDERS_ENTER_A_ROUTERS_BRANCHES"
+          ],
+          "id": "RUN_WIRING_ORDERS_ENTER_A_ROUTERS_BRANCHES",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::orders_enter_a_routers_branches",
+          "type": "test_run"
+        },
+        "RUN_WIRING_ORDER_CYCLE_REPORTED": {
+          "executes": [
+            "TEST_WIRING_ORDER_CYCLE_REPORTED"
+          ],
+          "id": "RUN_WIRING_ORDER_CYCLE_REPORTED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::order_cycle_reported",
+          "type": "test_run"
+        },
+        "RUN_WIRING_ORDER_ENDINGS_CHECKED": {
+          "executes": [
+            "TEST_WIRING_ORDER_ENDINGS_CHECKED"
+          ],
+          "id": "RUN_WIRING_ORDER_ENDINGS_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::order_endings_checked",
           "type": "test_run"
         },
         "RUN_WIRING_OUTPUT_NAMING_NOTHING_IS_REPORTED": {
@@ -5448,6 +7707,15 @@
           "title": "agconflo-core wiring::pass_failure_checked",
           "type": "test_run"
         },
+        "RUN_WIRING_REPEATED_ORDER_REPORTED": {
+          "executes": [
+            "TEST_WIRING_REPEATED_ORDER_REPORTED"
+          ],
+          "id": "RUN_WIRING_REPEATED_ORDER_REPORTED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::repeated_order_reported",
+          "type": "test_run"
+        },
         "RUN_WIRING_RESOLVING_OUTPUTS_PASS": {
           "executes": [
             "TEST_WIRING_RESOLVING_OUTPUTS_PASS"
@@ -5455,6 +7723,33 @@
           "id": "RUN_WIRING_RESOLVING_OUTPUTS_PASS",
           "test_outcome": "passed",
           "title": "agconflo-core wiring::resolving_outputs_pass",
+          "type": "test_run"
+        },
+        "RUN_WIRING_ROUNDS_OFF_A_CYCLE_REPORTED": {
+          "executes": [
+            "TEST_WIRING_ROUNDS_OFF_A_CYCLE_REPORTED"
+          ],
+          "id": "RUN_WIRING_ROUNDS_OFF_A_CYCLE_REPORTED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::rounds_off_a_cycle_reported",
+          "type": "test_run"
+        },
+        "RUN_WIRING_ROUNDS_TWICE_ON_A_CYCLE_REPORTED": {
+          "executes": [
+            "TEST_WIRING_ROUNDS_TWICE_ON_A_CYCLE_REPORTED"
+          ],
+          "id": "RUN_WIRING_ROUNDS_TWICE_ON_A_CYCLE_REPORTED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::rounds_twice_on_a_cycle_reported",
+          "type": "test_run"
+        },
+        "RUN_WIRING_ROUNDS_WITH_ENDINGS_CHECKED": {
+          "executes": [
+            "TEST_WIRING_ROUNDS_WITH_ENDINGS_CHECKED"
+          ],
+          "id": "RUN_WIRING_ROUNDS_WITH_ENDINGS_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::rounds_with_endings_checked",
           "type": "test_run"
         },
         "RUN_WIRING_ROUTED_INPUT_CHECKED": {
@@ -5511,6 +7806,33 @@
           "title": "agconflo-core wiring::singly_bound_parameters_pass",
           "type": "test_run"
         },
+        "RUN_WIRING_SUPPLIERS_BESIDE_ENDINGS_CHECKED": {
+          "executes": [
+            "TEST_WIRING_SUPPLIERS_BESIDE_ENDINGS_CHECKED"
+          ],
+          "id": "RUN_WIRING_SUPPLIERS_BESIDE_ENDINGS_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::suppliers_beside_endings_checked",
+          "type": "test_run"
+        },
+        "RUN_WIRING_SUPPLIERS_MADE_ONCE_CHECKED": {
+          "executes": [
+            "TEST_WIRING_SUPPLIERS_MADE_ONCE_CHECKED"
+          ],
+          "id": "RUN_WIRING_SUPPLIERS_MADE_ONCE_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::suppliers_made_once_checked",
+          "type": "test_run"
+        },
+        "RUN_WIRING_SUPPLIER_WAITING_ON_A_READER_REPORTED": {
+          "executes": [
+            "TEST_WIRING_SUPPLIER_WAITING_ON_A_READER_REPORTED"
+          ],
+          "id": "RUN_WIRING_SUPPLIER_WAITING_ON_A_READER_REPORTED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::supplier_waiting_on_a_reader_reported",
+          "type": "test_run"
+        },
         "RUN_WIRING_TYPE_DISAGREEMENT_IS_REPORTED": {
           "executes": [
             "TEST_WIRING_TYPE_DISAGREEMENT_IS_REPORTED"
@@ -5538,6 +7860,15 @@
           "title": "agconflo-core wiring::undeclared_parameter_is_reported",
           "type": "test_run"
         },
+        "RUN_WIRING_UNPAIRED_ORDERS_REPORTED": {
+          "executes": [
+            "TEST_WIRING_UNPAIRED_ORDERS_REPORTED"
+          ],
+          "id": "RUN_WIRING_UNPAIRED_ORDERS_REPORTED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::unpaired_orders_reported",
+          "type": "test_run"
+        },
         "RUN_WIRING_UNPAIRED_REPORTED": {
           "executes": [
             "TEST_WIRING_UNPAIRED_REPORTED"
@@ -5556,6 +7887,15 @@
           "title": "agconflo-core wiring::unportable_call_name_is_reported",
           "type": "test_run"
         },
+        "RUN_WIRING_UNRESOLVED_ORDER_REPORTED": {
+          "executes": [
+            "TEST_WIRING_UNRESOLVED_ORDER_REPORTED"
+          ],
+          "id": "RUN_WIRING_UNRESOLVED_ORDER_REPORTED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::unresolved_order_reported",
+          "type": "test_run"
+        },
         "RUN_WIRING_UNSOUND_ALTERNATIVES_REPORTED": {
           "executes": [
             "TEST_WIRING_UNSOUND_ALTERNATIVES_REPORTED"
@@ -5565,6 +7905,15 @@
           "title": "agconflo-core wiring::unsound_alternatives_reported",
           "type": "test_run"
         },
+        "RUN_WIRING_USES_RESOLVED": {
+          "executes": [
+            "TEST_WIRING_USES_RESOLVED"
+          ],
+          "id": "RUN_WIRING_USES_RESOLVED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::uses_resolved",
+          "type": "test_run"
+        },
         "RUN_WIRING_WELL_FORMED_DEFINITIONS_PASS": {
           "executes": [
             "TEST_WIRING_WELL_FORMED_DEFINITIONS_PASS"
@@ -5572,6 +7921,24 @@
           "id": "RUN_WIRING_WELL_FORMED_DEFINITIONS_PASS",
           "test_outcome": "passed",
           "title": "agconflo-core wiring::well_formed_definitions_pass",
+          "type": "test_run"
+        },
+        "RUN_WRITER_AFTER_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_AFTER_WRITTEN"
+          ],
+          "id": "RUN_WRITER_AFTER_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::after_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_ARGUMENT_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_ARGUMENT_WRITTEN"
+          ],
+          "id": "RUN_WRITER_ARGUMENT_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::argument_written",
           "type": "test_run"
         },
         "RUN_WRITER_BRANCHES_WRITTEN": {
@@ -5592,6 +7959,15 @@
           "title": "agconflo-core writer::calls_read_back",
           "type": "test_run"
         },
+        "RUN_WRITER_DEFAULT_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_DEFAULT_WRITTEN"
+          ],
+          "id": "RUN_WRITER_DEFAULT_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::default_written",
+          "type": "test_run"
+        },
         "RUN_WRITER_EACH_WRITTEN": {
           "executes": [
             "TEST_WRITER_EACH_WRITTEN"
@@ -5608,6 +7984,33 @@
           "id": "RUN_WRITER_EITHER_WRITTEN",
           "test_outcome": "passed",
           "title": "agconflo-core writer::either_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_ENDINGS_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_ENDINGS_WRITTEN"
+          ],
+          "id": "RUN_WRITER_ENDINGS_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::endings_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_ENDING_BRANCH_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_ENDING_BRANCH_WRITTEN"
+          ],
+          "id": "RUN_WRITER_ENDING_BRANCH_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::ending_branch_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_ENDING_INPUT_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_ENDING_INPUT_WRITTEN"
+          ],
+          "id": "RUN_WRITER_ENDING_INPUT_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::ending_input_written",
           "type": "test_run"
         },
         "RUN_WRITER_EVERY_CHANGE_READS_BACK": {
@@ -5637,6 +8040,78 @@
           "title": "agconflo-core writer::first_written",
           "type": "test_run"
         },
+        "RUN_WRITER_GLOBALS_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_GLOBALS_WRITTEN"
+          ],
+          "id": "RUN_WRITER_GLOBALS_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::globals_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_GOES_ON_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_GOES_ON_WRITTEN"
+          ],
+          "id": "RUN_WRITER_GOES_ON_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::goes_on_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_LABELLED_ALTERNATIVES_AND_FAILURES_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_LABELLED_ALTERNATIVES_AND_FAILURES_WRITTEN"
+          ],
+          "id": "RUN_WRITER_LABELLED_ALTERNATIVES_AND_FAILURES_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::labelled_alternatives_and_failures_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_LABELS_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_LABELS_WRITTEN"
+          ],
+          "id": "RUN_WRITER_LABELS_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::labels_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_MOST_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_MOST_WRITTEN"
+          ],
+          "id": "RUN_WRITER_MOST_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::most_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_NODE_ENDINGS_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_NODE_ENDINGS_WRITTEN"
+          ],
+          "id": "RUN_WRITER_NODE_ENDINGS_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::node_endings_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_ORDER_ENDING_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_ORDER_ENDING_WRITTEN"
+          ],
+          "id": "RUN_WRITER_ORDER_ENDING_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::order_ending_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_OTHERWISE_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_OTHERWISE_WRITTEN"
+          ],
+          "id": "RUN_WRITER_OTHERWISE_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::otherwise_written",
+          "type": "test_run"
+        },
         "RUN_WRITER_PASS_FAILURE_WRITTEN": {
           "executes": [
             "TEST_WRITER_PASS_FAILURE_WRITTEN"
@@ -5655,6 +8130,15 @@
           "title": "agconflo-core writer::removals_leave_nothing_behind",
           "type": "test_run"
         },
+        "RUN_WRITER_ROUNDS_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_ROUNDS_WRITTEN"
+          ],
+          "id": "RUN_WRITER_ROUNDS_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::rounds_written",
+          "type": "test_run"
+        },
         "RUN_WRITER_ROUTED_INPUT_WRITTEN": {
           "executes": [
             "TEST_WRITER_ROUTED_INPUT_WRITTEN"
@@ -5662,6 +8146,15 @@
           "id": "RUN_WRITER_ROUTED_INPUT_WRITTEN",
           "test_outcome": "passed",
           "title": "agconflo-core writer::routed_input_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_SECTIONS_KEPT_BY_THE_WRITER": {
+          "executes": [
+            "TEST_WRITER_SECTIONS_KEPT_BY_THE_WRITER"
+          ],
+          "id": "RUN_WRITER_SECTIONS_KEPT_BY_THE_WRITER",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::sections_kept_by_the_writer",
           "type": "test_run"
         },
         "RUN_WRITER_UNCHANGED_DOCUMENT_IS_BYTE_IDENTICAL": {
@@ -5689,6 +8182,15 @@
           "id": "RUN_WRITER_UNWRITABLE_SHAPES_ALL_NAMED",
           "test_outcome": "passed",
           "title": "agconflo-core writer::unwritable_shapes_all_named",
+          "type": "test_run"
+        },
+        "RUN_WRITER_USES_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_USES_WRITTEN"
+          ],
+          "id": "RUN_WRITER_USES_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::uses_written",
           "type": "test_run"
         },
         "RUN_WRITER_WIRING_DEFECTS_ARE_WRITTEN": {

@@ -1,0 +1,19 @@
+# The node types of flow.toml.
+
+[types.parent_or_wrong]
+required = { impact = "text", requirement = "text", plan = "text" }
+output = "text"
+globals = ["issue", "rules_author_need"]
+endings = ["reason", "neither"]
+
+[types.ask_change_it_anyway]
+required = { asking = "text" }
+routes = true
+
+[types.what_to_keep]
+required = { asking = "text" }
+output = "text"
+
+[types.impact]
+required = { requirement = "text" }
+output = "text"

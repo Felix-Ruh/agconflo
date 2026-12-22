@@ -1,0 +1,545 @@
+====================================
+Evidence about the Agconflo workflow
+====================================
+
+Measurements behind the decisions of ``workflows/agconflo-workflow``, taken
+while its commands, its image and its search service were built.
+
+.. evd:: A tool step's container reached a search service at the bridge's gateway and at its own address
+   :id: EVD_SEARCH_REACHED_FROM_A_TOOL
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: Of six ways to run the search service, a container on Docker's default bridge reached it by its own address on that bridge and at a port published at the bridge's gateway, and not at one published at 127.0.0.1 or on another network.
+   :concerns: WORKFLOW_AGCONFLO, TOOL_DOCKER
+
+   The service was the pinned SearXNG image; the asking container was made
+   as ``Sandbox`` makes one whose tool asks for the network: on ``bridge``,
+   a read-only root, no capabilities, no new privileges, run as the
+   caller's user. Asked for ``/healthz``:
+
+   - on the bridge, at its own address (172.17.0.2, port 8080): answered;
+   - on the bridge, published at the gateway (172.17.0.1): answered;
+   - on the bridge, published at 127.0.0.1: connection refused;
+   - on a network of its own, at its own address: timed out;
+   - on a network of its own, published at the gateway: answered;
+   - on both networks, at its address on the bridge: answered, and that
+     address was 172.17.0.3 where the first try's was 172.17.0.2.
+
+   The machine's firewall, ufw, was active. The service was up one second
+   after its container was made and held 89 MB.
+
+.. evd:: The search service gave a page answering eight of ten questions among its first five results
+   :id: EVD_OWN_SEARCH_ANSWERS
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: Of ten questions a plan of this project might ask, search-web.sh gave a page that answers among its first five results for eight, at the first for seven, each in 0.7 to 6.3 s; read-page.sh read 37 of the 50 pages.
+   :concerns: WORKFLOW_AGCONFLO
+
+   A crate's behaviour (tokio, proptest, mlua, nextest), a tool's flag
+   (curl, git, Docker), the GitHub API twice and a Rust version; the
+   sentence that answers was fixed before asking, and each page found to
+   hold it was then read, since for one question the words stood there
+   without the answer. Both commands ran in containers made as a tool's.
+
+   Missed were what ``curl --connect-to`` does with a proxy, whose page
+   stood tenth and came first once the question named the option, and what
+   ``-z`` does in ``git diff-tree``, missed again when put otherwise. Not
+   read were the pages of Stack Overflow (6), Medium and one blog, which
+   answered 403, of DeepWiki (2, 429) and of Reddit (3), which shows
+   nothing without its scripts.
+
+.. evd:: The search service had results from two engines, and one of them stopped after sixteen questions
+   :id: EVD_OWN_SEARCH_LEFT_WITH_ONE_ENGINE
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: With the settings dsh's instance has, every result came from Google CSE and DuckDuckGo; DuckDuckGo answered with a CAPTCHA from the seventeenth question of an hour on, and Google CSE alone then answered eight of the same ten questions.
+   :concerns: WORKFLOW_AGCONFLO
+
+   Those are the only two engines for the whole web that the instance has
+   turned on, as its ``/config`` lists them; Google CSE gave 20 results a
+   question and DuckDuckGo up to 10. Asked a second time with the one
+   engine left, all eight answers stood at the first result, and the same
+   two questions of ``EVD_OWN_SEARCH_ANSWERS`` were missed. Whether Google
+   CSE stops too, after hundreds of questions of a run, was not measured;
+   ``search-web.sh`` then fails, naming the engines and what they said.
+
+.. evd:: The page command refused this machine's own service each way a plain request reached it
+   :id: EVD_PAGE_COMMAND_REFUSED_THIS_MACHINE
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: From a tool's container curl was answered by the search service at 172.17.0.1 by its number, by the same number in one piece and by a public name that resolves to it; read-page.sh refused all three.
+   :concerns: WORKFLOW_AGCONFLO
+
+   Two public sites that send on to any address refused to send to an
+   internal one, so being sent on is proved against the stub alone:
+   ``commands/test.sh`` gives a container a public-looking and a private
+   network, shows a plain request reaching the private one, and then that
+   ``read-page.sh`` reaches it by no spelling, name, second answer of a
+   name's server or redirect, nor any of 25 addresses of the ranges it
+   refuses.
+
+.. evd:: w3m and lynx give the same words of a page, w3m without marks for its buttons
+   :id: EVD_PAGE_TEXT_COMPARED
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: On seven pages w3m and lynx printed the same words but for at most 14 of a page, in 7 to 86 KB, lynx with a mark for each button; html2text printed up to 2.2 times as much. The main element alone left out a third of GitHub's pages.
+   :concerns: WORKFLOW_AGCONFLO
+
+   Pages of docs.rs, docs.github.com, man7.org, the Cargo book, Docker's
+   documentation, a GitHub issue and Wikipedia, each program given the page
+   on its standard input; the words are those of three letters and more,
+   and the ones only one of the two printed were labels of frames, links
+   and pictures. With the ``main`` element alone GitHub's
+   reference page fell from 21165 to 13730 bytes and its issue from 7662 to
+   4732, what went being menus. The longest was a page of man7.org, 86161
+   bytes, which has no such element. ``w3m`` fetched nothing of what a page
+   of the test names in frames, images and a refresh.
+
+.. evd:: The tracker found ten known issues when searched for any of six words, seven for all of them
+   :id: EVD_TRACKER_SEARCH_ANY_WORD
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: Asked for a finding's words, GitHub's issue search gave the known issue among its first eight answers for 7 of 10 findings with every word asked for, 8 of 10 in hybrid mode and 10 of 10 with the first six words joined by OR.
+   :concerns: WORKFLOW_AGCONFLO, TOOL_GH
+
+   Ten issues of Felix-Ruh/agconflo-issues, each with four to seven words
+   chosen knowing its title and not its text, as "test container timeout
+   10 s load" for #67; asked through ``GET /search/issues`` with ``is:issue`` and
+   the repository, eight answers a page. All words together is what ``gh
+   issue list --search`` and the issue workflow's ``TRACKER_SEARCH`` ask:
+   two of its three misses answered nothing at all, the third one other
+   issue. With OR the known issue stood first for eight, second for one and
+   sixth for one. GitHub takes at most five AND, OR or NOT in a query.
+
+.. evd:: What the commands need cost the project's image 19 MB, and an image of their own 384 MB
+   :id: EVD_COMMANDS_IMAGE_COST
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: Built without a cache, the issue workflow's image took 18 s and 1461 MB, the same with curl, openssl, trurl and w3m 15 s and 1480 MB, and an image of Debian with git, jq and those four alone 27 s and 384 MB beside it.
+   :concerns: WORKFLOW_AGCONFLO, TOOL_DOCKER
+
+   Each is one ``apt-get`` layer on its pinned base, the first two on the
+   Rust image with rustfmt and clippy added; the times are mostly the
+   packages' download and vary by that much. An image built on a machine
+   gets a new id at each build (``EVD_ISSUE_IMAGE_NEEDS_THE_PROXY``).
+
+.. evd:: Building an image again under its tag removed the one another checkout named
+   :id: EVD_IMAGE_GONE_WITH_ITS_TAG
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: With the tool image built under one tag, preparing a second checkout gave the tag to a new image, and the id the first checkout had written down answered "No such image"; tagged by its sources, both checkouts named one image.
+   :concerns: WORKFLOW_AGCONFLO, TOOL_DOCKER
+
+   Docker 29 with the containerd image store, which keeps no image without
+   a name. The two builds had the same sources and still other ids, as
+   ``EVD_ISSUE_IMAGE_NEEDS_THE_PROXY`` found. With the new tag a second
+   checkout of the same sources built nothing, and one whose Dockerfile
+   differed built its own beside the first. ``workflows/issue/prepare.sh``
+   builds under one tag still.
+
+.. evd:: An issue was read on GitHub from a container, by a token good for the tracker's issues alone
+   :id: EVD_ISSUE_READ_FROM_A_CONTAINER
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: read-issue.sh in a locked-down container, the app's key mounted as its secret, printed issue 2 of Felix-Ruh/agconflo-issues in 56784 bytes, the same text gh gives a person, by a token asked for with that repository and issues to read.
+   :concerns: WORKFLOW_AGCONFLO, TOOL_GH
+
+   The container was made as ``Sandbox`` makes one: on ``bridge``, a
+   read-only root, no capabilities, no new privileges, the caller's user.
+   The ids came from the account's ``app.env``, read inside the container
+   alone. It is the only call the commands have made to the real GitHub;
+   the others were proved against the stub ``commands/test.sh`` starts.
+   The issue is longer than the 12000 bytes the issue workflow's grants
+   let a step give back.
+
+.. evd:: A setting in the clone's git folder had a program read the key while the work was pushed
+   :id: EVD_CLONE_SETTING_READ_THE_KEY
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: With core.fsmonitor naming a program in the clone's .git/config, written there by workflow-edit file, the first push-work.sh ran that program in its container, where it read the app's key; a submodule's own core.fsmonitor was run too.
+   :concerns: WORKFLOW_AGCONFLO, TOOL_GIT
+
+   Against the stub of GitHub, with a key made for the test: the program
+   counted the 1708 bytes of ``/run/secrets/github``. ``git status`` ran
+   it, which the command calls to say what it leaves unpushed.
+   ``workflow-edit file``, which applies the edits a model writes, takes
+   ``.git/config`` as a path like any other. For the submodule, a folder
+   under a gitlink holding a repository of its own, ``git status`` went
+   into it and ran what its settings name.
+
+.. evd:: The GitHub commands ran as tools of a manifest, from the issue to the pull request ready
+   :id: EVD_GITHUB_COMMANDS_RUN_BY_THE_ENGINE
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: One run of agconflo read an issue, opened a pull request, pushed a plan and pushed a commit through five tools against the stub of GitHub, its clone read-only for opening and for the work, and its record held no token.
+   :concerns: WORKFLOW_AGCONFLO, TOOL_GH
+
+   A throwaway manifest named each command as ``sh workflow/<name>.sh``
+   with the app's key as a secret, the settings and the network; the grants
+   gave the stub's address for ``api.github.com`` and its certificate as
+   ``trust``. The plan was the text of the steps before it. Run again with
+   no address granted but a proxy, every one of the 29 connections went
+   through it, and what the proxy was sent held no token.
+
+.. evd:: Asked for a path, a colon and why, the local model puts a line number and a dash
+   :id: EVD_NAMED_ITEMS_ON_THE_LOCAL_MODEL
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Of four lists of items asked for as a path or an id, a colon and why, two came as path, colon, line number and a dash; asked for in the layout NAME: TEXT without a line number, all ten items of the four lists came as asked.
+
+   ``blocks/understand`` run by itself, twice, on the rotate fixture and its
+   issue, with Qwen4-35B-A3B Q4 at ``127.0.0.1:9932``, the workflow's own
+   mapping. In the first run the files deciding the behaviour and their
+   callers came as ``rotate.sh:8`` and ``tests/run.sh:24``, each followed by
+   a dash and the reason; the tests and the texts came as asked.
+   ``tests/run.sh`` stood in two items with different line numbers, which
+   code sorting by the path would have taken for one and dropped the
+   second. The second run asked in the new words.
+
+   The eight steps took 2 to 32 s each in the first run and up to 82 s in
+   the second, while whole test suites ran beside it, with up to eight calls
+   of their tools. What they said of the script was true, line numbers
+   included.
+
+.. evd:: With every step's own retry wired as a route, 15 of the one workflow's 37 documents are refused
+   :id: EVD_RETRIES_WIRED_INTO_THE_WORKFLOW
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: A router behind each of 63 model steps, sending it back for its own answer's faults, made 244 instances of 181, and agconflo check, which passed all 37 manifests before, refused 15 of them.
+
+   The documents of ``workflows/agconflo-workflow`` at 324e48c with their
+   manifests, changed in a copy by a program: each step asking a model and
+   naming no endings got a parameter ``back`` with a first text, and a
+   router given its answer, its one branch leading back to the step, its
+   other to whatever read the step. The engine was that of 9ac06ab.
+
+   Refused were a step in a loop whose first step is another, as its own
+   retry is then a loop inside a loop (``DEC_NEVER_TOGETHER_IS_WIRING``),
+   and a list taken part by part, which has to be a step's output and not a
+   router's input (``DEC_EACH_OF_AN_OUTPUT_OR_AN_ARGUMENT``); the other
+   documents invoke one of those.
+
+   Three workflows of three steps, a step, its reader and a judge, told the
+   shapes apart: the step given what the reader and what the judge sent back
+   by two bindings is refused; by one binding naming both, it passes; and
+   with a step before it in the loop it is refused again.
+
+.. evd:: A test passed without the change and then failed with it, the older build being taken for the newer copy
+   :id: EVD_STALE_BUILD_OF_A_COPY
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: A copy of the wrap fixture with the change, made after one without it had been built at the same path, failed the test the change is for; with every file given a new time it passed. That costs Agconflo's whole build 4 s.
+
+   The scenario ``without-a-graph``, a stand-in for the model: ``run-twice.sh``
+   built and ran the new test with the change and without it, as it should,
+   and ``run-tests.sh`` then failed it on a copy holding the change, made by
+   ``cp -a`` at the same path, with the same ``CARGO_TARGET_DIR``.
+
+   Agconflo's cost was measured in the tool image on a clone of it: ``cargo
+   build --workspace --all-targets`` took 35 s from the dependencies
+   fetched, under 1 s run again, and 4 s after every file git tracks was
+   touched, since the compiler goes by what a file holds.
+
+.. evd:: Containers that use no Docker engine each waited about nine seconds for one
+   :id: EVD_ENGINES_NOBODY_USED
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO, COMP_SANDBOX
+   :observation: A run on Agconflo with a stand-in for its model reached its tests in 3.8 min with an engine only beside the containers that ask for one, and in 5.5 with one beside each; the eight questions on the issue took 4 s and 32.
+
+   The same run twice, before and after ``DEC_ENGINE_ASKED_BY_THE_TOOL``,
+   its grants giving an engine under ``sysbox-runc`` holding three images,
+   on a machine other work was running on. Each container of a run made its
+   engine first, and stood about 8.5 s after it by Docker's own times. The
+   steps that read files, ask the graph, call GitHub or read the web never
+   used one; the gate, the experiments and what a model tries out do.
+
+   A container is made for each run an item of a loop invokes, two to four
+   of them without a use for an engine, so with the loops of a real issue the
+   wait would come to about an hour; that is reckoned, not measured.
+
+.. evd:: A whole run on Agconflo with a stand-in for the model failed its gate on a line's layout
+   :id: EVD_RUN_ON_AGCONFLO_WITH_A_STAND_IN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: The first run on Agconflo itself, its model a stand-in, went through plan, change, tests and revert proof in 9 minutes, and then took a string longer than rustfmt allows for a failed test.
+
+   A change of one error text in ``id.rs``, with a decision of two
+   alternatives, one tried and one researched on the real web, both recorded
+   as evidence in the clone's graph, a test case written for each of two
+   tests, and stand-ins for GitHub. The tool image, the grants, the graph's
+   tools, the commit hook as the gate and the engine beside it were a run's
+   own, at 18c3a51.
+
+   The gate failed at ``cargo fmt --all --check``, every check before it
+   passing, and the workflow asked whether the test or the code was wrong.
+   With ``DEC_EDIT_HELD_TO_THE_CHEAP_CHECKS`` the same run ended committed
+   after 12 min: one commit with the change, laid out, its two tests with
+   their test cases, and the decision linked to its evidence and its pull
+   request; the change taken out again failed the checks, and a finding was
+   searched for and filed with the stand-in.
+
+.. evd:: Each revert proof of the first live run was of a case that had a test already
+   :id: EVD_REVERT_PROOFS_REPEATED_TESTS
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: On the rotate fixture the first seven revert proofs were of cases the run had tested before; the local model took 202 s to write each, where it had taken 37 s for each of the run's first ten tests.
+
+   The first run of the one workflow on the local model, whose change was
+   two characters. The step writing the test read the test file, found the
+   case there and reasoned, for up to 18,000 tokens, about whether and how to
+   write it again; twice it answered with an edit that changed nothing. Each
+   passed with the change and failed without it, so each had been proof
+   enough as it stood.
+
+   Of the sixteen edge cases before them, six were noticed while another was
+   written. Two of those said the same as a test that stood, a folder named
+   with a ``*`` or a ``?``, and the last ones took 171 to 692 s each to
+   write: a folder and a link named like a log, which the change cannot
+   alter.
+
+.. evd:: The first whole run on the local model threw a right change away over an older defect
+   :id: EVD_FIRST_LIVE_RUN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: On the rotate fixture the one workflow ran 2 h 36 min on the local model: the right fix of two characters, 39 tests written, and then the end as a wrong change, over a test of what the script had always done to a folder named like a log.
+
+   The workflow as of 2110555, Qwen4-35B-A3B Q4 at ``127.0.0.1:9932``, with
+   the fixture's stand-ins for GitHub and the web: 711 requests, 152 min in
+   the model, 1.5 million tokens written at 164 a second. Other work ran on
+   the machine beside it for the first hour.
+
+   - **Understanding and reproducing**, 12 min: the line and the cause right,
+     nine items looked at, the defect shown at the first attempt.
+   - **The plan**, 21 min: 15 claims it rests on each tried, one of them
+     false, the script's length, and the plan corrected for it.
+   - **The change**, 1 min: the directory quoted in the one loop, nothing
+     else touched.
+   - **The tests**, 119 min: 4 positive cases, 16 edge cases, no wrong input,
+     19 revert proofs, each of these proven
+     (``EVD_REVERT_PROOFS_REPEATED_TESTS``).
+   - **The end**, 3 min. Four tests failed together: three of a folder named
+     ``x.log``, which the script renames with the change and without it, and
+     one that a later edit had replaced. Of the first the model said that the
+     code is wrong, by the requirement that what is no log stays as it is.
+     That is so, was so before the change, and the issue does not ask for it.
+     Causes were looked for in the plan, held to the run's records, and
+     recorded in a pull request of their own, as drawn.
+
+   The review, the filing and the last proof were not reached.
+
+.. evd:: The local model put other words before its NONE in 21 of 73 answers saying it
+   :id: EVD_NONE_AFTER_OTHER_WORDS
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: In the first two live runs of the one workflow 73 of the local model's answers ended in a line of NONE: 52 were that word alone, 21 gave reasons before it, and in place of a list these were read as nine cases to test.
+
+   Counted on 2026-12-22 over the 465 final answers in the 225 records of the
+   ``rotate`` run and of the ``wrap`` run up to its revert proofs. Twenty of
+   the 21 stood in place of an edit and were refused as out of its layout, so
+   the step asked again. The one in place of a list was taken: eight lines of
+   reasoning and the word NONE itself, each sent through the steps that write a
+   test, 15 minutes in all, one of them refused five times.
+
+.. evd:: The first review on the local model called what was intended a wrong experiment
+   :id: EVD_INTENDED_CALLED_A_WRONG_EXPERIMENT
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: On the wrap fixture the review's first hypothesis was true of the change and judged to be what the intent asks for; the only word for that was a wrong experiment, so another was made, and it showed the same again.
+
+   The hypothesis: with the space between two words counted, ``wrap("a é",
+   3)`` gives two lines, since the crate counts bytes. The judge: "what it
+   saw is what the intent asks for, so the hypothesis misreads it as a
+   defect", as no line is longer than the width. The experiment was made anew
+   to test the same, which could only come out the same; after the third the
+   board's rule takes the code as wrong, and the run ends
+   (``DEC_BOARD_EXPERIMENT_FIXES``).
+
+   Of the ten hypotheses listed, four more were no defect even if true: two
+   say what the change is or that it is right, and two that a line of a
+   character too many is broken now, which is what the issue asks for.
+
+.. evd:: The second whole live run found its own change wrong and named the cause
+   :id: EVD_SECOND_LIVE_RUN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: On the wrap fixture the one workflow ran 65 min on the local model: a right-looking fix of one term, whose review then showed a line that fit before and is broken now, the run ending as a wrong change with the cause recorded.
+
+   The workflow as of f206101, stopped after an hour and gone on with as of
+   d3632e8 for its last four minutes, Qwen4-35B-A3B Q4 at
+   ``127.0.0.1:9932``, with the fixture's stand-ins for GitHub and the web:
+   415 requests, 56 min in the model, 0.56 million tokens written at 166 a
+   second. The issue: words that fill the width exactly make a line one
+   character too long.
+
+   - **Understanding and reproducing**, 2 min; **the plan**, 9 min: 12 claims,
+     11 true and one unsettled. It charged the space between two words, and
+     said nothing of what ``str::len`` counts.
+   - **The change and its text**, 7 min: the one term, and the test the plan
+     names.
+   - **The tests**, 27 min: 7 edge cases; 9 negative cases that were none,
+     15 min (``EVD_NONE_AFTER_OTHER_WORDS``); 2 revert proofs, each by a test
+     that stood. All 17 passed.
+   - **The review**, 18 min to its first hypothesis judged: ``wrap("a é", 3)``
+     gives two lines, where the code before the change gives one, since the
+     crate counts bytes and its document says characters. One judge called
+     that intended (``EVD_INTENDED_CALLED_A_WRONG_EXPERIMENT``), the next, asked
+     with a word for it, the change's fault, going by the document.
+   - **What went wrong**, 2 min: that the plan took a byte's count for a
+     character's, with six more causes held to the records, and the finding
+     with the command showing it, in a pull request of its own.
+
+   Two whole runs of a changed workflow, no comparison of one with another.
+   The findings were not filed and the last proof not reached.
+
+.. evd:: Eleven of thirteen claims tested were what a file says, and one of these came out false
+   :id: EVD_CLAIMS_ON_THE_TEXT_TESTED_BY_RUNNING
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: In the second live run on rotate 11 of the 13 claims its plan rests on said what stands in a file. Testing all took 18 min, a true one was judged false, and the model's reasons for changing nothing then replaced the approach.
+
+   The claim judged false: line 9 of ``rotate.sh`` is ``[ -e "$f" ] ||
+   continue``. It is. The step finding the experiment is told that reading
+   the code is none, so it ran the script on a folder with a space and on one
+   without; that the first renamed nothing was taken as the claim refuted.
+
+   Each part of the plan was then asked for as it reads once it agrees with
+   the results. For the approach the model found that the result refutes
+   nothing and answered with the 2,200 characters of how it came to that,
+   ending "I therefore change nothing: the APPROACH remains word for word as
+   written". No word was offered for that, so the text became the approach
+   each later step was shown.
+
+.. evd:: The third whole live run committed the right change in 70 min and filed an older defect
+   :id: EVD_THIRD_LIVE_RUN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: On the rotate fixture the one workflow committed on the local model in 70 min: the two characters the issue needs and nothing else in the script, eight new tests, twelve hypotheses each tried, one older defect filed.
+
+   The workflow as of 4d42988, Qwen4-35B-A3B Q4 at ``127.0.0.1:9932``, with
+   the fixture's stand-ins for GitHub and the web: 624 requests, 66 min in
+   the model, 0.63 million tokens written at 158 a second. The issue
+   workflow took 3 h 56 min on this fixture, and three of the four fixes of
+   its review changed what nobody had asked for (``EVD_FIRST_FULL_RUN``); the
+   first run of this one took 2 h 36 min and threw the same change away
+   (``EVD_FIRST_LIVE_RUN``).
+
+   - **Understanding and reproducing**, 8 min; **the plan**, 21 min, 18 of
+     them on 13 claims (``EVD_CLAIMS_ON_THE_TEXT_TESTED_BY_RUNNING``); **the
+     change**, 2 min, five texts looked at and left as they were.
+   - **The tests**, 13 min: 1 positive case, 7 edge cases, no wrong input, 6
+     revert proofs, three by a test that stood. All passed at once.
+   - **The review**, 25 min. Of the twelve hypotheses four were shown false.
+     Seven held or were read so and were judged no defect, among them that
+     the suite takes longer with more tests and that a folder named with a
+     ``*`` no longer has its neighbours rotated too; read one by one, each of
+     the seven is right not to hold the change up, and one, that a failed
+     rename is masked by a later one that works, could have been filed. One
+     was a defect of before: a log is moved into a folder that has the name
+     it is to get, and the script exits 0.
+   - **The filing, the proof and the commit**, 1 min: the change taken out was
+     caught.
+
+   What read badly were the texts: the commit's two paragraphs, 1,064 and
+   1,016 characters, told the same twice and spoke of the plan and its rules,
+   and the issue filed said thrice what should happen, in 4,300 characters.
+
+.. evd:: Nine of ten paragraphs of the project's commit messages have at most 611 characters
+   :id: EVD_LENGTH_OF_THE_PROJECTS_TEXTS
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Of 1869 paragraphs in the messages of main's last 150 commits half have at most 282 characters and nine of ten at most 611; of 165 parts of the project's issues half have at most 328 and nine of ten at most 904.
+
+   Counted on 2026-12-22 with line ends read as blanks, lists and trailers
+   left out; the parts are those of the issues' three headings, over the
+   latest 80 issues of Felix-Ruh/agconflo-issues.
+
+.. evd:: A run ended over an answer of exactly the length asked for, its bytes counted as characters
+   :id: EVD_RUN_ENDED_OVER_A_LENGTH
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Asked for at most 2,500 characters, the local model gave 3,374, 2,605, 2,519 and then twice 2,500; the workflow counted 2,523 bytes, refused all five and ended. In four runs 57 answers were refused for length, half by a quarter or less.
+
+   The step is the one writing a plan's approach, in the third run on
+   ``wrap``; the 23 bytes are dashes and accented letters. Of the 57
+   refusals, over 812 questions, 29 were of an answer at most a quarter over
+   its length, as the workflow counted. Every other question asked four times
+   or more was refused for its length too, or was an edit, whose step goes on
+   without one.
+
+   The launcher resumed the run, and it failed at once the same way: a script
+   run again is answered from the record (``DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD``),
+   so the five answers came back and none was asked for. What
+   ``DEC_RUN_RESUMED_AFTER_A_FAILURE`` says of a step that found no usable
+   answer in five tries is not so; it holds for a server that was not there.
+
+.. evd:: A run given the last one's wrong turn planned past it and committed
+   :id: EVD_FOURTH_LIVE_RUN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: On the wrap fixture with the wrong turn of EVD_SECOND_LIVE_RUN in the project, the one workflow named the cause in its first step, counted characters and the space where the run before had only added the space, and committed in 66 min.
+
+   The workflow as of b186367, from its plan on as of 3627ad1, since it had
+   ended there over a length (``EVD_RUN_ENDED_OVER_A_LENGTH``); two of the 66
+   min it stood still. 495 requests, 60 min in the model, 0.56 million tokens
+   written at 155 a second. The fixture's rules say that such a record is
+   read before a plan, as ``RULE_PLAN_PAST_THE_WRONG_TURNS`` does here.
+
+   - **Understanding and reproducing**, 7 min; **two decisions**, 9 min; **the
+     plan**, 3 min, with no claim left to test
+     (``DEC_UNCHANGED_PART_SAID_IN_ONE_WORD``); **the change**, 2 min.
+   - **The tests**, 15 min: 12 edge cases, 5 revert proofs, each by a test that
+     stood; 14 tests new in all, among them the case the last run had failed
+     on.
+   - **The review**, 28 min: eight hypotheses, one shown false and seven true
+     and judged intended. Six of these judgements hold when read. One does
+     not quite: that the line is counted anew for each word, which makes a
+     text wrapped at no width take quadratic time, was called intended since
+     "the plan mandates exactly the expression". A plan is what the run chose
+     and not what the project asks for. On the other hand the board has no way
+     back from the review, so another judgement would have ended the run.
+   - **The texts**: two paragraphs of 557 and 534 characters that say what was
+     wrong and what is done about it, each once.
+
+.. evd:: Asked what an item leads to beside what is listed, the model was not shown the list
+   :id: EVD_ITEMS_NAMED_AGAIN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: In the first run on Agconflo itself the first five of 30 items took 5.5 min each, 4 of them on what else each leads to: 51 names, 26 of them listed already and 15 new, 7 of these a test or a marker of a file listed.
+
+   Felix-Ruh/agconflo-issues#41, 30 items after its understanding. The step
+   is asked for what is not among those already listed, and was not shown
+   which these are, so each name came with its reason again. At that pace the
+   30 items would have taken 2.7 h, and their new names a second round as
+   long or longer. The run was stopped there and gone on with from its
+   finished understanding.
+
+.. evd:: Asked where an item leads, the model went through the repository again for each
+   :id: EVD_LED_ON_BY_LOOKING_AGAIN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: In the run on Agconflo's issue the step asking what else an item leads to took 172 s on average over five items, once 47 calls to name one file; without tools, answering from what the step before had seen, 26 s over three.
+
+   Felix-Ruh/agconflo-issues#41, the list shown to the step in both
+   (``DEC_ITEM_HANDED_WITH_THE_NAMES_LISTED``). With tools it listed the
+   project, read the item's file again, asked the graph for its kinds of
+   need and read the workflow's own scripts, and named 18 things, 12 of them
+   new, in five items; without, 4 in three, 2 of them new, both requirements
+   that bear on the issue. The step before, which looks at the item, took 89
+   and 66 s. Eight items, no comparison on the same ones.

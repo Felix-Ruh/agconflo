@@ -345,3 +345,346 @@ to answer, and an existing one was taken only where it answered as well
      superseded changes it without deciding it again.
    - **No link for the decisions of before.** No rule could then require
      the link, and a query by pull request would miss most of the graph.
+
+.. dec:: Each element of a workflow's planning board is a need of its own
+   :id: DEC_BOARD_ELEMENTS_AS_NEEDS
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_153
+   :statement: Agconflo's requirements metamodel shall hold each block, section, arrow and text of a workflow's planning board as a need of its own, naming its element on the board.
+
+   The planning board of the one workflow is its requirement
+   (``DEC_PLANNING_BOARD_IS_THE_REQUIREMENT``), and the maintainer asked for
+   a script that "for each arrow in the graph and for each node, proves
+   there is a 1:1 mapping and everything really got into the
+   requirements". So each element is one need, found by the element's id
+   in its ``board`` field: a block is a ``step``, its kind in
+   ``step_kind``; a section a ``part``, its kind in ``part_kind``; an arrow
+   a ``flow``, its kind in ``flow_kind``, the block, section or text it
+   starts and ends at by ``leaves`` and ``enters``, since two arrows of the
+   board end at a text; a text beside them a ``mark``. Each names the
+   section holding it by ``within``.
+
+   The alternatives lose:
+
+   - **An arrow as a link between two steps.** A link carries no label, and
+     an arrow's label is what it hands on; nor could a check name an arrow
+     that has no counterpart.
+   - **The board's export kept as a file alone.** The requirement would
+     stand outside the graph, which no query reaches
+     (``DEC_WORKFLOW_KNOWLEDGE_IN_THE_GRAPH``).
+   - **An existing type.** A ``usage`` shows how a document is written, a
+     ``workflow`` a whole workflow; neither is one step of it.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: A normalized snapshot of a planning board is kept beside its needs
+   :id: DEC_BOARD_SNAPSHOT_KEPT
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_153
+   :statement: Agconflo's requirements project shall keep a normalized snapshot of each workflow's planning board beside its needs, checked against them at every commit.
+
+   The board lives in an artifact a chat reaches and the commit hook and CI
+   do not. The snapshot holds what the check compares - each element's id,
+   kind, colour, text, place and size, and an arrow's ends, label and dash
+   - and none of the artifact's notices. A chat agent exports the board,
+   normalizes it and commits the snapshot after every change of the board,
+   and runs the check on the fresh export at the end of every stage, so a
+   change the maintainer made between two commits is found.
+
+   The alternatives lose:
+
+   - **The check run from a chat alone.** Nothing would hold the needs to
+     the board between two such runs, and a commit could drift from it
+     unseen.
+   - **No snapshot, the needs alone.** Nothing would show what the board
+     drew when a need was written.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: A planning board is checked against its needs by a tool of the workspace
+   :id: DEC_BOARD_CHECKED_BY_A_WORKSPACE_TOOL
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_153
+   :statement: Agconflo shall check a planning board's snapshot against its needs with a tool of its own workspace.
+
+   ``board-check``, beside ``junit-to-needs`` and ``workflow-edit``: it
+   normalizes an export into the snapshot, and compares a snapshot with
+   the needs ``ubc query cypher --format json`` gives, both ways, naming
+   every difference.
+
+   The alternatives lose:
+
+   - **A shell script with jq.** Which section an element lies in is
+     geometry, and a difference is worth naming with both sides; both are
+     long in jq and short in Rust, where they are tested like the rest.
+   - **Python.** None is in the repository (``DEC_NO_PYTHON_IN_THE_REPOSITORY``).
+   - **ubc's schema rules alone.** They read needs, never the board.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: A planning board is recorded as it stands
+   :id: DEC_BOARD_RECORDED_AS_IT_STANDS
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_153
+   :statement: Agconflo's requirements project shall record a planning board as it stands and leave what the engine needs to run it to features of the engine.
+
+   Where a block, an arrow or a text does not say enough for the engine to
+   run it, the engine gains what reads it as drawn; the board is not
+   redrawn for the engine, as the maintainer ruled
+   (``DEC_PLANNING_BOARD_IS_THE_REQUIREMENT``). What the board draws only as
+   a text beside a fork - "no: next", "stop: ends 3" - is recorded as the
+   text it is, a ``mark``, and read as the fork's route.
+
+   The alternatives lose:
+
+   - **The board completed for the engine first.** A router for every
+     snowball, a step for every item's result: the requirement would be
+     changed to fit the engine, the one thing ruled out.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: The built workflow is checked against its board's needs by the board's tool
+   :id: DEC_BUILT_CHECKED_BY_THE_BOARD_TOOL
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_161
+   :statement: Agconflo shall check the structure agconflo check prints of its one development workflow against the needs of its planning board with the workspace tool that checks the board.
+
+   ``board-check built NEEDS STRUCTURE`` reads the needs as the board check
+   does and the structure ``check --structure`` prints, which is what the
+   engine read as a run would (``DEC_STRUCTURE_PRINTED_BY_CHECK``), and
+   names every difference both ways. What it holds each need to is
+   ``NOTE_BUILT_CHECK_EXPECTED``.
+
+   The alternatives lose:
+
+   - **A crate of its own.** The needs would be read by two programs.
+   - **Cypher gates.** They read the graph and no structure.
+   - **The workflow's documents read by the check.** A second reading
+     beside the engine's, which could differ from it.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: The built workflow is held to its board phase by phase until complete
+   :id: DEC_BUILT_CHECKED_PHASE_BY_PHASE
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_161
+   :statement: Agconflo's check of its one development workflow shall hold every need within a phase whose section the workflow declares, and with --complete every need, and name each other need not built.
+
+   The workflow is built a phase in each pull request, so until a phase's
+   section is declared its needs are named, not refused: the hook and CI
+   hold every phase built so far and none not yet begun. An element no
+   need names, or one built otherwise than its need says, is refused from
+   the start. The hook and CI give ``--complete`` since ``PR_172``, which put
+   in the last phase.
+
+   The alternatives lose:
+
+   - **Every need held from the start.** Every commit would be refused
+     until the last phase.
+   - **A need not built only reported.** A step taken out of a built
+     phase would pass.
+   - **The phases built listed by hand.** One more value to keep true,
+     where the section is the build's own.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: An arrow is checked as built where each element labelled with it joins its ends
+   :id: DEC_BUILT_ARROW_JOINS_ITS_ENDS
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_161
+   :statement: Agconflo's check of its one development workflow shall hold each arrow of its board built by an element joining the arrow's two ends, and every other element labelled with it joining the ends of a path of arrows its label names.
+
+   ``DEC_BOARD_ARROW_IS_ITS_BINDINGS`` built an arrow as one binding for
+   each thing its label names, and had check 2 count them; the labels do
+   not say how many. Of the 27 arrows leaving a fork, 16 write no "route:
+   things" but a route alone, "CHANGE" or "a hint", or things alone; and
+   "obvious errors, if any" is one thing with a comma in it. An element
+   joins an end where it is the end's element or, for a part, one within
+   it; through an instance invoking a workflow, also the instance inside
+   whose output or ending it gives, or whose parameter it fills. Leaving a
+   fork, a router's branch names the instance the arrow goes on to, or the
+   binding takes one of the fork's endings. A binding handing on what was
+   made further back names every arrow on the way
+   (``DEC_BOARD_CONTEXT_HANDED_ALONG_ITS_ARROWS``): it starts at the first
+   one's start and ends at the last one's end, each arrow starting where the
+   one before it ends or within it, and none of them only orders. How many
+   elements build an arrow is left to the build.
+
+   The alternatives lose:
+
+   - **The things counted, split at commas.** It miscounts as measured.
+   - **A number on each arrow's need.** Check 1 holds a need to the
+     board's text, which gives no number.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: A model step's question is a need of its own
+   :id: DEC_BOARD_QUESTION_IS_A_NEED
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_162
+   :statement: Agconflo's requirements metamodel shall hold the question a model step of a workflow's board asks as a need of its own, linked to its step and to the activity whose rules the step is given.
+
+   A block of the board says what its step does, "model: one edit to one
+   file", and check 1 holds the step's need to that text; the question
+   the model is asked is longer, and written when the step is built. A
+   ``question`` names its step by ``asked_at`` and its activity by
+   ``during``, as a rule names one.
+
+   The alternatives lose:
+
+   - **A field on the step's need.** A field holds one line, and the need's
+     body is check 1's.
+   - **The question in the workflow alone.** No query would reach it, and
+     check 3 would hold the script to nothing.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Each model step's script and node type are checked with the structure
+   :id: DEC_BUILT_CONTENT_CHECKED_WITH_THE_STRUCTURE
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_162
+   :statement: Agconflo's check of its one development workflow shall hold each model step's script to its question and its node type to the global of its activity's rules, phase by phase with the rest of the check.
+
+   ``board-check built`` reads each script the structure names, from the
+   top manifest's folder it is given, and holds a step only once its
+   phase is built (``DEC_BUILT_CHECKED_PHASE_BY_PHASE``). A model step's
+   script asks a model and a code step's does not, which tells the two
+   apart where the structure prints both as scripts.
+
+   The alternatives lose:
+
+   - **A command of its own.** The phases' gating would be written twice.
+   - **Cypher gates.** They read no script.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: A limit is a decision holding its value and bounding an element of the board
+   :id: DEC_LIMIT_VALUE_ON_ITS_DECISION
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_166
+   :statement: Agconflo's requirements metamodel shall hold the number a limit of a workflow's board is set to as the value of the decision setting it, linked to each element of the board it bounds.
+
+   ``RULE_VALUE_RECORDED_AS_A_DECISION`` asks a decision for every limit,
+   and check 3 has to find its number: ``value`` holds it, ``bounds`` names
+   the step or the part it limits. The statement writes the same number, so
+   that it reads by itself, and the check holds the two to each other.
+
+   The alternatives lose:
+
+   - **The number read out of the statement.** "2 times" and "at most 2 of
+     the 3" read alike to a program.
+   - **A field on the step's or the part's need.** Check 1 holds that need
+     to the board, which leaves several numbers open.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: A built limit is held to the value its decision sets
+   :id: DEC_BUILT_LIMIT_HELD_TO_ITS_DECISION
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_166
+   :statement: Agconflo's check of its one development workflow shall hold a limit bounding a part to the rounds or the most its loops take and one bounding a step to the one line of a script that names its decision.
+
+   The engine counts a loop's rounds and the items it takes, and the
+   structure prints both. What a fork counts, three tries or two refusals,
+   its script counts, so the line setting the number names the decision:
+   ``local tries = 3 -- DEC_BOARD_EDIT_TRIES``. Both ways: a cap built that
+   no decision sets is refused, and so is a step or a part whose text on the
+   board writes a limit no decision sets.
+
+   The alternatives lose:
+
+   - **Each limit handed to the workflow as an input.** The board draws no
+     arrow for it, and a run could be started with another.
+   - **A module of limits generated from the graph.** A generated file
+     committed, as for the questions
+     (``DEC_BOARD_QUESTION_ASKED_WORD_FOR_WORD``).
+   - **Runs alone, check 4's.** A stub run shows that a fork gives up, and
+     would show the number only by a run made for each.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: A step's script is checked together with the modules it requires
+   :id: DEC_BUILT_SCRIPT_READ_WITH_ITS_MODULES
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_166
+   :statement: Agconflo's check of its one development workflow shall read a step's script together with every module that it requires, directly or through another.
+
+   A step may ask its questions through a module it shares with others: the
+   issue workflow's steps all did, and the experiment is one machinery five
+   steps use. ``PR_162`` named the script read alone as its check's weakest
+   point. The structure printed names each workflow's modules and their
+   files.
+
+   The alternatives lose:
+
+   - **Every question and every call written into the step's own script.**
+     The experiment's would stand five times.
+   - **The scripts run by the check.** That is check 4's.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Why a run's change was found wrong is a need of its own
+   :id: DEC_WRONG_TURN_IS_A_NEED_TYPE
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_172
+   :statement: Agconflo's requirements metamodel shall hold why a development workflow's change was found wrong as a need of type wrong_turn naming the change's issue, which a decision or a rule may rest on as on evidence.
+
+   Where a test or the review shows the change itself to be wrong, the
+   run ends, and the board has it write down why first. The maintainer, on
+   2026-12-18: "it'd make more sense to then document what exactly went
+   wrong somewhere (probably in it's own pr as a new type of evidence
+   node), so that the next implementation can avoid the same error"; and,
+   of the need type being the agent's to design, "yes, you design this
+   pls."
+
+   A ``wrong_turn`` says in its ``observation`` what was wrong with the
+   change, on what day it was seen, and whose issue it was for, in the
+   field a pull request names its issues by. Its body holds the causes the
+   run named, those its own records support each with the place that shows
+   it, and the others. Whoever plans the next change of the issue finds it
+   by that issue (``RULE_PLAN_PAST_THE_WRONG_TURNS``), and a decision taken
+   because of it names it in ``supported_by``.
+
+   The alternatives lose:
+
+   - **An evidence with a fifth kind.** The kind of an evidence says how to
+     obtain it again (``DEC_EVIDENCE_SAYS_HOW_OBTAINED``); this was measured
+     as any evidence is, and what sets it apart is what it is about. An
+     evidence names no issue, so nobody would find it by the one they work
+     on.
+   - **A flaw.** A ``flaw`` is a defect of a workflow, open until it is
+     fixed; this is a defect of one change that was never merged, and
+     nothing closes it.
+   - **A comment on the issue.** No query reaches it, and no decision can
+     rest on it.
+   - **A field saying where it went wrong**: in the reading, the plan, an
+     edit. The causes say so in words, there may be several, and nothing
+     yet reads them by place.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".

@@ -4,25 +4,30 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::clock::{Clock, Clocks};
+use crate::clock::{Clock, Clocks, Edge, Of, Source};
+use crate::routes::{NONE, Taken, Went};
 use crate::run::Arguments;
 use crate::workflow::{Binding, NodeInstance, WorkflowDefinition};
 use crate::{Context, ContextType};
 
-/// What each instance of a run has produced, pass by pass, and each router's
-/// inputs and the branch it took on each of its passes - with the passes each
-/// instance runs on, worked out when the run started, and the first context
-/// each binding declaring one gives.
+/// What each instance of a run has produced, pass by pass, what each one read
+/// from was given, and the branch each router took - with the passes each
+/// instance runs on and the first context each binding declaring one gives.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Passes {
     clocks: Clocks,
     /// The first context of each binding declaring one, by its instance and
     /// the parameter it fills.
     firsts: HashMap<(String, String), Context>,
+    /// What each binding declaring it reads where its sources are not made, by the same.
+    otherwise: HashMap<(String, String), Context>,
     /// Each instance's own outputs, the output of its pass `k` at `k`.
     outputs: HashMap<String, Vec<Context>>,
-    /// Each router's inputs on each of its passes.
+    /// Each router's inputs on each of its passes, and those of each instance `handing_on`
+    /// names, a list it takes part by part whole.
     given: HashMap<String, Vec<Vec<(String, Context)>>>,
+    /// Every instance an input of which a binding or an ending of the workflow takes.
+    handing_on: HashSet<String>,
     /// The branch each router took on each of its passes, by its position
     /// among the branches its instance declares, or none where it named
     /// nothing.
@@ -30,28 +35,54 @@ pub(crate) struct Passes {
     /// Each instance that has a binding taken part by part, and the parameter
     /// that binding fills.
     each: HashMap<String, String>,
-    /// For each of those, the outputs of the parts of its pass under way, in
-    /// the parts' order.
-    items: HashMap<String, Vec<Context>>,
+    /// For each of those, the outputs of the parts of its pass under way, in the parts' order,
+    /// each with the position of the ending it reached, 0 where its node type declares none.
+    items: HashMap<String, Vec<(usize, Context)>>,
+    /// For each of those taking no more than a number of its list's parts, that number.
+    most: HashMap<String, usize>,
+    /// For each of those whose list goes on at endings it names, those endings, each by its
+    /// position among its node type's and its name, in the order declared.
+    goes_on: HashMap<String, Vec<(usize, String)>>,
+    /// For each pass such a list was gone through on, by the instance and the pass, what the
+    /// parts ending at each of those endings were composed into, by the ending's position.
+    gone_on: HashMap<(String, usize), Vec<(usize, Context)>>,
     /// Every instance declaring its failure, whose passes each take the branch of its output
     /// or of its failure.
     failing: HashSet<String>,
+    /// Every instance whose node type declares endings, whose passes each take the branch of the
+    /// ending reached.
+    ending: HashSet<String>,
     /// Every instance an activation of its own was accepted for.
     activated: HashSet<String>,
     /// The instances gathered since an activation's output or route was last
     /// accepted.
     gathered_since: HashSet<String>,
+    /// Each instance taking its list in rounds, with its binding's parameter, the most rounds and
+    /// every instance of their cycle.
+    rounds: HashMap<String, (NodeInstance, String, u64, Vec<String>)>,
+    /// For each of those, the outputs of every part of the rounds gathered so far, in order, as
+    /// `items` holds them.
+    so_far: HashMap<String, Vec<(usize, Context)>>,
+    /// The pass of its loop each pass an instance has run was, in order: 0 on the run's one.
+    ran_on: HashMap<String, Vec<usize>>,
+    /// The last pass of each loop anything on it has run.
+    reached: HashMap<usize, usize>,
 }
 
-/// The outputs of every part of one pass of an instance taken part by part,
-/// due to be composed: the instance, those outputs in the parts' order, the
-/// separator of the list they came from, and the type the instance declares.
+/// The outputs of every part taken on one pass of an instance taken part by part, due to be
+/// composed: in the parts' order, apart for each ending its list goes on at, with that list's
+/// separator, the instance's type, and of a list taken short the parts taken and those it has.
 #[derive(Clone, Debug)]
 pub(crate) struct Gathering {
     pub(crate) instance: String,
     pub(crate) parts: Vec<Context>,
+    pub(crate) going_on: Vec<(String, Vec<Context>)>,
+    pub(crate) short: Option<(usize, usize)>,
     pub(crate) separator: String,
     pub(crate) output: ContextType,
+    /// What the instance was given on that pass, the list whole, where something reads an input
+    /// of it; empty otherwise.
+    pub(crate) given: Vec<(String, Context)>,
 }
 
 impl Passes {
@@ -76,13 +107,166 @@ impl Passes {
             .filter(|instance| instance.failed.is_some())
             .map(|instance| instance.name.clone())
             .collect();
+        let ending = definition
+            .instances
+            .iter()
+            .filter(|instance| {
+                definition.node_types.iter().any(|declared| {
+                    declared.name == instance.node_type && !declared.endings.is_empty()
+                })
+            })
+            .map(|instance| instance.name.clone())
+            .collect();
+        let most = definition
+            .instances
+            .iter()
+            .filter_map(|instance| {
+                let mut bindings = instance.bindings.iter();
+                let most = bindings.find(|binding| binding.each)?.most?;
+                let most = usize::try_from(most).unwrap_or(usize::MAX);
+                Some((instance.name.clone(), most))
+            })
+            .collect();
+        let goes_on = definition
+            .instances
+            .iter()
+            .filter(|instance| !instance.goes_on().is_empty())
+            .filter_map(|instance| {
+                let mut types = definition.node_types.iter();
+                let declared = types.find(|declared| declared.name == instance.node_type)?;
+                let endings = declared.endings.iter().cloned().enumerate();
+                let named = endings.filter(|(_, ending)| instance.goes_on().contains(ending));
+                Some((instance.name.clone(), named.collect()))
+            })
+            .collect();
+        // @Each instance an input of which something takes found,IMPL_SCHEDULER_HANDING_ON,impl,[CREQ_SCHEDULER_GIVES_AN_INPUT],[DEC_INPUT_OF_ANY_STEP]
+        let bindings = definition.instances.iter().flat_map(|own| &own.bindings);
+        let handing_on = bindings
+            .flat_map(Binding::sources)
+            .filter(|(_, input, _, _)| input.is_some())
+            .map(|(source, _, _, _)| source.to_owned())
+            .chain(
+                definition
+                    .endings
+                    .iter()
+                    .filter(|ending| ending.input.is_some())
+                    .map(|ending| ending.instance.clone()),
+            )
+            .collect();
+        let clocks = Clocks::new(definition);
+        let rounds = definition
+            .instances
+            .iter()
+            .filter_map(|instance| {
+                let rounds = clocks
+                    .rounds_of(&instance.name)
+                    .filter(|rounds| rounds.instance == instance.name)?;
+                let members = definition
+                    .instances
+                    .iter()
+                    .filter(|member| {
+                        clocks
+                            .rounds_of(&member.name)
+                            .is_some_and(|theirs| theirs.instance == instance.name)
+                    })
+                    .map(|member| member.name.clone())
+                    .collect();
+                Some((
+                    instance.name.clone(),
+                    (
+                        instance.clone(),
+                        rounds.parameter.clone(),
+                        rounds.cap,
+                        members,
+                    ),
+                ))
+            })
+            .collect();
         Self {
-            clocks: Clocks::new(definition),
+            clocks,
             firsts,
             each,
             failing,
+            ending,
+            most,
+            goes_on,
+            handing_on,
+            rounds,
             ..Self::default()
         }
+    }
+
+    /// What `given` says `instance` was given on its next pass, held for whatever takes an input
+    /// of it, where something does.
+    fn hold(&mut self, instance: &str, given: impl FnOnce() -> Vec<(String, Context)>) {
+        if self.handing_on.contains(instance) {
+            let passes = self.given.entry(instance.to_owned()).or_default();
+            passes.push(given());
+        }
+    }
+
+    /// The same passes, whose bindings declaring what is read otherwise give `otherwise`, by
+    /// instance and parameter.
+    pub(crate) fn reading(mut self, otherwise: HashMap<(String, String), Context>) -> Self {
+        self.otherwise = otherwise;
+        self
+    }
+
+    /// The parts of `list` that `instance` takes: its first ones, where it names a most.
+    // @No part of a list taken past the most its binding names,IMPL_SCHEDULER_MOST,impl,[CREQ_SCHEDULER_TAKES_NO_FURTHER],[DEC_LIST_TAKEN_SHORT_BY_ITS_BINDING]
+    fn taken<'c>(&self, instance: &str, list: &'c Context) -> &'c [Context] {
+        let parts = list.parts();
+        let most = self.most.get(instance).copied().unwrap_or(usize::MAX);
+        &parts[..parts.len().min(most)]
+    }
+
+    /// Whether the rounds the instance `rounds` takes its list in have ended: a pass after the
+    /// first whose list is there and has no part, or every instance of their cycle has run as many
+    /// passes as the most rounds.
+    // @Rounds ended by an empty list after the first or by their cap,IMPL_SCHEDULER_ROUNDS_ENDED,impl,[CREQ_SCHEDULER_ENDS_THE_ROUNDS],[DEC_ROUNDS_END_ON_AN_EMPTY_LIST]
+    fn ended(&self, rounds: &str) -> bool {
+        let Some((node, parameter, cap, members)) = self.rounds.get(rounds) else {
+            return false;
+        };
+        if self.runs(rounds) == 0 {
+            return false;
+        }
+        let capped = |member: &String| u64::try_from(self.runs(member)).unwrap_or(u64::MAX) >= *cap;
+        if members.iter().all(capped) {
+            return true;
+        }
+        node.bindings
+            .iter()
+            .find(|binding| binding.parameter == *parameter)
+            .and_then(|binding| self.input(node, binding, self.next_pass(rounds)?))
+            .is_some_and(|list| list.parts().is_empty())
+    }
+
+    /// Whether what `instance` has made last is there to end a run with: always, but for an
+    /// instance on a cycle in rounds, which it is once they have ended.
+    // @An output made in rounds ending no run before they end,IMPL_SCHEDULER_SETTLED,impl,[CREQ_RUN_ENDS_ONCE_ROUNDS_HAVE],[DEC_ROUNDS_READ_ONCE_ENDED]
+    pub(crate) fn settled(&self, instance: &str) -> bool {
+        let rounds = self.clocks.rounds_of(instance);
+        rounds.is_none_or(|rounds| self.ended(&rounds.instance))
+    }
+
+    /// The instance whose rounds `source` is on, where `instance` is off their cycle.
+    fn off_rounds(&self, instance: &str, source: &str) -> Option<&str> {
+        let rounds = self.clocks.rounds_of(source)?;
+        self.clocks
+            .rounds_of(instance)
+            .is_none_or(|own| own.instance != rounds.instance)
+            .then_some(rounds.instance.as_str())
+    }
+
+    /// Whether `instance` runs no pass `pass`: past the most rounds of its cycle, or, for the
+    /// instance taking its list in them, once they have ended.
+    // @No pass run past the rounds' end,IMPL_SCHEDULER_ROUNDS_STOPPED,impl,[CREQ_SCHEDULER_ENDS_THE_ROUNDS],[DEC_ROUNDS_END_ON_AN_EMPTY_LIST]
+    fn past_the_rounds(&self, instance: &str, pass: usize) -> bool {
+        self.clocks.rounds_of(instance).is_some_and(|rounds| {
+            u64::try_from(pass).unwrap_or(u64::MAX) >= rounds.cap
+                || (rounds.instance == instance && self.ended(instance))
+        })
     }
 
     /// Record that `activation`, an instance's own, produced `output` as its
@@ -90,14 +274,16 @@ impl Passes {
     /// output of its pass's next part.
     // @An output held as its instance's next pass,IMPL_RUN_WALKS_EVERY_EDGE,impl,[CREQ_RUN_WALKS_EVERY_EDGE],[DEC_PASS_CLOCKS, DEC_ONE_GRAPH, DEC_EACH_PART_ON_A_PASS]
     pub(crate) fn produced(&mut self, activation: &Activation, output: &Context) {
+        if self.each.contains_key(&activation.instance) {
+            self.part(activation, output, 0);
+            return;
+        }
         self.activated.insert(activation.instance.clone());
         self.gathered_since.clear();
-        let made = if self.each.contains_key(&activation.instance) {
-            &mut self.items
-        } else {
-            &mut self.outputs
-        };
-        made.entry(activation.instance.clone())
+        self.ran(&activation.instance);
+        self.hold(&activation.instance, || activation.whole());
+        self.outputs
+            .entry(activation.instance.clone())
             .or_default()
             .push(output.clone());
         if self.failing.contains(&activation.instance) {
@@ -108,12 +294,51 @@ impl Passes {
         }
     }
 
+    /// Record `output` as the next part's of the pass under way of `activation`'s instance, made
+    /// at the ending `at`, 0 where its node type declares none.
+    fn part(&mut self, activation: &Activation, output: &Context, at: usize) {
+        self.activated.insert(activation.instance.clone());
+        self.gathered_since.clear();
+        let items = self.items.entry(activation.instance.clone()).or_default();
+        items.push((at, output.clone()));
+    }
+
+    /// Record that `activation`, whose node type declares endings, produced `output` at the
+    /// ending `at`: its next pass, on that ending's branch; taken part by part, its next part's,
+    /// or where the list does not go on, its pass's, no later part taken and nothing gathered.
+    // @An ending reached held as its instance's route and a list going on or stopped at it,IMPL_SCHEDULER_ENDING_REACHED,impl,[CREQ_SCHEDULER_GIVES_THE_ENDING_TAKEN, CREQ_SCHEDULER_PART_ENDING_ELSEWHERE, CREQ_SCHEDULER_LIST_GOES_ON],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE, DEC_LIST_GOES_ON_AT_NAMED_ENDINGS]
+    pub(crate) fn produced_at(&mut self, activation: &Activation, output: &Context, at: usize) {
+        let instance = activation.instance.clone();
+        if self.each.contains_key(&instance) {
+            let named = self.goes_on.get(&instance).into_iter().flatten();
+            if at == 0 || named.clone().any(|(own, _)| *own == at) {
+                self.part(activation, output, at);
+                return;
+            }
+            self.activated.insert(instance.clone());
+            self.gathered_since.clear();
+            self.items.remove(&instance);
+        } else {
+            self.activated.insert(instance.clone());
+            self.gathered_since.clear();
+        }
+        self.ran(&instance);
+        self.hold(&instance, || activation.whole());
+        self.outputs
+            .entry(instance.clone())
+            .or_default()
+            .push(output.clone());
+        self.routes.entry(instance).or_default().push(Some(at));
+    }
+
     /// Record that `activation`, of an instance declaring its failure, failed with `failure` as
     /// its instance's next pass, on that instance's branch of failures.
     // @A failure held as its instance's next pass on its branch of failures,IMPL_SCHEDULER_PASS_FAILED,impl,[CREQ_SCHEDULER_GIVES_PASS_FAILURE],[DEC_PASS_FAILURE_A_BRANCH, DEC_PASS_CLOCKS]
     pub(crate) fn failed(&mut self, activation: &Activation, failure: &Context) {
         self.activated.insert(activation.instance.clone());
         self.gathered_since.clear();
+        self.ran(&activation.instance);
+        self.hold(&activation.instance, || activation.whole());
         self.outputs
             .entry(activation.instance.clone())
             .or_default()
@@ -124,16 +349,46 @@ impl Passes {
             .push(Some(1));
     }
 
-    /// Record `composed`, the outputs of every part of a pass of `instance`,
-    /// as its instance's next pass.
+    /// Record `composed`, the outputs of every part of a pass of `instance`, as its next pass,
+    /// beside it `going_on`, those of the parts ending at each ending its list goes on at, by that
+    /// ending's name, and `given`, what the instance was given on it.
     // @The composition of a pass's parts held as its instance's next pass,IMPL_SCHEDULER_GATHERED,impl,[CREQ_RUN_GATHERS],[DEC_EACH_PART_ON_A_PASS, DEC_NO_GATHERING_WITHOUT_PROGRESS]
-    pub(crate) fn gathered(&mut self, instance: &str, composed: &Context) {
-        self.items.remove(instance);
+    pub(crate) fn gathered(
+        &mut self,
+        instance: &str,
+        composed: &Context,
+        going_on: &[(String, Context)],
+        given: Vec<(String, Context)>,
+    ) {
+        self.hold(instance, || given);
+        let parts = self.items.remove(instance).unwrap_or_default();
+        if let Some(named) = self.goes_on.get(instance) {
+            let of = |name: &str| going_on.iter().find(|(own, _)| own == name);
+            let made = named
+                .iter()
+                .filter_map(|(at, name)| Some((*at, of(name)?.1.clone())))
+                .collect();
+            let pass = self.outputs.get(instance).map_or(0, Vec::len);
+            self.gone_on.insert((instance.to_owned(), pass), made);
+        }
+        if self.rounds.contains_key(instance) {
+            self.so_far
+                .entry(instance.to_owned())
+                .or_default()
+                .extend(parts);
+        }
         self.gathered_since.insert(instance.to_owned());
+        self.ran(instance);
         self.outputs
             .entry(instance.to_owned())
             .or_default()
             .push(composed.clone());
+        if self.ending.contains(instance) {
+            self.routes
+                .entry(instance.to_owned())
+                .or_default()
+                .push(Some(0));
+        }
     }
 
     /// Record that `activation`, a router's own, took `branch` as its
@@ -144,6 +399,7 @@ impl Passes {
         let instance = activation.instance.clone();
         self.activated.insert(instance.clone());
         self.gathered_since.clear();
+        self.ran(&instance);
         self.given
             .entry(instance.clone())
             .or_default()
@@ -154,6 +410,62 @@ impl Passes {
     /// The latest output of `instance`, when it has produced one.
     pub(crate) fn latest(&self, instance: &str) -> Option<&Context> {
         self.outputs.get(instance).and_then(|made| made.last())
+    }
+
+    /// The context `instance` was given for its input `input` on its latest pass, when it has run.
+    pub(crate) fn last_given(&self, instance: &str, input: &str) -> Option<&Context> {
+        let pass = self.given.get(instance)?.len().checked_sub(1)?;
+        self.given_on(instance, input, pass)
+    }
+
+    /// The context `instance` was given for its input `input` on its pass `pass`, once it has run
+    /// it: of an input it takes part by part, the whole list.
+    fn given_on(&self, instance: &str, input: &str, pass: usize) -> Option<&Context> {
+        let given = self.given.get(instance)?.get(pass)?;
+        given
+            .iter()
+            .find(|(parameter, _)| parameter == input)
+            .map(|(_, context)| context)
+    }
+
+    /// What a binding naming `source` carries of its pass `pass`: what it was given for `input`
+    /// where the binding names one, and otherwise what it made for the readers of `ending`.
+    // @An input of an instance carried on the pass its output would be,IMPL_SCHEDULER_INPUT_CARRIED,impl,[CREQ_SCHEDULER_GIVES_AN_INPUT, CREQ_RUN_WALKS_ROUTED],[DEC_INPUT_OF_ANY_STEP, DEC_INPUT_TAKEN_BY_PARTS_IS_ITS_LIST]
+    fn carried_from(
+        &self,
+        source: &str,
+        input: Option<&str>,
+        ending: Option<&str>,
+        pass: usize,
+    ) -> Option<&Context> {
+        match input {
+            Some(input) => self.given_on(source, input, pass),
+            None => self.made_at(source, ending, pass),
+        }
+    }
+
+    /// What `instance` made on its latest pass at its ending `ending`, at `at` among its node
+    /// type's, when it reached it there, or went through a list that goes on at it.
+    // @An ending passed on given what its instance made there,IMPL_SCHEDULER_LATEST_AT,impl,[CREQ_SCHEDULER_GIVES_ENDINGS_GONE_ON],[DEC_LIST_GONE_THROUGH_ENDS_TOGETHER]
+    pub(crate) fn latest_at(&self, instance: &str, ending: &str, at: usize) -> Option<&Context> {
+        let pass = self.outputs.get(instance)?.len().checked_sub(1)?;
+        let reached = self.position_gone_on(instance, ending).map_or(at, |_| 0);
+        (self.last_taken(instance) == Some(reached))
+            .then(|| self.made_at(instance, Some(ending), pass))
+            .flatten()
+    }
+
+    /// The position of `ending` among those of `instance`'s node type, where its list goes on at
+    /// it; `None` for any other.
+    fn position_gone_on(&self, instance: &str, ending: &str) -> Option<usize> {
+        let named = self.goes_on.get(instance)?;
+        let found = named.iter().find(|(_, name)| name == ending);
+        found.map(|(at, _)| *at)
+    }
+
+    /// The branch `instance` took on its latest pass, when it took one.
+    pub(crate) fn last_taken(&self, instance: &str) -> Option<usize> {
+        self.routes.get(instance)?.last().copied().flatten()
     }
 
     /// Whether `instance` has had an activation of its own accepted.
@@ -170,62 +482,110 @@ impl Passes {
             .max(self.routes.get(instance).map_or(0, Vec::len))
     }
 
-    /// The pass of `router` on which it took one of `branches` for the time
-    /// numbered `nth` from 0, once it has.
-    fn taking(&self, router: &str, branches: &[usize], nth: usize) -> Option<usize> {
-        self.routes
-            .get(router)?
-            .iter()
-            .enumerate()
-            .filter(|(_, took)| took.is_some_and(|branch| branches.contains(&branch)))
-            .map(|(pass, _)| pass)
-            .nth(nth)
+    /// Keep the pass of its loop the pass `instance` is ending was, before what it made is kept.
+    fn ran(&mut self, instance: &str) {
+        let on = self
+            .next_pass(instance)
+            .unwrap_or_else(|| self.runs(instance));
+        if let Of::Loop(place) = self.clocks.of(instance).of {
+            let reached = self.reached.entry(place).or_default();
+            *reached = on.max(*reached);
+        }
+        self.ran_on.entry(instance.to_owned()).or_default().push(on);
     }
 
-    /// Pass `pass` of `from` as the pass of `to` it is part of, `to` enclosing
-    /// `from`, or `None` while it cannot be told yet.
-    // @A pass found on the passes enclosing it,IMPL_SCHEDULER_ENCLOSING_PASS,impl,[CREQ_SCHEDULER_READS_ENCLOSING_PASS],[DEC_PASS_CLOCKS]
-    fn pass_of(&self, from: &Clock, pass: usize, to: &Clock) -> Option<usize> {
-        let mut at = from.clone();
-        let mut pass = pass;
+    /// The pass of its loop `instance` runs next, 0 on the run's one pass: the first after those it
+    /// has run on which its routers took the routes to it. `None` where there is no such pass,
+    /// or none can be told yet.
+    // @An instance's next pass the next its routes lead to,IMPL_SCHEDULER_NEXT_PASS,impl,[CREQ_SCHEDULER_GIVES_ONE_PASS, CREQ_SCHEDULER_GIVES_WHICHEVER],[DEC_PASSES_ARE_A_LOOPS_ROUTES]
+    fn next_pass(&self, instance: &str) -> Option<usize> {
+        let Clock { of, taken, .. } = self.clocks.of(instance);
+        let last = self.ran_on.get(instance).and_then(|ran| ran.last());
+        match of {
+            Of::Never => None,
+            Of::Run => last.is_none().then_some(0),
+            Of::Loop(_) => self.pass_from(taken, last.map_or(0, |last| last + 1)),
+        }
+    }
+
+    /// The first pass, `from` on, on which the routers of `taken` took one of its routes, or `None`
+    /// while it cannot be told yet.
+    fn pass_from(&self, taken: Taken, from: usize) -> Option<usize> {
+        if taken == NONE {
+            return None;
+        }
+        let mut pass = from;
         loop {
-            if at == *to {
-                return Some(pass);
-            }
-            match &at {
-                Clock::Branch { router, branches } => {
-                    let taken = self.taking(router, branches, pass)?;
-                    if let Clock::Branch {
-                        router: outside,
-                        branches: more,
-                    } = to
-                        && outside == router
-                    {
-                        // The same router's passes on a set of branches this
-                        // one is part of: counted among them.
-                        return Some(self.counted(router, more, taken));
-                    }
-                    at = self.clocks.of(router).clone();
-                    pass = taken;
-                }
-                Clock::Given(_) | Clock::Cycle(_) => {
-                    at = Clock::Once;
-                    pass = 0;
-                }
-                Clock::Once | Clock::Never => return None,
+            match self.took(taken, pass) {
+                Some(true) => return Some(pass),
+                Some(false) => pass += 1,
+                None => return None,
             }
         }
     }
 
-    /// How many of `router`'s passes before its pass `before` took one of
-    /// `branches`.
-    fn counted(&self, router: &str, branches: &[usize], before: usize) -> usize {
-        self.routes.get(router).map_or(0, |routes| {
-            routes[..before.min(routes.len())]
-                .iter()
-                .filter(|took| took.is_some_and(|branch| branches.contains(&branch)))
-                .count()
-        })
+    /// Whether the routes taken on pass `pass` of the loop the routers of `taken` are on are among
+    /// them, or `None` while it cannot be told yet.
+    fn took(&self, taken: Taken, pass: usize) -> Option<bool> {
+        self.clocks.holds(taken, |router| self.went(router, pass))
+    }
+
+    /// What `router` did on pass `pass` of its loop.
+    fn went(&self, router: &str, pass: usize) -> Went {
+        let ran = self.ran_on.get(router).map_or(&[][..], Vec::as_slice);
+        let at = ran.binary_search(&pass).ok();
+        let routes = self.routes.get(router);
+        match at.zip(routes).and_then(|(at, routes)| routes.get(at)) {
+            Some(Some(branch)) => Went::Branch(*branch),
+            Some(None) => Went::Nowhere,
+            None => Went::Unknown,
+        }
+    }
+
+    /// What `router` did last: on the run's one pass, or on its loop's last once that has ended.
+    fn went_last(&self, router: &str) -> Went {
+        self.pass_of(self.clocks.of(router).of, Of::Run, 0)
+            .map_or(Went::Unknown, |pass| self.went(router, pass))
+    }
+
+    /// The last pass of the loop at `place`, once it has ended: the last anything on it has run,
+    /// once the routes taken on it are none of those going back round.
+    // @A loop's last pass told by the routes taken on it,IMPL_SCHEDULER_LAST_PASS,impl,[CREQ_SCHEDULER_READS_ENDED_LOOP],[DEC_LOOP_EXIT_COMES_ONCE]
+    fn last_pass(&self, place: usize) -> Option<usize> {
+        let back = self.clocks.follows(place);
+        let reached = *self.reached.get(&place)?;
+        let ended = back.of == Of::Loop(place) && self.took(back.taken, reached) == Some(false);
+        ended.then_some(reached)
+    }
+
+    /// The pass of `source` that a reader on pass `pass` of `of` is given: the same of its own
+    /// passes, the run's one, and the last of a loop it is off, once that has ended.
+    // @A pass found on the passes enclosing it,IMPL_SCHEDULER_ENCLOSING_PASS,impl,[CREQ_SCHEDULER_READS_ENCLOSING_PASS, CREQ_SCHEDULER_READS_ENDED_LOOP],[DEC_PASS_CLOCKS, DEC_LOOP_EXIT_COMES_ONCE]
+    fn pass_of(&self, source: Of, of: Of, pass: usize) -> Option<usize> {
+        match source {
+            Of::Never => None,
+            Of::Run => Some(0),
+            Of::Loop(_) if source == of => Some(pass),
+            Of::Loop(place) => self.last_pass(place),
+        }
+    }
+
+    /// Which of its own passes `source` was made on, on the pass a reader on pass `pass` of `of` is
+    /// given, once it has been: for an instance that routes, taking a branch the source is on.
+    fn made_on(&self, source: &Source, of: Of, pass: usize) -> Option<usize> {
+        let pass = self.pass_of(source.clock.of, of, pass)?;
+        let at = self
+            .ran_on
+            .get(&source.instance)?
+            .binary_search(&pass)
+            .ok()?;
+        if let Some(branches) = &source.branches {
+            let took = (*self.routes.get(&source.instance)?.get(at)?)?;
+            if !branches.contains(&took) {
+                return None;
+            }
+        }
+        Some(at)
     }
 
     /// The output `instance` made on its pass `pass`, once it has.
@@ -233,100 +593,138 @@ impl Passes {
         self.outputs.get(instance)?.get(pass)
     }
 
-    /// The context a binding of `instance` naming several sources gives on pass
-    /// `carried` of its own passes, `edge`: that of the one source made, found
-    /// by following the routes down its routers; `None` while one is not taken.
-    // @The one source made found down its routers,IMPL_SCHEDULER_WHICHEVER,impl,[CREQ_SCHEDULER_GIVES_WHICHEVER],[DEC_ALTERNATIVES_IN_ONE_BINDING]
-    fn alternative(
-        &self,
-        instance: &NodeInstance,
-        binding: &Binding,
-        edge: &Clock,
-        carried: usize,
-    ) -> Option<&Context> {
-        let Clock::Branch { router, branches } = edge else {
-            return None;
+    /// What `instance` made on its pass `pass` for the readers of `ending`: where its list goes on
+    /// at it, the parts that ended there, and its output otherwise.
+    // @A reader of an ending gone on at given the parts that ended there,IMPL_SCHEDULER_MADE_AT,impl,[CREQ_SCHEDULER_GIVES_ENDINGS_GONE_ON],[DEC_LIST_GONE_THROUGH_ENDS_TOGETHER]
+    fn made_at(&self, instance: &str, ending: Option<&str>, pass: usize) -> Option<&Context> {
+        let gone_on = ending.and_then(|ending| self.position_gone_on(instance, ending));
+        let Some(at) = gone_on else {
+            return self.made(instance, pass);
         };
-        let sources = binding.sources();
-        let paths = self.clocks.paths(&instance.name, &binding.parameter);
-        let mut router = router.as_str();
-        let mut pass = self.taking(router, branches, carried)?;
-        let mut candidates: Vec<usize> = (0..paths.len()).collect();
-        let mut depth = 0;
-        loop {
-            let took = (*self.routes.get(router)?.get(pass)?)?;
-            candidates.retain(|&at| {
-                paths[at]
-                    .get(depth)
-                    .is_some_and(|(_, on)| on.contains(&took))
-            });
-            let &first = candidates.first()?;
-            let on = &paths[first][depth].1;
-            if paths[first].len() == depth + 1 {
-                // Sources are exclusive, so the one whose path ends here is alone.
-                return match sources[first] {
-                    (source, Some(input), _) if source == router => self
-                        .given
-                        .get(router)?
-                        .get(pass)?
-                        .iter()
-                        .find(|(parameter, _)| parameter == input)
-                        .map(|(_, given)| given),
-                    // An instance declaring its failure: what it made or failed with on that pass.
-                    (source, None, _) if source == router => self.made(source, pass),
-                    (source, _, _) => self.made(source, self.counted(router, on, pass)),
-                };
-            }
-            pass = self.counted(router, on, pass);
-            router = &paths[first][depth + 1].0;
-            depth += 1;
-        }
+        let made = self.gone_on.get(&(instance.to_owned(), pass))?;
+        let found = made.iter().find(|(own, _)| *own == at);
+        found.map(|(_, context)| context)
     }
 
-    /// The context `binding` gives `instance` on its pass `pass`, or `None` while it has none:
+    /// Something once the order of `instance` after `source` is kept for its pass `pass`, and
+    /// `None` while it is not: `source` has made the pass paired with it, or for a router or an
+    /// instance declaring its failure, has taken a branch naming `instance` on that pass.
+    // @An order kept once its instance has made the pass paired with it,IMPL_SCHEDULER_ORDER_KEPT,impl,[CREQ_SCHEDULER_WAITS_FOR_ORDERS],[DEC_ORDER_WAITS_AS_A_BINDING, DEC_PASS_CLOCKS]
+    fn kept(&self, instance: &NodeInstance, source: &str, pass: usize) -> Option<()> {
+        if let Some(rounds) = self.off_rounds(&instance.name, source) {
+            return (self.ended(rounds) && self.latest(source).is_some()).then_some(());
+        }
+        let edge = self.clocks.order(&instance.name, source)?;
+        let of = self.clocks.of(&instance.name).of;
+        edge.sources
+            .iter()
+            .find_map(|source| self.made_on(source, of, pass))
+            .map(|_| ())
+    }
+
+    /// The context `binding` gives `instance` on pass `pass` of its loop, or `None` while it has none:
     /// the one made on that pass of what it carries, or on the pass enclosing it, its declared
     /// first on pass 0 when it declares one, and of the one source made when it names several.
     // @A binding's context of the activation's own pass,IMPL_SCHEDULER_ONE_PASS,impl,[CREQ_SCHEDULER_GIVES_ONE_PASS, CREQ_SCHEDULER_GIVES_FIRST],[DEC_PASS_CLOCKS, DEC_FIRST_CONTEXT_DECLARED]
     fn input(&self, instance: &NodeInstance, binding: &Binding, pass: usize) -> Option<&Context> {
-        let edge = self.clocks.edge(&instance.name, &binding.parameter);
-        let mine = self.clocks.of(&instance.name);
-        let mut carried = self.pass_of(mine, pass, edge)?;
-        if !binding.alternatives.is_empty() {
-            return self.alternative(instance, binding, edge, carried);
+        let edge = self.clocks.edge(&instance.name, &binding.parameter)?;
+        let mut of = self.clocks.of(&instance.name).of;
+        let mut on = pass;
+        let named = || (instance.name.clone(), binding.parameter.clone());
+        if let Some(started) = edge.starts {
+            let Some(before) = self.pass_of(started, of, pass)?.checked_sub(1) else {
+                return self.firsts.get(&named());
+            };
+            (of, on) = self.followed(started, before)?;
         }
-        if binding.first.is_some() {
-            if carried == 0 {
-                return self
-                    .firsts
-                    .get(&(instance.name.clone(), binding.parameter.clone()));
-            }
-            carried -= 1;
+        if let Some(carried) = self.carried(instance, binding, edge, of, on) {
+            return Some(carried);
         }
-        let source = binding.source.as_str();
-        let branches = match edge {
-            Clock::Given(inner) => match inner.as_ref() {
-                Clock::Branch { router, branches } if router == source => Some(branches),
-                _ => None,
-            },
-            Clock::Branch { router, branches } if router == source => Some(branches),
-            _ => None,
+        // @What is read otherwise given once the routes make nothing for the pass,IMPL_SCHEDULER_OTHERWISE,impl,[CREQ_SCHEDULER_GIVES_OTHERWISE],[DEC_OTHERWISE_DECLARED_ON_THE_BINDING]
+        let passed_over = binding.otherwise.is_some()
+            && edge
+                .sources
+                .iter()
+                .all(|source| self.not_made(source, of, on))
+            && (edge.starts.is_none() || self.goes_round(instance, edge.starts, of, on));
+        passed_over.then(|| self.otherwise.get(&named())).flatten()
+    }
+
+    /// Whether a binding of `instance` whose first context is that of the passes `starts` carries
+    /// something for the one following pass `on` of `of`: the instance has such a pass.
+    fn goes_round(&self, instance: &NodeInstance, starts: Option<Of>, of: Of, on: usize) -> bool {
+        instance.bindings.iter().any(|binding| {
+            self.clocks
+                .edge(&instance.name, &binding.parameter)
+                .filter(|edge| edge.starts == starts)
+                .is_some_and(|edge| self.carried(instance, binding, edge, of, on).is_some())
+        })
+    }
+
+    /// Whose pass, and which, the pass numbered `before` from 0 of those the passes `started` each
+    /// follow is, or `None` while it cannot be told yet.
+    fn followed(&self, started: Of, before: usize) -> Option<(Of, usize)> {
+        let Of::Loop(place) = started else {
+            return None;
         };
-        match branches {
-            Some(branches) => {
-                let taken = self.taking(source, branches, carried)?;
-                match &binding.input {
-                    None => self.made(source, taken),
-                    Some(input) => self
-                        .given
-                        .get(source)?
-                        .get(taken)?
-                        .iter()
-                        .find(|(parameter, _)| parameter == input)
-                        .map(|(_, given)| given),
+        let after = self.clocks.follows(place);
+        match after.of {
+            Of::Never => None,
+            Of::Run => (before == 0).then_some((Of::Run, 0)),
+            Of::Loop(_) if after.of == started => Some((started, before)),
+            Of::Loop(_) => {
+                let mut from = 0;
+                for _ in 0..before {
+                    from = self.pass_from(after.taken, from)? + 1;
                 }
+                Some((after.of, self.pass_from(after.taken, from)?))
             }
-            None => self.made(source, carried),
         }
+    }
+
+    /// Whether the routes taken settle that `source` makes nothing a reader on pass `pass` of `of`
+    /// would be given: not on that pass, or not in this run.
+    fn not_made(&self, source: &Source, of: Of, pass: usize) -> bool {
+        let Clock {
+            of: made_on,
+            taken,
+            once,
+        } = source.clock;
+        let never = self.clocks.holds(once, |router| self.went_last(router)) == Some(false);
+        never
+            || matches!(made_on, Of::Loop(_))
+                && self
+                    .pass_of(made_on, of, pass)
+                    .is_some_and(|pass| self.took(taken, pass) == Some(false))
+    }
+
+    /// The context the one source of `binding` that is made gives a reader on pass `pass` of
+    /// `of`, or `None` while none is.
+    // @The one source made on a pass found among a binding's,IMPL_SCHEDULER_WHICHEVER,impl,[CREQ_SCHEDULER_GIVES_WHICHEVER],[DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON]
+    fn carried(
+        &self,
+        instance: &NodeInstance,
+        binding: &Binding,
+        edge: &Edge,
+        of: Of,
+        pass: usize,
+    ) -> Option<&Context> {
+        let named = binding.sources();
+        edge.sources
+            .iter()
+            .zip(named)
+            .find_map(|(source, (_, input, _, ending))| {
+                // @What reads rounds from off their cycle given its source's last output once ended,IMPL_SCHEDULER_ROUNDS_READ_ONCE,impl,[CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED],[DEC_ROUNDS_READ_ONCE_ENDED]
+                if let Some(rounds) = self.off_rounds(&instance.name, &source.instance) {
+                    let last = self.outputs.get(&source.instance)?.len().checked_sub(1)?;
+                    return self
+                        .ended(rounds)
+                        .then(|| self.carried_from(&source.instance, input, ending, last))
+                        .flatten();
+                }
+                let at = self.made_on(source, of, pass)?;
+                self.carried_from(&source.instance, input, ending, at)
+            })
     }
 }
 
@@ -341,7 +739,10 @@ pub struct Activation {
     pub(crate) instance: String,
     pub(crate) node_type: String,
     pub(crate) call: Option<String>,
+    pub(crate) by_script: bool,
     pub(crate) inputs: Vec<(String, Context)>,
+    /// The parameter it is given one part of a list for, with that whole list.
+    pub(crate) list: Option<(String, Context)>,
     pub(crate) output: Option<ContextType>,
     pub(crate) number: usize,
 }
@@ -373,11 +774,30 @@ impl Activation {
         self.call.as_deref()
     }
 
+    /// Whether this activation performs a call the instance's script made itself, which reaches
+    /// one of its node type's endings as an instance's own does.
+    // @A call told as the script's or the model's,TRACE_SCHEDULER_BY_SCRIPT,trace,[],[DEC_SCRIPT_CALL_IS_AN_ACTIVATION]
+    pub fn called_by_script(&self) -> bool {
+        self.by_script
+    }
+
     /// One context per parameter the instance's node type declares, each named
-    /// by that parameter, in the order its node type declares them.
+    /// by that parameter, in the order its node type declares them, then one per
+    /// global it reads, named by the global's type.
     // @Inputs in declared order,TRACE_SCHEDULER_INPUTS,trace,[],[DEC_EVERY_INPUT_REQUIRED]
     pub fn inputs(&self) -> &[(String, Context)] {
         &self.inputs
+    }
+
+    /// Its inputs, with the whole list in place of the one part of it given.
+    // @A list taken part by part held whole for its readers,IMPL_SCHEDULER_WHOLE_LIST,impl,[CREQ_SCHEDULER_GIVES_THE_WHOLE_LIST],[DEC_INPUT_TAKEN_BY_PARTS_IS_ITS_LIST]
+    fn whole(&self) -> Vec<(String, Context)> {
+        let mut inputs = self.inputs.clone();
+        if let Some((parameter, list)) = &self.list {
+            let given = inputs.iter_mut().filter(|(own, _)| own == parameter);
+            given.for_each(|(_, context)| *context = list.clone());
+        }
+        inputs
     }
 
     /// The context type the activation's node type declares for its one output,
@@ -403,13 +823,25 @@ pub(crate) fn next_activation(
         .find_map(|instance| activation_for(definition, arguments, passes, instance))
 }
 
-/// The activation `instance` may have now, or `None` when it may not activate.
-///
-/// It is offered for its next pass once every parameter its node type
-/// declares has a context of that pass: a bound one what its binding carries
-/// for the pass, one nothing binds its argument. An instance on no pass is
-/// never offered, and one on the run's one pass once.
-// @Readiness and the activation it carries,IMPL_SCHEDULER_READY,impl,[CREQ_SCHEDULER_READY_WHEN_BOUND, CREQ_SCHEDULER_ACTIVATION_CARRIES, CREQ_SCHEDULER_OFFERS_AGAIN],[DEC_EVERY_INPUT_REQUIRED, DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS, DEC_PASS_CLOCKS]
+/// The run's one context of `global`, or `None` while it is not there: the output of the instance
+/// the workflow names for it, on that instance's one pass, or the argument given for it.
+// @A global's one context from its instance or an argument,IMPL_SCHEDULER_GLOBAL,impl,[CREQ_SCHEDULER_GIVES_GLOBALS],[DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT, DEC_GLOBAL_ONE_CONTEXT_A_RUN]
+pub(crate) fn given_global<'c>(
+    definition: &WorkflowDefinition,
+    arguments: &'c Arguments,
+    passes: &'c Passes,
+    global: &ContextType,
+) -> Option<&'c Context> {
+    match definition.supplier_of(global) {
+        Some(supplier) => passes.made(supplier, 0),
+        None => arguments.global(global),
+    }
+}
+
+/// The activation `instance` may have now, or `None`: for its next pass once each parameter its
+/// node type declares has a context of that pass, each order it has is kept and each global it
+/// reads is there; never for an instance on no pass, once on the run's one pass.
+// @Readiness and the activation it carries,IMPL_SCHEDULER_READY,impl,[CREQ_SCHEDULER_READY_WHEN_BOUND, CREQ_SCHEDULER_ACTIVATION_CARRIES, CREQ_SCHEDULER_OFFERS_AGAIN, CREQ_SCHEDULER_WAITS_FOR_ORDERS],[DEC_EVERY_INPUT_REQUIRED, DEC_SIGNATURE_WITH_ENDINGS, DEC_PASS_CLOCKS, DEC_ORDER_WAITS_AS_A_BINDING]
 pub(crate) fn activation_for(
     definition: &WorkflowDefinition,
     arguments: &Arguments,
@@ -420,47 +852,55 @@ pub(crate) fn activation_for(
         .node_types
         .iter()
         .find(|declared| declared.name == instance.node_type)?;
-    let pass = passes.runs(&instance.name);
-    match passes.clocks.of(&instance.name) {
-        Clock::Never => return None,
-        Clock::Once if pass > 0 => return None,
-        _ => {}
+    let pass = passes.next_pass(&instance.name)?;
+    if passes.past_the_rounds(&instance.name, pass) {
+        return None;
     }
 
     let mut inputs = Vec::new();
     for parameter in &declared.required {
-        let context = match instance
-            .bindings
-            .iter()
-            .find(|b| b.parameter == parameter.name)
-        {
+        let context = match instance.wired(&parameter.name) {
             Some(binding) => passes.input(instance, binding, pass)?,
             None => arguments.context_for(&instance.name, &parameter.name)?,
         };
         inputs.push((parameter.name.clone(), context.clone()));
     }
+    for after in &instance.after {
+        passes.kept(instance, &after.instance, pass)?;
+    }
+    // @Every global read waited for and the node type's own given,IMPL_SCHEDULER_GLOBALS_GIVEN,impl,[CREQ_SCHEDULER_GIVES_GLOBALS, CREQ_SCHEDULER_WAITS_FOR_GLOBALS],[DEC_GLOBAL_WAITED_FOR, DEC_GLOBAL_GIVEN_AS_AN_INPUT]
+    for global in definition.globals_read_by(instance) {
+        let context = given_global(definition, arguments, passes, global)?;
+        if declared.globals.contains(global) {
+            inputs.push((global.as_str().to_owned(), context.clone()));
+        }
+    }
 
-    // @The part of the next part's pass given for a binding taken part by part,IMPL_SCHEDULER_EACH_PART,impl,[CREQ_SCHEDULER_GIVES_EACH_PART],[DEC_EACH_PART_ON_A_PASS]
+    // @The part of the next part's pass given for a binding taken part by part,IMPL_SCHEDULER_EACH_PART,impl,[CREQ_SCHEDULER_GIVES_EACH_PART, CREQ_SCHEDULER_GIVES_ARGUMENT_PARTS],[DEC_EACH_PART_ON_A_PASS]
+    let mut list = None;
     if let Some(each) = passes.each.get(&instance.name) {
         let done = passes.items.get(&instance.name).map_or(0, Vec::len);
         let (_, given) = inputs.iter_mut().find(|(parameter, _)| parameter == each)?;
-        *given = given.parts().get(done)?.clone();
+        let part = passes.taken(&instance.name, given).get(done)?.clone();
+        list = Some((each.clone(), std::mem::replace(given, part)));
     }
 
     Some(Activation {
         instance: instance.name.clone(),
         node_type: declared.name.clone(),
         call: None,
+        by_script: false,
         inputs,
+        list,
         output: declared.output().cloned(),
         number: 0,
     })
 }
 
-/// The first gathering due, in the definition's order: an instance taken part by part whose
-/// list of its next pass is there and has an output for each part, and that has not been gathered
-/// since an activation's output or route was last accepted. `None` when no gathering is due.
-// @A gathering due once every part has its output,IMPL_SCHEDULER_GATHERING_DUE,impl,[CREQ_RUN_GATHERS, CREQ_RUN_NO_GATHERING_WITHOUT_PROGRESS],[DEC_EACH_PART_ON_A_PASS, DEC_GATHERED_WITH_THE_LIST_SEPARATOR, DEC_NO_GATHERING_WITHOUT_PROGRESS]
+/// The first gathering due, in the definition's order: an instance taken part by part whose list
+/// of its next pass has an output for each part, whose orders are kept for that pass and whose
+/// globals are there, not gathered since an output or a route was last accepted.
+// @A gathering due once every part has its output,IMPL_SCHEDULER_GATHERING_DUE,impl,[CREQ_RUN_GATHERS, CREQ_RUN_NO_GATHERING_WITHOUT_PROGRESS, CREQ_SCHEDULER_WAITS_FOR_ORDERS],[DEC_EACH_PART_ON_A_PASS, DEC_GATHERED_WITH_THE_LIST_SEPARATOR, DEC_NO_GATHERING_WITHOUT_PROGRESS, DEC_ORDER_WAITS_AS_A_BINDING]
 pub(crate) fn next_gathering(
     definition: &WorkflowDefinition,
     arguments: &Arguments,
@@ -478,40 +918,61 @@ pub(crate) fn next_gathering(
             .node_types
             .iter()
             .find(|declared| declared.name == instance.node_type)?;
-        let pass = passes.runs(&instance.name);
-        match passes.clocks.of(&instance.name) {
-            Clock::Never => return None,
-            Clock::Once if pass > 0 => return None,
-            _ => {}
+        let pass = passes.next_pass(&instance.name)?;
+        if passes.past_the_rounds(&instance.name, pass) {
+            return None;
         }
-        let mut list = None;
+        let mut given = Vec::new();
         for parameter in &declared.required {
-            let context = match instance
-                .bindings
-                .iter()
-                .find(|b| b.parameter == parameter.name)
-            {
+            let context = match instance.wired(&parameter.name) {
                 Some(binding) => passes.input(instance, binding, pass)?,
                 None => arguments.context_for(&instance.name, &parameter.name)?,
             };
-            if parameter.name == *each {
-                list = Some(context);
-            }
+            given.push((parameter.name.as_str(), context));
         }
-        let list = list?;
+        let (_, list) = *given.iter().find(|(parameter, _)| parameter == each)?;
+        for after in &instance.after {
+            passes.kept(instance, &after.instance, pass)?;
+        }
+        // @An empty list gathered once the globals its instance reads are there,IMPL_SCHEDULER_GATHERING_GLOBALS,impl,[CREQ_SCHEDULER_WAITS_FOR_GLOBALS],[DEC_GLOBAL_WAITED_FOR]
+        for global in definition.globals_read_by(instance) {
+            given_global(definition, arguments, passes, global)?;
+        }
         let parts = passes
             .items
             .get(&instance.name)
             .cloned()
             .unwrap_or_default();
-        if parts.len() < list.parts().len() {
+        let taken = passes.taken(&instance.name, list).len();
+        if parts.len() < taken {
             return None;
         }
+        let of = list.parts().len();
+        // @Every part of every round so far gathered,IMPL_SCHEDULER_ROUNDS_SO_FAR,impl,[CREQ_SCHEDULER_GIVES_EVERY_ROUND],[DEC_ROUNDS_GIVE_EVERY_PART_SO_FAR]
+        let parts: Vec<(usize, Context)> = match passes.so_far.get(&instance.name) {
+            Some(earlier) => earlier.iter().cloned().chain(parts).collect(),
+            None => parts,
+        };
+        // @The parts of a list gone through apart by the ending each reached,IMPL_SCHEDULER_PARTS_APART,impl,[CREQ_SCHEDULER_LIST_GOES_ON],[DEC_LIST_GONE_THROUGH_ENDS_TOGETHER]
+        let ended_at = |at: usize| -> Vec<Context> {
+            let there = parts.iter().filter(|(own, _)| *own == at);
+            there.map(|(_, part)| part.clone()).collect()
+        };
+        let goes_on = passes.goes_on.get(&instance.name).into_iter().flatten();
         Some(Gathering {
             instance: instance.name.clone(),
-            parts,
+            parts: ended_at(0),
+            short: (taken < of).then_some((taken, of)),
+            going_on: goes_on
+                .map(|(at, name)| (name.clone(), ended_at(*at)))
+                .collect(),
             separator: list.separator().unwrap_or_default().to_owned(),
             output: declared.output()?.clone(),
+            given: given
+                .iter()
+                .filter(|_| passes.handing_on.contains(&instance.name))
+                .map(|&(parameter, context)| (parameter.to_owned(), context.clone()))
+                .collect(),
         })
     })
 }
@@ -521,7 +982,7 @@ use crate::IdSource;
 #[cfg(test)]
 use crate::wiring::any_definition;
 #[cfg(test)]
-use crate::workflow::{context_type, definition, instance, node_type};
+use crate::workflow::{context_type, definition, instance, node_type, supplying};
 #[cfg(test)]
 use proptest::prelude::*;
 
@@ -539,6 +1000,7 @@ type Produced = HashMap<String, Context>;
 impl Passes {
     /// `output` as the next pass of `instance`, which does not route.
     fn walked(&mut self, instance: &str, output: &Context) {
+        self.ran(instance);
         self.outputs
             .entry(instance.to_owned())
             .or_default()
@@ -859,27 +1321,75 @@ fn each_parameter_gets_its_own() {
 
 #[cfg(test)]
 #[test]
-fn globals_are_not_given() {
+fn globals_given_once_there() {
     let mut source = IdSource::new();
+    // `issue` is made by an instance written after its reader and `policy` given to the run,
+    // and the node type declares them the other way round.
     let types = vec![
         node_type("Src", &[], "note"),
-        node_type("Sink", &[("must", "note")], "note").with_globals(&["secret"]),
+        node_type("Read", &[], "issue"),
+        node_type("Sink", &[("must", "note")], "note").with_globals(&["policy", "issue"]),
     ];
     let instances = vec![
-        instance("a", "Src", &[]),
         instance("sink", "Sink", &[("must", "a")]),
+        instance("a", "Src", &[]),
+        instance("read", "Read", &[]),
     ];
-    let workflow = definition(types, instances, &["sink"]);
-    let produced = produced_by(&mut source, &["a"], "note");
+    let workflow = supplying(
+        definition(types, instances, &["sink"]),
+        &[("issue", "read")],
+    );
+    let policy = ctx(&mut source, "policy");
+    let arguments = Arguments::new().supply_global(policy.clone());
 
-    let activation = activation_for(
-        &workflow,
-        &Arguments::new(),
-        &passes_of(&workflow, &produced),
-        &workflow.instances[1],
-    )
-    .expect("the bound parameter is there");
-    assert_eq!(given(&activation), ["must"]);
+    // Every parameter is there and the supplier has made nothing: waited for.
+    let mut produced = produced_by(&mut source, &["a"], "note");
+    let passes = passes_of(&workflow, &produced);
+    assert!(offered(&workflow, &arguments, &passes, "sink").is_none());
+    let next = next_activation(&workflow, &arguments, &passes).expect("the supplier is ready");
+    assert_eq!(next.instance(), "read");
+
+    // Once it has, both are given after the parameter, under their types' names and in the order
+    // the node type declares them.
+    let issue = ctx(&mut source, "issue");
+    produced.insert("read".to_owned(), issue.clone());
+    let passes = passes_of(&workflow, &produced);
+    let activation = offered(&workflow, &arguments, &passes, "sink").expect("nothing is missing");
+    assert_eq!(given(&activation), ["must", "policy", "issue"]);
+    assert!(activation.inputs()[1].1.is(&policy));
+    assert!(activation.inputs()[2].1.is(&issue));
+
+    // With no argument for the one no instance supplies, it is not offered without it.
+    assert!(offered(&workflow, &Arguments::new(), &passes, "sink").is_none());
+}
+
+#[cfg(test)]
+#[test]
+fn called_types_globals_awaited() {
+    let mut source = IdSource::new();
+    // `asker` may call `lookup`, which reads `issue`; `asker`'s own node type reads nothing.
+    let types = vec![
+        node_type("Read", &[], "issue"),
+        node_type("ask", &[], "note"),
+        node_type("lookup", &[("query", "note")], "note").with_globals(&["issue"]),
+    ];
+    let instances = vec![
+        instance("asker", "ask", &[]).with_calls(&["lookup"]),
+        instance("read", "Read", &[]),
+    ];
+    let workflow = supplying(
+        definition(types, instances, &["asker"]),
+        &[("issue", "read")],
+    );
+    let arguments = Arguments::new();
+
+    let passes = passes_of(&workflow, &Produced::new());
+    assert!(offered(&workflow, &arguments, &passes, "asker").is_none());
+
+    // Offered once it is there, and given nothing it did not declare.
+    let passes = passes_of(&workflow, &produced_by(&mut source, &["read"], "issue"));
+    let activation = offered(&workflow, &arguments, &passes, "asker").expect("it is there");
+    assert_eq!(given(&activation), Vec::<&str>::new());
 }
 
 #[cfg(test)]
@@ -984,7 +1494,7 @@ fn offered_once_per_pass() {
 }
 
 #[cfg(test)]
-use crate::clock::Unpaired;
+use crate::clock::{Unpaired, said};
 
 /// `workflow` with the bindings of `given`, each an instance and a parameter,
 /// declaring an empty first context.
@@ -1061,22 +1571,19 @@ fn unpaired_inputs_reported() {
         unpaired_of(&sound, &[("d", "feedback"), ("z", "input")]),
         []
     );
-    let clocks = Clocks::new(&declaring(&sound, &[("d", "feedback"), ("z", "input")]));
-    let on = |branches: &[usize]| Clock::Branch {
-        router: "r".to_owned(),
-        branches: branches.to_vec(),
-    };
+    let declared = declaring(&sound, &[("d", "feedback"), ("z", "input")]);
+    let on = |branches: &str| format!("the passes on which 'r' takes {branches}");
     // A branch's node reading one of every pass, and one made once, runs on
     // the branch's passes; two sets of one router's branches, on the passes
     // of the branch both name.
-    assert_eq!(clocks.of("j"), &on(&[1, 2]));
-    assert_eq!(clocks.of("k"), &on(&[1, 2]));
-    assert_eq!(clocks.of("l"), &on(&[2]));
-    assert_eq!(clocks.of("n"), &on(&[1]));
-    assert_eq!(clocks.of("z"), &Clock::Cycle("z".to_owned()));
-    let clocks = Clocks::new(&sound);
-    assert_eq!(clocks.of("d"), &Clock::Never);
-    assert_eq!(clocks.of("j"), &Clock::Never);
+    assert_eq!(said(&declared, "j"), on("'both' or 'on'"));
+    assert_eq!(said(&declared, "k"), on("'both' or 'on'"));
+    assert_eq!(said(&declared, "l"), on("'on'"));
+    let (back, forward) = (on("'back' or 'both'"), on("'both' or 'on'"));
+    assert_eq!(said(&declared, "n"), format!("{back} and {forward}"));
+    assert_eq!(said(&declared, "z"), "the passes of the cycle through 'z'");
+    assert_eq!(said(&sound, "d"), "no pass");
+    assert_eq!(said(&sound, "j"), "no pass");
     assert_eq!(unpaired_of(&sound, &[]), []);
 
     // A node joining two branches of one router.
@@ -1102,11 +1609,13 @@ fn unpaired_inputs_reported() {
                     "the passes on which 'r' takes 'za'".to_owned()
                 ),
             ],
+            orders: Vec::new(),
+            parted: Some("r".to_owned()),
         }]
     );
 
-    // The loop's drafter, on every pass of the loop, also reading one made on
-    // a branch's passes alone.
+    // The loop's drafter, on every pass of the loop, also reading back one made
+    // on a branch's passes alone.
     let mut slower = looping(
         &[("back", &["d"]), ("side", &["d", "s"])],
         vec![instance("s", "Take", &[]).taking("input", "r", "draft")],
@@ -1124,7 +1633,7 @@ fn unpaired_inputs_reported() {
     );
     drafter.bindings[1].input = Some("draft".to_owned());
     slower.instances[1] = drafter;
-    let found = unpaired_of(&slower, &[("d", "feedback")]);
+    let found = unpaired_of(&slower, &[("d", "feedback"), ("d", "aside")]);
     assert_eq!(found.len(), 1, "{found:?}");
     assert_eq!(found[0].instance, "d");
     assert_eq!(
@@ -1138,7 +1647,7 @@ fn unpaired_inputs_reported() {
             ),
             (
                 "aside".to_owned(),
-                "the passes on which 'r' takes 'side'".to_owned()
+                "a first context declared, then the passes on which 'r' takes 'side'".to_owned()
             ),
         ]
     );
@@ -1167,12 +1676,10 @@ fn unpaired_inputs_reported() {
         &["c"],
     );
     assert_eq!(unpaired_of(&cycle, &[("a", "input")]), []);
-    let clocks = Clocks::new(&declaring(&cycle, &[("a", "input")]));
-    let through_a = Clock::Cycle("a".to_owned());
-    assert_eq!(
-        [clocks.of("a"), clocks.of("b"), clocks.of("c")],
-        [&through_a, &through_a, &through_a]
-    );
+    let started = declaring(&cycle, &[("a", "input")]);
+    for on_it in ["a", "b", "c"] {
+        assert_eq!(said(&started, on_it), "the passes of the cycle through 'a'");
+    }
     let two = definition(
         types,
         vec![
@@ -1196,6 +1703,8 @@ fn unpaired_inputs_reported() {
                     "the passes of the cycle through 'y'".to_owned()
                 ),
             ],
+            orders: Vec::new(),
+            parted: None,
         }]
     );
 }
@@ -1297,16 +1806,14 @@ fn tallied(
 #[test]
 fn alternatives_paired() {
     // Three sources under two routers, one inside the other's branch: the
-    // binding is on the outer router's passes on both its branches, and so is
-    // its node and the loop's router reading it.
+    // binding is on the passes of every one of them, and so is its node and
+    // the loop's router reading it.
     let clocks = Clocks::new(&nested_only_if());
-    let outer = Clock::Branch {
-        router: "confirmed".to_owned(),
-        branches: vec![0, 1],
-    };
-    assert_eq!(clocks.edge("tally", "a"), &outer);
-    assert_eq!(clocks.of("tally"), &outer);
-    assert_eq!(clocks.of("more"), &outer);
+    let each_way = "the passes on which 'made' takes 'yes' or the passes on which 'made' takes 'no' or the passes on which 'confirmed' takes 'no'";
+    for name in ["tally", "more"] {
+        assert_eq!(said(&nested_only_if(), name), each_way);
+    }
+    assert_eq!(clocks.of("tally"), clocks.of("more"));
     assert_eq!(clocks.unsound(), []);
     assert_eq!(clocks.unpaired(), []);
     // The loop's own router reading the alternatives, on the passes of the
@@ -1337,22 +1844,16 @@ fn alternatives_paired() {
     );
     let clocks = Clocks::new(&around);
     assert_eq!(
-        clocks.of("more"),
-        &Clock::Branch {
-            router: "ran".to_owned(),
-            branches: vec![0, 1],
-        }
+        said(&around, "more"),
+        "the passes on which 'ran' takes 'yes' or the passes on which 'ran' takes 'no'"
     );
     assert_eq!(clocks.unsound(), []);
     assert_eq!(clocks.unpaired(), []);
-    // The chain of early endings: the report on both branches of the first.
+    // The chain of early endings: the report on each way out.
     let clocks = Clocks::new(&endings());
     assert_eq!(
-        clocks.of("report"),
-        &Clock::Branch {
-            router: "a".to_owned(),
-            branches: vec![0, 1],
-        }
+        said(&endings(), "report"),
+        "the passes on which 'a' takes 'stop' or the passes on which 'b' takes 'stop' or the passes on which 'c' takes 'stop' or the passes on which 'c' takes 'ok'"
     );
     assert_eq!(clocks.unsound(), []);
 }
@@ -1460,8 +1961,8 @@ proptest! {
     }
 
     /// Every activation carries one context per parameter its instance binds,
-    /// each the output of that binding's source, with none missing and none
-    /// added.
+    /// each the output of that binding's source, and one per global its node
+    /// type reads, the run's own, with none missing and none added.
     #[test]
     fn activation_is_exactly_its_bindings(workflow in any_definition(), taken in any::<u64>()) {
         prop_assume!(each_edge_once(&workflow));
@@ -1473,9 +1974,11 @@ proptest! {
                 produced.insert(node.name.clone(), ctx(&mut source, "note"));
             }
         }
+        let policy = ctx(&mut source, "policy");
+        let arguments = Arguments::new().supply_global(policy.clone());
 
         for node in &workflow.instances {
-            let Some(activation) = activation_for(&workflow, &Arguments::new(), &passes_of(&workflow, &produced), node)
+            let Some(activation) = activation_for(&workflow, &arguments, &passes_of(&workflow, &produced), node)
             else {
                 continue;
             };
@@ -1485,8 +1988,12 @@ proptest! {
                 .find(|declared| declared.name == node.node_type)
                 .expect("an instance with no declaration is never offered");
 
-            for (parameter, context) in activation.inputs() {
-                // Declared by the node type, rather than invented or a global.
+            let globals: Vec<&str> = declared.globals.iter().map(ContextType::as_str).collect();
+            let bound = activation.inputs().len() - globals.len();
+            prop_assert_eq!(&given(&activation)[bound..], &globals[..]);
+            prop_assert!(activation.inputs()[bound..].iter().all(|(_, context)| context.is(&policy)));
+            for (parameter, context) in &activation.inputs()[..bound] {
+                // Declared by the node type, rather than invented.
                 prop_assert!(
                     declared.required.iter().any(|p| &p.name == parameter)
                 );
@@ -1533,4 +2040,36 @@ proptest! {
             );
         }
     }
+}
+
+#[cfg(test)]
+#[test]
+fn no_part_offered_past_the_most() {
+    // `work` takes two parts of a list of three: asked alone, the scheduler offers a and b and
+    // then nothing, the list due for gathering as two taken of three.
+    let mut source = IdSource::new();
+    let work = instance("work", "Work", &[("item", "split")]).at_most("item", 2);
+    let workflow = definition(
+        vec![
+            node_type("Src", &[], "item"),
+            node_type("Work", &[("item", "item")], "done"),
+        ],
+        vec![instance("split", "Src", &[]), work],
+        &["work"],
+    );
+    let arguments = Arguments::new();
+    let mut passes = Passes::new(&workflow, HashMap::new());
+    let items = ["a", "b", "c"]
+        .map(|item| Context::text(&mut source, context_type("item"), item).expect("issues"));
+    let list = Context::compose(&mut source, context_type("item"), &items, " ").expect("issues");
+    passes.walked("split", &list);
+    for item in ["a", "b"] {
+        assert!(next_gathering(&workflow, &arguments, &passes).is_none());
+        let offered = next_activation(&workflow, &arguments, &passes).expect("a part to work");
+        assert_eq!(offered.inputs()[0].1.render(), item);
+        passes.produced(&offered, &ctx(&mut source, "done"));
+    }
+    assert!(next_activation(&workflow, &arguments, &passes).is_none());
+    let due = next_gathering(&workflow, &arguments, &passes).expect("both have their outputs");
+    assert_eq!((due.parts.len(), due.short), (2, Some((2, 3))));
 }

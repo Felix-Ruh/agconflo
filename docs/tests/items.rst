@@ -39,7 +39,7 @@ checked.
 
 .. test_case:: A binding taken part by part where it cannot be is a defect
    :id: TEST_WIRING_EACH_CHECKED
-   :verifies: CREQ_VALIDATOR_EACH_ONCE, CREQ_VALIDATOR_EACH_OF_AN_OUTPUT
+   :verifies: CREQ_VALIDATOR_EACH_ONCE, CREQ_VALIDATOR_EACH_OF_AN_OUTPUT, CREQ_VALIDATOR_OTHERWISE_FITS
    :test_kind: error_path
    :coverage: full
 
@@ -48,7 +48,8 @@ checked.
    declares a first context, and a router's instance taking its input so.
    Every one is reported at once in the definition's order, the first as one
    defect naming both inputs and no parameter, the others each naming its
-   instance and parameter, with the messages a person reads. The control: one
+   instance and parameter, with the messages a person reads. The same with a
+   text read otherwise in place of the first context. The control: one
    binding of a node's output taken part by part beside another taken whole
    reports nothing.
 
@@ -558,3 +559,210 @@ checked.
    ``check/manifest.toml``, which ``mid`` names ``../check/manifest.toml``,
    and eleven activations are counted. Without ``failed``, the run ends at
    the second item with exit status 5 and no third invocation.
+
+.. test_case:: A binding's rounds is read beside each alone, as a whole number from 1 up
+   :id: TEST_READER_ROUNDS_READ
+   :verifies: CREQ_READER_READS_ROUNDS
+   :test_kind: error_path
+   :coverage: full
+
+   ``rounds = 3`` beside ``each = true`` is read as the most rounds, and a
+   binding taken part by part without it has none. Without ``each`` it is
+   refused at the key ``rounds``; ``0`` and ``-1`` are refused there as
+   below 1, and ``"3"`` as no integer. Both messages read as sentences.
+
+   Catches: rounds read on a binding that takes no list; a cap of 0 or
+   below taken; a text taken as a number.
+
+.. test_case:: A binding's rounds is written back beside each, and what the reader refuses is not written
+   :id: TEST_WRITER_ROUNDS_WRITTEN
+   :verifies: CREQ_WRITER_WRITES_ROUNDS
+   :test_kind: positive
+   :coverage: full
+
+   A document whose binding says ``rounds = 3`` is written back byte for
+   byte. Changed to 5, it is written beside ``each = true`` and reads back as
+   the definition; taken out, the binding keeps ``each`` alone. A cap of 0,
+   one past the largest number a document holds, and rounds on a binding not
+   taken part by part are each refused as one unwritable shape naming the
+   instance and parameter, the document left as it was; the message reads as
+   a sentence.
+
+   Catches: rounds dropped on the way back, a loop then gone round for ever;
+   a document written that its reader refuses; a cap past a document's
+   numbers written as another (found by the review of ``PR_159``).
+
+.. test_case:: Rounds off a cycle through their list's source are a defect
+   :id: TEST_WIRING_ROUNDS_OFF_A_CYCLE_REPORTED
+   :verifies: CREQ_VALIDATOR_ROUNDS_ON_A_CYCLE
+   :test_kind: error_path
+   :coverage: full
+
+   ``look`` takes ``candidates``' list in rounds of 3. With ``candidates``
+   reading ``look`` back, its first context declared, nothing is reported.
+   With no way back, ``candidates`` reading its brief alone, one defect names
+   ``look`` and ``item``, with the message a person reads; with the way back
+   through a router, the same. A way back no first context starts is
+   reported as that cycle alone.
+
+   Catches: rounds with no way back let through, a list gone through once;
+   rounds through a router taken; the rounds' defect laid over the unstarted
+   cycle's.
+
+.. test_case:: Two lists taken in rounds on one cycle are one defect
+   :id: TEST_WIRING_ROUNDS_TWICE_ON_A_CYCLE_REPORTED
+   :verifies: CREQ_VALIDATOR_ROUNDS_ONCE_ON_A_CYCLE
+   :test_kind: error_path
+   :coverage: full
+
+   ``look`` takes ``candidates``' list in rounds, ``sift`` takes what
+   ``look`` gives back in rounds too, and ``candidates`` reads ``sift`` back:
+   one defect names both bindings in the definition's order, its instance the
+   first and no parameter, with the message a person reads. The control:
+   ``sift`` taking it whole reports nothing.
+
+   Catches: two caps on one cycle let through, the cycle run under one and
+   the other's rounds given back one at a time (found by the review of
+   ``PR_159``).
+
+.. test_case:: Rounds go round until a round's list is empty, and what reads them is given every round's results once
+   :id: TEST_RUN_ROUNDS_UNTIL_A_LIST_IS_EMPTY
+   :verifies: CREQ_SCHEDULER_ENDS_THE_ROUNDS, CREQ_SCHEDULER_GIVES_EVERY_ROUND, CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED, FEAT_ROUNDS_UNTIL_NOTHING_NEW, FEAT_EACH_RESULTS_COMPOSED
+   :test_kind: positive
+   :coverage: full
+
+   The measured shape fed back from inside the loop, its cap 5, ``decide``
+   reading ``look`` written first and ``baseline``, ordered after ``look``,
+   before it: ``candidates`` lists ``a b``, then ``c``, then ``d``, then
+   nothing. ``look`` runs once a part over three rounds, each gathered;
+   ``candidates`` runs a fourth time and its empty list ends the rounds; then
+   ``baseline`` and ``decide`` run once each, ``decide`` given ``look(a)
+   look(b) look(c) look(d)``, and the run completes. Written in reverse, the
+   same, ``decide`` offered before ``baseline`` and completing the run.
+
+   Catches: a step after the loop run on the first round, or never, as
+   measured (``EVD_ROUNDS_NEVER_END``); an order from off the loop kept by
+   the first round; a round's results alone given; rounds not ended on an
+   empty list.
+
+.. test_case:: Rounds fed back from the step answering after the loop end at their cap
+   :id: TEST_RUN_ROUNDS_END_AT_THEIR_CAP
+   :verifies: CREQ_SCHEDULER_ENDS_THE_ROUNDS, CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED
+   :test_kind: positive
+   :coverage: full
+
+   The measured shape fed back from ``answer``, which reads ``look``, its
+   cap 2, the list step naming one more each time: two rounds, each
+   ``candidates``, ``look``, its gathering and ``answer``; then ``decide``,
+   given the second answer, and ``candidates`` never a third time. Written in
+   reverse, the same.
+
+   Catches: the rounds ended before the cycle's last step has answered the
+   last round (found while building); a step of the cycle run past the cap.
+
+.. test_case:: An empty first list is a round, and the next empty one ends the rounds
+   :id: TEST_RUN_ROUNDS_WITH_AN_EMPTY_FIRST_LIST
+   :verifies: CREQ_SCHEDULER_ENDS_THE_ROUNDS
+   :test_kind: error_path
+   :coverage: full
+
+   ``candidates`` lists nothing, twice: the first round gathers an empty
+   list with no activation of ``look``, the second pass lists nothing new and
+   ends the rounds, and ``decide`` is given the empty gathering.
+
+   Catches: an empty first list taken as the end before its round is
+   gathered, leaving what reads the rounds nothing to be given.
+
+.. test_case:: A list step listing everything again is ended by the cap
+   :id: TEST_RUN_ROUNDS_OF_A_LIST_STEP_LISTING_EVERYTHING_AGAIN
+   :verifies: CREQ_SCHEDULER_ENDS_THE_ROUNDS, CREQ_SCHEDULER_GIVES_EVERY_ROUND
+   :test_kind: error_path
+   :coverage: full
+
+   A list step naming ``a`` every time, the cap 3 and ``decide`` written
+   last: ``look`` and ``candidates`` each run three times, and ``decide`` is
+   given ``look(a)`` three times over.
+
+   Catches: rounds that never end because a list step lists again what it
+   listed; the list step run a fourth time for a round that never comes.
+
+.. test_case:: A failed item in a round is kept in its place among every round's results
+   :id: TEST_RUN_ROUNDS_KEEP_A_FAILED_ITEM
+   :verifies: CREQ_SCHEDULER_GIVES_EVERY_ROUND, CREQ_RUN_TAKES_ITEM_FAILURE
+   :test_kind: error_path
+   :coverage: partial
+
+   ``look``'s binding keeps failed items as ``missed``, and ``c`` fails in
+   the second round: the rounds go on to an empty list, and ``decide`` is
+   given ``look(a) missed``.
+
+   Catches: a failed item ending the rounds, or lost from the results of
+   the rounds after its own.
+
+.. test_case:: Every record of a run in rounds resumes where the run was
+   :id: TEST_RUN_ROUNDS_RESUMED
+   :verifies: CREQ_RECORD_CONTINUES_THE_RUN, CREQ_RECORD_HOLDS_GATHERINGS
+   :test_kind: positive
+   :coverage: full
+
+   Both measured shapes, a record kept before every step: each resumes and
+   offers the step the run took next, the round after the first going on,
+   and the last ends completed with the very output the run made, every
+   round's results in it.
+
+   Catches: the end of the rounds or the results so far taken from anything
+   but the record; a resumed round given its own parts alone.
+
+.. test_case:: A record of rounds the workflow would end elsewhere is refused on resume
+   :id: TEST_RUN_ROUNDS_OTHER_THAN_RECORDED_REFUSED
+   :verifies: CREQ_RECORD_REFUSES_DIVERGENCE
+   :test_kind: error_path
+   :coverage: full
+
+   A record of two rounds ended by their cap, resumed where the cap is 1 or
+   3: refused at report 5, ``candidates`` recorded where the run offers
+   ``decide``, and at report 9, ``decide`` recorded where it offers
+   ``candidates``. A record of rounds ended by an empty list resumes under a
+   cap of 4 or 9, which it never reached, and ends completed.
+
+   Catches: a resume going on past where the workflow's rounds now end, or
+   stopping short of them; a record refused that the changed workflow would
+   have made as it is.
+
+.. test_case:: A binding from the rounds declaring its first context gives it, then the rounds' results once
+   :id: TEST_RUN_ROUNDS_READ_TWICE_BY_A_BINDING_DECLARING_ITS_FIRST
+   :verifies: CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED, CREQ_SCHEDULER_GIVES_FIRST
+   :test_kind: positive
+   :coverage: partial
+
+   ``decide``'s binding from the loop declares its first context, and
+   ``out``, the workflow's output, reads ``decide`` and ``look``: ``decide``
+   runs first, before the rounds, with that context, then once more after
+   them, given every round's results; ``out`` then completes the run with
+   ``decide``'s first output.
+
+   Catches: the rounds' results given on every pass after their end, the
+   step run until the budget was spent (found by the review of ``PR_159``).
+
+.. test_case:: Both measured loops in rounds run, print and are refused through the command line
+   :id: TEST_COMMAND_ROUNDS_RUN_CHECKED_AND_PRINTED
+   :verifies: FEAT_ROUNDS_UNTIL_NOTHING_NEW, FEAT_EACH_RESULTS_COMPOSED, CREQ_COMMAND_PRINTS_STRUCTURE
+   :test_kind: positive
+   :coverage: full
+
+   With ``agconflo run`` and scripts alone, the brief ``a b`` and ``look``
+   naming ``c`` for ``a`` and ``b`` and ``d`` for ``c``. Fed back from
+   inside the loop, its cap 5: the run exits 0 deciding on all four looks
+   in order, ten activations spent and three gatherings recorded, and a
+   resume of the finished record gives the same. Fed back from the step
+   answering after the loop, its cap 2: the run exits 0 deciding on the
+   first three, eight activations and two gatherings. ``check
+   --structure`` prints the cap on ``look``'s binding and none on
+   ``candidates``'. Rounds without ``each``, of 0, and with no way back
+   are each refused by ``check`` with exit 4, nothing printed and the
+   message read, and by a run, which writes no record.
+
+   Catches: the engine's parts each right and the binary running a loop
+   in rounds for ever, as the measured runs did
+   (``EVD_ROUNDS_NEVER_END``); the cap left out of the printout check 2
+   compares with the board.

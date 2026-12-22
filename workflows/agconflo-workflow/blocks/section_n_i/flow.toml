@@ -1,0 +1,16 @@
+# The text of an issue about a finding, a model step for each part of the project's form.
+name = "section_n_i"
+output = "sections"
+
+[instances.parts]
+node_type = "parts"
+uses = ["form_of_an_issue"]
+
+[instances.section]
+node_type = "section"
+label = "QUESTION_SECTION"
+bindings = { part = { from = "parts", each = true } }
+
+[instances.sections]
+node_type = "sections"
+bindings = { finding = { from = "parts", input = "finding" }, sections = "section" }

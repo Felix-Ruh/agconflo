@@ -1,0 +1,677 @@
+{
+ "QUESTION_ITEM_ALSO": [
+  {
+   "when": [
+    "README.md: says",
+    "## Already listed, each looked at by itself\n\nrotate.sh, "
+   ],
+   "say": "tests/count.txt: counts the tests\nREADME.md: again"
+  },
+  {
+   "when": [
+    "tests/count.txt: counts",
+    "## Already listed, each looked at by itself\n\nrotate.sh, ",
+    ", tests/count.txt\n"
+   ],
+   "say": "NONE"
+  }
+ ],
+ "QUESTION_CARRIED_OUT": [
+  {
+   "when": [
+    "Given a folder with a space in its name, rotate.sh renames nothing and exits 0."
+   ],
+   "say": "NO: the folder was not made"
+  }
+ ],
+ "QUESTION_SHOWN": [
+  {
+   "when": [
+    "A name holding a line end breaks the listing."
+   ],
+   "say": "true",
+   "times": "always"
+  },
+  {
+   "when": [
+    "Given a folder with a space in its name, rotate.sh renames nothing and exits 0."
+   ],
+   "say": "unclear"
+  },
+  {
+   "when": [
+    "Given a folder with a space in its name, rotate.sh renames nothing and exits 0."
+   ],
+   "say": "false"
+  },
+  {
+   "when": [
+    "There are nine callers."
+   ],
+   "say": "false",
+   "times": "always"
+  },
+  {
+   "when": [
+    "There are two tests."
+   ],
+   "say": "true",
+   "times": "always"
+  },
+  {
+   "when": [
+    "The usage message names no folder with a space."
+   ],
+   "say": "true"
+  },
+  {
+   "when": [
+    "The usage message names no folder with a space."
+   ],
+   "say": "false",
+   "times": "always"
+  },
+  {
+   "when": [
+    "A log that is a link is renamed, though what it points to is elsewhere."
+   ],
+   "say": "true",
+   "times": "always"
+  },
+  {
+   "when": [
+    "A folder whose name begins with a dash is taken for an option."
+   ],
+   "say": "true",
+   "times": "always"
+  },
+  {
+   "when": [
+    "Quoting makes each file slower to rename."
+   ],
+   "say": "true"
+  },
+  {
+   "when": [
+    "Quoting makes each file slower to rename."
+   ],
+   "say": "false",
+   "times": "always"
+  }
+ ],
+ "QUESTION_DECISIONS": [
+  {
+   "say": "How is the name kept one word?\nIs an empty folder told?",
+   "times": "always"
+  }
+ ],
+ "QUESTION_ALTERNATIVES": [
+  {
+   "when": [
+    "How is the name"
+   ],
+   "say": "quote it where it is used\nset IFS to nothing",
+   "times": "always"
+  },
+  {
+   "say": "say nothing\nsay so",
+   "times": "always"
+  }
+ ],
+ "QUESTION_RESEARCH_OR_EXPERIMENT": [
+  {
+   "when": [
+    "quote it where"
+   ],
+   "say": "RESEARCH: Is a quoted word split by a POSIX shell?",
+   "times": "always"
+  },
+  {
+   "say": "EXPERIMENT: It works in dash.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_RESEARCH_ONLINE": [
+  {
+   "say": "posix quoting",
+   "times": "always",
+   "calls": [
+    [
+     "graph",
+     {
+      "query": "all"
+     }
+    ]
+   ]
+  }
+ ],
+ "QUESTION_WHAT_DOES_IT_SAY": [
+  {
+   "say": "It says that splitting is done on what stands outside quotes.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_ANSWER_FROM_THE_FACTS": [
+  {
+   "say": "SEARCH: posix field splitting"
+  },
+  {
+   "say": "ANSWERED: no, https://example.org/posix says so",
+   "times": "always"
+  }
+ ],
+ "QUESTION_DECIDE": [
+  {
+   "say": "Quote it; the other way changes what follows it.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_PLAN_REQUIREMENTS": [
+  {
+   "say": "REQ_RENAMES: renames every log, whatever the folder's name\nREQ_KEEPS_THE_REST: leaves alone what is no log",
+   "times": "always"
+  }
+ ],
+ "QUESTION_MEASURE_IT_AGAIN": [
+  {
+   "say": "There are two tests.\nThere are nine callers.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_CORRECT_THE_PLAN": [
+  {
+   "when": [
+    "to give: APPROACH"
+   ],
+   "say": "`rotate_folder` quotes the folder's name; it has one caller.",
+   "times": "always"
+  },
+  {
+   "when": [
+    "to give: CHANGES"
+   ],
+   "say": "rotate.sh: `rotate_folder` quotes $dir in its loop\nrotate.sh: `rotate_folder` says what dir is",
+   "times": "always"
+  },
+  {
+   "when": [
+    "to give: REQUIREMENTS"
+   ],
+   "say": "REQ_RENAMES: renames every log, whatever the folder's name\nREQ_KEEPS_THE_REST: leaves alone what is no log",
+   "times": "always"
+  },
+  {
+   "when": [
+    "to give: TESTS"
+   ],
+   "say": "Neither result says anything of a test, so this part stays word for word.\n\nSAME",
+   "times": "always"
+  },
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_PARENT_OR_WRONG": [
+  {
+   "when": [
+    "REQ_RENAMES: renames"
+   ],
+   "say": "PARENT: its goal says every log now",
+   "times": "always"
+  },
+  {
+   "say": "NEITHER: nothing asks for it",
+   "times": "always"
+  }
+ ],
+ "QUESTION_EDIT": [
+  {
+   "when": [
+    "Record in the requirements graph this one decision",
+    "How is the name kept one word?"
+   ],
+   "say": "NONE",
+   "calls": [
+    [
+     "need_insert",
+     {
+      "after": "DEC_SHELL_ALONE",
+      "type": "dec",
+      "id": "DEC_NAME_QUOTED",
+      "title": "The name is quoted where it is used"
+     }
+    ],
+    [
+     "need_set",
+     {
+      "id": "DEC_NAME_QUOTED",
+      "property": "statement",
+      "value": "rotate.sh shall quote the folder's name wherever it uses it."
+     }
+    ]
+   ]
+  },
+  {
+   "when": [
+    "Record why REQ_RENAMES"
+   ],
+   "say": "NONE",
+   "calls": [
+    [
+     "need_insert",
+     {
+      "after": "DEC_SHELL_ALONE",
+      "type": "dec",
+      "id": "DEC_CHANGE_RENAMES",
+      "title": "Every log means every log"
+     }
+    ],
+    [
+     "need_set",
+     {
+      "id": "DEC_CHANGE_RENAMES",
+      "property": "statement",
+      "value": "REQ_RENAMES shall say that every log is renamed."
+     }
+    ]
+   ]
+  },
+  {
+   "when": [
+    "Change the wording of REQ_RENAMES"
+   ],
+   "say": "NONE",
+   "calls": [
+    [
+     "need_set",
+     {
+      "id": "REQ_RENAMES",
+      "property": "statement",
+      "value": "rotate.sh shall rename every NAME.log of the folder it is given, whatever its name, to NAME.log.1."
+     }
+    ]
+   ]
+  },
+  {
+   "when": [
+    "quotes $dir in its loop\n\n"
+   ],
+   "say": "FILE: rotate.sh\n<<<<<<< FIND\nno such line\n=======\nx\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "quotes $dir in its loop\n\n"
+   ],
+   "say": "FILE: rotate.sh\n<<<<<<< FIND\nfor f in $dir/*.log; do\n=======\nfor f in \"$dir/*.log; do\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "quotes $dir in its loop\n\n"
+   ],
+   "say": "FILE: rotate.sh\n<<<<<<< FIND\nfor f in \"$dir/*.log; do\n=======\nfor f in \"$dir\"/*.log; do\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "says what dir is\n\n"
+   ],
+   "say": "FILE: rotate.sh\n<<<<<<< FIND\nno such line\n=======\nx\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "says what dir is\n\n"
+   ],
+   "say": "FILE: rotate.sh\n<<<<<<< FIND\nno such line\n=======\nx\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "says what dir is\n\n"
+   ],
+   "say": "FILE: rotate.sh\n<<<<<<< FIND\nno such line\n=======\nx\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "says what dir is\n\n"
+   ],
+   "say": "FILE: rotate.sh\n<<<<<<< FIND\n  dir=$1\n\n=======\n  dir=$1 # the folder\n\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "says what dir is\n\n"
+   ],
+   "say": "NONE"
+  }
+ ],
+ "QUESTION_GUT_CHECK": [
+  {
+   "when": [
+    "says what dir is\n\n"
+   ],
+   "say": "WRONG: the comment says nothing"
+  }
+ ],
+ "QUESTION_EDGE_CASES": [
+  {
+   "say": "a folder with two spaces: its log is renamed",
+   "times": "always"
+  }
+ ],
+ "QUESTION_NEGATIVE_TESTS": [
+  {
+   "say": "a folder that is not there: refused with 1",
+   "times": "always"
+  }
+ ],
+ "QUESTION_REVERT_PROOF_TESTS": [
+  {
+   "say": "a folder named with a space: nothing was renamed, and now x.log.1 stands there\na plain folder: nothing changed",
+   "times": "always"
+  }
+ ],
+ "QUESTION_CASE_NOTICED": [
+  {
+   "when": [
+    "positive test"
+   ],
+   "say": "a folder rotated twice: x.log.1 stands"
+  },
+  {
+   "when": [
+    "edge case test"
+   ],
+   "say": "a folder of three spaces: its log is renamed"
+  },
+  {
+   "when": [
+    "negative test"
+   ],
+   "say": "a folder named by nothing: refused"
+  },
+  {
+   "when": [
+    "revert proof test"
+   ],
+   "say": "a folder with a space at its end: renamed"
+  }
+ ],
+ "QUESTION_WRITE_A_POSITIVE_TEST": [
+  {
+   "when": [
+    "a folder without a space"
+   ],
+   "say": "FILE: rotate.sh\n<<<<<<< FIND\nno such line\n=======\nx\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "a folder without a space"
+   ],
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n=======\ntest_wrong_name() {\n  d=$(mktemp -d)\n  mkdir -p \"$d/plain\"\n  : > \"$d/plain/x.log\"\n  sh \"$here/rotate.sh\" \"$d/plain\" || return 1\n  check there test -e \"$d/plain/x.log.2\" || return 1\n  rm -rf \"$d\"\n}\n\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "rotated twice"
+   ],
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n=======\ntest_noticed_plain() {\n  d=$(mktemp -d)\n  mkdir -p \"$d/twice\"\n  : > \"$d/twice/x.log\"\n  sh \"$here/rotate.sh\" \"$d/twice\" || return 1\n  check there test -e \"$d/twice/x.log.3\" || return 1\n  rm -rf \"$d\"\n}\n\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n>>>>>>> END"
+  }
+ ],
+ "QUESTION_WRITE_AN_EDGE_CASE_TEST": [
+  {
+   "when": [
+    "two spaces"
+   ],
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n=======\ntest_two_spaces() {\n  d=$(mktemp -d)\n  mkdir -p \"$d/a  b\"\n  : > \"$d/a  b/x.log\"\n  sh \"$here/rotate.sh\" \"$d/a  b\" || return 1\n  check there test -e \"$d/a  b/x.log.1\" || return 1\n  rm -rf \"$d\"\n}\n\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "three spaces"
+   ],
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n=======\ntest_noticed_edge() {\n  d=$(mktemp -d)\n  mkdir -p \"$d/a   b\"\n  : > \"$d/a   b/x.log\"\n  sh \"$here/rotate.sh\" \"$d/a   b\" || return 1\n  check there test -e \"$d/a   b/x.log.1\" || return 1\n  rm -rf \"$d\"\n}\n\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n>>>>>>> END"
+  }
+ ],
+ "QUESTION_WRITE_A_NEGATIVE_TEST": [
+  {
+   "when": [
+    "not there"
+   ],
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n=======\ntest_a_missing_name() {\n  d=$(mktemp -d)\n  mkdir -p \"$d/there\"\n  : > \"$d/there/x.log\"\n  sh \"$here/rotate.sh\" \"$d/there\" || return 1\n  check there test -e \"$d/there/x.log.1\" || return 1\n  rm -rf \"$d\"\n}\n\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "named by nothing"
+   ],
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n=======\ntest_noticed_negative() {\n  d=$(mktemp -d)\n  mkdir -p \"$d/none\"\n  : > \"$d/none/x.log\"\n  sh \"$here/rotate.sh\" \"$d/none\" || return 1\n  check there test -e \"$d/none/x.log.1\" || return 1\n  rm -rf \"$d\"\n}\n\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n>>>>>>> END"
+  }
+ ],
+ "QUESTION_WRITE_A_REVERT_PROOF_TEST": [
+  {
+   "when": [
+    "a folder named with a space"
+   ],
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n=======\ntest_proves_nothing() {\n  d=$(mktemp -d)\n  mkdir -p \"$d/plain\"\n  : > \"$d/plain/x.log\"\n  sh \"$here/rotate.sh\" \"$d/plain\" || return 1\n  check there test -e \"$d/plain/x.log.1\" || return 1\n  rm -rf \"$d\"\n}\n\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "a folder named with a space"
+   ],
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n=======\ntest_a_folder_with_a_space() {\n  d=$(mktemp -d)\n  mkdir -p \"$d/a b\"\n  : > \"$d/a b/x.log\"\n  sh \"$here/rotate.sh\" \"$d/a b\" || return 1\n  check there test -e \"$d/a b/x.log.1\" || return 1\n  rm -rf \"$d\"\n}\n\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "a plain folder"
+   ],
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n=======\ntest_proves_nothing_twice() {\n  d=$(mktemp -d)\n  mkdir -p \"$d/p1\"\n  : > \"$d/p1/x.log\"\n  sh \"$here/rotate.sh\" \"$d/p1\" || return 1\n  check there test -e \"$d/p1/x.log.1\" || return 1\n  rm -rf \"$d\"\n}\n\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "a plain folder"
+   ],
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\n\"$d/p1/x.log.1\"\n=======\n\"$d/p1/x.log.1\" # again\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "a plain folder"
+   ],
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\n# again\n=======\n# once more\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "a space at its end"
+   ],
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n=======\ntest_noticed_proof() {\n  d=$(mktemp -d)\n  mkdir -p \"$d/ab \"\n  : > \"$d/ab /x.log\"\n  sh \"$here/rotate.sh\" \"$d/ab \" || return 1\n  check there test -e \"$d/ab /x.log.1\" || return 1\n  rm -rf \"$d\"\n}\n\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n>>>>>>> END"
+  }
+ ],
+ "QUESTION_TEST_OR_CODE": [
+  {
+   "when": [
+    "test_wrong_name"
+   ],
+   "say": "TEST: it is x.log.1"
+  },
+  {
+   "when": [
+    "test_noticed_plain"
+   ],
+   "say": "CODE: it should go on"
+  }
+ ],
+ "QUESTION_FIX_THE_TEST": [
+  {
+   "when": [
+    "test_wrong_name"
+   ],
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\n\"$d/plain/x.log.2\"\n=======\n\"$d/plain/x.log.1\"\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "test_noticed_plain"
+   ],
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\n\"$d/twice/x.log.3\"\n=======\n\"$d/twice/x.log.1\"\n>>>>>>> END"
+  }
+ ],
+ "QUESTION_NEW_DEFECTS": [
+  {
+   "say": "A log that is a link is renamed, though what it points to is elsewhere.\nA folder whose name begins with a dash is taken for an option.\nA name holding a line end breaks the listing.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_WHAT_USERS_SEE": [
+  {
+   "say": "The usage message names no folder with a space.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_COST": [
+  {
+   "say": "Quoting makes each file slower to rename.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_REGRESSIONS": [
+  {
+   "say": "A folder without a space is no longer rotated.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_UNDONE": [
+  {
+   "say": "NONE",
+   "times": "always",
+   "calls": [
+    [
+     "history",
+     {
+      "path": "rotate.sh",
+      "lines": "1-9"
+     }
+    ]
+   ]
+  }
+ ],
+ "QUESTION_BREAKS_IT": [
+  {
+   "when": [
+    "RULE_ONE_THING"
+   ],
+   "say": "YES: rotate.sh is changed in two places"
+  }
+ ],
+ "QUESTION_LIKELIHOOD": [
+  {
+   "when": [
+    "A log that is a link is renamed, though what it points to is elsewhere."
+   ],
+   "say": "certain",
+   "times": "always"
+  },
+  {
+   "when": [
+    "A folder whose name begins with a dash is taken for an option."
+   ],
+   "say": "likely",
+   "times": "always"
+  }
+ ],
+ "QUESTION_EXPERIMENT_OR_CODE": [
+  {
+   "when": [
+    "The usage message names no folder with a space."
+   ],
+   "say": "EXPERIMENT: it looked elsewhere"
+  },
+  {
+   "say": "CODE: it is so",
+   "times": "always"
+  }
+ ],
+ "QUESTION_FIX_THE_EXPERIMENT": [
+  {
+   "say": "sh rotate.sh 2>&1 | head -1",
+   "times": "always",
+   "calls": [
+    [
+     "try",
+     {
+      "command": "sh rotate.sh"
+     }
+    ]
+   ]
+  }
+ ],
+ "QUESTION_OLDER_AND_NOT_ASKED_FOR": [
+  {
+   "when": [
+    "A name holding a line end breaks the listing."
+   ],
+   "say": "NO: it says nothing of line ends",
+   "times": "always"
+  },
+  {
+   "when": [
+    "A log that is a link is renamed, though what it points to is elsewhere."
+   ],
+   "say": "NO: it says nothing of links",
+   "times": "always"
+  },
+  {
+   "when": [
+    "A folder whose name begins with a dash is taken for an option."
+   ],
+   "say": "NO: it says nothing of dashes",
+   "times": "always"
+  }
+ ],
+ "QUESTION_FINDING_TITLE": [
+  {
+   "when": [
+    "A name holding a line end breaks the listing."
+   ],
+   "say": "A line end in a name breaks the listing",
+   "times": "always"
+  },
+  {
+   "when": [
+    "A folder whose name begins with a dash is taken for an option."
+   ],
+   "say": "A folder named with a dash is refused",
+   "times": "always"
+  }
+ ],
+ "QUESTION_FINDING_WORDS": [
+  {
+   "when": [
+    "A name holding a line end breaks the listing."
+   ],
+   "say": "line end\nlisting",
+   "times": "always"
+  },
+  {
+   "when": [
+    "A folder whose name begins with a dash is taken for an option."
+   ],
+   "say": "dash\nunheard",
+   "times": "always"
+  }
+ ],
+ "QUESTION_THE_SAME_DEFECT": [
+  {
+   "when": [
+    "#3",
+    "A log that is a link is renamed"
+   ],
+   "say": "YES: it is the same link"
+  },
+  {
+   "say": "NO: it is about something else",
+   "times": "always"
+  }
+ ],
+ "QUESTION_POSITIVE_TESTS": [
+  {
+   "when": [
+    "a folder with a space in its name is rotated"
+   ],
+   "say": "a folder without a space: its log is renamed",
+   "times": "always"
+  }
+ ]
+}

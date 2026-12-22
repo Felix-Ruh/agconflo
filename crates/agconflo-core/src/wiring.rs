@@ -1,11 +1,16 @@
 //! The wiring validator: one workflow definition compared against the node
 //! types it names, and everything wrong with it reported at once.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 
+use crate::ContextType;
 use crate::clock::Clocks;
-use crate::defect::{PassFailureFault, WiringDefect};
-use crate::workflow::{Binding, NodeInstance, NodeType, Parameter, WorkflowDefinition};
+use crate::defect::{
+    BranchEndingFault, GoesOnFault, InputFault, PassFailureFault, SupplierFault, WiringDefect,
+};
+use crate::workflow::{
+    Binding, EndingBranch, GlobalSource, NodeInstance, NodeType, Parameter, WorkflowDefinition,
+};
 
 /// Every wiring defect `definition` carries, and nothing at all for one that
 /// carries none, in the definition's own order: each instance in turn, then the
@@ -35,15 +40,22 @@ pub fn validate_wiring(definition: &WorkflowDefinition) -> Vec<WiringDefect> {
             continue;
         }
         check_instance(instance, &declarations, &instances, &shared, &mut defects);
+        check_orders(instance, &instances, &mut defects);
         check_calls(instance, &declarations, &mut defects);
+        check_uses(instance, &declarations, &mut defects);
         check_branches(instance, definition, &declarations, &mut defects);
         check_each(instance, &declarations, &mut defects);
+        check_goes_on(instance, &declarations, &mut defects);
         check_failed(instance, &declarations, &instances, &mut defects);
         check_pass_failure(instance, definition, &declarations, &mut defects);
     }
     check_signature(definition, &mut defects);
     check_output_resolves(definition, &instances, &mut defects);
     check_output_not_a_router(definition, &instances, &declarations, &mut defects);
+    check_endings(definition, &instances, &declarations, &mut defects);
+    check_node_endings(definition, &instances, &declarations, &mut defects);
+    check_inputs_named_once(definition, &mut defects);
+    check_globals(definition, &instances, &declarations, &shared, &mut defects);
 
     // Passes are worked out from bindings that resolve, so they are asked of
     // a definition whose wiring is otherwise sound, and pairing of one whose
@@ -148,7 +160,7 @@ fn check_bindings(
         if bound_more_than_once(instance, binding, &bound_twice, defects) {
             continue;
         }
-        for (named, input, failure) in binding.sources() {
+        for (named, input, failure, _) in binding.sources() {
             let Some(source) = instances.get(named) else {
                 defects.push(WiringDefect::UnresolvedInstance {
                     instance: instance.name.clone(),
@@ -171,7 +183,7 @@ fn check_bindings(
                     check_binding_type(instance, parameter, binding, source, declarations, defects);
                 }
                 Some(input) => {
-                    check_routed_input(
+                    check_input_taken(
                         instance,
                         parameter,
                         binding,
@@ -182,6 +194,40 @@ fn check_bindings(
                     );
                 }
             }
+        }
+    }
+}
+
+/// The instances `instance` comes after: each one the definition carries, other than itself,
+/// and named once - a defect for each that is not, a name named more than once reported once.
+// @Every order resolved and named once and none after itself,IMPL_WIRING_ORDERS,impl,[CREQ_VALIDATOR_ORDER_RESOLVES, CREQ_VALIDATOR_ORDER_ONCE, CREQ_VALIDATOR_ORDER_CYCLE_STARTED],[DEC_ORDER_WAITS_AS_A_BINDING, DEC_ORDER_WRITTEN_AS_AFTER]
+fn check_orders(
+    instance: &NodeInstance,
+    instances: &HashMap<&str, &NodeInstance>,
+    defects: &mut Vec<WiringDefect>,
+) {
+    let twice = repeated(instance.after.iter().map(|after| after.instance.as_str()));
+    let mut looked_at = HashSet::new();
+    for after in &instance.after {
+        let named = after.instance.as_str();
+        if !looked_at.insert(named) {
+            continue;
+        }
+        if twice.contains(named) {
+            defects.push(WiringDefect::RepeatedOrder {
+                instance: instance.name.clone(),
+                repeated: named.to_owned(),
+            });
+        }
+        if named == instance.name {
+            defects.push(WiringDefect::OrderedAfterItself {
+                instance: instance.name.clone(),
+            });
+        } else if !instances.contains_key(named) {
+            defects.push(WiringDefect::UnresolvedOrder {
+                instance: instance.name.clone(),
+                unresolved: named.to_owned(),
+            });
         }
     }
 }
@@ -280,7 +326,7 @@ fn check_failure_taken(
         return;
     };
     // Beside an output, a failure comes as its own type, which tells it apart.
-    let beside_output = binding.sources().iter().any(|&(_, _, failure)| !failure);
+    let beside_output = binding.sources().iter().any(|&(_, _, failure, _)| !failure);
     if !beside_output && *failed != parameter.context_type {
         defects.push(WiringDefect::ContextTypeDisagreement {
             instance: instance.name.clone(),
@@ -331,11 +377,31 @@ fn check_output_not_a_router(
     }
 }
 
-/// A binding taking `input` of `source` takes one a router declares, and the
+/// The type of the input `input` of `source`, an instance of the node type `declared`, as whatever
+/// takes it is given it, or why it could not be: its node type declares none, or it is a list taken
+/// in rounds.
+// @An input held to its node type and off a list taken in rounds,IMPL_WIRING_INPUT_FITS,impl,[CREQ_VALIDATOR_ROUTED_INPUT, CREQ_VALIDATOR_INPUT_NOT_IN_ROUNDS],[DEC_INPUT_OF_ANY_STEP, DEC_INPUT_TAKEN_BY_PARTS_IS_ITS_LIST]
+fn input_type<'d>(
+    source: &NodeInstance,
+    declared: &'d NodeType,
+    input: &str,
+) -> Result<&'d ContextType, InputFault> {
+    let mut parameters = declared.required.iter();
+    let Some(parameter) = parameters.find(|parameter| parameter.name == input) else {
+        return Err(InputFault::NotDeclared);
+    };
+    let in_rounds = |own: &Binding| own.parameter == input && own.each && own.rounds.is_some();
+    if source.bindings.iter().any(in_rounds) {
+        return Err(InputFault::InRounds);
+    }
+    Ok(&parameter.context_type)
+}
+
+/// A binding taking `input` of `source` takes one that can be handed on, and the
 /// parameter it fills is declared for that input's type. A source of a node
 /// type the definition does not carry is never compared.
-// @A routed input taken from a router declaring it,IMPL_WIRING_ROUTED_INPUT,impl,[CREQ_VALIDATOR_ROUTED_INPUT, CREQ_VALIDATOR_TYPES_AGREE],[DEC_ROUTER_PASSES_ON_ITS_INPUTS]
-fn check_routed_input(
+// @An input taken of an instance declaring it,IMPL_WIRING_ROUTED_INPUT,impl,[CREQ_VALIDATOR_ROUTED_INPUT, CREQ_VALIDATOR_TYPES_AGREE],[DEC_ROUTER_PASSES_ON_ITS_INPUTS, DEC_INPUT_OF_ANY_STEP]
+fn check_input_taken(
     instance: &NodeInstance,
     parameter: &Parameter,
     binding: &Binding,
@@ -344,30 +410,26 @@ fn check_routed_input(
     declarations: &HashMap<&str, &NodeType>,
     defects: &mut Vec<WiringDefect>,
 ) {
-    let Some(router) = declarations.get(source.node_type.as_str()) else {
+    let Some(declared) = declarations.get(source.node_type.as_str()) else {
         return;
     };
-    let declared = router
-        .required
-        .iter()
-        .find(|declared| declared.name == input)
-        .filter(|_| router.routes());
-    let Some(declared) = declared else {
-        defects.push(WiringDefect::UnroutedInput {
+    match input_type(source, declared, input) {
+        Err(fault) => defects.push(WiringDefect::InputUnfit {
             instance: instance.name.clone(),
             parameter: binding.parameter.clone(),
             source: source.name.clone(),
             input: input.to_owned(),
-        });
-        return;
-    };
-    if declared.context_type != parameter.context_type {
-        defects.push(WiringDefect::ContextTypeDisagreement {
-            instance: instance.name.clone(),
-            parameter: binding.parameter.clone(),
-            expected: parameter.context_type.clone(),
-            produced: declared.context_type.clone(),
-        });
+            fault,
+        }),
+        Ok(given) if *given != parameter.context_type => {
+            defects.push(WiringDefect::ContextTypeDisagreement {
+                instance: instance.name.clone(),
+                parameter: binding.parameter.clone(),
+                expected: parameter.context_type.clone(),
+                produced: given.clone(),
+            });
+        }
+        Ok(_) => {}
     }
 }
 
@@ -408,11 +470,36 @@ fn check_calls(
     }
 }
 
-/// The branches an instance declares against the edges out of it: none on an
-/// instance whose node type does not route, and on a router's, every instance
-/// an edge out of it enters named by a branch, no branch naming one no edge
-/// enters, and no two branches naming the same instances. An instance whose
-/// node type does not resolve is not looked at.
+/// Every node type an instance's script may call is one the definition carries, and no router's,
+/// which gives nothing back; a name listed twice is looked at once.
+// @What a script calls resolved to a type that gives something back,IMPL_WIRING_USES,impl,[CREQ_VALIDATOR_USE_RESOLVES],[DEC_USES_APART_FROM_CALLS]
+fn check_uses(
+    instance: &NodeInstance,
+    declarations: &HashMap<&str, &NodeType>,
+    defects: &mut Vec<WiringDefect>,
+) {
+    let mut looked_at = HashSet::new();
+    for used in &instance.uses {
+        if !looked_at.insert(used.as_str()) {
+            continue;
+        }
+        match declarations.get(used.as_str()) {
+            None => defects.push(WiringDefect::UnresolvedUse {
+                instance: instance.name.clone(),
+                unresolved: used.clone(),
+            }),
+            Some(declared) if declared.routes() => defects.push(WiringDefect::RouterUsed {
+                instance: instance.name.clone(),
+                router: used.clone(),
+            }),
+            Some(_) => {}
+        }
+    }
+}
+
+/// The branches an instance declares against the edges out of it: none where its node type does
+/// not route, and on a router every instance entered in a branch and none not entered, no two
+/// branches naming the same instances but one the workflow ends on.
 // @A router's branches checked against the edges out of it,IMPL_WIRING_BRANCHES,impl,[CREQ_VALIDATOR_BRANCHES],[DEC_ROUTER_BRANCHES_DECLARED]
 fn check_branches(
     instance: &NodeInstance,
@@ -463,6 +550,10 @@ fn check_branches(
                 });
             }
         }
+        // @A branch the workflow ends on told from others by its name,IMPL_WIRING_ENDING_BRANCH_APART,impl,[CREQ_VALIDATOR_BRANCHES, CREQ_VALIDATOR_BRANCH_NAMES_APART],[DEC_BRANCH_TAKEN_BY_ITS_NAME]
+        if ends_on(definition, &instance.name, &branch.name) {
+            continue;
+        }
         match sets.iter().find(|(_, set)| *set == looked_at) {
             Some((first, _)) => defects.push(WiringDefect::RepeatedBranch {
                 instance: instance.name.clone(),
@@ -472,12 +563,62 @@ fn check_branches(
             None => sets.push((&branch.name, looked_at)),
         }
     }
+
+    let ended = |name: &str| ends_on(definition, &instance.name, name);
+    if !instance.branches.iter().any(|branch| ended(&branch.name)) {
+        return;
+    }
+    for branch in &instance.branches {
+        let named = |other: &crate::workflow::Branch| other.instances.contains(&branch.name);
+        if branch.instances.is_empty() && instance.branches.iter().any(named) {
+            defects.push(WiringDefect::BranchCalledAsAnInstance {
+                instance: instance.name.clone(),
+                branch: branch.name.clone(),
+            });
+        }
+    }
+}
+
+/// Whether one of `definition`'s endings is on the branch `branch` of `router`.
+fn ends_on(definition: &WorkflowDefinition, router: &str, branch: &str) -> bool {
+    definition.endings.iter().any(|ending| {
+        ending.instance == router && ending.branch.as_ref().is_some_and(|on| on.branch == branch)
+    })
+}
+
+/// Why no run could end on `on`, a branch of `router`, `declared` its node type: it is no router,
+/// declares no such branch or input, or the branch names instances; `None` where one could.
+// @A branch a workflow ends on held to what its router declares,IMPL_WIRING_ENDING_BRANCH,impl,[CREQ_VALIDATOR_ENDING_BRANCH_FITS],[DEC_WORKFLOW_ENDS_ON_A_BRANCH, DEC_ENDING_BRANCH_NAMES_NO_INSTANCE]
+fn branch_ending_fault(
+    router: &NodeInstance,
+    declared: &NodeType,
+    on: &EndingBranch,
+) -> Option<BranchEndingFault> {
+    let branch = on.branch.clone();
+    if !declared.routes() {
+        return Some(BranchEndingFault::NotARouter { branch });
+    }
+    let Some(found) = router.branches.iter().find(|own| own.name == branch) else {
+        return Some(BranchEndingFault::NoSuchBranch { branch });
+    };
+    if !found.instances.is_empty() {
+        return Some(BranchEndingFault::NamesInstances {
+            branch,
+            instances: found.instances.clone(),
+        });
+    }
+    if !declared.required.iter().any(|own| own.name == on.input) {
+        return Some(BranchEndingFault::NoSuchInput {
+            input: on.input.clone(),
+        });
+    }
+    None
 }
 
 /// The bindings `instance` takes part by part: each beside an input, a first context or
 /// alternatives, or on a router's instance, a defect, and more than one a defect naming them all.
 /// A node type that does not resolve is not asked whether it routes.
-// @Bindings taken part by part checked where they stand,IMPL_WIRING_EACH,impl,[CREQ_VALIDATOR_EACH_ONCE, CREQ_VALIDATOR_EACH_OF_AN_OUTPUT, CREQ_VALIDATOR_EACH_NOT_OF_ALTERNATIVES],[DEC_EACH_ONCE_OF_A_NODE_OUTPUT]
+// @Bindings taken part by part checked where they stand,IMPL_WIRING_EACH,impl,[CREQ_VALIDATOR_EACH_ONCE, CREQ_VALIDATOR_EACH_OF_AN_OUTPUT, CREQ_VALIDATOR_EACH_NOT_OF_ALTERNATIVES],[DEC_EACH_OF_AN_OUTPUT_OR_AN_ARGUMENT]
 fn check_each(
     instance: &NodeInstance,
     declarations: &HashMap<&str, &NodeType>,
@@ -491,6 +632,7 @@ fn check_each(
         if routes
             || binding.input.is_some()
             || binding.first.is_some()
+            || binding.otherwise.is_some()
             || !binding.alternatives.is_empty()
         {
             defects.push(WiringDefect::EachUnfit {
@@ -504,6 +646,36 @@ fn check_each(
             instance: instance.name.clone(),
             parameters: each.iter().map(|b| b.parameter.clone()).collect(),
         });
+    }
+}
+
+/// The endings each binding of `instance` names its list to go on at: a defect for each where the
+/// binding takes no list, and for one its node type declares first or not at all. A node type
+/// that does not resolve is asked for none.
+// @The endings a list goes on at held to its node type's,IMPL_WIRING_GOES_ON,impl,[CREQ_VALIDATOR_GOES_ON_FITS],[DEC_LIST_GOES_ON_AT_NAMED_ENDINGS]
+fn check_goes_on(
+    instance: &NodeInstance,
+    declarations: &HashMap<&str, &NodeType>,
+    defects: &mut Vec<WiringDefect>,
+) {
+    let Some(declared) = declarations.get(instance.node_type.as_str()) else {
+        return;
+    };
+    for binding in &instance.bindings {
+        for ending in &binding.goes_on {
+            let fault = match declared.endings.iter().position(|own| own == ending) {
+                _ if !binding.each => GoesOnFault::WithoutEach,
+                None => GoesOnFault::NotDeclared,
+                Some(0) => GoesOnFault::First,
+                Some(_) => continue,
+            };
+            defects.push(WiringDefect::GoesOnUnfit {
+                instance: instance.name.clone(),
+                parameter: binding.parameter.clone(),
+                ending: ending.clone(),
+                fault,
+            });
+        }
     }
 }
 
@@ -536,7 +708,8 @@ fn check_failed(
                 .any(|own| own.each && own.failed.is_some())
         };
         if binding.each
-            && let Some(source) = instances.get(binding.source.as_str())
+            && let Some((source, _, _, _)) = binding.sources().first()
+            && let Some(source) = instances.get(source)
             && takes_failures(source)
         {
             defects.push(WiringDefect::EachOfFailed {
@@ -563,11 +736,18 @@ fn check_pass_failure(
     let declared = declarations.get(instance.node_type.as_str());
     let fault = if declared.is_some_and(|declared| declared.routes()) {
         Some(PassFailureFault::Router)
+    } else if declared.is_some_and(|declared| !declared.endings.is_empty()) {
+        Some(PassFailureFault::Endings)
     } else if declared.and_then(|declared| declared.output()) == Some(failed) {
         Some(PassFailureFault::LikeItsOutput)
     } else if instance.bindings.iter().any(|binding| binding.each) {
         Some(PassFailureFault::PartByPart)
-    } else if definition.designated_outputs.contains(&instance.name) {
+    } else if definition.designated_outputs.contains(&instance.name)
+        || definition
+            .endings
+            .iter()
+            .any(|ending| ending.instance == instance.name)
+    {
         Some(PassFailureFault::Output)
     } else {
         None
@@ -584,7 +764,7 @@ fn check_pass_failure(
             binding
                 .sources()
                 .iter()
-                .any(|&(source, _, failure)| failure && source == instance.name)
+                .any(|&(source, _, failure, _)| failure && source == instance.name)
         })
     });
     if !taken {
@@ -602,17 +782,423 @@ pub(crate) fn portable(name: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }
 
-/// The definition designates exactly one output: counted rather than tested for
-/// absence, and checked in the walk with everything else.
-// @Exactly one designated output,IMPL_WIRING_SIGNATURE,impl,[CREQ_VALIDATOR_ONE_OUTPUT],[DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS]
+/// The definition designates exactly one output, or none beside the endings it names in its
+/// place: counted rather than tested for absence, and checked in the walk with everything else.
+// @Exactly one designated output or endings in its place,IMPL_WIRING_SIGNATURE,impl,[CREQ_VALIDATOR_ONE_OUTPUT],[DEC_SIGNATURE_WITH_ENDINGS, DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
 fn check_signature(definition: &WorkflowDefinition, defects: &mut Vec<WiringDefect>) {
     let designated = definition.designated_outputs.len();
+    if !definition.endings.is_empty() {
+        if designated > 0 {
+            defects.push(WiringDefect::EndingsBesideOutput {
+                definition: definition.name.clone(),
+            });
+        }
+        return;
+    }
     if designated != 1 {
         defects.push(WiringDefect::SignatureOutputs {
             definition: definition.name.clone(),
             designated,
         });
     }
+}
+
+/// Each ending of `definition` names one of its instances, a router only with a branch it can end
+/// on, and no instance and ending or branch of it another names, each fault reported as written,
+/// in the order the definition names them.
+// @Each ending resolved to what it alone names,IMPL_WIRING_ENDINGS,impl,[CREQ_VALIDATOR_ENDINGS_RESOLVE],[DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW, DEC_WORKFLOW_ENDS_ON_A_BRANCH]
+fn check_endings(
+    definition: &WorkflowDefinition,
+    instances: &HashMap<&str, &NodeInstance>,
+    declarations: &HashMap<&str, &NodeType>,
+    defects: &mut Vec<WiringDefect>,
+) {
+    let mut on: Vec<(&str, Option<&str>, Vec<String>)> = Vec::new();
+    let mut branches: Vec<(&str, &str, Vec<String>)> = Vec::new();
+    for ending in &definition.endings {
+        let Some(instance) = instances.get(ending.instance.as_str()) else {
+            defects.push(WiringDefect::UnresolvedEnding {
+                definition: definition.name.clone(),
+                ending: ending.name.clone(),
+                unresolved: ending.instance.clone(),
+            });
+            continue;
+        };
+        let declared = declarations.get(instance.node_type.as_str());
+        if let Some(branch) = &ending.branch {
+            let fault = declared.and_then(|own| branch_ending_fault(instance, own, branch));
+            if let Some(fault) = fault {
+                defects.push(WiringDefect::BranchEndingUnfit {
+                    definition: definition.name.clone(),
+                    ending: ending.name.clone(),
+                    router: ending.instance.clone(),
+                    fault,
+                });
+            }
+            let same = |(router, named, _): &&mut (&str, &str, Vec<String>)| {
+                *router == ending.instance && *named == branch.branch
+            };
+            match branches.iter_mut().find(same) {
+                Some((_, _, endings)) => endings.push(ending.name.clone()),
+                None => branches.push((
+                    ending.instance.as_str(),
+                    branch.branch.as_str(),
+                    vec![ending.name.clone()],
+                )),
+            }
+            continue;
+        }
+        if declared.is_some_and(|declared| declared.routes()) {
+            defects.push(WiringDefect::RouterEnding {
+                definition: definition.name.clone(),
+                ending: ending.name.clone(),
+                router: ending.instance.clone(),
+            });
+        }
+        // @The input a workflow ends with one its instance could hand on,IMPL_WIRING_ENDING_INPUT,impl,[CREQ_VALIDATOR_ENDING_INPUT_FITS],[DEC_ENDING_GIVES_AN_INPUT]
+        if let (Some(declared), Some(input)) = (declared, &ending.input)
+            && let Err(fault) = input_type(instance, declared, input)
+        {
+            defects.push(WiringDefect::EndingInputUnfit {
+                definition: definition.name.clone(),
+                ending: ending.name.clone(),
+                instance: ending.instance.clone(),
+                input: input.clone(),
+                fault,
+            });
+        }
+        let passed = ending.ending.as_deref();
+        match on
+            .iter_mut()
+            .find(|(named, at, _)| *named == ending.instance && *at == passed)
+        {
+            Some((_, _, endings)) => endings.push(ending.name.clone()),
+            None => on.push((ending.instance.as_str(), passed, vec![ending.name.clone()])),
+        }
+    }
+    for (instance, _, endings) in on {
+        if endings.len() > 1 {
+            defects.push(WiringDefect::EndingsOnOneInstance {
+                instance: instance.to_owned(),
+                endings,
+            });
+        }
+    }
+    // @Endings passed on that one list makes together refused,IMPL_WIRING_ENDINGS_TOGETHER,impl,[CREQ_VALIDATOR_ENDINGS_TOLD_APART],[DEC_LIST_GONE_THROUGH_ENDS_TOGETHER]
+    for instance in definition
+        .instances
+        .iter()
+        .filter(|own| !own.goes_on().is_empty())
+    {
+        let first = declarations
+            .get(instance.node_type.as_str())
+            .and_then(|declared| declared.endings.first());
+        let together: Vec<(&String, &String)> = definition
+            .endings
+            .iter()
+            .filter(|ending| ending.instance == instance.name)
+            .filter_map(|ending| Some((ending.ending.as_ref()?, &ending.name)))
+            .filter(|(passed, _)| first == Some(*passed) || instance.goes_on().contains(passed))
+            .collect();
+        let passed: HashSet<&String> = together.iter().map(|(passed, _)| *passed).collect();
+        if passed.len() > 1 {
+            defects.push(WiringDefect::EndingsMadeTogether {
+                instance: instance.name.clone(),
+                endings: together.iter().map(|(_, name)| (*name).clone()).collect(),
+            });
+        }
+    }
+    for (router, branch, endings) in branches {
+        if endings.len() > 1 {
+            defects.push(WiringDefect::EndingsOnOneBranch {
+                instance: router.to_owned(),
+                branch: branch.to_owned(),
+                endings,
+            });
+        }
+    }
+}
+
+/// Each binding, alternative and workflow ending taking an instance with endings names one it
+/// declares, none and no order names one elsewhere, and no such instance is the output; every
+/// ending declared is taken, ordered after or passed on. Instances named nowhere are left.
+// @A node type's endings each named where taken and taken somewhere,IMPL_WIRING_NODE_ENDINGS,impl,[CREQ_VALIDATOR_NODE_ENDINGS_TAKEN],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE, DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW]
+fn check_node_endings(
+    definition: &WorkflowDefinition,
+    instances: &HashMap<&str, &NodeInstance>,
+    declarations: &HashMap<&str, &NodeType>,
+    defects: &mut Vec<WiringDefect>,
+) {
+    let endings_of = |name: &str| -> &[String] {
+        instances
+            .get(name)
+            .and_then(|instance| declarations.get(instance.node_type.as_str()))
+            .map_or(&[], |declared| declared.endings.as_slice())
+    };
+    let fits = |source: &str, named: Option<&str>| {
+        let declared = endings_of(source);
+        match named {
+            None => declared.is_empty(),
+            Some(named) => declared.iter().any(|ending| ending == named),
+        }
+    };
+    // Whether `name` is an instance whose node type does not route.
+    let checked = |name: &str| {
+        instances
+            .get(name)
+            .and_then(|instance| declarations.get(instance.node_type.as_str()))
+            .is_some_and(|declared| !declared.routes())
+    };
+    let mut taken: HashSet<(String, String)> = HashSet::new();
+    for instance in &definition.instances {
+        for binding in &instance.bindings {
+            for (source, input, failure, named) in binding.sources() {
+                // @An input taken whichever ending was reached or on the passes of the one named,IMPL_WIRING_INPUT_ENDING,impl,[CREQ_VALIDATOR_NODE_ENDINGS_TAKEN],[DEC_INPUT_OF_ANY_STEP]
+                let looked_at = match input {
+                    Some(_) => named.is_some() && instances.contains_key(source),
+                    None => !failure && checked(source),
+                };
+                if !looked_at {
+                    continue;
+                }
+                if !fits(source, named) {
+                    defects.push(WiringDefect::EndingUnfit {
+                        instance: instance.name.clone(),
+                        parameter: binding.parameter.clone(),
+                        source: source.to_owned(),
+                        named: named.map(str::to_owned),
+                    });
+                } else if let Some(named) = named {
+                    taken.insert((source.to_owned(), named.to_owned()));
+                }
+            }
+        }
+        // @An order after an ending held to its instance's and taking it,IMPL_WIRING_ORDER_ENDING,impl,[CREQ_VALIDATOR_ORDER_ENDING_DECLARED, CREQ_VALIDATOR_NODE_ENDINGS_TAKEN],[DEC_ORDER_AFTER_AN_ENDING]
+        for after in &instance.after {
+            let Some(named) = &after.ending else {
+                continue;
+            };
+            if !instances.contains_key(after.instance.as_str()) {
+                continue;
+            }
+            if fits(&after.instance, Some(named)) {
+                taken.insert((after.instance.clone(), named.clone()));
+            } else {
+                defects.push(WiringDefect::OrderEndingUnfit {
+                    instance: instance.name.clone(),
+                    after: after.instance.clone(),
+                    named: named.clone(),
+                });
+            }
+        }
+    }
+    for ending in &definition.endings {
+        if ending.branch.is_some() || !checked(&ending.instance) {
+            continue;
+        }
+        if !fits(&ending.instance, ending.ending.as_deref()) {
+            defects.push(WiringDefect::PassedEndingUnfit {
+                definition: definition.name.clone(),
+                ending: ending.name.clone(),
+                instance: ending.instance.clone(),
+                named: ending.ending.clone(),
+            });
+        } else if let Some(named) = &ending.ending {
+            taken.insert((ending.instance.clone(), named.clone()));
+        }
+    }
+    // @The endings a list goes on at taken by its binding and the first with any of them,IMPL_WIRING_GONE_ON_TAKEN,impl,[CREQ_VALIDATOR_NODE_ENDINGS_TAKEN],[DEC_LIST_GONE_THROUGH_ENDS_TOGETHER]
+    for instance in &definition.instances {
+        let at = |ending: &String| (instance.name.clone(), ending.clone());
+        let goes_on = instance.goes_on();
+        if let Some(first) = endings_of(&instance.name).first() {
+            if goes_on.iter().any(|ending| taken.contains(&at(ending))) {
+                taken.insert(at(first));
+            }
+        }
+        taken.extend(goes_on.iter().map(at));
+    }
+    // @An output ending in several ways refused,IMPL_WIRING_OUTPUT_WITH_ENDINGS,impl,[CREQ_VALIDATOR_NODE_ENDINGS_TAKEN],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+    for output in &definition.designated_outputs {
+        let endings = endings_of(output);
+        if !endings.is_empty() {
+            defects.push(WiringDefect::OutputWithEndings {
+                definition: definition.name.clone(),
+                instance: output.clone(),
+            });
+            taken.extend(
+                endings
+                    .iter()
+                    .map(|ending| (output.clone(), ending.clone())),
+            );
+        }
+    }
+    for instance in &definition.instances {
+        for ending in endings_of(&instance.name) {
+            if !taken.contains(&(instance.name.clone(), ending.clone())) {
+                defects.push(WiringDefect::EndingUntaken {
+                    instance: instance.name.clone(),
+                    ending: ending.clone(),
+                });
+            }
+        }
+    }
+}
+
+/// Each global a node type reads is named as none of its parameters is and listed once: a defect
+/// for each name that is not, reported once, whether or not an instance is of that type.
+// @Every input of a node type named once,IMPL_WIRING_INPUTS_NAMED_ONCE,impl,[CREQ_VALIDATOR_INPUTS_NAMED_ONCE],[DEC_GLOBAL_GIVEN_AS_AN_INPUT]
+fn check_inputs_named_once(definition: &WorkflowDefinition, defects: &mut Vec<WiringDefect>) {
+    for declared in &definition.node_types {
+        for (at, global) in declared.globals.iter().enumerate() {
+            let same = |other: &&ContextType| *other == global;
+            let earlier = declared.globals[..at].iter().any(|other| same(&other));
+            let listed = declared.globals.iter().filter(same).count();
+            let parameter = declared
+                .required
+                .iter()
+                .any(|parameter| parameter.name == global.as_str());
+            if !earlier && (listed > 1 || parameter) {
+                defects.push(WiringDefect::InputNamedTwice {
+                    node_type: declared.name.clone(),
+                    global: global.clone(),
+                });
+            }
+        }
+    }
+}
+
+/// Each global `definition` supplies is supplied once, by an instance it carries whose one output
+/// is of that type, and read by some instance: a defect for each that is not, in the order named.
+/// A supplier sharing its name is not compared.
+// @Every supplied global made by its instance and read,IMPL_WIRING_GLOBALS,impl,[CREQ_VALIDATOR_GLOBAL_SUPPLIED],[DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT, DEC_GLOBAL_ONE_CONTEXT_A_RUN]
+fn check_globals(
+    definition: &WorkflowDefinition,
+    instances: &HashMap<&str, &NodeInstance>,
+    declarations: &HashMap<&str, &NodeType>,
+    shared: &HashSet<&str>,
+    defects: &mut Vec<WiringDefect>,
+) {
+    for (at, source) in definition.globals.iter().enumerate() {
+        let global = &source.context_type;
+        let earlier = definition.globals[..at]
+            .iter()
+            .filter(|earlier| earlier.context_type == *global)
+            .count();
+        if earlier == 1 {
+            defects.push(WiringDefect::GlobalSuppliedTwice {
+                definition: definition.name.clone(),
+                global: global.clone(),
+            });
+        }
+        match instances.get(source.instance.as_str()) {
+            None => defects.push(WiringDefect::GlobalUnresolved {
+                definition: definition.name.clone(),
+                global: global.clone(),
+                unresolved: source.instance.clone(),
+            }),
+            Some(_) if shared.contains(source.instance.as_str()) => {}
+            Some(supplier) => {
+                let declared = declarations.get(supplier.node_type.as_str());
+                let fault =
+                    declared.and_then(|declared| supplier_fault(supplier, declared, global));
+                if let Some(fault) = fault {
+                    defects.push(WiringDefect::SupplierUnfit {
+                        instance: source.instance.clone(),
+                        global: global.clone(),
+                        fault,
+                    });
+                }
+            }
+        }
+        let read = definition
+            .instances
+            .iter()
+            .any(|instance| definition.globals_read_by(instance).contains(&global));
+        if !read && earlier == 0 {
+            defects.push(WiringDefect::GlobalUnread {
+                definition: definition.name.clone(),
+                global: global.clone(),
+                instance: source.instance.clone(),
+            });
+        }
+    }
+}
+
+/// Why `supplier`, of the type `declared`, cannot make the one context of `global` whatever
+/// passes it runs on, or nothing.
+fn supplier_fault(
+    supplier: &NodeInstance,
+    declared: &NodeType,
+    global: &ContextType,
+) -> Option<SupplierFault> {
+    match declared.output() {
+        None => Some(SupplierFault::Router),
+        Some(output) if output != global => Some(SupplierFault::Produces(output.clone())),
+        Some(_) if supplier.failed.is_some() => Some(SupplierFault::Failure),
+        Some(_) if !declared.endings.is_empty() => Some(SupplierFault::Endings),
+        Some(_) => None,
+    }
+}
+
+/// Each instance supplying a global runs on the run's one pass and waits on no instance reading
+/// that global: a defect for each that does not, in the order the globals are named. Asked of a
+/// definition whose passes are sound.
+// @Every supplier made once and before its readers,IMPL_WIRING_SUPPLIERS,impl,[CREQ_VALIDATOR_GLOBAL_MADE_ONCE, CREQ_VALIDATOR_SUPPLIER_WAITS_ON_NO_READER],[DEC_GLOBAL_ONE_CONTEXT_A_RUN, DEC_GLOBAL_WAITED_FOR]
+fn check_suppliers(
+    definition: &WorkflowDefinition,
+    clocks: &Clocks,
+    defects: &mut Vec<WiringDefect>,
+) {
+    for source in &definition.globals {
+        if let Some(passes) = clocks.repeated(&source.instance) {
+            defects.push(WiringDefect::SupplierUnfit {
+                instance: source.instance.clone(),
+                global: source.context_type.clone(),
+                fault: SupplierFault::Passes(passes.to_owned()),
+            });
+        } else if let Some(reader) = reader_awaited(definition, source) {
+            defects.push(WiringDefect::SupplierWaitsOnReader {
+                instance: source.instance.clone(),
+                global: source.context_type.clone(),
+                reader: reader.to_owned(),
+            });
+        }
+    }
+}
+
+/// The nearest instance reading the global of `source` among its supplier and every instance that
+/// one waits on, through bindings, orders and the suppliers of the globals each reads, or nothing.
+fn reader_awaited<'d>(
+    definition: &'d WorkflowDefinition,
+    source: &'d GlobalSource,
+) -> Option<&'d str> {
+    let instances = by_name(&definition.instances, |instance| &instance.name);
+    let mut seen: HashSet<&str> = HashSet::from([source.instance.as_str()]);
+    let mut pending: VecDeque<&str> = VecDeque::from([source.instance.as_str()]);
+    while let Some(at) = pending.pop_front() {
+        let Some(instance) = instances.get(at) else {
+            continue;
+        };
+        let read = definition.globals_read_by(instance);
+        if read.contains(&&source.context_type) {
+            return Some(&instance.name);
+        }
+        let bound = instance.bindings.iter().flat_map(Binding::sources);
+        let awaited = bound
+            .map(|(named, _, _, _)| named)
+            .chain(instance.after.iter().map(|after| after.instance.as_str()))
+            .chain(
+                read.iter()
+                    .filter_map(|global| definition.supplier_of(global)),
+            );
+        for named in awaited {
+            if seen.insert(named) {
+                pending.push_back(named);
+            }
+        }
+    }
+    None
 }
 
 /// The one output a definition designates names one of its instances, checked
@@ -634,20 +1220,23 @@ fn check_output_resolves(
     }
 }
 
-/// Every cycle of `definition` that no binding declaring its first context is
-/// on: each set of instances reaching one another through bindings declaring
-/// none, one instance reading its own output among them, reported once with its
-/// instances in the definition's order.
-// @A cycle nothing starts found,IMPL_WIRING_CYCLE_STARTED,impl,[CREQ_VALIDATOR_CYCLE_STARTED],[DEC_CYCLE_STARTED_BY_A_FIRST]
+/// Every cycle of `definition` no binding declaring its first context is on: each set of
+/// instances reaching one another through orders and bindings declaring none, one instance
+/// reading its own output among them, reported once with its instances in the definition's order.
+// @A cycle nothing starts found,IMPL_WIRING_CYCLE_STARTED,impl,[CREQ_VALIDATOR_CYCLE_STARTED, CREQ_VALIDATOR_ORDER_CYCLE_STARTED],[DEC_CYCLE_STARTED_BY_A_FIRST, DEC_ORDER_WAITS_AS_A_BINDING]
 fn check_cycles_started(definition: &WorkflowDefinition, defects: &mut Vec<WiringDefect>) {
     let reach = |from: &str| -> HashSet<&str> {
         let mut reached = HashSet::new();
         let mut pending = vec![from];
         while let Some(at) = pending.pop() {
             for consumer in &definition.instances {
-                if consumer.bindings.iter().any(|binding| {
-                    binding.first.is_none() && binding.sources().iter().any(|(s, _, _)| *s == at)
-                }) && reached.insert(consumer.name.as_str())
+                let ordered = consumer.after.iter().any(|after| after.instance == at);
+                if (ordered
+                    || consumer.bindings.iter().any(|binding| {
+                        binding.first.is_none()
+                            && binding.sources().iter().any(|(s, _, _, _)| *s == at)
+                    }))
+                    && reached.insert(consumer.name.as_str())
                 {
                     pending.push(consumer.name.as_str());
                 }
@@ -676,17 +1265,37 @@ fn check_cycles_started(definition: &WorkflowDefinition, defects: &mut Vec<Wirin
     }
 }
 
-/// Every instance of `definition` whose inputs share no pass, in the
-/// definition's order, with the passes each of its inputs comes on; then every
-/// binding whose sources are not alternatives, in that order too.
-// @Inputs sharing no pass found by the validator,IMPL_WIRING_PAIRED,impl,[CREQ_VALIDATOR_REPORTS_UNPAIRED, CREQ_VALIDATOR_REPORTS_SHARED_SOURCES],[DEC_UNPAIRED_IS_WIRING, DEC_ALTERNATIVES_IN_ONE_BINDING]
+/// Every instance of `definition` whose inputs share no pass, with the passes each comes on; then
+/// every binding whose sources are not alternatives, and every one read otherwise on the wrong
+/// passes, each in the definition's order; and with no defect at all, every supplier's.
+// @Inputs sharing no pass found by the validator,IMPL_WIRING_PAIRED,impl,[CREQ_VALIDATOR_REPORTS_UNPAIRED, CREQ_VALIDATOR_REPORTS_SHARED_SOURCES],[DEC_NEVER_TOGETHER_IS_WIRING, DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON]
 fn check_pairing(definition: &WorkflowDefinition, defects: &mut Vec<WiringDefect>) {
     let clocks = Clocks::new(definition);
+    // @Rounds off a cycle found by the validator,IMPL_WIRING_ROUNDS_ON_A_CYCLE,impl,[CREQ_VALIDATOR_ROUNDS_ON_A_CYCLE],[DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
+    for (instance, parameter) in clocks.unround() {
+        defects.push(WiringDefect::RoundsOffACycle {
+            instance: instance.clone(),
+            parameter: parameter.clone(),
+        });
+    }
+    // @Lists taken in rounds twice on one cycle found by the validator,IMPL_WIRING_ROUNDS_ONCE_ON_A_CYCLE,impl,[CREQ_VALIDATOR_ROUNDS_ONCE_ON_A_CYCLE],[DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
+    for bindings in clocks.rounds_twice() {
+        defects.push(WiringDefect::RoundsTwiceOnACycle {
+            bindings: bindings.clone(),
+        });
+    }
     for unpaired in clocks.unpaired() {
         defects.push(WiringDefect::Unpaired(unpaired.clone()));
     }
     for unsound in clocks.unsound() {
         defects.push(WiringDefect::UnsoundAlternatives(unsound.clone()));
+    }
+    // @Bindings read otherwise on the wrong passes found by the validator,IMPL_WIRING_OTHERWISE_FITS,impl,[CREQ_VALIDATOR_OTHERWISE_FITS],[DEC_OTHERWISE_DECLARED_ON_THE_BINDING]
+    for unfit in clocks.unfit() {
+        defects.push(WiringDefect::OtherwiseUnfit(unfit.clone()));
+    }
+    if defects.is_empty() {
+        check_suppliers(definition, &clocks, defects);
     }
 }
 
@@ -694,7 +1303,9 @@ fn check_pairing(definition: &WorkflowDefinition, defects: &mut Vec<WiringDefect
 // Bare functions named after their test cases.
 
 #[cfg(test)]
-use crate::workflow::{DEFINITION_NAME, definition, instance, node_type};
+use crate::workflow::{
+    DEFINITION_NAME, context_type, definition, ending_at, instance, node_type, supplying,
+};
 #[cfg(test)]
 use proptest::collection::vec;
 #[cfg(test)]
@@ -1045,9 +1656,12 @@ pub(crate) fn well_formed_definition() -> impl Strategy<Value = WorkflowDefiniti
             node_type("pass_note", &[("input", "note")], "note"),
             node_type("pass_diff", &[("input", "diff")], "diff"),
             node_type("lenient", &[], "note").with_globals(&["policy"]),
+            node_type("ruled", &[], "note").with_globals(&["policy", "diff"]),
         ];
 
         let mut instances = vec![
+            // One reading a global an instance after it supplies and one the run is given.
+            instance("ruled", "ruled", &[]),
             instance("seed", "seed_note", &[]),
             instance("seed_diff", "seed_diff", &[]),
             // A parameter nothing binds, which is the workflow's own.
@@ -1055,8 +1669,8 @@ pub(crate) fn well_formed_definition() -> impl Strategy<Value = WorkflowDefiniti
             // One output bound by several parameters.
             instance("fan_x", "pass_note", &[("input", "seed")]),
             instance("fan_y", "pass_note", &[("input", "seed")]),
-            // A declared global nothing carries - and calls, one of them listed
-            // twice, to node types it carries.
+            // A declared global no instance supplies - and calls, one of them
+            // listed twice, to node types it carries.
             instance("lax", "lenient", &[]).with_calls(&["pass_note", "seed_diff", "pass_note"]),
             // A cycle of two nothing outside it feeds, one binding on it
             // declaring its first context. It is ready on every pass, so it
@@ -1072,7 +1686,10 @@ pub(crate) fn well_formed_definition() -> impl Strategy<Value = WorkflowDefiniti
             });
         }
 
-        definition(node_types, instances, &["fan_x"])
+        supplying(
+            definition(node_types, instances, &["fan_x"]),
+            &[("diff", "seed_diff")],
+        )
     })
 }
 
@@ -1390,19 +2007,6 @@ fn unpaired_reported() {
     assert_eq!(validate_wiring(&together), Vec::new());
 }
 
-/// Every instance `workflow` reports as unpaired, with each input's
-/// parameter and passes, or a panic naming any other defect.
-#[cfg(test)]
-fn unpaired_in(workflow: &WorkflowDefinition) -> Vec<crate::Unpaired> {
-    validate_wiring(workflow)
-        .into_iter()
-        .map(|defect| match defect {
-            WiringDefect::Unpaired(unpaired) => unpaired,
-            other => panic!("expected only inputs sharing no pass, got {other}"),
-        })
-        .collect()
-}
-
 #[test]
 fn loops_composed_in_one_graph_reported() {
     let types = vec![
@@ -1459,7 +2063,7 @@ fn loops_composed_in_one_graph_reported() {
          declared, then the passes on which 'imore' takes 'again'"
     );
 
-    // A loop over what an earlier loop made, read when that loop is done.
+    // Sound: a loop over what an earlier loop made, read when that loop is done.
     let mut after = list_loop(&["bpick", "bmore"]);
     after.extend([
         instance("bpick", "pick", &[])
@@ -1474,33 +2078,12 @@ fn loops_composed_in_one_graph_reported() {
             .branching(&[("again", &["bpick", "bgather"]), ("done", &["out"])]),
         instance("out", "out", &[]).taking("sofar", "bmore", "sofar"),
     ]);
-    let found = unpaired_in(&definition(types.clone(), after, &["out"]));
-    assert!(
-        found
-            .iter()
-            .all(|unpaired| ["bpick", "bgather", "bmore"].contains(&unpaired.instance.as_str())),
-        "{found:?}"
-    );
-    let bpick = found
-        .iter()
-        .find(|unpaired| unpaired.instance == "bpick")
-        .unwrap_or_else(|| panic!("the second loop's first instance reported: {found:?}"));
     assert_eq!(
-        bpick.inputs,
-        [
-            (
-                "list".to_owned(),
-                "the passes on which 'omore' takes 'done'".to_owned()
-            ),
-            (
-                "sofar".to_owned(),
-                "a first context declared, then the passes on which 'bmore' takes 'again'"
-                    .to_owned()
-            ),
-        ]
+        validate_wiring(&definition(types.clone(), after, &["out"])),
+        Vec::new()
     );
 
-    // Two loops over one list beside each other, their results joined.
+    // Sound: two loops over one list beside each other, their results joined.
     let mut beside = list_loop(&["both"]);
     beside.extend([
         instance("bpick", "pick", &[("list", "list")])
@@ -1515,21 +2098,9 @@ fn loops_composed_in_one_graph_reported() {
             .taking("sofar", "omore", "sofar")
             .taking("result", "bmore", "sofar"),
     ]);
-    let found = unpaired_in(&definition(types.clone(), beside, &["both"]));
-    assert_eq!(found.len(), 1, "{found:?}");
-    assert_eq!(found[0].instance, "both");
     assert_eq!(
-        found[0].inputs,
-        [
-            (
-                "sofar".to_owned(),
-                "the passes on which 'omore' takes 'done'".to_owned()
-            ),
-            (
-                "result".to_owned(),
-                "the passes on which 'bmore' takes 'done'".to_owned()
-            ),
-        ]
+        validate_wiring(&definition(types.clone(), beside, &["both"])),
+        Vec::new()
     );
 
     // The controls: each loop alone, the list loop and the attempts at a
@@ -1711,7 +2282,7 @@ fn unsound_alternatives_reported() {
     );
     assert_eq!(
         report[0].to_string(),
-        "'input' of the node 'j' is given whichever of its sources was made on a pass, and the branch 'c' of the router 'r2' makes none of them: 'y' on the passes on which 'r' takes 'yes', 'w' on the passes on which 'r2' takes 'a'"
+        "'input' of the node 'j' is given whichever of its sources was made on a pass, and the branch 'c' of the router 'r2' makes none of them and leads to no end of the workflow: 'y' on the passes on which 'r' takes 'yes', 'w' on the passes on which 'r2' takes 'a'"
     );
     // The controls: that branch's source named too, or the branch naming no
     // instance, which no route can take.
@@ -1779,17 +2350,10 @@ fn unsound_alternatives_reported() {
         "{report:?}"
     );
 
-    // A first context declared beside alternatives, which a document cannot
-    // write: reported rather than dropped.
+    // A first context declared beside alternatives: read before whichever was made.
     let mut first = sound.clone();
     first.instances[4] = first.instances[4].clone().first("input", "");
-    assert_eq!(
-        validate_wiring(&first),
-        [unsound(
-            &[("'y'", &yes), ("'n'", &on("r", "no"))],
-            AlternativesFault::FirstDeclared
-        )]
-    );
+    assert_eq!(validate_wiring(&first), Vec::new());
 
     // A source no pass reaches: the cycle is reported, and nothing about the
     // alternatives.
@@ -1849,7 +2413,7 @@ fn alternative_sources_checked() {
     );
     assert_eq!(
         validate_wiring(&undeclared),
-        [unrouted("j", "input", "r", "nosuch")]
+        [no_such_input("j", "input", "r", "nosuch")]
     );
 }
 
@@ -2245,14 +2809,15 @@ fn name_defects_reported_together() {
     );
 }
 
-/// A binding taking `input` of `source`, reported as not a router's.
+/// A binding taking `input` of `source`, reported as none its node type declares.
 #[cfg(test)]
-fn unrouted(instance: &str, parameter: &str, source: &str, input: &str) -> WiringDefect {
-    WiringDefect::UnroutedInput {
+fn no_such_input(instance: &str, parameter: &str, source: &str, input: &str) -> WiringDefect {
+    WiringDefect::InputUnfit {
         instance: instance.to_owned(),
         parameter: parameter.to_owned(),
         source: source.to_owned(),
         input: input.to_owned(),
+        fault: InputFault::NotDeclared,
     }
 }
 
@@ -2270,8 +2835,11 @@ fn routed_input_checked() {
         instance("p", "pass", &[]),
         // The router's declared input, into a parameter of its type: sound.
         instance("sound", "take", &[]).taking("input", "r", "draft"),
-        // An input of a node that does not route, though it declares it.
-        instance("not_router", "take", &[]).taking("input", "p", "draft"),
+        // An input of a node that does not route and declares it: sound.
+        instance("plain", "take", &[]).taking("input", "p", "draft"),
+        // One such a node does not declare, and one of another type.
+        instance("not_declared", "take", &[]).taking("input", "p", "brief"),
+        instance("mistyped", "patch", &[]).taking("input", "p", "draft"),
         // An input the router does not declare.
         instance("undeclared", "take", &[]).taking("input", "r", "brief"),
         // The router's `diff` input into a `note` parameter.
@@ -2283,8 +2851,9 @@ fn routed_input_checked() {
     assert_eq!(
         validate_wiring(&definition(types, instances, &["sound"])),
         vec![
-            unrouted("not_router", "input", "p", "draft"),
-            unrouted("undeclared", "input", "r", "brief"),
+            no_such_input("not_declared", "input", "p", "brief"),
+            disagreement("mistyped", "input", "diff", "note"),
+            no_such_input("undeclared", "input", "r", "brief"),
             disagreement("crossed", "input", "note", "diff"),
         ]
     );
@@ -2407,6 +2976,14 @@ fn each_checked() {
             unfit("router", "draft"),
         ]
     );
+    let mut otherwise = misplaced.clone();
+    let looped = otherwise
+        .instances
+        .iter_mut()
+        .find(|instance| instance.name == "looped");
+    let binding = &mut looped.expect("an instance").bindings[0];
+    (binding.first, binding.otherwise) = (None, Some(String::new()));
+    assert_eq!(validate_wiring(&otherwise), defects, "read otherwise");
     let places: Vec<(Option<&str>, Option<&str>)> = defects
         .iter()
         .map(|defect| (defect.instance(), defect.parameter()))
@@ -2884,5 +3461,1765 @@ fn pass_failure_alternatives_covered() {
     assert_eq!(
         validate_wiring(&wired(&[("x", true), ("x", false), ("y", false)])),
         vec![]
+    );
+}
+
+/// The node types the orders' tests use: a source, a step reading one note, and a router.
+#[cfg(test)]
+fn order_types() -> Vec<NodeType> {
+    vec![
+        node_type("Src", &[], "note"),
+        node_type("Take", &[("input", "note")], "note"),
+        node_type("Route", &[("x", "note")], "note").routing(),
+    ]
+}
+
+#[cfg(test)]
+#[test]
+fn unresolved_order_reported() {
+    // b comes after a and after a name nothing carries: the second alone is a defect.
+    let workflow = definition(
+        order_types(),
+        vec![
+            instance("a", "Src", &[]),
+            instance("b", "Src", &[]).coming_after(&["a", "ghost"]),
+        ],
+        &["b"],
+    );
+    let defects = validate_wiring(&workflow);
+    assert_eq!(
+        defects,
+        [WiringDefect::UnresolvedOrder {
+            instance: "b".to_owned(),
+            unresolved: "ghost".to_owned()
+        }]
+    );
+    assert_eq!(
+        defects[0].to_string(),
+        "the node 'b' comes after 'ghost', which this workflow does not carry"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn repeated_order_reported() {
+    // a named three times among the instances b comes after: one defect for the name.
+    let workflow = definition(
+        order_types(),
+        vec![
+            instance("a", "Src", &[]),
+            instance("b", "Src", &[]).coming_after(&["a", "a", "a"]),
+        ],
+        &["b"],
+    );
+    let defects = validate_wiring(&workflow);
+    assert_eq!(
+        defects,
+        [WiringDefect::RepeatedOrder {
+            instance: "b".to_owned(),
+            repeated: "a".to_owned()
+        }]
+    );
+    assert_eq!(
+        defects[0].to_string(),
+        "the node 'b' names 'a' more than once among the nodes it comes after"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn order_cycle_reported() {
+    let workflow = |instances: Vec<NodeInstance>| definition(order_types(), instances, &["a"]);
+
+    // An instance after itself.
+    let defects = validate_wiring(&workflow(vec![
+        instance("a", "Src", &[]).coming_after(&["a"]),
+    ]));
+    assert_eq!(
+        defects,
+        [WiringDefect::OrderedAfterItself {
+            instance: "a".to_owned()
+        }]
+    );
+    assert_eq!(
+        defects[0].to_string(),
+        "the node 'a' comes after itself, so it can never run"
+    );
+
+    // Two instances each after the other, and an order closing a cycle through a binding that
+    // declares no first context: neither can start.
+    let cycle = |instances: &[&str]| {
+        vec![WiringDefect::CycleUnstarted {
+            instances: instances.iter().map(|&name| name.to_owned()).collect(),
+        }]
+    };
+    assert_eq!(
+        validate_wiring(&workflow(vec![
+            instance("a", "Src", &[]).coming_after(&["b"]),
+            instance("b", "Src", &[]).coming_after(&["a"]),
+        ])),
+        cycle(&["a", "b"])
+    );
+    assert_eq!(
+        validate_wiring(&workflow(vec![
+            instance("a", "Take", &[("input", "x")]),
+            instance("x", "Src", &[]).coming_after(&["a"]),
+        ])),
+        cycle(&["a", "x"])
+    );
+    // An order on a router whose input the instance takes with a first context: the order has
+    // none, so the cycle through the router cannot start either.
+    assert_eq!(
+        validate_wiring(&definition(
+            order_types(),
+            vec![
+                instance("a", "Take", &[])
+                    .taking("input", "r", "x")
+                    .first("input", "")
+                    .coming_after(&["r"]),
+                instance("r", "Route", &[("x", "a")])
+                    .branching(&[("again", &["a"]), ("done", &["out"])]),
+                instance("out", "Take", &[]).taking("input", "r", "x"),
+            ],
+            &["out"],
+        )),
+        cycle(&["a", "r"])
+    );
+
+    // The control: the binding back declaring a first context starts the cycle, the order on it
+    // kept on the cycle's passes.
+    let started = workflow(vec![
+        instance("a", "Take", &[("input", "x")]).first("input", ""),
+        instance("x", "Src", &[]).coming_after(&["a"]),
+    ]);
+    assert_eq!(validate_wiring(&started), vec![]);
+    for on_it in ["a", "x"] {
+        assert_eq!(
+            crate::clock::said(&started, on_it),
+            "the passes of the cycle through 'a'"
+        );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn unpaired_orders_reported() {
+    // y and z are on two branches of one router: j, after both, and k, reading y and after z,
+    // have no pass to run on.
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Take", &[("input", "note")], "note"),
+        node_type("Draft", &[("brief", "note"), ("feedback", "note")], "note"),
+        node_type("Route", &[("draft", "note")], "note").routing(),
+    ];
+    let workflow = definition(
+        types,
+        vec![
+            instance("b", "Src", &[]),
+            instance("d", "Draft", &[("brief", "b")])
+                .taking("feedback", "r", "draft")
+                .first("feedback", ""),
+            instance("r", "Route", &[("draft", "d")]).branching(&[
+                ("back", &["d"]),
+                ("ya", &["d", "y"]),
+                ("za", &["d", "z"]),
+            ]),
+            instance("y", "Take", &[]).taking("input", "r", "draft"),
+            instance("z", "Take", &[]).taking("input", "r", "draft"),
+            instance("j", "Src", &[]).coming_after(&["y", "z"]),
+            instance("k", "Take", &[("input", "y")]).coming_after(&["z"]),
+        ],
+        &["b"],
+    );
+    let on = |branch: &str| format!("the passes on which 'r' takes '{branch}'");
+    let defects = validate_wiring(&workflow);
+    assert_eq!(
+        defects,
+        [
+            WiringDefect::Unpaired(crate::Unpaired {
+                instance: "j".to_owned(),
+                inputs: vec![],
+                orders: vec![("y".to_owned(), on("ya")), ("z".to_owned(), on("za"))],
+                parted: Some("r".to_owned()),
+            }),
+            WiringDefect::Unpaired(crate::Unpaired {
+                instance: "k".to_owned(),
+                inputs: vec![("input".to_owned(), on("ya"))],
+                orders: vec![("z".to_owned(), on("za"))],
+                parted: Some("r".to_owned()),
+            }),
+        ]
+    );
+    assert_eq!(
+        defects[1].to_string(),
+        "the inputs and orders of 'k' come on passes no one of which encloses the others, so no activation of it could be given one pass's contexts: 'input' on the passes on which 'r' takes 'ya', after 'z' on the passes on which 'r' takes 'za'; no one route of 'r' leads to them all"
+    );
+    assert!(
+        defects[0]
+            .to_string()
+            .starts_with("the orders of 'j' come on passes no one of which encloses the others"),
+        "{}",
+        defects[0]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn orders_enter_a_routers_branches() {
+    // y comes after the router r: r's branch naming y is sound, a router naming no branch for it
+    // has an edge into y none of its branches names, and one naming y beside n, which reads r,
+    // sound again.
+    let workflow = |branches: &[(&str, &[&str])]| {
+        definition(
+            order_types(),
+            vec![
+                instance("s", "Src", &[]),
+                instance("r", "Route", &[("x", "s")]).branching(branches),
+                instance("y", "Src", &[]).coming_after(&["r"]),
+                instance("n", "Take", &[]).taking("input", "r", "x"),
+            ],
+            &["s"],
+        )
+    };
+    assert_eq!(
+        validate_wiring(&workflow(&[("go", &["y"]), ("stop", &["n"])])),
+        vec![]
+    );
+    assert_eq!(
+        validate_wiring(&workflow(&[("stop", &["n"])])),
+        [WiringDefect::InstanceInNoBranch {
+            instance: "r".to_owned(),
+            entered: "y".to_owned()
+        }]
+    );
+    assert_eq!(validate_wiring(&workflow(&[("both", &["y", "n"])])), vec![]);
+}
+
+#[cfg(test)]
+#[test]
+fn rounds_off_a_cycle_reported() {
+    // `look` takes `candidates`' list in rounds; `candidates` reads back `back`, of `look` or of a
+    // router going round, with its first context declared or not.
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type(
+            "Candidates",
+            &[("brief", "note"), ("more", "found")],
+            "item",
+        ),
+        node_type("Look", &[("item", "item")], "found"),
+        node_type("Route", &[("x", "found")], "note").routing(),
+    ];
+    let shape = |back: Option<NodeInstance>, router: bool| {
+        let mut look = instance("look", "Look", &[("item", "candidates")]).each("item");
+        look.bindings[0].rounds = Some(3);
+        let mut instances = vec![instance("seed", "Src", &[]), look];
+        instances.extend(back);
+        if router {
+            instances.push(
+                instance("again", "Route", &[("x", "look")])
+                    .branching(&[("round", &["candidates"])]),
+            );
+        }
+        definition(types.clone(), instances, &["look"])
+    };
+    let rounds_off = vec![WiringDefect::RoundsOffACycle {
+        instance: "look".to_owned(),
+        parameter: "item".to_owned(),
+    }];
+
+    // The measured shape is sound.
+    let back = instance(
+        "candidates",
+        "Candidates",
+        &[("brief", "seed"), ("more", "look")],
+    )
+    .first("more", "");
+    assert_eq!(validate_wiring(&shape(Some(back), false)), vec![]);
+
+    // No way back: the list step reads its brief alone, its `more` given as an argument.
+    let alone = instance("candidates", "Candidates", &[("brief", "seed")]);
+    let defects = validate_wiring(&shape(Some(alone), false));
+    assert_eq!(defects, rounds_off);
+    assert_eq!(
+        defects[0].to_string(),
+        "'item' of the node 'look' takes its list in rounds, which go round a cycle through the node and the list's source that a first context starts and no router is on, and there is no such cycle"
+    );
+
+    // The way back through a router: a loop of its own, not rounds.
+    let routed = instance("candidates", "Candidates", &[("brief", "seed")])
+        .taking("more", "again", "x")
+        .first("more", "");
+    assert_eq!(validate_wiring(&shape(Some(routed), true)), rounds_off);
+
+    // A way back no first context starts is the cycle defect, and rounds are not asked of it.
+    let unstarted = instance(
+        "candidates",
+        "Candidates",
+        &[("brief", "seed"), ("more", "look")],
+    );
+    assert!(matches!(
+        validate_wiring(&shape(Some(unstarted), false)).as_slice(),
+        [WiringDefect::CycleUnstarted { .. }]
+    ));
+}
+
+#[cfg(test)]
+#[test]
+fn rounds_twice_on_a_cycle_reported() {
+    // `candidates` lists, `look` takes that list in rounds, `sift` takes what `look` gives back
+    // in rounds too or whole, and `candidates` reads `sift` back.
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type(
+            "Candidates",
+            &[("brief", "note"), ("more", "found")],
+            "item",
+        ),
+        node_type("Look", &[("item", "item")], "found"),
+        node_type("Sift", &[("found", "found")], "found"),
+    ];
+    let shape = |sifted: Option<u64>| {
+        let mut look = instance("look", "Look", &[("item", "candidates")]).each("item");
+        look.bindings[0].rounds = Some(3);
+        let mut sift = instance("sift", "Sift", &[("found", "look")]);
+        if let Some(cap) = sifted {
+            sift = sift.each("found");
+            sift.bindings[0].rounds = Some(cap);
+        }
+        let candidates = instance(
+            "candidates",
+            "Candidates",
+            &[("brief", "seed"), ("more", "sift")],
+        )
+        .first("more", "");
+        definition(
+            types.clone(),
+            vec![instance("seed", "Src", &[]), candidates, look, sift],
+            &["sift"],
+        )
+    };
+
+    // One defect naming both, in the definition's order, as a person reads it.
+    let defects = validate_wiring(&shape(Some(2)));
+    assert_eq!(
+        defects,
+        [WiringDefect::RoundsTwiceOnACycle {
+            bindings: vec![
+                ("look".to_owned(), "item".to_owned()),
+                ("sift".to_owned(), "found".to_owned()),
+            ],
+        }]
+    );
+    assert_eq!(
+        defects[0].to_string(),
+        "'item' of the node 'look' and 'found' of the node 'sift' take their lists in rounds on one cycle, which goes round in the rounds of one binding alone"
+    );
+    assert_eq!(defects[0].instance(), Some("look"));
+    assert_eq!(defects[0].parameter(), None);
+
+    // The control: the second list taken whole.
+    assert_eq!(validate_wiring(&shape(None)), vec![]);
+}
+
+#[cfg(test)]
+#[test]
+fn endings_checked() {
+    // `gate` routes `seed` to `done` or `early`; `marked` declares its failure.
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Take", &[("input", "note")], "note"),
+        node_type("Route", &[("input", "note")], "note").routing(),
+    ];
+    let shape = |endings: &[(&str, &str)]| {
+        let workflow = definition(
+            types.clone(),
+            vec![
+                instance("seed", "Src", &[]),
+                instance("gate", "Route", &[("input", "seed")])
+                    .branching(&[("go", &["done"]), ("stop", &["early"])]),
+                instance("done", "Take", &[]).taking("input", "gate", "input"),
+                instance("early", "Take", &[]).taking("input", "gate", "input"),
+            ],
+            &[],
+        );
+        ending_at(workflow, endings)
+    };
+    let named = |defect: &WiringDefect| defect.to_string();
+
+    // Sound: two endings, no output; and the control, one output and no endings.
+    assert_eq!(
+        validate_wiring(&shape(&[("done", "done"), ("early", "early")])),
+        vec![]
+    );
+    let mut one = shape(&[]);
+    one.designated_outputs = vec!["done".to_owned()];
+    assert_eq!(validate_wiring(&one), vec![]);
+
+    // Neither an output nor endings.
+    let defects = validate_wiring(&shape(&[]));
+    assert_eq!(
+        defects.iter().map(named).collect::<Vec<_>>(),
+        [
+            "the workflow 'workflow' designates no output and names no endings, where it needs one output or its endings"
+        ]
+    );
+
+    // An output beside endings; an ending naming nothing, a router, and two on one instance,
+    // all at once and in the order named.
+    let mut beside = shape(&[("done", "done")]);
+    beside.designated_outputs = vec!["done".to_owned()];
+    assert_eq!(
+        validate_wiring(&beside),
+        [WiringDefect::EndingsBesideOutput {
+            definition: DEFINITION_NAME.to_owned()
+        }]
+    );
+    let defects = validate_wiring(&shape(&[
+        ("lost", "nowhere"),
+        ("routed", "gate"),
+        ("done", "done"),
+        ("finished", "done"),
+    ]));
+    assert_eq!(
+        defects,
+        [
+            WiringDefect::UnresolvedEnding {
+                definition: DEFINITION_NAME.to_owned(),
+                ending: "lost".to_owned(),
+                unresolved: "nowhere".to_owned(),
+            },
+            WiringDefect::RouterEnding {
+                definition: DEFINITION_NAME.to_owned(),
+                ending: "routed".to_owned(),
+                router: "gate".to_owned(),
+            },
+            WiringDefect::EndingsOnOneInstance {
+                instance: "done".to_owned(),
+                endings: vec!["done".to_owned(), "finished".to_owned()],
+            },
+        ]
+    );
+    assert_eq!(
+        defects.iter().map(named).collect::<Vec<_>>(),
+        [
+            "the workflow 'workflow' ends at 'lost' with the output of 'nowhere', which this workflow does not carry",
+            "the workflow 'workflow' ends at 'routed' with the router 'gate', which makes no output and ends in no named way; name the branch it ends on and the input it ends with",
+            "the endings 'done' and 'finished' all end with the output of the node 'done', so a run reaching it could not tell which",
+        ]
+    );
+    assert_eq!(
+        named(&WiringDefect::EndingsBesideOutput {
+            definition: DEFINITION_NAME.to_owned()
+        }),
+        "the workflow 'workflow' designates an output beside the endings it names in its place"
+    );
+
+    // A failure declared on an ending's instance is refused as on the output's.
+    let mut failing = shape(&[("done", "done"), ("early", "early")]);
+    failing.instances[2] = failing.instances[2].clone().failed_as("lost");
+    assert!(
+        validate_wiring(&failing).iter().any(|defect| matches!(
+            defect,
+            WiringDefect::PassFailureUnfit {
+                fault: PassFailureFault::Output,
+                ..
+            }
+        )),
+        "{:?}",
+        validate_wiring(&failing)
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn node_endings_checked() {
+    // `check` ends at `pass` or `fail`; `ok` takes `pass`, and `fail` is passed on as the
+    // workflow's `broken`.
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Check", &[("input", "note")], "note").ending_in(&["pass", "fail"]),
+        node_type("Take", &[("input", "note")], "note"),
+    ];
+    let shape = |ok: NodeInstance, passed: Option<&str>| {
+        let workflow = definition(
+            types.clone(),
+            vec![
+                instance("seed", "Src", &[]),
+                instance("check", "Check", &[("input", "seed")]),
+                ok,
+            ],
+            &[],
+        );
+        let mut workflow = ending_at(workflow, &[("fine", "ok"), ("broken", "check")]);
+        workflow.endings[1].ending = passed.map(str::to_owned);
+        workflow
+    };
+    let ok = || instance("ok", "Take", &[]).at_ending("input", "check", "pass");
+    let named =
+        |defects: &[WiringDefect]| defects.iter().map(ToString::to_string).collect::<Vec<_>>();
+
+    // Sound.
+    assert_eq!(validate_wiring(&shape(ok(), Some("fail"))), vec![]);
+
+    // A binding by name, and one naming an ending not declared: each one defect; `pass` then
+    // taken by nothing.
+    let by_name = validate_wiring(&shape(
+        instance("ok", "Take", &[("input", "check")]),
+        Some("fail"),
+    ));
+    assert_eq!(
+        named(&by_name),
+        [
+            "'input' of the node 'ok' takes the output of 'check', which ends in several ways, without naming the one it takes",
+            "the node 'check' can end at 'pass', and nothing takes what it makes there nor ends the workflow there",
+        ]
+    );
+    let undeclared = validate_wiring(&shape(
+        instance("ok", "Take", &[]).at_ending("input", "check", "maybe"),
+        Some("fail"),
+    ));
+    assert_eq!(
+        undeclared[0],
+        WiringDefect::EndingUnfit {
+            instance: "ok".to_owned(),
+            parameter: "input".to_owned(),
+            source: "check".to_owned(),
+            named: Some("maybe".to_owned()),
+        }
+    );
+    assert_eq!(
+        undeclared[0].to_string(),
+        "'input' of the node 'ok' reads 'check' where it ends at 'maybe', an ending its node type does not declare"
+    );
+
+    // The workflow's ending passing on none, or one not declared; `fail` then taken by nothing.
+    for (passed, said) in [
+        (
+            None,
+            "the workflow 'workflow' ends at 'broken' with the output of 'check', which ends in several ways, without naming the one it passes on",
+        ),
+        (
+            Some("maybe"),
+            "the workflow 'workflow' ends at 'broken' when 'check' ends at 'maybe', which its node type does not declare",
+        ),
+    ] {
+        let defects = validate_wiring(&shape(ok(), passed));
+        assert_eq!(
+            named(&defects),
+            [
+                said,
+                "the node 'check' can end at 'fail', and nothing takes what it makes there nor ends the workflow there",
+            ]
+        );
+    }
+
+    // An ending taken where its node type declares none.
+    let mut none = shape(ok(), Some("fail"));
+    none.node_types[1].endings.clear();
+    assert!(
+        validate_wiring(&none)
+            .iter()
+            .any(|defect| matches!(defect, WiringDefect::EndingUnfit { named: Some(_), .. })),
+        "{:?}",
+        validate_wiring(&none)
+    );
+
+    // A failure declared on an instance whose node type declares endings.
+    let mut failing = shape(ok(), Some("fail"));
+    failing.instances[1] = failing.instances[1].clone().failed_as("lost");
+    assert!(
+        validate_wiring(&failing).iter().any(|defect| matches!(
+            defect,
+            WiringDefect::PassFailureUnfit {
+                fault: PassFailureFault::Endings,
+                ..
+            }
+        )),
+        "{:?}",
+        validate_wiring(&failing)
+    );
+
+    // Two endings of the workflow passing on two endings of one instance: sound; on one ending
+    // of it, the endings on one instance.
+    let passed = |first: &str, second: &str| {
+        let workflow = definition(
+            types.clone(),
+            vec![
+                instance("seed", "Src", &[]),
+                instance("check", "Check", &[("input", "seed")]),
+            ],
+            &[],
+        );
+        let mut workflow = ending_at(workflow, &[("ok", "check"), ("bad", "check")]);
+        workflow.endings[0].ending = Some(first.to_owned());
+        workflow.endings[1].ending = Some(second.to_owned());
+        workflow
+    };
+    assert_eq!(validate_wiring(&passed("pass", "fail")), vec![]);
+    assert_eq!(
+        named(&validate_wiring(&passed("fail", "fail"))),
+        [
+            "the endings 'ok' and 'bad' all end with the output of the node 'check', so a run reaching it could not tell which",
+            "the node 'check' can end at 'pass', and nothing takes what it makes there nor ends the workflow there",
+        ]
+    );
+
+    // Designated the output, an instance with endings is one defect, its endings not untaken.
+    let output = definition(
+        types.clone(),
+        vec![
+            instance("seed", "Src", &[]),
+            instance("check", "Check", &[("input", "seed")]),
+        ],
+        &["check"],
+    );
+    assert_eq!(
+        named(&validate_wiring(&output)),
+        [
+            "the workflow 'workflow' designates 'check' its output, which ends in several ways; name the workflow's endings in place of its output"
+        ]
+    );
+
+    // An ending named of a router: the router's one defect, no other.
+    let mut types = types.clone();
+    types.push(node_type("Route", &[("x", "note")], "note").routing());
+    let router = definition(
+        types.clone(),
+        vec![
+            instance("seed", "Src", &[]),
+            instance("r", "Route", &[("x", "seed")]).branching(&[("go", &["t"])]),
+            instance("t", "Take", &[]).at_ending("input", "r", "pass"),
+        ],
+        &["t"],
+    );
+    let defects = validate_wiring(&router);
+    assert_eq!(defects.len(), 1, "{defects:?}");
+    assert!(
+        matches!(defects[0], WiringDefect::RouterOutputTaken { .. }),
+        "{defects:?}"
+    );
+
+    // Alternatives beneath a router, one an ending of a step on its branch: the ending they
+    // leave uncovered named.
+    let mut nested = definition(
+        types,
+        vec![
+            instance("seed", "Src", &[]),
+            instance("r", "Route", &[("x", "seed")]).branching(&[("go", &["x"]), ("no", &["y"])]),
+            instance("x", "Check", &[]).taking("input", "r", "x"),
+            instance("y", "Take", &[]).taking("input", "r", "x"),
+            instance("v", "Take", &[]).at_ending("input", "x", "fail"),
+            instance("w", "Take", &[]).at_ending("input", "x", "pass"),
+        ],
+        &["w"],
+    );
+    nested.instances[5].bindings[0]
+        .alternatives
+        .push(crate::workflow::Source {
+            instance: "y".to_owned(),
+            input: None,
+            failure: false,
+            ending: None,
+        });
+    assert_eq!(
+        named(&validate_wiring(&nested)),
+        [
+            "'input' of the node 'w' is given whichever of its sources was made on a pass, and the branch 'fail' of the router 'x' makes none of them and leads to no end of the workflow: the ending 'pass' of 'x' on the passes on which 'x' ended at 'pass', 'y' on the passes on which 'r' takes 'no'"
+        ]
+    );
+}
+
+/// What a person reads of each defect of `workflow`.
+#[cfg(test)]
+fn told(workflow: &WorkflowDefinition) -> Vec<String> {
+    validate_wiring(workflow)
+        .iter()
+        .map(ToString::to_string)
+        .collect()
+}
+
+#[test]
+fn inputs_named_once_checked() {
+    // The type `t`, of a parameter `plan` and `globals`, used by no instance.
+    let shape = |globals: &[&str]| {
+        definition(
+            vec![
+                node_type("source", &[], "note"),
+                node_type("t", &[("plan", "note")], "note").with_globals(globals),
+            ],
+            vec![instance("a", "source", &[])],
+            &["a"],
+        )
+    };
+    let twice = |global: &str| WiringDefect::InputNamedTwice {
+        node_type: "t".to_owned(),
+        global: context_type(global),
+    };
+
+    // A global of a parameter's type is told apart by its name.
+    assert_eq!(validate_wiring(&shape(&["note", "policy"])), vec![]);
+
+    // One of a parameter's name, and one listed three times, each once, the instance fields empty.
+    let defects = validate_wiring(&shape(&["policy", "plan", "policy", "policy"]));
+    assert_eq!(defects, [twice("policy"), twice("plan")]);
+    assert_eq!(
+        defects[1].to_string(),
+        "the node type 't' reads the global 'plan' beside another input named 'plan', and a node is given each under its name"
+    );
+    assert_eq!(
+        (defects[1].instance(), defects[1].parameter()),
+        (None, None)
+    );
+}
+
+#[test]
+fn globals_checked() {
+    // `read` makes a `policy`, `use` reads it or its model calls what does, `gate` routes.
+    let types = vec![
+        node_type("Read", &[], "policy"),
+        node_type("Plain", &[], "note"),
+        node_type("Use", &[], "note").with_globals(&["policy"]),
+        node_type("Fork", &[], "policy").ending_in(&["pass", "fail"]),
+        node_type("Take", &[("input", "policy")], "note"),
+        node_type("Mend", &[("input", "lost")], "note"),
+        node_type("Gate", &[("input", "policy")], "note").routing(),
+    ];
+    let shape = |last: NodeInstance, globals: &[(&str, &str)]| {
+        let workflow = definition(
+            types.clone(),
+            vec![
+                last,
+                instance("read", "Read", &[]),
+                instance("plain", "Plain", &[]),
+                instance("fork", "Fork", &[]),
+                instance("pass", "Take", &[]).at_ending("input", "fork", "pass"),
+                instance("fail", "Take", &[]).at_ending("input", "fork", "fail"),
+                instance("may", "Read", &[]).failed_as("lost"),
+                instance("mend", "Mend", &[]).taking_failures("input", &[("may", true)]),
+                instance("gate", "Gate", &[("input", "read")]).branching(&[("go", &["next"])]),
+                instance("next", "Take", &[]).taking("input", "gate", "input"),
+            ],
+            &["last"],
+        );
+        supplying(workflow, globals)
+    };
+    let reading = || instance("last", "Use", &[]);
+
+    // Sound: read by a node of the workflow, or through what its model may call, and supplied or
+    // left to the run's arguments.
+    let calling = || instance("last", "Plain", &[]).with_calls(&["Use"]);
+    for last in [reading(), calling()] {
+        for globals in [&[("policy", "read")][..], &[]] {
+            assert_eq!(told(&shape(last.clone(), globals)), [""; 0]);
+        }
+    }
+
+    // Each entry that cannot supply its global, told as a sentence.
+    for (supplier, expected) in [
+        (
+            "nowhere",
+            "the workflow 'workflow' takes the global 'policy' from 'nowhere', which this workflow does not carry",
+        ),
+        (
+            "plain",
+            "the node 'plain' supplies the global 'policy', and its type produces 'note'",
+        ),
+        (
+            "gate",
+            "the node 'gate' supplies the global 'policy', and it is a router, which makes no output",
+        ),
+        (
+            "may",
+            "the node 'may' supplies the global 'policy', and says with failed what its failure is, so that a run could go on without the global",
+        ),
+        (
+            "fork",
+            "the node 'fork' supplies the global 'policy', and it ends in several ways, where nothing reading a global says which it takes",
+        ),
+    ] {
+        assert_eq!(
+            told(&shape(reading(), &[("policy", supplier)])),
+            [expected],
+            "{supplier}"
+        );
+    }
+
+    // A router reading a global hands on its parameters and no global.
+    let mut handed = shape(reading(), &[]);
+    handed.node_types[6] = handed.node_types[6].clone().with_globals(&["policy"]);
+    assert_eq!(told(&handed), [""; 0]);
+    let next = handed.instances.last_mut().expect("next");
+    *next = instance("next", "Take", &[]).taking("input", "gate", "policy");
+    assert_eq!(
+        told(&handed),
+        [
+            "'input' of the node 'next' takes the input 'policy' of 'gate', which is no parameter its node type declares"
+        ]
+    );
+
+    // Read by nothing, and reported beside its other fault.
+    let plain = || instance("last", "Plain", &[]);
+    assert_eq!(
+        told(&shape(plain(), &[("policy", "read"), ("brief", "nowhere")])),
+        [
+            "the workflow 'workflow' takes the global 'policy' from the node 'read', and no node of it reads that global",
+            "the workflow 'workflow' takes the global 'brief' from 'nowhere', which this workflow does not carry",
+            "the workflow 'workflow' takes the global 'brief' from the node 'nowhere', and no node of it reads that global",
+        ]
+    );
+
+    // Supplied three times over, once, whichever instance.
+    assert_eq!(
+        told(&shape(
+            reading(),
+            &[("policy", "read"), ("policy", "read"), ("policy", "read")]
+        )),
+        [
+            "the workflow 'workflow' takes the global 'policy' from more than one node, and a run has one context of it"
+        ]
+    );
+
+    // A supplier sharing its name with another instance is not compared.
+    let mut shared = shape(reading(), &[("policy", "read")]);
+    shared.instances.insert(0, instance("read", "Plain", &[]));
+    assert_eq!(
+        validate_wiring(&shared),
+        [WiringDefect::RepeatedInstance {
+            instance: "read".to_owned()
+        }]
+    );
+}
+
+#[test]
+fn suppliers_made_once_checked() {
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Step", &[("input", "note")], "note"),
+        node_type("Two", &[("input", "note"), ("more", "note")], "note"),
+        node_type("Mend", &[("input", "lost")], "note"),
+        node_type("Route", &[("input", "note")], "note").routing(),
+        node_type("Use", &[], "note").with_globals(&["note"]),
+    ];
+    // `candidates` lists, `look` takes that list in rounds, and `after` reads it once they end.
+    let mut look = instance("look", "Step", &[("input", "candidates")]).each("input");
+    look.bindings[0].rounds = Some(3);
+    let workflow = definition(
+        types,
+        vec![
+            instance("last", "Use", &[]),
+            instance("seed", "Src", &[]),
+            instance("parts", "Step", &[("input", "seed")]).each("input"),
+            instance("candidates", "Two", &[("input", "seed"), ("more", "look")]).first("more", ""),
+            look,
+            instance("after", "Step", &[("input", "look")]),
+            instance("gate", "Route", &[("input", "body")])
+                .branching(&[("again", &["body"]), ("on", &["out"])]),
+            instance("body", "Step", &[])
+                .taking("input", "gate", "input")
+                .first("input", ""),
+            instance("out", "Step", &[]).taking("input", "gate", "input"),
+            instance("may", "Step", &[("input", "seed")]).failed_as("lost"),
+            instance("made", "Step", &[("input", "may")]),
+            instance("mend", "Mend", &[]).taking_failures("input", &[("may", true)]),
+        ],
+        &["last"],
+    );
+    let from = |supplier: &str| told(&supplying(workflow.clone(), &[("note", supplier)]));
+
+    // On the run's one pass: with no input, taken part by part, and reading what rounds left.
+    for once in ["seed", "parts", "after"] {
+        assert_eq!(from(once), [""; 0], "{once}");
+    }
+
+    // On any other: a loop's, a branch's, behind a step that may fail, and in rounds.
+    for (supplier, passes) in [
+        (
+            "body",
+            "a first context declared, then the passes on which 'gate' takes 'again'",
+        ),
+        ("out", "the passes on which 'gate' takes 'on'"),
+        ("made", "the passes on which 'may' made its output"),
+        ("mend", "the passes on which 'may' failed"),
+        ("look", "the passes of the cycle through 'candidates'"),
+        ("candidates", "the passes of the cycle through 'candidates'"),
+    ] {
+        assert_eq!(
+            from(supplier),
+            [format!(
+                "the node '{supplier}' supplies the global 'note', which a run has one context of, and runs on {passes}, where only a node on the run's one pass runs exactly once"
+            )],
+            "{supplier}"
+        );
+    }
+    let defects = validate_wiring(&supplying(workflow.clone(), &[("note", "body")]));
+    assert_eq!(
+        (defects[0].instance(), defects[0].parameter()),
+        (Some("body"), None)
+    );
+}
+
+#[test]
+fn supplier_waiting_on_a_reader_reported() {
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Step", &[("input", "note")], "note"),
+        node_type("Two", &[("input", "note"), ("more", "note")], "note"),
+        node_type("Use", &[], "note").with_globals(&["note"]),
+        node_type("Turn", &[("input", "note")], "note").with_globals(&["note"]),
+        node_type("Other", &[], "note").with_globals(&["rules"]),
+        node_type("Rules", &[("input", "note")], "rules"),
+    ];
+    // `supply` as given, waiting on what `more` holds; `last` reads the global too.
+    let shape = |supply: NodeInstance, more: Vec<NodeInstance>| {
+        let mut instances = vec![
+            instance("last", "Use", &[]),
+            supply,
+            instance("seed", "Src", &[]),
+        ];
+        instances.extend(more);
+        supplying(
+            definition(types.clone(), instances, &["last"]),
+            &[("note", "supply")],
+        )
+    };
+    let step = |source: &str| instance("supply", "Step", &[("input", source)]);
+    let waits = |reader: &str| {
+        [format!(
+            "the node 'supply' supplies the global 'note' and can run only after '{reader}', which reads it, so neither can ever run"
+        )]
+    };
+
+    // The control: a supplier waiting on what reads nothing.
+    assert_eq!(told(&shape(step("seed"), vec![])), [""; 0]);
+
+    // Itself, by its own type or by what its model may call.
+    for own in [
+        instance("supply", "Use", &[]),
+        instance("supply", "Src", &[]).with_calls(&["Use"]),
+    ] {
+        assert_eq!(
+            told(&shape(own, vec![])),
+            ["the node 'supply' supplies the global 'note' and reads it, so it can never run"]
+        );
+    }
+
+    // Through a binding, two of them, an order, and a reader's call.
+    let reader = || instance("reader", "Use", &[]);
+    assert_eq!(
+        told(&shape(step("reader"), vec![reader()])),
+        waits("reader")
+    );
+    let between = instance("between", "Step", &[("input", "reader")]);
+    assert_eq!(
+        told(&shape(step("between"), vec![between, reader()])),
+        waits("reader")
+    );
+    assert_eq!(
+        told(&shape(
+            step("seed").coming_after(&["reader"]),
+            vec![reader()]
+        )),
+        waits("reader")
+    );
+    let calling = instance("reader", "Src", &[]).with_calls(&["Use"]);
+    assert_eq!(told(&shape(step("reader"), vec![calling])), waits("reader"));
+
+    // Through a list taken in rounds, one of whose steps reads the global.
+    let mut look = instance("look", "Step", &[("input", "candidates")]).each("input");
+    look.bindings[0].rounds = Some(3);
+    let candidates =
+        instance("candidates", "Two", &[("input", "seed"), ("more", "sift")]).first("more", "");
+    let sift = instance("sift", "Turn", &[("input", "look")]);
+    assert_eq!(
+        told(&shape(step("look"), vec![look, candidates, sift])),
+        waits("sift")
+    );
+
+    // Through another global, whose supplier reads this one: each of the two waits on the other.
+    let mut two = shape(
+        instance("supply", "Other", &[]),
+        vec![
+            instance("reader", "Turn", &[("input", "seed")]),
+            instance("rules", "Rules", &[("input", "reader")]),
+        ],
+    );
+    two.globals.push(GlobalSource {
+        context_type: context_type("rules"),
+        instance: "rules".to_owned(),
+    });
+    assert_eq!(
+        told(&two),
+        [
+            &waits("reader")[0],
+            "the node 'rules' supplies the global 'rules' and can run only after 'supply', which reads it, so neither can ever run"
+        ]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn order_endings_checked() {
+    // `judge` ends at `none`, which only an order takes, or at `failed`, which `fix` reads.
+    let types = vec![
+        node_type("Judge", &[], "note").ending_in(&["none", "failed"]),
+        node_type("Src", &[], "note"),
+        node_type("Take", &[("input", "note")], "note"),
+        node_type("Route", &[("x", "note")], "note").routing(),
+    ];
+    let shape = |next: NodeInstance| {
+        ending_at(
+            definition(
+                types.clone(),
+                vec![
+                    instance("judge", "Judge", &[]),
+                    next,
+                    instance("fix", "Take", &[]).at_ending("input", "judge", "failed"),
+                ],
+                &[],
+            ),
+            &[("next", "next"), ("fix", "fix")],
+        )
+    };
+    let next = || instance("next", "Src", &[]);
+    let named =
+        |defects: &[WiringDefect]| defects.iter().map(ToString::to_string).collect::<Vec<_>>();
+    assert_eq!(
+        validate_wiring(&shape(next().after_ending("judge", "none"))),
+        vec![]
+    );
+
+    // Named alone the order is kept at every ending and takes none of them.
+    let untaken = "the node 'judge' can end at 'none', and nothing takes what it makes there nor ends the workflow there";
+    assert_eq!(
+        named(&validate_wiring(&shape(next().coming_after(&["judge"])))),
+        [untaken]
+    );
+
+    // An ending its node type does not declare; one of a node declaring none, and of a router,
+    // whose branches are no endings; and one of an instance that is not there, named once.
+    let unfit = "the node 'next' comes after 'judge' ending at 'maybe', which its node type does not declare";
+    assert_eq!(
+        named(&validate_wiring(&shape(
+            next().after_ending("judge", "maybe")
+        ))),
+        [unfit, untaken]
+    );
+    let mut plain = shape(next().after_ending("judge", "none"));
+    plain
+        .instances
+        .push(instance("last", "Src", &[]).after_ending("fix", "none"));
+    assert_eq!(
+        named(&validate_wiring(&plain)),
+        [
+            "the node 'last' comes after 'fix' ending at 'none', which its node type does not declare"
+        ]
+    );
+    let mut routed = shape(next().after_ending("judge", "none"));
+    routed
+        .instances
+        .push(instance("r", "Route", &[("x", "fix")]).branching(&[("none", &["last"])]));
+    routed
+        .instances
+        .push(instance("last", "Src", &[]).after_ending("r", "none"));
+    assert_eq!(
+        named(&validate_wiring(&routed)),
+        ["the node 'last' comes after 'r' ending at 'none', which its node type does not declare"]
+    );
+    assert_eq!(
+        named(&validate_wiring(&shape(
+            next().after_ending("ghost", "none")
+        ))),
+        [
+            "the node 'next' comes after 'ghost', which this workflow does not carry",
+            untaken
+        ]
+    );
+
+    // Two orders after one instance are one named twice, whatever their endings.
+    let twice = next()
+        .after_ending("judge", "none")
+        .after_ending("judge", "failed");
+    assert_eq!(
+        named(&validate_wiring(&shape(twice))),
+        ["the node 'next' names 'judge' more than once among the nodes it comes after"]
+    );
+
+    // An order after one ending beside a binding of the other share no pass.
+    let mut both = shape(next().after_ending("judge", "none"));
+    both.instances[2] = both.instances[2].clone().after_ending("judge", "none");
+    assert_eq!(
+        named(&validate_wiring(&both)),
+        [
+            "the inputs and orders of 'fix' come on passes no one of which encloses the others, so no activation of it could be given one pass's contexts: 'input' on the passes on which 'judge' ended at 'failed', after 'judge' on the passes on which 'judge' ended at 'none'; no one route of 'judge' leads to them all"
+        ]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn ending_branches_checked() {
+    use crate::workflow::ending_on;
+    // `ask` stops, skips or goes on to `go`; the workflow ends on `stop` and with `go`.
+    let types = vec![
+        node_type("Src", &[], "note"),
+        node_type("Ask", &[("q", "note")], "note").routing(),
+        node_type("Take", &[("input", "note")], "note"),
+    ];
+    let shape = |branches: &[(&str, &[&str])]| {
+        let workflow = definition(
+            types.clone(),
+            vec![
+                instance("seed", "Src", &[]),
+                instance("ask", "Ask", &[("q", "seed")]).branching(branches),
+                instance("go", "Take", &[]).taking("input", "ask", "q"),
+            ],
+            &[],
+        );
+        ending_at(workflow, &[("went", "go")])
+    };
+    let asked: &[(&str, &[&str])] = &[("stop", &[]), ("skip", &[]), ("on", &["go"])];
+    let said = |workflow: &WorkflowDefinition| -> Vec<String> {
+        validate_wiring(workflow)
+            .iter()
+            .map(ToString::to_string)
+            .collect()
+    };
+
+    // Sound with one ended on beside another naming none, and with both; with neither the two
+    // name the same instances, none, as before.
+    let one = ending_on(shape(asked), "stopped", "ask", "stop", "q");
+    assert_eq!(said(&one), Vec::<String>::new());
+    let both = ending_on(one.clone(), "skipped", "ask", "skip", "q");
+    assert_eq!(said(&both), Vec::<String>::new());
+    let repeated = "the branches 'stop' and 'skip' of the router 'ask' name the same instances";
+    assert_eq!(said(&shape(asked)), [repeated]);
+
+    // What no run could end on: a branch not declared, one naming an instance, an input not
+    // declared, and a branch of what is no router.
+    let ends = "the workflow 'workflow' ends at 'stopped'";
+    for (router, branch, input, why) in [
+        (
+            "ask",
+            "halt",
+            "q",
+            "on the branch 'halt' of 'ask', which declares no such branch",
+        ),
+        (
+            "ask",
+            "on",
+            "q",
+            "on the branch 'on' of 'ask', which names 'go', and a run ended there would run nothing more: end the workflow with what runs last on that branch, or leave the branch naming no instance",
+        ),
+        (
+            "ask",
+            "stop",
+            "failed",
+            "with the input 'failed' of 'ask', which its node type does not declare",
+        ),
+        (
+            "seed",
+            "stop",
+            "q",
+            "on the branch 'stop' of 'seed', which is no router and takes no branch",
+        ),
+    ] {
+        let workflow = ending_on(shape(&asked[1..]), "stopped", router, branch, input);
+        let workflow = match (router, branch) {
+            ("ask", "stop") => ending_on(shape(asked), "stopped", router, branch, input),
+            _ => workflow,
+        };
+        assert_eq!(said(&workflow), [format!("{ends} {why}")]);
+    }
+
+    // Two endings on one branch, whatever their inputs, and a branch naming none called as an
+    // instance another names - refused only where the workflow ends on a branch of that router.
+    let twice = ending_on(one, "halted", "ask", "stop", "q");
+    assert_eq!(
+        said(&twice),
+        [
+            "the endings 'stopped' and 'halted' are all on the branch 'stop' of the router 'ask', so a run taking it could not tell which"
+        ]
+    );
+    let called: &[(&str, &[&str])] = &[("go", &[]), ("on", &["go"])];
+    assert_eq!(said(&shape(called)), Vec::<String>::new());
+    assert_eq!(
+        said(&ending_on(shape(called), "stopped", "ask", "go", "q")),
+        [
+            "the branch 'go' of the router 'ask' names no instance and is called as the node 'go', which another of its branches names, so an answer naming it could mean either; call it otherwise"
+        ]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn goes_on_checked() {
+    // `judge` takes a list, each part ending at `none`, `kept` or `halted`; `take` reads the
+    // ending it is given, and `halt` where the list was halted.
+    let types = vec![
+        node_type("List", &[], "note"),
+        node_type("Judge", &[("item", "note")], "note").ending_in(&["none", "kept", "halted"]),
+        node_type("Take", &[("input", "note")], "note"),
+    ];
+    let shape = |goes_on: &[&str], taken: &[(&str, &str)]| {
+        let mut instances = vec![
+            instance("list", "List", &[]),
+            instance("judge", "Judge", &[("item", "list")]).going_on("item", goes_on),
+        ];
+        let mut ends = Vec::new();
+        for &(name, ending) in taken {
+            instances.push(instance(name, "Take", &[]).at_ending("input", "judge", ending));
+            ends.push((name, name));
+        }
+        ending_at(definition(types.clone(), instances, &[]), &ends)
+    };
+    let said = |workflow: &WorkflowDefinition| -> Vec<String> {
+        validate_wiring(workflow)
+            .iter()
+            .map(ToString::to_string)
+            .collect()
+    };
+    let halt = ("halt", "halted");
+    let untaken = |ending: &str| {
+        format!(
+            "the node 'judge' can end at '{ending}', and nothing takes what it makes there nor ends the workflow there"
+        )
+    };
+
+    // Sound: the first ending read, or the one gone on at, or both. Naming it is taking it, and
+    // it takes the first with it only where something reads it.
+    for taken in [
+        &[halt, ("a", "none")][..],
+        &[halt, ("a", "kept")][..],
+        &[halt, ("a", "none"), ("b", "kept")][..],
+    ] {
+        assert_eq!(said(&shape(&["kept"], taken)), Vec::<String>::new());
+    }
+    assert_eq!(said(&shape(&["kept"], &[halt])), [untaken("none")]);
+    assert_eq!(
+        said(&shape(&["kept"], &[("a", "kept")])),
+        [untaken("halted")]
+    );
+    let mut ordered = shape(&["kept"], &[halt]);
+    ordered
+        .instances
+        .push(instance("next", "List", &[]).after_ending("judge", "kept"));
+    assert_eq!(said(&ordered), Vec::<String>::new());
+
+    // The first ending named, one not declared, and one named where no list is taken.
+    let taken = &[halt, ("a", "none"), ("b", "kept")][..];
+    let names = "'item' of the node 'judge' names the ending";
+    assert_eq!(
+        said(&shape(&["none", "kept", "maybe"], taken)),
+        [
+            format!(
+                "{names} 'none' its list goes on at, which its node type declares first, where a list always goes on; name the others alone"
+            ),
+            format!("{names} 'maybe' its list goes on at, which its node type does not declare"),
+        ]
+    );
+    let mut whole = shape(&["kept"], taken);
+    whole.instances[1].bindings[0].each = false;
+    assert_eq!(
+        said(&whole),
+        [format!(
+            "{names} 'kept' its list goes on at, where it takes no list: only a binding taken part by part does"
+        )]
+    );
+
+    // Two workflow endings passing on what is made at once are one defect; two on one ending are
+    // the endings on one instance, as ever; and one beside an ending that stops the list is sound.
+    let passing = |passed: &[(&str, &str)]| {
+        let mut workflow = shape(&["kept"], &[]);
+        for &(name, ending) in passed {
+            workflow = ending_at_also(workflow, name, "judge", ending);
+        }
+        workflow
+    };
+    assert_eq!(
+        said(&passing(&[("x", "none"), ("y", "kept"), ("z", "halted")])),
+        [
+            "the endings 'x' and 'y' are all made at once when the node 'judge' has gone through its list, so a run could not tell which it reached"
+        ]
+    );
+    assert_eq!(
+        said(&passing(&[("y", "kept"), ("z", "halted")])),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        said(&passing(&[("x", "kept"), ("y", "kept"), ("z", "halted")])),
+        [
+            "the endings 'x' and 'y' all end with the output of the node 'judge', so a run reaching it could not tell which"
+        ]
+    );
+
+    // Made on one pass, an ending gone on at and the first are no alternatives, and with the one
+    // that stops the list each is; an order after one beside an input of the other is sound.
+    let either = |one: &str, other: &str| {
+        let mut workflow = shape(&["kept"], &[halt, ("a", one)]);
+        workflow.instances[3].bindings[0]
+            .alternatives
+            .push(crate::workflow::Source {
+                instance: "judge".to_owned(),
+                input: None,
+                failure: false,
+                ending: Some(other.to_owned()),
+            });
+        workflow
+    };
+    assert_eq!(
+        said(&either("none", "kept")),
+        [
+            "'input' of the node 'a' is given whichever of its sources was made on a pass, and two of them could be made on one pass: the ending 'none' of 'judge' on the passes on which 'judge' ended at 'none' and 'kept', the ending 'kept' of 'judge' on the passes on which 'judge' ended at 'none' and 'kept'"
+        ]
+    );
+    assert_eq!(said(&either("kept", "halted")), Vec::<String>::new());
+    let mut beside = shape(&["kept"], &[halt, ("a", "none")]);
+    beside.instances[3] = beside.instances[3].clone().after_ending("judge", "kept");
+    assert_eq!(said(&beside), Vec::<String>::new());
+}
+
+/// `workflow` also ending at `name` where `instance` ends at `passed`.
+#[cfg(test)]
+fn ending_at_also(
+    mut workflow: WorkflowDefinition,
+    name: &str,
+    instance: &str,
+    passed: &str,
+) -> WorkflowDefinition {
+    workflow.endings.push(crate::workflow::Ending {
+        name: name.to_owned(),
+        instance: instance.to_owned(),
+        ending: Some(passed.to_owned()),
+        branch: None,
+        input: None,
+        label: None,
+    });
+    workflow
+}
+
+#[cfg(test)]
+#[test]
+fn rounds_with_endings_checked() {
+    // `find` lists what `judge` is to look at and reads back what it kept: rounds go round only
+    // where no ending stops the list.
+    let types = vec![
+        node_type("Find", &[("seen", "note")], "note"),
+        node_type("Judge", &[("item", "note")], "note").ending_in(&["none", "kept", "asked"]),
+        node_type("Take", &[("input", "note")], "note"),
+    ];
+    let shape = |goes_on: &[&str]| {
+        let mut judge = instance("judge", "Judge", &[("item", "find")]).going_on("item", goes_on);
+        judge.bindings[0].rounds = Some(3);
+        let take = |name: &str, ending: &str| {
+            instance(name, "Take", &[]).at_ending("input", "judge", ending)
+        };
+        definition(
+            types.clone(),
+            vec![
+                instance("find", "Find", &[])
+                    .at_ending("seen", "judge", "kept")
+                    .first("seen", ""),
+                judge,
+                take("a", "none"),
+                take("b", "kept"),
+                take("c", "asked"),
+            ],
+            &["b"],
+        )
+    };
+    assert_eq!(validate_wiring(&shape(&["kept", "asked"])), vec![]);
+    assert_eq!(
+        validate_wiring(&shape(&["kept"])),
+        [WiringDefect::RoundsOffACycle {
+            instance: "judge".to_owned(),
+            parameter: "item".to_owned(),
+        }]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn suppliers_beside_endings_checked() {
+    // `judge` sorts a list, and `last` reads the global `note`: supplied by `judge` itself, which
+    // ends in several ways, by a step reading what it kept, or by one coming after that.
+    let shape = |endings: &[&str], supplier: &str| {
+        let types = vec![
+            node_type("List", &[], "item"),
+            node_type("Judge", &[("item", "item")], "note").ending_in(endings),
+            node_type("Step", &[("input", "note")], "note"),
+            node_type("Src", &[], "note"),
+            node_type("Use", &[], "note").with_globals(&["note"]),
+        ];
+        let mut instances = vec![
+            instance("list", "List", &[]),
+            instance("judge", "Judge", &[("item", "list")]).going_on("item", &["kept"]),
+            instance("kept", "Step", &[]).at_ending("input", "judge", "kept"),
+            instance("next", "Src", &[]).after_ending("judge", "kept"),
+            instance("last", "Use", &[]),
+        ];
+        if endings.contains(&"halted") {
+            instances.push(instance("halt", "Step", &[]).at_ending("input", "judge", "halted"));
+        }
+        let workflow = definition(types, instances, &["last"]);
+        told(&supplying(workflow, &[("note", supplier)]))
+    };
+
+    // Where no ending stops the list both run exactly once; `judge` still says not which of its
+    // endings a reader is given.
+    let sorting: &[&str] = &["none", "kept"];
+    assert_eq!(shape(sorting, "kept"), [""; 0]);
+    assert_eq!(shape(sorting, "next"), [""; 0]);
+    let ends = shape(sorting, "judge");
+    assert_eq!(ends.len(), 1, "{ends:?}");
+    assert!(
+        ends[0].starts_with("the node 'judge' supplies the global 'note'"),
+        "{ends:?}"
+    );
+
+    // Where one may stop it, neither is sure to run.
+    for supplier in ["kept", "next"] {
+        assert_eq!(
+            shape(&["none", "kept", "halted"], supplier),
+            [format!(
+                "the node '{supplier}' supplies the global 'note', which a run has one context of, and runs on the passes on which 'judge' ended at 'none' and 'kept', where only a node on the run's one pass runs exactly once"
+            )]
+        );
+    }
+}
+
+#[test]
+fn uses_resolved() {
+    let types = vec![
+        node_type("source", &[], "note"),
+        // A name no provider accepts as a tool's, which a script may call all the same.
+        node_type("look up", &[("query", "note")], "note").ending_in(&["found", "none"]),
+        node_type("fork", &[("input", "note")], "note").routing(),
+    ];
+    let using = |uses: &[&str]| {
+        definition(
+            types.clone(),
+            vec![instance("a", "source", &[]).with_uses(uses)],
+            &["a"],
+        )
+    };
+    assert_eq!(validate_wiring(&using(&["look up", "look up"])), []);
+
+    let report = validate_wiring(&using(&["ghost", "fork", "ghost", "look up"]));
+    assert_eq!(
+        report,
+        [
+            WiringDefect::UnresolvedUse {
+                instance: "a".to_owned(),
+                unresolved: "ghost".to_owned(),
+            },
+            WiringDefect::RouterUsed {
+                instance: "a".to_owned(),
+                router: "fork".to_owned(),
+            },
+        ]
+    );
+    let said: Vec<String> = report.iter().map(ToString::to_string).collect();
+    assert_eq!(
+        said,
+        [
+            "the script of the node 'a' uses 'ghost', which this workflow does not carry",
+            "the script of the node 'a' uses 'fork', a router, which makes nothing to give back",
+        ]
+    );
+    let places: Vec<(Option<&str>, Option<&str>)> = report
+        .iter()
+        .map(|defect| (defect.instance(), defect.call()))
+        .collect();
+    assert_eq!(
+        places,
+        [(Some("a"), Some("ghost")), (Some("a"), Some("fork"))]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn inputs_taken_checked() {
+    // `judge` takes the items of `list` part by part beside `about`, ending at `fine` or `odd`;
+    // `reader` takes an input of it, and `odd` takes what it makes there.
+    let types = || {
+        vec![
+            node_type("Src", &[], "note"),
+            node_type("List", &[("more", "note")], "item"),
+            node_type("Judge", &[("item", "item"), ("about", "note")], "note")
+                .ending_in(&["fine", "odd"])
+                .with_globals(&["rules"]),
+            node_type("Look", &[("item", "item"), ("about", "note")], "note"),
+            node_type("Take", &[("x", "note")], "note"),
+            node_type("TakeItems", &[("x", "item")], "note"),
+            node_type("TakeRules", &[("x", "rules")], "note"),
+            node_type("Route", &[("x", "note")], "note").routing(),
+        ]
+    };
+    let judging = |reader: NodeInstance| {
+        let instances = vec![
+            instance("seed", "Src", &[]),
+            instance("list", "List", &[("more", "seed")]),
+            instance("judge", "Judge", &[("item", "list"), ("about", "seed")]).each("item"),
+            instance("fine", "Take", &[]).at_ending("x", "judge", "fine"),
+            instance("odd", "Take", &[]).at_ending("x", "judge", "odd"),
+            reader,
+        ];
+        let workflow = definition(types(), instances, &[]);
+        ending_at(
+            workflow,
+            &[("fine", "fine"), ("odd", "odd"), ("reader", "reader")],
+        )
+    };
+    let reader = |of: &str| instance("reader", of, &[]);
+    let told = |workflow: &WorkflowDefinition| -> Vec<String> {
+        validate_wiring(workflow)
+            .iter()
+            .map(ToString::to_string)
+            .collect()
+    };
+    for (own, said) in [
+        // Whichever was reached, or at one of them; the list as the type its parts are of.
+        (reader("Take").taking("x", "judge", "about"), None),
+        (
+            reader("Take")
+                .taking("x", "judge", "about")
+                .input_ending("x", "odd"),
+            None,
+        ),
+        (reader("TakeItems").taking("x", "judge", "item"), None),
+        (
+            reader("Take").taking("x", "judge", "item"),
+            Some(
+                "'x' of the node 'reader' is declared for 'note', and what is wired to it produces 'item'",
+            ),
+        ),
+        // One it does not declare, a global it reads among them.
+        (
+            reader("Take").taking("x", "judge", "matter"),
+            Some(
+                "'x' of the node 'reader' takes the input 'matter' of 'judge', which is no parameter its node type declares",
+            ),
+        ),
+        (
+            reader("TakeRules").taking("x", "judge", "rules"),
+            Some(
+                "'x' of the node 'reader' takes the input 'rules' of 'judge', which is no parameter its node type declares",
+            ),
+        ),
+        // At an ending its node type does not declare.
+        (
+            reader("Take")
+                .taking("x", "judge", "about")
+                .input_ending("x", "maybe"),
+            Some(
+                "'x' of the node 'reader' reads 'judge' where it ends at 'maybe', an ending its node type does not declare",
+            ),
+        ),
+        (
+            reader("Take")
+                .taking("x", "seed", "x")
+                .input_ending("x", "fine"),
+            Some(
+                "'x' of the node 'reader' takes the input 'x' of 'seed', which is no parameter its node type declares",
+            ),
+        ),
+    ] {
+        let defects = told(&judging(own));
+        match said {
+            None => assert_eq!(defects, [""; 0]),
+            Some(said) => assert_eq!(defects.first().map(String::as_str), Some(said)),
+        }
+    }
+
+    // Beside itself at any ending it is made on one pass twice, each named with its ending.
+    let twice = reader("Take")
+        .either("x", &[("judge", Some("about")), ("judge", Some("about"))])
+        .input_ending("x", "odd");
+    let defects = told(&judging(twice));
+    let named = "made on one pass: the input 'about' of 'judge' ending at 'odd' on";
+    assert!(defects[0].contains(named), "{defects:?}");
+    assert!(
+        defects[0].contains(", the input 'about' of 'judge' on"),
+        "{defects:?}"
+    );
+
+    // An input read at an ending takes it, as nothing else does; one read whichever was reached
+    // takes none.
+    let mut alone = judging(
+        reader("Take")
+            .taking("x", "judge", "about")
+            .input_ending("x", "odd"),
+    );
+    alone.instances.remove(4);
+    alone.endings.remove(1);
+    assert_eq!(told(&alone), [""; 0]);
+    alone.instances[4].bindings[0].ending = None;
+    assert_eq!(
+        told(&alone),
+        [
+            "the node 'judge' can end at 'odd', and nothing takes what it makes there nor ends the workflow there"
+        ]
+    );
+
+    // A router ends in no named way, an input of it taken or not.
+    let mut routed = judging(reader("Take").taking("x", "gate", "x"));
+    let gate = instance("gate", "Route", &[("x", "seed")]).branching(&[("on", &["reader"])]);
+    routed.instances.push(gate);
+    assert_eq!(told(&routed), [""; 0]);
+    routed.instances[5].bindings[0].ending = Some("on".to_owned());
+    assert_eq!(
+        told(&routed),
+        [
+            "'x' of the node 'reader' reads 'gate' where it ends at 'on', an ending its node type does not declare"
+        ]
+    );
+
+    // Taken in rounds the list is read by nothing, alone, among several sources or as an ending's;
+    // another input of that step, and one of the step making the list, are read as anywhere.
+    let in_rounds = |reader: NodeInstance| {
+        let mut look =
+            instance("look", "Look", &[("item", "list"), ("about", "seed")]).each("item");
+        look.bindings[0].rounds = Some(3);
+        let instances = vec![
+            instance("seed", "Src", &[]),
+            instance("list", "List", &[("more", "look")]).first("more", ""),
+            look,
+            reader,
+        ];
+        definition(types(), instances, &["reader"])
+    };
+    let why = "a list it takes in rounds: what it gives back holds the parts of every round so far, and one round's list beside them would pair the wrong ones";
+    let refused = format!("'x' of the node 'reader' takes the input 'item' of 'look', {why}");
+    let taken = || reader("TakeItems").taking("x", "look", "item");
+    assert_eq!(told(&in_rounds(taken())), [refused.as_str()]);
+    let mut several = taken();
+    several.bindings[0].alternatives = several.bindings[0]
+        .sources()
+        .iter()
+        .map(|&(source, input, _, _)| crate::workflow::Source {
+            instance: source.to_owned(),
+            input: input.map(str::to_owned),
+            failure: false,
+            ending: None,
+        })
+        .collect();
+    assert_eq!(told(&in_rounds(several)), [refused.clone(), refused]);
+    for (source, input) in [("look", "about"), ("list", "more")] {
+        let reading = reader("Take").taking("x", source, input);
+        assert_eq!(told(&in_rounds(reading)), [""; 0]);
+    }
+
+    // A workflow's ending is held to the same.
+    let ending = |mut workflow: WorkflowDefinition, instance: &str, input: &str| {
+        workflow = ending_at(workflow, &[("end", instance)]);
+        workflow.endings[0].input = Some(input.to_owned());
+        told(&workflow)
+    };
+    let round = || in_rounds(reader("Take").taking("x", "look", "about"));
+    assert_eq!(ending(round(), "look", "about"), [""; 0]);
+    assert_eq!(
+        ending(round(), "look", "item"),
+        [format!(
+            "the workflow 'workflow' ends at 'end' with the input 'item' of 'look', {why}"
+        )]
+    );
+    assert_eq!(
+        ending(round(), "look", "matter"),
+        [
+            "the workflow 'workflow' ends at 'end' with the input 'matter' of 'look', which is no parameter its node type declares"
+        ]
+    );
+    let mut gated = round();
+    let gate = instance("gate", "Route", &[("x", "seed")]).branching(&[("on", &[])]);
+    gated.instances.push(gate);
+    assert_eq!(
+        ending(gated, "gate", "x"),
+        [
+            "the workflow 'workflow' ends at 'end' with the router 'gate', which makes no output and ends in no named way; name the branch it ends on and the input it ends with"
+        ]
+    );
+
+    // Two endings told apart by the input alone are both reached at once.
+    let mut both = ending_at(round(), &[("found", "look"), ("asked", "look")]);
+    both.endings[1].input = Some("about".to_owned());
+    assert_eq!(told(&both).len(), 1);
+
+    // A step reading of another what it was given, which waits on it, has no first pass; with its
+    // first context declared it has.
+    let circle = |first: bool| {
+        let mut one = instance("one", "Take", &[]).taking("x", "two", "x");
+        if first {
+            one = one.first("x", "");
+        }
+        definition(
+            types(),
+            vec![one, instance("two", "Take", &[("x", "one")])],
+            &["two"],
+        )
+    };
+    assert_eq!(told(&circle(false)).len(), 1);
+    assert_eq!(told(&circle(true)), [""; 0]);
+}
+
+#[test]
+fn argument_bindings_checked() {
+    let types = vec![
+        node_type("source", &[], "note"),
+        node_type("pair", &[("left", "note"), ("right", "note")], "note"),
+        node_type("route", &[("left", "note")], "note").routing(),
+    ];
+    let pair = |name: &str| instance(name, "pair", &[]);
+    let shape = |instances: Vec<NodeInstance>| {
+        let mut every = vec![instance("s", "source", &[])];
+        every.extend(instances);
+        definition(types.clone(), every, &["s"])
+    };
+    // Taken part by part beside another taken whole, and beside one nothing binds.
+    let sound = instance("one", "pair", &[("right", "s")]).each_argument("left");
+    assert_eq!(validate_wiring(&shape(vec![sound])), []);
+    let sound = pair("one").each_argument("left");
+    assert_eq!(validate_wiring(&shape(vec![sound])), []);
+
+    // No source is no instance, one of no name among them: neither its failed parts nor a cycle.
+    let unnamed = instance("", "pair", &[("left", "s"), ("right", "one")])
+        .each("left")
+        .failing("left", "lost");
+    let taking = instance("one", "pair", &[("right", "s")]).each_argument("left");
+    assert_eq!(validate_wiring(&shape(vec![unnamed, taking])), []);
+
+    // As a binding of a source is: one at most, by no router, once for a parameter its type has.
+    let mut twice = instance("twice", "pair", &[("left", "s")]);
+    twice = twice.each_argument("left");
+    let wrong = shape(vec![
+        pair("two").each_argument("left").each_argument("right"),
+        instance("router", "route", &[]).each_argument("left"),
+        twice,
+        pair("lost").each_argument("middle"),
+        pair("alike").each_argument("left").failing("left", "note"),
+    ]);
+    let defects = validate_wiring(&wrong);
+    assert_eq!(
+        defects,
+        [
+            WiringDefect::EachTwice {
+                instance: "two".to_owned(),
+                parameters: vec!["left".to_owned(), "right".to_owned()],
+            },
+            WiringDefect::EachUnfit {
+                instance: "router".to_owned(),
+                parameter: "left".to_owned(),
+            },
+            bound_twice("twice", "left"),
+            undeclared("lost", "middle"),
+            WiringDefect::FailedUnfit {
+                instance: "alike".to_owned(),
+                parameter: "left".to_owned(),
+            },
+        ]
+    );
+    assert_eq!(
+        defects[1].to_string(),
+        "'left' of the node 'router' is taken part by part, and only a node's output, bound with no input, no first context and nothing read otherwise, or the workflow's argument can be, by a node that does not route"
     );
 }

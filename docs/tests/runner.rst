@@ -618,3 +618,129 @@ catches it.
 
    Catches: a missing record file taken as a default path; a file created
    before the command line is read.
+
+.. test_case:: check --structure prints a workflow and the one it invokes, labels and all
+   :id: TEST_COMMAND_STRUCTURE_PRINTED
+   :verifies: CREQ_COMMAND_PRINTS_STRUCTURE
+   :test_kind: positive
+   :coverage: partial
+
+   A workflow of a script, an instance invoking a workflow of a script and
+   a person's step, and a script, its first instance and the binding into
+   the invoked workflow labelled: ``check --structure`` exits 0, says on
+   standard error that nothing would refuse a run, and prints JSON naming
+   the manifest as given, each instance with its kind and label, the
+   labelled binding with its source, which instance of the invoked workflow
+   the parameter fills, and the invoked workflow by its file from the top
+   manifest's folder, with its script and its person's step.
+
+   Catches: a kind told wrong, a label not printed, an invoked workflow
+   named by an absolute path or left out.
+
+.. test_case:: The structure of a workflow invoking itself ends
+   :id: TEST_COMMAND_STRUCTURE_OF_A_WORKFLOW_INVOKING_ITSELF_ENDS
+   :verifies: CREQ_COMMAND_PRINTS_STRUCTURE
+   :test_kind: error_path
+   :coverage: partial
+
+   A manifest whose workflows table names the manifest itself, which
+   ``check`` lets pass: ``check --structure`` exits 0 and prints the
+   invoked workflow as its manifest, its name and ``again``, not its
+   instances.
+
+   Catches: a printout following the workflow into itself until the stack
+   runs out.
+
+.. test_case:: check --structure prints nothing where check refuses
+   :id: TEST_COMMAND_STRUCTURE_NOT_PRINTED_WHERE_CHECK_REFUSES
+   :verifies: CREQ_COMMAND_STRUCTURE_ONLY_WHERE_CHECKED
+   :test_kind: error_path
+   :coverage: full
+
+   An invoked workflow binding an instance that is not there: ``check
+   --structure`` exits 4, names the missing instance on standard error,
+   prints nothing on standard output and does not say that nothing would
+   refuse a run.
+
+   Catches: the structure of a workflow no run would follow printed, which
+   a check comparing it with a requirement would pass on.
+
+.. test_case:: Sections are checked and printed, in the workflow invoked as in the first
+   :id: TEST_COMMAND_SECTIONS_CHECKED_AND_PRINTED
+   :verifies: CREQ_COMMAND_PRINTS_SECTIONS
+   :test_kind: positive
+   :coverage: full
+
+   A workflow with a titled and labelled section and a section within it,
+   two of its three instances placed, invoking a workflow with a section of
+   its own: ``check --structure`` exits 0 and prints each workflow's
+   sections with their titles, holding sections and labels, and each
+   instance's section, none for the instance placed in none.
+
+   Catches: sections left out of the printout, an instance's section
+   printed wrong, or an invoked workflow's sections left out.
+
+.. test_case:: check refuses faulty sections, naming the workflow invoked
+   :id: TEST_COMMAND_FAULTY_SECTIONS_REFUSED_BY_CHECK
+   :verifies: CREQ_RUNNER_CHECKS_SECTIONS
+   :test_kind: error_path
+   :coverage: full
+
+   An invoked workflow with an instance in a section not declared and a
+   section holding nothing: ``check --structure`` exits 4, prints nothing
+   on standard output, and names both faults in that workflow. A section's
+   table with a misspelt key refuses the document, naming the key.
+
+   Catches: an invoked workflow's sections not checked, and a misspelt key
+   of a section read as nothing.
+
+.. test_case:: An order is run, printed and refused through the command line
+   :id: TEST_COMMAND_ORDERS_RUN_CHECKED_AND_PRINTED
+   :verifies: CREQ_COMMAND_PRINTS_STRUCTURE, CREQ_SCHEDULER_WAITS_FOR_ORDERS, CREQ_VALIDATOR_ORDER_RESOLVES
+   :test_kind: error_path
+   :coverage: partial
+
+   ``b``, written before ``a``, comes after it, the order labelled:
+   ``agconflo run`` exits 0 with the joined result and records ``first``,
+   ``a``, ``b``, ``third``, where without the order it records ``b``
+   before ``a``; ``check --structure`` prints ``b``'s order with its label
+   and none for ``a``. Ordered after ``gone``, ``check`` exits 4 naming it
+   and printing nothing, and ``run`` exits 4 writing no record.
+
+   Catches: the engine's parts each right and the binary running the
+   document's order; orders left out of the printout or their labels lost;
+   an order naming nothing let through to a run that ends without its
+   output.
+
+.. test_case:: check --structure prints each tool with its secrets and network
+   :id: TEST_COMMAND_TOOLS_PRINTED_WITH_THEIR_SECRETS
+   :verifies: CREQ_COMMAND_PRINTS_STRUCTURE
+   :test_kind: positive
+   :coverage: partial
+
+   A script, a ``read`` tool naming nothing, and a ``run`` tool in a
+   container of its own naming the secret ``key`` and the network, both
+   granted: ``check --structure`` exits 0 and prints the run tool's
+   instance with ``tool`` holding ``secrets = ["key"]`` and ``network =
+   true``, the read tool's with no secret and ``false``, and the script's
+   with no ``tool``.
+
+   Catches: a tool's secrets or network left out of the printout, which
+   would let a step holding a key pass for one holding none.
+
+.. test_case:: check --structure prints each instance's script and its node type's globals
+   :id: TEST_COMMAND_SCRIPTS_AND_GLOBALS_PRINTED
+   :verifies: CREQ_COMMAND_PRINTS_STRUCTURE
+   :test_kind: positive
+   :coverage: partial
+
+   A script in ``steps/`` whose node type reads the globals
+   ``rules_implement`` and ``issue``, a person's step and a module in
+   ``lib/``: ``check --structure`` exits 0 and prints the script's instance
+   with ``script = "steps/begin.lua"`` and both globals in their order, the
+   person's with no script and no globals, and the workflow with the module
+   ``ask`` and its file ``lib/ask.lua``.
+
+   Catches: a script's file, a node type's globals or a workflow's modules
+   left out of the printout, which a check of each step's questions and
+   rules reads.

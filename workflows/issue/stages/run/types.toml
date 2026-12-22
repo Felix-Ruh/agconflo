@@ -1,9 +1,0 @@
-# Run one command in the tool container and give back its exit status and output. No model.
-
-[types.given]
-required = { text = "note" }
-output = "note"
-
-[types.sh]
-required = { command = "note" }
-output = "note"

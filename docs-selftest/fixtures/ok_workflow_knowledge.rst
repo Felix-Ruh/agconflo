@@ -2,10 +2,10 @@
 Fixture: ok_workflow_knowledge
 ===============================
 
-.. The control for rule_workflow_knowledge: a workflow, its flaws seen in two
-   runs, one flaw part of another, a stopgap with the issue removing it, and
-   a round's decision picking a flaw, every link and field as intended, so
-   this file's golden records no diagnostics.
+.. The control for rule_workflow_knowledge: a workflow and the one it took the
+   place of, its flaws seen in two runs, one flaw part of another, one gone, a
+   stopgap with the issue removing it, and a round's decision picking a flaw,
+   every link and field as intended, so this file's golden records no diagnostics.
 
 .. tool:: A tool a flaw may also concern
    :id: TOOL_WO
@@ -13,6 +13,11 @@ Fixture: ok_workflow_knowledge
 .. workflow:: The workflow
    :id: WORKFLOW_WO
    :path: workflows/wo
+   :replaces: WORKFLOW_WO_OLD
+
+.. workflow:: The workflow it took the place of
+   :id: WORKFLOW_WO_OLD
+   :path: workflows/old
 
 .. evd:: The first run
    :id: EVD_WO_FIRST
@@ -40,6 +45,12 @@ Fixture: ok_workflow_knowledge
    :seen_in: EVD_WO_FIRST
    :concerns: WORKFLOW_WO
    :refines: FLAW_WO_TWICE
+
+.. flaw:: Gone with the workflow it was seen in
+   :id: FLAW_WO_GONE
+   :flaw_status: gone
+   :seen_in: EVD_WO_FIRST
+   :concerns: WORKFLOW_WO_OLD
 
 .. stopgap:: What the workflow does until the engine can
    :id: STOPGAP_WO

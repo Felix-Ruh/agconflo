@@ -266,7 +266,7 @@ compacted, speaking with the maintainer, and its shell.
    Docker in a dsh session sees the projects' folder read-only and dsh's
    ``/tmp`` at the same path (``EVD_DSH_DOCKER_CONFINED``), so no container
    can write a run folder in the checkout, and one under ``/tmp`` works:
-   ``sh workflows/issue/fixtures/try.sh wrap /tmp/try-wrap``. The tests need
+   ``sh workflows/agconflo-workflow/fixtures/try.sh wrap /tmp/try-wrap``. The tests need
    nothing: their folders are made under ``/tmp`` already, and what they mount
    from the checkout they only read; all 440 passed with the build output in
    the checkout.

@@ -1,0 +1,47 @@
+#!/bin/sh
+# The fixture's graph, docs/needs.rst, asked without a query language: sh profile/graph.sh rows|impact|markers|
+# requirements|naming|decisions|evidence|wrong|rules|check [VALUE...]
+
+cd project || exit 2
+needs=docs/needs.rst
+# titled FILTER: "ID: title" of each need whose lines, joined, match FILTER.
+titled() {
+  awk -v filter="$1" '
+    function told() { if (id != "" && whole ~ filter) print id ": " title }
+    /^\.\. / { told(); id = whole = ""; title = $0; sub(/^\.\. [a-z]*:: /, "", title) }
+    /^   :id: / { id = $2 }
+    { whole = whole " " $0 }
+    END { told() }' "$needs"
+}
+case $1 in
+  rows) cat "$needs" ;;
+  impact)
+    id=$(printf '%s' "$2" | grep -oE '[A-Z]+(_[A-Z]+)+' | head -n 1)
+    grep -q ":id: $id\$" "$needs" || { echo "no need has the id $id"; exit 1; }
+    echo "UP"; grep -A 2 ":id: $id\$" "$needs" | sed -n 's/^   :derived_from: /  /p'
+    echo "TEXT"; grep -rn "$id" rotate.sh tests README.md | sed 's/^/  /'
+    ;;
+  markers) grep -rhoE '# @.*,impl,\[[^]]*\]' rotate.sh | sed 's/.*\[//; s/\]//' | tr ',' '\n' | tr -d ' ' ;;
+  requirements) printf '%s\n' "$2" | while IFS= read -r id; do awk -v id="$id" '/^\.\. req::/ { on = 1 } /^\.\. [^r]/ { on = 0 } on && $1 == ":id:" && $2 == id { print id }' "$needs"; done ;;
+  naming) printf '%s\n' "$2" | while IFS= read -r name; do [ -z "$name" ] || titled "$name"; done | sort -u ;;
+  decisions) titled ':id: DEC_SHELL_ALONE' ;;
+  rules)
+    echo "RULE_ONE_THING: An agent shall change one thing at a time."
+    [ "$2" = reviewed ] || echo "RULE_READ_FIRST: An agent shall read what it changes before it changes it."
+    ;;
+  evidence)
+    id=EVD_RUN_$(($(grep -c ':id: EVD_RUN_' "$needs") + 1))
+    printf '\n.. evd:: %s\n   :id: %s\n   :observation: %s\n' "$(printf '%s' "$2" | tr '\n' ' ')" "$id" "$(printf '%s' "$3" | tr '\n' ' ')" >> "$needs"
+    echo "$id"
+    ;;
+  wrong)
+    printf '\n.. wrong_turn:: The change was wrong\n   :id: WRONG_RUN\n   :observation: %s\n' "$(printf '%s' "$2" | tr '\n' ' ')" >> "$needs"
+    echo WRONG_RUN
+    ;;
+  check)
+    twice=$(sed -n 's/^   :id: //p' "$needs" | sort | uniq -d)
+    [ -z "$twice" ] || { echo "two needs have the id $twice"; exit 1; }
+    echo "the graph is as it has to be"
+    ;;
+  *) exit 2 ;;
+esac

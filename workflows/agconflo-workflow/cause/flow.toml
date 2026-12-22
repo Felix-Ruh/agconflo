@@ -1,0 +1,7 @@
+# One candidate cause, held against what the run saw (PART_CHANGE_IS_WRONG_EACH_CAUSE).
+name = "cause"
+output = "does_the_evidence_support_it"
+
+[instances.does_the_evidence_support_it]
+node_type = "does_the_evidence_support_it"
+label = "STEP_DOES_THE_EVIDENCE_SUPPORT_IT"

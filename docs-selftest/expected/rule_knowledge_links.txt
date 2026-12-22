@@ -38,7 +38,7 @@ error[needs.schema_network_violation]
 error[needs.schema_network_violation]
   --> (need)
       fixtures/rule_knowledge_links.rst:90:4
-  RULE_KL_WRONG_EVIDENCE:supported_by/DEC_KL: "evd" was expected (rule-supported-by-must-point-at-evidence[61]/local_fail)
+  RULE_KL_WRONG_EVIDENCE:supported_by/DEC_KL: "dec" is not one of "evd" or "wrong_turn" (rule-supported-by-must-point-at-evidence[61]/local_fail)
 error[needs.schema_network_violation]
   --> (need)
       fixtures/rule_knowledge_links.rst:123:4

@@ -34,6 +34,11 @@ Fixture: rule_workflow_knowledge
 .. workflow:: A workflow naming no folder
    :id: WORKFLOW_WK_NO_PATH
 
+.. workflow:: A workflow taking the place of a tool
+   :id: WORKFLOW_WK_WRONG_REPLACED
+   :path: workflows/wk
+   :replaces: TOOL_WK
+
 .. flaw:: A flaw whose id has the wrong prefix
    :id: FLW_WK_PREFIX
    :flaw_status: open

@@ -46,6 +46,10 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    features/reflection
    features/invocation
    features/items
+   features/endings
+   features/globals
+   features/results
+   features/inputs
    components/context
    components/wiring
    components/topology
@@ -65,6 +69,10 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    components/reflection
    components/invocation
    components/items
+   components/endings
+   components/globals
+   components/results
+   components/inputs
    tests/context
    tests/wiring
    tests/topology
@@ -84,12 +92,18 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    tests/reflection
    tests/invocation
    tests/items
+   tests/endings
+   tests/globals
+   tests/results
+   tests/inputs
    code/agconflo-core
    code/agconflo-lua
    code/agconflo-runner
    code/agconflo-cli
    code/junit-to-needs
    code/workflow-edit
+   code/board-check
+   code/workflow-stub
    code/scripts
    decisions/context
    decisions/workflow
@@ -108,6 +122,10 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    decisions/reflection
    decisions/invocation
    decisions/items
+   decisions/endings
+   decisions/globals
+   decisions/results
+   decisions/inputs
    decisions/code
    decisions/toolchain
    decisions/requirements
@@ -134,8 +152,14 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    evidence/reflection
    evidence/invocation
    evidence/items
+   evidence/endings
+   evidence/globals
+   evidence/results
+   evidence/inputs
    evidence/knowledge
    evidence/issue-workflow
+   evidence/wrong-turns
+   evidence/agconflo-workflow
    process/activities
    process/start
    process/tools
@@ -155,6 +179,9 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    process/learning
    workflows/issue
    workflows/record-goals
+   workflows/agconflo-workflow
+   workflows/agconflo-board
+   workflows/agconflo-questions
    usage/manifest
    usage/models
    usage/grants

@@ -1042,3 +1042,340 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    ``decisions/changes.rst``; ``DEC_RUN_ENDING_FAILURE_UNRECORDED`` in
    ``decisions/invocation.rst``; and two lines of its impact analysis in
    ``evidence/changes.rst``.
+
+.. evd:: The impact of the results of a list taken in rounds being every round's
+   :id: EVD_IMPACT_EACH_RESULTS_COMPOSED_ROUNDS
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :observation: FEAT_EACH_RESULTS_COMPOSED answers to 1 need, has 50 below it by link, 181 requirements sharing its component and 1 feature requirement sharing its architecture, and is named on 3 lines outside its definition.
+
+   ``sh scripts/impact.sh FEAT_EACH_RESULTS_COMPOSED``, on 1171633 with the
+   needs of Felix-Ruh/agconflo-issues#61's first build step written. Above
+   it: ``STKH_EACH_ITEM``. Below: seven component requirements,
+   ``CREQ_SCHEDULER_GIVES_EVERY_ROUND`` among them; ``ARCH_EACH_RESULTS``;
+   nine markers, ``IMPL_SCHEDULER_ROUNDS_SO_FAR`` among them; sixteen test
+   cases with their runs; and ``USE_EACH``. Beside it: every requirement
+   allocated to ``COMP_RUNNER`` (54), ``COMP_SCRIPT_HOST`` (58),
+   ``COMP_WORKFLOW_RUN`` (32), ``COMP_RUN_RECORD`` (23) and
+   ``COMP_RUN_SCHEDULER`` (14), and ``FEAT_EACH_NOT_A_LIST_REFUSED``, which
+   ``ARCH_EACH_RESULTS`` also realises. The lines:
+   ``DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE`` in ``decisions/items.rst``,
+   ``FEAT_EACH_FAILED_ITEM_KEPT`` in ``features/items.rst`` and ``PR_159``
+   in ``pull-requests.rst``.
+
+.. evd:: The impact of a workflow with endings no longer rejected for designating no output
+   :id: EVD_IMPACT_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :observation: FEAT_WIRING_ONE_DESIGNATED_OUTPUT answers to 1 need, has 8 below it by link, 31 requirements sharing its component and 9 feature requirements sharing its architecture, and is named on 2 lines outside its definition.
+
+   ``sh scripts/impact.sh FEAT_WIRING_ONE_DESIGNATED_OUTPUT``, on 60b3de8
+   with the needs of Felix-Ruh/agconflo-issues#62's first build step
+   written. Above it: ``STKH_WORKFLOW_AS_NODE``. Below:
+   ``CREQ_VALIDATOR_ONE_OUTPUT``, ``ARCH_WIRING``, the marker
+   ``IMPL_WIRING_SIGNATURE``, and ``TEST_WIRING_ENDINGS_CHECKED``,
+   ``TEST_WIRING_LEGAL_SIGNATURES_PASS`` and
+   ``TEST_WIRING_SIGNATURE_WITHOUT_ONE_OUTPUT_IS_REPORTED``, two with their
+   runs. Beside it: every requirement allocated to
+   ``COMP_WIRING_VALIDATOR``, and the nine other features ``ARCH_WIRING``
+   realises. The lines: ``FEAT_WIRING_OUTPUT_RESOLVES``'s body and
+   ``ARCH_WIRING``'s, in ``features/wiring.rst``.
+
+.. evd:: The impact of a definition with endings no longer reported for designating no output
+   :id: EVD_IMPACT_VALIDATOR_ONE_OUTPUT_ENDINGS
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :observation: CREQ_VALIDATOR_ONE_OUTPUT answers to 2 needs, has 6 below it by link and 31 requirements sharing its component, and is named on 4 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_VALIDATOR_ONE_OUTPUT``, on 60b3de8 with the
+   same needs written. Above it: ``FEAT_WIRING_ONE_DESIGNATED_OUTPUT`` and
+   ``STKH_WORKFLOW_AS_NODE``. Below: the marker ``IMPL_WIRING_SIGNATURE``
+   and the three test cases, two with their runs. Beside it: every
+   requirement allocated to ``COMP_WIRING_VALIDATOR``. The lines: the
+   marker in ``wiring.rs``; ``CREQ_VALIDATOR_OUTPUT_RESOLVES``'s body in
+   ``components/wiring.rst``; ``PR_160``; and the introduction of
+   ``tests/wiring.rst``.
+
+.. evd:: The impact of a run ending at an ending passed on only where its instance reached it
+   :id: EVD_IMPACT_RUN_ENDS_AT_A_NAMED_ENDING_PASSED_ON
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :observation: FEAT_RUN_ENDS_AT_A_NAMED_ENDING answers to 1 need, has 31 below it by link, 141 requirements sharing its component and no feature requirement sharing its architecture, and is named on no line outside its definition.
+
+   ``sh scripts/impact.sh FEAT_RUN_ENDS_AT_A_NAMED_ENDING``, on 3a46e3c with
+   the needs of Felix-Ruh/agconflo-issues#62's second build step written.
+   Above it: ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``. Below: its six component
+   requirements, ``ARCH_ENDINGS``, eight markers,
+   ``IMPL_RUN_ENDING_PASSED_ON`` among them, nine test cases with six runs,
+   and ``USE_ENDINGS``. Beside it: every requirement allocated to the
+   command line, the topology reader and writer, the wiring validator, the
+   workflow run and the run record.
+
+.. evd:: The impact of two endings passing on two endings of one instance being no defect
+   :id: EVD_IMPACT_VALIDATOR_ENDINGS_RESOLVE_PASSED_ON
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :observation: CREQ_VALIDATOR_ENDINGS_RESOLVE answers to 2 needs, has 5 below it by link and 32 requirements sharing its component, and is named on 3 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_VALIDATOR_ENDINGS_RESOLVE``, on 3a46e3c with
+   the same needs written. Above it: ``FEAT_RUN_ENDS_AT_A_NAMED_ENDING`` and
+   ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``. Below: the marker
+   ``IMPL_WIRING_ENDINGS``, ``TEST_WIRING_ENDINGS_CHECKED`` with its run,
+   ``TEST_WIRING_NODE_ENDINGS_CHECKED`` and ``USE_ENDINGS``. Beside it:
+   every requirement allocated to ``COMP_WIRING_VALIDATOR``. The lines: the
+   marker in ``wiring.rs``; the verdicts of
+   ``DEC_CHANGE_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS`` in
+   ``decisions/changes.rst``; and ``USE_ENDINGS`` in
+   ``usage/documents.rst``.
+
+.. evd:: The impact of the run ending at an ending passed on only where its instance reached it
+   :id: EVD_IMPACT_RUN_ENDS_AT_AN_ENDING_PASSED_ON
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :observation: CREQ_RUN_ENDS_AT_AN_ENDING answers to 2 needs, has 8 below it by link and 36 requirements sharing its component, and is named on 3 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_RUN_ENDS_AT_AN_ENDING``, on 3a46e3c with the
+   same needs written. Above it: ``FEAT_RUN_ENDS_AT_A_NAMED_ENDING`` and
+   ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``. Below: the markers
+   ``IMPL_RUN_ENDS_AT_AN_ENDING`` and ``IMPL_RUN_ENDING_PASSED_ON``, three
+   test cases with two runs, and ``USE_ENDINGS``. Beside it: every
+   requirement allocated to ``COMP_WORKFLOW_RUN``. The lines: the two
+   markers in ``run.rs``, and ``USE_ENDINGS`` in ``usage/documents.rst``.
+
+.. evd:: The impact of a node's script returning an ending's name after its context
+   :id: EVD_IMPACT_BEHAVIOUR_ONE_CONTEXT_ENDINGS
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :observation: FEAT_BEHAVIOUR_ONE_CONTEXT answers to 1 need, has 15 below it by link, 58 requirements sharing its component and 6 feature requirements sharing its architecture, and is named on 3 lines outside its definition.
+
+   ``sh scripts/impact.sh FEAT_BEHAVIOUR_ONE_CONTEXT``, on 5ce4a26 with the
+   needs of Felix-Ruh/agconflo-issues#62's third build step written. Above
+   it: ``STKH_ONE_OUTPUT``. Below: ``CREQ_HOST_ONE_CONTEXT``,
+   ``CREQ_HOST_OUTPUT_REFUSAL_CARRIED``, ``ARCH_BEHAVIOUR``, three markers,
+   four test cases with their runs, and ``USE_SCRIPT``. Beside it: every
+   requirement allocated to ``COMP_SCRIPT_HOST``, and the six other
+   features ``ARCH_BEHAVIOUR`` realises. The lines:
+   ``DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT`` in ``decisions/changes.rst``, and
+   two impact analyses in ``evidence/changes.rst``.
+
+.. evd:: The impact of the script host taking an ending's name after the one context
+   :id: EVD_IMPACT_HOST_ONE_CONTEXT_ENDINGS
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :observation: CREQ_HOST_ONE_CONTEXT answers to 2 needs, has 5 below it by link and 59 requirements sharing its component, and is named on 9 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_HOST_ONE_CONTEXT``, on 5ce4a26 with the same
+   needs written. Above it: ``FEAT_BEHAVIOUR_ONE_CONTEXT`` and
+   ``STKH_ONE_OUTPUT``. Below: two markers,
+   ``TEST_HOST_NOT_ONE_CONTEXT_FAILS`` with its run, and ``USE_SCRIPT``.
+   Beside it: every requirement allocated to ``COMP_SCRIPT_HOST``. The
+   lines: two markers in ``host.rs``; ``CREQ_HOST_TAKES_THE_ENDING_RETURNED``
+   in ``components/endings.rst`` and ``CREQ_HOST_ROUTE_NAMED`` in
+   ``components/routing.rst``; two lines each in ``decisions/changes.rst``
+   and ``evidence/changes.rst``; and ``USE_SCRIPT`` in
+   ``usage/scripts.rst``.
+
+.. evd:: The impact of rejecting a binding for a branch making none of its sources only where that branch leads to no end
+   :id: EVD_IMPACT_ALTERNATIVES_CHECKED_WHERE_NO_END
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: FEAT_ALTERNATIVES_CHECKED answers to 2 needs, has 17 below it by link, 32 requirements sharing its component and 1 feature requirement sharing its architecture, and is named on 1 line outside its definition.
+
+   ``sh scripts/impact.sh FEAT_ALTERNATIVES_CHECKED``, on 3dff8fc with the
+   needs of Felix-Ruh/agconflo-issues#70's second build step written but its
+   change records. Above it: ``STKH_BRANCHES_MEET`` and
+   ``STKH_WIRING_CHECKED``. Below: ``CREQ_VALIDATOR_REPORTS_SHARED_SOURCES``,
+   ``ARCH_BRANCHES_MEET``, four markers, six test cases, four of them with
+   their runs, and ``USE_EITHER_INPUT``. Beside it: every requirement
+   allocated to ``COMP_WIRING_VALIDATOR``, and
+   ``FEAT_BINDING_TAKES_WHICHEVER``, which ``ARCH_BRANCHES_MEET`` realises
+   too. The line: the plan ``PR_167`` in ``pull-requests.rst``.
+
+.. evd:: The impact of the validator reporting a branch making none of a binding's sources only where it leads to no end
+   :id: EVD_IMPACT_VALIDATOR_REPORTS_SHARED_SOURCES_WHERE_NO_END
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: CREQ_VALIDATOR_REPORTS_SHARED_SOURCES answers to 3 needs, has 13 below it by link and 32 requirements sharing its component, and is named on 6 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_VALIDATOR_REPORTS_SHARED_SOURCES``, on 3dff8fc
+   with the same needs written. Above it: ``FEAT_ALTERNATIVES_CHECKED``,
+   ``STKH_BRANCHES_MEET`` and ``STKH_WIRING_CHECKED``. Below: four markers,
+   five test cases, three of them with their runs, and ``USE_EITHER_INPUT``.
+   Beside it: every requirement allocated to ``COMP_WIRING_VALIDATOR``. The
+   lines: the three markers in ``clock.rs`` and one in ``wiring.rs``; the
+   plan ``PR_167``; and ``USE_EITHER_INPUT`` in ``usage/documents.rst``.
+
+.. evd:: The impact of a step with an output for status 0 alone giving what was printed
+   :id: EVD_IMPACT_TOOL_STATUS_APART
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: FEAT_TOOL_STATUS_APART answers to 1 need, has 35 below it by link and 125 requirements sharing its components, and is named on 3 lines outside its definition.
+
+   ``sh scripts/impact.sh FEAT_TOOL_STATUS_APART``, on 665454d with the needs
+   of Felix-Ruh/agconflo-issues#72's second build step written. Above it:
+   ``STKH_COMMAND_STATUS_APART``. Below: four component requirements,
+   ``ARCH_TOOL_STATUS_APART``, six markers, thirteen test cases with nine
+   runs, ``USE_MANIFEST_TOOL_RESULT`` and ``USE_SCRIPT_EXIT_STATUS``. Beside
+   it: every requirement allocated to ``COMP_RUNNER`` (60),
+   ``COMP_SCRIPT_HOST`` (60) and ``COMP_TOOL_PERFORMER`` (5). The lines: two
+   in ``features/tools.rst`` and ``PR_169`` in ``pull-requests.rst``.
+
+.. evd:: The impact of an ending on a router's branch being no defect
+   :id: EVD_IMPACT_VALIDATOR_ENDINGS_RESOLVE_BRANCH
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: CREQ_VALIDATOR_ENDINGS_RESOLVE answers to 4 needs, has 6 below it by link and 35 requirements sharing its component, and is named on 9 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_VALIDATOR_ENDINGS_RESOLVE``, on ab15f5c with
+   the needs of Felix-Ruh/agconflo-issues#71's third build step written.
+   Above it: ``FEAT_RUN_ENDS_AT_A_NAMED_ENDING``,
+   ``FEAT_RUN_ENDS_ON_A_BRANCH``, ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS`` and
+   ``STKH_ROUTING``. Below: the marker ``IMPL_WIRING_ENDINGS``,
+   ``TEST_WIRING_ENDINGS_CHECKED`` and ``TEST_WIRING_NODE_ENDINGS_CHECKED``
+   with their runs, and ``USE_ENDINGS``. Beside it: every requirement
+   allocated to ``COMP_WIRING_VALIDATOR``. The lines: the marker in
+   ``wiring.rs``; three in ``decisions/changes.rst`` and two in
+   ``evidence/changes.rst``, of the changes before; two in
+   ``pull-requests.rst``, of ``PR_160`` and ``PR_168``; and ``USE_ENDINGS`` in
+   ``usage/documents.rst``.
+
+.. evd:: The impact of a part stopping its list only where the list does not go on
+   :id: EVD_IMPACT_PART_ENDING_ELSEWHERE_GOES_ON
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: FEAT_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST answers to 1 need, has 13 below it by link, 47 requirements sharing its components and 1 feature requirement sharing its architecture, and is named on 1 line outside its definition.
+
+   ``sh scripts/impact.sh FEAT_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST``, on
+   54b374c with the needs of Felix-Ruh/agconflo-issues#71's fourth build step
+   written. Above it: ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``. Below:
+   ``CREQ_SCHEDULER_PART_ENDING_ELSEWHERE``,
+   ``CREQ_RECORD_HOLDS_THE_ENDING_REACHED``, ``ARCH_NODE_ENDINGS``, three
+   markers, three test cases with their runs, and ``USE_NODE_ENDINGS``. Beside
+   it: every requirement allocated to the run scheduler and the run record,
+   and ``FEAT_NODE_ENDS_IN_NAMED_WAYS``. The line: ``PR_168``.
+
+.. evd:: The impact of the scheduler ending a pass only where its list does not go on
+   :id: EVD_IMPACT_SCHEDULER_PART_ENDING_ELSEWHERE_GOES_ON
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: CREQ_SCHEDULER_PART_ENDING_ELSEWHERE answers to 2 needs, has 4 below it by link and 20 requirements sharing its component, and is named on 3 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_SCHEDULER_PART_ENDING_ELSEWHERE``, on 54b374c
+   with the same needs written. Above it:
+   ``FEAT_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST`` and
+   ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``. Below: the marker
+   ``IMPL_SCHEDULER_ENDING_REACHED``,
+   ``TEST_RUN_A_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST`` with its run, and
+   ``USE_NODE_ENDINGS``. Beside it: every requirement allocated to
+   ``COMP_RUN_SCHEDULER``. The lines: the marker in ``scheduler.rs``,
+   ``PR_168`` and ``USE_NODE_ENDINGS`` in ``usage/documents.rst``.
+
+.. evd:: The impact of a workflow's argument taken part by part being no defect
+   :id: EVD_IMPACT_EACH_WIRING_CHECKED_ARGUMENT
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: FEAT_EACH_WIRING_CHECKED answers to 2 needs, has 11 below it by link and 40 requirements sharing its component, and is named on 1 line outside its definition.
+
+   ``sh scripts/impact.sh FEAT_EACH_WIRING_CHECKED``, on ad955ca with the needs
+   of Felix-Ruh/agconflo-issues#73's third build step written. Above it:
+   ``STKH_EACH_ITEM`` and ``STKH_WIRING_CHECKED``. Below: three component
+   requirements, ``ARCH_EACH_WIRING_CHECKED``, the marker ``IMPL_WIRING_EACH``,
+   three test cases with two runs, and ``USE_EACH``. Beside it: every
+   requirement allocated to ``COMP_WIRING_VALIDATOR``. The line: ``PR_174`` in
+   ``pull-requests.rst``.
+
+.. evd:: The impact of an input of an instance that does not route being no defect
+   :id: EVD_IMPACT_VALIDATOR_ROUTED_INPUT
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: CREQ_VALIDATOR_ROUTED_INPUT answers to 6 needs, has 8 below it by link and 44 requirements sharing its component, and is named on 4 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_VALIDATOR_ROUTED_INPUT``, on f4261be with the
+   needs of ``PR_174``'s fourth build step written. Above it:
+   ``FEAT_ROUTE_WALKS_CHOSEN_EDGES`` and ``FEAT_INPUT_AMISS_REFUSED`` with their
+   four goals. Below: two markers, three test cases with their two runs, and
+   ``USE_ROUTED_INPUT``. Beside it: every requirement allocated to
+   ``COMP_WIRING_VALIDATOR``. The lines: the two markers in ``wiring.rs``,
+   ``PR_174`` and ``USE_ROUTED_INPUT``.
+
+.. evd:: The impact of the reader reading an ending beside an input
+   :id: EVD_IMPACT_READER_READS_NODE_ENDINGS
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: CREQ_READER_READS_NODE_ENDINGS answers to 2 needs, has 6 below it by link and 27 requirements sharing its component, and is named on 6 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_READER_READS_NODE_ENDINGS``, on f4261be with the
+   same needs written. Above it: ``FEAT_NODE_ENDS_IN_NAMED_WAYS`` and
+   ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``. Below: three markers,
+   ``TEST_READER_NODE_ENDINGS_READ`` with its run, and ``USE_NODE_ENDINGS``.
+   Beside it: every requirement allocated to ``COMP_TOPOLOGY_READER``. The
+   lines: the markers in ``reader.rs``, ``components/endings.rst``,
+   ``components/routing.rst`` and ``USE_NODE_ENDINGS``.
+
+.. evd:: The impact of the writer writing an ending beside an input
+   :id: EVD_IMPACT_WRITER_WRITES_NODE_ENDINGS
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: CREQ_WRITER_WRITES_NODE_ENDINGS answers to 2 needs, has 5 below it by link and 15 requirements sharing its component, and is named on 3 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_WRITER_WRITES_NODE_ENDINGS``, on f4261be with the
+   same needs written. Above it: the same two. Below: three markers and
+   ``TEST_WRITER_NODE_ENDINGS_WRITTEN`` with its run. Beside it: every
+   requirement allocated to ``COMP_TOPOLOGY_WRITER``. The lines: the markers in
+   ``writer.rs``.
+
+.. evd:: The impact of an ending with an input and no branch being no branch's
+   :id: EVD_IMPACT_READER_READS_ENDING_BRANCH
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: CREQ_READER_READS_ENDING_BRANCH answers to 3 needs, has 4 below it by link and 27 requirements sharing its component, and is named on 3 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_READER_READS_ENDING_BRANCH``, on f4261be with the
+   same needs written. Above it: ``FEAT_RUN_ENDS_ON_A_BRANCH``,
+   ``STKH_ROUTING`` and ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``. Below:
+   ``IMPL_READER_ENDING_BRANCH``, ``TEST_READER_ENDING_BRANCH_READ`` with its
+   run, and ``USE_ENDINGS``. Beside it: every requirement allocated to
+   ``COMP_TOPOLOGY_READER``. The lines: the marker in ``reader.rs``,
+   ``components/endings.rst`` and ``USE_ENDINGS``.
+
+.. evd:: The impact of an ending asked of an output's binding alone
+   :id: EVD_IMPACT_VALIDATOR_NODE_ENDINGS_TAKEN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: CREQ_VALIDATOR_NODE_ENDINGS_TAKEN answers to 2 needs, has 13 below it by link and 44 requirements sharing its component, and is named on 8 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_VALIDATOR_NODE_ENDINGS_TAKEN``, on f4261be with
+   the same needs written. Above it: ``FEAT_NODE_ENDS_IN_NAMED_WAYS`` and
+   ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``. Below: five markers, four test cases
+   with three runs, and ``USE_NODE_ENDINGS``. Beside it: every requirement
+   allocated to ``COMP_WIRING_VALIDATOR``. The lines: the markers in
+   ``wiring.rs``, ``components/endings.rst``, one in ``decisions/changes.rst``
+   and ``USE_NODE_ENDINGS``.
+
+.. evd:: The impact of letting only the tools that ask start containers
+   :id: EVD_IMPACT_TOOL_RUNS_CONTAINERS_WHERE_ASKED
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: FEAT_TOOL_RUNS_CONTAINERS answers to 1 need, has 21 below it by link, 47 requirements sharing its components and 1 feature requirement sharing its architecture, and is named on no line outside its definition.
+
+   ``sh scripts/impact.sh FEAT_TOOL_RUNS_CONTAINERS``, on 18c3a51. Above it:
+   ``STKH_TOOL_RUNS_CONTAINERS``. Below: ``CREQ_GRANTS_READS_DOCKER``,
+   ``CREQ_SANDBOX_ENGINE_BESIDE``, ``CREQ_SANDBOX_ENGINE_LOADED``,
+   ``ARCH_TOOL_CONTAINERS``, four markers, six test cases with their runs,
+   and ``USE_GRANTS``. Beside it: the other requirements of
+   ``COMP_GRANTS_READER`` and ``COMP_SANDBOX``, and
+   ``FEAT_TOOL_CONTAINERS_CONFINED``, which ``ARCH_TOOL_CONTAINERS``
+   realises too.
+
+.. evd:: The impact of making an engine only beside a container that asks for one
+   :id: EVD_IMPACT_SANDBOX_ENGINE_BESIDE_WHERE_ASKED
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: CREQ_SANDBOX_ENGINE_BESIDE answers to 4 needs, has 10 below it by link, 32 requirements sharing its component and none an architecture's, and is named on 3 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_SANDBOX_ENGINE_BESIDE``, on 18c3a51. Above
+   it: ``FEAT_TOOL_RUNS_CONTAINERS``, ``FEAT_TOOL_CONTAINERS_CONFINED`` and
+   their stakeholder requirements. Below: ``IMPL_SANDBOX_ENGINE``, four test
+   cases with their runs, and ``USE_GRANTS``. Beside it: the other
+   requirements of ``COMP_SANDBOX``. The lines: the marker in
+   ``sandbox.rs``, one in ``changes.rst`` and the usage's links.

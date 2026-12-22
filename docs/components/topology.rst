@@ -138,7 +138,7 @@ anything else.
      without a word, and its script would find them missing
      (``DEC_OPTIONAL_PARAMETERS_REFUSED``).
    - **An entry mark read past.** No instance is an entry
-     (``DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS``), so a document still marking one
+     (``DEC_SIGNATURE_WITH_ENDINGS``), so a document still marking one
      says something untrue, and the writer would keep it there
      (``DEC_ENTRY_MARK_REFUSED``).
    - **A standing declaration read past.** No output stands
@@ -295,11 +295,12 @@ anything else.
    :statement: If a definition holds a shape no workflow document can express, then Topology writer shall refuse to write it naming every such shape it holds.
 
    The shapes are six: two instances sharing a name, a parameter bound twice on
-   one instance, a binding naming several sources that also declares a first
-   context or is taken part by part, a binding naming a type for a failed part
-   that is not taken part by part, a binding taking a failure beside an input,
-   a first context, parts or a failed part's type, and more than one designated
-   output (``DEC_NAMES_AS_KEYS``, ``DEC_ALTERNATIVES_IN_ONE_BINDING``,
+   one instance, a binding naming several sources that is taken part by part, a
+   binding naming a type for a failed part that is not taken part by part, a
+   binding taking a failure alone beside a first context or a text read
+   otherwise, or any failure
+   beside an input, parts or a failed part's type, and more than one designated
+   output (``DEC_NAMES_AS_KEYS``, ``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``,
    ``DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING``,
    ``DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE``, ``DEC_ONE_OUTPUT_KEY``). Every one of them it holds is named, for the reason the
    validator reports every defect: fixing one to learn of the next is a round trip.
@@ -321,3 +322,142 @@ anything else.
 
    Must write, unrefused: a definition carrying every wiring defect a document can
    express.
+
+.. comp_req:: A label on an instance or a binding is read as the text it is
+   :id: CREQ_READER_READS_LABEL
+   :derived_from: FEAT_LABELS_KEPT
+   :allocated_to: COMP_TOPOLOGY_READER
+   :ears_pattern: event
+   :statement: When an instance's table or a binding's table holds label, Topology reader shall read its text as that instance's or binding's label.
+
+   A binding's table of ``from`` and ``label`` alone is the plain binding it
+   labels, needing no ``input``; a label beside ``input``, ``first``,
+   ``each``, ``either`` or ``failure`` labels that binding as it is.
+
+   Failure modes:
+
+   - **A label that is not a text read as one.** Refused where it is
+     written, as any value of the wrong kind is.
+   - **A plain binding labelled read as a router's input.** A table of
+     ``from`` alone needs its ``input``; one with ``label`` does not.
+   - **A table holding a label and no source read.** Its ``from`` is still
+     needed.
+
+.. comp_req:: A label is written beside what it labels
+   :id: CREQ_WRITER_WRITES_LABEL
+   :derived_from: FEAT_LABELS_KEPT
+   :allocated_to: COMP_TOPOLOGY_WRITER
+   :ears_pattern: event
+   :statement: When Topology writer writes a definition, Topology writer shall write each instance's and binding's label as label and remove one the definition no longer holds.
+
+   A labelled binding is written as a table, its label beside what it
+   binds; one whose label is removed and that has nothing else to say
+   goes back to a plain name. A label unchanged is left as it is written,
+   with what is around it (``CREQ_WRITER_KEEPS_UNREAD``).
+
+   Failure modes:
+
+   - **A label dropped when a binding beside it changes.** Each binding is
+     written whole, its label with it.
+   - **A labelled binding written as a plain name.** The label would be
+     lost at the next read.
+   - **An instance's label removed with more than its key.** Its other keys
+     and comments stay.
+
+.. comp_req:: A document's sections are read apart from its definition
+   :id: CREQ_READER_READS_SECTIONS
+   :derived_from: FEAT_SECTIONS_READ_AND_CHECKED
+   :allocated_to: COMP_TOPOLOGY_READER
+   :ears_pattern: event
+   :statement: When a workflow document declares sections or an instance names its section, Topology reader shall read each section's name, title, holding section and label and each instance's section apart from the definition.
+
+   The definition a run follows reads the same document and passes
+   ``sections`` and ``section`` over, as it does any key it does not read
+   (``DEC_SECTIONS_READ_APART``); the writer keeps them
+   (``CREQ_WRITER_KEEPS_UNREAD``).
+
+   Failure modes:
+
+   - **A key a section's table does not take read as nothing.** Refused at
+     the key, as a misspelt ``withn`` would otherwise leave a section at the
+     top.
+   - **A title, a ``within`` or a ``section`` of the wrong kind read.**
+     Refused where it is written.
+
+.. comp_req:: Every fault of a document's sections is named
+   :id: CREQ_SECTIONS_DEFECTS_NAMED
+   :derived_from: FEAT_SECTIONS_READ_AND_CHECKED
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :ears_pattern: unwanted
+   :statement: If a document's sections are faulty, then Wiring validator shall name each instance or section naming a section not declared, each circle of sections once and each section holding nothing.
+
+   Failure modes:
+
+   - **A circle named once for each of its sections.** Named once, from
+     its section written first.
+   - **A section within itself missed.** A circle of one.
+   - **Only the first fault named.** Each is, for the reason the validator
+     names every wiring defect: fixing one to learn of the next is a round
+     trip.
+
+.. comp_req:: An instance's default is read as the branch it names
+   :id: CREQ_READER_READS_DEFAULT
+   :derived_from: FEAT_DEFAULT_TAKEN_WHERE_NOBODY_ANSWERS
+   :allocated_to: COMP_TOPOLOGY_READER
+   :ears_pattern: event
+   :statement: When an instance's table holds default, Topology reader shall read its text as the branch that instance's router takes where nobody answers.
+
+   Whether that branch exists, and whether a person performs the router,
+   is ``check``'s to say (``CREQ_RUNNER_CHECKS_DEFAULTS``).
+
+   Failure modes:
+
+   - **A default of the wrong kind read.** Refused where it is written.
+
+.. comp_req:: An instance's default is written as default
+   :id: CREQ_WRITER_WRITES_DEFAULT
+   :derived_from: FEAT_DEFAULT_TAKEN_WHERE_NOBODY_ANSWERS
+   :allocated_to: COMP_TOPOLOGY_WRITER
+   :ears_pattern: event
+   :statement: When Topology writer writes a definition, Topology writer shall write each instance's default as default and remove one the definition no longer holds.
+
+   Failure modes:
+
+   - **A default dropped as its instance is written**, and a run that went
+     on holding itself after an editor's change.
+
+.. comp_req:: An instance's after is read as the instances it comes after
+   :id: CREQ_READER_READS_AFTER
+   :derived_from: FEAT_ORDER_KEPT
+   :allocated_to: COMP_TOPOLOGY_READER
+   :ears_pattern: event
+   :statement: When an instance's table holds after, Topology reader shall read each entry as an instance that instance comes after, with the label the entry gives.
+
+   An entry is an instance's name, or a table of ``from`` and an optional
+   ``label`` (``DEC_ORDER_WRITTEN_AS_AFTER``). Whether the name is an
+   instance of the workflow is the validator's to say
+   (``CREQ_VALIDATOR_ORDER_RESOLVES``).
+
+   Failure modes:
+
+   - **An after of the wrong kind read**, a value not an array, an entry
+     neither a name nor a table, or a table without ``from`` or with a key
+     it does not take. Each is refused where it is written.
+   - **An order read as a binding**, which would hand the step a context
+     it declares no parameter for.
+
+.. comp_req:: An instance's orders are written as after
+   :id: CREQ_WRITER_WRITES_AFTER
+   :derived_from: FEAT_ORDER_KEPT
+   :allocated_to: COMP_TOPOLOGY_WRITER
+   :ears_pattern: event
+   :statement: When Topology writer writes a definition, Topology writer shall write each instance's orders as after and remove the key where the instance has none.
+
+   A list naming the same instances with the same labels in the same order
+   is left as it is written; another is written whole, an order with a
+   label as a table of ``from`` and ``label``.
+
+   Failure modes:
+
+   - **Orders dropped or left behind as an instance is written**, and a run
+     that ordered its steps otherwise after an editor's change.

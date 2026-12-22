@@ -568,10 +568,10 @@ end are ``ARCH_TOOL_SECRETS``' and ``ARCH_TOOL_NETWORK_ASKED``'.
 
 .. comp_req:: A container is made with a Docker engine beside it when the grants give one
    :id: CREQ_SANDBOX_ENGINE_BESIDE
-   :derived_from: FEAT_TOOL_RUNS_CONTAINERS, FEAT_TOOL_CONTAINERS_CONFINED
+   :derived_from: FEAT_TOOL_RUNS_CONTAINERS, FEAT_TOOL_CONTAINERS_CONFINED, FEAT_TOOL_ENGINE_ASKED
    :allocated_to: COMP_SANDBOX
    :ears_pattern: event
-   :statement: When a container is made for a run whose grants give a Docker engine, Sandbox shall first make it an engine of its own that sees the granted folders and its /tmp as it does, runs as the grants say and reaches nothing else.
+   :statement: When a container asking for a Docker engine is made for a run whose grants give one, Sandbox shall first make it an engine of its own that sees the granted folders and its /tmp as it does, runs as the grants say and reaches nothing else.
 
    ``DEC_ENGINE_BESIDE_EACH_CONTAINER``, ``DEC_ENGINE_CONFINED_AS_GRANTED``,
    ``DEC_ENGINE_SHARES_TMP``: the container's steps reach the engine through
@@ -816,6 +816,22 @@ end are ``ARCH_TOOL_SECRETS``' and ``ARCH_TOOL_NETWORK_ASKED``'.
    - **Secrets compared as written**, and two tools naming the same in
      another order refused.
 
+.. comp_req:: A tool's asking for a Docker engine is read from its entry
+   :id: CREQ_PROJECT_READS_TOOL_ENGINE
+   :ears_pattern: event
+   :statement: When a manifest is read, Project reader shall give for each tool whether it asks for a Docker engine, no where its entry says nothing.
+   :derived_from: FEAT_TOOL_ENGINE_ASKED
+   :allocated_to: COMP_PROJECT_READER
+
+   ``docker`` is a boolean beside the tool's other keys
+   (``DEC_ENGINE_ASKED_BY_THE_TOOL``).
+
+   Failure modes:
+
+   - **A tool written as a string given an engine**, and every tool of a
+     manifest that never names the key asking for one.
+   - **Another kind of value read as yes or no.**
+
 .. comp_req:: Tools of one container asking for other secrets or network refuse the manifest
    :id: CREQ_PROJECT_REFUSES_CONTAINER_DISAGREEING
    :derived_from: FEAT_TOOL_SECRET_OF_ITS_OWN, FEAT_TOOL_NETWORK_ASKED
@@ -833,6 +849,22 @@ end are ``ARCH_TOOL_SECRETS``' and ``ARCH_TOOL_NETWORK_ASKED``'.
      the key reading it.
    - **The second tool's asking taken**, and a tool asking for no network
      given it, or one asking given none.
+
+.. comp_req:: Two tools of one container that differ in asking for a Docker engine are refused
+   :id: CREQ_PROJECT_REFUSES_ENGINE_DIFFERING
+   :ears_pattern: unwanted
+   :statement: If two tools running in one container differ in asking for a Docker engine, then Project reader shall refuse the manifest at the second tool, naming the first and the container.
+   :derived_from: FEAT_TOOL_ENGINE_ASKED
+   :allocated_to: COMP_PROJECT_READER
+
+   A container is made once, for all its tools, and its engine before it
+   (``DEC_ONE_CONTAINER_PER_NAME``).
+
+   Failure modes:
+
+   - **The tool whose step comes first deciding**, and the other's steps
+     finding an engine in one run and none in the next.
+   - **Told as another difference**, the network's or the secrets'.
 
 .. comp_req:: A tool naming a secret the grants do not give refuses the run
    :id: CREQ_RUNNER_REFUSES_UNGRANTED_SECRET
@@ -880,6 +912,18 @@ end are ``ARCH_TOOL_SECRETS``' and ``ARCH_TOOL_NETWORK_ASKED``'.
 
    - **Nothing handed**, and every container made with no secret and no
      network whatever its tools ask.
+
+.. comp_req:: A tool's step is handed whether its tool asks for a Docker engine
+   :id: CREQ_RUNNER_HANDS_THE_ENGINE_ASKED
+   :ears_pattern: event
+   :statement: When the runner has a tool's step performed, Runner shall hand the sandbox whether that tool asks for a Docker engine.
+   :derived_from: FEAT_TOOL_ENGINE_ASKED
+   :allocated_to: COMP_RUNNER
+
+   Failure modes:
+
+   - **Nothing handed**, and no container given an engine whatever its tools
+     ask.
 
 .. comp_req:: A container holds the granted secrets its tools name, read-only, and no other
    :id: CREQ_SANDBOX_MOUNTS_NAMED_SECRETS

@@ -1,0 +1,2414 @@
+{
+  "elements": {
+    "e111": {
+      "text": "The one issue workflow, nested: phases, loops, forks and what they hand on",
+      "type": "text",
+      "x": 0,
+      "y": -810
+    },
+    "e112": {
+      "text": "The issue workflow as one run, as planned so far with the maintainer (Felix-Ruh/agconflo-issues#4). The issue's text reaches most model steps and is not drawn each time. In pink, the exception: a run started to ask its caller asks where it would otherwise stop; any other run stops there as before.",
+      "type": "text",
+      "x": 0,
+      "y": -740
+    },
+    "e113": {
+      "h": 760,
+      "text": "1 · Understand and reproduce: nothing changes yet",
+      "type": "container",
+      "w": 1880,
+      "x": 0,
+      "y": 40
+    },
+    "e114": {
+      "color": "orange",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**Read the issue**\nwired, as the app",
+      "type": "shape",
+      "w": 176,
+      "x": 24,
+      "y": 160
+    },
+    "e115": {
+      "color": "blue",
+      "h": 120,
+      "kind": "rounded",
+      "text": "**understand**\nmodel: what is asked, the claim, the files, tests, docs, callers to look at",
+      "type": "shape",
+      "w": 176,
+      "x": 344,
+      "y": 140
+    },
+    "e116": {
+      "color": "green",
+      "h": 90,
+      "kind": "rounded",
+      "text": "**baseline**\nGATE on the untouched code; fails: ends 4",
+      "type": "shape",
+      "w": 176,
+      "x": 64,
+      "y": 365
+    },
+    "e117": {
+      "color": "blue",
+      "h": 110,
+      "kind": "rounded",
+      "text": "**repro**\nexperiment: today's behaviour; not shown: ends 3",
+      "type": "shape",
+      "w": 176,
+      "x": 344,
+      "y": 355
+    },
+    "e118": {
+      "color": "blue",
+      "h": 104,
+      "kind": "diamond",
+      "text": "**decide**\nchange anything?",
+      "type": "shape",
+      "w": 184,
+      "x": 1300,
+      "y": 358
+    },
+    "e119": {
+      "color": "orange",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**Open the PR**\nwired, as the app",
+      "type": "shape",
+      "w": 176,
+      "x": 1624,
+      "y": 370
+    },
+    "e121": {
+      "h": 1581,
+      "text": "2 · Plan: every decision settled by evidence first",
+      "type": "container",
+      "w": 1880,
+      "x": 0,
+      "y": 870
+    },
+    "e122": {
+      "color": "blue",
+      "h": 110,
+      "kind": "rounded",
+      "text": "**Decisions to make** (new)\nmodel: each with its alternatives",
+      "type": "shape",
+      "w": 176,
+      "x": 24,
+      "y": 1237
+    },
+    "e123": {
+      "h": 626,
+      "text": "For each decision",
+      "type": "container",
+      "w": 1624,
+      "x": 224,
+      "y": 926
+    },
+    "e124": {
+      "h": 546,
+      "text": "For each of its alternatives",
+      "type": "container",
+      "w": 1304,
+      "x": 248,
+      "y": 982
+    },
+    "e125": {
+      "color": "blue",
+      "h": 180,
+      "kind": "diamond",
+      "text": "**Research or experiment?** (new)\nand what exactly",
+      "type": "shape",
+      "w": 280,
+      "x": 336,
+      "y": 1202
+    },
+    "e126": {
+      "color": "blue",
+      "h": 124,
+      "kind": "rounded",
+      "text": "**Research online** (new)\n**the graph first**, then the queries to search",
+      "type": "shape",
+      "w": 176,
+      "x": 760,
+      "y": 1080
+    },
+    "e127": {
+      "color": "blue",
+      "h": 124,
+      "kind": "rounded",
+      "text": "**Experiment** (new)\n**the graph first**, then tries what it was given, in its own copy",
+      "type": "shape",
+      "w": 176,
+      "x": 760,
+      "y": 1380
+    },
+    "e128": {
+      "color": "gray",
+      "h": 100,
+      "kind": "rounded",
+      "text": "**Record it** (new)\nas evidence, in this step",
+      "type": "shape",
+      "w": 176,
+      "x": 1352,
+      "y": 1242
+    },
+    "e129": {
+      "color": "blue",
+      "h": 110,
+      "kind": "rounded",
+      "text": "**Decide** (new)\nfrom the evidence: one choice, why the others lost",
+      "type": "shape",
+      "w": 176,
+      "x": 1648,
+      "y": 1237
+    },
+    "e130": {
+      "color": "blue",
+      "h": 110,
+      "kind": "rounded",
+      "text": "**Write the plan**\nmodel steps: approach, changes, tests, pitfalls",
+      "type": "shape",
+      "w": 176,
+      "x": 24,
+      "y": 1637
+    },
+    "e131": {
+      "color": "blue",
+      "h": 124,
+      "kind": "rounded",
+      "text": "**Measure it again** (new)\nmodel: the plan's claims and counts, listed",
+      "type": "shape",
+      "w": 176,
+      "x": 344,
+      "y": 1630
+    },
+    "e132": {
+      "color": "orange",
+      "h": 100,
+      "kind": "rounded",
+      "text": "**The plan pushed**\ninto the PR's need, wired",
+      "type": "shape",
+      "w": 176,
+      "x": 1304,
+      "y": 1642
+    },
+    "e133": {
+      "color": "blue",
+      "h": 150,
+      "kind": "diamond",
+      "text": "**PARENT or WRONG?**\nmodel, from its impact",
+      "type": "shape",
+      "w": 240,
+      "x": 708,
+      "y": 1935
+    },
+    "e134": {
+      "text": "PARENT or WRONG: next; neither: ends 7",
+      "type": "text",
+      "x": 552,
+      "y": 2090
+    },
+    "e135": {
+      "from": "e114",
+      "label": "the issue's text",
+      "to": "e115",
+      "type": "arrow"
+    },
+    "e136": {
+      "from": "e320",
+      "to": "e116",
+      "type": "arrow"
+    },
+    "e137": {
+      "from": "e116",
+      "to": "e117",
+      "type": "arrow"
+    },
+    "e138": {
+      "from": "e117",
+      "label": "what repro showed",
+      "to": "e118",
+      "type": "arrow"
+    },
+    "e139": {
+      "from": "e118",
+      "label": "CHANGE",
+      "to": "e119",
+      "type": "arrow"
+    },
+    "e140": {
+      "from": "e122",
+      "label": "each alternative",
+      "to": "e125",
+      "type": "arrow"
+    },
+    "e141": {
+      "from": "e125",
+      "label": "what to find",
+      "to": "e126",
+      "type": "arrow"
+    },
+    "e142": {
+      "from": "e125",
+      "label": "what to try",
+      "to": "e127",
+      "type": "arrow"
+    },
+    "e143": {
+      "from": "e327",
+      "label": "what it found",
+      "to": "e128",
+      "type": "arrow"
+    },
+    "e144": {
+      "from": "e127",
+      "label": "what it showed",
+      "to": "e128",
+      "type": "arrow"
+    },
+    "e145": {
+      "from": "e128",
+      "label": "the evidence",
+      "to": "e129",
+      "type": "arrow"
+    },
+    "e146": {
+      "h": 2204,
+      "text": "3 · Build: the implementation, then its tests",
+      "type": "container",
+      "w": 1880,
+      "x": 0,
+      "y": 2531
+    },
+    "e147": {
+      "h": 434,
+      "text": "For each changed requirement, each change, then each doc made untrue: the implementation",
+      "type": "container",
+      "w": 1832,
+      "x": 24,
+      "y": 2587
+    },
+    "e148": {
+      "color": "blue",
+      "h": 124,
+      "kind": "rounded",
+      "text": "**edit**\nmodel: one edit to one file; on a retry, with the whole history",
+      "type": "shape",
+      "w": 176,
+      "x": 48,
+      "y": 2609
+    },
+    "e149": {
+      "color": "green",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**apply**\nonly if its old text stands once",
+      "type": "shape",
+      "w": 176,
+      "x": 368,
+      "y": 2631
+    },
+    "e150": {
+      "color": "green",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**check**\nBUILD on the edited code",
+      "type": "shape",
+      "w": 176,
+      "x": 688,
+      "y": 2631
+    },
+    "e151": {
+      "color": "gray",
+      "h": 104,
+      "kind": "diamond",
+      "text": "**passed?**\nor again, 3 tries",
+      "type": "shape",
+      "w": 184,
+      "x": 1004,
+      "y": 2619
+    },
+    "e152": {
+      "color": "blue",
+      "h": 124,
+      "kind": "rounded",
+      "text": "**Gut check** (new)\nthe one model, no tools: the edit and the whole history in context",
+      "type": "shape",
+      "w": 176,
+      "x": 1328,
+      "y": 2609
+    },
+    "e153": {
+      "text": "stop: ends 5",
+      "type": "text",
+      "x": 1216,
+      "y": 2922
+    },
+    "e154": {
+      "from": "e148",
+      "label": "the edit",
+      "to": "e149",
+      "type": "arrow"
+    },
+    "e155": {
+      "from": "e149",
+      "label": "applied",
+      "to": "e150",
+      "type": "arrow"
+    },
+    "e156": {
+      "from": "e150",
+      "label": "BUILD's status",
+      "to": "e151",
+      "type": "arrow"
+    },
+    "e157": {
+      "from": "e151",
+      "label": "the edit, its diff, the history so far",
+      "to": "e152",
+      "type": "arrow"
+    },
+    "e158": {
+      "from": "e343",
+      "label": "each item, the approach",
+      "to": "e148",
+      "type": "arrow"
+    },
+    "e159": {
+      "h": 1228,
+      "text": "4 · Review: hypotheses, each tested by experiment",
+      "type": "container",
+      "w": 1880,
+      "x": 0,
+      "y": 4815
+    },
+    "e160": {
+      "color": "gray",
+      "h": 76,
+      "kind": "rounded",
+      "text": "**Seven branches**\neach with its own instructions",
+      "type": "shape",
+      "w": 176,
+      "x": 48,
+      "y": 5045
+    },
+    "e161": {
+      "h": 450,
+      "text": "For each hypothesis in the top N (new)",
+      "type": "container",
+      "w": 1832,
+      "x": 24,
+      "y": 5569
+    },
+    "e162": {
+      "color": "blue",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**review-n**\nexperiment: does it hold? the graph first",
+      "type": "shape",
+      "w": 176,
+      "x": 48,
+      "y": 5629
+    },
+    "e163": {
+      "color": "gray",
+      "h": 104,
+      "kind": "diamond",
+      "text": "**confirmed?**",
+      "type": "shape",
+      "w": 184,
+      "x": 364,
+      "y": 5617
+    },
+    "e164": {
+      "color": "blue",
+      "h": 100,
+      "kind": "rounded",
+      "text": "**base-n**\nthe same experiment on the code before the change",
+      "type": "shape",
+      "w": 176,
+      "x": 1008,
+      "y": 5619
+    },
+    "e165": {
+      "color": "blue",
+      "h": 104,
+      "kind": "diamond",
+      "text": "**older, and not asked for?**",
+      "type": "shape",
+      "w": 184,
+      "x": 1324,
+      "y": 5617
+    },
+    "e167": {
+      "text": "no: next",
+      "type": "text",
+      "x": 380,
+      "y": 5725
+    },
+    "e168": {
+      "text": "yes: kept for filing",
+      "type": "text",
+      "x": 1440,
+      "y": 5729
+    },
+    "e169": {
+      "from": "e265",
+      "label": "each one",
+      "to": "e266",
+      "type": "arrow"
+    },
+    "e170": {
+      "from": "e162",
+      "label": "verdict, what was seen",
+      "to": "e163",
+      "type": "arrow"
+    },
+    "e171": {
+      "from": "e163",
+      "label": "the hypothesis, what was seen",
+      "to": "e267",
+      "type": "arrow"
+    },
+    "e172": {
+      "from": "e267",
+      "label": "code wrong: why",
+      "to": "e164",
+      "type": "arrow"
+    },
+    "e173": {
+      "from": "e164",
+      "label": "verdict on the base",
+      "to": "e165",
+      "type": "arrow"
+    },
+    "e175": {
+      "h": 371,
+      "text": "5 · Findings: each one kept searched for, then filed; 3 at most",
+      "type": "container",
+      "w": 1880,
+      "x": 0,
+      "y": 6115
+    },
+    "e176": {
+      "h": 291,
+      "text": "For each finding kept",
+      "type": "container",
+      "w": 1832,
+      "x": 24,
+      "y": 6171
+    },
+    "e177": {
+      "color": "blue",
+      "h": 90,
+      "kind": "rounded",
+      "text": "**seek-n**\n2 model steps: a title, words to search",
+      "type": "shape",
+      "w": 176,
+      "x": 48,
+      "y": 6274
+    },
+    "e178": {
+      "color": "orange",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**Search**\nthe tracker, wired, as the app",
+      "type": "shape",
+      "w": 176,
+      "x": 368,
+      "y": 6279
+    },
+    "e179": {
+      "color": "blue",
+      "h": 140,
+      "kind": "diamond",
+      "text": "**the same defect?**\nmodel, one issue found",
+      "type": "shape",
+      "w": 240,
+      "x": 684,
+      "y": 6249
+    },
+    "e180": {
+      "color": "blue",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**section-n-i**\n1 model step for each part of the form",
+      "type": "shape",
+      "w": 176,
+      "x": 1148,
+      "y": 6279
+    },
+    "e181": {
+      "color": "orange",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**File it**\nwired, as the app",
+      "type": "shape",
+      "w": 176,
+      "x": 1468,
+      "y": 6279
+    },
+    "e182": {
+      "text": "yes: noted",
+      "type": "text",
+      "x": 750,
+      "y": 6395
+    },
+    "e183": {
+      "from": "e177",
+      "label": "title, search words",
+      "to": "e178",
+      "type": "arrow"
+    },
+    "e184": {
+      "from": "e178",
+      "label": "each issue",
+      "to": "e179",
+      "type": "arrow"
+    },
+    "e185": {
+      "from": "e374",
+      "label": "none the same: the finding",
+      "to": "e180",
+      "type": "arrow"
+    },
+    "e186": {
+      "from": "e180",
+      "label": "the sections",
+      "to": "e181",
+      "type": "arrow"
+    },
+    "e187": {
+      "from": "e161",
+      "to": "e177",
+      "type": "arrow"
+    },
+    "e188": {
+      "h": 208,
+      "text": "6 · Prove and finish",
+      "type": "container",
+      "w": 1880,
+      "x": 0,
+      "y": 6565
+    },
+    "e189": {
+      "h": 128,
+      "text": "For each change",
+      "type": "container",
+      "w": 248,
+      "x": 24,
+      "y": 6621
+    },
+    "e190": {
+      "color": "green",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**revert-label**\nGATE with it taken out: must fail",
+      "type": "shape",
+      "w": 176,
+      "x": 48,
+      "y": 6645
+    },
+    "e191": {
+      "color": "green",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**gate**\nGATE on the final state; fails: ends 6",
+      "type": "shape",
+      "w": 176,
+      "x": 368,
+      "y": 6645
+    },
+    "e192": {
+      "color": "blue",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**message**\n3 model steps: subject, problem, change",
+      "type": "shape",
+      "w": 176,
+      "x": 688,
+      "y": 6645
+    },
+    "e193": {
+      "color": "gray",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**One commit**\non the plan's, with what was measured",
+      "type": "shape",
+      "w": 176,
+      "x": 1008,
+      "y": 6645
+    },
+    "e194": {
+      "color": "orange",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**Push the work**\nthe PR retitled, marked ready; wired",
+      "type": "shape",
+      "w": 176,
+      "x": 1328,
+      "y": 6645
+    },
+    "e195": {
+      "text": "ends 0: committed",
+      "type": "text",
+      "x": 1648,
+      "y": 6675
+    },
+    "e196": {
+      "from": "e190",
+      "to": "e191",
+      "type": "arrow"
+    },
+    "e197": {
+      "from": "e191",
+      "label": "the gate's status",
+      "to": "e192",
+      "type": "arrow"
+    },
+    "e198": {
+      "from": "e192",
+      "label": "the message",
+      "to": "e193",
+      "type": "arrow"
+    },
+    "e199": {
+      "from": "e193",
+      "label": "the commit",
+      "to": "e194",
+      "type": "arrow"
+    },
+    "e200": {
+      "from": "e194",
+      "to": "e195",
+      "type": "arrow"
+    },
+    "e201": {
+      "from": "e181",
+      "to": "e190",
+      "type": "arrow"
+    },
+    "e202": {
+      "dash": true,
+      "from": "e113",
+      "label": "the issue, facts, what repro showed",
+      "to": "e121",
+      "type": "arrow"
+    },
+    "e203": {
+      "dash": true,
+      "from": "e121",
+      "label": "the plan's items, its approach",
+      "to": "e146",
+      "type": "arrow"
+    },
+    "e204": {
+      "dash": true,
+      "from": "e146",
+      "label": "the diff",
+      "to": "e159",
+      "type": "arrow"
+    },
+    "e205": {
+      "dash": true,
+      "from": "e159",
+      "label": "the findings kept",
+      "to": "e175",
+      "type": "arrow"
+    },
+    "e206": {
+      "dash": true,
+      "from": "e146",
+      "label": "the commits, the diff",
+      "to": "e188",
+      "type": "arrow"
+    },
+    "e207": {
+      "dash": true,
+      "from": "e113",
+      "label": "facts",
+      "to": "e159",
+      "type": "arrow"
+    },
+    "e208": {
+      "dash": true,
+      "from": "e113",
+      "label": "what repro showed",
+      "to": "e188",
+      "type": "arrow"
+    },
+    "e209": {
+      "dash": true,
+      "from": "e121",
+      "label": "the plan",
+      "to": "e188",
+      "type": "arrow"
+    },
+    "e210": {
+      "from": "e129",
+      "label": "the decisions, their evidence",
+      "to": "e130",
+      "type": "arrow"
+    },
+    "e211": {
+      "from": "e130",
+      "label": "the plan",
+      "to": "e131",
+      "type": "arrow"
+    },
+    "e212": {
+      "from": "e334",
+      "label": "the plan, measured",
+      "to": "e132",
+      "type": "arrow"
+    },
+    "e213": {
+      "from": "e132",
+      "label": "the plan's changed requirements",
+      "to": "e337",
+      "type": "arrow"
+    },
+    "e214": {
+      "from": "e119",
+      "label": "the PR's number",
+      "to": "e122",
+      "type": "arrow"
+    },
+    "e215": {
+      "dash": true,
+      "from": "e115",
+      "label": "the claim",
+      "to": "e117",
+      "type": "arrow"
+    },
+    "e216": {
+      "color": "gray",
+      "h": 104,
+      "kind": "diamond",
+      "text": "**approved?**\nyes, or after 2 no's: a commit",
+      "type": "shape",
+      "w": 184,
+      "x": 1644,
+      "y": 2619
+    },
+    "e217": {
+      "from": "e152",
+      "label": "obvious errors, if any",
+      "to": "e216",
+      "type": "arrow"
+    },
+    "e218": {
+      "from": "e216",
+      "label": "the edit, the verdict, the whole history",
+      "to": "e148",
+      "type": "arrow"
+    },
+    "e220": {
+      "h": 1622,
+      "text": "Tests: four kinds, each its own branch: its cases listed, then each written alone (new)",
+      "type": "container",
+      "w": 1832,
+      "x": 24,
+      "y": 3089
+    },
+    "e221": {
+      "color": "gray",
+      "h": 76,
+      "kind": "rounded",
+      "text": "**Four branches**\nall four run, each with its own instructions",
+      "type": "shape",
+      "w": 176,
+      "x": 48,
+      "y": 3467
+    },
+    "e222": {
+      "color": "blue",
+      "h": 110,
+      "kind": "rounded",
+      "text": "**Positive tests**\nmodel: the cases, valid input and its outcome",
+      "type": "shape",
+      "w": 176,
+      "x": 368,
+      "y": 3150
+    },
+    "e223": {
+      "color": "blue",
+      "h": 110,
+      "kind": "rounded",
+      "text": "**Edge cases**\nmodel: the cases, the valid extremes",
+      "type": "shape",
+      "w": 176,
+      "x": 368,
+      "y": 3350
+    },
+    "e224": {
+      "color": "blue",
+      "h": 110,
+      "kind": "rounded",
+      "text": "**Negative tests**\nmodel: the cases, wrong input failing the right way",
+      "type": "shape",
+      "w": 176,
+      "x": 368,
+      "y": 3550
+    },
+    "e225": {
+      "color": "blue",
+      "h": 110,
+      "kind": "rounded",
+      "text": "**Revert-proof tests**\nmodel: the cases failing with the change reverted",
+      "type": "shape",
+      "w": 176,
+      "x": 368,
+      "y": 3750
+    },
+    "e226": {
+      "color": "green",
+      "h": 104,
+      "kind": "rounded",
+      "text": "**Run it twice**\nwith the change: passes; reverted: fails",
+      "type": "shape",
+      "w": 176,
+      "x": 1008,
+      "y": 3753
+    },
+    "e228": {
+      "color": "gray",
+      "h": 104,
+      "kind": "diamond",
+      "text": "**proves it?**\nno: fix it, 2 times",
+      "type": "shape",
+      "w": 184,
+      "x": 1324,
+      "y": 3753
+    },
+    "e229": {
+      "color": "green",
+      "h": 76,
+      "kind": "rounded",
+      "text": "**All new tests run**\ntogether (GATE)",
+      "type": "shape",
+      "w": 176,
+      "x": 1648,
+      "y": 3927
+    },
+    "e230": {
+      "color": "gray",
+      "h": 104,
+      "kind": "diamond",
+      "text": "**any failed?**\nnone: on to review",
+      "type": "shape",
+      "w": 200,
+      "x": 1636,
+      "y": 4059
+    },
+    "e231": {
+      "from": "e221",
+      "label": "change, intent",
+      "to": "e222",
+      "type": "arrow"
+    },
+    "e232": {
+      "from": "e221",
+      "label": "change, intent",
+      "to": "e223",
+      "type": "arrow"
+    },
+    "e233": {
+      "from": "e221",
+      "label": "change, intent",
+      "to": "e224",
+      "type": "arrow"
+    },
+    "e234": {
+      "from": "e221",
+      "label": "change, intent",
+      "to": "e225",
+      "type": "arrow"
+    },
+    "e235": {
+      "from": "e345",
+      "label": "its tests",
+      "to": "e229",
+      "type": "arrow"
+    },
+    "e236": {
+      "from": "e346",
+      "label": "its tests",
+      "to": "e229",
+      "type": "arrow"
+    },
+    "e237": {
+      "from": "e347",
+      "label": "its tests",
+      "to": "e229",
+      "type": "arrow"
+    },
+    "e238": {
+      "from": "e225",
+      "label": "each case",
+      "to": "e352",
+      "type": "arrow"
+    },
+    "e239": {
+      "from": "e352",
+      "label": "the test",
+      "to": "e226",
+      "type": "arrow"
+    },
+    "e240": {
+      "from": "e226",
+      "label": "both results",
+      "to": "e228",
+      "type": "arrow"
+    },
+    "e241": {
+      "from": "e348",
+      "label": "its proven tests",
+      "to": "e229",
+      "type": "arrow"
+    },
+    "e242": {
+      "from": "e229",
+      "label": "each result",
+      "to": "e230",
+      "type": "arrow"
+    },
+    "e243": {
+      "from": "e216",
+      "label": "the commits, the intent",
+      "to": "e221",
+      "type": "arrow"
+    },
+    "e244": {
+      "h": 478,
+      "text": "Each failed test (new)",
+      "type": "container",
+      "w": 552,
+      "x": 1304,
+      "y": 4209
+    },
+    "e245": {
+      "color": "blue",
+      "h": 130,
+      "kind": "diamond",
+      "text": "**test or code?**\nmodel: which fits the intent",
+      "type": "shape",
+      "w": 200,
+      "x": 1636,
+      "y": 4233
+    },
+    "e246": {
+      "color": "blue",
+      "h": 112,
+      "kind": "rounded",
+      "text": "**Fix the test**\nwith its kind's instructions, then run again; 3 times, then as code wrong",
+      "type": "shape",
+      "w": 176,
+      "x": 1328,
+      "y": 4242
+    },
+    "e247": {
+      "color": "blue",
+      "h": 110,
+      "kind": "rounded",
+      "text": "**What went wrong?** (new)\nmodel: the candidate causes, and other",
+      "type": "shape",
+      "w": 200,
+      "x": 2070,
+      "y": 4243
+    },
+    "e248": {
+      "color": "gray",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**Record it**\na new kind of evidence, in its own PR",
+      "type": "shape",
+      "w": 200,
+      "x": 2070,
+      "y": 4621
+    },
+    "e249": {
+      "text": "then: the run fails",
+      "type": "text",
+      "x": 2104,
+      "y": 4707
+    },
+    "e250": {
+      "from": "e230",
+      "label": "each failed test",
+      "to": "e245",
+      "type": "arrow"
+    },
+    "e251": {
+      "from": "e245",
+      "label": "test wrong: why",
+      "to": "e246",
+      "type": "arrow"
+    },
+    "e252": {
+      "from": "e245",
+      "label": "code wrong: why",
+      "to": "e247",
+      "type": "arrow"
+    },
+    "e253": {
+      "from": "e247",
+      "label": "each cause",
+      "to": "e363",
+      "type": "arrow"
+    },
+    "e254": {
+      "from": "e248",
+      "to": "e249",
+      "type": "arrow"
+    },
+    "e255": {
+      "from": "e230",
+      "to": "e160",
+      "type": "arrow"
+    },
+    "e256": {
+      "dash": true,
+      "from": "e320",
+      "label": "facts",
+      "to": "e118",
+      "type": "arrow"
+    },
+    "e257": {
+      "from": "e246",
+      "label": "the fixed test",
+      "to": "e229",
+      "type": "arrow"
+    },
+    "e258": {
+      "h": 659,
+      "text": "Hypotheses: seven kinds, each its own branch writing all of its kind (new)",
+      "type": "container",
+      "w": 1020,
+      "x": 24,
+      "y": 4871
+    },
+    "e259": {
+      "color": "blue",
+      "h": 56,
+      "kind": "rounded",
+      "text": "**Regressions**\nwhat worked before and could break now",
+      "type": "shape",
+      "w": 300,
+      "x": 368,
+      "y": 4895
+    },
+    "e260": {
+      "color": "blue",
+      "h": 56,
+      "kind": "rounded",
+      "text": "**Undone**\nwhat an earlier fix or decision ensured",
+      "type": "shape",
+      "w": 300,
+      "x": 368,
+      "y": 4959
+    },
+    "e261": {
+      "color": "blue",
+      "h": 56,
+      "kind": "rounded",
+      "text": "**New defects**\ncases and inputs the new code mishandles",
+      "type": "shape",
+      "w": 300,
+      "x": 368,
+      "y": 5023
+    },
+    "e262": {
+      "color": "blue",
+      "h": 56,
+      "kind": "rounded",
+      "text": "**What users see**\nmessages, statuses, files, docs made untrue",
+      "type": "shape",
+      "w": 300,
+      "x": 368,
+      "y": 5087
+    },
+    "e263": {
+      "color": "blue",
+      "h": 56,
+      "kind": "rounded",
+      "text": "**Rules broken**\nthe project's rules and decisions, from the graph",
+      "type": "shape",
+      "w": 300,
+      "x": 368,
+      "y": 5151
+    },
+    "e264": {
+      "color": "blue",
+      "h": 56,
+      "kind": "rounded",
+      "text": "**Hollow tests**\npassing with the change out, or failing for another reason",
+      "type": "shape",
+      "w": 300,
+      "x": 368,
+      "y": 5215
+    },
+    "e265": {
+      "color": "gray",
+      "h": 76,
+      "kind": "rounded",
+      "text": "**All hypotheses**\ncollected, as many as found",
+      "type": "shape",
+      "w": 176,
+      "x": 1136,
+      "y": 5045
+    },
+    "e266": {
+      "color": "blue",
+      "h": 90,
+      "kind": "rounded",
+      "text": "**Score it** (new)\nmodel: likelihood and harm",
+      "type": "shape",
+      "w": 176,
+      "x": 1456,
+      "y": 5038
+    },
+    "e267": {
+      "color": "blue",
+      "h": 150,
+      "kind": "diamond",
+      "text": "**experiment or code?**\nmodel: which fits the intent",
+      "type": "shape",
+      "w": 220,
+      "x": 674,
+      "y": 5594
+    },
+    "e268": {
+      "color": "blue",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**Fix the experiment**\n3 times, then as code wrong",
+      "type": "shape",
+      "w": 176,
+      "x": 688,
+      "y": 5845
+    },
+    "e269": {
+      "from": "e267",
+      "label": "experiment wrong: why",
+      "to": "e268",
+      "type": "arrow"
+    },
+    "e270": {
+      "from": "e268",
+      "label": "the fixed experiment",
+      "to": "e162",
+      "type": "arrow"
+    },
+    "e272": {
+      "from": "e165",
+      "label": "the change's own: why",
+      "to": "e247",
+      "type": "arrow"
+    },
+    "e273": {
+      "from": "e160",
+      "label": "the diff",
+      "to": "e259",
+      "type": "arrow"
+    },
+    "e274": {
+      "from": "e160",
+      "label": "the diff",
+      "to": "e260",
+      "type": "arrow"
+    },
+    "e275": {
+      "from": "e160",
+      "label": "the diff",
+      "to": "e261",
+      "type": "arrow"
+    },
+    "e276": {
+      "from": "e160",
+      "label": "the diff",
+      "to": "e262",
+      "type": "arrow"
+    },
+    "e277": {
+      "from": "e160",
+      "label": "the diff",
+      "to": "e263",
+      "type": "arrow"
+    },
+    "e278": {
+      "from": "e160",
+      "label": "the diff",
+      "to": "e264",
+      "type": "arrow"
+    },
+    "e279": {
+      "from": "e259",
+      "label": "its list",
+      "to": "e265",
+      "type": "arrow"
+    },
+    "e280": {
+      "from": "e260",
+      "label": "its list",
+      "to": "e265",
+      "type": "arrow"
+    },
+    "e281": {
+      "from": "e261",
+      "label": "its list",
+      "to": "e265",
+      "type": "arrow"
+    },
+    "e282": {
+      "from": "e262",
+      "label": "its list",
+      "to": "e265",
+      "type": "arrow"
+    },
+    "e283": {
+      "from": "e263",
+      "label": "its list",
+      "to": "e265",
+      "type": "arrow"
+    },
+    "e284": {
+      "from": "e264",
+      "label": "its list",
+      "to": "e265",
+      "type": "arrow"
+    },
+    "e285": {
+      "from": "e372",
+      "label": "the top N",
+      "to": "e162",
+      "type": "arrow"
+    },
+    "e286": {
+      "h": 496,
+      "text": "Legend",
+      "type": "container",
+      "w": 1880,
+      "x": 0,
+      "y": -640
+    },
+    "e287": {
+      "color": "blue",
+      "h": 56,
+      "kind": "rounded",
+      "text": "**Model step**",
+      "type": "shape",
+      "w": 176,
+      "x": 24,
+      "y": -616
+    },
+    "e288": {
+      "text": "the model answers, in a form code reads",
+      "type": "text",
+      "x": 24,
+      "y": -552
+    },
+    "e289": {
+      "color": "green",
+      "h": 56,
+      "kind": "rounded",
+      "text": "**Tool step**",
+      "type": "shape",
+      "w": 176,
+      "x": 344,
+      "y": -616
+    },
+    "e290": {
+      "text": "runs a command in the sandbox",
+      "type": "text",
+      "x": 344,
+      "y": -552
+    },
+    "e291": {
+      "color": "gray",
+      "h": 56,
+      "kind": "rounded",
+      "text": "**Code**",
+      "type": "shape",
+      "w": 176,
+      "x": 664,
+      "y": -616
+    },
+    "e292": {
+      "text": "no model: it routes, counts, keeps",
+      "type": "text",
+      "x": 664,
+      "y": -552
+    },
+    "e293": {
+      "color": "orange",
+      "h": 56,
+      "kind": "rounded",
+      "text": "**GitHub**",
+      "type": "shape",
+      "w": 176,
+      "x": 984,
+      "y": -616
+    },
+    "e294": {
+      "text": "as the app, in a wired step no model can call",
+      "type": "text",
+      "x": 984,
+      "y": -552
+    },
+    "e295": {
+      "color": "gray",
+      "h": 72,
+      "kind": "diamond",
+      "text": "**Fork**",
+      "type": "shape",
+      "w": 184,
+      "x": 1300,
+      "y": -624
+    },
+    "e296": {
+      "text": "routes by an answer; its exits are written beside it",
+      "type": "text",
+      "x": 1304,
+      "y": -552
+    },
+    "e297": {
+      "text": "ends 4: …",
+      "type": "text",
+      "x": 1624,
+      "y": -606
+    },
+    "e298": {
+      "text": "where a run ends, with its exit status",
+      "type": "text",
+      "x": 1624,
+      "y": -552
+    },
+    "e299": {
+      "h": 150,
+      "text": "1 · A phase",
+      "type": "container",
+      "w": 520,
+      "x": 24,
+      "y": -346
+    },
+    "e300": {
+      "h": 70,
+      "text": "For each item",
+      "type": "container",
+      "w": 260,
+      "x": 48,
+      "y": -290
+    },
+    "e301": {
+      "text": "a phase holds its steps; a loop inside it runs once for each item",
+      "type": "text",
+      "x": 330,
+      "y": -290
+    },
+    "e302": {
+      "text": "a step",
+      "type": "text",
+      "x": 600,
+      "y": -336
+    },
+    "e303": {
+      "text": "the next",
+      "type": "text",
+      "x": 800,
+      "y": -336
+    },
+    "e304": {
+      "from": "e302",
+      "label": "what it hands on",
+      "to": "e303",
+      "type": "arrow"
+    },
+    "e305": {
+      "text": "a binding: the next step runs once all bound to it is there",
+      "type": "text",
+      "x": 900,
+      "y": -346
+    },
+    "e306": {
+      "text": "a step",
+      "type": "text",
+      "x": 600,
+      "y": -276
+    },
+    "e307": {
+      "text": "the next",
+      "type": "text",
+      "x": 800,
+      "y": -276
+    },
+    "e308": {
+      "from": "e306",
+      "to": "e307",
+      "type": "arrow"
+    },
+    "e309": {
+      "text": "hands on nothing: it only orders",
+      "type": "text",
+      "x": 900,
+      "y": -286
+    },
+    "e310": {
+      "text": "a step",
+      "type": "text",
+      "x": 600,
+      "y": -216
+    },
+    "e311": {
+      "text": "a later one",
+      "type": "text",
+      "x": 800,
+      "y": -216
+    },
+    "e312": {
+      "dash": true,
+      "from": "e310",
+      "label": "what it hands on",
+      "to": "e311",
+      "type": "arrow"
+    },
+    "e313": {
+      "text": "from further back; down the right, from phase to phase",
+      "type": "text",
+      "x": 900,
+      "y": -226
+    },
+    "e314": {
+      "text": "**(new)** in a block: what planning adds; the rest is today's chain carried over, each step still open to splitting further",
+      "type": "text",
+      "x": 1240,
+      "y": -346
+    },
+    "e315": {
+      "text": "**bold** inside a block: what its instructions stress, such as exploring the graph first",
+      "type": "text",
+      "x": 1240,
+      "y": -280
+    },
+    "e316": {
+      "text": "The workflow, phase by phase",
+      "type": "text",
+      "x": 0,
+      "y": -76
+    },
+    "e317": {
+      "h": 551,
+      "text": "Other exit: the change is wrong (new)",
+      "type": "container",
+      "w": 420,
+      "x": 1960,
+      "y": 4199
+    },
+    "e319": {
+      "color": "gray",
+      "h": 120,
+      "kind": "rounded",
+      "text": "**Candidates** (new)\ncode: that list, plus a search for the names in it",
+      "type": "shape",
+      "w": 176,
+      "x": 664,
+      "y": 140
+    },
+    "e320": {
+      "color": "blue",
+      "h": 160,
+      "text": "For each item",
+      "type": "container",
+      "w": 288,
+      "x": 944,
+      "y": 120
+    },
+    "e321": {
+      "color": "blue",
+      "h": 112,
+      "kind": "rounded",
+      "text": "**What matters here?** (new)\nmodel: one file, test, doc or caller",
+      "type": "shape",
+      "w": 176,
+      "x": 1000,
+      "y": 144
+    },
+    "e322": {
+      "from": "e321",
+      "label": "new items it saw",
+      "to": "e319",
+      "type": "arrow"
+    },
+    "e323": {
+      "from": "e319",
+      "label": "each item",
+      "to": "e321",
+      "type": "arrow"
+    },
+    "e324": {
+      "from": "e115",
+      "label": "its list",
+      "to": "e319",
+      "type": "arrow"
+    },
+    "e325": {
+      "color": "blue",
+      "h": 138,
+      "text": "For each query and page",
+      "type": "container",
+      "w": 224,
+      "x": 1032,
+      "y": 1073
+    },
+    "e326": {
+      "color": "blue",
+      "h": 90,
+      "kind": "rounded",
+      "text": "**What does it say?** (new)\nmodel, one page",
+      "type": "shape",
+      "w": 176,
+      "x": 1056,
+      "y": 1097
+    },
+    "e327": {
+      "color": "blue",
+      "h": 90,
+      "kind": "rounded",
+      "text": "**Answer from the facts** (new)\nmodel, one answer",
+      "type": "shape",
+      "w": 176,
+      "x": 1352,
+      "y": 1097
+    },
+    "e328": {
+      "from": "e327",
+      "label": "one more query",
+      "to": "e126",
+      "type": "arrow"
+    },
+    "e329": {
+      "from": "e126",
+      "label": "each query",
+      "to": "e326",
+      "type": "arrow"
+    },
+    "e330": {
+      "from": "e326",
+      "label": "what it says",
+      "to": "e327",
+      "type": "arrow"
+    },
+    "e331": {
+      "color": "blue",
+      "h": 138,
+      "text": "For each claim",
+      "type": "container",
+      "w": 224,
+      "x": 640,
+      "y": 1623
+    },
+    "e332": {
+      "color": "blue",
+      "h": 90,
+      "kind": "rounded",
+      "text": "**Experiment** (new)\none claim: does it hold?",
+      "type": "shape",
+      "w": 176,
+      "x": 664,
+      "y": 1647
+    },
+    "e333": {
+      "text": "**Net:** the review's hypotheses test what no claim said",
+      "type": "text",
+      "x": 640,
+      "y": 1768
+    },
+    "e334": {
+      "color": "blue",
+      "h": 124,
+      "kind": "rounded",
+      "text": "**Correct the plan** (new)\nmodel: set right by what the experiments showed",
+      "type": "shape",
+      "w": 176,
+      "x": 984,
+      "y": 1630
+    },
+    "e335": {
+      "from": "e131",
+      "label": "each claim",
+      "to": "e332",
+      "type": "arrow"
+    },
+    "e336": {
+      "from": "e331",
+      "label": "the results",
+      "to": "e334",
+      "type": "arrow"
+    },
+    "e337": {
+      "color": "gray",
+      "h": 124,
+      "kind": "rounded",
+      "text": "**Requirements changed** (new)\ncode: the plan's list, plus those named by markers in the code it changes",
+      "type": "shape",
+      "w": 220,
+      "x": 24,
+      "y": 1948
+    },
+    "e338": {
+      "color": "blue",
+      "h": 503,
+      "text": "For each requirement",
+      "type": "container",
+      "w": 608,
+      "x": 364,
+      "y": 1911
+    },
+    "e339": {
+      "color": "green",
+      "h": 90,
+      "kind": "rounded",
+      "text": "**Impact**\nthe impact analysis of one requirement",
+      "type": "shape",
+      "w": 176,
+      "x": 388,
+      "y": 1965
+    },
+    "e340": {
+      "from": "e337",
+      "label": "each requirement",
+      "to": "e339",
+      "type": "arrow"
+    },
+    "e341": {
+      "from": "e339",
+      "label": "its impact",
+      "to": "e133",
+      "type": "arrow"
+    },
+    "e342": {
+      "from": "e338",
+      "label": "their reasons",
+      "to": "e343",
+      "type": "arrow"
+    },
+    "e343": {
+      "color": "gray",
+      "h": 130,
+      "kind": "rounded",
+      "text": "**The work list** (new)\ncode: each requirement and change, then each doc made untrue (understand's list, a search for the changed names)",
+      "type": "shape",
+      "w": 260,
+      "x": 1100,
+      "y": 1957
+    },
+    "e344": {
+      "text": "**Net:** the review's *what users see* branch catches a doc no list held",
+      "type": "text",
+      "x": 1390,
+      "y": 1946
+    },
+    "e345": {
+      "color": "blue",
+      "h": 128,
+      "text": "For each case",
+      "type": "container",
+      "w": 224,
+      "x": 664,
+      "y": 3141
+    },
+    "e346": {
+      "color": "blue",
+      "h": 128,
+      "text": "For each case",
+      "type": "container",
+      "w": 224,
+      "x": 664,
+      "y": 3341
+    },
+    "e347": {
+      "color": "blue",
+      "h": 128,
+      "text": "For each case",
+      "type": "container",
+      "w": 224,
+      "x": 664,
+      "y": 3541
+    },
+    "e348": {
+      "color": "blue",
+      "h": 128,
+      "text": "For each case",
+      "type": "container",
+      "w": 868,
+      "x": 664,
+      "y": 3741
+    },
+    "e349": {
+      "color": "blue",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**Write the test**\nmodel: one case",
+      "type": "shape",
+      "w": 176,
+      "x": 688,
+      "y": 3165
+    },
+    "e350": {
+      "color": "blue",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**Write the test**\nmodel: one case",
+      "type": "shape",
+      "w": 176,
+      "x": 688,
+      "y": 3365
+    },
+    "e351": {
+      "color": "blue",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**Write the test**\nmodel: one case",
+      "type": "shape",
+      "w": 176,
+      "x": 688,
+      "y": 3565
+    },
+    "e352": {
+      "color": "blue",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**Write the test**\nmodel: one case",
+      "type": "shape",
+      "w": 176,
+      "x": 688,
+      "y": 3765
+    },
+    "e353": {
+      "from": "e349",
+      "label": "a case it noticed",
+      "to": "e222",
+      "type": "arrow"
+    },
+    "e354": {
+      "from": "e350",
+      "label": "a case it noticed",
+      "to": "e223",
+      "type": "arrow"
+    },
+    "e355": {
+      "from": "e351",
+      "label": "a case it noticed",
+      "to": "e224",
+      "type": "arrow"
+    },
+    "e356": {
+      "from": "e352",
+      "label": "a case it noticed",
+      "to": "e225",
+      "type": "arrow"
+    },
+    "e357": {
+      "from": "e222",
+      "label": "each case",
+      "to": "e349",
+      "type": "arrow"
+    },
+    "e358": {
+      "from": "e223",
+      "label": "each case",
+      "to": "e350",
+      "type": "arrow"
+    },
+    "e359": {
+      "from": "e224",
+      "label": "each case",
+      "to": "e351",
+      "type": "arrow"
+    },
+    "e361": {
+      "text": "**Net:** the review's *hollow tests* branch catches a case no list held",
+      "type": "text",
+      "x": 48,
+      "y": 3559
+    },
+    "e362": {
+      "color": "blue",
+      "h": 158,
+      "text": "For each cause",
+      "type": "container",
+      "w": 320,
+      "x": 2010,
+      "y": 4403
+    },
+    "e363": {
+      "color": "blue",
+      "h": 110,
+      "kind": "rounded",
+      "text": "**Does the evidence support it?** (new)\nmodel: one cause, against the run's history",
+      "type": "shape",
+      "w": 200,
+      "x": 2070,
+      "y": 4427
+    },
+    "e365": {
+      "color": "gray",
+      "h": 104,
+      "kind": "rounded",
+      "text": "**Rules and decisions of the change** (new)\ncode, from the graph: the rules of its activities, the decisions its nearest markers name",
+      "type": "shape",
+      "w": 300,
+      "x": 368,
+      "y": 5352
+    },
+    "e366": {
+      "color": "blue",
+      "h": 177,
+      "text": "For each rule or decision",
+      "type": "container",
+      "w": 232,
+      "x": 788,
+      "y": 5328
+    },
+    "e367": {
+      "color": "blue",
+      "h": 104,
+      "kind": "diamond",
+      "text": "**breaks it?**\nmodel: yes or no",
+      "type": "shape",
+      "w": 184,
+      "x": 812,
+      "y": 5352
+    },
+    "e368": {
+      "from": "e160",
+      "label": "the diff",
+      "to": "e365",
+      "type": "arrow"
+    },
+    "e369": {
+      "from": "e365",
+      "label": "each rule or decision",
+      "to": "e367",
+      "type": "arrow"
+    },
+    "e370": {
+      "from": "e366",
+      "label": "each yes",
+      "to": "e265",
+      "type": "arrow"
+    },
+    "e371": {
+      "color": "blue",
+      "h": 138,
+      "text": "For each hypothesis",
+      "type": "container",
+      "w": 224,
+      "x": 1432,
+      "y": 5014
+    },
+    "e372": {
+      "color": "gray",
+      "h": 110,
+      "kind": "rounded",
+      "text": "**Sort** (new)\ncode: by the scores; a generous top N go on",
+      "type": "shape",
+      "w": 176,
+      "x": 1456,
+      "y": 5222
+    },
+    "e373": {
+      "from": "e371",
+      "label": "the scores",
+      "to": "e372",
+      "type": "arrow"
+    },
+    "e374": {
+      "color": "blue",
+      "h": 213,
+      "text": "For each issue found",
+      "type": "container",
+      "w": 288,
+      "x": 660,
+      "y": 6225
+    },
+    "e377": {
+      "color": "blue",
+      "h": 36,
+      "text": "For each …",
+      "type": "container",
+      "w": 140,
+      "x": 1240,
+      "y": -204
+    },
+    "e378": {
+      "text": "a blue loop: one of the ten splits the agent suggested in planning; **Net:** beside one names the later branch that catches what its list missed",
+      "type": "text",
+      "x": 1400,
+      "y": -236
+    },
+    "e379": {
+      "text": "**Net:** the review's *regressions* branch catches a caller no list held",
+      "type": "text",
+      "x": 1262,
+      "y": 92
+    },
+    "e380": {
+      "text": "yes: a hypothesis",
+      "type": "text",
+      "x": 830,
+      "y": 5462
+    },
+    "e381": {
+      "from": "e362",
+      "label": "the causes it supports",
+      "to": "e248",
+      "type": "arrow"
+    },
+    "e382": {
+      "color": "pink",
+      "h": 56,
+      "kind": "rounded",
+      "text": "**Person step** (new)",
+      "type": "shape",
+      "w": 176,
+      "x": 24,
+      "y": -470
+    },
+    "e383": {
+      "text": "the run asks its caller and goes on with the answer (--answers-from-stdin); unanswered, it is held (exit 3) for `agconflo answer` later",
+      "type": "text",
+      "x": 220,
+      "y": -470
+    },
+    "e384": {
+      "color": "pink",
+      "h": 72,
+      "kind": "diamond",
+      "text": "**Ask** (new)",
+      "type": "shape",
+      "w": 184,
+      "x": 664,
+      "y": -478
+    },
+    "e385": {
+      "text": "the caller picks the route; a route that needs their words goes on to a person step taking them",
+      "type": "text",
+      "x": 868,
+      "y": -470
+    },
+    "e386": {
+      "text": "taken only in a run started to ask (--answers-from-stdin); any other run takes the exit as before",
+      "type": "text",
+      "x": 1540,
+      "y": -470
+    },
+    "e387": {
+      "color": "pink",
+      "h": 130,
+      "kind": "diamond",
+      "text": "**Ask** (new)\nthe gate fails: again?",
+      "type": "shape",
+      "w": 200,
+      "x": 52,
+      "y": 605
+    },
+    "e388": {
+      "text": "stop: ends 4",
+      "type": "text",
+      "x": 96,
+      "y": 742
+    },
+    "e389": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e116",
+      "label": "asking: what failed",
+      "to": "e387",
+      "type": "arrow"
+    },
+    "e390": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e387",
+      "label": "fixed outside the run: again",
+      "to": "e116",
+      "type": "arrow"
+    },
+    "e391": {
+      "color": "pink",
+      "h": 130,
+      "kind": "diamond",
+      "text": "**Ask** (new)\nnot shown: a hint?",
+      "type": "shape",
+      "w": 200,
+      "x": 332,
+      "y": 605
+    },
+    "e392": {
+      "text": "stop: ends 3",
+      "type": "text",
+      "x": 552,
+      "y": 684
+    },
+    "e393": {
+      "color": "pink",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**The hint** (new)\nthe caller's: how to show it",
+      "type": "shape",
+      "w": 176,
+      "x": 664,
+      "y": 630
+    },
+    "e394": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e117",
+      "label": "asking: what it tried",
+      "to": "e391",
+      "type": "arrow"
+    },
+    "e395": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e391",
+      "label": "a hint",
+      "to": "e393",
+      "type": "arrow"
+    },
+    "e396": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e393",
+      "label": "how to show it",
+      "to": "e117",
+      "type": "arrow"
+    },
+    "e397": {
+      "color": "pink",
+      "h": 130,
+      "kind": "diamond",
+      "text": "**Ask** (new)\nchange nothing?",
+      "type": "shape",
+      "w": 190,
+      "x": 1297,
+      "y": 605
+    },
+    "e398": {
+      "text": "agree: ends 8",
+      "type": "text",
+      "x": 1320,
+      "y": 742
+    },
+    "e399": {
+      "color": "pink",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**What to change** (new)\nthe caller's words",
+      "type": "shape",
+      "w": 176,
+      "x": 1624,
+      "y": 630
+    },
+    "e400": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e118",
+      "label": "asking: why",
+      "to": "e397",
+      "type": "arrow"
+    },
+    "e401": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e397",
+      "label": "change it",
+      "to": "e399",
+      "type": "arrow"
+    },
+    "e402": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e399",
+      "label": "their words",
+      "to": "e119",
+      "type": "arrow"
+    },
+    "e403": {
+      "color": "pink",
+      "h": 130,
+      "kind": "diamond",
+      "text": "**Ask** (new)\nchange it anyway?",
+      "type": "shape",
+      "w": 220,
+      "x": 718,
+      "y": 2235
+    },
+    "e404": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e133",
+      "label": "asking: the change, its impact",
+      "to": "e403",
+      "type": "arrow"
+    },
+    "e405": {
+      "text": "stop: ends 7",
+      "type": "text",
+      "x": 578,
+      "y": 2346
+    },
+    "e406": {
+      "color": "pink",
+      "h": 90,
+      "kind": "rounded",
+      "text": "**What to keep** (new)\nthe caller's words: plan around it",
+      "type": "shape",
+      "w": 176,
+      "x": 388,
+      "y": 2255
+    },
+    "e407": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e403",
+      "label": "plan around it",
+      "to": "e406",
+      "type": "arrow"
+    },
+    "e408": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e406",
+      "label": "what to keep",
+      "to": "e130",
+      "type": "arrow"
+    },
+    "e409": {
+      "color": "pink",
+      "h": 90,
+      "kind": "rounded",
+      "text": "**Why** (new)\nthe caller's reason, kept as their ruling",
+      "type": "shape",
+      "w": 260,
+      "x": 1100,
+      "y": 2255
+    },
+    "e410": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e403",
+      "label": "allow it",
+      "to": "e409",
+      "type": "arrow"
+    },
+    "e411": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e409",
+      "label": "their reason",
+      "to": "e343",
+      "type": "arrow"
+    },
+    "e412": {
+      "color": "pink",
+      "h": 130,
+      "kind": "diamond",
+      "text": "**Ask** (new)\nno edit passed: a hint?",
+      "type": "shape",
+      "w": 200,
+      "x": 996,
+      "y": 2867
+    },
+    "e413": {
+      "color": "pink",
+      "h": 80,
+      "kind": "rounded",
+      "text": "**The hint** (new)\nthe caller's: what to try",
+      "type": "shape",
+      "w": 176,
+      "x": 48,
+      "y": 2892
+    },
+    "e414": {
+      "color": "pink",
+      "h": 130,
+      "kind": "diamond",
+      "text": "**Ask** (new)\nthe change is wrong?",
+      "type": "shape",
+      "w": 200,
+      "x": 1636,
+      "y": 4507
+    },
+    "e415": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e245",
+      "label": "asking: why",
+      "to": "e414",
+      "type": "arrow"
+    },
+    "e416": {
+      "color": "pink",
+      "h": 90,
+      "kind": "rounded",
+      "text": "**Why** (new)\nthe caller's words: the test is wrong",
+      "type": "shape",
+      "w": 176,
+      "x": 1328,
+      "y": 4527
+    },
+    "e417": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e414",
+      "label": "the test is wrong",
+      "to": "e416",
+      "type": "arrow"
+    },
+    "e418": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e416",
+      "label": "their words",
+      "to": "e246",
+      "type": "arrow"
+    },
+    "e419": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e151",
+      "label": "asking: each try",
+      "to": "e412",
+      "type": "arrow"
+    },
+    "e420": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e412",
+      "label": "a hint",
+      "to": "e413",
+      "type": "arrow"
+    },
+    "e421": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e413",
+      "label": "the hint",
+      "to": "e148",
+      "type": "arrow"
+    },
+    "e422": {
+      "color": "pink",
+      "h": 130,
+      "kind": "diamond",
+      "text": "**Ask** (new)\nthe change is wrong?",
+      "type": "shape",
+      "w": 200,
+      "x": 1316,
+      "y": 5820
+    },
+    "e423": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e165",
+      "label": "asking: why",
+      "to": "e422",
+      "type": "arrow"
+    },
+    "e424": {
+      "color": "pink",
+      "h": 100,
+      "kind": "rounded",
+      "text": "**Why** (new)\nthe caller's words: the experiment is wrong",
+      "type": "shape",
+      "w": 186,
+      "x": 974,
+      "y": 5835
+    },
+    "e425": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e422",
+      "label": "the experiment is wrong",
+      "to": "e424",
+      "type": "arrow"
+    },
+    "e426": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e424",
+      "label": "their words",
+      "to": "e268",
+      "type": "arrow"
+    },
+    "e439": {
+      "text": "NONE: ends 8",
+      "type": "text",
+      "x": 1236,
+      "y": 468
+    },
+    "e440": {
+      "text": "none in 3 tries: ends 5",
+      "type": "text",
+      "x": 1110,
+      "y": 2735
+    },
+    "e441": {
+      "text": "agree: as code wrong",
+      "type": "text",
+      "x": 1650,
+      "y": 4644
+    },
+    "e442": {
+      "text": "agree: as the change's own",
+      "type": "text",
+      "x": 1526,
+      "y": 5874
+    },
+    "e443": {
+      "text": "an exit",
+      "type": "text",
+      "x": 1320,
+      "y": -454
+    },
+    "e444": {
+      "text": "an Ask",
+      "type": "text",
+      "x": 1440,
+      "y": -454
+    },
+    "e445": {
+      "color": "#e879a6",
+      "dash": true,
+      "from": "e443",
+      "to": "e444",
+      "type": "arrow"
+    },
+    "e446": {
+      "color": "blue",
+      "h": 56,
+      "kind": "rounded",
+      "text": "**Cost** (new)\nwhat the change could make slower where code runs often",
+      "type": "shape",
+      "w": 300,
+      "x": 368,
+      "y": 5279
+    },
+    "e447": {
+      "from": "e160",
+      "label": "the diff",
+      "to": "e446",
+      "type": "arrow"
+    },
+    "e448": {
+      "from": "e446",
+      "label": "its list",
+      "to": "e265",
+      "type": "arrow"
+    }
+  }
+}

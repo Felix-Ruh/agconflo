@@ -1,0 +1,15 @@
+# The node types of flow.toml.
+
+[types.known]
+required = { understood = "text", pull_request = "text", why = "text", shown = "text", facts = "text" }
+output = "text"
+
+[types.decisions]
+required = { known = "text" }
+output = "text"
+globals = ["issue", "rules_plan"]
+
+[types.alternatives]
+required = { decision = "text", known = "text" }
+output = "text"
+globals = ["issue", "rules_plan"]

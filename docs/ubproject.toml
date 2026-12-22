@@ -154,6 +154,42 @@ directive = "pull_request"
 title = "Pull Request"
 prefix = "PR_"
 
+[[needs.types]]
+# One block of a workflow's planning board (DEC_BOARD_ELEMENTS_AS_NEEDS).
+directive = "step"
+title = "Step"
+prefix = "STEP_"
+
+[[needs.types]]
+# One section of a workflow's planning board: a phase, a loop or a group (DEC_BOARD_ELEMENTS_AS_NEEDS).
+directive = "part"
+title = "Part"
+prefix = "PART_"
+
+[[needs.types]]
+# One arrow of a workflow's planning board (DEC_BOARD_ELEMENTS_AS_NEEDS).
+directive = "flow"
+title = "Flow"
+prefix = "FLOW_"
+
+[[needs.types]]
+# One text of a workflow's planning board beside its blocks (DEC_BOARD_ELEMENTS_AS_NEEDS).
+directive = "mark"
+title = "Mark"
+prefix = "MARK_"
+
+[[needs.types]]
+# The question a model step of a workflow's planning board asks (DEC_BOARD_QUESTION_IS_A_NEED).
+directive = "question"
+title = "Question"
+prefix = "QUESTION_"
+
+[[needs.types]]
+# Why the change of a development workflow's run was found wrong (DEC_WRONG_TURN_IS_A_NEED_TYPE).
+directive = "wrong_turn"
+title = "Wrong turn"
+prefix = "WRONG_"
+
 # -----------------------------------------------------------------------------
 # Links, none dangling when written (DEC_NO_LINK_DANGLES); which types each joins is a schema rule.
 # -----------------------------------------------------------------------------
@@ -220,7 +256,7 @@ description = "The earlier decision this one replaces."
 [needs.links.during]
 outgoing = "during"
 incoming = "governed by"
-description = "An activity this rule applies during."
+description = "An activity this rule applies during, or whose rules the step asking this question is given."
 
 [needs.links.after]
 outgoing = "after"
@@ -263,6 +299,40 @@ description = "A requirement saying what the engine does with what this usage sh
 outgoing = "decided in"
 incoming = "decided"
 description = "The pull request this decision was made in."
+
+# DEC_BOARD_ELEMENTS_AS_NEEDS
+[needs.links.within]
+outgoing = "within"
+incoming = "holds"
+description = "The section of the planning board this element lies in."
+
+[needs.links.leaves]
+outgoing = "leaves"
+incoming = "left by"
+description = "The block, section or text of the planning board this arrow starts from."
+
+[needs.links.enters]
+outgoing = "enters"
+incoming = "entered by"
+description = "The block, section or text of the planning board this arrow ends at."
+
+# DEC_BOARD_QUESTION_IS_A_NEED
+[needs.links.asked_at]
+outgoing = "asked at"
+incoming = "asks"
+description = "A model step of a planning board this question is asked at."
+
+# DEC_LIMIT_VALUE_ON_ITS_DECISION
+[needs.links.bounds]
+outgoing = "bounds"
+incoming = "bounded by"
+description = "A step or part of a planning board this decision's value limits."
+
+# DEC_REPLACED_WORKFLOW_KEPT_AS_A_NEED
+[needs.links.replaces]
+outgoing = "replaces"
+incoming = "replaced by"
+description = "The workflow this one took the place of, whose folder is gone."
 
 # -----------------------------------------------------------------------------
 # Fields; an enum or a pattern refuses as a gate does (RULE_ENUM_IS_A_RULE, EVD_UBC_ENUM_MESSAGE_TRUNCATES).
@@ -381,15 +451,15 @@ schema = { type = "string", enum = ["gate", "report", "review"] }
 
 [needs.fields.path]
 # DEC_WORKFLOW_KNOWLEDGE_IN_THE_GRAPH.
-description = "The folder holding this workflow."
+description = "The folder holding this workflow, or that held it before another replaced it."
 nullable = true
 schema = { type = "string" }
 
 [needs.fields.flaw_status]
 # DEC_WORKFLOW_KNOWLEDGE_IN_THE_GRAPH.
-description = "Whether this flaw is open or fixed."
+description = "Whether this flaw is open, fixed, or gone with its workflow."
 nullable = true
-schema = { type = "string", enum = ["open", "fixed"] }
+schema = { type = "string", enum = ["open", "fixed", "gone"] }
 
 [needs.fields.removed_by]
 # The issue whose build removes a stopgap, as Felix-Ruh/agconflo-issues#N.
@@ -410,10 +480,46 @@ nullable = true
 schema = { type = "string", enum = ["manifest", "models", "grants", "workflow", "types", "script", "command"] }
 
 [needs.fields.issues]
-# DEC_PULL_REQUEST_IS_A_NEED_TYPE
-description = "The issues this pull request works on, as Felix-Ruh/agconflo-issues#N, separated by a comma and a blank."
+# DEC_PULL_REQUEST_IS_A_NEED_TYPE, DEC_WRONG_TURN_IS_A_NEED_TYPE
+description = "The issues this pull request works on, or whose change took this wrong turn, as Felix-Ruh/agconflo-issues#N, separated by a comma and a blank."
 nullable = true
 schema = { type = "string", pattern = "^Felix-Ruh/agconflo-issues#[0-9]+(, Felix-Ruh/agconflo-issues#[0-9]+)*$" }
+
+[needs.fields.board]
+# DEC_BOARD_ELEMENTS_AS_NEEDS
+description = "The id of this element on its workflow's planning board."
+nullable = true
+schema = { type = "string", pattern = "^e[0-9]+$" }
+
+[needs.fields.step_kind]
+# What a block's shape and colour say on the board's legend (DEC_BOARD_ELEMENTS_AS_NEEDS).
+description = "Who answers this step: the model, code, a tool, GitHub or a person; a fork or an ask routes."
+nullable = true
+schema = { type = "string", enum = ["model", "code", "tool", "github", "person", "model_fork", "code_fork", "ask"] }
+
+[needs.fields.part_kind]
+# DEC_BOARD_ELEMENTS_AS_NEEDS; a suggested loop is one of the splits the agent proposed, drawn blue.
+description = "Whether this section is a phase, a loop over a list, a loop the agent suggested, or a group."
+nullable = true
+schema = { type = "string", enum = ["phase", "for_each", "suggested_for_each", "group"] }
+
+[needs.fields.flow_kind]
+# What an arrow's label, dash and colour say on the board's legend (DEC_BOARD_ELEMENTS_AS_NEEDS).
+description = "Whether this arrow hands something on, only orders, hands on from further back, or is taken only in a run that asks."
+nullable = true
+schema = { type = "string", enum = ["hands_on", "orders", "from_back", "asks"] }
+
+[needs.fields.carries]
+# DEC_BOARD_ELEMENTS_AS_NEEDS
+description = "The label of this arrow on the board: what it hands on."
+nullable = true
+schema = { type = "string" }
+
+[needs.fields.value]
+# DEC_LIMIT_VALUE_ON_ITS_DECISION
+description = "The number this decision sets a limit to, 1 or more."
+nullable = true
+schema = { type = "string", pattern = "^[1-9][0-9]*$" }
 
 # -----------------------------------------------------------------------------
 # Test results, imported and committed (DEC_RUNS_COMMITTED, EVD_EXTERNAL_MISSING_WARNS).
@@ -526,6 +632,56 @@ get_oneline_needs = true
 get_need_id_refs = false
 
 [codelinks.projects.workflow-edit.analyse.oneline_comment_style]
+start_sequence = "@"
+end_sequence = "\n"
+field_split_char = ","
+needs_fields = [
+    { name = "title", type = "str" },
+    { name = "id", type = "str" },
+    { name = "type", type = "str", default = "impl" },
+    { name = "implements", type = "list[str]", default = [] },
+    { name = "follows", type = "list[str]", default = [] },
+]
+
+# The same shape for board-check, whose markers are all traces (DEC_TRACE_MARKERS).
+[codelinks.projects.board-check]
+remote_url_pattern = "https://github.com/Felix-Ruh/agconflo/blob/{commit}/{path}#L{line}"
+
+[codelinks.projects.board-check.source_discover]
+src_dir = "../crates"
+include = ["**/board-check/src/**/*.rs"]
+comment_type = "rust"
+
+[codelinks.projects.board-check.analyse]
+get_oneline_needs = true
+get_need_id_refs = false
+
+[codelinks.projects.board-check.analyse.oneline_comment_style]
+start_sequence = "@"
+end_sequence = "\n"
+field_split_char = ","
+needs_fields = [
+    { name = "title", type = "str" },
+    { name = "id", type = "str" },
+    { name = "type", type = "str", default = "impl" },
+    { name = "implements", type = "list[str]", default = [] },
+    { name = "follows", type = "list[str]", default = [] },
+]
+
+# The same shape for workflow-stub, whose markers are all traces (DEC_TRACE_MARKERS).
+[codelinks.projects.workflow-stub]
+remote_url_pattern = "https://github.com/Felix-Ruh/agconflo/blob/{commit}/{path}#L{line}"
+
+[codelinks.projects.workflow-stub.source_discover]
+src_dir = "../crates"
+include = ["**/workflow-stub/src/**/*.rs"]
+comment_type = "rust"
+
+[codelinks.projects.workflow-stub.analyse]
+get_oneline_needs = true
+get_need_id_refs = false
+
+[codelinks.projects.workflow-stub.analyse.oneline_comment_style]
 start_sequence = "@"
 end_sequence = "\n"
 field_split_char = ","

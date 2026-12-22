@@ -1,0 +1,7 @@
+# One case of its kind, written as a test (PART_TESTS_EACH_EDGE_CASE).
+name = "edge_case"
+output = "write_the_test"
+
+[instances.write_the_test]
+node_type = "write_the_test"
+label = "STEP_WRITE_AN_EDGE_CASE_TEST"

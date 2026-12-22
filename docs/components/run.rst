@@ -106,8 +106,8 @@ component requirement whose subject is anything else.
      every test whose parameters happen to be declared alphabetically.
    - **A context reaching a parameter it was not bound to.** Two parameters of
      one type make this invisible to any type check.
-   - **A global context included.** A node type declares the global types it
-     reads and nothing supplies them, so anything arriving under that heading was
+   - **A context included that the node type does not name.** What is neither a
+     parameter nor a global it reads (``CREQ_SCHEDULER_GIVES_GLOBALS``) was
      invented.
    - **A parameter bound but omitted from the activation.**
      ``CREQ_SCHEDULER_READY_WHEN_BOUND`` waited for it, and dropping it here
@@ -196,7 +196,7 @@ component requirement whose subject is anything else.
    :statement: If a parameter of a workflow that nothing binds is not given exactly one context of its declared type, then Workflow run shall refuse to start a run of that workflow.
 
    Changed by ``DEC_CHANGE_RUN_ENTRY_SOURCE_EXACT``. The parameters nothing
-   binds are the workflow's signature (``DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS``),
+   binds are the workflow's signature (``DEC_SIGNATURE_WITH_ENDINGS``),
    read from the wiring on every instance. Arguments are addressed by the
    instance and parameter each fills (``DEC_ARGUMENTS_PER_PARAMETER``), so this
    is a question about pairs rather than about names, and two instances
@@ -548,3 +548,28 @@ component requirement whose subject is anything else.
 
    Must pass unreported: an output composed of its inputs, of their parts, and of
    new contexts from the run's one source.
+
+.. comp_req:: An instance waits for the instances it comes after and is given nothing of theirs
+   :id: CREQ_SCHEDULER_WAITS_FOR_ORDERS
+   :derived_from: FEAT_ORDER_KEPT
+   :allocated_to: COMP_RUN_SCHEDULER
+   :ears_pattern: ubiquitous
+   :statement: Run scheduler shall offer an instance's activation or gathering on a pass only once each instance it comes after has made the pass paired with it.
+
+   The pass paired with it is worked out as a binding's would be
+   (``DEC_ORDER_WAITS_AS_A_BINDING``): made means an output; for an
+   instance taking a list part by part, the gathering of its parts; for a
+   router, a route naming the instance. An activation carries one context
+   for each parameter its node type declares
+   (``CREQ_SCHEDULER_ACTIVATION_CARRIES``), so an order adds none.
+
+   Failure modes:
+
+   - **Kept by any pass of the earlier instance.** On a loop's second pass
+     the later instance runs on the earlier one's first.
+   - **A gathering handed over before the order is kept.** A list with no
+     parts is gathered at once, before an instance it comes after has run.
+   - **An order on a router kept by any route.** The instance runs on a
+     pass whose route named another.
+   - **An order on a list kept by its first part.**
+   - **The order handed on as an input.**

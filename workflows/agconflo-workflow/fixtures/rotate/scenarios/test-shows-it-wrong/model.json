@@ -1,0 +1,14 @@
+{
+ "QUESTION_WRITE_A_POSITIVE_TEST": [
+  {
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n=======\ntest_wrong_name() {\n  d=$(mktemp -d)\n  mkdir -p \"$d/plain\"\n  : > \"$d/plain/x.log\"\n  sh \"$here/rotate.sh\" \"$d/plain\" || return 1\n  check there test -e \"$d/plain/x.log.2\" || return 1\n  rm -rf \"$d\"\n}\n\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n>>>>>>> END",
+   "times": "always"
+  }
+ ],
+ "QUESTION_TEST_OR_CODE": [
+  {
+   "say": "CODE: it should be numbered on",
+   "times": "always"
+  }
+ ]
+}

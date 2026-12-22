@@ -1,0 +1,10 @@
+workflow = "flow.toml"
+types = ["types.toml"]
+
+[scripts]
+does_the_evidence_support_it = "does_the_evidence_support_it.lua"
+
+[modules]
+ask = "../lib/ask.lua"
+forms = "../lib/forms.lua"
+sheet = "../lib/sheet.lua"

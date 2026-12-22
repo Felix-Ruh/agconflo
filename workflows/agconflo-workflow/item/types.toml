@@ -1,0 +1,5 @@
+# The node types of flow.toml.
+
+[types.what_matters_here]
+required = { item = "text" }
+output = "text"

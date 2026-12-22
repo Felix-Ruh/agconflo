@@ -1,0 +1,17 @@
+# One item a change may touch: what in it bears on the issue, and what else it leads to.
+name = "what_matters_here"
+output = "sheet"
+
+[instances.matters]
+node_type = "matters"
+label = "QUESTION_ITEM_MATTERS"
+calls = ["read", "search", "list", "graph"]
+
+[instances.also]
+node_type = "also"
+label = "QUESTION_ITEM_ALSO"
+bindings = { item = { from = "matters", input = "item" }, matters = "matters" }
+
+[instances.sheet]
+node_type = "looked_at"
+bindings = { item = { from = "matters", input = "item" }, matters = "matters", also = "also" }

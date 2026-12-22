@@ -251,6 +251,42 @@ else
             fi
         fi
     fi
+
+    # The planning board's snapshot and the needs recording it map one to one
+    # (DEC_BOARD_SNAPSHOT_KEPT); its query is licence-gated like the gates'.
+    if [ "$licence_unavailable" -eq 1 ]; then
+        echo "pre-commit: skipping the board check - the same grant gates it"
+    else
+        echo "pre-commit: board check"
+        board_output=$(sh scripts/board-check.sh 2>&1)
+        board_status=$?
+        echo "$board_output"
+        if [ "$board_status" -ne 0 ]; then
+            if is_licence_failure "$board_output"; then
+                echo "pre-commit: WARNING - the board check did not run; CI runs it."
+            else
+                fail "the planning board and its needs differ"
+            fi
+        fi
+    fi
+
+    # The one workflow as built held to its board's needs
+    # (DEC_BUILT_CHECKED_BY_THE_BOARD_TOOL); its query is licence-gated likewise.
+    if [ "$licence_unavailable" -eq 1 ]; then
+        echo "pre-commit: skipping the built check - the same grant gates it"
+    else
+        echo "pre-commit: built check"
+        built_output=$(sh scripts/built-check.sh 2>&1)
+        built_status=$?
+        echo "$built_output"
+        if [ "$built_status" -ne 0 ]; then
+            if is_licence_failure "$built_output"; then
+                echo "pre-commit: WARNING - the built check did not run; CI runs it."
+            else
+                fail "the workflow is built otherwise than its board's needs say"
+            fi
+        fi
+    fi
 fi
 
 # --- docs self-test ----------------------------------------------------------

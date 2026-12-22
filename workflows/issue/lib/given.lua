@@ -1,3 +1,0 @@
--- What a run was handed, as a context the other steps bind.
-local given, host = ...
-return host.compose(host.output, { given.text }, "")

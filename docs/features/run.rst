@@ -13,8 +13,8 @@ engine. It performs no activation itself - the caller does, under
 ``DEC_RUN_IS_DRIVEN`` - so nothing here reaches a provider, a script or a file.
 This slice activated no instance twice (``DEC_ACTIVATION_ONCE_PER_RUN``), so it
 had no loops, no routers and no activation tagging; ``features/repetition``
-and ``features/routing`` add them, superseding that decision. A run reads no global context, and
-nothing is persisted.
+and ``features/routing`` add them, superseding that decision. A run read no global
+context, which ``features/globals`` adds, and nothing is persisted.
 
 Each requirement was checked by hand against the question no rule can ask: could
 this be false while its parent is true? The body of each says how. One of them
@@ -392,11 +392,10 @@ and names the components they are divided between, which are defined in
    - ``DEC_IDENTIFIER_NAMES_ONE_CONTEXT``: a second context under a held
      identifier is refused where it enters, at the start and at each output.
 
-   Two absences, recorded so they are not read as oversights. There is no run log
+   One absence, recorded so it is not read as an oversight. There is no run log
    component: what a run records for provenance is ``STKH_PROVENANCE``'s business
-   and belongs to a feature that has a run to record. And no component supplies a
-   global context, because a node type declares the global types it reads and
-   nothing yet provides them.
+   and belongs to a feature that has a run to record. The globals a node type
+   reads are given by these two components as well (``ARCH_GLOBALS_GIVEN``).
 
    ``FEAT_RUN_ONE_CONTEXT_PER_IDENTIFIER`` was added to what it realises in #22;
    kept under ``DEC_CHANGE_ONE_CONTEXT_PER_IDENTIFIER_PLACED``.

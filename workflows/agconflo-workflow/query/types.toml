@@ -1,0 +1,10 @@
+# The node types of flow.toml.
+
+[types.what_does_it_say]
+required = { query = "text" }
+output = "text"
+globals = ["rules_gather"]
+
+[types.web_page]
+required = { address = "text" }
+output = "text"

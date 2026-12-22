@@ -228,7 +228,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: The issue workflow's experiment may try a command on its throwaway copy before it answers
    :id: DEC_ISSUE_WORKFLOW_EXPERIMENT_TRIES
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-17
    :decided_in: PR_134
    :supported_by: EVD_NARROW_NODES_ON_A_FIXTURE, EVD_TRY_NODE_ON_A_FIXTURE
@@ -435,7 +435,8 @@ elsewhere, and none of these changes them.
    The maintainer's words of 2026-12-12: "For the local model see the ~
    memories, I want to use the Q4 version with the Q6 table, as configured for
    dsh." The model the development machine serves, as
-   ``workflows/issue/models.toml`` names it (``DEC_ISSUE_WORKFLOW_AT_NATIVE_CONTEXT``).
+   ``workflows/agconflo-workflow/models.toml`` names it
+   (``DEC_ISSUE_WORKFLOW_AT_NATIVE_CONTEXT``).
 
    What ``DEC_WORKFLOWS_ON_A_WEAK_MODEL`` held still holds: a workflow is there
    to make a small model do what it could not do in one call, so its worth is
@@ -704,7 +705,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: The issue workflow's driver reads its checks' exit status out of text until the workflow is one run
    :id: DEC_DRIVER_STATUS_LEFT_TO_ONE_RUN
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-17
    :decided_in: PR_120
    :supported_by: EVD_EXIT_STATUS_READ_FROM_TEXT
@@ -714,7 +715,7 @@ elsewhere, and none of these changes them.
    A process hands a shell text, so ``run.sh`` reads whatever the run stage
    prints as text; a command's status as a part reaches the stages' scripts,
    not the shell. Its reading goes with ``run_command`` when the workflow is
-   rewritten as one run (``STOPGAP_STAGES_CHAINED_BY_A_SCRIPT``), its checks
+   rewritten as one run, its checks
    then tool steps whose status a script reads from its parts.
 
    Lost: the run stage printing the status alone, a code step taking the
@@ -755,7 +756,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: A step inside a loop asks again within its activation, as often as its workflow decides
    :id: DEC_RETRY_KEPT_INSIDE_THE_STEP
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-17
    :decided_in: PR_128
    :supersedes: DEC_RETRY_INSIDE_A_LOOPED_STEP
@@ -1360,7 +1361,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: The issue workflow's logins are used by wired steps only
    :id: DEC_ISSUE_WORKFLOW_LOGINS_WIRED
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-18
    :decided_in: PR_135
    :concerns: WORKFLOW_ISSUE
@@ -1423,7 +1424,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: The issue workflow makes a new token of its app for each call to GitHub
    :id: DEC_WORKFLOW_APP_TOKEN_FOR_EACH_CALL
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-18
    :decided_in: PR_135
    :supported_by: EVD_APP_COMMIT_THROUGH_THE_API_VERIFIED
@@ -1449,7 +1450,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: A plan names a changed requirement's reason as its last word, in capitals
    :id: DEC_ISSUE_WORKFLOW_REASON_AS_LAST_WORD
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-18
    :decided_in: PR_142
    :supported_by: EVD_WHOLE_RUN_ON_ISSUE_41
@@ -1471,3 +1472,48 @@ elsewhere, and none of these changes them.
    Approved by the maintainer on 2026-12-18 with the plan of ``PR_142``,
    offered on its own ahead of the plan for Felix-Ruh/agconflo-issues#47:
    "yea I approve."
+
+.. dec:: A step asks again for what its own code cannot use, and is sent back only for what another step judges
+   :id: DEC_ASKED_AGAIN_INSIDE_OR_SENT_BACK
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_172
+   :supersedes: DEC_RETRY_KEPT_INSIDE_THE_STEP
+   :supported_by: EVD_RETRIES_WIRED_INTO_THE_WORKFLOW
+   :statement: A model step shall ask again within its own activation where its script cannot use the answer, in a loop or out of one, as often as its workflow decides, and be sent back by a route only for what another step judges.
+
+   The retry was kept inside a looped step because the engine refused one
+   sent back in two ways. Since ``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``
+   it takes that, so the place of a retry is decided by what a retry is, no
+   longer by what the engine takes, and for a step outside a loop alike:
+
+   - **An answer its script cannot read** concerns the step and its model
+     alone. No other step learns of it, and a workflow's drawing shows none
+     of it. Each try is in the record, as an exchange, and a resumed run is
+     answered from there (``DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD``), so a
+     route would save nothing.
+   - **What another step finds**, by running a tool, by a model's judgement
+     or by asking a person, is news to the step. The drawing shows who
+     judged, and the route hands on the history of tries.
+
+   The next try is given the refused answer as the context the model's
+   answer is, not as a copy of its text, so the record says of each byte of
+   the prompt whether the model or the script wrote it.
+
+   The alternatives lose:
+
+   - **A router behind each model step.** A third more steps, and 15 of the
+     one workflow's 37 documents refused as they were wired: a retry of a
+     step that is not the first of its loop is a loop inside a loop, which
+     has to be a workflow of its own, and a list is no longer taken part by
+     part. Each retry would also count as a pass of the loop around it, one
+     of its "3 tries".
+   - **A route where the engine takes one**, at the first step of a loop:
+     two ways to do one thing, told apart by where a step stands.
+   - **A retry the engine makes**, declared on the node type. It would have
+     to know every form an answer can have or call the script back to judge
+     it, for what one loop in one shared module does.
+
+   Decided on the maintainer's word of 2026-12-22, asked about the reason
+   that no longer held: "pls analyze which decision here would be the optimal
+   outcome, even if it's a bit more work, then decide for that and implement."

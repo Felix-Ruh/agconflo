@@ -1,0 +1,12 @@
+workflow = "flow.toml"
+types = ["types.toml"]
+
+[scripts]
+title = "title.lua"
+words = "words.lua"
+sought = "sought.lua"
+
+[modules]
+ask = "../../lib/ask.lua"
+forms = "../../lib/forms.lua"
+sheet = "../../lib/sheet.lua"

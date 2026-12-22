@@ -1,0 +1,12 @@
+workflow = "flow.toml"
+types = ["types.toml"]
+
+[scripts]
+to_try = "to_try.lua"
+came_to = "came_to.lua"
+
+[modules]
+sheet = "../../lib/sheet.lua"
+
+[workflows]
+experiment = { manifest = "../../blocks/experiment/manifest.toml", fills = { what = "find.what" } }

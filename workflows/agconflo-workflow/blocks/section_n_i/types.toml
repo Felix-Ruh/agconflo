@@ -1,0 +1,18 @@
+# The node types of flow.toml.
+
+[types.parts]
+required = { finding = "text", title = "text" }
+output = "text"
+
+[types.section]
+required = { part = "text" }
+output = "text"
+globals = ["rules_record"]
+
+[types.sections]
+required = { finding = "text", sections = "text", compared = "text" }
+output = "text"
+
+[types.form_of_an_issue]
+required = {}
+output = "text"

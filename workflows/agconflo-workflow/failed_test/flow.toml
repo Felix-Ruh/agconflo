@@ -1,0 +1,38 @@
+# One failed test: is it the test or the code? (PART_TESTS_EACH_FAILED_TEST)
+name = "failed_test"
+
+[endings]
+fixed = { from = "fix_the_test", label = "FLOW_FIX_THE_TEST_TO_ALL_NEW_TESTS_RUN" }
+code_wrong = { from = "ask_the_change_is_wrong", branch = "agree", input = "why", label = "MARK_AGREE_AS_CODE_WRONG FLOW_TEST_OR_CODE_TO_WHAT_WENT_WRONG" }
+
+[instances.test_or_code]
+node_type = "test_or_code"
+label = "STEP_TEST_OR_CODE"
+calls = ["read", "search", "list", "graph"]
+uses = ["run_before"]
+
+[instances.ask_the_change_is_wrong]
+node_type = "ask_the_change_is_wrong"
+label = "STEP_ASK_A_TEST_SAYS_THE_CHANGE_IS_WRONG"
+branches = { test_is_wrong = ["why_the_test_is_wrong"], agree = [] }
+default = "agree"
+
+[instances.ask_the_change_is_wrong.bindings]
+why = { from = "test_or_code", ending = "code_wrong", label = "FLOW_TEST_OR_CODE_TO_ASK_A_TEST_SAYS_THE_CHANGE_IS_WRONG" }
+
+[instances.why_the_test_is_wrong]
+node_type = "why_the_test_is_wrong"
+label = "STEP_WHY_THE_TEST_IS_WRONG"
+
+[instances.why_the_test_is_wrong.bindings]
+why = { from = "ask_the_change_is_wrong", input = "why", label = "FLOW_ASK_A_TEST_SAYS_THE_CHANGE_IS_WRONG_TO_WHY_THE_TEST_IS_WRONG" }
+
+[instances.fix_the_test]
+node_type = "fix_the_test"
+label = "STEP_FIX_THE_TEST"
+calls = ["read", "search", "list", "graph", "need_insert", "need_set", "need_link"]
+uses = ["apply_test", "commit_the_edit", "note_older", "take_out"]
+
+[instances.fix_the_test.bindings]
+why = { either = [{ from = "test_or_code", ending = "test_wrong" }, "why_the_test_is_wrong"], label = "FLOW_TEST_OR_CODE_TO_FIX_THE_TEST FLOW_WHY_THE_TEST_IS_WRONG_TO_FIX_THE_TEST" }
+test = { from = "test_or_code", input = "test", label = "FLOW_ANY_FAILED_TO_TEST_OR_CODE FLOW_TEST_OR_CODE_TO_FIX_THE_TEST" }

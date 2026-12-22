@@ -1,0 +1,14 @@
+workflow = "flow.toml"
+types = ["types.toml"]
+persons = ["ask_change_it_anyway", "what_to_keep"]
+
+[scripts]
+parent_or_wrong = "parent_or_wrong.lua"
+
+[modules]
+ask = "../lib/ask.lua"
+forms = "../lib/forms.lua"
+sheet = "../lib/sheet.lua"
+
+[tools]
+impact = { action = "run", command = 'sh workflow/asked.sh impact "$1"', arguments = ["requirement"], container = "graph", folders = { project = "read-only" }, settings = ["impact"], network = true, must_succeed = true }

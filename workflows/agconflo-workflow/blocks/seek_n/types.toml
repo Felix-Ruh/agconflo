@@ -1,0 +1,15 @@
+# The node types of flow.toml.
+
+[types.title]
+required = { finding = "text" }
+output = "text"
+globals = ["rules_record"]
+
+[types.words]
+required = { finding = "text" }
+output = "text"
+globals = ["rules_record"]
+
+[types.sought]
+required = { title = "text", words = "text" }
+output = "text"

@@ -1,0 +1,25 @@
+workflow = "flow.toml"
+types = ["types.toml", "../lib/looking.toml"]
+
+[scripts]
+research_or_experiment = "research_or_experiment.lua"
+research_online = "research_online.lua"
+answer_from_the_facts = "answer_from_the_facts.lua"
+record_the_evidence = "record_the_evidence.lua"
+
+[modules]
+ask = "../lib/ask.lua"
+forms = "../lib/forms.lua"
+sheet = "../lib/sheet.lua"
+
+[workflows]
+experiment = { manifest = "../blocks/experiment/manifest.toml", fills = { what = "find.what" } }
+each_query = { manifest = "../query/manifest.toml", fills = { query = "what_does_it_say.query" } }
+
+[tools]
+read = { action = "run", command = 'sh workflow/look.sh read "$1" "$2"', arguments = ["path", "lines"], container = "look", folders = { project = "read-only" }, settings = ["graph_files"] }
+search = { action = "run", command = 'sh workflow/look.sh search "$1" "$2"', arguments = ["pattern", "folder"], container = "look", folders = { project = "read-only" }, settings = ["graph_files"] }
+list = { action = "run", command = 'sh workflow/look.sh list "$1"', arguments = ["folder"], container = "look", folders = { project = "read-only" }, settings = ["graph_files"] }
+graph = { action = "run", command = 'sh workflow/asked.sh graph "$1"', arguments = ["query"], container = "graph", folders = { project = "read-only" }, settings = ["graph"], when = "graph", network = true }
+web_search = { action = "run", command = 'sh workflow/search-web.sh "$1" 2> /tmp/why || cat /tmp/why', arguments = ["query"], container = "web", settings = ["search_url"], network = true, list = "\u001e" }
+record_evidence = { action = "run", command = 'sh workflow/asked.sh record_evidence "$1" "$2" "$3" "$4"', arguments = ["title", "observation", "body", "how"], container = "work", settings = ["record_evidence", "issue"], when = "record_evidence", network = true, must_succeed = true }

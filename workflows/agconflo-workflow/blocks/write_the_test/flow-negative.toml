@@ -1,0 +1,25 @@
+# The test of one case, a wrong input: written, built and committed, the command running it alone, a case noticed.
+name = "write_the_negative_test"
+output = "test"
+
+[instances.write]
+node_type = "write"
+label = "QUESTION_WRITE_A_NEGATIVE_TEST"
+calls = ["read", "search", "list", "graph", "need_set", "need_insert", "need_link"]
+uses = ["apply_test", "commit_the_edit", "commits_of_the_work"]
+
+[instances.command]
+node_type = "command"
+label = "QUESTION_RUN_THE_TEST"
+calls = ["read", "search", "list"]
+bindings = { written = "write" }
+
+[instances.noticed]
+node_type = "noticed"
+label = "QUESTION_CASE_NOTICED"
+uses = ["commits_of_the_work"]
+bindings = { written = "write", change = { from = "write", input = "change" } }
+
+[instances.test]
+node_type = "test"
+bindings = { written = "write", command = "command", noticed = "noticed" }

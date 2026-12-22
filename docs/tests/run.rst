@@ -176,26 +176,16 @@ single requirement to verify.
    Both being of one type is the point: swapping them passes every check that
    compares declared types, so only the identity of the context catches it.
 
-.. test_case:: A requested global context type is not given to a node
-   :id: TEST_SCHEDULER_GLOBALS_ARE_NOT_GIVEN
-   :verifies: CREQ_SCHEDULER_ACTIVATION_CARRIES
-   :test_kind: error_path
-   :coverage: partial
-
-   A node type requesting a global context type is offered an activation
-   carrying its bound parameters and nothing else. Nothing supplies globals yet,
-   so a context arriving under that heading was invented rather than read.
-
 .. test_case:: An activation carries exactly its instance's bindings
    :id: TEST_SCHEDULER_ACTIVATION_IS_EXACTLY_ITS_BINDINGS
-   :verifies: CREQ_SCHEDULER_ACTIVATION_CARRIES
+   :verifies: CREQ_SCHEDULER_ACTIVATION_CARRIES, CREQ_SCHEDULER_GIVES_GLOBALS
    :test_kind: property
    :coverage: partial
 
    For any definition and any set of produced outputs, every activation the
    scheduler offers carries one context per parameter its instance binds, each
-   the output of that binding's source, with no parameter missing and none
-   added.
+   the output of that binding's source, then one per global its node type
+   reads, the run's own, with none missing and none added.
 
 .. test_case:: Quiescence is reported only when nothing may activate
    :id: TEST_SCHEDULER_NONE_READY_ONLY_WHEN_NONE
@@ -732,3 +722,84 @@ single requirement to verify.
 
    Catches: no budget read as nought; no budget changing what a run does
    short of its count.
+
+.. test_case:: An instance written first runs after the one it comes after, given nothing of it
+   :id: TEST_RUN_ORDERED_AFTER_ANOTHER
+   :verifies: CREQ_SCHEDULER_WAITS_FOR_ORDERS
+   :test_kind: positive
+   :coverage: partial
+
+   The shape ``EVD_AFTER_PASSED_OVER`` measured: ``b`` and ``a`` reading
+   nothing, ``b`` written first and coming after ``a``, ``c`` joining them.
+   The run makes ``a``, then ``b`` given no input, then ``c``, with the
+   instances in the document's order and reversed; without the order,
+   ``b`` comes first.
+
+   Catches: the order passed over; an order handed on as an input.
+
+.. test_case:: An instance runs after each pass of the one it comes after, never twice on one
+   :id: TEST_RUN_ORDERED_PASS_BY_PASS
+   :verifies: CREQ_SCHEDULER_WAITS_FOR_ORDERS
+   :test_kind: error_path
+   :coverage: partial
+
+   ``y``, written first, comes after ``x``, which a router sends round
+   twice: the run goes ``x``, ``y``, the router, three times, then the
+   output. Kept by any pass of ``x``, ``y`` would run on ``x``'s first pass
+   again and again.
+
+   Catches: an order kept by the earlier instance's first pass, or by any.
+
+.. test_case:: An instance after a router runs where the router takes the branch naming it
+   :id: TEST_RUN_ORDERED_AFTER_A_ROUTER
+   :verifies: CREQ_SCHEDULER_WAITS_FOR_ORDERS, CREQ_RUN_WALKS_ROUTED
+   :test_kind: error_path
+   :coverage: partial
+
+   ``y`` comes after the router ``r`` and takes nothing of it; ``n`` takes
+   ``r``'s input on the other branch, and the output either. Routed to
+   ``y``, the run accepts the route and goes ``y``, the output; routed to
+   ``n``, ``y`` never runs.
+
+   Catches: a route to an instance only ordered after the router refused;
+   an order on a router kept by any route, or waiting for an output a
+   router never makes.
+
+.. test_case:: An order is kept on the pass of its instance that encloses the ordered one's
+   :id: TEST_RUN_ORDERED_ON_PASSES_OF_ANOTHER
+   :verifies: CREQ_SCHEDULER_WAITS_FOR_ORDERS
+   :test_kind: error_path
+   :coverage: partial
+
+   A loop of ``x`` round a router, ``w`` on its branch back. ``y`` reads
+   every pass of ``x`` and comes after ``s``, made once, and runs on all
+   three passes; ``z``, written before ``w``, comes after it and runs after
+   each of ``w``'s own two passes.
+
+   Catches: an order waiting for the ordered instance's own pass number of
+   an instance made once; an order after a step on a router's branch read
+   as one after the router.
+
+.. test_case:: An instance after a list taken part by part waits for its gathering
+   :id: TEST_RUN_ORDERED_AFTER_A_LIST
+   :verifies: CREQ_SCHEDULER_WAITS_FOR_ORDERS
+   :test_kind: error_path
+   :coverage: partial
+
+   ``z``, written first, comes after ``work``, which takes a list of two
+   part by part: ``z`` runs after both parts and the gathering, before the
+   step reading what ``work`` gives back.
+
+   Catches: an order on a list kept by its first part.
+
+.. test_case:: A gathering waits for the instances its instance comes after
+   :id: TEST_RUN_GATHERING_WAITS_FOR_ITS_ORDER
+   :verifies: CREQ_SCHEDULER_WAITS_FOR_ORDERS
+   :test_kind: error_path
+   :coverage: partial
+
+   ``work`` takes an empty list part by part and comes after ``late``: the
+   run makes ``late`` before gathering ``work``, though a gathering due is
+   otherwise handed over before any activation.
+
+   Catches: a list with no parts gathered before its order is kept.

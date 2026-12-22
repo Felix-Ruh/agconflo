@@ -14,8 +14,10 @@ The fourth was taken live once that decision was built. The two after it were
 taken the same day at ``6d84dcf``, before deciding where a loop's first context
 comes from: one ran the ``agconflo`` command over the fourth's workflow, the
 other read every first context the repository and the first development
-workflow give. The last was taken live once that was decided and built, at
-``84676b1``.
+workflow give. The seventh was taken live once that was decided and built, at
+``84676b1``. The three after it were taken on 2026-12-17, before and after a
+step's failure was made the result of its pass. The last, taken on 2026-12-20,
+is of an instance naming another it comes after.
 
 .. evd:: A join after a branch some passes skip is given contexts of two passes
    :id: EVD_PASSES_MISPAIRED_ACROSS_A_BRANCH
@@ -263,3 +265,120 @@ workflow give. The last was taken live once that was decided and built, at
    workflow was refused before the record was read. With the workflow as it
    was before, the record relabelled version 12, ``agconflo resume`` said
    "the run takes no such failure of an item there", exit 4.
+
+.. evd:: An after key on an instance was passed over and the instance ran first
+   :id: EVD_AFTER_PASSED_OVER
+   :evd_kind: measurement
+   :observed_on: 2026-12-20
+   :observation: On the integration branch at dca0d98, agconflo check found nothing in a workflow whose instance b declared after = ["a"], and agconflo run made b before a; bound as a parameter b's type lacks, check refused it, exit 4.
+
+   A probe workflow without a model: ``b`` and ``a``, each a script reading
+   nothing, ``b`` written first and declaring ``after = ["a"]``, and ``c``
+   joining their outputs. ``agconflo check`` said "nothing found that would
+   refuse a run", exit 0, and the record of ``agconflo run`` held the
+   events of ``b``, ``a`` and ``c`` in that order. Written as
+   ``bindings = { after = "a" }`` instead, ``check`` said "'after' is bound
+   on the node 'b', and its type declares no such parameter", exit 4, as
+   Felix-Ruh/agconflo-issues#63 measured on 2026-12-19.
+
+.. evd:: Loops in a row, two ways back, joined exits and a hint on one way back were each refused
+   :id: EVD_LOOPS_IN_A_ROW_REFUSED
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: On the integration branch at 5f823cc, agconflo check refused, exit 4, a loop entered from another's exit, rounds entered on a branch, a loop with two ways back, a step after two forks' exits, and an input only one way back makes.
+
+   Five minimal workflows of scripts, for Felix-Ruh/agconflo-issues#70, and
+   what ``agconflo check`` said of each:
+
+   - A loop entered from the exit of another loop's router: "the inputs of
+     'two' come on passes no one of which encloses the others ...:
+     'from_one' on the passes on which 'r1' takes 'on', 'back' on a first
+     context declared, then the passes on which 'r2' takes 'again'".
+   - A loop in rounds entered on one branch of a router: the same of its
+     list step; and of the step reading either that loop's result or the
+     other branch's, "they are not all made on branches of one router".
+   - One loop gone back to from two routers, ``either`` beside ``first``:
+     "'instances.edit.bindings.back.first' is not a key this table holds".
+   - A step reading ``either`` of two routers' bad exits, their good exits
+     leading elsewhere: "the branch 'fine' of the router 'b' makes none of
+     them".
+   - A step gone back to with a history on one branch and a hint made on
+     another: "the inputs of 'edit' come on passes no one of which encloses
+     the others".
+
+.. evd:: Random workflows ran as before on passes held by a loop's routes, but where the old pairing was wrong
+   :id: EVD_PASSES_COMPARED_ON_RANDOM_WORKFLOWS
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: Of 8,609 random workflows both engines accepted, 103,288 runs were the same activation by activation at 5675967 as at 5f823cc and 20 were not; one workflow accepted before was refused; 32,819 records of the old engine resumed and 5 did not.
+
+   84,000 workflows of three to thirteen steps drawn at random - forks,
+   steps with endings, bindings to one source or several, first contexts,
+   orders, rounds - were given to the core at 5f823cc and at 5675967, each
+   run twelve times on random routes, the comparison kept outside the
+   repository. What the new one accepted was judged from its runs alone:
+   whether an activation was made from two passes of one step but across a
+   first context, whether a step with inputs of one pass never ran on them,
+   whether the workflow written in reverse ran the same, and whether runs
+   resumed from their records on the way went on the same.
+
+   The 20 runs are of two kinds. A router named nothing on a pass, and the
+   old engine held a step reading its branches among others on that pass for
+   ever, where the new one goes past it. Or a step read round a cycle what a
+   fork beside it had made on some passes only: the old engine gave it the
+   next such context, of a later pass, where the new one waits for the
+   pass's own. Four of the five records are of the first kind and one of the
+   second. The workflow refused has a step reading the passes of two loops;
+   written as a document, the old engine passed it in 40 of the 120 orders
+   its five steps can stand in and refused it in the other 80. The new one
+   refused it in all 120.
+
+   The comparison found two defects of the first build: a first context
+   given on the reader's first pass rather than the loop's, a mispairing
+   nothing had shown; and a step after a loop's exit no alternative to what
+   the loop made on every pass, an acceptance lost. Run again at c56bc08 on
+   2026-12-22, over 70,000 workflows with bindings read otherwise, 74,721
+   runs were the same and 15 of the same two kinds, and each workflow's
+   verdict was the same in four more orders of its steps. Before that commit
+   was made it found a step gone round for ever on passes nothing came back
+   on.
+
+   Once ``PR_165`` and ``PR_168`` were merged, 72,000 more were given to the
+   integration branch at 347c7d1 and to the merge, with lists going on at
+   endings, orders after an ending and ends on a router's branch drawn too:
+   79,650 runs were the same and 30 of the same two kinds. For who runs when,
+   a list going on at some endings is a plain step whose endings gone on at
+   are its first, and one nothing stops a step without endings
+   (``DEC_LIST_GONE_THROUGH_ENDS_TOGETHER``): each workflow of such lists was
+   refused or accepted as its twin written so, 7,094 of them, and 4,919 of
+   4,927 runs gave the steps beside the lists the same. In the other eight a
+   list with no item goes round itself, where the run stops for want of
+   progress (``DEC_NO_GATHERING_WITHOUT_PROGRESS``) and the twin goes on.
+
+.. evd:: The sets of routes double with each fork standing on both sides of the one picking a source
+   :id: EVD_ROUTES_DOUBLE_BESIDE_A_PICK
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: At da4cd9f, check of a binding of n sources, each on one of n branches and reading one fork numbered before the picking one and one after it, took 0.09 s at n = 12, 1.6 s at 16, 5 s at 18 and 25 s at 20.
+
+   The forks numbered last are asked first, and only then which source was
+   picked, so every combination of theirs is a set of its own. The engine at
+   5f823cc refused the shape, from n = 4 to 16. A chain of 200 routers, each
+   with a second branch, was checked in 0.39 s, and by that engine in 0.35.
+
+.. evd:: The five shapes refused before run through the binary, and check and run take no longer
+   :id: EVD_LOOPS_IN_A_ROW_RUN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: At c56bc08 the shapes of EVD_LOOPS_IN_A_ROW_REFUSED passed check and ran to their end, resumed the same; on a chain of 400 steps check took 647 ms for 781 and run 925 for 1,195, and check of 101 steps in ten loops in a row 14 ms.
+
+   The five workflows of ``EVD_LOOPS_IN_A_ROW_REFUSED``, the hint's with
+   ``otherwise`` beside its first context and the branch making it naming the
+   edit too. Each was resumed from its record as it stood before and after
+   every one of its events, 47 records in all, to the same result and the
+   same record. The times are medians of eleven alternating runs of release
+   builds at 5f823cc and c56bc08, nine for the one loop, on a machine other
+   builds were running on: a chain of 400 script steps, checked and run with
+   its record; one loop of 300 passes, run in 1,245 ms for 1,331; and ten
+   loops of ten steps, each entered from the exit of the one before, which
+   the old engine refused in 14 ms.

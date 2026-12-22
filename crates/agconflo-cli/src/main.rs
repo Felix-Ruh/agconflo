@@ -40,6 +40,9 @@ enum Command {
         /// The grants file, for a workflow whose manifest names tools.
         #[arg(long)]
         grants: Option<PathBuf>,
+        /// Print the structure a run would follow as JSON, where nothing would refuse it.
+        #[arg(long)]
+        structure: bool,
     },
     /// Starts a new run, keeping its record in a file that must not exist yet.
     Run {
@@ -51,6 +54,12 @@ enum Command {
         /// A file whose text is for an instance's parameter that nothing binds.
         #[arg(long = "arg-file", num_args = 3, value_names = ["INSTANCE", "PARAMETER", "FILE"])]
         argument_files: Vec<String>,
+        /// Text for a global context that no instance supplies.
+        #[arg(long = "global", num_args = 2, value_names = ["TYPE", "TEXT"])]
+        globals: Vec<String>,
+        /// A file whose text is for a global context that no instance supplies.
+        #[arg(long = "global-file", num_args = 2, value_names = ["TYPE", "FILE"])]
+        global_files: Vec<String>,
         #[command(flatten)]
         asking: Asking,
     },
@@ -74,7 +83,7 @@ enum Command {
         #[command(flatten)]
         text: Text,
         /// For a router's step, an instance its run goes on to; once for each,
-        /// and `--route ""` for none.
+        /// and `--route ""` for none. Or once, the name of the branch it takes.
         #[arg(long = "route", value_name = "INSTANCE")]
         route: Vec<String>,
     },
@@ -110,9 +119,9 @@ impl Files {
 /// answered from standard input, the run going on in this process.
 #[derive(Args)]
 struct Asking {
-    /// Ask on standard error for each step a person performs and read its answer
-    /// from standard input up to a line holding only `.`; a line beginning with
-    /// `.` is written with one more. A router's step takes one instance a line.
+    /// Ask on standard error for each step a person performs and read its answer from standard
+    /// input up to a line holding only `.`; a line beginning with `.` is written with one more.
+    /// A router's step takes one instance a line, or the name of a branch.
     #[arg(long)]
     answers_from_stdin: bool,
 }
@@ -165,22 +174,30 @@ async fn perform(command: Command) -> u8 {
             manifest,
             models,
             grants,
+            structure,
         } => {
-            return checked(Sources {
-                manifest: &manifest,
-                models: models.as_deref(),
-                grants: grants.as_deref(),
-            });
+            return checked(
+                Sources {
+                    manifest: &manifest,
+                    models: models.as_deref(),
+                    grants: grants.as_deref(),
+                },
+                structure,
+            );
         }
         Command::Run {
             files,
             arguments,
             argument_files,
+            globals,
+            global_files,
             asking,
         } => {
-            let arguments = match given(&arguments, &argument_files) {
-                Ok(arguments) => arguments,
-                Err(message) => return refused(&message),
+            let parameters = given(&arguments, &argument_files);
+            let globals = globals_given(&globals, &global_files);
+            let arguments = match (parameters, globals) {
+                (Ok(parameters), Ok(globals)) => [parameters, globals].concat(),
+                (Err(message), _) | (_, Err(message)) => return refused(&message),
             };
             if asking.answers_from_stdin {
                 let waiting = match waiting() {
@@ -343,7 +360,7 @@ fn refused_answer(refusal: &ScriptedRefusal) -> bool {
 // @A person's step asked for on standard error between its name and how its answer ends,IMPL_MAIN_ASK,impl,[CREQ_COMMAND_ANSWERS_FROM_STDIN],[DEC_ANSWER_ENDS_AT_A_DOT, DEC_RESULT_ON_STANDARD_OUTPUT]
 fn ask(instance: &str, activation: &Activation, routes: Option<&[String]>) {
     let how = match routes {
-        Some(_) => " with one instance a line of those it routes to, or none,",
+        Some(_) => " with one name a line of those it routes to, or none,",
         None => ",",
     };
     eprint!(
@@ -424,7 +441,7 @@ fn named(route: &[String]) -> Option<Vec<String>> {
 /// The arguments given as text and in files, in that order, or why a file
 /// could not be read.
 fn given(texts: &[String], files: &[String]) -> Result<Vec<Argument>, String> {
-    let argument = |triple: &[String], text: String| Argument {
+    let argument = |triple: &[String], text: String| Argument::Parameter {
         instance: triple[0].clone(),
         parameter: triple[1].clone(),
         text,
@@ -439,6 +456,23 @@ fn given(texts: &[String], files: &[String]) -> Result<Vec<Argument>, String> {
     Ok(arguments)
 }
 
+/// The globals given as text and in files, in that order, or why a file could not be read.
+// @Each global given by its type as text or in a file,IMPL_MAIN_GLOBALS,impl,[CREQ_COMMAND_READS_GLOBALS],[DEC_GLOBAL_GIVEN_BY_ITS_TYPE]
+fn globals_given(texts: &[String], files: &[String]) -> Result<Vec<Argument>, String> {
+    let argument = |pair: &[String], text: String| Argument::Global {
+        global: pair[0].clone(),
+        text,
+    };
+    let mut globals: Vec<Argument> = texts
+        .chunks(2)
+        .map(|pair| argument(pair, pair[1].clone()))
+        .collect();
+    for pair in files.chunks(2) {
+        globals.push(argument(pair, read(Path::new(&pair[1]))?));
+    }
+    Ok(globals)
+}
+
 /// The text of the file at `path`, exactly, or why it cannot be read.
 fn read(path: &Path) -> Result<String, String> {
     let bytes = std::fs::read(path)
@@ -446,8 +480,11 @@ fn read(path: &Path) -> Result<String, String> {
     String::from_utf8(bytes).map_err(|_| format!("{}: is not UTF-8 text", path.display()))
 }
 
-/// What a check found reported, and its status.
-fn checked(sources: Sources<'_>) -> u8 {
+/// What a check found reported, and its status; where nothing was found, each global a run must
+/// be given named as well and, with `structure`, the structure a run would follow printed on
+/// standard output.
+// @A check reported and the structure printed where it passed,IMPL_MAIN_CHECKED,impl,[CREQ_COMMAND_PRINTS_STRUCTURE, CREQ_COMMAND_STRUCTURE_ONLY_WHERE_CHECKED, CREQ_COMMAND_NAMES_NEEDED_GLOBALS],[DEC_STRUCTURE_PRINTED_BY_CHECK, DEC_GLOBAL_NEEDS_TOLD_BY_CHECK]
+fn checked(sources: Sources<'_>, structure: bool) -> u8 {
     let findings = agconflo_runner::check(sources);
     for finding in &findings {
         match finding {
@@ -455,12 +492,30 @@ fn checked(sources: Sources<'_>) -> u8 {
             _ => eprintln!("agconflo: {finding}"),
         }
     }
-    if findings.is_empty() {
-        eprintln!("agconflo: nothing found that would refuse a run");
-        COMPLETED
-    } else {
-        REFUSED
+    if !findings.is_empty() {
+        return REFUSED;
     }
+    let projects = match agconflo_runner::read_projects(sources.manifest) {
+        Ok(projects) => projects,
+        Err(fault) => {
+            eprintln!("agconflo: {fault}");
+            return REFUSED;
+        }
+    };
+    if structure {
+        match agconflo_cli::structure::printed(&projects) {
+            Ok(printed) => println!("{printed}"),
+            Err(fault) => {
+                eprintln!("agconflo: {fault}");
+                return REFUSED;
+            }
+        }
+    }
+    eprintln!("agconflo: nothing found that would refuse a run");
+    for global in projects.root().definition().globals_needed() {
+        eprintln!("agconflo: a run must be given {global}; give it with --global or --global-file");
+    }
+    COMPLETED
 }
 
 /// A refusal reported, and its status.
@@ -475,8 +530,26 @@ fn refused(message: &str) -> u8 {
 /// run awaits, with the engine's failure.
 // @The result or the awaited step alone on standard output,IMPL_MAIN_REPORT,impl,[CREQ_COMMAND_RESULT_ON_STDOUT, CREQ_COMMAND_FAILURE_ON_STDERR, CREQ_COMMAND_UNKEPT_RECORD_TOLD, CREQ_COMMAND_TELLS_ENGINE_FAILURE],[DEC_RESULT_ON_STANDARD_OUTPUT, DEC_ENGINE_FAILURE_LEAVES_THE_STEP]
 fn report(stopped: &Stopped) -> u8 {
+    // @Each default taken told on standard error,IMPL_MAIN_DEFAULTS_TOLD,impl,[CREQ_COMMAND_TELLS_THE_DEFAULTS],[DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS]
+    for (step, branch) in &stopped.defaults_taken {
+        eprintln!(
+            "agconflo: {step} was answered with its default, {branch}, as the run does not answer from standard input"
+        );
+    }
+    // @Each list taken short told on standard error,IMPL_MAIN_SHORT_LISTS_TOLD,impl,[CREQ_COMMAND_TELLS_LISTS_TAKEN_SHORT],[DEC_SHORT_LIST_TOLD_WHERE_THE_RUN_STOPS]
+    for list in &stopped.short {
+        eprintln!(
+            "agconflo: {} took the first {} of the {} parts of its list, the most it takes; the rest were left",
+            list.instance, list.taken, list.of
+        );
+    }
     match &stopped.outcome {
         Outcome::Ended(RunEnding::Completed(result)) => print(&result.render()),
+        // @The ending reached told beside the result,IMPL_MAIN_ENDING_TOLD,impl,[CREQ_COMMAND_TELLS_THE_ENDING],[DEC_ENDING_NAMED_BESIDE_THE_RESULT]
+        Outcome::Ended(RunEnding::CompletedAt { ending, result }) => {
+            print(&result.render());
+            eprintln!("agconflo: the run ended at {ending}");
+        }
         Outcome::Awaiting(activation) => {
             let instance = path_of(&stopped.path, activation);
             print(&awaited(&instance, activation, stopped.routes.as_deref()));
@@ -515,7 +588,7 @@ fn status(stopped: &Stopped) -> u8 {
         return NOT_KEPT;
     }
     match &stopped.outcome {
-        Outcome::Ended(RunEnding::Completed(_)) => COMPLETED,
+        Outcome::Ended(RunEnding::Completed(_) | RunEnding::CompletedAt { .. }) => COMPLETED,
         Outcome::Awaiting(_) => AWAITING,
         Outcome::Ended(RunEnding::NodeFailed { .. }) => NODE_FAILED,
         Outcome::Ended(RunEnding::BudgetExceeded { .. }) => BUDGET_EXCEEDED,
@@ -535,9 +608,8 @@ fn path_of(path: &[String], activation: &Activation) -> String {
         .join("/")
 }
 
-/// The step a run awaits, as a person is shown it: the instance, named by its
-/// path as `instance` gives it, the type of context it produces - none for a
-/// router's step, which shows the instances it may name instead - and each
+/// The step a run awaits, as a person is shown it: its path as `instance` gives it, the type of
+/// context it produces, or for a router's step the instances and branches it may name, and each
 /// input by parameter with its rendering.
 // @A router's choices printed with its awaited step,IMPL_MAIN_ROUTES_SHOWN,impl,[CREQ_COMMAND_READS_ROUTE],[DEC_PERSON_ROUTE_IS_THE_ANSWER]
 fn awaited(instance: &str, activation: &Activation, routes: Option<&[String]>) -> String {

@@ -106,3 +106,49 @@ about how each is realised are recorded as decisions instead.
    calling as well, and asks that all of it be one interface. It is recorded
    now so that the yield and the tools above are built against it, though what
    it covers is expected to be built later.
+
+.. stkh_req:: A workflow's elements say what they were built from
+   :id: STKH_ELEMENTS_LABELLED
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow's author label each step and each binding of its documents with what it was built from.
+
+   A workflow built from a requirement drawn step by step, as the one
+   development workflow is from its planning board, can be held to it only
+   where each element says which part of the requirement it builds; a name
+   chosen for reading cannot carry that as well. Shown on 2026-12-20 for
+   that workflow (``DEC_PLANNING_BOARD_IS_THE_REQUIREMENT``), and written
+   for any.
+
+.. stkh_req:: A program can read the structure a run would follow
+   :id: STKH_STRUCTURE_SHOWN
+   :stakeholder: user
+   :statement: Agconflo shall show a program the structure a run of a workflow would follow, every workflow it invokes included.
+
+   A check holding a workflow to what it was built from has to read what
+   the engine would run, as the engine reads it; reading the documents
+   again itself, it could read them otherwise. Shown on 2026-12-20 for the
+   one development workflow's check against its board.
+
+.. stkh_req:: A workflow's steps are grouped as a person draws them
+   :id: STKH_SECTIONS_AS_DRAWN
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow's author group its steps into named sections, nested, as a person draws them, without changing how it runs.
+
+   A workflow of many steps is drawn in phases and groups within them, as
+   the one development workflow's board is, with arrows crossing them
+   freely; a workflow invoked for each would turn every arrow crossing one
+   into three elements. Shown on 2026-12-20 for that workflow
+   (``DEC_BOARD_PHASE_IS_A_SECTION``), and written for any.
+
+.. stkh_req:: A step runs after another that hands it nothing
+   :id: STKH_ORDER_WITHOUT_DATA
+   :stakeholder: user
+   :statement: Agconflo shall let a workflow's author order one step after another that hands it nothing.
+
+   Some steps must run in an order their data does not imply: the project's
+   checks on the untouched code before the reproduction, the revert proofs
+   before the final gate. The maintainer kept such arrows on the one
+   development workflow's board, unlabelled, on 2026-12-18: "just leave it
+   empty for the order only ones" (``DEC_BOARD_ORDERING_ARROWS_STAY``). An
+   order carried in data the later step must ignore hides it where a reader
+   of the workflow does not look for it.

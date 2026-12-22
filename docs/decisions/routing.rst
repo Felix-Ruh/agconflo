@@ -322,7 +322,7 @@ development workflow, lets alternative branches meet again in one binding.
 
 .. dec:: Alternative branches meet in one binding naming a source on each
    :id: DEC_ALTERNATIVES_IN_ONE_BINDING
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-17
    :decided_in: PR_124
    :supported_by: EVD_STEPS_SKIP_THEMSELVES, EVD_BRANCHES_MEET_PROTOTYPE
@@ -381,7 +381,7 @@ development workflow, lets alternative branches meet again in one binding.
    loop's state among them, so it is said once, on the step that fails, as
    ``failed = "<type>"``, and taken with ``{ failure = "<instance>" }``,
    alone or in ``either`` beside the step's output
-   (``DEC_ALTERNATIVES_IN_ONE_BINDING``). Refused: a failure of the type the
+   (``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``). Refused: a failure of the type the
    step gives back, which could not be told apart; one on a router, which
    makes nothing it could stand in for; one on a step taking a list part by
    part, whose binding says it (``DEC_ITEM_FAILURE_DECLARED_ON_THE_BINDING``);
@@ -475,3 +475,118 @@ development workflow, lets alternative branches meet again in one binding.
 
    Lost: no new version, an older engine then misreporting the record; an
    event of its own, which says again what the item's event says.
+
+.. dec:: Sources meet in one binding wherever the run goes on past the branches making none
+   :id: DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_167
+   :supersedes: DEC_ALTERNATIVES_IN_ONE_BINDING
+   :supported_by: EVD_STEPS_SKIP_THEMSELVES, EVD_BRANCHES_MEET_PROTOTYPE, EVD_LOOPS_IN_A_ROW_REFUSED
+   :statement: Agconflo shall join in one binding sources no two of which could be made on one pass, run its node on the passes one of them is made on, and refuse it where a branch making none of them leads the run to no end.
+
+   What ``DEC_ALTERNATIVES_IN_ONE_BINDING`` decided stands, its form and
+   what it rejected among it, but for three things.
+
+   **A branch may make none of them.** Every branch beneath the sources'
+   topmost router had to make one, "or on its passes the node waits for
+   ever". The node is now on the passes one is made on and on no other
+   (``DEC_PASSES_ARE_A_LOOPS_ROUTES``), as the node of a plain binding is, so
+   nothing waits. What the rule also did was to name a branch its author
+   forgot. That is kept where it matters: where such a branch goes back
+   round no loop and no output or ending of the workflow can be made once it
+   is taken, the run could only stop there, and the binding is refused
+   naming the branch. A forgotten branch whose own steps reach an end is one
+   the document says a run may end by. The other branches of the topmost
+   router above them were never asked, and are not now, so no binding
+   accepted before is refused.
+
+   **They may be exits of several loops**, one of which can be reached only
+   where the others were not taken (``DEC_LOOP_EXIT_COMES_ONCE``).
+
+   **The binding may declare its first context.** Written ``back = { either
+   = [{ from = "passed", input = "v" }, "hint"], first = { text = "" } }``:
+   the first pass reads the text, each later one whichever source sent the
+   loop round. A branch making none of them leaves the loop.
+
+   The alternatives lose:
+
+   - **Every branch still covered.** A step after the bad exits of two forks
+     is refused, as measured, its good exits leading elsewhere.
+   - **Any branch accepted.** A branch added to a router and forgotten in
+     the binding would show as a run that stops with nothing left to run,
+     after its models were paid for.
+   - **A branch left out named in the binding.** The author would list what
+     the routers already say, and a list can go stale.
+   - **A binding for each way back, each with its first context.** Each
+     starts passes of its own, and a node reading two is refused.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: A binding says what is read on a pass that makes nothing of what it carries
+   :id: DEC_OTHERWISE_DECLARED_ON_THE_BINDING
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_167
+   :supported_by: EVD_LOOPS_IN_A_ROW_REFUSED
+   :statement: Agconflo shall give a binding declaring a text as otherwise that text on each pass of its node on which the routes taken make nothing the binding carries, and have the node wait on every other pass for what they make.
+
+   Written ``hint = { from = "hint", first = { text = "" }, otherwise = {
+   text = "" } }``, in the form of ``first``, beside ``from`` or ``either``.
+   An edit is gone back to after a failed build, or on a person's hint: it
+   reads the history on both ways and the hint on the second alone. The
+   node's passes are those its other bindings give it; where none does, a
+   loop goes round on each pass one of its bindings' sources is made on.
+
+   The text is given once the routes taken settle that nothing will be made
+   for the pass, never while it may still come, so the node is given no
+   context of another pass and never the text in place of one on its way.
+   Refused: a binding whose source is made on a pass of the loop the node
+   does not run after, where a hint would go unread without a word, and one
+   whose source is made on none of the node's passes.
+
+   ``DEC_ALTERNATIVES_IN_ONE_BINDING`` passed this over as a way for
+   branches to meet, for which it still would not do, and because no stage
+   measured needed it. A loop with several ways back does
+   (``EVD_LOOPS_IN_A_ROW_REFUSED``).
+
+   The alternatives lose:
+
+   - **A step on the other branch making an empty hint, both met in**
+     ``either``. An activation on every way back that has none, by a step
+     whose only work is to say nothing.
+   - **``first`` serving for it.** The first pass and a pass without a hint
+     may read different texts, and a binding outside a loop has no first.
+   - **The parameter left out on such a pass.** Every input is given
+     (``DEC_EVERY_INPUT_REQUIRED``), and each script would ask whether it was.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: A run's record holds the texts read otherwise as it holds the first contexts
+   :id: DEC_OTHERWISE_RECORDED_AS_A_FIRST
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_167
+   :statement: Agconflo shall make each text a binding declares as otherwise one context when its run starts, hold it in the record under a table of its own where there is one, and refuse on resume a record whose text is not the declared one.
+
+   As a declared first context is made and kept
+   (``DEC_FIRST_CONTEXT_DECLARED``): one context, given on every pass that
+   reads it, its identifier in each such event's inputs. The table is
+   ``[[otherwise]]``, written only for a workflow declaring one, so every
+   other record is what it was and the record's version stays. An older
+   engine refuses such a workflow at the key, and such a record at its
+   table, naming each.
+
+   The alternatives lose:
+
+   - **A context made anew on each pass.** The run would issue identifiers
+     its caller's source does not, on passes nothing is performed on.
+   - **An entry of** ``[[first]]``. A binding may declare both, and the
+     entry would not say which it is.
+   - **The version moved.** It would refuse every record written until now,
+     and no engine misreads a table it refuses.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".

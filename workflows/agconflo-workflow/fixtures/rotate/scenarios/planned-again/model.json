@@ -1,0 +1,21 @@
+{
+ "QUESTION_DECIDE_TO_CHANGE": [
+  {
+   "say": "NOTHING: it is meant so",
+   "times": "always"
+  }
+ ],
+ "QUESTION_PLAN_REQUIREMENTS": [
+  {
+   "say": "REQ_RENAMES: renames every log but those in a folder with a space"
+  }
+ ],
+ "QUESTION_PARENT_OR_WRONG": [
+  {
+   "when": [
+    "REQ_RENAMES: renames"
+   ],
+   "say": "NEITHER: its goal asks for all logs"
+  }
+ ]
+}

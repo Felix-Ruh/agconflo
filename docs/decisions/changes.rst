@@ -3019,3 +3019,897 @@ changed.
      and its evidence quote the statement as it was;
      ``DEC_RUN_ENDING_FAILURE_UNRECORDED`` names its failure mode, which
      holds, and now says a pass's failure taken is recorded as an item's is.
+
+.. dec:: Restated: the results of a list taken in rounds are every round's
+   :id: DEC_CHANGE_EACH_RESULTS_COMPOSED_ROUNDS
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_159
+   :supported_by: EVD_IMPACT_EACH_RESULTS_COMPOSED_ROUNDS
+   :statement: Agconflo's requirements project shall state FEAT_EACH_RESULTS_COMPOSED as giving every earlier round's outputs before a pass's where the parts are taken in rounds because its parent asks for every item's result in one list.
+
+   Old: "When every part an instance takes part by part on a pass has its
+   pass's output, Agconflo shall give whatever reads that instance's output
+   those outputs composed in the parts' order." New: "When every part an
+   instance takes part by part on a pass has its pass's output, Agconflo
+   shall give whatever reads that instance's output those outputs composed
+   in the parts' order, after every earlier round's where it takes them in
+   rounds."
+
+   Raised by Felix-Ruh/agconflo-issues#61, which is context and not the
+   argument: a list taken in rounds is made by its list step a round at a
+   time, each round naming items the earlier ones did not. The
+   justification is the second. ``STKH_EACH_ITEM`` asks that the step run
+   once for each item of a list an earlier step made and that the results
+   come back as one list in the items' order. In rounds that list is every
+   round's items, so its results are every round's; composed of a pass's
+   outputs alone, what reads the instance would be given the last round's
+   and lose the rest. A list taken once is one round, and the statement
+   says of it what it said.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_EACH_RESULTS_COMPOSED_ROUNDS``):
+
+   - Up, ``STKH_EACH_ITEM``: the justification; unchanged.
+   - Down: ``CREQ_SCHEDULER_GIVES_EVERY_ROUND`` and its marker
+     ``IMPL_SCHEDULER_ROUNDS_SO_FAR`` are new, the added clause said of the
+     scheduler. ``CREQ_RUN_GATHERS``, ``CREQ_RUN_GATHERING_UNCOUNTED``,
+     ``CREQ_RUN_NO_GATHERING_WITHOUT_PROGRESS``, ``CREQ_HOST_GATHERS`` and
+     ``CREQ_RUNNER_GATHERS_BEFORE_THE_AWAITED`` are unaffected: they hand
+     over and compose the gathering the scheduler names, whatever parts it
+     holds. ``CREQ_RECORD_HOLDS_GATHERINGS`` is unaffected: a round's
+     gathering is written with its composition and taken on resume where
+     the run would compose those very parts, the earlier rounds' among them
+     (``DEC_ROUNDS_KEPT_BY_THE_RECORD_AS_IT_IS``). ``ARCH_EACH_RESULTS`` is
+     unaffected, the rounds being ``ARCH_ROUNDS``' to allocate.
+     ``IMPL_SCHEDULER_GATHERED`` now also keeps a round's parts beneath its
+     marker; the other markers are unchanged. The sixteen test cases hold,
+     no binding in them taking its list in rounds, and their runs are run
+     again. ``USE_EACH`` is unaffected, ``USE_ROUNDS`` new beside it.
+   - Sideways, the 181 requirements of the runner, the script host, the
+     workflow run, the run record and the run scheduler: unaffected but the
+     scheduler's. ``CREQ_SCHEDULER_ENDS_THE_ROUNDS`` and
+     ``CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED`` are new beside it.
+     ``CREQ_SCHEDULER_OFFERS_AGAIN`` holds, a cycle in rounds having no pass
+     past their end. ``CREQ_SCHEDULER_GIVES_ONE_PASS`` and
+     ``CREQ_SCHEDULER_READS_ENCLOSING_PASS`` hold, an instance reading the
+     rounds from off their cycle running on the passes enclosing the
+     cycle's. ``FEAT_EACH_NOT_A_LIST_REFUSED``, sharing its architecture, is
+     unaffected: a round's list is refused as any list is.
+   - Text: ``DEC_FAILED_ITEM_A_PART_OF_ITS_TYPE`` and
+     ``FEAT_EACH_FAILED_ITEM_KEPT`` say a failed item is given back in its
+     part's place, which holds in every round; ``PR_159`` names the change.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Restated: a workflow naming its endings is not rejected for designating no output
+   :id: DEC_CHANGE_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_160
+   :supported_by: EVD_IMPACT_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS
+   :statement: Agconflo's requirements project shall state FEAT_WIRING_ONE_DESIGNATED_OUTPUT as accepting a workflow naming its endings in place of an output because its parent asks only that a workflow's result be declared.
+
+   Old: "If a workflow designates no output or designates more than one,
+   then Agconflo shall reject that workflow." New: "If a workflow
+   designates no output and names no endings or designates more than one
+   output, then Agconflo shall reject that workflow."
+
+   Raised by Felix-Ruh/agconflo-issues#62, which is context and not the
+   argument. The justification is the second. ``STKH_WORKFLOW_AS_NODE``
+   asks that a workflow be invocable as a node, and the requirement's own
+   body says what it guards against: a result decided by the engine rather
+   than declared by its author. A workflow naming its endings declares its
+   result, each ending's instance named by its author; rejecting it asks
+   more than the parent needs, and keeps from being invoked a workflow the
+   parent asks to be invocable.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS``):
+
+   - Up, ``STKH_WORKFLOW_AS_NODE``: the justification; unchanged.
+   - Down: ``CREQ_VALIDATOR_ONE_OUTPUT`` changes in its own record;
+     ``ARCH_WIRING`` unaffected; ``IMPL_WIRING_SIGNATURE`` gains the
+     endings beneath its marker; ``TEST_WIRING_LEGAL_SIGNATURES_PASS`` and
+     ``TEST_WIRING_SIGNATURE_WITHOUT_ONE_OUTPUT_IS_REPORTED`` hold, no
+     definition in them naming endings, and their runs are run again;
+     ``TEST_WIRING_ENDINGS_CHECKED`` is new.
+   - Sideways, the 31 requirements of the wiring validator: unaffected but
+     ``CREQ_VALIDATOR_ENDINGS_RESOLVE``, new beside it, and
+     ``CREQ_VALIDATOR_OUTPUT_RESOLVES``, which resolves a single designated
+     output, as it does. The nine features ``ARCH_WIRING`` also realises:
+     unaffected.
+   - Text: ``FEAT_WIRING_OUTPUT_RESOLVES`` and ``ARCH_WIRING`` name it on
+     one output's terms, which hold for a workflow designating one.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Restated: a definition naming its endings is not reported for designating no output
+   :id: DEC_CHANGE_VALIDATOR_ONE_OUTPUT_ENDINGS
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_160
+   :supported_by: EVD_IMPACT_VALIDATOR_ONE_OUTPUT_ENDINGS
+   :statement: Agconflo's requirements project shall state CREQ_VALIDATOR_ONE_OUTPUT as reporting no definition that names its endings in place of an output because its parent now says so.
+
+   Old: "If a definition designates no output or designates more than one,
+   then Wiring validator shall report a defect naming that definition."
+   New: "If a definition designates no output and names no endings or
+   designates more than one output, then Wiring validator shall report a
+   defect naming that definition."
+
+   The justification is the first: its parent,
+   ``FEAT_WIRING_ONE_DESIGNATED_OUTPUT``, changed
+   (``DEC_CHANGE_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS``), and this is the
+   parent's sentence said of the validator. Its two failure modes stand.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_VALIDATOR_ONE_OUTPUT_ENDINGS``):
+
+   - Up: changed above; ``STKH_WORKFLOW_AS_NODE`` unchanged.
+   - Down: as for the parent; the message for no output now names the
+     endings too, which no test case quotes.
+   - Sideways, the 31 requirements of the wiring validator: as for the
+     parent.
+   - Text: the marker in ``wiring.rs`` names it, and holds;
+     ``CREQ_VALIDATOR_OUTPUT_RESOLVES`` refers several designations to it,
+     which holds; ``PR_160`` names the change; the introduction of
+     ``tests/wiring.rst`` names a failure mode it keeps.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Restated: a run ends at an ending passed on only where its instance reached that ending
+   :id: DEC_CHANGE_RUN_ENDS_AT_A_NAMED_ENDING_PASSED_ON
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_160
+   :supported_by: EVD_IMPACT_RUN_ENDS_AT_A_NAMED_ENDING_PASSED_ON
+   :statement: Agconflo's requirements project shall state FEAT_RUN_ENDS_AT_A_NAMED_ENDING as ending a run at the output an ending names because its parent asks a workflow to go on according to the way reached.
+
+   Old: "When an instance one of a workflow's endings names makes its output,
+   Agconflo shall end the run at that ending, its output the run's result and
+   the ending named with it." New: "When an instance makes the output one of
+   a workflow's endings names, Agconflo shall end the run at that ending, its
+   output the run's result and the ending named with it."
+
+   Raised by build step 2 of Felix-Ruh/agconflo-issues#62, which is context
+   and not the argument. The justification is the second.
+   ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS`` asks that a workflow invoking another
+   go on according to the way it ended. An ending passing on the way a step
+   reached, ``{ from = "check", ending = "fail" }``, is made only where
+   ``check`` reached ``fail``; as written, the run ended there whatever
+   ``check`` reached, the way reached lost. Committed in build step 1 of the
+   same pull request, and changed before it was merged.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_RUN_ENDS_AT_A_NAMED_ENDING_PASSED_ON``):
+
+   - Up, ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``: the justification; unchanged.
+   - Down: ``CREQ_RUN_ENDS_AT_AN_ENDING`` and
+     ``CREQ_VALIDATOR_ENDINGS_RESOLVE`` change in their own records;
+     ``CREQ_READER_READS_ENDINGS`` gains ``ending`` in its body, its
+     statement holding; the writer's, record's and command line's
+     requirements and ``ARCH_ENDINGS`` hold; ``IMPL_READER_ENDINGS`` and
+     ``IMPL_WRITER_ENDINGS`` read and write ``ending``,
+     ``IMPL_RUN_ENDING_PASSED_ON`` is new, the other markers hold; the six
+     test cases of build step 1 hold, none naming an ending passed on, and
+     their runs are run again; three test cases are new; ``USE_ENDINGS``
+     gains the form.
+   - Sideways, the 141 requirements of its six components: unaffected but
+     five of build step 2's, new beside it; its other two are the run
+     scheduler's.
+   - Text: none.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Restated: two endings passing on two endings of one instance are no defect
+   :id: DEC_CHANGE_VALIDATOR_ENDINGS_RESOLVE_PASSED_ON
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_160
+   :supported_by: EVD_IMPACT_VALIDATOR_ENDINGS_RESOLVE_PASSED_ON
+   :statement: Agconflo's requirements project shall state CREQ_VALIDATOR_ENDINGS_RESOLVE as reporting two endings on one instance only where they name one ending of it because its parent now says so.
+
+   Old: "... or an instance another ending names ..." New: "... or an
+   instance and ending of it another ending names ...", the rest unchanged.
+
+   The justification is the first: its parent,
+   ``FEAT_RUN_ENDS_AT_A_NAMED_ENDING``, changed
+   (``DEC_CHANGE_RUN_ENDS_AT_A_NAMED_ENDING_PASSED_ON``). Two endings passing
+   on two endings of one instance name two outputs a run tells apart; only
+   two naming one ending of it, or both none, leave a run unable to say
+   which. As written, two endings passing on ``pass`` and ``fail`` of one
+   step were refused, run through ``agconflo check``; the board's top
+   workflow is to pass on phase 1's "ends 3" and "ends 4" in that shape.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_VALIDATOR_ENDINGS_RESOLVE_PASSED_ON``):
+
+   - Up: changed above; ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS`` unchanged.
+   - Down: ``IMPL_WIRING_ENDINGS`` counts endings by instance and ending;
+     ``TEST_WIRING_ENDINGS_CHECKED`` holds, its two endings on one instance
+     naming no ending of it, and its run is run again;
+     ``TEST_WIRING_NODE_ENDINGS_CHECKED`` is new; ``USE_ENDINGS`` says it.
+   - Sideways, the 32 requirements of the wiring validator: unaffected but
+     ``CREQ_VALIDATOR_NODE_ENDINGS_TAKEN``, new beside it.
+   - Text: the marker in ``wiring.rs`` holds; the verdicts of
+     ``DEC_CHANGE_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS`` name it new, which
+     holds; ``USE_ENDINGS`` names it among those specifying it, which holds.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Restated: the run ends at an ending passed on only where its instance reached it
+   :id: DEC_CHANGE_RUN_ENDS_AT_AN_ENDING_PASSED_ON
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_160
+   :supported_by: EVD_IMPACT_RUN_ENDS_AT_AN_ENDING_PASSED_ON
+   :statement: Agconflo's requirements project shall state CREQ_RUN_ENDS_AT_AN_ENDING as ending a run when the output an ending names is produced because its parent now says so.
+
+   Old: "When the instance one of a workflow's endings names has produced its
+   output, ..." New: "When the instance one of a workflow's endings names has
+   produced the output that ending names, ...", the rest unchanged.
+
+   The justification is the first: its parent,
+   ``FEAT_RUN_ENDS_AT_A_NAMED_ENDING``, changed
+   (``DEC_CHANGE_RUN_ENDS_AT_A_NAMED_ENDING_PASSED_ON``), and this is the
+   parent's sentence said of the workflow run.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_RUN_ENDS_AT_AN_ENDING_PASSED_ON``):
+
+   - Up: changed above; ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS`` unchanged.
+   - Down: ``IMPL_RUN_ENDS_AT_AN_ENDING`` holds;
+     ``IMPL_RUN_ENDING_PASSED_ON`` is new;
+     ``TEST_RUN_RUNS_END_AT_THEIR_ENDINGS`` and
+     ``TEST_RUN_RUNS_AT_THEIR_ENDINGS_RESUMED`` hold, no ending passed on in
+     them, and their runs are run again;
+     ``TEST_RUN_READERS_TAKE_THE_ENDING_REACHED`` is new.
+   - Sideways, the 36 requirements of the workflow run: unaffected but
+     ``CREQ_RUN_TAKES_THE_ENDING_REACHED``, new beside it.
+   - Text: the two markers in ``run.rs`` and ``USE_ENDINGS`` name it, and
+     hold.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Restated: a node whose type declares endings returns the ending's name after its context
+   :id: DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT_ENDINGS
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_160
+   :supported_by: EVD_IMPACT_BEHAVIOUR_ONE_CONTEXT_ENDINGS
+   :statement: Agconflo's requirements project shall state FEAT_BEHAVIOUR_ONE_CONTEXT as taking an ending's name after the one context because its parent restricts a node to one output and a name is none.
+
+   Old: "If the script of a node whose type declares an output returns
+   anything other than exactly one context that the run accepts or the
+   script of one whose type declares none returns anything, then Agconflo
+   shall fail that activation." New: "If a node's script returns other than
+   one context the run accepts and an ending's name where its type has
+   endings or that context alone where it has only an output or anything
+   where it has none, then Agconflo shall fail that activation."
+
+   Raised by build step 3 of Felix-Ruh/agconflo-issues#62
+   (``DEC_SCRIPT_RETURNS_ITS_ENDING``), which is context and not the
+   argument. The justification is the second. ``STKH_ONE_OUTPUT`` restricts
+   a node to exactly one output; an ending's name is not an output, but the
+   way its one output is taken, so failing a node for returning one asks
+   more than the parent needs. The failure modes the body names, a value
+   taken or turned into a context without a word, stay refused: the name
+   must be a string, after exactly one context, and one the type declares.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_BEHAVIOUR_ONE_CONTEXT_ENDINGS``):
+
+   - Up, ``STKH_ONE_OUTPUT``: the justification; unchanged.
+   - Down: ``CREQ_HOST_ONE_CONTEXT`` changes in its own record;
+     ``CREQ_HOST_OUTPUT_REFUSAL_CARRIED`` and ``ARCH_BEHAVIOUR`` hold; the
+     markers hold, ``IMPL_HOST_CONTEXT_AND_ENDING`` new beside
+     ``IMPL_HOST_ONE_CONTEXT``; the four test cases hold, none naming a node
+     type with endings, and their runs are run again; ``USE_SCRIPT`` holds
+     for a node type without endings, ``USE_NODE_ENDINGS`` saying the rest.
+   - Sideways, the 58 requirements of the script host and the six features
+     ``ARCH_BEHAVIOUR`` realises: unaffected but
+     ``CREQ_HOST_TAKES_THE_ENDING_RETURNED``, new beside it.
+   - Text: ``DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT`` and two impact analyses name
+     it as it was then, which is history.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Restated: the script host takes an ending's name after the one context
+   :id: DEC_CHANGE_HOST_ONE_CONTEXT_ENDINGS
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_160
+   :supported_by: EVD_IMPACT_HOST_ONE_CONTEXT_ENDINGS
+   :statement: Agconflo's requirements project shall state CREQ_HOST_ONE_CONTEXT as taking an ending's name after the one context because its parent now says so.
+
+   Old: "If the script of a node type that declares an output returns
+   anything other than exactly one context or the script of one that
+   declares none returns anything, then Script host shall fail that
+   activation naming what was returned." New: "If a script returns other
+   than one context and an ending's name for a node type with endings or one
+   context for another with an output or nothing for one with none, then
+   Script host shall fail that activation naming what was returned."
+
+   The justification is the first: its parent,
+   ``FEAT_BEHAVIOUR_ONE_CONTEXT``, changed
+   (``DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT_ENDINGS``), and this is the parent's
+   sentence said of the script host. Its failure modes stand.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_HOST_ONE_CONTEXT_ENDINGS``):
+
+   - Up: changed above; ``STKH_ONE_OUTPUT`` unchanged.
+   - Down: ``IMPL_HOST_ONE_CONTEXT`` and
+     ``IMPL_HOST_ROUTER_RETURNS_NOTHING`` hold;
+     ``TEST_HOST_NOT_ONE_CONTEXT_FAILS`` holds and its run is run again;
+     ``USE_SCRIPT`` holds as for the parent.
+   - Sideways, the 59 requirements of the script host: unaffected but
+     ``CREQ_HOST_TAKES_THE_ENDING_RETURNED``, new beside it.
+   - Text: the two markers in ``host.rs``,
+     ``CREQ_HOST_TAKES_THE_ENDING_RETURNED`` and ``CREQ_HOST_ROUTE_NAMED``'s
+     body, and ``USE_SCRIPT``, which hold; a line each of
+     ``DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT``, ``DEC_CHANGE_HOST_ONE_CONTEXT``
+     and their impact analyses, which are history.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Restated: a branch making none of a binding's sources is rejected only where it leads the run to no end
+   :id: DEC_CHANGE_ALTERNATIVES_CHECKED_WHERE_NO_END
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_167
+   :supported_by: EVD_IMPACT_ALTERNATIVES_CHECKED_WHERE_NO_END
+   :statement: Agconflo's requirements project shall state FEAT_ALTERNATIVES_CHECKED as rejecting a branch making none of a binding's sources only where it leads the run to no end because its parents need no more.
+
+   Old: "If two sources a binding names could be made on one pass or a
+   branch their routers could take would make none of them, then Agconflo
+   shall reject the workflow before any node in it runs." New: "If two
+   sources a binding names could be made on one pass or a branch their
+   routers could take makes none of them and leads the run to no end, then
+   Agconflo shall reject the workflow before any node in it runs."
+
+   Raised by Felix-Ruh/agconflo-issues#70, which is context and not the
+   argument. The justification is the second: it is wrong against its own
+   parents. ``STKH_BRANCHES_MEET`` lets a workflow go on from alternative
+   branches in one node; it says nothing of a branch beside them, along
+   which the workflow goes on without that node. ``STKH_WIRING_CHECKED``
+   rejects an invalid workflow, and a workflow whose third branch leads to
+   its end is none: a node on some branches of a router was never invalid
+   for not being on the others, whether it reads one source or two. The
+   body's reason, that such a node "waits for ever", held of how passes were
+   counted (``DEC_PASSES_ARE_A_LOOPS_ROUTES``) and not of the workflow. Nor
+   did the engine reject what the statement said it did: the branches of the
+   topmost router were let through. What the parents do need is kept: a
+   branch on which the run could only stop is a mistake in the wiring, found
+   before anything runs.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_ALTERNATIVES_CHECKED_WHERE_NO_END``):
+
+   - Up, both: the justification; unchanged.
+   - Down: ``CREQ_VALIDATOR_REPORTS_SHARED_SOURCES`` changes in its own
+     record; ``ARCH_BRANCHES_MEET`` holds; of the markers
+     ``IMPL_CLOCK_ALTERNATIVES_COVER`` is written anew and the others hold;
+     ``TEST_WIRING_UNSOUND_ALTERNATIVES_REPORTED`` and
+     ``TEST_WIRING_PASS_FAILURE_ALTERNATIVES_COVERED`` keep their verdicts,
+     their uncovered branches leading to no end, the first with the
+     message's new words; ``TEST_COMMAND_BRANCHES_MEET_END_TO_END`` and
+     ``TEST_SCHEDULER_ALTERNATIVES_PAIRED`` hold; two cases are new; all are
+     run again; ``USE_EITHER_INPUT`` changes with it.
+   - Sideways, the 32 requirements of the wiring validator and
+     ``FEAT_BINDING_TAKES_WHICHEVER``: unaffected.
+   - Text: the plan names the change.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Restated: the validator reports a branch making none of a binding's sources only where it leads to no end
+   :id: DEC_CHANGE_VALIDATOR_REPORTS_SHARED_SOURCES_WHERE_NO_END
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_167
+   :supported_by: EVD_IMPACT_VALIDATOR_REPORTS_SHARED_SOURCES_WHERE_NO_END
+   :statement: Agconflo's requirements project shall state CREQ_VALIDATOR_REPORTS_SHARED_SOURCES as reporting a branch making none of a binding's sources only where it leads to no end because its parent now says so.
+
+   Old: "If two sources a binding names could be made on one pass or are not
+   under one router or a branch of a router above them would make none of
+   them, then Wiring validator shall report a defect naming that binding and
+   the passes of its sources." New: "If two sources of a binding could be
+   made on one pass or are not under one router or a branch of one above
+   them makes none and leads to no end, then Wiring validator shall report a
+   defect naming the binding and its sources' passes."
+
+   The justification is the first: its parent,
+   ``FEAT_ALTERNATIVES_CHECKED``, changed
+   (``DEC_CHANGE_ALTERNATIVES_CHECKED_WHERE_NO_END``), and this is the
+   parent's sentence said of the validator. Its failure mode of a first
+   context beside the sources goes with the refusal of one
+   (``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``), and that of a branch making
+   none of them becomes two, one forgotten passed and one the run goes on
+   along reported.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_VALIDATOR_REPORTS_SHARED_SOURCES_WHERE_NO_END``):
+
+   - Up: changed above; the two goals unchanged.
+   - Down: as for the parent.
+   - Sideways, the 32 requirements of the wiring validator: unaffected;
+     ``CREQ_VALIDATOR_REPORTS_UNPAIRED`` is asked of the same definitions.
+   - Text: the four markers hold or are written anew with their code; the
+     plan names the change; ``USE_EITHER_INPUT`` changes with it.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Restated: a step with an output for status 0 alone gives what its command printed
+   :id: DEC_CHANGE_TOOL_STATUS_APART
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_169
+   :supported_by: EVD_IMPACT_TOOL_STATUS_APART
+   :statement: Agconflo's requirements project shall state FEAT_TOOL_STATUS_APART as leaving the status out of an output only status 0 gives because its parent asks for the status apart from what was printed and not for a part of its own.
+
+   Old: "When a tool's step has run a command, Agconflo shall give the step's
+   output the command's exit status and what it printed as parts of their
+   own." New: the same, "or what it printed alone where only status 0 gives
+   the step an output."
+
+   Raised by Felix-Ruh/agconflo-issues#72, whose steps that have to succeed
+   go into prompts as they are, which is context and not the argument. The
+   justification is the second. ``STKH_COMMAND_STATUS_APART`` gives whoever
+   reads what a command came to its exit status apart from what it printed,
+   so that no reader parses a line and holds to where it stands. Where a step
+   fails for every status but 0, its having an output says the status to
+   every reader, and apart from the text; a part saying 0 again is a line
+   more in front of the text, which is what the parent is against. Two parts
+   for a step whose status can be another is what the statement keeps.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_TOOL_STATUS_APART``):
+
+   - Up, ``STKH_COMMAND_STATUS_APART``: the justification; unchanged.
+   - Down: ``CREQ_PERFORMER_GIVES_STATUS_APART`` and
+     ``CREQ_HOST_TAKES_TEXTS_COMPOSED`` hold, the performer giving the two
+     apart whatever the runner makes of them;
+     ``CREQ_RUNNER_GIVES_ONLY_WHAT_WAS_PRINTED`` and
+     ``CREQ_RUNNER_ANSWERS_A_MODELS_CALL_AS_ANY`` are new;
+     ``ARCH_TOOL_STATUS_APART`` holds. The markers and the test cases that
+     are not new hold, none of a command that has to succeed, and their runs
+     are run again. ``USE_SCRIPT_EXIT_STATUS`` says the exception.
+   - Sideways, the 60 requirements of the runner, 60 of the script host and
+     5 of the tool performer: unaffected but those of ``components/results``,
+     new beside them.
+   - Text: the two lines of ``features/tools`` hold, a fixed command's step
+     answered as the statement now has it; the third is this plan's.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Restated: an ending naming a router is a defect only where it names no branch of it
+   :id: DEC_CHANGE_VALIDATOR_ENDINGS_RESOLVE_BRANCH
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_168
+   :supported_by: EVD_IMPACT_VALIDATOR_ENDINGS_RESOLVE_BRANCH
+   :statement: Agconflo's requirements project shall state CREQ_VALIDATOR_ENDINGS_RESOLVE as reporting an ending on a router only where it names no branch and derive it from FEAT_RUN_ENDS_ON_A_BRANCH too because that parent is new.
+
+   Old: "If an ending names no instance or a router or an instance and ending
+   of it another ending names or a definition ..." New: "If an ending names no
+   instance or a router and no branch of it or what another ending names or a
+   definition ...", the rest unchanged. Its parents gain
+   ``FEAT_RUN_ENDS_ON_A_BRANCH``.
+
+   The justification is the first: what it answers to changed.
+   ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS`` has a workflow end in one of several
+   ways, and ``STKH_ROUTING`` has a node decide which way a run goes;
+   ``FEAT_RUN_ENDS_ON_A_BRANCH`` says of the two that a branch taken may be
+   such a way. An ending on a router with no branch named still names no
+   output (``FEAT_RUN_ENDS_AT_A_NAMED_ENDING``), and two endings on one
+   branch leave a run unable to say which, as two on one output do.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_VALIDATOR_ENDINGS_RESOLVE_BRANCH``):
+
+   - Up: ``FEAT_RUN_ENDS_ON_A_BRANCH`` new;
+     ``FEAT_RUN_ENDS_AT_A_NAMED_ENDING`` unchanged but for its body's list of
+     what is refused; both goals unchanged.
+   - Down: ``IMPL_WIRING_ENDINGS`` counts endings on one branch too;
+     ``TEST_WIRING_ENDINGS_CHECKED`` changes where it reads the sentence for a
+     router, which now says what to name; ``TEST_WIRING_NODE_ENDINGS_CHECKED``
+     holds; their runs are run again; ``USE_ENDINGS`` gains the form.
+   - Sideways, the 35 requirements of the wiring validator: unaffected but
+     ``CREQ_VALIDATOR_ENDING_BRANCH_FITS`` and
+     ``CREQ_VALIDATOR_BRANCH_NAMES_APART``, new beside it, and
+     ``CREQ_VALIDATOR_BRANCHES``, whose body says when two branches naming
+     none repeat one another, its statement standing.
+   - Text: the marker in ``wiring.rs``, retitled; ``USE_ENDINGS``, which
+     holds; the change records and plans before this one, which are history.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Restated: a part stops its list where the list does not go on, not wherever it ends second
+   :id: DEC_CHANGE_PART_ENDING_ELSEWHERE_GOES_ON
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_168
+   :supported_by: EVD_IMPACT_PART_ENDING_ELSEWHERE_GOES_ON
+   :statement: Agconflo's requirements project shall state FEAT_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST as a list stopping at an ending it does not go on at because its goal has a workflow go on according to the way reached.
+
+   Old: "When a part an instance takes part by part ends at another than its
+   node type's first ending, ..." New: "When a part an instance takes part by
+   part ends at an ending its list does not go on at, ...", the rest
+   unchanged.
+
+   Raised by build step 4 of Felix-Ruh/agconflo-issues#71
+   (``DEC_LIST_GOES_ON_AT_NAMED_ENDINGS``), which is context and not the
+   argument. The justification is the second. Its goal,
+   ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``, has a workflow name the ways and the
+   one invoking it "go on according to that way". Which way leaves the loop
+   is then the invoking workflow's to say; the statement had the place of an
+   ending in a node type's list say it, for every workflow using the type
+   alike. Where a binding names nothing, what it said still holds: the first
+   ending goes on and any other stops the list.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_PART_ENDING_ELSEWHERE_GOES_ON``):
+
+   - Up, ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS``: the justification; unchanged.
+   - Down: ``CREQ_SCHEDULER_PART_ENDING_ELSEWHERE`` changes in its own record;
+     ``CREQ_RECORD_HOLDS_THE_ENDING_REACHED`` and ``ARCH_NODE_ENDINGS`` hold;
+     ``IMPL_SCHEDULER_ENDING_REACHED`` asks what the list goes on at, the
+     other markers hold; the three test cases hold, none naming an ending a
+     list goes on at, and their runs are run again; ``USE_NODE_ENDINGS`` says
+     both.
+   - Sideways, the 47 requirements of the run scheduler and the run record,
+     and ``FEAT_NODE_ENDS_IN_NAMED_WAYS``: unaffected but
+     ``CREQ_SCHEDULER_LIST_GOES_ON``, ``CREQ_SCHEDULER_GIVES_ENDINGS_GONE_ON``,
+     ``CREQ_SCHEDULER_LIST_NEVER_STOPS`` and
+     ``CREQ_RECORD_HOLDS_ENDINGS_GONE_ON``, new beside it.
+   - Text: ``PR_168``, which names it as changing.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Restated: the scheduler ends a pass at an ending its list does not go on at
+   :id: DEC_CHANGE_SCHEDULER_PART_ENDING_ELSEWHERE_GOES_ON
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_168
+   :supported_by: EVD_IMPACT_SCHEDULER_PART_ENDING_ELSEWHERE_GOES_ON
+   :statement: Agconflo's requirements project shall state CREQ_SCHEDULER_PART_ENDING_ELSEWHERE as ending a pass at an ending its list does not go on at because its parent now says so.
+
+   Old: "When a part an instance takes part by part ends at another than its
+   node type's first ending, Run scheduler shall ..." New: "When a part an
+   instance takes part by part ends at an ending its list does not go on at,
+   Run scheduler shall ...", the rest unchanged.
+
+   The justification is the first: its parent,
+   ``FEAT_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST``, changed
+   (``DEC_CHANGE_PART_ENDING_ELSEWHERE_GOES_ON``), and this is the parent's
+   sentence said of the run scheduler.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_SCHEDULER_PART_ENDING_ELSEWHERE_GOES_ON``):
+
+   - Up: changed above; ``STKH_WORKFLOW_ENDS_IN_NAMED_WAYS`` unchanged.
+   - Down: ``IMPL_SCHEDULER_ENDING_REACHED`` as above;
+     ``TEST_RUN_A_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST`` holds and its run is
+     run again; ``USE_NODE_ENDINGS`` as above.
+   - Sideways, the 20 requirements of the run scheduler: as above.
+   - Text: the marker in ``scheduler.rs``, retitled; ``PR_168``; and
+     ``USE_NODE_ENDINGS``, which holds.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Restated: what is rejected as taken part by part is named, a workflow's argument not among it
+   :id: DEC_CHANGE_EACH_WIRING_CHECKED_ARGUMENT
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_174
+   :supported_by: EVD_IMPACT_EACH_WIRING_CHECKED_ARGUMENT
+   :statement: Agconflo's requirements project shall state FEAT_EACH_WIRING_CHECKED as rejecting another instance's input and a declared first context taken part by part because its parents ask no rejection of a workflow a run can go through.
+
+   Old: "... or takes part by part what is not a node's output or is a
+   router's instance taking an input part by part, ..." New: "... or takes part
+   by part another instance's input or a first context it declares or is a
+   router's taking an input part by part, ...", the rest unchanged.
+
+   Raised by Felix-Ruh/agconflo-issues#73, whose workflow goes through a list
+   it is given, which is context and not the argument. The justification is
+   the second. ``STKH_WIRING_CHECKED`` has an invalid workflow rejected before
+   it runs, and ``STKH_EACH_ITEM`` a step run once for each item of a list. A
+   workflow's argument is no node's output, and one taken part by part names
+   nothing a run could not do: given a list, it goes through it, and what it
+   is given is known only once it is run. What the statement meant to reject,
+   it now names: an input no check has seen to be a list, and a text that is
+   none.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_EACH_WIRING_CHECKED_ARGUMENT``):
+
+   - Up, ``STKH_EACH_ITEM`` and ``STKH_WIRING_CHECKED``: the justification;
+     unchanged.
+   - Down: ``CREQ_VALIDATOR_EACH_ONCE``, ``CREQ_VALIDATOR_EACH_OF_AN_OUTPUT`` and
+     ``CREQ_VALIDATOR_EACH_NOT_OF_ALTERNATIVES`` hold as stated, none naming an
+     argument, their bodies naming the decision that supersedes the one they
+     named; ``ARCH_EACH_WIRING_CHECKED`` holds; ``IMPL_WIRING_EACH`` holds, its
+     condition asking for an input, a first context, alternatives and a
+     router; the two test cases there were hold and their runs are run again,
+     ``TEST_WIRING_ARGUMENT_BINDINGS_CHECKED`` is new; ``USE_EACH`` gains the
+     form.
+   - Sideways, the 40 requirements of the wiring validator: unaffected. Those
+     asking what a binding names, as ``CREQ_VALIDATOR_BINDING_RESOLVES`` does,
+     find no source in one taking an argument.
+   - Text: ``PR_174``, which names it as changing.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Restated: an input is a defect to take where its instance does not declare it, routing or not
+   :id: DEC_CHANGE_VALIDATOR_ROUTED_INPUT
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_174
+   :supported_by: EVD_IMPACT_VALIDATOR_ROUTED_INPUT
+   :statement: Agconflo's requirements project shall state CREQ_VALIDATOR_ROUTED_INPUT as reporting an input its instance's node type does not declare and derive it from FEAT_INPUT_AMISS_REFUSED too because its parent asks nothing of other nodes.
+
+   Old: "If a binding takes an input of an instance whose node type does not
+   route or does not declare that input, then ..." New: "If a binding takes an
+   input that the node type of the instance it names does not declare, then
+   ...", the rest unchanged. Its parents gain ``FEAT_INPUT_AMISS_REFUSED``.
+
+   Raised by ``PR_174``, which is context and not the argument. The
+   justification is the second. ``FEAT_ROUTE_WALKS_CHOSEN_EDGES`` has a
+   router's edges walked into the instances it names and into no other. An
+   edge out of a node that does not route is no router's, so the parent says
+   nothing of what it may carry; that it can carry nothing was true of the
+   engine and asked by no parent. An input a router's type does not declare is
+   still one no route walks.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_VALIDATOR_ROUTED_INPUT``):
+
+   - Up: ``FEAT_INPUT_AMISS_REFUSED`` and its goal new; the others unchanged.
+   - Down: ``IMPL_WIRING_ROUTED_INPUT`` asks the input alone, retitled, and
+     ``IMPL_WIRING_INPUT_FITS`` is new; ``TEST_WIRING_ROUTED_INPUT_CHECKED``
+     changes where it had an input of a node that does not route reported,
+     ``TEST_WIRING_ALTERNATIVE_SOURCES_CHECKED`` holds,
+     ``TEST_WIRING_INPUTS_TAKEN_CHECKED`` is new; the runs are run again;
+     ``USE_ROUTED_INPUT`` says it of any step.
+   - Sideways, the 44 requirements of the wiring validator: unaffected but
+     ``CREQ_VALIDATOR_INPUT_NOT_IN_ROUNDS`` and
+     ``CREQ_VALIDATOR_ENDING_INPUT_FITS``, new beside it.
+     ``CREQ_VALIDATOR_ROUTER_GIVES_ONLY_INPUTS`` holds, of a router's output.
+   - Text: the two markers; ``PR_174``, which names it as changing; and
+     ``USE_ROUTED_INPUT``.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Restated: the reader reads an ending beside an input
+   :id: DEC_CHANGE_READER_READS_NODE_ENDINGS
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_174
+   :supported_by: EVD_IMPACT_READER_READS_NODE_ENDINGS
+   :statement: Agconflo's requirements project shall state CREQ_READER_READS_NODE_ENDINGS without refusing an ending beside a router's input because its parent asks that a run be refused for it and not that a document be unreadable.
+
+   Old: "... refuse endings on a router's type, an ending named twice and an
+   ending beside a router's input." New: "... refuse endings on a router's type
+   and an ending named twice.", the rest unchanged.
+
+   The justification is the second. ``FEAT_NODE_ENDS_IN_NAMED_WAYS`` has an
+   ending beside a router's input refused before the run. The reader, which
+   does not say whether what a document names is there
+   (``CREQ_READER_NAMES_UNRESOLVED``), refused one beside every input, a
+   router's or not. A router has no endings, so an ending named of one is named
+   where none is declared, which ``CREQ_VALIDATOR_NODE_ENDINGS_TAKEN`` reports
+   before any run; the parent holds.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_READER_READS_NODE_ENDINGS``):
+
+   - Up: both unchanged.
+   - Down: ``IMPL_READER_SOURCE_ENDING`` reads both keys, the other two markers
+     hold, and ``IMPL_READER_ENDING_BESIDE_INPUT`` goes;
+     ``TEST_READER_NODE_ENDINGS_READ`` reads both where it had the refusal, and
+     its run is run again; ``USE_NODE_ENDINGS`` says what an ending beside an
+     input is.
+   - Sideways, the 27 requirements of the topology reader: unaffected but the
+     body of ``CREQ_READER_READS_EITHER``, and ``CREQ_READER_READS_ENDING_INPUT``,
+     new beside it.
+   - Text: the markers; the bodies of ``CREQ_READER_READS_ENDINGS`` and
+     ``CREQ_READER_READS_EITHER``; ``USE_NODE_ENDINGS``.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Restated: the writer writes an ending beside an input
+   :id: DEC_CHANGE_WRITER_WRITES_NODE_ENDINGS
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_174
+   :supported_by: EVD_IMPACT_WRITER_WRITES_NODE_ENDINGS
+   :statement: Agconflo's requirements project shall state CREQ_WRITER_WRITES_NODE_ENDINGS as writing an ending beside any input and refusing one beside a failure alone because its parent asks for the ending taken and says of no input that it has none.
+
+   Old: "... takes beside its source and refuse one beside an input or a
+   failure." New: "... takes beside its source and any input of it and refuse
+   one beside a failure.", the rest unchanged.
+
+   The justification is the second: ``FEAT_NODE_ENDS_IN_NAMED_WAYS`` says what
+   takes an ending and not what else a binding may name. The refusal stood
+   because the reader read no such document, and it does
+   (``DEC_CHANGE_READER_READS_NODE_ENDINGS``). A failure is on no ending's
+   passes, and is still refused beside one.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_WRITER_WRITES_NODE_ENDINGS``):
+
+   - Up: both unchanged.
+   - Down: ``IMPL_WRITER_ENDING_BESIDE`` refuses a failure alone, retitled;
+     ``IMPL_WRITER_SOURCE_ENDING`` writes both; ``IMPL_WRITER_BINDING_ENDING``
+     holds; ``TEST_WRITER_NODE_ENDINGS_WRITTEN`` writes what it had refused, and
+     its run is run again.
+   - Sideways, the 15 requirements of the topology writer: unaffected but
+     ``CREQ_WRITER_WRITES_ENDING_INPUT``, new beside it.
+   - Text: the three markers.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Restated: an ending holding an input and no branch is no branch's
+   :id: DEC_CHANGE_READER_READS_ENDING_BRANCH
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_174
+   :supported_by: EVD_IMPACT_READER_READS_ENDING_BRANCH
+   :statement: Agconflo's requirements project shall state CREQ_READER_READS_ENDING_BRANCH of a table holding a branch alone because its parent speaks of endings that name one.
+
+   Old: "When a workflow's ending is a table holding branch or input, ... and
+   refuse one without the other or an ending passed on beside them." New: "When
+   a workflow's ending is a table holding branch, ... and refuse it without that
+   input or with an ending passed on beside it.", the rest unchanged.
+
+   The justification is the second. ``FEAT_RUN_ENDS_ON_A_BRANCH`` speaks of "a
+   branch that one of its workflow's endings names". A table with an input and
+   no branch names none, and what becomes of it is not that parent's to say. A
+   router named so is still refused (``CREQ_VALIDATOR_ENDINGS_RESOLVE``), told
+   to name its branch.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_READER_READS_ENDING_BRANCH``):
+
+   - Up: all three unchanged.
+   - Down: ``IMPL_READER_ENDING_BRANCH`` turns on the branch;
+     ``TEST_READER_ENDING_BRANCH_READ`` loses the input without a branch, which
+     ``TEST_READER_ENDING_INPUT_READ`` reads, and its run is run again;
+     ``USE_ENDINGS`` gains the form.
+   - Sideways, the 27 requirements of the topology reader: unaffected but
+     ``CREQ_READER_READS_ENDING_INPUT``, new beside it.
+   - Text: the marker; the body of ``CREQ_READER_READS_ENDINGS``;
+     ``USE_ENDINGS``.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Restated: it is the output of an instance with endings that names the one it takes
+   :id: DEC_CHANGE_VALIDATOR_NODE_ENDINGS_TAKEN
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_174
+   :supported_by: EVD_IMPACT_VALIDATOR_NODE_ENDINGS_TAKEN
+   :statement: Agconflo's requirements project shall state CREQ_VALIDATOR_NODE_ENDINGS_TAKEN of bindings of an output because its parent says which ending's readers an output is given to and nothing of what the instance was given.
+
+   Old: "If a binding or ending takes an instance with endings naming none it
+   declares or names an ending where none is declared or an ending is taken by
+   nothing or ..." New: "If an output's binding or an ending takes an instance
+   with endings naming none it declares or an ending is named where none is
+   declared or is taken by nothing or ...", the rest unchanged.
+
+   The justification is the second. ``FEAT_NODE_ENDS_IN_NAMED_WAYS`` gives an
+   output made at an ending "to what takes that ending of it and to nothing
+   else reading it", so an output's reader has to say which. What the instance
+   was given is the same however it ended, and the parent does not speak of it.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_VALIDATOR_NODE_ENDINGS_TAKEN``):
+
+   - Up: both unchanged.
+   - Down: ``IMPL_WIRING_NODE_ENDINGS`` asks an input for an ending only where
+     it names one, by ``IMPL_WIRING_INPUT_ENDING``, new; the other three markers
+     hold; the three test cases hold but for the sentence of an ending not
+     declared, which speaks of reading rather than of an output, and their runs
+     are run again; ``TEST_WIRING_INPUTS_TAKEN_CHECKED`` is new;
+     ``USE_NODE_ENDINGS`` says it of outputs.
+   - Sideways, the 44 requirements of the wiring validator: as of
+     ``CREQ_VALIDATOR_ROUTED_INPUT``.
+   - Text: the markers; the body of ``CREQ_READER_READS_NODE_ENDINGS``; one
+     earlier change record, which is history; ``USE_NODE_ENDINGS``.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Restated: a tool step can start containers where its tool asks for an engine
+   :id: DEC_CHANGE_TOOL_RUNS_CONTAINERS_WHERE_ASKED
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_175
+   :supported_by: EVD_IMPACT_TOOL_RUNS_CONTAINERS_WHERE_ASKED
+   :statement: Agconflo's requirements project shall state FEAT_TOOL_RUNS_CONTAINERS of the steps of a tool that asks for a container engine because its parent lets a tool run containers and not every tool.
+
+   Old: "When a person's grants give a run a container engine, Agconflo
+   shall let every tool step of the run start containers that see the step's
+   granted folders and its /tmp at the paths the step sees them." New: "When
+   a person's grants give a run a container engine, Agconflo shall let each
+   step of a tool that asks for one start containers that see the step's
+   granted folders and its /tmp at the paths the step sees them."
+
+   Raised by the first runs of the one workflow on Agconflo
+   (``EVD_ENGINES_NOBODY_USED``), which is context and not the argument. The
+   justification is the second: it is wrong against its own parent.
+   ``STKH_TOOL_RUNS_CONTAINERS`` lets a tool run containers where the person
+   grants it. It says nothing of the run's other tools, and a tool reading a
+   file that could start containers is more than anybody asked for.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_TOOL_RUNS_CONTAINERS_WHERE_ASKED``):
+
+   - Up: the justification; unchanged.
+   - Down: ``CREQ_SANDBOX_ENGINE_BESIDE`` changes in its own record;
+     ``CREQ_GRANTS_READS_DOCKER`` and ``CREQ_SANDBOX_ENGINE_LOADED`` hold,
+     as what the grants say and what an engine holds are the same;
+     ``ARCH_TOOL_CONTAINERS`` changes with it; the markers hold but
+     ``IMPL_SANDBOX_ENGINE``, which names the decision that follows; the six
+     test cases hold, their containers asking, and are run again;
+     ``USE_GRANTS`` changes with it.
+   - Sideways, the 47 requirements of the grants reader and the sandbox, and
+     ``FEAT_TOOL_CONTAINERS_CONFINED``: unaffected; what a container that
+     has an engine may reach is the same.
+   - Text: none.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Restated: the sandbox makes an engine beside a container that asks for one
+   :id: DEC_CHANGE_SANDBOX_ENGINE_BESIDE_WHERE_ASKED
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_175
+   :supported_by: EVD_IMPACT_SANDBOX_ENGINE_BESIDE_WHERE_ASKED
+   :statement: Agconflo's requirements project shall state CREQ_SANDBOX_ENGINE_BESIDE of a container that asks for a Docker engine because the feature it is derived from now does.
+
+   Old: "When a container is made for a run whose grants give a Docker
+   engine, Sandbox shall first make it an engine of its own that sees the
+   granted folders and its /tmp as it does, runs as the grants say and
+   reaches nothing else." New: "When a container asking for a Docker engine
+   is made for a run whose grants give one, Sandbox shall first make it an
+   engine of its own that sees the granted folders and its /tmp as it does,
+   runs as the grants say and reaches nothing else."
+
+   The justification is the first: ``FEAT_TOOL_RUNS_CONTAINERS`` changed
+   (``DEC_CHANGE_TOOL_RUNS_CONTAINERS_WHERE_ASKED``), and with
+   ``FEAT_TOOL_ENGINE_ASKED`` beside it a container nobody asked an engine
+   for gets none.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_SANDBOX_ENGINE_BESIDE_WHERE_ASKED``):
+
+   - Up: the justification; ``FEAT_TOOL_CONTAINERS_CONFINED`` and both
+     stakeholder requirements unchanged.
+   - Down: ``IMPL_SANDBOX_ENGINE`` follows the decision that took the old
+     one's place; ``TEST_SANDBOX_ENGINES_NAMED_APART``,
+     ``TEST_SANDBOX_ENGINE_OFF_THE_BRIDGE`` and
+     ``TEST_SANDBOX_ENGINE_RUNS_CONTAINERS`` hold, their containers asking;
+     ``TEST_SANDBOX_NO_ENGINE_UNGRANTED`` holds; a case is new for a
+     container that does not ask; all are run again; ``USE_GRANTS`` changes.
+   - Sideways, the 32 requirements of the sandbox: unaffected.
+   - Text: the marker in ``sandbox.rs`` holds; an older record in
+     ``changes.rst`` names it for the engine's name, which is the same;
+     ``USE_GRANTS`` as above.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".

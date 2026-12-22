@@ -1,0 +1,10 @@
+# One rule or decision, held against the change (PART_HYPOTHESES_EACH_RULE).
+name = "rule"
+
+[endings]
+broken = { from = "breaks_it", ending = "broken", label = "MARK_YES_A_HYPOTHESIS FLOW_HYPOTHESES_EACH_RULE_TO_ALL_HYPOTHESES" }
+kept_to = { from = "breaks_it", ending = "kept_to", label = "STEP_BREAKS_IT" }
+
+[instances.breaks_it]
+node_type = "breaks_it"
+label = "STEP_BREAKS_IT"

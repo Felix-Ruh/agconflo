@@ -1,3 +1,0 @@
--- Code, no model: the title and the search words as lines run.sh reads.
-local given, host = ...
-return host.text(host.output, "TITLE: " .. given.title:render() .. "\nWORDS: " .. given.words:render())

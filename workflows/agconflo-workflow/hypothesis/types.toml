@@ -1,0 +1,39 @@
+# The node types of flow.toml.
+
+[types.review_n]
+required = { hypothesis = "text", fixed = "text", change = "text" }
+output = "text"
+
+[types.confirmed]
+required = { seen = "text" }
+output = "text"
+endings = ["yes", "no"]
+
+[types.experiment_or_code]
+required = { seen = "text", fixed = "text", change = "text" }
+output = "text"
+globals = ["issue", "rules_review"]
+endings = ["code_wrong", "experiment_wrong"]
+
+[types.fix_the_experiment]
+required = { why = "text", seen = "text", fixed = "text" }
+output = "text"
+globals = ["issue", "rules_test"]
+
+[types.base_n]
+required = { seen = "text", why = "text" }
+output = "text"
+
+[types.older_and_not_asked_for]
+required = { base = "text", why = "text", seen = "text" }
+output = "text"
+globals = ["issue", "rules_review"]
+endings = ["yes", "no"]
+
+[types.ask_the_change_is_wrong]
+required = { why = "text" }
+routes = true
+
+[types.why_the_experiment_is_wrong]
+required = { why = "text" }
+output = "text"

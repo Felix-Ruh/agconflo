@@ -1,0 +1,15 @@
+# The node types of flow.toml.
+
+[types.matters]
+required = { item = "text" }
+output = "text"
+globals = ["issue", "rules_gather"]
+
+[types.also]
+required = { item = "text", matters = "text" }
+output = "text"
+globals = ["issue", "rules_gather"]
+
+[types.looked_at]
+required = { item = "text", matters = "text", also = "text" }
+output = "text"

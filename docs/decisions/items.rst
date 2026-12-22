@@ -6,7 +6,9 @@ How a workflow says that a step runs once for each item of a list, and what the
 engine does to run it (``STKH_EACH_ITEM``). They were planned and measured on a
 prototype on 2026-12-17 (Felix-Ruh/agconflo-issues#2) and ruled on by the
 coordinating agent of that day's round, to whom the maintainer handed the
-decisions evidence or logic can settle.
+decisions evidence or logic can settle. The last five, taken on 2026-12-20
+in ``PR_159`` (Felix-Ruh/agconflo-issues#61), are about a list taken in
+rounds, its results naming the items of the next round.
 
 .. dec:: Which input is taken part by part is said on its binding
    :id: DEC_EACH_DECLARED_ON_THE_BINDING
@@ -28,7 +30,7 @@ decisions evidence or logic can settle.
 
 .. dec:: One input of an instance is taken part by part, and only a node's output
    :id: DEC_EACH_ONCE_OF_A_NODE_OUTPUT
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-17
    :decided_in: PR_122
    :supported_by: EVD_TWO_EACH_SILENTLY_WRONG
@@ -186,13 +188,13 @@ decisions evidence or logic can settle.
    proposed". Written ``item = { from = "split", each = true, failed =
    "unchecked" }``: where the list is taken is where its items are told
    apart, and one binding of an instance takes parts
-   (``DEC_EACH_ONCE_OF_A_NODE_OUTPUT``).
+   (``DEC_EACH_OF_AN_OUTPUT_OR_AN_ARGUMENT``).
 
    Said where a workflow is invoked was the alternative, and lost twice: the
    step's output would be a failure where its readers take the type its node
    type declares, and a script failing inside an item, with no workflow
    invoked, would not be covered. A failure branch on any step, meeting the
-   step's readers again through ``either`` (``DEC_ALTERNATIVES_IN_ONE_BINDING``),
+   step's readers again through ``either`` (``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``),
    was the other: it makes a failing instance a router in the clock, as large
    a change again as the one that brought ``either``, for a need only lists
    have shown; it can still come beside this one, as a repetition's pass may
@@ -260,6 +262,136 @@ decisions evidence or logic can settle.
    after the first, each costing a step, before a step outside the list ends
    the run anyway. Only an invoked workflow's failure was the other: a model
    step failing inside an item, with no workflow invoked, would end the run.
-   A failure inside an invoked run crosses as a text
-   (``DEC_TEXT_ACROSS_AN_INVOCATION``), so whether it is the run's crosses
-   beside it.
+   A failure inside an invoked run crosses as its reason, a text
+   (``DEC_INVOKED_ENDING_SETTLES_THE_STEP``), so whether it is the run's
+   crosses beside it.
+
+.. dec:: Rounds are declared with their cap on the binding taking the list
+   :id: DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_159
+   :supported_by: EVD_ROUNDS_NEVER_END
+   :statement: Agconflo shall run in rounds the cycle through an instance and the list it takes part by part where that binding declares rounds as the most rounds there may be.
+
+   Written ``item = { from = "candidates", each = true, rounds = 5 }``. The
+   board draws six loops as a list step, a "for each" and an arrow back with
+   no router (``DEC_BOARD_RECORDED_AS_IT_STANDS``); built so, the cycle
+   runs for ever (``EVD_ROUNDS_NEVER_END``). The binding already says which
+   input is a list (``DEC_EACH_DECLARED_ON_THE_BINDING``), and the cap is a
+   value each loop sets for itself, quality first (#4's ruling 16). One
+   binding's rounds go round a cycle: two on one cycle are refused, whose
+   cap and whose list end it being unsaid, as the review of ``PR_159``
+   found them run with one cap and the other's earlier rounds lost.
+
+   The alternatives lose:
+
+   - **Every list taken part by part on a cycle run in rounds, under one
+     cap.** A cap is a value of its loop, and a cycle through a list built
+     for another purpose would change meaning unasked.
+   - **On the instance.** Further from the edge whose behaviour changes,
+     and a second key to check against the binding taking parts.
+   - **A router ending the cycle.** A step the board does not draw.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Rounds end where a round's list has no part, or at the cap, and the engine judges nothing new
+   :id: DEC_ROUNDS_END_ON_AN_EMPTY_LIST
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_159
+   :statement: Agconflo shall end the rounds on a pass after the first whose list has no part, or once the declared rounds have run, judging no item new or old itself.
+
+   What is new is the list step's to say: it reads what the rounds gave
+   back so far and lists what is left, as the board's "new items it saw"
+   and "a case it noticed" say. Reaching the cap ends the rounds as an
+   empty list would, their results kept; the first pass, whatever its
+   list, is a round, so an empty first list gathers an empty composition
+   as any list does.
+
+   The alternatives lose:
+
+   - **The engine taking only items whose text no earlier round took.**
+     Equal text is not the same item, nor a different text a new one, for a
+     model naming a file two ways; and an instance would then not run once
+     for each part of its list (``FEAT_EACH_PART_ON_A_PASS``). The cap
+     ends a careless list step's rounds either way.
+   - **Reaching the cap failing the run, or the instance.** The cap bounds
+     work, as the board's other caps do; what the rounds found stands.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: Each round gives every part's output of every round so far
+   :id: DEC_ROUNDS_GIVE_EVERY_PART_SO_FAR
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_159
+   :statement: Agconflo shall give as the output of an instance taking its list in rounds, on each pass, the outputs of every part of every round so far composed in the parts' order.
+
+   The step answering after research's loop answers from all the facts
+   found, not the last query's alone; the list step reads what it has
+   already been given back; and a step after the rounds is given every
+   round's results, as ``STKH_EACH_ITEM`` gives a list's results back as one
+   list in the items' order.
+
+   The alternatives lose:
+
+   - **A round's parts alone.** The step after the loop on the cycle would
+     answer from one round, and a step after the rounds would need every
+     round's composed apart.
+   - **A composition of every round given only after the end.** The steps
+     on the cycle would still see one round at a time.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: What reads the rounds from off their cycle is given them once they have ended
+   :id: DEC_ROUNDS_READ_ONCE_ENDED
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_159
+   :supported_by: EVD_ROUNDS_NEVER_END
+   :statement: Agconflo shall give an instance off the rounds' cycle that reads an instance on it that instance's last output on one pass once the rounds have ended, and keep an order after one only then.
+
+   On the passes enclosing the cycle, as an input made on enclosing passes
+   is read (``DEC_PASS_CLOCKS``): once at the top of a workflow. The board's
+   steps after its loops (the decision, the run of all new tests, the
+   evidence recorded) each take the loop's results once. A binding
+   declaring its first context gives it on the pass before, as any does
+   (``DEC_FIRST_CONTEXT_DECLARED``); the review of ``PR_159`` found such a
+   binding given the rounds' output on every pass, its instance run until
+   the budget was spent.
+
+   The alternatives lose:
+
+   - **On each pass of the cycle, as today.** Measured: the step after the
+     loop never ran, the cycle always ready first; written before it, it
+     would run on the first round alone.
+   - **A key on the binding of what reads the rounds.** The board draws a
+     plain arrow, and a binding into rounds from off their cycle means
+     their result whichever way it is written.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: The record of a run in rounds holds what any run's holds
+   :id: DEC_ROUNDS_KEPT_BY_THE_RECORD_AS_IT_IS
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_159
+   :statement: Agconflo shall record a run in rounds with the events any run records, the end of its rounds following from them, and keep the record at version 13.
+
+   Each round's activations and gathering are recorded as any; whether a
+   pass's list has a part, and how many rounds have run, follow from them.
+   A resume of a finished record ends the rounds where the run did, and one
+   taken mid-round goes on.
+
+   The alternatives lose:
+
+   - **An event for the end of the rounds.** It restates what the record
+     shows, and moves the record to version 14.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".

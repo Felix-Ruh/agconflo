@@ -282,9 +282,25 @@ pub enum Supplied {
     },
 }
 
-/// [`answer_scripted`] with `supplied` made the output of the step for
-/// `instance`, and refused as a person's text is.
-// @A step answered with texts composed,TRACE_SCRIPTED_SUPPLY,trace,[],[DEC_TOOL_ANSWER_MADE_BY_THE_HOST]
+/// How a step the caller performed itself came out.
+#[derive(Clone, Copy, Debug)]
+pub enum Supply<'a> {
+    /// It produced this, the step's output.
+    Output(&'a Supplied),
+    /// It produced this, the step's output, reaching this ending.
+    OutputAt {
+        /// The output.
+        supplied: &'a Supplied,
+        /// The ending reached.
+        ending: &'a str,
+    },
+    /// It failed, for this reason.
+    Failed(&'a str),
+}
+
+/// [`answer_scripted`] with `supply` settling the step for `instance`: its output made from the
+/// texts supplied, or the step failed. Refused as a person's text is.
+// @A step answered with texts composed or as failed,TRACE_SCRIPTED_SUPPLY,trace,[],[DEC_TOOL_ANSWER_MADE_BY_THE_HOST, DEC_TOOL_ENDS_BY_EXIT_STATUS, DEC_TOOL_MUST_SUCCEED]
 #[allow(clippy::too_many_arguments)]
 pub async fn supply_scripted(
     definition: &WorkflowDefinition,
@@ -292,7 +308,7 @@ pub async fn supply_scripted(
     roster: &Roster,
     record: &str,
     instance: &str,
-    supplied: &Supplied,
+    supply: Supply<'_>,
     limits: Limits,
     keep: impl FnMut(String),
 ) -> Result<(Outcome, IdSource), ScriptedRefusal> {
@@ -306,7 +322,7 @@ pub async fn supply_scripted(
         limits,
         Some(Answer {
             instance,
-            given: Given::Supplied(supplied),
+            given: Given::Supplied(supply),
         }),
         keep,
     )
@@ -330,8 +346,14 @@ pub struct Elsewhere<'a> {
 /// How a step performed elsewhere came out.
 #[derive(Clone, Copy, Debug)]
 pub enum CameOut<'a> {
-    /// It produced this text, the step's output.
-    Text(&'a str),
+    /// It made this context, made anew as the step's output.
+    // @An invoked run's result and ending carried as its step's,TRACE_SCRIPTED_CAME_OUT_AT_AN_ENDING,trace,[],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE, DEC_PARTS_ACROSS_AN_INVOCATION]
+    Made {
+        /// The context, from any source of identifiers.
+        output: &'a Context,
+        /// The ending reached, or `None` for a step of a node type declaring none.
+        ending: Option<&'a str>,
+    },
     /// It failed, for this reason.
     Failed(&'a str),
     /// It failed for a reason that is the whole run's, such as its spending limit.
@@ -340,21 +362,9 @@ pub enum CameOut<'a> {
     OverBudget,
 }
 
-/// Resume the run `record` is a record of with `elsewhere` settling the step
-/// handed to its caller for `instance`, and run it on as [`resume_scripted`]
-/// would - or refuse to.
-///
-/// What was spent elsewhere is reported to the run first, and counts against
-/// its budget. Text then becomes the step's output, as a person's text does.
-/// A step that failed ends the run with its instance failed, carrying the
-/// reason as [`ScriptFailure::Reported`], and a budget run out ends the run as
-/// over its budget. Neither of those two hands over a record: the last one
-/// handed over stays the run's, as for any failed activation, so that a resume
-/// settles the step again rather than counting its spending twice.
-///
-/// Refused, with nothing reported and no record handed over, unless the
-/// record's run next offers an activation of `instance` by a node type a
-/// person performs, and when text settles a router's step.
+/// Resume the run `record` is a record of with `elsewhere` settling the step handed to its
+/// caller for `instance`, and run it on as [`resume_scripted`] would. Refused, with nothing
+/// reported, where the run awaits another step and where a context settles a router's.
 // @A step settled with what was spent elsewhere,IMPL_SCRIPTED_SETTLE,impl,[CREQ_HOST_REPORTS_SPENT_WITH_ANSWER, CREQ_HOST_FAILS_ANSWERED_STEP, CREQ_HOST_ENDS_ANSWERED_OVER_BUDGET],[DEC_INVOKED_ENDING_SETTLES_THE_STEP, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION]
 #[allow(clippy::too_many_arguments)]
 pub async fn settle_scripted(
@@ -402,7 +412,7 @@ enum Given<'a> {
         route: Option<&'a [String]>,
     },
     Elsewhere(Elsewhere<'a>),
-    Supplied(&'a Supplied),
+    Supplied(Supply<'a>),
 }
 
 /// What answering a step came to, once accepted.
@@ -493,10 +503,12 @@ async fn drive(
         }
 
         match perform_activation(&mut run, &activation, &mut env).await {
-            performed @ (Performed::Output(_) | Performed::Routed(_)) => {
+            performed @ (Performed::Output(..) | Performed::Routed(_)) => {
                 let reported = match performed {
-                    Performed::Routed(route) => run.routed(route),
-                    Performed::Output(output) => run.produced(output),
+                    Performed::Routed(route) => report_route(&mut run, route),
+                    // @A step's output reported with the ending its script returned,IMPL_SCRIPTED_ENDING_REPORTED,impl,[CREQ_HOST_TAKES_THE_ENDING_RETURNED],[DEC_SCRIPT_RETURNS_ITS_ENDING]
+                    Performed::Output(output, Some(ending)) => run.produced_ending(output, &ending),
+                    Performed::Output(output, None) => run.produced(output),
                     Performed::Stopped(_) => unreachable!("matched as an output or a route"),
                 };
                 if let Err(refusal) = reported {
@@ -531,10 +543,11 @@ struct Env<'e> {
 
 /// How performing an activation came out.
 enum Performed {
-    /// Its output, not yet reported to the run.
-    Output(Context),
+    /// Its output and the ending it reached, where its node type declares endings, not yet
+    /// reported to the run.
+    Output(Context, Option<String>),
     /// A router's route, not yet reported to the run.
-    Routed(Vec<String>),
+    Routed(host::Route),
     /// The run cannot go on from it as it would from an output.
     Stopped(Stop),
 }
@@ -578,9 +591,11 @@ fn perform_activation<'f>(
             .behaviours
             .script_for(activation.node_type())
             .expect("every named type a person does not perform has exactly one script");
-        let callees = callees_of(env.definition, activation);
+        let callees = named_of(env.definition, activation, |instance| &instance.calls);
+        let uses = named_of(env.definition, activation, |instance| &instance.uses);
         let mut replay = host::Replay {
             exchanges: run.exchanges().to_vec(),
+            used: run.used().to_vec(),
             ..host::Replay::default()
         };
         for exchange in &replay.exchanges {
@@ -595,12 +610,17 @@ fn perform_activation<'f>(
             host::Performing {
                 modules: env.behaviours.modules().to_vec(),
                 callees,
+                uses,
                 replay,
                 mailbox: mailbox.clone(),
                 routes: activation.call().is_none()
                     && env.definition.node_types.iter().any(|declared| {
                         declared.name == activation.node_type() && declared.routes()
                     }),
+                // @A script of a type with endings returning one whoever asked for it,IMPL_SCRIPTED_CALLED_ENDING,impl,[CREQ_HOST_TAKES_THE_ENDING_RETURNED, CREQ_HOST_PERFORMS_SCRIPT_CALLS],[DEC_SCRIPT_RETURNS_ITS_ENDING]
+                endings: env.definition.node_types.iter().any(|declared| {
+                    declared.name == activation.node_type() && !declared.endings.is_empty()
+                }),
             };
 
         let source = env.source.clone();
@@ -633,11 +653,30 @@ fn perform_activation<'f>(
 
         match (stop, performed) {
             (Some(stop), _) => Performed::Stopped(stop),
-            (None, Ok(host::Produced::Output(output))) => Performed::Output(output),
+            (None, Ok(host::Produced::Output(output, ending))) => Performed::Output(output, ending),
             (None, Ok(host::Produced::Routed(route))) => Performed::Routed(route),
             (None, Err(failure)) => Performed::Stopped(Stop::Failed(failure)),
         }
     })
+}
+
+/// `route` reported to `run` as its script named it: by its instances or its branch.
+fn report_route(run: &mut Run<'_, ScriptFailure>, route: host::Route) -> Result<(), OutputRefusal> {
+    match route {
+        host::Route::Instances(named) => run.routed(named),
+        host::Route::Branch(named) => run.routed_to_branch(&named),
+    }
+}
+
+/// `route`, the names a person answered a router's step with, reported to `run`: as instances, or
+/// where they are no route and one name alone, as the branch of that name; refused as instances.
+// @A person's one name taken as a branch where it is no route of instances,IMPL_SCRIPTED_PERSON_BRANCH,impl,[CREQ_HOST_TAKES_PERSON_BRANCH],[DEC_BRANCH_TAKEN_BY_ITS_NAME]
+fn report_answer(run: &mut Run<'_, ScriptFailure>, route: &[String]) -> Result<(), OutputRefusal> {
+    let refusal = match (run.routed(route.to_vec()), route) {
+        (Err(refusal), [_]) => refusal,
+        (reported, _) => return reported,
+    };
+    run.routed_to_branch(&route[0]).map_err(|_| refusal)
 }
 
 /// Answer one thing a script asked of `run`, noting in `stop` why the run cannot
@@ -676,16 +715,26 @@ async fn serve(
                 return stopping(Stop::Awaiting(called));
             }
             match perform_activation(run, &called, env).await {
-                Performed::Output(output) => match run.produced(output.clone()) {
-                    Ok(()) => {
-                        (env.keep)(run.record(&env.source.borrow()));
-                        host::Given::Output(output)
+                Performed::Output(output, ending) => {
+                    // A model's call reaches no ending: what it is told is the output.
+                    let ending = ending.filter(|_| called.called_by_script());
+                    let reported = match &ending {
+                        Some(ending) => run.produced_ending(output.clone(), ending),
+                        None => run.produced(output.clone()),
+                    };
+                    match reported {
+                        Ok(()) => {
+                            (env.keep)(run.record(&env.source.borrow()));
+                            host::Given::Output(output, ending)
+                        }
+                        Err(refusal) => {
+                            stopping(Stop::Failed(ScriptFailure::OutputRefused(refusal)))
+                        }
                     }
-                    Err(refusal) => stopping(Stop::Failed(ScriptFailure::OutputRefused(refusal))),
-                },
+                }
                 // A call's activation is never a router's own, so its script
                 // is held to one context; a route here is the run's to refuse.
-                Performed::Routed(route) => match run.routed(route) {
+                Performed::Routed(route) => match report_route(run, route) {
                     Ok(()) => unreachable!("a call's activation is not a router's own"),
                     Err(refusal) => stopping(Stop::Failed(ScriptFailure::OutputRefused(refusal))),
                 },
@@ -695,10 +744,13 @@ async fn serve(
     }
 }
 
-/// The node types the model performing `activation` may call: those its
-/// instance declares, each once, in the order declared - and none for a call's
-/// own activation, which has no instance of its own.
-fn callees_of(definition: &WorkflowDefinition, activation: &Activation) -> Vec<NodeType> {
+/// The node types the instance of `activation` names in the list `names` gives, each once, in the
+/// order named - and none for a call's own activation, which has no instance of its own.
+fn named_of(
+    definition: &WorkflowDefinition,
+    activation: &Activation,
+    names: impl Fn(&agconflo_core::NodeInstance) -> &Vec<String>,
+) -> Vec<NodeType> {
     if activation.call().is_some() {
         return Vec::new();
     }
@@ -706,7 +758,7 @@ fn callees_of(definition: &WorkflowDefinition, activation: &Activation) -> Vec<N
         .instances
         .iter()
         .find(|instance| instance.name == activation.instance())
-        .map(|instance| instance.calls.clone())
+        .map(|instance| names(instance).clone())
         .unwrap_or_default();
     let mut callees: Vec<NodeType> = Vec::new();
     for name in declared {
@@ -761,15 +813,23 @@ fn answered(
             .iter()
             .any(|declared| declared.name == activation.node_type() && declared.routes());
     let refusing = |refusal: fn(String) -> ScriptedRefusal| Err(refusal(instance.to_owned()));
-    // The step's output made from `supplied`, of the type the activation
-    // declares, and reported.
-    let produce = |run: &mut Run<'_, ScriptFailure>, supplied: &Supplied| {
+    // `supplied` made into a context of the type the activation declares.
+    let described = |supplied: &Supplied| {
         let Some(declared) = activation.output() else {
             unreachable!("a node type that does not route declares an output");
         };
-        match made(&mut lent.source.borrow_mut(), declared, supplied) {
-            Err(exhausted) => Err(ScriptFailure::SourceExhausted(exhausted)),
-            Ok(output) => Ok(run.produced(output)),
+        made(&mut lent.source.borrow_mut(), declared, supplied)
+    };
+    // The step's output reported, once it could be made.
+    let of_a_model = activation.call().is_some() && !activation.called_by_script();
+    let produce = |run: &mut Run<'_, ScriptFailure>,
+                   output: Result<Context, SourceExhausted>,
+                   ending: Option<&str>| {
+        // A model's call reaches no ending: what it is told is the output.
+        match (output, ending.filter(|_| !of_a_model)) {
+            (Err(exhausted), _) => Err(ScriptFailure::SourceExhausted(exhausted)),
+            (Ok(output), Some(ending)) => Ok(run.produced_ending(output, ending)),
+            (Ok(output), None) => Ok(run.produced(output)),
         }
     };
     let reported = match given {
@@ -780,29 +840,41 @@ fn answered(
             (true, Some(_), Some(_)) => {
                 return refusing(|instance| ScriptedRefusal::TextForRouter { instance });
             }
-            (true, Some(route), None) => run.routed(route.to_vec()),
+            (true, Some(route), None) => report_answer(run, route),
             (false, Some(_), _) => {
                 return refusing(|instance| ScriptedRefusal::RouteNotTaken { instance });
             }
             (false, None, None) => {
                 return refusing(|instance| ScriptedRefusal::TextMissing { instance });
             }
-            (false, None, Some(text)) => match produce(run, &Supplied::Text(text.to_owned())) {
-                Err(failure) => return Ok(Answered::Failed(failure)),
-                Ok(reported) => reported,
-            },
+            (false, None, Some(text)) => {
+                match produce(run, described(&Supplied::Text(text.to_owned())), None) {
+                    Err(failure) => return Ok(Answered::Failed(failure)),
+                    Ok(reported) => reported,
+                }
+            }
         },
-        Given::Supplied(supplied) => {
+        // @A step the caller performed taken at its ending or as failed,IMPL_SCRIPTED_SUPPLIED,impl,[CREQ_HOST_TAKES_TEXTS_COMPOSED, CREQ_HOST_TAKES_THE_ENDING_SUPPLIED, CREQ_HOST_FAILS_ANSWERED_STEP],[DEC_TOOL_ENDS_BY_EXIT_STATUS, DEC_TOOL_MUST_SUCCEED]
+        Given::Supplied(supply) => {
+            let (supplied, ending) = match supply {
+                Supply::Output(supplied) => (supplied, None),
+                Supply::OutputAt { supplied, ending } => (supplied, Some(ending)),
+                Supply::Failed(reason) => {
+                    return Ok(Answered::Failed(ScriptFailure::Reported {
+                        reason: reason.to_owned(),
+                    }));
+                }
+            };
             if routes {
                 return refusing(|instance| ScriptedRefusal::TextForRouter { instance });
             }
-            match produce(run, supplied) {
+            match produce(run, described(supplied), ending) {
                 Err(failure) => return Ok(Answered::Failed(failure)),
                 Ok(reported) => reported,
             }
         }
         Given::Elsewhere(elsewhere) => {
-            if routes && matches!(elsewhere.came_out, CameOut::Text(_)) {
+            if routes && matches!(elsewhere.came_out, CameOut::Made { .. }) {
                 return refusing(|instance| ScriptedRefusal::TextForRouter { instance });
             }
             if let Err(NothingOutstanding) =
@@ -822,10 +894,14 @@ fn answered(
                     }));
                 }
                 CameOut::OverBudget => return Ok(Answered::OverBudget),
-                CameOut::Text(text) => match produce(run, &Supplied::Text(text.to_owned())) {
-                    Err(failure) => return Ok(Answered::Failed(failure)),
-                    Ok(reported) => reported,
-                },
+                // @An invoked run's result made anew as its step's output at its ending,IMPL_SCRIPTED_ENDING_ELSEWHERE,impl,[CREQ_HOST_MAKES_ELSEWHERE_ANEW, CREQ_RUNNER_PASSES_THE_INVOKED_ENDING],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE, DEC_PARTS_ACROSS_AN_INVOCATION]
+                CameOut::Made { output, ending } => {
+                    let anew = output.made_anew(&mut lent.source.borrow_mut());
+                    match produce(run, anew, ending) {
+                        Err(failure) => return Ok(Answered::Failed(failure)),
+                        Ok(reported) => reported,
+                    }
+                }
             }
         }
     };
@@ -1671,7 +1747,7 @@ proptest::proptest! {
             &offline(),
             records.last().expect("records were handed over"),
             "second",
-            &supplied,
+            Supply::Output(&supplied),
             SMALL,
             |record| after.push(record),
         ));
@@ -1725,7 +1801,7 @@ fn composed_answer_refused() {
         &offline(),
         records.last().expect("a record"),
         "router",
-        &composed,
+        Supply::Output(&composed),
         SMALL,
         |_| handed += 1,
     ));
@@ -1748,7 +1824,7 @@ fn composed_answer_refused() {
             &offline(),
             record,
             instance,
-            &composed,
+            Supply::Output(&composed),
             SMALL,
             |_| handed += 1,
         ));
@@ -1767,7 +1843,7 @@ fn composed_answer_refused() {
         &offline(),
         parked,
         "second",
-        &composed,
+        Supply::Output(&composed),
         SMALL,
         |record| completed.push(record),
     ))
@@ -1795,7 +1871,7 @@ fn composed_answer_exhausted_source() {
             &offline(),
             record,
             "second",
-            &ran_as_a_tool_answers(),
+            Supply::Output(&ran_as_a_tool_answers()),
             SMALL,
             |_| handed += 1,
         ));
@@ -2812,7 +2888,8 @@ fn run_refusal_answered() {
         keep: &mut keep,
     };
     match block(perform_activation(&mut run, &activation, &mut env)) {
-        Performed::Output(output) => assert_eq!(output.render(), "done"),
+        Performed::Output(output, None) => assert_eq!(output.render(), "done"),
+        Performed::Output(_, Some(ending)) => panic!("expected no ending, got {ending}"),
         Performed::Routed(route) => panic!("expected the run to go on, got {route:?}"),
         Performed::Stopped(_) => panic!("expected the run to go on, and it stopped"),
     }
@@ -3643,17 +3720,33 @@ fn settled(
     (settled, after)
 }
 
+/// A text of the type `declared` from a source of its own, as a run elsewhere makes one.
+#[cfg(test)]
+fn made_elsewhere(declared: &str, text: &str) -> Context {
+    note(&mut IdSource::new(), declared, text)
+}
+
+/// `output` made at no ending.
+#[cfg(test)]
+fn came(output: &Context) -> CameOut<'_> {
+    CameOut::Made {
+        output,
+        ending: None,
+    }
+}
+
 #[cfg(test)]
 #[test]
 fn answer_with_spent_counted() {
-    let elsewhere = |text| Elsewhere {
+    let output = made_elsewhere("verdict", "looks right");
+    let elsewhere = Elsewhere {
         activations: 3,
         place: "run.toml.invoked/2-second.toml",
-        came_out: CameOut::Text(text),
+        came_out: came(&output),
     };
 
     // Budget 6: the seed, the step, three spent for it, and the closing step.
-    let (answered, after) = settled(6, "second", elsewhere("looks right"));
+    let (answered, after) = settled(6, "second", elsewhere);
     let (outcome, _) = answered.expect("the settled step is taken");
     assert_eq!(rendered(Ok(outcome)), "hello seeded / looks right");
     let first = after.first().expect("a record after the answer");
@@ -3666,7 +3759,7 @@ fn answer_with_spent_counted() {
 
     // One less: the spending counted with the step leaves nothing for the
     // closing step.
-    let (answered, _) = settled(5, "second", elsewhere("looks right"));
+    let (answered, _) = settled(5, "second", elsewhere);
     let Ok((Outcome::Ended(RunEnding::BudgetExceeded { budget }), _)) = answered else {
         panic!("expected the budget to stop the run, got {answered:?}")
     };
@@ -3676,10 +3769,11 @@ fn answer_with_spent_counted() {
 #[cfg(test)]
 #[test]
 fn refused_answer_spends_nothing() {
+    let output = made_elsewhere("verdict", "looks right");
     let elsewhere = Elsewhere {
         activations: 3,
         place: "somewhere",
-        came_out: CameOut::Text("looks right"),
+        came_out: came(&output),
     };
     let (answered, after) = settled(6, "third", elsewhere);
     assert!(
@@ -3688,7 +3782,7 @@ fn refused_answer_spends_nothing() {
     );
     assert!(after.is_empty(), "nothing handed over: {after:?}");
 
-    // A router's step settled with text.
+    // A router's step settled with a context.
     let (ended, records) = loop_run(&loop_behaviours(true));
     assert!(matches!(ended, Ok(Outcome::Awaiting(_))), "{ended:?}");
     let definition = workflow(LOOP_TYPES, LOOP);
@@ -3708,6 +3802,124 @@ fn refused_answer_spends_nothing() {
         "{refused:?}"
     );
     assert!(after.is_empty(), "nothing handed over: {after:?}");
+}
+
+/// The context `described` describes, of the type `declared`, the contexts a level below it of
+/// the type `declared.`, and so on: a type for each level.
+#[cfg(test)]
+fn typed_by_level(source: &mut IdSource, declared: &str, described: &Supplied) -> Context {
+    match described {
+        Supplied::Text(text) => note(source, declared, text),
+        Supplied::Composed { parts, separator } => {
+            let below = format!("{declared}.");
+            let parts: Vec<Context> = parts
+                .iter()
+                .map(|part| typed_by_level(source, &below, part))
+                .collect();
+            let declared = ContextType::new(declared).expect("a name");
+            Context::compose(source, declared, &parts, separator).expect("issues")
+        }
+    }
+}
+
+/// Whether `one` and `other` have the same types, texts and parts at every place.
+#[cfg(test)]
+fn alike(one: &Context, other: &Context) -> bool {
+    one.declared_type() == other.declared_type()
+        && one.render() == other.render()
+        && one.parts().len() == other.parts().len()
+        && one
+            .parts()
+            .iter()
+            .zip(other.parts())
+            .all(|(one, other)| alike(one, other))
+}
+
+#[cfg(test)]
+proptest::proptest! {
+    /// For any composition made elsewhere, a type for each of its levels, the step's output has
+    /// its types, texts and parts, in the run and in its record, the same however often settled.
+    #[test]
+    fn made_elsewhere_keeps_parts(described in any_supplied()) {
+        let output = typed_by_level(&mut IdSource::new(), "verdict", &described);
+        let elsewhere = Elsewhere {
+            activations: 1,
+            place: "elsewhere",
+            came_out: came(&output),
+        };
+        let (answered, after) = settled(6, "second", elsewhere);
+        let Ok((Outcome::Ended(RunEnding::Completed(result)), _)) = answered else {
+            let message = format!("expected completion, got {answered:?}");
+            return Err(proptest::test_runner::TestCaseError::fail(message));
+        };
+        let [_, verdict] = result.parts() else {
+            return Err(proptest::test_runner::TestCaseError::fail("two parts"));
+        };
+        proptest::prop_assert!(alike(verdict, &output), "{:?}", verdict);
+
+        let (_, again) = settled(6, "second", elsewhere);
+        proptest::prop_assert_eq!(&again, &after);
+        let resumed = block(resume_scripted(
+            &workflow(REVIEWED_TYPES, REVIEWED),
+            &reviewed(CLOSING),
+            &offline(),
+            &after[0],
+            SMALL,
+            |_| {},
+        ));
+        let Ok((Outcome::Ended(RunEnding::Completed(again)), _)) = resumed else {
+            let message = format!("expected the resumed run to complete, got {resumed:?}");
+            return Err(proptest::test_runner::TestCaseError::fail(message));
+        };
+        proptest::prop_assert!(alike(&again, &result), "{:?}", again);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn made_elsewhere_exhausted_source() {
+    let (_, records) = reviewed_until_it_stops(&reviewed(CLOSING), 6);
+    let parked = records.last().expect("records were handed over");
+    let position = parked
+        .lines()
+        .find(|line| line.starts_with("source = "))
+        .expect("a record carries its source");
+    let output = typed_by_level(&mut IdSource::new(), "verdict", &ran_as_a_tool_answers());
+    let settle = |left: u64| {
+        let mut handed = 0;
+        let settled = block(settle_scripted(
+            &workflow(REVIEWED_TYPES, REVIEWED),
+            &reviewed(CLOSING),
+            &offline(),
+            &parked.replace(position, &format!("source = \"{}\"", u64::MAX - left + 1)),
+            "second",
+            Elsewhere {
+                activations: 1,
+                place: "elsewhere",
+                came_out: came(&output),
+            },
+            SMALL,
+            |_| handed += 1,
+        ));
+        (settled.map(|(outcome, _)| outcome), handed)
+    };
+
+    // Four identifiers left of the five the output needs, then those and one for `third`.
+    let (outcome, handed) = settle(4);
+    assert_eq!(
+        failed(outcome),
+        (
+            "second".to_owned(),
+            ScriptFailure::SourceExhausted(agconflo_core::SourceExhausted)
+        )
+    );
+    assert_eq!(handed, 0, "no record is handed over");
+    let (outcome, handed) = settle(6);
+    assert!(
+        matches!(outcome, Ok(Outcome::Ended(RunEnding::Completed(_)))),
+        "{outcome:?}"
+    );
+    assert_eq!(handed, 2);
 }
 
 #[cfg(test)]
@@ -4762,7 +4974,7 @@ fn item_failure_settled_elsewhere() {
         (outcome, kept)
     };
     let latest = records.last().expect("a record").clone();
-    let (outcome, kept) = settle(&latest, CameOut::Text("done: a"));
+    let (outcome, kept) = settle(&latest, came(&made_elsewhere("note", "done: a")));
     assert!(matches!(outcome, Ok(Outcome::Awaiting(_))), "{outcome:?}");
     let after_a = kept.last().expect("a record").clone();
 
@@ -4780,7 +4992,7 @@ fn item_failure_settled_elsewhere() {
         2,
         "{after_b}"
     );
-    let (outcome, _) = settle(after_b, CameOut::Text("done: c"));
+    let (outcome, _) = settle(after_b, came(&made_elsewhere("note", "done: c")));
     assert_eq!(rendered(outcome), "done: a\nit broke\ndone: c");
 
     // Failed for a reason that is the run's: the run ends with it, and no record is handed over.
@@ -5020,7 +5232,7 @@ fn pass_failure_settled_elsewhere() {
         (outcome, kept)
     };
     let latest = records.last().expect("a record").clone();
-    let (outcome, kept) = settle(&latest, CameOut::Text("pass 1"));
+    let (outcome, kept) = settle(&latest, came(&made_elsewhere("note", "pass 1")));
     assert!(matches!(outcome, Ok(Outcome::Awaiting(_))), "{outcome:?}");
     let after_one = kept.last().expect("a record").clone();
 
@@ -5045,7 +5257,7 @@ fn pass_failure_settled_elsewhere() {
         2,
         "{after_two}"
     );
-    let (outcome, _) = settle(after_two, CameOut::Text("pass 3"));
+    let (outcome, _) = settle(after_two, came(&made_elsewhere("note", "pass 3")));
     assert_eq!(rendered(outcome), "pass 3");
 
     // Failed for a reason that is the run's: the run ends with it, and no record is handed over.
@@ -5062,4 +5274,958 @@ fn pass_failure_settled_elsewhere() {
         }
     );
     assert!(kept.is_empty(), "{kept:?}");
+}
+
+/// `judge` ends at `pass` or `fail`; `ok` takes `pass`, and the workflow ends at `fine` with
+/// `ok`'s output or at `broken` where `judge` failed, passed on.
+#[cfg(test)]
+const ENDINGS_TYPES: &str = "\
+[types.begin]
+required = { brief = \"note\" }
+output = \"note\"
+
+[types.judge]
+required = { x = \"note\" }
+output = \"note\"
+endings = [\"pass\", \"fail\"]
+
+[types.take]
+required = { input = \"note\" }
+output = \"note\"
+";
+
+#[cfg(test)]
+const ENDINGS_FLOW: &str = "\
+name = \"judged\"
+endings = { fine = \"ok\", broken = { from = \"judge\", ending = \"fail\" } }
+
+[instances.g]
+node_type = \"begin\"
+
+[instances.judge]
+node_type = \"judge\"
+bindings = { x = \"g\" }
+
+[instances.ok]
+node_type = \"take\"
+bindings = { input = { from = \"judge\", ending = \"pass\" } }
+";
+
+/// The scripts of [`ENDINGS_FLOW`], `judge`'s returning what the brief names, or `judge` by a
+/// person.
+#[cfg(test)]
+fn endings_behaviours(person: bool) -> Behaviours {
+    let behaviours = Behaviours::new()
+        .define(
+            "begin",
+            "begin.lua",
+            "local given, host = ...\nreturn host.text(host.output, given.brief:render())",
+        )
+        .define(
+            "take",
+            "take.lua",
+            "local given, host = ...\nreturn host.text(host.output, 'took ' .. given.input:render())",
+        );
+    if person {
+        return behaviours.person("judge");
+    }
+    behaviours.define(
+        "judge",
+        "judge.lua",
+        "local given, host = ...\nlocal brief = given.x:render()\nlocal made = host.text(host.output, 'judged ' .. brief)\nif brief == 'good' then return made, 'pass' end\nif brief == 'bad' then return made, 'fail' end\nif brief == 'none' then return made end\nif brief == 'number' then return made, 7 end\nreturn made, brief",
+    )
+}
+
+/// The ending a run completed at and its result, or a panic naming how it ended instead.
+#[cfg(test)]
+fn completed_at(ending: Result<Outcome, ScriptedRefusal>) -> (String, String) {
+    match ending {
+        Ok(Outcome::Ended(RunEnding::CompletedAt { ending, result })) => {
+            (ending, result.render().into_owned())
+        }
+        other => panic!("expected the run to complete at an ending, got {other:?}"),
+    }
+}
+
+/// `flow` over [`ENDINGS_TYPES`] run with [`endings_behaviours`] on `brief` until it stops,
+/// with every record it handed over.
+#[cfg(test)]
+fn judged_until_it_stops(
+    types: &str,
+    flow: &str,
+    brief: &str,
+    person: bool,
+) -> (Result<Outcome, ScriptedRefusal>, Vec<String>) {
+    let definition = workflow(types, flow);
+    let mut source = IdSource::new();
+    let brief = note(&mut source, "note", brief);
+    let mut records = Vec::new();
+    let outcome = block(run_scripted(
+        &definition,
+        &endings_behaviours(person),
+        &offline(),
+        Arguments::new().supply("g", "brief", brief),
+        &mut source,
+        20,
+        SMALL,
+        |record| records.push(record),
+    ));
+    (outcome, records)
+}
+
+#[cfg(test)]
+#[test]
+fn endings_returned_by_scripts() {
+    // The ending a script returns after its output routes the step: `pass` to `ok` and the
+    // ending `fine`, `fail` passed on as `broken`; the record holds the ending reached.
+    let (outcome, records) = judged_until_it_stops(ENDINGS_TYPES, ENDINGS_FLOW, "good", false);
+    assert_eq!(
+        completed_at(outcome),
+        ("fine".to_owned(), "took judged good".to_owned())
+    );
+    assert!(
+        records
+            .last()
+            .expect("records were handed over")
+            .contains("ending = \"pass\""),
+        "{records:?}"
+    );
+    let (outcome, _) = judged_until_it_stops(ENDINGS_TYPES, ENDINGS_FLOW, "bad", false);
+    assert_eq!(
+        completed_at(outcome),
+        ("broken".to_owned(), "judged bad".to_owned())
+    );
+
+    // No ending, one the node type lacks, or a number in its place: the step fails, saying so.
+    for (brief, said) in [
+        (
+            "none",
+            "the script returned one context rather than one context and the name of the ending it reached",
+        ),
+        (
+            "number",
+            "the script returned a context and a value of the Lua type integer rather than one context and the name of the ending it reached",
+        ),
+        (
+            "maybe",
+            "the run refused the output: judge was reported ending at 'maybe', and its node type declares the endings 'pass', 'fail'",
+        ),
+    ] {
+        let (outcome, _) = judged_until_it_stops(ENDINGS_TYPES, ENDINGS_FLOW, brief, false);
+        let (instance, failure) = failed(outcome);
+        assert_eq!(
+            (instance.as_str(), failure.to_string()),
+            ("judge", said.to_owned())
+        );
+    }
+
+    // An ending returned by the script of a node type declaring none: two values, as before.
+    let plain_types = ENDINGS_TYPES.replace("endings = [\"pass\", \"fail\"]\n", "");
+    let plain = "name = \"plain\"\noutput = \"judge\"\n\n[instances.g]\nnode_type = \"begin\"\n\n[instances.judge]\nnode_type = \"judge\"\nbindings = { x = \"g\" }\n";
+    let (outcome, _) = judged_until_it_stops(&plain_types, plain, "good", false);
+    let (_, failure) = failed(outcome);
+    assert_eq!(
+        failure,
+        ScriptFailure::NotOneContext {
+            found: "2 values".to_owned()
+        }
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn endings_settled_elsewhere() {
+    // A step performed elsewhere that came out at an ending takes it, as an invoked run does;
+    // one that came out at none, or at one its node type lacks, fails.
+    let definition = workflow(ENDINGS_TYPES, ENDINGS_FLOW);
+    let behaviours = endings_behaviours(true);
+    let (outcome, records) = judged_until_it_stops(ENDINGS_TYPES, ENDINGS_FLOW, "good", true);
+    let Ok(Outcome::Awaiting(awaited)) = outcome else {
+        panic!("the run awaits judge: {outcome:?}")
+    };
+    assert_eq!(awaited.instance(), "judge");
+    let latest = records.last().expect("a record").clone();
+    let settle = |text: &str, ending: Option<&str>| {
+        block(settle_scripted(
+            &definition,
+            &behaviours,
+            &offline(),
+            &latest,
+            "judge",
+            Elsewhere {
+                activations: 2,
+                place: "elsewhere",
+                came_out: CameOut::Made {
+                    output: &made_elsewhere("note", text),
+                    ending,
+                },
+            },
+            SMALL,
+            |_| {},
+        ))
+        .map(|(outcome, _)| outcome)
+    };
+    assert_eq!(
+        completed_at(settle("it passed", Some("pass"))),
+        ("fine".to_owned(), "took it passed".to_owned())
+    );
+    assert_eq!(
+        completed_at(settle("it failed", Some("fail"))),
+        ("broken".to_owned(), "it failed".to_owned())
+    );
+    for (ending, said) in [
+        (
+            None,
+            "the run refused the output: judge was reported ending at none of its endings, and its node type declares the endings 'pass', 'fail'",
+        ),
+        (
+            Some("maybe"),
+            "the run refused the output: judge was reported ending at 'maybe', and its node type declares the endings 'pass', 'fail'",
+        ),
+    ] {
+        let (instance, failure) = failed(settle("odd", ending));
+        assert_eq!(
+            (instance.as_str(), failure.to_string()),
+            ("judge", said.to_owned())
+        );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn person_names_a_branch() {
+    // The review loop's router is answered with a branch's name: `again` goes on to the drafter as
+    // naming it does, and `done` to the finisher.
+    let (_, records) = loop_run(&loop_behaviours(true));
+    let parked = records.last().expect("a record");
+    let named = |name: &str| route_as_person(parked, Some(&[name.to_owned()]));
+    let (again, by_branch) = named("again");
+    assert!(
+        matches!(&again, Ok((Outcome::Awaiting(step), _)) if step.instance() == "router"),
+        "{again:?}"
+    );
+    let (_, by_instance) = named("drafter");
+    assert_eq!(by_branch, by_instance);
+    let (done, _) = named("done");
+    assert_eq!(rendered(done.map(|(outcome, _)| outcome)), "final [B]");
+
+    // Two names are instances alone, and a name that is neither is refused as an instance's.
+    for names in [&["again", "done"][..], &["ghost"][..]] {
+        let names: Vec<String> = names.iter().map(|&name| name.to_owned()).collect();
+        let (refused, handed) = route_as_person(parked, Some(&names));
+        assert!(
+            matches!(
+                &refused,
+                Err(ScriptedRefusal::RouteRefused(OutputRefusal::NoEdgeTo { named, .. })) if *named == names[0]
+            ),
+            "{refused:?}"
+        );
+        assert!(handed.is_empty());
+    }
+}
+
+/// A gate the caller performs, its failure read as a `trouble` where `kept`, and what reads each of
+/// its two endings, or the failure.
+#[cfg(test)]
+fn gated(endings: &str, kept: bool) -> (WorkflowDefinition, Behaviours) {
+    let types = format!(
+        "[types.gate]\nrequired = {{ input = \"note\" }}\noutput = \"note\"\n{endings}\n[types.step]\nrequired = {{ input = \"note\" }}\noutput = \"note\"\n\n[types.mend]\nrequired = {{ input = \"trouble\" }}\noutput = \"note\"\n"
+    );
+    let flow = match (endings.is_empty(), kept) {
+        (false, _) => {
+            "name = \"gated\"\nendings = { good = \"next\", bad = \"sorry\" }\n\n[instances.gate]\nnode_type = \"gate\"\n\n[instances.next]\nnode_type = \"step\"\nbindings = { input = { from = \"gate\", ending = \"passed\" } }\n\n[instances.sorry]\nnode_type = \"step\"\nbindings = { input = { from = \"gate\", ending = \"failed\" } }\n"
+        }
+        (true, true) => {
+            "name = \"gated\"\nendings = { good = \"next\", bad = \"sorry\" }\n\n[instances.gate]\nnode_type = \"gate\"\nfailed = \"trouble\"\n\n[instances.next]\nnode_type = \"step\"\nbindings = { input = \"gate\" }\n\n[instances.sorry]\nnode_type = \"mend\"\nbindings = { input = { failure = \"gate\" } }\n"
+        }
+        (true, false) => {
+            "name = \"gated\"\noutput = \"next\"\n\n[instances.gate]\nnode_type = \"gate\"\n\n[instances.next]\nnode_type = \"step\"\nbindings = { input = \"gate\" }\n"
+        }
+    };
+    let behaviours = Behaviours::new()
+        .person("gate")
+        .define("step", "step.lua", &appending("stepped"))
+        .define("mend", "mend.lua", &appending("mended"));
+    (workflow(&types, flow), behaviours)
+}
+
+/// `supply` settling the gate of a run of `definition` given `x`, and every record handed over
+/// after it.
+#[cfg(test)]
+fn settled_gate(
+    (definition, behaviours): &(WorkflowDefinition, Behaviours),
+    supply: Supply<'_>,
+) -> (RunEnding<ScriptFailure>, Vec<String>) {
+    let mut source = IdSource::new();
+    let argument = note(&mut source, "note", "x");
+    let mut records = Vec::new();
+    let started = block(run_scripted(
+        definition,
+        behaviours,
+        &offline(),
+        Arguments::new().supply("gate", "input", argument),
+        &mut source,
+        20,
+        SMALL,
+        |record| records.push(record),
+    ));
+    assert!(matches!(started, Ok(Outcome::Awaiting(_))), "{started:?}");
+    let awaiting = records.last().expect("a record").clone();
+    let mut after = Vec::new();
+    let answered = block(supply_scripted(
+        definition,
+        behaviours,
+        &offline(),
+        &awaiting,
+        "gate",
+        supply,
+        SMALL,
+        |record| after.push(record),
+    ));
+    match answered {
+        Ok((Outcome::Ended(ending), _)) => (ending, after),
+        other => panic!("expected the run to end, got {other:?}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn supplied_step_ends_or_fails() {
+    let two = gated("endings = [\"passed\", \"failed\"]\n", false);
+    let supplied = ran_as_a_tool_answers();
+    let text = joined(&supplied);
+    for (ending, reached) in [("passed", "good"), ("failed", "bad")] {
+        let at = Supply::OutputAt {
+            supplied: &supplied,
+            ending,
+        };
+        let (ended, records) = settled_gate(&two, at);
+        match ended {
+            RunEnding::CompletedAt { ending, result } => {
+                assert_eq!(ending, reached);
+                assert_eq!(result.render(), format!("{text} stepped"));
+            }
+            other => panic!("expected an ending reached, got {other:?}"),
+        }
+        // Recorded with the output it came with, and resumed to the same end.
+        let resumed = block(resume_scripted(
+            &two.0,
+            &two.1,
+            &offline(),
+            &records[0],
+            SMALL,
+            |_| {},
+        ));
+        assert!(
+            matches!(&resumed, Ok((Outcome::Ended(RunEnding::CompletedAt { ending, .. }), _)) if ending == reached),
+            "{resumed:?}"
+        );
+    }
+
+    // An ending its node type lacks, and none where it declares some, are the run's to refuse.
+    for supply in [
+        Supply::OutputAt {
+            supplied: &supplied,
+            ending: "broken",
+        },
+        Supply::Output(&supplied),
+    ] {
+        let (ended, records) = settled_gate(&two, supply);
+        assert!(
+            matches!(
+                &ended,
+                RunEnding::NodeFailed {
+                    failure: ScriptFailure::OutputRefused(OutputRefusal::EndingUnfit { .. }),
+                    ..
+                }
+            ),
+            "{ended:?}"
+        );
+        assert_eq!(records, Vec::<String>::new());
+    }
+
+    // Failed, it ends the run with the reason as given, or is its pass's result where kept.
+    let (ended, records) = settled_gate(&gated("", false), Supply::Failed("it did not push"));
+    match ended {
+        RunEnding::NodeFailed { instance, failure } => {
+            assert_eq!(
+                (instance.as_str(), failure.to_string().as_str()),
+                ("gate", "it did not push")
+            );
+        }
+        other => panic!("expected the gate to fail, got {other:?}"),
+    }
+    assert_eq!(records, Vec::<String>::new());
+    let (ended, _) = settled_gate(&gated("", true), Supply::Failed("it did not push"));
+    match ended {
+        RunEnding::CompletedAt { ending, result } => {
+            assert_eq!(
+                (ending.as_str(), result.render().as_ref()),
+                ("bad", "it did not push mended")
+            );
+        }
+        other => panic!("expected the failure kept, got {other:?}"),
+    }
+}
+
+// --- a script calling a node type ------------------------------------------------
+
+/// Node types a script calls: `gate`, ending in two ways, `lookup`, and `strange`, taking a type of
+/// its own - beside `ask`, whose script calls them, and `route`, a router's.
+#[cfg(test)]
+const USE_TYPES: &str = "\
+[types.ask]
+output = \"note\"
+
+[types.gate]
+description = \"Asks the gate.\"
+required = { what = \"note\" }
+output = \"note\"
+endings = [\"passed\", \"failed\"]
+
+[types.lookup]
+required = { query = \"note\", scope = \"note\" }
+output = \"note\"
+
+[types.strange]
+required = { it = \"issue\" }
+output = \"issue\"
+
+[types.route]
+routes = true
+
+[types.last]
+required = { it = \"note\" }
+output = \"note\"
+
+[types.mend]
+required = { why = \"trouble\" }
+output = \"note\"
+";
+
+/// One instance, `asker`, designated, its script using what `uses` lists.
+#[cfg(test)]
+fn using_flow(uses: &str) -> String {
+    format!(
+        "name = \"using\"\noutput = \"asker\"\n\n[instances.asker]\nnode_type = \"ask\"\nuses = [{uses}]\n"
+    )
+}
+
+/// The scripts of the node types called: `gate` fails what holds `no`, and `lookup` says what it
+/// was given.
+#[cfg(test)]
+fn used_behaviours(asker: &str) -> Behaviours {
+    Behaviours::new()
+        .define("ask", "ask.lua", asker)
+        .define(
+            "gate",
+            "gate.lua",
+            "local given, host = ...\nlocal what = given.what:render()\nreturn host.text(host.output, 'gate ' .. what), what:find('no') and 'failed' or 'passed'",
+        )
+        .define(
+            "lookup",
+            "lookup.lua",
+            "local given, host = ...\nif given.query:render() == 'broken' then error('broke here') end\nreturn host.text(host.output, given.query:render() .. ' in ' .. given.scope:render())",
+        )
+        .define(
+            "strange",
+            "strange.lua",
+            "local given, host = ...\nreturn host.text(host.output, 'strange ' .. given.it:render())",
+        )
+}
+
+/// A script calling `lookup` and `gate` around a question to its model, and giving back everything
+/// it was given with the ending of each gate.
+#[cfg(test)]
+const USING: &str = "\
+local given, host = ...
+local first = host.call('lookup', { scope = 'all', query = host.text('note', 'one') })
+local bad, how = host.call('gate', { what = 'no ' .. first:render() })
+local answer = host.complete('asking', bad)
+local good, again = host.call('gate', { what = answer })
+local last, none = host.call('lookup', { query = good, scope = first })
+return host.compose(host.output, { last, host.text(host.output, how .. ' ' .. again .. ' ' .. tostring(none) .. ' ' .. table.concat(host.uses, '+') .. ' ' .. #host.calls) }, ' | ')";
+
+/// What [`USING`] comes to with a model answering `yes`.
+#[cfg(test)]
+const USED: &str = "gate yes in one in all | failed passed nil gate+lookup 0";
+
+#[cfg(test)]
+#[test]
+fn script_calls_performed() {
+    let definition = workflow(USE_TYPES, &using_flow("\"gate\", \"lookup\", \"gate\""));
+    let stub = Stub::replying(vec![Reply::text("yes")]);
+    let (outcome, records) = run_keeping(
+        &definition,
+        &used_behaviours(USING),
+        &roster_at(&stub, "openai::m"),
+        CALLING,
+    );
+    assert_eq!(rendered(outcome), USED);
+    // Its model is offered nothing of what its script calls.
+    let requests = stub.requests();
+    assert_eq!(requests.len(), 1);
+    assert!(sent_tools(&requests[0].1).is_none_or(|sent| sent.is_empty()));
+
+    // Resumed from every record, it comes to the same with the model asked at most once more.
+    assert_eq!(
+        records.len(),
+        7,
+        "the start, four calls, an answer and the output"
+    );
+    for record in &records {
+        let asked_again = Stub::replying(vec![Reply::text("yes"), Reply::text("asked again")]);
+        let resumed = block(resume_scripted(
+            &definition,
+            &used_behaviours(USING),
+            &roster_at(&asked_again, "openai::m"),
+            record,
+            CALLING,
+            |_| {},
+        ));
+        assert_eq!(rendered(resumed.map(|(outcome, _)| outcome)), USED);
+        let answered = record.contains("exchange = ");
+        assert_eq!(asked_again.requests().len(), usize::from(!answered));
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn script_gives_back_what_a_call_gave() {
+    let definition = workflow(USE_TYPES, &using_flow("\"lookup\""));
+    let straight =
+        "local given, host = ...\nreturn host.call('lookup', { query = 'q', scope = 's' })";
+    let (outcome, _) = run_keeping(&definition, &used_behaviours(straight), &offline(), SMALL);
+    assert_eq!(rendered(outcome), "q in s");
+
+    // A step whose own node type declares the endings passes on both.
+    let passing = "name = \"passing\"\nendings = { good = { from = \"asker\", ending = \"passed\" }, bad = { from = \"asker\", ending = \"failed\" } }\n\n[instances.asker]\nnode_type = \"ask\"\nuses = [\"gate\"]\n";
+    let types = USE_TYPES.replacen(
+        "output = \"note\"\n",
+        "output = \"note\"\nendings = [\"passed\", \"failed\"]\n",
+        1,
+    );
+    let definition = workflow(&types, passing);
+    let gated = "local given, host = ...\nreturn host.call('gate', { what = 'no' })";
+    let (outcome, _) = run_keeping(&definition, &used_behaviours(gated), &offline(), SMALL);
+    match outcome {
+        Ok(Outcome::Ended(RunEnding::CompletedAt { ending, result })) => {
+            assert_eq!((ending.as_str(), &*result.render()), ("bad", "gate no"));
+        }
+        other => panic!("expected the gate's ending passed on, got {other:?}"),
+    }
+
+    // A router's script goes where a call says.
+    let routed = "name = \"routed\"\nendings = { left = \"l\", right = \"r\" }\n\n[instances.fork]\nnode_type = \"route\"\nuses = [\"gate\"]\nbranches = { left = [\"l\"], right = [\"r\"] }\n\n[instances.l]\nnode_type = \"ask\"\nafter = [\"fork\"]\n\n[instances.r]\nnode_type = \"ask\"\nafter = [\"fork\"]\n";
+    let definition = workflow(USE_TYPES, routed);
+    let behaviours =
+        used_behaviours("local given, host = ...\nreturn host.text(host.output, 'x')").define(
+            "route",
+            "route.lua",
+            "local given, host = ...\nlocal _, how = host.call('gate', { what = 'no' })\nhost.route({ how == 'failed' and 'r' or 'l' })",
+        );
+    let (outcome, _) = run_keeping(&definition, &behaviours, &offline(), SMALL);
+    assert!(
+        matches!(&outcome, Ok(Outcome::Ended(RunEnding::CompletedAt { ending, .. })) if ending == "right"),
+        "{outcome:?}"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn script_call_refused() {
+    let definition = workflow(
+        USE_TYPES,
+        &format!(
+            "{}calls = [\"gate\"]\n",
+            using_flow("\"lookup\", \"strange\"")
+        ),
+    );
+    for (call, said) in [
+        (
+            "'gate', { what = 'x' }",
+            "host.call('gate'): the step may call what its instance names under uses, which is lookup, strange",
+        ),
+        (
+            "'ghost', {}",
+            "host.call('ghost'): the step may call what its instance names under uses, which is lookup, strange",
+        ),
+        (
+            "'lookup', { query = 'q', scope = 's', where = 'x', also = 'y' }",
+            "host.call('lookup'): it declares no parameter also",
+        ),
+        (
+            "'lookup', { 'q', 's' }",
+            "host.call('lookup'): it declares no parameter [1]",
+        ),
+        (
+            "'lookup', { query = 'q' }",
+            "host.call('lookup'): its parameter scope is given nothing",
+        ),
+        (
+            "'lookup'",
+            "host.call('lookup'): its parameter query is given nothing",
+        ),
+        (
+            "'lookup', { query = 'q', scope = 7 }",
+            "host.call('lookup'): its parameter scope is given neither a context nor a text, but a value of the Lua type integer",
+        ),
+        (
+            "'lookup', { query = { 'q' }, scope = 's' }",
+            "host.call('lookup'): its parameter query is given neither a context nor a text, but a value of the Lua type table",
+        ),
+        (
+            "'strange', { it = host.text('note', 'x') }",
+            "host.call('strange'): its parameter it takes a context of the type issue, and is given one of note",
+        ),
+    ] {
+        let asker = format!("local given, host = ...\nlocal it = host.call({call})\nreturn it");
+        let (outcome, records) =
+            run_keeping(&definition, &used_behaviours(&asker), &offline(), SMALL);
+        let (instance, failure) = failed(outcome);
+        assert_eq!(instance, "asker");
+        let told = failure.to_string();
+        assert!(told.contains(said), "{call}: {told}");
+        assert!(told.contains("ask.lua:2"), "where it was made: {told}");
+        assert_eq!(records.len(), 1, "nothing was performed: {call}");
+    }
+
+    // A text is made a context of whatever type the parameter takes; and a called node type's
+    // script calls nothing in turn.
+    let texted = "local given, host = ...\nlocal it = host.call('strange', { it = 'x' })\nreturn host.text(host.output, it:type() .. ' ' .. it:render())";
+    let (outcome, _) = run_keeping(&definition, &used_behaviours(texted), &offline(), SMALL);
+    assert_eq!(rendered(outcome), "issue strange x");
+    let deeper = used_behaviours(
+        "local given, host = ...\nreturn host.call('lookup', { query = 'q', scope = 's' })",
+    );
+    let deeper = Behaviours::new()
+        .define(
+            "ask",
+            "ask.lua",
+            &deeper.script_for("ask").expect("one").source,
+        )
+        .define(
+            "lookup",
+            "lookup.lua",
+            "local given, host = ...\nreturn host.call('strange', { it = #host.uses .. 'x' })",
+        )
+        .define("strange", "strange.lua", "error('never run')")
+        .define("gate", "gate.lua", "error('never run')");
+    let (outcome, _) = run_keeping(&definition, &deeper, &offline(), SMALL);
+    let (_, failure) = failed(outcome);
+    assert!(
+        failure.to_string().contains(
+            "host.call('strange'): this script performs a call itself, and calls go one deep"
+        ),
+        "{failure}"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn used_type_without_a_script_refused() {
+    let definition = workflow(USE_TYPES, &using_flow("\"lookup\", \"gate\""));
+    let behaviours = Behaviours::new()
+        .define("ask", "ask.lua", USING)
+        .person("lookup");
+    match run_with(&definition, &behaviours, None) {
+        Err(ScriptedRefusal::Behaviours(faults)) => assert_eq!(
+            faults,
+            [BehaviourFault::Missing {
+                node_type: "gate".to_owned()
+            }]
+        ),
+        other => panic!("expected the scripts refused, got {other:?}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn another_call_on_resume_fails_the_run() {
+    // The last call is its caller's to perform, so a run stops in the middle of the script.
+    let definition = workflow(
+        USE_TYPES,
+        "name = \"kept\"\nendings = { good = \"next\", bad = \"sorry\" }\n\n[instances.asker]\nnode_type = \"ask\"\nuses = [\"lookup\", \"gate\"]\nfailed = \"trouble\"\n\n[instances.next]\nnode_type = \"last\"\nbindings = { it = \"asker\" }\n\n[instances.sorry]\nnode_type = \"mend\"\nbindings = { why = { failure = \"asker\" } }\n",
+    );
+    let asker = |query: &str, scope: &str| {
+        format!(
+            "local given, host = ...\nlocal a = host.call('lookup', {{ query = '{query}', scope = host.text('note', '{scope}') }})\nlocal b = host.call('gate', {{ what = a }})\nreturn host.compose(host.output, {{ a, b }}, '/')"
+        )
+    };
+    let behaviours = |asker: &str| {
+        Behaviours::new()
+            .define("ask", "ask.lua", asker)
+            .define(
+                "last",
+                "last.lua",
+                "local given, host = ...\nreturn host.text(host.output, given.it:render())",
+            )
+            .define(
+                "mend",
+                "mend.lua",
+                "local given, host = ...\nreturn host.text(host.output, given.why:render())",
+            )
+            .person("lookup")
+            .person("gate")
+    };
+    let supplied = |record: &str, asker: &str, supply: Supply<'_>| {
+        let mut records = Vec::new();
+        let outcome = block(supply_scripted(
+            &definition,
+            &behaviours(asker),
+            &offline(),
+            record,
+            "asker",
+            supply,
+            SMALL,
+            |record| records.push(record),
+        ))
+        .map(|(outcome, _)| outcome);
+        (outcome, records)
+    };
+    let first = asker("q", "s");
+    let (outcome, records) = run_keeping(&definition, &behaviours(&first), &offline(), SMALL);
+    let Ok(Outcome::Awaiting(step)) = outcome else {
+        panic!("the first call is handed to the caller: {outcome:?}")
+    };
+    assert_eq!(
+        (step.node_type(), step.called_by_script()),
+        ("lookup", true)
+    );
+    let awaiting = records.last().expect("a record").clone();
+    let found = Supplied::Text("found".to_owned());
+
+    // The script as it was goes on to its second call; any other fails the run, kept by nothing.
+    let (outcome, _) = supplied(&awaiting, &first, Supply::Output(&found));
+    assert!(
+        matches!(&outcome, Ok(Outcome::Awaiting(step)) if step.node_type() == "gate"),
+        "{outcome:?}"
+    );
+    for changed in [
+        asker("other", "s"),
+        asker("q", "other"),
+        "local given, host = ...\nreturn host.call('gate', { what = 'q' })".to_owned(),
+    ] {
+        let (outcome, _) = supplied(&awaiting, &changed, Supply::Output(&found));
+        let (instance, failure) = failed(outcome);
+        assert_eq!(instance, "asker");
+        assert_eq!(failure, ScriptFailure::CallDiverged { call: 1 });
+        assert_eq!(
+            failure.to_string(),
+            "resumed, the script's call 1 is another than the one its record holds"
+        );
+    }
+
+    // A call that fails is its step's failure, which this instance keeps, its first call recorded.
+    let (outcome, records) = supplied(&awaiting, &first, Supply::Output(&found));
+    assert!(matches!(outcome, Ok(Outcome::Awaiting(_))), "{outcome:?}");
+    let (outcome, records) = supplied(
+        records.last().expect("a record"),
+        &first,
+        Supply::Failed("the gate broke"),
+    );
+    match outcome {
+        Ok(Outcome::Ended(RunEnding::CompletedAt { ending, result })) => {
+            assert_eq!(
+                (ending.as_str(), &*result.render()),
+                ("bad", "the gate broke")
+            );
+        }
+        other => panic!("expected the failure kept, got {other:?}"),
+    }
+    let last = records.last().expect("a record");
+    assert_eq!(last.matches("script_call = ").count(), 2);
+    let resumed = block(resume_scripted(
+        &definition,
+        &behaviours(&first),
+        &offline(),
+        last,
+        SMALL,
+        |_| {},
+    ));
+    assert!(
+        matches!(&resumed, Ok((Outcome::Ended(RunEnding::CompletedAt { ending, .. }), _)) if ending == "bad"),
+        "{resumed:?}"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn failing_call_fails_the_step_that_made_it() {
+    let definition = workflow(USE_TYPES, &using_flow("\"lookup\""));
+    let asker = "local given, host = ...\nlocal a = host.call('lookup', { query = 'one', scope = 's' })\nhost.call('lookup', { query = 'broken', scope = a })\nreturn a";
+    let (outcome, records) = run_keeping(&definition, &used_behaviours(asker), &offline(), SMALL);
+    let (instance, failure) = failed(outcome);
+    assert_eq!(instance, "asker");
+    assert!(failure.to_string().contains("broke here"), "{failure}");
+    // The first call's output is recorded, and a resume makes the second alone again.
+    let last = records.last().expect("a record");
+    assert_eq!(last.matches("performing = \"script-").count(), 1);
+    let mended = used_behaviours(asker);
+    let once = Behaviours::new()
+        .define("ask", "ask.lua", &mended.script_for("ask").expect("one").source)
+        .define(
+            "lookup",
+            "lookup.lua",
+            "local given, host = ...\nif given.query:render() == 'one' then error('run again') end\nreturn host.text(host.output, 'mended')",
+        );
+    let resumed = block(resume_scripted(
+        &definition,
+        &once,
+        &offline(),
+        last,
+        SMALL,
+        |_| {},
+    ));
+    assert_eq!(rendered(resumed.map(|(outcome, _)| outcome)), "one in s");
+}
+
+#[cfg(test)]
+#[test]
+fn models_call_reaches_no_ending() {
+    let flow = "name = \"asking\"\noutput = \"asker\"\n\n[instances.asker]\nnode_type = \"ask\"\ncalls = [\"gate\"]\n";
+    let definition = workflow(USE_TYPES, flow);
+    let asker = "local given, host = ...\nlocal answer = host.complete('asking', host.text('note', 'ask'))\nreturn host.compose(host.output, { answer }, '')";
+    let replies = || {
+        Stub::replying(vec![
+            Reply::text("").call("c1", "gate", "{\"what\": \"no\"}"),
+            Reply::text("told"),
+        ])
+    };
+
+    // Performed by its script, which returns an ending as for any step of its type.
+    let stub = replies();
+    let (outcome, _) = run_keeping(
+        &definition,
+        &used_behaviours(asker),
+        &roster_at(&stub, "openai::m"),
+        CALLING,
+    );
+    assert_eq!(rendered(outcome), "told");
+    let sent = &stub.requests()[1].1;
+    assert_eq!(
+        sent_messages(sent).last().expect("messages").results,
+        [("c1".to_owned(), "gate no".to_owned())]
+    );
+
+    // Performed elsewhere, as by a workflow it invokes, that reached one of its endings.
+    let stub = replies();
+    let behaviours = Behaviours::new()
+        .define("ask", "ask.lua", asker)
+        .person("gate");
+    let (outcome, records) = run_keeping(
+        &definition,
+        &behaviours,
+        &roster_at(&stub, "openai::m"),
+        CALLING,
+    );
+    assert!(matches!(outcome, Ok(Outcome::Awaiting(_))), "{outcome:?}");
+    let settled = block(settle_scripted(
+        &definition,
+        &behaviours,
+        &roster_at(&stub, "openai::m"),
+        records.last().expect("a record"),
+        "asker",
+        Elsewhere {
+            activations: 1,
+            place: "inner.toml",
+            came_out: CameOut::Made {
+                output: &made_elsewhere("note", "gate no"),
+                ending: Some("failed"),
+            },
+        },
+        CALLING,
+        |_| {},
+    ));
+    assert_eq!(rendered(settled.map(|(outcome, _)| outcome)), "told");
+}
+
+#[cfg(test)]
+#[test]
+fn script_calls_bounded() {
+    let definition = workflow(USE_TYPES, &using_flow("\"gate\""));
+    let endless = used_behaviours(
+        "local given, host = ...\nwhile true do host.call('gate', { what = 'x' }) end",
+    );
+    let bounded = |budget: Option<usize>, limits: Limits| {
+        let mut source = IdSource::new();
+        let mut last = String::new();
+        let outcome = block(run_scripted(
+            &definition,
+            &endless,
+            &offline(),
+            Arguments::new(),
+            &mut source,
+            budget,
+            limits,
+            |record| last = record,
+        ));
+        (outcome, last.matches("script_call = ").count())
+    };
+    // Counted as steps where the run is held to a budget: the step and nine calls of it.
+    let (outcome, made) = bounded(Some(10), SMALL);
+    assert!(
+        matches!(
+            outcome,
+            Ok(Outcome::Ended(RunEnding::BudgetExceeded { budget: 10 }))
+        ),
+        "{outcome:?}"
+    );
+    assert_eq!(made, 9);
+    // And by the script's own instructions where it is held to none.
+    let few = Limits {
+        instructions: 5_000,
+        ..SMALL
+    };
+    let (outcome, made) = bounded(None, few);
+    assert_eq!(failed(outcome).1, ScriptFailure::InstructionLimit);
+    assert!(made > 10, "{made} calls made before it was stopped");
+}
+
+#[cfg(test)]
+#[test]
+fn interrupted_inside_a_script_call() {
+    // The node type called asks a model itself, twice, and the run is interrupted between.
+    let definition = workflow(USE_TYPES, &using_flow("\"lookup\""));
+    let asker = "local given, host = ...\nlocal a = host.call('lookup', { query = 'q', scope = 's' })\nlocal b = host.complete('asking', a)\nreturn host.compose(host.output, { a, b }, '/')";
+    let behaviours = used_behaviours(asker);
+    let behaviours = Behaviours::new()
+        .define("ask", "ask.lua", &behaviours.script_for("ask").expect("one").source)
+        .define(
+            "lookup",
+            "lookup.lua",
+            "local given, host = ...\nlocal one = host.complete('asking', given.query)\nlocal two = host.complete('asking', one)\nreturn host.compose(host.output, { one, two }, '+')",
+        );
+    let replies =
+        |texts: &[&str]| Stub::replying(texts.iter().map(|text| Reply::text(text)).collect());
+    let (outcome, records) = run_keeping(
+        &definition,
+        &behaviours,
+        &roster_at(&replies(&["one", "two", "three"]), "openai::m"),
+        CALLING,
+    );
+    assert_eq!(rendered(outcome), "one+two/three");
+
+    // From every record each answer it holds is taken from it, whichever activation asked.
+    let every = ["one", "two", "three"];
+    for record in &records {
+        let held = record.matches("exchange = ").count();
+        let mut left = every[held..].to_vec();
+        left.extend(["asked again"; 4]);
+        let left = replies(&left);
+        let resumed = block(resume_scripted(
+            &definition,
+            &behaviours,
+            &roster_at(&left, "openai::m"),
+            record,
+            CALLING,
+            |_| {},
+        ));
+        assert_eq!(
+            rendered(resumed.map(|(outcome, _)| outcome)),
+            "one+two/three",
+            "{record}"
+        );
+        assert_eq!(left.requests().len(), 3 - held);
+    }
 }

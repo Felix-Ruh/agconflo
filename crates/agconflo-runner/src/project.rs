@@ -37,8 +37,8 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 
 use agconflo_core::{
-    ContextType, ReadFault, RepeatedTypes, TypeCatalogue, WorkflowDefinition, read_node_types,
-    read_workflow,
+    ContextType, NodeType, Parameter, ReadFault, RepeatedTypes, Sections, TypeCatalogue,
+    WorkflowDefinition, read_node_types, read_sections, read_workflow,
 };
 use agconflo_lua::{Behaviours, Limits};
 
@@ -59,6 +59,7 @@ pub struct Project {
     invoked: Vec<Invoked>,
     budget: Option<usize>,
     limits: Limits,
+    sections: Sections,
 }
 
 impl Project {
@@ -82,7 +83,25 @@ impl Project {
             .find(|invoked| invoked.node_type == node_type)
     }
 
-    /// The workflow, carrying every node type the node type documents declare.
+    /// Where each node type another workflow performs is among the definition's node types, and
+    /// where among those performed so; one no document declares left out.
+    fn invoking_types(&self) -> Vec<(usize, usize)> {
+        let declared = &self.definition.node_types;
+        self.invoked
+            .iter()
+            .enumerate()
+            .filter_map(|(at, invoked)| {
+                let named = |declared: &NodeType| declared.name == invoked.node_type;
+                declared
+                    .iter()
+                    .position(named)
+                    .map(|declared| (declared, at))
+            })
+            .collect()
+    }
+
+    /// The workflow, carrying every node type the node type documents declare; one another
+    /// workflow performs reads the globals that workflow needs beside those its document lists.
     pub fn definition(&self) -> &WorkflowDefinition {
         &self.definition
     }
@@ -102,10 +121,25 @@ impl Project {
         &self.persons
     }
 
+    /// The sections its workflow document declares, and the section each instance names, read
+    /// apart from the definition a run follows.
+    pub fn sections(&self) -> &Sections {
+        &self.sections
+    }
+
     /// The node types a tool performs, each with its action, in the order the
     /// manifest lists them.
     pub fn tools(&self) -> &[Tool] {
         &self.tools
+    }
+
+    /// The endings `node_type` declares, none for one no document declares.
+    pub(crate) fn endings_of(&self, node_type: &str) -> &[String] {
+        self.definition
+            .node_types
+            .iter()
+            .find(|declared| declared.name == node_type)
+            .map_or(&[], |declared| declared.endings.as_slice())
     }
 
     /// The tool performing `node_type`, or `None` when no tool performs it.
@@ -164,16 +198,17 @@ pub struct Invoked {
     given: PathBuf,
     /// The file it resolves to, which every manifest naming it shares.
     path: PathBuf,
-    /// For each parameter of the node type, in the order it declares them: the
-    /// parameter, then the instance of the invoked workflow it fills and that
-    /// instance's one unbound parameter.
+    /// What the entry says of the node type's parameters: each it names, the instance and the
+    /// parameter it fills, joined by a dot, and where that is said.
+    said: Vec<(String, String, Place)>,
+    /// For each parameter of the node type, in the order it declares them: the parameter, then the
+    /// instance of the invoked workflow it fills and which of that instance's parameters.
     fills: Vec<(String, String, String)>,
 }
 
 impl Invoked {
-    /// For each parameter of the node type, in the order it declares them: the
-    /// parameter, the instance of the invoked workflow it fills, and that
-    /// instance's one parameter nothing binds.
+    /// For each parameter of the node type, in the order it declares them: the parameter, the
+    /// instance of the invoked workflow it fills, and which of that instance's parameters.
     pub fn fills(&self) -> &[(String, String, String)] {
         &self.fills
     }
@@ -208,8 +243,8 @@ impl Projects {
         self.root.parent().unwrap_or(Path::new(""))
     }
 
-    /// The same projects, each instance's calls left without the node types of
-    /// the tools `provided` says a run does not provide.
+    /// The same projects, what each instance's model and script may call left without the node
+    /// types of the tools `provided` says a run does not provide, and those withheld.
     pub fn offering(mut self, provided: impl Fn(&Tool) -> bool) -> Self {
         for project in self.read.values_mut() {
             let absent: Vec<String> = project
@@ -219,7 +254,13 @@ impl Projects {
                 .map(|tool| tool.node_type.clone())
                 .collect();
             for instance in &mut project.definition.instances {
-                instance.calls.retain(|call| !absent.contains(call));
+                for listed in [&mut instance.calls, &mut instance.uses] {
+                    let (withheld, provided): (Vec<String>, Vec<String>) = std::mem::take(listed)
+                        .into_iter()
+                        .partition(|called| absent.contains(called));
+                    *listed = provided;
+                    instance.withheld.extend(withheld);
+                }
             }
         }
         self
@@ -257,6 +298,43 @@ pub enum Mismatch {
         /// The instance's parameters nothing binds.
         unbound: Vec<String>,
     },
+    /// The entry says what a parameter fills that the node type does not declare.
+    FillsUndeclared {
+        /// The parameter, as the entry names it.
+        parameter: String,
+    },
+    /// The entry says that a parameter fills what is no parameter the invoked workflow leaves to
+    /// be filled.
+    FillsNothing {
+        /// The parameter.
+        parameter: String,
+        /// What it is said to fill, as the entry writes it.
+        named: String,
+        /// Whether that is a parameter a binding of the workflow fills.
+        bound: bool,
+    },
+    /// What a parameter is said to fill names two parameters, a name holding a dot.
+    FillsEither {
+        /// The parameter.
+        parameter: String,
+        /// What it is said to fill, as the entry writes it.
+        named: String,
+    },
+    /// The entry says of several parameters that they fill one.
+    FilledTwice {
+        /// The instance of the parameter filled.
+        instance: String,
+        /// That parameter.
+        parameter: String,
+        /// The parameters filling it, in the order the entry names them.
+        by: Vec<String>,
+    },
+    /// A parameter the entry says nothing of names an instance whose every parameter nothing
+    /// binds is filled by another.
+    NothingLeft {
+        /// The parameter.
+        parameter: String,
+    },
     /// A parameter is not of the type of the parameter it fills.
     ParameterType {
         /// The parameter.
@@ -283,6 +361,23 @@ pub enum Mismatch {
         /// The designated output's type.
         invoked: String,
     },
+    /// The node type's endings are not those the invoked workflow names.
+    Endings {
+        /// The node type's endings, in the order it declares them.
+        declared: Vec<String>,
+        /// The workflow's endings, in the order it names them.
+        invoked: Vec<String>,
+    },
+    /// The node type lists a global the invoked workflow needs from nobody.
+    GlobalNotNeeded {
+        /// The global.
+        global: String,
+    },
+    /// A parameter is named as a global the invoked workflow needs is.
+    GlobalNamedAsParameter {
+        /// The global.
+        global: String,
+    },
 }
 
 impl fmt::Display for Mismatch {
@@ -292,14 +387,60 @@ impl fmt::Display for Mismatch {
             Self::NoInstance { parameter } => {
                 write!(
                     f,
-                    "its parameter {parameter} names no instance of the workflow"
+                    "its parameter {parameter} names no instance of the workflow, and fills does not say what it fills"
                 )
             }
-            Self::NotOneUnbound { parameter, unbound } => write!(
+            Self::NotOneUnbound { parameter, unbound } => {
+                write!(
+                    f,
+                    "its parameter {parameter} names an instance with {} parameters nothing binds ({}), where it fills one",
+                    unbound.len(),
+                    unbound.join(", ")
+                )?;
+                match unbound.first() {
+                    Some(first) => write!(
+                        f,
+                        "; say which under fills, as fills = {{ {parameter} = \"{parameter}.{first}\" }}"
+                    ),
+                    None => Ok(()),
+                }
+            }
+            Self::FillsUndeclared { parameter } => write!(
                 f,
-                "its parameter {parameter} names an instance with {} parameters nothing binds ({}), where it fills one",
-                unbound.len(),
-                unbound.join(", ")
+                "fills says what its parameter {parameter} fills, and it declares none of that name"
+            ),
+            Self::FillsNothing {
+                parameter,
+                named,
+                bound: true,
+            } => write!(
+                f,
+                "its parameter {parameter} is said to fill {named}, which a binding of the workflow fills"
+            ),
+            Self::FillsNothing {
+                parameter,
+                named,
+                bound: false,
+            } => write!(
+                f,
+                "its parameter {parameter} is said to fill {named}, which is no parameter of the workflow; one is written as its instance, a dot and its name"
+            ),
+            Self::FillsEither { parameter, named } => write!(
+                f,
+                "its parameter {parameter} is said to fill {named}, which two parameters of the workflow are written as; name one of their instances otherwise"
+            ),
+            Self::FilledTwice {
+                instance,
+                parameter,
+                by,
+            } => write!(
+                f,
+                "its parameters {} are said to fill {instance}'s parameter {parameter}, which takes one",
+                by.join(" and ")
+            ),
+            Self::NothingLeft { parameter } => write!(
+                f,
+                "its parameter {parameter} fills nothing: fills has others fill what the instance {parameter} takes"
             ),
             Self::ParameterType {
                 parameter,
@@ -326,6 +467,27 @@ impl fmt::Display for Mismatch {
                     "it declares no output, and the workflow's designated output is of the type {invoked}"
                 ),
             },
+            Self::Endings { declared, invoked } => {
+                let ours = if declared.is_empty() {
+                    "it declares no endings".to_owned()
+                } else {
+                    format!("it declares the endings '{}'", declared.join("', '"))
+                };
+                let theirs = if invoked.is_empty() {
+                    "the workflow names none".to_owned()
+                } else {
+                    format!("the workflow ends at '{}'", invoked.join("', '"))
+                };
+                write!(f, "{ours}, and {theirs}")
+            }
+            Self::GlobalNotNeeded { global } => write!(
+                f,
+                "it lists the global {global}, which the workflow takes from no run invoking it"
+            ),
+            Self::GlobalNamedAsParameter { global } => write!(
+                f,
+                "its parameter {global} is named as the global {global} the workflow needs, and a step is given each input under its name; give the parameter another name and say under fills what it fills"
+            ),
         }
     }
 }
@@ -354,6 +516,17 @@ impl fmt::Display for Mismatched {
     }
 }
 
+/// What two tools of one container cannot differ in, as a container is given it once.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Differing {
+    /// The secrets they name.
+    Secrets,
+    /// Whether they ask for the network.
+    Network,
+    /// Whether they ask for a Docker engine.
+    Docker,
+}
+
 /// One tool: the node type it performs, its action, the command it fixes if
 /// any, the image it names, the container it runs in, and how it sees each
 /// granted folder it names.
@@ -376,10 +549,17 @@ pub struct Tool {
     pub secrets: Vec<String>,
     /// Whether it asks for the network.
     pub network: bool,
+    /// Whether it asks for a Docker engine beside its container.
+    pub docker: bool,
     /// The settings its command is handed, sorted and each once.
     pub settings: Vec<String>,
     /// The setting without whose text it is offered to no model, if it names one.
     pub when: Option<String>,
+    /// Whether its command has to succeed, another exit status than 0 failing its step: as its
+    /// entry says, or for the list it prints.
+    pub must_succeed: bool,
+    /// What separates the items of the list its command prints, or `None` for one printing none.
+    pub list: Option<String>,
 }
 
 /// A run tool's command as its manifest entry fixes it, and the parameters
@@ -518,7 +698,7 @@ pub enum ProjectFault {
         container: String,
     },
     /// Two tools of one container name different secrets or differ in asking
-    /// for the network.
+    /// for the network or for a Docker engine.
     TwoReaches {
         /// Where the second tool's node type is named.
         place: Place,
@@ -528,8 +708,8 @@ pub enum ProjectFault {
         first: String,
         /// The container they share.
         container: String,
-        /// Whether the secrets differ; otherwise the network does.
-        secrets: bool,
+        /// What they differ in.
+        differing: Differing,
     },
     /// The manifest names one node type as performed in two ways.
     PerformedTwice {
@@ -543,6 +723,31 @@ pub enum ProjectFault {
         /// What it is named as performed by second.
         second: &'static str,
     },
+    /// The manifest or its node type says of a tool's step what no run could make it come to.
+    ToolResult {
+        /// Where it is said, or where the tool is named for what its node type says.
+        place: Place,
+        /// The tool's node type.
+        node_type: String,
+        /// What is said.
+        fault: ResultFault,
+    },
+    /// A node type the manifest names as performed by a person declares endings.
+    PersonWithEndings {
+        /// Where it is named as performed by a person.
+        place: Place,
+        /// The node type.
+        node_type: String,
+    },
+    /// An instance's script is to call a node type the manifest names as performed by a person.
+    PersonUsed {
+        /// Where it is named as performed by a person.
+        place: Place,
+        /// The node type.
+        node_type: String,
+        /// The instance.
+        instance: String,
+    },
     /// Node types the manifest names under workflows do not match the
     /// workflows performing them: every mismatch.
     Mismatched(Vec<Mismatched>),
@@ -553,6 +758,55 @@ pub enum ProjectFault {
         /// Why.
         fault: Box<ProjectFault>,
     },
+}
+
+/// What a tool's entry or its node type says of its step that no run could make it come to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ResultFault {
+    /// Its command has to succeed, and it fixes none.
+    SucceedsWithoutCommand,
+    /// Its command has to succeed, and its node type declares endings.
+    SucceedsBesideEndings,
+    /// It prints a list, and it fixes no command.
+    ListWithoutCommand,
+    /// It prints a list, and its node type declares endings.
+    ListBesideEndings,
+    /// It prints a list, and its entry says its command need not succeed.
+    ListNeedNotSucceed,
+    /// Its node type declares endings, and it fixes no command.
+    EndingsWithoutCommand,
+    /// Its node type declares this many endings, where an exit status is one of two.
+    NotTwoEndings(usize),
+}
+
+impl fmt::Display for ResultFault {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::SucceedsWithoutCommand => f.write_str(
+                "has to succeed and fixes no command; what an exit status means is known only of a command the manifest fixes",
+            ),
+            Self::SucceedsBesideEndings => f.write_str(
+                "has to succeed, and its node type declares endings, of which it could then reach the first alone; leave out one of the two",
+            ),
+            Self::ListWithoutCommand => f.write_str(
+                "prints a list and fixes no command; what a command prints is known only of one the manifest fixes",
+            ),
+            Self::ListBesideEndings => f.write_str(
+                "prints a list, and its node type declares endings, of which it could reach the first alone, as a list is there only where its command succeeds; leave out one of the two",
+            ),
+            Self::ListNeedNotSucceed => f.write_str(
+                "prints a list, which is there only where its command succeeds, and its entry says must_succeed = false; leave that out",
+            ),
+            Self::EndingsWithoutCommand => f.write_str(
+                "reaches none of the endings its node type declares; only a run tool whose command the manifest fixes ends by its exit status",
+            ),
+            Self::NotTwoEndings(declared) => write!(
+                f,
+                "ends by its command's exit status, at one ending for 0 and at another for any other, and its node type declares {declared}; declare two"
+            ),
+        }
+    }
 }
 
 impl fmt::Display for ProjectFault {
@@ -630,14 +884,14 @@ impl fmt::Display for ProjectFault {
                 node_type,
                 first,
                 container,
-                secrets,
+                differing,
             } => write!(
                 f,
-                "{place}: the tool {node_type} runs in the container {container} {} the tool {first}; a container is given its secrets and its network once for all its tools, so name a container of its own for it",
-                if *secrets {
-                    "naming other secrets than"
-                } else {
-                    "asking for the network otherwise than"
+                "{place}: the tool {node_type} runs in the container {container} {} the tool {first}; a container is given its secrets, its network and its Docker engine once for all its tools, so name a container of its own for it",
+                match differing {
+                    Differing::Secrets => "naming other secrets than",
+                    Differing::Network => "asking for the network otherwise than",
+                    Differing::Docker => "asking for a Docker engine otherwise than",
                 }
             ),
             Self::PerformedTwice {
@@ -648,6 +902,23 @@ impl fmt::Display for ProjectFault {
             } => write!(
                 f,
                 "{place}: {node_type} is named as performed by {first} and by {second}; a node type is performed one way"
+            ),
+            Self::ToolResult {
+                place,
+                node_type,
+                fault,
+            } => write!(f, "{place}: the tool {node_type} {fault}"),
+            Self::PersonWithEndings { place, node_type } => write!(
+                f,
+                "{place}: {node_type} is named as performed by a person and declares endings, and a person's answer names no ending"
+            ),
+            Self::PersonUsed {
+                place,
+                node_type,
+                instance,
+            } => write!(
+                f,
+                "{place}: {node_type} is named as performed by a person, and the script of {instance} uses it; a script waits for no person, so give the person a step of the workflow's own"
             ),
             Self::Mismatched(mismatched) => {
                 let each: Vec<String> = mismatched.iter().map(ToString::to_string).collect();
@@ -685,7 +956,7 @@ pub fn read_project(manifest: &Path) -> Result<Project, ProjectFault> {
 /// resolves to, its faults wrapped in the workflow it is; then every node type
 /// a workflows table names checked against the workflow performing it, and
 /// the manifest refused with every mismatch it has.
-// @Every manifest a workflows table reaches read once and each invocation matched,IMPL_PROJECT_READ_WORKFLOWS,impl,[CREQ_PROJECT_READS_WORKFLOWS, CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION, CREQ_PROJECT_REFUSES_UNREADABLE],[DEC_INVOKED_NAMED_IN_THE_MANIFEST, DEC_PARAMETER_NAMES_ITS_INSTANCE]
+// @Every manifest a workflows table reaches read once and each invocation matched,IMPL_PROJECT_READ_WORKFLOWS,impl,[CREQ_PROJECT_READS_WORKFLOWS, CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION, CREQ_PROJECT_REFUSES_UNREADABLE],[DEC_INVOKED_NAMED_IN_THE_MANIFEST, DEC_FILLS_SAID_WHERE_NAMES_DO_NOT]
 pub fn read_projects(manifest: &Path) -> Result<Projects, ProjectFault> {
     let named = manifest.display().to_string();
     let root = resolved(manifest, &named).map_err(ProjectFault::File)?;
@@ -714,6 +985,7 @@ pub fn read_projects(manifest: &Path) -> Result<Projects, ProjectFault> {
         read.insert(path, project);
     }
 
+    let needed = globals_handed_on(&mut read);
     let mut fills = Vec::new();
     for (path, project) in &read {
         let mut mismatched = Vec::new();
@@ -722,11 +994,12 @@ pub fn read_projects(manifest: &Path) -> Result<Projects, ProjectFault> {
                 project.definition(),
                 invoked,
                 read[&invoked.path].definition(),
+                &needed[&invoked.path],
             ) {
                 Ok(filled) => fills.push((path.clone(), index, filled)),
                 Err(mismatches) => {
                     mismatched.extend(mismatches.into_iter().map(|mismatch| Mismatched {
-                        place: invoked.named.clone(),
+                        place: invoked.place_of(&mismatch).clone(),
                         node_type: invoked.node_type.clone(),
                         manifest: invoked.manifest.clone(),
                         mismatch,
@@ -754,6 +1027,123 @@ pub fn read_projects(manifest: &Path) -> Result<Projects, ProjectFault> {
     Ok(Projects { root, read })
 }
 
+/// The globals each invoked workflow of `read` needs from the run invoking it, by name; each node
+/// type invoking one left reading, after those its document lists, every other so needed.
+// @What an invoked workflow needs read by the node type invoking it,IMPL_PROJECT_GLOBALS_HANDED_ON,impl,[CREQ_PROJECT_HANDS_ON_GLOBALS],[DEC_GLOBAL_HANDED_ON_BY_THE_INVOKING_RUN]
+fn globals_handed_on(read: &mut BTreeMap<PathBuf, Project>) -> BTreeMap<PathBuf, Vec<ContextType>> {
+    let mut listed = Vec::new();
+    for (path, project) in read.iter_mut() {
+        for (declared, _) in project.invoking_types() {
+            let globals = std::mem::take(&mut project.definition.node_types[declared].globals);
+            listed.push((path.clone(), declared, globals));
+        }
+    }
+    let mut needed: BTreeMap<PathBuf, Vec<ContextType>> = BTreeMap::new();
+    loop {
+        let mut now = BTreeMap::new();
+        for invoked in read.values().flat_map(|project| &project.invoked) {
+            if !now.contains_key(&invoked.path) {
+                let of = read[&invoked.path].definition.globals_needed();
+                let mut of: Vec<ContextType> =
+                    of.into_iter().map(|read| read.context_type).collect();
+                of.sort_by(|a, b| a.as_str().cmp(b.as_str()));
+                now.insert(invoked.path.clone(), of);
+            }
+        }
+        if now == needed {
+            break;
+        }
+        needed = now;
+        for project in read.values_mut() {
+            for (declared, invoked) in project.invoking_types() {
+                let globals = needed[&project.invoked[invoked].path].clone();
+                project.definition.node_types[declared].globals = globals;
+            }
+        }
+    }
+    for (path, declared, globals) in listed {
+        if let Some(project) = read.get_mut(&path) {
+            let handed = &mut project.definition.node_types[declared].globals;
+            handed.retain(|global| !globals.contains(global));
+            handed.splice(0..0, globals);
+        }
+    }
+    needed
+}
+
+impl Invoked {
+    /// Where `mismatch` is written: in the entry's `fills` for what that says, and otherwise where
+    /// the node type is named.
+    fn place_of(&self, mismatch: &Mismatch) -> &Place {
+        let of = match mismatch {
+            Mismatch::FillsUndeclared { parameter }
+            | Mismatch::FillsNothing { parameter, .. }
+            | Mismatch::FillsEither { parameter, .. }
+            | Mismatch::ParameterType { parameter, .. } => Some(parameter),
+            Mismatch::FilledTwice { by, .. } => by.last(),
+            _ => None,
+        };
+        let said = self.said.iter().find(|(said, _, _)| Some(said) == of);
+        said.map_or(&self.named, |(_, _, place)| place)
+    }
+}
+
+/// The instance and the parameter of `workflow` that `said` has each parameter fill, of those
+/// `unbound`, for each it finds one for, and what is wrong with the others.
+// @What a manifest says a parameter fills found in the invoked workflow,IMPL_PROJECT_FILLS_FOUND,impl,[CREQ_PROJECT_REFUSES_FILLS],[DEC_FILLS_SAID_WHERE_NAMES_DO_NOT]
+fn said_to_fill<'w>(
+    said: &[(String, String, Place)],
+    declared: &NodeType,
+    workflow: &WorkflowDefinition,
+    unbound: &'w [(String, String, ContextType)],
+    mismatches: &mut Vec<Mismatch>,
+) -> Vec<(String, &'w (String, String, ContextType))> {
+    let mut found: Vec<(String, &(String, String, ContextType))> = Vec::new();
+    for (parameter, named, _) in said {
+        let parameter = parameter.clone();
+        if !declared.required.iter().any(|own| own.name == parameter) {
+            mismatches.push(Mismatch::FillsUndeclared { parameter });
+            continue;
+        }
+        let written = |instance: &str, its: &str| format!("{instance}.{its}") == *named;
+        let mut every = unbound.iter().filter(|(at, its, _)| written(at, its));
+        match (every.next(), every.next()) {
+            (Some(one), None) => found.push((parameter, one)),
+            (Some(_), Some(_)) => mismatches.push(Mismatch::FillsEither {
+                parameter,
+                named: named.clone(),
+            }),
+            (None, _) => {
+                let bound = workflow.instances.iter().any(|instance| {
+                    let mut bindings = instance.bindings.iter().filter(|own| !own.argument);
+                    bindings.any(|binding| written(&instance.name, &binding.parameter))
+                });
+                mismatches.push(Mismatch::FillsNothing {
+                    parameter,
+                    named: named.clone(),
+                    bound,
+                });
+            }
+        }
+    }
+    for (at, (_, filled)) in found.iter().enumerate() {
+        let same = |(_, other): &&(String, &(String, String, ContextType))| other == filled;
+        let by: Vec<String> = found
+            .iter()
+            .filter(same)
+            .map(|(by, _)| by.clone())
+            .collect();
+        if by.len() > 1 && !found[..at].iter().any(|earlier| same(&earlier)) {
+            mismatches.push(Mismatch::FilledTwice {
+                instance: filled.0.clone(),
+                parameter: filled.1.clone(),
+                by,
+            });
+        }
+    }
+    found
+}
+
 /// The file `path` resolves to, every link and `..` followed, or why not,
 /// naming it `named`.
 fn resolved(path: &Path, named: &str) -> Result<PathBuf, FileFault> {
@@ -763,13 +1153,14 @@ fn resolved(path: &Path, named: &str) -> Result<PathBuf, FileFault> {
     })
 }
 
-/// For each parameter of the node type `invoked` names, in the order
-/// `invoking` declares them, the instance of `workflow` it fills and that
-/// instance's one unbound parameter - or every way they do not match.
+/// For each parameter of the node type `invoked` names, in the order `invoking` declares them, the
+/// instance of `workflow` and its parameter it fills: as its entry says, or the one left unfilled on
+/// the instance named as it; or every way they do not match, `needed` globals among them.
 fn matched(
     invoking: &WorkflowDefinition,
     invoked: &Invoked,
     workflow: &WorkflowDefinition,
+    needed: &[ContextType],
 ) -> Result<Vec<(String, String, String)>, Vec<Mismatch>> {
     let Some(declared) = invoking
         .node_types
@@ -779,13 +1170,23 @@ fn matched(
         return Err(vec![Mismatch::Undeclared]);
     };
     let unbound = unbound(workflow);
-    let unbound_of = |instance: &str| -> Vec<&(String, String, ContextType)> {
-        unbound.iter().filter(|(at, _, _)| at == instance).collect()
+    let mut mismatches = Vec::new();
+    let said = said_to_fill(&invoked.said, declared, workflow, &unbound, &mut mismatches);
+    let speaks_of = |parameter: &str| invoked.said.iter().any(|(said, _, _)| said == parameter);
+    let left_on = |instance: &str| -> Vec<&(String, String, ContextType)> {
+        let of = unbound.iter().filter(|(at, _, _)| at == instance);
+        of.filter(|left| !said.iter().any(|(_, filled)| filled == left))
+            .collect()
     };
 
-    let mut mismatches = Vec::new();
     let mut fills = Vec::new();
     for parameter in &declared.required {
+        if speaks_of(&parameter.name) {
+            if let Some((_, filled)) = said.iter().find(|(said, _)| *said == parameter.name) {
+                fill(parameter, filled, &mut fills, &mut mismatches);
+            }
+            continue;
+        }
         if !workflow
             .instances
             .iter()
@@ -796,16 +1197,12 @@ fn matched(
             });
             continue;
         }
-        match unbound_of(&parameter.name).as_slice() {
-            [(instance, filled, context_type)] => {
-                if *context_type != parameter.context_type {
-                    mismatches.push(Mismatch::ParameterType {
-                        parameter: parameter.name.clone(),
-                        declared: parameter.context_type.as_str().to_owned(),
-                        invoked: context_type.as_str().to_owned(),
-                    });
-                }
-                fills.push((parameter.name.clone(), instance.clone(), filled.clone()));
+        match left_on(&parameter.name).as_slice() {
+            [filled] => fill(parameter, filled, &mut fills, &mut mismatches),
+            [] if said.iter().any(|(_, filled)| filled.0 == parameter.name) => {
+                mismatches.push(Mismatch::NothingLeft {
+                    parameter: parameter.name.clone(),
+                });
             }
             others => mismatches.push(Mismatch::NotOneUnbound {
                 parameter: parameter.name.clone(),
@@ -813,20 +1210,31 @@ fn matched(
             }),
         }
     }
-    for (instance, parameter, _) in &unbound {
-        if !declared
-            .required
-            .iter()
-            .any(|declared| declared.name == *instance)
-        {
+    for left in &unbound {
+        let (instance, parameter, _) = left;
+        let named_as_it = |own: &Parameter| own.name == *instance && !speaks_of(&own.name);
+        let filled = said.iter().any(|(_, filled)| *filled == left);
+        if !filled && !declared.required.iter().any(named_as_it) {
             mismatches.push(Mismatch::Unfilled {
                 instance: instance.clone(),
                 parameter: parameter.clone(),
             });
         }
     }
-    if let [designated] = workflow.designated_outputs.as_slice()
-        && let Some(made) = workflow
+    // @Each ending's output held to the invoking node type's as the one output is,IMPL_PROJECT_ENDINGS_OUTPUT,impl,[CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION],[DEC_SIGNATURE_WITH_ENDINGS, DEC_WORKFLOW_ENDS_ON_A_BRANCH]
+    let ends: Vec<(&String, Option<&String>)> = match workflow.designated_outputs.as_slice() {
+        [designated] => vec![(designated, None)],
+        _ => workflow
+            .endings
+            .iter()
+            .map(|ending| {
+                let on = ending.branch.as_ref().map(|on| &on.input);
+                (&ending.instance, on.or(ending.input.as_ref()))
+            })
+            .collect(),
+    };
+    for (designated, input) in ends {
+        let node_type = workflow
             .instances
             .iter()
             .find(|instance| instance.name == *designated)
@@ -835,20 +1243,76 @@ fn matched(
                     .node_types
                     .iter()
                     .find(|node_type| node_type.name == instance.node_type)
-            })
-            .and_then(|node_type| node_type.output())
-        && declared.output() != Some(made)
-    {
-        mismatches.push(Mismatch::Output {
-            declared: declared.output().map(|output| output.as_str().to_owned()),
-            invoked: made.as_str().to_owned(),
+            });
+        let made = node_type.and_then(|node_type| match input {
+            Some(input) => {
+                let given = node_type.required.iter().find(|own| own.name == *input);
+                given.map(|parameter| &parameter.context_type)
+            }
+            None => node_type.output(),
         });
+        if let Some(made) = made.filter(|made| declared.output() != Some(*made)) {
+            mismatches.push(Mismatch::Output {
+                declared: declared.output().map(|output| output.as_str().to_owned()),
+                invoked: made.as_str().to_owned(),
+            });
+        }
+    }
+    // @An invoking node type's endings held to its workflow's,IMPL_PROJECT_ENDINGS_HELD,impl,[CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+    let invoked_endings: Vec<String> = workflow
+        .endings
+        .iter()
+        .map(|ending| ending.name.clone())
+        .collect();
+    let mut ours: Vec<&String> = declared.endings.iter().collect();
+    let mut theirs: Vec<&String> = invoked_endings.iter().collect();
+    ours.sort();
+    theirs.sort();
+    if ours != theirs {
+        mismatches.push(Mismatch::Endings {
+            declared: declared.endings.clone(),
+            invoked: invoked_endings,
+        });
+    }
+    // @An invoking node type's globals held to what its workflow needs,IMPL_PROJECT_GLOBALS_HELD,impl,[CREQ_PROJECT_REFUSES_MISMATCHED_GLOBALS],[DEC_GLOBAL_HANDED_ON_BY_THE_INVOKING_RUN, DEC_GLOBAL_GIVEN_AS_AN_INPUT]
+    for global in &declared.globals {
+        if !needed.contains(global) {
+            mismatches.push(Mismatch::GlobalNotNeeded {
+                global: global.as_str().to_owned(),
+            });
+        }
+    }
+    for global in needed {
+        let shares = |parameter: &Parameter| parameter.name == global.as_str();
+        if declared.required.iter().any(shares) {
+            mismatches.push(Mismatch::GlobalNamedAsParameter {
+                global: global.as_str().to_owned(),
+            });
+        }
     }
     if mismatches.is_empty() {
         Ok(fills)
     } else {
         Err(mismatches)
     }
+}
+
+/// `parameter` filling `filled`, an instance's parameter and its type, added to `fills`, and to
+/// `mismatches` where the two are of different types.
+fn fill(
+    parameter: &Parameter,
+    (instance, filled, context_type): &(String, String, ContextType),
+    fills: &mut Vec<(String, String, String)>,
+    mismatches: &mut Vec<Mismatch>,
+) {
+    if *context_type != parameter.context_type {
+        mismatches.push(Mismatch::ParameterType {
+            parameter: parameter.name.clone(),
+            declared: parameter.context_type.as_str().to_owned(),
+            invoked: context_type.as_str().to_owned(),
+        });
+    }
+    fills.push((parameter.name.clone(), instance.clone(), filled.clone()));
 }
 
 /// Every parameter of `workflow`'s instances that no binding fills: the
@@ -865,11 +1329,7 @@ fn unbound(workflow: &WorkflowDefinition) -> Vec<(String, String, ContextType)> 
             continue;
         };
         for parameter in &declared.required {
-            if !instance
-                .bindings
-                .iter()
-                .any(|binding| binding.parameter == parameter.name)
-            {
+            if instance.wired(&parameter.name).is_none() {
                 unbound.push((
                     instance.name.clone(),
                     parameter.name.clone(),
@@ -894,14 +1354,15 @@ fn read_one(manifest: &Path, named: &str) -> Result<Project, ProjectFault> {
     let invoked = written
         .workflows
         .iter()
-        .map(|(node_type, file, named)| {
-            let given = directory.join(file);
+        .map(|entry| {
+            let given = directory.join(&entry.manifest);
             Ok(Invoked {
-                node_type: node_type.clone(),
-                manifest: file.clone(),
-                named: named.clone(),
-                path: resolved(&given, file).map_err(ProjectFault::File)?,
+                node_type: entry.node_type.clone(),
+                manifest: entry.manifest.clone(),
+                named: entry.named.clone(),
+                path: resolved(&given, &entry.manifest).map_err(ProjectFault::File)?,
                 given,
+                said: entry.said.clone(),
                 fills: Vec::new(),
             })
         })
@@ -916,6 +1377,34 @@ fn read_one(manifest: &Path, named: &str) -> Result<Project, ProjectFault> {
     let text = beside(&written.workflow)?;
     let (definition, _) =
         read_workflow(&written.workflow, &text, &catalogue).map_err(ProjectFault::Document)?;
+    let sections = read_sections(&written.workflow, &text).map_err(ProjectFault::Document)?;
+    results(&written, &tools, &definition)?;
+    // @A person's step with endings refused,IMPL_PROJECT_PERSON_ENDINGS,impl,[CREQ_PROJECT_REFUSES_PERSON_ENDINGS],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+    if let Some((node_type, place)) = written.named_persons.iter().find(|(node_type, _)| {
+        definition
+            .node_types
+            .iter()
+            .any(|declared| declared.name == *node_type && !declared.endings.is_empty())
+    }) {
+        return Err(ProjectFault::PersonWithEndings {
+            place: place.clone(),
+            node_type: node_type.clone(),
+        });
+    }
+    // @A person called by a script refused,IMPL_PROJECT_PERSON_USED,impl,[CREQ_PROJECT_REFUSES_PERSON_USED],[DEC_USES_APART_FROM_CALLS]
+    for (node_type, place) in &written.named_persons {
+        let using = definition
+            .instances
+            .iter()
+            .find(|instance| instance.uses.contains(node_type));
+        if let Some(instance) = using {
+            return Err(ProjectFault::PersonUsed {
+                place: place.clone(),
+                node_type: node_type.clone(),
+                instance: instance.name.clone(),
+            });
+        }
+    }
     let scripts = written
         .scripts
         .into_iter()
@@ -947,6 +1436,7 @@ fn read_one(manifest: &Path, named: &str) -> Result<Project, ProjectFault> {
         invoked,
         budget: written.budget,
         limits: written.limits,
+        sections,
     })
 }
 
@@ -976,7 +1466,7 @@ fn tools(manifest: &Manifest) -> Result<Vec<Tool>, ProjectFault> {
             manifest
                 .workflows
                 .iter()
-                .map(|(node_type, _, place)| (node_type, place, "a workflow")),
+                .map(|entry| (&entry.node_type, &entry.named, "a workflow")),
         );
     for (node_type, place, way) in named {
         match performed
@@ -1035,13 +1525,67 @@ fn tools(manifest: &Manifest) -> Result<Vec<Tool>, ProjectFault> {
                 folders,
                 secrets,
                 network: written.network,
+                docker: written.docker,
                 settings,
                 when: written.when.clone(),
+                must_succeed: written.list.is_some()
+                    || written.must_succeed.as_ref().is_some_and(|(must, _)| *must),
+                list: written
+                    .list
+                    .as_ref()
+                    .map(|(separator, _)| separator.clone()),
             })
         })
         .collect::<Result<Vec<_>, ProjectFault>>()?;
     environments(manifest, &tools)?;
     Ok(tools)
+}
+
+/// Nothing, or the first tool whose entry or node type in `definition` says of its step what no
+/// run could make it come to: endings its command cannot reach, or a success it is not held to.
+// @What a tool's step comes to refused where no run could make it so,IMPL_PROJECT_TOOL_RESULTS,impl,[CREQ_PROJECT_REFUSES_TOOL_RESULT_FAULTS, CREQ_PROJECT_REFUSES_LIST_FAULTS],[DEC_TOOL_ENDS_BY_EXIT_STATUS, DEC_TOOL_MUST_SUCCEED, DEC_TOOL_PRINTS_A_LIST]
+fn results(
+    manifest: &Manifest,
+    tools: &[Tool],
+    definition: &WorkflowDefinition,
+) -> Result<(), ProjectFault> {
+    for (written, tool) in manifest.tools.iter().zip(tools) {
+        let declared = definition
+            .node_types
+            .iter()
+            .find(|node_type| node_type.name == tool.node_type)
+            .map_or(0, |node_type| node_type.endings.len());
+        let of_the_entry = written.must_succeed.as_ref().filter(|(must, _)| *must);
+        let of_the_list = written.list.as_ref().and_then(|(_, place)| {
+            let need_not = written.must_succeed.as_ref().is_some_and(|(must, _)| !must);
+            if tool.fixed.is_none() {
+                Some((place, ResultFault::ListWithoutCommand))
+            } else if declared > 0 {
+                Some((place, ResultFault::ListBesideEndings))
+            } else {
+                need_not.then_some((place, ResultFault::ListNeedNotSucceed))
+            }
+        });
+        let of_its_end = match (of_the_entry, declared) {
+            (Some((_, place)), _) if tool.fixed.is_none() => {
+                Some((place, ResultFault::SucceedsWithoutCommand))
+            }
+            (Some((_, place)), 1..) => Some((place, ResultFault::SucceedsBesideEndings)),
+            (None, 1..) if tool.fixed.is_none() => {
+                Some((&written.named, ResultFault::EndingsWithoutCommand))
+            }
+            (None, 1 | 3..) => Some((&written.named, ResultFault::NotTwoEndings(declared))),
+            _ => None,
+        };
+        if let Some((place, fault)) = of_the_list.or(of_its_end) {
+            return Err(ProjectFault::ToolResult {
+                place: place.clone(),
+                node_type: tool.node_type.clone(),
+                fault,
+            });
+        }
+    }
+    Ok(())
 }
 
 /// The command `written` fixes for a tool of `action` with its arguments, none,
@@ -1121,7 +1665,21 @@ fn environments(manifest: &Manifest, tools: &[Tool]) -> Result<(), ProjectFault>
                     node_type: tool.node_type.clone(),
                     first: first.node_type.clone(),
                     container: tool.container.clone(),
-                    secrets: first.secrets != tool.secrets,
+                    differing: if first.secrets != tool.secrets {
+                        Differing::Secrets
+                    } else {
+                        Differing::Network
+                    },
+                });
+            }
+            // @Tools of one container asking alike for a Docker engine,IMPL_PROJECT_CONTAINER_ENGINE,impl,[CREQ_PROJECT_REFUSES_ENGINE_DIFFERING],[DEC_ENGINE_ASKED_BY_THE_TOOL]
+            Some(first) if first.docker != tool.docker => {
+                return Err(ProjectFault::TwoReaches {
+                    place: written.named.clone(),
+                    node_type: tool.node_type.clone(),
+                    first: first.node_type.clone(),
+                    container: tool.container.clone(),
+                    differing: Differing::Docker,
                 });
             }
             Some(_) => {}
@@ -1156,8 +1714,20 @@ struct WrittenTool {
     folders: Vec<(String, String, Place)>,
     secrets: Vec<String>,
     network: bool,
+    docker: bool,
     settings: Vec<String>,
     when: Option<String>,
+    must_succeed: Option<(bool, Place)>,
+    list: Option<(String, Place)>,
+}
+
+/// One entry of the workflows table as the manifest writes it: the node type, the manifest of the
+/// workflow performing it, where it is named, and what it says each parameter fills, with where.
+struct WrittenWorkflow {
+    node_type: String,
+    manifest: String,
+    named: Place,
+    said: Vec<(String, String, Place)>,
 }
 
 /// A manifest's values, with its paths as it writes them, and where it names
@@ -1172,7 +1742,7 @@ struct Manifest {
     named_scripts: Vec<(String, Place)>,
     named_persons: Vec<(String, Place)>,
     tools: Vec<WrittenTool>,
-    workflows: Vec<(String, String, Place)>,
+    workflows: Vec<WrittenWorkflow>,
     limits: Limits,
 }
 
@@ -1257,12 +1827,7 @@ impl Manifest {
         if let Some(item) = root.get("workflows") {
             let table = toml.table(item, &key("workflows"))?;
             for (node_type, item) in table.iter() {
-                let file = toml.string(item, &path(&key("workflows"), node_type))?;
-                workflows.push((
-                    node_type.to_owned(),
-                    file.to_owned(),
-                    key_place(&toml, table, node_type),
-                ));
+                workflows.push(written_workflow(&toml, table, node_type, item)?);
             }
         }
 
@@ -1300,6 +1865,62 @@ impl Manifest {
     }
 }
 
+/// The entry `node_type` of the workflows table `table`, `item`: the path of a manifest, or a table
+/// of `manifest` and any `fills`, itself a table of texts by parameter - or its first fault.
+// @What a workflows entry says its parameters fill read from fills,IMPL_PROJECT_READS_FILLS,impl,[CREQ_PROJECT_READS_FILLS],[DEC_FILLS_SAID_WHERE_NAMES_DO_NOT]
+fn written_workflow(
+    toml: &Toml<'_>,
+    table: &dyn toml_edit::TableLike,
+    node_type: &str,
+    item: &toml_edit::Item,
+) -> Result<WrittenWorkflow, (Place, KeyFault)> {
+    let key = path(&path(&[], "workflows"), node_type);
+    let named = key_place(toml, table, node_type);
+    if let Some(manifest) = item.as_str() {
+        return Ok(WrittenWorkflow {
+            node_type: node_type.to_owned(),
+            manifest: manifest.to_owned(),
+            named,
+            said: Vec::new(),
+        });
+    }
+    let entry = toml.table(item, &key).map_err(|(place, _)| {
+        (
+            place,
+            KeyFault::WrongKind {
+                key: key.clone(),
+                expected: "a manifest's path or a table",
+                found: crate::text::article(item.type_name()),
+            },
+        )
+    })?;
+    toml.only(entry, &key, &["manifest", "fills"])?;
+    let manifest = toml
+        .string(
+            toml.needed(entry, &key, "manifest")?,
+            &path(&key, "manifest"),
+        )?
+        .to_owned();
+    let mut said = Vec::new();
+    if let Some(item) = entry.get("fills") {
+        let under = path(&key, "fills");
+        for (parameter, item) in toml.table(item, &under)?.iter() {
+            let filled = toml.string(item, &path(&under, parameter))?;
+            said.push((
+                parameter.to_owned(),
+                filled.to_owned(),
+                toml.place(item.span()),
+            ));
+        }
+    }
+    Ok(WrittenWorkflow {
+        node_type: node_type.to_owned(),
+        manifest,
+        named,
+        said,
+    })
+}
+
 /// The tool `node_type`, whose entry of `table` is `item`: its action as a
 /// string, or a table of its action, command, arguments, image, container and
 /// folders.
@@ -1323,8 +1944,11 @@ fn written_tool(
             folders: Vec::new(),
             secrets: Vec::new(),
             network: false,
+            docker: false,
             settings: Vec::new(),
             when: None,
+            must_succeed: None,
+            list: None,
         });
     }
     let entry = toml.table(item, &key).map_err(|(place, _)| {
@@ -1349,8 +1973,11 @@ fn written_tool(
             "folders",
             "secrets",
             "network",
+            "docker",
             "settings",
             "when",
+            "must_succeed",
+            "list",
         ],
     )?;
     let action = toml
@@ -1381,6 +2008,11 @@ fn written_tool(
         Some(item) => toml.boolean(item, &path(&key, "network"))?,
         None => false,
     };
+    // @A tool's asking for a Docker engine read from its entry,IMPL_PROJECT_TOOL_ENGINE,impl,[CREQ_PROJECT_READS_TOOL_ENGINE],[DEC_ENGINE_ASKED_BY_THE_TOOL]
+    let docker = match entry.get("docker") {
+        Some(item) => toml.boolean(item, &path(&key, "docker"))?,
+        None => false,
+    };
     // @A tool's settings and the one it is offered only with read from its entry,IMPL_PROJECT_TOOL_SETTINGS,impl,[CREQ_PROJECT_READS_TOOL_SETTINGS],[DEC_TOOL_SETTINGS_IN_THE_GRANTS, DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET]
     let settings = match entry.get("settings") {
         Some(item) => toml.strings(item, &path(&key, "settings"))?,
@@ -1389,6 +2021,32 @@ fn written_tool(
     let when = match entry.get("when") {
         Some(item) => Some(toml.string(item, &path(&key, "when"))?.to_owned()),
         None => None,
+    };
+    // @Whether a tool's command has to succeed read from its entry,IMPL_PROJECT_TOOL_MUST_SUCCEED,impl,[CREQ_PROJECT_READS_TOOL_RESULT],[DEC_TOOL_MUST_SUCCEED]
+    let must_succeed = entry
+        .get("must_succeed")
+        .map(|item| {
+            let must = toml.boolean(item, &path(&key, "must_succeed"))?;
+            Ok((must, toml.place(item.span())))
+        })
+        .transpose()?;
+    // @What separates the items of the list a tool prints read from its entry,IMPL_PROJECT_TOOL_LIST,impl,[CREQ_PROJECT_READS_TOOL_LIST],[DEC_TOOL_PRINTS_A_LIST]
+    let list = match entry.get("list") {
+        None => None,
+        Some(item) => {
+            let at = path(&key, "list");
+            let separator = toml.string(item, &at)?.to_owned();
+            let place = toml.place(item.span());
+            if separator.is_empty() {
+                let empty = KeyFault::WrongKind {
+                    key: at,
+                    expected: "what separates the items of a list",
+                    found: "an empty string".to_owned(),
+                };
+                return Err((place, empty));
+            }
+            Some((separator, place))
+        }
     };
     let optional = |name: &str| -> Result<Option<(String, Place)>, (Place, KeyFault)> {
         entry
@@ -1410,8 +2068,11 @@ fn written_tool(
         folders,
         secrets,
         network,
+        docker,
         settings,
         when,
+        must_succeed,
+        list,
     })
 }
 
@@ -1935,8 +2596,11 @@ fn reads_tools() {
         folders: BTreeMap::new(),
         secrets: Vec::new(),
         network: false,
+        docker: false,
         settings: Vec::new(),
         when: None,
+        must_succeed: false,
+        list: None,
     };
     assert_eq!(
         project.tools(),
@@ -2495,6 +3159,82 @@ fn reads_tool_secrets_and_network() {
 
 #[cfg(test)]
 #[test]
+fn reads_tool_engine() {
+    let scratch = Scratch::new("reads_tool_engine");
+    let read = |fetch: &str, exec: &str| {
+        let manifest = with_tools(
+            &scratch,
+            &format!("fetch = {fetch}\nsave = \"write\"\nexec = {exec}\n"),
+            "",
+        );
+        read_project(&manifest)
+    };
+    let project = read(
+        "{ action = \"read\", container = \"look\" }",
+        "{ action = \"run\", container = \"gate\", docker = true }",
+    )
+    .expect("the project reads");
+    let asks = |node_type: &str| project.tool(node_type).map(|tool| tool.docker);
+    assert_eq!(
+        (asks("exec"), asks("fetch"), asks("save")),
+        (Some(true), Some(false), Some(false))
+    );
+    match read(
+        "\"read\"",
+        "{ action = \"run\", container = \"gate\", docker = \"yes\" }",
+    ) {
+        Err(ProjectFault::Manifest {
+            fault: KeyFault::WrongKind { key, .. },
+            ..
+        }) => assert_eq!(key, ["tools", "exec", "docker"]),
+        other => panic!("expected a text for docker refused, got {other:?}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn tool_engine_differing_refused() {
+    let scratch = Scratch::new("tool_engine_differing_refused");
+    let read = |exec: &str| {
+        let manifest = with_tools(
+            &scratch,
+            &format!(
+                "fetch = {{ action = \"read\", container = \"gate\", docker = true }}\nsave = \"write\"\nexec = {{ action = \"run\", container = \"gate\"{exec} }}\n"
+            ),
+            "",
+        );
+        read_project(&manifest)
+    };
+    let fault = read("").expect_err("refused");
+    let ProjectFault::TwoReaches {
+        node_type,
+        first,
+        container,
+        differing,
+        ..
+    } = &fault
+    else {
+        panic!("expected the second tool refused, got {fault:?}");
+    };
+    assert_eq!(
+        (node_type.as_str(), first.as_str(), container.as_str()),
+        ("exec", "fetch", "gate")
+    );
+    assert_eq!(*differing, Differing::Docker);
+    let shown = fault.to_string();
+    assert!(
+        shown.contains(
+            "the tool exec runs in the container gate asking for a Docker engine otherwise than the tool fetch"
+        ),
+        "{shown}"
+    );
+
+    // The control: both asking.
+    read(", docker = true").expect("one container asking alike is read");
+}
+
+#[cfg(test)]
+#[test]
 fn reads_tool_settings_and_when() {
     let scratch = Scratch::new("reads_tool_settings_and_when");
     let manifest = with_tools(
@@ -2581,12 +3321,16 @@ fn tool_secrets_and_network_differing_refused() {
             Err(ProjectFault::TwoReaches {
                 node_type,
                 first,
-                secrets,
+                differing,
                 ..
             }) => {
+                let of = match what {
+                    "secrets" => Differing::Secrets,
+                    _ => Differing::Network,
+                };
                 assert_eq!(
-                    (node_type.as_str(), first.as_str(), secrets),
-                    (second, "fetch", what == "secrets")
+                    (node_type.as_str(), first.as_str(), differing),
+                    (second, "fetch", of)
                 );
             }
             other => panic!("expected {fetch} and {exec} refused, got {other:?}"),
@@ -2891,6 +3635,23 @@ fn mismatched_invocation_refused() {
         })]
     );
 
+    // Endings declared where the workflow names none, said as a sentence.
+    let endings = mismatches(
+        "[types.below]\nrequired = { claim = \"note\" }\noutput = \"note\"\nendings = [\"a\", \"b\"]\n",
+        "",
+    );
+    assert_eq!(
+        endings,
+        [below(Mismatch::Endings {
+            declared: vec!["a".to_owned(), "b".to_owned()],
+            invoked: Vec::new(),
+        })]
+    );
+    assert_eq!(
+        endings[0].2.to_string(),
+        "it declares the endings 'a', 'b', and the workflow names none"
+    );
+
     // An instance with two parameters nothing binds.
     invoking(&scratch, BELOW, "");
     below_two(&scratch);
@@ -2933,6 +3694,45 @@ fn mismatched_invocation_refused() {
     read_projects(&invoking(&scratch, BELOW, "")).expect("a matching invocation is read");
 }
 
+#[cfg(test)]
+#[test]
+fn person_with_endings_refused() {
+    // A node type a person performs declaring endings is refused where the person is named; the
+    // same without endings is read.
+    let scratch = Scratch::new("person_with_endings_refused");
+    let asked = |endings: &str| {
+        let manifest = invoking(
+            &scratch,
+            &format!(
+                "{BELOW}\n[types.asked]\nrequired = {{ text = \"note\" }}\noutput = \"note\"\n{endings}"
+            ),
+            "persons = [\"asked\"]\n",
+        );
+        let flow = std::fs::read_to_string(scratch.path("flow.toml")).expect("the flow");
+        scratch.write(
+            "flow.toml",
+            format!("{flow}\n[instances.ask]\nnode_type = \"asked\"\nbindings = {{ text = \"start\" }}\n"),
+        );
+        read_projects(&manifest)
+    };
+    match asked("endings = [\"yes\", \"no\"]\n") {
+        Err(fault @ ProjectFault::PersonWithEndings { .. }) => {
+            let ProjectFault::PersonWithEndings { place, node_type } = &fault else {
+                unreachable!("matched above")
+            };
+            assert_eq!((node_type.as_str(), place.line), ("asked", 4));
+            assert!(
+                fault.to_string().ends_with(
+                    "asked is named as performed by a person and declares endings, and a person's answer names no ending"
+                ),
+                "{fault}"
+            );
+        }
+        other => panic!("expected the person's endings refused, got {other:?}"),
+    }
+    asked("").expect("a person's step without endings is read");
+}
+
 /// The workflow below given an instance `pair` with two parameters nothing
 /// binds, which `below` fills by name.
 #[cfg(test)]
@@ -2954,4 +3754,812 @@ fn below_two(scratch: &Scratch) {
         "types.toml",
         "[types.given]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.again]\nrequired = { start = \"note\" }\noutput = \"note\"\n\n[types.below]\nrequired = { claim = \"note\", pair = \"note\" }\noutput = \"note\"\n",
     );
+}
+
+// --- globals handed on ---------------------------------------------------------
+
+/// Three workflows in `scratch`, invoking one another as `mid` and `low`, and the first itself as
+/// `again`: `again_lists` and `mid_lists` are added to those two node types, and `claim` names the
+/// instance the lowest takes its text at. Returns the first's manifest.
+#[cfg(test)]
+fn handing(scratch: &Scratch, again_lists: &str, mid_lists: &str, claim: &str) -> PathBuf {
+    let given = "[types.given]\nrequired = { text = \"note\" }\noutput = \"note\"\n";
+    let manifest = |scripts: &str, workflows: &str| {
+        let scripts: Vec<String> = scripts
+            .split(' ')
+            .map(|name| format!("{name} = \"given.lua\"\n"))
+            .collect();
+        format!(
+            "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\n{}{workflows}",
+            scripts.concat()
+        )
+    };
+    for folder in ["", "mid/", "low/"] {
+        scratch.write(&format!("{folder}given.lua"), GIVEN);
+    }
+    scratch.write(
+        "low/types.toml",
+        format!(
+            "{given}\n[types.ruled]\nrequired = {{ text = \"note\" }}\nglobals = [\"rules\", \"issue\"]\noutput = \"note\"\n\n[types.noted]\nrequired = {{ text = \"note\" }}\nglobals = [\"note\"]\noutput = \"note\"\n"
+        ),
+    );
+    scratch.write(
+        "low/flow.toml",
+        format!(
+            "name = \"low\"\noutput = \"last\"\n\n[globals]\nnote = \"{claim}\"\n\n[instances.last]\nnode_type = \"noted\"\nbindings = {{ text = \"seen\" }}\n\n[instances.seen]\nnode_type = \"ruled\"\nbindings = {{ text = \"{claim}\" }}\n\n[instances.{claim}]\nnode_type = \"given\"\n"
+        ),
+    );
+    scratch.write("low/manifest.toml", manifest("given ruled noted", ""));
+    scratch.write(
+        "mid/types.toml",
+        format!(
+            "{given}\n[types.read]\nrequired = {{ text = \"note\" }}\noutput = \"issue\"\n\n[types.low]\nrequired = {{ {claim} = \"note\" }}\noutput = \"note\"\n"
+        ),
+    );
+    scratch.write(
+        "mid/flow.toml",
+        format!(
+            "name = \"mid\"\noutput = \"under\"\n\n[globals]\nissue = \"reading\"\n\n[instances.claim]\nnode_type = \"given\"\n\n[instances.under]\nnode_type = \"low\"\nbindings = {{ {claim} = \"claim\" }}\n\n[instances.reading]\nnode_type = \"read\"\nbindings = {{ text = \"claim\" }}\n"
+        ),
+    );
+    scratch.write(
+        "mid/manifest.toml",
+        manifest(
+            "given read",
+            "\n[workflows]\nlow = \"../low/manifest.toml\"\n",
+        ),
+    );
+    scratch.write(
+        "types.toml",
+        format!(
+            "{given}\n[types.planned]\nrequired = {{ text = \"note\" }}\nglobals = [\"plan\"]\noutput = \"note\"\n\n[types.mid]\nrequired = {{ claim = \"note\" }}\noutput = \"note\"\n{mid_lists}\n[types.again]\nrequired = {{ start = \"note\" }}\noutput = \"note\"\n{again_lists}"
+        ),
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"top\"\noutput = \"over\"\n\n[instances.start]\nnode_type = \"given\"\n\n[instances.under]\nnode_type = \"mid\"\nbindings = { claim = \"start\" }\n\n[instances.planning]\nnode_type = \"planned\"\nbindings = { text = \"under\" }\n\n[instances.over]\nnode_type = \"again\"\nbindings = { start = \"planning\" }\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        manifest(
+            "given planned",
+            "\n[workflows]\nagain = \"manifest.toml\"\nmid = \"mid/manifest.toml\"\n",
+        ),
+    )
+}
+
+/// The globals `node_type` of `project` reads, by name.
+#[cfg(test)]
+fn reads<'p>(project: &'p Project, node_type: &str) -> Vec<&'p str> {
+    let mut declared = project.definition().node_types.iter();
+    let declared = declared.find(|declared| declared.name == node_type);
+    let declared = declared.expect("the node type is declared");
+    declared.globals.iter().map(ContextType::as_str).collect()
+}
+
+#[cfg(test)]
+#[test]
+fn invoking_type_reads_what_is_needed() {
+    let scratch = Scratch::new("invoking_type_reads_what_is_needed");
+    let projects = read_projects(&handing(&scratch, "", "", "claim")).expect("read");
+    let top = projects.root();
+    let mid = projects.of(top.invoking("mid").expect("mid is invoked"));
+    let low = projects.of(mid.invoking("low").expect("low is invoked"));
+
+    // By name and not in the order the lowest reads them; the note it supplies is none of them,
+    // nor is the issue the middle one supplies for the first.
+    assert_eq!(reads(low, "ruled"), ["rules", "issue"]);
+    assert_eq!(reads(mid, "low"), ["issue", "rules"]);
+    assert_eq!(reads(top, "mid"), ["rules"]);
+    // The first invoking itself needs all it needs, once more.
+    assert_eq!(reads(top, "again"), ["plan", "rules"]);
+    let needed: Vec<(String, Vec<String>)> = top
+        .definition()
+        .globals_needed()
+        .into_iter()
+        .map(|read| (read.context_type.as_str().to_owned(), read.readers))
+        .collect();
+    let readers = |names: [&str; 2]| names.map(str::to_owned).to_vec();
+    assert_eq!(
+        needed,
+        [
+            ("rules".to_owned(), readers(["under", "over"])),
+            ("plan".to_owned(), readers(["planning", "over"])),
+        ]
+    );
+    for project in projects.each() {
+        let defects = agconflo_core::validate_wiring(project.definition());
+        assert_eq!(defects, [], "{}", project.manifest());
+    }
+
+    // One the document lists as well is read once, in the document's place.
+    let listed = handing(&scratch, "globals = [\"rules\"]\n", "", "claim");
+    let projects = read_projects(&listed).expect("read");
+    assert_eq!(reads(projects.root(), "again"), ["rules", "plan"]);
+}
+
+#[cfg(test)]
+#[test]
+fn mismatched_globals_refused() {
+    let scratch = Scratch::new("mismatched_globals_refused");
+    let refused = |manifest: &Path| match read_projects(manifest) {
+        Err(fault) => {
+            let told = fault.to_string();
+            let within = scratch.root().display().to_string();
+            told.replace(&within, "")
+        }
+        Ok(_) => panic!("expected the manifest refused"),
+    };
+
+    // One the workflow supplies itself, one it reads nowhere, and one only the invoking node
+    // type's own listing would make it read.
+    let own = handing(&scratch, "", "globals = [\"issue\", \"lore\"]\n", "claim");
+    assert_eq!(
+        refused(&own),
+        "/manifest.toml:10:1: mid, performed by the workflow mid/manifest.toml: it lists the global issue, which the workflow takes from no run invoking it; /manifest.toml:10:1: mid, performed by the workflow mid/manifest.toml: it lists the global lore, which the workflow takes from no run invoking it"
+    );
+    let itself = handing(&scratch, "globals = [\"lore\"]\n", "", "claim");
+    assert_eq!(
+        refused(&itself),
+        "/manifest.toml:9:1: again, performed by the workflow manifest.toml: it lists the global lore, which the workflow takes from no run invoking it"
+    );
+
+    // A parameter names the invoked workflow's instance, which is named as a global it needs.
+    let named = handing(&scratch, "", "", "rules");
+    assert_eq!(
+        refused(&named),
+        "in the workflow /mid/manifest.toml: /mid/manifest.toml:9:1: low, performed by the workflow ../low/manifest.toml: its parameter rules is named as the global rules the workflow needs, and a step is given each input under its name; give the parameter another name and say under fills what it fills"
+    );
+
+    read_projects(&handing(&scratch, "", "", "claim")).expect("a matching project is read");
+}
+
+#[cfg(test)]
+#[test]
+fn supplier_invoking_a_reader_reported() {
+    let scratch = Scratch::new("supplier_invoking_a_reader_reported");
+    let manifest = handing(&scratch, "", "", "claim");
+    // The lowest no longer supplies the note it reads, and the middle one takes it from the step
+    // invoking the lowest, which waits for it.
+    for (file, was, now) in [
+        ("low/flow.toml", "[globals]\nnote = \"claim\"\n", ""),
+        (
+            "mid/flow.toml",
+            "issue = \"reading\"\n",
+            "issue = \"reading\"\nnote = \"under\"\n",
+        ),
+    ] {
+        let text = std::fs::read_to_string(scratch.path(file)).expect("the workflow");
+        assert!(text.contains(was), "{text}");
+        scratch.write(file, text.replace(was, now));
+    }
+    let projects = read_projects(&manifest).expect("read");
+    let mid = projects.of(projects.root().invoking("mid").expect("mid is invoked"));
+    let told: Vec<String> = agconflo_core::validate_wiring(mid.definition())
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    assert_eq!(
+        told,
+        ["the node 'under' supplies the global 'note' and reads it, so it can never run"]
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn an_ending_on_a_branch_gives_back_its_input() {
+    // The invoked workflow ends on a branch of `ask`, giving back its input: held to the invoking
+    // node type's output by that input's type.
+    let scratch = Scratch::new("an_ending_on_a_branch_gives_back_its_input");
+    scratch.write(
+        "below/types.toml",
+        "[types.ask]\nrequired = { q = \"note\" }\nroutes = true\n",
+    );
+    scratch.write(
+        "below/flow.toml",
+        "name = \"below\"\nendings = { stop = { from = \"ask\", branch = \"stop\", input = \"q\" } }\n\n[instances.ask]\nnode_type = \"ask\"\nbranches = { stop = [] }\n",
+    );
+    scratch.write(
+        "below/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\npersons = [\"ask\"]\n",
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"top\"\nendings = { stop = { from = \"b\", ending = \"stop\" } }\n\n[instances.b]\nnode_type = \"below\"\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[workflows]\nbelow = \"below/manifest.toml\"\n",
+    );
+    let read = |output: &str| {
+        scratch.write(
+            "types.toml",
+            format!(
+                "[types.below]\nrequired = {{ ask = \"note\" }}\noutput = \"{output}\"\nendings = [\"stop\"]\n"
+            ),
+        );
+        read_projects(&scratch.path("manifest.toml"))
+    };
+    read("note").expect("the input's type given back");
+    match read("verdict") {
+        Err(ProjectFault::Mismatched(mismatched)) => assert_eq!(
+            mismatched[0].mismatch,
+            Mismatch::Output {
+                declared: Some("verdict".to_owned()),
+                invoked: "note".to_owned(),
+            }
+        ),
+        other => panic!("expected the output refused, got {other:?}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn tool_results_read() {
+    let scratch = Scratch::new("project_tool_results_read");
+    let manifest = with_tools(
+        &scratch,
+        "fetch = \"read\"\nsave = { action = \"run\", command = 'true', must_succeed = false }\nexec = { action = \"run\", command = 'true', must_succeed = true }\n",
+        "",
+    );
+    let project = read_project(&manifest).expect("the project reads");
+    let must = |node_type: &str| project.tool(node_type).map(|tool| tool.must_succeed);
+    assert_eq!(
+        (must("fetch"), must("save"), must("exec")),
+        (Some(false), Some(false), Some(true))
+    );
+
+    let manifest = with_tools(
+        &scratch,
+        "fetch = \"read\"\nsave = \"write\"\nexec = { action = \"run\", command = 'true', must_succeed = \"yes\" }\n",
+        "",
+    );
+    let (_, fault) = manifest_fault(read_project(&manifest));
+    assert_eq!(
+        fault.to_string(),
+        "tools.exec.must_succeed holds a string, not true or false"
+    );
+}
+
+/// The place and the fault the manifest with `exec` as its entry is refused with, its node type
+/// declaring `endings`; `None` where the project reads.
+#[cfg(test)]
+fn tool_result(scratch: &Scratch, exec: &str, endings: &str) -> Option<(Place, String)> {
+    let manifest = with_tools(
+        scratch,
+        &format!("fetch = \"read\"\nsave = \"write\"\nexec = {exec}\n"),
+        "",
+    );
+    let types = std::fs::read_to_string(scratch.path("tools.toml")).expect("the tools' types");
+    let declared = format!("[types.exec]\nendings = [{endings}]\n");
+    assert!(types.contains("[types.exec]\n"), "{types}");
+    scratch.write("tools.toml", types.replace("[types.exec]\n", &declared));
+    match read_project(&manifest) {
+        Ok(_) => None,
+        Err(refused @ ProjectFault::ToolResult { .. }) => {
+            let ProjectFault::ToolResult { place, .. } = refused.clone() else {
+                unreachable!("matched as one")
+            };
+            Some((place, refused.to_string()))
+        }
+        Err(other) => panic!("expected a tool's result refused, got {other}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn tool_result_faults_refused() {
+    let scratch = Scratch::new("project_tool_result_faults_refused");
+    let fixed = "{ action = \"run\", command = 'true' }";
+    let must = "{ action = \"run\", command = 'true', must_succeed = true }";
+    let two = "\"passed\", \"failed\"";
+    for (exec, endings) in [
+        (fixed, ""),
+        (fixed, two),
+        (must, ""),
+        ("\"run\"", ""),
+        (
+            "{ action = \"run\", command = 'true', must_succeed = false }",
+            two,
+        ),
+        ("{ action = \"run\", must_succeed = false }", ""),
+    ] {
+        assert_eq!(tool_result(&scratch, exec, endings), None, "{exec}");
+    }
+
+    for (exec, endings, said) in [
+        (
+            "{ action = \"run\", must_succeed = true }",
+            "",
+            "the tool exec has to succeed and fixes no command; what an exit status means is known only of a command the manifest fixes",
+        ),
+        (
+            "{ action = \"read\", must_succeed = true }",
+            "",
+            "the tool exec has to succeed and fixes no command; what an exit status means is known only of a command the manifest fixes",
+        ),
+        (
+            must,
+            two,
+            "the tool exec has to succeed, and its node type declares endings, of which it could then reach the first alone; leave out one of the two",
+        ),
+        (
+            "\"run\"",
+            two,
+            "the tool exec reaches none of the endings its node type declares; only a run tool whose command the manifest fixes ends by its exit status",
+        ),
+        (
+            "\"read\"",
+            two,
+            "the tool exec reaches none of the endings its node type declares; only a run tool whose command the manifest fixes ends by its exit status",
+        ),
+        (
+            fixed,
+            "\"passed\"",
+            "the tool exec ends by its command's exit status, at one ending for 0 and at another for any other, and its node type declares 1; declare two",
+        ),
+        (
+            fixed,
+            "\"passed\", \"failed\", \"broken\"",
+            "the tool exec ends by its command's exit status, at one ending for 0 and at another for any other, and its node type declares 3; declare two",
+        ),
+    ] {
+        let (place, told) = tool_result(&scratch, exec, endings).expect("refused");
+        assert_eq!(told, format!("{place}: {said}"));
+        let written = std::fs::read_to_string(scratch.path("manifest.toml")).expect("the manifest");
+        let line = written.lines().nth(place.line - 1).expect("the line");
+        assert!(line.starts_with("exec = "), "{line}");
+        let at = if exec.contains("must_succeed") {
+            line.find("true }").expect("the value")
+        } else {
+            0
+        };
+        assert_eq!(place.column, at + 1, "{line}");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn tool_list_read() {
+    let scratch = Scratch::new("project_tool_list_read");
+    let manifest = with_tools(
+        &scratch,
+        "fetch = \"read\"\nsave = { action = \"run\", command = 'true', list = \"\\n\" }\nexec = { action = \"run\", command = 'true', list = \"\\n---\\n\", must_succeed = true }\n",
+        "",
+    );
+    let project = read_project(&manifest).expect("the project reads");
+    let said = |node_type: &str| {
+        let tool = project.tool(node_type).expect("the tool");
+        (tool.list.as_deref(), tool.must_succeed)
+    };
+    assert_eq!(said("fetch"), (None, false));
+    assert_eq!(said("save"), (Some("\n"), true), "it implies a success");
+    assert_eq!(said("exec"), (Some("\n---\n"), true));
+
+    for (list, told) in [
+        (
+            "\"\"",
+            "tools.exec.list holds an empty string, not what separates the items of a list",
+        ),
+        ("true", "tools.exec.list holds a boolean, not a string"),
+    ] {
+        let manifest = with_tools(
+            &scratch,
+            &format!(
+                "fetch = \"read\"\nsave = \"write\"\nexec = {{ action = \"run\", command = 'true', list = {list} }}\n"
+            ),
+            "",
+        );
+        let (place, fault) = manifest_fault(read_project(&manifest));
+        assert_eq!(fault.to_string(), told);
+        let written = std::fs::read_to_string(&manifest).expect("the manifest");
+        let line = written.lines().nth(place.line - 1).expect("the line");
+        assert_eq!(line.find(&format!("{list} }}")), Some(place.column - 1));
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn tool_list_faults_refused() {
+    let scratch = Scratch::new("project_tool_list_faults_refused");
+    for (exec, endings, said) in [
+        (
+            "{ action = \"run\", list = \"\\n\" }",
+            "",
+            "the tool exec prints a list and fixes no command; what a command prints is known only of one the manifest fixes",
+        ),
+        (
+            "{ action = \"run\", command = 'true', list = \"\\n\" }",
+            "\"passed\", \"failed\"",
+            "the tool exec prints a list, and its node type declares endings, of which it could reach the first alone, as a list is there only where its command succeeds; leave out one of the two",
+        ),
+        (
+            "{ action = \"run\", command = 'true', must_succeed = false, list = \"\\n\" }",
+            "",
+            "the tool exec prints a list, which is there only where its command succeeds, and its entry says must_succeed = false; leave that out",
+        ),
+    ] {
+        let (place, told) = tool_result(&scratch, exec, endings).expect("refused");
+        assert_eq!(told, format!("{place}: {said}"));
+        let written = std::fs::read_to_string(scratch.path("manifest.toml")).expect("the manifest");
+        let line = written.lines().nth(place.line - 1).expect("the line");
+        assert_eq!(line.find("\"\\n\" }"), Some(place.column - 1), "{line}");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn person_used_by_a_script_refused() {
+    let scratch = Scratch::new("project_person_used_by_a_script_refused");
+    let manifest = with_tools(
+        &scratch,
+        "fetch = \"read\"\nsave = \"write\"\nexec = \"run\"\n",
+        "",
+    );
+    let flow = std::fs::read_to_string(scratch.path("tool-flow.toml")).expect("the workflow");
+    let using = |uses: &str| {
+        scratch.write(
+            "tool-flow.toml",
+            flow.replace(
+                "[instances.polished]\n",
+                &format!("[instances.polished]\nuses = [{uses}]\n"),
+            ),
+        );
+        read_project(&manifest)
+    };
+
+    // A tool, a scripted type and one nothing declares are no person's.
+    let project = using("\"exec\", \"draft\", \"ghost\"").expect("the project reads");
+    let polished = project
+        .definition()
+        .instances
+        .iter()
+        .find(|instance| instance.name == "polished")
+        .expect("the instance");
+    assert_eq!(polished.uses, ["exec", "draft", "ghost"]);
+
+    match using("\"exec\", \"review\"") {
+        Err(refused @ ProjectFault::PersonUsed { .. }) => {
+            let ProjectFault::PersonUsed { place, .. } = &refused else {
+                unreachable!("matched as one")
+            };
+            assert_eq!(
+                refused.to_string(),
+                format!(
+                    "{place}: review is named as performed by a person, and the script of polished uses it; a script waits for no person, so give the person a step of the workflow's own"
+                )
+            );
+            let written = std::fs::read_to_string(&manifest).expect("the manifest");
+            let line = written.lines().nth(place.line - 1).expect("the line");
+            assert_eq!(line.find("\"review\""), Some(place.column - 1), "{line}");
+        }
+        other => panic!("expected the person refused, got {other:?}"),
+    }
+}
+
+// --- what an entry's fills say ---------------------------------------------------
+
+/// A project in `scratch` whose node type `edit`, requiring `required`, the workflow in `edit/`
+/// performs by the entry `entry`. That one's `edit` takes `item`, `approach` and a `hint` it is
+/// bound to be given by `more`, which takes `text`; `a.b` and `a` have two parameters written alike.
+#[cfg(test)]
+fn filling(scratch: &Scratch, required: &str, entry: &str, twins: bool) -> PathBuf {
+    let types = "[types.given]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.edit]\nrequired = { item = \"note\", approach = \"plan\", hint = \"note\" }\noutput = \"note\"\n\n[types.c]\nrequired = { c = \"note\" }\noutput = \"note\"\n\n[types.bc]\nrequired = { \"b.c\" = \"note\" }\noutput = \"note\"\n";
+    let alike = if twins {
+        "\n[instances.\"a.b\"]\nnode_type = \"c\"\n\n[instances.a]\nnode_type = \"bc\"\n"
+    } else {
+        ""
+    };
+    let scripts = "[scripts]\ngiven = \"given.lua\"\nc = \"given.lua\"\nbc = \"given.lua\"\n";
+    scratch.write("edit/given.lua", GIVEN);
+    scratch.write("edit/types.toml", types);
+    scratch.write(
+        "edit/flow.toml",
+        format!(
+            "name = \"edit\"\noutput = \"edit\"\n\n[instances.edit]\nnode_type = \"edit\"\nbindings = {{ hint = \"more\" }}\n\n[instances.more]\nnode_type = \"given\"\n{alike}"
+        ),
+    );
+    scratch.write(
+        "edit/manifest.toml",
+        format!(
+            "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n{scripts}edit = \"given.lua\"\n"
+        ),
+    );
+    scratch.write("given.lua", GIVEN);
+    scratch.write(
+        "types.toml",
+        format!(
+            "[types.given]\nrequired = {{ text = \"note\" }}\noutput = \"note\"\n\n[types.edit]\nrequired = {{ {required} }}\noutput = \"note\"\n"
+        ),
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"top\"\noutput = \"start\"\n\n[instances.start]\nnode_type = \"given\"\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        format!(
+            "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\ngiven = \"given.lua\"\n\n[workflows]\nedit = {entry}\n"
+        ),
+    )
+}
+
+#[cfg(test)]
+#[test]
+fn fills_read_and_matched() {
+    let scratch = Scratch::new("project_fills_read_and_matched");
+    let filled = |required: &str, entry: &str| -> Vec<String> {
+        let projects =
+            read_projects(&filling(&scratch, required, entry, false)).expect("the entry is read");
+        let invoked = projects.root().invoking("edit").expect("invoked");
+        assert_eq!(invoked.manifest, "edit/manifest.toml");
+        let every = invoked.fills().iter();
+        every
+            .map(|(parameter, instance, its)| format!("{parameter}>{instance}>{its}"))
+            .collect()
+    };
+    // All said, in the order the node type declares them and not the entry's.
+    let of_two = "item = \"note\", approach = \"plan\", more = \"note\"";
+    assert_eq!(
+        filled(
+            of_two,
+            "{ manifest = \"edit/manifest.toml\", fills = { more = \"more.text\", approach = \"edit.approach\", item = \"edit.item\" } }"
+        ),
+        ["item>edit>item", "approach>edit>approach", "more>more>text"]
+    );
+    // The short form beside it: `more` by its own name, and `edit` what is left on that instance.
+    assert_eq!(
+        filled(
+            "edit = \"note\", how = \"plan\", more = \"note\"",
+            "{ manifest = \"edit/manifest.toml\", fills = { how = \"edit.approach\" } }"
+        ),
+        ["edit>edit>item", "how>edit>approach", "more>more>text"]
+    );
+    // A parameter named as an instance may be said to fill another.
+    assert_eq!(
+        filled(
+            "more = \"note\", how = \"plan\", edit = \"note\"",
+            "{ manifest = \"edit/manifest.toml\", fills = { more = \"edit.item\", how = \"edit.approach\", edit = \"more.text\" } }"
+        ),
+        ["more>edit>item", "how>edit>approach", "edit>more>text"]
+    );
+
+    // An entry of the wrong kind, and a table with a key it does not take, without its manifest,
+    // or whose fills are no texts, each refused where it is written.
+    for (entry, at, told) in [
+        (
+            "7",
+            "7",
+            "workflows.edit holds an integer, not a manifest's path or a table",
+        ),
+        (
+            "{ manifest = \"edit/manifest.toml\", fill = {} }",
+            "fill = ",
+            "workflows.edit.fill is not a key",
+        ),
+        (
+            "{ fills = {} }",
+            "workflow = ",
+            "workflows.edit.manifest is missing",
+        ),
+        (
+            "{ manifest = 7 }",
+            "7",
+            "workflows.edit.manifest holds an integer, not a string",
+        ),
+        (
+            "{ manifest = \"edit/manifest.toml\", fills = \"edit.item\" }",
+            "\"edit.item\"",
+            "workflows.edit.fills holds a string, not a table",
+        ),
+        (
+            "{ manifest = \"edit/manifest.toml\", fills = { item = [\"edit\", \"item\"] } }",
+            "[\"edit\"",
+            "workflows.edit.fills.item holds an array, not a string",
+        ),
+    ] {
+        let manifest = filling(&scratch, of_two, entry, false);
+        let (place, fault) = manifest_fault(read_project(&manifest));
+        assert!(fault.to_string().starts_with(told), "{entry}: {fault}");
+        let written = std::fs::read_to_string(&manifest).expect("the manifest");
+        let line = written.lines().nth(place.line - 1).expect("the line");
+        assert_eq!(line.find(at), Some(place.column - 1), "{line}");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn fills_amiss_refused() {
+    let scratch = Scratch::new("project_fills_amiss_refused");
+    // What each mismatch says, and the text of the manifest it is placed at.
+    let told = |required: &str, fills: &str, twins: bool| -> Vec<(String, String)> {
+        let entry = format!("{{ manifest = \"edit/manifest.toml\", fills = {{ {fills} }} }}");
+        let manifest = filling(&scratch, required, &entry, twins);
+        let written = std::fs::read_to_string(&manifest).expect("the manifest");
+        match read_projects(&manifest) {
+            Err(ProjectFault::Mismatched(mismatched)) => mismatched
+                .iter()
+                .map(|found| {
+                    let line = written.lines().nth(found.place.line - 1).expect("a line");
+                    let at = &line[found.place.column - 1..];
+                    let at = at.split([',', ' ']).next().expect("a word");
+                    (found.mismatch.to_string(), at.to_owned())
+                })
+                .collect(),
+            other => panic!("expected a mismatch for {fills}, got {other:?}"),
+        }
+    };
+    let said = |found: &[(&str, &str)]| -> Vec<(String, String)> {
+        let every = found.iter();
+        every
+            .map(|(told, at)| ((*told).to_owned(), (*at).to_owned()))
+            .collect()
+    };
+    let three = "item = \"note\", approach = \"plan\", more = \"note\"";
+    let item_and_approach = "item = \"edit.item\", approach = \"edit.approach\"";
+
+    // On the node type's side.
+    assert_eq!(
+        told(
+            three,
+            &format!("{item_and_approach}, itme = \"edit.item\""),
+            false
+        ),
+        said(&[(
+            "fills says what its parameter itme fills, and it declares none of that name",
+            "\"edit.item\""
+        )])
+    );
+    // On the workflow's: no such parameter, one bound inside, and what is then left unfilled.
+    assert_eq!(
+        told(
+            three,
+            "item = \"edit.itme\", approach = \"edit.hint\"",
+            false
+        ),
+        said(&[
+            (
+                "its parameter item is said to fill edit.itme, which is no parameter of the workflow; one is written as its instance, a dot and its name",
+                "\"edit.itme\""
+            ),
+            (
+                "its parameter approach is said to fill edit.hint, which a binding of the workflow fills",
+                "\"edit.hint\""
+            ),
+            (
+                "no parameter of it fills edit's parameter item, which nothing in the workflow binds",
+                "edit"
+            ),
+            (
+                "no parameter of it fills edit's parameter approach, which nothing in the workflow binds",
+                "edit"
+            ),
+        ])
+    );
+    // Said to fill another's, one named as an instance does not fill that one too.
+    assert_eq!(
+        told(
+            "more = \"note\", how = \"plan\"",
+            "more = \"edit.item\", how = \"edit.approach\"",
+            false
+        ),
+        said(&[(
+            "no parameter of it fills more's parameter text, which nothing in the workflow binds",
+            "edit"
+        )])
+    );
+    // One filled twice, said once and where the second says so.
+    assert_eq!(
+        told(
+            "item = \"note\", approach = \"plan\", more = \"note\", again = \"note\"",
+            &format!("{item_and_approach}, again = \"edit.item\""),
+            false
+        ),
+        said(&[(
+            "its parameters item and again are said to fill edit's parameter item, which takes one",
+            "\"edit.item\""
+        )])
+    );
+    // By the short form beside it: an instance with nothing left, and one with two.
+    assert_eq!(
+        told(
+            "item = \"note\", approach = \"plan\", more = \"note\", edit = \"note\"",
+            item_and_approach,
+            false
+        ),
+        said(&[(
+            "its parameter edit fills nothing: fills has others fill what the instance edit takes",
+            "edit"
+        )])
+    );
+    assert_eq!(
+        told(
+            "edit = \"note\", more = \"note\"",
+            "more = \"more.text\"",
+            false
+        ),
+        said(&[(
+            "its parameter edit names an instance with 2 parameters nothing binds (item, approach), where it fills one; say which under fills, as fills = { edit = \"edit.item\" }",
+            "edit"
+        )])
+    );
+    // Of another type than what it fills, and written as two parameters are.
+    assert_eq!(
+        told(
+            three,
+            "item = \"edit.approach\", approach = \"edit.item\"",
+            false
+        ),
+        said(&[
+            (
+                "its parameter item is of the type note, and the parameter it fills of plan",
+                "\"edit.approach\""
+            ),
+            (
+                "its parameter approach is of the type plan, and the parameter it fills of note",
+                "\"edit.item\""
+            ),
+        ])
+    );
+    let twice = told(
+        "item = \"note\", approach = \"plan\", more = \"note\", c = \"note\"",
+        &format!("{item_and_approach}, c = \"a.b.c\""),
+        true,
+    );
+    assert_eq!(
+        twice[0],
+        (
+            "its parameter c is said to fill a.b.c, which two parameters of the workflow are written as; name one of their instances otherwise".to_owned(),
+            "\"a.b.c\"".to_owned()
+        )
+    );
+    assert_eq!(twice.len(), 3, "and both are left unfilled: {twice:?}");
+}
+
+#[cfg(test)]
+#[test]
+fn an_ending_gives_back_an_input() {
+    // The invoked workflow ends with an input of `ask`, a step making a verdict: held to the
+    // invoking node type's output by that input's type, not by what the step makes.
+    let scratch = Scratch::new("an_ending_gives_back_an_input");
+    scratch.write(
+        "below/types.toml",
+        "[types.ask]\nrequired = { q = \"note\" }\noutput = \"verdict\"\n",
+    );
+    scratch.write(
+        "below/flow.toml",
+        "name = \"below\"\nendings = { stop = { from = \"ask\", input = \"q\" } }\n\n[instances.ask]\nnode_type = \"ask\"\n",
+    );
+    scratch.write(
+        "below/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\npersons = [\"ask\"]\n",
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"top\"\nendings = { stop = { from = \"b\", ending = \"stop\" } }\n\n[instances.b]\nnode_type = \"below\"\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[workflows]\nbelow = \"below/manifest.toml\"\n",
+    );
+    let read = |output: &str| {
+        scratch.write(
+            "types.toml",
+            format!(
+                "[types.below]\nrequired = {{ ask = \"note\" }}\noutput = \"{output}\"\nendings = [\"stop\"]\n"
+            ),
+        );
+        read_projects(&scratch.path("manifest.toml"))
+    };
+    read("note").expect("the input's type given back");
+    match read("verdict") {
+        Err(ProjectFault::Mismatched(mismatched)) => assert_eq!(
+            mismatched[0].mismatch,
+            Mismatch::Output {
+                declared: Some("verdict".to_owned()),
+                invoked: "note".to_owned(),
+            }
+        ),
+        other => panic!("expected the output refused, got {other:?}"),
+    }
 }

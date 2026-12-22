@@ -23,7 +23,20 @@
     "type-flaw": { "properties": { "type": { "const": "flaw" } } },
     "type-stopgap": { "properties": { "type": { "const": "stopgap" } } },
     "type-usage": { "properties": { "type": { "const": "usage" } } },
-    "type-pull-request": { "properties": { "type": { "const": "pull_request" } } }
+    "type-pull-request": { "properties": { "type": { "const": "pull_request" } } },
+    "type-step": { "properties": { "type": { "const": "step" } } },
+    "type-part": { "properties": { "type": { "const": "part" } } },
+    "type-flow": { "properties": { "type": { "const": "flow" } } },
+    "type-mark": { "properties": { "type": { "const": "mark" } } },
+    "type-board-element": { "properties": { "type": { "enum": ["step", "part", "flow", "mark"] } } },
+    "type-board-end": { "properties": { "type": { "enum": ["step", "part", "mark"] } } },
+    "type-question": { "properties": { "type": { "const": "question" } } },
+    "type-model-step": { "properties": { "type": { "const": "step" }, "step_kind": { "enum": ["model", "model_fork"] } }, "required": ["step_kind"] },
+    "type-bounded": { "properties": { "type": { "enum": ["step", "part"] } } },
+    "type-limit": { "properties": { "type": { "const": "dec" } }, "required": ["value"] },
+    "type-bounding": { "properties": { "type": { "const": "dec" }, "bounds": { "minItems": 1 } }, "required": ["bounds"] },
+    "type-wrong-turn": { "properties": { "type": { "const": "wrong_turn" } } },
+    "type-supporting": { "properties": { "type": { "enum": ["evd", "wrong_turn"] } } }
   },
   "schemas": [
     {
@@ -505,7 +518,7 @@
       "message": "items with no contains, deliberately, so this fires on a target of the wrong type and never on an absent link. A decision often rests on reasoning rather than on a measurement, and requiring evidence would block recording one before its evidence existed - the same authoring-blocking failure that kept the coverage rules out of this file.",
       "select": { "$ref": "#/$defs/type-dec" },
       "validate": {
-        "network": { "supported_by": { "items": { "local": { "$ref": "#/$defs/type-evd" } } } }
+        "network": { "supported_by": { "items": { "local": { "$ref": "#/$defs/type-supporting" } } } }
       }
     },
     {
@@ -717,7 +730,7 @@
       "message": "What a rule rests on is a measurement, as for a decision. items with no contains, since a rule may rest on reasoning alone.",
       "select": { "$ref": "#/$defs/type-rule" },
       "validate": {
-        "network": { "supported_by": { "items": { "local": { "$ref": "#/$defs/type-evd" } } } }
+        "network": { "supported_by": { "items": { "local": { "$ref": "#/$defs/type-supporting" } } } }
       }
     },
     {
@@ -945,6 +958,23 @@
       }
     },
     {
+      "id": "replaces-must-point-at-a-workflow",
+      "severity": "violation",
+      "message": "Only a workflow takes a workflow's place; which ones can be run is asked by this link. items with no contains, since most replace none.",
+      "select": {},
+      "validate": {
+        "network": {
+          "replaces": {
+            "items": {
+              "local": {
+                "$ref": "#/$defs/type-workflow"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "id": "flaw-refines-only-flaws",
       "severity": "violation",
       "message": "A flaw that is part of another names that one; a refines link to anything else is no part of a flaw.",
@@ -1078,6 +1108,215 @@
           }
         }
       }
+    },
+    {
+      "id": "step-id-must-start-with-step",
+      "severity": "violation",
+      "message": "An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.",
+      "select": { "$ref": "#/$defs/type-step" },
+      "validate": { "local": { "properties": { "id": { "pattern": "^STEP_" } } } }
+    },
+    {
+      "id": "part-id-must-start-with-part",
+      "severity": "violation",
+      "message": "An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.",
+      "select": { "$ref": "#/$defs/type-part" },
+      "validate": { "local": { "properties": { "id": { "pattern": "^PART_" } } } }
+    },
+    {
+      "id": "flow-id-must-start-with-flow",
+      "severity": "violation",
+      "message": "An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.",
+      "select": { "$ref": "#/$defs/type-flow" },
+      "validate": { "local": { "properties": { "id": { "pattern": "^FLOW_" } } } }
+    },
+    {
+      "id": "mark-id-must-start-with-mark",
+      "severity": "violation",
+      "message": "An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.",
+      "select": { "$ref": "#/$defs/type-mark" },
+      "validate": { "local": { "properties": { "id": { "pattern": "^MARK_" } } } }
+    },
+    {
+      "id": "board-element-must-name-its-element",
+      "severity": "violation",
+      "message": "A need of the planning board is found on the board by its element's id, and the board's check maps the two by it (DEC_BOARD_ELEMENTS_AS_NEEDS).",
+      "select": { "$ref": "#/$defs/type-board-element" },
+      "validate": { "local": { "required": ["board"] } }
+    },
+    {
+      "id": "step-must-say-its-kind",
+      "severity": "violation",
+      "message": "Who answers a step is what its shape and colour say on the board (DEC_BOARD_ELEMENTS_AS_NEEDS).",
+      "select": { "$ref": "#/$defs/type-step" },
+      "validate": { "local": { "required": ["step_kind"] } }
+    },
+    {
+      "id": "part-must-say-its-kind",
+      "severity": "violation",
+      "message": "Whether a section is a phase, a loop or a group is what the board says of it (DEC_BOARD_ELEMENTS_AS_NEEDS).",
+      "select": { "$ref": "#/$defs/type-part" },
+      "validate": { "local": { "required": ["part_kind"] } }
+    },
+    {
+      "id": "flow-must-say-its-kind",
+      "severity": "violation",
+      "message": "Whether an arrow hands on, orders, comes from further back or is taken only in a run that asks is what its label, dash and colour say (DEC_BOARD_ELEMENTS_AS_NEEDS).",
+      "select": { "$ref": "#/$defs/type-flow" },
+      "validate": { "local": { "required": ["flow_kind"] } }
+    },
+    {
+      "id": "step-must-lie-within-a-part",
+      "severity": "violation",
+      "message": "Every block of the board lies in a phase at least (DEC_BOARD_ELEMENTS_AS_NEEDS). Presence and purity.",
+      "select": { "$ref": "#/$defs/type-step" },
+      "validate": {
+        "network": {
+          "within": {
+            "contains": { "local": { "$ref": "#/$defs/type-part" } },
+            "minContains": 1,
+            "items": { "local": { "$ref": "#/$defs/type-part" } }
+          }
+        }
+      }
+    },
+    {
+      "id": "board-element-lies-within-parts-only",
+      "severity": "violation",
+      "message": "Only a section of the board holds an element (DEC_BOARD_ELEMENTS_AS_NEEDS). Purity, for the elements a phase need not hold.",
+      "select": { "$ref": "#/$defs/type-board-element" },
+      "validate": { "network": { "within": { "items": { "local": { "$ref": "#/$defs/type-part" } } } } }
+    },
+    {
+      "id": "board-element-lies-within-at-most-one-part",
+      "severity": "violation",
+      "message": "An element lies in the one smallest section enclosing it (DEC_BOARD_ELEMENTS_AS_NEEDS). Written as maxItems because minItems does NOT fire when the link is absent.",
+      "select": { "$ref": "#/$defs/type-board-element" },
+      "validate": { "local": { "properties": { "within": { "maxItems": 1 } } } }
+    },
+    {
+      "id": "flow-must-leave-an-element-of-the-board",
+      "severity": "violation",
+      "message": "An arrow starts at a block, a section or a text of the board, as drawn (DEC_BOARD_ELEMENTS_AS_NEEDS). Presence and purity.",
+      "select": { "$ref": "#/$defs/type-flow" },
+      "validate": {
+        "network": {
+          "leaves": {
+            "contains": { "local": { "$ref": "#/$defs/type-board-end" } },
+            "minContains": 1,
+            "items": { "local": { "$ref": "#/$defs/type-board-end" } }
+          }
+        }
+      }
+    },
+    {
+      "id": "flow-must-enter-an-element-of-the-board",
+      "severity": "violation",
+      "message": "An arrow ends at a block, a section or a text of the board, as drawn (DEC_BOARD_ELEMENTS_AS_NEEDS). Presence and purity.",
+      "select": { "$ref": "#/$defs/type-flow" },
+      "validate": {
+        "network": {
+          "enters": {
+            "contains": { "local": { "$ref": "#/$defs/type-board-end" } },
+            "minContains": 1,
+            "items": { "local": { "$ref": "#/$defs/type-board-end" } }
+          }
+        }
+      }
+    },
+    {
+      "id": "flow-leaves-one-end",
+      "severity": "violation",
+      "message": "An arrow has one start (DEC_BOARD_ELEMENTS_AS_NEEDS). Written as maxItems because minItems does NOT fire when the link is absent.",
+      "select": { "$ref": "#/$defs/type-flow" },
+      "validate": { "local": { "properties": { "leaves": { "maxItems": 1 } } } }
+    },
+    {
+      "id": "flow-enters-one-end",
+      "severity": "violation",
+      "message": "An arrow has one end (DEC_BOARD_ELEMENTS_AS_NEEDS). Written as maxItems because minItems does NOT fire when the link is absent.",
+      "select": { "$ref": "#/$defs/type-flow" },
+      "validate": { "local": { "properties": { "enters": { "maxItems": 1 } } } }
+    },
+    {
+      "id": "question-id-must-start-with-question",
+      "severity": "violation",
+      "message": "An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.",
+      "select": { "$ref": "#/$defs/type-question" },
+      "validate": { "local": { "properties": { "id": { "pattern": "^QUESTION_" } } } }
+    },
+    {
+      "id": "question-must-be-asked-at-a-model-step",
+      "severity": "violation",
+      "message": "A question is what a model is asked at one step, which a model or a model fork of the board is (DEC_BOARD_QUESTION_IS_A_NEED). Presence and purity.",
+      "select": { "$ref": "#/$defs/type-question" },
+      "validate": {
+        "network": {
+          "asked_at": {
+            "contains": { "local": { "$ref": "#/$defs/type-model-step" } },
+            "minContains": 1,
+            "items": { "local": { "$ref": "#/$defs/type-model-step" } }
+          }
+        }
+      }
+    },
+    {
+      "id": "question-must-be-asked-during-an-activity",
+      "severity": "violation",
+      "message": "A step is given the rules of the activity its question names, and of none other (DEC_BOARD_RULES_GIVEN_AS_GLOBALS). Presence and purity.",
+      "select": { "$ref": "#/$defs/type-question" },
+      "validate": {
+        "network": {
+          "during": {
+            "contains": { "local": { "$ref": "#/$defs/type-activity" } },
+            "minContains": 1,
+            "items": { "local": { "$ref": "#/$defs/type-activity" } }
+          }
+        }
+      }
+    },
+    {
+      "id": "question-during-one-activity",
+      "severity": "violation",
+      "message": "A step's node type reads the global of one activity's rules (DEC_BOARD_RULES_GIVEN_AS_GLOBALS). Written as maxItems because minItems does NOT fire when the link is absent.",
+      "select": { "$ref": "#/$defs/type-question" },
+      "validate": { "local": { "properties": { "during": { "maxItems": 1 } } } }
+    },
+    {
+      "id": "limit-must-bound-a-step-or-a-part",
+      "severity": "violation",
+      "message": "A value is set for what it limits, a step or a part of a workflow's board (DEC_LIMIT_VALUE_ON_ITS_DECISION). Presence and purity.",
+      "select": { "$ref": "#/$defs/type-limit" },
+      "validate": {
+        "network": {
+          "bounds": {
+            "contains": { "local": { "$ref": "#/$defs/type-bounded" } },
+            "minContains": 1,
+            "items": { "local": { "$ref": "#/$defs/type-bounded" } }
+          }
+        }
+      }
+    },
+    {
+      "id": "bounded-element-must-be-given-a-value",
+      "severity": "violation",
+      "message": "A decision bounding an element of a workflow's board says to what, which check 3 holds the build to (DEC_BUILT_LIMIT_HELD_TO_ITS_DECISION).",
+      "select": { "$ref": "#/$defs/type-bounding" },
+      "validate": { "local": { "required": ["value"] } }
+    },
+    {
+      "id": "wrong-turn-id-must-start-with-wrong",
+      "severity": "violation",
+      "message": "An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.",
+      "select": { "$ref": "#/$defs/type-wrong-turn" },
+      "validate": { "local": { "properties": { "id": { "pattern": "^WRONG_" } } } }
+    },
+    {
+      "id": "wrong-turn-must-have-an-observation-a-date-and-an-issue",
+      "severity": "violation",
+      "message": "Whoever plans the next change of an issue finds its wrong turns by the issue and reads what was wrong in one line; the date says which code it was seen on (DEC_WRONG_TURN_IS_A_NEED_TYPE).",
+      "select": { "$ref": "#/$defs/type-wrong-turn" },
+      "validate": { "local": { "required": ["observation", "observed_on", "issues"] } }
     }
   ]
 }

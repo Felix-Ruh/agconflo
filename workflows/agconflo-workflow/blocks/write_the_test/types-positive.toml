@@ -1,0 +1,32 @@
+# The node types of flow-positive.toml.
+
+[types.write]
+required = { change = "text", case = "text" }
+output = "text"
+globals = ["issue", "rules_test"]
+
+[types.command]
+required = { written = "text" }
+output = "text"
+globals = ["rules_test"]
+
+[types.noticed]
+required = { written = "text", change = "text" }
+output = "text"
+globals = ["issue", "rules_test"]
+
+[types.test]
+required = { written = "text", command = "text", noticed = "text" }
+output = "text"
+
+[types.apply_test]
+required = { edit = "text" }
+output = "text"
+
+[types.commit_the_edit]
+required = { kind = "text", what = "text" }
+output = "text"
+
+[types.commits_of_the_work]
+required = {}
+output = "text"

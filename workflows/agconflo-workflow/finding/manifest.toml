@@ -1,0 +1,11 @@
+workflow = "flow.toml"
+types = ["types.toml"]
+
+[workflows]
+seek_n = { manifest = "../blocks/seek_n/manifest.toml", fills = { finding = "title.finding" } }
+each_issue_found = { manifest = "../issue_found/manifest.toml", fills = { finding = "the_same_defect.finding", issue_text = "the_same_defect.issue_text" } }
+section_n_i = { manifest = "../blocks/section_n_i/manifest.toml", fills = { finding = "parts.finding", title = "parts.title", compared = "sections.compared" } }
+
+[tools]
+search = { action = "run", command = 'sh workflow/search-issues.sh "$(sh workflow/field.sh WORDS "$1")"', arguments = ["words"], container = "github", settings = ["issue", "tracker", "repository", "base_branch", "branch", "github_client", "github_installation"], secrets = ["github"], network = true, list = "\u001e" }
+file_it = { action = "run", command = 'sh workflow/file-issue.sh "$(sh workflow/field.sh TITLE "$2")" "$1"', arguments = ["sections", "title"], container = "github", settings = ["issue", "tracker", "repository", "base_branch", "branch", "github_client", "github_installation"], secrets = ["github"], network = true, must_succeed = true }

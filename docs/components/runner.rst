@@ -591,3 +591,77 @@ component requirement whose subject is anything else.
      a file the person never named.
    - **A file created before the command line is read**, a record file or a
      lock, left behind by a typo.
+
+.. comp_req:: check --structure prints the structure as JSON
+   :id: CREQ_COMMAND_PRINTS_STRUCTURE
+   :derived_from: FEAT_STRUCTURE_PRINTED
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: event
+   :statement: When check is given --structure and nothing would refuse a run, Command line shall print the structure of the manifest's workflow and of every workflow it invokes as JSON on standard output.
+
+   Each workflow's output or its endings, each with the instance, the
+   ending of it passed on or the branch and input it ends on, and the
+   label, and its modules, each its name and its file as its manifest writes
+   it. Each instance with its name, node
+   type, kind, its node type's endings and globals, those a workflow it
+   invokes needs among them, its script's file as its manifest writes it,
+   its label, its bindings with their
+   sources and the ending each takes, or whether one takes the workflow's
+   argument, first context, text read otherwise,
+   parts taken, rounds, the endings its list goes on at and the most parts
+   taken of it, failed type and label, its branches, its default, its calls,
+   what its script uses, and the instances it comes after with the ending
+   each order is kept on and their labels; for a tool's instance, the secrets
+   its tool names, whether it asks for the network, whether its command has to
+   succeed and what separates the list it prints; under an
+   instance invoking a workflow, which instance each parameter fills and
+   that workflow's structure. A workflow
+   already printed on the way to it is named and not printed again, as one
+   invoking itself would never end. Standard error says what ``check``
+   says.
+
+   Failure modes:
+
+   - **An invoked workflow named by an absolute path**, which differs from
+     machine to machine and from what a failure names.
+   - **A workflow invoking itself printed for ever.** The printout stops
+     with ``again``.
+
+.. comp_req:: The structure is printed only where check finds nothing
+   :id: CREQ_COMMAND_STRUCTURE_ONLY_WHERE_CHECKED
+   :derived_from: FEAT_STRUCTURE_PRINTED
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: unwanted
+   :statement: If check is given --structure and something would refuse a run, then Command line shall print nothing on standard output and report and exit as check does.
+
+   Failure modes:
+
+   - **The structure of a workflow no run would follow printed**, and a
+     check comparing it with a requirement passing on it.
+
+.. comp_req:: check --structure prints each document's sections
+   :id: CREQ_COMMAND_PRINTS_SECTIONS
+   :derived_from: FEAT_STRUCTURE_PRINTED
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: event
+   :statement: When check is given --structure and nothing would refuse a run, Command line shall print each workflow's sections with their titles, holding sections and labels, and each instance's section.
+
+   Failure modes:
+
+   - **The sections of an invoked workflow left out**, printed for the
+     first workflow alone.
+
+.. comp_req:: check refuses a workflow whose sections are faulty
+   :id: CREQ_RUNNER_CHECKS_SECTIONS
+   :derived_from: FEAT_SECTIONS_READ_AND_CHECKED
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If the sections of a workflow a run would follow or invoke are faulty, then Runner shall report each fault from check, naming the invoked workflow it is in.
+
+   A document whose sections cannot be read is refused as a document is,
+   at the key at fault.
+
+   Failure modes:
+
+   - **The sections of an invoked workflow not checked**, as a workflow's
+     wiring would be.

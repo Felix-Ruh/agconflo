@@ -14,10 +14,14 @@ mod context;
 mod defect;
 mod id;
 mod lineage;
+#[cfg(test)]
+mod passes;
 mod reader;
 mod record;
+mod routes;
 mod run;
 mod scheduler;
+mod sections;
 mod wiring;
 mod workflow;
 mod writer;
@@ -26,24 +30,30 @@ mod writer;
 mod compile_fail;
 
 pub use catalogue::{RepeatedType, RepeatedTypes, TypeCatalogue};
-pub use clock::{AlternativesFault, Unpaired, UnsoundAlternatives};
+pub use clock::{AlternativesFault, OtherwiseFault, OtherwiseUnfit, Unpaired, UnsoundAlternatives};
 pub use context::{Context, ContextType, InvalidTypeName};
-pub use defect::{PassFailureFault, WiringDefect};
+pub use defect::{
+    BranchEndingFault, GoesOnFault, InputFault, PassFailureFault, SupplierFault, WiringDefect,
+};
 pub use id::{ContextId, IdSource, SourceExhausted};
 pub use reader::{
-    FaultKind, NodeTypeDocument, ReadFault, WorkflowDocument, read_node_types, read_workflow,
+    FaultKind, NodeTypeDocument, ReadFault, WorkflowDocument, read_node_types, read_sections,
+    read_workflow,
 };
 pub use record::{
-    Divergence, RecordFault, RecordFaultKind, ResumeRefusal, budget_in, spent_in, tokens_in,
+    Divergence, RecordFault, RecordFaultKind, ResumeRefusal, ShortList, budget_in, short_lists_in,
+    spent_in, tokens_in,
 };
 pub use run::{
     Arguments, Call, CallFault, CallRefusal, Exchange, ExchangeRefusal, GatherRefusal, ItemRefusal,
     NothingOutstanding, OutputRefusal, RefusedCall, Run, RunEnding, SignatureFault, StartRefusal,
-    Step, Tokens,
+    Step, Tokens, Used,
 };
 pub use scheduler::Activation;
+pub use sections::{Section, SectionDefect, Sections, section_defects};
 pub use wiring::validate_wiring;
 pub use workflow::{
-    Binding, Branch, NodeInstance, NodeType, Parameter, Produces, Source, WorkflowDefinition,
+    After, Binding, Branch, Ending, EndingBranch, GlobalRead, GlobalSource, NodeInstance, NodeType,
+    Parameter, Produces, Source, WorkflowDefinition,
 };
 pub use writer::{UnwritableDefinition, UnwritableShape, write_workflow};

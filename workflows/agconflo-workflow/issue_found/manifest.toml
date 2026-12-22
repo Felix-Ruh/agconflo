@@ -1,0 +1,9 @@
+workflow = "flow.toml"
+types = ["types.toml"]
+
+[scripts]
+the_same_defect = "the_same_defect.lua"
+
+[modules]
+ask = "../lib/ask.lua"
+forms = "../lib/forms.lua"

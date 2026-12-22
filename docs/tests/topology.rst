@@ -183,7 +183,7 @@ together.
    once as ``entry = true`` inline before it, since the key is refused
    whatever it holds. The same instance unmarked reads - the control.
 
-   There are no entry instances (``DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS``), and
+   There are no entry instances (``DEC_SIGNATURE_WITH_ENDINGS``), and
    the reader reads past keys it does not know, so a mark it no longer read
    would stay in the document saying something untrue
    (``DEC_ENTRY_MARK_REFUSED``). Catches: an entry mark read past; the fault
@@ -399,7 +399,7 @@ together.
    :coverage: partial
 
    A definition holding two instances under one name, a parameter bound twice,
-   a binding naming several sources beside a first context and another beside
+   a binding naming several sources beside
    parts, a binding naming a type for a failed part without parts, a binding
    taking a failure beside a router's input, and two designated outputs is
    refused, the refusal names every shape,
@@ -443,3 +443,169 @@ together.
    Catches: a routed input written as its source's name alone, which reads back
    as a binding of the router's output (``DEC_ROUTED_INPUT_BOUND_BY_TABLE``); an
    unchanged table rewritten and its comment lost.
+
+.. test_case:: A label is read from an instance and from every table form of a binding
+   :id: TEST_READER_LABEL_READ
+   :verifies: CREQ_READER_READS_LABEL
+   :test_kind: error_path
+   :coverage: full
+
+   An instance labelled, and a binding labelled in each of its table forms:
+   ``from`` and ``label`` alone, a router's input, a back edge with a first
+   context, one taken part by part, ``either`` and ``failure``, beside a
+   plain name: each label read as written, and the table of ``from`` and
+   ``label`` read as the plain binding it labels, with no input. Refused: a
+   label that is a number on the instance and an array on a binding, each
+   at its key; a table holding a label and no ``from``; a table of ``from``
+   alone, which still needs its input.
+
+   Catches: a label not read from one of the forms, a plain binding
+   labelled read as a router's input, and a label of the wrong kind read.
+
+.. test_case:: A label is written beside what it labels and removed with its key alone
+   :id: TEST_WRITER_LABELS_WRITTEN
+   :verifies: CREQ_WRITER_WRITES_LABEL
+   :test_kind: positive
+   :coverage: full
+
+   A document with a labelled instance, a comment beside its label, and a
+   labelled binding beside a plain one is written back unchanged byte for
+   byte; the plain binding changed leaves the labelled one as it was. A
+   label changed keeps its comment; a binding's label removed makes it a
+   plain name again; a binding labelled anew is written as a table; an
+   instance's label removed takes its key alone; a new instance carries its
+   label and its binding's. The document reads back as the definition.
+
+   Catches: a label dropped as a binding beside it is written, a labelled
+   binding written as a plain name, an instance's label left behind or
+   removed with more than its key.
+
+.. test_case:: A label on either and on failure is written with the binding's form
+   :id: TEST_WRITER_LABELLED_ALTERNATIVES_AND_FAILURES_WRITTEN
+   :verifies: CREQ_WRITER_WRITES_LABEL
+   :test_kind: positive
+   :coverage: partial
+
+   A binding naming alternatives and one taking a failure, each labelled,
+   are written back unchanged byte for byte; one of the alternatives
+   changed and the failure's label changed, each is written in its own
+   form with its label, and the document reads back as the definition.
+
+   Catches: a label lost where a binding is written as ``either`` or as
+   ``failure`` rather than as ``from``.
+
+.. test_case:: Sections nested three deep are read with each instance's section
+   :id: TEST_READER_SECTIONS_READ
+   :verifies: CREQ_READER_READS_SECTIONS
+   :test_kind: error_path
+   :coverage: full
+
+   Three sections, each within the one before, the first titled and
+   labelled, and two of three instances naming theirs: each read as
+   written, in order, while the definition a run follows reads the same
+   document's three instances; a document without sections reads as none.
+   Refused at its key: a key a section's table does not take, a ``within``
+   that is a number, ``sections`` that is not a table, and an instance's
+   ``section`` that is an array.
+
+   Catches: a section or an instance's section not read, and a misspelt
+   key or a value of the wrong kind read as nothing.
+
+.. test_case:: Sound sections have no defect
+   :id: TEST_SECTIONS_SOUND_SECTIONS_HAVE_NO_DEFECT
+   :verifies: CREQ_SECTIONS_DEFECTS_NAMED
+   :test_kind: positive
+   :coverage: partial
+
+   Sections nested three deep, each holding an instance or a section, and
+   no sections at all: no defect; an instance's section found, and none for
+   an instance in no section.
+
+   Catches: sound sections refused, which would make every sectioned
+   workflow unrunnable.
+
+.. test_case:: Every fault of a document's sections is named
+   :id: TEST_SECTIONS_SECTION_DEFECTS_NAMED
+   :verifies: CREQ_SECTIONS_DEFECTS_NAMED
+   :test_kind: error_path
+   :coverage: full
+
+   An instance in a section not declared, a section within one not
+   declared, three sections each within the next, and a section holding
+   nothing: each named, the circle once from its section written first, in
+   that order; a section within itself named as a circle of one; the
+   circle's sentence read as it is shown.
+
+   Catches: a fault missed, a circle named once for each of its sections,
+   a section within itself passed.
+
+.. test_case:: The writer keeps a document's sections and its instances' sections
+   :id: TEST_WRITER_SECTIONS_KEPT_BY_THE_WRITER
+   :verifies: CREQ_WRITER_KEEPS_UNREAD
+   :test_kind: positive
+   :coverage: partial
+
+   A document with a titled and labelled section, a comment beside its
+   title, and three instances in it: a binding changed and an instance
+   removed, the section is written back as it was, comment and all, the two
+   instances left still name it, and the document reads back as the
+   definition.
+
+   Catches: the writer removing what it does not read, which would lose a
+   workflow's sections the first time an editor changes it.
+
+.. test_case:: An instance's default is read as the branch it names
+   :id: TEST_READER_DEFAULT_READ
+   :verifies: CREQ_READER_READS_DEFAULT
+   :test_kind: error_path
+   :coverage: full
+
+   An instance declaring ``default = "stop"`` is read with that default,
+   one declaring none with none, and a default that is an array is refused
+   at its key.
+
+   Catches: a default not read, or one of the wrong kind read.
+
+.. test_case:: An instance's default is written, changed and removed with its key alone
+   :id: TEST_WRITER_DEFAULT_WRITTEN
+   :verifies: CREQ_WRITER_WRITES_DEFAULT
+   :test_kind: positive
+   :coverage: full
+
+   A default with a comment beside it is written back unchanged byte for
+   byte; changed, it keeps its comment; removed, it takes its key alone; a
+   new instance carries its own; the document reads back as the definition.
+
+   Catches: a default dropped or left behind as its instance is written.
+
+.. test_case:: An instance's after is read as the instances it comes after, and nothing else
+   :id: TEST_READER_AFTER_READ
+   :verifies: CREQ_READER_READS_AFTER
+   :test_kind: error_path
+   :coverage: full
+
+   ``after = ["baseline", { from = "loop", label = "..." }, "ghost"]`` is
+   read as three orders in that order, the second labelled, the bindings
+   beside it unchanged; an instance without it has none. Refused where
+   written: an ``after`` that is a string, an entry that is a number, a
+   table without ``from``, a table with ``input``, a ``from`` or a
+   ``label`` that is not a text.
+
+   Catches: orders not read, or read with their labels lost; a mistyped
+   order passed over where a person meant it.
+
+.. test_case:: An instance's orders are written, changed and removed with their key alone
+   :id: TEST_WRITER_AFTER_WRITTEN
+   :verifies: CREQ_WRITER_WRITES_AFTER
+   :test_kind: positive
+   :coverage: full
+
+   A list written with spaces, its table's keys in another order and a
+   comment beside it is written back byte for byte; an order changed
+   writes the list whole and keeps the comment, the labelled order as a
+   table of ``from`` and ``label``; the list emptied takes its key alone; a
+   new instance carries its own; the document reads back as the
+   definition.
+
+   Catches: orders dropped or left behind as an instance is written; a
+   list rewritten that had not changed.

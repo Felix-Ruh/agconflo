@@ -15,6 +15,7 @@
 //! tool steps as they come, and the steps another workflow performs by running
 //! that workflow, its record kept beside the run's.
 
+mod answers;
 mod grants;
 mod keeper;
 mod model_map;
@@ -33,14 +34,14 @@ pub use grants::{
 };
 pub use keeper::{KeeperRefusal, RecordKeeper, Unkept};
 pub use model_map::{ModelMap, ModelsFault, read_models};
-pub use performer::{Container, parameters, perform, perform_fixed};
+pub use performer::{Container, Ran, parameters, perform, run_fixed};
 pub use project::{
-    Fixed, Invoked, Mismatch, Mismatched, Module, Project, ProjectFault, Projects, Script, Tool,
-    read_project, read_projects,
+    Fixed, Invoked, Mismatch, Mismatched, Module, Project, ProjectFault, Projects, ResultFault,
+    Script, Tool, read_project, read_projects,
 };
 pub use runner::{
-    Argument, Finding, Live, NoBudget, Refusal, Sources, Stopped, ToolFault, answer, answer_live,
-    check, resume, resume_live, start, start_live,
+    Argument, DefaultFault, Finding, Live, NoBudget, Refusal, Sources, Stopped, ToolFault, answer,
+    answer_live, check, from_folder, resume, resume_live, start, start_live,
 };
 pub use sandbox::{Done, EngineFailure, Environment, NotReady, SHARED, Sandbox};
 pub use text::{FileFault, KeyFault, Place};

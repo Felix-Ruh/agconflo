@@ -1,0 +1,7 @@
+# One change taken out again, which the gate must notice (PART_PROVE_EACH_CHANGE).
+name = "proof"
+output = "revert_label"
+
+[instances.revert_label]
+node_type = "revert_label"
+label = "STEP_REVERT_LABEL"
