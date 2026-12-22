@@ -11423,7 +11423,11 @@ fn answers_kept_where_another_try_is_enough() {
     let done = runtime().block_on(resume_anew(sources, &record));
     assert_eq!(completed(done), "x+a+good+c");
     assert_eq!((good.requests().len(), let_go_in(&record)), (1, 0));
-    assert!(good.bodies()[0].contains("no"), "{}", good.bodies()[0]);
+    let asked = &good.bodies()[0];
+    assert!(
+        asked.contains("x+a no"),
+        "asked after the first answer: {asked}"
+    );
 
     // Failed over an answer that only this resume was given: kept for the next to weigh.
     let record = scratch.path("later.toml");
@@ -11434,12 +11438,10 @@ fn answers_kept_where_another_try_is_enough() {
     costing(&scratch, &bad.base, 100);
     let asked = |sources| failed_at(runtime().block_on(resume_anew(sources, &record))).1;
     assert!(asked(sources).contains("no usable answer"));
-    let made = bad.requests().len();
-    assert_eq!(let_go_in(&record), 0, "a new answer came");
+    assert_eq!((bad.requests().len(), let_go_in(&record)), (1, 0));
     let done = runtime().block_on(resume_anew(sources, &record));
     assert_eq!(completed(done), "x+a+good+c");
-    assert_eq!(let_go_in(&record), 1);
-    assert!(bad.requests().len() > made);
+    assert_eq!((bad.requests().len(), let_go_in(&record)), (3, 1));
 }
 
 #[cfg(test)]

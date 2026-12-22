@@ -424,8 +424,9 @@ arguments other than text are given.
    :statement: Agconflo shall begin a failed step anew only in a resume told to with --anew, and only where the step, answered from its record, fails again before any record of the run's tree has grown.
 
    A resume runs the failed step's script again with the recorded answers
-   (``DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD``), at no cost, and what comes of it
-   says which of the two it is (``EVD_REPLAY_TELLS_THE_FAILURES_APART``): a step
+   (``DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD``), asking for none of them, performs
+   a call of it that failed again, and what comes of it says which of the two it
+   is (``EVD_REPLAY_TELLS_THE_FAILURES_APART``): a step
    whose process died between two answers asks for the next, and one that failed
    on all of them fails again having asked for none. So ``--anew`` can be given
    to every resume after a failure, whatever failed.
