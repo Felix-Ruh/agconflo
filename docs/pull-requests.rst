@@ -3784,3 +3784,32 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    showed it, not only recorded: an engine only for the tools that ask for
    one (``DEC_ENGINE_ASKED_BY_THE_TOOL``) and the cheap checks after each edit
    (``DEC_EDIT_HELD_TO_THE_CHEAP_CHECKS``).
+
+.. pull_request:: Take the issue and record-goals workflows away
+   :id: PR_176
+
+   **Scope.** Stage 7 of ``PR_151``: ``workflows/issue`` and
+   ``workflows/record-goals`` are removed, now that ``WORKFLOW_AGCONFLO``
+   does their work (``DEC_ONE_WORKFLOW_REPLACES_TWO``). What named them is
+   pointed at the one workflow: the session-start hook prepares its image,
+   the runner's test of a workflow's model mapping reads its mapping, the
+   rules' examples ask of it. Out of scope: ``main``, which gets all of this
+   with ``PR_151`` and the maintainer's ok, and the caches and images of the
+   old workflows on a machine, which ``main`` uses until then.
+
+   **Their needs.** Their decisions and evidence stay
+   (``DEC_ISSUE_WORKFLOW_DECISIONS_KEPT``,
+   ``DEC_REPLACED_WORKFLOW_KEPT_AS_A_NEED``). Three stopgaps go with what
+   they stood in for; the fourth, steps run one after another, is the
+   engine's and stays, now of the one workflow.
+
+   **Build order.** 1. The metamodel: ``replaces``, and a flaw ``gone``,
+   each with its fixture. 2. The folders, and what names them in code,
+   scripts and the hook. 3. The needs.
+
+   **Pitfalls.** 1. A session on ``main`` and one here share a machine: each
+   prepares its own image, and neither takes the other's away. 2. A rule's
+   example naming a workflow that is gone: every need's text is searched for
+   the two folders and ids.
+
+   **Merged only** once the one workflow has passed its runs (``PR_175``).

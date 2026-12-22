@@ -328,6 +328,12 @@ outgoing = "bounds"
 incoming = "bounded by"
 description = "A step or part of a planning board this decision's value limits."
 
+# DEC_REPLACED_WORKFLOW_KEPT_AS_A_NEED
+[needs.links.replaces]
+outgoing = "replaces"
+incoming = "replaced by"
+description = "The workflow this one took the place of, whose folder is gone."
+
 # -----------------------------------------------------------------------------
 # Fields; an enum or a pattern refuses as a gate does (RULE_ENUM_IS_A_RULE, EVD_UBC_ENUM_MESSAGE_TRUNCATES).
 # -----------------------------------------------------------------------------
@@ -445,15 +451,15 @@ schema = { type = "string", enum = ["gate", "report", "review"] }
 
 [needs.fields.path]
 # DEC_WORKFLOW_KNOWLEDGE_IN_THE_GRAPH.
-description = "The folder holding this workflow."
+description = "The folder holding this workflow, or that held it before another replaced it."
 nullable = true
 schema = { type = "string" }
 
 [needs.fields.flaw_status]
 # DEC_WORKFLOW_KNOWLEDGE_IN_THE_GRAPH.
-description = "Whether this flaw is open or fixed."
+description = "Whether this flaw is open, fixed, or gone with its workflow."
 nullable = true
-schema = { type = "string", enum = ["open", "fixed"] }
+schema = { type = "string", enum = ["open", "fixed", "gone"] }
 
 [needs.fields.removed_by]
 # The issue whose build removes a stopgap, as Felix-Ruh/agconflo-issues#N.

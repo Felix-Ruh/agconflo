@@ -1,3 +1,0 @@
--- Code, no model: the three sentences as the head of a commit message.
-local given, host = ...
-return host.text(host.output, given.subject:render() .. "\n\n" .. given.problem:render() .. "\n\n" .. given.change:render())

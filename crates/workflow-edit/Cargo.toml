@@ -1,6 +1,6 @@
 [package]
 name = "workflow-edit"
-description = "Makes one edit to a file, or to a need of a requirements graph, for the issue workflow's edit step."
+description = "Makes one edit to a file, or to a need of a requirements graph, for the workflow's edit step."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

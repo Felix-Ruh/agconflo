@@ -228,7 +228,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: The issue workflow's experiment may try a command on its throwaway copy before it answers
    :id: DEC_ISSUE_WORKFLOW_EXPERIMENT_TRIES
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-17
    :decided_in: PR_134
    :supported_by: EVD_NARROW_NODES_ON_A_FIXTURE, EVD_TRY_NODE_ON_A_FIXTURE
@@ -435,7 +435,8 @@ elsewhere, and none of these changes them.
    The maintainer's words of 2026-12-12: "For the local model see the ~
    memories, I want to use the Q4 version with the Q6 table, as configured for
    dsh." The model the development machine serves, as
-   ``workflows/issue/models.toml`` names it (``DEC_ISSUE_WORKFLOW_AT_NATIVE_CONTEXT``).
+   ``workflows/agconflo-workflow/models.toml`` names it
+   (``DEC_ISSUE_WORKFLOW_AT_NATIVE_CONTEXT``).
 
    What ``DEC_WORKFLOWS_ON_A_WEAK_MODEL`` held still holds: a workflow is there
    to make a small model do what it could not do in one call, so its worth is
@@ -704,7 +705,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: The issue workflow's driver reads its checks' exit status out of text until the workflow is one run
    :id: DEC_DRIVER_STATUS_LEFT_TO_ONE_RUN
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-17
    :decided_in: PR_120
    :supported_by: EVD_EXIT_STATUS_READ_FROM_TEXT
@@ -714,7 +715,7 @@ elsewhere, and none of these changes them.
    A process hands a shell text, so ``run.sh`` reads whatever the run stage
    prints as text; a command's status as a part reaches the stages' scripts,
    not the shell. Its reading goes with ``run_command`` when the workflow is
-   rewritten as one run (``STOPGAP_STAGES_CHAINED_BY_A_SCRIPT``), its checks
+   rewritten as one run, its checks
    then tool steps whose status a script reads from its parts.
 
    Lost: the run stage printing the status alone, a code step taking the
@@ -1360,7 +1361,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: The issue workflow's logins are used by wired steps only
    :id: DEC_ISSUE_WORKFLOW_LOGINS_WIRED
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-18
    :decided_in: PR_135
    :concerns: WORKFLOW_ISSUE
@@ -1423,7 +1424,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: The issue workflow makes a new token of its app for each call to GitHub
    :id: DEC_WORKFLOW_APP_TOKEN_FOR_EACH_CALL
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-18
    :decided_in: PR_135
    :supported_by: EVD_APP_COMMIT_THROUGH_THE_API_VERIFIED
@@ -1449,7 +1450,7 @@ elsewhere, and none of these changes them.
 
 .. dec:: A plan names a changed requirement's reason as its last word, in capitals
    :id: DEC_ISSUE_WORKFLOW_REASON_AS_LAST_WORD
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-18
    :decided_in: PR_142
    :supported_by: EVD_WHOLE_RUN_ON_ISSUE_41

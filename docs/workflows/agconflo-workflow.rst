@@ -9,6 +9,7 @@ it, and the maintainer's rulings on it.
 .. workflow:: The Agconflo workflow
    :id: WORKFLOW_AGCONFLO
    :path: workflows/agconflo-workflow
+   :replaces: WORKFLOW_ISSUE, WORKFLOW_RECORD_GOALS
 
    Works one issue from its text to a pull request of its own, in one run of
    the engine: understanding and reproducing, a plan whose every decision
@@ -1789,3 +1790,58 @@ it, and the maintainer's rulings on it.
 
    - **A step shortening the text.** A step more that can lose what matters,
      where asking for less gives less.
+
+.. dec:: What was decided of the issue workflow holds for the one that took its place
+   :id: DEC_ISSUE_WORKFLOW_DECISIONS_KEPT
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_176
+   :supersedes: DEC_DRIVER_STATUS_LEFT_TO_ONE_RUN, DEC_FIRST_TARGET_OF_THE_ISSUE_WORKFLOW, DEC_ISSUE_WORKFLOW_LOGINS_WIRED, DEC_ISSUE_WORKFLOW_REASON_AS_LAST_WORD, DEC_ISSUE_WORKFLOW_EXPERIMENT_TRIES, DEC_WORKFLOW_APP_TOKEN_FOR_EACH_CALL
+   :concerns: WORKFLOW_AGCONFLO, WORKFLOW_ISSUE
+   :statement: Agconflo's one development workflow shall hold to every decision of the issue workflow that stands accepted, as that workflow's successor.
+
+   Forty decisions say what "the issue workflow" does: how often a question
+   is asked, what a looking step may call, whose name a push has, when an
+   issue is filed. They were made of the work and not of its seven stages,
+   the new workflow was built to them, and its scripts name them. Six do not
+   hold for it, and are followed so:
+
+   - What the driver read out of printed text comes as a step's status, since
+     the checks are steps of the run.
+   - The review's habit of putting right what the change did not break is met
+     by the board: what stood before the change is filed, not fixed.
+   - GitHub is reached from a container (``DEC_GITHUB_REACHED_FROM_A_CONTAINER``),
+     with a token for each command (``DEC_APP_TOKEN_NARROWED_TO_ITS_COMMAND``).
+   - By what right a requirement changes is a step of its own, for each
+     requirement, as that decision left to this workflow to settle.
+   - Trying a command out is offered to both steps that write an
+     experiment's command, the one finding it and the one setting it right,
+     and to no other.
+
+   The alternatives lose:
+
+   - **Each decision written again under the new name.** Forty texts would
+     change and none of what they decide.
+   - **All of them superseded.** What the new workflow keeps to would be
+     recorded nowhere.
+
+.. dec:: A workflow another took the place of stays as a need
+   :id: DEC_REPLACED_WORKFLOW_KEPT_AS_A_NEED
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_176
+   :concerns: WORKFLOW_AGCONFLO, WORKFLOW_ISSUE, WORKFLOW_RECORD_GOALS
+   :statement: Agconflo's requirements metamodel shall keep the need of a workflow that another took the place of, linked from that one by replaces, and tell the flaws still open in it as gone.
+
+   The evidence of its runs names it, and is what its successor's runs are
+   measured against. Which workflow to run is then a question of the link:
+   the one that nothing replaces. A flaw left open would be picked by a
+   learning round of a workflow that is no more; called fixed, it would say
+   that somebody fixed it.
+
+   The alternatives lose:
+
+   - **The need deleted.** Forty pieces of evidence would name nothing, or
+     name a workflow that never ran them.
+   - **A status field on the workflow.** It says that one is gone and not
+     what to use in its place.
