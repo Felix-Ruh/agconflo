@@ -9,5 +9,38 @@
    ],
    "say": "defect"
   }
+ ],
+ "QUESTION_POSITIVE_TESTS": [
+  {
+   "say": "a folder named with a space: its log is renamed",
+   "times": "always"
+  }
+ ],
+ "QUESTION_WRITE_A_POSITIVE_TEST": [
+  {
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n=======\ntest_a_folder_with_a_space() {\n  d=$(mktemp -d)\n  mkdir -p \"$d/a b\"\n  : > \"$d/a b/x.log\"\n  sh \"$here/rotate.sh\" \"$d/a b\" || return 1\n  check there test -e \"$d/a b/x.log.1\" || return 1\n  rm -rf \"$d\"\n}\n\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n>>>>>>> END"
+  }
+ ],
+ "QUESTION_WRITE_A_REVERT_PROOF_TEST": [
+  {
+   "when": [
+    "## The cases this work has tested so far\n\n- a folder named with a space: its log is renamed\n"
+   ],
+   "say": "NONE"
+  }
+ ],
+ "QUESTION_RUN_THE_TEST": [
+  {
+   "when": [
+    "test_a_folder_with_a_space() {"
+   ],
+   "say": "sh tests/run.sh test_a_folder_with_a_space"
+  },
+  {
+   "when": [
+    "## The case, whose test stands in the project already\n\na folder named with a space: nothing was renamed"
+   ],
+   "say": "sh tests/run.sh test_a_folder_with_a_space"
+  }
  ]
 }

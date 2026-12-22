@@ -1622,3 +1622,30 @@ it, and the maintainer's rulings on it.
      those would be a conflict.
    - **The whole hook after each edit.** A minute of tests for each of
      twenty edits, that the next edit may break again.
+
+.. dec:: A case whose test stands already gets no second one
+   :id: DEC_STANDING_TEST_TAKEN
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_175
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_REVERT_PROOFS_REPEATED_TESTS
+   :statement: Agconflo's one development workflow shall show each step that lists or writes tests the cases the run has tested so far, and take a test that stands already for a case in place of writing another.
+
+   The four kinds of test are branches that hand each other nothing, and the
+   case a positive test shows is most often the one whose test fails without
+   the change. The step writing a revert proof looked at the project, found
+   the test there, and weighed at length how to write it again. It may
+   answer that the test stands; then the command running that test is asked
+   for, and it is run with the change and without it as any other.
+
+   The cases come from the run's own commits, read by code. The step listing
+   the cases of a revert proof is not shown them, since it would leave out
+   what has a test, and that is what is to be proven.
+
+   The alternatives lose:
+
+   - **Arrows from each branch to the next.** The board draws four branches,
+     each with its own instructions.
+   - **A revert proof only of tests that stand.** What the change put right
+     may have no test yet.

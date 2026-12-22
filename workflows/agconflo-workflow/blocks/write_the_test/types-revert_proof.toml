@@ -1,7 +1,7 @@
 # The node types of flow-revert_proof.toml.
 
 [types.write]
-required = { change = "text", case = "text", tried = "text" }
+required = { tried = "text", change = "text", case = "text" }
 output = "text"
 globals = ["issue", "rules_test"]
 

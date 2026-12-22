@@ -301,6 +301,7 @@ plan = { from = "correct_the_plan", label = "FLOW_PLAN_TO_BUILD" }
 node_type = "positive_tests"
 section = "tests"
 label = "STEP_POSITIVE_TESTS"
+uses = ["commits_of_the_work"]
 calls = ["read", "search", "list", "graph"]
 
 [instances.positive_tests.bindings]
@@ -320,6 +321,7 @@ change = { from = "four_branches", label = "FLOW_FOUR_BRANCHES_TO_POSITIVE_TESTS
 node_type = "edge_cases"
 section = "tests"
 label = "STEP_EDGE_CASES"
+uses = ["commits_of_the_work"]
 calls = ["read", "search", "list", "graph"]
 
 [instances.edge_cases.bindings]
@@ -339,6 +341,7 @@ change = { from = "four_branches", label = "FLOW_FOUR_BRANCHES_TO_EDGE_CASES FLO
 node_type = "negative_tests"
 section = "tests"
 label = "STEP_NEGATIVE_TESTS"
+uses = ["commits_of_the_work"]
 calls = ["read", "search", "list", "graph"]
 
 [instances.negative_tests.bindings]

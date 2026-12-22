@@ -281,12 +281,12 @@ output = "text"
 required = {}
 output = "text"
 
-[types.all_new_tests_run]
-required = { positive = "text", edge = "text", negative = "text", revert_proof = "text", fixed = "text" }
-output = "text"
-
 [types.commits_of_the_work]
 required = {}
+output = "text"
+
+[types.all_new_tests_run]
+required = { positive = "text", edge = "text", negative = "text", revert_proof = "text", fixed = "text" }
 output = "text"
 
 [types.rules_of_the_change]

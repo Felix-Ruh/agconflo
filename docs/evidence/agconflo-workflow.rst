@@ -282,3 +282,23 @@ while its commands, its image and its search service were built.
    their test cases, and the decision linked to its evidence and its pull
    request; the change taken out again failed the checks, and a finding was
    searched for and filed with the stand-in.
+
+.. evd:: Each revert proof of the first live run was of a case that had a test already
+   :id: EVD_REVERT_PROOFS_REPEATED_TESTS
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: On the rotate fixture the first seven revert proofs were of cases the run had tested before; the local model took 202 s to write each, where it had taken 37 s for each of the run's first ten tests.
+
+   The first run of the one workflow on the local model, whose change was
+   two characters. The step writing the test read the test file, found the
+   case there and reasoned, for up to 18,000 tokens, about whether and how to
+   write it again; twice it answered with an edit that changed nothing. Each
+   passed with the change and failed without it, so each had been proof
+   enough as it stood.
+
+   Of the sixteen edge cases before them, six were noticed while another was
+   written. Two of those said the same as a test that stood, a folder named
+   with a ``*`` or a ``?``, and the last ones took 171 to 692 s each to
+   write: a folder and a link named like a log, which the change cannot
+   alter.
