@@ -2398,7 +2398,7 @@ it, and the maintainer's rulings on it.
    :decided_on: 2026-12-22
    :decided_in: PR_179
    :concerns: WORKFLOW_AGCONFLO
-   :supported_by: EVD_FOUND_AND_ARGUED_AWAY
+   :supported_by: EVD_FOUND_AND_ARGUED_AWAY, EVD_DECIDED_OUTCOME_MARKED_UNASKED
    :statement: Agconflo's one development workflow shall have the differences between text and code, and those between what comes out today and with a planned change, listed by a question that judges none, and judge each by a question of its own.
 
    Finding and judging were one question, and the judging ate the finding. The
@@ -2407,9 +2407,11 @@ it, and the maintainer's rulings on it.
    words quoted. What follows is code: a difference between text and code that
    the issue does not settle is a decision, with its alternatives, their
    experiments and their evidence, where the change alters its code anyway
-   (``DEC_DIFFERENCE_LEFT_AS_IT_IS_IS_FILED``); an outcome that changes and that the issue
-   does not ask for is tried, goes back to the plan marked so, and is a
-   hypothesis of the review if it is still so. Leaving something for an issue of
+   (``DEC_DIFFERENCE_LEFT_AS_IT_IS_IS_FILED``); an outcome that changes and that
+   neither the issue nor a decision the run has made asks for is tried, goes back
+   to the plan marked so, and is a hypothesis of the review if it is still so.
+   Held to the issue alone, what the run had decided from its experiments was
+   marked unasked and to be undone (``EVD_DECIDED_OUTCOME_MARKED_UNASKED``). Leaving something for an issue of
    its own is an alternative like any other.
 
    The alternatives lose:

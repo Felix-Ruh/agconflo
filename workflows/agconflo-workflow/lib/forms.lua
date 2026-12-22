@@ -222,8 +222,12 @@ M.list = {
     if mixed then
       return nil, mixed
     end
-    local items = {}
-    for _, raw in ipairs(M.lines(text)) do
+    local items, lines = {}, M.lines(text)
+    -- A first line that only leads up to the others is none of them.
+    if #lines > 1 and lines[1]:find(":[%*_]*$") then
+      table.remove(lines, 1)
+    end
+    for _, raw in ipairs(lines) do
       local item = trim((raw:gsub("^[%-%*•]%s+", ""):gsub("^%d+[%.%)]%s+", "")))
       if item ~= "" then
         local fault = too_long(item, spec.limit or 400, "an item", spec)

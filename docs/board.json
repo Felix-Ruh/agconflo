@@ -2534,7 +2534,7 @@
       "color": "blue",
       "h": 90,
       "kind": "rounded",
-      "text": "**Does the issue ask for it?** (new)\nmodel: its words, or no",
+      "text": "**Does the issue ask for it?** (new)\nmodel: its words or a decision's, or no",
       "type": "shape",
       "w": 176,
       "x": 344,

@@ -392,9 +392,10 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :during: ACT_PLAN
 
    With a planned change something else comes out here than today. Do the
-   issue's own words ask for that, with this kind of input? Go by its words
-   alone, and not by whether the outcome could be lived with: that the issue
-   does not speak of this kind of input is a NO.
+   issue's own words ask for that, with this kind of input, or those of a
+   decision made for this change, or of what was found wrong with a first
+   attempt? Go by these words alone, and not by whether the outcome could be
+   lived with: that none of them speaks of this kind of input is a NO.
 
 .. question:: How the plan's approach reads once set right
    :id: QUESTION_CORRECT_THE_APPROACH
@@ -404,10 +405,10 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    How does the approach of this plan read once it agrees with everything the
    experiments showed? Take each result by what was seen, not by the word it
    came out with: a claim worded as a doubt speaks against the plan where it
-   is true. Where the change makes something come out otherwise that the
-   issue does not ask for, or rests on what a result shows to be otherwise,
-   the approach changes so that it does not; that the plan had left it out, or
-   that the outcome could be lived with, is no reason. Change what a result
+   is true. Where the change makes something come out otherwise that neither
+   the issue nor a decision of the plan asks for, or rests on what a result
+   shows to be otherwise, the approach changes so that it does not; that the
+   plan had left it out, or that the outcome could be lived with, is no reason. Change what a result
    speaks against and what follows from that, and leave everything else word
    for word as it is.
 

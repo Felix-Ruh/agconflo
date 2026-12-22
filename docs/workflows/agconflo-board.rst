@@ -423,7 +423,7 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :within: PART_PLAN_EACH_OUTCOME
 
    **Does the issue ask for it?** (new)
-   model: its words, or no
+   model: its words or a decision's, or no
 
 .. step:: The plan pushed
    :id: STEP_THE_PLAN_PUSHED

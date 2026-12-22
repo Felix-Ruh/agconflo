@@ -1,4 +1,5 @@
-# One outcome that comes out otherwise with the planned change, held to the issue's own words (PART_PLAN_EACH_OUTCOME).
+# One outcome that comes out otherwise with the planned change, held to the words of the issue and of what was decided
+# (PART_PLAN_EACH_OUTCOME).
 name = "outcome"
 output = "asked_for"
 

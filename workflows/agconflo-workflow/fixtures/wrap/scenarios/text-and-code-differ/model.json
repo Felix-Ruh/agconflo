@@ -140,6 +140,13 @@
    ],
    "say": "true",
    "times": "always"
+  },
+  {
+   "when": [
+    "## The claim\n\nwrap(\"éé x\", 4): today two lines, with the change one line."
+   ],
+   "say": "true",
+   "times": "always"
   }
  ],
  "QUESTION_FINDING_TITLE": [
@@ -148,6 +155,31 @@
     "The comment on `wrap` says at its spaces and the code breaks at any blank, a line end among them."
    ],
    "say": "wrap breaks at a line end where it says spaces",
+   "times": "always"
+  }
+ ],
+ "QUESTION_WHAT_COMES_OUT_OTHERWISE": [
+  {
+   "say": "What comes out otherwise:\nwrap(\"éé x\", 4): today two lines, with the change one line.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_ASKED_TO_BE_OTHERWISE": [
+  {
+   "when": [
+    "Characters are counted, as the comment says: keeping bytes would break lines that fit.",
+    "wrap(\"éé x\", 4): today two lines, with the change one line."
+   ],
+   "say": "YES: \"Characters are counted\", in the decision",
+   "times": "always"
+  }
+ ],
+ "QUESTION_CORRECT_THE_APPROACH": [
+  {
+   "when": [
+    "THE CLAIM:\nwrap(\"éé x\", 4): today two lines, with the change one line.\n\nCAME OUT:\ntrue"
+   ],
+   "say": "SAME",
    "times": "always"
   }
  ]

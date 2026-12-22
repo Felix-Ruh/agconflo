@@ -710,24 +710,40 @@ while its commands, its image and its search service were built.
    :evd_kind: measurement
    :observed_on: 2026-12-22
    :concerns: WORKFLOW_AGCONFLO
-   :observation: Between counting one level of invoked runs and all levels, both tried on a case with one level, the local model took one level in 2 of 3 answers when the simpler was to win on even evidence, and all levels in 6 of 6 without that rule.
+   :observation: On three decisions whose experiments came out alike and whose small way was the wrong one, the local model took the small way in 6 of 7 answers while the simpler was to win on even evidence, and in none of 9 with other words.
 
    "On the measured behaviour they are indistinguishable, and the tie-break is
    simplicity: A is the four-line loop ...". The issue in the same prompt asks
    for "everything the run has spent, its invoked runs included".
 
-   The decision was made up for the trial from
-   Felix-Ruh/agconflo-issues#41, so that its experiments come out alike and the
-   small way is the wrong one. Without the rule, and told that alike
-   experiments are no reason, the answers named what the small way leaves
-   wrong: a run invoked by an invoked run.
+   The decisions were made up for the trial: one level of invoked runs counted
+   or all of them, from Felix-Ruh/agconflo-issues#41; the space counted alone or
+   characters with it; a check copied, or shared with a third caller that lacks
+   it too. Told that alike experiments are no reason, each answer named what
+   the small way leaves wrong, such as a run invoked by an invoked run.
 
-   The wording that came of it took the right way in 12 of 12 answers, three
-   each on this decision and on three more made up like it: the space counted
-   without the characters, a check copied where a third caller lacks it too,
-   and 200 lines nobody asked for as the most thorough way.
-
-   The last is there for what the first wording brought. Asked for the way that
+   A fourth decision, whose most thorough way is 200 lines nobody asked for,
+   was answered rightly in 3 of 3. It is there for what the first wording
+   brought. Asked for the way that
    settles a question "whole and cleanly", "however much work it is", 3 of 6
    lists of alternatives offered text split into grapheme clusters by hand; asked for it
    with "nothing beyond" what is asked and promised, 1 of 6 did.
+
+.. evd:: What a run had just decided was marked as asked for by nobody
+   :id: EVD_DECIDED_OUTCOME_MARKED_UNASKED
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: A run on wrap decided from three experiments to count characters; two steps later the judge held to the issue's words alone said NO of a text with accents staying on one line, and the plan's correction is told to undo what is unasked.
+
+   The run begun at 16:21, on the workflow of ``4e3549d``. The judge did what it
+   was asked: the issue speaks of no letter with an accent. What was missing was
+   the run's own decision, which stands in the plan and was not handed to it.
+
+   Found by listing for each question of the workflow what its step is handed.
+   The same list showed the step that decides handed no text of the project
+   (``DEC_CLEAN_WAY_NOT_THE_SMALL_ONE``).
+
+   In the same run the first of the outcomes was a line leading up to them, "...
+   so the kinds are:", judged and tried as an outcome. Of 192 lists in nine live
+   runs two began so; code now drops such a line.

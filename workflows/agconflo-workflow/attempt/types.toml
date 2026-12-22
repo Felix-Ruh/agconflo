@@ -10,7 +10,7 @@ output = "text"
 globals = ["rules_plan"]
 
 [types.each_outcome]
-required = { otherwise = "text" }
+required = { plan = "text", otherwise = "text" }
 output = "text"
 
 [types.measure_it_again]

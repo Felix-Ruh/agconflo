@@ -1,14 +1,14 @@
 {
  "QUESTION_MEASURE_IT_AGAIN": [
   {
-   "say": "wrap measures the width in bytes rather than in characters.",
+   "say": "The plan rests on these claims:\nwrap measures the width in bytes rather than in characters.",
    "times": "always"
   }
  ],
  "QUESTION_EXPERIMENT": [
   {
    "when": [
-    "The issue does not ask for this change of outcome: wrap(\"a é\", 3): today the one line \"a é\", with the change the two lines \"a\" and \"é\".",
+    "Neither the issue nor a decision asks for this change of outcome: wrap(\"a é\", 3): today the one line \"a é\", with the change the two lines \"a\" and \"é\".",
     "THE EDITS OF THAT CHANGE:\nsrc/lib.rs: `wrap` counts the space in its sum"
    ],
    "say": "sed -i 's/line.len() + word.len() > width/line.len() + 1 + word.len() > width/' src/lib.rs && mkdir -p examples && echo 'fn main() { println!(\"{:?}\", wrap::wrap(\"a é\", 3)); }' > examples/probe_kept.rs && cargo run -q --example probe_kept"
@@ -24,7 +24,7 @@
   },
   {
    "when": [
-    "The issue does not ask for this change of outcome: wrap(\"a é\", 3): today the one line \"a é\", with the change the two lines \"a\" and \"é\".",
+    "Neither the issue nor a decision asks for this change of outcome: wrap(\"a é\", 3): today the one line \"a é\", with the change the two lines \"a\" and \"é\".",
     "[\"a\", \"é\"]"
    ],
    "say": "true",
@@ -42,7 +42,7 @@
   {
    "when": [
     "THE CLAIM:\nwrap measures the width in bytes rather than in characters.\n\nCAME OUT:\ntrue",
-    "THE CLAIM:\nThe issue does not ask for this change of outcome: wrap(\"a é\", 3): today the one line \"a é\", with the change the two lines \"a\" and \"é\".\n\nCAME OUT:\ntrue",
+    "THE CLAIM:\nNeither the issue nor a decision asks for this change of outcome: wrap(\"a é\", 3): today the one line \"a é\", with the change the two lines \"a\" and \"é\".\n\nCAME OUT:\ntrue",
     "THE CLAIM:\nwrap(\"hello world\", 10): today the one line \"hello world\", with the change two lines."
    ],
    "say": "`wrap` in src/lib.rs counts characters, and the space between the line and the word.",

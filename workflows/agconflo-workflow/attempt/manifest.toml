@@ -39,7 +39,7 @@ told = "../lib/told.lua"
 
 [workflows]
 write_the_plan = { manifest = "../blocks/write_the_plan/manifest.toml", fills = { understood = "known.understood", keep = "known.keep", found = "known.found", shown = "known.shown", facts = "known.facts", decided = "known.decided", before = "known.before" } }
-each_outcome = { manifest = "../outcome/manifest.toml", fills = { otherwise = "asked_for.otherwise" } }
+each_outcome = { manifest = "../outcome/manifest.toml", fills = { plan = "asked_for.plan", otherwise = "asked_for.otherwise" } }
 measure_it_again = { manifest = "../blocks/measure_it_again/manifest.toml", fills = { plan = "claims.plan", asked_for = "listed.asked_for" } }
 each_claim = { manifest = "../claim/manifest.toml", fills = { what = "experiment.what" } }
 correct_the_plan = { manifest = "../blocks/correct_the_plan/manifest.toml", fills = { results = "shown.results", plan = "approach.plan" } }

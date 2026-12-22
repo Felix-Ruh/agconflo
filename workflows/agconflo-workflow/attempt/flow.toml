@@ -69,6 +69,7 @@ label = "PART_PLAN_EACH_OUTCOME"
 
 [instances.each_outcome.bindings]
 otherwise = { from = "what_comes_out_otherwise", each = true, label = "FLOW_WHAT_COMES_OUT_OTHERWISE_TO_DOES_THE_ISSUE_ASK_FOR_IT" }
+plan = { from = "write_the_plan", label = "FLOW_WRITE_THE_PLAN_TO_WHAT_COMES_OUT_OTHERWISE FLOW_WHAT_COMES_OUT_OTHERWISE_TO_DOES_THE_ISSUE_ASK_FOR_IT" }
 
 [instances.measure_it_again]
 node_type = "measure_it_again"
