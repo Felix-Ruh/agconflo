@@ -179,6 +179,8 @@ label = "PART_PLAN_EACH_DECISION"
 
 [instances.each_decision.bindings]
 alternative = { from = "decisions_to_make", each = true, label = "FLOW_DECISIONS_TO_MAKE_TO_RESEARCH_OR_EXPERIMENT" }
+understood = { from = "understand", label = "FLOW_UNDERSTAND_TO_PLAN" }
+facts = { from = "each_item", label = "FLOW_UNDERSTAND_TO_PLAN" }
 
 # From the plan to the end once, and once more where a test or the review finds the change itself wrong
 

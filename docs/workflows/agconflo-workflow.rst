@@ -2510,3 +2510,60 @@ it, and the maintainer's rulings on it.
    - **Each a decision of this change.** Its alternatives are tried and its
      outcome is work nobody asked for.
    - **Those the change leaves alone dropped.** They were found, and are lost.
+
+.. dec:: The ways to decide a question are named without a rating and each is carried out to be tried
+   :id: DEC_WAYS_CARRIED_OUT_AND_NOT_RATED
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_WAYS_TRIED_AS_THE_CODE_STANDS
+   :statement: Agconflo's one development workflow shall name the alternatives of a decision without rating them, and try each by an experiment that carries it out on a copy of the project.
+
+   The step that decides goes by the evidence, and "where the evidence is even"
+   takes the simpler. Experiments that all show what the project does today are
+   even whatever is asked, so the smallest change won by them, not by what it
+   brings.
+
+   An alternative that alters a text alone is tried by whether the text is true
+   as it would read then, and one that takes more than a few lines to carry out
+   by the one thing it rests on that nobody has tried and that would sink it.
+
+   The alternatives lose:
+
+   - **A remark told from an alternative by code.** Each came in other words,
+     and an alternative may begin with any.
+   - **One experiment for a decision, all its alternatives in it.** The
+     maintainer on 2026-12-18: "for each alternative per decision there should
+     probably be a branch".
+
+.. dec:: The clean way is built and not the small one, and nothing beyond what is asked
+   :id: DEC_CLEAN_WAY_NOT_THE_SMALL_ONE
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_EVEN_EVIDENCE_TOOK_THE_FAULTY_WAY
+   :statement: Agconflo's one development workflow shall take the alternative that leaves nothing of what is asked or promised wrong, worked around or for later, however much work it is, and of several such the one that builds nothing unasked.
+
+   The maintainer on 2026-12-22, of the rule before, "where the evidence is
+   even, choose the simpler": it "has the risk of the small model overvaluing
+   the meaning of 'even'", with "quick and dirty, when clean is really what
+   we're after" and "cutting corners because it thinks its 'even enough'". No
+   requirement and no decision had asked for that rule.
+
+   Each alternative is held to the issue and to the project's texts,
+   requirements and decisions, also for the cases nobody tried, and each that
+   loses is given the one concrete thing that is wrong with it. The step is
+   handed what the first phase read of them; it had been handed the evidence
+   alone, by which no promise of the project can be kept.
+
+   The alternatives lose:
+
+   - **The simpler one where the evidence is even.** Whether it is even is a
+     judgement, and alike experiments say that they did not tell the ways
+     apart, not that the ways are alike.
+   - **Only what a way leaves wrong**, without what it builds unasked. The most
+     thorough way then has nothing against it.
+   - **A step of its own that lists what each alternative leaves wrong**, before
+     the one that decides. Not needed while the one question names it each time.

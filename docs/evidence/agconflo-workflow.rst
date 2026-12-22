@@ -683,3 +683,51 @@ while its commands, its image and its search service were built.
    Made a decision like the first, the second had taken a run 10 min for the
    first of its four alternatives, most of them reading web pages
    (``EVD_THIRTY_PAGES_FOR_ONE_LINE``).
+
+.. evd:: Most trials of the ways to decide a question measured what the project does today
+   :id: EVD_WAYS_TRIED_AS_THE_CODE_STANDS
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: In two runs on wrap, 4 of 6 experiments on the ways to decide between characters and bytes only showed that bytes are counted today, which the decision had said, and 2 of 5 lists of ways held a remark on them as a way of its own.
+
+   The remarks were "What is ruled out: the width/off-by-one fix itself ..."
+   and "The simplest that works is the first ...", the second an answer to the
+   question's own words, which asked for "the simplest that could work" among
+   the ways. Each was then tried as an alternative, which takes a minute or two
+   on ``wrap``, and handed to the step that decides.
+
+   One of the six carried its way out: the condition changed on a copy, both
+   inputs and the tests run again. It is the one that decided its run.
+
+   Asked with other words on the recorded inputs of these runs, the local model
+   gave six lists without a remark in them, and named seven trials, four of
+   them for ways to do Felix-Ruh/agconflo-issues#41, which all carry the way
+   out and none of which shows what the project does today.
+
+.. evd:: Told to take the simpler way where the evidence is even, a model called it even and took the faulty one
+   :id: EVD_EVEN_EVIDENCE_TOOK_THE_FAULTY_WAY
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Between counting one level of invoked runs and all levels, both tried on a case with one level, the local model took one level in 2 of 3 answers when the simpler was to win on even evidence, and all levels in 6 of 6 without that rule.
+
+   "On the measured behaviour they are indistinguishable, and the tie-break is
+   simplicity: A is the four-line loop ...". The issue in the same prompt asks
+   for "everything the run has spent, its invoked runs included".
+
+   The decision was made up for the trial from
+   Felix-Ruh/agconflo-issues#41, so that its experiments come out alike and the
+   small way is the wrong one. Without the rule, and told that alike
+   experiments are no reason, the answers named what the small way leaves
+   wrong: a run invoked by an invoked run.
+
+   The wording that came of it took the right way in 12 of 12 answers, three
+   each on this decision and on three more made up like it: the space counted
+   without the characters, a check copied where a third caller lacks it too,
+   and 200 lines nobody asked for as the most thorough way.
+
+   The last is there for what the first wording brought. Asked for the way that
+   settles a question "whole and cleanly", "however much work it is", 3 of 6
+   lists of alternatives offered text split into grapheme clusters by hand; asked for it
+   with "nothing beyond" what is asked and promised, 1 of 6 did.

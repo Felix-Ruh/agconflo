@@ -19,7 +19,7 @@ each_item = { manifest = "item/manifest.toml", fills = { item = "what_matters_he
 repro = { manifest = "blocks/repro/manifest.toml", fills = { understood = "what.understood", hint = "what.hint", tried = "what.tried" } }
 each_difference = { manifest = "difference/manifest.toml", fills = { difference = "issue_settles.difference", understood = "code_altered.understood" } }
 decisions_to_make = { manifest = "blocks/decisions_to_make/manifest.toml", fills = { understood = "known.understood", pull_request = "known.pull_request", why = "known.why", shown = "known.shown", facts = "known.facts", open = "decisions.open" } }
-each_decision = { manifest = "decision/manifest.toml", fills = { alternative = "each_alternative.alternative" } }
+each_decision = { manifest = "decision/manifest.toml", fills = { alternative = "each_alternative.alternative", understood = "decide.understood", facts = "decide.facts" } }
 each_attempt = { manifest = "attempt/manifest.toml", fills = { understood = "write_the_plan.understood", found = "write_the_plan.found", shown = "write_the_plan.shown", facts = "write_the_plan.facts", decided = "write_the_plan.decided", apart = "all_hypotheses.apart" } }
 
 [tools]

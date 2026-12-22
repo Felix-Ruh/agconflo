@@ -3963,7 +3963,11 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    showed two more: a marker of a file on the list looked at as an item of its
    own (``DEC_MARKER_LOOKED_AT_WITH_ITS_FILE``), requirements asked for in a
    project that has none, and 30 web pages read for what one line of code shows
-   (``DEC_TWO_SEARCHES_BEFORE_THEIR_PAGES_ARE_READ``).
+   (``DEC_TWO_SEARCHES_BEFORE_THEIR_PAGES_ARE_READ``). The next run showed most
+   ways to decide a question tried by what the project does today
+   (``DEC_WAYS_CARRIED_OUT_AND_NOT_RATED``), and the maintainer that "choose the
+   simpler" where the evidence is even invites the quick and dirty way
+   (``DEC_CLEAN_WAY_NOT_THE_SMALL_ONE``).
 
    **Build order.**
 

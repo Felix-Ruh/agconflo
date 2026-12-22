@@ -68,7 +68,9 @@
  "QUESTION_DECIDE": [
   {
    "when": [
-    "Which of the two is to hold, what the project's text says or what its code does, and what does this change do about it? The comment on `wrap` says characters and the code counts bytes: wrap(\"éé x\", 4) gives two lines."
+    "Which of the two is to hold, what the project's text says or what its code does, and what does this change do about it? The comment on `wrap` says characters and the code counts bytes: wrap(\"éé x\", 4) gives two lines.",
+    "src/lib.rs: the comment on `wrap` says at most width characters",
+    "It says what `wrap` promises, which has to stay true."
    ],
    "say": "Characters are counted, as the comment says: keeping bytes would break lines that fit.",
    "times": "always"

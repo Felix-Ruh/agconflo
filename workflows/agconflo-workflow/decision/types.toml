@@ -5,6 +5,6 @@ required = { alternative = "text" }
 output = "text"
 
 [types.decide]
-required = { evidence = "text" }
+required = { evidence = "text", understood = "text", facts = "text" }
 output = "text"
 globals = ["issue", "rules_plan"]

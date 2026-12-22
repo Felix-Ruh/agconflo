@@ -228,9 +228,14 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :during: ACT_PLAN
 
    Which ways could this one decision reasonably go? Name the real
-   alternatives, each as what would be done, two at least, and among them
-   the simplest that could work. Leave out what a decision or a rule of
-   the project already excludes.
+   alternatives, two at least, among them the one that does all that the
+   issue asks and the project promises, whole and cleanly, and nothing beyond
+   it, each so that it could be carried out from its sentence alone and
+   without the others. Leave out what a decision or a rule of the project already
+   excludes. Which of them is best is not asked: each is tried by itself
+   after this, and one is chosen then by what that showed. So say of none
+   that it is the simplest, better, weaker or ruled out, and add no line
+   that is not a way to go.
 
 .. question:: How to find out about one alternative
    :id: QUESTION_RESEARCH_OR_EXPERIMENT
@@ -244,7 +249,15 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    settle it: what a tool or a library this project uses does is tried here
    with the inputs in question, and not read about. Name exactly what to find
    out: for an experiment, one claim that it can show to be true or false; for
-   research, the one question whose answer is needed.
+   research, the one question whose answer is needed. An experiment tries the
+   alternative itself. Where a few lines carry it out, that is done on a copy
+   of the project, and the claim says what comes out then, for which inputs,
+   and what still comes out as before. Where it takes more, the claim is the
+   one thing the alternative rests on that nobody has tried yet and that
+   would sink it if it were false. Where it alters a text alone, the claim is
+   that the text, as it would read then, is true, for an input that could
+   prove it false. What the decision says already of the project today is
+   known, and tells the alternatives apart in nothing.
 
 .. question:: What to search for
    :id: QUESTION_RESEARCH_ONLINE
@@ -286,9 +299,17 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :asked_at: STEP_DECIDE
    :during: ACT_PLAN
 
-   Which alternative does the evidence support? Choose one. Go by what was
-   measured or found, and where the evidence is even, choose the simpler.
-   Say of each other alternative the one concrete reason why it lost.
+   Which alternative is the right one to build? Choose one. Hold each to what
+   the issue asks and to what the project's texts, requirements and decisions
+   promise, by what was measured or found of it, and also for the cases nobody
+   tried. Name what it would leave wrong, worked around or for later, and what
+   it would build that none of them asks for. The one that leaves nothing of
+   the first is taken, however much more work it is, and among several such
+   the one that builds nothing of the second. That a way is smaller or
+   quicker, that another comes close to it, or that the experiments came out
+   alike for both, is no reason for it. Say of each other alternative the one
+   concrete thing it would leave wrong or build unasked, or what was measured
+   against it.
 
 .. question:: How the change is made
    :id: QUESTION_PLAN_APPROACH

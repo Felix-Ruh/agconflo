@@ -18,7 +18,12 @@ local verdict = ask.ask(host, {
     Prefer an experiment wherever running something here can settle it: what a tool or a library this project uses
     does is tried here with the inputs in question, and not read about. Name exactly what to find out: for an
     experiment, one claim that it can show to be true or false; for research, the one question whose answer is
-    needed.]],
+    needed. An experiment tries the alternative itself. Where a few lines carry it out, that is done on a copy of the
+    project, and the claim says what comes out then, for which inputs, and what still comes out as before. Where it
+    takes more, the claim is the one thing the alternative rests on that nobody has tried yet and that would sink it
+    if it were false. Where it alters a text alone, the claim is that the text, as it would read then, is true, for
+    an input that could prove it false. What the decision says already of the project today is known, and tells the
+    alternatives apart in nothing.]],
 })
 local experiment = verdict.word == "EXPERIMENT"
 return sheet.make(host, {
