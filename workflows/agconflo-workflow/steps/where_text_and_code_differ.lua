@@ -2,6 +2,7 @@ local given, host = ...
 local ask = require('ask')
 local sheet = require('sheet')
 
+local understood = sheet.read(given.understood)
 return sheet.list(host, ask.ask(host, {
   form = "list",
   item = "one sentence: what a text says, with where it says so, and what the code does instead, with an input showing it",
@@ -9,9 +10,10 @@ return sheet.list(host, ask.ask(host, {
   limit = 800,
   rules = given.rules_gather,
   facts = {
-    { "How the code behaves today", given.how },
-    { "The files that decide it", given.files },
-    { "What the project's texts say of it", given.docs },
+    { "How the code behaves today", understood.HOW },
+    { "The files that decide it", understood.FILES },
+    { "What the project's texts say of it", understood.DOCS },
+    { "What was seen in each file, test, text and need it touches", given.facts },
   },
   question = [[Where does this code do otherwise than the project's texts say? Read both, take each thing the texts
     promise, and hold every word of it against what the code does: what is counted and how, where a limit lies, in

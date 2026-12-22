@@ -1,33 +1,20 @@
-# The decisions a change needs, and of each the ways it could go: a list of lists. Where the project's texts and its code
-# differ, the difference is a decision unless the issue settles it; the others a model names.
+# The decisions a change needs, and of each the ways it could go: a list of lists. What the issue leaves open between the
+# project's texts and its code is among them; the others a model names.
 name = "decisions_to_make"
 output = "alternatives"
 
 [instances.known]
 node_type = "known"
 
-[instances.differences]
-node_type = "differences"
-bindings = { understood = { from = "known", input = "understood" } }
-
-[instances.issue_settles]
-node_type = "issue_settles"
-label = "QUESTION_THE_ISSUE_SETTLES_IT"
-bindings = { difference = { from = "differences", each = true } }
-
-[instances.open]
-node_type = "open"
-bindings = { settled = "issue_settles" }
-
 [instances.decisions]
 node_type = "decisions"
 label = "QUESTION_DECISIONS"
 calls = ["read", "search", "list", "graph"]
-bindings = { known = "known", open = "open" }
+bindings = { known = "known" }
 
 [instances.all]
 node_type = "all"
-bindings = { open = "open", decisions = "decisions" }
+bindings = { open = { from = "decisions", input = "open" }, decisions = "decisions" }
 
 [instances.alternatives]
 node_type = "alternatives"

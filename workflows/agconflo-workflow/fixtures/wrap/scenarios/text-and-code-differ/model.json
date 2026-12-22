@@ -1,6 +1,9 @@
 {
  "QUESTION_DIFFERS": [
   {
+   "when": [
+    "## What was seen in each file, test, text and need it touches\n\nITEM:\n"
+   ],
    "say": "The comment on `wrap` says characters and the code counts bytes: wrap(\"éé x\", 4) gives two lines.\nThe comment on `wrap` says at most the width and the code lets one more through: wrap(\"hello world\", 10) has 11.",
    "times": "always"
   }

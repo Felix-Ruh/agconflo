@@ -86,7 +86,7 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
 .. question:: Where the code does otherwise than the texts say
    :id: QUESTION_DIFFERS
-   :asked_at: STEP_UNDERSTAND
+   :asked_at: STEP_WHERE_DO_TEXT_AND_CODE_DIFFER
    :during: ACT_GATHER
 
    Where does this code do otherwise than the project's texts say? Read both,
@@ -202,7 +202,7 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
 .. question:: Whether the issue settles a difference
    :id: QUESTION_THE_ISSUE_SETTLES_IT
-   :asked_at: STEP_DECISIONS_TO_MAKE
+   :asked_at: STEP_DOES_THE_ISSUE_SETTLE_IT
    :during: ACT_PLAN
 
    A text of this project and its code differ here. Do the issue's own words
@@ -339,7 +339,7 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
 .. question:: What comes out otherwise with the planned change
    :id: QUESTION_WHAT_COMES_OUT_OTHERWISE
-   :asked_at: STEP_MEASURE_IT_AGAIN
+   :asked_at: STEP_WHAT_COMES_OUT_OTHERWISE
    :during: ACT_PLAN
 
    For which inputs does something else come out with this planned change than
@@ -352,7 +352,7 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
 .. question:: Whether the issue asks for another outcome
    :id: QUESTION_ASKED_TO_BE_OTHERWISE
-   :asked_at: STEP_MEASURE_IT_AGAIN
+   :asked_at: STEP_DOES_THE_ISSUE_ASK_FOR_IT
    :during: ACT_PLAN
 
    With a planned change something else comes out here than today. Do the

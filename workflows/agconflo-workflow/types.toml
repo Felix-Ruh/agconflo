@@ -12,6 +12,11 @@ output = "text"
 required = { item = "text" }
 output = "text"
 
+[types.where_text_and_code_differ]
+required = { facts = "text", understood = "text" }
+output = "text"
+globals = ["rules_gather"]
+
 [types.ask_the_gate_fails]
 required = { failed = "text" }
 routes = true
@@ -43,8 +48,13 @@ routes = true
 required = { why = "text" }
 output = "text"
 
+[types.each_difference]
+required = { difference = "text" }
+output = "text"
+endings = ["open", "settled"]
+
 [types.decisions_to_make]
-required = { understood = "text", pull_request = "text", why = "text", shown = "text", facts = "text" }
+required = { understood = "text", pull_request = "text", why = "text", shown = "text", facts = "text", open = "text" }
 output = "text"
 
 [types.each_decision]

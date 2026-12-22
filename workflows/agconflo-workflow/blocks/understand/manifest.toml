@@ -10,7 +10,6 @@ claim = "claim.lua"
 callers = "callers.lua"
 tests = "tests.lua"
 docs = "docs.lua"
-differs = "differs.lua"
 understood = "understood.lua"
 
 [modules]

@@ -40,11 +40,6 @@ required = { asked = "text", files = "text" }
 output = "text"
 globals = ["issue", "rules_gather"]
 
-[types.differs]
-required = { files = "text", how = "text", docs = "text" }
-output = "text"
-globals = ["rules_gather"]
-
 [types.understood]
-required = { asked = "text", kind = "text", files = "text", how = "text", claim = "text", callers = "text", tests = "text", docs = "text", differs = "text" }
+required = { asked = "text", kind = "text", files = "text", how = "text", claim = "text", callers = "text", tests = "text", docs = "text" }
 output = "text"

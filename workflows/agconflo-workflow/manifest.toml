@@ -1,9 +1,10 @@
 workflow = "flow.toml"
-types = ["types.toml"]
+types = ["types.toml", "lib/looking.toml"]
 persons = ["ask_the_gate_fails", "ask_not_shown", "the_hint_for_repro", "ask_change_nothing", "what_to_change"]
 
 [scripts]
 candidates = "steps/candidates.lua"
+where_text_and_code_differ = "steps/where_text_and_code_differ.lua"
 decide_to_change = "steps/decide_to_change.lua"
 
 [modules]
@@ -16,11 +17,16 @@ sheet = "lib/sheet.lua"
 understand = { manifest = "blocks/understand/manifest.toml", fills = { text = "asked.text" } }
 each_item = { manifest = "item/manifest.toml", fills = { item = "what_matters_here.item" } }
 repro = { manifest = "blocks/repro/manifest.toml", fills = { understood = "what.understood", hint = "what.hint", tried = "what.tried" } }
-decisions_to_make = { manifest = "blocks/decisions_to_make/manifest.toml", fills = { understood = "known.understood", pull_request = "known.pull_request", why = "known.why", shown = "known.shown", facts = "known.facts" } }
+each_difference = { manifest = "difference/manifest.toml", fills = { difference = "issue_settles.difference" } }
+decisions_to_make = { manifest = "blocks/decisions_to_make/manifest.toml", fills = { understood = "known.understood", pull_request = "known.pull_request", why = "known.why", shown = "known.shown", facts = "known.facts", open = "decisions.open" } }
 each_decision = { manifest = "decision/manifest.toml", fills = { alternative = "each_alternative.alternative" } }
 each_attempt = { manifest = "attempt/manifest.toml", fills = { understood = "write_the_plan.understood", found = "write_the_plan.found", shown = "write_the_plan.shown", facts = "write_the_plan.facts", decided = "write_the_plan.decided" } }
 
 [tools]
+read = { action = "run", command = 'sh workflow/look.sh read "$1" "$2"', arguments = ["path", "lines"], container = "look", folders = { project = "read-only" }, settings = ["graph_files"] }
+search = { action = "run", command = 'sh workflow/look.sh search "$1" "$2"', arguments = ["pattern", "folder"], container = "look", folders = { project = "read-only" }, settings = ["graph_files"] }
+list = { action = "run", command = 'sh workflow/look.sh list "$1"', arguments = ["folder"], container = "look", folders = { project = "read-only" }, settings = ["graph_files"] }
+graph = { action = "run", command = 'sh workflow/asked.sh graph "$1"', arguments = ["query"], container = "graph", folders = { project = "read-only" }, settings = ["graph"], when = "graph", network = true }
 read_the_issue = { action = "run", command = "sh workflow/read-issue.sh", container = "github", settings = ["issue", "tracker", "repository", "base_branch", "branch", "github_client", "github_installation"], secrets = ["github"], network = true, must_succeed = true }
 names_in = { action = "run", command = 'sh workflow/names-in.sh "$1"', arguments = ["names"], container = "look", folders = { project = "read-only" }, settings = ["graph_files"], list = "\n" }
 place_of = { action = "run", command = 'sh workflow/asked.sh place_of "$1"', arguments = ["names"], container = "graph", folders = { project = "read-only" }, settings = ["place_of"], when = "place_of", network = true, list = "\n" }

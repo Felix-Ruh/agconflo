@@ -1,4 +1,4 @@
--- Code, no model: the nine answers on one sheet.
+-- Code, no model: the eight answers on one sheet.
 local given, host = ...
 local sheet = require('sheet')
 
@@ -11,5 +11,4 @@ return sheet.make(host, {
   { "CALLERS", given.callers },
   { "TESTS", given.tests },
   { "DOCS", given.docs },
-  { "DIFFERS", given.differs },
 })

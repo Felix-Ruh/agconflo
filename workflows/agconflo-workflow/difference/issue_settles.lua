@@ -15,8 +15,9 @@ local verdict = ask.ask(host, {
   question = [[A text of this project and its code differ here. Do the issue's own words say which of the two is to
     hold? Go by its words alone and not by what would be a small change: that the issue does not speak of it is a NO.]],
 })
-return sheet.make(host, {
-  { "DIFFERENCE", given.difference },
-  { "THE ISSUE SETTLES IT", verdict.word },
-  { "WHY", verdict.why },
-})
+-- What the issue leaves open is a decision (DEC_FOUND_BY_ONE_JUDGED_BY_ANOTHER).
+if verdict.word == "NO" then
+  return host.text(host.output, "Which of the two is to hold, what the project's text says or what its code does, and what "
+    .. "does this change do about it? " .. given.difference:render()), "open"
+end
+return sheet.make(host, { { "DIFFERENCE", given.difference }, { "THE ISSUE SETTLES IT", verdict.why } }), "settled"

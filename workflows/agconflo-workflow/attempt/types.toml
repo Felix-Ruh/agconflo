@@ -4,8 +4,17 @@
 required = { understood = "text", keep = "text", found = "text", shown = "text", facts = "text", decided = "text", before = "text" }
 output = "text"
 
-[types.measure_it_again]
+[types.what_comes_out_otherwise]
 required = { plan = "text" }
+output = "text"
+globals = ["rules_plan"]
+
+[types.each_outcome]
+required = { otherwise = "text" }
+output = "text"
+
+[types.measure_it_again]
+required = { plan = "text", asked_for = "text" }
 output = "text"
 
 [types.each_claim]

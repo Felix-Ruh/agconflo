@@ -1,0 +1,7 @@
+# The node types of flow.toml.
+
+[types.issue_settles]
+required = { difference = "text" }
+output = "text"
+globals = ["issue", "rules_plan"]
+endings = ["open", "settled"]

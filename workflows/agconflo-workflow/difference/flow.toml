@@ -1,0 +1,10 @@
+# One difference between the project's texts and its code, held to the issue's own words (PART_PLAN_EACH_DIFFERENCE).
+name = "difference"
+
+[endings]
+open = { from = "issue_settles", ending = "open", label = "MARK_NO_A_DECISION FLOW_PLAN_EACH_DIFFERENCE_TO_DECISIONS_TO_MAKE" }
+settled = { from = "issue_settles", ending = "settled", label = "STEP_DOES_THE_ISSUE_SETTLE_IT" }
+
+[instances.issue_settles]
+node_type = "issue_settles"
+label = "STEP_DOES_THE_ISSUE_SETTLE_IT"

@@ -1,0 +1,7 @@
+# One outcome that comes out otherwise with the planned change, held to the issue's own words (PART_PLAN_EACH_OUTCOME).
+name = "outcome"
+output = "asked_for"
+
+[instances.asked_for]
+node_type = "asked_for"
+label = "STEP_DOES_THE_ISSUE_ASK_FOR_IT"

@@ -47,6 +47,14 @@ text beside them a mark, each arrow a flow, every one naming its element in
 
    For each decision
 
+.. part:: For each difference
+   :id: PART_PLAN_EACH_DIFFERENCE
+   :board: e458
+   :part_kind: suggested_for_each
+   :within: PART_PLAN
+
+   For each difference
+
 .. part:: For each of its alternatives
    :id: PART_PLAN_EACH_ALTERNATIVE
    :board: e124
@@ -174,6 +182,14 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :within: PART_ATTEMPT_PLAN
 
    For each claim
+
+.. part:: For each such outcome
+   :id: PART_PLAN_EACH_OUTCOME
+   :board: e463
+   :part_kind: suggested_for_each
+   :within: PART_ATTEMPT_PLAN
+
+   For each such outcome
 
 .. part:: For each requirement
    :id: PART_PLAN_EACH_REQUIREMENT
@@ -310,6 +326,15 @@ text beside them a mark, each arrow a flow, every one naming its element in
    **Decisions to make** (new)
    model: each with its alternatives
 
+.. step:: Does the issue settle it?
+   :id: STEP_DOES_THE_ISSUE_SETTLE_IT
+   :board: e459
+   :step_kind: model_fork
+   :within: PART_PLAN_EACH_DIFFERENCE
+
+   **Does the issue settle it?** (new)
+   model: its words, or no
+
 .. step:: Research or experiment?
    :id: STEP_RESEARCH_OR_EXPERIMENT
    :board: e125
@@ -372,6 +397,24 @@ text beside them a mark, each arrow a flow, every one naming its element in
 
    **Measure it again** (new)
    model: the plan's claims and counts, listed
+
+.. step:: What comes out otherwise?
+   :id: STEP_WHAT_COMES_OUT_OTHERWISE
+   :board: e462
+   :step_kind: model
+   :within: PART_ATTEMPT_PLAN
+
+   **What comes out otherwise?** (new)
+   model: only finds, judges nothing
+
+.. step:: Does the issue ask for it?
+   :id: STEP_DOES_THE_ISSUE_ASK_FOR_IT
+   :board: e464
+   :step_kind: model
+   :within: PART_PLAN_EACH_OUTCOME
+
+   **Does the issue ask for it?** (new)
+   model: its words, or no
 
 .. step:: The plan pushed
    :id: STEP_THE_PLAN_PUSHED
@@ -803,6 +846,15 @@ text beside them a mark, each arrow a flow, every one naming its element in
    **What matters here?** (new)
    model: one file, test, doc or caller
 
+.. step:: Where do text and code differ?
+   :id: STEP_WHERE_DO_TEXT_AND_CODE_DIFFER
+   :board: e456
+   :step_kind: model
+   :within: PART_UNDERSTAND
+
+   **Where do text and code differ?** (new)
+   model: only finds, judges nothing
+
 .. step:: What does it say?
    :id: STEP_WHAT_DOES_IT_SAY
    :board: e326
@@ -1175,6 +1227,13 @@ text beside them a mark, each arrow a flow, every one naming its element in
 
    yes: a hypothesis
 
+.. mark:: no: a decision
+   :id: MARK_NO_A_DECISION
+   :board: e460
+   :within: PART_PLAN_EACH_DIFFERENCE
+
+   no: a decision
+
 .. mark:: stop: ends 4
    :id: MARK_STOP_ENDS_4
    :board: e388
@@ -1245,6 +1304,14 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :flow_kind: orders
    :leaves: PART_UNDERSTAND_EACH_ITEM
    :enters: STEP_BASELINE
+
+.. flow:: For each item to Where do text and code differ?
+   :id: FLOW_UNDERSTAND_EACH_ITEM_TO_WHERE_DO_TEXT_AND_CODE_DIFFER
+   :board: e457
+   :flow_kind: hands_on
+   :carries: what each holds
+   :leaves: PART_UNDERSTAND_EACH_ITEM
+   :enters: STEP_WHERE_DO_TEXT_AND_CODE_DIFFER
 
 .. flow:: baseline to repro
    :id: FLOW_BASELINE_TO_REPRO
@@ -1485,7 +1552,7 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :id: FLOW_UNDERSTAND_TO_PLAN
    :board: e202
    :flow_kind: from_back
-   :carries: the issue, facts, what repro showed
+   :carries: the issue, facts, differences, what repro showed
    :leaves: PART_UNDERSTAND
    :enters: PART_PLAN
 
@@ -1561,6 +1628,30 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :leaves: STEP_WRITE_THE_PLAN
    :enters: STEP_MEASURE_IT_AGAIN
 
+.. flow:: Write the plan to What comes out otherwise?
+   :id: FLOW_WRITE_THE_PLAN_TO_WHAT_COMES_OUT_OTHERWISE
+   :board: e465
+   :flow_kind: hands_on
+   :carries: the plan
+   :leaves: STEP_WRITE_THE_PLAN
+   :enters: STEP_WHAT_COMES_OUT_OTHERWISE
+
+.. flow:: What comes out otherwise? to Does the issue ask for it?
+   :id: FLOW_WHAT_COMES_OUT_OTHERWISE_TO_DOES_THE_ISSUE_ASK_FOR_IT
+   :board: e466
+   :flow_kind: hands_on
+   :carries: each outcome
+   :leaves: STEP_WHAT_COMES_OUT_OTHERWISE
+   :enters: STEP_DOES_THE_ISSUE_ASK_FOR_IT
+
+.. flow:: For each such outcome to Measure it again
+   :id: FLOW_PLAN_EACH_OUTCOME_TO_MEASURE_IT_AGAIN
+   :board: e467
+   :flow_kind: hands_on
+   :carries: each, and if asked for
+   :leaves: PART_PLAN_EACH_OUTCOME
+   :enters: STEP_MEASURE_IT_AGAIN
+
 .. flow:: Correct the plan to The plan pushed
    :id: FLOW_CORRECT_THE_PLAN_TO_THE_PLAN_PUSHED
    :board: e212
@@ -1583,6 +1674,14 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :flow_kind: hands_on
    :carries: the PR's number
    :leaves: STEP_OPEN_THE_PR
+   :enters: STEP_DECISIONS_TO_MAKE
+
+.. flow:: For each difference to Decisions to make
+   :id: FLOW_PLAN_EACH_DIFFERENCE_TO_DECISIONS_TO_MAKE
+   :board: e461
+   :flow_kind: hands_on
+   :carries: each no
+   :leaves: PART_PLAN_EACH_DIFFERENCE
    :enters: STEP_DECISIONS_TO_MAKE
 
 .. flow:: understand to repro

@@ -1,4 +1,4 @@
--- Code, no model: every decision to make, those of the differences first.
+-- Code, no model: every decision to make, first those the differences between the project's texts and its code leave open.
 local given, host = ...
 local sheet = require('sheet')
 

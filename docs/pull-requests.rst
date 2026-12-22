@@ -3956,7 +3956,10 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    to find in both places and argued it away in both
    (``EVD_FOUND_AND_ARGUED_AWAY``). So the second and the third improvement are
    two questions each, one that finds and one that judges each finding
-   (``DEC_FOUND_BY_ONE_JUDGED_BY_ANOTHER``). Going through that run box by box
+   (``DEC_FOUND_BY_ONE_JUDGED_BY_ANOTHER``), and boxes of their own on the board:
+   "Where do text and code differ?", "Does the issue settle it?" for each
+   difference, "What comes out otherwise?", "Does the issue ask for it?" for each
+   such outcome. Going through that run box by box
    showed two more: a marker of a file on the list looked at as an item of its
    own (``DEC_MARKER_LOOKED_AT_WITH_ITS_FILE``), and requirements asked for in a
    project that has none.

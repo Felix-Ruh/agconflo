@@ -1,6 +1,5 @@
-# What a plan rests on, each to be held to an experiment: what it takes to be so of the project today, and for which input
-# something else comes out with the planned change, found by one question and held to the issue's words by another
-# (DEC_FOUND_BY_ONE_JUDGED_BY_ANOTHER).
+# What a plan rests on, each to be held to an experiment: what it takes to be so of the project today, and what was found
+# to come out otherwise with its change.
 name = "measure_it_again"
 output = "listed"
 
@@ -8,17 +7,6 @@ output = "listed"
 node_type = "claims"
 label = "QUESTION_MEASURE_IT_AGAIN"
 
-[instances.otherwise]
-node_type = "otherwise"
-label = "QUESTION_WHAT_COMES_OUT_OTHERWISE"
-calls = ["read", "search", "list", "graph"]
-bindings = { plan = { from = "claims", input = "plan" } }
-
-[instances.asked_for]
-node_type = "asked_for"
-label = "QUESTION_ASKED_TO_BE_OTHERWISE"
-bindings = { otherwise = { from = "otherwise", each = true } }
-
 [instances.listed]
 node_type = "listed"
-bindings = { plan = { from = "claims", input = "plan" }, claims = "claims", asked_for = "asked_for" }
+bindings = { plan = { from = "claims", input = "plan" }, claims = "claims" }
