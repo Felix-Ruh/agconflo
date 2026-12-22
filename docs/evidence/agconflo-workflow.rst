@@ -747,3 +747,20 @@ while its commands, its image and its search service were built.
    In the same run the first of the outcomes was a line leading up to them, "...
    so the kinds are:", judged and tried as an outcome. Of 192 lists in nine live
    runs two began so; code now drops such a line.
+
+.. evd:: A claim about what is right kept an experiment busy and settled nothing
+   :id: EVD_CLAIM_NO_EXPERIMENT_SETTLES
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Of four claims a plan on wrap was said to rest on, one asked whether counting characters is the right reading of a comment; the step looking for a command to show it had found none after 732 s, when the run was stopped.
+
+   It had made 14 requests of the model, trying commands on a copy between them.
+
+   The same step listed as a claim that a cost is "immaterial at the scale of
+   inputs this crate sees". The two others name what is run and what it prints,
+   and each came out.
+
+   Asked on the same plan with the sentence that a claim names what is done and
+   what comes out, and that what is right or enough is for no experiment to say,
+   the local model named two claims, both of that kind. It was asked once.
