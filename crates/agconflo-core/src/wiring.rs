@@ -616,6 +616,7 @@ fn check_each(
         if routes
             || binding.input.is_some()
             || binding.first.is_some()
+            || binding.otherwise.is_some()
             || !binding.alternatives.is_empty()
         {
             defects.push(WiringDefect::EachUnfit {
@@ -1230,10 +1231,10 @@ fn check_cycles_started(definition: &WorkflowDefinition, defects: &mut Vec<Wirin
     }
 }
 
-/// Every instance of `definition` whose inputs share no pass, in the
-/// definition's order, with the passes each of its inputs comes on; then every
-/// binding whose sources are not alternatives; and with none of either, every supplier's defect.
-// @Inputs sharing no pass found by the validator,IMPL_WIRING_PAIRED,impl,[CREQ_VALIDATOR_REPORTS_UNPAIRED, CREQ_VALIDATOR_REPORTS_SHARED_SOURCES],[DEC_UNPAIRED_IS_WIRING, DEC_ALTERNATIVES_IN_ONE_BINDING]
+/// Every instance of `definition` whose inputs share no pass, with the passes each comes on; then
+/// every binding whose sources are not alternatives, and every one read otherwise on the wrong
+/// passes, each in the definition's order; and with no defect at all, every supplier's.
+// @Inputs sharing no pass found by the validator,IMPL_WIRING_PAIRED,impl,[CREQ_VALIDATOR_REPORTS_UNPAIRED, CREQ_VALIDATOR_REPORTS_SHARED_SOURCES],[DEC_NEVER_TOGETHER_IS_WIRING, DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON]
 fn check_pairing(definition: &WorkflowDefinition, defects: &mut Vec<WiringDefect>) {
     let clocks = Clocks::new(definition);
     // @Rounds off a cycle found by the validator,IMPL_WIRING_ROUNDS_ON_A_CYCLE,impl,[CREQ_VALIDATOR_ROUNDS_ON_A_CYCLE],[DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING]
@@ -1254,6 +1255,10 @@ fn check_pairing(definition: &WorkflowDefinition, defects: &mut Vec<WiringDefect
     }
     for unsound in clocks.unsound() {
         defects.push(WiringDefect::UnsoundAlternatives(unsound.clone()));
+    }
+    // @Bindings read otherwise on the wrong passes found by the validator,IMPL_WIRING_OTHERWISE_FITS,impl,[CREQ_VALIDATOR_OTHERWISE_FITS],[DEC_OTHERWISE_DECLARED_ON_THE_BINDING]
+    for unfit in clocks.unfit() {
+        defects.push(WiringDefect::OtherwiseUnfit(unfit.clone()));
     }
     if defects.is_empty() {
         check_suppliers(definition, &clocks, defects);
@@ -1968,19 +1973,6 @@ fn unpaired_reported() {
     assert_eq!(validate_wiring(&together), Vec::new());
 }
 
-/// Every instance `workflow` reports as unpaired, with each input's
-/// parameter and passes, or a panic naming any other defect.
-#[cfg(test)]
-fn unpaired_in(workflow: &WorkflowDefinition) -> Vec<crate::Unpaired> {
-    validate_wiring(workflow)
-        .into_iter()
-        .map(|defect| match defect {
-            WiringDefect::Unpaired(unpaired) => unpaired,
-            other => panic!("expected only inputs sharing no pass, got {other}"),
-        })
-        .collect()
-}
-
 #[test]
 fn loops_composed_in_one_graph_reported() {
     let types = vec![
@@ -2037,7 +2029,7 @@ fn loops_composed_in_one_graph_reported() {
          declared, then the passes on which 'imore' takes 'again'"
     );
 
-    // A loop over what an earlier loop made, read when that loop is done.
+    // Sound: a loop over what an earlier loop made, read when that loop is done.
     let mut after = list_loop(&["bpick", "bmore"]);
     after.extend([
         instance("bpick", "pick", &[])
@@ -2052,33 +2044,12 @@ fn loops_composed_in_one_graph_reported() {
             .branching(&[("again", &["bpick", "bgather"]), ("done", &["out"])]),
         instance("out", "out", &[]).taking("sofar", "bmore", "sofar"),
     ]);
-    let found = unpaired_in(&definition(types.clone(), after, &["out"]));
-    assert!(
-        found
-            .iter()
-            .all(|unpaired| ["bpick", "bgather", "bmore"].contains(&unpaired.instance.as_str())),
-        "{found:?}"
-    );
-    let bpick = found
-        .iter()
-        .find(|unpaired| unpaired.instance == "bpick")
-        .unwrap_or_else(|| panic!("the second loop's first instance reported: {found:?}"));
     assert_eq!(
-        bpick.inputs,
-        [
-            (
-                "list".to_owned(),
-                "the passes on which 'omore' takes 'done'".to_owned()
-            ),
-            (
-                "sofar".to_owned(),
-                "a first context declared, then the passes on which 'bmore' takes 'again'"
-                    .to_owned()
-            ),
-        ]
+        validate_wiring(&definition(types.clone(), after, &["out"])),
+        Vec::new()
     );
 
-    // Two loops over one list beside each other, their results joined.
+    // Sound: two loops over one list beside each other, their results joined.
     let mut beside = list_loop(&["both"]);
     beside.extend([
         instance("bpick", "pick", &[("list", "list")])
@@ -2093,21 +2064,9 @@ fn loops_composed_in_one_graph_reported() {
             .taking("sofar", "omore", "sofar")
             .taking("result", "bmore", "sofar"),
     ]);
-    let found = unpaired_in(&definition(types.clone(), beside, &["both"]));
-    assert_eq!(found.len(), 1, "{found:?}");
-    assert_eq!(found[0].instance, "both");
     assert_eq!(
-        found[0].inputs,
-        [
-            (
-                "sofar".to_owned(),
-                "the passes on which 'omore' takes 'done'".to_owned()
-            ),
-            (
-                "result".to_owned(),
-                "the passes on which 'bmore' takes 'done'".to_owned()
-            ),
-        ]
+        validate_wiring(&definition(types.clone(), beside, &["both"])),
+        Vec::new()
     );
 
     // The controls: each loop alone, the list loop and the attempts at a
@@ -2289,7 +2248,7 @@ fn unsound_alternatives_reported() {
     );
     assert_eq!(
         report[0].to_string(),
-        "'input' of the node 'j' is given whichever of its sources was made on a pass, and the branch 'c' of the router 'r2' makes none of them: 'y' on the passes on which 'r' takes 'yes', 'w' on the passes on which 'r2' takes 'a'"
+        "'input' of the node 'j' is given whichever of its sources was made on a pass, and the branch 'c' of the router 'r2' makes none of them and leads to no end of the workflow: 'y' on the passes on which 'r' takes 'yes', 'w' on the passes on which 'r2' takes 'a'"
     );
     // The controls: that branch's source named too, or the branch naming no
     // instance, which no route can take.
@@ -2357,17 +2316,10 @@ fn unsound_alternatives_reported() {
         "{report:?}"
     );
 
-    // A first context declared beside alternatives, which a document cannot
-    // write: reported rather than dropped.
+    // A first context declared beside alternatives: read before whichever was made.
     let mut first = sound.clone();
     first.instances[4] = first.instances[4].clone().first("input", "");
-    assert_eq!(
-        validate_wiring(&first),
-        [unsound(
-            &[("'y'", &yes), ("'n'", &on("r", "no"))],
-            AlternativesFault::FirstDeclared
-        )]
-    );
+    assert_eq!(validate_wiring(&first), Vec::new());
 
     // A source no pass reaches: the cycle is reported, and nothing about the
     // alternatives.
@@ -2985,6 +2937,14 @@ fn each_checked() {
             unfit("router", "draft"),
         ]
     );
+    let mut otherwise = misplaced.clone();
+    let looped = otherwise
+        .instances
+        .iter_mut()
+        .find(|instance| instance.name == "looped");
+    let binding = &mut looped.expect("an instance").bindings[0];
+    (binding.first, binding.otherwise) = (None, Some(String::new()));
+    assert_eq!(validate_wiring(&otherwise), defects, "read otherwise");
     let places: Vec<(Option<&str>, Option<&str>)> = defects
         .iter()
         .map(|defect| (defect.instance(), defect.parameter()))
@@ -3594,9 +3554,12 @@ fn order_cycle_reported() {
         instance("x", "Src", &[]).coming_after(&["a"]),
     ]);
     assert_eq!(validate_wiring(&started), vec![]);
-    let clocks = Clocks::new(&started);
-    let through_a = crate::clock::Clock::Cycle("a".to_owned());
-    assert_eq!((clocks.of("a"), clocks.of("x")), (&through_a, &through_a));
+    for on_it in ["a", "x"] {
+        assert_eq!(
+            crate::clock::said(&started, on_it),
+            "the passes of the cycle through 'a'"
+        );
+    }
 }
 
 #[cfg(test)]
@@ -3638,17 +3601,19 @@ fn unpaired_orders_reported() {
                 instance: "j".to_owned(),
                 inputs: vec![],
                 orders: vec![("y".to_owned(), on("ya")), ("z".to_owned(), on("za"))],
+                parted: Some("r".to_owned()),
             }),
             WiringDefect::Unpaired(crate::Unpaired {
                 instance: "k".to_owned(),
                 inputs: vec![("input".to_owned(), on("ya"))],
                 orders: vec![("z".to_owned(), on("za"))],
+                parted: Some("r".to_owned()),
             }),
         ]
     );
     assert_eq!(
         defects[1].to_string(),
-        "the inputs and orders of 'k' come on passes no one of which encloses the others, so no activation of it could be given one pass's contexts: 'input' on the passes on which 'r' takes 'ya', after 'z' on the passes on which 'r' takes 'za'"
+        "the inputs and orders of 'k' come on passes no one of which encloses the others, so no activation of it could be given one pass's contexts: 'input' on the passes on which 'r' takes 'ya', after 'z' on the passes on which 'r' takes 'za'; no one route of 'r' leads to them all"
     );
     assert!(
         defects[0]
@@ -4121,7 +4086,7 @@ fn node_endings_checked() {
     assert_eq!(
         named(&validate_wiring(&nested)),
         [
-            "'input' of the node 'w' is given whichever of its sources was made on a pass, and the branch 'fail' of the router 'x' makes none of them: the ending 'pass' of 'x' on the passes on which 'x' ended at 'pass', 'y' on the passes on which 'r' takes 'no'"
+            "'input' of the node 'w' is given whichever of its sources was made on a pass, and the branch 'fail' of the router 'x' makes none of them and leads to no end of the workflow: the ending 'pass' of 'x' on the passes on which 'x' ended at 'pass', 'y' on the passes on which 'r' takes 'no'"
         ]
     );
 }
@@ -4547,7 +4512,7 @@ fn order_endings_checked() {
     assert_eq!(
         named(&validate_wiring(&both)),
         [
-            "the inputs and orders of 'fix' come on passes no one of which encloses the others, so no activation of it could be given one pass's contexts: 'input' on the passes on which 'judge' ended at 'failed', after 'judge' on the passes on which 'judge' ended at 'none'"
+            "the inputs and orders of 'fix' come on passes no one of which encloses the others, so no activation of it could be given one pass's contexts: 'input' on the passes on which 'judge' ended at 'failed', after 'judge' on the passes on which 'judge' ended at 'none'; no one route of 'judge' leads to them all"
         ]
     );
 }

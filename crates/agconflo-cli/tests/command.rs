@@ -2099,6 +2099,264 @@ const MEET_SCRIPTS: [(&str, &str); 4] = [
     ),
 ];
 
+/// Two loops one after the other, a list taken in rounds on one branch between them and the other
+/// branch's step met with it, the second loop gone back to from two routers and left badly from
+/// either.
+const LOOPS_FLOW: &str = r#"name = "loops"
+endings = { done = "done", wrong = "wrong" }
+
+[instances.draft]
+node_type = "draft"
+bindings = { back = { from = "approve", input = "v", first = { text = "" } } }
+
+[instances.approve]
+node_type = "approve"
+bindings = { v = "draft" }
+branches = { again = ["draft"], on = ["way", "edit"] }
+
+[instances.way]
+node_type = "way"
+bindings = { v = { from = "approve", input = "v" } }
+branches = { find = ["list"], try = ["guess"] }
+
+[instances.list]
+node_type = "list"
+bindings = { v = { from = "way", input = "v" }, more = { from = "look", first = { text = "" } } }
+
+[instances.look]
+node_type = "look"
+bindings = { v = { from = "list", each = true, rounds = 3 } }
+
+[instances.guess]
+node_type = "guess"
+bindings = { v = { from = "way", input = "v" } }
+
+[instances.known]
+node_type = "known"
+bindings = { v = { either = ["look", "guess"] } }
+
+[instances.edit]
+node_type = "edit"
+
+[instances.edit.bindings]
+draft = { from = "approve", input = "v" }
+known = "known"
+back = { either = [{ from = "built", input = "v" }, { from = "reviewed", input = "v" }], first = { text = "" } }
+
+[instances.built]
+node_type = "built"
+bindings = { v = "edit" }
+branches = { again = ["edit"], bad = ["wrong"], on = ["read"] }
+
+[instances.read]
+node_type = "read"
+bindings = { v = { from = "built", input = "v" } }
+
+[instances.reviewed]
+node_type = "reviewed"
+bindings = { v = "read" }
+branches = { again = ["edit"], bad = ["wrong"], on = ["done"] }
+
+[instances.wrong]
+node_type = "wrong"
+bindings = { v = { either = [{ from = "built", input = "v" }, { from = "reviewed", input = "v" }] } }
+
+[instances.done]
+node_type = "done"
+bindings = { v = { from = "reviewed", input = "v" } }
+"#;
+
+/// The scripts of `LOOPS_FLOW` by node type: a draft approved at two dots, an edit built at its
+/// second `e` and reviewed at its third, each left badly where the task says so.
+const LOOPS_SCRIPTS: [(&str, &str); 13] = [
+    (
+        "draft",
+        "local b = given.back:render()\nreturn host.text(host.output, (b == '' and given.task:render() or b) .. '.')",
+    ),
+    (
+        "approve",
+        "host.route(given.v:render():find('%.%.') and { 'way', 'edit' } or { 'draft' })",
+    ),
+    (
+        "way",
+        "host.route(given.v:render():find('^find') and { 'list' } or { 'guess' })",
+    ),
+    (
+        "list",
+        "local items = {}\nif given.more:render() == '' then items = { host.text('note', 'x'), host.text('note', 'y') } end\nreturn host.compose(host.output, items, ',')",
+    ),
+    (
+        "look",
+        "return host.text(host.output, '<' .. given.v:render() .. '>')",
+    ),
+    ("guess", "return host.text(host.output, 'guess')"),
+    ("known", "return host.text(host.output, given.v:render())"),
+    (
+        "edit",
+        "local b = given.back:render()\nreturn host.text(host.output, (b == '' and given.draft:render() .. '|' .. given.known:render() .. '|' or b) .. 'e')",
+    ),
+    (
+        "built",
+        "local v = given.v:render()\nlocal _, n = v:match('|([er]*)$'):gsub('e', '')\nhost.route(n < 2 and { 'edit' } or v:find('^%a+ unbuilt') and { 'wrong' } or { 'read' })",
+    ),
+    (
+        "read",
+        "return host.text(host.output, given.v:render() .. 'r')",
+    ),
+    (
+        "reviewed",
+        "local v = given.v:render()\nlocal _, n = v:match('|([er]*)$'):gsub('e', '')\nhost.route(n < 3 and { 'edit' } or v:find('^%a+ refused') and { 'wrong' } or { 'done' })",
+    ),
+    (
+        "wrong",
+        "return host.text(host.output, 'wrong ' .. given.v:render())",
+    ),
+    (
+        "done",
+        "return host.text(host.output, 'done ' .. given.v:render())",
+    ),
+];
+
+#[test]
+fn loops_follow_one_another_end_to_end() {
+    let scratch = Scratch::new("loops_follow_one_another_end_to_end");
+    let (mut types, mut scripts) = (String::new(), String::new());
+    for (name, text) in LOOPS_SCRIPTS {
+        scratch.write(
+            &format!("{name}.lua"),
+            format!("local given, host = ...\n{text}\n"),
+        );
+        let required = match name {
+            "draft" => "task = \"note\", back = \"note\"",
+            "list" => "v = \"note\", more = \"note\"",
+            "edit" => "draft = \"note\", known = \"note\", back = \"note\"",
+            _ => "v = \"note\"",
+        };
+        let gives = if text.contains("host.route") {
+            "routes = true"
+        } else {
+            "output = \"note\""
+        };
+        types += &format!("[types.{name}]\nrequired = {{ {required} }}\n{gives}\n\n");
+        scripts += &format!("{name} = \"{name}.lua\"\n");
+    }
+    scratch.write("types.toml", types);
+    scratch.write("flow.toml", LOOPS_FLOW);
+    scratch.write(
+        "manifest.toml",
+        format!("workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 60\n\n[scripts]\n{scripts}"),
+    );
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml"]);
+    assert_eq!((status, out.as_str()), (0, ""), "{err}");
+
+    // Both branches between the loops, and each way out of the second.
+    for (record, task, result, ending) in [
+        ("a.toml", "find it", "done find it..|<x>,<y>|eerer", "done"),
+        (
+            "b.toml",
+            "try unbuilt",
+            "wrong try unbuilt..|guess|ee",
+            "wrong",
+        ),
+        (
+            "c.toml",
+            "find refused",
+            "wrong find refused..|<x>,<y>|eerer",
+            "wrong",
+        ),
+    ] {
+        let run = ["run", "manifest.toml", "--record", record];
+        let task = ["--arg", "draft", "task", task];
+        let (status, out, err) = scratch.ran(&[&run[..], &task[..]].concat());
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+        assert!(err.contains(&format!("the run ended at {ending}")), "{err}");
+        let (status, out, err) = scratch.ran(&["resume", "manifest.toml", "--record", record]);
+        assert_eq!((status, out.as_str()), (0, result), "{err}");
+    }
+
+    // The second loop entered on each pass of the first: a loop inside a loop, refused.
+    scratch.write(
+        "flow.toml",
+        LOOPS_FLOW.replace(
+            "again = [\"draft\"], on = [\"way\", \"edit\"]",
+            "again = [\"draft\", \"way\", \"edit\"]",
+        ),
+    );
+    let (status, _, err) = scratch.ran(&["check", "manifest.toml"]);
+    assert_eq!(status, 4, "{err}");
+    assert!(
+        err.contains("the inputs of 'edit' come on passes no one of which encloses the others"),
+        "{err}"
+    );
+}
+
+#[test]
+fn hint_on_one_way_back_end_to_end() {
+    // An edit gone back to on two branches, its history on both and a hint made on one.
+    let scratch = Scratch::new("hint_on_one_way_back_end_to_end");
+    scratch.write(
+        "types.toml",
+        "[types.edit]\nrequired = { back = \"note\", hint = \"note\" }\noutput = \"note\"\n\n[types.passed]\nrequired = { v = \"note\" }\nroutes = true\n\n[types.hint]\nrequired = { v = \"note\" }\noutput = \"note\"\n\n[types.last]\nrequired = { v = \"note\" }\noutput = \"note\"\n",
+    );
+    let flow = |ask: &str, otherwise: &str| {
+        scratch.write(
+            "flow.toml",
+            format!("name = \"hinted\"\noutput = \"last\"\n\n[instances.edit]\nnode_type = \"edit\"\nbindings = {{ back = {{ from = \"passed\", input = \"v\", first = {{ text = \"\" }} }}, hint = {{ from = \"hint\", first = {{ text = \"(first)\" }}{otherwise} }} }}\n\n[instances.passed]\nnode_type = \"passed\"\nbindings = {{ v = \"edit\" }}\nbranches = {{ again = [\"edit\"], ask = {ask}, on = [\"last\"] }}\n\n[instances.hint]\nnode_type = \"hint\"\nbindings = {{ v = {{ from = \"passed\", input = \"v\" }} }}\n\n[instances.last]\nnode_type = \"last\"\nbindings = {{ v = {{ from = \"passed\", input = \"v\" }} }}\n"),
+        );
+    };
+    for (file, text) in [
+        (
+            "edit.lua",
+            "return host.text(host.output, given.back:render() .. 'e' .. given.hint:render())",
+        ),
+        (
+            "passed.lua",
+            "local _, n = given.v:render():gsub('e', '')\nhost.route(n == 2 and { 'edit', 'hint' } or n < 4 and { 'edit' } or { 'last' })",
+        ),
+        ("hint.lua", "return host.text(host.output, '(hint)')"),
+        (
+            "last.lua",
+            "return host.text(host.output, given.v:render())",
+        ),
+    ] {
+        scratch.write(file, format!("local given, host = ...\n{text}\n"));
+    }
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\nbudget = 20\n\n[scripts]\nedit = \"edit.lua\"\npassed = \"passed.lua\"\nhint = \"hint.lua\"\nlast = \"last.lua\"\n",
+    );
+    let otherwise = ", otherwise = { text = \"-\" }";
+
+    // Without what to read on the other way back the two share no pass; with it, but the way back
+    // that makes the hint not naming the edit, the hint would go unread.
+    flow("[\"edit\", \"hint\"]", "");
+    let (status, _, err) = scratch.ran(&["check", "manifest.toml"]);
+    assert_eq!(status, 4, "{err}");
+    assert!(err.contains("the inputs of 'edit' come on passes"), "{err}");
+    flow("[\"hint\"]", otherwise);
+    let (status, _, err) = scratch.ran(&["check", "manifest.toml"]);
+    assert_eq!(status, 4, "{err}");
+    assert!(
+        err.contains("what 'hint' of the node 'edit' carries is made on passes the node has none to read it on, where it would go unread"),
+        "{err}"
+    );
+
+    flow("[\"edit\", \"hint\"]", otherwise);
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON on standard output");
+    let bindings = &printed["instances"][0]["bindings"];
+    assert_eq!(bindings[0]["otherwise"], serde_json::Value::Null);
+    assert_eq!(bindings[1]["otherwise"], "-");
+
+    // The hint read on the third pass alone, and the same from the finished record.
+    let result = "e(first)e-e(hint)e-";
+    let (status, out, err) = scratch.ran(&["run", "manifest.toml", "--record", "run.toml"]);
+    assert_eq!((status, out.as_str()), (0, result), "{err}");
+    let (status, out, err) = scratch.ran(&["resume", "manifest.toml", "--record", "run.toml"]);
+    assert_eq!((status, out.as_str()), (0, result), "{err}");
+}
+
 #[test]
 fn branches_meet_end_to_end() {
     let scratch = Scratch::new("branches_meet_end_to_end");

@@ -117,7 +117,7 @@ architecture closes the file.
    Every instance's passes follow from the workflow alone, its first contexts
    among them (``DEC_FIRST_CONTEXT_DECLARED``), so it is a defect of the
    workflow, which a check finds as well as a run
-   (``DEC_UNPAIRED_IS_WIRING``, ``DEC_CYCLE_STARTED_BY_A_FIRST``).
+   (``DEC_NEVER_TOGETHER_IS_WIRING``, ``DEC_CYCLE_STARTED_BY_A_FIRST``).
 
    It can be false while both parents hold only if a node could always be
    given one pass's contexts, which the first case above shows it cannot.
@@ -145,8 +145,8 @@ architecture closes the file.
    ``DEC_CHANGE_ARCH_REPETITION_FIRST``.
 
    The decisions it is built against are named here rather than linked:
-   ``DEC_PASS_CLOCKS``, ``DEC_UNPAIRED_IS_WIRING`` (superseding
-   ``DEC_PAIRING_IS_WIRING``), ``DEC_CYCLE_STARTED_BY_A_FIRST``,
+   ``DEC_PASS_CLOCKS``, ``DEC_NEVER_TOGETHER_IS_WIRING`` (superseding
+   ``DEC_UNPAIRED_IS_WIRING``), ``DEC_CYCLE_STARTED_BY_A_FIRST``,
    ``DEC_FIRST_CONTEXT_DECLARED`` and ``DEC_RUN_IS_DRIVEN``.
 
 .. feat_req:: A step's failure declared where it can be its pass's result, and taken where it is declared
@@ -207,3 +207,40 @@ architecture closes the file.
    The decisions it is built against: ``DEC_PASS_FAILURE_DECLARED_ON_THE_INSTANCE``,
    ``DEC_PASS_FAILURE_A_BRANCH``, ``DEC_FAILURE_TOLD_APART_BY_TYPE``,
    ``DEC_PASS_FAILURE_IS_ITS_OWN`` and ``DEC_PASS_FAILURE_RECORDED``.
+
+.. feat_req:: What follows a loop reads what the loop made on its last pass
+   :id: FEAT_ENDED_LOOP_SERVES
+   :derived_from: STKH_REPETITION
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a loop has ended, Agconflo shall give what was made on its last pass to each activation that comes after its exit and reads it, on every pass of a later loop as on a pass made once.
+
+   The parent lets a workflow repeat part of itself until a node decides it
+   is done, and what is done is then worked on: a plan is drafted until it
+   is approved, and built until it passes. The second repetition reads what
+   the first came to, on each of its passes, and the last pass is the one
+   the node decided on (``DEC_LOOP_EXIT_COMES_ONCE``).
+
+   It can be false while the parent holds: a workflow repeating one part of
+   itself and ending there meets the parent, and so did one whose every
+   later repetition was a workflow of its own
+   (``EVD_LOOPS_IN_A_ROW_REFUSED``).
+
+   It claims no more: which pass is the last is the routes' to say, and a
+   repetition started again by another is not promised
+   (``DEC_NEVER_TOGETHER_IS_WIRING``).
+
+.. feat_arch:: Loops following one another split between the wiring validator and the run scheduler
+   :id: ARCH_LOOPS_FOLLOWED
+   :realises: FEAT_ENDED_LOOP_SERVES
+   :uses: COMP_WIRING_VALIDATOR, COMP_RUN_SCHEDULER
+   :statement: Agconflo shall allocate loops following one another to the wiring validator and the run scheduler.
+
+   - The run scheduler answers for which routes leave a loop, when it has
+     ended, and what is read of its last pass.
+   - The wiring validator answers for what no pass brings together: two
+     loops going round apart, and routes that part.
+
+   The decisions it is built against: ``DEC_LOOP_EXIT_COMES_ONCE``,
+   ``DEC_PASSES_ARE_A_LOOPS_ROUTES``, ``DEC_ROUTES_AS_DECISION_DIAGRAMS`` and
+   ``DEC_NEVER_TOGETHER_IS_WIRING``.
