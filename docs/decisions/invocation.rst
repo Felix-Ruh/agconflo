@@ -371,7 +371,7 @@ budget as the valve against recursion.
 
 .. dec:: A context crosses an invocation made anew on the other side, with its parts
    :id: DEC_PARTS_ACROSS_AN_INVOCATION
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_173
    :supersedes: DEC_TEXT_ACROSS_AN_INVOCATION
@@ -429,3 +429,6 @@ budget as the valve against recursion.
      a resume too, where text crossed once a pass as well and fields of a few
      hundred bytes cost an eighth more than they did. It can follow without a
      script seeing it; a run held up by its records would bring it.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".

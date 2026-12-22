@@ -1155,7 +1155,7 @@ grant a copy.
 
 .. dec:: A Docker engine is given only to the containers whose tools ask for it
    :id: DEC_ENGINE_ASKED_BY_THE_TOOL
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :statement: Agconflo shall give a tool container a Docker engine of its own only where the grants give one and its tools' manifest entries ask for it, in a container beside it on a network that joins the two alone, reached through DOCKER_HOST.
    :decided_in: PR_175
@@ -1183,6 +1183,9 @@ grant a copy.
      call meanwhile.
    - **One engine for a run, shared.** What each container's steps left would
      be seen by the others, as the decision before this says.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
 
 .. dec:: A project's values for a workflow's tools are settings the grants give by name
    :id: DEC_TOOL_SETTINGS_IN_THE_GRANTS

@@ -342,8 +342,8 @@ arguments other than text are given.
 
 .. dec:: The structure a run would follow is printed by check, as JSON
    :id: DEC_STRUCTURE_PRINTED_BY_CHECK
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_155
    :statement: Agconflo's command line shall print the structure a run of a manifest would follow, with every workflow it invokes, as JSON when check is given --structure and nothing would refuse the run.
 
@@ -363,3 +363,6 @@ arguments other than text are given.
      own types, and only a program written in Rust could use it.
    - **The structure printed where check refuses.** A check comparing it
      with a requirement would compare a workflow no run would follow.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".

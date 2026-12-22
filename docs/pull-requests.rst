@@ -1568,6 +1568,13 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    proposed until the maintainer accepts them together before that merge,
    which ``RULE_NO_PROPOSED_DECISION_MERGED`` then holds.
 
+   **The ok.** On 2026-12-22 the maintainer, asked whether this may be merged
+   into ``main`` and whether the review should get one round to correct a
+   change it finds wrong, said "yes to both". The 178 decisions that stood
+   proposed are accepted with it. The run on Felix-Ruh/agconflo-issues#41 was
+   under way then and is recorded after the merge, and the round for the
+   review is built after it, in a pull request of its own.
+
    **How the build is shown to be the board.** Four checks, each tested by
    making every kind of drift it is to catch:
 
@@ -3834,6 +3841,14 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
       maintainer ruled on 2026-12-18, then the issue's run.
    3. The run judged as ``PR_175`` says: its ending, the commit read as a
       stranger's, each phase, its costs.
+
+   **Changed from the plan.** The maintainer gave the ok to merge ``PR_151``
+   while the issue's run was in its first phase. What the runs had shown by
+   then to be wrong is merged with it, as no defect known is left in what goes
+   into ``main`` (``RULE_OWN_FINDINGS_FIXED_BEFORE_THE_MERGE``): an answer's
+   length counted in bytes, which had ended a run, and two questions that made
+   the issue's first phase three times as long. Judging the issue's run goes
+   into the next pull request.
 
    **Pitfalls.**
 

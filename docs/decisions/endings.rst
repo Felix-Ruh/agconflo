@@ -13,8 +13,8 @@ order after one, and a list taken no further than its first parts
 
 .. dec:: A workflow names its endings, each by what ends a run there
    :id: DEC_ENDINGS_DECLARED_BY_THE_WORKFLOW
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_160
    :supported_by: EVD_INVOKED_ENDING_EARLY_FAILS
    :statement: Agconflo shall read a workflow's endings from one key naming each ending and the instance whose output, or the named ending of an invoked instance, ends a run there.
@@ -38,10 +38,13 @@ order after one, and a list taken no further than its first parts
    - **``output`` kept beside the endings as one more.** Two keys for one
      fact.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A node type's endings are branches its instance takes with its output
    :id: DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_160
    :supported_by: EVD_INVOKED_ENDING_EARLY_FAILS
    :statement: Agconflo shall run an instance whose node type declares endings as a router of those endings making its output on each pass, and give a binding naming one of them that output on the passes ending there.
@@ -62,10 +65,13 @@ order after one, and a list taken no further than its first parts
    - **A binding by name taking every ending.** A reader of "committed"
      would run where the phase ended "not shown".
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A run ends at the first of its endings made, named
    :id: DEC_RUN_ENDS_AT_A_NAMED_ENDING
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_160
    :statement: Agconflo shall end a run of a workflow declaring endings at the first of them made, its result that ending's output and the ending named with it.
 
@@ -81,6 +87,9 @@ order after one, and a list taken no further than its first parts
    - **An ending ending the run as failed, with its name.** The run would
      read as broken where it decided as designed, as
      ``DEC_BOARD_ENDINGS_GIVEN_STATUS_BY_THE_LAUNCHER`` found.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
 
 .. dec:: A part ending other than at its node type's first ending stops its list
    :id: DEC_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST
@@ -104,8 +113,8 @@ order after one, and a list taken no further than its first parts
 
 .. dec:: A script returns its ending's name after its output
    :id: DEC_SCRIPT_RETURNS_ITS_ENDING
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_160
    :statement: Agconflo shall take the ending of a scripted step whose node type declares endings from the name its script returns after its output, and fail the step on a name its node type does not declare.
 
@@ -122,10 +131,13 @@ order after one, and a list taken no further than its first parts
    - **The ending read from the output's text.** A model's text would
      decide the route by its wording.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The ending is named beside the result, which stands alone on standard output
    :id: DEC_ENDING_NAMED_BESIDE_THE_RESULT
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_160
    :statement: Agconflo's command line shall print a run's result alone on standard output and name the ending it reached on standard error and in the run's record.
 
@@ -146,10 +158,13 @@ order after one, and a list taken no further than its first parts
    - **Standard error alone.** A launcher would parse text written for a
      person.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A workflow's signature is its unbound parameters and one output or its endings
    :id: DEC_SIGNATURE_WITH_ENDINGS
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_160
    :supersedes: DEC_SIGNATURE_IS_WHAT_NOTHING_BINDS
    :supported_by: EVD_INVOKED_ENDING_EARLY_FAILS
@@ -170,10 +185,13 @@ order after one, and a list taken no further than its first parts
      designating one output and saying its ending beside it. Which output a
      workflow ends with would then differ from what its signature says.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A list goes on past a part ending at an ending its binding names
    :id: DEC_LIST_GOES_ON_AT_NAMED_ENDINGS
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_168
    :supported_by: EVD_LIST_STOPS_AT_A_JUDGED_ITEM
    :supersedes: DEC_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST
@@ -200,10 +218,13 @@ order after one, and a list taken no further than its first parts
    - **The items' endings written into their texts**, one ending for all. A
      step after the list would read endings back out of text.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A list gone through ends at its first ending and at every one it goes on at together
    :id: DEC_LIST_GONE_THROUGH_ENDS_TOGETHER
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_168
    :supported_by: EVD_LIST_STOPS_AT_A_JUDGED_ITEM
    :statement: Agconflo shall make, once a list was gone through, the outputs of the parts that ended at its first ending and at each it goes on at on one pass, each composed in the parts' order and with no part where none ended there.
@@ -229,10 +250,13 @@ order after one, and a list taken no further than its first parts
    - **The passes of a reader counted by the parts ending there.** A list
      is taken part by part by its reader already, with ``each = true``.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A list no ending stops is no fork, and may be taken in rounds
    :id: DEC_LIST_NEVER_STOPPING_IS_NO_FORK
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_168
    :supported_by: EVD_LIST_STOPS_AT_A_JUDGED_ITEM
    :statement: Agconflo shall take an instance whose list goes on at every ending of its node type as no fork, put what takes its endings on its own passes, and let that list be taken in rounds.
@@ -257,10 +281,13 @@ order after one, and a list taken no further than its first parts
      of a cycle and of a branch are of two kinds (``DEC_PASS_CLOCKS``), and a
      cycle on one branch is what a router's loop is.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A workflow ends on a router's branch, given one of the router's inputs
    :id: DEC_WORKFLOW_ENDS_ON_A_BRANCH
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_168
    :supported_by: EVD_NO_ENDING_ON_A_BRANCH
    :statement: Agconflo shall end a run at an ending naming a router and one of its branches when the router takes that branch, its result the context the router was given for the input that ending names.
@@ -284,10 +311,13 @@ order after one, and a list taken no further than its first parts
    - **The router keyed by the ending in its branches** (``stop = "ends"``).
      A workflow's endings would be found in two places.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A branch a workflow ends on names no instance
    :id: DEC_ENDING_BRANCH_NAMES_NO_INSTANCE
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_168
    :statement: Agconflo shall refuse a workflow ending on a router's branch that names instances.
 
@@ -304,10 +334,13 @@ order after one, and a list taken no further than its first parts
      ending is today, but that step may run on another branch; these never
      do.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A route may name a branch, where its instances cannot say which it is
    :id: DEC_BRANCH_TAKEN_BY_ITS_NAME
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_168
    :supported_by: EVD_NO_ENDING_ON_A_BRANCH
    :statement: Agconflo shall take a branch a router's script names as a string, or a person's answer names where it is no route of instances, as a route naming that branch's instances, and refuse a name its instance does not declare.
@@ -339,10 +372,13 @@ order after one, and a list taken no further than its first parts
    - **Every branch always named, never its instances.** Every script,
      answer and record that routes would change.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: An order may name the ending it is kept on
    :id: DEC_ORDER_AFTER_AN_ENDING
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_168
    :supported_by: EVD_ORDER_KEPT_AT_EVERY_ENDING
    :statement: Agconflo shall keep an order naming an ending of the instance it comes after on the passes on which that instance reached that ending, and one naming the instance alone on every pass of it.
@@ -369,10 +405,13 @@ order after one, and a list taken no further than its first parts
      stays named once (``CREQ_VALIDATOR_ORDER_ONCE``); two endings share no
      pass, unless one list goes on at both, where one order says it.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The most parts taken of a list are declared on the binding taking them
    :id: DEC_LIST_TAKEN_SHORT_BY_ITS_BINDING
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_168
    :supported_by: EVD_LIST_STOPS_AT_A_JUDGED_ITEM
    :statement: Agconflo shall take of a list whose binding names the most parts it takes that many of the first parts and leave the rest, saying so in the run's record and on standard error.
@@ -396,10 +435,13 @@ order after one, and a list taken no further than its first parts
    - **The rest dropped without a word.** What was found and left would be
      lost unseen.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The record says what a list came to and which branch naming no instance was taken
    :id: DEC_RECORD_HOLDS_WHAT_A_LIST_CAME_TO
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_168
    :supported_by: EVD_NO_ENDING_ON_A_BRANCH
    :statement: Agconflo shall record with a gathering the composition of each ending its list goes on at and the parts taken of those the list held where it was taken short, and with a route naming no instance the branch it took, at record version 15.
@@ -422,10 +464,13 @@ order after one, and a list taken no further than its first parts
    - **The branch recorded with every route.** Every other route's
      instances say it already (``DEC_ROUTE_RECORDED_ALONE``).
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A list taken short is told from the records once the run stops
    :id: DEC_SHORT_LIST_TOLD_WHERE_THE_RUN_STOPS
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_168
    :statement: Agconflo shall tell every list a run and the runs it invoked took short, read from their records, each time that run stops, naming each by the path of its instance with the parts taken and held.
 
@@ -440,3 +485,6 @@ order after one, and a list taken no further than its first parts
      and a run answered in five processes would tell it in the first alone.
    - **Told by the top run alone, of its own lists.** A list inside an
      invoked workflow would be cut unseen.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".

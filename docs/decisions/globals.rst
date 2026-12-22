@@ -10,8 +10,8 @@ the global types it reads is ``DEC_DECLARED_PARAMETERS``'s and stands.
 
 .. dec:: A global context comes from the instance the workflow names for it, or from the run's arguments
    :id: DEC_GLOBAL_FROM_AN_INSTANCE_OR_AN_ARGUMENT
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_165
    :supported_by: EVD_GLOBAL_READ_AS_NOTHING
    :statement: Agconflo shall take a global context from the instance a workflow's globals table names for its type, and each other global the workflow's nodes read from the arguments of its run.
@@ -35,10 +35,13 @@ the global types it reads is ``DEC_DECLARED_PARAMETERS``'s and stands.
    - **An instance alone.** What the caller holds would need a step whose only
      work is passing it on.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A global a workflow does not supply is handed on by the run invoking it
    :id: DEC_GLOBAL_HANDED_ON_BY_THE_INVOKING_RUN
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_165
    :supported_by: EVD_GLOBAL_READ_AS_NOTHING
    :statement: Agconflo shall give an invoked workflow each global it needs and does not supply from the run invoking it, the invoking node type reading it for that workflow without declaring it.
@@ -59,10 +62,13 @@ the global types it reads is ``DEC_DECLARED_PARAMETERS``'s and stands.
    - **Looked up in the invoking run while the invoked one runs.** An invoked
      run's record would no longer hold what it was given.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: An instance supplies a global only where it makes one output in a run
    :id: DEC_GLOBAL_ONE_CONTEXT_A_RUN
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_165
    :statement: Agconflo shall let an instance supply a global only where it runs on the run's one pass and is no router and declares neither a failure nor endings.
 
@@ -84,10 +90,13 @@ the global types it reads is ``DEC_DECLARED_PARAMETERS``'s and stands.
    - **A supplier with endings, whichever it reaches.** A reader of a fork
      naming no branch is refused everywhere else.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A step waits for every global it or a node type its model may call reads
    :id: DEC_GLOBAL_WAITED_FOR
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_165
    :statement: Agconflo shall offer an instance only once each global its node type or a node type its model may call reads is there, and refuse a workflow whose supplier waits on a reader of what it supplies.
 
@@ -105,10 +114,13 @@ the global types it reads is ``DEC_DECLARED_PARAMETERS``'s and stands.
    - **Found while running.** The run would end able to make no further
      progress, naming every step waiting and not why.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A global is given and recorded as an input named by its type
    :id: DEC_GLOBAL_GIVEN_AS_AN_INPUT
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_165
    :statement: Agconflo shall give an activation each global its node type reads as an input under the global's type name after its parameters, record it as any input and refuse a node type two of whose inputs would share a name.
 
@@ -128,10 +140,13 @@ the global types it reads is ``DEC_DECLARED_PARAMETERS``'s and stands.
    - **A parameter winning over a global of its name.** The global would be
      dropped without a word.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The globals given to a run are recorded in entries of their own, at version 14
    :id: DEC_GLOBAL_ARGUMENTS_RECORDED_APART
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_165
    :statement: Agconflo shall record each global context a run was given as an argument in an entry of its own naming the context, and keep the record at version 14.
 
@@ -150,10 +165,13 @@ the global types it reads is ``DEC_DECLARED_PARAMETERS``'s and stands.
    - **An ``[[argument]]`` with an empty instance.** An entry whose keys do
      not say what it is.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A run is given a global on the command line by its type
    :id: DEC_GLOBAL_GIVEN_BY_ITS_TYPE
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_165
    :statement: Agconflo's command line shall take each global context a run is given as a text or a file's text beside the global's type, by flags of their own.
 
@@ -166,10 +184,13 @@ the global types it reads is ``DEC_DECLARED_PARAMETERS``'s and stands.
      takes three, and one flag taking either cannot say which value is
      missing.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Check names the globals a run must be given, and the structure says where each comes from
    :id: DEC_GLOBAL_NEEDS_TOLD_BY_CHECK
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_165
    :statement: Agconflo's command line shall name each global a run must be given when check finds nothing that would refuse the run, and print each workflow's globals in its structure with the instance supplying each or none.
 
@@ -183,3 +204,6 @@ the global types it reads is ``DEC_DECLARED_PARAMETERS``'s and stands.
      would be refused by ``check`` for ever.
    - **In the structure alone.** Whoever starts a run would read JSON for one
      word.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".

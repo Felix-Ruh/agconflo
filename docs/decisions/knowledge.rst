@@ -348,8 +348,8 @@ to answer, and an existing one was taken only where it answered as well
 
 .. dec:: Each element of a workflow's planning board is a need of its own
    :id: DEC_BOARD_ELEMENTS_AS_NEEDS
-   :dec_status: proposed
-   :decided_on: 2026-12-19
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_153
    :statement: Agconflo's requirements metamodel shall hold each block, section, arrow and text of a workflow's planning board as a need of its own, naming its element on the board.
 
@@ -376,10 +376,13 @@ to answer, and an existing one was taken only where it answered as well
    - **An existing type.** A ``usage`` shows how a document is written, a
      ``workflow`` a whole workflow; neither is one step of it.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A normalized snapshot of a planning board is kept beside its needs
    :id: DEC_BOARD_SNAPSHOT_KEPT
-   :dec_status: proposed
-   :decided_on: 2026-12-19
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_153
    :statement: Agconflo's requirements project shall keep a normalized snapshot of each workflow's planning board beside its needs, checked against them at every commit.
 
@@ -399,10 +402,13 @@ to answer, and an existing one was taken only where it answered as well
    - **No snapshot, the needs alone.** Nothing would show what the board
      drew when a need was written.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A planning board is checked against its needs by a tool of the workspace
    :id: DEC_BOARD_CHECKED_BY_A_WORKSPACE_TOOL
-   :dec_status: proposed
-   :decided_on: 2026-12-19
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_153
    :statement: Agconflo shall check a planning board's snapshot against its needs with a tool of its own workspace.
 
@@ -419,10 +425,13 @@ to answer, and an existing one was taken only where it answered as well
    - **Python.** None is in the repository (``DEC_NO_PYTHON_IN_THE_REPOSITORY``).
    - **ubc's schema rules alone.** They read needs, never the board.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A planning board is recorded as it stands
    :id: DEC_BOARD_RECORDED_AS_IT_STANDS
-   :dec_status: proposed
-   :decided_on: 2026-12-19
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_153
    :statement: Agconflo's requirements project shall record a planning board as it stands and leave what the engine needs to run it to features of the engine.
 
@@ -439,10 +448,13 @@ to answer, and an existing one was taken only where it answered as well
      snowball, a step for every item's result: the requirement would be
      changed to fit the engine, the one thing ruled out.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The built workflow is checked against its board's needs by the board's tool
    :id: DEC_BUILT_CHECKED_BY_THE_BOARD_TOOL
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_161
    :statement: Agconflo shall check the structure agconflo check prints of its one development workflow against the needs of its planning board with the workspace tool that checks the board.
 
@@ -459,10 +471,13 @@ to answer, and an existing one was taken only where it answered as well
    - **The workflow's documents read by the check.** A second reading
      beside the engine's, which could differ from it.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The built workflow is held to its board phase by phase until complete
    :id: DEC_BUILT_CHECKED_PHASE_BY_PHASE
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_161
    :statement: Agconflo's check of its one development workflow shall hold every need within a phase whose section the workflow declares, and with --complete every need, and name each other need not built.
 
@@ -482,10 +497,13 @@ to answer, and an existing one was taken only where it answered as well
    - **The phases built listed by hand.** One more value to keep true,
      where the section is the build's own.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: An arrow is checked as built where each element labelled with it joins its ends
    :id: DEC_BUILT_ARROW_JOINS_ITS_ENDS
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_161
    :statement: Agconflo's check of its one development workflow shall hold each arrow of its board built by an element joining the arrow's two ends, and every other element labelled with it joining the ends of a path of arrows its label names.
 
@@ -511,10 +529,13 @@ to answer, and an existing one was taken only where it answered as well
    - **A number on each arrow's need.** Check 1 holds a need to the
      board's text, which gives no number.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A model step's question is a need of its own
    :id: DEC_BOARD_QUESTION_IS_A_NEED
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_162
    :statement: Agconflo's requirements metamodel shall hold the question a model step of a workflow's board asks as a need of its own, linked to its step and to the activity whose rules the step is given.
 
@@ -531,10 +552,13 @@ to answer, and an existing one was taken only where it answered as well
    - **The question in the workflow alone.** No query would reach it, and
      check 3 would hold the script to nothing.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Each model step's script and node type are checked with the structure
    :id: DEC_BUILT_CONTENT_CHECKED_WITH_THE_STRUCTURE
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_162
    :statement: Agconflo's check of its one development workflow shall hold each model step's script to its question and its node type to the global of its activity's rules, phase by phase with the rest of the check.
 
@@ -549,10 +573,13 @@ to answer, and an existing one was taken only where it answered as well
    - **A command of its own.** The phases' gating would be written twice.
    - **Cypher gates.** They read no script.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A limit is a decision holding its value and bounding an element of the board
    :id: DEC_LIMIT_VALUE_ON_ITS_DECISION
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_166
    :statement: Agconflo's requirements metamodel shall hold the number a limit of a workflow's board is set to as the value of the decision setting it, linked to each element of the board it bounds.
 
@@ -568,10 +595,13 @@ to answer, and an existing one was taken only where it answered as well
    - **A field on the step's or the part's need.** Check 1 holds that need
      to the board, which leaves several numbers open.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A built limit is held to the value its decision sets
    :id: DEC_BUILT_LIMIT_HELD_TO_ITS_DECISION
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_166
    :statement: Agconflo's check of its one development workflow shall hold a limit bounding a part to the rounds or the most its loops take and one bounding a step to the one line of a script that names its decision.
 
@@ -592,10 +622,13 @@ to answer, and an existing one was taken only where it answered as well
    - **Runs alone, check 4's.** A stub run shows that a fork gives up, and
      would show the number only by a run made for each.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A step's script is checked together with the modules it requires
    :id: DEC_BUILT_SCRIPT_READ_WITH_ITS_MODULES
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_166
    :statement: Agconflo's check of its one development workflow shall read a step's script together with every module that it requires, directly or through another.
 
@@ -611,9 +644,12 @@ to answer, and an existing one was taken only where it answered as well
      The experiment's would stand five times.
    - **The scripts run by the check.** That is check 4's.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Why a run's change was found wrong is a need of its own
    :id: DEC_WRONG_TURN_IS_A_NEED_TYPE
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_172
    :statement: Agconflo's requirements metamodel shall hold why a development workflow's change was found wrong as a need of type wrong_turn naming the change's issue, which a decision or a rule may rest on as on evidence.
@@ -649,3 +685,6 @@ to answer, and an existing one was taken only where it answered as well
    - **A field saying where it went wrong**: in the reading, the plan, an
      edit. The causes say so in words, there may be several, and nothing
      yet reads them by place.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".

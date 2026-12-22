@@ -3022,8 +3022,8 @@ changed.
 
 .. dec:: Restated: the results of a list taken in rounds are every round's
    :id: DEC_CHANGE_EACH_RESULTS_COMPOSED_ROUNDS
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_159
    :supported_by: EVD_IMPACT_EACH_RESULTS_COMPOSED_ROUNDS
    :statement: Agconflo's requirements project shall state FEAT_EACH_RESULTS_COMPOSED as giving every earlier round's outputs before a pass's where the parts are taken in rounds because its parent asks for every item's result in one list.
@@ -3079,10 +3079,13 @@ changed.
      ``FEAT_EACH_FAILED_ITEM_KEPT`` say a failed item is given back in its
      part's place, which holds in every round; ``PR_159`` names the change.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Restated: a workflow naming its endings is not rejected for designating no output
    :id: DEC_CHANGE_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_160
    :supported_by: EVD_IMPACT_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS
    :statement: Agconflo's requirements project shall state FEAT_WIRING_ONE_DESIGNATED_OUTPUT as accepting a workflow naming its endings in place of an output because its parent asks only that a workflow's result be declared.
@@ -3119,10 +3122,13 @@ changed.
    - Text: ``FEAT_WIRING_OUTPUT_RESOLVES`` and ``ARCH_WIRING`` name it on
      one output's terms, which hold for a workflow designating one.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Restated: a definition naming its endings is not reported for designating no output
    :id: DEC_CHANGE_VALIDATOR_ONE_OUTPUT_ENDINGS
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_160
    :supported_by: EVD_IMPACT_VALIDATOR_ONE_OUTPUT_ENDINGS
    :statement: Agconflo's requirements project shall state CREQ_VALIDATOR_ONE_OUTPUT as reporting no definition that names its endings in place of an output because its parent now says so.
@@ -3151,10 +3157,13 @@ changed.
      which holds; ``PR_160`` names the change; the introduction of
      ``tests/wiring.rst`` names a failure mode it keeps.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Restated: a run ends at an ending passed on only where its instance reached that ending
    :id: DEC_CHANGE_RUN_ENDS_AT_A_NAMED_ENDING_PASSED_ON
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_160
    :supported_by: EVD_IMPACT_RUN_ENDS_AT_A_NAMED_ENDING_PASSED_ON
    :statement: Agconflo's requirements project shall state FEAT_RUN_ENDS_AT_A_NAMED_ENDING as ending a run at the output an ending names because its parent asks a workflow to go on according to the way reached.
@@ -3193,10 +3202,13 @@ changed.
      scheduler's.
    - Text: none.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Restated: two endings passing on two endings of one instance are no defect
    :id: DEC_CHANGE_VALIDATOR_ENDINGS_RESOLVE_PASSED_ON
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_160
    :supported_by: EVD_IMPACT_VALIDATOR_ENDINGS_RESOLVE_PASSED_ON
    :statement: Agconflo's requirements project shall state CREQ_VALIDATOR_ENDINGS_RESOLVE as reporting two endings on one instance only where they name one ending of it because its parent now says so.
@@ -3227,10 +3239,13 @@ changed.
      ``DEC_CHANGE_WIRING_ONE_DESIGNATED_OUTPUT_ENDINGS`` name it new, which
      holds; ``USE_ENDINGS`` names it among those specifying it, which holds.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Restated: the run ends at an ending passed on only where its instance reached it
    :id: DEC_CHANGE_RUN_ENDS_AT_AN_ENDING_PASSED_ON
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_160
    :supported_by: EVD_IMPACT_RUN_ENDS_AT_AN_ENDING_PASSED_ON
    :statement: Agconflo's requirements project shall state CREQ_RUN_ENDS_AT_AN_ENDING as ending a run when the output an ending names is produced because its parent now says so.
@@ -3259,10 +3274,13 @@ changed.
    - Text: the two markers in ``run.rs`` and ``USE_ENDINGS`` name it, and
      hold.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Restated: a node whose type declares endings returns the ending's name after its context
    :id: DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT_ENDINGS
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_160
    :supported_by: EVD_IMPACT_BEHAVIOUR_ONE_CONTEXT_ENDINGS
    :statement: Agconflo's requirements project shall state FEAT_BEHAVIOUR_ONE_CONTEXT as taking an ending's name after the one context because its parent restricts a node to one output and a name is none.
@@ -3300,10 +3318,13 @@ changed.
    - Text: ``DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT`` and two impact analyses name
      it as it was then, which is history.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Restated: the script host takes an ending's name after the one context
    :id: DEC_CHANGE_HOST_ONE_CONTEXT_ENDINGS
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_160
    :supported_by: EVD_IMPACT_HOST_ONE_CONTEXT_ENDINGS
    :statement: Agconflo's requirements project shall state CREQ_HOST_ONE_CONTEXT as taking an ending's name after the one context because its parent now says so.
@@ -3337,10 +3358,13 @@ changed.
      ``DEC_CHANGE_BEHAVIOUR_ONE_CONTEXT``, ``DEC_CHANGE_HOST_ONE_CONTEXT``
      and their impact analyses, which are history.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Restated: a branch making none of a binding's sources is rejected only where it leads the run to no end
    :id: DEC_CHANGE_ALTERNATIVES_CHECKED_WHERE_NO_END
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_167
    :supported_by: EVD_IMPACT_ALTERNATIVES_CHECKED_WHERE_NO_END
    :statement: Agconflo's requirements project shall state FEAT_ALTERNATIVES_CHECKED as rejecting a branch making none of a binding's sources only where it leads the run to no end because its parents need no more.
@@ -3384,10 +3408,13 @@ changed.
      ``FEAT_BINDING_TAKES_WHICHEVER``: unaffected.
    - Text: the plan names the change.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Restated: the validator reports a branch making none of a binding's sources only where it leads to no end
    :id: DEC_CHANGE_VALIDATOR_REPORTS_SHARED_SOURCES_WHERE_NO_END
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_167
    :supported_by: EVD_IMPACT_VALIDATOR_REPORTS_SHARED_SOURCES_WHERE_NO_END
    :statement: Agconflo's requirements project shall state CREQ_VALIDATOR_REPORTS_SHARED_SOURCES as reporting a branch making none of a binding's sources only where it leads to no end because its parent now says so.
@@ -3419,10 +3446,13 @@ changed.
    - Text: the four markers hold or are written anew with their code; the
      plan names the change; ``USE_EITHER_INPUT`` changes with it.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Restated: a step with an output for status 0 alone gives what its command printed
    :id: DEC_CHANGE_TOOL_STATUS_APART
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_169
    :supported_by: EVD_IMPACT_TOOL_STATUS_APART
    :statement: Agconflo's requirements project shall state FEAT_TOOL_STATUS_APART as leaving the status out of an output only status 0 gives because its parent asks for the status apart from what was printed and not for a part of its own.
@@ -3459,10 +3489,13 @@ changed.
    - Text: the two lines of ``features/tools`` hold, a fixed command's step
      answered as the statement now has it; the third is this plan's.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Restated: an ending naming a router is a defect only where it names no branch of it
    :id: DEC_CHANGE_VALIDATOR_ENDINGS_RESOLVE_BRANCH
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_168
    :supported_by: EVD_IMPACT_VALIDATOR_ENDINGS_RESOLVE_BRANCH
    :statement: Agconflo's requirements project shall state CREQ_VALIDATOR_ENDINGS_RESOLVE as reporting an ending on a router only where it names no branch and derive it from FEAT_RUN_ENDS_ON_A_BRANCH too because that parent is new.
@@ -3499,10 +3532,13 @@ changed.
    - Text: the marker in ``wiring.rs``, retitled; ``USE_ENDINGS``, which
      holds; the change records and plans before this one, which are history.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Restated: a part stops its list where the list does not go on, not wherever it ends second
    :id: DEC_CHANGE_PART_ENDING_ELSEWHERE_GOES_ON
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_168
    :supported_by: EVD_IMPACT_PART_ENDING_ELSEWHERE_GOES_ON
    :statement: Agconflo's requirements project shall state FEAT_PART_ENDING_ELSEWHERE_STOPS_ITS_LIST as a list stopping at an ending it does not go on at because its goal has a workflow go on according to the way reached.
@@ -3539,10 +3575,13 @@ changed.
      ``CREQ_RECORD_HOLDS_ENDINGS_GONE_ON``, new beside it.
    - Text: ``PR_168``, which names it as changing.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Restated: the scheduler ends a pass at an ending its list does not go on at
    :id: DEC_CHANGE_SCHEDULER_PART_ENDING_ELSEWHERE_GOES_ON
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_168
    :supported_by: EVD_IMPACT_SCHEDULER_PART_ENDING_ELSEWHERE_GOES_ON
    :statement: Agconflo's requirements project shall state CREQ_SCHEDULER_PART_ENDING_ELSEWHERE as ending a pass at an ending its list does not go on at because its parent now says so.
@@ -3568,9 +3607,12 @@ changed.
    - Text: the marker in ``scheduler.rs``, retitled; ``PR_168``; and
      ``USE_NODE_ENDINGS``, which holds.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Restated: what is rejected as taken part by part is named, a workflow's argument not among it
    :id: DEC_CHANGE_EACH_WIRING_CHECKED_ARGUMENT
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_174
    :supported_by: EVD_IMPACT_EACH_WIRING_CHECKED_ARGUMENT
@@ -3609,9 +3651,12 @@ changed.
      find no source in one taking an argument.
    - Text: ``PR_174``, which names it as changing.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Restated: an input is a defect to take where its instance does not declare it, routing or not
    :id: DEC_CHANGE_VALIDATOR_ROUTED_INPUT
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_174
    :supported_by: EVD_IMPACT_VALIDATOR_ROUTED_INPUT
@@ -3646,9 +3691,12 @@ changed.
    - Text: the two markers; ``PR_174``, which names it as changing; and
      ``USE_ROUTED_INPUT``.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Restated: the reader reads an ending beside an input
    :id: DEC_CHANGE_READER_READS_NODE_ENDINGS
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_174
    :supported_by: EVD_IMPACT_READER_READS_NODE_ENDINGS
@@ -3680,9 +3728,12 @@ changed.
    - Text: the markers; the bodies of ``CREQ_READER_READS_ENDINGS`` and
      ``CREQ_READER_READS_EITHER``; ``USE_NODE_ENDINGS``.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Restated: the writer writes an ending beside an input
    :id: DEC_CHANGE_WRITER_WRITES_NODE_ENDINGS
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_174
    :supported_by: EVD_IMPACT_WRITER_WRITES_NODE_ENDINGS
@@ -3709,9 +3760,12 @@ changed.
      ``CREQ_WRITER_WRITES_ENDING_INPUT``, new beside it.
    - Text: the three markers.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Restated: an ending holding an input and no branch is no branch's
    :id: DEC_CHANGE_READER_READS_ENDING_BRANCH
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_174
    :supported_by: EVD_IMPACT_READER_READS_ENDING_BRANCH
@@ -3740,9 +3794,12 @@ changed.
    - Text: the marker; the body of ``CREQ_READER_READS_ENDINGS``;
      ``USE_ENDINGS``.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Restated: it is the output of an instance with endings that names the one it takes
    :id: DEC_CHANGE_VALIDATOR_NODE_ENDINGS_TAKEN
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_174
    :supported_by: EVD_IMPACT_VALIDATOR_NODE_ENDINGS_TAKEN
@@ -3773,9 +3830,12 @@ changed.
    - Text: the markers; the body of ``CREQ_READER_READS_NODE_ENDINGS``; one
      earlier change record, which is history; ``USE_NODE_ENDINGS``.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Restated: a tool step can start containers where its tool asks for an engine
    :id: DEC_CHANGE_TOOL_RUNS_CONTAINERS_WHERE_ASKED
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_175
    :supported_by: EVD_IMPACT_TOOL_RUNS_CONTAINERS_WHERE_ASKED
@@ -3811,9 +3871,12 @@ changed.
      has an engine may reach is the same.
    - Text: none.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Restated: the sandbox makes an engine beside a container that asks for one
    :id: DEC_CHANGE_SANDBOX_ENGINE_BESIDE_WHERE_ASKED
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_175
    :supported_by: EVD_IMPACT_SANDBOX_ENGINE_BESIDE_WHERE_ASKED
@@ -3847,3 +3910,6 @@ changed.
    - Text: the marker in ``sandbox.rs`` holds; an older record in
      ``changes.rst`` names it for the engine's name, which is the same;
      ``USE_GRANTS`` as above.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".

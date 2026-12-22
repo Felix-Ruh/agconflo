@@ -268,8 +268,8 @@ rounds, its results naming the items of the next round.
 
 .. dec:: Rounds are declared with their cap on the binding taking the list
    :id: DEC_ROUNDS_DECLARED_ON_THE_EACH_BINDING
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_159
    :supported_by: EVD_ROUNDS_NEVER_END
    :statement: Agconflo shall run in rounds the cycle through an instance and the list it takes part by part where that binding declares rounds as the most rounds there may be.
@@ -293,10 +293,13 @@ rounds, its results naming the items of the next round.
      and a second key to check against the binding taking parts.
    - **A router ending the cycle.** A step the board does not draw.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Rounds end where a round's list has no part, or at the cap, and the engine judges nothing new
    :id: DEC_ROUNDS_END_ON_AN_EMPTY_LIST
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_159
    :statement: Agconflo shall end the rounds on a pass after the first whose list has no part, or once the declared rounds have run, judging no item new or old itself.
 
@@ -317,10 +320,13 @@ rounds, its results naming the items of the next round.
    - **Reaching the cap failing the run, or the instance.** The cap bounds
      work, as the board's other caps do; what the rounds found stands.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Each round gives every part's output of every round so far
    :id: DEC_ROUNDS_GIVE_EVERY_PART_SO_FAR
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_159
    :statement: Agconflo shall give as the output of an instance taking its list in rounds, on each pass, the outputs of every part of every round so far composed in the parts' order.
 
@@ -338,10 +344,13 @@ rounds, its results naming the items of the next round.
    - **A composition of every round given only after the end.** The steps
      on the cycle would still see one round at a time.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: What reads the rounds from off their cycle is given them once they have ended
    :id: DEC_ROUNDS_READ_ONCE_ENDED
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_159
    :supported_by: EVD_ROUNDS_NEVER_END
    :statement: Agconflo shall give an instance off the rounds' cycle that reads an instance on it that instance's last output on one pass once the rounds have ended, and keep an order after one only then.
@@ -364,10 +373,13 @@ rounds, its results naming the items of the next round.
      plain arrow, and a binding into rounds from off their cycle means
      their result whichever way it is written.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The record of a run in rounds holds what any run's holds
    :id: DEC_ROUNDS_KEPT_BY_THE_RECORD_AS_IT_IS
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_159
    :statement: Agconflo shall record a run in rounds with the events any run records, the end of its rounds following from them, and keep the record at version 13.
 
@@ -380,3 +392,6 @@ rounds, its results naming the items of the next round.
 
    - **An event for the end of the rounds.** It restates what the record
      shows, and moves the record to version 14.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".

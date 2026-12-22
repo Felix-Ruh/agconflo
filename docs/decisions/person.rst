@@ -442,8 +442,8 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
 
 .. dec:: A person's router declaring a default takes it where nobody answers
    :id: DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_157
    :supported_by: EVD_PERSON_ROUTER_HOLDS_A_RUN_NOBODY_ANSWERS
    :statement: Agconflo shall answer a person's router whose instance declares a default branch with that branch where the run is not answering from standard input, and record it as any route answered.
@@ -470,3 +470,6 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
      would pass the argument down to every one it invokes.
    - **A default chosen by the command line**: the default belongs to the
      workflow, which a run started by another caller follows too.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
