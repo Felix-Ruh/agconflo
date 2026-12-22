@@ -38,9 +38,10 @@ if fixed < FIXES then
       { "The same test on the code without this change", before },
     },
     question = [[This test fails. Which of the two is wrong, measured by the intent: what the issue asks for and
-      what the plan says should happen? The test is wrong where it expects something the intent does not say, or
-      where it fails for a reason of its own. The code is wrong where it does not do what the intent says. What was
-      so before this change, and the issue does not ask for, is no fault of the change.]],
+      what the project's own texts say should happen? What this change was planned to do counts only where both
+      are silent. The test is wrong where it expects something the intent does not say, or where it fails for a
+      reason of its own. The code is wrong where it does not do what the intent says. What was so before this
+      change, and the issue does not ask for, is no fault of the change.]],
   })
   word, why = verdict.word, verdict.why
 end

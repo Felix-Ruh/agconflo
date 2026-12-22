@@ -7,6 +7,7 @@ decisions = "decisions.lua"
 alternatives = "alternatives.lua"
 
 [modules]
+again = "../../lib/again.lua"
 ask = "../../lib/ask.lua"
 forms = "../../lib/forms.lua"
 sheet = "../../lib/sheet.lua"

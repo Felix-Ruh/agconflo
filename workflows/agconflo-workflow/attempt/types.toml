@@ -7,7 +7,6 @@ output = "text"
 [types.measure_it_again]
 required = { plan = "text" }
 output = "text"
-globals = ["issue", "rules_plan"]
 
 [types.each_claim]
 required = { what = "text" }
@@ -139,7 +138,7 @@ output = "text"
 endings = ["broken", "kept_to"]
 
 [types.all_hypotheses]
-required = { regressions = "text", undone = "text", new_defects = "text", what_users_see = "text", rules_broken = "text", hollow_tests = "text", cost = "text", broken = "text" }
+required = { work = "text", regressions = "text", undone = "text", new_defects = "text", what_users_see = "text", rules_broken = "text", hollow_tests = "text", cost = "text", broken = "text" }
 output = "text"
 
 [types.each_to_score]

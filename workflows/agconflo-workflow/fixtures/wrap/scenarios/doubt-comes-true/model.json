@@ -1,0 +1,118 @@
+{
+ "QUESTION_MEASURE_IT_AGAIN": [
+  {
+   "say": "wrap measures the width in bytes rather than in characters.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_WHAT_THE_CHANGE_COULD_BREAK": [
+  {
+   "say": "With the change made, wrap(\"a é\", 3) still gives the one line \"a é\".",
+   "times": "always"
+  }
+ ],
+ "QUESTION_EXPERIMENT": [
+  {
+   "when": [
+    "With the change made, wrap(\"a é\", 3) still gives the one line \"a é\".",
+    "THE EDITS OF THAT CHANGE:\nsrc/lib.rs: `wrap` counts the space in its sum"
+   ],
+   "say": "sed -i 's/line.len() + word.len() > width/line.len() + 1 + word.len() > width/' src/lib.rs && mkdir -p examples && echo 'fn main() { println!(\"{:?}\", wrap::wrap(\"a é\", 3)); }' > examples/probe_kept.rs && cargo run -q --example probe_kept"
+  }
+ ],
+ "QUESTION_SHOWN": [
+  {
+   "when": [
+    "wrap measures the width in bytes rather than in characters."
+   ],
+   "say": "true",
+   "times": "always"
+  },
+  {
+   "when": [
+    "With the change made, wrap(\"a é\", 3) still gives the one line \"a é\".",
+    "[\"a\", \"é\"]"
+   ],
+   "say": "false",
+   "times": "always"
+  }
+ ],
+ "QUESTION_CORRECT_THE_APPROACH": [
+  {
+   "when": [
+    "THE CLAIM:\nwrap measures the width in bytes rather than in characters.\n\nCAME OUT:\ntrue",
+    "THE CLAIM:\nWith the change made, wrap(\"a é\", 3) still gives the one line \"a é\".\n\nCAME OUT:\nfalse"
+   ],
+   "say": "`wrap` in src/lib.rs counts characters, and the space between the line and the word.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_CORRECT_THE_PLAN": [
+  {
+   "when": [
+    "to give: CHANGES",
+    "`wrap` in src/lib.rs counts characters, and the space"
+   ],
+   "say": "src/lib.rs: `wrap` counts characters, the space among them",
+   "times": "always"
+  }
+ ],
+ "QUESTION_EDIT": [
+  {
+   "when": [
+    "counts characters, the space among them\n\n"
+   ],
+   "say": "FILE: src/lib.rs\n<<<<<<< FIND\nline.len() + word.len() > width\n=======\nline.chars().count() + 1 + word.chars().count() > width\n>>>>>>> END"
+  }
+ ],
+ "QUESTION_GUT_CHECK": [
+  {
+   "when": [
+    "counts characters, the space among them\n\n"
+   ],
+   "say": "WRONG: the line is counted anew for each word."
+  },
+  {
+   "when": [
+    "counts characters, the space among them\n\n"
+   ],
+   "say": "WRONG: the line is counted anew for each word."
+  }
+ ],
+ "QUESTION_EDGE_CASES": [
+  {
+   "when": [
+    "WHAT EXPERIMENTS SHOWED WHILE IT WAS PLANNED:\ntrue: wrap measures the width in bytes rather than in characters."
+   ],
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_NEW_DEFECTS": [
+  {
+   "when": [
+    "WHAT EXPERIMENTS SHOWED WHILE IT WAS PLANNED:\ntrue: wrap measures the width in bytes rather than in characters."
+   ],
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_LIKELIHOOD": [
+  {
+   "when": [
+    "HYPOTHESIS:\nthe line is counted anew for each word."
+   ],
+   "say": "certain",
+   "times": "always"
+  }
+ ],
+ "QUESTION_DECISIONS": [
+  {
+   "when": [
+    "is only their idea: nobody has decided it"
+   ],
+   "say": "Is the space counted in the sum or in the line?",
+   "times": "always"
+  }
+ ]
+}

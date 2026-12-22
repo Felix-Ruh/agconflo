@@ -19,9 +19,11 @@ return ask.step(host, {
   rules = given.rules_test,
   facts = facts,
   question = [[Find one command that, run now, shows whether the claim is true of the project as it
-    stands. The command you answer with is then run once by itself on a copy of the project, and its
-    output is all that the next step sees, so it must print what it finds. It must be able to come out
-    either way: a command that would print the same whether the claim is true or false shows nothing.
+    stands. Where the claim is said of a change not made yet, the command makes that change on the copy first,
+    and shows what comes out before it and after. The command you answer with is then run once by itself on a
+    copy of the project, and its output is all that the next step sees, so it must print what it finds. It
+    must be able to come out either way: a command that would print the same whether the claim is true or
+    false shows nothing.
     Reading the code is not an experiment; run the code. Only a claim about the text itself, what stands
     where or how often, is settled by a command printing that text. Look first at what the requirements
     graph says has been measured or decided about this. The command may write a small throwaway file if

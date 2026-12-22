@@ -830,6 +830,15 @@ text beside them a mark, each arrow a flow, every one naming its element in
    **Experiment** (new)
    one claim: does it hold?
 
+.. step:: Record it
+   :id: STEP_RECORD_WHAT_A_CLAIM_SHOWED
+   :board: e454
+   :step_kind: code
+   :within: PART_PLAN_EACH_CLAIM
+
+   **Record it** (new)
+   as evidence, in this step
+
 .. step:: Correct the plan
    :id: STEP_CORRECT_THE_PLAN
    :board: e334
@@ -1965,6 +1974,14 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :carries: each claim
    :leaves: STEP_MEASURE_IT_AGAIN
    :enters: STEP_EXPERIMENT_ON_A_CLAIM
+
+.. flow:: Experiment to Record it
+   :id: FLOW_EXPERIMENT_ON_A_CLAIM_TO_RECORD_WHAT_A_CLAIM_SHOWED
+   :board: e455
+   :flow_kind: hands_on
+   :carries: what it showed
+   :leaves: STEP_EXPERIMENT_ON_A_CLAIM
+   :enters: STEP_RECORD_WHAT_A_CLAIM_SHOWED
 
 .. flow:: For each claim to Correct the plan
    :id: FLOW_PLAN_EACH_CLAIM_TO_CORRECT_THE_PLAN

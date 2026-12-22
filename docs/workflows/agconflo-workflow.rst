@@ -2272,3 +2272,120 @@ it, and the maintainer's rulings on it.
 
    Accepted by the maintainer on 2026-12-22 with ``PR_178``, asked
    whether it may go into ``main``: "yes, that can go in".
+
+.. dec:: Every result of an experiment carried out is evidence and goes on, whatever its claim came out as
+   :id: DEC_EVERY_RESULT_IS_EVIDENCE
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_PLANNED_PAST_ITS_OWN_RESULT
+   :statement: Agconflo's one development workflow shall record the result of every experiment on a claim of its plan as evidence, and hand each result to the correcting of the plan, the tests and the review.
+
+   Whether a result speaks for or against a plan depends on how its claim was
+   worded, which code cannot tell. So the approach is held to all results
+   first, and the other parts to the results and to the approach as they left
+   it. A part nothing speaks against stays by one word
+   (``DEC_UNCHANGED_PART_SAID_IN_ONE_WORD``).
+
+   An experiment that broke down or settled nothing is no evidence and is not
+   recorded as any; that a claim is not settled is still told. A hypothesis
+   that is so and no defect is written down as so.
+
+   The alternatives lose:
+
+   - **Only the results against the plan**, as it was, a claim that came out
+     false. The one that mattered came out true.
+   - **Claims asked for so that true speaks for the plan.** The question asked
+     for what the plan rests on already, and one claim worded as a doubt is
+     enough.
+   - **A question to each result**, whether it speaks against the plan. That is
+     ten questions for what the approach's correction reads at once.
+
+   Approved by the maintainer on 2026-12-22 with the plan of ``PR_179``: "yes
+   of course. as long as the experiment was made correctly it's evidence, why
+   would you then discard some of that?"; and of recording it already on
+   2026-12-18: "these should get recorded as evidence already in that step".
+
+.. dec:: What the planned change could break is tried on a copy before it is built
+   :id: DEC_PLANNED_CHANGE_TRIED_FIRST
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_PLANNED_PAST_ITS_OWN_RESULT
+   :statement: Agconflo's one development workflow shall ask of a plan what comes out right today and could come out wrong with its change, and try each such case on a copy with the change made, before it is built.
+
+   The plan's claims were asked for of the project as it stands, so what the
+   change itself does was first tried in the review, after the build and its
+   tests. The cases are claims like the others: each goes to an experiment,
+   whose command makes the change on its copy.
+
+   The alternatives lose:
+
+   - **The change made once on a copy all the cases share.** An edit to share
+     would be the build, made before its plan is settled.
+   - **One question for both kinds of claim.** What a plan takes for granted
+     and what it could break are looked for differently, and a list asked for
+     both holds the easier one.
+
+   Approved by the maintainer on 2026-12-22 with the plan of ``PR_179``: "yes,
+   implement your 2 improvements", set right at once to three.
+
+.. dec:: What a run thought of itself is told as an idea, not as decided
+   :id: DEC_OWN_IDEA_IS_NOT_DECIDED
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_PLANNED_PAST_ITS_OWN_RESULT
+   :statement: Agconflo's one development workflow shall tell the steps deciding that a way to make the change named by an earlier step is that step's idea, and have them decide wherever the code a change touches and the project's texts differ.
+
+   ``DEC_OWN_PLAN_IS_NO_INTENT`` says it of the judge of a hypothesis. The
+   step listing the decisions met the same: a sentence of the run's own read
+   as the issue's. The step before it, which says why something has to change,
+   is asked to leave out how.
+
+   The alternative loses:
+
+   - **Leaving out what earlier steps found.** Their facts, with the lines they
+     stand in, are what the decisions are found from.
+
+   Approved by the maintainer on 2026-12-22 with the plan of ``PR_179``: "yes,
+   implement your 2 improvements", set right at once to three.
+
+.. dec:: A failed test is judged by the issue and the project's texts before the plan
+   :id: DEC_PLAN_JUDGES_NO_TEST_ALONE
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_PLANNED_PAST_ITS_OWN_RESULT
+   :statement: Agconflo's one development workflow shall judge a failed test by what the issue asks for and the project's texts say, and by what the change was planned to do only where both are silent.
+
+   Judged by the plan, a test that is right against a plan that is wrong would
+   be set to agree with the code. The plan still settles what nothing else
+   does, such as the name of something new.
+
+   The alternative loses:
+
+   - **The plan left out altogether**, as for a hypothesis. A test of what the
+     issue leaves open has nothing else to go by.
+
+.. dec:: A doubt a reader is left with is tested by the review
+   :id: DEC_LEFT_DOUBT_IS_A_HYPOTHESIS
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_PLANNED_PAST_ITS_OWN_RESULT
+   :statement: Agconflo's one development workflow shall hand what a reader of an edit still doubted when the edit went in to the review as one of its hypotheses.
+
+   After its refusals are used up a doubted edit is taken
+   (``DEC_BOARD_GUT_CHECK_REFUSALS``). The doubt was kept with the commit, and
+   the review was not told of it.
+
+   The alternative loses:
+
+   - **Told to the steps listing hypotheses alone.** Each could leave it out,
+     and no experiment would settle it.

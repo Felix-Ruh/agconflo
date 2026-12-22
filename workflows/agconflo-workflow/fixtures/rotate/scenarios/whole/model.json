@@ -97,6 +97,13 @@
    ],
    "say": "false",
    "times": "always"
+  },
+  {
+   "when": [
+    "The folder is read once."
+   ],
+   "say": "unclear",
+   "times": "always"
   }
  ],
  "QUESTION_DECISIONS": [
@@ -174,18 +181,17 @@
  ],
  "QUESTION_MEASURE_IT_AGAIN": [
   {
-   "say": "There are two tests.\nThere are nine callers.",
+   "say": "There are two tests.\nThere are nine callers.\nThe folder is read once.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_CORRECT_THE_APPROACH": [
+  {
+   "say": "`rotate_folder` quotes the folder's name; it has one caller.",
    "times": "always"
   }
  ],
  "QUESTION_CORRECT_THE_PLAN": [
-  {
-   "when": [
-    "to give: APPROACH"
-   ],
-   "say": "`rotate_folder` quotes the folder's name; it has one caller.",
-   "times": "always"
-  },
   {
    "when": [
     "to give: CHANGES"
@@ -510,6 +516,10 @@
  ],
  "QUESTION_NEW_DEFECTS": [
   {
+   "when": [
+    "true: There are two tests. Seen: The listing shows what the folder held afterwards. EVD_RUN_",
+    "unsettled: The folder is read once. Seen: The listing shows what the folder held afterwards. (no evidence: its experiment settled nothing)"
+   ],
    "say": "A log that is a link is renamed, though what it points to is elsewhere.\nA folder whose name begins with a dash is taken for an option.\nA name holding a line end breaks the listing.",
    "times": "always"
   }

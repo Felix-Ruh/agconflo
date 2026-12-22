@@ -112,7 +112,9 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :during: ACT_TEST
 
    Find one command that, run now, shows whether the claim is true of the
-   project as it stands. The command you answer with is then run once by
+   project as it stands. Where the claim is said of a change not made yet,
+   the command makes that change on the copy first, and shows what comes out
+   before it and after. The command you answer with is then run once by
    itself on a copy of the project, and its output is all that the next
    step sees, so it must print what it finds. It must be able to come out
    either way: a command that would print the same whether the claim is
@@ -169,7 +171,8 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
    Does anything in the repository have to change for what the issue asks?
    Go by what the experiment showed and by the facts gathered, not by the
-   issue's own account of itself.
+   issue's own account of itself. Say what has to be otherwise and leave out
+   how that is done, which is decided later.
 
 .. question:: Which decisions the change needs
    :id: QUESTION_DECISIONS
@@ -179,9 +182,12 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    Which decisions does this change need before it can be built? A
    decision is a point where the work could reasonably be done in more
    than one way and the choice changes what users see, what the code
-   promises, what it costs, or how hard it is to change later. Look in the
-   requirements graph for what has been decided already, and leave that
-   out. Write each as a question that names what is to be chosen.
+   promises, what it costs, or how hard it is to change later. Where the code
+   this change touches does otherwise than the project's texts say, which of
+   the two is to hold is a decision too, whether the issue speaks of it or
+   not. Decided is only what the issue's own text, a rule or a decision in
+   the requirements graph says: look there, and leave that out. Write each as
+   a question that names what is to be chosen.
 
 .. question:: Which ways one decision could go
    :id: QUESTION_ALTERNATIVES
@@ -311,14 +317,43 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    already shown, what a look at the file shows, such as what a line of it
    says, and what only the finished change could show.
 
+.. question:: What works today and the change could break
+   :id: QUESTION_WHAT_THE_CHANGE_COULD_BREAK
+   :asked_at: STEP_MEASURE_IT_AGAIN
+   :during: ACT_PLAN
+
+   What comes out right today that this planned change could make come out
+   wrong? Go through the kinds of input the code takes today, those first of
+   which the project's texts promise something, and work out for each what
+   comes out before the change and what after it. Each case is one sentence
+   saying what still comes out right with the change made, which an
+   experiment can show to be true or false by making the change on a copy.
+   Leave out what the issue asks to be otherwise, and do not leave a case out
+   because the plan does.
+
+.. question:: How the plan's approach reads once set right
+   :id: QUESTION_CORRECT_THE_APPROACH
+   :asked_at: STEP_CORRECT_THE_PLAN
+   :during: ACT_PLAN
+
+   How does the approach of this plan read once it agrees with everything the
+   experiments showed? Take each result by what was seen, not by the word it
+   came out with: a claim worded as a doubt speaks against the plan where it
+   is true. Where the planned change would break what works today, or rests on
+   what a result shows to be otherwise, the approach changes; that the plan
+   had left it out is no reason. Change what a result speaks against and what
+   follows from that, and leave everything else word for word as it is.
+
 .. question:: How a part of the plan reads once set right
    :id: QUESTION_CORRECT_THE_PLAN
    :asked_at: STEP_CORRECT_THE_PLAN
    :during: ACT_PLAN
 
-   How does this part of the plan read once it agrees with what the
-   experiments showed? Change what a result contradicts and what follows
-   from that, and leave everything else word for word as it is.
+   How does this part of the plan read once it follows the approach as it now
+   reads and agrees with what the experiments showed? Take each result by what
+   was seen, not by the word it came out with. Change what either speaks
+   against and what follows from that, and leave everything else word for word
+   as it is.
 
 .. question:: By what right a requirement changes
    :id: QUESTION_PARENT_OR_WRONG
@@ -465,11 +500,12 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :during: ACT_TEST
 
    This test fails. Which of the two is wrong, measured by the intent:
-   what the issue asks for and what the plan says should happen? The test
-   is wrong where it expects something the intent does not say, or where
-   it fails for a reason of its own. The code is wrong where it does not
-   do what the intent says. What was so before this change, and the issue
-   does not ask for, is no fault of the change.
+   what the issue asks for and what the project's own texts say should
+   happen? What this change was planned to do counts only where both are
+   silent. The test is wrong where it expects something the intent does not
+   say, or where it fails for a reason of its own. The code is wrong where it
+   does not do what the intent says. What was so before this change, and the
+   issue does not ask for, is no fault of the change.
 
 .. question:: Which edit sets a test right
    :id: QUESTION_FIX_THE_TEST

@@ -341,6 +341,7 @@ label = "STEP_ALL_HYPOTHESES"
 uses = ["older_defects"]
 
 [instances.all_hypotheses.bindings]
+work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_REGRESSIONS FLOW_REGRESSIONS_TO_ALL_HYPOTHESES" }
 regressions = { from = "regressions", label = "FLOW_REGRESSIONS_TO_ALL_HYPOTHESES" }
 undone = { from = "undone", label = "FLOW_UNDONE_TO_ALL_HYPOTHESES" }
 new_defects = { from = "new_defects", label = "FLOW_NEW_DEFECTS_TO_ALL_HYPOTHESES" }

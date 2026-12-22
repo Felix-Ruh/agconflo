@@ -188,6 +188,24 @@
    "times": "always"
   }
  ],
+ "QUESTION_WHAT_THE_CHANGE_COULD_BREAK": [
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_CORRECT_THE_APPROACH": [
+  {
+   "say": "SAME",
+   "times": "always"
+  }
+ ],
+ "QUESTION_CORRECT_THE_PLAN": [
+  {
+   "say": "SAME",
+   "times": "always"
+  }
+ ],
  "QUESTION_PARENT_OR_WRONG": [
   {
    "say": "SAME: its wording says nothing of names",

@@ -559,3 +559,41 @@ while its commands, its image and its search service were built.
    ended as wrong where it was not, and once where nothing could be edited.
    Two ways back into that instance, one to itself and one to a step before
    it, were refused, so both enter at the step writing the plan.
+
+.. evd:: A run measured what spoke against its plan and went on with the plan
+   :id: EVD_PLANNED_PAST_ITS_OWN_RESULT
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: On wrap the local model tested whether the width is counted in bytes and not in characters, as the function's comment says. It is. The claim came out true, so no step was asked to correct the plan, which breaks a line that fits today.
+
+   The run of 15:02 on ``5d9ae17``'s workflow, read from its record.
+
+   **Decisions.** The step listing them thought of "character count or byte
+   count" and left it out as "scope expansion". It took the way to make the
+   change, "+1", for the issue's word; the issue names none, and the text it
+   read that in was an earlier step's of the same run. It listed no decision,
+   so nothing was researched and nothing tried.
+
+   **Plan.** Counting characters stood among what could go wrong, as "scope
+   creep", with the reason that the comment's promises "are already true once
+   the space is counted".
+
+   **Experiments.** Ten claims, ten true. The eighth asked "whether ``wrap``
+   measures width in bytes rather than characters, which would make the doc
+   comment's 'no line longer than the width' promise false", and
+   ``wrap("éé x", 4)`` gave two lines. The step correcting the plan read only
+   results that came out false: it asked the model nothing.
+
+   **What the plan breaks**, tried by hand on the function before and after its
+   change: ``wrap("a é", 3)`` is one line of three characters today and two
+   lines with it.
+
+   Reading every step for the same fault found six more places: what these
+   experiments showed reached neither the tests nor the review; the judge of a
+   failed test went by "what the plan says should happen"; an experiment that
+   settled nothing was recorded as evidence of its alternative; a reader's
+   doubt about an edit that went in was dropped; a hypothesis that is so and
+   no defect was written down as false, 14 of the 20 of the two runs that
+   committed; and an experiment settling nothing on the code before was
+   written down as the change having brought the defect.

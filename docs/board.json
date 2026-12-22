@@ -191,7 +191,7 @@
       "text": "**The plan pushed**\ninto the PR's need, wired",
       "type": "shape",
       "w": 176,
-      "x": 1304,
+      "x": 1580,
       "y": 1792
     },
     "e133": {
@@ -1605,7 +1605,7 @@
       "h": 138,
       "text": "For each claim",
       "type": "container",
-      "w": 224,
+      "w": 500,
       "x": 640,
       "y": 1773
     },
@@ -1632,7 +1632,7 @@
       "text": "**Correct the plan** (new)\nmodel: set right by what the experiments showed",
       "type": "shape",
       "w": 176,
-      "x": 984,
+      "x": 1260,
       "y": 1780
     },
     "e335": {
@@ -2446,6 +2446,22 @@
       "from": "e451",
       "label": "yes: why",
       "to": "e247",
+      "type": "arrow"
+    },
+    "e454": {
+      "color": "gray",
+      "h": 100,
+      "kind": "rounded",
+      "text": "**Record it** (new)\nas evidence, in this step",
+      "type": "shape",
+      "w": 176,
+      "x": 940,
+      "y": 1792
+    },
+    "e455": {
+      "from": "e332",
+      "label": "what it showed",
+      "to": "e454",
       "type": "arrow"
     }
   }

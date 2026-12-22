@@ -1,5 +1,15 @@
 workflow = "flow.toml"
 types = ["types.toml"]
 
+[scripts]
+record_what_it_showed = "record_what_it_showed.lua"
+
+[modules]
+evidence = "../lib/evidence.lua"
+sheet = "../lib/sheet.lua"
+
 [workflows]
 experiment = { manifest = "../blocks/experiment/manifest.toml", fills = { what = "find.what" } }
+
+[tools]
+record_evidence = { action = "run", command = 'sh workflow/asked.sh record_evidence "$1" "$2" "$3" "$4"', arguments = ["title", "observation", "body", "how"], container = "work", settings = ["record_evidence", "issue"], when = "record_evidence", network = true, must_succeed = true }

@@ -1,0 +1,18 @@
+# What a plan rests on, each to be held to an experiment: what it takes to be so of the project today, and what works
+# today that the planned change could break, which is tried with the change made on a copy.
+name = "measure_it_again"
+output = "listed"
+
+[instances.claims]
+node_type = "claims"
+label = "QUESTION_MEASURE_IT_AGAIN"
+
+[instances.breaks]
+node_type = "breaks"
+label = "QUESTION_WHAT_THE_CHANGE_COULD_BREAK"
+calls = ["read", "search", "list", "graph"]
+bindings = { plan = { from = "claims", input = "plan" } }
+
+[instances.listed]
+node_type = "listed"
+bindings = { plan = { from = "claims", input = "plan" }, claims = "claims", breaks = "breaks" }
