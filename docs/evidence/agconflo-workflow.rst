@@ -824,3 +824,16 @@ while its commands, its image and its search service were built.
    The answer says so itself: "read refused, so what I saw is what the graph and
    code show". That document holds the markers of a crate's code and ten notes
    on it, each a need an item can name.
+
+.. evd:: A proven command was broken to fit a length
+   :id: EVD_PROVEN_COMMAND_BROKEN_TO_FIT
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Reproducing Felix-Ruh/agconflo-issues#41, the model tried commands of 4255 and 4410 characters that showed the defect. Each was refused as over 1500 characters, and each shorter one it wrote instead broke down, unable to show anything.
+
+   Both write a throwaway test into the runner's code and run it. The first of
+   the shorter ones named a model's role otherwise in two places; the second
+   did not compile. Two of the three attempts at the claim went that way. In six
+   runs on small projects 91 commands had 10 to 1508 characters, and 8 times a
+   command was asked for again over its length.

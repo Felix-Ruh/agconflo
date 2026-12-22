@@ -15,6 +15,7 @@ end
 
 return ask.step(host, {
   form = "command",
+  limit = 8000,
   issue = given.issue,
   rules = given.rules_test,
   facts = facts,

@@ -2094,6 +2094,28 @@ it, and the maintainer's rulings on it.
    Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
    whether it may be merged: "yes to both".
 
+.. dec:: An experiment's command has the room a throwaway test needs
+   :id: DEC_EXPERIMENT_COMMAND_HAS_ROOM
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_PROVEN_COMMAND_BROKEN_TO_FIT
+   :statement: Agconflo's one development workflow shall ask for the command of an experiment in up to 8000 characters.
+
+   That is near twice what a test of Agconflo's own runner took, which sets a
+   project up in a folder, answers for a model and runs a workflow. A command
+   is no text a reader has to get through: it is run, and what it is for is
+   said beside it.
+
+   The alternatives lose:
+
+   - **A command of any length.** It is shown to the four questions after it,
+     and one that prints a file into the project belongs in a file.
+   - **The last command tried taken as the answer.** It would save writing it
+     twice. A command tried may lean on what an earlier one left in the copy,
+     and the experiment runs on a clean one.
+
 .. dec:: An item is handed over with the names of all that are listed
    :id: DEC_ITEM_HANDED_WITH_THE_NAMES_LISTED
    :dec_status: accepted

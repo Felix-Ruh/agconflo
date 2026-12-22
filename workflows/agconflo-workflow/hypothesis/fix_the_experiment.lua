@@ -10,6 +10,7 @@ if intended then
 end
 local command = ask.ask(host, {
   form = "command",
+  limit = 8000,
   issue = given.issue,
   rules = given.rules_test,
   facts = { { "The hypothesis, its experiment and what that showed", given.seen }, { "Why the experiment is wrong", given.why } },
