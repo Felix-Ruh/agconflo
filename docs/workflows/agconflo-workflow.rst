@@ -1704,3 +1704,22 @@ it, and the maintainer's rulings on it.
 
    - **A model removing it.** It is asked where even the patch does not fit;
      asked each time, it would rewrite by hand what is known exactly.
+
+.. dec:: A NONE after other words is one in place of an edit, and asked again in place of a list
+   :id: DEC_NONE_AFTER_OTHER_WORDS
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_175
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_NONE_AFTER_OTHER_WORDS
+   :statement: Agconflo's one development workflow shall take an answer that ends in a line of NONE after other words as NONE where an edit was asked for and it holds no mark of one, and ask again where a list or a paragraph was.
+
+   An edit is told by its marks, so words without them can only be reasons
+   for the NONE they end in. A list has no marks: each line may be an item or
+   a reason, and only the model can say which.
+
+   The alternatives lose:
+
+   - **NONE taken in place of a list as well.** Where the lines before it are
+     items after all, they would be lost without a word.
+   - **The lines before it taken as items**, as it was.

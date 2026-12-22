@@ -333,3 +333,17 @@ while its commands, its image and its search service were built.
      recorded in a pull request of their own, as drawn.
 
    The review, the filing and the last proof were not reached.
+
+.. evd:: The local model put other words before its NONE in 21 of 73 answers saying it
+   :id: EVD_NONE_AFTER_OTHER_WORDS
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: In the first two live runs of the one workflow 73 of the local model's answers ended in a line of NONE: 52 were that word alone, 21 gave reasons before it, and in place of a list these were read as nine cases to test.
+
+   Counted on 2026-12-22 over the 465 final answers in the 225 records of the
+   ``rotate`` run and of the ``wrap`` run up to its revert proofs. Twenty of
+   the 21 stood in place of an edit and were refused as out of its layout, so
+   the step asked again. The one in place of a list was taken: eight lines of
+   reasoning and the word NONE itself, each sent through the steps that write a
+   test, ten minutes in all, one of them refused five times.

@@ -26,7 +26,7 @@
    "when": [
     "## The cases this work has tested so far\n\n- a folder named with a space: its log is renamed\n"
    ],
-   "say": "NONE"
+   "say": "Its test stands in tests/run.sh already, as I read there.\n\nNONE"
   }
  ],
  "QUESTION_RUN_THE_TEST": [
@@ -41,6 +41,17 @@
     "## The case, whose test stands in the project already\n\na folder named with a space: nothing was renamed"
    ],
    "say": "sh tests/run.sh test_a_folder_with_a_space"
+  }
+ ],
+ "QUESTION_NEGATIVE_TESTS": [
+  {
+   "say": "A name that is not there is refused, which a test shows.\nNothing else can go wrong here.\nNONE"
+  },
+  {
+   "when": [
+    "The fault: it said other things before a last line of NONE"
+   ],
+   "say": "NONE"
   }
  ]
 }
