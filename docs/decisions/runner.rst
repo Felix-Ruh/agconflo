@@ -420,3 +420,155 @@ arguments other than text are given.
 
    Accepted by the maintainer on 2026-12-22 with ``PR_180``, asked for an ok
    for ``main``: "you got my ok".
+
+.. dec:: A step is begun anew where its replay shows that it failed on its answers
+   :id: DEC_ANEW_TOLD_BY_THE_REPLAY
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_182
+   :supported_by: EVD_REPLAY_TELLS_THE_FAILURES_APART, EVD_RUN_ENDED_OVER_A_LENGTH
+   :statement: Agconflo shall begin a failed step anew only in a resume told to with --anew, and only where the step, answered from its record, fails again before any record of the run's tree has grown.
+
+   A resume runs the failed step's script again with the recorded answers
+   (``DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD``), asking for none of them, performs
+   a call of it that failed again, and what comes of it says which of the two it
+   is (``EVD_REPLAY_TELLS_THE_FAILURES_APART``): a step
+   whose process died between two answers asks for the next, and one that failed
+   on all of them fails again having asked for none. So ``--anew`` can be given
+   to every resume after a failure, whatever failed.
+
+   No failure has to be recorded for it: the replay is the failure performed
+   again that ``DEC_RUN_ENDING_FAILURE_UNRECORDED`` rests on, and what would
+   reopen that decision, a reader of records asking whether a run failed, is not
+   needed here.
+
+   The alternatives lose:
+
+   - **The failure recorded, and any resume beginning anew after it.** A script
+     mended since is answered from the record and goes on for nothing; it would
+     be asked and paid for again, by a resume nobody told to.
+   - **The step begun anew without a replay.** After a server that was not there
+     the answers it had been given are thrown away, and a script driving
+     ``agconflo`` would have to read from a failure's text whether to tell it so.
+   - **The step named on the command line.** Only one step of a run is in
+     progress, and its path is what a launcher would have to find out.
+   - **``answer --anew``.** A run that awaits a person has not failed.
+
+   Accepted by the maintainer on 2026-12-22 with ``PR_182``, asked for an ok
+   for ``main``: "you got my ok".
+
+.. dec:: A step begun anew is another activation
+   :id: DEC_ANEW_IS_ANOTHER_ACTIVATION
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_182
+   :statement: Agconflo shall take a step begun anew as another activation of its instance, numbered and counted as any, the one let go staying spent.
+
+   What bounds a run then bounds it as before. Its answers cost what they cost
+   (``FEAT_PRICED_CALLS_BOUNDED``); each request counts toward the budget of the
+   activation that made it (``DEC_EVERY_TURN_COUNTED``); and a run held to a
+   number of activations is begun anew no oftener than that leaves room for,
+   which bounds its requests as well. A workflow the step calls is started in a
+   run of its own, records being named by the activation's number
+   (``DEC_INVOKED_RECORD_BESIDE_ITS_STEP``).
+
+   The alternatives lose:
+
+   - **The same activation, its requests counted on.** A step that failed at its
+     last request would fail at the first of the new ones, which is most steps:
+     the limit a script is given is one request where nothing is said.
+   - **The same activation with its limit anew.** The limit would bound nothing,
+     being given again for each resume, which ``CREQ_HOST_ANSWERS_FROM_RECORD``
+     names as a failure, and a workflow it calls would be resumed from the
+     record of the run the failed one called.
+
+   Accepted by the maintainer on 2026-12-22 with ``PR_182``, asked for an ok
+   for ``main``: "you got my ok".
+
+.. dec:: An activation let go is an event of the record, at version 17
+   :id: DEC_LET_GO_RECORDED
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_182
+   :statement: Agconflo shall record an activation let go as an event naming it by its number and the call it was performing, its exchanges left as they stand, and write records at version 17.
+
+   ``let_go = "3"`` after the exchanges of activation 3. They are what the run
+   sent and was billed for, so what was in the window of each call stays
+   answerable and what a resume counts as spent needs no figure of its own.
+   Without the event a run ended before the first new answer would be resumed
+   with the old ones.
+
+   An engine of version 16 knows no such event: called version 16, a record
+   holding one was refused as "'event.3.output' is missing", which tells nobody
+   what is wrong. So the version moves, as it did for each event before
+   (``DEC_FAILED_ITEM_RECORDED``), and that engine names the version it cannot
+   read. A run in progress is gone on with by the engine it was started with.
+
+   The alternatives lose:
+
+   - **The exchanges taken out, and what they cost kept as a number.** What the
+     model was sent and why it was asked again would be known to nobody.
+   - **Version 17 written only where something was let go.** A run in progress
+     could change engines, which no change of the record has allowed for, and two
+     engines' records would be read by one.
+   - **The failure's text beside it.** The exchanges and the script say it again,
+     and a failure that ends a run is not recorded either
+     (``DEC_RUN_ENDING_FAILURE_UNRECORDED``).
+
+   Accepted by the maintainer on 2026-12-22 with ``PR_182``, asked for an ok
+   for ``main``: "you got my ok".
+
+.. dec:: What is begun anew is the whole step that failed, in the innermost run
+   :id: DEC_ANEW_IS_THE_WHOLE_STEP
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_182
+   :statement: Agconflo shall begin anew the instance's own step of the innermost run that failed, whatever call of it failed, and leave as it is what its tools have changed.
+
+   Inside an invoked run the steps before it stand, and so does the step that
+   invoked it: the run goes on where it failed. A call belongs to the step
+   whose script or model made it, and what a call was given is an answer of that
+   step's model, so other answers may give it something else.
+
+   The project folder holds what the failed attempt's tools left in it. It is
+   what a tool's step performed again after an interruption finds as well
+   (``FEAT_TOOL_INTERRUPTED_PERFORMED_AGAIN``), and the record names each call
+   made with what it gave. A workflow whose step must not find its own traces
+   takes them back in that step, as one that is retried does.
+
+   The alternatives lose:
+
+   - **The failed call alone.** Its step would hand it the same again, and a
+     tool's command fails on that as it did.
+   - **The step of the run a person started.** On the one workflow that is a
+     phase of hours, for one step of minutes.
+   - **The folder put back.** The engine knows what it granted and not what in
+     it is the workflow's; a copy for each step would be made for all of them.
+
+   Accepted by the maintainer on 2026-12-22 with ``PR_182``, asked for an ok
+   for ``main``: "you got my ok".
+
+.. dec:: A step is begun anew only for a failure another answer may help
+   :id: DEC_ANEW_ONLY_WHERE_ANSWERS_HELP
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_182
+   :supported_by: EVD_REPLAY_TELLS_THE_FAILURES_APART
+   :statement: Agconflo shall begin no step anew for a request that brought no answer, but one too long for its models, nor for a failure of the whole run, but a script asking other than its record holds.
+
+   Where a provider refuses a request or cannot be reached, the answers before
+   it are good and the next resume goes on from them; the same holds at the
+   run's spending limit once it is raised. That inside an invoked run it was a
+   request that failed holds for the step that called the run as well, whose
+   answers are kept.
+
+   A request too long for every model has grown with what the step was answered,
+   so the same step may do with other answers. A script that asks other than its
+   record holds was changed since, and today no resume gets such a run past it;
+   told to begin the step anew, a resume does.
+
+   **Every failure** was the alternative, and loses: an hour of a step's answers
+   would be thrown away for a server that was starting.
+
+   Accepted by the maintainer on 2026-12-22 with ``PR_182``, asked for an ok
+   for ``main``: "you got my ok".

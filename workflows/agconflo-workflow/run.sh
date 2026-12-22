@@ -76,8 +76,8 @@ reason() {
     END { sub(/^agconflo: /, "", said); print substr(said, 1, 800) }' "$out/said.txt"
 }
 
-# worked: the run goes on until it ends; one stopped by a step's failure is resumed, which performs that step again,
-# until the same step has failed twice in a row (DEC_RUN_RESUMED_AFTER_A_FAILURE).
+# worked: the run goes on until it ends; one stopped by a step's failure is resumed, that step begun anew where it failed on
+# its model's answers (DEC_LAUNCHER_BEGINS_A_FAILED_STEP_ANEW), until the same failure comes twice in a row.
 worked() {
   how=$1 before=""
   flag=""
@@ -88,6 +88,7 @@ worked() {
       for rules in "$out"/rules/*; do set -- "$@" --global-file "$(basename "$rules" .txt)" "$rules"; done
     else
       set -- resume "$out/workflow/manifest.toml" --record "$out/run.toml"
+      [ -z "$before" ] || set -- "$@" --anew
     fi
     # shellcheck disable=SC2086
     "$agconflo" "$@" --models "$out/models.toml" --grants "$out/work/grants.toml" $flag > "$out/result.txt" 2> "$out/said.txt"

@@ -523,6 +523,67 @@ fn paused_and_resumed() {
 }
 
 #[test]
+fn failed_step_begun_anew() {
+    let scratch = Scratch::new("failed_step_begun_anew");
+    scratch.project(TWO_MODELS, 9);
+    scratch.write(
+        "count.lua",
+        "local given, host = ...\nlocal answer = host.complete('counting', given.before)\nif answer:render() ~= 'good' then error('no usable answer') end\nreturn host.text(host.output, 'counted')\n",
+    );
+    let (bad, good) = (Stub::answering("no"), Stub::answering("good"));
+    let helping = Stub::answering("helped");
+    let with = |record: &'static str| {
+        [
+            "manifest.toml",
+            "--record",
+            record,
+            "--models",
+            "models.toml",
+        ]
+    };
+    let failing = |record: &'static str| {
+        scratch.models("models.toml", &helping, &bad);
+        let given = ["--arg", "first", "brief", "x"];
+        let (status, _, err) = scratch.ran(&[&["run"], &with(record)[..], &given].concat());
+        assert_eq!(status, 5, "{err}");
+        assert!(err.contains("no usable answer"), "{err}");
+        let asked = bad.requests();
+        scratch.models("models.toml", &helping, &good);
+        asked
+    };
+
+    // Resumed it fails as it did, on the answer its record holds, though its model would do
+    // better; told to begin the step anew, it asks that model.
+    let asked = failing("run.toml");
+    let (status, out, err) = scratch.ran(&[&["resume"], &with("run.toml")[..]].concat());
+    assert_eq!((status, out.as_str()), (5, ""), "{err}");
+    assert!(err.contains("the node second failed"), "{err}");
+    assert_eq!((bad.requests(), good.requests()), (asked, 0));
+    let anew = [&["resume"], &with("run.toml")[..], &["--anew"]].concat();
+    let (status, out, err) = scratch.ran(&anew);
+    assert_eq!((status, out.as_str()), (0, "helped"), "{err}");
+    assert_eq!((bad.requests(), good.requests()), (asked, 1));
+
+    // So does a resume that asks a person on standard error.
+    let reviewed = TWO_MODELS.replace("node_type = \"ask\"", "node_type = \"review\"");
+    scratch.write("flow.toml", reviewed);
+    failing("asking.toml");
+    let asking = ["--anew", "--answers-from-stdin"];
+    let resumed = [&["resume"], &with("asking.toml")[..], &asking].concat();
+    let (status, out, err) = scratch.fed(&resumed, "fine\n.\n");
+    assert_eq!((status, out.as_str()), (0, "fine\n"), "{err}");
+    assert_eq!(good.requests(), 2);
+
+    // Only a resume is told so.
+    for command in ["run", "answer"] {
+        let line = [&[command], &with("other.toml")[..], &["--anew"]].concat();
+        let (status, _, err) = scratch.ran(&line);
+        assert_eq!(status, 2, "{err}");
+        assert!(err.contains("--anew"), "{err}");
+    }
+}
+
+#[test]
 fn held_record_refused() {
     let scratch = Scratch::new("held_record_refused");
     scratch.project(&chain("ask"), 5);

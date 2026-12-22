@@ -559,3 +559,16 @@ while its commands, its image and its search service were built.
    ended as wrong where it was not, and once where nothing could be edited.
    Two ways back into that instance, one to itself and one to a step before
    it, were refused, so both enter at the step writing the plan.
+
+.. evd:: A run whose launcher had two failed steps begun anew committed
+   :id: EVD_LAUNCHER_ASKED_TWO_STEPS_ANEW
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Its first question and its gut check answered with nothing five times each, a run on the fixture rotate went past both failures and committed; without the flag it ended at the first. Never answered, it stopped after ten requests.
+
+   The scenarios ``asked-anew`` and ``no-answer``, a stand-in for the model
+   answering. The first question is one invoked workflow down, the gut check
+   two, behind an edit already applied to the project. The run that had stopped
+   was then gone on with by ``--resume`` and a stand-in that answers: it failed
+   once from its record, was begun anew by the launcher, and committed.

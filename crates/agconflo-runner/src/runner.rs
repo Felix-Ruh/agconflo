@@ -3,10 +3,12 @@
 //! steps performed in a container. A step another workflow performs is
 //! performed by running that workflow, its record kept beside the run's.
 
+use std::cell::Cell;
 use std::fmt;
 use std::future::Future;
 use std::path::{Component, Path, PathBuf};
 use std::pin::Pin;
+use std::rc::Rc;
 
 use agconflo_core::{
     Activation, Arguments, Context, ContextType, IdSource, RunEnding, SectionDefect, ShortList,
@@ -15,7 +17,8 @@ use agconflo_core::{
 };
 use agconflo_lua::{
     BehaviourFault, CameOut, Elsewhere, Onward, Outcome, ScriptFailure, ScriptedRefusal,
-    answer_scripted, resume_scripted, run_scripted, settle_scripted, supply_scripted,
+    anew_scripted, answer_scripted, resume_scripted, run_scripted, settle_scripted,
+    supply_scripted,
 };
 
 use crate::answers::{Answer, by_its_command, settled};
@@ -554,7 +557,21 @@ pub async fn resume(sources: Sources<'_>, record: &Path) -> Result<Stopped, Refu
 /// [`resume`], the run handed back held in this process beside where it
 /// stopped.
 pub async fn resume_live(sources: Sources<'_>, record: &Path) -> Result<(Stopped, Live), Refusal> {
-    resume_live_in(sources, record, Sandbox::new).await
+    resume_live_in(sources, record, Anew::default(), Sandbox::new).await
+}
+
+/// [`resume`], the step the run was stopped in begun anew where it fails again on nothing but
+/// what its record holds: its model is asked anew, and what it was answered stays counted.
+pub async fn resume_anew(sources: Sources<'_>, record: &Path) -> Result<Stopped, Refusal> {
+    resume_anew_in(sources, record, Sandbox::new).await
+}
+
+/// [`resume_anew`], the run handed back held in this process beside where it stopped.
+pub async fn resume_anew_live(
+    sources: Sources<'_>,
+    record: &Path,
+) -> Result<(Stopped, Live), Refusal> {
+    resume_live_in(sources, record, Anew::asked(), Sandbox::new).await
 }
 
 /// [`resume`], performing tool steps in the container `make` makes.
@@ -563,15 +580,27 @@ async fn resume_in<C: Container>(
     record: &Path,
     make: impl FnOnce(&Grants, &Path) -> C,
 ) -> Result<Stopped, Refusal> {
-    let (stopped, mut live) = resume_live_in(sources, record, make).await?;
+    let (stopped, mut live) = resume_live_in(sources, record, Anew::default(), make).await?;
     defaulted(stopped, &mut live).await
 }
 
-/// [`resume_live`], performing tool steps in the container `make` makes.
+/// [`resume_anew`], performing tool steps in the container `make` makes.
+async fn resume_anew_in<C: Container>(
+    sources: Sources<'_>,
+    record: &Path,
+    make: impl FnOnce(&Grants, &Path) -> C,
+) -> Result<Stopped, Refusal> {
+    let (stopped, mut live) = resume_live_in(sources, record, Anew::asked(), make).await?;
+    defaulted(stopped, &mut live).await
+}
+
+/// [`resume_live`], or as `anew` says [`resume_anew_live`], performing tool steps in the container
+/// `make` makes.
 // @A run resumed from the record its file holds,IMPL_RUNNER_RESUME,impl,[CREQ_RUNNER_RESUMES, CREQ_RUNNER_HANDS_BACK_HOW, CREQ_RUNNER_HANDS_BACK_THE_HELD_RUN],[DEC_RUNNER_ON_ONE_THREAD, DEC_NO_BUDGET_RECORDED, DEC_PERSON_ANSWERED_FROM_STANDARD_INPUT]
 async fn resume_live_in<C: Container>(
     sources: Sources<'_>,
     record: &Path,
+    anew: Anew,
     make: impl FnOnce(&Grants, &Path) -> C,
 ) -> Result<(Stopped, Live<C>), Refusal> {
     let (projects, models) = read(sources)?;
@@ -579,12 +608,15 @@ async fn resume_live_in<C: Container>(
     let projects = provided(projects, prepared.as_ref());
     let (keeper, text) = RecordKeeper::resume(record).map_err(Refusal::Record)?;
     counted(&models, &text)?;
+    let mut kept = Kept::of_the_run(keeper, record);
+    kept.latest = text.clone();
+    kept.told.anew = anew;
     let mut live = Live {
         record: record.to_owned(),
         projects,
         models,
         prepared,
-        kept: Kept::of_the_run(keeper, record),
+        kept,
     };
     let Live {
         projects,
@@ -1323,12 +1355,42 @@ fn parts_of_no_list(project: &Project) -> Vec<ToolFault> {
     faults
 }
 
-/// A record keeper, the latest record the run handed it, and where the run asked for is asked
-/// to pause.
+/// Leave for one resume, asked for or none by default, to begin anew the step it goes on with. It
+/// ends once a record of the runs sharing it has grown.
+#[derive(Clone, Debug, Default)]
+struct Anew(Rc<Cell<bool>>);
+
+impl Anew {
+    fn asked() -> Self {
+        Self(Rc::new(Cell::new(true)))
+    }
+
+    /// Whether a step that failed with `failure` may be begun anew; no other may where it is not
+    /// for a failure other answers do not help, as what failed is to be tried again as it was.
+    // @A step begun anew only for a failure other answers may help,IMPL_RUNNER_MAY_BEGIN_ANEW,impl,[CREQ_RUNNER_BEGINS_ANEW],[DEC_ANEW_ONLY_WHERE_ANSWERS_HELP]
+    fn may_begin(&self, failure: &ScriptFailure) -> bool {
+        self.0.set(self.0.get() && failure.other_answers_may_help());
+        self.0.get()
+    }
+
+    fn end(&self) {
+        self.0.set(false);
+    }
+}
+
+/// What a person asked of a run, heeded by every run of its tree: to pause, where the run asked
+/// for is asked to, and to begin anew the step it was stopped in.
+#[derive(Clone)]
+struct Told {
+    pause: PauseRequest,
+    anew: Anew,
+}
+
+/// A record keeper, the latest record the run handed it, and what was asked of the run.
 struct Kept {
     keeper: RecordKeeper,
     latest: String,
-    pause: PauseRequest,
+    told: Told,
 }
 
 impl Kept {
@@ -1338,15 +1400,16 @@ impl Kept {
     fn of_the_run(keeper: RecordKeeper, record: &Path) -> Self {
         let pause = PauseRequest::of(record);
         pause.clear();
-        Self::invoked(keeper, pause)
+        let anew = Anew::default();
+        Self::invoked(keeper, Told { pause, anew })
     }
 
-    /// What keeps the record of a run invoked, asked to pause where the run asked for is.
-    fn invoked(keeper: RecordKeeper, pause: PauseRequest) -> Self {
+    /// What keeps the record of a run invoked, told what the run asked for is.
+    fn invoked(keeper: RecordKeeper, told: Told) -> Self {
         Self {
             keeper,
             latest: String::new(),
-            pause,
+            told,
         }
     }
 
@@ -1354,8 +1417,11 @@ impl Kept {
     // @A run told to pause after the record it handed over,IMPL_RUNNER_TELLS_TO_PAUSE,impl,[CREQ_RUNNER_PAUSES_BETWEEN_STEPS],[DEC_PAUSE_BETWEEN_TWO_STEPS, DEC_PAUSE_ASKED_BESIDE_THE_RECORD]
     fn keep(&mut self, record: String) -> Onward {
         self.keeper.keep(&record);
+        if record != self.latest {
+            self.told.anew.end();
+        }
         self.latest = record;
-        if self.pause.made() {
+        if self.told.pause.made() {
             Onward::Pause
         } else {
             Onward::On
@@ -1462,6 +1528,25 @@ impl<'p> Tree<'p> {
             let behaviours = project.behaviours();
             let mut unkept_below = None;
             let mut reached = loop {
+                // @A step that failed again on what its record holds begun anew,IMPL_RUNNER_BEGINS_ANEW,impl,[CREQ_RUNNER_BEGINS_ANEW],[DEC_ANEW_TOLD_BY_THE_REPLAY, DEC_ANEW_IS_ANOTHER_ACTIVATION]
+                if let Ok(Outcome::Ended(RunEnding::NodeFailed { failure, .. })) = &outcome
+                    && kept.told.anew.may_begin(failure)
+                {
+                    let held = kept.latest.clone();
+                    let begun = anew_scripted(
+                        project.definition(),
+                        &behaviours,
+                        self.models.roster(),
+                        &held,
+                        project.limits(),
+                        |record| kept.keep(record),
+                    )
+                    .await;
+                    if let Some(begun) = begun.transpose() {
+                        outcome = begun.map(|(outcome, _)| outcome);
+                        continue;
+                    }
+                }
                 let Ok(Outcome::Awaiting(activation)) = &outcome else {
                     break Reached::here(level, outcome);
                 };
@@ -1471,7 +1556,7 @@ impl<'p> Tree<'p> {
                 // @A tool's or a workflow's step not begun once a pause was asked for,IMPL_RUNNER_PAUSED,impl,[CREQ_RUNNER_PAUSES_BETWEEN_STEPS],[DEC_PAUSE_BETWEEN_TWO_STEPS]
                 let performed_here = project.tool(activation.node_type()).is_some()
                     || project.invoking(activation.node_type()).is_some();
-                if performed_here && activation.call().is_none() && kept.pause.made() {
+                if performed_here && activation.call().is_none() && kept.told.pause.made() {
                     break Reached::here(level, Ok(Outcome::Paused(activation)));
                 }
                 if let Some(tool) = project.tool(activation.node_type()) {
@@ -1548,7 +1633,7 @@ impl<'p> Tree<'p> {
                         invoked,
                         prepared.as_deref_mut(),
                         below.take(),
-                        kept.pause.clone(),
+                        kept.told.clone(),
                     )
                     .await?;
                 let (activations, place, came, inner_unkept) = match performed {
@@ -1607,7 +1692,7 @@ impl<'p> Tree<'p> {
         invoked: &'p Invoked,
         mut prepared: Option<&'s mut Prepared<C>>,
         below: Option<Below<'s>>,
-        pause: PauseRequest,
+        told: Told,
     ) -> Driven<'s, Result<Performed<'p>, Refusal>>
     where
         'p: 's,
@@ -1635,7 +1720,7 @@ impl<'p> Tree<'p> {
 
             let (mut kept, outcome) = if record.exists() {
                 let (keeper, text) = RecordKeeper::resume(&record).map_err(Refusal::Record)?;
-                let mut kept = Kept::invoked(keeper, pause);
+                let mut kept = Kept::invoked(keeper, told);
                 kept.latest = text.clone();
                 let outcome = match below {
                     Some(Below {
@@ -1712,7 +1797,7 @@ impl<'p> Tree<'p> {
                 let _ = std::fs::create_dir_all(&folder);
                 let mut kept = Kept::invoked(
                     RecordKeeper::new_run(&record).map_err(Refusal::Record)?,
-                    pause,
+                    told,
                 );
                 let outcome = run_scripted(
                     definition,
@@ -2007,7 +2092,7 @@ fn stopped(
         Outcome::Ended(_) | Outcome::Paused(_) => None,
     };
     if matches!(outcome, Outcome::Paused(_)) {
-        kept.pause.clear();
+        kept.told.pause.clear();
     }
     let default = match (&outcome, &routes, &reached.engine) {
         (Outcome::Awaiting(activation), Some(_), None) => {
@@ -2928,7 +3013,12 @@ fn answers_in_place() {
     let resumed = scratch.path("resumed.toml");
     awaiting(runtime().block_on(start(plain(&manifest), &resumed, &brief("x"))));
     let (stopped, mut live) = runtime()
-        .block_on(resume_live_in(plain(&manifest), &resumed, |_, _| echoing()))
+        .block_on(resume_live_in(
+            plain(&manifest),
+            &resumed,
+            Anew::default(),
+            |_, _| echoing(),
+        ))
         .expect("it resumes");
     assert_eq!(awaiting(Ok(stopped)).instance(), "second");
     assert!(held(&resumed));
@@ -11134,4 +11224,443 @@ fn part_of_an_argument_failing_is_kept() {
     let record = scratch.path("ended.toml");
     let (instance, _) = failed_at(runtime().block_on(start(plain(&manifest), &record, &given)));
     assert_eq!(instance, "go");
+}
+
+// --- a step begun anew ----------------------------------------------------------
+
+/// A script asking twice at most until it is answered `good`, each time shown what it was answered.
+#[cfg(test)]
+const PICKY: &str = "local given, host = ...\nlocal prompt = given.before\nfor _ = 1, 2 do\n  local answer = host.complete('helping', prompt)\n  if answer:render() == 'good' then return host.text(host.output, given.before:render() .. '+good') end\n  prompt = host.compose('note', { prompt, answer }, ' ')\nend\nerror('no usable answer')\n";
+
+/// The manifest's end giving each step two requests.
+#[cfg(test)]
+const TWO_REQUESTS: &str = "\n[limits]\nmodel_calls = 2\n";
+
+/// A stub answering its n-th request with the n-th of `texts`.
+#[cfg(test)]
+fn saying(texts: &[&str]) -> Stub {
+    let replies = texts.iter().map(|text| ((*text).to_owned(), Vec::new()));
+    Stub::replying(replies.collect())
+}
+
+/// A mapping in `scratch` whose one model, at a million for a million tokens each way, is `base`'s,
+/// a run being let spend `spend`: two for each answer of a stub.
+#[cfg(test)]
+fn costing(scratch: &Scratch, base: &str, spend: u32) -> PathBuf {
+    scratch.write(
+        "costing.toml",
+        format!(
+            "spend = {spend}\n\n[models]\nhelping = {{ model = \"openai::helper\", endpoint = \"{base}\", price = {{ input = 1000000, output = 1000000 }} }}\n[roles]\nhelping = [\"helping\"]\n"
+        ),
+    )
+}
+
+/// A run started, its record kept in `record`, and dropped once `stub` has been sent `requests`.
+#[cfg(test)]
+fn begun_until(sources: Sources<'_>, record: &Path, stub: &Stub, requests: usize) {
+    let given = brief("x");
+    runtime().block_on(async {
+        tokio::select! {
+            stopped = start(sources, record, &given) => panic!("expected it held, got {stopped:?}"),
+            () = async {
+                while stub.requests().len() < requests {
+                    tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+                }
+            } => {}
+        }
+    });
+}
+
+/// How many activations the record at `record` says were let go.
+#[cfg(test)]
+fn let_go_in(record: &Path) -> usize {
+    let text = std::fs::read_to_string(record).expect("the record");
+    text.matches("\nlet_go = ").count()
+}
+
+#[cfg(test)]
+#[test]
+fn failed_step_begun_anew_at_every_depth() {
+    for depth in 0..3 {
+        let scratch = Scratch::new(&format!("failed_step_begun_anew_at_every_depth-{depth}"));
+        // `second` of the innermost workflow asks; each above it invokes the one below.
+        let inner = "\n[workflows]\nstaged = \"../deeper/manifest.toml\"\n";
+        let (manifest, asks, records) = match depth {
+            0 => {
+                let manifest = project(&scratch, "ask", 20);
+                let text = std::fs::read_to_string(&manifest).expect("the manifest");
+                scratch.write("manifest.toml", text + TWO_REQUESTS);
+                (manifest, "ask.lua", vec!["run.toml"])
+            }
+            1 => {
+                stage(&scratch, "stage", &["ask"], 20, &[], TWO_REQUESTS);
+                let records = vec!["run.toml", "run.toml.invoked/2-second.toml"];
+                (invoking(&scratch, 20, ""), "stage/ask.lua", records)
+            }
+            _ => {
+                stage(&scratch, "deeper", &["ask"], 20, &[], TWO_REQUESTS);
+                stage(&scratch, "stage", &["add"], 20, &[], inner);
+                scratch.write(
+                    "stage/flow.toml",
+                    "name = \"stage\"\noutput = \"s1\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.s1]\nnode_type = \"staged\"\nbindings = { first = \"first\" }\n",
+                );
+                let records = vec![
+                    "run.toml",
+                    "run.toml.invoked/2-second.toml",
+                    "run.toml.invoked/2-second.toml.invoked/2-s1.toml",
+                ];
+                (invoking(&scratch, 20, ""), "deeper/ask.lua", records)
+            }
+        };
+        scratch.write(asks, PICKY);
+        let stub = saying(&["no", "nay", "never", "not", "no", "good"]);
+        let models = models(&scratch, "models.toml", &stub);
+        let sources = mapped(&manifest, &models);
+        let record = scratch.path("run.toml");
+        let (_, why) = failed_at(runtime().block_on(start(sources, &record, &brief("x"))));
+        assert!(why.contains("no usable answer"), "{why}");
+        let texts = || -> Vec<String> {
+            let read = |file: &&str| std::fs::read_to_string(scratch.path(file));
+            let texts = records.iter().map(|file| read(file).expect("a record"));
+            texts.collect()
+        };
+        let stopped = texts();
+
+        // Resumed as recorded, it fails so again with no request and no record changed.
+        let again = failed_at(runtime().block_on(resume(sources, &record)));
+        assert_eq!(again.1, why);
+        assert_eq!((stub.requests().len(), texts()), (2, stopped.clone()));
+
+        // Told to, the innermost step alone is begun anew and asked as it first was; failing over
+        // these answers as well, it is not begun a third time.
+        let once = failed_at(runtime().block_on(resume_anew(sources, &record)));
+        assert_eq!(once.1, why);
+        let bodies = stub.bodies();
+        assert_eq!(bodies.len(), 4, "at depth {depth}");
+        assert_eq!(bodies[2], bodies[0]);
+        let innermost = records.len() - 1;
+        assert_eq!(texts()[..innermost], stopped[..innermost]);
+        assert_eq!(let_go_in(&scratch.path(records[innermost])), 1);
+
+        // Told so once more, it finds its answer and the run ends, nothing before it done again.
+        let done = completed(runtime().block_on(resume_anew(sources, &record)));
+        assert!(done.contains("+good"), "{done}");
+        assert_eq!(stub.requests().len(), 6);
+        assert_eq!(let_go_in(&scratch.path(records[innermost])), 2);
+        let begun = texts()[innermost]
+            .matches("instance = \"first\"\noutput")
+            .count();
+        assert_eq!(begun, 1);
+
+        // The two let go count as spent, in the run they were made in and in each above it: the
+        // three steps of each run, but two for a run whose step is another's, and those two.
+        let spent = |text: &String| top_value(text, "spent").parse::<usize>().expect("a count");
+        let counts: Vec<usize> = texts().iter().map(spent).collect();
+        let expected: &[usize] = match depth {
+            0 => &[5],
+            1 => &[7, 4],
+            _ => &[9, 6, 4],
+        };
+        assert_eq!(counts, expected, "at depth {depth}");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn answers_let_go_counted_as_spent() {
+    let scratch = Scratch::new("answers_let_go_counted_as_spent");
+    let manifest = project(&scratch, "ask", 20);
+    scratch.write("ask.lua", PICKY);
+    let stub = saying(&["no", "nay", "never", "good"]);
+    let with = |spend: u32| costing(&scratch, &stub.base, spend);
+    let record = scratch.path("run.toml");
+    let run = |spend: u32| {
+        let models = with(spend);
+        runtime().block_on(resume_anew(mapped(&manifest, &models), &record))
+    };
+    let models = with(4);
+    failed_at(runtime().block_on(start(mapped(&manifest, &models), &record, &brief("x"))));
+    assert_eq!(stub.requests().len(), 2, "four are spent");
+
+    // Begun anew at the limit of four, the step is asked nothing.
+    let (_, why) = failed_at(run(4));
+    assert!(why.contains("spent its spending limit"), "{why}");
+    assert_eq!((stub.requests().len(), let_go_in(&record)), (2, 1));
+
+    // At five there is room for one answer more, and at seven for the last.
+    let (_, why) = failed_at(run(5));
+    assert!(why.contains("spent its spending limit"), "{why}");
+    assert_eq!((stub.requests().len(), let_go_in(&record)), (3, 1));
+    assert_eq!(completed(run(7)), "x+a+good+c");
+    assert_eq!((stub.requests().len(), let_go_in(&record)), (4, 1));
+
+    // A later resume counts all four answers, the two let go among them.
+    let models = read_models(&with(100), environment).expect("the mapping reads");
+    let text = std::fs::read_to_string(&record).expect("the record");
+    counted(&models, &text).expect("defined");
+    assert_eq!(models.roster().spent(), 8.0);
+}
+
+#[cfg(test)]
+#[test]
+fn answers_kept_where_another_try_is_enough() {
+    let scratch = Scratch::new("answers_kept_where_another_try_is_enough");
+    let manifest = project(&scratch, "ask", 20);
+    scratch.write("ask.lua", PICKY);
+    let record = scratch.path("run.toml");
+
+    // Ended between two answers, then the second refused by the provider: the first is kept through
+    // both.
+    let once = Stub::answering_then_holding("no", 1);
+    let models = costing(&scratch, &once.base, 100);
+    let sources = mapped(&manifest, &models);
+    begun_until(sources, &record, &once, 2);
+    costing(&scratch, &crate::testing::refusing(), 100);
+    let (_, why) = failed_at(runtime().block_on(resume_anew(sources, &record)));
+    assert!(why.contains("a model call failed"), "{why}");
+    let good = saying(&["good"]);
+    costing(&scratch, &good.base, 100);
+    let done = runtime().block_on(resume_anew(sources, &record));
+    assert_eq!(completed(done), "x+a+good+c");
+    assert_eq!((good.requests().len(), let_go_in(&record)), (1, 0));
+    let asked = &good.bodies()[0];
+    assert!(
+        asked.contains("x+a no"),
+        "asked after the first answer: {asked}"
+    );
+
+    // Failed over an answer that only this resume was given: kept for the next to weigh.
+    let record = scratch.path("later.toml");
+    let once = Stub::answering_then_holding("no", 1);
+    costing(&scratch, &once.base, 100);
+    begun_until(sources, &record, &once, 2);
+    let bad = saying(&["nay", "never", "good"]);
+    costing(&scratch, &bad.base, 100);
+    let asked = |sources| failed_at(runtime().block_on(resume_anew(sources, &record))).1;
+    assert!(asked(sources).contains("no usable answer"));
+    assert_eq!((bad.requests().len(), let_go_in(&record)), (1, 0));
+    let done = runtime().block_on(resume_anew(sources, &record));
+    assert_eq!(completed(done), "x+a+good+c");
+    assert_eq!((bad.requests().len(), let_go_in(&record)), (3, 1));
+}
+
+#[cfg(test)]
+#[test]
+fn changed_script_begun_anew_and_a_failed_tool_not() {
+    let scratch = Scratch::new("changed_script_begun_anew_and_a_failed_tool_not");
+    let manifest = project(&scratch, "ask", 20);
+    let stub = saying(&["no", "good"]);
+    let models = models(&scratch, "models.toml", &stub);
+    let sources = mapped(&manifest, &models);
+    scratch.write("ask.lua", PICKY.replace("_ = 1, 2", "_ = 1, 1"));
+    let record = scratch.path("run.toml");
+    failed_at(runtime().block_on(start(sources, &record, &brief("x"))));
+
+    // Its script asks something else since: no resume goes on from its answer, but one told to
+    // begin the step anew asks the question it has now.
+    let asking = "local prompt = host.text('note', 'otherwise')";
+    scratch.write(
+        "ask.lua",
+        PICKY.replace("local prompt = given.before", asking),
+    );
+    let (_, why) = failed_at(runtime().block_on(resume(sources, &record)));
+    assert!(why.contains("sent another window"), "{why}");
+    let done = runtime().block_on(resume_anew(sources, &record));
+    assert_eq!(completed(done), "x+a+good+c");
+    assert!(stub.bodies()[1].contains("otherwise"));
+    assert_eq!((stub.requests().len(), let_go_in(&record)), (2, 1));
+
+    // A step that is a tool's own holds no answer: it is performed once more, as by any resume.
+    let grants = granting_calls(&scratch, "");
+    let flow = "name = \"tool\"\noutput = \"second\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.second]\nnode_type = \"commit\"\nbindings = { it = \"first\" }\n";
+    let manifest = calling_tools(&scratch, "error('not run')\n", "", "", "");
+    scratch.write("flow.toml", flow);
+    let sources = granted(&manifest, &grants);
+    let record = scratch.path("tool.toml");
+    let failing = coming_to(crate::Done::ended(1, "no\n"));
+    let given = brief("x");
+    let started = start_in(sources, &record, &given, |_, _| failing.clone());
+    let why = failed_at(runtime().block_on(started));
+    let resumed = resume_anew_in(sources, &record, |_, _| failing.clone());
+    assert_eq!(failed_at(runtime().block_on(resumed)), why);
+    assert_eq!((steps(&failing).len(), let_go_in(&record)), (2, 0));
+}
+
+/// A script asking its model what to commit and committing it.
+#[cfg(test)]
+const COMMITTING: &str = "local given, host = ...\nlocal what = host.complete('helping', given.before)\nreturn host.text(host.output, host.call('commit', { it = what }):render())\n";
+
+#[cfg(test)]
+#[test]
+fn step_begun_anew_over_its_failed_call() {
+    let scratch = Scratch::new("step_begun_anew_over_its_failed_call");
+    let grants = granting_calls(&scratch, "");
+    let manifest = calling_tools(&scratch, COMMITTING, "\"commit\"", "", "");
+    let stub = saying(&["bad", "bad", "fine"]);
+    let models = models(&scratch, "models.toml", &stub);
+    let sources = Sources {
+        manifest: &manifest,
+        models: Some(&models),
+        grants: Some(&grants),
+    };
+    let record = scratch.path("run.toml");
+    let committing = |pausing: Option<PathBuf>| {
+        StandIn::with(move |asked| {
+            if let Some(record) = &pausing {
+                crate::ask_to_pause(record).expect("the run holds its record");
+            }
+            let bad = matches!(asked, Asked::Fixed(_, given) if given == &["bad"]);
+            Ok(crate::Done::ended(i32::from(bad), "said\n"))
+        })
+    };
+    let what = |stand_in: &StandIn| -> Vec<String> {
+        let given = steps(stand_in).into_iter().map(|step| match step {
+            Asked::Fixed(_, given) => given.join(" "),
+            other => format!("{other:?}"),
+        });
+        given.collect()
+    };
+    let stand_in = committing(None);
+    let given = brief("x");
+    let started = start_in(sources, &record, &given, |_, _| stand_in.clone());
+    let (_, why) = failed_at(runtime().block_on(started));
+    assert!(why.contains("has to succeed"), "{why}");
+
+    // Resumed as recorded, the call alone is performed again, and fails so again.
+    let again = committing(None);
+    let resumed = resume_in(sources, &record, |_, _| again.clone());
+    assert_eq!(failed_at(runtime().block_on(resumed)).1, why);
+    assert_eq!(
+        (what(&again), stub.requests().len()),
+        (vec!["bad".to_owned()], 1)
+    );
+
+    // Told to, the step that made the call is begun anew after it, unless it was asked to pause
+    // meanwhile: then it stops before the step, which a resume of any kind begins.
+    let pausing = committing(Some(record.clone()));
+    let paused = resume_anew_in(sources, &record, |_, _| pausing.clone());
+    match runtime().block_on(paused).expect("resumed").outcome {
+        Outcome::Paused(step) => assert_eq!((step.instance(), step.number()), ("asker", 4)),
+        other => panic!("expected it paused, got {other:?}"),
+    }
+    assert_eq!((stub.requests().len(), let_go_in(&record)), (1, 1));
+
+    // Its next answer fails the same; the one after does not. Each commit was performed, the ones
+    // of the steps let go as well.
+    let rest = committing(None);
+    let resumed = resume_in(sources, &record, |_, _| rest.clone());
+    assert_eq!(failed_at(runtime().block_on(resumed)).1, why);
+    let resumed = resume_anew_in(sources, &record, |_, _| rest.clone());
+    let done = completed(runtime().block_on(resumed));
+    assert_eq!(done, "said\n");
+    assert_eq!(what(&rest), ["bad", "bad", "fine"]);
+    assert_eq!((stub.requests().len(), let_go_in(&record)), (3, 2));
+}
+
+#[cfg(test)]
+#[test]
+fn calling_step_keeps_its_answers_where_the_called_run_may_go_on() {
+    let scratch = Scratch::new("calling_step_keeps_its_answers_where_the_called_run_may_go_on");
+    let manifest = invoking(&scratch, 20, "");
+    scratch.write(
+        "ask.lua",
+        "local given, host = ...\nlocal what = host.complete('helping', given.before)\nreturn host.call('staged', { first = what })\n",
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"invoking\"\noutput = \"asker\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.asker]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\nuses = [\"staged\"]\n",
+    );
+    let inner = scratch.path("run.toml.invoked/3-asker.toml");
+    let record = scratch.path("run.toml");
+
+    // The run the step called could not ask its model: neither is begun anew.
+    stage(&scratch, "stage", &["ask"], 20, &[], "");
+    let once = Stub::answering_then_holding("what", 1);
+    let models = costing(&scratch, &once.base, 100);
+    let sources = mapped(&manifest, &models);
+    begun_until(sources, &record, &once, 2);
+    costing(&scratch, &crate::testing::refusing(), 100);
+    let (_, why) = failed_at(runtime().block_on(resume_anew(sources, &record)));
+    assert!(why.contains("a model call failed"), "{why}");
+    assert_eq!((let_go_in(&record), let_go_in(&inner)), (0, 0));
+
+    // It failed with no answer of its own: the step that called it is begun anew, and calls it in
+    // a run of its own.
+    stage(&scratch, "stage", &["broken"], 20, &[], "");
+    let record = scratch.path("broken.toml");
+    let stub = saying(&["what", "else"]);
+    costing(&scratch, &stub.base, 100);
+    failed_at(runtime().block_on(start(sources, &record, &brief("x"))));
+    assert_eq!(stub.requests().len(), 1);
+    let (_, why) = failed_at(runtime().block_on(resume_anew(sources, &record)));
+    assert!(why.contains("broke here"), "{why}");
+    assert_eq!((stub.requests().len(), let_go_in(&record)), (2, 1));
+    let invoked = std::fs::read_dir(scratch.path("broken.toml.invoked")).expect("the folder");
+    let mut invoked: Vec<String> = invoked
+        .map(|entry| {
+            entry
+                .expect("an entry")
+                .file_name()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .filter(|name| name.ends_with(".toml"))
+        .collect();
+    invoked.sort();
+    assert_eq!(invoked.len(), 2, "{invoked:?}");
+}
+
+#[cfg(test)]
+#[test]
+fn kept_failures_are_not_begun_anew() {
+    let scratch = Scratch::new("kept_failures_are_not_begun_anew");
+    let manifest = project(&scratch, "ask", 20);
+    let types = "\n[types.split]\nrequired = { brief = \"note\" }\noutput = \"note\"\n";
+    scratch.write("types.toml", format!("{TYPES}{types}"));
+    scratch.write(
+        "split.lua",
+        "local given, host = ...\nlocal parts = {}\nfor line in given.brief:render():gmatch('[^\\n]+') do parts[#parts + 1] = host.text(host.output, line) end\nreturn host.compose(host.output, parts, '\\n')\n",
+    );
+    scratch.write("ask.lua", PICKY);
+    let text = std::fs::read_to_string(&manifest).expect("the manifest");
+    let text = text.replace(
+        "begin = \"begin.lua\"",
+        "split = \"split.lua\"\nbegin = \"begin.lua\"",
+    );
+    scratch.write("manifest.toml", text + TWO_REQUESTS);
+    let flow = |failed: &str| {
+        scratch.write(
+            "flow.toml",
+            format!(
+                "name = \"items\"\noutput = \"third\"\n\n[instances.first]\nnode_type = \"split\"\n\n[instances.second]\nnode_type = \"ask\"\nbindings = {{ before = {{ from = \"first\", each = true{failed} }} }}\n\n[instances.third]\nnode_type = \"ask\"\nbindings = {{ before = \"second\" }}\n"
+            ),
+        )
+    };
+
+    // Item a fails and is kept, b does not, and then the step after them fails: it alone is begun
+    // anew.
+    flow(", failed = \"lost\"");
+    let stub = saying(&["no", "nay", "good", "no", "nay", "good"]);
+    let models = models(&scratch, "models.toml", &stub);
+    let sources = mapped(&manifest, &models);
+    let record = scratch.path("run.toml");
+    let (at, _) = failed_at(runtime().block_on(start(sources, &record, &brief("a\nb"))));
+    assert_eq!((at.as_str(), stub.requests().len()), ("third", 5));
+    let done = completed(runtime().block_on(resume_anew(sources, &record)));
+    assert!(
+        done.contains("no usable answer") && done.ends_with("b+good+good"),
+        "{done}"
+    );
+    assert_eq!((stub.requests().len(), let_go_in(&record)), (6, 1));
+
+    // Kept by nothing, the failure of item b ends the run, and that item alone is begun anew.
+    flow("");
+    let stub = saying(&["good", "no", "nay", "good", "good"]);
+    self::models(&scratch, "models.toml", &stub);
+    let record = scratch.path("ending.toml");
+    let (at, _) = failed_at(runtime().block_on(start(sources, &record, &brief("a\nb"))));
+    assert_eq!((at.as_str(), stub.requests().len()), ("second", 3));
+    let done = completed(runtime().block_on(resume_anew(sources, &record)));
+    assert_eq!(done, "a+good\nb+good+good");
+    assert_eq!((stub.requests().len(), let_go_in(&record)), (5, 1));
 }

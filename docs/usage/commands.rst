@@ -106,14 +106,23 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A run is resumed from its record file
    :id: USE_COMMAND_RESUME
    :written_in: command
-   :specified_by: CREQ_RUNNER_RESUMES, CREQ_RUNNER_RESUMES_INVOKED, CREQ_RUNNER_ENGINE_FAILURE_STOPS, CREQ_COMMAND_TELLS_ENGINE_FAILURE
+   :specified_by: CREQ_RUNNER_RESUMES, CREQ_RUNNER_RESUMES_INVOKED, CREQ_RUNNER_ENGINE_FAILURE_STOPS, CREQ_COMMAND_TELLS_ENGINE_FAILURE, CREQ_COMMAND_RESUMES_ANEW, CREQ_RUNNER_BEGINS_ANEW
 
    Also after Docker was out of reach, to perform again the tool step the
    run stopped at.
 
+   A step that failed is answered from the record first, so one that failed on
+   all its model's answers fails so again. With ``--anew`` such a step is then
+   begun anew and its model asked again: once for each resume, in whichever
+   invoked run it is, what the answers let go cost staying counted, and what
+   the step's tools have changed staying changed. A step that failed for a
+   server that was not there keeps its answers and goes on, with ``--anew`` or
+   without.
+
    .. code-block:: sh
 
       agconflo resume manifest.toml --record run.toml --models models.toml --grants grants.toml
+      agconflo resume manifest.toml --record run.toml --models models.toml --grants grants.toml --anew
 
 .. usage:: A script driving agconflo reads how a run stopped from its exit status
    :id: USE_EXIT_STATUS

@@ -930,3 +930,20 @@ run one. Several of these constrain each other, or a goal in
    without the other: a workflow each of whose steps takes one thing from
    outside can be invoked, and a mapping could be written for one that is only
    run by a person.
+
+.. stkh_req:: A run stopped by a step that found no usable answer goes on with that step asked anew
+   :id: STKH_FAILED_STEP_ASKED_ANEW
+   :stakeholder: user
+   :statement: Agconflo shall let whoever runs a workflow go on with a run that a step's failure over its model's answers stopped, that step asking its model anew.
+
+   A model answers otherwise when it is asked again, and a step whose script
+   could use none of its answers is a step of minutes in a run of hours. A
+   development workflow was shown to need it on 2026-12-22, when a run ended
+   over one step and could only be started over
+   (Felix-Ruh/agconflo-issues#76, ``EVD_RUN_ENDED_OVER_A_LENGTH``). Shown to be
+   needed, it is a goal without asking (``STKH_ENGINE_FROM_WORKFLOW_NEEDS``).
+
+   It is separate from ``STKH_RESUMABLE_RUN`` because either can hold without
+   the other: a run interrupted anywhere can be resumed with every answer it
+   was given, which is what kept such a step failing, and a failed step could
+   be asked anew in a process that never ended.

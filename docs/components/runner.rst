@@ -763,3 +763,117 @@ component requirement whose subject is anything else.
 
    - **Status 3**, and a caller asking a person for an answer nobody needs.
    - **The step named without its path**, inside an invoked run.
+
+.. comp_req:: An activation let go is spent, and its instance offered another
+   :id: CREQ_RUN_LETS_AN_ACTIVATION_GO
+   :derived_from: FEAT_FAILED_STEP_BEGUN_ANEW
+   :allocated_to: COMP_WORKFLOW_RUN
+   :ears_pattern: event
+   :statement: When its caller lets go the activation in progress, Workflow run shall offer that instance another given the same contexts, the one let go staying counted and its contexts held, and refuse where it holds no exchange and no call.
+
+   ``DEC_ANEW_IS_ANOTHER_ACTIVATION``. A call in progress beneath the
+   activation goes with it (``DEC_ANEW_IS_THE_WHOLE_STEP``).
+
+   Failure modes:
+
+   - **The next activation given the number of the one let go**, and a workflow
+     it calls resumed from the record of the run the first one called.
+   - **What a call of the one let go gave taken for the next one's**, providers
+     naming the calls of every answer alike.
+   - **Not counted**, and a run held to a budget begun anew without end.
+   - **Its contexts forgotten**, and an identifier of theirs given to another.
+
+.. comp_req:: A record holds each activation let go, with what it exchanged
+   :id: CREQ_RECORD_HOLDS_ACTIVATIONS_LET_GO
+   :derived_from: FEAT_FAILED_STEP_BEGUN_ANEW
+   :allocated_to: COMP_RUN_RECORD
+   :ears_pattern: event
+   :statement: When a run's record is written, Run record shall write each activation let go by its number with the call it was performing, after all it exchanged, and on resume let go that very activation and refuse any other.
+
+   ``DEC_LET_GO_RECORDED``. What the run spent and what was in the window of
+   each call are read from the exchanges, let go or not
+   (``CREQ_RUNNER_COUNTS_RECORDED_SPEND``).
+
+   Failure modes:
+
+   - **The exchanges left out**, and a resume counting less than was spent.
+   - **The letting go left out**, and a resume answering the step from the
+     answers it had failed on.
+   - **Taken for an activation it does not name**, and a record another workflow
+     made gone on with.
+   - **Refused by an earlier engine as a record lacking something**, and nobody
+     told that a later one wrote it.
+
+.. comp_req:: The script host performs a step let go afresh
+   :id: CREQ_HOST_BEGINS_A_STEP_ANEW
+   :derived_from: FEAT_FAILED_STEP_BEGUN_ANEW
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When a run's caller asks for the step its record stopped in to be begun anew, Script host shall perform that step with nothing recorded to answer it from, and hand back that there is none where the step holds no answer and no call.
+
+   The step has its model call limit anew, being another activation
+   (``DEC_EVERY_TURN_COUNTED``). Where the run's budget allows no other, the run
+   ends over its budget and no record is handed over, so the answers stay
+   those a resume goes on with.
+
+   Failure modes:
+
+   - **Answered from what was let go**, and failing at once as before.
+   - **The limit already used up**, and the step failing at its first request.
+   - **The record handed over only after an answer**, and a run ended meanwhile
+     resumed with the old answers.
+
+.. comp_req:: The script host tells the failures another answer may help
+   :id: CREQ_HOST_TELLS_WHAT_ANSWERS_HELP
+   :derived_from: FEAT_FAILED_STEP_BEGUN_ANEW
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When a step fails, Script host shall tell whether other answers of its model may help it, which they may but for a request refused or unanswered for more than its length and for a failure of the whole run other than a resume that diverged.
+
+   ``DEC_ANEW_ONLY_WHERE_ANSWERS_HELP``.
+
+   Failure modes:
+
+   - **A server that was not there taken for a bad answer**, and the good ones
+     before it thrown away.
+   - **A window grown too long for every model taken for a server's failure**,
+     and the step failing so on every resume.
+
+.. comp_req:: A failed step is begun anew once for each resume told so
+   :id: CREQ_RUNNER_BEGINS_ANEW
+   :derived_from: FEAT_FAILED_STEP_BEGUN_ANEW
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When a resume told to begin the failed step anew finds a step failing that other answers may help, Runner shall begin it anew if no record of the run or of a run it invoked has grown since the resume and no step was begun anew in it.
+
+   ``DEC_ANEW_TOLD_BY_THE_REPLAY``. The innermost run that failed is asked
+   first; where its step holds nothing to let go, the step that called it is
+   the next. A failure an item or a pass keeps is its result
+   (``DEC_FAILED_ITEM_RECORDED``, ``DEC_PASS_FAILURE_RECORDED``), and nothing of
+   it is begun anew.
+
+   Failure modes:
+
+   - **Begun anew over a request that failed**, and answers thrown away that the
+     next try would have gone on from, in this run or in the one that called it.
+   - **Begun anew again and again** in one resume, spending without anybody
+     having asked for it.
+   - **The step of the run a person started begun anew** where one inside an
+     invoked run failed, and hours of steps performed again.
+
+.. comp_req:: The command line resumes a run with its failed step begun anew
+   :id: CREQ_COMMAND_RESUMES_ANEW
+   :derived_from: FEAT_FAILED_STEP_BEGUN_ANEW
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: event
+   :statement: When it is given resume with --anew, Command line shall resume the run telling it to begin its failed step anew, also where it asks for a person's answers on standard input, and take --anew with no other command.
+
+   A run just started has no failed step, and one that awaits an answer has not
+   failed.
+
+   Failure modes:
+
+   - **Taken with ``--answers-from-stdin`` and not heeded**, and the run failing
+     as it did.
+   - **Taken by ``answer`` and passed over**, and a person believing the step
+     asked anew.

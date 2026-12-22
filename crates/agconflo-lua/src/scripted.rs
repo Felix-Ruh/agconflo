@@ -235,6 +235,39 @@ pub async fn resume_scripted<N: Into<Onward>>(
     Ok((outcome, source))
 }
 
+/// [`resume_scripted`], the step the run was stopped in let go and begun anew, so that its script
+/// is answered nothing its record holds. `None`, nothing run or handed over, where that step holds
+/// no answer and no call. Over its budget with it, the run ends so and hands over no record.
+// @A step let go and begun anew from its run's record,IMPL_SCRIPTED_ANEW,impl,[CREQ_HOST_BEGINS_A_STEP_ANEW],[DEC_ANEW_IS_ANOTHER_ACTIVATION]
+pub async fn anew_scripted<N: Into<Onward>>(
+    definition: &WorkflowDefinition,
+    behaviours: &Behaviours,
+    roster: &Roster,
+    record: &str,
+    limits: Limits,
+    keep: impl FnMut(String) -> N,
+) -> Result<Option<(Outcome, IdSource)>, ScriptedRefusal> {
+    let (mut run, mut source) = Run::resume(definition, record).map_err(ScriptedRefusal::Resume)?;
+    if !run.let_go() {
+        return Ok(None);
+    }
+    if let Step::Ended(ending) = run.step() {
+        return Ok(Some((Outcome::Ended(ending), source)));
+    }
+    let outcome = drive(
+        run,
+        definition,
+        behaviours,
+        roster,
+        &mut source,
+        limits,
+        None,
+        keep,
+    )
+    .await?;
+    Ok(Some((outcome, source)))
+}
+
 /// Resume the run `record` is a record of with `text` as the output of the step
 /// a person performs for `instance`, and run it on as [`resume_scripted`]
 /// would - or refuse to.
@@ -5264,6 +5297,205 @@ fn runs_failures_told_apart() {
         .to_string(),
         "the reason"
     );
+}
+
+#[cfg(test)]
+#[test]
+fn failures_other_answers_help_told_apart() {
+    use crate::ModelFailure;
+    let role = || "r".to_owned();
+    let (model, message) = (|| "m".to_owned(), || "x".to_owned());
+    let helped = [
+        ScriptFailure::Raised { message: message() },
+        ScriptFailure::NoRoute,
+        ScriptFailure::NotOneContext { found: message() },
+        ScriptFailure::NotContextAndEnding { found: message() },
+        ScriptFailure::RouterReturned { found: message() },
+        ScriptFailure::InstructionLimit,
+        ScriptFailure::MemoryLimit,
+        ScriptFailure::ModelCallLimit,
+        ScriptFailure::OutputRefused(OutputRefusal::NothingOutstanding),
+        ScriptFailure::Reported { reason: message() },
+        // What it asked grew with what it was answered, or is another than was answered.
+        ScriptFailure::ModelFailed(ModelFailure::Outgrown {
+            role: role(),
+            tokens: 9,
+        }),
+        ScriptFailure::ModelFailed(ModelFailure::TooLong {
+            role: role(),
+            model: model(),
+            tokens: None,
+            message: message(),
+        }),
+        ScriptFailure::Diverged {
+            exchange: 0,
+            offer: false,
+        },
+        ScriptFailure::CallDiverged { call: 1 },
+    ];
+    let not_helped = [
+        ScriptFailure::ModelFailed(ModelFailure::Provider {
+            role: role(),
+            status: None,
+            message: message(),
+        }),
+        ScriptFailure::ModelFailed(ModelFailure::Unmapped { role: role() }),
+        ScriptFailure::ModelFailed(ModelFailure::KindMismatch {
+            role: role(),
+            decisions: true,
+        }),
+        ScriptFailure::ModelFailed(ModelFailure::BadAnswer {
+            role: role(),
+            question: message(),
+        }),
+        ScriptFailure::ModelFailed(ModelFailure::Ceiling {
+            role: role(),
+            model: model(),
+            ceiling: 1,
+            tokens: None,
+        }),
+        ScriptFailure::SpendLimit,
+        ScriptFailure::Unpriceable { role: role() },
+        ScriptFailure::SourceExhausted(SourceExhausted),
+        ScriptFailure::ExchangeRefused(agconflo_core::ExchangeRefusal::NothingOutstanding),
+        ScriptFailure::ReportedForTheRun { reason: message() },
+    ];
+    for failure in &helped {
+        assert!(failure.other_answers_may_help(), "{failure:?}");
+    }
+    for failure in &not_helped {
+        assert!(!failure.other_answers_may_help(), "{failure:?}");
+    }
+}
+
+// --- a step begun anew -----------------------------------------------------------
+
+/// The asker's script asking until it is answered `YES`, and failing over the second other answer.
+#[cfg(test)]
+const PICKY: &str = "\
+local given, host = ...
+local prompt = host.text('note', 'well?')
+for _ = 1, 2 do
+  local answer = host.complete('asking', prompt)
+  if answer:render() == 'YES' then return answer end
+  prompt = host.compose('note', { prompt, answer }, ' ')
+end
+error('no usable answer')
+";
+
+#[cfg(test)]
+#[test]
+fn step_begun_anew_asks_again() {
+    let replies = ["no", "nay", "never", "YES"].map(Reply::text);
+    let stub = Stub::replying(replies.to_vec());
+    let definition = workflow(ROUTE_TYPES, ROUTING);
+    let behaviours = Behaviours::new().define("route", "picky.lua", PICKY);
+    let roster = roster_at(&stub, "openai::m");
+    // Two requests are all one activation may make.
+    let limits = Limits {
+        model_calls: 2,
+        ..SMALL
+    };
+    let (outcome, records) = run_keeping(&definition, &behaviours, &roster, limits);
+    let why = failed(outcome);
+    assert!(why.1.to_string().contains("no usable answer"), "{why:?}");
+    let stopped = records.last().expect("records").clone();
+
+    // Resumed as recorded it fails so again, asking nothing.
+    let resumed = resume_scripted(&definition, &behaviours, &roster, &stopped, limits, |_| {});
+    assert_eq!(failed(block(resumed).map(|(outcome, _)| outcome)), why);
+    assert_eq!(stub.requests().len(), 2);
+
+    // Begun anew it is asked as it first was and has its two requests again.
+    let mut anew = Vec::new();
+    let keep = |record: String| anew.push(record);
+    let begun = anew_scripted(&definition, &behaviours, &roster, &stopped, limits, keep);
+    let (outcome, _) = block(begun).expect("resumed").expect("begun anew");
+    assert_eq!(rendered(Ok(outcome)), "YES");
+    let bodies = stub.raw_bodies();
+    assert_eq!(bodies.len(), 4);
+    assert_eq!(bodies[2], bodies[0], "nothing of the first answers is sent");
+
+    // The first record handed over holds the activation let go with all it was answered, the last
+    // what the next was answered as well.
+    let held = |record: &str| {
+        let kinds = record.lines().filter_map(|line| line.split_once(" = "));
+        let kinds = kinds.filter(|(key, _)| ["exchange", "let_go", "output"].contains(key));
+        kinds.map(|(key, _)| key.to_owned()).collect::<Vec<_>>()
+    };
+    assert_eq!(held(&anew[0]), ["exchange", "exchange", "let_go"]);
+    assert!(anew[0].contains("\nlet_go = \"1\""), "{}", anew[0]);
+    assert_eq!(
+        held(anew.last().expect("records")),
+        [
+            "exchange", "exchange", "let_go", "exchange", "exchange", "output"
+        ]
+    );
+
+    // Resumed from any of these, it asks for no answer they hold.
+    for (at, record) in anew.iter().enumerate() {
+        let again = Stub::replying(
+            ["never", "YES"][at.min(2)..]
+                .iter()
+                .copied()
+                .map(Reply::text)
+                .collect(),
+        );
+        let roster = roster_at(&again, "openai::m");
+        let resumed = resume_scripted(&definition, &behaviours, &roster, record, limits, |_| {});
+        assert_eq!(rendered(block(resumed).map(|(outcome, _)| outcome)), "YES");
+        assert_eq!(again.requests().len(), 2 - at.min(2), "{record}");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn nothing_begun_anew() {
+    let stub = Stub::replying(vec![Reply::text("no"), Reply::text("nay")]);
+    let definition = workflow(ROUTE_TYPES, ROUTING);
+    let behaviours = Behaviours::new().define("route", "picky.lua", PICKY);
+    let roster = roster_at(&stub, "openai::m");
+    let mut records = Vec::new();
+    let mut source = IdSource::new();
+    let limits = Limits {
+        model_calls: 2,
+        ..SMALL
+    };
+    let outcome = block(run_scripted(
+        &definition,
+        &behaviours,
+        &roster,
+        Arguments::new(),
+        &mut source,
+        1,
+        limits,
+        |record| records.push(record),
+    ));
+    failed(outcome);
+    let anew = |record: &str| {
+        let mut kept = Vec::new();
+        let keep = |record: String| kept.push(record);
+        let begun = anew_scripted(&definition, &behaviours, &roster, record, limits, keep);
+        let begun = block(begun).expect("resumed").map(|(outcome, _)| outcome);
+        assert!(kept.is_empty(), "{kept:?}");
+        assert_eq!(stub.requests().len(), 2);
+        begun
+    };
+
+    // A step answered nothing yet is not begun anew.
+    assert!(anew(&records[0]).is_none());
+    // Nor is one more than the run's budget allows, told as the budget and with no record let go.
+    let stopped = records.last().expect("records");
+    assert!(matches!(
+        anew(stopped),
+        Some(Outcome::Ended(RunEnding::BudgetExceeded { budget: 1 }))
+    ));
+    // What is no record of the workflow is refused as a resume refuses it.
+    let refused = anew_scripted(&definition, &behaviours, &roster, "x", limits, |_| {});
+    assert!(matches!(
+        block(refused),
+        Err(ScriptedRefusal::Resume(ResumeRefusal::Unreadable(_)))
+    ));
 }
 
 // --- a pass's failure taken as its result --------------------------------------

@@ -1061,8 +1061,8 @@ it, and the maintainer's rulings on it.
    hundreds of model steps, each of which may meet a server that is
    starting. The same failure twice is one that a third try would meet as
    well; a step that found no usable answer in five tries meets it at once,
-   being answered from the record (``EVD_RUN_ENDED_OVER_A_LENGTH``), until
-   Felix-Ruh/agconflo-issues#76 lets a resume ask anew.
+   being answered from the record (``EVD_RUN_ENDED_OVER_A_LENGTH``), unless it
+   is begun anew (``DEC_LAUNCHER_BEGINS_A_FAILED_STEP_ANEW``).
 
    The alternatives lose:
 
@@ -2297,4 +2297,40 @@ it, and the maintainer's rulings on it.
    start does, and the run went on to its end though it had said that it stops.
 
    Accepted by the maintainer on 2026-12-22 with ``PR_180``, asked for an ok
+   for ``main``: "you got my ok".
+
+.. dec:: The launcher has a failed step begun anew
+   :id: DEC_LAUNCHER_BEGINS_A_FAILED_STEP_ANEW
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_182
+   :concerns: WORKFLOW_AGCONFLO
+   :follows: DEC_RUN_RESUMED_AFTER_A_FAILURE
+   :supported_by: EVD_RUN_ENDED_OVER_A_LENGTH, EVD_LAUNCHER_ASKED_TWO_STEPS_ANEW
+   :statement: Agconflo's one development workflow shall have its launcher resume a run a step's failure stopped with that step begun anew.
+
+   A step that found no usable answer in five tries is asked five times more,
+   and then ends the run where it fails the same way. The launcher need not know
+   what failed: a step that met a server that was starting keeps its answers
+   under the same flag (``DEC_ANEW_TOLD_BY_THE_REPLAY``).
+
+   Failures are the same where what they say is. Asked anew a step may fail for
+   another reason, and is then tried again, as a run getting on past two
+   failures is.
+
+   A step begun anew finds the project as its first attempt left it
+   (``DEC_ANEW_IS_THE_WHOLE_STEP``). A step that writes a test says why none was
+   written where no answer was usable, rather than failing. A model asked for an
+   edit may have changed the requirements graph with its tools before it
+   answered; it is asked to read the project as it stands, and to answer that
+   nothing is left to do where that is so.
+
+   The alternatives lose:
+
+   - **Anew only where the failure's text says that no answer was usable.** The
+     launcher would have to know the words of the workflow's scripts.
+   - **Resumed as recorded first, and anew after the same failure twice.** The
+     first of the two asks nothing and changes nothing.
+
+   Accepted by the maintainer on 2026-12-22 with ``PR_182``, asked for an ok
    for ``main``: "you got my ok".
