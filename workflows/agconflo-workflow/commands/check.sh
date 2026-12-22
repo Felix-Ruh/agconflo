@@ -5,6 +5,7 @@
 
 . "$(dirname "$0")/project.sh"
 case ${1:-exit status 0} in "exit status 0"*) ;; *) echo "not checked: the edit was not applied"; exit 1 ;; esac
+anew "$clone"
 for name in build graph_check; do
   eval "asked=\${$name:-}"
   [ -n "$asked" ] || continue

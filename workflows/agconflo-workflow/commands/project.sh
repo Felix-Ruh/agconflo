@@ -33,12 +33,20 @@ field() {
   printf '%s\n' "$2" | awk -v name="$1:" 'on { print; exit } $0 == name { on = 1 }'
 }
 
+# anew FOLDER: each file of the project's in it as if written now, since a build kept in the cache may come from another
+# copy that stood at its path, and a build tool goes by the times of files (DEC_COPY_BUILT_ANEW).
+anew() {
+  git_w -C "$1" ls-files -z --cached --others --exclude-standard | (cd "$1" && xargs -0 -r touch -c -h --) ||
+    stop "the project's files could not be given a new time"
+}
+
 # copied: a copy of the clone as it stands, the profile beside it as in /work, at the same path each time so that
 # what was built there before is used again, its folder in $copy; removed when the command ends.
 copied() {
   copy=$tmp/copy/project
   rm -rf "$tmp/copy"
   mkdir -p "$tmp/copy" && cp -a "$clone" "$copy" || stop "the project could not be copied"
+  anew "$copy"
   [ ! -d "$clone/../profile" ] || ln -s "$(cd "$clone/." && cd .. && pwd)/profile" "$tmp/copy/profile"
 }
 

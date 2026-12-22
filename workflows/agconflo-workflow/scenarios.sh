@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run the workflow on its fixture, a stand-in for the model answering as each scenario says (DEC_SCENARIOS_ANSWER_BY_QUESTION):
+# Run the workflow on its fixtures, a stand-in for the model answering as each scenario says (DEC_SCENARIOS_ANSWER_BY_QUESTION):
 # sh scenarios.sh [--out DIR] [SCENARIO...], those named, or all and then what the runs took held to the board
 # (DEC_RUNS_HELD_TO_THE_BOARD). Exit status: 0 each ended as it says and nothing is left out; 1 not, saying what; 2 cannot run.
 
@@ -7,13 +7,13 @@ set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
-fixture=$here/fixtures/rotate
 cannot() { echo "scenarios.sh: $1" >&2; exit 2; }
 
 # one NAME: a scenario's run in $out/NAME, and what it did otherwise than the scenario says on standard output.
 one() {
-  own=$fixture/scenarios/$1 at=$out/$1
-  mkdir -p "$at" && sh "$here/fixtures/lay-out.sh" rotate "$at" || return 1
+  own=$(ls -d "$here"/fixtures/*/scenarios/"$1") at=$out/$1
+  fixture=${own%/scenarios/*}
+  mkdir -p "$at" && sh "$here/fixtures/lay-out.sh" "${fixture##*/}" "$at" || return 1
   [ ! -f "$own/gate-fails" ] || cp "$own/gate-fails" "$at/profile/"
 
   # The scenario's own answers to a question come before those every scenario shares.
@@ -62,9 +62,9 @@ agconflo=$built/agconflo stub=$built/workflow-stub
 
 all=no
 # The one taking longest first.
-[ $# -gt 0 ] || { all=yes; set -- whole $(cd "$fixture/scenarios" && ls -d */ | tr -d / | grep -vx whole); }
+[ $# -gt 0 ] || { all=yes; set -- whole $(cd "$here/fixtures" && ls -d */scenarios/*/ | sed 's|^.*/scenarios/||; s|/$||' | grep -vx whole); }
 for name in "$@"; do
-  [ -f "$fixture/scenarios/$name/ends" ] || cannot "there is no scenario $name"
+  [ -f "$(ls -d "$here"/fixtures/*/scenarios/"$name" 2> /dev/null)/ends" ] || cannot "there is no one scenario $name"
   [ ! -e "$out/$name" ] || cannot "$out holds a run of $name already"
 done
 AGCONFLO_TOOLS_IMAGE=${AGCONFLO_TOOLS_IMAGE:-$(cat "$here/.local/image-$(docker info --format '{{.ID}}' 2> /dev/null)" 2> /dev/null)}
@@ -74,6 +74,6 @@ printf '%s\n' "$@" | xargs -P "${AGCONFLO_SCENARIOS_AT_ONCE:-4}" -n 1 sh "$here/
 [ "$all" = yes ] || exit 0
 
 sh "$root/scripts/board-needs.sh" > "$out/needs.json" || cannot "the graph gives no needs of the board"
-sh "$here/run.sh" --structure --profile "$fixture/profile" --agconflo "$agconflo" > "$out/structure.json" || exit 2
+sh "$here/run.sh" --structure --profile "$here/fixtures/rotate/profile" --agconflo "$agconflo" > "$out/structure.json" || exit 2
 "$built/board-check" taken "$out/needs.json" "$out/structure.json" "$out"/*/run/run.toml || exit 1
 echo "scenarios.sh: $# runs ended as they say, and together took every step, arrow and text of the board"

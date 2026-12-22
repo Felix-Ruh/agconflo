@@ -7,6 +7,7 @@
 
 # What the project writes anew after its tests change, such as a record of their runs, committed with the work.
 if [ -n "${renew:-}" ]; then
+  anew "$clone"
   run_in "$clone/.." "$renew"
   [ "$status" = 0 ] || stop "what is written anew after a test changes could not be: $(tail -n 5 "$scratch/out")"
   sh "$here/commit-edit.sh" renewed "what the project writes anew after its tests change" > /dev/null || exit 1

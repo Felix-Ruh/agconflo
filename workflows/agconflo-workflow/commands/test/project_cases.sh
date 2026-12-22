@@ -225,6 +225,20 @@ is "the content the same" "$(g diff refs/agconflo/work HEAD)" ""
 run commit-on-the-plan x
 is "a second time it is one commit still" "$(g rev-list --count refs/agconflo/plan..HEAD)" 1
 
+# A build kept from another copy at the same path
+aged() { touch -d '2 hours ago' project/src/sum.sh project/README.md; touch -d '1 hour ago' "$work/built"; g update-index -q --refresh; }
+newer='[ -z "$(find src README.md -type f ! -newer '"$work/built"')" ]'
+for name in gate run-tests check experiment try; do
+  aged
+  case $name in
+    gate | run-tests) gate="cd project && $newer" renew="cd project && $newer" run "$name" "" ;;
+    check) build="cd project && $newer" run check ;;
+    *) run "$name" "$newer" ;;
+  esac
+  is "$name finds every file newer than what was built before" "$status" 0
+done
+is "and no file changed by it" "$(g status --porcelain)" ""
+
 # Why the change was wrong, written on the code the run started from
 export issue=41 record_wrong_turn
 head=$(g rev-parse HEAD) stands=$(g status --porcelain)

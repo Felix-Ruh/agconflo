@@ -148,7 +148,7 @@ for key in $SETTINGS; do eval "$key=''"; done
 profile_dir=$(cd "$profile" && pwd)
 # shellcheck disable=SC1091
 . "$profile_dir/profile.sh"
-for key in IMAGE BUILD GATE ACTIVITIES RULES FORM_OF_AN_ISSUE; do
+for key in IMAGE BUILD GATE ACTIVITIES RULES FORM_OF_AN_ISSUE RECORD_WRONG_TURN; do
   eval "value=\$$key"
   [ -n "$value" ] || refuse "the profile does not set $key"
 done

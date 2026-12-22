@@ -225,3 +225,20 @@ while its commands, its image and its search service were built.
    shapes apart: the step given what the reader and what the judge sent back
    by two bindings is refused; by one binding naming both, it passes; and
    with a step before it in the loop it is refused again.
+
+.. evd:: A test passed without the change and then failed with it, the older build being taken for the newer copy
+   :id: EVD_STALE_BUILD_OF_A_COPY
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: A copy of the wrap fixture with the change, made after one without it had been built at the same path, failed the test the change is for; with every file given a new time it passed. That costs Agconflo's whole build 4 s.
+
+   The scenario ``without-a-graph``, a stand-in for the model: ``run-twice.sh``
+   built and ran the new test with the change and without it, as it should,
+   and ``run-tests.sh`` then failed it on a copy holding the change, made by
+   ``cp -a`` at the same path, with the same ``CARGO_TARGET_DIR``.
+
+   Agconflo's cost was measured in the tool image on a clone of it: ``cargo
+   build --workspace --all-targets`` took 35 s from the dependencies
+   fetched, under 1 s run again, and 4 s after every file git tracks was
+   touched, since the compiler goes by what a file holds.

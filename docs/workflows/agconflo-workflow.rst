@@ -46,8 +46,8 @@ it, and the maintainer's rulings on it.
    its tools. ``profiles/agconflo`` is Agconflo's own.
 
    **Trying a change.** ``sh workflows/agconflo-workflow/scenarios.sh`` runs
-   it on the fixture ``rotate`` with a stand-in for the model, eleven times
-   in under two minutes, and holds what the runs took to the board. ``sh
+   it on its fixtures with a stand-in for the model, twelve times in about
+   two minutes, and holds what the runs took to the board. ``sh
    workflows/agconflo-workflow/fixtures/try.sh FIXTURE NEW/FOLDER`` runs it
    whole on a fixture with the model ``models.toml`` names.
 
@@ -1492,7 +1492,7 @@ it, and the maintainer's rulings on it.
    The runs of ``DEC_RUNS_HELD_TO_THE_BOARD`` have to take the ways a model
    takes seldom: a test judged wrong three times, an experiment to be
    fixed, a finding found filed already. ``scenarios.sh`` runs each scenario
-   of the rotate fixture through the launcher, so the grants, the tools in
+   of a fixture through the launcher, so the grants, the tools in
    their containers, the project's checks and git are the real ones; GitHub
    and the web are stand-ins among the profile's commands, and
    ``workflow-stub model`` answers. A scenario gives answers to a question's
@@ -1543,3 +1543,27 @@ it, and the maintainer's rulings on it.
      and file issues there, to be taken away again.
    - **The stand-ins in each fixture.** Two copies of eleven commands, to be
      kept alike.
+
+.. dec:: What is built from a copy is built from its files, not from an older copy's
+   :id: DEC_COPY_BUILT_ANEW
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_STALE_BUILD_OF_A_COPY
+   :statement: Agconflo's one development workflow shall give each file of the project a new time of change before it builds or runs anything from a copy or the clone.
+
+   A gate, a revert proof, an experiment and an edit's build each see the
+   project in another state at the same path, and share one cache, without
+   which each would build its dependencies again. Cargo takes a file for
+   built where the build is newer than the file, so a copy made with its
+   times kept was taken for the state built there last. The review would
+   have judged code that was not there.
+
+   The alternatives lose:
+
+   - **A cache for each kind of copy.** Two proofs after one another are one
+     kind, and are two states.
+   - **The files that differ from the last build alone.** What was built last
+     is not known: a model's own command may change a file and build it.
+   - **No cache.** 35 s more for each build of Agconflo.
