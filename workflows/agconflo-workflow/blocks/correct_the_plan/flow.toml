@@ -1,0 +1,16 @@
+# A plan held to what the experiments showed: each part a result may contradict written again.
+name = "correct_the_plan"
+output = "plan"
+
+[instances.parts]
+node_type = "parts"
+
+[instances.corrected]
+node_type = "corrected"
+label = "QUESTION_CORRECT_THE_PLAN"
+calls = ["read", "search", "list", "graph"]
+bindings = { part = { from = "parts", each = true } }
+
+[instances.plan]
+node_type = "plan"
+bindings = { plan = { from = "parts", input = "plan" }, results = { from = "parts", input = "results" }, corrected = "corrected" }

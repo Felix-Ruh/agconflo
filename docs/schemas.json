@@ -34,7 +34,9 @@
     "type-model-step": { "properties": { "type": { "const": "step" }, "step_kind": { "enum": ["model", "model_fork"] } }, "required": ["step_kind"] },
     "type-bounded": { "properties": { "type": { "enum": ["step", "part"] } } },
     "type-limit": { "properties": { "type": { "const": "dec" } }, "required": ["value"] },
-    "type-bounding": { "properties": { "type": { "const": "dec" }, "bounds": { "minItems": 1 } }, "required": ["bounds"] }
+    "type-bounding": { "properties": { "type": { "const": "dec" }, "bounds": { "minItems": 1 } }, "required": ["bounds"] },
+    "type-wrong-turn": { "properties": { "type": { "const": "wrong_turn" } } },
+    "type-supporting": { "properties": { "type": { "enum": ["evd", "wrong_turn"] } } }
   },
   "schemas": [
     {
@@ -516,7 +518,7 @@
       "message": "items with no contains, deliberately, so this fires on a target of the wrong type and never on an absent link. A decision often rests on reasoning rather than on a measurement, and requiring evidence would block recording one before its evidence existed - the same authoring-blocking failure that kept the coverage rules out of this file.",
       "select": { "$ref": "#/$defs/type-dec" },
       "validate": {
-        "network": { "supported_by": { "items": { "local": { "$ref": "#/$defs/type-evd" } } } }
+        "network": { "supported_by": { "items": { "local": { "$ref": "#/$defs/type-supporting" } } } }
       }
     },
     {
@@ -728,7 +730,7 @@
       "message": "What a rule rests on is a measurement, as for a decision. items with no contains, since a rule may rest on reasoning alone.",
       "select": { "$ref": "#/$defs/type-rule" },
       "validate": {
-        "network": { "supported_by": { "items": { "local": { "$ref": "#/$defs/type-evd" } } } }
+        "network": { "supported_by": { "items": { "local": { "$ref": "#/$defs/type-supporting" } } } }
       }
     },
     {
@@ -1284,6 +1286,20 @@
       "message": "A decision bounding an element of a workflow's board says to what, which check 3 holds the build to (DEC_BUILT_LIMIT_HELD_TO_ITS_DECISION).",
       "select": { "$ref": "#/$defs/type-bounding" },
       "validate": { "local": { "required": ["value"] } }
+    },
+    {
+      "id": "wrong-turn-id-must-start-with-wrong",
+      "severity": "violation",
+      "message": "An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.",
+      "select": { "$ref": "#/$defs/type-wrong-turn" },
+      "validate": { "local": { "properties": { "id": { "pattern": "^WRONG_" } } } }
+    },
+    {
+      "id": "wrong-turn-must-have-an-observation-a-date-and-an-issue",
+      "severity": "violation",
+      "message": "Whoever plans the next change of an issue finds its wrong turns by the issue and reads what was wrong in one line; the date says which code it was seen on (DEC_WRONG_TURN_IS_A_NEED_TYPE).",
+      "select": { "$ref": "#/$defs/type-wrong-turn" },
+      "validate": { "local": { "required": ["observation", "observed_on", "issues"] } }
     }
   ]
 }

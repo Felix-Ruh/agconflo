@@ -1,0 +1,7 @@
+# One case of its kind, written as a test (PART_TESTS_EACH_NEGATIVE_CASE).
+name = "negative_case"
+output = "write_the_test"
+
+[instances.write_the_test]
+node_type = "write_the_test"
+label = "STEP_WRITE_A_NEGATIVE_TEST"

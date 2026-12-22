@@ -1,0 +1,45 @@
+# The node types of flow.toml.
+
+[types.edit]
+required = { history = "text", hint = "text", item = "text", approach = "text" }
+output = "text"
+globals = ["issue", "rules_implement"]
+
+[types.passed]
+required = { checked = "text", applied = "text", edit = "text", history = "text", hint = "text" }
+output = "text"
+endings = ["yes", "again", "none"]
+
+[types.ask_no_edit_passed]
+required = { tries = "text" }
+routes = true
+
+[types.the_hint_for_the_edit]
+required = { tries = "text" }
+output = "text"
+
+[types.gut_check]
+required = { work = "text", item = "text" }
+output = "text"
+globals = ["issue", "rules_review"]
+
+[types.approved]
+required = { verdict = "text", work = "text", item = "text" }
+output = "text"
+endings = ["yes", "no"]
+
+[types.apply]
+required = { edit = "text" }
+output = "text"
+
+[types.check]
+required = { applied = "text" }
+output = "text"
+
+[types.diff_now]
+required = {}
+output = "text"
+
+[types.commit_the_edit]
+required = { kind = "text", what = "text" }
+output = "text"

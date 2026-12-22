@@ -3238,6 +3238,154 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    the engine prints them. **Most likely to grow:** the questions, as runs
    show which are answered badly. **Estimate:** 30 min, by ``PR_162``.
 
+.. pull_request:: Build the one workflow's documents and scripts as its board draws them
+   :id: PR_172
+
+   **Scope.** Stage 4 of ``PR_151``: ``workflows/agconflo-workflow``, whole.
+   Its documents were drafted first and all at once, the top workflow of
+   seven phases and a workflow for each of the 19 loops, and held to the
+   board with ``--complete`` before any script was written: every need of
+   the board but its four notes is named, each step and part built once,
+   each arrow joined at both ends. Drafting them showed what the engine
+   lacks, built in Felix-Ruh/agconflo-issues#69 to #73; until those are
+   merged this branch has the flows and the shared modules and no manifest,
+   which ``scripts/built-check.sh`` would refuse. Then the manifests, types,
+   scripts and commands go in phase by phase, each held by the checks as its
+   section comes. Out of scope: check 4's stub runs (stage 5), live runs.
+
+   **How it is laid out.** The top workflow at the folder's root, each loop
+   in a folder of its own, a block asking several questions in
+   ``blocks/<name>``. ``lib/`` holds what scripts share: ``ask`` (one
+   question, its answer read in a form, asked again up to five times),
+   ``forms``, ``sheet`` (named fields handed on as one context, read field
+   by field from its parts, and lists). ``commands/`` holds what tools run,
+   granted read-only as ``workflow``, a tool's command being ``sh
+   workflow/<name>.sh "$1"``. Every context is of the type ``text`` but the
+   globals ``issue`` and ``rules_<activity>``.
+
+   **What holds for every step.**
+
+   - A model step's script holds its question in one ``[[...]]`` text and
+     calls ``ask.step`` or ``ask.ask`` with the form, ``rules =
+     given.rules_<activity>``, ``issue = given.issue`` where it needs it, and
+     its facts, those that change least first. Nothing about the form stands
+     in the question.
+   - A fork is a script with endings returning its reason and the ending; its
+     answer has the form ``verdict``, a word and why. An ask is a person's
+     router with a default, and a branch naming no instance ends its
+     workflow. A person's step shows what it is given and takes text.
+   - A step reads what was made further back by a binding labelled with every
+     arrow on the way, mostly as an input of the step before.
+   - A tool that checks or tests works on a copy made fresh for that run,
+     since a container's copy is made once and would hold old code. A tool's
+     output is cut at the grants' limit: what must be whole says so and
+     fails.
+   - An edit is applied to the run's clone by code, committed there unsigned,
+     and reaches GitHub only by the commands holding the app's key.
+
+   **Phase 1.** ``understand`` is a block of eight questions (what is asked,
+   the kind, the files, how it behaves, the claim, callers, tests, texts)
+   giving a sheet. ``candidates`` lists the files, callers, tests and texts
+   of the sheet and, by ``names_in``, the files naming what ``how`` names;
+   later rounds list what the items turned up and was not yet listed.
+   ``what_matters_here`` is a block of two: what matters, what else to look
+   at. ``baseline`` and ``gate`` run the project's GATE. The experiment is
+   one block, ``blocks/experiment``, used by five steps: a command found (or
+   given, for ``base_n`` and a fixed experiment), what it should show, the
+   run in a throwaway copy, whether it was carried out, what it showed, what
+   was seen; up to three attempts while nothing is settled; its result a
+   sheet of claim, command, expected, observed, verdict. ``repro`` wraps it
+   with the endings shown and not shown.
+
+   **Phase 2.** ``decisions_to_make`` is a block: the decisions, then the
+   alternatives of each, so that each decision's item is the list of its
+   alternatives, each naming its decision. ``research_online`` names queries
+   and searches them itself, so that an item is one page for one query;
+   ``what_does_it_say`` is given the page's text. ``record_the_evidence``
+   writes an evidence need. ``write_the_plan`` is a block of five:
+   approach, changes, requirements, tests, pitfalls. ``correct_the_plan`` is
+   a block asking of each part of the plan a result contradicts, and passes
+   the plan on where none does. ``requirements_changed`` holds the plan's
+   list to the graph, which a model once named a decision in, and adds those
+   the changed files' markers name. ``parent_or_wrong`` also answers that a
+   requirement's wording does not change. ``the_work_list``: the record of
+   each changed requirement first, then each change, then each text made
+   untrue.
+
+   **Phase 3.** ``edit`` answers in the form ``workflow-edit file`` applies,
+   or NONE where it changed the graph with its tools or nothing is left to
+   do. ``passed`` reads the statuses of applying and checking, and hands on
+   the history with this try added. ``approved`` commits. ``four_branches``
+   gives each kind the diff and the intent. Writing a test is a block of
+   three: the edit, applied by its script; the command running that test
+   alone; a case noticed. ``run_it_twice`` runs that command with the change
+   and with its commits taken out. ``proves_it`` takes the test out where it
+   gives up. ``all_new_tests_run`` runs each test's command and prints a
+   result for each. ``any_failed`` lists the failed ones with how often each
+   was fixed, and ``test_or_code`` takes the code as wrong after three.
+
+   **Phase 4.** Each of the seven kinds lists hypotheses, as many as found.
+   ``rules_and_decisions_of_the_change`` queries the rules of the activities
+   the change went through, less what the gate checks, and the decisions the
+   nearest markers name. ``all_hypotheses`` drops one said twice in the same
+   words. ``score_it`` is a block of two, ``sort`` multiplies them.
+   ``base_n`` runs the same command on the code before the change;
+   ``older_and_not_asked_for`` asks only where it held there too.
+
+   **Phases 5, 6 and the other exit.** ``seek_n`` is a block of two,
+   ``section_n_i`` one asking for each part of the profile's form,
+   ``message`` one of three. ``revert_label`` takes one commit out in a copy
+   and runs the gate, which must fail; commits of tests, records and the
+   graph alone are passed over, and a run that broke down counts as broken,
+   not as caught. ``one_commit`` puts the work on the plan's commit.
+   ``record_what_went_wrong`` writes a new kind of evidence in a pull
+   request of its own.
+
+   **The launcher** makes the clone and the grants, asks the graph for the
+   rules of each activity (audience ``all`` or ``workflow``) and hands them
+   to the run as globals, starts the search service, refuses an issue that
+   has a branch or a pull request already, maps the endings to the board's
+   statuses, and tells a draft whose run ended early.
+
+   **Build order.** 1. The flows and the modules. 2. The manifests, types
+   and a stub script for each step, the check wired to ``check
+   --structure`` in ``scripts/built-check.sh``. 3. The commands and the
+   launcher. 4. Each phase's scripts, the first as the pattern for the
+   others. 5. ``--complete``.
+
+   **Pitfalls.**
+
+   1. A new Rust test makes Agconflo's own gate fail until
+      ``docs/test-runs.json`` is written again, which no step of the board
+      does: the profile's GATE has to do it.
+   2. A test's commit and a change's touching the same lines, so that the
+      change cannot be taken out alone: said as not shown, never as caught.
+   3. Prompts holding a tool's "exit status 0" line: such a tool has to
+      succeed, and gives back only what it printed.
+   4. The review saying one thing eight times in other words, measured as 5
+      of 20 before: seen in runs first, since the board draws no step for it.
+
+   **Tests.** The two checks, phase by phase; the modules by a run of their
+   own on a stub model, each form read rightly, wrongly and asked again; the
+   commands by their own test script.
+
+   **Most likely wrong:** how much one block should hold, which runs show.
+   **Cannot be verified here:** quality on the local model. **Most likely to
+   grow:** the commands of phase 3. **Estimate:** none yet; no past work is
+   like it. To be made from phase 1's own time.
+
+   **Changed from the plan.** The manifests and types went in last and all at
+   once, written by a program from the flows and the scripts, once the engine
+   took every shape the flows have. The eleven runs of stage 5 came with
+   them, as they showed what no reading had: the evidence on an alternative
+   did not say which alternative it was on, so no decision could be made; a
+   test set right by an edit of one line was run by a command guessed from
+   that line; a case noticed while a test was written was lost once the test
+   was written again; and one new test failing made the project's gate a
+   second failed test (``DEC_BOARD_GATE_AMONG_THE_RESULTS``). The check of
+   what the runs took read lists as they were recorded before ``PR_168``.
+   The second pitfall stands as written: no run has met it yet.
+
 .. pull_request:: Read an input where it is needed, in a step, a list and an invoked workflow
    :id: PR_174
    :issues: Felix-Ruh/agconflo-issues#73

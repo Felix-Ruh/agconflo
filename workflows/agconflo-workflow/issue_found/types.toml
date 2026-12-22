@@ -1,0 +1,7 @@
+# The node types of flow.toml.
+
+[types.the_same_defect]
+required = { finding = "text", issue_text = "text" }
+output = "text"
+globals = ["rules_record"]
+endings = ["another", "the_same"]

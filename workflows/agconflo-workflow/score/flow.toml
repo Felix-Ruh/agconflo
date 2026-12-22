@@ -1,0 +1,7 @@
+# One hypothesis, scored (PART_HYPOTHESES_EACH_TO_SCORE).
+name = "score"
+output = "score_it"
+
+[instances.score_it]
+node_type = "score_it"
+label = "STEP_SCORE_IT"

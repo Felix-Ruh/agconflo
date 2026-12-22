@@ -1,0 +1,29 @@
+{
+ "QUESTION_NEW_DEFECTS": [
+  {
+   "say": "A folder whose name begins with a dash is taken for an option.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_SHOWN": [
+  {
+   "when": [
+    "A folder whose name begins with a dash is taken for an option."
+   ],
+   "say": "true"
+  },
+  {
+   "when": [
+    "A folder whose name begins with a dash is taken for an option."
+   ],
+   "say": "false",
+   "times": "always"
+  }
+ ],
+ "QUESTION_EXPERIMENT_OR_CODE": [
+  {
+   "say": "CODE: a folder may be named so",
+   "times": "always"
+  }
+ ]
+}

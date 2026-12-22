@@ -1,0 +1,8 @@
+# One query searched and its pages read (PART_RESEARCH_EACH_QUERY).
+name = "query"
+output = "what_does_it_say"
+
+[instances.what_does_it_say]
+node_type = "what_does_it_say"
+label = "STEP_WHAT_DOES_IT_SAY"
+uses = ["web_page"]

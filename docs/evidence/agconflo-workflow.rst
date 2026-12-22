@@ -180,3 +180,65 @@ while its commands, its image and its search service were built.
    ``trust``. The plan was the text of the steps before it. Run again with
    no address granted but a proxy, every one of the 29 connections went
    through it, and what the proxy was sent held no token.
+
+.. evd:: Asked for a path, a colon and why, the local model puts a line number and a dash
+   :id: EVD_NAMED_ITEMS_ON_THE_LOCAL_MODEL
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Of four lists of items asked for as a path or an id, a colon and why, two came as path, colon, line number and a dash; asked for in the layout NAME: TEXT without a line number, all ten items of the four lists came as asked.
+
+   ``blocks/understand`` run by itself, twice, on the rotate fixture and its
+   issue, with Qwen4-35B-A3B Q4 at ``127.0.0.1:9932``, the workflow's own
+   mapping. In the first run the files deciding the behaviour and their
+   callers came as ``rotate.sh:8`` and ``tests/run.sh:24``, each followed by
+   a dash and the reason; the tests and the texts came as asked.
+   ``tests/run.sh`` stood in two items with different line numbers, which
+   code sorting by the path would have taken for one and dropped the
+   second. The second run asked in the new words.
+
+   The eight steps took 2 to 32 s each in the first run and up to 82 s in
+   the second, while whole test suites ran beside it, with up to eight calls
+   of their tools. What they said of the script was true, line numbers
+   included.
+
+.. evd:: With every step's own retry wired as a route, 15 of the one workflow's 37 documents are refused
+   :id: EVD_RETRIES_WIRED_INTO_THE_WORKFLOW
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: A router behind each of 63 model steps, sending it back for its own answer's faults, made 244 instances of 181, and agconflo check, which passed all 37 manifests before, refused 15 of them.
+
+   The documents of ``workflows/agconflo-workflow`` at 324e48c with their
+   manifests, changed in a copy by a program: each step asking a model and
+   naming no endings got a parameter ``back`` with a first text, and a
+   router given its answer, its one branch leading back to the step, its
+   other to whatever read the step. The engine was that of 9ac06ab.
+
+   Refused were a step in a loop whose first step is another, as its own
+   retry is then a loop inside a loop (``DEC_NEVER_TOGETHER_IS_WIRING``),
+   and a list taken part by part, which has to be a step's output and not a
+   router's input (``DEC_EACH_OF_AN_OUTPUT_OR_AN_ARGUMENT``); the other
+   documents invoke one of those.
+
+   Three workflows of three steps, a step, its reader and a judge, told the
+   shapes apart: the step given what the reader and what the judge sent back
+   by two bindings is refused; by one binding naming both, it passes; and
+   with a step before it in the loop it is refused again.
+
+.. evd:: A test passed without the change and then failed with it, the older build being taken for the newer copy
+   :id: EVD_STALE_BUILD_OF_A_COPY
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: A copy of the wrap fixture with the change, made after one without it had been built at the same path, failed the test the change is for; with every file given a new time it passed. That costs Agconflo's whole build 4 s.
+
+   The scenario ``without-a-graph``, a stand-in for the model: ``run-twice.sh``
+   built and ran the new test with the change and without it, as it should,
+   and ``run-tests.sh`` then failed it on a copy holding the change, made by
+   ``cp -a`` at the same path, with the same ``CARGO_TARGET_DIR``.
+
+   Agconflo's cost was measured in the tool image on a clone of it: ``cargo
+   build --workspace --all-targets`` took 35 s from the dependencies
+   fetched, under 1 s run again, and 4 s after every file git tracks was
+   touched, since the compiler goes by what a file holds.

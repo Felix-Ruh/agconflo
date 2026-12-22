@@ -1,0 +1,14 @@
+# The node types of flow.toml.
+
+[types.what]
+required = { understood = "text", hint = "text", tried = "text" }
+output = "text"
+
+[types.experiment]
+required = { what = "text" }
+output = "text"
+
+[types.judged]
+required = { result = "text" }
+output = "text"
+endings = ["shown", "not_shown"]

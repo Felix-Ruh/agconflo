@@ -1,0 +1,5 @@
+# The node types of flow.toml.
+
+[types.score_it]
+required = { work = "text", hypothesis = "text" }
+output = "text"

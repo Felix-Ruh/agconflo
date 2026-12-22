@@ -1,0 +1,32 @@
+local given, host = ...
+local ask = require('ask')
+local sheet = require('sheet')
+
+local item, plan = sheet.read(given.item), sheet.read(given.approach)
+local facts = {
+  { "The approach it is part of", plan.APPROACH },
+  { "What could go wrong", plan.PITFALLS },
+  { "The one change to make", item.WHAT },
+}
+if #given.history:parts() > 0 then
+  facts[#facts + 1] = { "What was tried so far, the latest last; what was applied is in the project now", given.history }
+end
+if given.hint:render() ~= "" then
+  facts[#facts + 1] = { "What the caller says to try", given.hint }
+end
+
+return ask.step(host, {
+  form = "edit",
+  none = "nothing is left to do, or the change was to the requirements graph and you made it with its tools",
+  issue = given.issue,
+  rules = given.rules_implement,
+  facts = facts,
+  question = [[Make this one change, and only this change, as one edit to one file. Read the file as it stands
+    now before you answer. Where earlier tries are shown, say something different from what already failed:
+    their faults are told with them. Where the change is to the requirements graph, make it with the graph's
+    own tools and answer NONE. If the change is already made, answer NONE.]],
+  look = "Copy the lines you FIND from the file as read shows it now, without its line numbers. The project's "
+    .. "requirements graph is changed with need_set, need_insert, need_link and need_delete alone, never by an "
+    .. "edit of its documents; each answers with the graph's check, which a need just inserted fails until the "
+    .. "others fill it in.",
+})

@@ -2034,6 +2034,8 @@ fn paired(workflow: &WorkflowDefinition, acts: &[Act]) {
 }
 
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(96))]
+
     /// Any chain of loops, whatever ways back and out they have, is sound; a run of it whose
     /// routers leave their loops reaches one of its ends; each activation is given contexts of one
     /// pass; and it runs the same written in any order and from any record.

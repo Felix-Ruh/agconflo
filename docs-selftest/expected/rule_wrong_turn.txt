@@ -1,0 +1,22 @@
+# exit: 1
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_wrong_turn.rst:9:4
+  TURN_WT_PREFIX:id: "TURN_WT_PREFIX" does not match "^WRONG_" (wrong-turn-id-must-start-with-wrong[105]/properties/id/pattern)
+    note: An id whose prefix disagrees with its type makes every id-based reading of the graph unreliable.
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_wrong_turn.rst:20:4
+  WRONG_WT_NO_DATE:wrong-turn-must-have-an-observation-a-date-and-an-issue: "observed_on" is a required property (wrong-turn-must-have-an-observation-a-date-and-an-issue[106]/required)
+    note: Whoever plans the next change of an issue finds its wrong turns by the issue and reads what was wrong in one line; the date says which code it was seen on (DEC_WRONG_TURN_IS_A_NEED_TYPE).
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_wrong_turn.rst:25:4
+  WRONG_WT_NO_ISSUE:wrong-turn-must-have-an-observation-a-date-and-an-issue: "issues" is a required property (wrong-turn-must-have-an-observation-a-date-and-an-issue[106]/required)
+    note: Whoever plans the next change of an issue finds its wrong turns by the issue and reads what was wrong in one line; the date says which code it was seen on (DEC_WRONG_TURN_IS_A_NEED_TYPE).
+error[needs.schema_definition_violation]
+  --> (need)
+      fixtures/rule_wrong_turn.rst:15:4
+  WRONG_WT_NO_OBSERVATION:wrong-turn-must-have-an-observation-a-date-and-an-issue: "observation" is a required property (wrong-turn-must-have-an-observation-a-date-and-an-issue[106]/required)
+    note: Whoever plans the next change of an issue finds its wrong turns by the issue and reads what was wrong in one line; the date says which code it was seen on (DEC_WRONG_TURN_IS_A_NEED_TYPE).
+Found 4 error(s).

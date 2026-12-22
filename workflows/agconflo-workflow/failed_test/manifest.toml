@@ -1,0 +1,24 @@
+workflow = "flow.toml"
+types = ["types.toml", "../lib/looking.toml", "../lib/needs.toml"]
+persons = ["ask_the_change_is_wrong", "why_the_test_is_wrong"]
+
+[scripts]
+test_or_code = "test_or_code.lua"
+fix_the_test = "fix_the_test.lua"
+
+[modules]
+ask = "../lib/ask.lua"
+cases = "../lib/cases.lua"
+forms = "../lib/forms.lua"
+sheet = "../lib/sheet.lua"
+
+[tools]
+read = { action = "run", command = 'sh workflow/look.sh read "$1" "$2"', arguments = ["path", "lines"], container = "look", folders = { project = "read-only" }, settings = ["graph_files"] }
+search = { action = "run", command = 'sh workflow/look.sh search "$1" "$2"', arguments = ["pattern", "folder"], container = "look", folders = { project = "read-only" }, settings = ["graph_files"] }
+list = { action = "run", command = 'sh workflow/look.sh list "$1"', arguments = ["folder"], container = "look", folders = { project = "read-only" }, settings = ["graph_files"] }
+graph = { action = "run", command = 'sh workflow/asked.sh graph "$1"', arguments = ["query"], container = "graph", folders = { project = "read-only" }, settings = ["graph"], when = "graph", network = true }
+need_set = { action = "run", command = 'sh workflow/need.sh set "$1" "$2" "$3"', arguments = ["id", "property", "value"], container = "work", settings = ["graph_files", "graph_check", "graph_kept", "graph_status"], when = "graph_files", network = true }
+need_insert = { action = "run", command = 'sh workflow/need.sh insert "$1" "$2" "$3" "$4"', arguments = ["after", "type", "id", "title"], container = "work", settings = ["graph_files", "graph_check"], when = "graph_files", network = true }
+need_link = { action = "run", command = 'sh workflow/need.sh link "$1" "$2" "$3"', arguments = ["id", "link", "target"], container = "work", settings = ["graph_files", "graph_check"], when = "graph_files", network = true }
+apply_test = { action = "run", command = 'sh workflow/apply-test.sh "$1"', arguments = ["edit"], container = "work", settings = ["graph_files", "build", "graph_check"], network = true }
+commit_the_edit = { action = "run", command = 'sh workflow/commit-edit.sh "$1" "$2"', arguments = ["kind", "what"], container = "work", network = true, must_succeed = true }

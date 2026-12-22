@@ -1,0 +1,5 @@
+workflow = "flow.toml"
+types = ["types.toml"]
+
+[workflows]
+what_matters_here = { manifest = "../blocks/what_matters_here/manifest.toml", fills = { item = "matters.item" } }

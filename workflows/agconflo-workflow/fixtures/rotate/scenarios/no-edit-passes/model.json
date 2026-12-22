@@ -1,0 +1,11 @@
+{
+ "QUESTION_EDIT": [
+  {
+   "when": [
+    "quotes $dir in its loop\n\n"
+   ],
+   "say": "FILE: rotate.sh\n<<<<<<< FIND\nno such line\n=======\nx\n>>>>>>> END",
+   "times": "always"
+  }
+ ]
+}

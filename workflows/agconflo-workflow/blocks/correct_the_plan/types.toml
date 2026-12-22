@@ -1,0 +1,14 @@
+# The node types of flow.toml.
+
+[types.parts]
+required = { results = "text", plan = "text" }
+output = "text"
+
+[types.corrected]
+required = { part = "text" }
+output = "text"
+globals = ["issue", "rules_plan"]
+
+[types.plan]
+required = { plan = "text", results = "text", corrected = "text" }
+output = "text"

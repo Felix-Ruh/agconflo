@@ -1,0 +1,40 @@
+# The plan of a change, part by part, each written with those before it in sight.
+name = "write_the_plan"
+output = "plan"
+
+[instances.known]
+node_type = "known"
+
+[instances.approach]
+node_type = "approach"
+label = "QUESTION_PLAN_APPROACH"
+calls = ["read", "search", "list", "graph"]
+bindings = { known = "known" }
+
+[instances.changes]
+node_type = "changes"
+label = "QUESTION_PLAN_CHANGES"
+calls = ["read", "search", "list", "graph"]
+bindings = { known = "known", approach = "approach" }
+
+[instances.requirements]
+node_type = "requirements"
+label = "QUESTION_PLAN_REQUIREMENTS"
+calls = ["graph", "impact", "read"]
+bindings = { known = "known", approach = "approach", changes = "changes" }
+
+[instances.tests]
+node_type = "tests"
+label = "QUESTION_PLAN_TESTS"
+calls = ["read", "search", "list", "graph"]
+bindings = { known = "known", approach = "approach", changes = "changes" }
+
+[instances.pitfalls]
+node_type = "pitfalls"
+label = "QUESTION_PLAN_PITFALLS"
+calls = ["read", "search", "list", "graph"]
+bindings = { known = "known", approach = "approach", changes = "changes" }
+
+[instances.plan]
+node_type = "plan"
+bindings = { known = "known", approach = "approach", changes = "changes", requirements = "requirements", tests = "tests", pitfalls = "pitfalls" }

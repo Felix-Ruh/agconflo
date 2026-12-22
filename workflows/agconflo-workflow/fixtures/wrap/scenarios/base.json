@@ -1,0 +1,394 @@
+{
+ "QUESTION_ASKED": [
+  {
+   "say": "No line is longer than the width, but for one holding a single longer word.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_KIND": [
+  {
+   "say": "defect",
+   "times": "always"
+  }
+ ],
+ "QUESTION_FILES": [
+  {
+   "say": "src/lib.rs: `wrap` breaks the text",
+   "times": "always",
+   "calls": [
+    [
+     "read",
+     {
+      "path": "src/lib.rs",
+      "lines": ""
+     }
+    ],
+    [
+     "search",
+     {
+      "pattern": "width",
+      "folder": "."
+     }
+    ],
+    [
+     "list",
+     {
+      "folder": "."
+     }
+    ]
+   ]
+  }
+ ],
+ "QUESTION_HOW": [
+  {
+   "say": "In src/lib.rs `wrap` adds up the lengths of the line and the word and leaves out the space between them.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_CLAIM": [
+  {
+   "say": "wrap(\"hello world\", 10) returns the one line \"hello world\".",
+   "times": "always"
+  }
+ ],
+ "QUESTION_CALLERS": [
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_TESTS": [
+  {
+   "say": "src/lib.rs: long_text_is_broken_at_spaces",
+   "times": "always"
+  }
+ ],
+ "QUESTION_DOCS": [
+  {
+   "say": "src/lib.rs: the comment on `wrap` says at most width characters",
+   "times": "always"
+  }
+ ],
+ "QUESTION_ITEM_MATTERS": [
+  {
+   "say": "It says what `wrap` promises, which has to stay true.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_ITEM_ALSO": [
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_EXPERIMENT": [
+  {
+   "say": "mkdir -p examples && echo 'fn main() { println!(\"{:?}\", wrap::wrap(\"hello world\", 10)); }' > examples/probe_width.rs && cargo run -q --example probe_width",
+   "times": "always",
+   "calls": [
+    [
+     "try",
+     {
+      "command": "cargo --version"
+     }
+    ]
+   ]
+  }
+ ],
+ "QUESTION_EXPECTED": [
+  {
+   "say": "One line in the list if the claim is true, and two if it is false.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_CARRIED_OUT": [
+  {
+   "say": "YES: it ran and listed the folder",
+   "times": "always"
+  }
+ ],
+ "QUESTION_SHOWN": [
+  {
+   "when": [
+    "wrap(\"hello world\", 10) returns the one line \"hello world\"."
+   ],
+   "say": "true",
+   "times": "always"
+  },
+  {
+   "when": [
+    "Width counts bytes, so a word with an accent is broken early."
+   ],
+   "say": "true",
+   "times": "always"
+  },
+  {
+   "say": "false",
+   "times": "always"
+  }
+ ],
+ "QUESTION_SEEN": [
+  {
+   "say": "The program printed the list of lines.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_DECIDE_TO_CHANGE": [
+  {
+   "say": "CHANGE: the space is left out of the sum",
+   "times": "always"
+  }
+ ],
+ "QUESTION_DECISIONS": [
+  {
+   "say": "Is the space counted in the sum or in the line?",
+   "times": "always"
+  }
+ ],
+ "QUESTION_PLAN_APPROACH": [
+  {
+   "say": "`wrap` in src/lib.rs counts the space between the line and the word.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_PLAN_CHANGES": [
+  {
+   "say": "src/lib.rs: `wrap` counts the space in its sum",
+   "times": "always"
+  }
+ ],
+ "QUESTION_PLAN_REQUIREMENTS": [
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_PLAN_TESTS": [
+  {
+   "say": "two words exactly as long together as the width are broken",
+   "times": "always"
+  }
+ ],
+ "QUESTION_PLAN_PITFALLS": [
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_MEASURE_IT_AGAIN": [
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_EDIT": [
+  {
+   "when": [
+    "counts the space in its sum\n\n"
+   ],
+   "times": "always",
+   "say": "FILE: src/lib.rs\n<<<<<<< FIND\nline.len() + word.len() > width\n=======\nline.len() + 1 + word.len() > width\n>>>>>>> END"
+  },
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_GUT_CHECK": [
+  {
+   "say": "FINE: it is what was asked for",
+   "times": "always"
+  }
+ ],
+ "QUESTION_POSITIVE_TESTS": [
+  {
+   "say": "two words shorter together than the width: one line",
+   "times": "always"
+  }
+ ],
+ "QUESTION_EDGE_CASES": [
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_NEGATIVE_TESTS": [
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_REVERT_PROOF_TESTS": [
+  {
+   "say": "two words that fill the width without the space: they came as one line, now as two",
+   "times": "always"
+  }
+ ],
+ "QUESTION_WRITE_A_POSITIVE_TEST": [
+  {
+   "say": "FILE: src/lib.rs\n<<<<<<< FIND\n    #[test]\n    fn empty_text_gives_no_line() {\n=======\n    #[test]\n    fn two_words_shorter_than_the_width_share_a_line() {\n        assert_eq!(wrap(\"hello world\", 12), vec![\"hello world\"]);\n    }\n\n    #[test]\n    fn empty_text_gives_no_line() {\n>>>>>>> END",
+   "times": "always"
+  }
+ ],
+ "QUESTION_WRITE_A_REVERT_PROOF_TEST": [
+  {
+   "say": "FILE: src/lib.rs\n<<<<<<< FIND\n    #[test]\n    fn empty_text_gives_no_line() {\n=======\n    #[test]\n    fn the_space_between_two_words_counts() {\n        assert_eq!(wrap(\"hello world\", 10), vec![\"hello\", \"world\"]);\n    }\n\n    #[test]\n    fn empty_text_gives_no_line() {\n>>>>>>> END",
+   "times": "always"
+  }
+ ],
+ "QUESTION_RUN_THE_TEST": [
+  {
+   "when": [
+    "fn two_words_shorter_than_the_width_share_a_line"
+   ],
+   "times": "always",
+   "say": "cargo test -q two_words_shorter_than_the_width_share_a_line"
+  },
+  {
+   "when": [
+    "fn the_space_between_two_words_counts"
+   ],
+   "times": "always",
+   "say": "cargo test -q the_space_between_two_words_counts"
+  }
+ ],
+ "QUESTION_CASE_NOTICED": [
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_REGRESSIONS": [
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_UNDONE": [
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_NEW_DEFECTS": [
+  {
+   "say": "Width counts bytes, so a word with an accent is broken early.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_WHAT_USERS_SEE": [
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_RULES_BROKEN": [
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_HOLLOW_TESTS": [
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_COST": [
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_BREAKS_IT": [
+  {
+   "say": "NO: it is kept",
+   "times": "always"
+  }
+ ],
+ "QUESTION_LIKELIHOOD": [
+  {
+   "say": "possible",
+   "times": "always"
+  }
+ ],
+ "QUESTION_HARM": [
+  {
+   "say": "slight",
+   "times": "always"
+  }
+ ],
+ "QUESTION_FINDING_TITLE": [
+  {
+   "say": "wrap counts bytes where it says characters",
+   "times": "always"
+  }
+ ],
+ "QUESTION_FINDING_WORDS": [
+  {
+   "say": "characters\nbytes unheard",
+   "times": "always"
+  }
+ ],
+ "QUESTION_SECTION": [
+  {
+   "say": "A word with an accent is taken as longer than it is.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_MESSAGE_SUBJECT": [
+  {
+   "say": "Count the space between two words of a line",
+   "times": "always"
+  }
+ ],
+ "QUESTION_MESSAGE_PROBLEM": [
+  {
+   "say": "Two words that fill the width without their space came as one line, a character too long.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_MESSAGE_CHANGE": [
+  {
+   "say": "The space is part of the sum compared with the width.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_ALTERNATIVES": [
+  {
+   "say": "count it in the sum\nput it on the line first",
+   "times": "always"
+  }
+ ],
+ "QUESTION_RESEARCH_OR_EXPERIMENT": [
+  {
+   "when": [
+    "count it in the sum"
+   ],
+   "say": "EXPERIMENT: Counting it in the sum breaks no test.",
+   "times": "always"
+  },
+  {
+   "say": "EXPERIMENT: Putting it on the line first breaks no test.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_DECIDE": [
+  {
+   "say": "Count it in the sum: one line changes. Putting it on the line first leaves a space to take off again.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_EXPERIMENT_OR_CODE": [
+  {
+   "say": "CODE: it is so",
+   "times": "always"
+  }
+ ],
+ "QUESTION_OLDER_AND_NOT_ASKED_FOR": [
+  {
+   "say": "NO: it says nothing of accents",
+   "times": "always"
+  }
+ ]
+}

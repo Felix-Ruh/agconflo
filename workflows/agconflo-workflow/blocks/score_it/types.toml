@@ -1,0 +1,15 @@
+# The node types of flow.toml.
+
+[types.likelihood]
+required = { work = "text", hypothesis = "text" }
+output = "text"
+globals = ["rules_review"]
+
+[types.harm]
+required = { hypothesis = "text", work = "text" }
+output = "text"
+globals = ["rules_review"]
+
+[types.score]
+required = { hypothesis = "text", likelihood = "text", harm = "text" }
+output = "text"

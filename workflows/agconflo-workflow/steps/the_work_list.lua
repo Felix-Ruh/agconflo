@@ -1,0 +1,69 @@
+-- Code, no model: everything to be edited, an item each, in the order it is done: of each requirement that
+-- changes the record of its change and then its wording, then each change of the code, then each text the
+-- change makes untrue.
+local given, host = ...
+local names = require('names')
+local sheet = require('sheet')
+
+local plan, understood = sheet.read(given.plan), sheet.read(given.understood)
+local offered = {}
+for _, name in ipairs(host.uses) do
+  offered[name] = true
+end
+
+local items = {}
+local function add(kind, what)
+  items[#items + 1] = sheet.make(host, { { "KIND", kind }, { "WHAT", what } })
+end
+
+local record = offered.record_of_a_change and host.call("record_of_a_change", {}):render() or ""
+local function changes(requirement, why)
+  local id = requirement:match("%u[%u%d]*_[%u%d_]+") or requirement
+  if record ~= "" then
+    add("record", "Record why " .. id .. " changes, before it does. " .. record .. "\nHow it is to read: " .. requirement
+      .. "\nBy what right: " .. why)
+  end
+  add("requirement", "Change the wording of " .. id .. " in the requirements graph, and nothing else: " .. requirement)
+end
+for _, reason in ipairs(given.reasons:parts()) do
+  local fields = sheet.read(reason)
+  if fields.RIGHT:render() ~= "SAME" then
+    changes(fields.REQUIREMENT:render(), fields.RIGHT:render() .. ", " .. fields.WHY:render())
+  end
+end
+local rulings = given.rulings:parts()
+for at, allowed in ipairs(given.allowed:parts()) do
+  changes(sheet.field(allowed, "REQUIREMENT"), "the caller's ruling: " .. (rulings[at] and rulings[at]:render() or "allowed"))
+end
+
+for _, change in ipairs(plan.CHANGES:parts()) do
+  add("change", change)
+end
+
+local texts = sheet.apart()
+local function text(item)
+  if not texts.holds(item) then
+    texts.add(item)
+  end
+end
+for _, item in ipairs(understood.DOCS:parts()) do
+  texts.add(item:render())
+end
+local changed = plan.CHANGES:render()
+for _, found in ipairs(names.found(host, changed)) do
+  if found:match("%.%a+:") and (found:match("%.md:") or found:match("%.rst:") or found:match("%.txt:")) then
+    text(found)
+  end
+end
+if offered.needs_naming then
+  local asked = table.concat(names.of(changed), "\n")
+  if asked ~= "" then
+    for _, need in ipairs(host.call("needs_naming", { names = asked }):parts()) do
+      text(need:render())
+    end
+  end
+end
+for _, item in ipairs(texts.items) do
+  add("text", "Where this change makes it untrue, make it true again, and leave it alone where it does not: " .. item)
+end
+return sheet.list(host, items)

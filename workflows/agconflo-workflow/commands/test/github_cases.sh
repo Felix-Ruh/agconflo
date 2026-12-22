@@ -183,6 +183,20 @@ case_open_beside_another() {
   same "changes made" "$(sent 'POST /repos')" 0
   same "pages asked for" "$(sent 'GET .*/pulls')" 2
 }
+case_issue_free() {
+  begun
+  run issue-free
+  is 0
+  same "what it prints" "$out" ""
+  same "the token's reach" "$(body 'POST /app' '.sent | tojson')" '{"permissions":{"contents":"read","pull_requests":"read"},"repositories":["project"]}'
+  opened
+  run issue-free
+  is 1 "owner/project has a branch workflow/issue-$issue already"
+  issue=9007
+  run issue-free
+  is 1 "pull request 7 of owner/project is open for issue 9007 already"
+  issue=""; run issue-free; is 2 "the setting issue has no text"
+}
 case_open_on_a_base_not_there() {
   begun
   git_p commit -q --allow-empty -m "Known here alone"
@@ -563,5 +577,81 @@ case_comment_on_no_draft() {
   is 1 "pull request $number of owner/project is no draft"
   same "comments" "$(state ".pulls[\"$number\"].comments | length")" 0
   run comment " "; is 2 "there is no text to comment with"
+  begun
+}
+
+
+# --- recording what went wrong in a pull request of its own
+
+# went_wrong: the run's work on its branch, and beside it, on the code the run started from, the commit saying why it was wrong.
+went_wrong() {
+  begun
+  opened
+  start=$(git_p rev-parse HEAD)
+  git_p commit -q --allow-empty -m "wip change: the work"
+  git_p checkout -q --detach "$start"
+  echo "It adds twice." > "$top/project/src/wrong.txt"
+  git_p add -A
+  GIT_COMMITTER_DATE="2026-12-22T01:02:03Z" git_p commit -q -m "Record why the change for issue $issue was found wrong" -m "It adds twice." -m WRONG_1
+  git_p update-ref refs/agconflo/wrong HEAD
+  git_p checkout -q main
+  own=workflow/issue-$issue-wrong-turn-20261222-010203
+  kept_head=".heads[\"refs/heads/$own\"]"
+}
+# recorded: how many pull requests the record's branch has, their number, whether a draft, their state and base.
+recorded() { state "[.pulls | to_entries[] | select(.value.head == \"$own\") | [.key, .value.draft, .value.state, .value.base]] | tojson"; }
+
+case_record_went_wrong() {
+  went_wrong
+  before='TZ=UTC; export TZ; '
+  run record-in-its-own-pr
+  is 0 "recorded in pull request "
+  its=${out##* }
+  same "its pull request" "$(recorded)" "[[\"$its\",false,\"open\",\"main\"]]"
+  [ "$its" != "$number" ] || wrong "it is the run's own pull request"
+  same "its title" "$(state ".pulls[\"$its\"].title")" "Record why the change for issue $issue was found wrong"
+  body=$(state ".pulls[\"$its\"].body")
+  case $body in *"on owner/tracker#$issue made a change in #$number and found it wrong."*"It adds twice."*) ;; *) wrong "its description is: $body" ;; esac
+  case $body in *Closes*) wrong "it closes the issue" ;; esac
+  same "its files" "$(state "$kept_head.tree")" "$(git_p rev-parse 'refs/agconflo/wrong^{tree}')"
+  same "what it stands on" "$(state "$kept_head.parents | tojson")" "[\"$start\"]"
+  same "the run's branch" "$(state ".heads[\"refs/heads/workflow/issue-$issue\"].tree")" "$(git_p rev-parse "$start^{tree}")"
+  same "the run's pull request" "$(state ".pulls[\"$number\"] | [.draft, .state] | tojson")" '[true,"open"]'
+  commits=$(state .commits)
+  run record-in-its-own-pr
+  is 0 "recorded in pull request $its"
+  same "done once" "$(recorded | jq length):$(state .commits)" "1:$commits"
+  begun
+}
+case_record_went_wrong_after_a_failure() {
+  went_wrong
+  before='TZ=UTC; export TZ; '
+  faults '[{"on": "POST /git/trees", "status": 502, "text": "<html>"}, {"on": "POST /git/trees", "status": 502, "text": "<html>"}, {"on": "POST /git/trees", "status": 502, "text": "<html>"}]'
+  run record-in-its-own-pr
+  is 1 "nothing was pushed"
+  faults '[{"on": "POST /pulls$", "status": 422, "body": {"message": "Validation Failed"}}]'
+  run record-in-its-own-pr
+  is 1 "the pull request could not be opened: GitHub answered 422" "The branch $own holds the record"
+  run record-in-its-own-pr
+  is 0 "recorded in pull request "
+  same "its pull requests" "$(recorded | jq length)" 1
+  same "its files" "$(state "$kept_head.tree")" "$(git_p rev-parse 'refs/agconflo/wrong^{tree}')"
+  begun
+}
+case_record_went_wrong_called_wrongly() {
+  begun
+  opened
+  git_p update-ref -d refs/agconflo/wrong
+  run record-in-its-own-pr; is 2 "the clone holds no refs/agconflo/wrong"
+  went_wrong_nowhere=8889
+  git_p update-ref refs/agconflo/wrong HEAD
+  run record-in-its-own-pr; is 2 "refs/agconflo/wrong starts from no commit"
+  git_p commit -q --allow-empty -m x && git_p update-ref refs/agconflo/wrong HEAD
+  git_p config core.fsmonitor "touch /tmp/run"
+  run record-in-its-own-pr; is 1 "so nothing was done: core.fsmonitor"
+  git_p config --unset core.fsmonitor
+  issue=$went_wrong_nowhere
+  run record-in-its-own-pr; is 1 "has no open pull request"
+  git_p update-ref -d refs/agconflo/wrong
   begun
 }

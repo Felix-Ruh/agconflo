@@ -1,0 +1,17 @@
+{
+ "QUESTION_PLAN_REQUIREMENTS": [
+  {
+   "say": "REQ_RENAMES: renames every log but those in a folder with a space",
+   "times": "always"
+  }
+ ],
+ "QUESTION_PARENT_OR_WRONG": [
+  {
+   "when": [
+    "REQ_RENAMES: renames"
+   ],
+   "say": "NEITHER: its goal asks for all logs",
+   "times": "always"
+  }
+ ]
+}

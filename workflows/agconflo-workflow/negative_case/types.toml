@@ -1,0 +1,5 @@
+# The node types of flow.toml.
+
+[types.write_the_test]
+required = { change = "text", case = "text" }
+output = "text"

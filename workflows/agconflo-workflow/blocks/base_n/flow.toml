@@ -1,0 +1,10 @@
+# The same experiment on the code before the change.
+name = "base_n"
+output = "experiment"
+
+[instances.what]
+node_type = "what"
+
+[instances.experiment]
+node_type = "experiment"
+bindings = { what = "what" }

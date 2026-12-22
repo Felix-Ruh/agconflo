@@ -1,0 +1,13 @@
+{
+ "QUESTION_KIND": [
+  {
+   "say": "bug"
+  },
+  {
+   "when": [
+    "## Your last answer could not be used\n\nIt was:\n\nbug\n\nThe fault: "
+   ],
+   "say": "defect"
+  }
+ ]
+}

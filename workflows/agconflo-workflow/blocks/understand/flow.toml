@@ -1,0 +1,51 @@
+# What the issue asks for and what in the project it touches: eight questions, their answers on one sheet.
+name = "understand"
+output = "sheet"
+
+[instances.asked]
+node_type = "asked"
+label = "QUESTION_ASKED"
+
+[instances.kind]
+node_type = "kind"
+label = "QUESTION_KIND"
+bindings = { asked = "asked" }
+
+[instances.files]
+node_type = "files"
+label = "QUESTION_FILES"
+calls = ["read", "search", "list", "graph"]
+bindings = { asked = "asked" }
+
+[instances.how]
+node_type = "how"
+label = "QUESTION_HOW"
+calls = ["read", "search", "list", "graph"]
+bindings = { asked = "asked", files = "files" }
+
+[instances.claim]
+node_type = "claim"
+label = "QUESTION_CLAIM"
+bindings = { asked = "asked", how = "how" }
+
+[instances.callers]
+node_type = "callers"
+label = "QUESTION_CALLERS"
+calls = ["read", "search", "list", "graph"]
+bindings = { asked = "asked", files = "files", how = "how" }
+
+[instances.tests]
+node_type = "tests"
+label = "QUESTION_TESTS"
+calls = ["read", "search", "list", "graph"]
+bindings = { asked = "asked", files = "files" }
+
+[instances.docs]
+node_type = "docs"
+label = "QUESTION_DOCS"
+calls = ["read", "search", "list", "graph"]
+bindings = { asked = "asked", files = "files" }
+
+[instances.sheet]
+node_type = "understood"
+bindings = { asked = "asked", kind = "kind", files = "files", how = "how", claim = "claim", callers = "callers", tests = "tests", docs = "docs" }

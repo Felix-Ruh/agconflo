@@ -1,0 +1,49 @@
+# One alternative of a decision, researched or tried, its evidence recorded (PART_PLAN_EACH_ALTERNATIVE).
+name = "alternative"
+output = "record_the_evidence"
+
+[instances.research_or_experiment]
+node_type = "research_or_experiment"
+label = "STEP_RESEARCH_OR_EXPERIMENT"
+calls = ["read", "search", "list", "graph"]
+
+[instances.experiment]
+node_type = "experiment"
+label = "STEP_EXPERIMENT"
+
+[instances.experiment.bindings]
+what = { from = "research_or_experiment", ending = "experiment", label = "FLOW_RESEARCH_OR_EXPERIMENT_TO_EXPERIMENT" }
+
+[instances.research_online]
+node_type = "research_online"
+label = "STEP_RESEARCH_ONLINE"
+calls = ["graph"]
+uses = ["web_search"]
+
+[instances.research_online.bindings]
+find = { from = "research_or_experiment", ending = "research", label = "FLOW_RESEARCH_OR_EXPERIMENT_TO_RESEARCH_ONLINE" }
+more = { from = "answer_from_the_facts", first = { text = "" }, label = "FLOW_ANSWER_FROM_THE_FACTS_TO_RESEARCH_ONLINE" }
+
+[instances.each_query]
+node_type = "each_query"
+label = "PART_RESEARCH_EACH_QUERY"
+
+[instances.each_query.bindings]
+query = { from = "research_online", each = true, rounds = 5, label = "FLOW_RESEARCH_ONLINE_TO_WHAT_DOES_IT_SAY" }
+
+[instances.answer_from_the_facts]
+node_type = "answer_from_the_facts"
+label = "STEP_ANSWER_FROM_THE_FACTS"
+
+[instances.answer_from_the_facts.bindings]
+said = { from = "each_query", label = "FLOW_WHAT_DOES_IT_SAY_TO_ANSWER_FROM_THE_FACTS" }
+find = { from = "research_online", input = "find", label = "FLOW_RESEARCH_OR_EXPERIMENT_TO_RESEARCH_ONLINE FLOW_RESEARCH_ONLINE_TO_WHAT_DOES_IT_SAY FLOW_WHAT_DOES_IT_SAY_TO_ANSWER_FROM_THE_FACTS" }
+
+[instances.record_the_evidence]
+node_type = "record_the_evidence"
+label = "STEP_RECORD_THE_EVIDENCE"
+uses = ["record_evidence"]
+
+[instances.record_the_evidence.bindings]
+alternative = { from = "research_or_experiment", input = "alternative", label = "FLOW_DECISIONS_TO_MAKE_TO_RESEARCH_OR_EXPERIMENT FLOW_RESEARCH_OR_EXPERIMENT_TO_EXPERIMENT FLOW_EXPERIMENT_TO_RECORD_THE_EVIDENCE" }
+found = { either = ["answer_from_the_facts", "experiment"], label = "FLOW_ANSWER_FROM_THE_FACTS_TO_RECORD_THE_EVIDENCE FLOW_EXPERIMENT_TO_RECORD_THE_EVIDENCE" }

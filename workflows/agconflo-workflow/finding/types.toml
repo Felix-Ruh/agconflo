@@ -1,0 +1,22 @@
+# The node types of flow.toml.
+
+[types.seek_n]
+required = { finding = "text" }
+output = "text"
+
+[types.each_issue_found]
+required = { finding = "text", issue_text = "text" }
+output = "text"
+endings = ["another", "the_same"]
+
+[types.section_n_i]
+required = { finding = "text", title = "text", compared = "text" }
+output = "text"
+
+[types.search]
+required = { words = "text" }
+output = "text"
+
+[types.file_it]
+required = { sections = "text", title = "text" }
+output = "text"

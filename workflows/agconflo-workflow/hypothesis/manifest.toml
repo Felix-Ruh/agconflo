@@ -1,0 +1,25 @@
+workflow = "flow.toml"
+types = ["types.toml", "../lib/looking.toml"]
+persons = ["ask_the_change_is_wrong", "why_the_experiment_is_wrong"]
+
+[scripts]
+confirmed = "confirmed.lua"
+experiment_or_code = "experiment_or_code.lua"
+fix_the_experiment = "fix_the_experiment.lua"
+older_and_not_asked_for = "older_and_not_asked_for.lua"
+
+[modules]
+ask = "../lib/ask.lua"
+forms = "../lib/forms.lua"
+sheet = "../lib/sheet.lua"
+
+[workflows]
+review_n = { manifest = "../blocks/review_n/manifest.toml", fills = { hypothesis = "what.hypothesis", change = "what.change", fixed = "what.fixed" } }
+base_n = { manifest = "../blocks/base_n/manifest.toml", fills = { seen = "what.seen", why = "what.why" } }
+
+[tools]
+read = { action = "run", command = 'sh workflow/look.sh read "$1" "$2"', arguments = ["path", "lines"], container = "trying", folders = { project = "copy" }, settings = ["graph_files"], network = true }
+search = { action = "run", command = 'sh workflow/look.sh search "$1" "$2"', arguments = ["pattern", "folder"], container = "trying", folders = { project = "copy" }, settings = ["graph_files"], network = true }
+list = { action = "run", command = 'sh workflow/look.sh list "$1"', arguments = ["folder"], container = "trying", folders = { project = "copy" }, settings = ["graph_files"], network = true }
+graph = { action = "run", command = 'sh workflow/asked.sh graph "$1"', arguments = ["query"], container = "graph", folders = { project = "read-only" }, settings = ["graph"], when = "graph", network = true }
+try = { action = "run", command = 'sh workflow/try.sh "$1"', arguments = ["command"], container = "trying", folders = { project = "copy" }, network = true }

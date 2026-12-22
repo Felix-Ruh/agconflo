@@ -50,8 +50,52 @@ pub fn apply(
     Ok(format!("applied: changed {path}"))
 }
 
-/// Refuses a path leaving `root`, or one under the folder `refused` by its name or through a link.
-// @A path kept inside the project and out of the graph's folder,TRACE_FILE_INSIDE,trace,[],[DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED]
+/// Applies an edit given as the block a model writes, `FILE: path`, then the lines to find and those
+/// replacing them between their marks; `NONE` changes nothing. As [`apply`] says and refuses it.
+// @An edit read from the block it was written as,TRACE_FILE_BLOCK,trace,[],[DEC_EDIT_BLOCK_READ_BY_THE_RUST_TOOL]
+pub fn apply_block(root: &Path, block: &[u8], refused: Option<&str>) -> Result<String, String> {
+    if block.trim_ascii() == b"NONE" {
+        return Ok("applied: nothing, for no file was to be changed".into());
+    }
+    let (path, find, put) = parts(block).ok_or(
+        "the edit is not written as FILE, <<<<<<< FIND, =======, >>>>>>> END, each mark a line of its own and once",
+    )?;
+    let path = std::str::from_utf8(path).map_err(|_| "the path is not UTF-8")?;
+    apply(root, path.trim(), find, put, refused)
+}
+
+/// The path, the text to find and the text replacing it of an edit's block, or nothing where a mark is
+/// missing or stands twice.
+fn parts(block: &[u8]) -> Option<(&[u8], &[u8], &[u8])> {
+    const FIND: &[u8] = b"\n<<<<<<< FIND\n";
+    const PUT: &[u8] = b"\n=======\n";
+    const END: &[u8] = b"\n>>>>>>> END";
+    let path = block.trim_ascii_start().strip_prefix(b"FILE:")?;
+    let opened = position(path, FIND)?;
+    // A mark's own line end is the next one's too, where nothing stands between them.
+    let body = &path[opened + FIND.len() - 1..];
+    let closed = position(body, END)?;
+    let inside = &body[..=closed];
+    let middle = position(inside, PUT)?;
+    let put = &inside[middle + PUT.len() - 1..];
+    let once = position(&body[closed + 1..], FIND).is_none()
+        && position(put, PUT).is_none()
+        && !path[..opened].contains(&b'\n');
+    once.then(|| (&path[..opened], between(&inside[..=middle]), between(put)))
+}
+
+/// The lines between two marks, `held` beginning with the first's line end and ending with the last
+/// line's own.
+fn between(held: &[u8]) -> &[u8] {
+    if held.len() < 2 {
+        return b"";
+    }
+    &held[1..held.len() - 1]
+}
+
+/// Refuses a path leaving `root`, one of git's own, or one under the folder `refused`, each by its name
+/// or through a link.
+// @A path kept inside the project and out of the graph's folder and git's,TRACE_FILE_INSIDE,trace,[],[DEC_ISSUE_WORKFLOW_GRAPH_FILES_REFUSED, DEC_EDIT_LEAVES_GIT_ALONE]
 fn inside(root: &Path, path: &str, refused: Option<&str>) -> Result<(), String> {
     let given = Path::new(path);
     if path.is_empty()
@@ -61,6 +105,18 @@ fn inside(root: &Path, path: &str, refused: Option<&str>) -> Result<(), String> 
     {
         return Err(format!(
             "the path {path} is to name a file inside the project"
+        ));
+    }
+    // Whether a path as it resolves goes through git's folder below the project's own.
+    let of_git = |at: &Path| at.components().any(|part| part.as_os_str() == ".git");
+    let resolved = existing(&root.join(path));
+    let below = |at: &Path| match root.canonicalize() {
+        Ok(top) if at.starts_with(&top) => at.strip_prefix(top).is_ok_and(of_git),
+        _ => of_git(at),
+    };
+    if of_git(given) || resolved.as_deref().is_some_and(below) {
+        return Err(format!(
+            "{path} is git's own, which an edit does not change"
         ));
     }
     let Some(folder) = refused else { return Ok(()) };
@@ -135,6 +191,73 @@ mod tests {
         assert_eq!(fs::read(dir.join("a/b.txt")).unwrap(), b"two\n");
     }
 
+    /// The block of an edit, as the workflow's scripts write it.
+    fn block(path: &str, find: &str, put: &str) -> Vec<u8> {
+        format!("FILE: {path}\n<<<<<<< FIND\n{find}\n=======\n{put}\n>>>>>>> END").into_bytes()
+    }
+
+    #[test]
+    fn a_block_is_applied_as_its_parts_are() {
+        let dir = folder();
+        let made = apply_block(&dir, &block("a.md", "", "Title\n==========\n\ntext"), None);
+        assert_eq!(made, Ok("applied: created a.md".into()));
+        let changed = apply_block(
+            &dir,
+            &block("a.md", "Title\n==========", "Name\n===="),
+            None,
+        );
+        assert_eq!(changed, Ok("applied: changed a.md".into()));
+        assert_eq!(fs::read(dir.join("a.md")).unwrap(), b"Name\n====\n\ntext\n");
+        let none = b"FILE: a.md\n<<<<<<< FIND\ntext\n=======\n>>>>>>> END\n";
+        assert_eq!(
+            apply_block(&dir, none, None),
+            Ok("applied: changed a.md".into())
+        );
+        assert_eq!(fs::read(dir.join("a.md")).unwrap(), b"Name\n====\n\n");
+        let empty = b"FILE: b.md\n<<<<<<< FIND\n=======\nnew\n>>>>>>> END";
+        assert_eq!(
+            apply_block(&dir, empty, None),
+            Ok("applied: created b.md".into())
+        );
+        let nothing = apply_block(&dir, b" NONE\n", None).expect("nothing to do");
+        assert!(nothing.contains("nothing"), "{nothing:?}");
+    }
+
+    #[test]
+    fn a_block_not_whole_or_ambiguous_changes_nothing() {
+        let dir = folder();
+        fs::write(dir.join("f"), b"x\n").unwrap();
+        let blocks: [&[u8]; 8] = [
+            b"",
+            b"f\n<<<<<<< FIND\nx\n=======\ny\n>>>>>>> END",
+            b"FILE: f\nx\n=======\ny\n>>>>>>> END",
+            b"FILE: f\n<<<<<<< FIND\nx\ny\n>>>>>>> END",
+            b"FILE: f\n<<<<<<< FIND\nx\n=======\ny",
+            b"FILE: f\n<<<<<<< FIND\nx\n=======\ny\n=======\nz\n>>>>>>> END",
+            b"FILE: f\n<<<<<<< FIND\nx\n=======\ny\n>>>>>>> END\nFILE: g\n<<<<<<< FIND\n\n=======\nz\n>>>>>>> END",
+            b"FILE: f\nand more\n<<<<<<< FIND\nx\n=======\ny\n>>>>>>> END",
+        ];
+        for block in blocks {
+            let said = apply_block(&dir, block, None).expect_err("refused");
+            assert!(said.contains("is not written as"), "{said:?}");
+        }
+        let hidden = apply_block(&dir, &block("docs/a", "", "n"), Some("docs"));
+        assert!(hidden.is_err_and(|said| said.contains("requirements graph")));
+        assert_eq!(fs::read(dir.join("f")).unwrap(), b"x\n");
+        assert!(!dir.join("g").exists() && !dir.join("docs").exists());
+    }
+
+    proptest! {
+        #[test]
+        fn a_block_gives_back_what_it_was_written_from(find in "[a=\\n<> ]{0,30}", put in "[a=\\n<> ]{0,30}") {
+            let marks = ["\n=======\n", "\n>>>>>>> END", "\n<<<<<<< FIND\n"];
+            let whole = |text: &str| marks.iter().all(|mark| !format!("\n{text}\n").contains(mark));
+            prop_assume!(whole(&find) && whole(&put));
+            let written = block("f", &find, &put);
+            prop_assert_eq!(parts(&written), Some((&b" f"[..], find.as_bytes(), put.as_bytes())));
+        }
+    }
+
     #[test]
     fn refusals_leave_the_file_alone() {
         let dir = folder();
@@ -175,6 +298,43 @@ mod tests {
         }
         assert_eq!(fs::read(dir.join("f.txt")).unwrap(), b"x y x\n");
         assert!(!dir.join("g.txt").exists());
+    }
+
+    #[test]
+    fn git_s_own_folder_refused_by_name_and_by_link() {
+        let dir = folder();
+        fs::create_dir_all(dir.join(".git/hooks")).unwrap();
+        fs::create_dir_all(dir.join("sub/.git")).unwrap();
+        fs::write(dir.join(".git/config"), b"[core]\n").unwrap();
+        symlink(".git", dir.join("alias")).unwrap();
+        symlink(".git/config", dir.join("link")).unwrap();
+        let paths = [
+            (".git/config", "[core]"),
+            ("./.git/hooks/post-commit", ""),
+            ("sub/.git/config", ""),
+            ("new/.git/config", ""),
+            ("alias/hooks/pre-commit", ""),
+            ("link", "[core]"),
+        ];
+        for (path, find) in paths {
+            let said = apply(&dir, path, find.as_bytes(), b"x", None).expect_err(path);
+            assert!(said.contains("is git's own"), "{said:?}");
+        }
+        assert_eq!(fs::read(dir.join(".git/config")).unwrap(), b"[core]\n");
+        let beside = apply(&dir, ".gitignore", b"", b"target", None);
+        assert_eq!(beside, Ok("applied: created .gitignore".into()));
+    }
+
+    #[test]
+    fn a_project_below_a_folder_named_as_git_s_is_edited() {
+        let dir = folder();
+        let project = dir.join(".git/worktrees/one");
+        fs::create_dir_all(project.join(".git")).unwrap();
+        assert_eq!(
+            apply(&project, "a", b"", b"x", None),
+            Ok("applied: created a".into())
+        );
+        assert!(apply(&project, ".git/a", b"", b"x", None).is_err());
     }
 
     #[test]

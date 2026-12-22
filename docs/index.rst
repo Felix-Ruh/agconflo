@@ -158,6 +158,7 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    evidence/inputs
    evidence/knowledge
    evidence/issue-workflow
+   evidence/wrong-turns
    evidence/agconflo-workflow
    process/activities
    process/start

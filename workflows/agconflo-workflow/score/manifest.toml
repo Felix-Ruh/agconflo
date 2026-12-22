@@ -1,0 +1,5 @@
+workflow = "flow.toml"
+types = ["types.toml"]
+
+[workflows]
+score_it = { manifest = "../blocks/score_it/manifest.toml", fills = { work = "likelihood.work", hypothesis = "likelihood.hypothesis" } }

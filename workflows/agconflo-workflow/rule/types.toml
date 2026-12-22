@@ -1,0 +1,7 @@
+# The node types of flow.toml.
+
+[types.breaks_it]
+required = { work = "text", rule = "text" }
+output = "text"
+globals = ["issue", "rules_review"]
+endings = ["broken", "kept_to"]
