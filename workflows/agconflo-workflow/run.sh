@@ -96,6 +96,8 @@ worked() {
     [ "$status" = 5 ] || return "$status"
     why=$(reason)
     say "a step failed: $why"
+    # The resume would take back a pause asked for while that step was performed.
+    [ ! -e "$out/run.toml.pause" ] || { say "the run is paused before that step, as was asked; --resume $out performs it again"; exit 11; }
     [ "$why" != "$before" ] || return 5
     before=$why how=resume
   done

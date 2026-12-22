@@ -3952,6 +3952,9 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    2. Only the innermost run performs steps: asked of the outer one alone, a
       pause comes hours late.
    3. A request outliving its run pauses the next one at once.
+   4. A step failing while a pause is asked for is resumed by the launcher,
+      which takes the request back. Found by a review after the build; the
+      scenario ``paused-as-a-step-fails`` ended committed without the fix.
 
    **Tests.** Between two steps and at the start; a step begun; a person's step;
    at each depth, by a stand-in asking during each tool's step; an old request;

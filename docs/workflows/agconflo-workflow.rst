@@ -2290,3 +2290,8 @@ it, and the maintainer's rulings on it.
    11 is no ending of the board (``DEC_ENDING_AS_THE_LAUNCHERS_STATUS``): like
    10, a step awaiting an answer, it says that the run goes on once it is asked
    to. The run's cache is kept for that, as for a run that is stopped.
+
+   Where a step fails while a pause is asked for, the launcher stops there as
+   well and resumes nothing. The resume that follows a failure
+   (``DEC_RUN_RESUMED_AFTER_A_FAILURE``) takes an old request back, as every
+   start does, and the run went on to its end though it had said that it stops.
