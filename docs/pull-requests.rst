@@ -3847,8 +3847,9 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    then to be wrong is merged with it, as no defect known is left in what goes
    into ``main`` (``RULE_OWN_FINDINGS_FIXED_BEFORE_THE_MERGE``): an answer's
    length counted in bytes, which had ended a run, and two questions that made
-   the issue's first phase three times as long. Judging the issue's run goes
-   into the next pull request.
+   the issue's first phase more than twice as long, 5.5 min an item where the
+   36 items since took 2.1. Judging the issue's run goes into a later pull
+   request.
 
    **Pitfalls.**
 
@@ -3908,7 +3909,11 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    there, and what the new plan claims is measured before it is built. The
    frame reaches to the end and not to the end of the review, since the
    findings and the proof read what is made inside it
-   (``DEC_BOARD_LOOP_BY_A_LIST_OR_AN_ENDING``).
+   (``DEC_BOARD_LOOP_BY_A_LIST_OR_AN_ENDING``). The maintainer has looked at
+   the board so changed: "it looks good". It is merged on their word ("yes,
+   that can go in") while the first run on the local model that may go round
+   is still under way, ahead of the one on Felix-Ruh/agconflo-issues#41: what
+   that run shows goes into a later pull request.
 
    **Most likely wrong:** how a model writes a plan with a first one in
    sight, which no stand-in shows. **Estimate:** 2 to 3 h to build, from the

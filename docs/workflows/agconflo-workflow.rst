@@ -2218,7 +2218,7 @@ it, and the maintainer's rulings on it.
 
 .. dec:: A loop of the board is an instance invoking its contents, going through a list or round by its own ending
    :id: DEC_BOARD_LOOP_BY_A_LIST_OR_AN_ENDING
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_178
    :concerns: WORKFLOW_AGCONFLO
@@ -2246,9 +2246,12 @@ it, and the maintainer's rulings on it.
    - **Loops around loops in the engine.** Its passes are those of one loop
      (``DEC_PASSES_ARE_A_LOOPS_ROUTES``), and nothing on the board needs it.
 
+   Accepted by the maintainer on 2026-12-22 with ``PR_178``, asked
+   whether it may go into ``main``: "yes, that can go in".
+
 .. dec:: A plan made after work is committed beside that work
    :id: DEC_SECOND_PLAN_BESIDE_THE_WORK
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_178
    :concerns: WORKFLOW_AGCONFLO, TOOL_GIT
@@ -2266,3 +2269,6 @@ it, and the maintainer's rulings on it.
      conflict in a document would end the run.
    - **The plan not pushed a second time.** The draft would show the plan
      that was found wrong until the run ends.
+
+   Accepted by the maintainer on 2026-12-22 with ``PR_178``, asked
+   whether it may go into ``main``: "yes, that can go in".
