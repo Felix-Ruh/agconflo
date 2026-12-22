@@ -218,8 +218,8 @@ run commit-on-the-plan "$(printf 'Add rather than subtract\n\nIt was wrong.')"
 is "one commit on the plan's" "$status:$(g rev-list --count refs/agconflo/plan..HEAD):$said" "0:1:$(g rev-parse HEAD)"
 message=$(g log -1 --format=%B)
 is "its subject" "$(printf '%s\n' "$message" | head -n 1)" "Add rather than subtract"
-holds "what was measured" "$message" "- 3 changes and 1 new tests, 1 fixes of a test, every check of the project passing."
-holds "and proved, as each was found last" "$message" "- Taken out one by one, 1 changes were caught by the checks, 1 could not be taken out alone."
+holds "what was measured" "$message" "- 3 changes and 1 new test, 1 fix of a test, every check of the project passing."
+holds "and proved, as each was found last" "$message" "- Taken out one by one, 1 change was caught by the checks, 1 could not be taken out alone."
 is "the steps kept" "$(g log -1 --format=%s refs/agconflo/work)" "wip taken out: wip positive test: 2 and 3 give 5"
 is "the content the same" "$(g diff refs/agconflo/work HEAD)" ""
 run commit-on-the-plan x

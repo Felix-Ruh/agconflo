@@ -277,3 +277,8 @@ while its commands, its image and its search service were built.
 
    The gate failed at ``cargo fmt --all --check``, every check before it
    passing, and the workflow asked whether the test or the code was wrong.
+   With ``DEC_EDIT_HELD_TO_THE_CHEAP_CHECKS`` the same run ended committed
+   after 12 min: one commit with the change, laid out, its two tests with
+   their test cases, and the decision linked to its evidence and its pull
+   request; the change taken out again failed the checks, and a finding was
+   searched for and filed with the stand-in.
