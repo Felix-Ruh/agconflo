@@ -3813,3 +3813,39 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    the two folders and ids.
 
    **Merged only** once the one workflow has passed its runs (``PR_175``).
+
+.. pull_request:: Run the one workflow on its first issue, and put right what the runs show
+   :id: PR_177
+
+   **Scope.** What ``PR_175`` left of stage 6 of ``PR_151``: a whole run of
+   the one workflow on Felix-Ruh/agconflo-issues#41, the first on Agconflo
+   itself, from the integration branch and into it; and before it one on the
+   ``wrap`` fixture with the wrong turn standing in the project that the last
+   run there recorded (``EVD_SECOND_LIVE_RUN``). Each is measured and
+   recorded, and what it shows to be wrong in the workflow is put right here.
+   Out of scope: the work of the issue itself, which its run opens a pull
+   request of its own for, and whether the review gets a round to correct the
+   change, which is the maintainer's to decide.
+
+   **Build order.**
+
+   1. ``wrap`` with the wrong turn: does the next run plan past it?
+   2. The draft Felix-Ruh/agconflo#145 closed and its branch deleted, as the
+      maintainer ruled on 2026-12-18, then the issue's run.
+   3. The run judged as ``PR_175`` says: its ending, the commit read as a
+      stranger's, each phase, its costs.
+
+   **Pitfalls.**
+
+   1. The run takes a night, and what is changed here does not reach it. It
+      can be stopped, given the changed workflow and gone on with, its record
+      answering for what was done; a step whose questions changed after it
+      had begun is done again.
+   2. Tests run beside it slow its model.
+   3. A run ending in a failure of form is not helped by a resume, which is
+      answered from the record (``EVD_RUN_ENDED_OVER_A_LENGTH``).
+
+   **Most likely wrong:** how long it takes. **Cannot be verified here:**
+   what a second run on the same issue would do. **Estimate:** the issue 8 to
+   12 h, from one experiment on Agconflo having taken the issue workflow
+   40 min and a run on a fixture 60 to 70 min.

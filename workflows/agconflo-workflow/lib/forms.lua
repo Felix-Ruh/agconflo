@@ -54,9 +54,15 @@ local function none_after_more(text, spec)
   end
 end
 
-local function too_long(text, most, what)
-  if #text > most then
-    return what .. " was " .. #text .. " characters long, longer than " .. most
+-- How far over the length asked for an answer may be, as a model cannot count: DEC_LENGTH_ASKED_FOR_WITH_ROOM.
+local ROOM = 1.25
+
+-- Whether `text` is longer than `most` characters with that room, or without it where spec.exact; spec.any_length
+-- lets every length pass.
+local function too_long(text, most, what, spec)
+  local length = utf8.len(text) or #text
+  if length > most * (spec.exact and 1 or ROOM) and not spec.any_length then
+    return what .. " was " .. length .. " characters long, longer than " .. most
   end
 end
 
@@ -107,7 +113,7 @@ M.verdict = {
     if not chosen then
       return nil, "the word before the colon was none of those offered"
     end
-    local fault = too_long(why, spec.limit or 600, "what follows the word")
+    local fault = too_long(why, spec.limit or 600, "what follows the word", spec)
     if fault then
       return nil, fault
     end
@@ -132,7 +138,7 @@ M.line = {
     if line:find("\n") then
       return nil, "it had more than one line"
     end
-    local fault = too_long(line, spec.limit or 400, "it")
+    local fault = too_long(line, spec.limit or 400, "it", spec)
     if fault then
       return nil, fault
     end
@@ -157,7 +163,7 @@ M.paragraph = {
     if paragraph:find("\n%s*\n") then
       return nil, "it had more than one paragraph"
     end
-    local fault = none_after_more(paragraph, spec) or too_long(paragraph, spec.limit or 1200, "it")
+    local fault = none_after_more(paragraph, spec) or too_long(paragraph, spec.limit or 1200, "it", spec)
     if fault then
       return nil, fault
     end
@@ -220,7 +226,7 @@ M.list = {
     for _, raw in ipairs(M.lines(text)) do
       local item = trim((raw:gsub("^[%-%*•]%s+", ""):gsub("^%d+[%.%)]%s+", "")))
       if item ~= "" then
-        local fault = too_long(item, spec.limit or 400, "an item")
+        local fault = too_long(item, spec.limit or 400, "an item", spec)
         if fault then
           return nil, fault
         end
@@ -263,7 +269,7 @@ M.command = {
     if line:find("\n") then
       return nil, "it had more than one line"
     end
-    local fault = too_long(line, spec.limit or 1500, "it")
+    local fault = too_long(line, spec.limit or 1500, "it", spec)
     if fault then
       return nil, fault
     end

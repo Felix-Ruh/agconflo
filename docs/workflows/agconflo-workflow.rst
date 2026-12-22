@@ -1845,3 +1845,24 @@ it, and the maintainer's rulings on it.
      name a workflow that never ran them.
    - **A status field on the workflow.** It says that one is gone and not
      what to use in its place.
+
+.. dec:: A length is asked for and held to with a quarter's room, and ends no run
+   :id: DEC_LENGTH_ASKED_FOR_WITH_ROOM
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_177
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_RUN_ENDED_OVER_A_LENGTH
+   :statement: Agconflo's one development workflow shall ask again for an answer longer than a quarter over the characters asked for, except where a length is exact, and take the last try's answer whatever its length.
+
+   A length is asked for so that a step says what matters and the next ones
+   are not shown too much. An answer somewhat over it serves both, and one
+   far over it still serves better than a run of hours ended. Only a commit's
+   subject is exact, since every reader of a history cuts it at 72.
+
+   The alternatives lose:
+
+   - **Characters counted rightly, and nothing else.** It would have saved
+     this run, and not the answers asked for again over a few words.
+   - **An answer cut to its length.** What stands at its end is lost without
+     a word, and an edit or a command cut is another one.

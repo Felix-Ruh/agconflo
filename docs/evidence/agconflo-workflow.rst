@@ -465,3 +465,23 @@ while its commands, its image and its search service were built.
    Counted on 2026-12-22 with line ends read as blanks, lists and trailers
    left out; the parts are those of the issues' three headings, over the
    latest 80 issues of Felix-Ruh/agconflo-issues.
+
+.. evd:: A run ended over an answer of exactly the length asked for, its bytes counted as characters
+   :id: EVD_RUN_ENDED_OVER_A_LENGTH
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Asked for at most 2,500 characters, the local model gave 3,374, 2,605, 2,519 and then twice 2,500; the workflow counted 2,523 bytes, refused all five and ended. In four runs 57 answers were refused for length, half by a quarter or less.
+
+   The step is the one writing a plan's approach, in the third run on
+   ``wrap``; the 23 bytes are dashes and accented letters. Of the 57
+   refusals, over 812 questions, 29 were of an answer at most a quarter over
+   its length, as the workflow counted. Every other question asked four times
+   or more was refused for its length too, or was an edit, whose step goes on
+   without one.
+
+   The launcher resumed the run, and it failed at once the same way: a script
+   run again is answered from the record (``DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD``),
+   so the five answers came back and none was asked for. What
+   ``DEC_RUN_RESUMED_AFTER_A_FAILURE`` says of a step that found no usable
+   answer in five tries is not so; it holds for a server that was not there.

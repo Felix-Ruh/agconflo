@@ -53,5 +53,16 @@
    ],
    "say": "NONE"
   }
+ ],
+ "QUESTION_MESSAGE_SUBJECT": [
+  {
+   "say": "Rename the logs of a folder whose name holds a space, as those of every other one"
+  },
+  {
+   "when": [
+    "The fault: it was 81 characters long"
+   ],
+   "say": "Rename the logs of a folder with a space in its name"
+  }
  ]
 }

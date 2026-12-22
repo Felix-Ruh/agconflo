@@ -4,6 +4,7 @@ local ask = require('ask')
 return ask.step(host, {
   form = "line",
   limit = 72,
+  exact = true,
   issue = given.issue,
   rules = given.rules_commit,
   facts = { { "The change and what led to it", given.known } },
