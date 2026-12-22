@@ -194,7 +194,7 @@ rounds, its results naming the items of the next round.
    step's output would be a failure where its readers take the type its node
    type declares, and a script failing inside an item, with no workflow
    invoked, would not be covered. A failure branch on any step, meeting the
-   step's readers again through ``either`` (``DEC_ALTERNATIVES_IN_ONE_BINDING``),
+   step's readers again through ``either`` (``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``),
    was the other: it makes a failing instance a router in the clock, as large
    a change again as the one that brought ``either``, for a need only lists
    have shown; it can still come beside this one, as a repetition's pass may

@@ -39,7 +39,7 @@ checked.
 
 .. test_case:: A binding taken part by part where it cannot be is a defect
    :id: TEST_WIRING_EACH_CHECKED
-   :verifies: CREQ_VALIDATOR_EACH_ONCE, CREQ_VALIDATOR_EACH_OF_AN_OUTPUT
+   :verifies: CREQ_VALIDATOR_EACH_ONCE, CREQ_VALIDATOR_EACH_OF_AN_OUTPUT, CREQ_VALIDATOR_OTHERWISE_FITS
    :test_kind: error_path
    :coverage: full
 
@@ -48,7 +48,8 @@ checked.
    declares a first context, and a router's instance taking its input so.
    Every one is reported at once in the definition's order, the first as one
    defect naming both inputs and no parameter, the others each naming its
-   instance and parameter, with the messages a person reads. The control: one
+   instance and parameter, with the messages a person reads. The same with a
+   text read otherwise in place of the first context. The control: one
    binding of a node's output taken part by part beside another taken whole
    reports nothing.
 

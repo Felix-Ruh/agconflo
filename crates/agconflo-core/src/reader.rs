@@ -1061,8 +1061,8 @@ impl<'t> Reading<'t> {
     }
 
     /// One binding, written under `key` as `parameter = source`: the instance's name, a table of
-    /// `from` and any of `input`, `first`, `each`, `failed` and `label` (`input` needed where none of
-    /// `first`, `each` and `label` is), or a table holding `either` or `failure`, and any `label`.
+    /// `from` and any of the keys that go with it, `input` needed where no other but `failed` and
+    /// `rounds` is, or a table holding `either` or `failure`.
     // @A binding read as an output or a router's input,IMPL_READER_ROUTED_INPUT,impl,[CREQ_READER_READS_ROUTED_INPUT],[DEC_ROUTED_INPUT_BOUND_BY_TABLE]
     fn binding(&self, parameter: &str, source: &Item, key: &[&str]) -> Result<Binding, ReadFault> {
         let at = [key, &[parameter]].concat();
@@ -1072,6 +1072,7 @@ impl<'t> Reading<'t> {
                 source: source.to_owned(),
                 input: None,
                 first: None,
+                otherwise: None,
                 each: false,
                 failed: None,
                 failure: false,
@@ -1099,6 +1100,7 @@ impl<'t> Reading<'t> {
                     .to_owned(),
                 input: None,
                 first: None,
+                otherwise: None,
                 each: false,
                 failed: None,
                 failure: true,
@@ -1114,7 +1116,16 @@ impl<'t> Reading<'t> {
             table,
             &at,
             &[
-                "from", "input", "first", "each", "failed", "label", "rounds", "ending", "goes_on",
+                "from",
+                "input",
+                "first",
+                "otherwise",
+                "each",
+                "failed",
+                "label",
+                "rounds",
+                "ending",
+                "goes_on",
                 "most",
             ],
         )?;
@@ -1137,7 +1148,7 @@ impl<'t> Reading<'t> {
             ));
         }
         let input = if table.contains_key("input")
-            || !["first", "each", "label", "ending"]
+            || !["first", "otherwise", "each", "label", "ending"]
                 .iter()
                 .any(|key| table.contains_key(key))
         {
@@ -1155,7 +1166,8 @@ impl<'t> Reading<'t> {
                 .string(from, &[&at[..], &["from"]].concat())?
                 .to_owned(),
             input,
-            first: self.first(table, &at)?,
+            first: self.text_beside(table, &at, "first")?,
+            otherwise: self.text_beside(table, &at, "otherwise")?,
             each,
             failed,
             failure: false,
@@ -1250,10 +1262,10 @@ impl<'t> Reading<'t> {
         self.context_type(failed, &at).map(Some)
     }
 
-    /// A binding naming several sources, written under `key` as a table holding `either` alone, an
-    /// array of two or more sources: each an instance's name, or a table of `from` and `input` or
-    /// of `from` and `ending`, or one of `failure` alone.
-    // @A binding naming alternatives read from either,IMPL_READER_EITHER,impl,[CREQ_READER_READS_EITHER],[DEC_ALTERNATIVES_IN_ONE_BINDING]
+    /// A binding naming several sources, written under `key` as a table holding `either`, an array
+    /// of two or more sources, and any `first`, `otherwise` and `label`: each source an instance's
+    /// name, or a table of `from` and `input` or of `from` and `ending`, or one of `failure` alone.
+    // @A binding naming alternatives read from either,IMPL_READER_EITHER,impl,[CREQ_READER_READS_EITHER],[DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON]
     fn alternatives(
         &self,
         parameter: &str,
@@ -1261,7 +1273,7 @@ impl<'t> Reading<'t> {
         either: &Item,
         key: &[&str],
     ) -> Result<Binding, ReadFault> {
-        self.only(table, key, &["either", "label"])?;
+        self.only(table, key, &["either", "first", "otherwise", "label"])?;
         let at = [key, &["either"]].concat();
         let Some(array) = either.as_array() else {
             return Err(self.wrong_type(either.span(), &at, "array", either.type_name()));
@@ -1280,7 +1292,9 @@ impl<'t> Reading<'t> {
             parameter: parameter.to_owned(),
             source: first.instance.clone(),
             input: first.input.clone(),
-            first: None,
+            // @The first context of a binding naming alternatives read beside them,IMPL_READER_EITHER_FIRST,impl,[CREQ_READER_READS_FIRST],[DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON]
+            first: self.text_beside(table, key, "first")?,
+            otherwise: self.text_beside(table, key, "otherwise")?,
             each: false,
             failed: None,
             failure: first.failure,
@@ -1346,18 +1360,23 @@ impl<'t> Reading<'t> {
         })
     }
 
-    /// The text of the first context the binding written as `binding` under
-    /// `key` declares: its `first`, a table holding `text`, a string, and
+    /// The text the binding written as `binding` under `key` declares under
+    /// `name`, `first` or `otherwise`: a table holding `text`, a string, and
     /// nothing else, or `None` when it declares none.
-    // @A binding's first context read as a text,IMPL_READER_FIRST,impl,[CREQ_READER_READS_FIRST],[DEC_FIRST_CONTEXT_DECLARED]
-    fn first(&self, binding: &dyn TableLike, key: &[&str]) -> Result<Option<String>, ReadFault> {
-        let Some(first) = binding.get("first") else {
+    // @A binding's first context and what is read otherwise read as texts,IMPL_READER_FIRST,impl,[CREQ_READER_READS_FIRST, CREQ_READER_READS_OTHERWISE],[DEC_FIRST_CONTEXT_DECLARED, DEC_OTHERWISE_DECLARED_ON_THE_BINDING]
+    fn text_beside(
+        &self,
+        binding: &dyn TableLike,
+        key: &[&str],
+        name: &str,
+    ) -> Result<Option<String>, ReadFault> {
+        let Some(declared) = binding.get(name) else {
             return Ok(None);
         };
-        let at = [key, &["first"]].concat();
-        let table = self.table(first, &at)?;
+        let at = [key, &[name]].concat();
+        let table = self.table(declared, &at)?;
         self.only(table, &at, &["text"])?;
-        let text = self.needed(first, table, &at, "text")?;
+        let text = self.needed(declared, table, &at, "text")?;
         Ok(Some(
             self.string(text, &[&at[..], &["text"]].concat())?
                 .to_owned(),
@@ -1628,6 +1647,7 @@ impl Written {
                             input: None,
                             source: source.clone(),
                             first: None,
+                            otherwise: None,
                             each: false,
                             failed: None,
                             failure: false,
@@ -2852,6 +2872,59 @@ fn failed_read() {
 }
 
 #[test]
+fn otherwise_read() {
+    let read = |bindings: &str| {
+        let text = format!(
+            "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\nbindings = {bindings}\n"
+        );
+        read_workflow("w.toml", &text, &catalogue())
+    };
+    // Beside an output, a router's input, an ending and several sources, with a first context and
+    // without: each read as written, and none where none is declared.
+    let (definition, _) = read(
+        "{ a = { from = \"x\", otherwise = { text = \"none\\n\" } }, b = { from = \"r\", input = \"draft\", first = { text = \"go\" }, otherwise = { text = \"\" } }, c = { from = \"x\", ending = \"well\", otherwise = { text = \"badly\" } }, d = { either = [\"x\", \"y\"], otherwise = { text = \"neither\" } }, e = { from = \"x\", first = { text = \"go\" } } }",
+    )
+    .expect("it reads");
+    let texts: Vec<(&str, Option<&str>, Option<&str>)> = definition.instances[0]
+        .bindings
+        .iter()
+        .map(|binding| {
+            (
+                binding.parameter.as_str(),
+                binding.first.as_deref(),
+                binding.otherwise.as_deref(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        texts,
+        [
+            ("a", None, Some("none\n")),
+            ("b", Some("go"), Some("")),
+            ("c", None, Some("badly")),
+            ("d", None, Some("neither")),
+            ("e", Some("go"), None),
+        ]
+    );
+    assert_eq!(definition.instances[0].bindings[0].input, None);
+
+    // One that is no table, holds no text, or stands beside a failure, refused where it is written.
+    let refused = |bindings: &str| read(bindings).expect_err("refused").to_string();
+    assert_eq!(
+        refused("{ a = { from = \"x\", otherwise = \"none\" } }"),
+        "w.toml:5:44: 'instances.next.bindings.a.otherwise' is of type string, where type table is expected"
+    );
+    assert_eq!(
+        refused("{ a = { from = \"x\", otherwise = {} } }"),
+        "w.toml:5:44: 'instances.next.bindings.a.otherwise.text' is missing"
+    );
+    assert_eq!(
+        refused("{ a = { failure = \"x\", otherwise = { text = \"\" } } }"),
+        "w.toml:5:35: 'instances.next.bindings.a.otherwise' is not a key this table holds"
+    );
+}
+
+#[test]
 fn either_read() {
     let key = |parts: &[&str]| {
         parts
@@ -2886,8 +2959,15 @@ fn either_read() {
         assert_eq!((binding.first.as_deref(), binding.each), (None, false));
     }
 
-    // Each fault refused where it is written: any key beside `either`, `each`
-    // among them, named; fewer than two sources; an entry neither a name nor a
+    // A first context beside them, as beside `from`.
+    let text = "name = \"w\"\n\n[instances.next]\nnode_type = \"sink\"\nbindings = { input = { either = [\"a\", { from = \"r\", input = \"draft\" }], first = { text = \"go\\n\" } } }\n";
+    let (definition, _) = read(text).expect("it reads");
+    let binding = &definition.instances[0].bindings[0];
+    assert_eq!(binding.first.as_deref(), Some("go\n"));
+    assert_eq!(sources(binding).len(), 2);
+
+    // Each fault refused where it is written: any other key beside `either`,
+    // `each` among them, named; fewer than two sources; an entry neither a name nor a
     // table of `from` and `input`, or lacking one of them.
     let refused = |bindings: &str| {
         let fault = read(&format!(
@@ -2900,6 +2980,18 @@ fn either_read() {
     assert_eq!(
         refused("{ input = { either = [\"a\", \"b\"], each = true } }"),
         (5, 45, FaultKind::UnknownKey { key: at(&["each"]) })
+    );
+    assert_eq!(
+        refused("{ input = { either = [\"a\", \"b\"], first = \"go\" } }"),
+        (
+            5,
+            53,
+            FaultKind::WrongType {
+                key: at(&["first"]),
+                expected: "table",
+                found: "string"
+            }
+        )
     );
     assert_eq!(
         refused("{ input = { from = \"a\", either = [\"a\", \"b\"] } }"),

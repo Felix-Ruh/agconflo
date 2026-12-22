@@ -20,13 +20,13 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
    instances it comes ``after``, each with the ``ending`` the order is kept
    on, and, for a tool, ``tool`` with its ``secrets``, ``network``,
    ``must_succeed`` and ``list``, each binding with its sources and the
-   ``ending`` each takes, the ``rounds`` it takes its list in, the endings
-   that list ``goes_on`` at, the ``most`` parts taken of it and ``label``,
-   each router's branches, each workflow's ``output`` or ``endings``, each
-   with the ``branch`` and ``input`` it ends on, its sections, its
-   ``modules`` and its ``globals``, each ``type`` with the ``instance``
-   supplying it or null, and each invoked workflow under the instance
-   invoking it.
+   ``ending`` each takes, the texts it reads ``first`` and ``otherwise``,
+   the ``rounds`` it takes its list in, the endings that list ``goes_on``
+   at, the ``most`` parts taken of it and ``label``, each router's branches,
+   each workflow's ``output`` or ``endings``, each with the ``branch`` and
+   ``input`` it ends on, its sections, its ``modules`` and its ``globals``,
+   each ``type`` with the ``instance`` supplying it or null, and each
+   invoked workflow under the instance invoking it.
 
    .. code-block:: sh
 
