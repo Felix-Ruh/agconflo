@@ -485,3 +485,32 @@ while its commands, its image and its search service were built.
    so the five answers came back and none was asked for. What
    ``DEC_RUN_RESUMED_AFTER_A_FAILURE`` says of a step that found no usable
    answer in five tries is not so; it holds for a server that was not there.
+
+.. evd:: A run given the last one's wrong turn planned past it and committed
+   :id: EVD_FOURTH_LIVE_RUN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: On the wrap fixture with the wrong turn of EVD_SECOND_LIVE_RUN in the project, the one workflow named the cause in its first step, counted characters and the space where the run before had only added the space, and committed in 66 min.
+
+   The workflow as of b186367, from its plan on as of 3627ad1, since it had
+   ended there over a length (``EVD_RUN_ENDED_OVER_A_LENGTH``); two of the 66
+   min it stood still. 495 requests, 60 min in the model, 0.56 million tokens
+   written at 155 a second. The fixture's rules say that such a record is
+   read before a plan, as ``RULE_PLAN_PAST_THE_WRONG_TURNS`` does here.
+
+   - **Understanding and reproducing**, 7 min; **two decisions**, 9 min; **the
+     plan**, 3 min, with no claim left to test
+     (``DEC_UNCHANGED_PART_SAID_IN_ONE_WORD``); **the change**, 2 min.
+   - **The tests**, 15 min: 12 edge cases, 5 revert proofs, each by a test that
+     stood; 14 tests new in all, among them the case the last run had failed
+     on.
+   - **The review**, 28 min: eight hypotheses, one shown false and seven true
+     and judged intended. Six of these judgements hold when read. One does
+     not quite: that the line is counted anew for each word, which makes a
+     text wrapped at no width take quadratic time, was called intended since
+     "the plan mandates exactly the expression". A plan is what the run chose
+     and not what the project asks for. On the other hand the board has no way
+     back from the review, so another judgement would have ended the run.
+   - **The texts**: two paragraphs of 557 and 534 characters that say what was
+     wrong and what is done about it, each once.
