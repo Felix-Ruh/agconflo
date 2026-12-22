@@ -813,3 +813,14 @@ while its commands, its image and its search service were built.
    the run before it come out as they should, files named in a folder they are
    not in as the one file of that name among them, and two names the project
    does not have as none.
+
+.. evd:: A document of the graph was looked at as an item
+   :id: EVD_DOCUMENT_OF_THE_GRAPH_AS_AN_ITEM
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: One of 75 items of a run on Felix-Ruh/agconflo-issues#41 was a document of the requirements graph, which no step may read. Looking at it took 267 s and led to a second document and to the graph's configuration.
+
+   The answer says so itself: "read refused, so what I saw is what the graph and
+   code show". That document holds the markers of a crate's code and ten notes
+   on it, each a need an item can name.

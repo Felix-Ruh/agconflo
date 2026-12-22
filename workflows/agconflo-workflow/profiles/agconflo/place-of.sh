@@ -1,7 +1,7 @@
 #!/bin/sh
-# For each name given, one a line, the file it marks a place in, the decision that took a superseded one's place, "-" where the
-# project has no such file or need, or the name itself: sh profile/place-of.sh NAMES. A test's need names no file; its run's
-# title is its crate, with the file of a test outside src, and its function.
+# For each name given, one a line, the file it marks a place in, the decision that took a superseded one's place, "-" for a
+# document of the graph and where the project has no such file or need, or the name itself: sh profile/place-of.sh NAMES.
+# A test's need names no file; its run's title is its crate, with the file of a test outside src, and its function.
 
 . "$(dirname "$0")/graph.sh"
 grep -rnoE '@[^,]*,(IMPL|TRACE)_[A-Z0-9_]+' crates workflows 2> /dev/null |
@@ -35,6 +35,7 @@ printf '%s\n' "${1:-}" | while IFS= read -r name; do
       [ "$latest" = "$name" ] || place=$latest
       ;;
   esac
+  case ${place:-$name} in docs/*.rst) place=- ;; esac
   if [ -z "$place" ] && printf '%s\n' "$name" | grep -qE '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$'; then
     grep -qxF "$name" "$scratch/needs" || place=-
   fi

@@ -2433,14 +2433,15 @@ it, and the maintainer's rulings on it.
    :decided_on: 2026-12-22
    :decided_in: PR_179
    :concerns: WORKFLOW_AGCONFLO
-   :supported_by: EVD_MARKERS_LOOKED_AT_AS_ITEMS, EVD_ITEMS_NAMED_OTHERWISE
+   :supported_by: EVD_MARKERS_LOOKED_AT_AS_ITEMS, EVD_ITEMS_NAMED_OTHERWISE, EVD_DOCUMENT_OF_THE_GRAPH_AS_AN_ITEM
    :statement: Agconflo's one development workflow shall list the file a marker or a test stands in, in place of the marker or the test, among what an issue touches, where the project's profile can tell that file.
 
    The profile knows how the project marks its code; the workflow does not. A
    file on the list already is not looked at again, and one that is not comes
    onto it, so nothing a step was led to is lost. In the same way a file named
    without its folder, or in a wrong one, is the one file of the project of that
-   name, and a superseded decision the one that took its place.
+   name, and a superseded decision the one that took its place. A document of
+   the graph is no item, as no step may read one: its needs are, each by its id.
 
    The alternatives lose:
 
