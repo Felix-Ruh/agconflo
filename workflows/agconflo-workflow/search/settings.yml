@@ -1,0 +1,12 @@
+# The settings of Agconflo's own SearXNG (DEC_OWN_SEARCH_INSTANCE); start.sh gives it a secret_key of its own.
+use_default_settings: true
+general:
+  instance_name: "Agconflo's search"
+search:
+  formats:
+    - html
+    - json
+server:
+  limiter: false
+  image_proxy: false
+  public_instance: false

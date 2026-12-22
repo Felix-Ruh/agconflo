@@ -399,7 +399,7 @@ together.
    :coverage: partial
 
    A definition holding two instances under one name, a parameter bound twice,
-   a binding naming several sources beside a first context and another beside
+   a binding naming several sources beside
    parts, a binding naming a type for a failed part without parts, a binding
    taking a failure beside a router's input, and two designated outputs is
    refused, the refusal names every shape,
