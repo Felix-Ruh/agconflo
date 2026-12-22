@@ -201,3 +201,27 @@ while its commands, its image and its search service were built.
    the second, while whole test suites ran beside it, with up to eight calls
    of their tools. What they said of the script was true, line numbers
    included.
+
+.. evd:: With every step's own retry wired as a route, 15 of the one workflow's 37 documents are refused
+   :id: EVD_RETRIES_WIRED_INTO_THE_WORKFLOW
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: A router behind each of 63 model steps, sending it back for its own answer's faults, made 244 instances of 181, and agconflo check, which passed all 37 manifests before, refused 15 of them.
+
+   The documents of ``workflows/agconflo-workflow`` at 324e48c with their
+   manifests, changed in a copy by a program: each step asking a model and
+   naming no endings got a parameter ``back`` with a first text, and a
+   router given its answer, its one branch leading back to the step, its
+   other to whatever read the step. The engine was that of 9ac06ab.
+
+   Refused were a step in a loop whose first step is another, as its own
+   retry is then a loop inside a loop (``DEC_NEVER_TOGETHER_IS_WIRING``),
+   and a list taken part by part, which has to be a step's output and not a
+   router's input (``DEC_EACH_OF_AN_OUTPUT_OR_AN_ARGUMENT``); the other
+   documents invoke one of those.
+
+   Three workflows of three steps, a step, its reader and a judge, told the
+   shapes apart: the step given what the reader and what the judge sent back
+   by two bindings is refused; by one binding naming both, it passes; and
+   with a step before it in the loop it is refused again.

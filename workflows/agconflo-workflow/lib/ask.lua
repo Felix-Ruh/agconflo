@@ -41,7 +41,7 @@ end
 
 -- The answer to spec.question, given spec.rules, issue and facts ({ heading, context or text }), read in
 -- spec.form. One that cannot be read, or that spec.holds names a fault of, and true beside it where another
--- answer is wanted, is asked again; at last the step fails, or with spec.may_fail gives nothing and the fault.
+-- answer is wanted, is asked again (DEC_ASKED_AGAIN_INSIDE_OR_SENT_BACK), then fails, or with spec.may_fail says why.
 function M.ask(host, spec)
   local form = forms[spec.form] or error("no such form: " .. tostring(spec.form))
   local kind = "text"
@@ -78,7 +78,8 @@ function M.ask(host, spec)
   local again = offered and prompt(nil) or whole
   local asking, why = whole, nil
   for _ = 1, TRIES do
-    local said = host.complete(spec.role or "worker", asking, kind):render()
+    local answer = host.complete(spec.role or "worker", asking, kind)
+    local said = answer:render()
     local value, wrong, other
     if spec.form ~= "edit" and holds_markup(said) then
       wrong = "it was a tool call written out as text, not the answer asked for"
@@ -96,7 +97,8 @@ function M.ask(host, spec)
       .. (offered and ", so do not look at the project again." or ".")
     asking = host.compose(kind, {
       other and whole or again,
-      host.text(kind, "## Your last answer could not be used\nIt was:\n" .. said),
+      host.text(kind, "## Your last answer could not be used\n\nIt was:"),
+      answer,
       host.text(kind, "The fault: " .. wrong .. (other and "\nGive an answer without that fault." or then_what)),
     }, "\n\n")
   end
