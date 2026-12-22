@@ -482,10 +482,11 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
    What worked before this change and could break because of it? Think of
    whoever calls, reads or depends on what was changed, of inputs the old
-   code handled, and of what else shares its state. Each is one
-   hypothesis: a sentence stating the defect as if it were there, so that
-   an experiment can show it to be true or false, naming what is done and
-   what goes wrong.
+   code handled, and of what else shares its state. What the issue asks to
+   be otherwise is meant to change and is none. Each is one hypothesis: a
+   sentence stating the defect as if it were there, so that an experiment
+   can show it to be true or false, naming what is done and what goes
+   wrong.
 
 .. question:: What an earlier fix ensured and this undoes
    :id: QUESTION_UNDONE
@@ -586,12 +587,12 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :asked_at: STEP_EXPERIMENT_OR_CODE
    :during: ACT_REVIEW
 
-   The experiment says the hypothesis holds. Is that so, measured by the
-   intent: what the issue asks for and what the project says should
-   happen? The experiment is wrong where it broke down, where it tested
-   something else, or where what it saw is what the intent asks for. The
-   code is wrong where it really does what the hypothesis says and should
-   not.
+   The experiment says the hypothesis holds. Is that so, and is it a
+   defect, measured by the intent: what the issue asks for and what the
+   project says should happen? The experiment is wrong where it broke down
+   or tested something else. What it saw is intended where the intent asks
+   for it, or where nothing about it is wrong. The code is wrong where it
+   really does what the hypothesis says and should not.
 
 .. question:: Which command tests it rightly
    :id: QUESTION_FIX_THE_EXPERIMENT

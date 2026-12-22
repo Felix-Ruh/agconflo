@@ -14,7 +14,7 @@ forms = "../lib/forms.lua"
 sheet = "../lib/sheet.lua"
 
 [workflows]
-review_n = { manifest = "../blocks/review_n/manifest.toml", fills = { hypothesis = "what.hypothesis", change = "what.change", fixed = "what.fixed" } }
+review_n = { manifest = "../blocks/review_n/manifest.toml", fills = { hypothesis = "to_try.hypothesis", fixed = "to_try.fixed", change = "to_try.change" } }
 base_n = { manifest = "../blocks/base_n/manifest.toml", fills = { seen = "what.seen", why = "what.why" } }
 
 [tools]

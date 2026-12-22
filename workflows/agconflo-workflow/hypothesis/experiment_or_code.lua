@@ -15,7 +15,8 @@ local verdict = ask.ask(host, {
   why = "what is wrong in it, and what the intent says",
   limit = 1500,
   options = {
-    { "EXPERIMENT", "it broke down, tested something else, or saw what the intent asks for" },
+    { "EXPERIMENT", "it broke down or tested something else" },
+    { "INTENDED", "what it saw is so and is no defect: the intent asks for it, or nothing about it is wrong" },
     { "CODE", "the code really does what the hypothesis says, and should not" },
   },
   issue = given.issue,
@@ -24,9 +25,12 @@ local verdict = ask.ask(host, {
     { "What the change is meant to do", sheet.read(given.change)["WHAT IT IS MEANT TO DO"] },
     { "The hypothesis, its experiment and what that showed", given.seen },
   },
-  question = [[The experiment says the hypothesis holds. Is that so, measured by the intent: what the issue asks for and
-    what the project says should happen? The experiment is wrong where it broke down, where it tested something else, or
-    where what it saw is what the intent asks for. The code is wrong where it really does what the hypothesis says and
-    should not.]],
+  question = [[The experiment says the hypothesis holds. Is that so, and is it a defect, measured by the intent: what the
+    issue asks for and what the project says should happen? The experiment is wrong where it broke down or tested
+    something else. What it saw is intended where the intent asks for it, or where nothing about it is wrong. The code
+    is wrong where it really does what the hypothesis says and should not.]],
 })
+if verdict.word == "INTENDED" then
+  return sheet.make(host, { { "NO DEFECT", verdict.why } }), "experiment_wrong"
+end
 return host.text(host.output, verdict.why), verdict.word == "EXPERIMENT" and "experiment_wrong" or "code_wrong"

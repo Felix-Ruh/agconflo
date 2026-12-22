@@ -1723,3 +1723,28 @@ it, and the maintainer's rulings on it.
    - **NONE taken in place of a list as well.** Where the lines before it are
      items after all, they would be lost without a word.
    - **The lines before it taken as items**, as it was.
+
+.. dec:: A hypothesis that is true and intended is let go, without another experiment
+   :id: DEC_TRUE_AND_INTENDED_IS_NO_DEFECT
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_175
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_INTENDED_CALLED_A_WRONG_EXPERIMENT
+   :statement: Agconflo's one development workflow shall have the step judging a hypothesis that held say whether what was seen is intended, and let such a hypothesis go as one that did not hold, without making its experiment again.
+
+   The board asks "experiment or code?" of a hypothesis that held, and has a
+   wrong experiment set right and run again. What is so and should be so is
+   neither: a right experiment shows it again each time. No arrow is added.
+   The judgement goes the way of an experiment to be set right, whose steps
+   hand it on, and the hypothesis leaves the loop by "no: next".
+
+   The list of regressions is asked for without what the issue wants to be
+   otherwise.
+
+   The alternatives lose:
+
+   - **The step setting the experiment right says so.** It would judge a
+     second time what the step before it has judged.
+   - **Taken as wrong after the third time**, as it was. A right change would
+     end as a wrong one for doing what the issue asks.

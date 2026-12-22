@@ -347,3 +347,22 @@ while its commands, its image and its search service were built.
    the step asked again. The one in place of a list was taken: eight lines of
    reasoning and the word NONE itself, each sent through the steps that write a
    test, ten minutes in all, one of them refused five times.
+
+.. evd:: The first review on the local model called what was intended a wrong experiment
+   :id: EVD_INTENDED_CALLED_A_WRONG_EXPERIMENT
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: On the wrap fixture the review's first hypothesis was true of the change and judged to be what the intent asks for; the only word for that was a wrong experiment, so another was made, and it showed the same again.
+
+   The hypothesis: with the space between two words counted, ``wrap("a é",
+   3)`` gives two lines, since the crate counts bytes. The judge: "what it
+   saw is what the intent asks for, so the hypothesis misreads it as a
+   defect", as no line is longer than the width. The experiment was made anew
+   to test the same, which could
+   only come out the same; after the third the board's rule takes the code as
+   wrong, and the run ends (``DEC_BOARD_EXPERIMENT_FIXES``).
+
+   Of the ten hypotheses listed, four more were no defect even if true: two
+   say what the change is or that it is right, and two that a line of a
+   character too many is broken now, which is what the issue asks for.
