@@ -23,7 +23,7 @@ ACTIVITIES="gather plan author_need test implement review record commit"
 RULES='sh profile/rules.sh all "$1"'
 
 # What a tool of the workflow is handed under the name in small letters.
-BUILD="cd project && cargo build --workspace --all-targets --quiet"
+BUILD="sh profile/build.sh"
 GATE="sh profile/gate.sh"
 RENEW='cd project && { tools/cargo-nextest nextest run --workspace --all-targets --no-fail-fast > /dev/null 2>&1; sh scripts/import-test-runs.sh; }'
 GENERATED="docs/test-runs.json"

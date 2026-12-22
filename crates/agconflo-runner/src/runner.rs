@@ -1454,7 +1454,7 @@ impl<'p> Tree<'p> {
                     else {
                         break Reached::here(level, outcome);
                     };
-                    // @A tool's step handed its secrets and settings and its asking for the network,IMPL_RUNNER_HANDS_REACH,impl,[CREQ_RUNNER_HANDS_THE_TOOL_ITS_REACH, CREQ_RUNNER_HANDS_THE_TOOL_ITS_SETTINGS],[DEC_TOOL_SECRET_GRANTED_AND_NAMED, DEC_NETWORK_ASKED_BY_THE_TOOL, DEC_SETTING_AS_AN_ENVIRONMENT_VARIABLE]
+                    // @A tool's step handed its secrets and settings and what it asks for,IMPL_RUNNER_HANDS_REACH,impl,[CREQ_RUNNER_HANDS_THE_TOOL_ITS_REACH, CREQ_RUNNER_HANDS_THE_ENGINE_ASKED, CREQ_RUNNER_HANDS_THE_TOOL_ITS_SETTINGS],[DEC_TOOL_SECRET_GRANTED_AND_NAMED, DEC_NETWORK_ASKED_BY_THE_TOOL, DEC_ENGINE_ASKED_BY_THE_TOOL, DEC_SETTING_AS_AN_ENVIRONMENT_VARIABLE]
                     let given: Vec<Setting> = settings
                         .iter()
                         .filter(|setting| tool.settings.contains(&setting.name))
@@ -1468,6 +1468,7 @@ impl<'p> Tree<'p> {
                     .seeing(&tool.folders)
                     .holding(&tool.secrets)
                     .online(tool.network)
+                    .with_engine(tool.docker)
                     .given(&given);
                     // @A model's call answered as any and a step by its command,IMPL_RUNNER_TOOL_ANSWERED,impl,[CREQ_RUNNER_ENDS_A_TOOLS_STEP, CREQ_RUNNER_FAILS_A_TOOL_THAT_HAD_TO_SUCCEED, CREQ_RUNNER_FAILS_A_STEP_WITHOUT_AN_ANSWER, CREQ_RUNNER_ANSWERS_A_MODELS_CALL_AS_ANY],[DEC_MODELS_CALL_ANSWERED_AS_ANY]
                     let performed = match &tool.fixed {
@@ -4990,6 +4991,38 @@ fn hands_the_tool_its_reach() {
         stand_in.reaches(),
         [(Vec::new(), false), (vec!["github".to_owned()], true)]
     );
+}
+
+#[cfg(test)]
+#[test]
+fn hands_the_engine_asked() {
+    let scratch = Scratch::new("hands_the_engine_asked");
+    let grants = granting_secret(&scratch);
+    let manifest = tooled(
+        &scratch,
+        TOOL_FLOW,
+        &["review"],
+        &[
+            ("fetch", "read"),
+            (
+                "exec",
+                "{ action = \"run\", container = \"gate\", docker = true }",
+            ),
+        ],
+        "",
+    );
+    let stand_in = echoing();
+    awaiting(runtime().block_on(start_in(
+        Sources {
+            manifest: &manifest,
+            models: None,
+            grants: Some(&grants),
+        },
+        &scratch.path("run.toml"),
+        &brief("x"),
+        |_, _| stand_in.clone(),
+    )));
+    assert_eq!(stand_in.engines_asked(), [false, true]);
 }
 
 /// A grants file in `scratch` allowing reads and runs and giving `settings`, the lines of a

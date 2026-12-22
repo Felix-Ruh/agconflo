@@ -29,10 +29,11 @@ grant.
    ``proxy`` and ``hosts``, beside ``network = true`` only, say how a step
    reaches out where the machine's only way is a proxy, as in dsh.
 
-   ``[docker]`` gives each container a Docker engine of its own, which its
-   steps reach through ``DOCKER_HOST``: it sees the folders and ``/tmp`` as
-   the step does, has no network, and holds the images ``images`` names,
-   loaded from the person's engine. ``runtime`` names what confines it;
+   ``[docker]`` gives each container whose tools ask for one
+   (``USE_MANIFEST_TOOLS``) a Docker engine of its own, which its steps reach
+   through ``DOCKER_HOST``: it sees the folders and ``/tmp`` as the step
+   does, has no network, and holds the images ``images`` names, loaded from
+   the person's engine. ``runtime`` names what confines it;
    ``privileged = true`` instead is only for a Docker daemon that is itself
    confined, as dsh's is, and on any other gives the engine root on the
    machine.

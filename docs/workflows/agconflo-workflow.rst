@@ -1594,3 +1594,31 @@ it, and the maintainer's rulings on it.
      and nobody would have asked for the second.
    - **The older draft closed by the new run.** It may hold work somebody
      wants to look at.
+
+.. dec:: An edit of Agconflo meets the hook's quick checks before it is committed
+   :id: DEC_EDIT_HELD_TO_THE_CHEAP_CHECKS
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_175
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_RUN_ON_AGCONFLO_WITH_A_STAND_IN
+   :statement: Agconflo's one development workflow shall hold each edit of Agconflo to rustfmt, laying it out, and to its lints and the checks of its comments and Markdown files, before the edit is committed.
+
+   The gate refuses what is not laid out by ``rustfmt``, a lint, a comment
+   too long. It runs once the tests are written, and what fails there is
+   asked about as a test is: is the test or the code wrong? A line broken in
+   the wrong place would have ended a run as a change found wrong. Beside
+   the edit, the layout is simply made, and a lint reaches the step that
+   wrote the line, which has tries left. The layout is made in the edit's
+   own commit, so that a change can still be taken out alone.
+
+   Clippy compiles what ``cargo build`` did and says the same errors, so an
+   edit takes no longer.
+
+   The alternatives lose:
+
+   - **The layout made once, before the gate**, with what the project writes
+     anew. It would touch the lines of earlier commits, and a revert proof of
+     those would be a conflict.
+   - **The whole hook after each edit.** A minute of tests for each of
+     twenty edits, that the next edit may break again.

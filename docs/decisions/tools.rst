@@ -753,7 +753,7 @@ grant a copy.
 
 .. dec:: A tool container's Docker engine is its own, beside it
    :id: DEC_ENGINE_BESIDE_EACH_CONTAINER
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-13
    :decided_in: PR_110
    :supported_by: EVD_ENGINE_BESIDE_A_STEP_CONFINED, EVD_ENGINE_PRIVILEGED_IN_A_CONFINED_DAEMON, EVD_ENGINE_SLOWED_WITHOUT_TLS_OFF
@@ -1152,6 +1152,37 @@ grant a copy.
 
    Approved by the maintainer on 2026-12-18 with the plan of ``PR_146``:
    "ok, pls go ahead".
+
+.. dec:: A Docker engine is given only to the containers whose tools ask for it
+   :id: DEC_ENGINE_ASKED_BY_THE_TOOL
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :statement: Agconflo shall give a tool container a Docker engine of its own only where the grants give one and its tools' manifest entries ask for it, in a container beside it on a network that joins the two alone, reached through DOCKER_HOST.
+   :decided_in: PR_175
+   :supported_by: EVD_ENGINES_NOBODY_USED, EVD_ENGINE_BESIDE_A_STEP_CONFINED
+   :supersedes: DEC_ENGINE_BESIDE_EACH_CONTAINER
+
+   What ``DEC_ENGINE_BESIDE_EACH_CONTAINER`` says of the engine stands: beside
+   the step's container, one for each that has one, on a network of the two,
+   and why neither the machine's own engine nor one inside the step's
+   container. What changes is who gets one. Every container of a run did, once
+   the grants gave any, and most of a workflow's tools read a file, ask the
+   graph or call GitHub. Each waited for an engine nobody used, and the
+   container holding a key had one beside it.
+
+   A tool asking where the grants give none runs without, as with the network
+   (``DEC_NETWORK_ASKED_BY_THE_TOOL``), and a step needing it fails as it
+   would have.
+
+   The alternatives lose:
+
+   - **An engine for all, with tools opting out.** It fails open for every
+     tool written later.
+   - **An engine made when a step first reaches for it.** Something would
+     have to answer at its address before it is there, and hold the step's
+     call meanwhile.
+   - **One engine for a run, shared.** What each container's steps left would
+     be seen by the others, as the decision before this says.
 
 .. dec:: A project's values for a workflow's tools are settings the grants give by name
    :id: DEC_TOOL_SETTINGS_IN_THE_GRANTS

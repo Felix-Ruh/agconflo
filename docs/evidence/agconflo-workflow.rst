@@ -242,3 +242,38 @@ while its commands, its image and its search service were built.
    build --workspace --all-targets`` took 35 s from the dependencies
    fetched, under 1 s run again, and 4 s after every file git tracks was
    touched, since the compiler goes by what a file holds.
+
+.. evd:: Containers that use no Docker engine each waited about nine seconds for one
+   :id: EVD_ENGINES_NOBODY_USED
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO, COMP_SANDBOX
+   :observation: A run on Agconflo with a stand-in for its model reached its tests in 3.8 min with an engine only beside the containers that ask for one, and in 5.5 with one beside each; the eight questions on the issue took 4 s and 32.
+
+   The same run twice, before and after ``DEC_ENGINE_ASKED_BY_THE_TOOL``,
+   its grants giving an engine under ``sysbox-runc`` holding three images,
+   on a machine other work was running on. Each container of a run made its
+   engine first, and stood about 8.5 s after it by Docker's own times. The
+   steps that read files, ask the graph, call GitHub or read the web never
+   used one; the gate, the experiments and what a model tries out do.
+
+   A container is made for each run an item of a loop invokes, two to four
+   of them without a use for an engine, so with the loops of a real issue the
+   wait would come to about an hour; that is reckoned, not measured.
+
+.. evd:: A whole run on Agconflo with a stand-in for the model failed its gate on a line's layout
+   :id: EVD_RUN_ON_AGCONFLO_WITH_A_STAND_IN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: The first run on Agconflo itself, its model a stand-in, went through plan, change, tests and revert proof in 9 minutes, and then took a string longer than rustfmt allows for a failed test.
+
+   A change of one error text in ``id.rs``, with a decision of two
+   alternatives, one tried and one researched on the real web, both recorded
+   as evidence in the clone's graph, a test case written for each of two
+   tests, and stand-ins for GitHub. The tool image, the grants, the graph's
+   tools, the commit hook as the gate and the engine beside it were a run's
+   own, at 18c3a51.
+
+   The gate failed at ``cargo fmt --all --check``, every check before it
+   passing, and the workflow asked whether the test or the code was wrong.
