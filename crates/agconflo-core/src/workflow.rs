@@ -79,12 +79,16 @@ impl NodeType {
 pub struct Binding {
     /// The parameter of the consuming instance this binding fills.
     pub parameter: String,
+    /// Whether it takes the workflow's argument for the parameter, and no source: a parameter
+    /// nothing binds, said in words, or one whose argument is taken part by part.
+    // @A binding taking the workflow's argument,TRACE_WORKFLOW_ARGUMENT,trace,[],[DEC_ARGUMENT_TAKEN_PART_BY_PART]
+    pub argument: bool,
     /// The instance whose output is wired to it, or whose input when `input`
-    /// names one.
+    /// names one; empty where it takes the workflow's argument.
     pub source: String,
-    /// The input of that instance the binding carries, when it takes one of a
-    /// router's inputs rather than the instance's output.
-    // @A binding taking a router's input,TRACE_WORKFLOW_ROUTED_INPUT,trace,[],[DEC_ROUTED_INPUT_BOUND_BY_TABLE, DEC_ROUTER_PASSES_ON_ITS_INPUTS]
+    /// The input of that instance the binding carries, when it takes what the
+    /// instance was given rather than its output.
+    // @A binding taking an input of an instance,TRACE_WORKFLOW_ROUTED_INPUT,trace,[],[DEC_ROUTED_INPUT_BOUND_BY_TABLE, DEC_ROUTER_PASSES_ON_ITS_INPUTS, DEC_INPUT_OF_ANY_STEP]
     pub input: Option<String>,
     /// The text of the first context this binding gives its instance, before
     /// any it carries, when it declares one.
@@ -126,8 +130,8 @@ pub struct Binding {
     /// beside the first, which every list does; empty where every other ending stops it.
     // @A binding naming the endings its list goes on at,TRACE_WORKFLOW_GOES_ON,trace,[],[DEC_LIST_GOES_ON_AT_NAMED_ENDINGS]
     pub goes_on: Vec<String>,
-    /// The ending of `source` whose output it carries, where its node type declares endings;
-    /// `None` otherwise.
+    /// The ending of `source` on whose passes it carries that instance's output or input, where
+    /// its node type declares endings; `None` for an input whichever was reached, and otherwise.
     // @A binding naming the ending of its source it takes,TRACE_WORKFLOW_BINDING_ENDING,trace,[],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
     pub ending: Option<String>,
 }
@@ -138,21 +142,24 @@ pub struct Binding {
 pub struct Source {
     /// The instance.
     pub instance: String,
-    /// The input of that instance it carries, when it takes one of a router's
-    /// inputs rather than the instance's output.
+    /// The input of that instance it carries, when it takes what the instance was given rather
+    /// than its output.
     pub input: Option<String>,
     /// Whether it carries the instance's failure rather than its output.
     pub failure: bool,
-    /// The ending of that instance whose output it carries, where the instance's node type
-    /// declares endings.
+    /// The ending of that instance on whose passes it carries its output or input, where the
+    /// instance's node type declares endings.
     pub ending: Option<String>,
 }
 
 impl Binding {
     /// Every source the binding names, each an instance, the input of it taken, if any, whether
-    /// its failure is taken, and the ending whose output is: `source` first, then the
-    /// alternatives in order.
+    /// its failure is taken, and the ending it is taken at: `source` first, then the
+    /// alternatives in order; none for one taking the workflow's argument.
     pub fn sources(&self) -> Vec<(&str, Option<&str>, bool, Option<&str>)> {
+        if self.argument {
+            return Vec::new();
+        }
         std::iter::once((
             self.source.as_str(),
             self.input.as_deref(),
@@ -200,6 +207,10 @@ pub struct Ending {
     /// The branch of that instance a run ends on, where the instance is a router; `None` where
     /// its output ends the run.
     pub branch: Option<EndingBranch>,
+    /// The input of that instance the run ends with, where it is no router and what it was given
+    /// is the result; `None` where its output is.
+    // @An ending giving an input of its instance,TRACE_WORKFLOW_ENDING_INPUT,trace,[],[DEC_ENDING_GIVES_AN_INPUT]
+    pub input: Option<String>,
     /// The text labelling the ending with what it was built from, when it has one; nothing the
     /// engine does depends on it.
     pub label: Option<String>,
@@ -287,6 +298,14 @@ impl NodeInstance {
             && declared.endings[1..]
                 .iter()
                 .all(|ending| goes_on.contains(ending))
+    }
+
+    /// The binding filling `parameter`, or `None` for one the workflow's argument fills, whether
+    /// no binding names it or one says so.
+    // @A parameter taking the workflow's argument bound by nothing,TRACE_WORKFLOW_WIRED,trace,[],[DEC_ARGUMENT_TAKEN_PART_BY_PART, DEC_SIGNATURE_WITH_ENDINGS]
+    pub fn wired(&self, parameter: &str) -> Option<&Binding> {
+        let mut bindings = self.bindings.iter();
+        bindings.find(|binding| binding.parameter == parameter && !binding.argument)
     }
 
     /// Whether a binding of this instance names `source` among its sources, or the instance
@@ -482,6 +501,15 @@ impl NodeInstance {
         self
     }
 
+    /// The same instance, `parameter` taking the workflow's argument part by part.
+    pub(crate) fn each_argument(mut self, parameter: &str) -> Self {
+        let mut taking = instance("", "", &[(parameter, "")]).bindings.remove(0);
+        taking.argument = true;
+        taking.each = true;
+        self.bindings.push(taking);
+        self
+    }
+
     /// The same instance, its script also declared to call `uses`.
     pub(crate) fn with_uses(mut self, uses: &[&str]) -> Self {
         self.uses = uses.iter().map(|&name| name.to_owned()).collect();
@@ -522,6 +550,7 @@ pub(crate) fn instance(name: &str, node_type: &str, bindings: &[(&str, &str)]) -
                 alternatives: Vec::new(),
                 label: None,
                 rounds: None,
+                argument: false,
                 most: None,
                 goes_on: Vec::new(),
                 ending: None,
@@ -540,12 +569,29 @@ pub(crate) fn instance(name: &str, node_type: &str, bindings: &[(&str, &str)]) -
 
 #[cfg(test)]
 impl NodeInstance {
+    /// The same instance, also binding `parameter` to the output of `source`.
+    pub(crate) fn bound(mut self, parameter: &str, source: &str) -> Self {
+        let own = instance("", "", &[(parameter, source)]);
+        self.bindings.extend(own.bindings);
+        self
+    }
+
+    /// The same instance, its binding of `parameter` taken where its source ended at `ending`.
+    /// Panics when nothing binds `parameter`.
+    pub(crate) fn input_ending(mut self, parameter: &str, ending: &str) -> Self {
+        let mut bindings = self.bindings.iter_mut();
+        let own = bindings.find(|binding| binding.parameter == parameter);
+        own.expect("a binding the instance has names an ending")
+            .ending = Some(ending.to_owned());
+        self
+    }
+
     /// The same instance, also binding `parameter` to the input `input` of the
-    /// router `router`.
-    pub(crate) fn taking(mut self, parameter: &str, router: &str, input: &str) -> Self {
+    /// instance `source`.
+    pub(crate) fn taking(mut self, parameter: &str, source: &str, input: &str) -> Self {
         self.bindings.push(Binding {
             parameter: parameter.to_owned(),
-            source: router.to_owned(),
+            source: source.to_owned(),
             input: Some(input.to_owned()),
             first: None,
             otherwise: None,
@@ -555,6 +601,7 @@ impl NodeInstance {
             alternatives: Vec::new(),
             label: None,
             rounds: None,
+            argument: false,
             most: None,
             goes_on: Vec::new(),
             ending: None,
@@ -576,6 +623,7 @@ impl NodeInstance {
             alternatives: Vec::new(),
             label: None,
             rounds: None,
+            argument: false,
             most: None,
             goes_on: Vec::new(),
             ending: Some(ending.to_owned()),
@@ -672,6 +720,7 @@ impl NodeInstance {
             alternatives: sources.collect(),
             label: None,
             rounds: None,
+            argument: false,
             most: None,
             goes_on: Vec::new(),
             ending: None,
@@ -707,6 +756,7 @@ impl NodeInstance {
             alternatives: sources.collect(),
             label: None,
             rounds: None,
+            argument: false,
             most: None,
             goes_on: Vec::new(),
             ending: None,
@@ -783,6 +833,7 @@ pub(crate) fn ending_at(
             instance: instance.to_owned(),
             ending: None,
             branch: None,
+            input: None,
             label: None,
         })
         .collect();
@@ -823,6 +874,7 @@ pub(crate) fn ending_on(
             branch: branch.to_owned(),
             input: input.to_owned(),
         }),
+        input: None,
         label: None,
     });
     workflow

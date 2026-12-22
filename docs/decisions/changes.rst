@@ -3567,3 +3567,208 @@ changed.
    - Sideways, the 20 requirements of the run scheduler: as above.
    - Text: the marker in ``scheduler.rs``, retitled; ``PR_168``; and
      ``USE_NODE_ENDINGS``, which holds.
+
+.. dec:: Restated: what is rejected as taken part by part is named, a workflow's argument not among it
+   :id: DEC_CHANGE_EACH_WIRING_CHECKED_ARGUMENT
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_174
+   :supported_by: EVD_IMPACT_EACH_WIRING_CHECKED_ARGUMENT
+   :statement: Agconflo's requirements project shall state FEAT_EACH_WIRING_CHECKED as rejecting another instance's input and a declared first context taken part by part because its parents ask no rejection of a workflow a run can go through.
+
+   Old: "... or takes part by part what is not a node's output or is a
+   router's instance taking an input part by part, ..." New: "... or takes part
+   by part another instance's input or a first context it declares or is a
+   router's taking an input part by part, ...", the rest unchanged.
+
+   Raised by Felix-Ruh/agconflo-issues#73, whose workflow goes through a list
+   it is given, which is context and not the argument. The justification is
+   the second. ``STKH_WIRING_CHECKED`` has an invalid workflow rejected before
+   it runs, and ``STKH_EACH_ITEM`` a step run once for each item of a list. A
+   workflow's argument is no node's output, and one taken part by part names
+   nothing a run could not do: given a list, it goes through it, and what it
+   is given is known only once it is run. What the statement meant to reject,
+   it now names: an input no check has seen to be a list, and a text that is
+   none.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_EACH_WIRING_CHECKED_ARGUMENT``):
+
+   - Up, ``STKH_EACH_ITEM`` and ``STKH_WIRING_CHECKED``: the justification;
+     unchanged.
+   - Down: ``CREQ_VALIDATOR_EACH_ONCE``, ``CREQ_VALIDATOR_EACH_OF_AN_OUTPUT`` and
+     ``CREQ_VALIDATOR_EACH_NOT_OF_ALTERNATIVES`` hold as stated, none naming an
+     argument, their bodies naming the decision that supersedes the one they
+     named; ``ARCH_EACH_WIRING_CHECKED`` holds; ``IMPL_WIRING_EACH`` holds, its
+     condition asking for an input, a first context, alternatives and a
+     router; the two test cases there were hold and their runs are run again,
+     ``TEST_WIRING_ARGUMENT_BINDINGS_CHECKED`` is new; ``USE_EACH`` gains the
+     form.
+   - Sideways, the 40 requirements of the wiring validator: unaffected. Those
+     asking what a binding names, as ``CREQ_VALIDATOR_BINDING_RESOLVES`` does,
+     find no source in one taking an argument.
+   - Text: ``PR_174``, which names it as changing.
+
+.. dec:: Restated: an input is a defect to take where its instance does not declare it, routing or not
+   :id: DEC_CHANGE_VALIDATOR_ROUTED_INPUT
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_174
+   :supported_by: EVD_IMPACT_VALIDATOR_ROUTED_INPUT
+   :statement: Agconflo's requirements project shall state CREQ_VALIDATOR_ROUTED_INPUT as reporting an input its instance's node type does not declare and derive it from FEAT_INPUT_AMISS_REFUSED too because its parent asks nothing of other nodes.
+
+   Old: "If a binding takes an input of an instance whose node type does not
+   route or does not declare that input, then ..." New: "If a binding takes an
+   input that the node type of the instance it names does not declare, then
+   ...", the rest unchanged. Its parents gain ``FEAT_INPUT_AMISS_REFUSED``.
+
+   Raised by ``PR_174``, which is context and not the argument. The
+   justification is the second. ``FEAT_ROUTE_WALKS_CHOSEN_EDGES`` has a
+   router's edges walked into the instances it names and into no other. An
+   edge out of a node that does not route is no router's, so the parent says
+   nothing of what it may carry; that it can carry nothing was true of the
+   engine and asked by no parent. An input a router's type does not declare is
+   still one no route walks.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_VALIDATOR_ROUTED_INPUT``):
+
+   - Up: ``FEAT_INPUT_AMISS_REFUSED`` and its goal new; the others unchanged.
+   - Down: ``IMPL_WIRING_ROUTED_INPUT`` asks the input alone, retitled, and
+     ``IMPL_WIRING_INPUT_FITS`` is new; ``TEST_WIRING_ROUTED_INPUT_CHECKED``
+     changes where it had an input of a node that does not route reported,
+     ``TEST_WIRING_ALTERNATIVE_SOURCES_CHECKED`` holds,
+     ``TEST_WIRING_INPUTS_TAKEN_CHECKED`` is new; the runs are run again;
+     ``USE_ROUTED_INPUT`` says it of any step.
+   - Sideways, the 44 requirements of the wiring validator: unaffected but
+     ``CREQ_VALIDATOR_INPUT_NOT_IN_ROUNDS`` and
+     ``CREQ_VALIDATOR_ENDING_INPUT_FITS``, new beside it.
+     ``CREQ_VALIDATOR_ROUTER_GIVES_ONLY_INPUTS`` holds, of a router's output.
+   - Text: the two markers; ``PR_174``, which names it as changing; and
+     ``USE_ROUTED_INPUT``.
+
+.. dec:: Restated: the reader reads an ending beside an input
+   :id: DEC_CHANGE_READER_READS_NODE_ENDINGS
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_174
+   :supported_by: EVD_IMPACT_READER_READS_NODE_ENDINGS
+   :statement: Agconflo's requirements project shall state CREQ_READER_READS_NODE_ENDINGS without refusing an ending beside a router's input because its parent asks that a run be refused for it and not that a document be unreadable.
+
+   Old: "... refuse endings on a router's type, an ending named twice and an
+   ending beside a router's input." New: "... refuse endings on a router's type
+   and an ending named twice.", the rest unchanged.
+
+   The justification is the second. ``FEAT_NODE_ENDS_IN_NAMED_WAYS`` has an
+   ending beside a router's input refused before the run. The reader, which
+   does not say whether what a document names is there
+   (``CREQ_READER_NAMES_UNRESOLVED``), refused one beside every input, a
+   router's or not. A router has no endings, so an ending named of one is named
+   where none is declared, which ``CREQ_VALIDATOR_NODE_ENDINGS_TAKEN`` reports
+   before any run; the parent holds.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_READER_READS_NODE_ENDINGS``):
+
+   - Up: both unchanged.
+   - Down: ``IMPL_READER_SOURCE_ENDING`` reads both keys, the other two markers
+     hold, and ``IMPL_READER_ENDING_BESIDE_INPUT`` goes;
+     ``TEST_READER_NODE_ENDINGS_READ`` reads both where it had the refusal, and
+     its run is run again; ``USE_NODE_ENDINGS`` says what an ending beside an
+     input is.
+   - Sideways, the 27 requirements of the topology reader: unaffected but the
+     body of ``CREQ_READER_READS_EITHER``, and ``CREQ_READER_READS_ENDING_INPUT``,
+     new beside it.
+   - Text: the markers; the bodies of ``CREQ_READER_READS_ENDINGS`` and
+     ``CREQ_READER_READS_EITHER``; ``USE_NODE_ENDINGS``.
+
+.. dec:: Restated: the writer writes an ending beside an input
+   :id: DEC_CHANGE_WRITER_WRITES_NODE_ENDINGS
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_174
+   :supported_by: EVD_IMPACT_WRITER_WRITES_NODE_ENDINGS
+   :statement: Agconflo's requirements project shall state CREQ_WRITER_WRITES_NODE_ENDINGS as writing an ending beside any input and refusing one beside a failure alone because its parent asks for the ending taken and says of no input that it has none.
+
+   Old: "... takes beside its source and refuse one beside an input or a
+   failure." New: "... takes beside its source and any input of it and refuse
+   one beside a failure.", the rest unchanged.
+
+   The justification is the second: ``FEAT_NODE_ENDS_IN_NAMED_WAYS`` says what
+   takes an ending and not what else a binding may name. The refusal stood
+   because the reader read no such document, and it does
+   (``DEC_CHANGE_READER_READS_NODE_ENDINGS``). A failure is on no ending's
+   passes, and is still refused beside one.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_WRITER_WRITES_NODE_ENDINGS``):
+
+   - Up: both unchanged.
+   - Down: ``IMPL_WRITER_ENDING_BESIDE`` refuses a failure alone, retitled;
+     ``IMPL_WRITER_SOURCE_ENDING`` writes both; ``IMPL_WRITER_BINDING_ENDING``
+     holds; ``TEST_WRITER_NODE_ENDINGS_WRITTEN`` writes what it had refused, and
+     its run is run again.
+   - Sideways, the 15 requirements of the topology writer: unaffected but
+     ``CREQ_WRITER_WRITES_ENDING_INPUT``, new beside it.
+   - Text: the three markers.
+
+.. dec:: Restated: an ending holding an input and no branch is no branch's
+   :id: DEC_CHANGE_READER_READS_ENDING_BRANCH
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_174
+   :supported_by: EVD_IMPACT_READER_READS_ENDING_BRANCH
+   :statement: Agconflo's requirements project shall state CREQ_READER_READS_ENDING_BRANCH of a table holding a branch alone because its parent speaks of endings that name one.
+
+   Old: "When a workflow's ending is a table holding branch or input, ... and
+   refuse one without the other or an ending passed on beside them." New: "When
+   a workflow's ending is a table holding branch, ... and refuse it without that
+   input or with an ending passed on beside it.", the rest unchanged.
+
+   The justification is the second. ``FEAT_RUN_ENDS_ON_A_BRANCH`` speaks of "a
+   branch that one of its workflow's endings names". A table with an input and
+   no branch names none, and what becomes of it is not that parent's to say. A
+   router named so is still refused (``CREQ_VALIDATOR_ENDINGS_RESOLVE``), told
+   to name its branch.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_READER_READS_ENDING_BRANCH``):
+
+   - Up: all three unchanged.
+   - Down: ``IMPL_READER_ENDING_BRANCH`` turns on the branch;
+     ``TEST_READER_ENDING_BRANCH_READ`` loses the input without a branch, which
+     ``TEST_READER_ENDING_INPUT_READ`` reads, and its run is run again;
+     ``USE_ENDINGS`` gains the form.
+   - Sideways, the 27 requirements of the topology reader: unaffected but
+     ``CREQ_READER_READS_ENDING_INPUT``, new beside it.
+   - Text: the marker; the body of ``CREQ_READER_READS_ENDINGS``;
+     ``USE_ENDINGS``.
+
+.. dec:: Restated: it is the output of an instance with endings that names the one it takes
+   :id: DEC_CHANGE_VALIDATOR_NODE_ENDINGS_TAKEN
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_174
+   :supported_by: EVD_IMPACT_VALIDATOR_NODE_ENDINGS_TAKEN
+   :statement: Agconflo's requirements project shall state CREQ_VALIDATOR_NODE_ENDINGS_TAKEN of bindings of an output because its parent says which ending's readers an output is given to and nothing of what the instance was given.
+
+   Old: "If a binding or ending takes an instance with endings naming none it
+   declares or names an ending where none is declared or an ending is taken by
+   nothing or ..." New: "If an output's binding or an ending takes an instance
+   with endings naming none it declares or an ending is named where none is
+   declared or is taken by nothing or ...", the rest unchanged.
+
+   The justification is the second. ``FEAT_NODE_ENDS_IN_NAMED_WAYS`` gives an
+   output made at an ending "to what takes that ending of it and to nothing
+   else reading it", so an output's reader has to say which. What the instance
+   was given is the same however it ended, and the parent does not speak of it.
+
+   Verdicts on the impact analysis (``EVD_IMPACT_VALIDATOR_NODE_ENDINGS_TAKEN``):
+
+   - Up: both unchanged.
+   - Down: ``IMPL_WIRING_NODE_ENDINGS`` asks an input for an ending only where
+     it names one, by ``IMPL_WIRING_INPUT_ENDING``, new; the other three markers
+     hold; the three test cases hold but for the sentence of an ending not
+     declared, which speaks of reading rather than of an output, and their runs
+     are run again; ``TEST_WIRING_INPUTS_TAKEN_CHECKED`` is new;
+     ``USE_NODE_ENDINGS`` says it of outputs.
+   - Sideways, the 44 requirements of the wiring validator: as of
+     ``CREQ_VALIDATOR_ROUTED_INPUT``.
+   - Text: the markers; the body of ``CREQ_READER_READS_NODE_ENDINGS``; one
+     earlier change record, which is history; ``USE_NODE_ENDINGS``.

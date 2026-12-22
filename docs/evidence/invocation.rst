@@ -199,3 +199,59 @@ development workflow's stage first ran invoked as a node.
    folder a run was started from no longer resolves once its record is
    resumed from another; a name from a folder of the workflows themselves
    does.
+
+.. evd:: A composition lost its parts crossing an invocation either way, and a script passing them on passed on nothing
+   :id: EVD_PARTS_GONE_ACROSS_AN_INVOCATION
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: At a490917 a list made by an invoked workflow was refused as a text where a step took it part by part, and a composition handed to one, or its result read as a whole, had no part; agconflo check found nothing in either.
+
+   Model-free probes through the binary, each a workflow of scripts invoking
+   another. The record of the invoked run held the parts in every one where
+   its own script made them.
+
+   - The result taken part by part ended the run, exit status 5: "block was
+     reported producing a text, which each takes part by part for one and
+     which has no part: a list is a composition of its items". So did a
+     result with no part, an empty list.
+   - A script counting ``given.one:parts()`` of what its workflow was handed
+     counted 0, exit status 0.
+   - A script composing its output from the parts of what it was handed, as
+     one passing on a list does, made an empty context. The run completed,
+     two workflows deep and at an ending alike, and nothing of the list
+     reached its result.
+
+.. evd:: A list grown on each pass and handed through an invoked workflow is recorded whole on each pass
+   :id: EVD_CROSSING_COST
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: Sixty passes, each handing in and taking back a list grown by five short parts, took 230 ms and 325 kB of records crossing as text, and 2080 ms and 1670 kB crossing with their parts; items that are texts cost the same either way.
+
+   Release builds of a490917 and of a prototype making each context that
+   crosses anew, parts of parts included; the medians of 7 runs of processor
+   time, the binaries taking turns, and the bytes of the invoking run's
+   record and of the invoked runs' together. The scripts read only text, so
+   that both give the same result, and did.
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Workflow
+        - As text
+        - With parts
+      * - 300 items, each a text handed in and one taken back
+        - 950 ms, 90 + 81 kB
+        - 960 ms, 90 + 81 kB
+      * - One list of 3000 short parts handed in and taken back
+        - 30 ms, 239 + 50 kB
+        - 60 ms, 380 + 189 kB
+      * - 60 passes, the list grown by 5 parts of about 13 bytes on each
+        - 230 ms, 177 + 149 kB
+        - 2080 ms, 873 + 797 kB
+      * - 12 passes, a sheet grown by 3 fields of 600 bytes on each
+        - 30 ms, 169 + 144 kB
+        - 50 ms, 190 + 162 kB
+
+   The 60 passes with a script in the invoked workflow's place recorded
+   39 kB: there each pass holds the parts of the one before by reference,
+   where across an invocation each holds them anew, as each held their text.

@@ -425,8 +425,8 @@ struct Wire<'d> {
     first: bool,
     /// Whether it declares what is read on a pass its sources are not made on.
     otherwise: bool,
-    /// Whether it takes the output of one instance that does not route, as the edges of a cycle
-    /// no router is on do.
+    /// Whether it takes the output or an input of one instance that does not route, as the edges
+    /// of a cycle no router is on do.
     plain: bool,
 }
 
@@ -546,7 +546,8 @@ impl<'d> Work<'d> {
     /// `instance` with its edges.
     fn node(&self, instance: &'d NodeInstance) -> Node<'d> {
         let mut wires: Vec<Wire<'d>> = Vec::new();
-        for binding in &instance.bindings {
+        // @An argument pairing with every pass,IMPL_CLOCK_ARGUMENT,impl,[CREQ_SCHEDULER_GIVES_ARGUMENT_PARTS],[DEC_ARGUMENT_TAKEN_PART_BY_PART]
+        for binding in instance.bindings.iter().filter(|b| !b.argument) {
             if wires.iter().any(|wire| wire.named == binding.parameter) {
                 continue;
             }
@@ -555,7 +556,8 @@ impl<'d> Work<'d> {
                 .into_iter()
                 .map(|(source, _, failure, ending)| self.source(instance, source, failure, ending))
                 .collect();
-            let plain = binding.input.is_none() && matches!(sources.as_slice(), [(_, None)]);
+            // @An input of an instance that does not route on a cycle as its output is,IMPL_CLOCK_INPUT_IN_CYCLES,impl,[CREQ_SCHEDULER_GIVES_AN_INPUT],[DEC_INPUT_OF_ANY_STEP]
+            let plain = matches!(sources.as_slice(), [(_, None)]);
             wires.push(Wire {
                 named: &binding.parameter,
                 sources,
@@ -1567,7 +1569,10 @@ impl<'d> Work<'d> {
             .map_or_else(Vec::new, Binding::sources)
             .into_iter()
             .map(|(source, input, failure, ending)| match (input, ending) {
-                (Some(input), _) => format!("the input '{input}' of '{source}'"),
+                (Some(input), None) => format!("the input '{input}' of '{source}'"),
+                (Some(input), Some(ending)) => {
+                    format!("the input '{input}' of '{source}' ending at '{ending}'")
+                }
                 (None, Some(ending)) => format!("the ending '{ending}' of '{source}'"),
                 (None, None) if failure => format!("the failure of '{source}'"),
                 (None, None) => format!("'{source}'"),

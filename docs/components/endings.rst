@@ -14,9 +14,10 @@ What each component does for a workflow ending in one of several named ways
    :statement: When a workflow document holds endings, Topology reader shall read each ending's name and the instance it names in the order written and refuse the document where it names an output too.
 
    Each ending keys its name to the instance's name, or to a table of
-   ``from``, ``ending`` and ``label`` (``CREQ_READER_READS_NODE_ENDINGS``), or of
-   ``from``, ``branch``, ``input`` and ``label``
-   (``CREQ_READER_READS_ENDING_BRANCH``). Any other value, a table without ``from`` or with another key, and
+   ``from``, ``ending`` (``CREQ_READER_READS_NODE_ENDINGS``), ``input``
+   (``CREQ_READER_READS_ENDING_INPUT``) and ``label``, or of ``from``,
+   ``branch``, ``input`` and ``label`` (``CREQ_READER_READS_ENDING_BRANCH``).
+   Any other value, a table without ``from`` or with another key, and
    ``output`` beside ``endings`` are refused where written.
 
    Failure modes:
@@ -116,41 +117,53 @@ What each component does for a workflow ending in one of several named ways
    :derived_from: FEAT_NODE_ENDS_IN_NAMED_WAYS
    :allocated_to: COMP_TOPOLOGY_READER
    :ears_pattern: event
-   :statement: When a document names a node type's endings or the ending a binding takes, Topology reader shall read each as written and refuse endings on a router's type, an ending named twice and an ending beside a router's input.
+   :statement: When a document names a node type's endings or the ending a binding takes, Topology reader shall read each as written and refuse endings on a router's type and an ending named twice.
 
    A node type's ``endings`` is an array of names, kept in their order. A
    binding's table, an alternative's ``{ from, ending }`` and a workflow
    ending's table take ``ending``, which makes ``input`` unneeded as ``first``
-   does.
+   does; with both, the input is taken where the step ended there
+   (``DEC_INPUT_OF_ANY_STEP``). An ending of a router, which has none, is the
+   validator's to refuse (``CREQ_VALIDATOR_NODE_ENDINGS_TAKEN``). Changed by
+   ``DEC_CHANGE_READER_READS_NODE_ENDINGS``: an ending beside an input had been
+   refused.
 
    Failure modes:
 
    - **An ending passed over**, the binding then taking every ending.
    - **Endings on a router's type read**, where a router makes no output.
-   - **An ending beside a router's input kept**, read by nothing.
 
 .. comp_req:: The ending a binding takes is written back with it
    :id: CREQ_WRITER_WRITES_NODE_ENDINGS
    :derived_from: FEAT_NODE_ENDS_IN_NAMED_WAYS
    :allocated_to: COMP_TOPOLOGY_WRITER
    :ears_pattern: event
-   :statement: When Topology writer writes a definition, Topology writer shall write the ending each binding, alternative and workflow ending takes beside its source and refuse one beside an input or a failure.
+   :statement: When Topology writer writes a definition, Topology writer shall write the ending each binding, alternative and workflow ending takes beside its source and any input of it and refuse one beside a failure.
+
+   Changed by ``DEC_CHANGE_WRITER_WRITES_NODE_ENDINGS``: one beside an input had
+   been refused.
 
    Failure modes:
 
    - **An ending dropped**, the binding then by name and refused.
    - **A binding taking an ending written as its source's name alone.**
+   - **The input dropped beside it**, or it beside the input.
    - **A shape written that its reader refuses or reads otherwise**, an
-     ending beside an input or a failure.
+     ending beside a failure.
 
 .. comp_req:: An ending no run could take is a defect
    :id: CREQ_VALIDATOR_NODE_ENDINGS_TAKEN
    :derived_from: FEAT_NODE_ENDS_IN_NAMED_WAYS
    :allocated_to: COMP_WIRING_VALIDATOR
    :ears_pattern: unwanted
-   :statement: If a binding or ending takes an instance with endings naming none it declares or names an ending where none is declared or an ending is taken by nothing or the output has endings, then Wiring validator shall report a defect naming it.
+   :statement: If an output's binding or an ending takes an instance with endings naming none it declares or an ending is named where none is declared or is taken by nothing or the output has endings, then Wiring validator shall report a defect naming it.
 
-   Every such defect is reported at once. A failure declared beside endings
+   Every such defect is reported at once. What a step was given does not turn on
+   how it ended, so a binding of an input names an ending it is taken at, which
+   takes that ending, or none, which takes none (``DEC_INPUT_OF_ANY_STEP``); an
+   ending named beside a router's input is named where none is declared. Changed
+   by ``DEC_CHANGE_VALIDATOR_NODE_ENDINGS_TAKEN``: every binding had to name one.
+   A failure declared beside endings
    is refused (``CREQ_VALIDATOR_PASS_FAILURE_FITS``). An order naming an
    ending takes it, the instance ordered running from there; one naming the
    instance alone takes none. A binding naming an ending its list goes on at
@@ -345,10 +358,13 @@ What each component does for a workflow ending in one of several named ways
    :derived_from: FEAT_RUN_ENDS_ON_A_BRANCH
    :allocated_to: COMP_TOPOLOGY_READER
    :ears_pattern: event
-   :statement: When a workflow's ending is a table holding branch or input, Topology reader shall read the branch it ends on and the router's input that is the result, and refuse one without the other or an ending passed on beside them.
+   :statement: When a workflow's ending is a table holding branch, Topology reader shall read the branch it ends on and the router's input that is the result, and refuse it without that input or with an ending passed on beside it.
 
    Whether the router has that branch and that input is the validator's to
-   say (``CREQ_VALIDATOR_ENDING_BRANCH_FITS``).
+   say (``CREQ_VALIDATOR_ENDING_BRANCH_FITS``). An input with no branch is of a
+   step that does not route (``CREQ_READER_READS_ENDING_INPUT``). Changed by
+   ``DEC_CHANGE_READER_READS_ENDING_BRANCH``: an input had been refused without
+   a branch.
 
    Failure modes:
 

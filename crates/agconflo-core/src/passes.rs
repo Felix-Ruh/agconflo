@@ -189,13 +189,23 @@ fn note(source: &mut IdSource, text: String) -> Context {
     Context::text(source, context_type("note"), text).expect("a fresh source issues")
 }
 
-/// `workflow` run from its start as `played` says, with the record before each step.
+/// `workflow` run from its start as `played` says, with the record before each step; each parameter
+/// taking the workflow's argument is given a list of `p` and `q`.
 fn play(
     workflow: &WorkflowDefinition,
     played: &Played,
 ) -> (Vec<Act>, RunEnding<Infallible>, Vec<String>) {
     let mut source = IdSource::new();
-    let run = Run::start(workflow, Arguments::new(), None, &mut source)
+    let mut arguments = Arguments::new();
+    for instance in &workflow.instances {
+        for binding in instance.bindings.iter().filter(|binding| binding.argument) {
+            let items = ["p", "q"].map(|item| note(&mut source, item.to_owned()));
+            let list = Context::compose(&mut source, context_type("note"), &items, "+")
+                .expect("a fresh source issues");
+            arguments = arguments.supply(&instance.name, &binding.parameter, list);
+        }
+    }
+    let run = Run::start(workflow, arguments, None, &mut source)
         .unwrap_or_else(|refused| panic!("{refused}"));
     let mut records = Vec::new();
     let (acts, ending) = go_on(workflow, run, source, played, Vec::new(), &mut records);
@@ -1561,6 +1571,198 @@ fn loops_left_on_a_branch_that_ends_the_run() {
         assert_eq!((ending.as_str(), &*result.render()), (named, made));
         goes_on_from_each_record(&workflow, &played, &acts, &records);
     }
+}
+
+// --- inputs of a step and arguments on the passes of loops --------------------------------
+
+#[test]
+fn argument_gone_through_on_each_pass_of_a_later_loop() {
+    // `two`, on a loop entered from another's exit, goes through the workflow's list on each of
+    // its passes, and `every`, reading nothing else, once; `last` reads that list back whole.
+    let mut instances = vec![
+        step("last", &[])
+            .taking("a", "r2", "v")
+            .taking("b", "two", "x")
+            .bound("c", "every"),
+        step("every", &[]).each_argument("x"),
+    ];
+    instances.extend(round("one", step("one", &[]), "r1", &["two"]));
+    let two = step("two", &[]).taking("a", "r1", "v").each_argument("x");
+    instances.extend(round("two", two, "r2", &["last"]));
+    holds(
+        &wired(instances, "last"),
+        &Played::routing(&[("r1", &[1]), ("r2", &[0, 1])]),
+        &[
+            "every(p)",
+            "every(q)",
+            "every()",
+            "one(-)",
+            "r1(one0)",
+            "two(one0, p, -)",
+            "two(one0, q, -)",
+            "two()",
+            "r2(two0+two1)",
+            "two(one0, p, two0+two1)",
+            "two(one0, q, two0+two1)",
+            "two()",
+            "r2(two3+two4)",
+            "last(two3+two4, p+q, every0+every1)",
+        ],
+    );
+}
+
+#[test]
+fn input_read_on_its_steps_own_passes_of_a_loop() {
+    // `note` runs on every other pass of the loop: what it was given is read on the pass it ran
+    // on, and the text on the others. `last`, off the loop, reads what `one` was given last.
+    let workflow = wired(
+        vec![
+            step("sum", &["one"])
+                .taking("b", "note", "a")
+                .otherwise("b", "="),
+            step("one", &[]).taking("back", "r", "v").first("back", "-"),
+            fork("way", "one", &[("side", &["note"]), ("past", &["other"])]),
+            step("other", &[]).taking("a", "way", "v"),
+            step("note", &[]).taking("a", "way", "v"),
+            fork("r", "sum", &[("again", &["one"]), ("on", &["last"])]),
+            step("last", &[])
+                .taking("a", "r", "v")
+                .taking("b", "one", "back"),
+        ],
+        "last",
+    );
+    holds(
+        &workflow,
+        &Played::routing(&[("way", &[1, 0, 1, 0]), ("r", &[0, 0, 0, 1])]),
+        &[
+            "one(-)",
+            "way(one0)",
+            "sum(one0, =)",
+            "other(one0)",
+            "r(sum0)",
+            "one(sum0)",
+            "way(one1)",
+            "note(one1)",
+            "sum(one1, one1)",
+            "r(sum1)",
+            "one(sum1)",
+            "way(one2)",
+            "sum(one2, =)",
+            "other(one2)",
+            "r(sum2)",
+            "one(sum2)",
+            "way(one3)",
+            "note(one3)",
+            "sum(one3, one3)",
+            "r(sum3)",
+            "last(sum3, sum2)",
+        ],
+    );
+}
+
+#[test]
+fn input_read_first_and_otherwise_round_a_loop() {
+    // The history of both ways back, and on the second alone what the hint was asked about.
+    let mut instances = hinted(&["edit", "hint"]);
+    instances[0] = instances[0]
+        .clone()
+        .taking("hint", "hint", "a")
+        .first("hint", "-")
+        .otherwise("hint", "=");
+    holds(
+        &wired(instances, "last"),
+        &Played::routing(&[("built", &[0, 1, 0, 1, 2])]),
+        &[
+            "edit(-, -)",
+            "built(edit0)",
+            "edit(edit0, =)",
+            "built(edit1)",
+            "hint(edit1)",
+            "edit(edit1, edit1)",
+            "built(edit2)",
+            "edit(edit2, =)",
+            "built(edit3)",
+            "hint(edit3)",
+            "edit(edit3, edit3)",
+            "built(edit4)",
+            "last(edit4)",
+        ],
+    );
+}
+
+#[test]
+fn input_read_at_the_ending_of_each_pass() {
+    // `ran` ends badly, then well: `mend` reads what it was given on the first alone, and `sum`,
+    // on every pass, on the second alone.
+    let workflow = wired(
+        vec![
+            step("sum", &["one"])
+                .taking("b", "ran", "a")
+                .input_ending("b", "good")
+                .otherwise("b", "="),
+            step("one", &[]).taking("back", "r", "v").first("back", "-"),
+            step("ran", &["one"]),
+            step("mend", &[])
+                .taking("a", "ran", "a")
+                .input_ending("a", "bad"),
+            fork("r", "sum", &[("again", &["one"]), ("on", &["last"])]),
+            step("last", &[]).taking("a", "r", "v"),
+        ],
+        "last",
+    );
+    holds(
+        &ending_in(workflow, "ran", &["good", "bad"]),
+        &Played::routing(&[("ran", &[1, 0]), ("r", &[0, 1])]),
+        &[
+            "one(-)",
+            "ran(one0)",
+            "sum(one0, =)",
+            "mend(one0)",
+            "r(sum0)",
+            "one(sum0)",
+            "ran(one1)",
+            "sum(one1, one1)",
+            "r(sum1)",
+            "last(sum1)",
+        ],
+    );
+}
+
+#[test]
+fn rounds_closed_through_an_input_run() {
+    // Rounds entered from a loop's exit, whose way back is what `mid` was given and not what it
+    // made; `record`, off them, reads that too, once they have ended.
+    let mut look = instance("look", "look", &[("item", "list")]).each("item");
+    look.bindings[0].rounds = Some(5);
+    let mut instances = vec![step("record", &[]).taking("a", "mid", "a")];
+    instances.extend(round("one", step("one", &[]), "r1", &["list"]));
+    instances.extend([
+        step("list", &[])
+            .taking("a", "r1", "v")
+            .taking("back", "mid", "a")
+            .first("back", "-"),
+        look,
+        step("mid", &["look"]),
+    ]);
+    holds(
+        &wired(instances, "record"),
+        &Played::routing(&[("r1", &[1])]).listing("list", &[&["x", "y"], &["z"]]),
+        &[
+            "one(-)",
+            "r1(one0)",
+            "list(one0, -)",
+            "look(x)",
+            "look(y)",
+            "look()",
+            "mid(look0+look1)",
+            "list(one0, look0+look1)",
+            "look(z)",
+            "look()",
+            "mid(look0+look1+look3)",
+            "list(one0, look0+look1+look3)",
+            "record(look0+look1+look3)",
+        ],
+    );
 }
 
 #[test]

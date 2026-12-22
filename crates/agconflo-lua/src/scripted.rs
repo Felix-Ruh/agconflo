@@ -346,15 +346,13 @@ pub struct Elsewhere<'a> {
 /// How a step performed elsewhere came out.
 #[derive(Clone, Copy, Debug)]
 pub enum CameOut<'a> {
-    /// It produced this text, the step's output.
-    Text(&'a str),
-    /// It produced this text, the step's output, reaching this ending.
-    // @An invoked run's ending carried as its step's,TRACE_SCRIPTED_CAME_OUT_AT_AN_ENDING,trace,[],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
-    TextAt {
-        /// The text.
-        text: &'a str,
-        /// The ending reached.
-        ending: &'a str,
+    /// It made this context, made anew as the step's output.
+    // @An invoked run's result and ending carried as its step's,TRACE_SCRIPTED_CAME_OUT_AT_AN_ENDING,trace,[],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE, DEC_PARTS_ACROSS_AN_INVOCATION]
+    Made {
+        /// The context, from any source of identifiers.
+        output: &'a Context,
+        /// The ending reached, or `None` for a step of a node type declaring none.
+        ending: Option<&'a str>,
     },
     /// It failed, for this reason.
     Failed(&'a str),
@@ -364,21 +362,9 @@ pub enum CameOut<'a> {
     OverBudget,
 }
 
-/// Resume the run `record` is a record of with `elsewhere` settling the step
-/// handed to its caller for `instance`, and run it on as [`resume_scripted`]
-/// would - or refuse to.
-///
-/// What was spent elsewhere is reported to the run first, and counts against
-/// its budget. Text then becomes the step's output, as a person's text does.
-/// A step that failed ends the run with its instance failed, carrying the
-/// reason as [`ScriptFailure::Reported`], and a budget run out ends the run as
-/// over its budget. Neither of those two hands over a record: the last one
-/// handed over stays the run's, as for any failed activation, so that a resume
-/// settles the step again rather than counting its spending twice.
-///
-/// Refused, with nothing reported and no record handed over, unless the
-/// record's run next offers an activation of `instance` by a node type a
-/// person performs, and when text settles a router's step.
+/// Resume the run `record` is a record of with `elsewhere` settling the step handed to its
+/// caller for `instance`, and run it on as [`resume_scripted`] would. Refused, with nothing
+/// reported, where the run awaits another step and where a context settles a router's.
 // @A step settled with what was spent elsewhere,IMPL_SCRIPTED_SETTLE,impl,[CREQ_HOST_REPORTS_SPENT_WITH_ANSWER, CREQ_HOST_FAILS_ANSWERED_STEP, CREQ_HOST_ENDS_ANSWERED_OVER_BUDGET],[DEC_INVOKED_ENDING_SETTLES_THE_STEP, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION]
 #[allow(clippy::too_many_arguments)]
 pub async fn settle_scripted(
@@ -827,19 +813,20 @@ fn answered(
             .iter()
             .any(|declared| declared.name == activation.node_type() && declared.routes());
     let refusing = |refusal: fn(String) -> ScriptedRefusal| Err(refusal(instance.to_owned()));
-    // The step's output made from `supplied`, of the type the activation
-    // declares, and reported.
-    let of_a_model = activation.call().is_some() && !activation.called_by_script();
-    let produce = |run: &mut Run<'_, ScriptFailure>, supplied: &Supplied, ending: Option<&str>| {
+    // `supplied` made into a context of the type the activation declares.
+    let described = |supplied: &Supplied| {
         let Some(declared) = activation.output() else {
             unreachable!("a node type that does not route declares an output");
         };
+        made(&mut lent.source.borrow_mut(), declared, supplied)
+    };
+    // The step's output reported, once it could be made.
+    let of_a_model = activation.call().is_some() && !activation.called_by_script();
+    let produce = |run: &mut Run<'_, ScriptFailure>,
+                   output: Result<Context, SourceExhausted>,
+                   ending: Option<&str>| {
         // A model's call reaches no ending: what it is told is the output.
-        let ending = ending.filter(|_| !of_a_model);
-        match (
-            made(&mut lent.source.borrow_mut(), declared, supplied),
-            ending,
-        ) {
+        match (output, ending.filter(|_| !of_a_model)) {
             (Err(exhausted), _) => Err(ScriptFailure::SourceExhausted(exhausted)),
             (Ok(output), Some(ending)) => Ok(run.produced_ending(output, ending)),
             (Ok(output), None) => Ok(run.produced(output)),
@@ -860,11 +847,12 @@ fn answered(
             (false, None, None) => {
                 return refusing(|instance| ScriptedRefusal::TextMissing { instance });
             }
-            (false, None, Some(text)) => match produce(run, &Supplied::Text(text.to_owned()), None)
-            {
-                Err(failure) => return Ok(Answered::Failed(failure)),
-                Ok(reported) => reported,
-            },
+            (false, None, Some(text)) => {
+                match produce(run, described(&Supplied::Text(text.to_owned())), None) {
+                    Err(failure) => return Ok(Answered::Failed(failure)),
+                    Ok(reported) => reported,
+                }
+            }
         },
         // @A step the caller performed taken at its ending or as failed,IMPL_SCRIPTED_SUPPLIED,impl,[CREQ_HOST_TAKES_TEXTS_COMPOSED, CREQ_HOST_TAKES_THE_ENDING_SUPPLIED, CREQ_HOST_FAILS_ANSWERED_STEP],[DEC_TOOL_ENDS_BY_EXIT_STATUS, DEC_TOOL_MUST_SUCCEED]
         Given::Supplied(supply) => {
@@ -880,18 +868,13 @@ fn answered(
             if routes {
                 return refusing(|instance| ScriptedRefusal::TextForRouter { instance });
             }
-            match produce(run, supplied, ending) {
+            match produce(run, described(supplied), ending) {
                 Err(failure) => return Ok(Answered::Failed(failure)),
                 Ok(reported) => reported,
             }
         }
         Given::Elsewhere(elsewhere) => {
-            if routes
-                && matches!(
-                    elsewhere.came_out,
-                    CameOut::Text(_) | CameOut::TextAt { .. }
-                )
-            {
+            if routes && matches!(elsewhere.came_out, CameOut::Made { .. }) {
                 return refusing(|instance| ScriptedRefusal::TextForRouter { instance });
             }
             if let Err(NothingOutstanding) =
@@ -911,13 +894,10 @@ fn answered(
                     }));
                 }
                 CameOut::OverBudget => return Ok(Answered::OverBudget),
-                CameOut::Text(text) => match produce(run, &Supplied::Text(text.to_owned()), None) {
-                    Err(failure) => return Ok(Answered::Failed(failure)),
-                    Ok(reported) => reported,
-                },
-                // @An invoked run's ending taken as its step's,IMPL_SCRIPTED_ENDING_ELSEWHERE,impl,[CREQ_RUNNER_PASSES_THE_INVOKED_ENDING],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
-                CameOut::TextAt { text, ending } => {
-                    match produce(run, &Supplied::Text(text.to_owned()), Some(ending)) {
+                // @An invoked run's result made anew as its step's output at its ending,IMPL_SCRIPTED_ENDING_ELSEWHERE,impl,[CREQ_HOST_MAKES_ELSEWHERE_ANEW, CREQ_RUNNER_PASSES_THE_INVOKED_ENDING],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE, DEC_PARTS_ACROSS_AN_INVOCATION]
+                CameOut::Made { output, ending } => {
+                    let anew = output.made_anew(&mut lent.source.borrow_mut());
+                    match produce(run, anew, ending) {
                         Err(failure) => return Ok(Answered::Failed(failure)),
                         Ok(reported) => reported,
                     }
@@ -3740,17 +3720,33 @@ fn settled(
     (settled, after)
 }
 
+/// A text of the type `declared` from a source of its own, as a run elsewhere makes one.
+#[cfg(test)]
+fn made_elsewhere(declared: &str, text: &str) -> Context {
+    note(&mut IdSource::new(), declared, text)
+}
+
+/// `output` made at no ending.
+#[cfg(test)]
+fn came(output: &Context) -> CameOut<'_> {
+    CameOut::Made {
+        output,
+        ending: None,
+    }
+}
+
 #[cfg(test)]
 #[test]
 fn answer_with_spent_counted() {
-    let elsewhere = |text| Elsewhere {
+    let output = made_elsewhere("verdict", "looks right");
+    let elsewhere = Elsewhere {
         activations: 3,
         place: "run.toml.invoked/2-second.toml",
-        came_out: CameOut::Text(text),
+        came_out: came(&output),
     };
 
     // Budget 6: the seed, the step, three spent for it, and the closing step.
-    let (answered, after) = settled(6, "second", elsewhere("looks right"));
+    let (answered, after) = settled(6, "second", elsewhere);
     let (outcome, _) = answered.expect("the settled step is taken");
     assert_eq!(rendered(Ok(outcome)), "hello seeded / looks right");
     let first = after.first().expect("a record after the answer");
@@ -3763,7 +3759,7 @@ fn answer_with_spent_counted() {
 
     // One less: the spending counted with the step leaves nothing for the
     // closing step.
-    let (answered, _) = settled(5, "second", elsewhere("looks right"));
+    let (answered, _) = settled(5, "second", elsewhere);
     let Ok((Outcome::Ended(RunEnding::BudgetExceeded { budget }), _)) = answered else {
         panic!("expected the budget to stop the run, got {answered:?}")
     };
@@ -3773,10 +3769,11 @@ fn answer_with_spent_counted() {
 #[cfg(test)]
 #[test]
 fn refused_answer_spends_nothing() {
+    let output = made_elsewhere("verdict", "looks right");
     let elsewhere = Elsewhere {
         activations: 3,
         place: "somewhere",
-        came_out: CameOut::Text("looks right"),
+        came_out: came(&output),
     };
     let (answered, after) = settled(6, "third", elsewhere);
     assert!(
@@ -3785,7 +3782,7 @@ fn refused_answer_spends_nothing() {
     );
     assert!(after.is_empty(), "nothing handed over: {after:?}");
 
-    // A router's step settled with text.
+    // A router's step settled with a context.
     let (ended, records) = loop_run(&loop_behaviours(true));
     assert!(matches!(ended, Ok(Outcome::Awaiting(_))), "{ended:?}");
     let definition = workflow(LOOP_TYPES, LOOP);
@@ -3805,6 +3802,124 @@ fn refused_answer_spends_nothing() {
         "{refused:?}"
     );
     assert!(after.is_empty(), "nothing handed over: {after:?}");
+}
+
+/// The context `described` describes, of the type `declared`, the contexts a level below it of
+/// the type `declared.`, and so on: a type for each level.
+#[cfg(test)]
+fn typed_by_level(source: &mut IdSource, declared: &str, described: &Supplied) -> Context {
+    match described {
+        Supplied::Text(text) => note(source, declared, text),
+        Supplied::Composed { parts, separator } => {
+            let below = format!("{declared}.");
+            let parts: Vec<Context> = parts
+                .iter()
+                .map(|part| typed_by_level(source, &below, part))
+                .collect();
+            let declared = ContextType::new(declared).expect("a name");
+            Context::compose(source, declared, &parts, separator).expect("issues")
+        }
+    }
+}
+
+/// Whether `one` and `other` have the same types, texts and parts at every place.
+#[cfg(test)]
+fn alike(one: &Context, other: &Context) -> bool {
+    one.declared_type() == other.declared_type()
+        && one.render() == other.render()
+        && one.parts().len() == other.parts().len()
+        && one
+            .parts()
+            .iter()
+            .zip(other.parts())
+            .all(|(one, other)| alike(one, other))
+}
+
+#[cfg(test)]
+proptest::proptest! {
+    /// For any composition made elsewhere, a type for each of its levels, the step's output has
+    /// its types, texts and parts, in the run and in its record, the same however often settled.
+    #[test]
+    fn made_elsewhere_keeps_parts(described in any_supplied()) {
+        let output = typed_by_level(&mut IdSource::new(), "verdict", &described);
+        let elsewhere = Elsewhere {
+            activations: 1,
+            place: "elsewhere",
+            came_out: came(&output),
+        };
+        let (answered, after) = settled(6, "second", elsewhere);
+        let Ok((Outcome::Ended(RunEnding::Completed(result)), _)) = answered else {
+            let message = format!("expected completion, got {answered:?}");
+            return Err(proptest::test_runner::TestCaseError::fail(message));
+        };
+        let [_, verdict] = result.parts() else {
+            return Err(proptest::test_runner::TestCaseError::fail("two parts"));
+        };
+        proptest::prop_assert!(alike(verdict, &output), "{:?}", verdict);
+
+        let (_, again) = settled(6, "second", elsewhere);
+        proptest::prop_assert_eq!(&again, &after);
+        let resumed = block(resume_scripted(
+            &workflow(REVIEWED_TYPES, REVIEWED),
+            &reviewed(CLOSING),
+            &offline(),
+            &after[0],
+            SMALL,
+            |_| {},
+        ));
+        let Ok((Outcome::Ended(RunEnding::Completed(again)), _)) = resumed else {
+            let message = format!("expected the resumed run to complete, got {resumed:?}");
+            return Err(proptest::test_runner::TestCaseError::fail(message));
+        };
+        proptest::prop_assert!(alike(&again, &result), "{:?}", again);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn made_elsewhere_exhausted_source() {
+    let (_, records) = reviewed_until_it_stops(&reviewed(CLOSING), 6);
+    let parked = records.last().expect("records were handed over");
+    let position = parked
+        .lines()
+        .find(|line| line.starts_with("source = "))
+        .expect("a record carries its source");
+    let output = typed_by_level(&mut IdSource::new(), "verdict", &ran_as_a_tool_answers());
+    let settle = |left: u64| {
+        let mut handed = 0;
+        let settled = block(settle_scripted(
+            &workflow(REVIEWED_TYPES, REVIEWED),
+            &reviewed(CLOSING),
+            &offline(),
+            &parked.replace(position, &format!("source = \"{}\"", u64::MAX - left + 1)),
+            "second",
+            Elsewhere {
+                activations: 1,
+                place: "elsewhere",
+                came_out: came(&output),
+            },
+            SMALL,
+            |_| handed += 1,
+        ));
+        (settled.map(|(outcome, _)| outcome), handed)
+    };
+
+    // Four identifiers left of the five the output needs, then those and one for `third`.
+    let (outcome, handed) = settle(4);
+    assert_eq!(
+        failed(outcome),
+        (
+            "second".to_owned(),
+            ScriptFailure::SourceExhausted(agconflo_core::SourceExhausted)
+        )
+    );
+    assert_eq!(handed, 0, "no record is handed over");
+    let (outcome, handed) = settle(6);
+    assert!(
+        matches!(outcome, Ok(Outcome::Ended(RunEnding::Completed(_)))),
+        "{outcome:?}"
+    );
+    assert_eq!(handed, 2);
 }
 
 #[cfg(test)]
@@ -4859,7 +4974,7 @@ fn item_failure_settled_elsewhere() {
         (outcome, kept)
     };
     let latest = records.last().expect("a record").clone();
-    let (outcome, kept) = settle(&latest, CameOut::Text("done: a"));
+    let (outcome, kept) = settle(&latest, came(&made_elsewhere("note", "done: a")));
     assert!(matches!(outcome, Ok(Outcome::Awaiting(_))), "{outcome:?}");
     let after_a = kept.last().expect("a record").clone();
 
@@ -4877,7 +4992,7 @@ fn item_failure_settled_elsewhere() {
         2,
         "{after_b}"
     );
-    let (outcome, _) = settle(after_b, CameOut::Text("done: c"));
+    let (outcome, _) = settle(after_b, came(&made_elsewhere("note", "done: c")));
     assert_eq!(rendered(outcome), "done: a\nit broke\ndone: c");
 
     // Failed for a reason that is the run's: the run ends with it, and no record is handed over.
@@ -5117,7 +5232,7 @@ fn pass_failure_settled_elsewhere() {
         (outcome, kept)
     };
     let latest = records.last().expect("a record").clone();
-    let (outcome, kept) = settle(&latest, CameOut::Text("pass 1"));
+    let (outcome, kept) = settle(&latest, came(&made_elsewhere("note", "pass 1")));
     assert!(matches!(outcome, Ok(Outcome::Awaiting(_))), "{outcome:?}");
     let after_one = kept.last().expect("a record").clone();
 
@@ -5142,7 +5257,7 @@ fn pass_failure_settled_elsewhere() {
         2,
         "{after_two}"
     );
-    let (outcome, _) = settle(after_two, CameOut::Text("pass 3"));
+    let (outcome, _) = settle(after_two, came(&made_elsewhere("note", "pass 3")));
     assert_eq!(rendered(outcome), "pass 3");
 
     // Failed for a reason that is the run's: the run ends with it, and no record is handed over.
@@ -5330,7 +5445,7 @@ fn endings_settled_elsewhere() {
     };
     assert_eq!(awaited.instance(), "judge");
     let latest = records.last().expect("a record").clone();
-    let settle = |came_out: CameOut<'_>| {
+    let settle = |text: &str, ending: Option<&str>| {
         block(settle_scripted(
             &definition,
             &behaviours,
@@ -5340,7 +5455,10 @@ fn endings_settled_elsewhere() {
             Elsewhere {
                 activations: 2,
                 place: "elsewhere",
-                came_out,
+                came_out: CameOut::Made {
+                    output: &made_elsewhere("note", text),
+                    ending,
+                },
             },
             SMALL,
             |_| {},
@@ -5348,33 +5466,24 @@ fn endings_settled_elsewhere() {
         .map(|(outcome, _)| outcome)
     };
     assert_eq!(
-        completed_at(settle(CameOut::TextAt {
-            text: "it passed",
-            ending: "pass"
-        })),
+        completed_at(settle("it passed", Some("pass"))),
         ("fine".to_owned(), "took it passed".to_owned())
     );
     assert_eq!(
-        completed_at(settle(CameOut::TextAt {
-            text: "it failed",
-            ending: "fail"
-        })),
+        completed_at(settle("it failed", Some("fail"))),
         ("broken".to_owned(), "it failed".to_owned())
     );
-    for (came_out, said) in [
+    for (ending, said) in [
         (
-            CameOut::Text("no ending"),
+            None,
             "the run refused the output: judge was reported ending at none of its endings, and its node type declares the endings 'pass', 'fail'",
         ),
         (
-            CameOut::TextAt {
-                text: "odd",
-                ending: "maybe",
-            },
+            Some("maybe"),
             "the run refused the output: judge was reported ending at 'maybe', and its node type declares the endings 'pass', 'fail'",
         ),
     ] {
-        let (instance, failure) = failed(settle(came_out));
+        let (instance, failure) = failed(settle("odd", ending));
         assert_eq!(
             (instance.as_str(), failure.to_string()),
             ("judge", said.to_owned())
@@ -6020,9 +6129,9 @@ fn models_call_reaches_no_ending() {
         Elsewhere {
             activations: 1,
             place: "inner.toml",
-            came_out: CameOut::TextAt {
-                text: "gate no",
-                ending: "failed",
+            came_out: CameOut::Made {
+                output: &made_elsewhere("note", "gate no"),
+                ending: Some("failed"),
             },
         },
         CALLING,

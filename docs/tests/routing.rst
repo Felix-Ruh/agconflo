@@ -193,16 +193,16 @@ too. Every failure mode listed in
    Catches: the table read as an output of the instance it names; ``from``
    and ``input`` swapped.
 
-.. test_case:: A binding taking an input a node does not route is reported
+.. test_case:: A binding taking an input its instance does not declare is reported
    :id: TEST_WIRING_ROUTED_INPUT_CHECKED
    :verifies: CREQ_VALIDATOR_ROUTED_INPUT
    :test_kind: error_path
    :coverage: full
 
-   Bindings taking an input of a node that does not route, and an input a
-   router does not declare, are each reported naming the binding; one taking
-   a ``note`` input into a ``diff`` parameter is reported as a disagreement;
-   one taking a declared input of a router into a parameter of its type passes.
+   Bindings taking an input that a router, or a node that does not route, does
+   not declare are each reported naming the binding; one taking a ``note``
+   input into a ``diff`` parameter, of either, is reported as a disagreement;
+   one taking a declared input of either into a parameter of its type passes.
 
    Catches: the binding passed; the input's type not compared.
 

@@ -113,15 +113,16 @@ checked.
 
    A node type's endings in the order written, none without the key; a
    binding's table, an ``either`` source and a workflow's ending each naming
-   an ending, the binding then needing no ``input``. Endings on a router's
-   type and one named twice are refused at the key, an ``endings`` not an
-   array as a wrong type, and an ending beside a router's ``input`` at the
-   ending, each message read as a sentence.
+   an ending, the binding then needing no ``input``; an input with an ending
+   beside it, of a binding with a first context and of an ``either`` source,
+   each with both. Endings on a router's
+   type and one named twice are refused at the key, and an ``endings`` not an
+   array as a wrong type, each message read as a sentence.
 
-   Catches: the ending passed over in any of the three places; endings on a
-   router read; an ending beside an input kept.
+   Catches: the ending passed over in any of the places it stands; endings on a
+   router read.
 
-.. test_case:: The ending a binding takes is written back, and never beside an input or a failure
+.. test_case:: The ending a binding takes is written back, and never beside a failure
    :id: TEST_WRITER_NODE_ENDINGS_WRITTEN
    :verifies: CREQ_WRITER_WRITES_NODE_ENDINGS
    :test_kind: positive
@@ -130,9 +131,9 @@ checked.
    A binding, an alternative and a workflow's ending each naming an ending
    are written back byte for byte, then each changed and written anew, read
    back as the definition; the binding's ending taken out, it is written as
-   its source's name alone. An ending beside an input, and an alternative's
-   beside a failure, are refused as two unwritable shapes, the document left
-   as it was.
+   its source's name alone. An ending beside an input, of a binding and of an
+   alternative, is written with it and read back. An alternative's beside a
+   failure is refused as an unwritable shape, the document left as it was.
 
    Catches: an ending dropped or written as the definition no longer holds
    it; a document written that its reader refuses or reads otherwise.
@@ -415,7 +416,7 @@ checked.
 
    An ending on a branch with its input, alone and labelled, beside one
    passed on and one by name, which have no branch. A branch without its
-   input, an input without its branch, an input of another kind and an ending
+   input, an input of another kind and an ending
    passed on beside a branch are each refused where written, read as a
    sentence.
 

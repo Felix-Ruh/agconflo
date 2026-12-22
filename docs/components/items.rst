@@ -36,7 +36,7 @@ one of its bindings carries (``ARCH_EACH_ITEM``).
    :ears_pattern: unwanted
    :statement: If an instance takes more than one of its inputs part by part, then Wiring validator shall report one defect naming that instance and those inputs.
 
-   ``DEC_EACH_ONCE_OF_A_NODE_OUTPUT``: one list drives the runs of an
+   ``DEC_EACH_OF_AN_OUTPUT_OR_AN_ARGUMENT``: one list drives the runs of an
    instance; pairing the parts of two, or running every part of one with every
    part of the other, is nothing a workflow has needed. Reported with the
    instance's other defects, once however many inputs it takes so.
@@ -47,18 +47,20 @@ one of its bindings carries (``ARCH_EACH_ITEM``).
      (``EVD_TWO_EACH_SILENTLY_WRONG``).
    - **Reported once for each input**, and one fault named several times.
 
-.. comp_req:: A binding taken part by part that is no node's output is a defect
+.. comp_req:: A binding taken part by part that is neither a node's output nor the workflow's argument is a defect
    :id: CREQ_VALIDATOR_EACH_OF_AN_OUTPUT
    :allocated_to: COMP_WIRING_VALIDATOR
    :derived_from: FEAT_EACH_WIRING_CHECKED
    :ears_pattern: unwanted
    :statement: If a binding taken part by part takes a router's input or declares its first context or its instance's node type routes, then Wiring validator shall report a defect naming that binding.
 
-   ``DEC_EACH_ONCE_OF_A_NODE_OUTPUT``: a list is checked as one when the node
-   making it reports it (``DEC_EACH_TAKES_PARTS_OF_ITS_TYPE``), which a router's
-   input passed on and a declared first context never are; and a router run
-   once per part would take a branch per part, where a run goes one way. A
-   node type that does not resolve is not asked whether it routes.
+   ``DEC_EACH_OF_AN_OUTPUT_OR_AN_ARGUMENT``: a list is checked as one when the
+   node making it reports it (``DEC_EACH_TAKES_PARTS_OF_ITS_TYPE``), and the
+   workflow's argument as the run starts
+   (``CREQ_RUN_REFUSES_ARGUMENT_NOT_A_LIST``), which a router's input passed on
+   and a declared first context never are; and a router run once per part
+   would take a branch per part, where a run goes one way. A node type that
+   does not resolve is not asked whether it routes.
 
    Failure modes:
 
@@ -76,7 +78,7 @@ one of its bindings carries (``ARCH_EACH_ITEM``).
    :ears_pattern: unwanted
    :statement: If a binding naming alternatives is taken part by part, then Wiring validator shall report a defect naming that binding.
 
-   ``DEC_EACH_ONCE_OF_A_NODE_OUTPUT``: whichever of its sources was made is
+   ``DEC_EACH_OF_AN_OUTPUT_OR_AN_ARGUMENT``: whichever of its sources was made is
    not one node's output, and one of them may be a router's input, which is
    never checked as a list (``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``). A document
    cannot write both, the reader refusing ``each`` beside ``either``; a

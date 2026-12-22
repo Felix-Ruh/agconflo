@@ -189,9 +189,9 @@ pub enum WiringDefect {
         /// The name as it was written.
         name: String,
     },
-    /// A binding takes an input of an instance whose node type does not route,
-    /// or does not declare that input.
-    UnroutedInput {
+    /// A binding takes an input of an instance that it could not be given.
+    // @An input no run could hand on as a defect,TRACE_DEFECT_INPUT_UNFIT,trace,[],[DEC_INPUT_OF_ANY_STEP, DEC_INPUT_TAKEN_BY_PARTS_IS_ITS_LIST]
+    InputUnfit {
         /// The instance consuming the binding.
         instance: String,
         /// The parameter it fills.
@@ -200,6 +200,22 @@ pub enum WiringDefect {
         source: String,
         /// The input it takes, as it was written.
         input: String,
+        /// What is wrong with it.
+        fault: InputFault,
+    },
+    /// An ending names an input of its instance that a run could not end with.
+    // @An ending with an input no run could end with as a defect,TRACE_DEFECT_ENDING_INPUT_UNFIT,trace,[],[DEC_ENDING_GIVES_AN_INPUT]
+    EndingInputUnfit {
+        /// The definition's name.
+        definition: String,
+        /// The ending.
+        ending: String,
+        /// The instance it names.
+        instance: String,
+        /// The input it names, as it was written.
+        input: String,
+        /// What is wrong with it.
+        fault: InputFault,
     },
     /// An instance declares branches, and its node type does not route.
     BranchesNotRouted {
@@ -278,16 +294,16 @@ pub enum WiringDefect {
         router: String,
     },
     /// An instance takes more than one input part by part.
-    // @Two inputs taken part by part as a defect,TRACE_DEFECT_EACH_TWICE,trace,[],[DEC_EACH_ONCE_OF_A_NODE_OUTPUT]
+    // @Two inputs taken part by part as a defect,TRACE_DEFECT_EACH_TWICE,trace,[],[DEC_EACH_OF_AN_OUTPUT_OR_AN_ARGUMENT]
     EachTwice {
         /// The instance.
         instance: String,
         /// The parameters it takes part by part, in the order it binds them.
         parameters: Vec<String>,
     },
-    /// A binding takes part by part a router's input or what declares a first
+    /// A binding takes part by part another instance's input or what declares a first
     /// context or a text read otherwise, or its instance is a router's.
-    // @An input taken part by part where it cannot be as a defect,TRACE_DEFECT_EACH_UNFIT,trace,[],[DEC_EACH_ONCE_OF_A_NODE_OUTPUT]
+    // @An input taken part by part where it cannot be as a defect,TRACE_DEFECT_EACH_UNFIT,trace,[],[DEC_EACH_OF_AN_OUTPUT_OR_AN_ARGUMENT]
     EachUnfit {
         /// The instance consuming the binding.
         instance: String,
@@ -524,6 +540,27 @@ pub enum GoesOnFault {
     First,
 }
 
+/// Why an input of an instance could not be handed on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum InputFault {
+    /// The instance's node type declares no such parameter.
+    NotDeclared,
+    /// The instance takes that input as a list in rounds.
+    InRounds,
+}
+
+impl fmt::Display for InputFault {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::NotDeclared => "which is no parameter its node type declares",
+            Self::InRounds => {
+                "a list it takes in rounds: what it gives back holds the parts of every round so far, and one round's list beside them would pair the wrong ones"
+            }
+        })
+    }
+}
+
 /// Why a run could not end on the branch an ending names.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -583,7 +620,7 @@ impl WiringDefect {
             | Self::UnresolvedUse { instance, .. }
             | Self::RouterUsed { instance, .. }
             | Self::UnportableCallName { instance, .. }
-            | Self::UnroutedInput { instance, .. }
+            | Self::InputUnfit { instance, .. }
             | Self::BranchesNotRouted { instance }
             | Self::InstanceInNoBranch { instance, .. }
             | Self::BranchNamesUnentered { instance, .. }
@@ -625,6 +662,7 @@ impl WiringDefect {
             | Self::UnresolvedEnding { .. }
             | Self::RouterEnding { .. }
             | Self::BranchEndingUnfit { .. }
+            | Self::EndingInputUnfit { .. }
             | Self::PassedEndingUnfit { .. }
             | Self::OutputWithEndings { .. }
             | Self::InputNamedTwice { .. }
@@ -642,7 +680,7 @@ impl WiringDefect {
             | Self::UndeclaredParameter { parameter, .. }
             | Self::RepeatedBinding { parameter, .. }
             | Self::ContextTypeDisagreement { parameter, .. }
-            | Self::UnroutedInput { parameter, .. }
+            | Self::InputUnfit { parameter, .. }
             | Self::RouterOutputTaken { parameter, .. }
             | Self::EachUnfit { parameter, .. }
             | Self::FailedUnfit { parameter, .. }
@@ -678,6 +716,7 @@ impl WiringDefect {
             | Self::OrderedAfterItself { .. }
             | Self::OrderEndingUnfit { .. }
             | Self::BranchEndingUnfit { .. }
+            | Self::EndingInputUnfit { .. }
             | Self::EndingsOnOneBranch { .. }
             | Self::BranchCalledAsAnInstance { .. }
             | Self::EndingsMadeTogether { .. }
@@ -798,7 +837,7 @@ impl fmt::Display for WiringDefect {
                 router,
             } => write!(
                 f,
-                "the workflow '{definition}' ends at '{ending}' with the output of the router '{router}', and a router makes none; name the branch it ends on and the input it ends with"
+                "the workflow '{definition}' ends at '{ending}' with the router '{router}', which makes no output and ends in no named way; name the branch it ends on and the input it ends with"
             ),
             Self::GoesOnUnfit {
                 instance,
@@ -877,7 +916,7 @@ impl fmt::Display for WiringDefect {
                 ),
                 Some(named) => write!(
                     f,
-                    "'{parameter}' of the node '{instance}' takes the output '{source}' makes ending at '{named}', which its node type does not declare"
+                    "'{parameter}' of the node '{instance}' reads '{source}' where it ends at '{named}', an ending its node type does not declare"
                 ),
             },
             Self::PassedEndingUnfit {
@@ -937,14 +976,25 @@ impl fmt::Display for WiringDefect {
                 f,
                 "the node '{instance}' may call '{name}', which is not a tool name every provider accepts: 1 to 64 ASCII letters, digits, underscores or hyphens"
             ),
-            Self::UnroutedInput {
+            Self::InputUnfit {
                 instance,
                 parameter,
                 source,
                 input,
+                fault,
             } => write!(
                 f,
-                "'{parameter}' of the node '{instance}' takes the input '{input}' of '{source}', which is not a router declaring that input"
+                "'{parameter}' of the node '{instance}' takes the input '{input}' of '{source}', {fault}"
+            ),
+            Self::EndingInputUnfit {
+                definition,
+                ending,
+                instance,
+                input,
+                fault,
+            } => write!(
+                f,
+                "the workflow '{definition}' ends at '{ending}' with the input '{input}' of '{instance}', {fault}"
             ),
             Self::BranchesNotRouted { instance } => write!(
                 f,
@@ -1023,7 +1073,7 @@ impl fmt::Display for WiringDefect {
                 parameter,
             } => write!(
                 f,
-                "'{parameter}' of the node '{instance}' is taken part by part, and only a node's output, bound with no input, no first context and nothing read otherwise into a node that does not route, can be"
+                "'{parameter}' of the node '{instance}' is taken part by part, and only a node's output, bound with no input, no first context and nothing read otherwise, or the workflow's argument can be, by a node that does not route"
             ),
             Self::FailedUnfit {
                 instance,
@@ -1218,7 +1268,7 @@ proptest! {
                 | WiringDefect::UndeclaredParameter { .. }
                 | WiringDefect::RepeatedBinding { .. }
                 | WiringDefect::ContextTypeDisagreement { .. }
-                | WiringDefect::UnroutedInput { .. }
+                | WiringDefect::InputUnfit { .. }
                 | WiringDefect::RouterOutputTaken { .. }
                 | WiringDefect::EachUnfit { .. }
                 | WiringDefect::FailedUnfit { .. }
@@ -1267,6 +1317,7 @@ proptest! {
                 | WiringDefect::SupplierWaitsOnReader { .. }
                 | WiringDefect::OrderEndingUnfit { .. }
                 | WiringDefect::BranchEndingUnfit { .. }
+                | WiringDefect::EndingInputUnfit { .. }
                 | WiringDefect::EndingsOnOneBranch { .. }
                 | WiringDefect::BranchCalledAsAnInstance { .. }
                 | WiringDefect::EndingsMadeTogether { .. } => continue,
