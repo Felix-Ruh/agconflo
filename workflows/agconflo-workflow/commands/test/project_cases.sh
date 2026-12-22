@@ -50,7 +50,8 @@ printf '#!/bin/sh\nfor t in tests/*.sh; do [ ! -f "$t" ] || sh "$t" || exit 1; d
 mkdir project/tools && echo ignored > project/tools/held
 g add -A && g commit -q -m base
 g update-ref refs/agconflo/base HEAD
-g commit -q --allow-empty -m plan
+echo 'add_numbers is to add' > project/PLAN.txt
+g add -A && g commit -q -m plan
 g update-ref refs/agconflo/plan HEAD
 
 # Looking
@@ -84,7 +85,11 @@ holds "the history of a line" "$said" "base"
 (graph_files='' && export graph_files && sh workflow/look.sh read docs/req.rst '' > /dev/null) && is "no graph, nothing hidden" 0 0 || is "no graph, nothing hidden" 1 0
 
 run names-in "$(printf 'add_numbers\nno_such_name\nadd_numbers')"
-is "the files holding a name" "$said" "$(printf 'README.md: names `add_numbers`\nsrc/sum.sh: names `add_numbers`')"
+is "the files holding a name, the plan's own not" "$said" "$(printf 'README.md: names `add_numbers`\nsrc/sum.sh: names `add_numbers`')"
+g update-ref -d refs/agconflo/plan
+run names-in add_numbers
+is "the files holding a name before there is a plan" "$status:$(printf '%s\n' "$said" | wc -l)" 0:3
+g update-ref refs/agconflo/plan HEAD
 for n in 1 2 3 4 5 6 7 8 9 10 11 12 13; do echo common_name > "project/src/$n"; done
 run names-in "common_name"
 is "a name too common" "$status:$said" "0:"

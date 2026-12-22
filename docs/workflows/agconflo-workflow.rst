@@ -47,8 +47,8 @@ it, and the maintainer's rulings on it.
    its tools. ``profiles/agconflo`` is Agconflo's own.
 
    **Trying a change.** ``sh workflows/agconflo-workflow/scenarios.sh`` runs
-   it on its fixtures with a stand-in for the model, fourteen times in about
-   two minutes, and holds what the runs took to the board. ``sh
+   it on its fixtures with a stand-in for the model, once for each scenario
+   in about two minutes, and holds what the runs took to the board. ``sh
    workflows/agconflo-workflow/fixtures/try.sh FIXTURE NEW/FOLDER`` runs it
    whole on a fixture with the model ``models.toml`` names.
 
