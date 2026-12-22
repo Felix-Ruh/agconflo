@@ -130,3 +130,14 @@ binary built on the crates at the head of the implementation.
    answer, so one call was made - for the activation that was killed - and
    the activations spent went from 2 to 3, not 4. The two answers the killed
    process was given are in the result as it was given them.
+
+.. evd:: A resume asked nothing where a step had failed on all its answers, and went on where a request had failed
+   :id: EVD_REPLAY_TELLS_THE_FAILURES_APART
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: A step failing over 3 refused answers failed alike on resume with 0 requests; one whose second request got status 401 after a refused answer made 1 request on resume and completed, or 2 where both were refused too, and failed over them.
+
+   One step whose script asks three times at most, run from the command line
+   against a stand-in for a provider that logs each request. All three runs
+   ended with status 5. The engine was the maintainer's build of the day, before
+   ``agconflo resume --anew``; with it, a resume not told so did the same.

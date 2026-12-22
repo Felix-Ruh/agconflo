@@ -309,3 +309,38 @@ defined in ``components/runner`` with the requirements allocated to them.
    - The runner answers for the whole tree: a tool's step, a workflow's step and
      every run invoked stop for the one request.
    - The command line answers for the person: the asking, and where it paused.
+
+.. feat_req:: A resume told to begins a step anew that failed on its recorded answers
+   :id: FEAT_FAILED_STEP_BEGUN_ANEW
+   :derived_from: STKH_FAILED_STEP_ASKED_ANEW
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a person tells the resume of a run to begin its failed step anew, Agconflo shall ask that step's model again where the step fails on the answers its record holds, counting what they cost as spent.
+
+   A step is begun anew once for each resume told so, wherever in the runs
+   invoked it is. A resume not told so asks for no answer its record holds
+   (``FEAT_RESUME_REPEATS_NO_ANSWER``), and neither does this one before the
+   step has failed on all of them: what is asked then is asked for another
+   activation.
+
+   It can be false while the parent holds: a run could be gone on with by
+   throwing its record's answers away, and a run held to a spending limit would
+   spend it once for each time it is resumed.
+
+.. feat_arch:: Beginning a step anew splits into the run, its record, the script host, the runner and the command line
+   :id: ARCH_ANEW
+   :realises: FEAT_FAILED_STEP_BEGUN_ANEW
+   :uses: COMP_WORKFLOW_RUN, COMP_RUN_RECORD, COMP_SCRIPT_HOST, COMP_RUNNER, COMP_COMMAND_LINE
+   :statement: Agconflo shall allocate beginning a failed step anew to the workflow run, the run record, the script host, the runner and the command line.
+
+   Each answers for what the others cannot:
+
+   - The run answers for what becomes of an activation let go: spent, its
+     contexts held, its instance offered another.
+   - The record answers for its being let go still being so after a restart, and
+     for what it was answered staying readable.
+   - The script host answers for performing the step afresh, and for which
+     failures another answer may help.
+   - The runner answers for when: once for each resume told so, in whichever run
+     of the tree failed, and only where nothing new was had.
+   - The command line answers for the person's telling it.

@@ -1436,8 +1436,8 @@ impl std::error::Error for ItemRefusal {}
 pub(crate) struct Recorded<'r> {
     /// The budget the run is held to, or `None` for none.
     pub(crate) budget: Option<usize>,
-    /// The activations it has spent: its outputs, routes and failures taken, and one more for
-    /// each activation outstanding or waiting on a call.
+    /// The activations it has spent: its outputs, routes, failures taken and activations let
+    /// go, and one more for each activation outstanding or waiting on a call.
     pub(crate) spent: usize,
     /// What it was started with.
     pub(crate) arguments: &'r Arguments,
@@ -1496,6 +1496,13 @@ pub(crate) enum Event {
         activation: Activation,
         performing: Option<String>,
         failure: Context,
+    },
+    /// The activation numbered `number` let go, for `instance` to be offered another, and the call
+    /// whose activation was outstanding beneath it, if one was.
+    LetGo {
+        instance: String,
+        performing: Option<String>,
+        number: usize,
     },
     /// Activations the caller spent elsewhere for the activation for
     /// `instance` performing `call`, or its own when `call` is `None`, and the
@@ -1759,6 +1766,41 @@ impl<'a, F> Run<'a, F> {
     /// `failure` taken as the output of the item in progress, or as its pass's result when `pass`:
     /// what it and a call beneath it brought in held, the call dropped, and the failure logged.
     fn take_failure(&mut self, failure: Context, pass: bool) {
+        let (item, performing) = self.taken_out();
+        self.held.insert(failure.id(), failure.clone());
+        if pass {
+            self.passes.failed(&item, &failure);
+        } else {
+            self.passes.produced(&item, &failure);
+        }
+        self.log.push(Event::Failed {
+            activation: item,
+            performing,
+            failure,
+        });
+    }
+
+    /// The instance's own activation in progress let go: the next step offers its instance another,
+    /// numbered and counted as any, given the same. What it and a call beneath it exchanged and
+    /// brought in stays held. `false`, the run as it was, where it holds no exchange and no call.
+    // @An activation let go and its instance offered another,IMPL_RUN_LET_GO,impl,[CREQ_RUN_LETS_AN_ACTIVATION_GO],[DEC_ANEW_IS_ANOTHER_ACTIVATION]
+    pub fn let_go(&mut self) -> bool {
+        let begun = |item: &InProgress| !item.exchanges.is_empty() || !item.uses.is_empty();
+        if !self.item().is_some_and(begun) {
+            return false;
+        }
+        let (item, performing) = self.taken_out();
+        self.log.push(Event::LetGo {
+            instance: item.instance,
+            performing,
+            number: item.number,
+        });
+        true
+    }
+
+    /// The item in progress and the call beneath it, by its identifier, taken out of the run's
+    /// hands: what both brought in held, and what they exchanged settled.
+    fn taken_out(&mut self) -> (Activation, Option<String>) {
         let Some(outstanding) = self.outstanding.take() else {
             unreachable!("an item is in progress");
         };
@@ -1776,19 +1818,9 @@ impl<'a, F> Run<'a, F> {
             self.settled_exchanges.push(call.exchanges);
         }
         self.held.extend(item.contexts);
-        self.held.insert(failure.id(), failure.clone());
-        if pass {
-            self.passes.failed(&item.activation, &failure);
-        } else {
-            self.passes.produced(&item.activation, &failure);
-        }
-        self.log.push(Event::Failed {
-            activation: item.activation,
-            performing,
-            failure,
-        });
         self.settled_exchanges.push(item.exchanges);
         self.called = None;
+        (item.activation, performing)
     }
 
     /// Take `recorded` as the failure of the activation in progress, when it is what
@@ -2465,14 +2497,18 @@ impl<'a, F> Run<'a, F> {
             return None;
         }
         // Back through the log as far as the instance's previous output, route or
-        // failure of its own, which ended its previous activation.
+        // failure of its own, or its being let go, which ended its previous activation.
         self.log
             .iter()
             .rev()
-            .take_while(|event| {
-                !matches!(event, Event::Output { activation, .. } | Event::Routed { activation, .. }
-                    | Event::Failed { activation, .. }
-                    if activation.instance() == caller.instance() && activation.call().is_none())
+            .take_while(|event| match event {
+                Event::Output { activation, .. }
+                | Event::Routed { activation, .. }
+                | Event::Failed { activation, .. } => {
+                    activation.instance() != caller.instance() || activation.call().is_some()
+                }
+                Event::LetGo { instance, .. } => instance != caller.instance(),
+                _ => true,
             })
             .find_map(|event| match event {
                 Event::Output {
@@ -9337,6 +9373,120 @@ pub(crate) fn gate_call(source: &mut IdSource, id: &str) -> Call {
     Call::new(id, "gate")
         .input("query", ctx(source, "note"))
         .by_the_script()
+}
+
+/// An exchange of `run`'s activation in progress, calling `call` where one is given, and its answer.
+#[cfg(test)]
+fn exchanged(run: &mut Run<'_, Infallible>, source: &mut IdSource, call: Option<&Call>) -> Context {
+    let answer = ctx(source, "note");
+    let mut exchange = Exchange::new(ctx(source, "note"), answer.clone());
+    if let Some(call) = call {
+        exchange = exchange.calling(call.clone());
+    }
+    run.exchange(exchange).expect("an exchange held");
+    answer
+}
+
+#[cfg(test)]
+#[test]
+fn let_go_offers_another_activation() {
+    let workflow = chain(2);
+    let mut source = IdSource::new();
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), 3, &mut source).expect("sound");
+    offered(&mut run);
+    run.produced(ctx(&mut source, "note")).expect("n0's own");
+
+    // Nothing is let go of a step that holds no answer and no call: it is offered as it was.
+    assert!(!run.let_go(), "nothing is in progress");
+    let first = offered(&mut run);
+    assert!(!run.let_go(), "nothing was answered");
+    let same = offered(&mut run);
+    assert_eq!((same.instance(), same.number()), ("n1", 2));
+
+    // Let go, its instance is offered another, given the same contexts and numbered and counted
+    // as one more, which holds none of what the first was answered.
+    let answer = exchanged(&mut run, &mut source, None);
+    assert!(run.let_go());
+    let second = offered(&mut run);
+    let given = |activation: &Activation| -> Vec<(String, ContextId)> {
+        let inputs = activation.inputs().iter();
+        inputs
+            .map(|(name, given)| (name.clone(), given.id()))
+            .collect()
+    };
+    assert_eq!((second.instance(), second.number()), ("n1", 3));
+    assert_eq!(given(&second), given(&first));
+    assert!(run.exchanges().is_empty() && run.used().is_empty());
+
+    // What the first was answered is still the run's: no output may take its identifier.
+    assert!(matches!(
+        run.produced(answer.clone()),
+        Err(OutputRefusal::IdentifierHeld { id, .. }) if id == answer.id()
+    ));
+
+    // Its budget of three is spent: let go again, it is offered none.
+    exchanged(&mut run, &mut source, None);
+    assert!(run.let_go());
+    assert!(matches!(
+        run.step(),
+        Step::Ended(RunEnding::BudgetExceeded { budget: 3 })
+    ));
+}
+
+#[cfg(test)]
+#[test]
+fn let_go_beneath_a_call() {
+    let mut source = IdSource::new();
+    let workflow = calling("after");
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), None, &mut source).expect("sound");
+
+    // Let go while a call its model made is performed, the step goes whole, and what an earlier
+    // call of the name gave is not the next activation's.
+    let (kept, ..) = lookup_call(&mut source, "call_1");
+    let (failing, ..) = lookup_call(&mut source, "call_2");
+    offered(&mut run);
+    exchanged(&mut run, &mut source, Some(&kept));
+    run.call(kept).expect("declared");
+    offered(&mut run);
+    run.produced(ctx(&mut source, "note")).expect("performed");
+    assert!(run.called("call_1").is_some());
+    exchanged(&mut run, &mut source, Some(&failing));
+    run.call(failing).expect("declared");
+    assert_eq!(offered(&mut run).call(), Some("call_2"));
+    assert!(run.let_go());
+
+    let anew = offered(&mut run);
+    assert_eq!((anew.instance(), anew.call()), ("asker", None));
+    assert_eq!(anew.number(), 4, "three were spent");
+    let (again, ..) = lookup_call(&mut source, "call_1");
+    exchanged(&mut run, &mut source, Some(&again));
+    assert!(
+        run.called("call_1").is_none(),
+        "asked for by the step let go"
+    );
+    run.call(again).expect("declared");
+    offered(&mut run);
+    let output = ctx(&mut source, "note");
+    run.produced(output.clone()).expect("performed");
+    assert_eq!(
+        run.called("call_1").map(Context::id),
+        Some(output.id()),
+        "its own"
+    );
+
+    // A call its script made alone is enough to let go, and goes with it.
+    let workflow = using(false);
+    let mut run =
+        Run::<Infallible>::start(&workflow, Arguments::new(), None, &mut source).expect("sound");
+    offered(&mut run);
+    run.call(gate_call(&mut source, "script-1")).expect("used");
+    offered(&mut run);
+    assert!(run.let_go());
+    let anew = offered(&mut run);
+    assert_eq!((anew.instance(), anew.number()), ("asker", 3));
+    assert!(run.used().is_empty());
 }
 
 #[cfg(test)]

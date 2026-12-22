@@ -156,6 +156,20 @@ impl ScriptFailure {
                 | Self::ReportedForTheRun { .. }
         )
     }
+
+    /// Whether other answers of its model may help the step: it failed on what it was answered or
+    /// on what it sent for it, not for a request that brought no answer nor for the whole run.
+    // @The failures another answer of the model may help,IMPL_HOST_ANSWERS_FAILURES,impl,[CREQ_HOST_TELLS_WHAT_ANSWERS_HELP],[DEC_ANEW_ONLY_WHERE_ANSWERS_HELP]
+    pub fn other_answers_may_help(&self) -> bool {
+        match self {
+            Self::ModelFailed(failure) => matches!(
+                failure,
+                ModelFailure::TooLong { .. } | ModelFailure::Outgrown { .. }
+            ),
+            Self::Diverged { .. } | Self::CallDiverged { .. } => true,
+            _ => !self.is_the_runs(),
+        }
+    }
 }
 
 /// What is wrong with a call a model made.

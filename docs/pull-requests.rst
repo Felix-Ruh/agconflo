@@ -3960,3 +3960,67 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely wrong:** how long a person waits for a step to end; on the local
    model a step took up to 5 min. **Estimate:** 80 to 110 min, from the engine
    features merged on 2026-12-22.
+
+.. pull_request:: Let a resume ask a failed step's model anew
+   :id: PR_182
+   :issues: Felix-Ruh/agconflo-issues#76
+
+   **Scope.** Found on 2026-12-22 by a run on the local model
+   (``EVD_RUN_ENDED_OVER_A_LENGTH``). ``agconflo resume --anew``, and the one
+   workflow's launcher using it after a step's failure. Built on the branch of
+   ``PR_180``, whose lines of the runner it changes. Out of scope: what a resumed
+   run counts of the runs it invoked (Felix-Ruh/agconflo-issues#41), and a line
+   telling which step was begun anew, which the record says.
+
+   **Decisions.**
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Decision
+        - Recommendation
+        - Alternatives
+      * - ``DEC_ANEW_TOLD_BY_THE_REPLAY``
+        - The person says it, and the replay tells whether it is so
+        - The failure recorded; begun anew without a replay; the step named
+      * - ``DEC_ANEW_IS_ANOTHER_ACTIVATION``
+        - Another activation, counted
+        - The same one, its limit used up or given again
+      * - ``DEC_LET_GO_RECORDED``
+        - An event, its exchanges kept, at version 17
+        - The exchanges taken out; the version kept
+      * - ``DEC_ANEW_IS_THE_WHOLE_STEP``
+        - The step, in the innermost run, its tools' changes left
+        - The failed call alone; the outermost step; the folder put back
+      * - ``DEC_ANEW_ONLY_WHERE_ANSWERS_HELP``
+        - Not for a request that brought no answer
+        - For every failure
+
+   No requirement is changed.
+
+   **Build order.**
+
+   1. The engine: the run lets an activation go, its record says so, the script
+      host performs the step afresh, the runner decides when, ``--anew``.
+   2. The one workflow's launcher, with a scenario.
+
+   **Pitfalls.**
+
+   1. Providers name calls alike in every answer: looked up past the letting go,
+      the first activation's output would answer the second's call.
+   2. A run is resumed inside an invoked one, whose record is kept apart: told
+      only to the outer run, nothing is begun anew.
+   3. An inner request that failed reaches the outer run as a text, and would
+      have its step's answers thrown away.
+   4. A launcher comparing failures by their text meets another text for each
+      new answer, and would never stop.
+
+   **Tests.** At three depths; at the spending limit, below it and above it; the
+   record from every state, by a property. What has to be refused or kept: a
+   record letting go another activation, a budget used up, a step ended between
+   two answers, a provider that refused, a kept failure.
+
+   **Most likely wrong:** what a step finds that its first attempt's tools left.
+   **Cannot be verified here:** whether a model that refused five times does
+   better asked again. **Most likely to grow:** the failures another answer may
+   help. **Estimate:** 90 to 120 min, from the pause built the same day.

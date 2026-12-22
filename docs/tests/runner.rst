@@ -849,3 +849,174 @@ catches it.
    0 while the run goes on; the model answers, and the run exits 9 naming the
    third step, whose model was never asked. Resumed it completes, each model
    asked once. A run that is over, and one that never was, exit 4.
+
+.. test_case:: An activation let go is spent and its instance offered another
+   :id: TEST_RUN_LET_GO_OFFERS_ANOTHER_ACTIVATION
+   :verifies: CREQ_RUN_LETS_AN_ACTIVATION_GO
+   :test_kind: positive
+   :coverage: partial
+
+   Refused with nothing in progress, and for a step that was answered nothing,
+   which is offered as it was. Let go after an exchange, its instance is offered
+   another given the same contexts, numbered one more, with none of the first's
+   exchanges; the first's answer cannot be an output's identifier; and let go
+   once more, a run held to three activations ends over its budget.
+
+.. test_case:: A step let go in the midst of a call goes whole
+   :id: TEST_RUN_LET_GO_BENEATH_A_CALL
+   :verifies: CREQ_RUN_LETS_AN_ACTIVATION_GO
+   :test_kind: positive
+   :coverage: partial
+
+   A model's second call is being performed when the step is let go. The next
+   activation is the step's own, and its first call, of the same identifier as
+   the first one's, is given what it made itself. A call a script made, with no
+   exchange beside it, is enough to let go.
+
+   Catches: what a call of the activation let go gave taken for the next one's.
+
+.. test_case:: However a step is let go, its record says so and resumes alike
+   :id: TEST_RECORD_LET_GO_RECORDED_AND_RESUMED
+   :verifies: CREQ_RECORD_HOLDS_ACTIVATIONS_LET_GO, CREQ_RUN_LETS_AN_ACTIVATION_GO
+   :test_kind: positive
+   :coverage: partial
+
+   For any one to four activations of a step, each of any exchanges with and
+   without a call and let go with and without one in progress: the record names
+   each let go by its number, holds the tokens of every exchange, and resumed
+   from any state is written again as the same text, the step offered with the
+   exchanges and calls of its last activation alone.
+
+.. test_case:: A record letting go another activation than the one in progress is refused
+   :id: TEST_RECORD_LET_GO_OTHERWISE_REFUSED
+   :verifies: CREQ_RECORD_HOLDS_ACTIVATIONS_LET_GO
+   :test_kind: error_path
+   :coverage: partial
+
+   Of another number, of an activation that was answered nothing, of another
+   instance, and without the call that is in progress, each refused as diverged;
+   a number that is none, and a key beside it that does not belong there, with
+   their place; more let go than the record says was spent; and a record of the
+   version before by its version.
+
+.. test_case:: A step begun anew is asked as it first was, with its limit anew
+   :id: TEST_SCRIPTED_STEP_BEGUN_ANEW_ASKS_AGAIN
+   :verifies: CREQ_HOST_BEGINS_A_STEP_ANEW, CREQ_RECORD_HOLDS_ACTIVATIONS_LET_GO
+   :test_kind: positive
+   :coverage: partial
+
+   A script given two requests fails over two answers. Resumed as recorded it
+   fails so again with no request; begun anew it sends its first request again,
+   word for word, and has two. The first record handed over holds the activation
+   let go behind its two exchanges, and resumed from each record after it the
+   step asks for no answer the record holds.
+
+.. test_case:: A step is not begun anew where it was answered nothing or the budget allows no other
+   :id: TEST_SCRIPTED_NOTHING_BEGUN_ANEW
+   :verifies: CREQ_HOST_BEGINS_A_STEP_ANEW
+   :test_kind: error_path
+   :coverage: partial
+
+   From a record whose step holds nothing, that is said; from one of a run at
+   its budget, the run ends over it; from a text that is no record, the refusal
+   is a resume's. Each time no request is made and no record handed over.
+
+.. test_case:: The failures another answer may help are told from the others
+   :id: TEST_SCRIPTED_FAILURES_OTHER_ANSWERS_HELP_TOLD_APART
+   :verifies: CREQ_HOST_TELLS_WHAT_ANSWERS_HELP
+   :test_kind: positive
+   :coverage: full
+
+   Each failure of a script and of a model call, once.
+
+.. test_case:: A failed step is begun anew at whatever depth it is, once for each resume
+   :id: TEST_RUNNER_FAILED_STEP_BEGUN_ANEW_AT_EVERY_DEPTH
+   :verifies: CREQ_RUNNER_BEGINS_ANEW, CREQ_HOST_BEGINS_A_STEP_ANEW
+   :test_kind: positive
+   :coverage: partial
+
+   A step of the run started, of a workflow it invokes, and of one that one
+   invokes, fails over two answers. A resume fails so with no request and leaves
+   every record as it was. Told to begin the step anew, a resume asks its model
+   as it was first asked, twice, and failing over those too stops; the next one
+   finds a usable answer and the run ends. The innermost record alone holds the
+   two let go, no step before it is performed again, and the two count as spent
+   in that run and in each above it.
+
+.. test_case:: What the answers let go cost counts toward the spending limit
+   :id: TEST_RUNNER_ANSWERS_LET_GO_COUNTED_AS_SPENT
+   :verifies: CREQ_RUNNER_COUNTS_RECORDED_SPEND, CREQ_RUNNER_BEGINS_ANEW
+   :test_kind: positive
+   :coverage: partial
+
+   Two answers at two each. At a limit of four the step begun anew is asked
+   nothing, at five once, and at seven it is answered as it needs; a later
+   resume counts eight.
+
+   Catches: a run resumed until it has spent many times its limit.
+
+.. test_case:: Answers are kept where another try is enough
+   :id: TEST_RUNNER_ANSWERS_KEPT_WHERE_ANOTHER_TRY_IS_ENOUGH
+   :verifies: CREQ_RUNNER_BEGINS_ANEW
+   :test_kind: error_path
+   :coverage: partial
+
+   A run ended between two answers, then one whose second request the provider
+   refused: told to begin the failed step anew, each resume goes on from the
+   first answer, and one request finishes the step. Failed over an answer this
+   resume was given, the step is begun anew by the next.
+
+   Catches: good answers thrown away for a server that was not there.
+
+.. test_case:: A step whose call failed is begun anew after its tools, and paused before
+   :id: TEST_RUNNER_STEP_BEGUN_ANEW_OVER_ITS_FAILED_CALL
+   :verifies: CREQ_RUNNER_BEGINS_ANEW, CREQ_RUN_LETS_AN_ACTIVATION_GO
+   :test_kind: positive
+   :coverage: partial
+
+   A script commits what its model says, and the commit fails. Resumed, the
+   commit alone is made again; told to begin the step anew, its model is asked
+   again. Asked to pause while the commit is made, the run stops before the step
+   it would begin. Every commit the steps let go made was performed.
+
+.. test_case:: A step keeps its answers where the workflow it called may go on
+   :id: TEST_RUNNER_CALLING_STEP_KEEPS_ITS_ANSWERS_WHERE_THE_CALLED_RUN_MAY_GO_ON
+   :verifies: CREQ_RUNNER_BEGINS_ANEW
+   :test_kind: error_path
+   :coverage: partial
+
+   A script calls a workflow with its model's answer. The workflow's request is
+   refused by the provider: neither run's step is begun anew. The workflow fails
+   without a model: the step that called it is, and calls it in a run of its
+   own.
+
+.. test_case:: A step whose script asks otherwise since is begun anew, a tool's own step not
+   :id: TEST_RUNNER_CHANGED_SCRIPT_BEGUN_ANEW_AND_A_FAILED_TOOL_NOT
+   :verifies: CREQ_RUNNER_BEGINS_ANEW, CREQ_HOST_TELLS_WHAT_ANSWERS_HELP
+   :test_kind: positive
+   :coverage: partial
+
+   A resume is refused what the changed script asks, its record holding another
+   question; told to begin the step anew it asks the new one, once. A failed
+   step that is a tool's own is performed once more and nothing is let go.
+
+.. test_case:: A failure that was kept is not begun anew
+   :id: TEST_RUNNER_KEPT_FAILURES_ARE_NOT_BEGUN_ANEW
+   :verifies: CREQ_RUNNER_BEGINS_ANEW
+   :test_kind: positive
+   :coverage: partial
+
+   An item fails and is kept as a failed part, then the step after the list
+   fails: that step alone is begun anew. Kept by nothing, an item's failure ends
+   the run, and that item alone is begun anew.
+
+.. test_case:: A failed step is begun anew from the command line
+   :id: TEST_COMMAND_FAILED_STEP_BEGUN_ANEW
+   :verifies: CREQ_COMMAND_RESUMES_ANEW
+   :test_kind: positive
+   :coverage: full
+
+   A step fails over its one answer, status 5. ``resume`` fails so again though
+   a better model is given now, which is asked nothing; ``resume --anew`` asks it
+   and completes, also with ``--answers-from-stdin``. ``run`` and ``answer``
+   refuse ``--anew`` with status 2.

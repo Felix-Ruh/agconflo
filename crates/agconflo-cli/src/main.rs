@@ -69,6 +69,10 @@ enum Command {
         files: Files,
         #[command(flatten)]
         asking: Asking,
+        /// Begin the step the run was stopped in anew where it fails again on the answers its
+        /// record holds, so that its model is asked again; what they cost stays counted.
+        #[arg(long)]
+        anew: bool,
     },
     /// Answers the step the run whose record a file holds awaits a person for.
     Answer {
@@ -212,16 +216,28 @@ async fn perform(command: Command) -> u8 {
             agconflo_runner::start(files.sources(), &files.record, &arguments).await
         }
         Command::Pause { record } => return paused(&record),
-        Command::Resume { files, asking } => {
+        // @A resume told to begin a failed step anew,IMPL_MAIN_ANEW,impl,[CREQ_COMMAND_RESUMES_ANEW],[DEC_ANEW_TOLD_BY_THE_REPLAY]
+        Command::Resume {
+            files,
+            asking,
+            anew,
+        } => {
+            let (sources, record) = (files.sources(), &files.record);
             if asking.answers_from_stdin {
                 let waiting = match waiting() {
                     Ok(waiting) => waiting,
                     Err(status) => return status,
                 };
-                let handed = agconflo_runner::resume_live(files.sources(), &files.record).await;
+                let handed = match anew {
+                    true => agconflo_runner::resume_anew_live(sources, record).await,
+                    false => agconflo_runner::resume_live(sources, record).await,
+                };
                 return asked(handed, &waiting).await;
             }
-            agconflo_runner::resume(files.sources(), &files.record).await
+            match anew {
+                true => agconflo_runner::resume_anew(sources, record).await,
+                false => agconflo_runner::resume(sources, record).await,
+            }
         }
         Command::Answer {
             files,
