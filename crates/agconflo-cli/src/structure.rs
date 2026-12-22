@@ -49,7 +49,7 @@ fn workflow(projects: &Projects, project: &Project, named: &str, chain: &mut Vec
             "instance": ending.instance,
             "ending": ending.ending,
             "branch": ending.branch.as_ref().map(|on| &on.branch),
-            "input": ending.branch.as_ref().map(|on| &on.input),
+            "input": ending.branch.as_ref().map(|on| &on.input).or(ending.input.as_ref()),
             "label": ending.label,
         })).collect::<Vec<_>>(),
         "globals": definition.globals_read().iter().map(|global| json!({

@@ -1214,7 +1214,10 @@ fn matched(
         _ => workflow
             .endings
             .iter()
-            .map(|ending| (&ending.instance, ending.branch.as_ref().map(|on| &on.input)))
+            .map(|ending| {
+                let on = ending.branch.as_ref().map(|on| &on.input);
+                (&ending.instance, on.or(ending.input.as_ref()))
+            })
             .collect(),
     };
     for (designated, input) in ends {
@@ -4393,4 +4396,52 @@ fn fills_amiss_refused() {
         )
     );
     assert_eq!(twice.len(), 3, "and both are left unfilled: {twice:?}");
+}
+
+#[cfg(test)]
+#[test]
+fn an_ending_gives_back_an_input() {
+    // The invoked workflow ends with an input of `ask`, a step making a verdict: held to the
+    // invoking node type's output by that input's type, not by what the step makes.
+    let scratch = Scratch::new("an_ending_gives_back_an_input");
+    scratch.write(
+        "below/types.toml",
+        "[types.ask]\nrequired = { q = \"note\" }\noutput = \"verdict\"\n",
+    );
+    scratch.write(
+        "below/flow.toml",
+        "name = \"below\"\nendings = { stop = { from = \"ask\", input = \"q\" } }\n\n[instances.ask]\nnode_type = \"ask\"\n",
+    );
+    scratch.write(
+        "below/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\npersons = [\"ask\"]\n",
+    );
+    scratch.write(
+        "flow.toml",
+        "name = \"top\"\nendings = { stop = { from = \"b\", ending = \"stop\" } }\n\n[instances.b]\nnode_type = \"below\"\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[workflows]\nbelow = \"below/manifest.toml\"\n",
+    );
+    let read = |output: &str| {
+        scratch.write(
+            "types.toml",
+            format!(
+                "[types.below]\nrequired = {{ ask = \"note\" }}\noutput = \"{output}\"\nendings = [\"stop\"]\n"
+            ),
+        );
+        read_projects(&scratch.path("manifest.toml"))
+    };
+    read("note").expect("the input's type given back");
+    match read("verdict") {
+        Err(ProjectFault::Mismatched(mismatched)) => assert_eq!(
+            mismatched[0].mismatch,
+            Mismatch::Output {
+                declared: Some("verdict".to_owned()),
+                invoked: "note".to_owned(),
+            }
+        ),
+        other => panic!("expected the output refused, got {other:?}"),
+    }
 }

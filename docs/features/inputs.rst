@@ -86,3 +86,59 @@ and a list handed to a workflow gone through one item at a time
    The wiring validator holds such a binding to what any taken part by part is
    held to (``ARCH_EACH_WIRING_CHECKED``), and the record holds the list as any
    argument.
+
+.. feat_req:: A step is given what another step was given
+   :id: FEAT_INPUT_OF_ANOTHER_STEP
+   :derived_from: STKH_STEP_READS_WHAT_ANOTHER_WAS_GIVEN
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a step another reads an input of has run, Agconflo shall give that other the context the step was given for that input on the pass its output would be read on.
+
+   Written ``item = { from = "edit", input = "item" }``, of a step of any kind,
+   beside ``ending`` on the passes it ended there on, beside ``first`` and as a
+   source of ``either`` (``DEC_INPUT_OF_ANY_STEP``). Of a list the step takes
+   part by part it is the whole list
+   (``DEC_INPUT_TAKEN_BY_PARTS_IS_ITS_LIST``). It can be false while its parent
+   holds: a host could copy what each step was given into its output.
+
+.. feat_req:: A workflow ends with what its last step was given
+   :id: FEAT_RUN_ENDS_WITH_AN_INPUT
+   :derived_from: STKH_STEP_READS_WHAT_ANOTHER_WAS_GIVEN, STKH_WORKFLOW_ENDS_IN_NAMED_WAYS
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a run reaches an ending naming an input of its step, Agconflo shall end the run there with the context that step was given for that input.
+
+   ``proven = { from = "judge", ending = "yes", input = "case" }``
+   (``DEC_ENDING_GIVES_AN_INPUT``). A workflow invoking this one is so given
+   the thing judged, where the step says what it found of it. It can be false
+   while its parents hold: every ending could give an output, and a step hand
+   its input on.
+
+.. feat_req:: An input no run could hand on refuses the run before it starts
+   :id: FEAT_INPUT_AMISS_REFUSED
+   :derived_from: STKH_STEP_READS_WHAT_ANOTHER_WAS_GIVEN, STKH_WIRING_CHECKED
+   :ears_pattern: unwanted
+   :verification_method: test
+   :statement: If a binding or an ending names an input that its step does not declare or takes as a list in rounds, then Agconflo shall refuse the run before any node runs naming the step and the input.
+
+   It can be false while its parents hold: a misspelt input could leave its
+   reader waiting for ever, and one round's list be read beside the results of
+   them all.
+
+.. feat_arch:: An input of another step is the scheduler's to give and the validator's to hold
+   :id: ARCH_INPUT_OF_ANOTHER_STEP
+   :realises: FEAT_INPUT_OF_ANOTHER_STEP, FEAT_RUN_ENDS_WITH_AN_INPUT, FEAT_INPUT_AMISS_REFUSED
+   :uses: COMP_TOPOLOGY_READER, COMP_TOPOLOGY_WRITER, COMP_WIRING_VALIDATOR, COMP_RUN_SCHEDULER, COMP_WORKFLOW_RUN, COMP_PROJECT_READER, COMP_COMMAND_LINE
+   :statement: Agconflo shall allocate an input read of another step to the topology reader and writer, the wiring validator, the run scheduler, the workflow run, the project reader and the command line.
+
+   - The reader and the writer take a binding of any step's input as they took
+     one of a router's (``CREQ_READER_READS_ROUTED_INPUT``).
+   - The scheduler holds, pass by pass, what each step something reads an input
+     of was given, as it holds what each made; which pass a reader is given is
+     worked out as for an output.
+   - The run ends with an input held so.
+   - The validator refuses an input that is none and one taken in rounds.
+   - The project reader holds an ending's input to the invoking node type's
+     output (``CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION``), and the command
+     line prints it (``CREQ_COMMAND_PRINTS_STRUCTURE``).
+   - The record needs nothing new: a resumed run is given the same.

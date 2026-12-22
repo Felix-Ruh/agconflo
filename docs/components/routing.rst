@@ -190,16 +190,17 @@ asked for.
      its run goes.
    - **``routes = false`` read as a router.**
 
-.. comp_req:: A binding may take a router's input by name
+.. comp_req:: A binding may take an instance's input by name
    :id: CREQ_READER_READS_ROUTED_INPUT
    :derived_from: FEAT_ROUTE_WALKS_CHOSEN_EDGES
    :allocated_to: COMP_TOPOLOGY_READER
    :ears_pattern: event
    :statement: When a binding is written as a table of from and input, Topology reader shall read it as the edge carrying the input so named of the instance so named.
 
-   ``DEC_ROUTED_INPUT_BOUND_BY_TABLE``. A table with a key other than those
-   two, or without one of them, is refused as a document that cannot be read
-   (``CREQ_READER_FAULT_LOCATED``).
+   ``DEC_ROUTED_INPUT_BOUND_BY_TABLE``, and of an instance that does not route
+   ``DEC_INPUT_OF_ANY_STEP``, where ``ending`` may stand beside them. A table
+   with a key no binding takes, or without one of the two, is refused as a
+   document that cannot be read (``CREQ_READER_FAULT_LOCATED``).
 
    Failure modes:
 
@@ -207,18 +208,20 @@ asked for.
      does not make, and the binding refused where it was bound to the draft.
    - **``from`` and ``input`` swapped.**
 
-.. comp_req:: A binding taking an input a node does not route is a defect
+.. comp_req:: A binding taking an input its instance does not declare is a defect
    :id: CREQ_VALIDATOR_ROUTED_INPUT
-   :derived_from: FEAT_ROUTE_WALKS_CHOSEN_EDGES
+   :derived_from: FEAT_ROUTE_WALKS_CHOSEN_EDGES, FEAT_INPUT_AMISS_REFUSED
    :allocated_to: COMP_WIRING_VALIDATOR
    :ears_pattern: unwanted
-   :statement: If a binding takes an input of an instance whose node type does not route or does not declare that input, then Wiring validator shall report a defect naming that binding.
+   :statement: If a binding takes an input that the node type of the instance it names does not declare, then Wiring validator shall report a defect naming that binding.
 
-   A router passes on what it was given (``DEC_ROUTER_PASSES_ON_ITS_INPUTS``),
-   so an input taken from a node that is not one, or one its type does not
-   declare, names an edge that will never carry anything. A context type
+   A router passes on what it was given (``DEC_ROUTER_PASSES_ON_ITS_INPUTS``)
+   and what any other step was given is read of it (``DEC_INPUT_OF_ANY_STEP``),
+   so an input its type does not declare names an edge that will never carry
+   anything. A global the type reads is none of its parameters. A context type
    disagreement on such a binding is compared against the input's declared
-   type, as any wire's is.
+   type, as any wire's is. Changed by ``DEC_CHANGE_VALIDATOR_ROUTED_INPUT``: an
+   input of an instance that does not route was one too.
 
    Failure modes:
 
@@ -471,10 +474,11 @@ defined in ``components/topology`` and the run scheduler in ``components/run``.
 
    ``DEC_ALTERNATIVES_IN_ONE_BINDING``: ``either`` stands alone in its table,
    and each entry is written as a binding naming that source alone would be,
-   a router's input as a table of ``from`` and ``input``, both needed. A key
+   an input as a table of ``from`` and ``input``, and any ``ending``
+   (``CREQ_READER_READS_NODE_ENDINGS``). A key
    beside ``either``, ``each`` and ``first`` among them, fewer than two
-   entries, an entry neither a name nor such a table, and a table lacking one
-   of the two are refused where they are written
+   entries, an entry neither a name nor such a table, and a table lacking
+   ``from``, or both of the others, are refused where they are written
    (``CREQ_READER_FAULT_LOCATED``). Whether the sources are alternatives is
    the wiring validator's to say (``CREQ_READER_NAMES_UNRESOLVED``).
 

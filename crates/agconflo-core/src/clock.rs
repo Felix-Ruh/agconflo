@@ -451,17 +451,17 @@ impl<'d> Work<'d> {
             .collect()
     }
 
-    /// Whether `instance` takes `binding`'s source's output from an instance
-    /// that does not route: a binding a cycle no router is on can be made of.
+    /// Whether `binding` takes what an instance that does not route made or
+    /// was given: a binding a cycle no router is on can be made of.
     /// A binding naming several sources is on a router's branches, and is not.
+    // @An input of an instance that does not route on a cycle as its output is,IMPL_CLOCK_INPUT_IN_CYCLES,impl,[CREQ_SCHEDULER_GIVES_AN_INPUT],[DEC_INPUT_OF_ANY_STEP]
     fn plain(&self, binding: &Binding) -> bool {
         !binding.argument
             && binding.alternatives.is_empty()
-            && binding.input.is_none()
             && !self.routers.contains(binding.source.as_str())
     }
 
-    /// Every instance `from`'s output reaches through such bindings, and through orders after
+    /// Every instance `from` reaches through such bindings, and through orders after
     /// an instance that does not route.
     // @Cycles followed through orders as through bindings,IMPL_CLOCK_ORDERS_IN_CYCLES,impl,[CREQ_SCHEDULER_WAITS_FOR_ORDERS],[DEC_ORDER_WAITS_AS_A_BINDING]
     fn reach(&self, from: &str) -> HashSet<&'d str> {
@@ -644,7 +644,10 @@ impl<'d> Work<'d> {
         let mut clocks = Vec::new();
         for (source, input, failure, ending) in binding.sources() {
             named.push(match (input, ending) {
-                (Some(input), _) => format!("the input '{input}' of '{source}'"),
+                (Some(input), None) => format!("the input '{input}' of '{source}'"),
+                (Some(input), Some(ending)) => {
+                    format!("the input '{input}' of '{source}' ending at '{ending}'")
+                }
                 (None, Some(ending)) => format!("the ending '{ending}' of '{source}'"),
                 (None, None) if failure => format!("the failure of '{source}'"),
                 (None, None) => format!("'{source}'"),

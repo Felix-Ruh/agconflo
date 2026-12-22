@@ -3206,3 +3206,15 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    workflow's own documents, until its branch reads them. **Most likely to
    grow:** what is taken part by part, should a workflow draw a step going
    through what another went through. **Estimate:** 1.5 h, by ``PR_169``.
+
+   **Changed from the plan, of its fourth build step.** What each step was given
+   is held beside what it made, pass by pass, for the steps something reads an
+   input of, where the plan had each step's wiring asked again: a chain, a first
+   context, whichever of several sources and an argument then need nothing of
+   their own, and a router's inputs were held so already. A binding of an input
+   may name no ending of a step with endings, since what the step was given
+   does not turn on how it ended. Four requirements more than the plan named
+   are restated, each with its record: those having the reader and the writer
+   refuse an ending beside any input, the reader an ending's input without a
+   branch, and the validator every binding naming no ending. A router's input
+   beside an ending is refused by the validator, which knows a router.

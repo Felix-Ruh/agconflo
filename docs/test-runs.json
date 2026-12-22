@@ -489,6 +489,15 @@
           "title": "agconflo-cli::command held_record_refused",
           "type": "test_run"
         },
+        "RUN_COMMAND_INPUTS_OF_EVERY_KIND_OF_STEP_END_TO_END": {
+          "executes": [
+            "TEST_COMMAND_INPUTS_OF_EVERY_KIND_OF_STEP_END_TO_END"
+          ],
+          "id": "RUN_COMMAND_INPUTS_OF_EVERY_KIND_OF_STEP_END_TO_END",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command inputs_of_every_kind_of_step_end_to_end",
+          "type": "test_run"
+        },
         "RUN_COMMAND_INPUT_ENDING_HOLDS_THE_RUN": {
           "executes": [
             "TEST_COMMAND_INPUT_ENDING_HOLDS_THE_RUN"
@@ -2163,6 +2172,15 @@
           "title": "agconflo-runner performer::text_kept_exactly",
           "type": "test_run"
         },
+        "RUN_PROJECT_AN_ENDING_GIVES_BACK_AN_INPUT": {
+          "executes": [
+            "TEST_PROJECT_AN_ENDING_GIVES_BACK_AN_INPUT"
+          ],
+          "id": "RUN_PROJECT_AN_ENDING_GIVES_BACK_AN_INPUT",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::an_ending_gives_back_an_input",
+          "type": "test_run"
+        },
         "RUN_PROJECT_AN_ENDING_ON_A_BRANCH_GIVES_BACK_ITS_INPUT": {
           "executes": [
             "TEST_PROJECT_AN_ENDING_ON_A_BRANCH_GIVES_BACK_ITS_INPUT"
@@ -2611,6 +2629,15 @@
           "id": "RUN_READER_ENDING_BRANCH_READ",
           "test_outcome": "passed",
           "title": "agconflo-core reader::ending_branch_read",
+          "type": "test_run"
+        },
+        "RUN_READER_ENDING_INPUT_READ": {
+          "executes": [
+            "TEST_READER_ENDING_INPUT_READ"
+          ],
+          "id": "RUN_READER_ENDING_INPUT_READ",
+          "test_outcome": "passed",
+          "title": "agconflo-core reader::ending_input_read",
           "type": "test_run"
         },
         "RUN_READER_ENTRY_MARK_REFUSED": {
@@ -4260,6 +4287,60 @@
           "title": "agconflo-core run::an_ending_reported_unfit_is_refused",
           "type": "test_run"
         },
+        "RUN_RUN_AN_INPUT_IS_ONE_OF_SEVERAL_SOURCES": {
+          "executes": [
+            "TEST_RUN_AN_INPUT_IS_ONE_OF_SEVERAL_SOURCES"
+          ],
+          "id": "RUN_RUN_AN_INPUT_IS_ONE_OF_SEVERAL_SOURCES",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::an_input_is_one_of_several_sources",
+          "type": "test_run"
+        },
+        "RUN_RUN_AN_INPUT_IS_READ_OF_ITS_PASS_ROUND_A_LOOP": {
+          "executes": [
+            "TEST_RUN_AN_INPUT_IS_READ_OF_ITS_PASS_ROUND_A_LOOP"
+          ],
+          "id": "RUN_RUN_AN_INPUT_IS_READ_OF_ITS_PASS_ROUND_A_LOOP",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::an_input_is_read_of_its_pass_round_a_loop",
+          "type": "test_run"
+        },
+        "RUN_RUN_AN_INPUT_IS_READ_ONCE_ITS_STEP_HAS_RUN": {
+          "executes": [
+            "TEST_RUN_AN_INPUT_IS_READ_ONCE_ITS_STEP_HAS_RUN"
+          ],
+          "id": "RUN_RUN_AN_INPUT_IS_READ_ONCE_ITS_STEP_HAS_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::an_input_is_read_once_its_step_has_run",
+          "type": "test_run"
+        },
+        "RUN_RUN_AN_INPUT_IS_READ_WHERE_ITS_STEP_ENDED": {
+          "executes": [
+            "TEST_RUN_AN_INPUT_IS_READ_WHERE_ITS_STEP_ENDED"
+          ],
+          "id": "RUN_RUN_AN_INPUT_IS_READ_WHERE_ITS_STEP_ENDED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::an_input_is_read_where_its_step_ended",
+          "type": "test_run"
+        },
+        "RUN_RUN_AN_INPUT_OF_A_STEP_ON_ROUNDS_IS_READ_ONCE_THEY_ENDED": {
+          "executes": [
+            "TEST_RUN_AN_INPUT_OF_A_STEP_ON_ROUNDS_IS_READ_ONCE_THEY_ENDED"
+          ],
+          "id": "RUN_RUN_AN_INPUT_OF_A_STEP_ON_ROUNDS_IS_READ_ONCE_THEY_ENDED",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::an_input_of_a_step_on_rounds_is_read_once_they_ended",
+          "type": "test_run"
+        },
+        "RUN_RUN_AN_INPUT_ROUND_A_FAILING_STEP_IS_READ_OF_ITS_PASS": {
+          "executes": [
+            "TEST_RUN_AN_INPUT_ROUND_A_FAILING_STEP_IS_READ_OF_ITS_PASS"
+          ],
+          "id": "RUN_RUN_AN_INPUT_ROUND_A_FAILING_STEP_IS_READ_OF_ITS_PASS",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::an_input_round_a_failing_step_is_read_of_its_pass",
+          "type": "test_run"
+        },
         "RUN_RUN_ARGUMENTS_SHARING_AN_IDENTIFIER_ARE_REFUSED": {
           "executes": [
             "TEST_RUN_ARGUMENTS_SHARING_AN_IDENTIFIER_ARE_REFUSED"
@@ -4368,6 +4449,15 @@
           "title": "agconflo-core run::a_list_is_taken_no_further_than_its_most",
           "type": "test_run"
         },
+        "RUN_RUN_A_LIST_TAKEN_PART_BY_PART_IS_READ_WHOLE": {
+          "executes": [
+            "TEST_RUN_A_LIST_TAKEN_PART_BY_PART_IS_READ_WHOLE"
+          ],
+          "id": "RUN_RUN_A_LIST_TAKEN_PART_BY_PART_IS_READ_WHOLE",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_list_taken_part_by_part_is_read_whole",
+          "type": "test_run"
+        },
         "RUN_RUN_A_LIST_THAT_NEVER_STOPS_IS_READ_BY_ITS_ENDINGS": {
           "executes": [
             "TEST_RUN_A_LIST_THAT_NEVER_STOPS_IS_READ_BY_ITS_ENDINGS"
@@ -4384,6 +4474,15 @@
           "id": "RUN_RUN_A_LOOP_ENDS_ON_A_BRANCH",
           "test_outcome": "passed",
           "title": "agconflo-core run::a_loop_ends_on_a_branch",
+          "type": "test_run"
+        },
+        "RUN_RUN_A_LOOP_GOES_BACK_ON_AN_INPUT_AT_AN_ENDING": {
+          "executes": [
+            "TEST_RUN_A_LOOP_GOES_BACK_ON_AN_INPUT_AT_AN_ENDING"
+          ],
+          "id": "RUN_RUN_A_LOOP_GOES_BACK_ON_AN_INPUT_AT_AN_ENDING",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_loop_goes_back_on_an_input_at_an_ending",
           "type": "test_run"
         },
         "RUN_RUN_A_LOOP_THROUGH_AN_ENDING_GOES_ROUND": {
@@ -4420,6 +4519,15 @@
           "id": "RUN_RUN_A_RUN_ENDS_ON_A_BRANCH",
           "test_outcome": "passed",
           "title": "agconflo-core run::a_run_ends_on_a_branch",
+          "type": "test_run"
+        },
+        "RUN_RUN_A_RUN_ENDS_WITH_AN_INPUT": {
+          "executes": [
+            "TEST_RUN_A_RUN_ENDS_WITH_AN_INPUT"
+          ],
+          "id": "RUN_RUN_A_RUN_ENDS_WITH_AN_INPUT",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::a_run_ends_with_an_input",
           "type": "test_run"
         },
         "RUN_RUN_BAD_ROUTE_REFUSED": {
@@ -4771,6 +4879,15 @@
           "id": "RUN_RUN_IDLE_INSTANCE_DOES_NOT_MAKE_IT_STUCK",
           "test_outcome": "passed",
           "title": "agconflo-core run::idle_instance_does_not_make_it_stuck",
+          "type": "test_run"
+        },
+        "RUN_RUN_INPUTS_FOLLOWED_BACK_GIVE_WHAT_WAS_MADE": {
+          "executes": [
+            "TEST_RUN_INPUTS_FOLLOWED_BACK_GIVE_WHAT_WAS_MADE"
+          ],
+          "id": "RUN_RUN_INPUTS_FOLLOWED_BACK_GIVE_WHAT_WAS_MADE",
+          "test_outcome": "passed",
+          "title": "agconflo-core run::inputs_followed_back_give_what_was_made",
           "type": "test_run"
         },
         "RUN_RUN_INPUTS_GIVEN_WHERE_NOTHING_BINDS": {
@@ -6861,6 +6978,15 @@
           "title": "agconflo-core wiring::inputs_named_once_checked",
           "type": "test_run"
         },
+        "RUN_WIRING_INPUTS_TAKEN_CHECKED": {
+          "executes": [
+            "TEST_WIRING_INPUTS_TAKEN_CHECKED"
+          ],
+          "id": "RUN_WIRING_INPUTS_TAKEN_CHECKED",
+          "test_outcome": "passed",
+          "title": "agconflo-core wiring::inputs_taken_checked",
+          "type": "test_run"
+        },
         "RUN_WIRING_INSTANCE_OF_MISSING_TYPE_IS_REPORTED": {
           "executes": [
             "TEST_WIRING_INSTANCE_OF_MISSING_TYPE_IS_REPORTED"
@@ -7291,6 +7417,15 @@
           "id": "RUN_WRITER_ENDING_BRANCH_WRITTEN",
           "test_outcome": "passed",
           "title": "agconflo-core writer::ending_branch_written",
+          "type": "test_run"
+        },
+        "RUN_WRITER_ENDING_INPUT_WRITTEN": {
+          "executes": [
+            "TEST_WRITER_ENDING_INPUT_WRITTEN"
+          ],
+          "id": "RUN_WRITER_ENDING_INPUT_WRITTEN",
+          "test_outcome": "passed",
+          "title": "agconflo-core writer::ending_input_written",
           "type": "test_run"
         },
         "RUN_WRITER_EVERY_CHANGE_READS_BACK": {

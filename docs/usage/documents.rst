@@ -50,11 +50,14 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A workflow names the ways it ends in place of its one output
    :id: USE_ENDINGS
    :written_in: workflow
-   :specified_by: CREQ_READER_READS_ENDINGS, CREQ_VALIDATOR_ENDINGS_RESOLVE, CREQ_RUN_ENDS_AT_AN_ENDING, CREQ_RECORD_NAMES_THE_ENDING, CREQ_COMMAND_TELLS_THE_ENDING, CREQ_READER_READS_ENDING_BRANCH, CREQ_VALIDATOR_ENDING_BRANCH_FITS, CREQ_VALIDATOR_BRANCH_NAMES_APART, CREQ_RUN_ENDS_ON_A_BRANCH
+   :specified_by: CREQ_READER_READS_ENDINGS, CREQ_VALIDATOR_ENDINGS_RESOLVE, CREQ_RUN_ENDS_AT_AN_ENDING, CREQ_RECORD_NAMES_THE_ENDING, CREQ_COMMAND_TELLS_THE_ENDING, CREQ_READER_READS_ENDING_BRANCH, CREQ_VALIDATOR_ENDING_BRANCH_FITS, CREQ_VALIDATOR_BRANCH_NAMES_APART, CREQ_RUN_ENDS_ON_A_BRANCH, CREQ_READER_READS_ENDING_INPUT, CREQ_VALIDATOR_ENDING_INPUT_FITS, CREQ_RUN_ENDS_WITH_AN_INPUT
 
    ``endings`` keys each ending's name to the instance whose output ends a
-   run there, or to a table of ``from``, ``ending`` and ``label``, where
-   ``ending`` passes on one that instance reaches (``USE_NODE_ENDINGS``); a
+   run there, or to a table of ``from``, ``ending``, ``input`` and ``label``,
+   where ``ending`` passes on one that instance reaches (``USE_NODE_ENDINGS``)
+   and ``input`` ends the run with what the instance was given for it in place
+   of its output, ``proven = { from = "judge", ending = "yes", input = "case"
+   }``; a
    workflow names them or ``output``, not both. A run ends at the first
    ending made: its output alone on standard output, ``the run ended at
    <name>`` on standard error, exit status 0, and ``ending = "<name>"`` at
@@ -97,18 +100,19 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    workflow declares that workflow's endings, and its step reaches the one
    the run ended at; a tool's step reaches one of two by its command's exit
    status (``USE_MANIFEST_TOOL_RESULT``); a person's step has none. A binding
-   of its instance names the ending it takes, ``{ from, ending }``, in its
-   table or in ``either``, and so does a workflow's ending passing it on.
+   of its output names the ending it takes, ``{ from, ending }``, in its
+   table or in ``either``, and so does a workflow's ending passing it on; one
+   of its input may name one or none (``USE_ROUTED_INPUT``).
    Taken part by part, a part ending at another than the first ending stops
    the list: no later part runs, nothing is gathered, and that part's output
    goes to that ending's readers; a list goes on past the endings its binding
    names (``USE_GOES_ON``). A step with endings is a fork of them: a
    loop through it goes round on the ending leading back, and takes no
    ``rounds`` (``USE_ROUNDS``) but where its list goes on at every ending.
-   Refused: a binding naming no ending or one
+   Refused: a binding of its output naming no ending, an ending
    not declared, an ending nothing takes, an instance with endings as the
    output, endings on a router's type, ``failed`` beside endings, and
-   ``ending`` beside ``input``.
+   ``ending`` beside a router's ``input``.
 
    .. code-block:: toml
 
@@ -234,12 +238,23 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       bindings = { draft = "drafter", review = "reviewer" }
       branches = { again = ["drafter"], done = ["finisher"] }
 
-.. usage:: An instance after a router reads one of the router's inputs
+.. usage:: An instance reads what another was given
    :id: USE_ROUTED_INPUT
    :written_in: workflow
-   :specified_by: CREQ_READER_READS_ROUTED_INPUT, CREQ_VALIDATOR_ROUTED_INPUT, CREQ_VALIDATOR_ROUTER_GIVES_ONLY_INPUTS, CREQ_RUN_WALKS_ROUTED
+   :specified_by: CREQ_READER_READS_ROUTED_INPUT, CREQ_VALIDATOR_ROUTED_INPUT, CREQ_VALIDATOR_ROUTER_GIVES_ONLY_INPUTS, CREQ_RUN_WALKS_ROUTED, CREQ_SCHEDULER_GIVES_AN_INPUT, CREQ_SCHEDULER_GIVES_THE_WHOLE_LIST, CREQ_VALIDATOR_INPUT_NOT_IN_ROUNDS
 
-   By naming the router and the input, made by the node that made it.
+   ``input`` beside ``from`` names a parameter of that instance and gives what
+   it was given for it, made by the node that made it. After a router it is all
+   there is to read; of any other step it is read once the step has run, on the
+   passes its output is, and by whichever step reads it, handed on again. With
+   ``ending`` it is read where the step ended there, without however it ended.
+   It stands beside ``first`` and in ``either`` as an output does.
+
+   Of an input the step takes part by part it is the whole list, whatever
+   ending is named. Refused: an input its node type does not declare, a global
+   it reads among them; one it takes in ``rounds``, whose results are of every
+   round (``USE_ROUNDS``); and ``each`` beside ``input``, where the list is
+   bound from the node making it.
 
    .. code-block:: toml
 
@@ -247,13 +262,18 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
       node_type = "finish"
       bindings = { draft = { from = "router", input = "draft" } }
 
+      [instances.review]
+      node_type = "review"
+      bindings = { change = "edit", item = { from = "edit", input = "item" }, why = { from = "tests", input = "why", ending = "failed" } }
+
 .. usage:: An instance after alternative branches reads whichever ran
    :id: USE_EITHER_INPUT
    :written_in: workflow
    :specified_by: CREQ_READER_READS_EITHER, CREQ_SCHEDULER_GIVES_WHICHEVER, CREQ_VALIDATOR_REPORTS_SHARED_SOURCES
 
    ``either`` lists a source on each branch, each written as a binding naming
-   it alone would be: a name, or a router and its input. On each pass the
+   it alone would be: a name, or a table of ``from`` and an ``input``, an
+   ``ending`` or both. On each pass the
    instance is given the one made. They must be alternatives: no two made on
    one pass, all under one router, and every branch beneath it that names an
    instance making one; ``either`` stands alone in its table.
