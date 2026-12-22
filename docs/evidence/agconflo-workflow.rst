@@ -798,3 +798,18 @@ while its commands, its image and its search service were built.
    word. The model took the issue for the item, then a function the issue names,
    then the issue with its comments. Each answer read well; it was seen by
    listing what the step had been handed.
+
+.. evd:: One thing named in two ways was looked at twice
+   :id: EVD_ITEMS_NAMED_OTHERWISE
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Of 75 items in two rounds of a run on Felix-Ruh/agconflo-issues#41, one was a file listed with its folder as well, two were tests of a file looked at before, and one a superseded decision, which took 259 s to be told from the one after it.
+
+   The tests stand in a crate's folder of tests, whose runs are titled with that
+   file's name beside the crate's, which the profile's script did not read.
+
+   With the script as it is now, the 104 names of this run's second round and of
+   the run before it come out as they should, files named in a folder they are
+   not in as the one file of that name among them, and two names the project
+   does not have as none.
