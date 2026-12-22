@@ -1889,3 +1889,24 @@ it, and the maintainer's rulings on it.
      twice.
    - **Names dropped by code alone**, as it was: right for the list, and the
      time was already spent on giving the reason for each.
+
+.. dec:: What an item leads to is told by the look at it
+   :id: DEC_LEADS_TOLD_BY_THE_LOOK
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_177
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_LED_ON_BY_LOOKING_AGAIN
+   :statement: Agconflo's one development workflow shall have the step looking at an item name the files and needs it leads to, and the step listing what else is to be looked at answer from that, without tools of its own.
+
+   The board draws one step, "what matters here?", which two questions make
+   up (``DEC_BOARD_BLOCK_OF_SEVERAL_QUESTIONS``). The first has the item open
+   before it. The second, given the same tools, opened everything once more,
+   and a question on one item became one on the repository.
+
+   The alternatives lose:
+
+   - **Both in one question.** A prose answer and a list to be read by code
+     are two forms (``DEC_ONE_QUESTION_PER_MODEL_STEP``).
+   - **The names taken from the text by code.** It names what does not bear on
+     the issue as well, often to say so.

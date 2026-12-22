@@ -528,3 +528,18 @@ while its commands, its image and its search service were built.
    30 items would have taken 2.7 h, and their new names a second round as
    long or longer. The run was stopped there and gone on with from its
    finished understanding.
+
+.. evd:: Asked where an item leads, the model went through the repository again for each
+   :id: EVD_LED_ON_BY_LOOKING_AGAIN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: In the run on Agconflo's issue the step asking what else an item leads to took 172 s on average over five items, once 47 calls to name one file; without tools, answering from what the step before had seen, 26 s over three.
+
+   Felix-Ruh/agconflo-issues#41, the list shown to the step in both
+   (``DEC_ITEM_HANDED_WITH_THE_NAMES_LISTED``). With tools it listed the
+   project, read the item's file again, asked the graph for its kinds of
+   need and read the workflow's own scripts, and named 18 things, 12 of them
+   new, in five items; without, 4 in three, 2 of them new, both requirements
+   that bear on the issue. The step before, which looks at the item, took 89
+   and 66 s. Eight items, no comparison on the same ones.

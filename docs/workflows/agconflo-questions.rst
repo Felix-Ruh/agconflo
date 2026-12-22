@@ -92,19 +92,19 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    Look at this one item. What in it bears on what the issue asks: what it
    does today, what it promises to others, and what would have to stay
    true of it once the issue is done? Say what you saw there, with the
-   line or the need it stands in. If nothing in it bears on the issue, say
-   so.
+   line or the need it stands in, and name each other file and need it
+   leads you to that bears on the issue as well. If nothing in it bears on
+   the issue, say so.
 
 .. question:: What else has to be looked at
    :id: QUESTION_ITEM_ALSO
    :asked_at: STEP_WHAT_MATTERS_HERE
    :during: ACT_GATHER
 
-   Which other files, tests, documents or needs did this item lead you to
-   that also bear on what the issue asks and are not among those already
-   listed, nor a part of one, such as a test or a marker in a file listed?
-   Name only what this item points to, by a call, a reference, a link or a
-   shared name.
+   Which other files, documents or needs does what was seen of this item
+   lead to that also bear on what the issue asks and are not among those
+   already listed, nor a part of one, such as a test or a marker in a file
+   listed? Name only what is named there.
 
 .. question:: Which command settles a claim
    :id: QUESTION_EXPERIMENT
