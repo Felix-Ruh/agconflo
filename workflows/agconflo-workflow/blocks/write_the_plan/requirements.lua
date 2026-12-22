@@ -1,8 +1,6 @@
 local given, host = ...
-local ask = require('ask')
-local sheet = require('sheet')
 
-return sheet.list(host, ask.ask(host, {
+return require('again').part(host, given, "REQUIREMENTS", {
   form = "list",
   named = "a requirement's id",
   item = "how its wording has to read",
@@ -18,4 +16,4 @@ return sheet.list(host, ask.ask(host, {
   question = [[Which requirements of the project's graph will not be true as they are written once this change is
     made, so that their wording has to change? Look each up in the graph by what it says, and name none whose
     wording stays true.]],
-}))
+})

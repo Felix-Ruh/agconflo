@@ -22,9 +22,9 @@ does there.
    no section, which is a heading, and an arrow from or to either. Each
    other element is one need naming it in ``board``: a block a ``step``,
    whose ``step_kind`` its shape and colour give as the legend draws them; a
-   section a ``part``, ``suggested_for_each`` where blue, ``phase`` where no
-   section holds it, ``for_each`` where its title begins "For each" or
-   "Each", else
+   section a ``part``, ``suggested_for_each`` where blue, ``for_each`` where
+   its title begins "For each" or "Each", ``phase`` where no section holds
+   it, else
    ``group``; an arrow a ``flow``, ``asks`` where coloured as the legend's
    asking arrow, ``from_back`` where dashed, ``orders`` where unlabelled,
    else ``hands_on``, ``carries`` its label, ``leaves`` and ``enters`` its
@@ -47,8 +47,8 @@ does there.
    person step a person's step, a model or code fork a router or a step
    whose node type names endings, an ask a person's router with a default. A
    phase or a group is built by
-   one section; a loop by one instance invoking a workflow and taking one
-   list part by part. An instance is held by its section, else by the
+   one section; a loop by one instance invoking a workflow, which takes one
+   list part by part or goes round by one of its own endings. An instance is held by its section, else by the
    instance invoking its workflow, a section by the one it is within, else
    the same, each compared with the part the board draws it within. An
    arrow is built by bindings, or orders where it only orders, and by

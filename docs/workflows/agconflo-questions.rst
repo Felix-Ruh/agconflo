@@ -257,7 +257,8 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    How will the change be made? Say what will work differently, where in
    the code that is decided, and why there, following the decisions made
    and nothing against them. Where the caller has said what to keep, plan
-   around it.
+   around it. Where a first attempt was found wrong, plan so that this
+   cannot be found of the second.
 
 .. question:: What is changed, one edit at a time
    :id: QUESTION_PLAN_CHANGES
@@ -266,7 +267,9 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
    Which changes does this approach need, in the order they have to be
    made? Each is one change to one file that leaves the project building.
-   Leave out tests and documents: other steps see to them.
+   Leave out tests and documents: other steps see to them. What a first
+   attempt made stands in the project: name only what is to be changed
+   from there.
 
 .. question:: Which requirements change
    :id: QUESTION_PLAN_REQUIREMENTS
@@ -285,7 +288,8 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
    What will have to be shown by tests before this change can be trusted?
    Name behaviours, not test functions: what works now that did not, what
-   must fail and how, and what must stay as it is.
+   must fail and how, and what must stay as it is. What was wrong in a
+   first attempt is one of them.
 
 .. question:: What could go wrong
    :id: QUESTION_PLAN_PITFALLS
@@ -592,10 +596,11 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
    The experiment says the hypothesis holds. Is that so, and is it a
    defect, measured by the intent: what the issue asks for and what the
-   project says should happen? The experiment is wrong where it broke down
-   or tested something else. What it saw is intended where the intent asks
-   for it, or where nothing about it is wrong. The code is wrong where it
-   really does what the hypothesis says and should not.
+   project says should happen? That this change was planned so is neither.
+   The experiment is wrong where it broke down or tested something else.
+   What it saw is intended where the intent asks for it, or where nothing
+   about it is wrong. The code is wrong where it really does what the
+   hypothesis says and should not.
 
 .. question:: Which command tests it rightly
    :id: QUESTION_FIX_THE_EXPERIMENT

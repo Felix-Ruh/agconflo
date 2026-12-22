@@ -31,7 +31,7 @@ steps > "$scratch/steps"
     }' "$scratch/steps"
 } > "$scratch/message"
 
-number=$(git_w show --format= "$plan" -- docs/pull-requests.rst | sed -n 's/^+ *:id: PR_\([0-9]*\)$/\1/p' | tail -n 1)
+number=$(git_w diff refs/agconflo/base "$plan" -- docs/pull-requests.rst | sed -n 's/^+ *:id: PR_\([0-9]*\)$/\1/p' | tail -n 1)
 if [ -n "$number" ] && [ -f "$here/record-plan.sh" ]; then
   (cd "$clone/.." && sh "$here/record-plan.sh" "$number" "$(printf '%s\n' "$1" | head -n 1)") || exit 1
 fi

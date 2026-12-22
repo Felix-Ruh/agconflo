@@ -1,7 +1,7 @@
 # The node types of flow.toml.
 
 [types.known]
-required = { understood = "text", keep = "text", shown = "text", facts = "text", decided = "text", before = "text" }
+required = { understood = "text", keep = "text", found = "text", shown = "text", facts = "text", decided = "text", before = "text" }
 output = "text"
 
 [types.approach]

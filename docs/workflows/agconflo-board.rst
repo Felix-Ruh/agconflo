@@ -24,6 +24,21 @@ text beside them a mark, each arrow a flow, every one naming its element in
 
    2 · Plan: every decision settled by evidence first
 
+.. part:: For each attempt: planned, built, tested, reviewed and finished
+   :id: PART_ATTEMPT
+   :board: e449
+   :part_kind: for_each
+
+   For each attempt: planned, built, tested, reviewed and finished (new)
+
+.. part:: The attempt's plan: written, its claims measured, pushed, what it changes, the work list
+   :id: PART_ATTEMPT_PLAN
+   :board: e450
+   :part_kind: group
+   :within: PART_ATTEMPT
+
+   The attempt's plan: written, its claims measured, pushed, what it changes, the work list (new)
+
 .. part:: For each decision
    :id: PART_PLAN_EACH_DECISION
    :board: e123
@@ -43,7 +58,8 @@ text beside them a mark, each arrow a flow, every one naming its element in
 .. part:: 3 · Build: the implementation, then its tests
    :id: PART_BUILD
    :board: e146
-   :part_kind: phase
+   :part_kind: group
+   :within: PART_ATTEMPT
 
    3 · Build: the implementation, then its tests
 
@@ -58,7 +74,8 @@ text beside them a mark, each arrow a flow, every one naming its element in
 .. part:: 4 · Review: hypotheses, each tested by experiment
    :id: PART_REVIEW
    :board: e159
-   :part_kind: phase
+   :part_kind: group
+   :within: PART_ATTEMPT
 
    4 · Review: hypotheses, each tested by experiment
 
@@ -73,7 +90,8 @@ text beside them a mark, each arrow a flow, every one naming its element in
 .. part:: 5 · Findings: each one kept searched for, then filed; 3 at most
    :id: PART_FINDINGS
    :board: e175
-   :part_kind: phase
+   :part_kind: group
+   :within: PART_ATTEMPT
 
    5 · Findings: each one kept searched for, then filed; 3 at most
 
@@ -88,7 +106,8 @@ text beside them a mark, each arrow a flow, every one naming its element in
 .. part:: 6 · Prove and finish
    :id: PART_PROVE
    :board: e188
-   :part_kind: phase
+   :part_kind: group
+   :within: PART_ATTEMPT
 
    6 · Prove and finish
 
@@ -127,7 +146,8 @@ text beside them a mark, each arrow a flow, every one naming its element in
 .. part:: Other exit: the change is wrong
    :id: PART_CHANGE_IS_WRONG
    :board: e317
-   :part_kind: phase
+   :part_kind: group
+   :within: PART_ATTEMPT
 
    Other exit: the change is wrong (new)
 
@@ -151,7 +171,7 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :id: PART_PLAN_EACH_CLAIM
    :board: e331
    :part_kind: suggested_for_each
-   :within: PART_PLAN
+   :within: PART_ATTEMPT_PLAN
 
    For each claim
 
@@ -159,7 +179,7 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :id: PART_PLAN_EACH_REQUIREMENT
    :board: e338
    :part_kind: suggested_for_each
-   :within: PART_PLAN
+   :within: PART_ATTEMPT_PLAN
 
    For each requirement
 
@@ -339,7 +359,7 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :id: STEP_WRITE_THE_PLAN
    :board: e130
    :step_kind: model
-   :within: PART_PLAN
+   :within: PART_ATTEMPT_PLAN
 
    **Write the plan**
    model steps: approach, changes, tests, pitfalls
@@ -348,7 +368,7 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :id: STEP_MEASURE_IT_AGAIN
    :board: e131
    :step_kind: model
-   :within: PART_PLAN
+   :within: PART_ATTEMPT_PLAN
 
    **Measure it again** (new)
    model: the plan's claims and counts, listed
@@ -357,7 +377,7 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :id: STEP_THE_PLAN_PUSHED
    :board: e132
    :step_kind: github
-   :within: PART_PLAN
+   :within: PART_ATTEMPT_PLAN
 
    **The plan pushed**
    into the PR's need, wired
@@ -814,7 +834,7 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :id: STEP_CORRECT_THE_PLAN
    :board: e334
    :step_kind: model
-   :within: PART_PLAN
+   :within: PART_ATTEMPT_PLAN
 
    **Correct the plan** (new)
    model: set right by what the experiments showed
@@ -823,7 +843,7 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :id: STEP_REQUIREMENTS_CHANGED
    :board: e337
    :step_kind: code
-   :within: PART_PLAN
+   :within: PART_ATTEMPT_PLAN
 
    **Requirements changed** (new)
    code: the plan's list, plus those named by markers in the code it changes
@@ -841,7 +861,7 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :id: STEP_THE_WORK_LIST
    :board: e343
    :step_kind: code
-   :within: PART_PLAN
+   :within: PART_ATTEMPT_PLAN
 
    **The work list** (new)
    code: each requirement and change, then each doc made untrue (understand's list, a search for the changed names)
@@ -985,10 +1005,19 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :id: STEP_WHY_THE_REQUIREMENT_MAY_CHANGE
    :board: e409
    :step_kind: person
-   :within: PART_PLAN
+   :within: PART_ATTEMPT_PLAN
 
    **Why** (new)
    the caller's reason, kept as their ruling
+
+.. step:: Corrected already?
+   :id: STEP_CORRECTED_ALREADY
+   :board: e451
+   :step_kind: code_fork
+   :within: PART_CHANGE_IS_WRONG
+
+   **Corrected already?** (new)
+   code: 1 time, from the plan on
 
 .. step:: Ask
    :id: STEP_ASK_NO_EDIT_PASSED
@@ -1105,14 +1134,14 @@ text beside them a mark, each arrow a flow, every one naming its element in
 .. mark:: Net: the review's hypotheses test what no claim said
    :id: MARK_NET_THE_REVIEW_S_HYPOTHESES_TEST_WHAT
    :board: e333
-   :within: PART_PLAN
+   :within: PART_ATTEMPT_PLAN
 
    **Net:** the review's hypotheses test what no claim said
 
 .. mark:: Net: the review's *what users see* branch catches a doc no list held
    :id: MARK_NET_THE_REVIEW_S_WHAT_USERS_SEE
    :board: e344
-   :within: PART_PLAN
+   :within: PART_ATTEMPT_PLAN
 
    **Net:** the review's *what users see* branch catches a doc no list held
 
@@ -1451,12 +1480,12 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :leaves: PART_UNDERSTAND
    :enters: PART_PLAN
 
-.. flow:: 2 · Plan: every decision settled by evidence first to 3 · Build: the implementation, then its tests
-   :id: FLOW_PLAN_TO_BUILD
+.. flow:: The attempt's plan: written, its claims measured, pushed, what it changes, the work list to 3 · Build: the implementation, then its tests
+   :id: FLOW_ATTEMPT_PLAN_TO_BUILD
    :board: e203
    :flow_kind: from_back
    :carries: the plan's items, its approach
-   :leaves: PART_PLAN
+   :leaves: PART_ATTEMPT_PLAN
    :enters: PART_BUILD
 
 .. flow:: 3 · Build: the implementation, then its tests to 4 · Review: hypotheses, each tested by experiment
@@ -1499,12 +1528,12 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :leaves: PART_UNDERSTAND
    :enters: PART_PROVE
 
-.. flow:: 2 · Plan: every decision settled by evidence first to 6 · Prove and finish
-   :id: FLOW_PLAN_TO_PROVE
+.. flow:: The attempt's plan: written, its claims measured, pushed, what it changes, the work list to 6 · Prove and finish
+   :id: FLOW_ATTEMPT_PLAN_TO_PROVE
    :board: e209
    :flow_kind: from_back
    :carries: the plan
-   :leaves: PART_PLAN
+   :leaves: PART_ATTEMPT_PLAN
    :enters: PART_PROVE
 
 .. flow:: Decide to Write the plan
@@ -1691,13 +1720,13 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :leaves: STEP_TEST_OR_CODE
    :enters: STEP_FIX_THE_TEST
 
-.. flow:: test or code? to What went wrong?
-   :id: FLOW_TEST_OR_CODE_TO_WHAT_WENT_WRONG
+.. flow:: test or code? to Corrected already?
+   :id: FLOW_TEST_OR_CODE_TO_CORRECTED_ALREADY
    :board: e252
    :flow_kind: hands_on
    :carries: code wrong: why
    :leaves: STEP_TEST_OR_CODE
-   :enters: STEP_WHAT_WENT_WRONG
+   :enters: STEP_CORRECTED_ALREADY
 
 .. flow:: What went wrong? to Does the evidence support it?
    :id: FLOW_WHAT_WENT_WRONG_TO_DOES_THE_EVIDENCE_SUPPORT_IT
@@ -1753,12 +1782,28 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :leaves: STEP_FIX_THE_EXPERIMENT
    :enters: STEP_REVIEW_N
 
-.. flow:: older, and not asked for? to What went wrong?
-   :id: FLOW_OLDER_AND_NOT_ASKED_FOR_TO_WHAT_WENT_WRONG
+.. flow:: older, and not asked for? to Corrected already?
+   :id: FLOW_OLDER_AND_NOT_ASKED_FOR_TO_CORRECTED_ALREADY
    :board: e272
    :flow_kind: hands_on
    :carries: the change's own: why
    :leaves: STEP_OLDER_AND_NOT_ASKED_FOR
+   :enters: STEP_CORRECTED_ALREADY
+
+.. flow:: Corrected already? to Write the plan
+   :id: FLOW_CORRECTED_ALREADY_TO_WRITE_THE_PLAN
+   :board: e452
+   :flow_kind: hands_on
+   :carries: no: what was found wrong
+   :leaves: STEP_CORRECTED_ALREADY
+   :enters: STEP_WRITE_THE_PLAN
+
+.. flow:: Corrected already? to What went wrong?
+   :id: FLOW_CORRECTED_ALREADY_TO_WHAT_WENT_WRONG
+   :board: e453
+   :flow_kind: hands_on
+   :carries: yes: why
+   :leaves: STEP_CORRECTED_ALREADY
    :enters: STEP_WHAT_WENT_WRONG
 
 .. flow:: Seven branches to Regressions

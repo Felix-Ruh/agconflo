@@ -1174,9 +1174,10 @@ impl Checking<'_> {
         self.said.append(&mut said);
     }
 
-    // @A part built as a section or a loop's instance invoking its contents,TRACE_BUILT_PARTS,trace,[],[DEC_BOARD_PHASE_IS_A_SECTION, DEC_BOARD_LOOP_IS_AN_INVOKED_WORKFLOW]
+    // @A part built as a section or a loop's instance invoking its contents,TRACE_BUILT_PARTS,trace,[],[DEC_BOARD_PHASE_IS_A_SECTION, DEC_BOARD_LOOP_BY_A_LIST_OR_AN_ENDING]
     /// A phase or group built by exactly one section; a loop by exactly one instance invoking a
-    /// workflow and taking one list part by part; what holds it compared.
+    /// workflow and taking one list part by part, or going round by one of its own endings; what
+    /// holds it compared.
     fn part(&mut self, id: &str, need: &Need, elements: &[Element]) {
         let looped = need.sort == "for_each" || need.sort == "suggested_for_each";
         let element = match elements {
@@ -1194,16 +1195,26 @@ impl Checking<'_> {
         match (looped, element) {
             (false, Element::Section(_)) => {}
             (true, Element::Instance(index)) => {
-                let invokes = self.built.instances[index].invokes.is_some();
-                let each = self
-                    .built
-                    .bindings
-                    .iter()
-                    .filter(|binding| binding.instance == index && binding.each)
+                let looped = &self.built.instances[index];
+                let bindings = || {
+                    self.built
+                        .bindings
+                        .iter()
+                        .filter(|binding| binding.instance == index)
+                };
+                let each = bindings().filter(|binding| binding.each).count();
+                let round = bindings()
+                    .filter(|binding| {
+                        binding
+                            .sources
+                            .iter()
+                            .any(|source| source.instance == looped.name && source.ending.is_some())
+                    })
                     .count();
-                if !invokes || each != 1 {
+                let invokes = looped.invokes.is_some();
+                if !invokes || (each, round) != (1, 0) && (each, round) != (0, 1) {
                     self.said.push(format!(
-                        "{id}: a loop, built by {described}, which {} and takes {each} lists part by part where it takes one",
+                        "{id}: a loop, built by {described}, which {}, takes {each} lists part by part and goes round by {round} of its own endings, where it does one of the two once",
                         if invokes { "invokes a workflow" } else { "invokes no workflow" }
                     ));
                 }
@@ -2020,7 +2031,19 @@ mod tests {
         let said = damaged(|structure| at(structure, "loop")["bindings"][0]["each"] = json!(false));
         one(
             &said,
-            "PART_LOOP: a loop, built by manifest.toml: the instance loop, which invokes a workflow and takes 0 lists part by part where it takes one",
+            "PART_LOOP: a loop, built by manifest.toml: the instance loop, which invokes a workflow, takes 0 lists part by part and goes round by 0 of its own endings, where it does one of the two once",
+        );
+        let round =
+            json!([{"instance": "loop", "input": null, "failure": false, "ending": "wrong"}]);
+        let said = damaged(|structure| {
+            let looped = at(structure, "loop")["bindings"].as_array_mut();
+            looped
+                .expect("bindings")
+                .push(binding("again", round.clone(), "FLOW_FORK_EACH"));
+        });
+        one(
+            &said,
+            "PART_LOOP: a loop, built by manifest.toml: the instance loop, which invokes a workflow, takes 1 lists part by part and goes round by 1 of its own endings, where it does one of the two once",
         );
         let said = damaged(|structure| {
             let looped = at(structure, "loop");
@@ -2030,6 +2053,29 @@ mod tests {
         one(
             &said,
             "PART_LOOP: a loop, built by manifest.toml: the instance loop, which invokes no workflow",
+        );
+    }
+
+    #[test]
+    fn a_loop_going_round_by_its_own_ending_is_one() {
+        let round = |ending: Value| {
+            damaged(|structure| {
+                let taken = &mut at(structure, "loop")["bindings"][0];
+                taken["each"] = json!(false);
+                taken["sources"] = json!([
+                    {"instance": "fork", "input": "thought", "failure": false, "ending": null},
+                    {"instance": "loop", "input": null, "failure": false, "ending": ending},
+                ]);
+            })
+        };
+        let loops = |said: &[String]| {
+            said.iter()
+                .any(|line| line.starts_with("PART_LOOP: a loop"))
+        };
+        assert!(!loops(&round(json!("wrong"))));
+        assert!(
+            loops(&round(Value::Null)),
+            "what it made, by no ending, is no way round"
         );
     }
 

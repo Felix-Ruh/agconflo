@@ -4,7 +4,7 @@ name = "hypothesis"
 [endings]
 next = { from = "confirmed", ending = "no", label = "MARK_NO_NEXT" }
 kept = { from = "older_and_not_asked_for", ending = "yes", label = "MARK_YES_KEPT_FOR_FILING FLOW_REVIEW_TO_FINDINGS" }
-changes_own = { from = "ask_the_change_is_wrong", branch = "agree", input = "why", label = "MARK_AGREE_AS_THE_CHANGE_S_OWN FLOW_OLDER_AND_NOT_ASKED_FOR_TO_WHAT_WENT_WRONG" }
+changes_own = { from = "ask_the_change_is_wrong", branch = "agree", input = "why", label = "MARK_AGREE_AS_THE_CHANGE_S_OWN FLOW_OLDER_AND_NOT_ASKED_FOR_TO_CORRECTED_ALREADY" }
 
 [instances.review_n]
 node_type = "review_n"

@@ -3,7 +3,7 @@ name = "failed_test"
 
 [endings]
 fixed = { from = "fix_the_test", label = "FLOW_FIX_THE_TEST_TO_ALL_NEW_TESTS_RUN" }
-code_wrong = { from = "ask_the_change_is_wrong", branch = "agree", input = "why", label = "MARK_AGREE_AS_CODE_WRONG FLOW_TEST_OR_CODE_TO_WHAT_WENT_WRONG" }
+code_wrong = { from = "ask_the_change_is_wrong", branch = "agree", input = "why", label = "MARK_AGREE_AS_CODE_WRONG FLOW_TEST_OR_CODE_TO_CORRECTED_ALREADY" }
 
 [instances.test_or_code]
 node_type = "test_or_code"
