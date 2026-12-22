@@ -8,7 +8,7 @@ local ways = ask.ask(host, {
   least = 2,
   issue = given.issue,
   rules = given.rules_plan,
-  facts = { { require('again').FOUND_SO_FAR, given.known }, { "The decision", given.decision } },
+  facts = { { require('told').FOUND_SO_FAR, given.known }, { "The decision", given.decision } },
   question = [[Which ways could this one decision reasonably go? Name the real alternatives, each as what would
     be done, two at least, and among them the simplest that could work. Leave out what a decision or a rule
     of the project already excludes.]],

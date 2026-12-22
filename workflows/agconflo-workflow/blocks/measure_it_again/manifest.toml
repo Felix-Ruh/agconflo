@@ -3,13 +3,15 @@ types = ["types.toml", "../../lib/looking.toml"]
 
 [scripts]
 claims = "claims.lua"
-breaks = "breaks.lua"
+otherwise = "otherwise.lua"
+asked_for = "asked_for.lua"
 listed = "listed.lua"
 
 [modules]
 ask = "../../lib/ask.lua"
 forms = "../../lib/forms.lua"
 sheet = "../../lib/sheet.lua"
+told = "../../lib/told.lua"
 
 [tools]
 read = { action = "run", command = 'sh workflow/look.sh read "$1" "$2"', arguments = ["path", "lines"], container = "look", folders = { project = "read-only" }, settings = ["graph_files"] }

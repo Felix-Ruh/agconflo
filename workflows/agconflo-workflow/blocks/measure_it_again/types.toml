@@ -5,11 +5,16 @@ required = { plan = "text" }
 output = "text"
 globals = ["issue", "rules_plan"]
 
-[types.breaks]
+[types.otherwise]
 required = { plan = "text" }
+output = "text"
+globals = ["rules_plan"]
+
+[types.asked_for]
+required = { otherwise = "text" }
 output = "text"
 globals = ["issue", "rules_plan"]
 
 [types.listed]
-required = { plan = "text", claims = "text", breaks = "text" }
+required = { plan = "text", claims = "text", asked_for = "text" }
 output = "text"

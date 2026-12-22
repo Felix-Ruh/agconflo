@@ -4,10 +4,27 @@
 required = { understood = "text", pull_request = "text", why = "text", shown = "text", facts = "text" }
 output = "text"
 
-[types.decisions]
-required = { known = "text" }
+[types.differences]
+required = { understood = "text" }
+output = "text"
+
+[types.issue_settles]
+required = { difference = "text" }
 output = "text"
 globals = ["issue", "rules_plan"]
+
+[types.open]
+required = { settled = "text" }
+output = "text"
+
+[types.decisions]
+required = { known = "text", open = "text" }
+output = "text"
+globals = ["issue", "rules_plan"]
+
+[types.all]
+required = { open = "text", decisions = "text" }
+output = "text"
 
 [types.alternatives]
 required = { decision = "text", known = "text" }

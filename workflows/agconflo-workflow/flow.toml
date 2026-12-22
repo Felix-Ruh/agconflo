@@ -41,7 +41,7 @@ text = { from = "read_the_issue", label = "FLOW_READ_THE_ISSUE_TO_UNDERSTAND" }
 node_type = "candidates"
 section = "understand"
 label = "STEP_CANDIDATES"
-uses = ["names_in"]
+uses = ["names_in", "place_of"]
 
 [instances.candidates.bindings]
 understood = { from = "understand", label = "FLOW_UNDERSTAND_TO_CANDIDATES" }

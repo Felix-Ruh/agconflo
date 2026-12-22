@@ -2,7 +2,6 @@
 # folder; lay-out.sh puts the stand-ins for GitHub beside it.
 
 IMAGE=${AGCONFLO_TOOLS_IMAGE:?the tool image, which fixtures/try.sh and scenarios.sh name}
-CACHE=${AGCONFLO_WORKFLOW_CACHE:-$HOME/.cache/agconflo-workflow}
 STEP_SECONDS=300
 SEARCH=${AGCONFLO_FIXTURE_SEARCH:-false}
 TRACKER="example/wrap-issues"

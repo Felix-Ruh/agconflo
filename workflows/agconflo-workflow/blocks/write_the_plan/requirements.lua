@@ -1,5 +1,9 @@
 local given, host = ...
 
+-- A project without a requirements graph has no requirement to change, which is asked of no model.
+if not table.concat(host.calls, " "):find("graph", 1, true) then
+  return require('sheet').list(host, {})
+end
 return require('again').part(host, given, "REQUIREMENTS", {
   form = "list",
   named = "a requirement's id",

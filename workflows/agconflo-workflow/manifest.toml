@@ -23,5 +23,6 @@ each_attempt = { manifest = "attempt/manifest.toml", fills = { understood = "wri
 [tools]
 read_the_issue = { action = "run", command = "sh workflow/read-issue.sh", container = "github", settings = ["issue", "tracker", "repository", "base_branch", "branch", "github_client", "github_installation"], secrets = ["github"], network = true, must_succeed = true }
 names_in = { action = "run", command = 'sh workflow/names-in.sh "$1"', arguments = ["names"], container = "look", folders = { project = "read-only" }, settings = ["graph_files"], list = "\n" }
+place_of = { action = "run", command = 'sh workflow/asked.sh place_of "$1"', arguments = ["names"], container = "graph", folders = { project = "read-only" }, settings = ["place_of"], when = "place_of", network = true, list = "\n" }
 baseline = { action = "run", command = "sh workflow/gate.sh", arguments = ["again"], container = "gate", settings = ["gate"], network = true, docker = true }
 open_the_pr = { action = "run", command = "sh workflow/open-pull-request.sh", arguments = ["why"], container = "github", settings = ["issue", "tracker", "repository", "base_branch", "branch", "github_client", "github_installation"], secrets = ["github"], network = true, must_succeed = true }

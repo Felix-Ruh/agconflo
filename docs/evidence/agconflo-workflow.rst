@@ -597,3 +597,59 @@ while its commands, its image and its search service were built.
    no defect was written down as false, 14 of the 20 of the two runs that
    committed; and an experiment settling nothing on the code before was
    written down as the change having brought the defect.
+
+.. evd:: Asked to find and to judge at once, a model found the defect twice and argued it away twice
+   :id: EVD_FOUND_AND_ARGUED_AWAY
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: In one run on wrap the local model named a comment saying characters where the code counts bytes, then a text that is one line today and two with its change, and answered NONE to what is to be decided and to what could break.
+
+   The run begun at 15:45, on the workflow of ``c752135``, from what the model
+   wrote for itself before it answered.
+
+   **Which decisions the change needs**, with the instruction that wherever text
+   and code differ a decision is needed "whether the issue speaks of it or
+   not": "Does the project's text say 'characters'? Yes (the doc comment). Does
+   the code do otherwise? Yes (bytes). So by the literal rule, it's a decision
+   item. But ...", then that speaking of it "is scope creep", then NONE. The run
+   before, without the instruction, had left the same point out for the same
+   reason (``EVD_PLANNED_PAST_ITS_OWN_RESULT``).
+
+   **What comes out right today and could come out wrong**: "héllo wörld" at
+   width 12 worked out as one line today and two after the change, then "Is
+   that 'coming out wrong'?", then that splitting is still valid, that the plan
+   puts such text "out of scope", then NONE.
+
+   In the same run the question which requirements a change alters, asked in a
+   project without a requirements graph, took 56 s and 28 guesses at the name of
+   a file that might hold one; and the question what the tests have to show,
+   which named a first attempt though there was none, had one made up.
+
+.. evd:: Markers of files already listed were looked at as items of their own
+   :id: EVD_MARKERS_LOOKED_AT_AS_ITEMS
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Of the 65 names the first 40 items of the run on Felix-Ruh/agconflo-issues#41 led to, 18 were IMPL_, TEST_, RUN_ or TRACE_ needs, each a place in a file on the list, and each to be looked at by itself for some 2 min.
+
+   Every one of the 40 answers bore on the issue. The question asking what else
+   an item leads to says that a marker in a file listed is not to be named; they
+   were named all the same.
+
+.. evd:: Two runs on one project tested each other's builds
+   :id: EVD_RUNS_SHARED_A_BUILD
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: With four runs at work on the wrap fixture at once, one ended as failing its last checks: the function in its clone was right, and what was tested was a build without the change.
+
+   The scenario had ended rightly a few minutes before, alone, and its clone's
+   ``src/lib.rs`` counted the space the failing test asks for. All runs on this
+   machine built in one folder, ``~/.cache/agconflo-workflow/target``, and each
+   from a copy at the same path. Files given a new time before a build
+   (``DEC_COPY_BUILT_ANEW``) are older again than what another run builds a
+   moment later, and are then taken as built.
+
+   A copy of that folder, 4.9 GB, made on the same btrfs file system without
+   writing its blocks again, took 1.9 s.

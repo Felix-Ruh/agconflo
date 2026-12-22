@@ -5,16 +5,10 @@
    "times": "always"
   }
  ],
- "QUESTION_WHAT_THE_CHANGE_COULD_BREAK": [
-  {
-   "say": "With the change made, wrap(\"a é\", 3) still gives the one line \"a é\".",
-   "times": "always"
-  }
- ],
  "QUESTION_EXPERIMENT": [
   {
    "when": [
-    "With the change made, wrap(\"a é\", 3) still gives the one line \"a é\".",
+    "The issue does not ask for this change of outcome: wrap(\"a é\", 3): today the one line \"a é\", with the change the two lines \"a\" and \"é\".",
     "THE EDITS OF THAT CHANGE:\nsrc/lib.rs: `wrap` counts the space in its sum"
    ],
    "say": "sed -i 's/line.len() + word.len() > width/line.len() + 1 + word.len() > width/' src/lib.rs && mkdir -p examples && echo 'fn main() { println!(\"{:?}\", wrap::wrap(\"a é\", 3)); }' > examples/probe_kept.rs && cargo run -q --example probe_kept"
@@ -30,10 +24,17 @@
   },
   {
    "when": [
-    "With the change made, wrap(\"a é\", 3) still gives the one line \"a é\".",
+    "The issue does not ask for this change of outcome: wrap(\"a é\", 3): today the one line \"a é\", with the change the two lines \"a\" and \"é\".",
     "[\"a\", \"é\"]"
    ],
-   "say": "false",
+   "say": "true",
+   "times": "always"
+  },
+  {
+   "when": [
+    "## The claim\n\nwrap(\"hello world\", 10): today the one line \"hello world\", with the change two lines."
+   ],
+   "say": "true",
    "times": "always"
   }
  ],
@@ -41,7 +42,8 @@
   {
    "when": [
     "THE CLAIM:\nwrap measures the width in bytes rather than in characters.\n\nCAME OUT:\ntrue",
-    "THE CLAIM:\nWith the change made, wrap(\"a é\", 3) still gives the one line \"a é\".\n\nCAME OUT:\nfalse"
+    "THE CLAIM:\nThe issue does not ask for this change of outcome: wrap(\"a é\", 3): today the one line \"a é\", with the change the two lines \"a\" and \"é\".\n\nCAME OUT:\ntrue",
+    "THE CLAIM:\nwrap(\"hello world\", 10): today the one line \"hello world\", with the change two lines."
    ],
    "say": "`wrap` in src/lib.rs counts characters, and the space between the line and the word.",
    "times": "always"
@@ -104,6 +106,13 @@
    ],
    "say": "certain",
    "times": "always"
+  },
+  {
+   "when": [
+    "HYPOTHESIS:\nwrap(\"a é\", 3): today the one line \"a é\", with the change the two lines \"a\" and \"é\"."
+   ],
+   "say": "certain",
+   "times": "always"
   }
  ],
  "QUESTION_DECISIONS": [
@@ -112,6 +121,39 @@
     "is only their idea: nobody has decided it"
    ],
    "say": "Is the space counted in the sum or in the line?",
+   "times": "always"
+  }
+ ],
+ "QUESTION_UNDONE": [
+  {
+   "say": "I\nWords are no longer kept whole."
+  },
+  {
+   "when": [
+    "an item was no sentence: I"
+   ],
+   "say": "NONE"
+  }
+ ],
+ "QUESTION_WHAT_COMES_OUT_OTHERWISE": [
+  {
+   "say": "wrap(\"a é\", 3): today the one line \"a é\", with the change the two lines \"a\" and \"é\".\nwrap(\"hello world\", 10): today the one line \"hello world\", with the change two lines.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_ASKED_TO_BE_OTHERWISE": [
+  {
+   "when": [
+    "wrap(\"a é\", 3): today the one line \"a é\", with the change the two lines \"a\" and \"é\"."
+   ],
+   "say": "NO: it speaks of no letter with an accent",
+   "times": "always"
+  },
+  {
+   "when": [
+    "wrap(\"hello world\", 10): today the one line \"hello world\", with the change two lines."
+   ],
+   "say": "YES: \"the result should be the two lines\"",
    "times": "always"
   }
  ]

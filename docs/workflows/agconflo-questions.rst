@@ -84,6 +84,19 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    about, so that they have to be kept true when it changes? Look before
    you answer, and name nothing you have not seen.
 
+.. question:: Where the code does otherwise than the texts say
+   :id: QUESTION_DIFFERS
+   :asked_at: STEP_UNDERSTAND
+   :during: ACT_GATHER
+
+   Where does this code do otherwise than the project's texts say? Read both,
+   take each thing the texts promise, and hold every word of it against what
+   the code does: what is counted and how, where a limit lies, in which
+   order, what comes out for nothing, for much and for unusual input, what
+   happens on a failure. This is only to be found out and not to be judged:
+   name each difference, however small, whether or not it matters to anyone
+   and whether or not it should be changed.
+
 .. question:: What in one item bears on the issue
    :id: QUESTION_ITEM_MATTERS
    :asked_at: STEP_WHAT_MATTERS_HERE
@@ -182,12 +195,19 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    Which decisions does this change need before it can be built? A
    decision is a point where the work could reasonably be done in more
    than one way and the choice changes what users see, what the code
-   promises, what it costs, or how hard it is to change later. Where the code
-   this change touches does otherwise than the project's texts say, which of
-   the two is to hold is a decision too, whether the issue speaks of it or
-   not. Decided is only what the issue's own text, a rule or a decision in
-   the requirements graph says: look there, and leave that out. Write each as
-   a question that names what is to be chosen.
+   promises, what it costs, or how hard it is to change later. Decided is
+   only what the issue's own text, a rule or a decision in the requirements
+   graph says: look there, and leave that out, with what is listed already.
+   Write each as a question that names what is to be chosen.
+
+.. question:: Whether the issue settles a difference
+   :id: QUESTION_THE_ISSUE_SETTLES_IT
+   :asked_at: STEP_DECISIONS_TO_MAKE
+   :during: ACT_PLAN
+
+   A text of this project and its code differ here. Do the issue's own words
+   say which of the two is to hold? Go by its words alone and not by what
+   would be a small change: that the issue does not speak of it is a NO.
 
 .. question:: Which ways one decision could go
    :id: QUESTION_ALTERNATIVES
@@ -294,8 +314,8 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
    What will have to be shown by tests before this change can be trusted?
    Name behaviours, not test functions: what works now that did not, what
-   must fail and how, and what must stay as it is. What was wrong in a
-   first attempt is one of them.
+   must fail and how, and what must stay as it is. Where a first
+   attempt was found wrong, what was wrong is one of them.
 
 .. question:: What could go wrong
    :id: QUESTION_PLAN_PITFALLS
@@ -317,19 +337,28 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    already shown, what a look at the file shows, such as what a line of it
    says, and what only the finished change could show.
 
-.. question:: What works today and the change could break
-   :id: QUESTION_WHAT_THE_CHANGE_COULD_BREAK
+.. question:: What comes out otherwise with the planned change
+   :id: QUESTION_WHAT_COMES_OUT_OTHERWISE
    :asked_at: STEP_MEASURE_IT_AGAIN
    :during: ACT_PLAN
 
-   What comes out right today that this planned change could make come out
-   wrong? Go through the kinds of input the code takes today, those first of
-   which the project's texts promise something, and work out for each what
-   comes out before the change and what after it. Each case is one sentence
-   saying what still comes out right with the change made, which an
-   experiment can show to be true or false by making the change on a copy.
-   Leave out what the issue asks to be otherwise, and do not leave a case out
-   because the plan does.
+   For which inputs does something else come out with this planned change than
+   comes out today? Go through the kinds of input this code takes, the usual
+   and the unusual, and work out for each what comes out today and what comes
+   out with the change. Name each kind for which the two differ, by one input
+   of it with both outcomes. This is only to be found out and not to be
+   judged: name it whether or not it is meant, whether or not either outcome
+   is wrong, and whatever the plan says of it.
+
+.. question:: Whether the issue asks for another outcome
+   :id: QUESTION_ASKED_TO_BE_OTHERWISE
+   :asked_at: STEP_MEASURE_IT_AGAIN
+   :during: ACT_PLAN
+
+   With a planned change something else comes out here than today. Do the
+   issue's own words ask for that, with this kind of input? Go by its words
+   alone, and not by whether the outcome could be lived with: that the issue
+   does not speak of this kind of input is a NO.
 
 .. question:: How the plan's approach reads once set right
    :id: QUESTION_CORRECT_THE_APPROACH
@@ -339,10 +368,12 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    How does the approach of this plan read once it agrees with everything the
    experiments showed? Take each result by what was seen, not by the word it
    came out with: a claim worded as a doubt speaks against the plan where it
-   is true. Where the planned change would break what works today, or rests on
-   what a result shows to be otherwise, the approach changes; that the plan
-   had left it out is no reason. Change what a result speaks against and what
-   follows from that, and leave everything else word for word as it is.
+   is true. Where the change makes something come out otherwise that the
+   issue does not ask for, or rests on what a result shows to be otherwise,
+   the approach changes so that it does not; that the plan had left it out, or
+   that the outcome could be lived with, is no reason. Change what a result
+   speaks against and what follows from that, and leave everything else word
+   for word as it is.
 
 .. question:: How a part of the plan reads once set right
    :id: QUESTION_CORRECT_THE_PLAN

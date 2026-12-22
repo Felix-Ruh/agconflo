@@ -35,6 +35,7 @@ GRAPH_STATUS="dec_status"
 IMPACT='cd project && sh scripts/impact.sh "$(printf %s "$1" | grep -oE "[A-Z][A-Z0-9]*(_[A-Z0-9]+)+" | head -n 1)"'
 MARKERS_IN='sh profile/markers-in.sh "$1"'
 REQUIREMENTS_AMONG='sh profile/requirements-among.sh "$1"'
+PLACE_OF='sh profile/place-of.sh "$1"'
 NEEDS_NAMING='sh profile/needs-naming.sh "$1"'
 RULES_OF_THE_CHANGE="sh profile/rules-of-the-change.sh"
 DECISIONS_OF_THE_CHANGE="sh profile/decisions-of-the-change.sh"

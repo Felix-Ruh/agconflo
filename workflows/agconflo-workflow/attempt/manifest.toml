@@ -34,6 +34,7 @@ forms = "../lib/forms.lua"
 names = "../lib/names.lua"
 sheet = "../lib/sheet.lua"
 suspect = "../lib/suspect.lua"
+told = "../lib/told.lua"
 
 [workflows]
 write_the_plan = { manifest = "../blocks/write_the_plan/manifest.toml", fills = { understood = "known.understood", keep = "known.keep", found = "known.found", shown = "known.shown", facts = "known.facts", decided = "known.decided", before = "known.before" } }

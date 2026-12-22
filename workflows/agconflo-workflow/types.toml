@@ -64,6 +64,10 @@ output = "issue"
 required = { names = "text" }
 output = "text"
 
+[types.place_of]
+required = { names = "text" }
+output = "text"
+
 [types.baseline]
 required = { again = "text" }
 output = "text"

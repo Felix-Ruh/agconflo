@@ -2307,14 +2307,14 @@ it, and the maintainer's rulings on it.
    would you then discard some of that?"; and of recording it already on
    2026-12-18: "these should get recorded as evidence already in that step".
 
-.. dec:: What the planned change could break is tried on a copy before it is built
+.. dec:: What comes out otherwise with the planned change is tried on a copy before it is built
    :id: DEC_PLANNED_CHANGE_TRIED_FIRST
    :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_179
    :concerns: WORKFLOW_AGCONFLO
    :supported_by: EVD_PLANNED_PAST_ITS_OWN_RESULT
-   :statement: Agconflo's one development workflow shall ask of a plan what comes out right today and could come out wrong with its change, and try each such case on a copy with the change made, before it is built.
+   :statement: Agconflo's one development workflow shall ask of a plan for which inputs something else comes out with its change than today, and try each on a copy with the change made, before it is built.
 
    The plan's claims were asked for of the project as it stands, so what the
    change itself does was first tried in the review, after the build and its
@@ -2326,8 +2326,10 @@ it, and the maintainer's rulings on it.
    - **The change made once on a copy all the cases share.** An edit to share
      would be the build, made before its plan is settled.
    - **One question for both kinds of claim.** What a plan takes for granted
-     and what it could break are looked for differently, and a list asked for
-     both holds the easier one.
+     and what it alters are looked for differently, and a list asked for both
+     holds the easier one.
+   - **What the change could break asked for**, as it was at first. The answer
+     judged first and found nothing (``EVD_FOUND_AND_ARGUED_AWAY``).
 
    Approved by the maintainer on 2026-12-22 with the plan of ``PR_179``: "yes,
    implement your 2 improvements", set right at once to three.
@@ -2389,3 +2391,76 @@ it, and the maintainer's rulings on it.
 
    - **Told to the steps listing hypotheses alone.** Each could leave it out,
      and no experiment would settle it.
+
+.. dec:: What may be argued away is found by one question and judged by another
+   :id: DEC_FOUND_BY_ONE_JUDGED_BY_ANOTHER
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_FOUND_AND_ARGUED_AWAY
+   :statement: Agconflo's one development workflow shall have the differences between text and code, and those between what comes out today and with a planned change, listed by a question that judges none, and judge each by a question of its own.
+
+   Finding and judging were one question, and the judging ate the finding. The
+   question that finds is told not to judge. The one that judges is shown one
+   finding and asks only what the issue's own words say of it, a yes with the
+   words quoted. What follows is code: a difference between text and code that
+   the issue does not settle is a decision, with its alternatives, their
+   experiments and their evidence; an outcome that changes and that the issue
+   does not ask for is tried, goes back to the plan marked so, and is a
+   hypothesis of the review if it is still so. Leaving something for an issue of
+   its own is an alternative like any other.
+
+   The alternatives lose:
+
+   - **A stronger wording of the one question.** It had said "whether the issue
+     speaks of it or not", and was read, quoted and argued away.
+   - **Every finding taken without a judgement**, what the issue asks for among
+     them. Trying the alternatives of what is decided takes minutes for nothing.
+   - **The differences looked for with each item the issue touches.** On Agconflo
+     these are 80, a question more for each.
+
+   Approved by the maintainer on 2026-12-22 with the plan of ``PR_179``, whose
+   second and third improvement it carries out: "yes, implement your 2
+   improvements", set right at once to three.
+
+.. dec:: A marker is looked at with the file it stands in
+   :id: DEC_MARKER_LOOKED_AT_WITH_ITS_FILE
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_MARKERS_LOOKED_AT_AS_ITEMS
+   :statement: Agconflo's one development workflow shall list the file a marker or a test stands in, in place of the marker or the test, among what an issue touches, where the project's profile can tell that file.
+
+   The profile knows how the project marks its code; the workflow does not. A
+   file on the list already is not looked at again, and one that is not comes
+   onto it, so nothing a step was led to is lost.
+
+   The alternatives lose:
+
+   - **Leaving such names out.** One in a file not listed yet would be lost with
+     its file.
+   - **Asking for it in the question**, which it does. Code settles it.
+
+.. dec:: A run builds in a cache of its own, made from the shared one
+   :id: DEC_RUN_BUILDS_IN_A_CACHE_OF_ITS_OWN
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_RUNS_SHARED_A_BUILD
+   :statement: Agconflo's one development workflow shall give each run a folder of its own for what its tools keep, made at its start from the profile's cache and removed at its end, and let no run write the profile's cache.
+
+   Where the file system copies without writing, the folder is the profile's
+   whole; elsewhere what was built, which is large, is left out and built again.
+   A run stopped by a failure keeps its folder, as it may be resumed.
+
+   The alternatives lose:
+
+   - **One run on a project at a time.** Several issues worked on at once is
+     what the workflow is for.
+   - **A lock held from the new times to the end of a build.** A build tool
+     locks its own folder already; what is taken as built is decided before.
+   - **The project at another path in each run.** The path stands in every
+     command, prompt and record.

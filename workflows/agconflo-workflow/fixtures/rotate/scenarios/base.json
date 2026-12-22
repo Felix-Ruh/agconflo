@@ -75,6 +75,12 @@
    "times": "always"
   }
  ],
+ "QUESTION_DIFFERS": [
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
  "QUESTION_ITEM_MATTERS": [
   {
    "say": "It names `rotate_folder` or what that promises, which has to stay true.",
@@ -188,7 +194,7 @@
    "times": "always"
   }
  ],
- "QUESTION_WHAT_THE_CHANGE_COULD_BREAK": [
+ "QUESTION_WHAT_COMES_OUT_OTHERWISE": [
   {
    "say": "NONE",
    "times": "always"

@@ -5,7 +5,7 @@
     "README.md: says",
     "## Already listed, each looked at by itself\n\nrotate.sh, "
    ],
-   "say": "tests/count.txt: counts the tests\nREADME.md: again"
+   "say": "tests/count.txt: counts the tests\nREADME.md: again\nIMPL_ROTATE: marks what lists the logs\ntests/none.sh: made up"
   },
   {
    "when": [

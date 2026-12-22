@@ -1,4 +1,4 @@
-# What the issue asks for and what in the project it touches: eight questions, their answers on one sheet.
+# What the issue asks for and what in the project it touches: nine questions, their answers on one sheet.
 name = "understand"
 output = "sheet"
 
@@ -46,6 +46,12 @@ label = "QUESTION_DOCS"
 calls = ["read", "search", "list", "graph"]
 bindings = { asked = "asked", files = "files" }
 
+[instances.differs]
+node_type = "differs"
+label = "QUESTION_DIFFERS"
+calls = ["read", "search", "list", "graph"]
+bindings = { files = "files", how = "how", docs = "docs" }
+
 [instances.sheet]
 node_type = "understood"
-bindings = { asked = "asked", kind = "kind", files = "files", how = "how", claim = "claim", callers = "callers", tests = "tests", docs = "docs" }
+bindings = { asked = "asked", kind = "kind", files = "files", how = "how", claim = "claim", callers = "callers", tests = "tests", docs = "docs", differs = "differs" }

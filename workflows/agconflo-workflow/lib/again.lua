@@ -1,14 +1,10 @@
--- What the steps planning a change share.
+-- One part of a plan asked for: anew, or on a second attempt with the plan before in sight, whose part may stay as it is
+-- by the word SAME (DEC_UNCHANGED_PART_SAID_IN_ONE_WORD).
 local ask = require('ask')
 local sheet = require('sheet')
 local M = {}
 
--- The heading over what the steps before the plan found (DEC_OWN_IDEA_IS_NOT_DECIDED).
-M.FOUND_SO_FAR = "What the steps before this one found. A way to make the change that it names is only their idea: "
-  .. "nobody has decided it"
-
--- The part `name` of a plan as `spec` asks for it, `given.known` holding what it is made from: anew, or on a second
--- attempt with the plan before in sight, whose part may stay by the word SAME (DEC_UNCHANGED_PART_SAID_IN_ONE_WORD).
+-- The part `name` as `spec` asks for it, `given.known` holding what the plan is made from.
 function M.part(host, given, name, spec)
   local known = sheet.read(given.known)
   local before = known["WHAT WAS WRONG IN A FIRST ATTEMPT"] and sheet.read(known["THE PLAN BEFORE"])[name]

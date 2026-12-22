@@ -1,6 +1,6 @@
 #!/bin/sh
 # The fixture's graph, docs/needs.rst, asked without a query language: sh profile/graph.sh rows|impact|markers|
-# requirements|naming|decisions|evidence|wrong|rules|check [VALUE...]
+# places|requirements|naming|decisions|evidence|wrong|rules|check [VALUE...]
 
 cd project || exit 2
 needs=docs/needs.rst
@@ -21,6 +21,7 @@ case $1 in
     echo "UP"; grep -A 2 ":id: $id\$" "$needs" | sed -n 's/^   :derived_from: /  /p'
     echo "TEXT"; grep -rn "$id" rotate.sh tests README.md | sed 's/^/  /'
     ;;
+  places) printf '%s\n' "$2" | sed 's/^IMPL_ROTATE$/rotate.sh/; s/^tests\/none.sh$/-/' ;;
   markers) grep -rhoE '# @.*,impl,\[[^]]*\]' rotate.sh | sed 's/.*\[//; s/\]//' | tr ',' '\n' | tr -d ' ' ;;
   requirements) printf '%s\n' "$2" | while IFS= read -r id; do awk -v id="$id" '/^\.\. req::/ { on = 1 } /^\.\. [^r]/ { on = 0 } on && $1 == ":id:" && $2 == id { print id }' "$needs"; done ;;
   naming) printf '%s\n' "$2" | while IFS= read -r name; do [ -z "$name" ] || titled "$name"; done | sort -u ;;
