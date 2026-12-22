@@ -3918,3 +3918,53 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely wrong:** how a model writes a plan with a first one in
    sight, which no stand-in shows. **Estimate:** 2 to 3 h to build, from the
    day's steps; built in half an hour.
+
+.. pull_request:: Start the hook's tests without the repository they are committed from
+   :id: PR_181
+   :issues: Felix-Ruh/agconflo-issues#80
+
+   **Scope.** The commit hook starts the Rust tests without the variables that
+   name the repository being committed to. Wider than the issue says: they
+   reach the hook from a plain clone too, for ``git commit -a`` and
+   ``git commit -- path`` (``EVD_COMMIT_ALL_TOOK_THE_TESTS_FILES``), and the
+   same line cures both. Out of scope: a test started by hand with the
+   variables set, and ``workflow-edit`` itself, which reads the repository
+   its environment names. No requirement changes. Written by an agent whose
+   brief leaves the approval to the maintainer's look at this pull request.
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Decision
+        - Recommendation
+        - Lost
+      * - Where the variables go
+        - Once in the hook, between the last staged check and cargo
+          (``DEC_HOOK_TESTS_WITHOUT_THE_REPOSITORY``)
+        - In each test; at each command; at the top of the hook
+      * - What holds it
+        - ``scripts/worktree-selftest.sh``, run on the hook itself
+        - A script of its own; the real Rust tests, 40 s and a build each time
+
+   **Build order.** One commit: the hook, its self-test, what names the
+   self-test, and these needs.
+
+   **Pitfalls.**
+
+   1. Unset too early, the staged checks read the plain index, and a commit of
+      named paths passes them unread.
+   2. The self-test's own hook, a copy of what the real one does, would stay
+      green whatever the real one did: the cases run the real one.
+   3. A stand-in whose tests never ran would leave everything alone: each case
+      first looks for the line they print.
+   4. The self-test staged in its own throwaway repository would start itself:
+      the real hook is kept there under another folder's name.
+
+   **Tests.** Positive: commits from the worktree and the main checkout land
+   as staged. Error paths: the self-test with the line taken out of the hook,
+   put at its top, and unsetting only one of the two variables; each fails at
+   the case it should and says what changed.
+
+   **Most likely wrong:** a check of what is staged added below the line,
+   which only its comment warns of. **Cannot be verified here:** Windows.
+   **Most likely to grow:** nothing.
