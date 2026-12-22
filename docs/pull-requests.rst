@@ -3319,6 +3319,26 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    to grow:** what ``check`` says of a list that crosses: one holding failed
    items, taken part by part outside, is refused only when it is reported.
 
+   **Changed from the plan.** The plan had every context cross under its own
+   type. A step's failure read in place of its output is of another type than
+   the parameter or the output it stands for, and crossed as text before:
+   handed in, it had the invoked run refused, which an existing test showed,
+   and given back by a router's branch, the invoking step, which a test
+   written for that showed. Both cross as a text of the declared type
+   (``DEC_PARTS_ACROSS_AN_INVOCATION``), so a script on the other side cannot
+   tell one from an output, as it could not before. The runner's requirement
+   was written with step 4, not step 3, where half of it was not yet true.
+
+   ``PR_168``, ``PR_169``, ``PR_167`` and ``PR_170`` were merged in after step
+   4. Three shapes the first two brought are held by tests of their own: a
+   script calling a workflow, a list going on past a named ending, and a
+   workflow ended by a router's branch with what the router was given.
+
+   Measured again on the merged branch against the integration branch:
+   workflows handing only texts across leave the same records byte for byte,
+   and those handing compositions records of the sizes ``EVD_CROSSING_COST``
+   gives. All 33 revert proofs hold there.
+
 .. pull_request:: Reach GitHub and the web from the one workflow's own commands
    :id: PR_170
 
