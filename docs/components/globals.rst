@@ -233,9 +233,9 @@ wire drawn to each (``ARCH_GLOBALS``).
 
    Told beside every other mismatch
    (``CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION``). Such a node type's
-   parameters are named for instances of the invoked workflow
-   (``DEC_PARAMETER_NAMES_ITS_INSTANCE``), so the refusal says to rename that
-   instance.
+   parameter may be named for an instance of the invoked workflow; the refusal
+   says to give it another name, what it fills then said under ``fills``
+   (``DEC_FILLS_SAID_WHERE_NAMES_DO_NOT``).
 
    Failure modes:
 
@@ -244,7 +244,7 @@ wire drawn to each (``ARCH_GLOBALS``).
    - **One only the node type's own listing makes its workflow read** taken
      for one it needs, where a workflow invokes itself.
    - **A shared name refused by the validator alone**, which knows nothing of
-     the workflow whose instance has to be renamed.
+     the workflow needing the global.
 
 .. comp_req:: A text given for a global is a context of its type
    :id: CREQ_RUNNER_GLOBAL_AS_TEXT

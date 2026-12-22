@@ -68,7 +68,7 @@ budget as the valve against recursion.
 
 .. dec:: Each parameter of an invoking node type names the instance whose unbound parameter it fills
    :id: DEC_PARAMETER_NAMES_ITS_INSTANCE
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-12
    :decided_in: PR_90
    :supported_by: EVD_RUN_ENTRY_NAME_SHARED

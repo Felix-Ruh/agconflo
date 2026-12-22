@@ -49,7 +49,7 @@ fn workflow(projects: &Projects, project: &Project, named: &str, chain: &mut Vec
             "instance": ending.instance,
             "ending": ending.ending,
             "branch": ending.branch.as_ref().map(|on| &on.branch),
-            "input": ending.branch.as_ref().map(|on| &on.input),
+            "input": ending.branch.as_ref().map(|on| &on.input).or(ending.input.as_ref()),
             "label": ending.label,
         })).collect::<Vec<_>>(),
         "globals": definition.globals_read().iter().map(|global| json!({
@@ -156,6 +156,7 @@ fn instance(
 fn binding(binding: &Binding) -> Value {
     json!({
         "parameter": binding.parameter,
+        "argument": binding.argument,
         "sources": binding.sources().into_iter().map(|(instance, input, failure, ending)| json!({
             "instance": instance,
             "input": input,

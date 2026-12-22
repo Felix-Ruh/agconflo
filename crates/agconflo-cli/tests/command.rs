@@ -4806,3 +4806,328 @@ fn compositions_cross_an_invocation() {
         "{err}"
     );
 }
+
+#[test]
+fn fills_end_to_end() {
+    let scratch = Scratch::new("fills_end_to_end");
+    let saying = |names: &str| {
+        format!(
+            "local given, host = ...\nlocal said = {{}}\nfor _, name in ipairs({{ {names} }}) do said[#said + 1] = name .. '=' .. given[name]:render() end\nreturn host.text(host.output, '(' .. table.concat(said, ' ') .. ')')\n"
+        )
+    };
+    let edit = "[types.edit]\nrequired = { item = \"note\", approach = \"plan\", hint = \"note\" }\noutput = \"note\"\n";
+    // The lowest takes three things from outside, two of them at one step.
+    scratch.write(
+        "low/types.toml",
+        format!("{edit}\n[types.hinted]\nrequired = {{ text = \"note\" }}\noutput = \"note\"\n"),
+    );
+    scratch.write("low/edit.lua", saying("'item', 'approach', 'hint'"));
+    scratch.write("low/hinted.lua", saying("'text'"));
+    scratch.write(
+        "low/flow.toml",
+        "name = \"low\"\noutput = \"edit\"\n\n[instances.edit]\nnode_type = \"edit\"\nbindings = { hint = \"hinted\" }\n\n[instances.hinted]\nnode_type = \"hinted\"\n",
+    );
+    scratch.write(
+        "low/manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\nedit = \"edit.lua\"\nhinted = \"hinted.lua\"\n",
+    );
+    // The middle one hands on what its one step is given, by names of its own.
+    scratch.write(
+        "mid/types.toml",
+        "[types.under]\nrequired = { what = \"note\", how = \"plan\", hinted = \"note\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        "mid/flow.toml",
+        "name = \"mid\"\noutput = \"under\"\n\n[instances.under]\nnode_type = \"under\"\n",
+    );
+    let under = "{ manifest = \"../low/manifest.toml\", fills = { what = \"edit.item\", how = \"edit.approach\" } }";
+    let mid = |under: &str| {
+        format!(
+            "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[workflows]\nunder = {under}\n"
+        )
+    };
+    scratch.write("mid/manifest.toml", mid(under));
+    scratch.write(
+        "types.toml",
+        "[types.given]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.plan]\nrequired = { text = \"note\" }\noutput = \"plan\"\n\n[types.each_item]\nrequired = { item = \"note\", approach = \"plan\", hint = \"note\" }\noutput = \"note\"\n",
+    );
+    scratch.write("given.lua", saying("'text'"));
+    scratch.write(
+        "flow.toml",
+        "name = \"top\"\noutput = \"each\"\n\n[instances.a]\nnode_type = \"given\"\n\n[instances.b]\nnode_type = \"plan\"\n\n[instances.each]\nnode_type = \"each_item\"\nbindings = { item = \"a\", approach = \"b\", hint = \"a\" }\n",
+    );
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\ngiven = \"given.lua\"\nplan = \"given.lua\"\n\n[workflows]\neach_item = { manifest = \"mid/manifest.toml\", fills = { item = \"under.what\", approach = \"under.how\", hint = \"under.hinted\" } }\n",
+    );
+
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON");
+    let each = &printed["instances"][2];
+    let fills = |of: &serde_json::Value| -> Vec<String> {
+        let every = of["fills"].as_array().expect("what each fills").iter();
+        let named = |one: &serde_json::Value, key: &str| one[key].as_str().map(str::to_owned);
+        every
+            .map(|one| {
+                ["parameter", "instance", "its_parameter"]
+                    .map(|key| named(one, key).expect("a name"))
+                    .join(">")
+            })
+            .collect()
+    };
+    assert_eq!(
+        fills(each),
+        ["item>under>what", "approach>under>how", "hint>under>hinted"]
+    );
+    assert_eq!(
+        fills(&each["invokes"]["instances"][0]),
+        ["what>edit>item", "how>edit>approach", "hinted>hinted>text"]
+    );
+
+    let result = "(item=(text=x) approach=(text=y) hint=(text=(text=x)))";
+    let run = [
+        "run",
+        "manifest.toml",
+        "--record",
+        "run.toml",
+        "--arg",
+        "a",
+        "text",
+        "x",
+        "--arg",
+        "b",
+        "text",
+        "y",
+    ];
+    let (status, out, err) = scratch.ran(&run);
+    assert_eq!((status, out.trim_end()), (0, result), "{err}");
+    let resume = ["resume", "manifest.toml", "--record", "run.toml"];
+    let (status, out, err) = scratch.ran(&resume);
+    assert_eq!((status, out.trim_end()), (0, result), "{err}");
+
+    // Said amiss in the workflow below: named by check with the file and the place, and no run.
+    scratch.write(
+        "mid/manifest.toml",
+        mid(&under.replace("edit.approach", "edit.aproach")),
+    );
+    std::fs::remove_file(scratch.path("run.toml")).expect("the record");
+    for arguments in [&["check", "manifest.toml"][..], &run[..]] {
+        let (status, _, err) = scratch.ran(arguments);
+        assert_eq!(status, 4, "{err}");
+        assert!(
+            err.contains("mid/manifest.toml:5:82: under, performed by the workflow ../low/manifest.toml: its parameter how is said to fill edit.aproach, which is no parameter of the workflow"),
+            "{err}"
+        );
+    }
+    assert!(!scratch.path("run.toml").exists());
+}
+
+#[test]
+fn inputs_of_every_kind_of_step_end_to_end() {
+    // `search`, a tool, is given a text; `ask`, a person, reads what the tool was given beside what
+    // it printed; `each`, a workflow run for each item of `list`, reads that on; and `told` reads of
+    // `each` its whole list and the other input, where the items went amiss.
+    needs_docker();
+    let scratch = Scratch::new("inputs_of_every_kind_of_step_end_to_end");
+    scratch.write(
+        "grants.toml",
+        format!("image = \"{IMAGE}\"\nactions = [\"run\"]\n"),
+    );
+    // The workflow within gives back at `yes` the item it was given, at `no` what it made of it.
+    let judge = "local given, host = ...\nlocal item = given.item:render()\nlocal at = item:match('odd') and 'no' or 'yes'\nreturn host.text(host.output, item .. ' judged'), at\n";
+    let own = "[types.given]\nrequired = { it = \"note\" }\noutput = \"note\"\n\n[types.judge]\nrequired = { item = \"note\", about = \"note\" }\noutput = \"note\"\nendings = [\"yes\", \"no\"]\n";
+    let given = "local given, host = ...\nreturn host.text(host.output, given.it:render())\n";
+    scripted(
+        &scratch,
+        "each",
+        own,
+        "name = \"each\"\nendings = { yes = { from = \"judge\", ending = \"yes\", input = \"item\" }, no = { from = \"judge\", ending = \"no\" } }\n\n[instances.item]\nnode_type = \"given\"\n\n[instances.about]\nnode_type = \"given\"\n\n[instances.judge]\nnode_type = \"judge\"\nbindings = { item = \"item\", about = { from = \"about\", input = \"it\" } }\n",
+        "",
+        &[("given", given), ("judge", judge)],
+    );
+    let list = "local given, host = ...\nlocal parts = {}\nfor item in given.it:render():gmatch('%S+') do parts[#parts + 1] = host.text(host.output, item) end\nreturn host.compose(host.output, parts, ' ')\n";
+    let told = "local given, host = ...\nlocal said = {}\nfor _, name in ipairs({ 'items', 'about', 'amiss' }) do said[#said + 1] = #given[name]:parts() .. ':' .. given[name]:render() end\nreturn host.text(host.output, table.concat(said, '|'))\n";
+    let types = |items: &str| {
+        format!(
+            "[types.search]\nrequired = {{ what = \"note\" }}\noutput = \"note\"\n\n[types.ask]\nrequired = {{ found = \"note\", what = \"note\" }}\noutput = \"note\"\n\n[types.list]\nrequired = {{ it = \"note\" }}\noutput = \"note\"\n\n[types.each]\nrequired = {{ item = \"note\", about = \"note\" }}\noutput = \"note\"\nendings = [\"yes\", \"no\"]\n\n[types.told]\nrequired = {{ items = \"{items}\", about = \"note\", amiss = \"note\" }}\noutput = \"note\"\n"
+        )
+    };
+    let flow = "name = \"top\"\nendings = { told = \"told\", asked = { from = \"told\", input = \"about\" } }\n\n[instances.search]\nnode_type = \"search\"\n\n[instances.ask]\nnode_type = \"ask\"\nbindings = { found = \"search\", what = { from = \"search\", input = \"what\" } }\n\n[instances.list]\nnode_type = \"list\"\nbindings = { it = \"ask\" }\n\n[instances.each]\nnode_type = \"each\"\nbindings = { item = { from = \"list\", each = true, goes_on = [\"no\"] }, about = { from = \"ask\", input = \"what\" } }\n\n[instances.told]\nnode_type = \"told\"\n\n[instances.told.bindings]\nitems = { from = \"each\", input = \"item\", ending = \"no\" }\nabout = { from = \"each\", input = \"about\" }\namiss = { from = \"each\", ending = \"no\" }\n";
+    let write = |types: &str, flow: &str| {
+        scripted(
+            &scratch,
+            "top",
+            types,
+            flow,
+            "persons = [\"ask\"]\n\n[tools]\nsearch = { action = \"run\", command = 'printf \"found %s\" \"$1\"', arguments = [\"what\"] }\n\n[workflows]\neach = \"../each/manifest.toml\"\n",
+            &[("list", list), ("told", told)],
+        );
+    };
+    let both = flow.replace("told = \"told\", ", "");
+    write(&types("note"), &both);
+
+    // Printed: each input a binding or an ending takes, with the ending it is taken at.
+    let check = [
+        "check",
+        "top/manifest.toml",
+        "--grants",
+        "grants.toml",
+        "--structure",
+    ];
+    let (status, out, err) = scratch.ran(&check);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("the structure is JSON");
+    assert_eq!(
+        printed["endings"][0],
+        serde_json::json!({ "name": "asked", "instance": "told", "ending": null, "branch": null, "input": "about", "label": null })
+    );
+    assert_eq!(
+        printed["instances"][4]["bindings"][0]["sources"],
+        serde_json::json!([{ "instance": "each", "input": "item", "failure": false, "ending": "no" }])
+    );
+
+    // Run to the person, who is shown what the tool was given, answered, and resumed.
+    let more = ["--grants", "grants.toml", "--record", "run.toml"];
+    let started = |flow: &str| {
+        write(&types("note"), flow);
+        let _ = std::fs::remove_file(scratch.path("run.toml"));
+        let _ = std::fs::remove_dir_all(scratch.path("run.toml.invoked"));
+        let mut run = vec!["run", "top/manifest.toml"];
+        run.extend(more);
+        run.extend(["--arg", "search", "what", "a needle"]);
+        let (status, out, err) = scratch.ran(&run);
+        assert_eq!(status, 3, "{err}");
+        assert!(
+            out.contains("found a needle") && out.contains("input what (note):\na needle"),
+            "{out}"
+        );
+        let mut answer = vec!["answer", "top/manifest.toml"];
+        answer.extend(more);
+        answer.extend(["--instance", "ask", "--text", "one odd two"]);
+        scratch.ran(&answer)
+    };
+    for (flow, result) in [
+        (both.as_str(), "a needle"),
+        (
+            &flow.replace(", asked = { from = \"told\", input = \"about\" }", ""),
+            "3:one odd two|0:a needle|1:odd judged",
+        ),
+    ] {
+        let (status, out, err) = started(flow);
+        assert_eq!((status, out.trim_end()), (0, result), "{err}");
+        let mut resume = vec!["resume", "top/manifest.toml"];
+        resume.extend(more);
+        let (status, out, err) = scratch.ran(&resume);
+        assert_eq!((status, out.trim_end()), (0, result), "{err}");
+    }
+
+    // The list is of the type its items are of, and is told where read as another.
+    write(&types("list"), &both);
+    let (status, _, err) = scratch.ran(&check);
+    assert_eq!(status, 4, "{err}");
+    assert!(
+        err.contains("'items' of the node 'told' is declared for 'list', and what is wired to it produces 'note'"),
+        "{err}"
+    );
+}
+
+#[test]
+fn argument_part_by_part_end_to_end() {
+    let scratch = Scratch::new("argument_part_by_part_end_to_end");
+    scratch.write(
+        "types.toml",
+        "[types.judge]\nrequired = { rule = \"note\", work = \"note\" }\noutput = \"note\"\nendings = [\"kept\", \"broken\"]\n\n[types.tell]\nrequired = { kept = \"note\", broken = \"note\" }\noutput = \"note\"\n",
+    );
+    scratch.write(
+        "judge.lua",
+        "local given, host = ...\nlocal rule = given.rule:render()\nreturn host.text(host.output, rule .. '@' .. given.work:render()), rule:find('no') and 'broken' or 'kept'\n",
+    );
+    scratch.write(
+        "tell.lua",
+        "local given, host = ...\nreturn host.text(host.output, #given.kept:parts() .. ' kept, broken: ' .. given.broken:render())\n",
+    );
+    let flow = |rule: &str| {
+        format!(
+            "name = \"rules\"\noutput = \"tell\"\n\n[instances.judge]\nnode_type = \"judge\"\nbindings = {{ rule = {rule} }}\n\n[instances.tell]\nnode_type = \"tell\"\nbindings = {{ kept = {{ from = \"judge\", ending = \"kept\" }}, broken = {{ from = \"judge\", ending = \"broken\" }} }}\n"
+        )
+    };
+    let each = "{ argument = true, each = true, goes_on = [\"broken\"], label = \"FLOW_RULES\" }";
+    scratch.write("flow.toml", flow(each));
+    scratch.write(
+        "manifest.toml",
+        "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\njudge = \"judge.lua\"\ntell = \"tell.lua\"\n",
+    );
+    scratch.write("long.txt", "no\nend");
+
+    let (status, out, err) = scratch.ran(&["check", "manifest.toml", "--structure"]);
+    assert_eq!(status, 0, "{err}");
+    let printed: serde_json::Value = serde_json::from_str(&out).expect("JSON");
+    let bindings = &printed["instances"][0]["bindings"];
+    assert_eq!(bindings.as_array().map(Vec::len), Some(1));
+    assert_eq!(bindings[0]["argument"], true);
+    assert_eq!(bindings[0]["sources"], serde_json::json!([]));
+    assert_eq!(bindings[0]["each"], true);
+    assert_eq!(bindings[0]["label"], "FLOW_RULES");
+    assert_eq!(printed["instances"][1]["bindings"][0]["argument"], false);
+
+    // Each text is an item, those of files after the others.
+    let run = [
+        "run",
+        "manifest.toml",
+        "--record",
+        "run.toml",
+        "--arg",
+        "judge",
+        "rule",
+        "one",
+        "--arg-file",
+        "judge",
+        "rule",
+        "long.txt",
+        "--arg",
+        "judge",
+        "work",
+        "w",
+        "--arg",
+        "judge",
+        "rule",
+        "two",
+    ];
+    let (status, out, err) = scratch.ran(&run);
+    assert_eq!(status, 0, "{err}");
+    assert_eq!(out.trim_end(), "2 kept, broken: no\nend@w");
+    let (status, out, _) = scratch.ran(&["resume", "manifest.toml", "--record", "run.toml"]);
+    assert_eq!((status, out.trim_end()), (0, "2 kept, broken: no\nend@w"));
+
+    // Given none, the run is refused naming what is missing, and leaves no record.
+    let (status, _, err) = scratch.ran(&[
+        "run",
+        "manifest.toml",
+        "--record",
+        "none.toml",
+        "--arg",
+        "judge",
+        "work",
+        "w",
+    ]);
+    assert_eq!(status, 4, "{err}");
+    assert!(
+        err.contains("judge.rule is declared for note and no argument fills it"),
+        "{err}"
+    );
+    assert!(!scratch.path("none.toml").exists());
+    // A source beside it is refused where it is written.
+    scratch.write(
+        "flow.toml",
+        flow("{ argument = true, each = true, from = \"tell\" }"),
+    );
+    let (status, _, err) = scratch.ran(&["check", "manifest.toml"]);
+    assert_eq!(status, 4);
+    assert!(
+        err.contains(
+            "flow.toml:6:53: 'instances.judge.bindings.rule.from' is not a key this table holds"
+        ),
+        "{err}"
+    );
+}

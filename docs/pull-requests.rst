@@ -3238,6 +3238,126 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    the engine prints them. **Most likely to grow:** the questions, as runs
    show which are answered badly. **Estimate:** 30 min, by ``PR_162``.
 
+.. pull_request:: Read an input where it is needed, in a step, a list and an invoked workflow
+   :id: PR_174
+   :issues: Felix-Ruh/agconflo-issues#73
+
+   **Scope.** A step whose only work is passing something along stands in
+   today for each of three things (``EVD_INPUTS_NOT_READ_WHERE_NEEDED``),
+   each usable alone and each cuttable. A binding reads an input of any step,
+   not of a router alone, on the passes its output would be read on
+   (``DEC_INPUT_OF_ANY_STEP``), the whole list where that step takes it part
+   by part (``DEC_INPUT_TAKEN_BY_PARTS_IS_ITS_LIST``), and so does a
+   workflow's ending (``DEC_ENDING_GIVES_AN_INPUT``). A parameter nothing
+   binds takes its argument part by part
+   (``DEC_ARGUMENT_TAKEN_PART_BY_PART``), each ``--arg`` for it one item
+   (``DEC_EACH_ARGUMENT_TEXT_AN_ITEM``). And a manifest's ``[workflows]``
+   entry says which inner parameter each parameter fills, where its name does
+   not (``DEC_FILLS_SAID_WHERE_NAMES_DO_NOT``). It stands on ``PR_169``. Out
+   of scope: a list handed into an invoked workflow keeping its parts, which
+   is Felix-Ruh/agconflo-issues#74's and needed before this is merged; an
+   input of another step taken part by part, which no workflow draws.
+
+   **Requirements.** Added: three goals, and below them the topology reader
+   and writer reading and writing an argument binding and an ending's input;
+   the validator refusing what no run could do with either; the clock and
+   the scheduler giving a step's input to its reader; the run refusing an
+   argument that is no list; the runner making a list of the texts given; the
+   project reader reading and holding ``fills``; the command line printing
+   each. Changed, each with its change record:
+   ``CREQ_VALIDATOR_ROUTED_INPUT``, which has an input of a step that does
+   not route a defect, more than its parents, about routers, ask; and
+   ``FEAT_EACH_WIRING_CHECKED``, which rejects every list that is no node's
+   output, the workflow's argument among them, where its parents ask that an
+   invalid workflow be rejected and this one can be run. Superseded:
+   ``DEC_EACH_ONCE_OF_A_NODE_OUTPUT`` and ``DEC_PARAMETER_NAMES_ITS_INSTANCE``,
+   the second by its own condition.
+
+   **Build order.**
+
+   1. This plan, its goals, decisions and measurement.
+   2. ``agconflo-runner``: ``fills`` read, held to both sides and used.
+      Verified by the project reader's and runner's tests and through the
+      binary.
+   3. ``agconflo-core``, ``agconflo-runner`` and ``agconflo-cli``: an argument
+      taken part by part. Verified by the reader's, writer's, validator's,
+      run's, record's and runner's tests and through the binary.
+   4. ``agconflo-core``: an input of any step read, in a binding, in
+      ``either`` and in a workflow's ending, once the branches changing how
+      passes are worked out are merged. Verified by the same, in a loop, in
+      rounds, resumed, and through the binary two workflows deep.
+
+   **Pitfalls.**
+
+   1. An argument binding counted as binding its parameter: the workflow then
+      asks for no argument, and waits for ever. Every place asking what is
+      bound is found by hand, and a test asks each.
+   2. An argument that is a text taken as a list of nothing: refused at the
+      start, and a text from the command line made an item.
+   3. Two parameters filling one, or none: the run given an argument twice, or
+      refused after every step before it was paid for. Each is refused as the
+      manifest is read.
+   4. A dotted name read as the wrong pair: looked up among the pairs there
+      are.
+   5. An input read before its step has run, as it could be: the reader waits,
+      or a loop would read the pass before.
+   6. An input read through a chain of steps, a first context, whichever of
+      several sources, or an argument: each step's own wiring is asked.
+   7. The part given in place of the list, for a step taking it part by part.
+   8. A cycle closed through an input: found as one through an output is, or
+      the run ends able to make no further progress.
+   9. A router's input changed by any of it: read as before, its tests
+      untouched.
+
+   **Tests.** Positive: each shape alone; an input in a loop, in rounds, of a
+   gathered list, through three steps, beside an ending, in ``either`` and as
+   a workflow's result; a list given by ``--arg`` once, twice and from a file;
+   a list within a list two workflows deep, the inner gone through for each
+   part of the outer; ``fills`` for two parameters of one step beside a third
+   named by the short form; each resumed from every record. Error paths, at
+   length, since each was silent or would be: every refusal of ``check``, as a
+   person reads it; a composition of another type's parts given for a list; an
+   inner step failing for one part; an argument binding with ``from`` or
+   ``rounds`` or ``first`` beside it; ``fills`` naming a parameter there is
+   none of, on either side, one bound inside, and one filled twice.
+
+   **Most likely wrong:** each ``--arg`` as one item, where a person may
+   expect one text to be split. **Cannot be verified here:** the one
+   workflow's own documents, until its branch reads them. **Most likely to
+   grow:** what is taken part by part, should a workflow draw a step going
+   through what another went through. **Estimate:** 1.5 h, by ``PR_169``.
+
+   **Changed from the plan.** A step handing in what is no list where the
+   workflow it invokes takes one fails, saying so, and its ``failed`` may keep
+   that; as planned, the whole run was refused in its middle, as one that
+   could not start (``CREQ_RUNNER_FAILS_A_STEP_HANDING_NO_LIST``). It showed when
+   ``PR_173`` was tried beside this one. An argument also takes ``goes_on`` and
+   ``most``, which came with ``PR_168``. Two refusals of before say what to
+   write under ``fills``: an instance with several parameters nothing binds,
+   and a parameter named as a global.
+
+   ``PR_169``, ``PR_168``, ``PR_167``, ``PR_170`` and ``PR_173`` were merged in as
+   they came. ``PR_167`` works out passes anew, so what the fourth step had
+   built on the old way was fitted to it: an argument makes no edge, an input
+   is an edge as its step's output is, and it is read on the pass of its own
+   its step made it on. Five runs try that, each in both orders of writing and
+   from every record: an argument in the second of two loops, an input of a
+   step on every other pass, one beside ``first`` and ``otherwise``, one at an
+   ending, and rounds whose way back is an input. With ``PR_173`` a list of
+   lists goes through two workflows deep, the case the plan had wait for it.
+
+   **Changed from the plan, of its fourth build step.** What each step was given
+   is held beside what it made, pass by pass, for the steps something reads an
+   input of, where the plan had each step's wiring asked again: a chain, a first
+   context, whichever of several sources and an argument then need nothing of
+   their own, and a router's inputs were held so already. A binding of an input
+   may name no ending of a step with endings, since what the step was given
+   does not turn on how it ended. Four requirements more than the plan named
+   are restated, each with its record: those having the reader and the writer
+   refuse an ending beside any input, the reader an ending's input without a
+   branch, and the validator every binding naming no ending. A router's input
+   beside an ending is refused by the validator, which knows a router.
+
 .. pull_request:: Keep a composition's parts across an invocation
    :id: PR_173
 
