@@ -3864,3 +3864,52 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    what a second run on the same issue would do. **Estimate:** the issue 8 to
    12 h, from one experiment on Agconflo having taken the issue workflow
    40 min and a run on a fixture 60 to 70 min.
+
+.. pull_request:: Let a run set its change right once before it gives the work up
+   :id: PR_178
+   :issues: Felix-Ruh/agconflo-issues#77
+
+   **Scope.** The one workflow's way back from "the change is wrong", asked
+   for by the maintainer on 2026-12-22 ("yes to both") and approved as
+   planned the same day: "I'll take a closer look later at the board, but yes
+   that looks right and good". On the board one step, "Corrected already?",
+   its four arrows, and a frame "For each attempt". Out of scope: a resume
+   that asks a failed step's model anew (Felix-Ruh/agconflo-issues#76).
+
+   **As approved.** A change found wrong goes back to the plan, not to the
+   edit alone; once; the second attempt is tested and reviewed whole, with
+   the tests that stand; a test showing the change wrong goes the same way as
+   the review; and the judge of a hypothesis no longer takes the run's own
+   plan as what the project asks for.
+
+   **Build order.**
+
+   1. The board, its snapshot and its needs, and the two checks taught a
+      frame that goes round by its own ending.
+   2. The flow cut where the plan is written: what follows is the workflow
+      ``attempt``, its steps' scripts with it.
+   3. The second attempt: the plan written with what was found, what was made
+      kept with its commit, the plan's commit beside the work.
+   4. Scenarios: wrong twice, and wrong once with its correction.
+   5. A run on the local model that goes round, once the run on
+      Felix-Ruh/agconflo-issues#41 has left the model free.
+
+   **Pitfalls.**
+
+   1. The commands count the work from the plan's commit on: a second plan on
+      top of the work would hide the first attempt from its review and proof.
+   2. What a step reads of an earlier phase crosses into the invoked workflow
+      as an argument, and one argument fills one input.
+   3. A change of the first attempt left out of the second's list would never
+      be taken out to prove it.
+
+   **Changed from the plan.** It goes back to "Write the plan" and not, as
+   first shown, to "Correct the plan": the board's other way back enters
+   there, and what the new plan claims is measured before it is built. The
+   frame reaches to the end and not to the end of the review, since the
+   findings and the proof read what is made inside it
+   (``DEC_BOARD_LOOP_BY_A_LIST_OR_AN_ENDING``).
+
+   **Most likely wrong:** how a model writes a plan with a first one in
+   sight, which no stand-in shows. **Estimate:** 2 to 3 h to build, from the
+   day's steps; built in half an hour.

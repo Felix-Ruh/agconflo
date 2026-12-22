@@ -1,0 +1,123 @@
+{
+ "QUESTION_NEW_DEFECTS": [
+  {
+   "say": "A folder whose name begins with a dash is taken for an option."
+  }
+ ],
+ "QUESTION_SHOWN": [
+  {
+   "when": [
+    "A folder whose name begins with a dash is taken for an option.",
+    "## The command that was run\n\nd="
+   ],
+   "say": "true"
+  }
+ ],
+ "QUESTION_EXPERIMENT_OR_CODE": [
+  {
+   "say": "CODE: a folder may be named so"
+  }
+ ],
+ "QUESTION_PLAN_APPROACH": [
+  {
+   "when": [
+    "WHAT WAS WRONG IN A FIRST ATTEMPT:\n",
+    "THE PLAN BEFORE:\n"
+   ],
+   "say": "`rotate_folder` quotes the folder's name, and `mv` is told by -- that what follows are names."
+  }
+ ],
+ "QUESTION_PLAN_CHANGES": [
+  {
+   "when": [
+    "WHAT WAS WRONG IN A FIRST ATTEMPT:\n",
+    "WHAT THAT ATTEMPT MADE, WHICH STANDS IN THE PROJECT:\n"
+   ],
+   "say": "rotate.sh: `rotate_folder` calls mv with -- before the names"
+  }
+ ],
+ "QUESTION_PLAN_TESTS": [
+  {
+   "when": [
+    "WHAT WAS WRONG IN A FIRST ATTEMPT:\n"
+   ],
+   "say": "A dash is one behaviour more.\na folder with a space in its name is rotated\na folder whose name begins with a dash is rotated"
+  }
+ ],
+ "QUESTION_PLAN_PITFALLS": [
+  {
+   "when": [
+    "WHAT WAS WRONG IN A FIRST ATTEMPT:\n"
+   ],
+   "say": "None of these has to change.\nSAME"
+  },
+  {
+   "say": "the star in quotes as well expands to nothing: it stays outside them"
+  }
+ ],
+ "QUESTION_EDIT": [
+  {
+   "when": [
+    "calls mv with -- before the names\n\n",
+    "the star in quotes as well expands to nothing"
+   ],
+   "say": "FILE: rotate.sh\n<<<<<<< FIND\n    mv \"$f\" \"$f.1\"\n=======\n    mv -- \"$f\" \"$f.1\"\n>>>>>>> END"
+  }
+ ],
+ "QUESTION_POSITIVE_TESTS": [
+  {
+   "when": [
+    "WHICH A TEST HAS TO SHOW RIGHT NOW:\n"
+   ],
+   "say": "NONE"
+  }
+ ],
+ "QUESTION_EDGE_CASES": [
+  {
+   "when": [
+    "WHICH A TEST HAS TO SHOW RIGHT NOW:\n",
+    "WHAT:\nrotate.sh: `rotate_folder` quotes $dir in its loop\n",
+    "\n+  for f in \"$dir\"/*.log; do\n",
+    "\n+    mv -- "
+   ],
+   "say": "a folder named with a dash first: its log is renamed"
+  }
+ ],
+ "QUESTION_WRITE_AN_EDGE_CASE_TEST": [
+  {
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n=======\ntest_a_dash_first() {\n  d=$(mktemp -d)\n  mkdir \"$d/-x\"\n  : > \"$d/-x/a.log\"\n  (cd \"$d\" && sh \"$here/rotate.sh\" -x) || return 1\n  check renamed test -e \"$d/-x/a.log.1\" || return 1\n  rm -rf \"$d\"\n}\n\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n>>>>>>> END"
+  }
+ ],
+ "QUESTION_RUN_THE_TEST": [
+  {
+   "when": [
+    "\ntest_a_dash_first() {"
+   ],
+   "say": "sh tests/run.sh test_a_dash_first",
+   "times": "always"
+  },
+  {
+   "when": [
+    "a folder named with a dash first"
+   ],
+   "say": "sh tests/run.sh test_a_dash_first",
+   "times": "always"
+  }
+ ],
+ "QUESTION_REVERT_PROOF_TESTS": [
+  {
+   "when": [
+    "WHICH A TEST HAS TO SHOW RIGHT NOW:\n"
+   ],
+   "say": "a folder named with a dash first: it was refused, and now a.log.1 stands there"
+  }
+ ],
+ "QUESTION_WRITE_A_REVERT_PROOF_TEST": [
+  {
+   "when": [
+    "a folder named with a dash first"
+   ],
+   "say": "Its test stands.\nNONE"
+  }
+ ]
+}

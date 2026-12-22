@@ -8,15 +8,10 @@
  "QUESTION_SHOWN": [
   {
    "when": [
-    "A folder whose name begins with a dash is taken for an option."
+    "A folder whose name begins with a dash is taken for an option.",
+    "## The command that was run\n\nd="
    ],
-   "say": "true"
-  },
-  {
-   "when": [
-    "A folder whose name begins with a dash is taken for an option."
-   ],
-   "say": "false",
+   "say": "true",
    "times": "always"
   }
  ],
@@ -24,6 +19,14 @@
   {
    "say": "CODE: a folder may be named so",
    "times": "always"
+  }
+ ],
+ "QUESTION_PLAN_PITFALLS": [
+  {
+   "when": [
+    "WHAT WAS WRONG IN A FIRST ATTEMPT:\n"
+   ],
+   "say": "a name with a dash is taken for an option: -- stands before the names"
   }
  ]
 }

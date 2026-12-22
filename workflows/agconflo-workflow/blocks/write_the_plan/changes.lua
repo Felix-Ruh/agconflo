@@ -12,5 +12,6 @@ return sheet.list(host, ask.ask(host, {
   rules = given.rules_plan,
   facts = { { "What is known and decided", given.known }, { "The approach", given.approach } },
   question = [[Which changes does this approach need, in the order they have to be made? Each is one change to
-    one file that leaves the project building. Leave out tests and documents: other steps see to them.]],
+    one file that leaves the project building. Leave out tests and documents: other steps see to them. What a
+    first attempt made stands in the project: name only what is to be changed from there.]],
 }))

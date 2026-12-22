@@ -3,6 +3,10 @@ local ask = require('ask')
 local sheet = require('sheet')
 
 local item, plan = sheet.read(given.item), sheet.read(given.approach)
+-- What a first attempt made already is not asked for again.
+if item.COMMIT then
+  return host.text(host.output, "NONE")
+end
 local facts = {
   { "The approach it is part of", plan.APPROACH },
   { "What could go wrong", plan.PITFALLS },

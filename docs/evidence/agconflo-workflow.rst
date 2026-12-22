@@ -543,3 +543,19 @@ while its commands, its image and its search service were built.
    new, in five items; without, 4 in three, 2 of them new, both requirements
    that bear on the issue. The step before, which looks at the item, took 89
    and 66 s. Eight items, no comparison on the same ones.
+
+.. evd:: A loop around loops runs around an invoked workflow going round by its own ending
+   :id: EVD_ROUND_AROUND_LOOPS_PROBED
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: A flow whose correction goes back over a list and rounds of cases was refused in one document; with those inside a workflow invoked by an instance reading its own ending back, it ran one attempt or two and ended rightly either way.
+
+   Five small flows of scripts without a model, under the engine as of
+   8d6204b. In one document the check refused the step listing the cases,
+   whose two inputs "come on passes no one of which encloses the others". An
+   instance taking its own ending ``again`` back with a first text declared
+   ran twice and committed where the second attempt was right, twice and
+   ended as wrong where it was not, and once where nothing could be edited.
+   Two ways back into that instance, one to itself and one to a step before
+   it, were refused, so both enter at the step writing the plan.

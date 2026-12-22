@@ -1,6 +1,6 @@
--- Code, no model: everything to be edited, an item each, in the order it is done: the record of each decision
--- of the plan, of each requirement that changes the record of its change and then its wording, each change of
--- the code, then each text the change makes untrue.
+-- Code, no model: everything to be edited, an item each, in the order it is done: the record of each decision and of each
+-- requirement's change, its wording, each change of the code, then each text these make untrue. What a first attempt made,
+-- but for the texts, comes with its commit and is not made again (DEC_MADE_CHANGE_STANDS).
 local given, host = ...
 local names = require('names')
 local sheet = require('sheet')
@@ -11,9 +11,16 @@ for _, name in ipairs(host.uses) do
   offered[name] = true
 end
 
-local items = {}
+local items, commits, earlier = {}, {}, sheet.read(given.found).MADE
+for _, made in ipairs(earlier and earlier:parts() or {}) do
+  local fields = sheet.read(made)
+  if fields.KIND:render() ~= "text" then
+    commits[fields.WHAT:render()] = fields.COMMIT
+  end
+end
 local function add(kind, what)
-  items[#items + 1] = sheet.make(host, { { "KIND", kind }, { "WHAT", what } })
+  local text = type(what) == "string" and what or what:render()
+  items[#items + 1] = sheet.make(host, { { "KIND", kind }, { "WHAT", what }, { "COMMIT", commits[text] } })
 end
 
 local decided = offered.record_of_a_decision and host.call("record_of_a_decision", {}):render() or ""

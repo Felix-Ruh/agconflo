@@ -153,7 +153,7 @@ case_token_seen_nowhere() {
 # opened: opens the run's pull request and keeps its number in $number.
 opened() { run open-pull-request; is 0; number=$out; }
 # begun: a clone as it was at the start of the run.
-begun() { git_p checkout -q -f -B main "$(git_p rev-list --max-parents=0 HEAD)" && git_p clean -ffdqx; }
+begun() { git_p checkout -q -f -B main "$(git_p rev-list --max-parents=0 HEAD)" && git_p clean -ffdqx && git_p update-ref -d refs/agconflo/plan; }
 
 case_open() {
   begun
@@ -272,6 +272,17 @@ case_push_plan() {
   same "the commit marked after another plan" "$(git_p rev-parse refs/agconflo/plan)" "$(git_p rev-parse HEAD)"
   same "what it stands on" "$(git_p rev-parse refs/agconflo/plan~1)" "$marked"
   same "the need's plan" "$(git_p show HEAD:docs/pull-requests.rst | tail -n 1)" "     Another approach"
+
+  # A plan made after work reaches GitHub without that work.
+  echo worked > "$top/project/worked.txt"
+  git_p add worked.txt && git_p commit -q -m "wip change: worked"
+  marked=$(git_p rev-parse refs/agconflo/plan) worked=$(git_p rev-parse HEAD)
+  run push-plan "A second attempt's approach"
+  is 0 "files changed: 1"
+  same "the files pushed" "$(state "$head.tree")" "$(git_p rev-parse 'refs/agconflo/plan^{tree}')"
+  same "the work among them" "$(state "$head.files[\"worked.txt\"]")" null
+  same "what the plan stands on" "$(git_p rev-parse refs/agconflo/plan~1)" "$marked"
+  same "where the work stands" "$(git_p rev-parse HEAD~1)" "$worked"
   begun
 }
 case_push_plan_after_a_failure() {

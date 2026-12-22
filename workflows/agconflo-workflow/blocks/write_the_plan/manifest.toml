@@ -11,6 +11,7 @@ pitfalls = "pitfalls.lua"
 plan = "plan.lua"
 
 [modules]
+again = "../../lib/again.lua"
 ask = "../../lib/ask.lua"
 forms = "../../lib/forms.lua"
 sheet = "../../lib/sheet.lua"

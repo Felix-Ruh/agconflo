@@ -36,8 +36,8 @@ it, and the maintainer's rulings on it.
    the case could not be shown; 4 the project's checks fail before any
    change; 5 no edit passed; 6 the checks fail on the finished work; 7 a
    requirement stands that would have to change; 8 the issue asks for
-   nothing; 9 the change is wrong, why being recorded in a pull request of
-   its own; 10 a step awaits an answer. One that ends with 1, 5, 6, 7 or 9
+   nothing; 9 the change is wrong, and so was its one correction, why being
+   recorded in a pull request of its own; 10 a step awaits an answer. One that ends with 1, 5, 6, 7 or 9
    tells its draft why. The run folder holds ``journal.txt``,
    ``run.toml`` with the records of what it invoked beside it, ``said-all.txt``
    and the clone in ``work/project``.
@@ -323,7 +323,7 @@ it, and the maintainer's rulings on it.
 
 .. dec:: A loop of the board is an instance invoking a workflow of its contents
    :id: DEC_BOARD_LOOP_IS_AN_INVOKED_WORKFLOW
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-22
    :decided_in: PR_161
    :concerns: WORKFLOW_AGCONFLO
@@ -2141,3 +2141,128 @@ it, and the maintainer's rulings on it.
 
    Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
    whether it may be merged: "yes to both".
+
+.. dec:: A change found wrong is set right once
+   :id: DEC_BOARD_ONE_CORRECTION
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_178
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_SECOND_LIVE_RUN, EVD_FOURTH_LIVE_RUN
+   :bounds: STEP_CORRECTED_ALREADY
+   :value: 1
+   :statement: Agconflo's one development workflow shall set a change that a test or its review shows to be wrong right 1 time, by its plan with what was found, before it takes the change as wrong.
+
+   A run is hours of work, and what it finds wrong at its end is most often
+   one thing: the next run on ``wrap`` differed from the one thrown away by
+   one term. Without a way back the review bends as well, and excuses what it
+   should not end a good run for.
+
+   It goes back to the plan, since the plan was wrong on ``wrap`` and not the
+   edit, and a plan written anew has its claims measured before it is built.
+   A test showing the change wrong goes the same way as the review: "When
+   these fail it should probably be the same as with the tests", the
+   maintainer's words of 2026-12-18.
+
+   The alternatives lose:
+
+   - **Back to the edit alone.** Every later step holds the change to its
+     plan, which would still say what was found wrong.
+   - **As often as it takes.** Each attempt is tested and reviewed whole, so
+     a run could go on for days on a change it cannot make.
+   - **The run ends, and the next one reads why.** It did, and it works
+     (``EVD_FOURTH_LIVE_RUN``), at the price of understanding and planning
+     everything once more.
+
+   Approved by the maintainer on 2026-12-22 with the plan of ``PR_178``: "yes
+   that looks right and good".
+
+.. dec:: What a first attempt made stands, and is tested and reviewed with the second
+   :id: DEC_MADE_CHANGE_STANDS
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_178
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall keep what a first attempt committed, make only what the corrected plan adds to it, and test, review and prove both attempts' changes as one.
+
+   A change made stays in the plan with its commit, and the steps making,
+   reading and committing an edit pass it on without asking a model. So it is
+   taken out at the end as every other to prove that a check needs it. A text
+   is looked at again, since another change may make it untrue once more.
+
+   The alternatives lose:
+
+   - **The work undone and made anew.** What was found right is asked for
+     again, and may come out otherwise.
+   - **Only the correction reviewed.** What it breaks lies in what was there.
+
+   Approved by the maintainer on 2026-12-22 with the plan of ``PR_178``: "yes
+   that looks right and good".
+
+.. dec:: What the run planned is no reason why a flaw is intended
+   :id: DEC_OWN_PLAN_IS_NO_INTENT
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_178
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_FOURTH_LIVE_RUN
+   :statement: Agconflo's one development workflow shall have the step judging a hypothesis that held go by what the issue asks for and the project says, and not by the change having been planned so.
+
+   ``DEC_TRUE_AND_INTENDED_IS_NO_DEFECT`` gave the step a word for what is so
+   and should be so, and it was once given for a loop of quadratic time as
+   "the plan mandates exactly the expression". With a way back from the
+   review, saying otherwise costs a round and not the run.
+
+   Approved by the maintainer on 2026-12-22 with the plan of ``PR_178``: "yes
+   that looks right and good".
+
+.. dec:: A loop of the board is an instance invoking its contents, going through a list or round by its own ending
+   :id: DEC_BOARD_LOOP_BY_A_LIST_OR_AN_ENDING
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_178
+   :concerns: WORKFLOW_AGCONFLO
+   :supersedes: DEC_BOARD_LOOP_IS_AN_INVOKED_WORKFLOW
+   :supported_by: EVD_ROUND_AROUND_LOOPS_PROBED
+   :statement: Agconflo's one development workflow shall build each loop of its board as one instance, labelled with the loop, invoking a workflow of its contents, which takes one list part by part or goes round by one of its own endings.
+
+   What ``DEC_BOARD_LOOP_IS_AN_INVOKED_WORKFLOW`` said of a loop through a
+   list stands. "For each attempt" has no list: whether there is another shows
+   at the end of one. The engine refuses a loop around loops in one document
+   and takes it around an invoked workflow, whose ending hands back the one
+   thing the next attempt needs.
+
+   So the frame reaches from "Write the plan" to the end. An invoked workflow
+   gives one output, and what the findings and the proof read, the kept
+   hypotheses, the commits, the plan, is made inside.
+
+   The alternatives lose:
+
+   - **The frame up to the review only**, as first shown to the maintainer.
+     The later phases would read four things out of it, composed into one
+     that the check cannot follow to where each was made.
+   - **A list of attempts, each step of it saying whether there is one
+     more.** Two steps on the board where it draws one fork.
+   - **Loops around loops in the engine.** Its passes are those of one loop
+     (``DEC_PASSES_ARE_A_LOOPS_ROUTES``), and nothing on the board needs it.
+
+.. dec:: A plan made after work is committed beside that work
+   :id: DEC_SECOND_PLAN_BESIDE_THE_WORK
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_178
+   :concerns: WORKFLOW_AGCONFLO, TOOL_GIT
+   :statement: Agconflo's one development workflow shall commit a plan made after work in its clone onto the plan before and beside that work, and have refs/agconflo/plan name that commit.
+
+   What the work is, its diff, its commits, the one commit it becomes, is
+   what comes after the plan (``DEC_PLAN_COMMIT_MARKED_IN_THE_CLONE``). A plan
+   on top of the work would leave nothing after it. Beside it the plan is
+   pushed without a line of the work, and each commit of the first attempt
+   keeps its id, by which its proof is made.
+
+   The alternatives lose:
+
+   - **The work moved onto the new plan.** Its commits get new ids, and a
+     conflict in a document would end the run.
+   - **The plan not pushed a second time.** The draft would show the plan
+     that was found wrong until the run ends.

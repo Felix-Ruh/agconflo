@@ -18,7 +18,8 @@ end
 if verdict.VERDICT:render() == "WRONG" and refusals < REFUSALS then
   return sheet.list(host, history), "no"
 end
-local commit = host.call("commit_the_edit", { kind = item.KIND, what = item.WHAT }):render():match("%x+") or ""
+local commit = item.COMMIT and item.COMMIT:render()
+  or host.call("commit_the_edit", { kind = item.KIND, what = item.WHAT }):render():match("%x+") or ""
 return sheet.make(host, {
   { "COMMIT", commit ~= "" and commit or "(nothing had to change)" },
   { "KIND", item.KIND },

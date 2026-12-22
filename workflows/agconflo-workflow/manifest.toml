@@ -1,41 +1,16 @@
 workflow = "flow.toml"
-types = ["types.toml", "lib/looking.toml"]
-persons = ["ask_the_gate_fails", "ask_not_shown", "the_hint_for_repro", "ask_change_nothing", "what_to_change", "why_the_requirement_may_change"]
+types = ["types.toml"]
+persons = ["ask_the_gate_fails", "ask_not_shown", "the_hint_for_repro", "ask_change_nothing", "what_to_change"]
 
 [scripts]
 candidates = "steps/candidates.lua"
 decide_to_change = "steps/decide_to_change.lua"
-measure_it_again = "steps/measure_it_again.lua"
-requirements_changed = "steps/requirements_changed.lua"
-the_work_list = "steps/the_work_list.lua"
-four_branches = "steps/four_branches.lua"
-positive_tests = "steps/positive_tests.lua"
-edge_cases = "steps/edge_cases.lua"
-negative_tests = "steps/negative_tests.lua"
-revert_proof_tests = "steps/revert_proof_tests.lua"
-any_failed = "steps/any_failed.lua"
-seven_branches = "steps/seven_branches.lua"
-regressions = "steps/regressions.lua"
-undone = "steps/undone.lua"
-new_defects = "steps/new_defects.lua"
-what_users_see = "steps/what_users_see.lua"
-rules_broken = "steps/rules_broken.lua"
-hollow_tests = "steps/hollow_tests.lua"
-cost = "steps/cost.lua"
-rules_and_decisions_of_the_change = "steps/rules_and_decisions_of_the_change.lua"
-all_hypotheses = "steps/all_hypotheses.lua"
-sort = "steps/sort.lua"
-one_commit = "steps/one_commit.lua"
-what_went_wrong = "steps/what_went_wrong.lua"
-record_what_went_wrong = "steps/record_what_went_wrong.lua"
 
 [modules]
 ask = "lib/ask.lua"
-cases = "lib/cases.lua"
 forms = "lib/forms.lua"
 names = "lib/names.lua"
 sheet = "lib/sheet.lua"
-suspect = "lib/suspect.lua"
 
 [workflows]
 understand = { manifest = "blocks/understand/manifest.toml", fills = { text = "asked.text" } }
@@ -43,48 +18,10 @@ each_item = { manifest = "item/manifest.toml", fills = { item = "what_matters_he
 repro = { manifest = "blocks/repro/manifest.toml", fills = { understood = "what.understood", hint = "what.hint", tried = "what.tried" } }
 decisions_to_make = { manifest = "blocks/decisions_to_make/manifest.toml", fills = { understood = "known.understood", pull_request = "known.pull_request", why = "known.why", shown = "known.shown", facts = "known.facts" } }
 each_decision = { manifest = "decision/manifest.toml", fills = { alternative = "each_alternative.alternative" } }
-write_the_plan = { manifest = "blocks/write_the_plan/manifest.toml", fills = { understood = "known.understood", keep = "known.keep", shown = "known.shown", facts = "known.facts", decided = "known.decided", before = "known.before" } }
-each_claim = { manifest = "claim/manifest.toml", fills = { what = "experiment.what" } }
-correct_the_plan = { manifest = "blocks/correct_the_plan/manifest.toml", fills = { results = "parts.results", plan = "parts.plan" } }
-each_requirement = { manifest = "requirement/manifest.toml", fills = { requirement = "impact.requirement", plan = "parent_or_wrong.plan" } }
-each_change_made = { manifest = "change/manifest.toml", fills = { item = "edit.item", approach = "edit.approach" } }
-each_positive_case = { manifest = "positive_case/manifest.toml", fills = { change = "write_the_test.change", case = "write_the_test.case" } }
-each_edge_case = { manifest = "edge_case/manifest.toml", fills = { change = "write_the_test.change", case = "write_the_test.case" } }
-each_negative_case = { manifest = "negative_case/manifest.toml", fills = { change = "write_the_test.change", case = "write_the_test.case" } }
-each_revert_proof_case = { manifest = "revert_proof_case/manifest.toml", fills = { change = "write_the_test.change", case = "write_the_test.case" } }
-each_failed_test = { manifest = "failed_test/manifest.toml", fills = { test = "test_or_code.test", change = "test_or_code.change" } }
-each_rule = { manifest = "rule/manifest.toml", fills = { work = "breaks_it.work", rule = "breaks_it.rule" } }
-each_to_score = { manifest = "score/manifest.toml", fills = { work = "score_it.work", hypothesis = "score_it.hypothesis" } }
-each_hypothesis = { manifest = "hypothesis/manifest.toml", fills = { hypothesis = "review_n.hypothesis", change = "review_n.change" } }
-each_finding = { manifest = "finding/manifest.toml", fills = { finding = "seek_n.finding" } }
-each_change_proved = { manifest = "proof/manifest.toml", fills = { commit = "revert_label.commit" } }
-message = { manifest = "blocks/message/manifest.toml", fills = { plan = "known.plan", shown = "known.shown", change = "known.change", gate = "known.gate" } }
-each_cause = { manifest = "cause/manifest.toml", fills = { cause = "does_the_evidence_support_it.cause" } }
+each_attempt = { manifest = "attempt/manifest.toml", fills = { understood = "write_the_plan.understood", found = "write_the_plan.found", shown = "write_the_plan.shown", facts = "write_the_plan.facts", decided = "write_the_plan.decided" } }
 
 [tools]
-read = { action = "run", command = 'sh workflow/look.sh read "$1" "$2"', arguments = ["path", "lines"], container = "look", folders = { project = "read-only" }, settings = ["graph_files"] }
-search = { action = "run", command = 'sh workflow/look.sh search "$1" "$2"', arguments = ["pattern", "folder"], container = "look", folders = { project = "read-only" }, settings = ["graph_files"] }
-list = { action = "run", command = 'sh workflow/look.sh list "$1"', arguments = ["folder"], container = "look", folders = { project = "read-only" }, settings = ["graph_files"] }
-history = { action = "run", command = 'sh workflow/look.sh history "$1" "$2"', arguments = ["path", "lines"], container = "look", folders = { project = "read-only" }, settings = ["graph_files"] }
-graph = { action = "run", command = 'sh workflow/asked.sh graph "$1"', arguments = ["query"], container = "graph", folders = { project = "read-only" }, settings = ["graph"], when = "graph", network = true }
 read_the_issue = { action = "run", command = "sh workflow/read-issue.sh", container = "github", settings = ["issue", "tracker", "repository", "base_branch", "branch", "github_client", "github_installation"], secrets = ["github"], network = true, must_succeed = true }
 names_in = { action = "run", command = 'sh workflow/names-in.sh "$1"', arguments = ["names"], container = "look", folders = { project = "read-only" }, settings = ["graph_files"], list = "\n" }
 baseline = { action = "run", command = "sh workflow/gate.sh", arguments = ["again"], container = "gate", settings = ["gate"], network = true, docker = true }
 open_the_pr = { action = "run", command = "sh workflow/open-pull-request.sh", arguments = ["why"], container = "github", settings = ["issue", "tracker", "repository", "base_branch", "branch", "github_client", "github_installation"], secrets = ["github"], network = true, must_succeed = true }
-the_plan_pushed = { action = "run", command = 'sh workflow/push-plan.sh "$1"', arguments = ["plan"], container = "github", settings = ["issue", "tracker", "repository", "base_branch", "branch", "github_client", "github_installation"], secrets = ["github"], network = true, must_succeed = true }
-markers_in = { action = "run", command = 'sh workflow/asked.sh markers_in "$1"', arguments = ["changes"], container = "graph", folders = { project = "read-only" }, settings = ["markers_in"], when = "markers_in", network = true, list = "\n" }
-requirements_among = { action = "run", command = 'sh workflow/asked.sh requirements_among "$1"', arguments = ["ids"], container = "graph", folders = { project = "read-only" }, settings = ["requirements_among"], when = "requirements_among", network = true, list = "\n" }
-record_of_a_decision = { action = "run", command = 'printf %s "$record_of_a_decision"', container = "look", folders = { project = "read-only" }, settings = ["record_of_a_decision"], when = "record_of_a_decision", must_succeed = true }
-record_of_a_change = { action = "run", command = 'printf %s "$record_of_a_change"', container = "look", folders = { project = "read-only" }, settings = ["record_of_a_change"], when = "record_of_a_change", must_succeed = true }
-needs_naming = { action = "run", command = 'sh workflow/asked.sh needs_naming "$1"', arguments = ["names"], container = "graph", folders = { project = "read-only" }, settings = ["needs_naming"], when = "needs_naming", network = true, list = "\n" }
-diff_of_the_work = { action = "run", command = "sh workflow/work.sh diff", container = "look", folders = { project = "read-only" }, settings = ["generated"], must_succeed = true }
-commits_of_the_work = { action = "run", command = "sh workflow/work.sh commits", container = "look", folders = { project = "read-only" }, must_succeed = true }
-all_new_tests_run = { action = "run", command = 'sh workflow/run-tests.sh "$1" "$2" "$3" "$4" "$5"', arguments = ["positive", "edge", "negative", "revert_proof", "fixed"], container = "gate", settings = ["renew", "gate"], network = true, list = "\u001e", docker = true }
-rules_of_the_change = { action = "run", command = "sh workflow/asked.sh rules_of_the_change", container = "graph", folders = { project = "read-only" }, settings = ["rules_of_the_change"], when = "rules_of_the_change", network = true, list = "\n" }
-decisions_of_the_change = { action = "run", command = "sh workflow/asked.sh decisions_of_the_change", container = "graph", folders = { project = "read-only" }, settings = ["decisions_of_the_change"], when = "decisions_of_the_change", network = true, list = "\n" }
-older_defects = { action = "run", command = "sh workflow/work.sh older", container = "look", folders = { project = "read-only" }, list = "\u001e" }
-gate = { action = "run", command = "sh workflow/gate.sh", container = "gate", settings = ["gate"], network = true, docker = true }
-commit_on_the_plan = { action = "run", command = 'sh workflow/commit-on-the-plan.sh "$1"', arguments = ["message"], container = "work", network = true, must_succeed = true }
-push_the_work = { action = "run", command = 'sh workflow/push-work.sh "$1"', arguments = ["commit"], container = "github", settings = ["issue", "tracker", "repository", "base_branch", "branch", "github_client", "github_installation"], secrets = ["github"], network = true, must_succeed = true }
-write_wrong_turn = { action = "run", command = 'sh workflow/write-wrong-turn.sh "$1" "$2"', arguments = ["observation", "body"], container = "work", settings = ["record_wrong_turn", "issue", "tracker"], network = true, must_succeed = true }
-record_in_its_own_pr = { action = "run", command = "sh workflow/record-in-its-own-pr.sh", container = "github", settings = ["issue", "tracker", "repository", "base_branch", "branch", "github_client", "github_installation"], secrets = ["github"], network = true, must_succeed = true }

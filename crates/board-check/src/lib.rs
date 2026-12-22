@@ -344,13 +344,13 @@ fn expected(
         "container" => {
             let part = if element.field("color") == "blue" {
                 "suggested_for_each"
-            } else if section.is_none() {
-                "phase"
             } else if ["For each ", "Each "]
                 .iter()
                 .any(|loop_title| element.field("text").starts_with(loop_title))
             {
                 "for_each"
+            } else if section.is_none() {
+                "phase"
             } else {
                 "group"
             };
@@ -838,7 +838,8 @@ mod tests {
             r##"{"id":"e1","data":{"type":"container","text":"3 · Build","x":0,"y":0,"w":900,"h":900}}
 {"id":"e2","data":{"type":"container","text":"Each failed test (new)","x":10,"y":10,"w":200,"h":200}}
 {"id":"e3","data":{"type":"container","text":"Tests: four kinds","x":300,"y":10,"w":200,"h":200}}
-{"id":"e4","data":{"type":"container","text":"For each case","x":600,"y":10,"w":200,"h":200}}"##,
+{"id":"e4","data":{"type":"container","text":"For each case","x":600,"y":10,"w":200,"h":200}}
+{"id":"e5","data":{"type":"container","text":"For each attempt","x":2000,"y":0,"w":200,"h":200}}"##,
         )
         .expect("it normalizes");
         let part = |id: &str, board: &str, title: &str, text: &str, kind: &str, within: Value| {
@@ -882,6 +883,14 @@ mod tests {
                     "For each case",
                     "for_each",
                     json!(["e1"])
+                ),
+                part(
+                    "PART_ATTEMPT",
+                    "e5",
+                    "For each attempt",
+                    "For each attempt",
+                    "for_each",
+                    json!([])
                 ),
             ])
         };

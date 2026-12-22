@@ -268,6 +268,29 @@ is "the content the same" "$(g diff refs/agconflo/work HEAD)" ""
 run commit-on-the-plan x
 is "a second time it is one commit still" "$(g rev-list --count refs/agconflo/plan..HEAD)" 1
 
+# A second plan, made after work
+g reset -q --hard refs/agconflo/work && planned=$(g rev-parse refs/agconflo/plan) && worked=$(g rev-parse HEAD)
+work_is() { (sh workflow/work.sh diff && sh workflow/work.sh commits && sh workflow/work.sh older) 2>&1; }
+before=$(work_is)
+echo 'the second plan' > project/docs/plan.txt
+(. workflow/plan-beside.sh && plan_commit g "Plan it")
+is "it goes onto the first plan" "$?:$(g rev-parse refs/agconflo/plan~1):$(g log -1 --format=%s refs/agconflo/plan)" \
+  "0:$planned:Plan it, a second attempt"
+is "and holds that plan and nothing of the work" "$(g diff --name-only "$planned" refs/agconflo/plan)" docs/plan.txt
+is "the work stands on where it was" "$(g rev-parse HEAD~1):$(cat project/docs/plan.txt)" "$worked:the second plan"
+is "and is the work still" "$(work_is | grep -v ' wip plan: Plan it$')" "$before"
+second=$(g rev-parse refs/agconflo/plan)
+(. workflow/plan-beside.sh && plan_commit g "Plan it")
+is "done again it stays" "$(g rev-parse refs/agconflo/plan):$(g rev-list --count "$worked"..HEAD)" "$second:1"
+echo 'the third plan' > project/docs/plan.txt
+(. workflow/plan-beside.sh && plan_commit g "Plan it")
+is "a third goes onto the second" "$(g rev-parse refs/agconflo/plan~1):$(g show refs/agconflo/plan:docs/plan.txt)" "$second:the third plan"
+is "and leaves the work as it is" "$(work_is | grep -v ' wip plan: Plan it$')" "$before"
+second=$(g rev-parse refs/agconflo/plan)
+run commit-on-the-plan "Add rightly"
+is "the work is one commit on the last plan" "$status:$(g rev-parse HEAD~1):$(g show HEAD:docs/plan.txt)" "0:$second:the third plan"
+is "with nothing of a plan in it" "$(g diff --name-only HEAD~1 HEAD | grep -c plan.txt)" 0
+
 # A build kept from another copy at the same path
 aged() { touch -d '2 hours ago' project/src/sum.sh project/README.md; touch -d '1 hour ago' "$work/built"; g update-index -q --refresh; }
 newer='[ -z "$(find src README.md -type f ! -newer '"$work/built"')" ]'

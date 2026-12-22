@@ -3,6 +3,9 @@ local ask = require('ask')
 local sheet = require('sheet')
 
 local work = sheet.read(given.work)
+if sheet.read(given.item).COMMIT then
+  return sheet.make(host, { { "VERDICT", "FINE" }, { "WHY", "a first attempt made it, and a reader let it by then" } })
+end
 local verdict = ask.ask(host, {
   form = "verdict",
   why = "what is wrong and where, or what makes it right",

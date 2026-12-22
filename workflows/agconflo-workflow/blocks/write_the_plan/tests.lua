@@ -1,8 +1,6 @@
 local given, host = ...
-local ask = require('ask')
-local sheet = require('sheet')
 
-return sheet.list(host, ask.ask(host, {
+return require('again').part(host, given, "TESTS", {
   form = "list",
   item = "one behaviour and what shows it",
   least = 1,
@@ -15,5 +13,6 @@ return sheet.list(host, ask.ask(host, {
     { "The changes", given.changes },
   },
   question = [[What will have to be shown by tests before this change can be trusted? Name behaviours, not test
-    functions: what works now that did not, what must fail and how, and what must stay as it is.]],
-}))
+    functions: what works now that did not, what must fail and how, and what must stay as it is. What was
+    wrong in a first attempt is one of them.]],
+})

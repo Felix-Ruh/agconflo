@@ -26,9 +26,9 @@ local verdict = ask.ask(host, {
     { "The hypothesis, its experiment and what that showed", given.seen },
   },
   question = [[The experiment says the hypothesis holds. Is that so, and is it a defect, measured by the intent: what the
-    issue asks for and what the project says should happen? The experiment is wrong where it broke down or tested
-    something else. What it saw is intended where the intent asks for it, or where nothing about it is wrong. The code
-    is wrong where it really does what the hypothesis says and should not.]],
+    issue asks for and what the project says should happen? That this change was planned so is neither. The experiment is
+    wrong where it broke down or tested something else. What it saw is intended where the intent asks for it, or where
+    nothing about it is wrong. The code is wrong where it really does what the hypothesis says and should not.]],
 })
 if verdict.word == "INTENDED" then
   return sheet.make(host, { { "NO DEFECT", verdict.why } }), "experiment_wrong"
