@@ -138,6 +138,7 @@ fn gate(must_succeed: bool) -> Tool {
         folders: Default::default(),
         secrets: Vec::new(),
         network: false,
+        docker: false,
         settings: Vec::new(),
         when: None,
         must_succeed,

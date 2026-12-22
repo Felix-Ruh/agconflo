@@ -195,6 +195,8 @@ pub struct Environment<'e> {
     pub secrets: &'e [String],
     /// Whether it asks for the network the grants grant.
     pub network: bool,
+    /// Whether it asks for the Docker engine the grants give.
+    pub docker: bool,
     /// The settings its step's command is handed, each as a variable of its name.
     pub settings: &'e [Setting],
 }
@@ -205,7 +207,7 @@ static AS_GRANTED: BTreeMap<String, View> = BTreeMap::new();
 impl<'e> Environment<'e> {
     /// The container `container`, of `image`, of the run whose record file is
     /// `run`, seeing every granted folder as granted, holding no secret and
-    /// asking for no network.
+    /// asking for no network and no Docker engine.
     pub fn new(container: &'e str, image: &'e str, run: &'e Path) -> Self {
         Self {
             container,
@@ -214,6 +216,7 @@ impl<'e> Environment<'e> {
             folders: &AS_GRANTED,
             secrets: &[],
             network: false,
+            docker: false,
             settings: &[],
         }
     }
@@ -231,6 +234,11 @@ impl<'e> Environment<'e> {
     /// The same environment, asking for the network where `network` says so.
     pub fn online(self, network: bool) -> Self {
         Self { network, ..self }
+    }
+
+    /// The same environment, asking for a Docker engine where `docker` says so.
+    pub fn with_engine(self, docker: bool) -> Self {
+        Self { docker, ..self }
     }
 
     /// The same environment, its step's command handed `settings`.
@@ -641,7 +649,8 @@ impl Sandbox {
         let named = format!("{CONTAINER_LABEL}={}", environment.container);
         let name = format!("agconflo-{run}-{}", environment.container);
         let folders = self.folder_mounts(&name, &run, environment)?;
-        let engine = match self.docker.clone() {
+        // @An engine made only for a container that asks for one,IMPL_SANDBOX_ENGINE_ASKED,impl,[CREQ_SANDBOX_ENGINE_BESIDE],[DEC_ENGINE_ASKED_BY_THE_TOOL]
+        let engine = match self.docker.clone().filter(|_| environment.docker) {
             Some(docker) => {
                 Some(self.engine(&name, &run, environment.container, &docker, &folders)?)
             }
@@ -739,7 +748,7 @@ impl Sandbox {
     /// The engine beside the container `name` (`container` in its manifest) of
     /// the run `run`, made as `docker` grants with `folders` mounted, answering
     /// and holding its images - or the engine's failure, the rest left for the drop.
-    // @An engine beside each container on a network of their own and sharing its /tmp,IMPL_SANDBOX_ENGINE,impl,[CREQ_SANDBOX_ENGINE_BESIDE, CREQ_SANDBOX_ENGINE_FAILURE, CREQ_SANDBOX_FOLDER_READ_ONLY, CREQ_SANDBOX_FOLDER_COPY],[DEC_ENGINE_BESIDE_EACH_CONTAINER, DEC_ENGINE_CONFINED_AS_GRANTED, DEC_ENGINE_SHARES_TMP]
+    // @An engine beside each container on a network of their own and sharing its /tmp,IMPL_SANDBOX_ENGINE,impl,[CREQ_SANDBOX_ENGINE_BESIDE, CREQ_SANDBOX_ENGINE_FAILURE, CREQ_SANDBOX_FOLDER_READ_ONLY, CREQ_SANDBOX_FOLDER_COPY],[DEC_ENGINE_ASKED_BY_THE_TOOL, DEC_ENGINE_CONFINED_AS_GRANTED, DEC_ENGINE_SHARES_TMP]
     fn engine(
         &mut self,
         name: &str,
@@ -2497,10 +2506,10 @@ fn engine_table() -> String {
 }
 
 /// The container named `container` of `DIND`, of the run whose record file is
-/// `record`.
+/// `record`, asking for an engine.
 #[cfg(test)]
 fn in_dind<'e>(record: &'e Path, container: &'e str) -> Environment<'e> {
-    Environment::new(container, DIND, record)
+    Environment::new(container, DIND, record).with_engine(true)
 }
 
 /// Every network and every volume labelled with the record file `record`.
@@ -2927,6 +2936,28 @@ fn engine_failure_reported() {
             "{table}"
         );
     }
+}
+
+#[cfg(test)]
+#[test]
+fn no_engine_unasked() {
+    let scratch = Scratch::new("sandbox_no_engine_unasked");
+    let mut sandbox = engined(&scratch, &[], &engine_table());
+    let record = scratch.path("run.toml");
+    let reaching = "echo \"${DOCKER_HOST:-unset}\"; touch /tmp/mark && echo written";
+    let unasked = done(sandbox.run_in(Environment::new("look", IMAGE, &record), reaching));
+    assert_eq!(unasked.output, "unset\nwritten\n");
+    assert_eq!(labelled(&record).len(), 1);
+    assert_eq!(networks_and_volumes(&record), (Vec::new(), Vec::new()));
+
+    // Beside it, in the same run, one that asks is given its own.
+    let asked = done(sandbox.run_in(in_dind(&record, "build"), reaching));
+    let run = run_id(&record);
+    assert_eq!(
+        asked.output,
+        format!("tcp://agconflo-engine-{run}-build:2375\nwritten\n")
+    );
+    assert_eq!(labelled(&record).len(), 3);
 }
 
 #[cfg(test)]

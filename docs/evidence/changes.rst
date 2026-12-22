@@ -1351,3 +1351,31 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    allocated to ``COMP_WIRING_VALIDATOR``. The lines: the markers in
    ``wiring.rs``, ``components/endings.rst``, one in ``decisions/changes.rst``
    and ``USE_NODE_ENDINGS``.
+
+.. evd:: The impact of letting only the tools that ask start containers
+   :id: EVD_IMPACT_TOOL_RUNS_CONTAINERS_WHERE_ASKED
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: FEAT_TOOL_RUNS_CONTAINERS answers to 1 need, has 21 below it by link, 47 requirements sharing its components and 1 feature requirement sharing its architecture, and is named on no line outside its definition.
+
+   ``sh scripts/impact.sh FEAT_TOOL_RUNS_CONTAINERS``, on 18c3a51. Above it:
+   ``STKH_TOOL_RUNS_CONTAINERS``. Below: ``CREQ_GRANTS_READS_DOCKER``,
+   ``CREQ_SANDBOX_ENGINE_BESIDE``, ``CREQ_SANDBOX_ENGINE_LOADED``,
+   ``ARCH_TOOL_CONTAINERS``, four markers, six test cases with their runs,
+   and ``USE_GRANTS``. Beside it: the other requirements of
+   ``COMP_GRANTS_READER`` and ``COMP_SANDBOX``, and
+   ``FEAT_TOOL_CONTAINERS_CONFINED``, which ``ARCH_TOOL_CONTAINERS``
+   realises too.
+
+.. evd:: The impact of making an engine only beside a container that asks for one
+   :id: EVD_IMPACT_SANDBOX_ENGINE_BESIDE_WHERE_ASKED
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: CREQ_SANDBOX_ENGINE_BESIDE answers to 4 needs, has 10 below it by link, 32 requirements sharing its component and none an architecture's, and is named on 3 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_SANDBOX_ENGINE_BESIDE``, on 18c3a51. Above
+   it: ``FEAT_TOOL_RUNS_CONTAINERS``, ``FEAT_TOOL_CONTAINERS_CONFINED`` and
+   their stakeholder requirements. Below: ``IMPL_SANDBOX_ENGINE``, four test
+   cases with their runs, and ``USE_GRANTS``. Beside it: the other
+   requirements of ``COMP_SANDBOX``. The lines: the marker in
+   ``sandbox.rs``, one in ``changes.rst`` and the usage's links.

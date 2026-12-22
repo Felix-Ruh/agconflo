@@ -8,8 +8,8 @@ proves_it = "proves_it.lua"
 sheet = "../lib/sheet.lua"
 
 [workflows]
-write_the_test = { manifest = "../blocks/write_the_test/manifest-revert_proof.toml", fills = { change = "write.change", case = "write.case", tried = "write.tried" } }
+write_the_test = { manifest = "../blocks/write_the_test/manifest-revert_proof.toml", fills = { tried = "write.tried", change = "write.change", case = "write.case" } }
 
 [tools]
-run_it_twice = { action = "run", command = 'sh workflow/run-twice.sh "$1"', arguments = ["test"], container = "gate", settings = ["build"], network = true }
+run_it_twice = { action = "run", command = 'sh workflow/run-twice.sh "$1"', arguments = ["test"], container = "gate", settings = ["build"], network = true, docker = true }
 take_out = { action = "run", command = 'sh workflow/take-out.sh "$1"', arguments = ["commit"], container = "work", network = true, must_succeed = true }

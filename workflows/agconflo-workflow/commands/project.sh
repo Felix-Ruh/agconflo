@@ -50,6 +50,17 @@ copied() {
   [ ! -d "$clone/../profile" ] || ln -s "$(cd "$clone/." && cd .. && pwd)/profile" "$tmp/copy/profile"
 }
 
+# undo FOLDER COMMIT: what the commit changed taken back in the folder's files and index, where other lines were added
+# right beside too; where later work changed the same lines it fails, saying so in $scratch/undone, and changes nothing.
+undo() {
+  before=$(git_w -C "$1" write-tree) || return 1
+  git_w -C "$1" revert --no-commit "$2" > "$scratch/undone" 2>&1 && return 0
+  git_w -C "$1" revert --quit
+  git_w -C "$1" read-tree --reset -u "$before" || stop "the project could not be put back"
+  git_w -C "$1" diff --binary -U0 "$2^" "$2" > "$scratch/patch" &&
+    git_w -C "$1" apply -R --unidiff-zero --index "$scratch/patch" >> "$scratch/undone" 2>&1
+}
+
 # run_in FOLDER COMMAND [VALUE...]: its output in $scratch/out, its status in $status; the values are its $1 on.
 run_in() {
   (cd "$1" && asked=$2 && shift 2 && sh -c "$asked" "$command" "$@") > "$scratch/out" 2>&1

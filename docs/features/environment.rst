@@ -173,7 +173,7 @@ last, ``ARCH_TOOL_FOLDER_COPIES``.
    :derived_from: STKH_TOOL_RUNS_CONTAINERS
    :ears_pattern: event
    :verification_method: test
-   :statement: When a person's grants give a run a container engine, Agconflo shall let every tool step of the run start containers that see the step's granted folders and its /tmp at the paths the step sees them.
+   :statement: When a person's grants give a run a container engine, Agconflo shall let each step of a tool that asks for one start containers that see the step's granted folders and its /tmp at the paths the step sees them.
 
    The parent's first half, at the level of a step. A container a step starts
    is handed paths by the step's command, as a test hands a scratch folder to
@@ -204,21 +204,25 @@ last, ``ARCH_TOOL_FOLDER_COPIES``.
 
 .. feat_arch:: A tool's containers split between the grants reader, the sandbox and the runner
    :id: ARCH_TOOL_CONTAINERS
-   :realises: FEAT_TOOL_RUNS_CONTAINERS, FEAT_TOOL_CONTAINERS_CONFINED
-   :uses: COMP_GRANTS_READER, COMP_SANDBOX, COMP_RUNNER
+   :realises: FEAT_TOOL_RUNS_CONTAINERS, FEAT_TOOL_CONTAINERS_CONFINED, FEAT_TOOL_ENGINE_ASKED
+   :uses: COMP_GRANTS_READER, COMP_SANDBOX, COMP_RUNNER, COMP_PROJECT_READER
    :statement: Agconflo shall allocate a tool step's own containers to the grants reader, the sandbox and the runner.
 
    - The grants reader reads the engine the grants give, the image it is made
      from, what confines it and the images loaded into it, and refuses one it
      could not make.
-   - The sandbox makes an engine beside each container it makes, with what
-     the container sees, loads it, has the container's steps reach it, finds
-     before a run whether it can be made, and removes it with the container.
+   - The project reader reads whether a tool's entry asks for an engine, and
+     refuses tools of one container asking otherwise than each other; the
+     runner hands the sandbox each step's asking.
+   - The sandbox makes an engine beside each container that asks for one, with
+     what the container sees, loads it, has the container's steps reach it,
+     finds before a run whether it can be made, and removes it with the
+     container.
    - The runner refuses a run, and a check reports, when the sandbox finds the
      engine cannot be made.
 
    The decisions it is built against are named here rather than linked:
-   ``DEC_ENGINE_BESIDE_EACH_CONTAINER``, ``DEC_ENGINE_CONFINED_AS_GRANTED``,
+   ``DEC_ENGINE_ASKED_BY_THE_TOOL``, ``DEC_ENGINE_CONFINED_AS_GRANTED``,
    ``DEC_ENGINE_IMAGES_LOADED`` and ``DEC_ENGINE_SHARES_TMP``.
 
 .. feat_req:: A tool step reaches the network the way the person's grants say
@@ -368,6 +372,23 @@ last, ``ARCH_TOOL_FOLDER_COPIES``.
    run the network once the person grants it names each tool's environment
    from the grants, as the parent asks, and still hands the network to the
    commands a model makes up.
+
+.. feat_req:: A tool gets a container engine only where it asks for one and the person grants it
+   :id: FEAT_TOOL_ENGINE_ASKED
+   :ears_pattern: event
+   :statement: When a person's grants give a run a container engine, Agconflo shall give one to the containers of the tools whose manifest entries ask for it, and to no other.
+   :derived_from: STKH_TOOL_ENVIRONMENT
+   :verification_method: test
+
+   The parent names the environment each tool runs in from what the person
+   grants; an engine is part of it, as the network is
+   (``FEAT_TOOL_NETWORK_ASKED``). A tool reading a file has no use for one,
+   and one holding a secret should have none beside it
+   (``DEC_ENGINE_ASKED_BY_THE_TOOL``).
+
+   It can be false while the parent holds: a host giving every tool an engine
+   once the grants give one names each tool's environment from the grants, as
+   the parent asks, and starts an engine for each file read.
 
 .. feat_arch:: The network a tool asks for is read by the project reader and given by the sandbox
    :id: ARCH_TOOL_NETWORK_ASKED

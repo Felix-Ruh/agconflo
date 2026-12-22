@@ -23,7 +23,7 @@ ACTIVITIES="gather plan author_need test implement review record commit"
 RULES='sh profile/rules.sh all "$1"'
 
 # What a tool of the workflow is handed under the name in small letters.
-BUILD="cd project && cargo build --workspace --all-targets --quiet"
+BUILD="sh profile/build.sh"
 GATE="sh profile/gate.sh"
 RENEW='cd project && { tools/cargo-nextest nextest run --workspace --all-targets --no-fail-fast > /dev/null 2>&1; sh scripts/import-test-runs.sh; }'
 GENERATED="docs/test-runs.json"
@@ -40,6 +40,7 @@ RULES_OF_THE_CHANGE="sh profile/rules-of-the-change.sh"
 DECISIONS_OF_THE_CHANGE="sh profile/decisions-of-the-change.sh"
 RECORD_EVIDENCE='sh profile/record-evidence.sh "$1" "$2" "$3" "$4"'
 RECORD_WRONG_TURN='sh profile/record-wrong-turn.sh "$1" "$2"'
+RECORD_OF_A_DECISION="It is a need of the type dec, inserted after the decision it is nearest to in subject, so in that one's document. Its id is DEC_ and its subject. Set its statement, one sentence that says what Agconflo or a part of it shall do, with exactly one shall; dec_status proposed; decided_on today's date; decided_in the need of this run's pull request, which is the pull_request whose issues name this issue; and supported_by the evidence named here, where it has an id. Its body says why this was chosen and, of each alternative, the one reason it lost. A decision that stands already, asked of the graph first, is not recorded again."
 RECORD_OF_A_CHANGE="A change record is a decision inserted in docs/decisions/changes.rst, its id DEC_CHANGE_ and the requirement's subject, naming the requirement and stating how it is to read and why, resting by supported_by on an evidence inserted in docs/evidence/changes.rst, its id EVD_IMPACT_ and the same subject, whose body holds each row impact printed with a verdict: it holds as it stands, or it changes with the requirement in this run. The decision has dec_status proposed, decided_on today's date and decided_in the need of this run's pull request."
 FORM_OF_AN_ISSUE="What a workflow needs.=What should hold instead, stated so that it holds beyond this one run?
 What happens today.=What happens instead: the input, and what the experiment showed?

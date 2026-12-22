@@ -1,7 +1,7 @@
 # The node types of flow.toml.
 
 [types.review_n]
-required = { hypothesis = "text", change = "text", fixed = "text" }
+required = { hypothesis = "text", fixed = "text", change = "text" }
 output = "text"
 
 [types.confirmed]

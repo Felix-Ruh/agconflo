@@ -2748,6 +2748,15 @@
           "title": "agconflo-runner project::reads_tools",
           "type": "test_run"
         },
+        "RUN_PROJECT_READS_TOOL_ENGINE": {
+          "executes": [
+            "TEST_PROJECT_READS_TOOL_ENGINE"
+          ],
+          "id": "RUN_PROJECT_READS_TOOL_ENGINE",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::reads_tool_engine",
+          "type": "test_run"
+        },
         "RUN_PROJECT_READS_TOOL_ENVIRONMENT": {
           "executes": [
             "TEST_PROJECT_READS_TOOL_ENVIRONMENT"
@@ -2818,6 +2827,15 @@
           "id": "RUN_PROJECT_SUPPLIER_INVOKING_A_READER_REPORTED",
           "test_outcome": "passed",
           "title": "agconflo-runner project::supplier_invoking_a_reader_reported",
+          "type": "test_run"
+        },
+        "RUN_PROJECT_TOOL_ENGINE_DIFFERING_REFUSED": {
+          "executes": [
+            "TEST_PROJECT_TOOL_ENGINE_DIFFERING_REFUSED"
+          ],
+          "id": "RUN_PROJECT_TOOL_ENGINE_DIFFERING_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner project::tool_engine_differing_refused",
           "type": "test_run"
         },
         "RUN_PROJECT_TOOL_FAULTS_REFUSED": {
@@ -4033,6 +4051,15 @@
           "id": "RUN_RUNNER_GLOBALS_RESUMED_AT_EVERY_SAVED_STATE",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::globals_resumed_at_every_saved_state",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_HANDS_THE_ENGINE_ASKED": {
+          "executes": [
+            "TEST_RUNNER_HANDS_THE_ENGINE_ASKED"
+          ],
+          "id": "RUN_RUNNER_HANDS_THE_ENGINE_ASKED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::hands_the_engine_asked",
           "type": "test_run"
         },
         "RUN_RUNNER_HANDS_THE_TOOL_ITS_REACH": {
@@ -6220,6 +6247,15 @@
           "id": "RUN_SANDBOX_NOTHING_LEFT_RUNNING",
           "test_outcome": "passed",
           "title": "agconflo-runner sandbox::nothing_left_running",
+          "type": "test_run"
+        },
+        "RUN_SANDBOX_NO_ENGINE_UNASKED": {
+          "executes": [
+            "TEST_SANDBOX_NO_ENGINE_UNASKED"
+          ],
+          "id": "RUN_SANDBOX_NO_ENGINE_UNASKED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner sandbox::no_engine_unasked",
           "type": "test_run"
         },
         "RUN_SANDBOX_NO_ENGINE_UNGRANTED": {

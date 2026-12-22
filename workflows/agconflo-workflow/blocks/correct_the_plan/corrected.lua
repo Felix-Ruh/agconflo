@@ -12,6 +12,7 @@ local answer = ask.ask(host, {
   named = named[name],
   item = named[name] and "written as in this part now" or "written as the items of this part are written now",
   none = (name == "REQUIREMENTS" or name == "PITFALLS") and "nothing of this part is left" or nil,
+  same = "nothing in this part has to change",
   issue = given.issue,
   rules = given.rules_plan,
   facts = {
@@ -22,7 +23,8 @@ local answer = ask.ask(host, {
   question = [[How does this part of the plan read once it agrees with what the experiments showed? Change what a
     result contradicts and what follows from that, and leave everything else word for word as it is.]],
 })
-return sheet.make(host, {
-  { "PART", part.PART },
-  { "READS", paragraph and answer or sheet.list(host, answer) },
-})
+local reads = part.READS
+if answer ~= "SAME" then
+  reads = paragraph and answer or sheet.list(host, answer)
+end
+return sheet.make(host, { { "PART", part.PART }, { "READS", reads } })

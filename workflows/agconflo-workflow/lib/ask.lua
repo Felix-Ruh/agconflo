@@ -39,9 +39,9 @@ local function holds_markup(text)
   return false
 end
 
--- The answer to spec.question, given spec.rules, issue and facts ({ heading, context or text }), read in
--- spec.form. One that cannot be read, or that spec.holds names a fault of, and true beside it where another
--- answer is wanted, is asked again (DEC_ASKED_AGAIN_INSIDE_OR_SENT_BACK), then fails, or with spec.may_fail says why.
+-- The answer to spec.question, given spec.rules, issue and facts ({ heading, context or text }), read in spec.form, or
+-- "SAME" where spec.same is so. One that cannot be read, or that spec.holds names a fault of, and true beside it where
+-- another is wanted, is asked again (DEC_ASKED_AGAIN_INSIDE_OR_SENT_BACK), then fails, or with spec.may_fail says why.
 function M.ask(host, spec)
   local form = forms[spec.form] or error("no such form: " .. tostring(spec.form))
   local kind = "text"
@@ -83,6 +83,8 @@ function M.ask(host, spec)
     local value, wrong, other
     if spec.form ~= "edit" and holds_markup(said) then
       wrong = "it was a tool call written out as text, not the answer asked for"
+    elseif forms.same(said, spec) then
+      return "SAME"
     else
       value, wrong = form.read(said, spec)
       if value ~= nil and spec.holds then
