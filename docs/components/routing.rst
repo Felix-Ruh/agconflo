@@ -472,11 +472,15 @@ defined in ``components/topology`` and the run scheduler in ``components/run``.
    :ears_pattern: event
    :statement: When a binding is written as a table holding either, Topology reader shall read each entry of its array, an instance's name or a table of from and input, as a source of that binding, in order.
 
-   ``DEC_ALTERNATIVES_IN_ONE_BINDING``: ``either`` stands alone in its table,
-   and each entry is written as a binding naming that source alone would be,
+   ``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``: ``either`` stands in its table
+   with none of the keys saying what one source is, and with a ``first`` where
+   the binding declares its first context (``CREQ_READER_READS_FIRST``) and an
+   ``otherwise`` where it says what is read when none was made
+   (``CREQ_READER_READS_OTHERWISE``). Each
+   entry is written as a binding naming that source alone would be,
    an input as a table of ``from`` and ``input``, and any ``ending``
-   (``CREQ_READER_READS_NODE_ENDINGS``). A key
-   beside ``either``, ``each`` and ``first`` among them, fewer than two
+   (``CREQ_READER_READS_NODE_ENDINGS``). Any
+   other key beside ``either``, ``each`` among them, fewer than two
    entries, an entry neither a name nor such a table, and a table lacking
    ``from``, or both of the others, are refused where they are written
    (``CREQ_READER_FAULT_LOCATED``). Whether the sources are alternatives is
@@ -500,10 +504,11 @@ defined in ``components/topology`` and the run scheduler in ``components/run``.
    :ears_pattern: event
    :statement: When a binding names several sources, Run scheduler shall give its instance on each pass the context of the source made on that pass, and none on a pass on which none was made.
 
-   ``DEC_ALTERNATIVES_IN_ONE_BINDING``. Which source was made on a pass is
-   read from the routes the run took, down every router the sources lie
-   under, and the source's own pass is counted among its router's passes on
-   its branches, as an enclosing pass is (``CREQ_SCHEDULER_READS_ENCLOSING_PASS``).
+   ``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``. The instance's passes are those
+   on which the routes taken make one of the sources; the others it goes
+   past, a pass of a router that named nothing among them. Sources that are
+   exits of several loops are made at most once between them, and so is its
+   one pass (``CREQ_SCHEDULER_READS_ENDED_LOOP``).
 
    Failure modes:
 
@@ -512,35 +517,169 @@ defined in ``components/topology`` and the run scheduler in ``components/run``.
      branch taken out of turn.
    - **A pass of an inner router counted as the outer one's**, and the
      wrong attempt's context given beneath a second choice.
-   - **Something given on a pass the router went nowhere**, where the node
-     is to wait as every branch's node does.
+   - **Something given on a pass that made none of them.**
+   - **A pass that made none of them waited on**, and the node held on it
+     through every later pass that makes one.
 
 .. comp_req:: Sources of one binding that are not alternatives are a defect
    :id: CREQ_VALIDATOR_REPORTS_SHARED_SOURCES
    :derived_from: FEAT_ALTERNATIVES_CHECKED
    :allocated_to: COMP_WIRING_VALIDATOR
    :ears_pattern: unwanted
-   :statement: If two sources a binding names could be made on one pass or are not under one router or a branch of a router above them would make none of them, then Wiring validator shall report a defect naming that binding and the passes of its sources.
+   :statement: If two sources of a binding could be made on one pass or are not under one router or a branch of one above them makes none and leads to no end, then Wiring validator shall report a defect naming the binding and its sources' passes.
 
-   ``DEC_ALTERNATIVES_IN_ONE_BINDING``. Asked, as whether inputs share a
-   pass is, of a definition carrying no other defect
+   ``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``. Asked, as whether inputs share
+   a pass is, of a definition carrying no other defect
    (``CREQ_VALIDATOR_REPORTS_UNPAIRED``); each source is first checked as a
-   binding naming it alone would be. A branch naming no instance needs no
-   source: a route to it goes nowhere. A first context declared beside the
-   sources is reported the same way, as a fault of its own: a binding naming
-   several declares none, and a document cannot write one there, the reader
-   refusing any key beside ``either``.
+   binding naming it alone would be. One router above them may stand above
+   loops they leave. A branch leads to an end where it goes back round its
+   loop, or where the workflow's output or one of its endings can be made
+   once it is taken; a branch naming no instance needs neither, a route to
+   it going nowhere. The other branches of the topmost router are not asked.
+   Restated by ``DEC_CHANGE_VALIDATOR_REPORTS_SHARED_SOURCES_WHERE_NO_END``.
 
    Failure modes:
 
-   - **A first context beside the sources passed**, which no document could
-     have written and no rule says what it starts.
    - **Two sources one branch makes passed**, and the node given one of two
      contexts by no rule.
    - **A source made on every pass passed beside one on a branch**, the
      same fault one level up.
    - **Sources under two routers side by side passed**, when both can run.
-   - **A branch beneath making none of them passed**, and the node waiting
-     for ever on that branch's passes.
+   - **A forgotten branch passed**, and a run that can only stop on it.
+   - **A branch the run goes on along reported**, and a step after the bad
+     exits of two forks refused for their good ones.
    - **The defect reported without the binding or the passes**, and the
      author left to find which source is at fault.
+
+The requirements ``ARCH_TEXT_READ_OTHERWISE`` allocates follow.
+
+.. comp_req:: What a binding reads otherwise is read as its text
+   :id: CREQ_READER_READS_OTHERWISE
+   :derived_from: FEAT_TEXT_READ_OTHERWISE
+   :allocated_to: COMP_TOPOLOGY_READER
+   :ears_pattern: event
+   :statement: When a binding is written as a table holding otherwise, Topology reader shall read the text otherwise holds as what the binding gives where its sources are not made.
+
+   ``DEC_OTHERWISE_DECLARED_ON_THE_BINDING``: a table holding ``text`` and
+   nothing else, as ``first`` is, beside ``from`` or ``either`` and any
+   ``first``; not beside ``failure``. Beside ``from`` an ``input`` is then no
+   longer needed. A value of another kind is refused where it is written
+   (``CREQ_READER_FAULT_LOCATED``).
+
+   Failure modes:
+
+   - **The key read past**, and a node waiting for ever on a way that makes
+     nothing.
+   - **The text taken for the first context**, or the other way round.
+
+.. comp_req:: What a binding reads otherwise is written back
+   :id: CREQ_WRITER_WRITES_OTHERWISE
+   :derived_from: FEAT_TEXT_READ_OTHERWISE
+   :allocated_to: COMP_TOPOLOGY_WRITER
+   :ears_pattern: event
+   :statement: When Topology writer writes a definition, Topology writer shall write the text each binding reads otherwise as otherwise beside its sources and refuse one beside a failure taken alone.
+
+   After any ``first``. A binding declaring none has no such key, one
+   dropped from the definition goes.
+
+   Failure modes:
+
+   - **The text dropped on the way out**, and the workflow read back refused
+     or waiting.
+   - **Written beside a failure**, which the reader refuses.
+
+.. comp_req:: A binding read otherwise on the wrong passes is a defect
+   :id: CREQ_VALIDATOR_OTHERWISE_FITS
+   :derived_from: FEAT_TEXT_READ_OTHERWISE
+   :allocated_to: COMP_WIRING_VALIDATOR
+   :ears_pattern: unwanted
+   :statement: If a binding read otherwise is taken part by part or carries what is made on a pass its instance has none for or on none of its instance's passes, then Wiring validator shall report a defect naming that binding.
+
+   ``DEC_OTHERWISE_DECLARED_ON_THE_BINDING``. The instance's passes are
+   those its other bindings give it; each pass after the first of a loop
+   follows one of the loop's, and a source made on another of those would go
+   unread. Named with the passes of the source and of the instance. A text
+   read otherwise has no parts to be taken one at a time.
+
+   Failure modes:
+
+   - **A hint nobody reads passed**, made on a way back that does not name
+     the node, and lost without a word.
+   - **A source never made on the node's passes passed**, and the text always
+     read, where the binding names the wrong branch.
+   - **What each pass of a loop makes read once from off it passed**, and one
+     pass's context given for all of them.
+
+.. comp_req:: A text is read otherwise once nothing can come, and only then
+   :id: CREQ_SCHEDULER_GIVES_OTHERWISE
+   :derived_from: FEAT_TEXT_READ_OTHERWISE
+   :allocated_to: COMP_RUN_SCHEDULER
+   :ears_pattern: event
+   :statement: When the routes taken settle that none of a binding's sources is made for a pass of its instance, Run scheduler shall give the text the binding reads otherwise on that pass, and wait for what is made on every other.
+
+   Settled as soon as the routes are, whichever other steps are still to
+   run: by a route of that pass, by the last of a loop the source is on, or
+   by a route that leaves a loop never entered. A pass after a loop's first
+   is one only where a binding of the instance that goes round with it
+   carries something; where every one of them is read otherwise, the
+   instance runs on each pass one of their sources is made on.
+
+   Failure modes:
+
+   - **The text given while the context is still to come**, whichever of the
+     two is offered first deciding what the node reads.
+   - **A context of another pass given in place of the text**, an earlier
+     hint read again.
+   - **The node gone round for ever**, on passes nothing came back on.
+   - **The node held for ever** by a loop that ended the other way, or was
+     never entered.
+
+.. comp_req:: A run holds each text its workflow's bindings read otherwise
+   :id: CREQ_RUN_HOLDS_OTHERWISE
+   :derived_from: FEAT_TEXT_READ_OTHERWISE
+   :allocated_to: COMP_WORKFLOW_RUN
+   :ears_pattern: event
+   :statement: When a run starts, Workflow run shall hold for each binding read otherwise one context holding the declared text, of the type the binding's parameter is declared for.
+
+   ``DEC_OTHERWISE_RECORDED_AS_A_FIRST``: made as each first context is
+   (``CREQ_RUN_HOLDS_DECLARED_FIRST``), after them, and given on every pass
+   that reads it.
+
+   Failure modes:
+
+   - **A context made for each pass**, and identifiers issued with nothing
+     performed.
+   - **Its identifier unchecked against the others the run starts with.**
+
+.. comp_req:: Each text read otherwise is in the record, apart from the first contexts
+   :id: CREQ_RECORD_HOLDS_OTHERWISE
+   :derived_from: FEAT_TEXT_READ_OTHERWISE
+   :allocated_to: COMP_RUN_RECORD
+   :ears_pattern: event
+   :statement: When a run's record is written, Run record shall write each text a binding reads otherwise with the binding's instance and parameter and the context, and nothing of them for a workflow declaring none.
+
+   ``DEC_OTHERWISE_RECORDED_AS_A_FIRST``: as ``[[otherwise]]``, in the form of
+   ``[[first]]`` (``CREQ_RECORD_HOLDS_FIRSTS``).
+
+   Failure modes:
+
+   - **Left out**, and a resumed run giving the text under another identifier
+     than its events name.
+   - **An empty table in every record**, and an engine before this one
+     refusing the record of a workflow it runs.
+
+.. comp_req:: A record of another text read otherwise is refused
+   :id: CREQ_RECORD_REFUSES_CHANGED_OTHERWISE
+   :derived_from: FEAT_TEXT_READ_OTHERWISE
+   :allocated_to: COMP_RUN_RECORD
+   :ears_pattern: unwanted
+   :statement: If the text a record holds for what a binding reads otherwise is not the text and type its workflow declares, then Run record shall refuse to resume it naming the binding's instance and parameter.
+
+   One recorded for a binding declaring none, and one declared and not
+   recorded, are refused alike, as a first context's are
+   (``CREQ_RECORD_REFUSES_CHANGED_FIRST``).
+
+   Failure modes:
+
+   - **The declared text given in place of the recorded one**, and a resumed
+     run whose steps read what its record does not say.

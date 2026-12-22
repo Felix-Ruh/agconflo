@@ -329,3 +329,20 @@ jobs:
           find "$HOME" -name 'oss_repo_*.json' -exec cat {} + 2>/dev/null || true
           echo '--- verbose re-run ---'
           ./tools/ubc query cypher --project docs -v 'MATCH (n) RETURN n.id' || true
+
+  # What the one workflow does at GitHub and on the web, proved against stubs in the image its tools run in
+  # (DEC_COMMANDS_PROVED_AT_GITHUBS_NAME).
+  commands:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the pinned nextest
+        run: sh scripts/get-nextest.sh
+
+      - name: Build the workflow's tool image
+        run: sh workflows/agconflo-workflow/prepare.sh
+
+      - name: Prove the workflow's commands
+        run: sh workflows/agconflo-workflow/commands/test.sh

@@ -1175,6 +1175,36 @@ or keeps, on the commit named. Re-running one later shows what has moved since.
    and ``evidence/changes.rst``; and ``USE_SCRIPT`` in
    ``usage/scripts.rst``.
 
+.. evd:: The impact of rejecting a binding for a branch making none of its sources only where that branch leads to no end
+   :id: EVD_IMPACT_ALTERNATIVES_CHECKED_WHERE_NO_END
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: FEAT_ALTERNATIVES_CHECKED answers to 2 needs, has 17 below it by link, 32 requirements sharing its component and 1 feature requirement sharing its architecture, and is named on 1 line outside its definition.
+
+   ``sh scripts/impact.sh FEAT_ALTERNATIVES_CHECKED``, on 3dff8fc with the
+   needs of Felix-Ruh/agconflo-issues#70's second build step written but its
+   change records. Above it: ``STKH_BRANCHES_MEET`` and
+   ``STKH_WIRING_CHECKED``. Below: ``CREQ_VALIDATOR_REPORTS_SHARED_SOURCES``,
+   ``ARCH_BRANCHES_MEET``, four markers, six test cases, four of them with
+   their runs, and ``USE_EITHER_INPUT``. Beside it: every requirement
+   allocated to ``COMP_WIRING_VALIDATOR``, and
+   ``FEAT_BINDING_TAKES_WHICHEVER``, which ``ARCH_BRANCHES_MEET`` realises
+   too. The line: the plan ``PR_167`` in ``pull-requests.rst``.
+
+.. evd:: The impact of the validator reporting a branch making none of a binding's sources only where it leads to no end
+   :id: EVD_IMPACT_VALIDATOR_REPORTS_SHARED_SOURCES_WHERE_NO_END
+   :evd_kind: measurement
+   :observed_on: 2026-12-21
+   :observation: CREQ_VALIDATOR_REPORTS_SHARED_SOURCES answers to 3 needs, has 13 below it by link and 32 requirements sharing its component, and is named on 6 lines outside its definition.
+
+   ``sh scripts/impact.sh CREQ_VALIDATOR_REPORTS_SHARED_SOURCES``, on 3dff8fc
+   with the same needs written. Above it: ``FEAT_ALTERNATIVES_CHECKED``,
+   ``STKH_BRANCHES_MEET`` and ``STKH_WIRING_CHECKED``. Below: four markers,
+   five test cases, three of them with their runs, and ``USE_EITHER_INPUT``.
+   Beside it: every requirement allocated to ``COMP_WIRING_VALIDATOR``. The
+   lines: the three markers in ``clock.rs`` and one in ``wiring.rs``; the
+   plan ``PR_167``; and ``USE_EITHER_INPUT`` in ``usage/documents.rst``.
+
 .. evd:: The impact of a step with an output for status 0 alone giving what was printed
    :id: EVD_IMPACT_TOOL_STATUS_APART
    :evd_kind: measurement

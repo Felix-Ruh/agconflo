@@ -103,6 +103,7 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    code/junit-to-needs
    code/workflow-edit
    code/board-check
+   code/workflow-stub
    code/scripts
    decisions/context
    decisions/workflow
@@ -157,6 +158,7 @@ because a wrongly shaped rule can be silently ignored rather than rejected.
    evidence/inputs
    evidence/knowledge
    evidence/issue-workflow
+   evidence/agconflo-workflow
    process/activities
    process/start
    process/tools

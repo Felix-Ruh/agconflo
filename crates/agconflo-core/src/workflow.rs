@@ -94,6 +94,10 @@ pub struct Binding {
     /// any it carries, when it declares one.
     // @A binding's first context declared as a text,TRACE_WORKFLOW_FIRST,trace,[],[DEC_FIRST_CONTEXT_DECLARED]
     pub first: Option<String>,
+    /// The text read on a pass on which the routes taken make nothing the binding carries, when it
+    /// declares one.
+    // @A text read where a binding's source is not made,TRACE_WORKFLOW_OTHERWISE,trace,[],[DEC_OTHERWISE_DECLARED_ON_THE_BINDING]
+    pub otherwise: Option<String>,
     /// Whether the binding gives its instance what it carries one part at a
     /// time, the instance running once for each part.
     // @A binding taking what it carries part by part,TRACE_WORKFLOW_EACH,trace,[],[DEC_EACH_DECLARED_ON_THE_BINDING]
@@ -108,7 +112,7 @@ pub struct Binding {
     pub failure: bool,
     /// The sources after the first, `source` and `input`, when the binding names
     /// several and carries whichever of them was made on a pass; empty otherwise.
-    // @A binding naming alternative sources,TRACE_WORKFLOW_ALTERNATIVES,trace,[],[DEC_ALTERNATIVES_IN_ONE_BINDING]
+    // @A binding naming alternative sources,TRACE_WORKFLOW_ALTERNATIVES,trace,[],[DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON]
     pub alternatives: Vec<Source>,
     /// The text labelling the binding with what it was built from, when it has one; nothing
     /// the engine does depends on it.
@@ -306,7 +310,7 @@ impl NodeInstance {
 
     /// Whether a binding of this instance names `source` among its sources, or the instance
     /// comes after it: an edge from `source` enters it.
-    // @An edge from any source a binding names or an order,TRACE_WORKFLOW_READS_FROM,trace,[],[DEC_ALTERNATIVES_IN_ONE_BINDING, DEC_ORDER_WAITS_AS_A_BINDING]
+    // @An edge from any source a binding names or an order,TRACE_WORKFLOW_READS_FROM,trace,[],[DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON, DEC_ORDER_WAITS_AS_A_BINDING]
     pub fn reads_from(&self, source: &str) -> bool {
         self.after.iter().any(|after| after.instance == source)
             || self.bindings.iter().any(|binding| {
@@ -539,6 +543,7 @@ pub(crate) fn instance(name: &str, node_type: &str, bindings: &[(&str, &str)]) -
                 source: source.to_owned(),
                 input: None,
                 first: None,
+                otherwise: None,
                 each: false,
                 failed: None,
                 failure: false,
@@ -589,6 +594,7 @@ impl NodeInstance {
             source: source.to_owned(),
             input: Some(input.to_owned()),
             first: None,
+            otherwise: None,
             each: false,
             failed: None,
             failure: false,
@@ -610,6 +616,7 @@ impl NodeInstance {
             source: source.to_owned(),
             input: None,
             first: None,
+            otherwise: None,
             each: false,
             failed: None,
             failure: false,
@@ -633,6 +640,18 @@ impl NodeInstance {
             .find(|binding| binding.parameter == parameter)
             .expect("a first context is declared on a binding the instance has");
         binding.first = Some(text.to_owned());
+        self
+    }
+
+    /// The same instance, its binding of `parameter` declaring `text` as what is read on a pass its
+    /// source is not made on. Panics when nothing binds `parameter`.
+    pub(crate) fn otherwise(mut self, parameter: &str, text: &str) -> Self {
+        let binding = self
+            .bindings
+            .iter_mut()
+            .find(|binding| binding.parameter == parameter)
+            .expect("what is read otherwise is declared on a binding the instance has");
+        binding.otherwise = Some(text.to_owned());
         self
     }
 
@@ -694,6 +713,7 @@ impl NodeInstance {
             source: first.instance,
             input: first.input,
             first: None,
+            otherwise: None,
             each: false,
             failed: None,
             failure: false,
@@ -729,6 +749,7 @@ impl NodeInstance {
             source: first.instance,
             input: None,
             first: None,
+            otherwise: None,
             each: false,
             failed: None,
             failure: first.failure,

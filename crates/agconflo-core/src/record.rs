@@ -21,7 +21,7 @@ use crate::id::{ContextId, IdSource};
 use crate::reader::line_and_column;
 use crate::run::{
     Arguments, Call, CallRefusal, Event, Exchange, OutputRefusal, RefusedCall, Run, StartRefusal,
-    Step, Tokens, declared_firsts,
+    Step, Texts, Tokens, declared_texts,
 };
 use crate::workflow::WorkflowDefinition;
 
@@ -33,8 +33,17 @@ const VERSION: &str = "16";
 const EXHAUSTED: &str = "exhausted";
 
 /// The keys a record holds at its top, and nothing else.
-const TOP: [&str; 10] = [
-    "version", "budget", "spent", "source", "ending", "argument", "global", "first", "event",
+const TOP: [&str; 11] = [
+    "version",
+    "budget",
+    "spent",
+    "source",
+    "ending",
+    "argument",
+    "global",
+    "first",
+    "otherwise",
+    "event",
     "context",
 ];
 
@@ -52,6 +61,14 @@ pub enum ResumeRefusal {
     /// declares for it: another text or type, or none where it declares one,
     /// or one where it declares none.
     FirstDiffers {
+        /// The instance the binding fills a parameter of.
+        instance: String,
+        /// The parameter it fills.
+        parameter: String,
+    },
+    /// The record's text for what a binding reads where its sources are not made is not the one the
+    /// workflow declares for it: another text or type, or one on one side alone.
+    OtherwiseDiffers {
         /// The instance the binding fills a parameter of.
         instance: String,
         /// The parameter it fills.
@@ -241,6 +258,13 @@ impl fmt::Display for ResumeRefusal {
                 f,
                 "the recorded first context of {instance}.{parameter} is not the one the workflow declares"
             ),
+            Self::OtherwiseDiffers {
+                instance,
+                parameter,
+            } => write!(
+                f,
+                "the recorded text {instance}.{parameter} reads otherwise is not the one the workflow declares"
+            ),
             Self::Diverged {
                 report,
                 instance,
@@ -385,15 +409,9 @@ impl<'a, F> Run<'a, F> {
         record["global"] = Item::ArrayOfTables(globals);
 
         // @First contexts written apart from the arguments,IMPL_RECORD_FIRSTS,impl,[CREQ_RECORD_HOLDS_FIRSTS],[DEC_FIRST_CONTEXT_DECLARED]
-        let mut firsts = ArrayOfTables::new();
-        for (instance, parameter, context) in state.firsts {
-            let mut first = Table::new();
-            first["instance"] = value(instance);
-            first["parameter"] = value(parameter);
-            first["context"] = value(context.id().value().to_string());
-            firsts.push(first);
-        }
-        record["first"] = Item::ArrayOfTables(firsts);
+        record["first"] = written_texts(state.firsts);
+        // @What bindings read otherwise written where one does,IMPL_RECORD_OTHERWISE,impl,[CREQ_RECORD_HOLDS_OTHERWISE],[DEC_OTHERWISE_RECORDED_AS_A_FIRST]
+        record["otherwise"] = written_texts(state.otherwise);
 
         let mut events = ArrayOfTables::new();
         for event in state.log {
@@ -482,9 +500,24 @@ impl<'a, F> Run<'a, F> {
             arguments = arguments.supply_global(read.contexts[id].clone());
         }
         Run::<F>::checked(definition, &arguments).map_err(ResumeRefusal::Start)?;
-        let firsts = recorded_firsts(definition, &read)?;
-        let mut run =
-            Run::begun(definition, arguments, firsts, read.budget).map_err(ResumeRefusal::Start)?;
+        let firsts = declared_texts(definition, |binding| binding.first.as_ref());
+        let firsts =
+            recorded_texts(&firsts, &read.firsts, &read).map_err(|(instance, parameter)| {
+                ResumeRefusal::FirstDiffers {
+                    instance,
+                    parameter,
+                }
+            })?;
+        // @A record of another text read otherwise refused,IMPL_RECORD_OTHERWISE_DIFFERS,impl,[CREQ_RECORD_REFUSES_CHANGED_OTHERWISE],[DEC_OTHERWISE_RECORDED_AS_A_FIRST]
+        let otherwise = declared_texts(definition, |binding| binding.otherwise.as_ref());
+        let otherwise = recorded_texts(&otherwise, &read.otherwise, &read).map_err(
+            |(instance, parameter)| ResumeRefusal::OtherwiseDiffers {
+                instance,
+                parameter,
+            },
+        )?;
+        let mut run = Run::begun(definition, arguments, firsts, otherwise, read.budget)
+            .map_err(ResumeRefusal::Start)?;
 
         let mut replayed = 0;
         for recorded in &read.events {
@@ -702,23 +735,31 @@ pub fn tokens_in(record: &str) -> Result<Vec<(String, Option<Tokens>)>, RecordFa
     Ok(named)
 }
 
-/// The first contexts `read` holds, each matched to the binding of
-/// `definition` declaring it, in the definition's order - or the first
-/// binding whose recorded first context is not the text and type it
-/// declares, or that has one recorded and declares none.
-fn recorded_firsts(
-    definition: &WorkflowDefinition,
+/// `texts` as a record's tables, each its instance, its parameter and its context.
+fn written_texts(texts: &[(String, String, Context)]) -> Item {
+    let mut written = ArrayOfTables::new();
+    for (instance, parameter, context) in texts {
+        let mut text = Table::new();
+        text["instance"] = value(instance);
+        text["parameter"] = value(parameter);
+        text["context"] = value(context.id().value().to_string());
+        written.push(text);
+    }
+    Item::ArrayOfTables(written)
+}
+
+/// The contexts `recorded` names, each matched to the binding declaring its text among `declared`,
+/// in their order - or the instance and parameter of the first binding whose recorded context is
+/// not the text and type it declares, or that has one recorded and declares none.
+fn recorded_texts(
+    declared: &[(&str, &str, ContextType, &str)],
+    recorded: &[(String, String, ContextId)],
     read: &Read<'_>,
-) -> Result<Vec<(String, String, Context)>, ResumeRefusal> {
-    let differs = |instance: &str, parameter: &str| ResumeRefusal::FirstDiffers {
-        instance: instance.to_owned(),
-        parameter: parameter.to_owned(),
-    };
-    let declared = declared_firsts(definition);
-    let mut firsts = Vec::new();
-    for (instance, parameter, context_type, text) in &declared {
-        let context = read
-            .firsts
+) -> Result<Texts, (String, String)> {
+    let differs = |instance: &str, parameter: &str| (instance.to_owned(), parameter.to_owned());
+    let mut texts = Vec::new();
+    for (instance, parameter, context_type, text) in declared {
+        let context = recorded
             .iter()
             .find(|(at, filling, _)| at == instance && filling == parameter)
             .map(|(_, _, id)| &read.contexts[id])
@@ -728,16 +769,16 @@ fn recorded_firsts(
                     && context.render().as_ref() == *text
             })
             .ok_or_else(|| differs(instance, parameter))?;
-        firsts.push((instance.to_string(), parameter.to_string(), context.clone()));
+        texts.push((instance.to_string(), parameter.to_string(), context.clone()));
     }
-    if let Some((instance, parameter, _)) = read.firsts.iter().find(|(at, filling, _)| {
+    if let Some((instance, parameter, _)) = recorded.iter().find(|(at, filling, _)| {
         !declared
             .iter()
             .any(|(instance, parameter, _, _)| instance == at && parameter == filling)
     }) {
         return Err(differs(instance, parameter));
     }
-    Ok(firsts)
+    Ok(texts)
 }
 
 impl<F> Run<'_, F> {
@@ -994,6 +1035,7 @@ struct Read<'t> {
     arguments: Vec<(String, String, ContextId)>,
     globals: Vec<ContextId>,
     firsts: Vec<(String, String, ContextId)>,
+    otherwise: Vec<(String, String, ContextId)>,
     events: Vec<Recorded>,
     contexts: HashMap<ContextId, Context>,
     /// The contexts' identifiers in the order the record writes them, so that a
@@ -1156,6 +1198,7 @@ impl<'t> Reading<'t> {
 
         let arguments = self.given(top, "argument", &known)?;
         let firsts = self.given(top, "first", &known)?;
+        let otherwise = self.given(top, "otherwise", &known)?;
         let mut globals = Vec::new();
         for (index, entry) in self.entries(top.get("global"), "global")? {
             let at = index.to_string();
@@ -1177,6 +1220,7 @@ impl<'t> Reading<'t> {
             arguments,
             globals,
             firsts,
+            otherwise,
             events,
             contexts,
             order,
@@ -2882,6 +2926,123 @@ fn firsts_recorded() {
     };
     assert_eq!(again.inputs()[0].1.id(), first.id());
     assert_eq!(again.inputs()[0].1.render(), "first");
+}
+
+/// `way` goes to `note` or past it, and `last` reads the note, or `text` where there is none.
+#[cfg(test)]
+fn passed_by(text: Option<&str>) -> WorkflowDefinition {
+    let mut last = instance("last", "Take", &[("seed", "note")]);
+    last.bindings[0].otherwise = text.map(str::to_owned);
+    definition(
+        vec![
+            node_type("Src", &[], "note"),
+            node_type("Take", &[("seed", "note")], "note"),
+            node_type("Route", &[("draft", "note")], "note").routing(),
+        ],
+        vec![
+            instance("src", "Src", &[]),
+            instance("way", "Route", &[("draft", "src")])
+                .branching(&[("in", &["note"]), ("past", &["other"])]),
+            instance("note", "Take", &[]).taking("seed", "way", "draft"),
+            instance("other", "Take", &[]).taking("seed", "way", "draft"),
+            last,
+        ],
+        &["last"],
+    )
+}
+
+/// `workflow` run past its note until `last` is offered: the identifier and the text it is given,
+/// and the record then.
+#[cfg(test)]
+fn passed_by_recorded(workflow: &WorkflowDefinition) -> (ContextId, String, String) {
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(workflow, Arguments::new(), 10, &mut source).expect("starts");
+    loop {
+        let Step::Activate(activation) = run.step() else {
+            panic!("`last` is offered before the run ends")
+        };
+        match activation.instance() {
+            "last" => {
+                let given = &activation.inputs()[0].1;
+                let record = run.record(&source);
+                return (given.id(), given.render().into_owned(), record);
+            }
+            "way" => run.routed(vec!["other".to_owned()]).expect("a branch"),
+            _ => {
+                let made = Context::text(&mut source, crate::workflow::context_type("note"), "x")
+                    .expect("issues");
+                run.produced(made).expect("of the type");
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn otherwise_recorded() {
+    let workflow = passed_by(Some("nothing"));
+    let (id, text, record) = passed_by_recorded(&workflow);
+    assert_eq!(text, "nothing");
+
+    // Written in a table of its own, by its binding, with the context it names; not among the
+    // first contexts, and the version is the one every record has.
+    let written = record.parse::<DocumentMut>().expect("TOML");
+    assert!(written.get("first").is_none(), "{record}");
+    let texts = written["otherwise"].as_array_of_tables().expect("written");
+    assert_eq!(texts.len(), 1);
+    let (entry, id) = (texts.get(0).expect("one"), id.value().to_string());
+    assert_eq!(
+        ["instance", "parameter", "context"].map(|key| entry[key].as_str()),
+        [Some("last"), Some("seed"), Some(id.as_str())]
+    );
+    assert_eq!(written["context"][&id]["text"].as_str(), Some("nothing"));
+    assert_eq!(written["version"].as_str(), Some(VERSION));
+
+    // Resumed, the step is given the very context recorded.
+    let (mut resumed, _) = Run::<()>::resume(&workflow, &record).expect("it resumes");
+    let Step::Activate(again) = resumed.step() else {
+        panic!("offered again")
+    };
+    assert_eq!(again.inputs()[0].1.id().value().to_string(), id);
+
+    // A workflow declaring none writes no such table.
+    let repeating = repeating("first");
+    let mut source = IdSource::new();
+    let run = Run::<()>::start(&repeating, Arguments::new(), 10, &mut source).expect("starts");
+    assert!(!run.record(&source).contains("otherwise"));
+}
+
+#[cfg(test)]
+#[test]
+fn changed_otherwise_refused() {
+    let (_, _, record) = passed_by_recorded(&passed_by(Some("nothing")));
+    let refused = |workflow: &WorkflowDefinition, record: &str| {
+        Run::<()>::resume(workflow, record).expect_err("refused")
+    };
+    let differs = ResumeRefusal::OtherwiseDiffers {
+        instance: "last".to_owned(),
+        parameter: "seed".to_owned(),
+    };
+    // Another text or none declared since; another text or none recorded.
+    assert_eq!(refused(&passed_by(Some("other")), &record), differs);
+    assert_eq!(refused(&passed_by(None), &record), differs);
+    let changed = record.replacen("text = \"nothing\"", "text = \"something\"", 1);
+    assert_ne!(changed, record);
+    assert_eq!(refused(&passed_by(Some("nothing")), &changed), differs);
+    let dropped = record.replacen("[[otherwise]]", "[[first]]", 1);
+    assert_eq!(
+        refused(&passed_by(Some("nothing")), &dropped),
+        ResumeRefusal::FirstDiffers {
+            instance: "last".to_owned(),
+            parameter: "seed".to_owned(),
+        }
+    );
+    assert_eq!(
+        differs.to_string(),
+        "the recorded text last.seed reads otherwise is not the one the workflow declares"
+    );
+    // The control.
+    assert!(Run::<()>::resume(&passed_by(Some("nothing")), &record).is_ok());
 }
 
 #[cfg(test)]

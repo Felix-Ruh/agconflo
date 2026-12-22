@@ -11,9 +11,9 @@ the requirements allocated to it, and the gate in ``scripts/gates`` refuses a
 component requirement whose subject is anything else.
 
 An instance's passes follow from its wiring and the first contexts its
-bindings declare (``DEC_PASS_CLOCKS``): the run's one pass, a router's passes
-on which it takes a branch naming the instance, a declared first context
-followed by the passes of what the binding carries, or a cycle's own passes.
+bindings declare (``DEC_PASS_CLOCKS``): the run's one pass, or the passes of
+one loop, started by a first context, on which the routers above the
+instance took the routes leading to it (``DEC_PASSES_ARE_A_LOOPS_ROUTES``).
 One set of
 passes encloses another when each pass of the other is part of one of its
 own. An input on the instance's own passes is taken pass by pass; one on
@@ -88,9 +88,11 @@ passes enclosing them is read from the pass the activation belongs to.
    Passes are worked out from the wiring and the first contexts its bindings
    declare, before anything runs (``DEC_PASS_CLOCKS``), and the wiring
    validator reports what this finds (``CREQ_VALIDATOR_REPORTS_UNPAIRED``).
-   Inputs share a pass when one's passes are enclosed by all the others', or
-   when they come from branches of one router a single branch names together.
-   An instance on a cycle no first context starts runs on no pass and is not
+   Inputs share a pass when at most one loop still goes round for them, every
+   other they are read from having ended, and the routes a run may take make
+   them all: of one pass of that loop, and of what is made at most once
+   (``DEC_LOOP_EXIT_COMES_ONCE``). The exit of an ended loop shares none
+   with passes that loop drives, which are one more than its own. An instance on a cycle no first context starts runs on no pass and is not
    reported here: the validator reports the cycle
    (``CREQ_VALIDATOR_CYCLE_STARTED``).
 
@@ -102,6 +104,10 @@ passes enclosing them is read from the pass the activation belongs to.
      pass's context or waiting for ever.
    - **A join of two branches a route takes together reported**, refusing a
      workflow whose node has a pass.
+   - **Two inputs parted at a router loops further up passed**, their exits
+     each read as made once, and no run making both.
+   - **A loop inside another passed as one after it**, and its node given
+     the outer loop's last pass on every pass of its own.
    - **A cycle nothing starts reported as unpaired**, beside its own
      defect, and the one fault named twice in two ways.
 
@@ -135,9 +141,11 @@ passes enclosing them is read from the pass the activation belongs to.
    :ears_pattern: unwanted
    :statement: If the inputs of an instance of a workflow share no pass, then Wiring validator shall report a defect naming that instance and the passes each of its inputs comes on.
 
-   ``DEC_UNPAIRED_IS_WIRING``: the passes follow from the definition alone, so
-   the check is the validator's, and ``agconflo check`` reports it. Asked of
-   a definition carrying no other defect and no cycle nothing starts.
+   ``DEC_NEVER_TOGETHER_IS_WIRING``: the passes follow from the definition
+   alone, so the check is the validator's, and ``agconflo check`` reports it,
+   naming too the router two of the inputs need different branches of, which
+   may stand loops above either. Asked of a definition carrying no other
+   defect and no cycle nothing starts.
 
    Failure modes:
 
@@ -154,7 +162,7 @@ passes enclosing them is read from the pass the activation belongs to.
    :statement: If an instance of a workflow cannot be given contexts of one pass, then Workflow run shall refuse to start naming every such instance.
 
    An instance whose inputs share no pass is a defect of the wiring
-   (``DEC_UNPAIRED_IS_WIRING``), reported by the wiring validator
+   (``DEC_NEVER_TOGETHER_IS_WIRING``), reported by the wiring validator
    (``CREQ_VALIDATOR_REPORTS_UNPAIRED``), so the run refuses it as it refuses
    every wiring defect, before its signature is asked
    (``CREQ_RUN_REFUSES_DEFECTS``), naming each such instance with the passes
@@ -199,6 +207,8 @@ passes enclosing them is read from the pass the activation belongs to.
    - **The context placed after what was walked first**, and what a pass is
      given turned on whether the binding's source happened to run before the
      instance.
+   - **The context given on the instance's first pass, not the binding's**,
+     where the instance is on a branch the loop takes later or on its exit.
    - **The context given for every pass**, as a parameter nothing binds is,
      and the wire's contexts never taken.
    - **The context given to another binding of the instance**, or to the
@@ -437,3 +447,28 @@ passes enclosing them is read from the pass the activation belongs to.
      branches of one router running on neither's passes, or on the
      wrong one's.
    - **An order named as if it were a parameter.**
+
+.. comp_req:: What an ended loop made is read from its last pass
+   :id: CREQ_SCHEDULER_READS_ENDED_LOOP
+   :derived_from: FEAT_ENDED_LOOP_SERVES
+   :allocated_to: COMP_RUN_SCHEDULER
+   :ears_pattern: event
+   :statement: When an instance coming after a loop's exit reads an output made on that loop, Run scheduler shall give each of its activations the context made on the loop's last pass and offer none before the loop has ended.
+
+   ``DEC_LOOP_EXIT_COMES_ONCE``. A loop has ended once the routes taken on
+   its latest pass are none that go back round it, told as soon as they
+   settle it, whichever steps of that pass are still to run. An order is
+   kept by the same pass. It holds for an instance the wiring puts after the
+   loop, by an exit it reads or one read upstream; an instance reading the
+   loop with no such exit is on the loop's own passes
+   (``CREQ_SCHEDULER_GIVES_ONE_PASS``).
+
+   Failure modes:
+
+   - **The first or the latest pass so far read**, and a later loop working
+     on a draft the earlier one went on from.
+   - **The context taken once**, and a later loop stalling on its second
+     pass.
+   - **A loop taken as ended while another way back still leads round it.**
+   - **The end waited for past the exit**, on a step of the last pass that
+     never runs.

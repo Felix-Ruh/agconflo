@@ -2605,6 +2605,126 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    step that really grows past 409600 tokens, a run of minutes a request.
    **Most likely to grow:** the 614400 fallback. **Estimate:** 1.5 h.
 
+.. pull_request:: Run loops one after another, gone back to from several forks, their exits joined
+   :id: PR_167
+   :issues: Felix-Ruh/agconflo-issues#70
+
+   **Scope.** Four shapes a workflow needs in one document are refused as
+   defects of its wiring (``EVD_LOOPS_IN_A_ROW_REFUSED``): a loop entered
+   from another loop's exit, rounds among them; a loop gone back to from
+   several forks; a step after the exits of several forks; and an input only
+   one of several ways back makes. A route out of a loop is taken at most
+   once, so what follows it is read as what was made once is, and so is
+   what the ended loop made on its last pass
+   (``DEC_LOOP_EXIT_COMES_ONCE``). An instance's passes are held as those of
+   one loop on which its routers took certain routes
+   (``DEC_PASSES_ARE_A_LOOPS_ROUTES``), those routes as decision diagrams
+   (``DEC_ROUTES_AS_DECISION_DIAGRAMS``). ``either`` takes sources that
+   leave a branch uncovered, where the run can still end once it is taken,
+   and ``first`` beside it (``DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON``). A
+   binding may say what is read on a pass its source is not made on
+   (``DEC_OTHERWISE_DECLARED_ON_THE_BINDING``,
+   ``DEC_OTHERWISE_RECORDED_AS_A_FIRST``). Refused still: a loop inside
+   another in one graph, and inputs no pass takes together
+   (``DEC_NEVER_TOGETHER_IS_WIRING``). Cuttable: ``otherwise``, a commit of
+   its own.
+
+   **Requirements.** Added: features and component requirements for an
+   ended loop read by what follows it, a loop gone round by several ways,
+   and a text read where nothing is made. Changed, each with its change
+   record: ``FEAT_ALTERNATIVES_CHECKED`` and
+   ``CREQ_VALIDATOR_REPORTS_SHARED_SOURCES``, which reject a binding for any
+   branch making none of its sources. Their parent wants a workflow to go on
+   from alternative branches in one node and says nothing of a branch
+   beside them; "it waits for ever", their reason, was the engine's own way
+   of counting passes. Superseded: ``DEC_UNPAIRED_IS_WIRING`` and
+   ``DEC_ALTERNATIVES_IN_ONE_BINDING``.
+
+   **Build order.**
+
+   1. This plan, its decisions proposed, its evidence.
+   2. ``agconflo-core``: the clock and the scheduler on the new form;
+      ``either`` with branches uncovered; the changed requirements; the
+      usage. Verified by the core's tests, by whole runs of the shapes
+      below, and by a property over generated workflows.
+   3. ``either`` beside ``first`` read and written; the usage.
+   4. ``otherwise`` read, written, checked, given, recorded and printed; the
+      usage.
+   5. The measured shapes run through the command line, and the costs.
+
+   **Pitfalls.**
+
+   1. A step given the context of another pass, silently: the invariant
+      below is tested over generated workflows from each run's own
+      activations, without asking the clock.
+   2. A workflow accepted until now refused, or run otherwise: random
+      workflows are run by the engine before and after, outside the
+      repository, and compared activation by activation.
+   3. A loop's exit read on passes the loop itself drives, one too many.
+   4. An exit taken for one while another way back still leads round.
+   5. ``first`` read on the first pass of the reader rather than of the
+      loop, by a step on a branch or off the loop.
+   6. A refusal that blames no router the author can see: each names every
+      input's passes.
+   7. The text read otherwise given while the context is still to come.
+   8. Sets of routes growing with every choice: held once each, bounded by
+      a test.
+
+   **Tests.** Positive: the shapes measured; four loops in rounds side by
+   side after one exit, read by a step itself on a loop; three loops in a
+   row whose last exit is read beside the first's; an edit gone back to
+   from two routers and from a step behind a third; a loop whose body takes
+   a list part by part; an order across an exit; a step reading a fork's
+   exit and each pass of a later loop. Each written in both orders and
+   resumed from every record of its run. The property, over generated
+   workflows: no activation is made from two passes of one step but across
+   a first context, and a run whose routers leave their loops ends. Error
+   paths, at length, as an author reads them: a loop inside a loop; two
+   inputs parted at a router two loops up; an exit beside passes its loop
+   drives; two ways back one pass could both take; a branch forgotten in
+   an ``either``, named; a hint made on a way back its reader is not on;
+   a record whose text read otherwise is not the workflow's.
+
+   **Most likely wrong:** a pairing no test shape reaches; the comparison
+   with the engine before covers only what that one accepted. **Cannot be
+   verified here:** the one workflow's own loops, not built yet. **Most
+   likely to grow:** the refusals, as authors meet them.
+
+   **Changed from the plan.** The comparison with the engine before found
+   what the shapes did not (``EVD_PASSES_COMPARED_ON_RANDOM_WORKFLOWS``): a
+   first context given on the reader's first pass rather than the loop's,
+   silently; a step after an exit no alternative to one on the loop; and,
+   with ``otherwise``, a step gone round for ever on passes nothing came
+   back on. Each was fixed in the commit it belongs to, with a test. Twenty
+   of 103,308 runs differ from the old engine's, where that one held a step
+   for ever or gave it a later pass's context, and one workflow of 8,610 is
+   refused that it passed or refused by the order its steps are written in;
+   so the second pitfall is met but for those. A loop's exit beside a history
+   that loop drives, which the first build took, stays refused. Two forks of
+   one pass are read together where one route of each makes both, inside a
+   loop as outside one, which the plan did not say. A refusal names the
+   router its inputs part at, where one does. Three conditions no test could
+   fail without were left out, among them a check of whether a loop is a
+   step's own, which the order the loops are worked out in already answers. A
+   fourth passed ``either`` read otherwise though a branch of its routers
+   leads to no end; a run taking it could only stop, so it is refused as any
+   is. The feature planned for a loop gone round by several ways was not
+   needed: a first context beside several sources is what
+   ``FEAT_FIRST_CONTEXT_DECLARED`` and ``FEAT_BINDING_TAKES_WHICHEVER``
+   already say. ``agconflo check`` and ``run`` on a chain of 400 steps take
+   less time than before (``EVD_LOOPS_IN_A_ROW_RUN``).
+
+   Merged with ``PR_165``, a global's supplier still runs on the run's one
+   pass and waits for no route; one behind an exit is refused, though it runs
+   once at most, as it may never run. With ``PR_168``, a list no ending stops
+   is no fork here either, an order after an ending and a branch the run ends
+   on are told as routes are, and an ending a list goes on at may be read
+   otherwise. The record's version is ``PR_169``'s: the table of the texts
+   read otherwise stands only in the record of a workflow declaring one. The
+   comparison run again with lists going on, between the integration branch
+   and the merge, found no difference of another kind
+   (``EVD_PASSES_COMPARED_ON_RANDOM_WORKFLOWS``).
+
 .. pull_request:: Let a workflow go on from what a tool did, and a script call one
    :id: PR_169
    :issues: Felix-Ruh/agconflo-issues#72
@@ -3218,3 +3338,114 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    refuse an ending beside any input, the reader an ending's input without a
    branch, and the validator every binding naming no ending. A router's input
    beside an ending is refused by the validator, which knows a router.
+
+.. pull_request:: Reach GitHub and the web from the one workflow's own commands
+   :id: PR_170
+
+   **Scope.** What the one workflow does outside itself, before any manifest
+   is written: the commands behind the board's six GitHub steps and the
+   comment on a draft whose run ended early, the two behind research
+   online, the image they run in, and the start of the search service, all
+   under ``workflows/agconflo-workflow``. Each is a file a tool of the
+   manifest runs as ``sh workflow/<name>.sh "$1"``
+   (``USE_MANIFEST_TOOL_COMMAND``), the folder ``commands/`` granted
+   read-only as ``workflow``. GitHub is reached from the container
+   (``DEC_GITHUB_REACHED_FROM_A_CONTAINER``) by a token made for the
+   command (``DEC_APP_TOKEN_NARROWED_TO_ITS_COMMAND``), the web by a search
+   service at the bridge (``DEC_SEARCH_AT_THE_BRIDGES_GATEWAY``) and by a
+   command that reaches public addresses alone
+   (``DEC_PAGE_FROM_A_CHECKED_ADDRESS``). Out of scope: the manifests, the
+   launcher and the session-start hook, which come with the workflow
+   itself; the engine, which nothing here changes. Cuttable: the CI job,
+   if a runner cannot build the image.
+
+   **Requirements.** None added or changed.
+
+   **Commands.** ``read-issue`` gives an issue and all its comments as
+   text; ``open-pull-request`` makes the branch and its draft pull request;
+   ``push-plan`` writes the plan into the pull request's need and pushes
+   it; ``push-work`` pushes the work and marks the pull request ready;
+   ``search-issues`` gives the issues holding any of six words, a list;
+   ``file-issue`` files one and gives its number; ``comment`` comments on
+   the draft of a run that ended; ``search-web`` gives the title, address
+   and excerpt of each result, a list; ``read-page`` gives one page as
+   text.
+
+   **Build order.**
+
+   1. This plan, its decisions and the evidence they rest on.
+   2. The image and ``prepare.sh``; the start of the search service.
+   3. The GitHub commands, and ``test.sh`` proving them against a stub of
+      GitHub's API.
+   4. The web commands and their tests; the search measured on ten
+      questions; one live read of an issue through the container.
+   5. The CI job running ``test.sh``.
+
+   **Pitfalls.**
+
+   1. The token in a process list, a file or an answer printed: the stub
+      hands out a token the tests look for in all three.
+   2. A pull request opened or an issue filed twice after a lost answer:
+      only a call GitHub did not take is made again.
+   3. A push over somebody else's commit: the branch is only moved forward,
+      from the commit GitHub says it is at.
+   4. A pull request of another branch retitled through a mixed-up number:
+      each push checks that the pull request is the branch's.
+   5. An executable bit, a link, a deletion or a binary file lost on the
+      way: the tree GitHub makes must have the clone's id.
+   6. An issue handed on cut or empty: comments past the first hundred are
+      fetched, and what could not be read is said.
+   7. A page's address leading into this machine by another spelling, a
+      name, a redirect or a second lookup.
+   8. A stub that takes anything: it computes ids as git does, checks the
+      signature, the dates and the permissions, and answers as GitHub's
+      own description of its API says.
+   9. A test of a refusal passing because the network was missing: each is
+      paired with a plain request that does get through.
+
+   **Tests.** ``commands/test.sh``, through the shell a tool step uses, in a
+   container made as the engine makes one. Positive: each command once,
+   from the issue read to the pull request ready, with a file executable,
+   one deleted, one binary, a link, and a message of quotes and several
+   lines. Error paths, at length, each asserting what is said and what was
+   left on GitHub: the token refused, the key missing, each status an
+   answer may have, an answer that never comes, one lost after GitHub took
+   the call, an answer that is no JSON, a rate limit; the base not on
+   GitHub, a branch or a pull request there already, a branch moved by
+   somebody else, an empty diff; an issue without a text, one that is a
+   pull request, one with 230 comments; a separator inside an issue; for a
+   page every private range, by number, by name, by redirect and by
+   another spelling, a page too long, too slow, without text, not there;
+   for the search no result, no engine answering and no service.
+
+   **Most likely wrong:** a permission a narrowed token turns out to lack,
+   since only the reading of an issue is tried on the real GitHub.
+   **Cannot be verified here:** the pushes, the pull request and the filing
+   against the real GitHub. **Most likely to grow:** the reading of pages,
+   whose shapes are strangers'.
+
+   **Changed from the plan.** The stub is a crate of the workspace,
+   ``workflow-stub``: a first one in Python was never pushed, since the
+   repository holds none (``DEC_NO_PYTHON_IN_THE_REPOSITORY``). It serves TLS
+   by ``openssl``, so the commands are tested unchanged. The push commands
+   take no number of a pull request, as the board hands them none, and find
+   it by the run's branch, which is what pitfall 4 comes to. ``push-plan``
+   marks the plan's commit in the clone, at the word of whoever builds the
+   manifests (``DEC_PLAN_COMMIT_MARKED_IN_THE_CLONE``).
+
+   The review found, each fixed with a case or a trial that failed before:
+   ``git`` running a program named in the clone's settings beside the app's
+   key (``EVD_CLONE_SETTING_READ_THE_KEY``); the tool image taken away by
+   another checkout's build (``EVD_IMAGE_GONE_WITH_ITS_TAG``); a search
+   service that never came up again once the checkout it was started from
+   was gone, and two of three started at once failing; a page whose main
+   element never closes costing 20 s and its text; ``test.sh`` leaving its
+   containers behind when its output was closed. Five proofs were hollow at
+   first, and their cases were mended.
+
+   Measured: 74 cases in 68 to 73 s on this machine while others used it,
+   66 s on a runner of GitHub's, whose job takes two minutes; 90 revert
+   proofs, all run again on the merged branch. Known and left: the search rests on two
+   engines, one of which stopped within the hour
+   (``EVD_OWN_SEARCH_LEFT_WITH_ONE_ENGINE``), and no page of Stack Overflow
+   can be read.

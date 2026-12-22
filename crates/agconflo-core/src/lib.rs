@@ -14,8 +14,11 @@ mod context;
 mod defect;
 mod id;
 mod lineage;
+#[cfg(test)]
+mod passes;
 mod reader;
 mod record;
+mod routes;
 mod run;
 mod scheduler;
 mod sections;
@@ -27,7 +30,7 @@ mod writer;
 mod compile_fail;
 
 pub use catalogue::{RepeatedType, RepeatedTypes, TypeCatalogue};
-pub use clock::{AlternativesFault, Unpaired, UnsoundAlternatives};
+pub use clock::{AlternativesFault, OtherwiseFault, OtherwiseUnfit, Unpaired, UnsoundAlternatives};
 pub use context::{Context, ContextType, InvalidTypeName};
 pub use defect::{
     BranchEndingFault, GoesOnFault, InputFault, PassFailureFault, SupplierFault, WiringDefect,

@@ -6186,11 +6186,9 @@ const STAGED: &str = "\n[types.staged]\nrequired = { first = \"note\" }\noutput 
 #[cfg(test)]
 const SCRIPTS_TABLE: &str = "[scripts]\nbegin = \"begin.lua\"\nask = \"ask.lua\"\nadd = \"add.lua\"\nbroken = \"broken.lua\"\nstop = \"stop.lua\"\n";
 
-/// A workflow in `scratch`'s folder `folder`, of the tests' types and
-/// scripts: `first` begins from its brief, then an instance of each node type
-/// of `rest`, named `s1`, `s2` and on, takes what came before, the last
-/// designated; its budget `budget`, `persons` performing what they name, and
-/// `extra` after its scripts' table. Returns the manifest.
+/// The manifest of a workflow in `scratch`'s folder `folder`: `first` begins from its brief, then
+/// `s1`, `s2` and on, of the node types of `rest`, each take what came before, the last
+/// designated. `persons` perform what they name, and `extra` follows its scripts' table.
 #[cfg(test)]
 fn stage(
     scratch: &Scratch,
@@ -6227,10 +6225,9 @@ fn stage(
     )
 }
 
-/// The invoking workflow in `scratch`: `first` begins, `second` is a step the
-/// workflow in `stage/` performs, given what `first` made, and `third` adds;
-/// its budget `budget`, a person performing `review`, and `extra` after its
-/// workflows' table. Returns the manifest.
+/// The manifest of the invoking workflow in `scratch`: `first` begins, `second` is a step the
+/// workflow in `stage/` performs, given what `first` made, and `third` adds. A person performs
+/// `review`, and `extra` follows its workflows' table.
 #[cfg(test)]
 fn invoking(scratch: &Scratch, budget: usize, extra: &str) -> std::path::PathBuf {
     project(scratch, "add", budget);

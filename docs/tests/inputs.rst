@@ -56,8 +56,9 @@ The tests of ``components/inputs`` and of the features above them.
 
    Read with every key that goes beside ``each`` and a label, and alone, with no
    source either way. Refused at their place, each read as a sentence: a source,
-   a first context and rounds beside it, ``argument = false``, a text for it, and
-   ``most`` and ``failed`` without ``each``.
+   a first context, a text read otherwise and rounds beside it,
+   ``argument = false``, a text for it, and ``most`` and ``failed`` without
+   ``each``.
 
    Catches: a source beside it passed over; false read as true.
 
@@ -69,7 +70,8 @@ The tests of ``components/inputs`` and of the features above them.
 
    Unchanged, the document stays byte for byte. One moved to another instance, a
    source written in its place, one new with a label and one new that takes no
-   parts read back as they are held. With a source, a first context or rounds it is refused naming it.
+   parts read back as they are held. With a source, a first context, a text
+   read otherwise or rounds it is refused naming it.
 
    Catches: a binding of an empty name written.
 
@@ -308,7 +310,8 @@ The tests of ``components/inputs`` and of the features above them.
    it does not declare, each one sentence. An input read at an ending nothing
    else takes takes it, one naming none does not; a router's at an ending is
    refused. A list taken in rounds is refused alone and among several sources,
-   the step's other input and the listing step's not. An ending is held to the
+   the step's other input and the listing step's not. One read at an ending or
+   whichever was reached is refused, each named with its ending. An ending is held to the
    same, on a router told to name a branch, and two told apart by the input
    alone are refused. A cycle through an input needs its first context.
 
@@ -367,3 +370,66 @@ The tests of ``components/inputs`` and of the features above them.
    another type exits 4 with the sentence.
 
    Catches: an input held for a script alone; one lost between processes.
+
+.. test_case:: An argument is gone through on each pass of a loop entered from another's exit
+   :id: TEST_PASSES_ARGUMENT_GONE_THROUGH_ON_EACH_PASS_OF_A_LATER_LOOP
+   :verifies: CREQ_SCHEDULER_GIVES_ARGUMENT_PARTS, CREQ_SCHEDULER_GIVES_THE_WHOLE_LIST, CREQ_SCHEDULER_READS_ENDED_LOOP
+   :test_kind: positive
+   :coverage: partial
+
+   A step of the second of two loops takes the workflow's list of two part by
+   part on each of its two passes, and one reading nothing else once. A step
+   after both reads that list back whole as the first one's input. The same in
+   the reverse order written and from every record.
+
+   Catches: an argument holding its step to a pass; a list taken from no step
+   read back as its last part.
+
+.. test_case:: An input is read on the passes its own step ran on
+   :id: TEST_PASSES_INPUT_READ_ON_ITS_STEPS_OWN_PASSES_OF_A_LOOP
+   :verifies: CREQ_SCHEDULER_GIVES_AN_INPUT, CREQ_SCHEDULER_GIVES_OTHERWISE, CREQ_SCHEDULER_READS_ENDED_LOOP
+   :test_kind: positive
+   :coverage: partial
+
+   Four passes, a fork leading to a note on the second and the fourth: the step
+   after both reads what the note was given on those, and the text on the
+   others. Off the loop, the last pass's input of a step is read.
+
+   Catches: a step's own passes counted as its loop's, and the note's second
+   input read for ever as not there.
+
+.. test_case:: An input stands beside a first context and a text read otherwise
+   :id: TEST_PASSES_INPUT_READ_FIRST_AND_OTHERWISE_ROUND_A_LOOP
+   :verifies: CREQ_SCHEDULER_GIVES_AN_INPUT, CREQ_SCHEDULER_GIVES_OTHERWISE, CREQ_SCHEDULER_GIVES_FIRST
+   :test_kind: positive
+   :coverage: partial
+
+   An edit gone back to in two ways reads, on the one through a hint, what the
+   hint was asked about: its first context, then the text, the hint's input, the
+   text and the hint's second.
+
+   Catches: the hint's own text given; an earlier hint's input read again.
+
+.. test_case:: An input is read at the ending its step reached on each pass
+   :id: TEST_PASSES_INPUT_READ_AT_THE_ENDING_OF_EACH_PASS
+   :verifies: CREQ_SCHEDULER_GIVES_AN_INPUT, CREQ_SCHEDULER_GIVES_OTHERWISE, CREQ_SCHEDULER_GIVES_THE_ENDING_TAKEN
+   :test_kind: positive
+   :coverage: partial
+
+   A step ends badly and then well: one step reads its input on the first pass
+   alone, another on the second alone, reading the text on the first.
+
+   Catches: an ending beside an input passed over round a loop.
+
+.. test_case:: Rounds whose way back is an input run as long and are read once ended
+   :id: TEST_PASSES_ROUNDS_CLOSED_THROUGH_AN_INPUT_RUN
+   :verifies: CREQ_SCHEDULER_GIVES_AN_INPUT, CREQ_SCHEDULER_READS_ROUNDS_ONCE_ENDED, CREQ_SCHEDULER_ENDS_THE_ROUNDS
+   :test_kind: positive
+   :coverage: partial
+
+   Rounds entered from a loop's exit, closed through what a step was given of
+   each round and not what it made: a list of two, one of one and an empty one
+   that ends them. A step off the rounds reads that input of their last pass.
+
+   Catches: a cycle no router is on through an input not found; the output of
+   the step read in place of its input.

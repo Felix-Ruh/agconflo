@@ -10,7 +10,9 @@ use crate::defect::WiringDefect;
 use crate::scheduler::{
     Activation, Gathering, Passes, given_global, next_activation, next_gathering,
 };
-use crate::workflow::{Branch, GlobalRead, NodeInstance, NodeType, Parameter, WorkflowDefinition};
+use crate::workflow::{
+    Binding, Branch, GlobalRead, NodeInstance, NodeType, Parameter, WorkflowDefinition,
+};
 use crate::{Context, ContextId, ContextType, IdSource, SourceExhausted, validate_wiring};
 
 /// The contexts a run is given when it starts, each addressed by the instance
@@ -431,12 +433,15 @@ fn global_faults(
     }
 }
 
-/// The first context each binding of `definition` declares, with its instance
-/// and parameter, in the definition's order: the text it declares, of the type
-/// its parameter is declared for. Asked only of a definition whose wiring is
-/// sound, so every such parameter is declared.
-pub(crate) fn declared_firsts(
+/// Each context a binding declares as a text, with its instance and parameter.
+pub(crate) type Texts = Vec<(String, String, Context)>;
+
+/// The text each binding of `definition` declares, as `text` finds it, with its
+/// instance and parameter, in the definition's order, and the type its
+/// parameter is declared for. Asked only of a definition whose wiring is sound.
+pub(crate) fn declared_texts(
     definition: &WorkflowDefinition,
+    text: fn(&Binding) -> Option<&String>,
 ) -> Vec<(&str, &str, ContextType, &str)> {
     let mut declared = Vec::new();
     for node in &definition.instances {
@@ -449,7 +454,7 @@ pub(crate) fn declared_firsts(
         };
         for binding in &node.bindings {
             let (Some(text), Some(parameter)) = (
-                &binding.first,
+                text(binding),
                 node_type
                     .required
                     .iter()
@@ -468,14 +473,15 @@ pub(crate) fn declared_firsts(
     declared
 }
 
-/// The first context of each binding of `definition` declaring one, made from
+/// A context of the text each binding of `definition` declares, as `text` finds it, made from
 /// `source`, with its instance and parameter, in the definition's order.
-// @First contexts made when a run starts,IMPL_RUN_MAKES_FIRSTS,impl,[CREQ_RUN_HOLDS_DECLARED_FIRST],[DEC_FIRST_CONTEXT_DECLARED]
-fn made_firsts(
+// @First contexts and what is read otherwise made when a run starts,IMPL_RUN_MAKES_FIRSTS,impl,[CREQ_RUN_HOLDS_DECLARED_FIRST, CREQ_RUN_HOLDS_OTHERWISE],[DEC_FIRST_CONTEXT_DECLARED, DEC_OTHERWISE_RECORDED_AS_A_FIRST]
+fn made_texts(
     definition: &WorkflowDefinition,
+    text: fn(&Binding) -> Option<&String>,
     source: &mut IdSource,
-) -> Result<Vec<(String, String, Context)>, StartRefusal> {
-    declared_firsts(definition)
+) -> Result<Texts, StartRefusal> {
+    declared_texts(definition, text)
         .into_iter()
         .map(|(instance, parameter, context_type, text)| {
             Context::text(source, context_type, text)
@@ -1438,6 +1444,7 @@ pub(crate) struct Recorded<'r> {
     /// The first context of each binding declaring one, with its instance and
     /// parameter, in the definition's order.
     pub(crate) firsts: &'r [(String, String, Context)],
+    pub(crate) otherwise: &'r [(String, String, Context)],
     /// Every exchange, call, output and route the run accepted, in the order it
     /// accepted them.
     pub(crate) log: &'r [Event],
@@ -1507,7 +1514,9 @@ pub struct Run<'a, F> {
     arguments: Arguments,
     /// The first context of each binding declaring one, with its instance and
     /// parameter, in the definition's order.
-    firsts: Vec<(String, String, Context)>,
+    firsts: Texts,
+    /// What each binding declaring it reads where its sources are not made, by the same.
+    otherwise: Texts,
     /// What each instance has produced, pass by pass, and the passes it runs
     /// on.
     passes: Passes,
@@ -1558,7 +1567,7 @@ impl<'a, F> Run<'a, F> {
     /// declaring one made from `source`, the source the caller makes the run's
     /// contexts from; and the identifiers of the arguments and those first
     /// contexts last, against each other and everything they were composed from.
-    // @A run of a defective workflow does not start,IMPL_RUN_REFUSES_DEFECTS,impl,[CREQ_RUN_REFUSES_DEFECTS, CREQ_RUN_REFUSAL_NAMES_EVERY_DEFECT, CREQ_RUN_REFUSES_UNPAIRED],[DEC_RUN_REFUSED_UNLESS_EVERY_INPUT_GIVEN, DEC_UNPAIRED_IS_WIRING]
+    // @A run of a defective workflow does not start,IMPL_RUN_REFUSES_DEFECTS,impl,[CREQ_RUN_REFUSES_DEFECTS, CREQ_RUN_REFUSAL_NAMES_EVERY_DEFECT, CREQ_RUN_REFUSES_UNPAIRED],[DEC_RUN_REFUSED_UNLESS_EVERY_INPUT_GIVEN, DEC_NEVER_TOGETHER_IS_WIRING]
     pub fn start(
         definition: &'a WorkflowDefinition,
         arguments: Arguments,
@@ -1566,8 +1575,9 @@ impl<'a, F> Run<'a, F> {
         source: &mut IdSource,
     ) -> Result<Self, StartRefusal> {
         Self::checked(definition, &arguments)?;
-        let firsts = made_firsts(definition, source)?;
-        Self::begun(definition, arguments, firsts, budget.into())
+        let firsts = made_texts(definition, |binding| binding.first.as_ref(), source)?;
+        let otherwise = made_texts(definition, |binding| binding.otherwise.as_ref(), source)?;
+        Self::begun(definition, arguments, firsts, otherwise, budget.into())
     }
 
     /// Nothing, or the refusal of a run of `definition` given `arguments` for
@@ -1594,23 +1604,31 @@ impl<'a, F> Run<'a, F> {
     pub(crate) fn begun(
         definition: &'a WorkflowDefinition,
         arguments: Arguments,
-        firsts: Vec<(String, String, Context)>,
+        firsts: Texts,
+        otherwise: Texts,
         budget: Option<usize>,
     ) -> Result<Self, StartRefusal> {
-        let given = firsts
-            .iter()
-            .map(|(instance, parameter, context)| {
-                ((instance.clone(), parameter.clone()), context.clone())
-            })
-            .collect();
+        let given = |texts: &Texts| {
+            texts
+                .iter()
+                .map(|(instance, parameter, context)| {
+                    ((instance.clone(), parameter.clone()), context.clone())
+                })
+                .collect()
+        };
 
-        let passes = Passes::new(definition, given);
+        let passes = Passes::new(definition, given(&firsts)).reading(given(&otherwise));
 
         let started = arguments
             .iter()
             .map(|(_, _, context)| context)
             .chain(arguments.globals())
-            .chain(firsts.iter().map(|(_, _, context)| context));
+            .chain(
+                firsts
+                    .iter()
+                    .chain(&otherwise)
+                    .map(|(_, _, context)| context),
+            );
         let held = held_from_the_start(started).map_err(StartRefusal::SharedIdentifiers)?;
 
         Ok(Self {
@@ -1618,6 +1636,7 @@ impl<'a, F> Run<'a, F> {
             passes,
             arguments,
             firsts,
+            otherwise,
             held,
             log: Vec::new(),
             settled_exchanges: Vec::new(),
@@ -2484,6 +2503,7 @@ impl<'a, F> Run<'a, F> {
             spent: self.activations,
             arguments: &self.arguments,
             firsts: &self.firsts,
+            otherwise: &self.otherwise,
             log: &self.log,
             held: self.known(),
         }
@@ -4019,13 +4039,14 @@ fn unpaired_run_refused() {
                 ),
             ],
             orders: Vec::new(),
+            parted: Some("r".to_owned()),
         })])
     );
     assert_eq!(
         refused.to_string(),
         "the workflow carries 1 wiring defect: the inputs of 'j' come on passes no one of which \
          encloses the others, so no activation of it could be given one pass's contexts: 'left' \
-         on the passes on which 'r' takes 'back', 'right' on the passes on which 'r' takes 'on'"
+         on the passes on which 'r' takes 'back', 'right' on the passes on which 'r' takes 'on'; no one route of 'r' leads to them all"
     );
 
     // The control: the loop with its join reading the two branches a route

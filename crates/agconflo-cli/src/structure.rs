@@ -164,6 +164,7 @@ fn binding(binding: &Binding) -> Value {
             "ending": ending,
         })).collect::<Vec<_>>(),
         "first": binding.first,
+        "otherwise": binding.otherwise,
         "each": binding.each,
         "goes_on": binding.goes_on,
         "most": binding.most,
