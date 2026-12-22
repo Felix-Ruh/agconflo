@@ -10,7 +10,7 @@ return sheet.list(host, ask.ask(host, {
   rules = given.rules_plan,
   facts = {
     { require('told').FOUND_SO_FAR, given.known },
-    { "Listed already, each to be decided", #given.open:parts() > 0 and given.open or nil },
+    { "Listed already, each to be decided", given.open },
   },
   question = [[Which decisions does this change need before it can be built? A decision is a point where the
     work could reasonably be done in more than one way and the choice changes what users see, what the code

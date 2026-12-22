@@ -2593,3 +2593,23 @@ it, and the maintainer's rulings on it.
    - **Everything handed to every step.** What a question does not name draws an
      answer to something else: the step told what comes out otherwise is left
      without the issue on purpose (``DEC_FOUND_BY_ONE_JUDGED_BY_ANOTHER``).
+
+.. dec:: A fact a step was to be shown and that is not there fails the step
+   :id: DEC_FACT_NOT_THERE_FAILS_THE_STEP
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_FACT_MISSING_AND_GUESSED
+   :statement: Agconflo's one development workflow shall fail a step that asks a model where a fact it is to be shown does not exist, naming that fact.
+
+   A fact that is there and empty is shown as "(none)", which tells the model as
+   much. One that is not there is a field nobody wrote or one read by another
+   name: no model can put that right, and none says so.
+
+   The alternatives lose:
+
+   - **Left out of what is asked, as it was.** The question then speaks of
+     something the model does not see, and it answers all the same.
+   - **Shown as "(none)" too.** It would tell the model that there is nothing of
+     the kind, which is false.

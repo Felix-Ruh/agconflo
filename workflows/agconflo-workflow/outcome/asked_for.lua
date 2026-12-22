@@ -14,7 +14,7 @@ local verdict = ask.ask(host, {
   rules = given.rules_plan,
   facts = {
     { "The decisions made for this change, each from what was tried", plan.DECISIONS },
-    { "What was wrong with a first attempt, which this one puts right", plan["WHAT WAS WRONG IN A FIRST ATTEMPT"] },
+    { "What was wrong with a first attempt, which this one puts right", plan["WHAT WAS WRONG IN A FIRST ATTEMPT"] or "" },
     { "What comes out otherwise", given.otherwise },
   },
   question = [[With a planned change something else comes out here than today. Do the issue's own words ask for that,

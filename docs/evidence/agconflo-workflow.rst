@@ -785,3 +785,16 @@ while its commands, its image and its search service were built.
 
    A step told so finds the thing with its tools, where it has any, or answers
    without it and does not say so.
+
+.. evd:: Asked about an item it was not shown, a model chose one and answered
+   :id: EVD_FACT_MISSING_AND_GUESSED
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Told three times to look at "this one item" with no item shown, the local model named one of its own choice, answered in 2000 characters, and said in none of the answers that it was missing.
+
+   A trial of the step by itself had handed the item over in another form than
+   the step reads, and the step left out the field it did not find without a
+   word. The model took the issue for the item, then a function the issue names,
+   then the issue with its comments. Each answer read well; it was seen by
+   listing what the step had been handed.

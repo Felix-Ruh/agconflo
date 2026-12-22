@@ -14,7 +14,7 @@ if fixed < FIXES then
     { "CODE", "the code does not do what the intent says, and this change is at fault" },
   }
   -- Whether it fails without the change as well; the project's gate is no test of its own to run so.
-  local before
+  local before = "It could not be run there."
   if test.KIND:render() ~= "gate" then
     local status, said = sheet.ran(host.call("run_before", { test = given.test }))
     if status == 0 then
