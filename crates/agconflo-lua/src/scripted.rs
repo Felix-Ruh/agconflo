@@ -115,7 +115,25 @@ impl fmt::Display for ScriptedRefusal {
 
 impl std::error::Error for ScriptedRefusal {}
 
-/// Where a scripted run stopped: at its ending, or at a step a person performs.
+/// What a run does once its caller was handed a record: what `keep` gives back, `()` being
+/// [`Onward::On`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Onward {
+    /// The run goes on.
+    #[default]
+    On,
+    /// The run begins no other step and stops there, [`Outcome::Paused`].
+    Pause,
+}
+
+impl From<()> for Onward {
+    fn from((): ()) -> Self {
+        Self::On
+    }
+}
+
+/// Where a scripted run stopped: at its ending, at a step a person performs, or before a step
+/// its caller asked it not to begin.
 #[derive(Clone, Debug)]
 pub enum Outcome {
     /// The run ended, and this is how.
@@ -125,6 +143,10 @@ pub enum Outcome {
     /// ended and is not stuck; the answer goes to [`answer_scripted`] with the
     /// last record the run handed over.
     Awaiting(Activation),
+    /// The run stopped before it began this activation, as its caller asked for with
+    /// [`Onward::Pause`]. Nothing of it was performed; the last record the run handed over
+    /// goes on with it.
+    Paused(Activation),
 }
 
 /// Run `definition` to its ending, performing each activation with the script
@@ -159,7 +181,7 @@ pub enum Outcome {
 /// run and handed back when it ends, however it ends.
 // @Refused before anything runs,IMPL_SCRIPTED_REFUSAL,impl,[CREQ_BEHAVIOURS_REFUSE_MISSING, CREQ_BEHAVIOURS_REFUSE_UNCOMPILABLE, CREQ_BEHAVIOURS_REFUSE_TWICE],[DEC_MODELS_BY_ROLE, DEC_BEHAVIOUR_ASYNC, DEC_RECORD_AFTER_EACH_ANSWER]
 #[allow(clippy::too_many_arguments)]
-pub async fn run_scripted(
+pub async fn run_scripted<N: Into<Onward>>(
     definition: &WorkflowDefinition,
     behaviours: &Behaviours,
     roster: &Roster,
@@ -167,7 +189,7 @@ pub async fn run_scripted(
     source: &mut IdSource,
     budget: impl Into<Option<usize>>,
     limits: Limits,
-    keep: impl FnMut(String),
+    keep: impl FnMut(String) -> N,
 ) -> Result<Outcome, ScriptedRefusal> {
     let run = Run::start(definition, arguments, budget, source).map_err(ScriptedRefusal::Start)?;
     drive(
@@ -190,13 +212,13 @@ pub async fn run_scripted(
 /// the caller makes next. A record whose run awaits a person stops at once,
 /// handing that step back again.
 // @A run rebuilt from its record and driven on,TRACE_SCRIPTED_RESUME,trace,[],[DEC_RESUME_REPLAYS_CALLS, DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD]
-pub async fn resume_scripted(
+pub async fn resume_scripted<N: Into<Onward>>(
     definition: &WorkflowDefinition,
     behaviours: &Behaviours,
     roster: &Roster,
     record: &str,
     limits: Limits,
-    keep: impl FnMut(String),
+    keep: impl FnMut(String) -> N,
 ) -> Result<(Outcome, IdSource), ScriptedRefusal> {
     let (run, mut source) = Run::resume(definition, record).map_err(ScriptedRefusal::Resume)?;
     let outcome = drive(
@@ -238,7 +260,7 @@ pub async fn resume_scripted(
 /// on its own; keeping to one answer per record is the caller's.
 // @A person's answer resumed from the record,TRACE_SCRIPTED_ANSWER,trace,[],[DEC_PERSON_SUPPLIES_TEXT, DEC_ANSWER_ONCE_BY_THE_KEEPER]
 #[allow(clippy::too_many_arguments)]
-pub async fn answer_scripted(
+pub async fn answer_scripted<N: Into<Onward>>(
     definition: &WorkflowDefinition,
     behaviours: &Behaviours,
     roster: &Roster,
@@ -247,7 +269,7 @@ pub async fn answer_scripted(
     text: Option<&str>,
     route: Option<&[String]>,
     limits: Limits,
-    keep: impl FnMut(String),
+    keep: impl FnMut(String) -> N,
 ) -> Result<(Outcome, IdSource), ScriptedRefusal> {
     let (run, mut source) = Run::resume(definition, record).map_err(ScriptedRefusal::Resume)?;
     let outcome = drive(
@@ -302,7 +324,7 @@ pub enum Supply<'a> {
 /// texts supplied, or the step failed. Refused as a person's text is.
 // @A step answered with texts composed or as failed,TRACE_SCRIPTED_SUPPLY,trace,[],[DEC_TOOL_ANSWER_MADE_BY_THE_HOST, DEC_TOOL_ENDS_BY_EXIT_STATUS, DEC_TOOL_MUST_SUCCEED]
 #[allow(clippy::too_many_arguments)]
-pub async fn supply_scripted(
+pub async fn supply_scripted<N: Into<Onward>>(
     definition: &WorkflowDefinition,
     behaviours: &Behaviours,
     roster: &Roster,
@@ -310,7 +332,7 @@ pub async fn supply_scripted(
     instance: &str,
     supply: Supply<'_>,
     limits: Limits,
-    keep: impl FnMut(String),
+    keep: impl FnMut(String) -> N,
 ) -> Result<(Outcome, IdSource), ScriptedRefusal> {
     let (run, mut source) = Run::resume(definition, record).map_err(ScriptedRefusal::Resume)?;
     let outcome = drive(
@@ -367,7 +389,7 @@ pub enum CameOut<'a> {
 /// reported, where the run awaits another step and where a context settles a router's.
 // @A step settled with what was spent elsewhere,IMPL_SCRIPTED_SETTLE,impl,[CREQ_HOST_REPORTS_SPENT_WITH_ANSWER, CREQ_HOST_FAILS_ANSWERED_STEP, CREQ_HOST_ENDS_ANSWERED_OVER_BUDGET],[DEC_INVOKED_ENDING_SETTLES_THE_STEP, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION]
 #[allow(clippy::too_many_arguments)]
-pub async fn settle_scripted(
+pub async fn settle_scripted<N: Into<Onward>>(
     definition: &WorkflowDefinition,
     behaviours: &Behaviours,
     roster: &Roster,
@@ -375,7 +397,7 @@ pub async fn settle_scripted(
     instance: &str,
     elsewhere: Elsewhere<'_>,
     limits: Limits,
-    keep: impl FnMut(String),
+    keep: impl FnMut(String) -> N,
 ) -> Result<(Outcome, IdSource), ScriptedRefusal> {
     let (run, mut source) = Run::resume(definition, record).map_err(ScriptedRefusal::Resume)?;
     let outcome = drive(
@@ -438,7 +460,7 @@ enum Answered {
 /// the first activation the run offers.
 // @A record handed over at the start and after each output,IMPL_SCRIPTED_RECORDS,impl,[CREQ_HOST_HANDS_RECORDS],[DEC_RECORD_AFTER_EACH_ANSWER]
 #[allow(clippy::too_many_arguments)]
-async fn drive(
+async fn drive<N: Into<Onward>>(
     mut run: Run<'_, ScriptFailure>,
     definition: &WorkflowDefinition,
     behaviours: &Behaviours,
@@ -446,7 +468,7 @@ async fn drive(
     source: &mut IdSource,
     limits: Limits,
     answer: Option<Answer<'_>>,
-    mut keep: impl FnMut(String),
+    mut keep: impl FnMut(String) -> N,
 ) -> Result<Outcome, ScriptedRefusal> {
     let lent = Lent::new(source);
 
@@ -473,6 +495,7 @@ async fn drive(
         }
     }
 
+    let mut keep = |record: String| keep(record).into();
     // The position is read from the loan, which is the source the scripts
     // draw from: what stands in the caller's place meanwhile is a fresh one.
     let mut env = Env {
@@ -483,7 +506,7 @@ async fn drive(
         source: lent.source.clone(),
         keep: &mut keep,
     };
-    (env.keep)(run.record(&env.source.borrow()));
+    let mut onward = (env.keep)(run.record(&env.source.borrow()));
     loop {
         let activation = match run.step() {
             Step::Ended(ending) => return Ok(Outcome::Ended(ending)),
@@ -492,7 +515,7 @@ async fn drive(
                 if let Err(ending) = gathered(&mut run, instance, &env.source) {
                     return Ok(Outcome::Ended(ending));
                 }
-                (env.keep)(run.record(&env.source.borrow()));
+                onward = (env.keep)(run.record(&env.source.borrow()));
                 continue;
             }
         };
@@ -500,6 +523,11 @@ async fn drive(
         // @A person's step handed to the caller with nothing run for it,IMPL_SCRIPTED_PERSON_STEP,impl,[CREQ_HOST_HANDS_OVER_PERSON_STEP]
         if behaviours.performed_by_person(activation.node_type()) {
             return Ok(Outcome::Awaiting(activation));
+        }
+        // @A step not begun once a pause was asked for and one begun gone on with,IMPL_SCRIPTED_PAUSED,impl,[CREQ_HOST_STOPS_BEFORE_A_STEP],[DEC_PAUSE_BETWEEN_TWO_STEPS]
+        let begun = !run.exchanges().is_empty() || !run.used().is_empty();
+        if onward == Onward::Pause && !begun {
+            return Ok(Outcome::Paused(activation));
         }
 
         match perform_activation(&mut run, &activation, &mut env).await {
@@ -517,13 +545,13 @@ async fn drive(
                         return Ok(Outcome::Ended(fail(run, failure)));
                     }
                 }
-                (env.keep)(run.record(&env.source.borrow()));
+                onward = (env.keep)(run.record(&env.source.borrow()));
             }
             Performed::Stopped(Stop::Failed(failure)) => {
                 if !taken_as_declared(&mut run, &failure, &env.source) {
                     return Ok(Outcome::Ended(fail(run, failure)));
                 }
-                (env.keep)(run.record(&env.source.borrow()));
+                onward = (env.keep)(run.record(&env.source.borrow()));
             }
             Performed::Stopped(Stop::Awaiting(step)) => return Ok(Outcome::Awaiting(step)),
             Performed::Stopped(Stop::Ended(ending)) => return Ok(Outcome::Ended(ending)),
@@ -538,7 +566,7 @@ struct Env<'e> {
     roster: &'e Roster,
     limits: Limits,
     source: Rc<RefCell<IdSource>>,
-    keep: &'e mut dyn FnMut(String),
+    keep: &'e mut dyn FnMut(String) -> Onward,
 }
 
 /// How performing an activation came out.
@@ -1450,6 +1478,178 @@ fn interrupted_run_resumes() {
         ids
     };
     assert_eq!(ids(&resumed), ids(&uninterrupted));
+}
+
+/// A run of [`CHAIN`], whose three steps each ask a model once, told by `onward` after each record
+/// of one start or resume, counted from one, and resumed each time it pauses: what it came to, and
+/// the instance it paused before each time.
+#[cfg(test)]
+fn paused_and_resumed(
+    stub: &crate::models::Stub,
+    onward: impl Fn(usize) -> Onward,
+) -> (String, Vec<String>) {
+    let calling = "local given, host = ...\nlocal answer = host.complete('drafting', given.input)\nreturn host.compose(host.output, {given.input, answer}, ' ')";
+    let behaviours = Behaviours::new()
+        .define("seed", "seed.lua", calling)
+        .define("step", "step.lua", calling);
+    let definition = workflow(CHAIN_TYPES, CHAIN);
+    let roster = Roster::new(crate::models::client_for(&stub.base)).map("drafting", "openai::m");
+    let mut source = IdSource::new();
+    let argument = note(&mut source, "note", "hello");
+    let mut latest = String::new();
+    let mut handed = 0;
+    let mut outcome = block(run_scripted(
+        &definition,
+        &behaviours,
+        &roster,
+        Arguments::new().supply("first", "input", argument),
+        &mut source,
+        20,
+        SMALL,
+        |record| {
+            latest = record;
+            handed += 1;
+            onward(handed)
+        },
+    ))
+    .expect("it starts");
+    let mut before = Vec::new();
+    while let Outcome::Paused(step) = &outcome {
+        before.push(step.instance().to_owned());
+        assert!(before.len() < 10, "it goes on once resumed: {before:?}");
+        let record = latest.clone();
+        handed = 0;
+        outcome = block(resume_scripted(
+            &definition,
+            &behaviours,
+            &roster,
+            &record,
+            SMALL,
+            |record| {
+                latest = record;
+                handed += 1;
+                onward(handed)
+            },
+        ))
+        .expect("it resumes")
+        .0;
+    }
+    (rendered(Ok(outcome)), before)
+}
+
+#[cfg(test)]
+#[test]
+fn pauses_between_two_steps() {
+    let whole = crate::models::Stub::answering(200, "an answer");
+    let (uninterrupted, never) = paused_and_resumed(&whole, |_| Onward::On);
+    assert!(never.is_empty(), "{never:?}");
+
+    // Asked from the first answer on, which is handed over in the midst of a step: that step is
+    // finished and the next one not begun, each time.
+    let stub = crate::models::Stub::answering(200, "an answer");
+    let (result, before) = paused_and_resumed(&stub, |handed| match handed {
+        1 => Onward::On,
+        _ => Onward::Pause,
+    });
+    assert_eq!(before, ["second", "third"]);
+    assert_eq!(result, uninterrupted);
+    assert_eq!(stub.requests().len(), 3, "no step is performed twice");
+}
+
+#[cfg(test)]
+#[test]
+fn asked_at_the_start_begins_nothing() {
+    let definition = workflow(CHAIN_TYPES, CHAIN);
+    let behaviours = Behaviours::new()
+        .define("seed", "seed.lua", RAN)
+        .define("step", "step.lua", RAN);
+    let mut source = IdSource::new();
+    let argument = note(&mut source, "note", "hello");
+    let outcome = block(run_scripted(
+        &definition,
+        &behaviours,
+        &offline(),
+        Arguments::new().supply("first", "input", argument),
+        &mut source,
+        20,
+        SMALL,
+        |_| Onward::Pause,
+    ));
+    match outcome {
+        Ok(Outcome::Paused(step)) => assert_eq!(step.instance(), "first"),
+        other => panic!("expected it paused before its first step, got {other:?}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn begun_step_finished_before_a_pause() {
+    let definition = workflow(YIELD_TYPES, YIELDING);
+    let behaviours = yielding_behaviours("What is amber-7?", LOOKUP);
+    let stub = Stub::replying(vec![
+        looking_up("call_7", "amber-7"),
+        Reply::text("amber-7: the harbour is closed"),
+    ]);
+    let (_, records) = run_keeping(
+        &definition,
+        &behaviours,
+        &roster_at(&stub, "openai::m"),
+        CALLING,
+    );
+    // Resumed from the record of the first answer, and of the call it made, and asked to pause at
+    // once: the step is begun, and so finished.
+    let begun: Vec<&String> = records
+        .iter()
+        .filter(|record| ["exchange", "call"].contains(&kinds(record).last().map_or("", |k| k)))
+        .collect();
+    assert!(!begun.is_empty(), "a record in the midst of the step");
+    for record in begun {
+        let stub = Stub::replying(vec![Reply::text("amber-7: the harbour is closed")]);
+        let (outcome, _) = block(resume_scripted(
+            &definition,
+            &behaviours,
+            &roster_at(&stub, "openai::m"),
+            record,
+            CALLING,
+            |_| Onward::Pause,
+        ))
+        .expect("it resumes");
+        assert_eq!(
+            rendered(Ok(outcome)),
+            "amber-7: the harbour is closed",
+            "{record}"
+        );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn person_step_awaited_though_asked_to_pause() {
+    let definition = workflow(REVIEWED_TYPES, REVIEWED);
+    let mut source = IdSource::new();
+    let argument = note(&mut source, "note", "hello");
+    let mut handed = 0;
+    let outcome = block(run_scripted(
+        &definition,
+        &reviewed(CLOSING),
+        &offline(),
+        Arguments::new().supply("first", "input", argument),
+        &mut source,
+        20,
+        SMALL,
+        |_| {
+            handed += 1;
+            if handed == 1 {
+                Onward::On
+            } else {
+                Onward::Pause
+            }
+        },
+    ));
+    match outcome {
+        Ok(Outcome::Awaiting(step)) => assert_eq!(step.instance(), "second"),
+        other => panic!("expected the person's step awaited, got {other:?}"),
+    }
 }
 
 /// Node types for a reviewed draft: `seed` drafts from the run's argument,
@@ -2878,7 +3078,7 @@ fn run_refusal_answered() {
     let stub = Stub::replying(vec![looking_up("call_1", "amber-7"), Reply::text("done")]);
     let behaviours = yielding_behaviours("q", LOOKUP);
     let roster = roster_at(&stub, "openai::m");
-    let mut keep = |_: String| {};
+    let mut keep = |_: String| Onward::On;
     let mut env = Env {
         definition: &declaring,
         behaviours: &behaviours,

@@ -68,6 +68,99 @@ impl fmt::Display for KeeperRefusal {
 
 impl std::error::Error for KeeperRefusal {}
 
+/// Where the run a record file is held for is asked to pause: by the file `<record>.pause`
+/// beside it. A run it invokes looks for the same one.
+#[derive(Clone, Debug)]
+pub(crate) struct PauseRequest(PathBuf);
+
+impl PauseRequest {
+    /// Where the run whose record is `record` is asked.
+    pub(crate) fn of(record: &Path) -> Self {
+        Self(beside(record, ".pause"))
+    }
+
+    /// Whether the run is asked to pause.
+    pub(crate) fn made(&self) -> bool {
+        self.0.exists()
+    }
+
+    /// The request taken back: heeded, or made of a run that is no more.
+    pub(crate) fn clear(&self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+/// Why a run was not asked to pause.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum PauseRefusal {
+    /// No run holds the record file, so there is none to pause.
+    NotRunning {
+        /// The record file, as it was named.
+        file: String,
+    },
+    /// The lock file beside the record could not be opened or locked.
+    Lock(KeeperRefusal),
+    /// The request could not be left beside the record.
+    Request {
+        /// The file it is left in.
+        file: String,
+        /// The operating system's account of why.
+        message: String,
+    },
+}
+
+impl fmt::Display for PauseRefusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NotRunning { file } => {
+                write!(
+                    f,
+                    "no run holds the record {file}, so there is none to pause"
+                )
+            }
+            Self::Lock(refusal) => refusal.fmt(f),
+            Self::Request { file, message } => write!(f, "{file} cannot be written: {message}"),
+        }
+    }
+}
+
+impl std::error::Error for PauseRefusal {}
+
+/// The record of the run a person started that `record` is of, or of a run it invoked at any depth:
+/// an invoked run's record is in the folder `<record>.invoked` beside the invoking run's.
+fn of_the_run_started(record: &Path) -> PathBuf {
+    let invoking = record.parent().and_then(|folder| {
+        let name = folder.file_name()?.to_str()?.strip_suffix(".invoked")?;
+        Some(folder.with_file_name(name))
+    });
+    invoking.map_or_else(|| record.to_owned(), |above| of_the_run_started(&above))
+}
+
+/// Asks the run that holds the record file `record` to pause: to finish the step it performs,
+/// begin no other and stop - or refuses where no run holds it. Asked of a run another invoked, it
+/// is asked of the run a person started. Gives back at once.
+// @A pause asked of the run holding a record,IMPL_KEEPER_ASK_TO_PAUSE,impl,[CREQ_KEEPER_ASKS_THE_HOLDER_TO_PAUSE],[DEC_PAUSE_ASKED_BESIDE_THE_RECORD]
+pub fn ask_to_pause(record: &Path) -> Result<(), PauseRefusal> {
+    let file = record.display().to_string();
+    // Looked for first, as taking the lock would make its file beside a record that is not there.
+    if !record.exists() {
+        return Err(PauseRefusal::NotRunning { file });
+    }
+    match RecordKeeper::held(record) {
+        Err(KeeperRefusal::Held { .. }) => {}
+        Ok(_) => return Err(PauseRefusal::NotRunning { file }),
+        Err(refusal) => return Err(PauseRefusal::Lock(refusal)),
+    }
+    let request = PauseRequest::of(&of_the_run_started(record));
+    File::create(&request.0)
+        .map(drop)
+        .map_err(|error| PauseRefusal::Request {
+            file: request.0.display().to_string(),
+            message: error.to_string(),
+        })
+}
+
 /// A record file that does not hold the latest record handed over: which of
 /// the records it holds, counted from one in the order they were handed over,
 /// or none of them, and why the latest was not written.
@@ -251,6 +344,57 @@ proptest! {
         left.sort();
         prop_assert_eq!(left, ["run.toml", "run.toml.lock"]);
     }
+}
+
+#[cfg(test)]
+#[test]
+fn pause_of_an_invoked_run_asked_of_the_run_started() {
+    let scratch = Scratch::new("pause_of_an_invoked_run_asked_of_the_run_started");
+    let started = PauseRequest::of(&scratch.path("run.toml"));
+    for inner in [
+        "run.toml.invoked/2-second.toml",
+        "run.toml.invoked/2-second.toml.invoked/7-each.toml",
+    ] {
+        let record = scratch.write(inner, "");
+        let (_keeper, _) = RecordKeeper::resume(&record).expect("held");
+        ask_to_pause(&record).expect("a run holds it");
+        assert!(started.made(), "{inner}");
+        assert!(!PauseRequest::of(&record).made(), "{inner}");
+        started.clear();
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn pause_asked_only_of_a_run_going_on() {
+    let scratch = Scratch::new("pause_asked_only_of_a_run_going_on");
+    let record = scratch.path("run.toml");
+    let file = record.display().to_string();
+    assert_eq!(
+        ask_to_pause(&record),
+        Err(PauseRefusal::NotRunning { file: file.clone() })
+    );
+    assert!(
+        !scratch.path("run.toml.lock").exists(),
+        "nothing is left beside a record that is not there"
+    );
+
+    let mut keeper = RecordKeeper::new_run(&record).expect("held");
+    keeper.keep("a record");
+    let request = PauseRequest::of(&record);
+    assert!(!request.made());
+    ask_to_pause(&record).expect("a run holds it");
+    assert!(request.made());
+    request.clear();
+    assert!(!request.made());
+    request.clear();
+
+    drop(keeper);
+    assert_eq!(
+        ask_to_pause(&record),
+        Err(PauseRefusal::NotRunning { file })
+    );
+    assert!(!request.made(), "no request is left of a run that is over");
 }
 
 #[cfg(test)]

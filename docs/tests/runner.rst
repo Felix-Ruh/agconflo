@@ -744,3 +744,108 @@ catches it.
    Catches: a script's file, a node type's globals or a workflow's modules
    left out of the printout, which a check of each step's questions and
    rules reads.
+
+.. test_case:: A run asked to pause stops between two steps and comes to the same
+   :id: TEST_SCRIPTED_PAUSES_BETWEEN_TWO_STEPS
+   :verifies: CREQ_HOST_STOPS_BEFORE_A_STEP
+   :test_kind: positive
+   :coverage: partial
+
+   Three steps that each ask a model, the pause asked for from the first answer
+   on, which is handed over in the midst of a step. It pauses before the second
+   and the third, and resumed each time comes to what an uninterrupted run does
+   with three requests in all.
+
+.. test_case:: A run asked to pause at its start performs nothing
+   :id: TEST_SCRIPTED_ASKED_AT_THE_START_BEGINS_NOTHING
+   :verifies: CREQ_HOST_STOPS_BEFORE_A_STEP
+   :test_kind: positive
+   :coverage: partial
+
+   Scripts that fail if they run at all, and a pause asked for on the first
+   record: the first step is handed back.
+
+.. test_case:: A step begun is finished before a pause, also once it is resumed
+   :id: TEST_SCRIPTED_BEGUN_STEP_FINISHED_BEFORE_A_PAUSE
+   :verifies: CREQ_HOST_STOPS_BEFORE_A_STEP
+   :test_kind: positive
+   :coverage: partial
+
+   Resumed from each record of the midst of a step, after a model's answer and
+   after the call it made, and asked to pause at once, the run finishes the
+   step.
+
+   Catches: a run that never gets past the step it was interrupted in.
+
+.. test_case:: A person's step is awaited though a pause is asked for
+   :id: TEST_SCRIPTED_PERSON_STEP_AWAITED_THOUGH_ASKED_TO_PAUSE
+   :verifies: CREQ_HOST_STOPS_BEFORE_A_STEP
+   :test_kind: positive
+   :coverage: partial
+
+   The next step is a person's: the run awaits it rather than being paused, so
+   its caller is told to answer it.
+
+.. test_case:: One request pauses a run at whatever depth it is
+   :id: TEST_RUNNER_PAUSES_AT_EVERY_DEPTH
+   :verifies: CREQ_RUNNER_PAUSES_BETWEEN_STEPS
+   :test_kind: positive
+   :coverage: full
+
+   A tool's step, a workflow of two tools' steps, a script's step. The pause is
+   asked for while the first, the second and the third tool's step is performed,
+   by the stand-in for the container engine: no step follows it, the step paused
+   before is named with its path, the request is gone, and the run resumed
+   performs the steps left and no other and comes to the same.
+
+.. test_case:: A pause waits for every call of the step in progress
+   :id: TEST_RUNNER_PAUSE_WAITS_FOR_EVERY_CALL_OF_A_STEP
+   :verifies: CREQ_RUNNER_PAUSES_BETWEEN_STEPS
+   :test_kind: positive
+   :coverage: partial
+
+   A model calls a tool twice in one step, and the pause is asked for while the
+   first call is performed. The second is performed too and the model's last
+   answer taken; the run pauses before the next step, and resumed asks the model
+   nothing twice.
+
+.. test_case:: A request left by an earlier run pauses no later one
+   :id: TEST_RUNNER_REQUEST_OF_AN_EARLIER_RUN_HEEDED_BY_NONE
+   :verifies: CREQ_RUNNER_HEEDS_NO_OLD_PAUSE
+   :test_kind: error_path
+   :coverage: full
+
+   The file is there before a start and before a resume. Both run to their end,
+   and the file is gone.
+
+.. test_case:: A pause of a run that is not in progress is refused
+   :id: TEST_KEEPER_PAUSE_ASKED_ONLY_OF_A_RUN_GOING_ON
+   :verifies: CREQ_KEEPER_ASKS_THE_HOLDER_TO_PAUSE
+   :test_kind: error_path
+   :coverage: full
+
+   Refused for a record that is not there, with no lock file left beside it, and
+   for one nobody holds, with no request left; made while a run holds it.
+
+.. test_case:: A pause of an invoked run is asked of the run started
+   :id: TEST_KEEPER_PAUSE_OF_AN_INVOKED_RUN_ASKED_OF_THE_RUN_STARTED
+   :verifies: CREQ_KEEPER_ASKS_THE_HOLDER_TO_PAUSE
+   :test_kind: positive
+   :coverage: partial
+
+   Asked with the record of a run invoked, and of one invoked by that, the
+   request stands beside the record of the run a person started, where every run
+   of the tree looks, and nowhere else.
+
+   Catches: a pause said to be asked for that no run ever sees.
+
+.. test_case:: A run is paused and resumed from the command line
+   :id: TEST_COMMAND_PAUSED_AND_RESUMED
+   :verifies: CREQ_COMMAND_ASKS_A_RUN_TO_PAUSE, CREQ_COMMAND_TELLS_WHERE_IT_PAUSED
+   :test_kind: positive
+   :coverage: full
+
+   A run waits for its second step's model. ``agconflo pause`` says so and exits
+   0 while the run goes on; the model answers, and the run exits 9 naming the
+   third step, whose model was never asked. Resumed it completes, each model
+   asked once. A run that is over, and one that never was, exit 4.

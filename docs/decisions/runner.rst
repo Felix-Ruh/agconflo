@@ -366,3 +366,57 @@ arguments other than text are given.
 
    Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
    whether it may be merged: "yes to both".
+
+.. dec:: A run pauses between two steps and never inside one
+   :id: DEC_PAUSE_BETWEEN_TWO_STEPS
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_180
+   :statement: Agconflo shall pause a run only before a step it has not begun, a step's own calls of tools and workflows being part of that step.
+
+   The maintainer on 2026-12-22: "for all nodes to finish but pause execution to
+   the next one". A step is the innermost one: of an invoked run where one is in
+   progress, not the step that invoked it, which may take hours.
+
+   The caller of a scripted run is handed a record after each output already
+   (``DEC_RECORD_AFTER_EACH_ANSWER``). What it gives back there says whether the
+   run goes on, so a caller that gives back nothing has the run it had.
+
+   The alternatives lose:
+
+   - **Between a model's answer and the call it made.** Sooner by up to the rest
+     of a step, some minutes, and nothing recorded would be lost; but what a
+     step's tools left in their containers for its next call would be
+     (``FEAT_TOOL_ENVIRONMENT_SHARED_BY_NAME``), and it is not what was asked
+     for.
+   - **After the step of the run a person started**, whose invoked run is then
+     finished first. On the one workflow such a step is a whole phase.
+
+   Accepted by the maintainer on 2026-12-22 with ``PR_180``, asked for an ok
+   for ``main``: "you got my ok".
+
+.. dec:: A pause is asked for by a file beside the record
+   :id: DEC_PAUSE_ASKED_BESIDE_THE_RECORD
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_180
+   :statement: Agconflo shall take the request to pause a run from a file beside the run's record, which agconflo pause leaves there and the run looks for before each step.
+
+   ``run.toml.pause`` stands beside ``run.toml`` as its lock does. A run started
+   in another terminal, by a launcher or on another account's behalf is asked by
+   the one name everybody has for it, the record's. Looking costs one question
+   of the file system for each step.
+
+   The alternatives lose:
+
+   - **A signal.** SIGINT, SIGTERM and SIGHUP end a run at once on purpose
+     (``DEC_SIGNALS_THROUGH_SIGNAL_HOOK``), Windows has none to spare, and the
+     process has to be found first.
+   - **The first Ctrl-C pausing and the second ending the run.** It changes what
+     every caller that stops a run today gets, and reaches only the terminal the
+     run was started in.
+   - **A socket the run listens on.** It could answer when the pause is reached,
+     which the run's own status and line say as well.
+
+   Accepted by the maintainer on 2026-12-22 with ``PR_180``, asked for an ok
+   for ``main``: "you got my ok".

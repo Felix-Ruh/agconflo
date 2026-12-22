@@ -27,8 +27,9 @@ it, and the maintainer's rulings on it.
    where the issue has a branch or an open pull request already, where the
    app's files are missing, or where ``agconflo check`` would refuse the
    workflow. With ``--ask`` a person at standard input answers its asks;
-   without, each takes its default. ``--resume OUT`` goes on with a run that
-   was stopped, ``--gate`` runs the project's checks alone, and
+   without, each takes its default. ``--pause OUT``, from any terminal, has a
+   run finish the step it performs and begin no other, which may take minutes;
+   ``--resume OUT`` goes on with a run that was paused or stopped, ``--gate`` runs the project's checks alone, and
    ``--structure`` prints what a run would follow.
 
    **How it ends**, as the exit status: 0 committed, its pull request ready;
@@ -37,7 +38,8 @@ it, and the maintainer's rulings on it.
    change; 5 no edit passed; 6 the checks fail on the finished work; 7 a
    requirement stands that would have to change; 8 the issue asks for
    nothing; 9 the change is wrong, and so was its one correction, why being
-   recorded in a pull request of its own; 10 a step awaits an answer. One that ends with 1, 5, 6, 7 or 9
+   recorded in a pull request of its own; 10 a step awaits an answer; 11 it
+   was paused. One that ends with 1, 5, 6, 7 or 9
    tells its draft why. The run folder holds ``journal.txt``,
    ``run.toml`` with the records of what it invoked beside it, ``said-all.txt``
    and the clone in ``work/project``.
@@ -2272,3 +2274,27 @@ it, and the maintainer's rulings on it.
 
    Accepted by the maintainer on 2026-12-22 with ``PR_178``, asked
    whether it may go into ``main``: "yes, that can go in".
+
+.. dec:: The launcher asks a run to pause and tells one that did by a status of its own
+   :id: DEC_LAUNCHER_PAUSES_A_RUN
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_180
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall have its launcher ask a run to pause where it is given the run's folder with --pause, and exit with status 11 where the run it drives has paused.
+
+   A run takes hours on the computer its maintainer works on, who asked on
+   2026-12-22 that it be "easily pausable". The folder is all a person has at
+   hand of a run; its engine and its record are in it.
+
+   11 is no ending of the board (``DEC_ENDING_AS_THE_LAUNCHERS_STATUS``): like
+   10, a step awaiting an answer, it says that the run goes on once it is asked
+   to. The run's cache is kept for that, as for a run that is stopped.
+
+   Where a step fails while a pause is asked for, the launcher stops there as
+   well and resumes nothing. The resume that follows a failure
+   (``DEC_RUN_RESUMED_AFTER_A_FAILURE``) takes an old request back, as every
+   start does, and the run went on to its end though it had said that it stops.
+
+   Accepted by the maintainer on 2026-12-22 with ``PR_180``, asked for an ok
+   for ``main``: "you got my ok".

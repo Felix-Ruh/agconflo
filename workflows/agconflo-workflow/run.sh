@@ -1,12 +1,13 @@
 #!/bin/sh
-# Work one issue in a clone of the project, in one run of the workflow (WORKFLOW_AGCONFLO says the rest): sh run.sh --issue N
-# --project DIR --profile FOLDER [--out DIR] [--base REV] [--into BRANCH] [--models FILE] [--agconflo BINARY] [--ask]
-# [--privileged-engine]; or --gate in place of --issue N; or --resume OUT [--ask]; or --structure --profile FOLDER.
+# Work one issue in a clone of the project, in one run of the workflow (WORKFLOW_AGCONFLO): sh run.sh --issue N --project DIR
+# --profile FOLDER [--out DIR] [--base REV] [--into BRANCH] [--models FILE] [--agconflo BINARY] [--ask] [--privileged-engine];
+# or --gate in place of --issue N; or --pause OUT; or --resume OUT [--ask]; or --structure --profile FOLDER.
 
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
-issue="" project="" profile="" out="" base="" into="" models="" agconflo="" privileged=false gate_only=false resume="" ask=false structure=false
+issue="" project="" profile="" out="" base="" into="" models="" agconflo="" privileged=false gate_only=false resume="" pause="" ask=false
+structure=false
 refuse() { echo "run.sh: $1" >&2; exit 2; }
 
 while [ $# -gt 0 ]; do
@@ -15,7 +16,7 @@ while [ $# -gt 0 ]; do
     --gate) gate_only=true; shift; continue ;;
     --ask) ask=true; shift; continue ;;
     --structure) structure=true; shift; continue ;;
-    --issue | --project | --profile | --out | --base | --into | --models | --agconflo | --resume) ;;
+    --issue | --project | --profile | --out | --base | --into | --models | --agconflo | --pause | --resume) ;;
     *) refuse "unknown argument: $1" ;;
   esac
   [ $# -ge 2 ] || refuse "$1 needs a value"
@@ -28,6 +29,7 @@ while [ $# -gt 0 ]; do
     --into) into=$2 ;;
     --models) models=$2 ;;
     --agconflo) agconflo=$2 ;;
+    --pause) pause=$2 ;;
     --resume) resume=$2 ;;
   esac
   shift 2
@@ -94,6 +96,8 @@ worked() {
     [ "$status" = 5 ] || return "$status"
     why=$(reason)
     say "a step failed: $why"
+    # The resume would take back a pause asked for while that step was performed.
+    [ ! -e "$out/run.toml.pause" ] || { say "the run is paused before that step, as was asked; --resume $out performs it again"; exit 11; }
     [ "$why" != "$before" ] || return 5
     before=$why how=resume
   done
@@ -121,9 +125,18 @@ go_on() {
   case $status in
     0) ended ;;
     3) say "the run awaits an answer; resume it with --resume $out --ask"; exit 10 ;;
+    9) say "$(reason); --resume $out does that"; exit 11 ;;
     *) finish 1 "agconflo stopped with status $status: $(reason)" ;;
   esac
 }
+
+# A run going on asked to finish the step it performs and begin no other (DEC_LAUNCHER_PAUSES_A_RUN).
+if [ -n "$pause" ]; then
+  out=$(cd "$pause" 2> /dev/null && pwd) && [ -f "$out/run.env" ] || refuse "$pause is no run's folder"
+  # shellcheck disable=SC1091
+  . "$out/run.env"
+  exec "$agconflo" pause "$out/run.toml"
+fi
 
 if [ -n "$resume" ]; then
   out=$(cd "$resume" 2> /dev/null && pwd) && [ -f "$out/run.env" ] || refuse "$resume is no run's folder"

@@ -14,13 +14,13 @@ use agconflo_core::{
     section_defects, short_lists_in, spent_in, tokens_in, validate_wiring,
 };
 use agconflo_lua::{
-    BehaviourFault, CameOut, Elsewhere, Outcome, ScriptFailure, ScriptedRefusal, answer_scripted,
-    resume_scripted, run_scripted, settle_scripted, supply_scripted,
+    BehaviourFault, CameOut, Elsewhere, Onward, Outcome, ScriptFailure, ScriptedRefusal,
+    answer_scripted, resume_scripted, run_scripted, settle_scripted, supply_scripted,
 };
 
 use crate::answers::{Answer, by_its_command, settled};
 use crate::grants::{Action, Grants, GrantsFault, Setting, View, read_grants};
-use crate::keeper::{KeeperRefusal, RecordKeeper, Unkept};
+use crate::keeper::{KeeperRefusal, PauseRequest, RecordKeeper, Unkept};
 use crate::model_map::{ModelMap, ModelsFault, read_models};
 use crate::performer::{Container, parameters, perform, run_fixed};
 use crate::project::{Invoked, Project, ProjectFault, Projects, read_projects};
@@ -64,7 +64,7 @@ pub enum Argument {
 /// performed.
 #[derive(Clone, Debug)]
 pub struct Stopped {
-    /// The run's ending, or the step it awaits a person for.
+    /// The run's ending, the step it awaits a person for, or the step it paused before.
     pub outcome: Outcome,
     /// The record file behind the run, or `None` when it holds the latest.
     pub unkept: Option<Unkept>,
@@ -75,9 +75,9 @@ pub struct Stopped {
     /// in the workflow's order, then each of its branches naming no instance,
     /// which a person's answer may name; `None` otherwise.
     pub routes: Option<Vec<String>>,
-    /// For a step awaited inside a workflow the run invoked, the instance of
-    /// each invoking step above it, outermost first; empty for a step of the
-    /// run's own.
+    /// For a step awaited, or paused before, inside a workflow the run invoked,
+    /// the instance of each invoking step above it, outermost first; empty for
+    /// a step of the run's own.
     pub path: Vec<String>,
     /// For a person's router awaited whose instance declares a default, that branch and the
     /// names answering with it; `None` otherwise.
@@ -499,7 +499,10 @@ async fn start_live_in<C: Container>(
     let projects = provided(projects, prepared.as_ref());
     let mut source = IdSource::new();
     let supplied = supplied(projects.root().definition(), arguments, &mut source)?;
-    let kept = Kept::new(RecordKeeper::new_run(record).map_err(Refusal::Record)?);
+    let kept = Kept::of_the_run(
+        RecordKeeper::new_run(record).map_err(Refusal::Record)?,
+        record,
+    );
     let mut live = Live {
         record: record.to_owned(),
         projects,
@@ -581,7 +584,7 @@ async fn resume_live_in<C: Container>(
         projects,
         models,
         prepared,
-        kept: Kept::new(keeper),
+        kept: Kept::of_the_run(keeper, record),
     };
     let Live {
         projects,
@@ -675,7 +678,7 @@ async fn answer_live_in<C: Container>(
     let projects = provided(projects, prepared.as_ref());
     let (keeper, held) = RecordKeeper::resume(record).map_err(Refusal::Record)?;
     counted(&models, &held)?;
-    let mut kept = Kept::new(keeper);
+    let mut kept = Kept::of_the_run(keeper, record);
     kept.latest = held;
     let mut live = Live {
         record: record.to_owned(),
@@ -1320,24 +1323,43 @@ fn parts_of_no_list(project: &Project) -> Vec<ToolFault> {
     faults
 }
 
-/// A record keeper, and the latest record the run handed it.
+/// A record keeper, the latest record the run handed it, and where the run asked for is asked
+/// to pause.
 struct Kept {
     keeper: RecordKeeper,
     latest: String,
+    pause: PauseRequest,
 }
 
 impl Kept {
-    fn new(keeper: RecordKeeper) -> Self {
+    /// What keeps the record of the run asked for, in `record`. A request to pause left there is
+    /// of a run that is no more, as this one holds the record, and is cleared.
+    // @A request left by an earlier run cleared once the record is held,IMPL_RUNNER_CLEARS_A_PAUSE,impl,[CREQ_RUNNER_HEEDS_NO_OLD_PAUSE],[DEC_PAUSE_ASKED_BESIDE_THE_RECORD]
+    fn of_the_run(keeper: RecordKeeper, record: &Path) -> Self {
+        let pause = PauseRequest::of(record);
+        pause.clear();
+        Self::invoked(keeper, pause)
+    }
+
+    /// What keeps the record of a run invoked, asked to pause where the run asked for is.
+    fn invoked(keeper: RecordKeeper, pause: PauseRequest) -> Self {
         Self {
             keeper,
             latest: String::new(),
+            pause,
         }
     }
 
-    /// `record` kept in the file, and held as the latest.
-    fn keep(&mut self, record: String) {
+    /// `record` kept in the file, and held as the latest; and whether the run goes on after it.
+    // @A run told to pause after the record it handed over,IMPL_RUNNER_TELLS_TO_PAUSE,impl,[CREQ_RUNNER_PAUSES_BETWEEN_STEPS],[DEC_PAUSE_BETWEEN_TWO_STEPS, DEC_PAUSE_ASKED_BESIDE_THE_RECORD]
+    fn keep(&mut self, record: String) -> Onward {
         self.keeper.keep(&record);
         self.latest = record;
+        if self.pause.made() {
+            Onward::Pause
+        } else {
+            Onward::On
+        }
     }
 }
 
@@ -1445,6 +1467,13 @@ impl<'p> Tree<'p> {
                 };
                 let activation = activation.clone();
                 let instance = activation.instance().to_owned();
+                // A person's step stops the run as it is, and a call is part of a step begun.
+                // @A tool's or a workflow's step not begun once a pause was asked for,IMPL_RUNNER_PAUSED,impl,[CREQ_RUNNER_PAUSES_BETWEEN_STEPS],[DEC_PAUSE_BETWEEN_TWO_STEPS]
+                let performed_here = project.tool(activation.node_type()).is_some()
+                    || project.invoking(activation.node_type()).is_some();
+                if performed_here && activation.call().is_none() && kept.pause.made() {
+                    break Reached::here(level, Ok(Outcome::Paused(activation)));
+                }
                 if let Some(tool) = project.tool(activation.node_type()) {
                     let Some(Prepared {
                         container,
@@ -1519,6 +1548,7 @@ impl<'p> Tree<'p> {
                         invoked,
                         prepared.as_deref_mut(),
                         below.take(),
+                        kept.pause.clone(),
                     )
                     .await?;
                 let (activations, place, came, inner_unkept) = match performed {
@@ -1577,6 +1607,7 @@ impl<'p> Tree<'p> {
         invoked: &'p Invoked,
         mut prepared: Option<&'s mut Prepared<C>>,
         below: Option<Below<'s>>,
+        pause: PauseRequest,
     ) -> Driven<'s, Result<Performed<'p>, Refusal>>
     where
         'p: 's,
@@ -1604,7 +1635,7 @@ impl<'p> Tree<'p> {
 
             let (mut kept, outcome) = if record.exists() {
                 let (keeper, text) = RecordKeeper::resume(&record).map_err(Refusal::Record)?;
-                let mut kept = Kept::new(keeper);
+                let mut kept = Kept::invoked(keeper, pause);
                 kept.latest = text.clone();
                 let outcome = match below {
                     Some(Below {
@@ -1679,7 +1710,10 @@ impl<'p> Tree<'p> {
                 // A keeper finding no folder refuses the run with the reason,
                 // so a folder that cannot be made is told there.
                 let _ = std::fs::create_dir_all(&folder);
-                let mut kept = Kept::new(RecordKeeper::new_run(&record).map_err(Refusal::Record)?);
+                let mut kept = Kept::invoked(
+                    RecordKeeper::new_run(&record).map_err(Refusal::Record)?,
+                    pause,
+                );
                 let outcome = run_scripted(
                     definition,
                     &behaviours,
@@ -1970,8 +2004,11 @@ fn stopped(
     let outcome = reached.outcome.map_err(Refusal::Run)?;
     let routes = match &outcome {
         Outcome::Awaiting(activation) => routes_from(reached.awaiting_in, activation),
-        Outcome::Ended(_) => None,
+        Outcome::Ended(_) | Outcome::Paused(_) => None,
     };
+    if matches!(outcome, Outcome::Paused(_)) {
+        kept.pause.clear();
+    }
     let default = match (&outcome, &routes, &reached.engine) {
         (Outcome::Awaiting(activation), Some(_), None) => {
             default_of(reached.awaiting_in, activation)
@@ -7308,13 +7345,13 @@ fn item_failures_of_invocations() {
     assert!(!outer.contains("\nfailed = "), "{outer}");
 }
 
+/// A project in `scratch` whose run performs a tool's step, then a workflow of a script's and two
+/// tools' steps, then a script's: its manifest and the grants for it.
 #[cfg(test)]
-#[test]
-fn invoked_tool_steps() {
-    let scratch = Scratch::new("invoked_tool_steps");
-    let grants = granting(&scratch, "\"read\", \"run\"");
+fn tools_at_two_depths(scratch: &Scratch) -> (PathBuf, PathBuf) {
+    let grants = granting(scratch, "\"read\", \"run\"");
     stage(
-        &scratch,
+        scratch,
         "stage",
         &["add"],
         20,
@@ -7326,13 +7363,154 @@ fn invoked_tool_steps() {
         "stage/flow.toml",
         "name = \"stage\"\noutput = \"s2\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.ran]\nnode_type = \"exec\"\nbindings = { command = \"first\" }\n\n[instances.s2]\nnode_type = \"exec\"\nbindings = { command = \"ran\" }\n",
     );
-    invoking(&scratch, 20, "\n[tools]\nfetch = \"read\"\n");
+    invoking(scratch, 20, "\n[tools]\nfetch = \"read\"\n");
     scratch.write("types.toml", format!("{TYPES}{STAGED}{TOOL_TYPES}"));
     scratch.write(
         "flow.toml",
         "name = \"invoking\"\noutput = \"third\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.fetched]\nnode_type = \"fetch\"\nbindings = { path = \"first\" }\n\n[instances.second]\nnode_type = \"staged\"\nbindings = { first = \"fetched\" }\n\n[instances.third]\nnode_type = \"add\"\nbindings = { before = \"second\" }\n",
     );
-    let manifest = scratch.path("manifest.toml");
+    (scratch.path("manifest.toml"), grants)
+}
+
+/// Asked to pause while its `asked`th tool's step is performed, the run performs no further step,
+/// at whatever depth, stops before the next, and resumed comes to what it would have.
+#[cfg(test)]
+#[test]
+fn pauses_at_every_depth() {
+    let scratch = Scratch::new("pauses_at_every_depth");
+    let (manifest, grants) = tools_at_two_depths(&scratch);
+    let sources = Sources {
+        manifest: &manifest,
+        models: None,
+        grants: Some(&grants),
+    };
+    let before: [(&[&str], &str); 3] = [(&[], "second"), (&["second"], "s2"), (&[], "third")];
+    for (n, (path, instance)) in before.into_iter().enumerate() {
+        let record = scratch.path(&format!("run-{n}.toml"));
+        let performed = std::rc::Rc::new(std::cell::Cell::new(0));
+        let (counted, asking) = (performed.clone(), record.clone());
+        let stand_in = StandIn::with(move |asked| {
+            counted.set(counted.get() + 1);
+            if counted.get() == n + 1 {
+                crate::ask_to_pause(&asking).expect("the run holds its record");
+            }
+            Ok(crate::Done::ended(
+                0,
+                match asked {
+                    Asked::Read(path) => format!("read {path}"),
+                    Asked::Run(command) => format!("ran {command}"),
+                    other => format!("{other:?}"),
+                },
+            ))
+        });
+        let stopped = runtime()
+            .block_on(start_in(sources, &record, &brief("x"), |_, _| {
+                stand_in.clone()
+            }))
+            .expect("it starts");
+        let Outcome::Paused(step) = &stopped.outcome else {
+            panic!("asked in tool step {n}, it pauses: {stopped:?}")
+        };
+        assert_eq!(
+            (stopped.path.as_slice(), step.instance()),
+            (
+                path.iter()
+                    .map(|&p| p.to_owned())
+                    .collect::<Vec<_>>()
+                    .as_slice(),
+                instance
+            )
+        );
+        assert_eq!(steps(&stand_in).len(), n + 1, "no step after it");
+        assert!(
+            !scratch.path(&format!("run-{n}.toml.pause")).exists(),
+            "the request is taken back once heeded"
+        );
+
+        let rest = echoing();
+        let resumed = runtime().block_on(resume_in(sources, &record, |_, _| rest.clone()));
+        assert_eq!(
+            completed(resumed),
+            "exit status 0\nran exit status 0\nran read x+a+a+c"
+        );
+        assert_eq!(steps(&rest).len(), 2 - n, "only the steps left");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn pause_waits_for_every_call_of_a_step() {
+    let scratch = Scratch::new("pause_waits_for_every_call_of_a_step");
+    let grants = granting(&scratch, "\"run\"");
+    let flow = "name = \"asking\"\noutput = \"last\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.asker]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\ncalls = [\"gate\"]\n\n[instances.last]\nnode_type = \"add\"\nbindings = { before = \"asker\" }\n";
+    let manifest = gating(&scratch, flow, "", "");
+    let text = std::fs::read_to_string(&manifest).expect("the manifest");
+    scratch.write(
+        "manifest.toml",
+        format!("{text}\n[limits]\nmodel_calls = 8\n"),
+    );
+    let call = |id: &str| {
+        let arguments = "{\"pattern\": \"x\"}".to_owned();
+        (id.to_owned(), "gate".to_owned(), arguments)
+    };
+    let stub = Stub::replying(vec![
+        (String::new(), vec![call("c1")]),
+        (String::new(), vec![call("c2")]),
+        ("done".to_owned(), Vec::new()),
+    ]);
+    let models = models(&scratch, "models.toml", &stub);
+    let sources = Sources {
+        manifest: &manifest,
+        models: Some(&models),
+        grants: Some(&grants),
+    };
+    let record = scratch.path("run.toml");
+    let asking = record.clone();
+    let stand_in = StandIn::with(move |_| {
+        crate::ask_to_pause(&asking).expect("the run holds its record");
+        Ok(crate::Done::ended(0, "ok".to_owned()))
+    });
+
+    // Asked while the first call of its second step is performed.
+    let stopped = runtime()
+        .block_on(start_in(sources, &record, &brief("x"), |_, _| {
+            stand_in.clone()
+        }))
+        .expect("it starts");
+    match &stopped.outcome {
+        Outcome::Paused(step) => assert_eq!(step.instance(), "last"),
+        other => panic!("expected it paused after the step, got {other:?}"),
+    }
+    assert_eq!(steps(&stand_in).len(), 2, "both calls of the step");
+    assert_eq!(stub.requests().len(), 3, "and its last answer");
+
+    let resumed = runtime().block_on(resume_in(sources, &record, |_, _| echoing()));
+    assert_eq!(completed(resumed), "done+b+c");
+    assert_eq!(stub.requests().len(), 3, "nothing is asked twice");
+}
+
+#[cfg(test)]
+#[test]
+fn request_of_an_earlier_run_heeded_by_none() {
+    let scratch = Scratch::new("request_of_an_earlier_run_heeded_by_none");
+    let manifest = project(&scratch, "add", 20);
+    let request = scratch.write("run.toml.pause", "");
+    let record = scratch.path("run.toml");
+    let started = runtime().block_on(start(plain(&manifest), &record, &brief("x")));
+    let result = completed(started);
+    assert!(!request.exists(), "a start clears it");
+
+    scratch.write("run.toml.pause", "");
+    let resumed = runtime().block_on(resume(plain(&manifest), &record));
+    assert_eq!(completed(resumed), result);
+    assert!(!request.exists(), "a resume clears it");
+}
+
+#[cfg(test)]
+#[test]
+fn invoked_tool_steps() {
+    let scratch = Scratch::new("invoked_tool_steps");
+    let (manifest, grants) = tools_at_two_depths(&scratch);
     let sources = Sources {
         manifest: &manifest,
         models: None,
