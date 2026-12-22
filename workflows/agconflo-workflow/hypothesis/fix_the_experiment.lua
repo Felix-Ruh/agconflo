@@ -2,6 +2,12 @@ local given, host = ...
 local ask = require('ask')
 local sheet = require('sheet')
 
+local fixes = { "FIXES", tostring((tonumber(sheet.field(given.fixed, "FIXES")) or 0) + 1) }
+-- What the experiment saw is as it should be: no other experiment is made, and the hypothesis is no defect.
+local intended = sheet.read(given.why)["NO DEFECT"]
+if intended then
+  return sheet.make(host, { { "NO DEFECT", intended }, fixes })
+end
 local command = ask.ask(host, {
   form = "command",
   issue = given.issue,
@@ -13,6 +19,6 @@ local command = ask.ask(host, {
 })
 return sheet.make(host, {
   { "COMMAND", command },
-  { "FIXES", tostring((tonumber(sheet.field(given.fixed, "FIXES")) or 0) + 1) },
+  fixes,
   { "WHY", given.why },
 })

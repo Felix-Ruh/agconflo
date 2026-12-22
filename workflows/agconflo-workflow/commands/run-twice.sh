@@ -14,7 +14,7 @@ with=$status
 printf 'WITH THE CHANGE it %s:\n' "$said"
 clip 6000 < "$scratch/out"
 
-changes=$(git_w log --format='%H %s' refs/agconflo/plan..HEAD | awk '$2 == "wip" && $3 == "change:" { print $1 }')
+changes=$(changes_of_the_work)
 [ -n "$changes" ] || { printf '\nThere is no change of the code to take out.\n'; exit 1; }
 without $changes
 [ -z "$kept" ] || { printf '\nThe change could not be taken out, so nothing is shown: %s\n' "$kept"; exit 1; }

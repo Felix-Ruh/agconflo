@@ -43,6 +43,8 @@ awk -F "$tab" '{ at[$5] = $0; if (!($5 in seen)) { seen[$5] = 1; order[++n] = $5
   "$scratch/tests" > "$scratch/once"
 all=yes
 while IFS="$tab" read -r test commit kind file case_; do
+  # One that showed an older defect was taken out, the defect noted by its case.
+  ! git_w log --format=%s refs/agconflo/base..HEAD | grep -qxF "wip older defect: $case_" || continue
   run_in "$copy" "$test" < /dev/null
   told "$test" "$commit" "$kind" "$file" "$case_"
 done < "$scratch/once"

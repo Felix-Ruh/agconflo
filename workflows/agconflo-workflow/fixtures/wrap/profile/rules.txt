@@ -1,4 +1,5 @@
 - The tests stand in the module `tests` at the end of `src/lib.rs`. `cargo test NAME` runs those whose name contains NAME.
 - A new test is a function with `#[test]` in that module, named for the behaviour it checks like its neighbours, using `assert_eq!` on what `wrap` returns.
 - The crate has no dependencies and gets none.
+- `WRONG-TURNS.md`, where the project holds it, says what an earlier change for an issue got wrong. Read it before you plan a change for the same issue, and plan past it.
 - An experiment that needs code of its own is a file `tests/probe_NAME.rs` using `wrap::wrap`, run by `cargo test --test probe_NAME -- --nocapture`.

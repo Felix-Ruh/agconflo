@@ -4,7 +4,7 @@
 FROM rust@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e288aac99f327706f918a578
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git ripgrep jq ca-certificates curl openssl trurl w3m \
+ && apt-get install -y --no-install-recommends git ripgrep jq ca-certificates curl openssl procps trurl w3m \
  && rm -rf /var/lib/apt/lists/* \
  && rustup component add rustfmt clippy \
  && git config --system --add safe.directory '*'

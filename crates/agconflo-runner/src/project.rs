@@ -516,6 +516,17 @@ impl fmt::Display for Mismatched {
     }
 }
 
+/// What two tools of one container cannot differ in, as a container is given it once.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Differing {
+    /// The secrets they name.
+    Secrets,
+    /// Whether they ask for the network.
+    Network,
+    /// Whether they ask for a Docker engine.
+    Docker,
+}
+
 /// One tool: the node type it performs, its action, the command it fixes if
 /// any, the image it names, the container it runs in, and how it sees each
 /// granted folder it names.
@@ -538,6 +549,8 @@ pub struct Tool {
     pub secrets: Vec<String>,
     /// Whether it asks for the network.
     pub network: bool,
+    /// Whether it asks for a Docker engine beside its container.
+    pub docker: bool,
     /// The settings its command is handed, sorted and each once.
     pub settings: Vec<String>,
     /// The setting without whose text it is offered to no model, if it names one.
@@ -685,7 +698,7 @@ pub enum ProjectFault {
         container: String,
     },
     /// Two tools of one container name different secrets or differ in asking
-    /// for the network.
+    /// for the network or for a Docker engine.
     TwoReaches {
         /// Where the second tool's node type is named.
         place: Place,
@@ -695,8 +708,8 @@ pub enum ProjectFault {
         first: String,
         /// The container they share.
         container: String,
-        /// Whether the secrets differ; otherwise the network does.
-        secrets: bool,
+        /// What they differ in.
+        differing: Differing,
     },
     /// The manifest names one node type as performed in two ways.
     PerformedTwice {
@@ -871,14 +884,14 @@ impl fmt::Display for ProjectFault {
                 node_type,
                 first,
                 container,
-                secrets,
+                differing,
             } => write!(
                 f,
-                "{place}: the tool {node_type} runs in the container {container} {} the tool {first}; a container is given its secrets and its network once for all its tools, so name a container of its own for it",
-                if *secrets {
-                    "naming other secrets than"
-                } else {
-                    "asking for the network otherwise than"
+                "{place}: the tool {node_type} runs in the container {container} {} the tool {first}; a container is given its secrets, its network and its Docker engine once for all its tools, so name a container of its own for it",
+                match differing {
+                    Differing::Secrets => "naming other secrets than",
+                    Differing::Network => "asking for the network otherwise than",
+                    Differing::Docker => "asking for a Docker engine otherwise than",
                 }
             ),
             Self::PerformedTwice {
@@ -1512,6 +1525,7 @@ fn tools(manifest: &Manifest) -> Result<Vec<Tool>, ProjectFault> {
                 folders,
                 secrets,
                 network: written.network,
+                docker: written.docker,
                 settings,
                 when: written.when.clone(),
                 must_succeed: written.list.is_some()
@@ -1651,7 +1665,21 @@ fn environments(manifest: &Manifest, tools: &[Tool]) -> Result<(), ProjectFault>
                     node_type: tool.node_type.clone(),
                     first: first.node_type.clone(),
                     container: tool.container.clone(),
-                    secrets: first.secrets != tool.secrets,
+                    differing: if first.secrets != tool.secrets {
+                        Differing::Secrets
+                    } else {
+                        Differing::Network
+                    },
+                });
+            }
+            // @Tools of one container asking alike for a Docker engine,IMPL_PROJECT_CONTAINER_ENGINE,impl,[CREQ_PROJECT_REFUSES_ENGINE_DIFFERING],[DEC_ENGINE_ASKED_BY_THE_TOOL]
+            Some(first) if first.docker != tool.docker => {
+                return Err(ProjectFault::TwoReaches {
+                    place: written.named.clone(),
+                    node_type: tool.node_type.clone(),
+                    first: first.node_type.clone(),
+                    container: tool.container.clone(),
+                    differing: Differing::Docker,
                 });
             }
             Some(_) => {}
@@ -1686,6 +1714,7 @@ struct WrittenTool {
     folders: Vec<(String, String, Place)>,
     secrets: Vec<String>,
     network: bool,
+    docker: bool,
     settings: Vec<String>,
     when: Option<String>,
     must_succeed: Option<(bool, Place)>,
@@ -1915,6 +1944,7 @@ fn written_tool(
             folders: Vec::new(),
             secrets: Vec::new(),
             network: false,
+            docker: false,
             settings: Vec::new(),
             when: None,
             must_succeed: None,
@@ -1943,6 +1973,7 @@ fn written_tool(
             "folders",
             "secrets",
             "network",
+            "docker",
             "settings",
             "when",
             "must_succeed",
@@ -1975,6 +2006,11 @@ fn written_tool(
     };
     let network = match entry.get("network") {
         Some(item) => toml.boolean(item, &path(&key, "network"))?,
+        None => false,
+    };
+    // @A tool's asking for a Docker engine read from its entry,IMPL_PROJECT_TOOL_ENGINE,impl,[CREQ_PROJECT_READS_TOOL_ENGINE],[DEC_ENGINE_ASKED_BY_THE_TOOL]
+    let docker = match entry.get("docker") {
+        Some(item) => toml.boolean(item, &path(&key, "docker"))?,
         None => false,
     };
     // @A tool's settings and the one it is offered only with read from its entry,IMPL_PROJECT_TOOL_SETTINGS,impl,[CREQ_PROJECT_READS_TOOL_SETTINGS],[DEC_TOOL_SETTINGS_IN_THE_GRANTS, DEC_TOOL_PROVIDED_WHEN_ITS_SETTING_IS_SET]
@@ -2032,6 +2068,7 @@ fn written_tool(
         folders,
         secrets,
         network,
+        docker,
         settings,
         when,
         must_succeed,
@@ -2559,6 +2596,7 @@ fn reads_tools() {
         folders: BTreeMap::new(),
         secrets: Vec::new(),
         network: false,
+        docker: false,
         settings: Vec::new(),
         when: None,
         must_succeed: false,
@@ -3121,6 +3159,82 @@ fn reads_tool_secrets_and_network() {
 
 #[cfg(test)]
 #[test]
+fn reads_tool_engine() {
+    let scratch = Scratch::new("reads_tool_engine");
+    let read = |fetch: &str, exec: &str| {
+        let manifest = with_tools(
+            &scratch,
+            &format!("fetch = {fetch}\nsave = \"write\"\nexec = {exec}\n"),
+            "",
+        );
+        read_project(&manifest)
+    };
+    let project = read(
+        "{ action = \"read\", container = \"look\" }",
+        "{ action = \"run\", container = \"gate\", docker = true }",
+    )
+    .expect("the project reads");
+    let asks = |node_type: &str| project.tool(node_type).map(|tool| tool.docker);
+    assert_eq!(
+        (asks("exec"), asks("fetch"), asks("save")),
+        (Some(true), Some(false), Some(false))
+    );
+    match read(
+        "\"read\"",
+        "{ action = \"run\", container = \"gate\", docker = \"yes\" }",
+    ) {
+        Err(ProjectFault::Manifest {
+            fault: KeyFault::WrongKind { key, .. },
+            ..
+        }) => assert_eq!(key, ["tools", "exec", "docker"]),
+        other => panic!("expected a text for docker refused, got {other:?}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn tool_engine_differing_refused() {
+    let scratch = Scratch::new("tool_engine_differing_refused");
+    let read = |exec: &str| {
+        let manifest = with_tools(
+            &scratch,
+            &format!(
+                "fetch = {{ action = \"read\", container = \"gate\", docker = true }}\nsave = \"write\"\nexec = {{ action = \"run\", container = \"gate\"{exec} }}\n"
+            ),
+            "",
+        );
+        read_project(&manifest)
+    };
+    let fault = read("").expect_err("refused");
+    let ProjectFault::TwoReaches {
+        node_type,
+        first,
+        container,
+        differing,
+        ..
+    } = &fault
+    else {
+        panic!("expected the second tool refused, got {fault:?}");
+    };
+    assert_eq!(
+        (node_type.as_str(), first.as_str(), container.as_str()),
+        ("exec", "fetch", "gate")
+    );
+    assert_eq!(*differing, Differing::Docker);
+    let shown = fault.to_string();
+    assert!(
+        shown.contains(
+            "the tool exec runs in the container gate asking for a Docker engine otherwise than the tool fetch"
+        ),
+        "{shown}"
+    );
+
+    // The control: both asking.
+    read(", docker = true").expect("one container asking alike is read");
+}
+
+#[cfg(test)]
+#[test]
 fn reads_tool_settings_and_when() {
     let scratch = Scratch::new("reads_tool_settings_and_when");
     let manifest = with_tools(
@@ -3207,12 +3321,16 @@ fn tool_secrets_and_network_differing_refused() {
             Err(ProjectFault::TwoReaches {
                 node_type,
                 first,
-                secrets,
+                differing,
                 ..
             }) => {
+                let of = match what {
+                    "secrets" => Differing::Secrets,
+                    _ => Differing::Network,
+                };
                 assert_eq!(
-                    (node_type.as_str(), first.as_str(), secrets),
-                    (second, "fetch", what == "secrets")
+                    (node_type.as_str(), first.as_str(), differing),
+                    (second, "fetch", of)
                 );
             }
             other => panic!("expected {fetch} and {exec} refused, got {other:?}"),

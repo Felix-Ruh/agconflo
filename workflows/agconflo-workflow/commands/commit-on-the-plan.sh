@@ -12,6 +12,7 @@ steps > "$scratch/steps"
 {
   printf '%s\n\nMeasured by the run:\n' "$1"
   awk -F '\t' '
+    function of(count, one, many) { return (count + 0) " " (count == 1 ? one : many) }
     /^wip change: / { changes++ }
     /^wip (positive|edge case|negative|revert proof) test: / { tests++ }
     /^wip taken out: / { taken++ }
@@ -20,11 +21,11 @@ steps > "$scratch/steps"
     /\tNOT CAUGHT/ { passed++ }
     /\tNOT SHOWN/ { open++ }
     END {
-      printf "- %d changes and %d new tests", changes, tests - taken
-      if (fixed) printf ", %d fixes of a test", fixed
+      printf "- %s and %s", of(changes, "change", "changes"), of(tests - taken, "new test", "new tests")
+      if (fixed) printf ", %s of a test", of(fixed, "fix", "fixes")
       printf ", every check of the project passing.\n"
-      printf "- Taken out one by one, %d changes were caught by the checks", caught
-      if (passed) printf ", %d were not", passed
+      printf "- Taken out one by one, %s caught by the checks", of(caught, "change was", "changes were")
+      if (passed) printf ", %s not", of(passed, "was", "were")
       if (open) printf ", %d could not be taken out alone", open
       printf ".\n"
     }' "$scratch/steps"

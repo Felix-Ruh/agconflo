@@ -1,5 +1,6 @@
 local given, host = ...
 local ask = require('ask')
+local cases = require('cases')
 local sheet = require('sheet')
 
 local written = sheet.read(given.written)
@@ -17,8 +18,9 @@ return ask.step(host, {
     { "The kind of case", written.KIND },
     { "The case", written.CASE },
     { "Its test, as the edit adding it", written.EDIT },
+    { "The cases tested so far, this one among them", cases.tested(host) },
   },
-  question = [[Did writing this test show another case of the same kind that the list of cases misses and that
-    could really go wrong? Only a case of this kind, and only one that no listed case and no existing test
-    shows.]],
+  question = [[Did writing this test show another case of the same kind that this change could make come out wrong?
+    Only one whose outcome depends on what was changed, and only one that none of the cases tested so far shows.
+    Say the case and its outcome, and nothing about the tests.]],
 })

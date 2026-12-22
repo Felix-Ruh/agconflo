@@ -265,6 +265,10 @@ output = "text"
 required = { ids = "text" }
 output = "text"
 
+[types.record_of_a_decision]
+required = {}
+output = "text"
+
 [types.record_of_a_change]
 required = {}
 output = "text"
@@ -277,12 +281,12 @@ output = "text"
 required = {}
 output = "text"
 
-[types.all_new_tests_run]
-required = { positive = "text", edge = "text", negative = "text", revert_proof = "text", fixed = "text" }
-output = "text"
-
 [types.commits_of_the_work]
 required = {}
+output = "text"
+
+[types.all_new_tests_run]
+required = { positive = "text", edge = "text", negative = "text", revert_proof = "text", fixed = "text" }
 output = "text"
 
 [types.rules_of_the_change]
@@ -290,6 +294,10 @@ required = {}
 output = "text"
 
 [types.decisions_of_the_change]
+required = {}
+output = "text"
+
+[types.older_defects]
 required = {}
 output = "text"
 

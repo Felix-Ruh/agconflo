@@ -21,7 +21,8 @@ it, and the maintainer's rulings on it.
    workflows/agconflo-workflow/run.sh --issue N --project DIR --profile
    workflows/agconflo-workflow/profiles/agconflo``. The run works in a clone
    of ``DIR`` at its commit checked out, or at ``--base``, in a new folder or
-   the one ``--out`` names, and takes hours. It is refused, with status 2,
+   the one ``--out`` names, and takes hours. Its pull request goes into the
+   branch the profile names, or the one ``--into`` does. It is refused, with status 2,
    where the issue has a branch or an open pull request already, where the
    app's files are missing, or where ``agconflo check`` would refuse the
    workflow. With ``--ask`` a person at standard input answers its asks;
@@ -46,8 +47,8 @@ it, and the maintainer's rulings on it.
    its tools. ``profiles/agconflo`` is Agconflo's own.
 
    **Trying a change.** ``sh workflows/agconflo-workflow/scenarios.sh`` runs
-   it on its fixtures with a stand-in for the model, fourteen times in about
-   two minutes, and holds what the runs took to the board. ``sh
+   it on its fixtures with a stand-in for the model, once for each scenario
+   in about two minutes, and holds what the runs took to the board. ``sh
    workflows/agconflo-workflow/fixtures/try.sh FIXTURE NEW/FOLDER`` runs it
    whole on a fixture with the model ``models.toml`` names.
 
@@ -1593,3 +1594,198 @@ it, and the maintainer's rulings on it.
      and nobody would have asked for the second.
    - **The older draft closed by the new run.** It may hold work somebody
      wants to look at.
+
+.. dec:: An edit of Agconflo meets the hook's quick checks before it is committed
+   :id: DEC_EDIT_HELD_TO_THE_CHEAP_CHECKS
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_175
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_RUN_ON_AGCONFLO_WITH_A_STAND_IN
+   :statement: Agconflo's one development workflow shall hold each edit of Agconflo to rustfmt, laying it out, and to its lints and the checks of its comments and Markdown files, before the edit is committed.
+
+   The gate refuses what is not laid out by ``rustfmt``, a lint, a comment
+   too long. It runs once the tests are written, and what fails there is
+   asked about as a test is: is the test or the code wrong? A line broken in
+   the wrong place would have ended a run as a change found wrong. Beside
+   the edit, the layout is simply made, and a lint reaches the step that
+   wrote the line, which has tries left. The layout is made in the edit's
+   own commit, so that a change can still be taken out alone.
+
+   Clippy compiles what ``cargo build`` did and says the same errors, so an
+   edit takes no longer.
+
+   The alternatives lose:
+
+   - **The layout made once, before the gate**, with what the project writes
+     anew. It would touch the lines of earlier commits, and a revert proof of
+     those would be a conflict.
+   - **The whole hook after each edit.** A minute of tests for each of
+     twenty edits, that the next edit may break again.
+
+.. dec:: A case whose test stands already gets no second one
+   :id: DEC_STANDING_TEST_TAKEN
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_175
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_REVERT_PROOFS_REPEATED_TESTS
+   :statement: Agconflo's one development workflow shall show each step that lists or writes tests the cases the run has tested so far, and take a test that stands already for a case in place of writing another.
+
+   The four kinds of test are branches that hand each other nothing, and the
+   case a positive test shows is most often the one whose test fails without
+   the change. The step writing a revert proof looked at the project, found
+   the test there, and weighed at length how to write it again. It may
+   answer that the test stands; then the command running that test is asked
+   for, and it is run with the change and without it as any other.
+
+   The cases come from the run's own commits, read by code. The step listing
+   the cases of a revert proof is not shown them, since it would leave out
+   what has a test, and that is what is to be proven.
+
+   The alternatives lose:
+
+   - **Arrows from each branch to the next.** The board draws four branches,
+     each with its own instructions.
+   - **A revert proof only of tests that stand.** What the change put right
+     may have no test yet.
+
+.. dec:: A defect a test meets that is older than the change goes to the review
+   :id: DEC_OLDER_DEFECT_A_TEST_MET
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_175
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_FIRST_LIVE_RUN
+   :statement: Agconflo's one development workflow shall run a failed test without the change as well, and take one that shows an older defect the issue does not ask about out of the work and into the review as a hypothesis.
+
+   The board asks of a failed test which fits the intent, the test or the
+   code. A test of what was wrong before and is not asked for fits neither:
+   the code is wrong by the project's requirements, and the change is not at
+   fault. The review has the way for such a defect: tried again on the code
+   before the change, searched for in the tracker, filed. The maintainer's
+   words of 2026-12-18 on findings: "that's more thought as when other steps
+   before it find issues somewhere, that those can file a finding and these
+   just get collected and validated etc in that last step."
+
+   So the step is told how the test comes out without the change, and may
+   say that it shows an older defect where it fails there too. The defect is
+   noted in a commit that changes nothing, the test taken out, and the step
+   gathering the hypotheses adds what was noted. No arrow is added to the
+   board: the test still goes the way of one to be set right.
+
+   The alternatives lose:
+
+   - **Tests only of what the change alters.** Which case that is shows when
+     it is run, and a defect met on the way would be passed over.
+   - **The defect put right in the same work.** Three of the four fixes of
+     the issue workflow's first review changed what nobody had asked for
+     (``EVD_FIRST_FULL_RUN``).
+   - **Decided by code**, whatever fails without the change being older. A
+     test that is broken itself fails there too, and so does one of what the
+     issue asks for and the change does not reach.
+
+.. dec:: A commit is taken out of the work also where others stand right beside it
+   :id: DEC_TAKEN_OUT_WITHOUT_ITS_NEIGHBOURS
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_175
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall take a commit's change out by git's revert and, where that conflicts, by its reversed patch without the lines around it, and leave all as it was where later work changed the same lines.
+
+   Tests are written one below the other. Git's revert takes the lines around
+   a change as part of it, so a test could not be taken out once another
+   stood beside it, and neither could one of two changes to neighbouring
+   lines, whose revert proof then showed nothing. What such a patch takes out
+   has to stand in the file word for word, so a later change of it still
+   refuses.
+
+   The alternative loses:
+
+   - **A model removing it.** It is asked where even the patch does not fit;
+     asked each time, it would rewrite by hand what is known exactly.
+
+.. dec:: A NONE after other words is one in place of an edit, and asked again in place of a list
+   :id: DEC_NONE_AFTER_OTHER_WORDS
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_175
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_NONE_AFTER_OTHER_WORDS
+   :statement: Agconflo's one development workflow shall take an answer that ends in a line of NONE after other words as NONE where an edit was asked for and it holds no mark of one, and ask again where a list or a paragraph was.
+
+   An edit is told by its marks, so words without them can only be reasons
+   for the NONE they end in. A list has no marks: each line may be an item or
+   a reason, and only the model can say which.
+
+   The alternatives lose:
+
+   - **NONE taken in place of a list as well.** Where the lines before it are
+     items after all, they would be lost without a word.
+   - **The lines before it taken as items**, as it was.
+
+.. dec:: A hypothesis that is true and intended is let go, without another experiment
+   :id: DEC_TRUE_AND_INTENDED_IS_NO_DEFECT
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_175
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_INTENDED_CALLED_A_WRONG_EXPERIMENT
+   :statement: Agconflo's one development workflow shall have the step judging a hypothesis that held say whether what was seen is intended, and let such a hypothesis go as one that did not hold, without making its experiment again.
+
+   The board asks "experiment or code?" of a hypothesis that held, and has a
+   wrong experiment set right and run again. What is so and should be so is
+   neither: a right experiment shows it again each time. No arrow is added.
+   The judgement goes the way of an experiment to be set right, whose steps
+   hand it on, and the hypothesis leaves the loop by "no: next".
+
+   The list of regressions is asked for without what the issue wants to be
+   otherwise.
+
+   The alternatives lose:
+
+   - **The step setting the experiment right says so.** It would judge a
+     second time what the step before it has judged.
+   - **Taken as wrong after the third time**, as it was. A right change would
+     end as a wrong one for doing what the issue asks.
+
+.. dec:: A part of a plan that needs no correction is answered with one word
+   :id: DEC_UNCHANGED_PART_SAID_IN_ONE_WORD
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_175
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_CLAIMS_ON_THE_TEXT_TESTED_BY_RUNNING
+   :statement: Agconflo's one development workflow shall let the step correcting a part of a plan answer that nothing in it has to change, and keep that part as it was, whatever reasons stand before the answer.
+
+   A result seldom touches more than one part, and each part is asked for.
+   Writing a long part out again word for word is what a model does worst.
+
+   What a claim says of a file's text is settled by printing the text, and
+   what a look at the file shows is no longer listed as a claim to test, as
+   the plan's writer had the file before it.
+
+   The alternatives lose:
+
+   - **Asking only for the parts a result touches.** Which these are is a
+     judgement too, a question more for each part.
+   - **Comparing the answer with the part**, to see whether it is one. Where a
+     part changes rightly, how much it may change cannot be told by code.
+
+.. dec:: The texts a run leaves are as short as those the project has
+   :id: DEC_TEXTS_AS_SHORT_AS_THE_PROJECTS
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_175
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_THIRD_LIVE_RUN, EVD_LENGTH_OF_THE_PROJECTS_TEXTS
+   :statement: Agconflo's one development workflow shall take at most 600 characters for each paragraph of its commit's message and 900 for each part of an issue it files, and ask for each thing said once.
+
+   A model fills the room it is given. The rooms were 1,200 and 2,500
+   characters, numbers nobody had measured; nine of ten of the project's own
+   texts fit into the new ones.
+
+   The alternative loses:
+
+   - **A step shortening the text.** A step more that can lose what matters,
+     where asking for less gives less.

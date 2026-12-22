@@ -116,10 +116,11 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    step sees, so it must print what it finds. It must be able to come out
    either way: a command that would print the same whether the claim is
    true or false shows nothing. Reading the code is not an experiment; run
-   the code. Look first at what the requirements graph says has been
-   measured or decided about this. The command may write a small throwaway
-   file if the experiment needs one, under a name that starts with the
-   word probe.
+   the code. Only a claim about the text itself, what stands where or how
+   often, is settled by a command printing that text. Look first at what
+   the requirements graph says has been measured or decided about this. The
+   command may write a small throwaway file if the experiment needs one,
+   under a name that starts with the word probe.
 
 .. question:: What the command will show either way
    :id: QUESTION_EXPECTED
@@ -302,7 +303,8 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    Which claims and counts does this plan rest on that an experiment on
    the project could show to be wrong? Each as one sentence that is true
    or false of the project as it stands. Leave out what an experiment has
-   already shown, and what only the finished change could show.
+   already shown, what a look at the file shows, such as what a line of it
+   says, and what only the finished change could show.
 
 .. question:: How a part of the plan reads once set right
    :id: QUESTION_CORRECT_THE_PLAN
@@ -447,9 +449,10 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :asked_at: STEP_WRITE_A_POSITIVE_TEST, STEP_WRITE_AN_EDGE_CASE_TEST, STEP_WRITE_A_NEGATIVE_TEST, STEP_WRITE_A_REVERT_PROOF_TEST
    :during: ACT_TEST
 
-   Did writing this test show another case of the same kind that the list
-   of cases misses and that could really go wrong? Only a case of this
-   kind, and only one that no listed case and no existing test shows.
+   Did writing this test show another case of the same kind that this
+   change could make come out wrong? Only one whose outcome depends on what
+   was changed, and only one that none of the cases tested so far shows.
+   Say the case and its outcome, and nothing about the tests.
 
 .. question:: Whether the test or the code is wrong
    :id: QUESTION_TEST_OR_CODE
@@ -460,7 +463,8 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    what the issue asks for and what the plan says should happen? The test
    is wrong where it expects something the intent does not say, or where
    it fails for a reason of its own. The code is wrong where it does not
-   do what the intent says.
+   do what the intent says. What was so before this change, and the issue
+   does not ask for, is no fault of the change.
 
 .. question:: Which edit sets a test right
    :id: QUESTION_FIX_THE_TEST
@@ -468,7 +472,8 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :during: ACT_TEST
 
    Set this one test right, as one edit to one file: it is to test the
-   same case, and to expect what the intent says should happen. Read the
+   same case, and to expect what the intent says should happen. Where what
+   it shows stood before the change, take the test out instead. Read the
    test as it stands now before you answer. Do not weaken it until it
    passes, and do not change the code under test.
 
@@ -479,10 +484,11 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
    What worked before this change and could break because of it? Think of
    whoever calls, reads or depends on what was changed, of inputs the old
-   code handled, and of what else shares its state. Each is one
-   hypothesis: a sentence stating the defect as if it were there, so that
-   an experiment can show it to be true or false, naming what is done and
-   what goes wrong.
+   code handled, and of what else shares its state. What the issue asks to
+   be otherwise is meant to change and is none. Each is one hypothesis: a
+   sentence stating the defect as if it were there, so that an experiment
+   can show it to be true or false, naming what is done and what goes
+   wrong.
 
 .. question:: What an earlier fix ensured and this undoes
    :id: QUESTION_UNDONE
@@ -583,12 +589,12 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :asked_at: STEP_EXPERIMENT_OR_CODE
    :during: ACT_REVIEW
 
-   The experiment says the hypothesis holds. Is that so, measured by the
-   intent: what the issue asks for and what the project says should
-   happen? The experiment is wrong where it broke down, where it tested
-   something else, or where what it saw is what the intent asks for. The
-   code is wrong where it really does what the hypothesis says and should
-   not.
+   The experiment says the hypothesis holds. Is that so, and is it a
+   defect, measured by the intent: what the issue asks for and what the
+   project says should happen? The experiment is wrong where it broke down
+   or tested something else. What it saw is intended where the intent asks
+   for it, or where nothing about it is wrong. The code is wrong where it
+   really does what the hypothesis says and should not.
 
 .. question:: Which command tests it rightly
    :id: QUESTION_FIX_THE_EXPERIMENT
@@ -640,8 +646,9 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :during: ACT_RECORD
 
    Write this one part of the issue about the finding. Say only what the
-   experiment showed and what follows from it, plainly enough for someone
-   who has not seen this work, and nothing that the other parts ask for.
+   experiment showed and what follows from it, each thing once, plainly
+   enough for someone who has not seen this work, and nothing that the
+   other parts ask for.
 
 .. question:: The commit's subject
    :id: QUESTION_MESSAGE_SUBJECT
@@ -659,7 +666,7 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
    What was wrong or missing before this change, and what did the
    experiment show of it? Two or three sentences for someone who reads the
-   history a year from now.
+   history a year from now and has seen neither the plan nor the run.
 
 .. question:: What the change does about it
    :id: QUESTION_MESSAGE_CHANGE
@@ -668,7 +675,9 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
    What does this change do about it, and why this way? Two to four
    sentences: what works differently now, and the reason the decisions
-   give for doing it so. Leave out what the diff says by itself.
+   give for doing it so. Leave out what the diff says by itself and what
+   the message says of the time before already, and speak of the project,
+   never of the plan, the run or the rules it keeps.
 
 .. question:: What may have led to the wrong change
    :id: QUESTION_WHAT_WENT_WRONG

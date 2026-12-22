@@ -267,7 +267,7 @@ asking = { from = "each_requirement", ending = "allowed", each = true, label = "
 node_type = "the_work_list"
 section = "plan"
 label = "STEP_THE_WORK_LIST"
-uses = ["names_in", "record_of_a_change", "needs_naming"]
+uses = ["names_in", "record_of_a_decision", "record_of_a_change", "needs_naming"]
 
 [instances.the_work_list.bindings]
 reasons = { from = "each_requirement", ending = "reason_found", label = "FLOW_PLAN_EACH_REQUIREMENT_TO_THE_WORK_LIST" }
@@ -301,6 +301,7 @@ plan = { from = "correct_the_plan", label = "FLOW_PLAN_TO_BUILD" }
 node_type = "positive_tests"
 section = "tests"
 label = "STEP_POSITIVE_TESTS"
+uses = ["commits_of_the_work"]
 calls = ["read", "search", "list", "graph"]
 
 [instances.positive_tests.bindings]
@@ -320,6 +321,7 @@ change = { from = "four_branches", label = "FLOW_FOUR_BRANCHES_TO_POSITIVE_TESTS
 node_type = "edge_cases"
 section = "tests"
 label = "STEP_EDGE_CASES"
+uses = ["commits_of_the_work"]
 calls = ["read", "search", "list", "graph"]
 
 [instances.edge_cases.bindings]
@@ -339,6 +341,7 @@ change = { from = "four_branches", label = "FLOW_FOUR_BRANCHES_TO_EDGE_CASES FLO
 node_type = "negative_tests"
 section = "tests"
 label = "STEP_NEGATIVE_TESTS"
+uses = ["commits_of_the_work"]
 calls = ["read", "search", "list", "graph"]
 
 [instances.negative_tests.bindings]
@@ -484,6 +487,7 @@ work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_RULES_AND_DECI
 node_type = "all_hypotheses"
 section = "review"
 label = "STEP_ALL_HYPOTHESES"
+uses = ["older_defects"]
 
 [instances.all_hypotheses.bindings]
 regressions = { from = "regressions", label = "FLOW_REGRESSIONS_TO_ALL_HYPOTHESES" }

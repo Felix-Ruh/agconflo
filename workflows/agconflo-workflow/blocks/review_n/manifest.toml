@@ -2,7 +2,8 @@ workflow = "flow.toml"
 types = ["types.toml"]
 
 [scripts]
-what = "what.lua"
+to_try = "to_try.lua"
+came_to = "came_to.lua"
 
 [modules]
 sheet = "../../lib/sheet.lua"

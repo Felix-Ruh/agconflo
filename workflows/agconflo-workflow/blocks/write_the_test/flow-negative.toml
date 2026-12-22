@@ -6,7 +6,7 @@ output = "test"
 node_type = "write"
 label = "QUESTION_WRITE_A_NEGATIVE_TEST"
 calls = ["read", "search", "list", "graph", "need_set", "need_insert", "need_link"]
-uses = ["apply_test", "commit_the_edit"]
+uses = ["apply_test", "commit_the_edit", "commits_of_the_work"]
 
 [instances.command]
 node_type = "command"
@@ -17,6 +17,7 @@ bindings = { written = "write" }
 [instances.noticed]
 node_type = "noticed"
 label = "QUESTION_CASE_NOTICED"
+uses = ["commits_of_the_work"]
 bindings = { written = "write", change = { from = "write", input = "change" } }
 
 [instances.test]

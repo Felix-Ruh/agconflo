@@ -59,7 +59,7 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A manifest names the node types that are tools
    :id: USE_MANIFEST_TOOLS
    :written_in: manifest
-   :specified_by: CREQ_PROJECT_READS_TOOLS, CREQ_PROJECT_REFUSES_TOOL_FAULTS, CREQ_PROJECT_READS_TOOL_ENVIRONMENT, CREQ_PROJECT_REFUSES_ENVIRONMENT_FAULTS, CREQ_PERFORMER_PERFORMS_THE_ACTION, CREQ_PERFORMER_FAILURE_AS_TEXT, CREQ_SANDBOX_CONTAINER_PER_NAME, CREQ_RUNNER_STEPS_IN_THEIR_ENVIRONMENT, CREQ_PROJECT_READS_TOOL_FOLDERS, CREQ_PROJECT_REFUSES_FOLDER_FAULTS, CREQ_RUNNER_REFUSES_UNGRANTED_FOLDER, CREQ_SANDBOX_FOLDER_READ_ONLY, CREQ_RUNNER_REFUSES_UNGRANTED_COPY, CREQ_SANDBOX_FOLDER_COPY, CREQ_SANDBOX_COPY_FAILURE, CREQ_PROJECT_READS_TOOL_SECRETS_AND_NETWORK, CREQ_PROJECT_REFUSES_CONTAINER_DISAGREEING, CREQ_RUNNER_REFUSES_UNGRANTED_SECRET, CREQ_RUNNER_REFUSES_CALLED_SECRET, CREQ_RUNNER_HANDS_THE_TOOL_ITS_REACH, CREQ_SANDBOX_MOUNTS_NAMED_SECRETS, CREQ_SANDBOX_NETWORK_WHERE_ASKED
+   :specified_by: CREQ_PROJECT_READS_TOOLS, CREQ_PROJECT_REFUSES_TOOL_FAULTS, CREQ_PROJECT_READS_TOOL_ENVIRONMENT, CREQ_PROJECT_REFUSES_ENVIRONMENT_FAULTS, CREQ_PERFORMER_PERFORMS_THE_ACTION, CREQ_PERFORMER_FAILURE_AS_TEXT, CREQ_SANDBOX_CONTAINER_PER_NAME, CREQ_RUNNER_STEPS_IN_THEIR_ENVIRONMENT, CREQ_PROJECT_READS_TOOL_FOLDERS, CREQ_PROJECT_REFUSES_FOLDER_FAULTS, CREQ_RUNNER_REFUSES_UNGRANTED_FOLDER, CREQ_SANDBOX_FOLDER_READ_ONLY, CREQ_RUNNER_REFUSES_UNGRANTED_COPY, CREQ_SANDBOX_FOLDER_COPY, CREQ_SANDBOX_COPY_FAILURE, CREQ_PROJECT_READS_TOOL_SECRETS_AND_NETWORK, CREQ_PROJECT_REFUSES_CONTAINER_DISAGREEING, CREQ_RUNNER_REFUSES_UNGRANTED_SECRET, CREQ_RUNNER_REFUSES_CALLED_SECRET, CREQ_RUNNER_HANDS_THE_TOOL_ITS_REACH, CREQ_SANDBOX_MOUNTS_NAMED_SECRETS, CREQ_SANDBOX_NETWORK_WHERE_ASKED, CREQ_PROJECT_READS_TOOL_ENGINE, CREQ_PROJECT_REFUSES_ENGINE_DIFFERING, CREQ_RUNNER_HANDS_THE_ENGINE_ASKED, CREQ_SANDBOX_ENGINE_BESIDE
    :concerns: TOOL_DOCKER
 
    Each value is an action: ``read`` takes the parameter ``path``,
@@ -77,7 +77,9 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
    names granted secrets, each read at ``/run/secrets/<name>``; no model may
    be offered any tool of a container holding one, which ``agconflo check``
    refuses, while a step's script may call it (``USE_SCRIPT_CALL``). ``network = true`` asks for the network, given where the grants
-   grant it. The tools of one container name the same secrets and ask alike.
+   grant it, and ``docker = true`` for a Docker engine beside the tool's
+   container, given where the grants give one (``USE_GRANTS``). The tools of
+   one container name the same secrets and ask alike.
 
    .. code-block:: toml
 
@@ -88,6 +90,7 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
       look = { action = "run", container = "reading", folders = { project = "read-only" } }
       try = { action = "run", container = "trying", folders = { project = "copy" } }
       push = { action = "run", container = "github", secrets = ["github"], network = true }
+      gate = { action = "run", container = "gate", docker = true }
 
 .. usage:: A manifest fixes the command a run tool runs
    :id: USE_MANIFEST_TOOL_COMMAND

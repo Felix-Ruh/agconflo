@@ -3772,3 +3772,78 @@ changed.
      ``CREQ_VALIDATOR_ROUTED_INPUT``.
    - Text: the markers; the body of ``CREQ_READER_READS_NODE_ENDINGS``; one
      earlier change record, which is history; ``USE_NODE_ENDINGS``.
+
+.. dec:: Restated: a tool step can start containers where its tool asks for an engine
+   :id: DEC_CHANGE_TOOL_RUNS_CONTAINERS_WHERE_ASKED
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_175
+   :supported_by: EVD_IMPACT_TOOL_RUNS_CONTAINERS_WHERE_ASKED
+   :statement: Agconflo's requirements project shall state FEAT_TOOL_RUNS_CONTAINERS of the steps of a tool that asks for a container engine because its parent lets a tool run containers and not every tool.
+
+   Old: "When a person's grants give a run a container engine, Agconflo
+   shall let every tool step of the run start containers that see the step's
+   granted folders and its /tmp at the paths the step sees them." New: "When
+   a person's grants give a run a container engine, Agconflo shall let each
+   step of a tool that asks for one start containers that see the step's
+   granted folders and its /tmp at the paths the step sees them."
+
+   Raised by the first runs of the one workflow on Agconflo
+   (``EVD_ENGINES_NOBODY_USED``), which is context and not the argument. The
+   justification is the second: it is wrong against its own parent.
+   ``STKH_TOOL_RUNS_CONTAINERS`` lets a tool run containers where the person
+   grants it. It says nothing of the run's other tools, and a tool reading a
+   file that could start containers is more than anybody asked for.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_TOOL_RUNS_CONTAINERS_WHERE_ASKED``):
+
+   - Up: the justification; unchanged.
+   - Down: ``CREQ_SANDBOX_ENGINE_BESIDE`` changes in its own record;
+     ``CREQ_GRANTS_READS_DOCKER`` and ``CREQ_SANDBOX_ENGINE_LOADED`` hold,
+     as what the grants say and what an engine holds are the same;
+     ``ARCH_TOOL_CONTAINERS`` changes with it; the markers hold but
+     ``IMPL_SANDBOX_ENGINE``, which names the decision that follows; the six
+     test cases hold, their containers asking, and are run again;
+     ``USE_GRANTS`` changes with it.
+   - Sideways, the 47 requirements of the grants reader and the sandbox, and
+     ``FEAT_TOOL_CONTAINERS_CONFINED``: unaffected; what a container that
+     has an engine may reach is the same.
+   - Text: none.
+
+.. dec:: Restated: the sandbox makes an engine beside a container that asks for one
+   :id: DEC_CHANGE_SANDBOX_ENGINE_BESIDE_WHERE_ASKED
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_175
+   :supported_by: EVD_IMPACT_SANDBOX_ENGINE_BESIDE_WHERE_ASKED
+   :statement: Agconflo's requirements project shall state CREQ_SANDBOX_ENGINE_BESIDE of a container that asks for a Docker engine because the feature it is derived from now does.
+
+   Old: "When a container is made for a run whose grants give a Docker
+   engine, Sandbox shall first make it an engine of its own that sees the
+   granted folders and its /tmp as it does, runs as the grants say and
+   reaches nothing else." New: "When a container asking for a Docker engine
+   is made for a run whose grants give one, Sandbox shall first make it an
+   engine of its own that sees the granted folders and its /tmp as it does,
+   runs as the grants say and reaches nothing else."
+
+   The justification is the first: ``FEAT_TOOL_RUNS_CONTAINERS`` changed
+   (``DEC_CHANGE_TOOL_RUNS_CONTAINERS_WHERE_ASKED``), and with
+   ``FEAT_TOOL_ENGINE_ASKED`` beside it a container nobody asked an engine
+   for gets none.
+
+   Verdicts on the impact analysis
+   (``EVD_IMPACT_SANDBOX_ENGINE_BESIDE_WHERE_ASKED``):
+
+   - Up: the justification; ``FEAT_TOOL_CONTAINERS_CONFINED`` and both
+     stakeholder requirements unchanged.
+   - Down: ``IMPL_SANDBOX_ENGINE`` follows the decision that took the old
+     one's place; ``TEST_SANDBOX_ENGINES_NAMED_APART``,
+     ``TEST_SANDBOX_ENGINE_OFF_THE_BRIDGE`` and
+     ``TEST_SANDBOX_ENGINE_RUNS_CONTAINERS`` hold, their containers asking;
+     ``TEST_SANDBOX_NO_ENGINE_UNGRANTED`` holds; a case is new for a
+     container that does not ask; all are run again; ``USE_GRANTS`` changes.
+   - Sideways, the 32 requirements of the sandbox: unaffected.
+   - Text: the marker in ``sandbox.rs`` holds; an older record in
+     ``changes.rst`` names it for the engine's name, which is the same;
+     ``USE_GRANTS`` as above.

@@ -421,6 +421,7 @@ struct Inner {
     runs: Vec<PathBuf>,
     views: Vec<std::collections::BTreeMap<String, crate::View>>,
     reaches: Vec<(Vec<String>, bool)>,
+    engines_asked: Vec<bool>,
     given: Vec<Vec<(String, String)>>,
     released: Vec<PathBuf>,
     images: Vec<String>,
@@ -442,6 +443,7 @@ impl StandIn {
                 runs: Vec::new(),
                 views: Vec::new(),
                 reaches: Vec::new(),
+                engines_asked: Vec::new(),
                 given: Vec::new(),
                 released: Vec::new(),
                 images: Vec::new(),
@@ -508,6 +510,11 @@ impl StandIn {
         self.inner.borrow().reaches.clone()
     }
 
+    /// Whether the container of every step asked for asks for a Docker engine, in order.
+    pub(crate) fn engines_asked(&self) -> Vec<bool> {
+        self.inner.borrow().engines_asked.clone()
+    }
+
     /// The settings every step asked for was handed, each a name and its text, in order.
     pub(crate) fn given(&self) -> Vec<Vec<(String, String)>> {
         self.inner.borrow().given.clone()
@@ -544,6 +551,7 @@ impl StandIn {
         inner
             .reaches
             .push((environment.secrets.to_vec(), environment.network));
+        inner.engines_asked.push(environment.docker);
         let given = environment
             .settings
             .iter()

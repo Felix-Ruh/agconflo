@@ -242,3 +242,226 @@ while its commands, its image and its search service were built.
    build --workspace --all-targets`` took 35 s from the dependencies
    fetched, under 1 s run again, and 4 s after every file git tracks was
    touched, since the compiler goes by what a file holds.
+
+.. evd:: Containers that use no Docker engine each waited about nine seconds for one
+   :id: EVD_ENGINES_NOBODY_USED
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO, COMP_SANDBOX
+   :observation: A run on Agconflo with a stand-in for its model reached its tests in 3.8 min with an engine only beside the containers that ask for one, and in 5.5 with one beside each; the eight questions on the issue took 4 s and 32.
+
+   The same run twice, before and after ``DEC_ENGINE_ASKED_BY_THE_TOOL``,
+   its grants giving an engine under ``sysbox-runc`` holding three images,
+   on a machine other work was running on. Each container of a run made its
+   engine first, and stood about 8.5 s after it by Docker's own times. The
+   steps that read files, ask the graph, call GitHub or read the web never
+   used one; the gate, the experiments and what a model tries out do.
+
+   A container is made for each run an item of a loop invokes, two to four
+   of them without a use for an engine, so with the loops of a real issue the
+   wait would come to about an hour; that is reckoned, not measured.
+
+.. evd:: A whole run on Agconflo with a stand-in for the model failed its gate on a line's layout
+   :id: EVD_RUN_ON_AGCONFLO_WITH_A_STAND_IN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: The first run on Agconflo itself, its model a stand-in, went through plan, change, tests and revert proof in 9 minutes, and then took a string longer than rustfmt allows for a failed test.
+
+   A change of one error text in ``id.rs``, with a decision of two
+   alternatives, one tried and one researched on the real web, both recorded
+   as evidence in the clone's graph, a test case written for each of two
+   tests, and stand-ins for GitHub. The tool image, the grants, the graph's
+   tools, the commit hook as the gate and the engine beside it were a run's
+   own, at 18c3a51.
+
+   The gate failed at ``cargo fmt --all --check``, every check before it
+   passing, and the workflow asked whether the test or the code was wrong.
+   With ``DEC_EDIT_HELD_TO_THE_CHEAP_CHECKS`` the same run ended committed
+   after 12 min: one commit with the change, laid out, its two tests with
+   their test cases, and the decision linked to its evidence and its pull
+   request; the change taken out again failed the checks, and a finding was
+   searched for and filed with the stand-in.
+
+.. evd:: Each revert proof of the first live run was of a case that had a test already
+   :id: EVD_REVERT_PROOFS_REPEATED_TESTS
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: On the rotate fixture the first seven revert proofs were of cases the run had tested before; the local model took 202 s to write each, where it had taken 37 s for each of the run's first ten tests.
+
+   The first run of the one workflow on the local model, whose change was
+   two characters. The step writing the test read the test file, found the
+   case there and reasoned, for up to 18,000 tokens, about whether and how to
+   write it again; twice it answered with an edit that changed nothing. Each
+   passed with the change and failed without it, so each had been proof
+   enough as it stood.
+
+   Of the sixteen edge cases before them, six were noticed while another was
+   written. Two of those said the same as a test that stood, a folder named
+   with a ``*`` or a ``?``, and the last ones took 171 to 692 s each to
+   write: a folder and a link named like a log, which the change cannot
+   alter.
+
+.. evd:: The first whole run on the local model threw a right change away over an older defect
+   :id: EVD_FIRST_LIVE_RUN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: On the rotate fixture the one workflow ran 2 h 36 min on the local model: the right fix of two characters, 39 tests written, and then the end as a wrong change, over a test of what the script had always done to a folder named like a log.
+
+   The workflow as of 2110555, Qwen4-35B-A3B Q4 at ``127.0.0.1:9932``, with
+   the fixture's stand-ins for GitHub and the web: 711 requests, 152 min in
+   the model, 1.5 million tokens written at 164 a second. Other work ran on
+   the machine beside it for the first hour.
+
+   - **Understanding and reproducing**, 12 min: the line and the cause right,
+     nine items looked at, the defect shown at the first attempt.
+   - **The plan**, 21 min: 15 claims it rests on each tried, one of them
+     false, the script's length, and the plan corrected for it.
+   - **The change**, 1 min: the directory quoted in the one loop, nothing
+     else touched.
+   - **The tests**, 119 min: 4 positive cases, 16 edge cases, no wrong input,
+     19 revert proofs, each of these proven
+     (``EVD_REVERT_PROOFS_REPEATED_TESTS``).
+   - **The end**, 3 min. Four tests failed together: three of a folder named
+     ``x.log``, which the script renames with the change and without it, and
+     one that a later edit had replaced. Of the first the model said that the
+     code is wrong, by the requirement that what is no log stays as it is.
+     That is so, was so before the change, and the issue does not ask for it.
+     Causes were looked for in the plan, held to the run's records, and
+     recorded in a pull request of their own, as drawn.
+
+   The review, the filing and the last proof were not reached.
+
+.. evd:: The local model put other words before its NONE in 21 of 73 answers saying it
+   :id: EVD_NONE_AFTER_OTHER_WORDS
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: In the first two live runs of the one workflow 73 of the local model's answers ended in a line of NONE: 52 were that word alone, 21 gave reasons before it, and in place of a list these were read as nine cases to test.
+
+   Counted on 2026-12-22 over the 465 final answers in the 225 records of the
+   ``rotate`` run and of the ``wrap`` run up to its revert proofs. Twenty of
+   the 21 stood in place of an edit and were refused as out of its layout, so
+   the step asked again. The one in place of a list was taken: eight lines of
+   reasoning and the word NONE itself, each sent through the steps that write a
+   test, 15 minutes in all, one of them refused five times.
+
+.. evd:: The first review on the local model called what was intended a wrong experiment
+   :id: EVD_INTENDED_CALLED_A_WRONG_EXPERIMENT
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: On the wrap fixture the review's first hypothesis was true of the change and judged to be what the intent asks for; the only word for that was a wrong experiment, so another was made, and it showed the same again.
+
+   The hypothesis: with the space between two words counted, ``wrap("a é",
+   3)`` gives two lines, since the crate counts bytes. The judge: "what it
+   saw is what the intent asks for, so the hypothesis misreads it as a
+   defect", as no line is longer than the width. The experiment was made anew
+   to test the same, which could only come out the same; after the third the
+   board's rule takes the code as wrong, and the run ends
+   (``DEC_BOARD_EXPERIMENT_FIXES``).
+
+   Of the ten hypotheses listed, four more were no defect even if true: two
+   say what the change is or that it is right, and two that a line of a
+   character too many is broken now, which is what the issue asks for.
+
+.. evd:: The second whole live run found its own change wrong and named the cause
+   :id: EVD_SECOND_LIVE_RUN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: On the wrap fixture the one workflow ran 65 min on the local model: a right-looking fix of one term, whose review then showed a line that fit before and is broken now, the run ending as a wrong change with the cause recorded.
+
+   The workflow as of f206101, stopped after an hour and gone on with as of
+   d3632e8 for its last four minutes, Qwen4-35B-A3B Q4 at
+   ``127.0.0.1:9932``, with the fixture's stand-ins for GitHub and the web:
+   415 requests, 56 min in the model, 0.56 million tokens written at 166 a
+   second. The issue: words that fill the width exactly make a line one
+   character too long.
+
+   - **Understanding and reproducing**, 2 min; **the plan**, 9 min: 12 claims,
+     11 true and one unsettled. It charged the space between two words, and
+     said nothing of what ``str::len`` counts.
+   - **The change and its text**, 7 min: the one term, and the test the plan
+     names.
+   - **The tests**, 27 min: 7 edge cases; 9 negative cases that were none,
+     15 min (``EVD_NONE_AFTER_OTHER_WORDS``); 2 revert proofs, each by a test
+     that stood. All 17 passed.
+   - **The review**, 18 min to its first hypothesis judged: ``wrap("a é", 3)``
+     gives two lines, where the code before the change gives one, since the
+     crate counts bytes and its document says characters. One judge called
+     that intended (``EVD_INTENDED_CALLED_A_WRONG_EXPERIMENT``), the next, asked
+     with a word for it, the change's fault, going by the document.
+   - **What went wrong**, 2 min: that the plan took a byte's count for a
+     character's, with six more causes held to the records, and the finding
+     with the command showing it, in a pull request of its own.
+
+   Two whole runs of a changed workflow, no comparison of one with another.
+   The findings were not filed and the last proof not reached.
+
+.. evd:: Eleven of thirteen claims tested were what a file says, and one of these came out false
+   :id: EVD_CLAIMS_ON_THE_TEXT_TESTED_BY_RUNNING
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: In the second live run on rotate 11 of the 13 claims its plan rests on said what stands in a file. Testing all took 18 min, a true one was judged false, and the model's reasons for changing nothing then replaced the approach.
+
+   The claim judged false: line 9 of ``rotate.sh`` is ``[ -e "$f" ] ||
+   continue``. It is. The step finding the experiment is told that reading
+   the code is none, so it ran the script on a folder with a space and on one
+   without; that the first renamed nothing was taken as the claim refuted.
+
+   Each part of the plan was then asked for as it reads once it agrees with
+   the results. For the approach the model found that the result refutes
+   nothing and answered with the 2,200 characters of how it came to that,
+   ending "I therefore change nothing: the APPROACH remains word for word as
+   written". No word was offered for that, so the text became the approach
+   each later step was shown.
+
+.. evd:: The third whole live run committed the right change in 70 min and filed an older defect
+   :id: EVD_THIRD_LIVE_RUN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: On the rotate fixture the one workflow committed on the local model in 70 min: the two characters the issue needs and nothing else in the script, eight new tests, twelve hypotheses each tried, one older defect filed.
+
+   The workflow as of 4d42988, Qwen4-35B-A3B Q4 at ``127.0.0.1:9932``, with
+   the fixture's stand-ins for GitHub and the web: 624 requests, 66 min in
+   the model, 0.63 million tokens written at 158 a second. The issue
+   workflow took 3 h 56 min on this fixture, and three of the four fixes of
+   its review changed what nobody had asked for (``EVD_FIRST_FULL_RUN``); the
+   first run of this one took 2 h 36 min and threw the same change away
+   (``EVD_FIRST_LIVE_RUN``).
+
+   - **Understanding and reproducing**, 8 min; **the plan**, 21 min, 18 of
+     them on 13 claims (``EVD_CLAIMS_ON_THE_TEXT_TESTED_BY_RUNNING``); **the
+     change**, 2 min, five texts looked at and left as they were.
+   - **The tests**, 13 min: 1 positive case, 7 edge cases, no wrong input, 6
+     revert proofs, three by a test that stood. All passed at once.
+   - **The review**, 25 min. Of the twelve hypotheses four were shown false.
+     Seven held or were read so and were judged no defect, among them that
+     the suite takes longer with more tests and that a folder named with a
+     ``*`` no longer has its neighbours rotated too; read one by one, each of
+     the seven is right not to hold the change up, and one, that a failed
+     rename is masked by a later one that works, could have been filed. One
+     was a defect of before: a log is moved into a folder that has the name
+     it is to get, and the script exits 0.
+   - **The filing, the proof and the commit**, 1 min: the change taken out was
+     caught.
+
+   What read badly were the texts: the commit's two paragraphs, 1,064 and
+   1,016 characters, told the same twice and spoke of the plan and its rules,
+   and the issue filed said thrice what should happen, in 4,300 characters.
+
+.. evd:: Nine of ten paragraphs of the project's commit messages have at most 611 characters
+   :id: EVD_LENGTH_OF_THE_PROJECTS_TEXTS
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Of 1869 paragraphs in the messages of main's last 150 commits half have at most 282 characters and nine of ten at most 611; of 165 parts of the project's issues half have at most 328 and nine of ten at most 904.
+
+   Counted on 2026-12-22 with line ends read as blanks, lists and trailers
+   left out; the parts are those of the issues' three headings, over the
+   latest 80 issues of Felix-Ruh/agconflo-issues.

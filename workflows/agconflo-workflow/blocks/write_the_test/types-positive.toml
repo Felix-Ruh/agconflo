@@ -26,3 +26,7 @@ output = "text"
 [types.commit_the_edit]
 required = { kind = "text", what = "text" }
 output = "text"
+
+[types.commits_of_the_work]
+required = {}
+output = "text"

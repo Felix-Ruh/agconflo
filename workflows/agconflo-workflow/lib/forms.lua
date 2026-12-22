@@ -31,11 +31,27 @@ function M.lines(text)
 end
 
 local function none_said(spec)
-  return spec.none and " If " .. spec.none .. ", answer with the single word NONE." or ""
+  return (spec.none and " If " .. spec.none .. ", answer with the single word NONE." or "")
+    .. (spec.same and " If " .. spec.same .. ", answer with the single word SAME." or "")
+end
+
+-- Whether an answer ends in SAME, where that is offered: what was asked about stays as it is.
+function M.same(text, spec)
+  local lines = M.lines(text)
+  return spec.same ~= nil and #lines > 0 and bare(lines[#lines]):upper() == "SAME"
 end
 
 local function is_none(text, spec)
   return spec.none and bare(text):upper() == "NONE"
+end
+
+-- What is wrong with an answer that says other things first and NONE on its last line, or nothing.
+local function none_after_more(text, spec)
+  local lines = M.lines(text)
+  if #lines > 1 and is_none(lines[#lines], spec) then
+    return "it said other things before a last line of NONE: where that is the answer, NONE stands alone, and where it "
+      .. "is not, it is left out"
+  end
 end
 
 local function too_long(text, most, what)
@@ -141,7 +157,7 @@ M.paragraph = {
     if paragraph:find("\n%s*\n") then
       return nil, "it had more than one paragraph"
     end
-    local fault = too_long(paragraph, spec.limit or 1200, "it")
+    local fault = none_after_more(paragraph, spec) or too_long(paragraph, spec.limit or 1200, "it")
     if fault then
       return nil, fault
     end
@@ -195,6 +211,10 @@ M.list = {
     text = unfenced(text)
     if is_none(text, spec) then
       return {}
+    end
+    local mixed = none_after_more(text, spec)
+    if mixed then
+      return nil, mixed
     end
     local items = {}
     for _, raw in ipairs(M.lines(text)) do
@@ -264,7 +284,8 @@ M.edit = {
       .. "it at the top of the replacement." .. none_said(spec)
   end,
   read = function(text, spec)
-    if is_none(text, spec) then
+    -- Words before a NONE leave no doubt here, as an edit is told by its marks.
+    if is_none(text, spec) or (none_after_more(text, spec) and not text:find("<<<<<<<", 1, true)) then
       return "NONE"
     end
     -- The one block of the answer, whatever stands around it, each mark a line of its own.

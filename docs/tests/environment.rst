@@ -610,6 +610,19 @@ image each step was asked in. No case reaches the network or a provider.
 
    Catches: an engine made where none was granted.
 
+.. test_case:: A container that asks for no engine gets none where the grants give one
+   :id: TEST_SANDBOX_NO_ENGINE_UNASKED
+   :test_kind: positive
+   :coverage: partial
+   :verifies: CREQ_SANDBOX_ENGINE_BESIDE
+
+   With Docker, under grants giving an engine: a container not asking finds
+   ``DOCKER_HOST`` unset and a ``/tmp`` it can write, one container carries the
+   run's label, and no network or volume does. One of the same run that asks
+   is given its own.
+
+   Catches: an engine started for every container.
+
 .. test_case:: A Docker engine's missing runtime and absent images are reported without making anything
    :id: TEST_SANDBOX_DOCKER_READY
    :verifies: CREQ_SANDBOX_DOCKER_READY
@@ -766,6 +779,18 @@ image each step was asked in. No case reaches the network or a provider.
    Catches: the secrets compared as written; a tool asking for nothing
    given the network.
 
+.. test_case:: A tool's asking for a Docker engine is read, and no where it says nothing
+   :id: TEST_PROJECT_READS_TOOL_ENGINE
+   :test_kind: positive
+   :coverage: full
+   :verifies: CREQ_PROJECT_READS_TOOL_ENGINE
+
+   Of three tools, one says ``docker = true``, one says nothing in its table
+   and one is a string: the first asks, the others do not. A text in place of
+   the boolean is refused, naming the key.
+
+   Catches: a tool that never named the key given an engine.
+
 .. test_case:: Tools of one container asking for other secrets or network refuse the manifest at the second
    :id: TEST_PROJECT_TOOL_SECRETS_AND_NETWORK_DIFFERING_REFUSED
    :verifies: CREQ_PROJECT_REFUSES_CONTAINER_DISAGREEING
@@ -783,6 +808,18 @@ image each step was asked in. No case reaches the network or a provider.
 
    Catches: a tool never naming the key mounted with it; a tool asking for
    no network given it; the shared container forgotten.
+
+.. test_case:: Two tools of one container of which one asks for a Docker engine are refused
+   :id: TEST_PROJECT_TOOL_ENGINE_DIFFERING_REFUSED
+   :test_kind: error_path
+   :coverage: full
+   :verifies: CREQ_PROJECT_REFUSES_ENGINE_DIFFERING
+
+   The second tool of the container ``gate`` says nothing of the engine the
+   first asks for: the manifest is refused at it, naming both, the container
+   and the engine as what they differ in. Both asking is read.
+
+   Catches: the container made as the tool whose step comes first says.
 
 .. test_case:: A tool naming a secret the grants do not give refuses the run, and a check reports it
    :id: TEST_RUNNER_REFUSES_UNGRANTED_SECRET
@@ -823,6 +860,17 @@ image each step was asked in. No case reaches the network or a provider.
    Against the stand-in for the sandbox: a read tool naming nothing is
    handed no secret and no network, and a run tool naming ``github`` and
    asking for the network is handed both.
+
+   Catches: the tool's entry read and never handed on.
+
+.. test_case:: A tool's step is handed whether its tool asks for a Docker engine
+   :id: TEST_RUNNER_HANDS_THE_ENGINE_ASKED
+   :test_kind: positive
+   :coverage: full
+   :verifies: CREQ_RUNNER_HANDS_THE_ENGINE_ASKED
+
+   Against the stand-in for the sandbox: a read tool naming nothing is handed
+   no asking for an engine, and a run tool saying ``docker = true`` is.
 
    Catches: the tool's entry read and never handed on.
 
