@@ -419,3 +419,49 @@ while its commands, its image and its search service were built.
    ending "I therefore change nothing: the APPROACH remains word for word as
    written". No word was offered for that, so the text became the approach
    each later step was shown.
+
+.. evd:: The third whole live run committed the right change in 70 min and filed an older defect
+   :id: EVD_THIRD_LIVE_RUN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: On the rotate fixture the one workflow committed on the local model in 70 min: the two characters the issue needs and nothing else in the script, eight new tests, twelve hypotheses each tried, one older defect filed.
+
+   The workflow as of 4d42988, Qwen4-35B-A3B Q4 at ``127.0.0.1:9932``, with
+   the fixture's stand-ins for GitHub and the web: 624 requests, 66 min in
+   the model, 0.63 million tokens written at 158 a second. The issue
+   workflow took 3 h 56 min on this fixture, and three of the four fixes of
+   its review changed what nobody had asked for (``EVD_FIRST_FULL_RUN``); the
+   first run of this one took 2 h 36 min and threw the same change away
+   (``EVD_FIRST_LIVE_RUN``).
+
+   - **Understanding and reproducing**, 8 min; **the plan**, 21 min, 18 of
+     them on 13 claims (``EVD_CLAIMS_ON_THE_TEXT_TESTED_BY_RUNNING``); **the
+     change**, 2 min, five texts looked at and left as they were.
+   - **The tests**, 13 min: 1 positive case, 7 edge cases, no wrong input, 6
+     revert proofs, three by a test that stood. All passed at once.
+   - **The review**, 25 min. Of the twelve hypotheses four were shown false.
+     Seven held or were read so and were judged no defect, among them that
+     the suite takes longer with more tests and that a folder named with a
+     ``*`` no longer has its neighbours rotated too; read one by one, each of
+     the seven is right not to hold the change up, and one, that a failed
+     rename is masked by a later one that works, could have been filed. One
+     was a defect of before: a log is moved into a folder that has the name
+     it is to get, and the script exits 0.
+   - **The filing, the proof and the commit**, 1 min: the change taken out was
+     caught.
+
+   What read badly were the texts: the commit's two paragraphs, 1,064 and
+   1,016 characters, told the same twice and spoke of the plan and its rules,
+   and the issue filed said thrice what should happen, in 4,300 characters.
+
+.. evd:: Nine of ten paragraphs of the project's commit messages have at most 611 characters
+   :id: EVD_LENGTH_OF_THE_PROJECTS_TEXTS
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Of 1869 paragraphs in the messages of main's last 150 commits half have at most 282 characters and nine of ten at most 611; of 165 parts of the project's issues half have at most 328 and nine of ten at most 904.
+
+   Counted on 2026-12-22 with line ends read as blanks, lists and trailers
+   left out; the parts are those of the issues' three headings, over the
+   latest 80 issues of Felix-Ruh/agconflo-issues.

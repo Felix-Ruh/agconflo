@@ -3762,3 +3762,25 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    ``whole`` stands in for. **Estimate:** ``rotate`` 1.5 to 3 h from its
    first 30 minutes; ``wrap`` 1 to 2 h; the issue 5 to 9 h, from the issue
    workflow's 1.5 h for understanding and planning alone.
+
+   **Changed from the plan.** ``wrap`` ran before the issue: one experiment
+   on Agconflo had taken the issue workflow 40 min, so a fault was cheaper to
+   meet on a fixture. ``rotate`` ran twice, since its first run threw a right
+   change away (``EVD_FIRST_LIVE_RUN``); the second committed it
+   (``EVD_THIRD_LIVE_RUN``). The issue is run after this is merged, from the
+   integration branch as planned, and measured in a pull request of its own.
+
+   The runs asked for more of the workflow than the plan foresaw. A test or a
+   hypothesis may show what is
+   older than the change or what is intended, and the board's two ways were
+   each time given a word for it (``DEC_OLDER_DEFECT_A_TEST_MET``,
+   ``DEC_TRUE_AND_INTENDED_IS_NO_DEFECT``). A case whose test stands gets no
+   second one (``DEC_STANDING_TEST_TAKEN``), and an answer that ends in NONE
+   after its reasons is read for what it is (``DEC_NONE_AFTER_OTHER_WORDS``).
+   A part of a plan can be left as it is
+   (``DEC_UNCHANGED_PART_SAID_IN_ONE_WORD``), and the texts a run leaves are
+   held to the length of the project's (``DEC_TEXTS_AS_SHORT_AS_THE_PROJECTS``).
+   What costs time without bringing anything was put right where a run
+   showed it, not only recorded: an engine only for the tools that ask for
+   one (``DEC_ENGINE_ASKED_BY_THE_TOOL``) and the cheap checks after each edit
+   (``DEC_EDIT_HELD_TO_THE_CHEAP_CHECKS``).

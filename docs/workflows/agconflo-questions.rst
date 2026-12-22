@@ -646,8 +646,9 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :during: ACT_RECORD
 
    Write this one part of the issue about the finding. Say only what the
-   experiment showed and what follows from it, plainly enough for someone
-   who has not seen this work, and nothing that the other parts ask for.
+   experiment showed and what follows from it, each thing once, plainly
+   enough for someone who has not seen this work, and nothing that the
+   other parts ask for.
 
 .. question:: The commit's subject
    :id: QUESTION_MESSAGE_SUBJECT
@@ -665,7 +666,7 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
    What was wrong or missing before this change, and what did the
    experiment show of it? Two or three sentences for someone who reads the
-   history a year from now.
+   history a year from now and has seen neither the plan nor the run.
 
 .. question:: What the change does about it
    :id: QUESTION_MESSAGE_CHANGE
@@ -674,7 +675,9 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
    What does this change do about it, and why this way? Two to four
    sentences: what works differently now, and the reason the decisions
-   give for doing it so. Leave out what the diff says by itself.
+   give for doing it so. Leave out what the diff says by itself and what
+   the message says of the time before already, and speak of the project,
+   never of the plan, the run or the rules it keeps.
 
 .. question:: What may have led to the wrong change
    :id: QUESTION_WHAT_WENT_WRONG

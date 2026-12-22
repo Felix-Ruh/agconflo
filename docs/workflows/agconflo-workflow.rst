@@ -1771,3 +1771,21 @@ it, and the maintainer's rulings on it.
      judgement too, a question more for each part.
    - **Comparing the answer with the part**, to see whether it is one. Where a
      part changes rightly, how much it may change cannot be told by code.
+
+.. dec:: The texts a run leaves are as short as those the project has
+   :id: DEC_TEXTS_AS_SHORT_AS_THE_PROJECTS
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_175
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_THIRD_LIVE_RUN, EVD_LENGTH_OF_THE_PROJECTS_TEXTS
+   :statement: Agconflo's one development workflow shall take at most 600 characters for each paragraph of its commit's message and 900 for each part of an issue it files, and ask for each thing said once.
+
+   A model fills the room it is given. The rooms were 1,200 and 2,500
+   characters, numbers nobody had measured; nine of ten of the project's own
+   texts fit into the new ones.
+
+   The alternative loses:
+
+   - **A step shortening the text.** A step more that can lose what matters,
+     where asking for less gives less.
