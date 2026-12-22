@@ -13,14 +13,7 @@ cannot() { echo "scenarios.sh: $1" >&2; exit 2; }
 # one NAME: a scenario's run in $out/NAME, and what it did otherwise than the scenario says on standard output.
 one() {
   own=$fixture/scenarios/$1 at=$out/$1
-  mkdir -p "$at" && cp -R "$fixture/project" "$at/source" && cp -R "$fixture/profile" "$at/profile" || return 1
-  for asked in "init -q -b main" "add -A" "commit -q -m base"; do
-    # shellcheck disable=SC2086
-    git -C "$at/source" -c user.name=t -c user.email=t@t.invalid -c commit.gpgsign=false $asked || return 1
-  done
-  mkdir "$at/profile/account"
-  printf 'CLIENT_ID=stub\nINSTALLATION_ID=1\n' > "$at/profile/account/app.env"
-  echo "no key" > "$at/profile/account/app.pem"
+  mkdir -p "$at" && sh "$here/fixtures/lay-out.sh" rotate "$at" || return 1
   [ ! -f "$own/gate-fails" ] || cp "$own/gate-fails" "$at/profile/"
 
   # The scenario's own answers to a question come before those every scenario shares.

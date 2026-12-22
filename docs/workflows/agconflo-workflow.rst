@@ -14,9 +14,42 @@ it, and the maintainer's rulings on it.
    the engine: understanding and reproducing, a plan whose every decision
    rests on research or an experiment, the change and its tests, a review
    by hypotheses each tested by experiment, the findings filed, and the
-   proof. It is being built in ``PR_151`` and cannot be run yet: its folder
-   holds no manifest. Until it replaces them, ``WORKFLOW_ISSUE`` and
-   ``WORKFLOW_RECORD_GOALS`` are the workflows to run.
+   proof. It merges nothing.
+
+   **Running it.** ``cargo build``, once for each machine ``sh
+   workflows/agconflo-workflow/prepare.sh``, then ``sh
+   workflows/agconflo-workflow/run.sh --issue N --project DIR --profile
+   workflows/agconflo-workflow/profiles/agconflo``. The run works in a clone
+   of ``DIR`` at its commit checked out, or at ``--base``, in a new folder or
+   the one ``--out`` names, and takes hours. It is refused, with status 2,
+   where the issue has a branch or an open pull request already, where the
+   app's files are missing, or where ``agconflo check`` would refuse the
+   workflow. With ``--ask`` a person at standard input answers its asks;
+   without, each takes its default. ``--resume OUT`` goes on with a run that
+   was stopped, ``--gate`` runs the project's checks alone, and
+   ``--structure`` prints what a run would follow.
+
+   **How it ends**, as the exit status: 0 committed, its pull request ready;
+   1 a step failed twice the same way; 2 refused; 3 what the issue says is
+   the case could not be shown; 4 the project's checks fail before any
+   change; 5 no edit passed; 6 the checks fail on the finished work; 7 a
+   requirement stands that would have to change; 8 the issue asks for
+   nothing; 9 the change is wrong, why being recorded in a pull request of
+   its own; 10 a step awaits an answer. One that ends with 1, 5, 6, 7 or 9
+   tells its draft why. The run folder holds ``journal.txt``,
+   ``run.toml`` with the records of what it invoked beside it, ``said-all.txt``
+   and the clone in ``work/project``.
+
+   **A profile** is a folder whose ``profile.sh`` says how a project is worked
+   on; ``run.sh`` names the settings it has to set and those it may. A
+   project without a graph sets none of the graph's, and no step is offered
+   its tools. ``profiles/agconflo`` is Agconflo's own.
+
+   **Trying a change.** ``sh workflows/agconflo-workflow/scenarios.sh`` runs
+   it on the fixture ``rotate`` with a stand-in for the model, eleven times
+   in under two minutes, and holds what the runs took to the board. ``sh
+   workflows/agconflo-workflow/fixtures/try.sh FIXTURE NEW/FOLDER`` runs it
+   whole on a fixture with the model ``models.toml`` names.
 
    ``prepare.sh`` builds the image of its tools for the Docker daemon at
    hand and fetches the crates they build from into
@@ -1482,3 +1515,31 @@ it, and the maintainer's rulings on it.
    - **Each loop run by itself with inputs made by hand.** What the arrows
      between the phases hand on is what the board draws and what would go
      unproved.
+
+.. dec:: A fixture is laid out alike for a stand-in model and a real one
+   :id: DEC_FIXTURE_LAID_OUT_FOR_BOTH_RUNS
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall be tried on a fixture through its launcher, the fixture's GitHub always a stand-in, and the web one only where the model is.
+
+   A fixture is a small project and its profile. ``fixtures/lay-out.sh``
+   makes the project a repository and puts the stand-ins of
+   ``fixtures/stand-ins`` among the profile's commands, which take the place
+   of the workflow's of the same name; ``scenarios.sh`` and
+   ``fixtures/try.sh`` both start from there. A trial has no issue to read, no
+   pull request to open and nothing to file on GitHub. The web is another
+   matter: a real model asks for what a stand-in cannot know, and an answer
+   about file names given to a question about Rust would be worse than none.
+
+   ``rotate`` is a shell script with a small graph, ``wrap`` a Rust library
+   without one. Both come from ``WORKFLOW_ISSUE``, whose runs on them are
+   recorded, so a run's time and result have something to stand beside.
+
+   The alternatives lose:
+
+   - **A repository on GitHub for trials.** Each run would open pull requests
+     and file issues there, to be taken away again.
+   - **The stand-ins in each fixture.** Two copies of eleven commands, to be
+     kept alike.
