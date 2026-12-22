@@ -8,8 +8,8 @@ were taken on 2026-12-21 in ``PR_169``.
 
 .. dec:: A tool's step ends at its node type's first ending for exit status 0 and at its second for any other
    :id: DEC_TOOL_ENDS_BY_EXIT_STATUS
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_169
    :supported_by: EVD_TOOL_RESULTS_NOT_GONE_ON_FROM
    :statement: Agconflo shall end the step of a run tool fixing its command, whose node type declares two endings, at the first where the command exits 0 and at the second where it exits with any other status.
@@ -36,10 +36,13 @@ were taken on 2026-12-21 in ``PR_169``.
    - **The second ending for a command that never ran.** It is no answer
      (``DEC_COMMAND_WITHOUT_AN_ANSWER_FAILS``).
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A command that did not run to its end fails a step that goes on from it
    :id: DEC_COMMAND_WITHOUT_AN_ANSWER_FAILS
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_169
    :supported_by: EVD_STOPPED_COMMAND_LOOKS_LIKE_137
    :statement: Agconflo shall fail the step of a tool that ends two ways, has to succeed or prints a list where its command never ran or was stopped before it came to an end, saying so.
@@ -59,10 +62,13 @@ were taken on 2026-12-21 in ``PR_169``.
      takes seconds to start the command, so one that failed just short of its
      limit reads as stopped.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The wrapper of a tool's command says that it ended and what of its output was lost
    :id: DEC_COMMAND_END_TOLD
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_169
    :supported_by: EVD_STOPPED_COMMAND_LOOKS_LIKE_137
    :statement: Agconflo shall write to standard error of a tool step's container, before the command's exit status, a line once the command has ended and beside that status the bytes cut from its output and whether /tmp was full.
@@ -81,10 +87,13 @@ were taken on 2026-12-21 in ``PR_169``.
    - **The line a cut leaves in the output looked for.** A command may print
      that line itself.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A tool's entry says that its command has to succeed
    :id: DEC_TOOL_MUST_SUCCEED
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_169
    :supported_by: EVD_TOOL_RESULTS_NOT_GONE_ON_FROM, EVD_FAILED_COMMANDS_SAY_LITTLE
    :statement: Agconflo shall fail the step of a tool whose manifest entry says must_succeed where its command exits with another status than 0, saying the status and the last 2000 characters it printed.
@@ -112,10 +121,13 @@ were taken on 2026-12-21 in ``PR_169``.
    - **The whole output in the failure.** It goes to a person's terminal and,
      kept, into the next step's prompt.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A step whose command had to succeed gives back what was printed and no status
    :id: DEC_SUCCEEDED_GIVES_WHAT_WAS_PRINTED
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_169
    :statement: Agconflo shall give as the output of a step whose tool's entry says must_succeed what its command printed, as one text, without its exit status.
 
@@ -136,10 +148,13 @@ were taken on 2026-12-21 in ``PR_169``.
      does no harm in a text as it does among items, and a command whose words
      go there would come back empty.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A tool's entry says that it prints a list by what separates its items
    :id: DEC_TOOL_PRINTS_A_LIST
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_169
    :supported_by: EVD_TOOL_RESULTS_NOT_GONE_ON_FROM
    :statement: Agconflo shall give as the output of a tool whose entry says what separates the items of the list it prints a composition of a text for each item, all of the output's type, joined by that separator.
@@ -163,10 +178,13 @@ were taken on 2026-12-21 in ``PR_169``.
    - **A line end always.** An item of several lines, such as an issue with
      its text, is separated by something else.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A list is read from standard output alone
    :id: DEC_LIST_READ_FROM_STANDARD_OUTPUT
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_169
    :supported_by: EVD_WARNING_BESIDE_PRINTED_LINES
    :statement: Agconflo shall read the items of a list a tool prints from its command's standard output alone, and give what it wrote to standard error after it where the command fails.
@@ -184,10 +202,13 @@ were taken on 2026-12-21 in ``PR_169``.
    - **A failure for anything on standard error.** ``gh`` tells of a newer
      version there, and a search of a folder it may not read.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A piece of white space alone is no item, and a last separator ends the last item
    :id: DEC_BLANK_PIECE_NO_ITEM
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_169
    :statement: Agconflo shall take as an item of a printed list each piece between separators that holds more than white space, exactly as printed but for one separator or else one line end at the very end of the list.
 
@@ -202,10 +223,13 @@ were taken on 2026-12-21 in ``PR_169``.
    - **Every item stripped of white space.** An item may be a line of code,
      whose indentation is part of it.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: What a tool prints is taken part by part only where it prints a list
    :id: DEC_PARTS_OF_A_TOOL_NEED_ITS_LIST
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_169
    :supported_by: EVD_TOOL_RESULTS_NOT_GONE_ON_FROM
    :statement: Agconflo shall refuse before anything runs a workflow an instance of which takes part by part what a tool's step gives back where the tool's entry says of no list.
@@ -220,10 +244,13 @@ were taken on 2026-12-21 in ``PR_169``.
 
    - **Left to the run.** It goes wrong without a word, one step later.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A list that could not be kept whole fails its step
    :id: DEC_CUT_LIST_FAILS_ITS_STEP
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_169
    :statement: Agconflo shall fail the step of a tool printing a list where what it printed was cut at the grants' limit or may have been lost to a full /tmp, saying which.
 
@@ -239,10 +266,13 @@ were taken on 2026-12-21 in ``PR_169``.
    - **No limit for a list.** The limit is the person's grant, and they raise
      it.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: What a tool's step comes to by its command is not what a model's call is answered with
    :id: DEC_MODELS_CALL_ANSWERED_AS_ANY
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_169
    :statement: Agconflo shall answer a model's call to a run tool with its command's exit status and what it printed, whatever the tool's entry or its node type's endings say of its step.
 
@@ -258,10 +288,13 @@ were taken on 2026-12-21 in ``PR_169``.
    - **A tool saying so offered to no model.** The one search serves the
      step that wires it and the model that explores.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The node types a step's script calls are named apart from those its model may call
    :id: DEC_USES_APART_FROM_CALLS
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_169
    :supported_by: EVD_TOOL_RESULTS_NOT_GONE_ON_FROM
    :statement: Agconflo shall take the node types a step's script may call from a list its instance declares under uses, offer none of them to the step's model for it, and let a tool among them hold a secret.
@@ -287,10 +320,13 @@ were taken on 2026-12-21 in ``PR_169``.
    - **Any node type of the catalogue.** What a step reaches would be found by
      reading its script, and ``check`` could refuse nothing.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A script's call is an activation of the run, recorded and never made again
    :id: DEC_SCRIPT_CALL_IS_AN_ACTIVATION
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_169
    :supported_by: EVD_WORK_INSIDE_AN_ACTIVATION_REPEATS, EVD_LUA_ORDER_REMEASURED
    :statement: Agconflo shall perform a script's call as it performs a model's, as an activation of the node type called, mark it in the record as the script's, and answer it from the record when the script is run again.
@@ -326,10 +362,13 @@ were taken on 2026-12-21 in ``PR_169``.
      would have to look, and one that does not goes on as if it had
      succeeded.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A script's calls are bounded as its script and its run are, by no count of their own
    :id: DEC_SCRIPT_CALLS_BOUNDED_AS_THE_SCRIPT
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_169
    :supported_by: EVD_ENDLESS_CALLS_END_LATE
    :statement: Agconflo shall hold a script's calls to the script's instruction and memory limits over all it does in its activation, and to the run's budget where the run has one, and to no limit of their own.
@@ -350,3 +389,6 @@ were taken on 2026-12-21 in ``PR_169``.
    - **A limit of its own in the manifest,** ``calls`` beside
      ``model_calls``. A model's calls to tools have none, and a step that
      searches for each of 40 names would meet a count its author had to guess.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".

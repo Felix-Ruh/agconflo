@@ -196,8 +196,8 @@ it, and the maintainer's rulings on it.
 
 .. dec:: A phase or a group of the board is a section of one workflow document
    :id: DEC_BOARD_PHASE_IS_A_SECTION
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_154
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall build each phase and group of its board as a named section of the workflow document holding its steps.
@@ -216,10 +216,13 @@ it, and the maintainer's rulings on it.
      today, and a group within a phase, as the tests' four kinds within the
      build, would still need a section.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: An arrow carrying several things is one binding for each
    :id: DEC_BOARD_ARROW_IS_ITS_BINDINGS
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_154
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall build an arrow of its board as one binding for each thing its label names between the arrow's two ends, each binding labelled with the arrow.
@@ -242,10 +245,13 @@ it, and the maintainer's rulings on it.
      what it reads by name; a binding carrying three things would make the
      step take them apart again, which the board does not draw.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: An arrow from phase to phase is the bindings between their steps carrying what it names
    :id: DEC_BOARD_PHASE_ARROW_IS_ITS_BINDINGS
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_154
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall build an arrow of its board from one phase to another as the bindings from the earlier phase's steps to the later phase's steps carrying what the arrow names, each labelled with the arrow.
@@ -262,10 +268,13 @@ it, and the maintainer's rulings on it.
      maintainer asked for the board to be "mainly the graph and clear
      things"; the long dashed arrows were drawn to keep it so.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The board's endings are the workflow's, given their status by its launcher
    :id: DEC_BOARD_ENDINGS_GIVEN_STATUS_BY_THE_LAUNCHER
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_154
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall end each run at a named ending of its own, its launcher exiting with the status the board writes beside that ending.
@@ -283,10 +292,13 @@ it, and the maintainer's rulings on it.
    - **A step failing on purpose for each ending.** A failure is not an
      ending; the run would read as broken where it decided as designed.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The arrows of the board that only order stay arrows
    :id: DEC_BOARD_ORDERING_ARROWS_STAY
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_154
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall build each arrow of its board that hands on nothing as a binding that orders its two steps and hands on nothing.
@@ -306,10 +318,13 @@ it, and the maintainer's rulings on it.
      a context only to be ordered, which its script must then not use: an
      order hidden in data, as #4's first plan warned.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A loop of the board is an instance invoking a workflow of its contents
    :id: DEC_BOARD_LOOP_IS_AN_INVOKED_WORKFLOW
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_161
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall build each loop of its board as one instance taking its list part by part and invoking a workflow that holds the loop's contents, the instance labelled with the loop.
@@ -329,10 +344,13 @@ it, and the maintainer's rulings on it.
    - **The step's instance taking the list, as planned.** The loop would
      be built by nothing.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A fork of the board is a router or a step with endings
    :id: DEC_BOARD_FORK_ROUTES_OR_ENDS
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_161
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall build each model or code fork of its board as a router whose branches are its routes or as a step whose node type names endings that are its routes.
@@ -351,10 +369,13 @@ it, and the maintainer's rulings on it.
      built, and an ask is a person's router, whose step names no endings
      (``USE_NODE_ENDINGS``).
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A GitHub step of the board is a tool holding a secret
    :id: DEC_BOARD_GITHUB_STEP_HOLDS_A_SECRET
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_161
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall build each GitHub step of its board as a tool naming a secret and each tool step as a tool naming none.
@@ -372,10 +393,13 @@ it, and the maintainer's rulings on it.
    - **A name the node type keeps for GitHub steps.** A name holds nothing
      the engine enforces.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Every element of the built workflow is labelled with the needs it builds
    :id: DEC_BOARD_ELEMENTS_LABELLED_BY_THEIR_NEEDS
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_161
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall label each instance, binding, order, section and ending it is built of with the ids of the needs of its board that the element builds, separated by spaces.
@@ -398,10 +422,13 @@ it, and the maintainer's rulings on it.
      file to keep true, where a label travels with its element into the
      structure printed.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A model step asks its question word for word as the graph holds it
    :id: DEC_BOARD_QUESTION_ASKED_WORD_FOR_WORD
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_162
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall have each model step's script hold the question the graph records for that step word for word.
@@ -423,10 +450,13 @@ it, and the maintainer's rulings on it.
      file, and the graph a run reaches is that of the project it works on,
      not Agconflo's.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A model step is given its activity's rules as a global context
    :id: DEC_BOARD_RULES_GIVEN_AS_GLOBALS
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_162
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall give each model step the rules of its question's activity as a global context its node type reads, named rules_ and the activity's id without ACT_ in lower case.
@@ -448,10 +478,13 @@ it, and the maintainer's rulings on it.
      Agconflo's own where another project is worked on, and untrue once a
      rule changes.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The issue's text reaches the model steps as a global context
    :id: DEC_BOARD_ISSUE_TEXT_A_GLOBAL
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_162
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall give the issue's text to each model step reading it as a global context its node type reads.
@@ -469,10 +502,13 @@ it, and the maintainer's rulings on it.
      Arrows the board says it does not draw, each entering a loop's
      workflow as a parameter, and every one refused by check 2.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A block of the board asking several questions is a workflow of model steps asking one each
    :id: DEC_BOARD_BLOCK_OF_SEVERAL_QUESTIONS
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_166
    :concerns: WORKFLOW_AGCONFLO
    :follows: DEC_ONE_QUESTION_PER_MODEL_STEP
@@ -496,10 +532,13 @@ it, and the maintainer's rulings on it.
      board draws one block, and a step built twice is refused
      (``DEC_BOARD_ELEMENTS_LABELLED_BY_THEIR_NEEDS``).
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: What is inside a block of the board is labelled by its questions alone
    :id: DEC_BOARD_BLOCK_DRAWN_CLOSED
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_166
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall label each model step inside a block of its board with the question it asks there and no other element inside a block with a need of its board.
@@ -517,10 +556,13 @@ it, and the maintainer's rulings on it.
    - **Every element of the workflow labelled, as outside a block.** There
      is no need of the board for it to name.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A question several blocks ask is recorded once and linked to each
    :id: DEC_BOARD_QUESTION_SHARED
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_166
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's requirements project shall record a question that several steps of a workflow's board ask as one need asked at each of those steps.
@@ -534,10 +576,13 @@ it, and the maintainer's rulings on it.
    - **The question recorded once for each step.** Five copies of one text
      to keep alike (``RULE_ONE_COPY_LINKED``).
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: What a step needs from further back comes along its board's arrows
    :id: DEC_BOARD_CONTEXT_HANDED_ALONG_ITS_ARROWS
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_166
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall hand a step what a step further back made or was given only along a path of its board's arrows, the binding labelled with every arrow of the path.
@@ -562,10 +607,13 @@ it, and the maintainer's rulings on it.
    - **A binding labelled with the last arrow alone.** Nothing would tell a
      context drawn to a step from one wired past the board.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A route only a step's text names is labelled with the step
    :id: DEC_BOARD_ROUTE_IN_A_STEPS_TEXT
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_166
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall label a binding taking a fork's route that only the fork's text on its board names, and no arrow draws, with the need of that fork.
@@ -582,10 +630,13 @@ it, and the maintainer's rulings on it.
    - **The binding labelled with an arrow near it.** It would name a way the
      context does not take.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: An edit is tried three times before the caller is asked
    :id: DEC_BOARD_EDIT_TRIES
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_166
    :concerns: WORKFLOW_AGCONFLO
    :bounds: STEP_PASSED
@@ -594,10 +645,13 @@ it, and the maintainer's rulings on it.
 
    The board's: "or again, 3 tries". The issue workflow's cap was the same.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The gut check refuses an edit twice at most
    :id: DEC_BOARD_GUT_CHECK_REFUSALS
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_166
    :concerns: WORKFLOW_AGCONFLO
    :bounds: STEP_APPROVED
@@ -608,10 +662,13 @@ it, and the maintainer's rulings on it.
    2026-12-18: "This should be able to say "not approved" only twice, after
    that the edit gets automatically accepted."
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A revert-proof test proving nothing is fixed twice at most
    :id: DEC_BOARD_REVERT_PROOF_FIXES
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_166
    :concerns: WORKFLOW_AGCONFLO
    :bounds: STEP_PROVES_IT
@@ -622,10 +679,13 @@ it, and the maintainer's rulings on it.
    test of those doesn't proof anything it should be able to fix the test up
    to 2 times".
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A wrong test is fixed three times before the code counts as wrong
    :id: DEC_BOARD_TEST_FIXES
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_166
    :concerns: WORKFLOW_AGCONFLO
    :bounds: STEP_FIX_THE_TEST
@@ -636,10 +696,13 @@ it, and the maintainer's rulings on it.
    2026-12-18: "For the ones where the test was wrong it should correct the
    test up to 3 times."
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A wrong experiment is fixed three times before the code counts as wrong
    :id: DEC_BOARD_EXPERIMENT_FIXES
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_166
    :concerns: WORKFLOW_AGCONFLO
    :bounds: STEP_FIX_THE_EXPERIMENT
@@ -650,10 +713,13 @@ it, and the maintainer's rulings on it.
    2026-12-18, of the hypotheses: "When these fail it should probably be the
    same as with the tests."
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A run files three findings at most
    :id: DEC_BOARD_FINDINGS_FILED
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_166
    :concerns: WORKFLOW_AGCONFLO
    :bounds: PART_FINDINGS
@@ -663,10 +729,13 @@ it, and the maintainer's rulings on it.
    The board's: "3 at most", as the issue workflow's
    (``DEC_ISSUE_WORKFLOW_THREE_ISSUES_A_RUN``).
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The twenty best-scored hypotheses are tested
    :id: DEC_BOARD_HYPOTHESES_TESTED
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_166
    :concerns: WORKFLOW_AGCONFLO
    :bounds: STEP_SORT
@@ -682,10 +751,13 @@ it, and the maintainer's rulings on it.
    runs show how low a hypothesis that held had scored
    (``DEC_QUALITY_BEFORE_RUNTIME``).
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: What a change touches is followed for five rounds at most
    :id: DEC_BOARD_ITEM_ROUNDS
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_166
    :concerns: WORKFLOW_AGCONFLO
    :bounds: PART_UNDERSTAND_EACH_ITEM
@@ -698,10 +770,13 @@ it, and the maintainer's rulings on it.
    references from what the issue names. No run has measured how many rounds
    end by themselves, so the value is open to change once one has.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Research follows its queries for five rounds at most
    :id: DEC_BOARD_QUERY_ROUNDS
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_166
    :concerns: WORKFLOW_AGCONFLO
    :bounds: PART_RESEARCH_EACH_QUERY
@@ -712,10 +787,13 @@ it, and the maintainer's rulings on it.
    the same: "one more query" after each answer, until the facts answer the
    question.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Test cases noticed on the way are followed for three rounds at most
    :id: DEC_BOARD_CASE_ROUNDS
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_166
    :concerns: WORKFLOW_AGCONFLO
    :bounds: PART_TESTS_EACH_POSITIVE_CASE, PART_TESTS_EACH_EDGE_CASE, PART_TESTS_EACH_NEGATIVE_CASE, PART_TESTS_EACH_REVERT_PROOF_CASE
@@ -727,10 +805,13 @@ it, and the maintainer's rulings on it.
    the project keeps and runs from then on. Open to change once a run has
    measured it.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Named fields and lists are what the workflow's steps hand on
    :id: DEC_BOARD_SHEETS_AND_LISTS
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall hand on what a step found out as a composition of named fields, or as a list of such.
@@ -751,10 +832,13 @@ it, and the maintainer's rulings on it.
      invoked workflow for every place where two steps ask alike of
      different things.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A tool of the workflow runs a file
    :id: DEC_BOARD_COMMANDS_ARE_FILES
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall run each tool as a script of its folder commands, which a run is granted read-only, and take what is the project's own from the settings.
@@ -771,10 +855,13 @@ it, and the maintainer's rulings on it.
    - **The commands in the image.** Each change of one would need the image
      built again, and a run would not show which it used.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Every step of the work is a commit saying its kind
    :id: DEC_BOARD_STEP_COMMITTED_BY_ITS_KIND
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall commit each edit of its work by itself in the run's clone, its subject saying which kind of edit it is.
@@ -792,10 +879,13 @@ it, and the maintainer's rulings on it.
      has to match with the commits again, and the board draws no arrow from
      the tests to "revert-label".
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The project's own checks are one of the new tests' results
    :id: DEC_BOARD_GATE_AMONG_THE_RESULTS
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall run every new test by its own command and then, where each passed, the project's whole gate, and take the gate as one more result.
@@ -817,10 +907,13 @@ it, and the maintainer's rulings on it.
    - **The new tests alone.** A regression an old test shows would first be
      seen by the last gate, which ends the run.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A change the checks do not need is told, and does not end the run
    :id: DEC_BOARD_UNCAUGHT_CHANGE_TOLD
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall say in the message of its work how many of its changes the project's checks did not catch once taken out, or could not be taken out alone.
@@ -837,10 +930,13 @@ it, and the maintainer's rulings on it.
      away for a missing test, which the reader of the pull request can
      judge.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: One claim is given three commands to settle it
    :id: DEC_EXPERIMENT_ATTEMPTS
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall try at most 3 commands to settle one claim, and one alone where the command is given.
@@ -850,10 +946,13 @@ it, and the maintainer's rulings on it.
    by the step setting an experiment right or for the code before the
    change, would show the same a second time.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A name common to many files is not followed
    :id: DEC_COMMON_NAME_LEFT_OUT
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall leave a name that stands in more than 12 of a project's files out of its search for what a change touches.
@@ -865,10 +964,13 @@ it, and the maintainer's rulings on it.
    ``node_type``, in up to 57. The review looks for a caller no list held
    (``MARK_NET_THE_REVIEW_S_REGRESSIONS_BRANCH_CATCHES``).
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Three pages of a search are read
    :id: DEC_PAGES_READ_PER_SEARCH
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall read the first 3 pages a search of the web finds that no earlier search of the same round found.
@@ -878,10 +980,13 @@ it, and the maintainer's rulings on it.
    (``DEC_BOARD_QUERY_ROUNDS``). Open to change once runs show how often the
    page that answers came later.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The Rust tool reads an edit as a model writes it
    :id: DEC_EDIT_BLOCK_READ_BY_THE_RUST_TOOL
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
    :supported_by: EVD_EDIT_SEPARATOR_IN_A_HEADING
@@ -897,10 +1002,13 @@ it, and the maintainer's rulings on it.
    - **The block taken apart in shell.** Three texts with any content, held
      by quoting and one pattern, tested by no test of the workspace.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: No edit reaches into git's own folder
    :id: DEC_EDIT_LEAVES_GIT_ALONE
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO, WORKFLOW_ISSUE
    :statement: Agconflo's workflow-edit shall refuse an edit of a file that lies in a folder named .git, by its name or through a link.
@@ -912,9 +1020,12 @@ it, and the maintainer's rulings on it.
    on a clone of their own (``DEC_GITHUB_REACHED_FROM_A_CONTAINER``); this
    keeps the clone's git as the launcher made it for every other step.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: What is the project's own lies in a profile folder
    :id: DEC_BOARD_PROFILE_A_FOLDER
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
@@ -932,9 +1043,12 @@ it, and the maintainer's rulings on it.
    - **One file of settings**, as the issue workflow's profile is: Agconflo's
      check of its graph is one line of 526 characters there.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The launcher resumes a run past a step's failure
    :id: DEC_RUN_RESUMED_AFTER_A_FAILURE
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
@@ -942,9 +1056,11 @@ it, and the maintainer's rulings on it.
 
    A resume performs the failed step again
    (``DEC_RUN_ENDING_FAILURE_UNRECORDED``), and a run of hours holds
-   hundreds of model steps, each of which may find no usable answer in five
-   tries or meet a server that is starting. The same failure twice is one
-   that a third try would meet as well.
+   hundreds of model steps, each of which may meet a server that is
+   starting. The same failure twice is one that a third try would meet as
+   well; a step that found no usable answer in five tries meets it at once,
+   being answered from the record (``EVD_RUN_ENDED_OVER_A_LENGTH``), until
+   Felix-Ruh/agconflo-issues#76 lets a resume ask anew.
 
    The alternatives lose:
 
@@ -953,9 +1069,12 @@ it, and the maintainer's rulings on it.
    - **The run left for a person to resume.** It works overnight, and the
      stages of the issue workflow were each lost for less.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The launcher exits with a status for each ending
    :id: DEC_ENDING_AS_THE_LAUNCHERS_STATUS
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
@@ -966,9 +1085,12 @@ it, and the maintainer's rulings on it.
    exits 0 at every ending and names it in the record (``USE_ENDINGS``), and
    its 3 for a run awaiting a person would be the board's 3.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A tool's output is limited where it is made
    :id: DEC_BOARD_OUTPUT_CUT_BY_ITS_COMMAND
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
@@ -986,9 +1108,12 @@ it, and the maintainer's rulings on it.
      host, uncut; read by a tool, Felix-Ruh/agconflo-issues#4 with its
      comments, 92 kB, would lose its middle, with one line saying so.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Runs are held to the board by what their records hold
    :id: DEC_RUNS_HELD_TO_THE_BOARD
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
@@ -1011,9 +1136,12 @@ it, and the maintainer's rulings on it.
    - **The steps alone.** Two arrows into one step, an edit's first try and
      its return, would both count as taken by either.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: What went wrong is written without the app's key, and pushed as it was written
    :id: DEC_WRONG_TURN_WRITTEN_WITHOUT_THE_KEY
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
@@ -1044,9 +1172,12 @@ it, and the maintainer's rulings on it.
    - **One branch for each issue.** A second run's record would replace the
      first's where that is not merged yet.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The launcher prints the structure the build is held to the board by
    :id: DEC_STRUCTURE_PRINTED_BY_THE_LAUNCHER
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
@@ -1069,10 +1200,13 @@ it, and the maintainer's rulings on it.
    - **The structure printed without grants.** The engine would print a
      structure no run could follow, for one caller.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The workflow reaches GitHub from commands in a container holding its app's key
    :id: DEC_GITHUB_REACHED_FROM_A_CONTAINER
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_170
    :concerns: WORKFLOW_AGCONFLO, TOOL_GH
    :statement: Agconflo's one development workflow shall reach GitHub only by commands of its own, run by wired steps in a container that is given its app's key as a file and offers no tool to a model.
@@ -1102,10 +1236,13 @@ it, and the maintainer's rulings on it.
    - **Staying on the host.** The six steps would be no steps of the run:
      neither recorded, nor resumed, nor held to the board.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: No program the clone names runs beside the app's key
    :id: DEC_NO_PROGRAM_OF_THE_CLONE_BESIDE_THE_KEY
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_170
    :concerns: WORKFLOW_AGCONFLO, TOOL_GIT
    :supported_by: EVD_CLONE_SETTING_READ_THE_KEY
@@ -1126,10 +1263,13 @@ it, and the maintainer's rulings on it.
    - **Nothing but a refusal to edit ``.git``.** The need for the key to be
      safe would rest on every tool that writes the clone.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Each GitHub command's token is good for what that command does alone
    :id: DEC_APP_TOKEN_NARROWED_TO_ITS_COMMAND
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_170
    :concerns: WORKFLOW_AGCONFLO, TOOL_GH
    :statement: Agconflo's one development workflow shall make a new installation token of its GitHub App for each command that reaches GitHub, asked for with the one repository and the permissions that command needs.
@@ -1147,10 +1287,13 @@ it, and the maintainer's rulings on it.
      could write where that command never has to.
    - **An app for each repository.** Two keys to keep where one is kept.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: What the branch holds is asked of GitHub before each push
    :id: DEC_BRANCH_STATE_ASKED_OF_GITHUB
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_170
    :concerns: WORKFLOW_AGCONFLO, TOOL_GH
    :statement: Agconflo's one development workflow shall make each commit it pushes on the commit GitHub says its branch is at, and push nothing where the clone does not hold that commit's tree.
@@ -1171,10 +1314,13 @@ it, and the maintainer's rulings on it.
    - **The state handed from step to step.** Arrows the board does not
      draw.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The plan's commit is marked in the clone
    :id: DEC_PLAN_COMMIT_MARKED_IN_THE_CLONE
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_170
    :concerns: WORKFLOW_AGCONFLO, TOOL_GIT
    :statement: Agconflo's one development workflow shall set the ref refs/agconflo/plan in its clone to the plan's commit each time it pushes a plan.
@@ -1192,10 +1338,13 @@ it, and the maintainer's rulings on it.
      not draw.
    - **The commit found by its message.** A second plan has the same one.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A failed call to GitHub is made again only where that cannot do a thing twice
    :id: DEC_GITHUB_CALL_MADE_AGAIN
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_170
    :concerns: WORKFLOW_AGCONFLO, TOOL_GH
    :statement: Agconflo's one development workflow shall make a call to GitHub that failed for the moment again at most twice, and one that opens, files or comments only where GitHub did not take it.
@@ -1219,10 +1368,13 @@ it, and the maintainer's rulings on it.
    - **No second try.** A step that failed is run again only when a person
      resumes the run.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The commands are proved against a stub answering at GitHub's own name
    :id: DEC_COMMANDS_PROVED_AT_GITHUBS_NAME
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_170
    :concerns: WORKFLOW_AGCONFLO, TOOL_GH
    :supported_by: EVD_GITHUB_COMMANDS_RUN_BY_THE_ENGINE, EVD_ISSUE_READ_FROM_A_CONTAINER
@@ -1249,10 +1401,13 @@ it, and the maintainer's rulings on it.
    - **A stub in Python**, whose library serves TLS. The repository holds
      none (``DEC_NO_PYTHON_IN_THE_REPOSITORY``).
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A command's list is split by the record separator
    :id: DEC_LIST_SPLIT_BY_RECORD_SEPARATOR
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_170
    :concerns: WORKFLOW_AGCONFLO
    :statement: Agconflo's one development workflow shall have each command that prints a list put the character U+001E between two items, take it out of every item's text, and print nothing where there is no item.
@@ -1269,10 +1424,13 @@ it, and the maintainer's rulings on it.
    - **NUL.** No shell variable holds it.
    - **JSON.** Its reader would be a step the board does not draw.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The tracker is searched for any of a finding's first six words
    :id: DEC_TRACKER_SEARCHED_FOR_ANY_WORD
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_170
    :concerns: WORKFLOW_AGCONFLO, TOOL_GH
    :supported_by: EVD_TRACKER_SEARCH_ANY_WORD
@@ -1294,10 +1452,13 @@ it, and the maintainer's rulings on it.
    - **GitHub's hybrid search.** It missed two, answers ten searches a
      minute, and was tried with a person's login only.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The search service is published at the address of Docker's default bridge
    :id: DEC_SEARCH_AT_THE_BRIDGES_GATEWAY
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_170
    :concerns: WORKFLOW_AGCONFLO, TOOL_DOCKER
    :supported_by: EVD_SEARCH_REACHED_FROM_A_TOOL
@@ -1324,10 +1485,13 @@ it, and the maintainer's rulings on it.
    - **The host's network for the tool.** The engine gives none, and it
      would reach every service of the machine.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A page is fetched only from a public address the command checked itself
    :id: DEC_PAGE_FROM_A_CHECKED_ADDRESS
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_170
    :concerns: WORKFLOW_AGCONFLO
    :supported_by: EVD_PAGE_COMMAND_REFUSED_THIS_MACHINE
@@ -1357,10 +1521,13 @@ it, and the maintainer's rulings on it.
    - **A network without the private ranges.** Docker offers none, and the
      engine gives the bridge.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A page is given as w3m prints its main part, at most 100000 bytes of it
    :id: DEC_PAGE_AS_W3M_PRINTS_IT
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_170
    :concerns: WORKFLOW_AGCONFLO
    :supported_by: EVD_PAGE_TEXT_COMPARED
@@ -1385,9 +1552,12 @@ it, and the maintainer's rulings on it.
    - **The whole page.** A third of what a model reads of GitHub's pages
      would be menus.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A search gives ten results, each with its excerpt
    :id: DEC_SEARCH_GIVES_TEN_RESULTS
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_170
    :concerns: WORKFLOW_AGCONFLO
@@ -1409,10 +1579,13 @@ it, and the maintainer's rulings on it.
    - **An empty list where the engines are silent.** A decision would then
      rest on a search that never happened.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The workflow's tools run in one image
    :id: DEC_ONE_IMAGE_FOR_THE_TOOLS
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_170
    :concerns: WORKFLOW_AGCONFLO, TOOL_DOCKER
    :supported_by: EVD_COMMANDS_IMAGE_COST
@@ -1433,9 +1606,12 @@ it, and the maintainer's rulings on it.
    - **A published image for each.** One more publisher would be trusted
      beside the app's key.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The tool image is tagged by what it is built from
    :id: DEC_TOOL_IMAGE_TAGGED_BY_ITS_SOURCES
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_170
    :concerns: WORKFLOW_AGCONFLO, TOOL_DOCKER
@@ -1455,9 +1631,12 @@ it, and the maintainer's rulings on it.
    - **A tag for each checkout.** The same image built again for each, and
      none of them known when a checkout is gone.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: An item that begins with a name is read into one layout, whatever stands between
    :id: DEC_NAMED_ITEMS_READ_INTO_ONE_LAYOUT
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
@@ -1483,9 +1662,12 @@ it, and the maintainer's rulings on it.
    - **Two questions, one for the names and one for each text.** It would
      double the steps for what one line holds.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The runs without a model are answered question by question, as a scenario says
    :id: DEC_SCENARIOS_ANSWER_BY_QUESTION
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
@@ -1518,9 +1700,12 @@ it, and the maintainer's rulings on it.
      between the phases hand on is what the board draws and what would go
      unproved.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A fixture is laid out alike for a stand-in model and a real one
    :id: DEC_FIXTURE_LAID_OUT_FOR_BOTH_RUNS
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
@@ -1546,9 +1731,12 @@ it, and the maintainer's rulings on it.
    - **The stand-ins in each fixture.** Two copies of eleven commands, to be
      kept alike.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: What is built from a copy is built from its files, not from an older copy's
    :id: DEC_COPY_BUILT_ANEW
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
@@ -1570,9 +1758,12 @@ it, and the maintainer's rulings on it.
      is not known: a model's own command may change a file and build it.
    - **No cache.** 35 s more for each build of Agconflo.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: An issue has one run at a time, and a run speaks only on its own pull request
    :id: DEC_ISSUE_HAS_ONE_RUN
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
@@ -1596,9 +1787,12 @@ it, and the maintainer's rulings on it.
    - **The older draft closed by the new run.** It may hold work somebody
      wants to look at.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: An edit of Agconflo meets the hook's quick checks before it is committed
    :id: DEC_EDIT_HELD_TO_THE_CHEAP_CHECKS
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_175
    :concerns: WORKFLOW_AGCONFLO
@@ -1624,9 +1818,12 @@ it, and the maintainer's rulings on it.
    - **The whole hook after each edit.** A minute of tests for each of
      twenty edits, that the next edit may break again.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A case whose test stands already gets no second one
    :id: DEC_STANDING_TEST_TAKEN
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_175
    :concerns: WORKFLOW_AGCONFLO
@@ -1651,9 +1848,12 @@ it, and the maintainer's rulings on it.
    - **A revert proof only of tests that stand.** What the change put right
      may have no test yet.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A defect a test meets that is older than the change goes to the review
    :id: DEC_OLDER_DEFECT_A_TEST_MET
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_175
    :concerns: WORKFLOW_AGCONFLO
@@ -1686,9 +1886,12 @@ it, and the maintainer's rulings on it.
      test that is broken itself fails there too, and so does one of what the
      issue asks for and the change does not reach.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A commit is taken out of the work also where others stand right beside it
    :id: DEC_TAKEN_OUT_WITHOUT_ITS_NEIGHBOURS
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_175
    :concerns: WORKFLOW_AGCONFLO
@@ -1706,9 +1909,12 @@ it, and the maintainer's rulings on it.
    - **A model removing it.** It is asked where even the patch does not fit;
      asked each time, it would rewrite by hand what is known exactly.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A NONE after other words is one in place of an edit, and asked again in place of a list
    :id: DEC_NONE_AFTER_OTHER_WORDS
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_175
    :concerns: WORKFLOW_AGCONFLO
@@ -1725,9 +1931,12 @@ it, and the maintainer's rulings on it.
      items after all, they would be lost without a word.
    - **The lines before it taken as items**, as it was.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A hypothesis that is true and intended is let go, without another experiment
    :id: DEC_TRUE_AND_INTENDED_IS_NO_DEFECT
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_175
    :concerns: WORKFLOW_AGCONFLO
@@ -1750,9 +1959,12 @@ it, and the maintainer's rulings on it.
    - **Taken as wrong after the third time**, as it was. A right change would
      end as a wrong one for doing what the issue asks.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A part of a plan that needs no correction is answered with one word
    :id: DEC_UNCHANGED_PART_SAID_IN_ONE_WORD
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_175
    :concerns: WORKFLOW_AGCONFLO
@@ -1773,9 +1985,12 @@ it, and the maintainer's rulings on it.
    - **Comparing the answer with the part**, to see whether it is one. Where a
      part changes rightly, how much it may change cannot be told by code.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The texts a run leaves are as short as those the project has
    :id: DEC_TEXTS_AS_SHORT_AS_THE_PROJECTS
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_175
    :concerns: WORKFLOW_AGCONFLO
@@ -1791,9 +2006,12 @@ it, and the maintainer's rulings on it.
    - **A step shortening the text.** A step more that can lose what matters,
      where asking for less gives less.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: What was decided of the issue workflow holds for the one that took its place
    :id: DEC_ISSUE_WORKFLOW_DECISIONS_KEPT
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_176
    :supersedes: DEC_DRIVER_STATUS_LEFT_TO_ONE_RUN, DEC_FIRST_TARGET_OF_THE_ISSUE_WORKFLOW, DEC_ISSUE_WORKFLOW_LOGINS_WIRED, DEC_ISSUE_WORKFLOW_REASON_AS_LAST_WORD, DEC_ISSUE_WORKFLOW_EXPERIMENT_TRIES, DEC_WORKFLOW_APP_TOKEN_FOR_EACH_CALL
@@ -1825,9 +2043,12 @@ it, and the maintainer's rulings on it.
    - **All of them superseded.** What the new workflow keeps to would be
      recorded nowhere.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A workflow another took the place of stays as a need
    :id: DEC_REPLACED_WORKFLOW_KEPT_AS_A_NEED
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_176
    :concerns: WORKFLOW_AGCONFLO, WORKFLOW_ISSUE, WORKFLOW_RECORD_GOALS
@@ -1845,3 +2066,78 @@ it, and the maintainer's rulings on it.
      name a workflow that never ran them.
    - **A status field on the workflow.** It says that one is gone and not
      what to use in its place.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: A length is asked for and held to with a quarter's room, and ends no run
+   :id: DEC_LENGTH_ASKED_FOR_WITH_ROOM
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_177
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_RUN_ENDED_OVER_A_LENGTH
+   :statement: Agconflo's one development workflow shall ask again for an answer longer than a quarter over the characters asked for, except where a length is exact, and take the last try's answer whatever its length.
+
+   A length is asked for so that a step says what matters and the next ones
+   are not shown too much. An answer somewhat over it serves both, and one
+   far over it still serves better than a run of hours ended. Only a commit's
+   subject is exact, since every reader of a history cuts it at 72.
+
+   The alternatives lose:
+
+   - **Characters counted rightly, and nothing else.** It would have saved
+     this run, and not the answers asked for again over a few words.
+   - **An answer cut to its length.** What stands at its end is lost without
+     a word, and an edit or a command cut is another one.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: An item is handed over with the names of all that are listed
+   :id: DEC_ITEM_HANDED_WITH_THE_NAMES_LISTED
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_177
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_ITEMS_NAMED_AGAIN
+   :statement: Agconflo's one development workflow shall hand each item its understanding goes through over with the names of every item listed so far, and show them to the step asking what else the item leads to.
+
+   The names go along the board's arrow from the candidates to the item, and
+   only that one question reads them: what an item came to is kept without
+   them. A test or a marker of a file listed is no item of its own, as the
+   file is looked at with them.
+
+   The alternatives lose:
+
+   - **A round fewer.** It would cut what is found late with what is named
+     twice.
+   - **Names dropped by code alone**, as it was: right for the list, and the
+     time was already spent on giving the reason for each.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
+.. dec:: What an item leads to is told by the look at it
+   :id: DEC_LEADS_TOLD_BY_THE_LOOK
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_177
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_LED_ON_BY_LOOKING_AGAIN
+   :statement: Agconflo's one development workflow shall have the step looking at an item name the files and needs it leads to, and the step listing what else is to be looked at answer from that, without tools of its own.
+
+   The board draws one step, "what matters here?", which two questions make
+   up (``DEC_BOARD_BLOCK_OF_SEVERAL_QUESTIONS``). The first has the item open
+   before it. The second, given the same tools, opened everything once more,
+   and a question on one item became one on the repository.
+
+   The alternatives lose:
+
+   - **Both in one question.** A prose answer and a list to be read by code
+     are two forms (``DEC_ONE_QUESTION_PER_MODEL_STEP``).
+   - **The names taken from the text by code.** It names what does not bear on
+     the issue as well, often to say so.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".

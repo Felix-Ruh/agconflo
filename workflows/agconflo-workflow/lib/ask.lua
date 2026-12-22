@@ -77,7 +77,12 @@ function M.ask(host, spec)
   local whole = prompt(offered)
   local again = offered and prompt(nil) or whole
   local asking, why = whole, nil
-  for _ = 1, TRIES do
+  -- The last answer is read at any length, which is worth no failed run (DEC_LENGTH_ASKED_FOR_WITH_ROOM).
+  local at_last = { any_length = true }
+  for name, value in pairs(spec) do
+    at_last[name] = value
+  end
+  for try = 1, TRIES do
     local answer = host.complete(spec.role or "worker", asking, kind)
     local said = answer:render()
     local value, wrong, other
@@ -86,7 +91,7 @@ function M.ask(host, spec)
     elseif forms.same(said, spec) then
       return "SAME"
     else
-      value, wrong = form.read(said, spec)
+      value, wrong = form.read(said, try < TRIES and spec or at_last)
       if value ~= nil and spec.holds then
         wrong, other = spec.holds(value)
       end

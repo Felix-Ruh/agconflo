@@ -10,7 +10,6 @@ calls = ["read", "search", "list", "graph"]
 [instances.also]
 node_type = "also"
 label = "QUESTION_ITEM_ALSO"
-calls = ["read", "search", "list", "graph"]
 bindings = { item = { from = "matters", input = "item" }, matters = "matters" }
 
 [instances.sheet]

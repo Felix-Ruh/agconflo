@@ -9,7 +9,7 @@ on 2026-12-22 in ``PR_174``.
 
 .. dec:: A binding reads an input of any step, on the passes its output would be read on
    :id: DEC_INPUT_OF_ANY_STEP
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_174
    :supported_by: EVD_INPUTS_NOT_READ_WHERE_NEEDED
@@ -33,9 +33,12 @@ on 2026-12-22 in ``PR_174``.
    - **On every pass the step runs, failed ones too.** Beside the step's
      output, the reader would be given two passes.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: The input a step takes part by part is read as its whole list
    :id: DEC_INPUT_TAKEN_BY_PARTS_IS_ITS_LIST
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_174
    :statement: Agconflo shall give a binding naming the input an instance takes part by part the whole list, and refuse before anything runs one that reads it where that list is taken in rounds.
@@ -53,9 +56,12 @@ on 2026-12-22 in ``PR_174``.
    - **Every round's list composed into one.** A context no step made, for a
      shape no workflow has drawn.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: What is taken part by part is a step's output or the workflow's argument
    :id: DEC_EACH_OF_AN_OUTPUT_OR_AN_ARGUMENT
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_174
    :supersedes: DEC_EACH_ONCE_OF_A_NODE_OUTPUT
@@ -74,9 +80,12 @@ on 2026-12-22 in ``PR_174``.
    step handing it on to be told that it made no list, and its reader can bind
    the list where it was made.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A parameter says that its argument is taken part by part in a binding with no source
    :id: DEC_ARGUMENT_TAKEN_PART_BY_PART
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_174
    :supported_by: EVD_INPUTS_NOT_READ_WHERE_NEEDED
@@ -99,9 +108,12 @@ on 2026-12-22 in ``PR_174``.
    - **Taken so wherever a list is given.** The same workflow would run its
      step once or many times by what its caller happened to hand it.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Each text given for a parameter taken part by part is one item
    :id: DEC_EACH_ARGUMENT_TEXT_AN_ITEM
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_174
    :supported_by: EVD_INPUTS_NOT_READ_WHERE_NEEDED
@@ -122,9 +134,12 @@ on 2026-12-22 in ``PR_174``.
    - **A flag for the empty list.** No workflow has needed to be started with
      one; an invoking step hands one over as any list.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A manifest says which parameter each parameter fills where its name does not
    :id: DEC_FILLS_SAID_WHERE_NAMES_DO_NOT
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_174
    :supersedes: DEC_PARAMETER_NAMES_ITS_INSTANCE
@@ -153,9 +168,12 @@ on 2026-12-22 in ``PR_174``.
    - **Said in the invoked workflow.** It does not know who invokes it, nor by
      what names.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A workflow's ending gives an input of the step it ends at
    :id: DEC_ENDING_GIVES_AN_INPUT
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_174
    :statement: Agconflo shall let a workflow's ending name an input of the instance it ends at, and end the run there with the context that instance was given for it on the pass reaching the ending.
@@ -169,3 +187,6 @@ on 2026-12-22 in ``PR_174``.
 
    - **A step after the judge handing its input on.** It is the step without
      work this does away with.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".

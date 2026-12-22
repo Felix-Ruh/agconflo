@@ -478,8 +478,8 @@ development workflow, lets alternative branches meet again in one binding.
 
 .. dec:: Sources meet in one binding wherever the run goes on past the branches making none
    :id: DEC_ALTERNATIVES_WHERE_THE_RUN_GOES_ON
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_167
    :supersedes: DEC_ALTERNATIVES_IN_ONE_BINDING
    :supported_by: EVD_STEPS_SKIP_THEMSELVES, EVD_BRANCHES_MEET_PROTOTYPE, EVD_LOOPS_IN_A_ROW_REFUSED
@@ -521,10 +521,13 @@ development workflow, lets alternative branches meet again in one binding.
    - **A binding for each way back, each with its first context.** Each
      starts passes of its own, and a node reading two is refused.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A binding says what is read on a pass that makes nothing of what it carries
    :id: DEC_OTHERWISE_DECLARED_ON_THE_BINDING
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_167
    :supported_by: EVD_LOOPS_IN_A_ROW_REFUSED
    :statement: Agconflo shall give a binding declaring a text as otherwise that text on each pass of its node on which the routes taken make nothing the binding carries, and have the node wait on every other pass for what they make.
@@ -558,10 +561,13 @@ development workflow, lets alternative branches meet again in one binding.
    - **The parameter left out on such a pass.** Every input is given
      (``DEC_EVERY_INPUT_REQUIRED``), and each script would ask whether it was.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A run's record holds the texts read otherwise as it holds the first contexts
    :id: DEC_OTHERWISE_RECORDED_AS_A_FIRST
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_167
    :statement: Agconflo shall make each text a binding declares as otherwise one context when its run starts, hold it in the record under a table of its own where there is one, and refuse on resume a record whose text is not the declared one.
 
@@ -581,3 +587,6 @@ development workflow, lets alternative branches meet again in one binding.
      entry would not say which it is.
    - **The version moved.** It would refuse every record written until now,
      and no engine misreads a table it refuses.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".

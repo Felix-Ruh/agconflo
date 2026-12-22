@@ -1568,6 +1568,13 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    proposed until the maintainer accepts them together before that merge,
    which ``RULE_NO_PROPOSED_DECISION_MERGED`` then holds.
 
+   **The ok.** On 2026-12-22 the maintainer, asked whether this may be merged
+   into ``main`` and whether the review should get one round to correct a
+   change it finds wrong, said "yes to both". The 178 decisions that stood
+   proposed are accepted with it. The run on Felix-Ruh/agconflo-issues#41 was
+   under way then and is recorded after the merge, and the round for the
+   review is built after it, in a pull request of its own.
+
    **How the build is shown to be the board.** Four checks, each tested by
    making every kind of drift it is to catch:
 
@@ -3813,3 +3820,47 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    the two folders and ids.
 
    **Merged only** once the one workflow has passed its runs (``PR_175``).
+
+.. pull_request:: Run the one workflow on its first issue, and put right what the runs show
+   :id: PR_177
+
+   **Scope.** What ``PR_175`` left of stage 6 of ``PR_151``: a whole run of
+   the one workflow on Felix-Ruh/agconflo-issues#41, the first on Agconflo
+   itself, from the integration branch and into it; and before it one on the
+   ``wrap`` fixture with the wrong turn standing in the project that the last
+   run there recorded (``EVD_SECOND_LIVE_RUN``). Each is measured and
+   recorded, and what it shows to be wrong in the workflow is put right here.
+   Out of scope: the work of the issue itself, which its run opens a pull
+   request of its own for, and whether the review gets a round to correct the
+   change, which is the maintainer's to decide.
+
+   **Build order.**
+
+   1. ``wrap`` with the wrong turn: does the next run plan past it?
+   2. The draft Felix-Ruh/agconflo#145 closed and its branch deleted, as the
+      maintainer ruled on 2026-12-18, then the issue's run.
+   3. The run judged as ``PR_175`` says: its ending, the commit read as a
+      stranger's, each phase, its costs.
+
+   **Changed from the plan.** The maintainer gave the ok to merge ``PR_151``
+   while the issue's run was in its first phase. What the runs had shown by
+   then to be wrong is merged with it, as no defect known is left in what goes
+   into ``main`` (``RULE_OWN_FINDINGS_FIXED_BEFORE_THE_MERGE``): an answer's
+   length counted in bytes, which had ended a run, and two questions that made
+   the issue's first phase three times as long. Judging the issue's run goes
+   into the next pull request.
+
+   **Pitfalls.**
+
+   1. The run takes a night, and what is changed here does not reach it. It
+      can be stopped, given the changed workflow and gone on with, its record
+      answering for what was done; a step whose questions changed after it
+      had begun is done again.
+   2. Tests run beside it slow its model.
+   3. A run ending in a failure of form is not helped by a resume, which is
+      answered from the record (``EVD_RUN_ENDED_OVER_A_LENGTH``).
+
+   **Most likely wrong:** how long it takes. **Cannot be verified here:**
+   what a second run on the same issue would do. **Estimate:** the issue 8 to
+   12 h, from one experiment on Agconflo having taken the issue workflow
+   40 min and a run on a fixture 60 to 70 min.

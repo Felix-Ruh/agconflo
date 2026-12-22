@@ -103,5 +103,14 @@
   {
    "say": "Who relied on a folder's name being taken apart at its space gets the one folder now."
   }
+ ],
+ "QUESTION_FINDING_TITLE": [
+  {
+   "when": [
+    "A log is renamed over the copy of an earlier one."
+   ],
+   "say": "A log is renamed over the copy that an earlier rotation left behind, so that what the older log held is gone without a word, and the script exits as if all had gone well for whoever called it",
+   "times": "always"
+  }
  ]
 }

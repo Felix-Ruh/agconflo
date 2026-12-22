@@ -183,8 +183,8 @@ the instances it comes after.
 
 .. dec:: An instance and a binding carry a label the engine reads and runs by nothing
    :id: DEC_LABEL_ON_INSTANCES_AND_BINDINGS
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_155
    :statement: Agconflo shall read a label written as the text of a label key on an instance's table or a binding's table, keep it with that instance or binding, and run by nothing it says.
 
@@ -208,10 +208,13 @@ the instances it comes after.
    - **A key named for a requirements graph, as ``need``.** The engine would
      know of the graph that one workflow is checked against.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A workflow document's sections are read apart from the definition a run follows
    :id: DEC_SECTIONS_READ_APART
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_156
    :statement: Agconflo shall read a workflow document's sections and each instance's section apart from the workflow definition a run follows, checking and printing them without running by them.
 
@@ -232,10 +235,13 @@ the instances it comes after.
    - **A document for each section.** A workflow is one document, and a
      section within a section would still need a key.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: An instance names the instances it comes after in a list of its own, apart from its bindings
    :id: DEC_ORDER_WRITTEN_AS_AFTER
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_158
    :statement: Agconflo shall read the instances an instance comes after from an after array on its table, each entry a name or a table of from and label, and hold them apart from its bindings.
 
@@ -260,3 +266,6 @@ the instances it comes after.
    - **A table keyed by the instance, as** ``after = { a = {} }``. It says
      no more than the array for an order without a label, and reads as a
      binding.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".

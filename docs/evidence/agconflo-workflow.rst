@@ -465,3 +465,81 @@ while its commands, its image and its search service were built.
    Counted on 2026-12-22 with line ends read as blanks, lists and trailers
    left out; the parts are those of the issues' three headings, over the
    latest 80 issues of Felix-Ruh/agconflo-issues.
+
+.. evd:: A run ended over an answer of exactly the length asked for, its bytes counted as characters
+   :id: EVD_RUN_ENDED_OVER_A_LENGTH
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Asked for at most 2,500 characters, the local model gave 3,374, 2,605, 2,519 and then twice 2,500; the workflow counted 2,523 bytes, refused all five and ended. In four runs 57 answers were refused for length, half by a quarter or less.
+
+   The step is the one writing a plan's approach, in the third run on
+   ``wrap``; the 23 bytes are dashes and accented letters. Of the 57
+   refusals, over 812 questions, 29 were of an answer at most a quarter over
+   its length, as the workflow counted. Every other question asked four times
+   or more was refused for its length too, or was an edit, whose step goes on
+   without one.
+
+   The launcher resumed the run, and it failed at once the same way: a script
+   run again is answered from the record (``DEC_SCRIPT_REPLAYED_FROM_ITS_RECORD``),
+   so the five answers came back and none was asked for. What
+   ``DEC_RUN_RESUMED_AFTER_A_FAILURE`` says of a step that found no usable
+   answer in five tries is not so; it holds for a server that was not there.
+
+.. evd:: A run given the last one's wrong turn planned past it and committed
+   :id: EVD_FOURTH_LIVE_RUN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: On the wrap fixture with the wrong turn of EVD_SECOND_LIVE_RUN in the project, the one workflow named the cause in its first step, counted characters and the space where the run before had only added the space, and committed in 66 min.
+
+   The workflow as of b186367, from its plan on as of 3627ad1, since it had
+   ended there over a length (``EVD_RUN_ENDED_OVER_A_LENGTH``); two of the 66
+   min it stood still. 495 requests, 60 min in the model, 0.56 million tokens
+   written at 155 a second. The fixture's rules say that such a record is
+   read before a plan, as ``RULE_PLAN_PAST_THE_WRONG_TURNS`` does here.
+
+   - **Understanding and reproducing**, 7 min; **two decisions**, 9 min; **the
+     plan**, 3 min, with no claim left to test
+     (``DEC_UNCHANGED_PART_SAID_IN_ONE_WORD``); **the change**, 2 min.
+   - **The tests**, 15 min: 12 edge cases, 5 revert proofs, each by a test that
+     stood; 14 tests new in all, among them the case the last run had failed
+     on.
+   - **The review**, 28 min: eight hypotheses, one shown false and seven true
+     and judged intended. Six of these judgements hold when read. One does
+     not quite: that the line is counted anew for each word, which makes a
+     text wrapped at no width take quadratic time, was called intended since
+     "the plan mandates exactly the expression". A plan is what the run chose
+     and not what the project asks for. On the other hand the board has no way
+     back from the review, so another judgement would have ended the run.
+   - **The texts**: two paragraphs of 557 and 534 characters that say what was
+     wrong and what is done about it, each once.
+
+.. evd:: Asked what an item leads to beside what is listed, the model was not shown the list
+   :id: EVD_ITEMS_NAMED_AGAIN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: In the first run on Agconflo itself the first five of 30 items took 5.5 min each, 4 of them on what else each leads to: 51 names, 26 of them listed already and 15 new, 7 of these a test or a marker of a file listed.
+
+   Felix-Ruh/agconflo-issues#41, 30 items after its understanding. The step
+   is asked for what is not among those already listed, and was not shown
+   which these are, so each name came with its reason again. At that pace the
+   30 items would have taken 2.7 h, and their new names a second round as
+   long or longer. The run was stopped there and gone on with from its
+   finished understanding.
+
+.. evd:: Asked where an item leads, the model went through the repository again for each
+   :id: EVD_LED_ON_BY_LOOKING_AGAIN
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: In the run on Agconflo's issue the step asking what else an item leads to took 172 s on average over five items, once 47 calls to name one file; without tools, answering from what the step before had seen, 26 s over three.
+
+   Felix-Ruh/agconflo-issues#41, the list shown to the step in both
+   (``DEC_ITEM_HANDED_WITH_THE_NAMES_LISTED``). With tools it listed the
+   project, read the item's file again, asked the graph for its kinds of
+   need and read the workflow's own scripts, and named 18 things, 12 of them
+   new, in five items; without, 4 in three, 2 of them new, both requirements
+   that bear on the issue. The step before, which looks at the item, took 89
+   and 66 s. Eight items, no comparison on the same ones.

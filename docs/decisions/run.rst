@@ -807,8 +807,8 @@ to leave every one of them open.
 
 .. dec:: An order between two instances waits as a binding of the earlier one's output would and hands on nothing
    :id: DEC_ORDER_WAITS_AS_A_BINDING
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_158
    :supported_by: EVD_AFTER_PASSED_OVER
    :statement: Agconflo shall run an instance on a pass only once each instance it comes after has made the pass paired with it, as a binding of that instance's output would wait, and give it nothing of theirs.
@@ -842,10 +842,13 @@ to leave every one of them open.
      not draw between every two steps it orders
      (``DEC_BOARD_RECORDED_AS_IT_STANDS``).
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A run's record keeps an order by the order of its events alone
    :id: DEC_ORDER_KEPT_BY_THE_EVENTS
-   :dec_status: proposed
-   :decided_on: 2026-12-20
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_158
    :statement: Agconflo shall keep no more of an order in a run's record than the order its events were accepted in, a resume refusing a record whose events break an order.
 
@@ -862,10 +865,13 @@ to leave every one of them open.
      events' order shows, and moves the record to version 14, which every
      reader of a record and its tests would follow.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A route out of a loop is taken at most once, and what an ended loop made last serves every later pass
    :id: DEC_LOOP_EXIT_COMES_ONCE
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_167
    :supported_by: EVD_LOOPS_IN_A_ROW_REFUSED, EVD_LOOPS_IN_A_ROW_RUN
    :statement: Agconflo shall take a route that goes back round no loop as taken at most once in a run, and give what an ended loop made on its last pass to every pass of whatever reads it from off that loop.
@@ -903,10 +909,13 @@ to leave every one of them open.
      is given would turn on the order instances are offered in, which
      ``DEC_PASS_CLOCKS`` rules out.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: A node whose inputs go round in two loops or are never made together is a defect of the wiring
    :id: DEC_NEVER_TOGETHER_IS_WIRING
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_167
    :supersedes: DEC_UNPAIRED_IS_WIRING
    :supported_by: EVD_LOOPS_IN_A_ROW_REFUSED, EVD_PASSES_MISPAIRED_ACROSS_A_BRANCH, EVD_LOOP_FIRST_CONTEXT_UNCHECKED
@@ -943,10 +952,13 @@ to leave every one of them open.
      inside a loop would then read its outer loop's last pass alone, a
      context of another pass given without a word.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: An instance's passes are those of one loop on which its routers took certain routes
    :id: DEC_PASSES_ARE_A_LOOPS_ROUTES
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_167
    :supported_by: EVD_LOOPS_IN_A_ROW_REFUSED, EVD_PASSES_COMPARED_ON_RANDOM_WORKFLOWS
    :statement: Agconflo shall tell an instance's passes as those of one loop, or the run's one, on which the routers above it took certain routes, and pair two contexts by the number of the pass of that loop each was made on.
@@ -975,10 +987,13 @@ to leave every one of them open.
    - **Following contexts' lineage while the run goes.** Rejected by
      ``DEC_PASS_CLOCKS``, for reasons that stand.
 
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".
+
 .. dec:: Sets of routes are held as decision diagrams
    :id: DEC_ROUTES_AS_DECISION_DIAGRAMS
-   :dec_status: proposed
-   :decided_on: 2026-12-21
+   :dec_status: accepted
+   :decided_on: 2026-12-22
    :decided_in: PR_167
    :supported_by: EVD_ROUTES_DOUBLE_BESIDE_A_PICK
    :statement: Agconflo shall hold the routes something is made on as a decision diagram over the workflow's routers, each set of routes held once.
@@ -1004,3 +1019,6 @@ to leave every one of them open.
    - **The routers and branches every way has in common.** It forgets which
      way needs which branch, and would refuse a report on the bad exits of
      two loops beside the good one of the third.
+
+   Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
+   whether it may be merged: "yes to both".

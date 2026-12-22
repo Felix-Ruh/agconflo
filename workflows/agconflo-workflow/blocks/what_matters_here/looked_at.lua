@@ -2,4 +2,4 @@
 local given, host = ...
 local sheet = require('sheet')
 
-return sheet.make(host, { { "ITEM", given.item }, { "MATTERS", given.matters }, { "ALSO", given.also } })
+return sheet.make(host, { { "ITEM", sheet.read(given.item).ITEM }, { "MATTERS", given.matters }, { "ALSO", given.also } })
