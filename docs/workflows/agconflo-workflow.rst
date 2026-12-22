@@ -2277,7 +2277,7 @@ it, and the maintainer's rulings on it.
 
 .. dec:: The launcher asks a run to pause and tells one that did by a status of its own
    :id: DEC_LAUNCHER_PAUSES_A_RUN
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_180
    :concerns: WORKFLOW_AGCONFLO
@@ -2295,3 +2295,6 @@ it, and the maintainer's rulings on it.
    well and resumes nothing. The resume that follows a failure
    (``DEC_RUN_RESUMED_AFTER_A_FAILURE``) takes an old request back, as every
    start does, and the run went on to its end though it had said that it stops.
+
+   Accepted by the maintainer on 2026-12-22 with ``PR_180``, asked for an ok
+   for ``main``: "you got my ok".

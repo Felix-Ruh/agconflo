@@ -175,8 +175,8 @@ jobs:
       - name: The hook guarding the graph's documents
         run: sh .claude/hooks/graph-files.sh --selftest
 
-      # Both self-tests above, run for commits from a linked worktree of a
-      # throwaway repository, which must leave that repository alone. Git alone.
+      # The commit hook's tests, stand-ins for the Rust ones among them, leave the
+      # repository they are run for alone (DEC_HOOK_TESTS_WITHOUT_THE_REPOSITORY).
       - name: Self-tests from a worktree
         run: sh scripts/worktree-selftest.sh
 

@@ -541,3 +541,43 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
    Approved by the maintainer on 2026-12-18 with the plan of ``PR_144``:
    "ok, approve".
+
+.. dec:: The commit hook's tests start without the variables naming its repository
+   :id: DEC_HOOK_TESTS_WITHOUT_THE_REPOSITORY
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_181
+   :supported_by: EVD_GIT_HANDS_A_HOOK_THE_REPOSITORY, EVD_HOOK_TESTS_REWROTE_THE_REPOSITORY, EVD_COMMIT_ALL_TOOK_THE_TESTS_FILES
+   :concerns: TOOL_GIT, TOOL_SH, TOOL_CARGO, TOOL_NEXTEST
+   :statement: Agconflo's commit hook shall unset every variable git rev-parse --local-env-vars names once its last check of what is staged has run and before it starts cargo for the Rust gates.
+
+   A test that builds a repository with plain git commands works on whichever
+   one these variables name. Unset once, they reach none of what the rest of
+   the hook starts: fmt, clippy, the tests under nextest or ``cargo test``,
+   and the importer of their report, none of which reads what is staged. The
+   checks before it do, through the index git names: unset at the top of the
+   hook, a commit of named paths landed with a comment the staged check
+   refuses. The shell self-tests that build repositories run among those
+   checks, so each unsets the variables itself.
+
+   ``scripts/worktree-selftest.sh`` holds this on a throwaway repository, with
+   this hook and a stand-in for cargo whose tests build a repository as
+   ``workflow-edit``'s do. Commits from a linked worktree, under ``cargo
+   test`` and under nextest, and ``commit -a`` from the main checkout land as
+   staged and change no other ref, nor the config; a commit of named paths is
+   refused by the staged check; and the self-tests of
+   ``scripts/comment-rules.sh`` and ``scripts/change-records.sh`` leave the
+   repository alone, run for a commit from the worktree and by hand with the
+   variables set. It took 7 s on the development machine, so the hook runs it
+   only when the hook, one of those two scripts or it is staged, and CI every
+   time.
+
+   Lost: each test unsetting them itself, which the next test that runs git
+   has to remember and nothing would check; ``env -u`` at each command, which
+   the next command has to remember. A Rust test started by hand with the
+   variables set, as ``git rebase --exec`` does in a linked worktree, still
+   works on the repository they name: work happens in a clone
+   (``RULE_WORK_IN_A_CLONE``), where it sets none.
+
+   Accepted by the maintainer on 2026-12-22 with ``PR_181``, asked for an ok
+   for ``main``: "you got my ok".

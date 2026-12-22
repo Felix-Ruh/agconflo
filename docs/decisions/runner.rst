@@ -369,7 +369,7 @@ arguments other than text are given.
 
 .. dec:: A run pauses between two steps and never inside one
    :id: DEC_PAUSE_BETWEEN_TWO_STEPS
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_180
    :statement: Agconflo shall pause a run only before a step it has not begun, a step's own calls of tools and workflows being part of that step.
@@ -392,9 +392,12 @@ arguments other than text are given.
    - **After the step of the run a person started**, whose invoked run is then
      finished first. On the one workflow such a step is a whole phase.
 
+   Accepted by the maintainer on 2026-12-22 with ``PR_180``, asked for an ok
+   for ``main``: "you got my ok".
+
 .. dec:: A pause is asked for by a file beside the record
    :id: DEC_PAUSE_ASKED_BESIDE_THE_RECORD
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_180
    :statement: Agconflo shall take the request to pause a run from a file beside the run's record, which agconflo pause leaves there and the run looks for before each step.
@@ -414,3 +417,6 @@ arguments other than text are given.
      run was started in.
    - **A socket the run listens on.** It could answer when the pause is reached,
      which the run's own status and line say as well.
+
+   Accepted by the maintainer on 2026-12-22 with ``PR_180``, asked for an ok
+   for ``main``: "you got my ok".
