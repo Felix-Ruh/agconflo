@@ -838,6 +838,20 @@ while its commands, its image and its search service were built.
    runs on small projects 91 commands had 10 to 1508 characters, and 8 times a
    command was asked for again over its length.
 
+.. evd:: A command written a second time went wrong in one character
+   :id: EVD_COMMAND_TYPED_AGAIN_WENT_WRONG
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Given room for 8000 characters, the model answered with one of 11585 for the next experiment, was refused, and took 103 s to write it again in 6359. A closure in it began with one bar too many, and nothing compiled.
+
+   The test was carried in the command as base64, since an answer was to be one
+   line. Run with ``try`` before, as a command of 11743 characters, it had shown
+   all it was to show: under a limit of 2 a resumed run sent nothing, under one
+   of 3 it ended. With the two of ``EVD_PROVEN_COMMAND_BROKEN_TO_FIT`` that is
+   three commands of one run that showed something when they were tried and
+   nothing as they were written again.
+
 .. evd:: A whole change was to be shown by one experiment
    :id: EVD_WHOLE_CHANGE_IN_ONE_EXPERIMENT
    :evd_kind: measurement

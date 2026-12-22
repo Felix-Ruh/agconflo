@@ -127,16 +127,18 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    Find one command that, run now, shows whether the claim is true of the
    project as it stands. Where the claim is said of a change not made yet,
    the command makes that change on the copy first, and shows what comes out
-   before it and after. The command you answer with is then run once by
-   itself on a copy of the project, and its output is all that the next
-   step sees, so it must print what it finds. It must be able to come out
+   before it and after. The command you run last with try is taken as the
+   experiment, word for word: it is run once more by itself on a fresh copy
+   of the project, and its output is all that the next step sees, so it must
+   do all it needs and print what it finds. It must be able to come out
    either way: a command that would print the same whether the claim is
    true or false shows nothing. Reading the code is not an experiment; run
    the code. Only a claim about the text itself, what stands where or how
    often, is settled by a command printing that text. Look first at what
    the requirements graph says has been measured or decided about this. The
    command may write a small throwaway file if the experiment needs one,
-   under a name that starts with the word probe.
+   under a name that starts with the word probe. When the command you ran
+   last shows what it should, answer with what its output shows of the claim.
 
 .. question:: What the command will show either way
    :id: QUESTION_EXPECTED
@@ -718,10 +720,11 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :asked_at: STEP_FIX_THE_EXPERIMENT
    :during: ACT_TEST
 
-   Which command tests the same hypothesis rightly? It is run once by
-   itself on a copy of the project and has to print what it finds; it must
-   be able to come out either way; and it must not repeat the fault named
-   here. Run it before you answer.
+   Which command tests the same hypothesis rightly? The one you run last
+   with try is taken, word for word: it is run once more by itself on a
+   fresh copy of the project and has to print what it finds; it must be able
+   to come out either way; and it must not repeat the fault named here.
+   Answer with what its output shows.
 
 .. question:: Whether a defect is the issue's to put right
    :id: QUESTION_OLDER_AND_NOT_ASKED_FOR

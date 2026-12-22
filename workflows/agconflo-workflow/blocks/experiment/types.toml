@@ -35,6 +35,10 @@ endings = ["done", "again"]
 required = { what = "text", tried = "text" }
 output = "text"
 
+[types.tried]
+required = {}
+output = "text"
+
 [types.run]
 required = { command = "text" }
 output = "text"

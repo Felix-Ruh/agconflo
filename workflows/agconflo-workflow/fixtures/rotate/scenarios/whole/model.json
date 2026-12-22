@@ -601,13 +601,13 @@
  ],
  "QUESTION_FIX_THE_EXPERIMENT": [
   {
-   "say": "sh rotate.sh 2>&1 | head -1",
+   "say": "It prints what the claim is about, whichever way that comes out.",
    "times": "always",
    "calls": [
     [
      "try",
      {
-      "command": "sh rotate.sh"
+      "command": "sh rotate.sh 2>&1 | head -1"
      }
     ]
    ]

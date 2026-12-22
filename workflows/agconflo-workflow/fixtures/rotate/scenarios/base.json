@@ -95,13 +95,13 @@
  ],
  "QUESTION_EXPERIMENT": [
   {
-   "say": "d=\"$(mktemp -d)/a b\"; mkdir \"$d\"; : > \"$d/x.log\"; sh rotate.sh \"$d\"; echo \"exit $?\"; ls \"$d\"",
+   "say": "It prints what the claim is about, whichever way that comes out.",
    "times": "always",
    "calls": [
     [
      "try",
      {
-      "command": "ls"
+      "command": "d=\"$(mktemp -d)/a b\"; mkdir \"$d\"; : > \"$d/x.log\"; sh rotate.sh \"$d\"; echo \"exit $?\"; ls \"$d\""
      }
     ]
    ]

@@ -2094,27 +2094,30 @@ it, and the maintainer's rulings on it.
    Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
    whether it may be merged: "yes to both".
 
-.. dec:: An experiment's command has the room a throwaway test needs
-   :id: DEC_EXPERIMENT_COMMAND_HAS_ROOM
+.. dec:: The command a model tried last is the experiment, word for word
+   :id: DEC_COMMAND_TAKEN_AS_TRIED
    :dec_status: proposed
    :decided_on: 2026-12-22
    :decided_in: PR_179
    :concerns: WORKFLOW_AGCONFLO
-   :supported_by: EVD_PROVEN_COMMAND_BROKEN_TO_FIT
-   :statement: Agconflo's one development workflow shall ask for the command of an experiment in up to 8000 characters.
+   :supported_by: EVD_PROVEN_COMMAND_BROKEN_TO_FIT, EVD_COMMAND_TYPED_AGAIN_WENT_WRONG
+   :statement: Agconflo's one development workflow shall take as the experiment the command its model tried last, word for word, each command tried beginning on the project as the run found it.
 
-   That is near twice what a test of Agconflo's own runner took, which sets a
-   project up in a folder, answers for a model and runs a workflow. A command
-   is no text a reader has to get through: it is run, and what it is for is
-   said beside it.
+   An experiment has shown what it can before it is run, or it has not been
+   tried. What was tried is run once more by itself, so its output comes from
+   the project alone. As each try begins there as well, a command leaning on
+   what an earlier one left fails while its model can still mend it. A model
+   that ran none is asked again.
 
    The alternatives lose:
 
-   - **A command of any length.** It is shown to the four questions after it,
-     and one that prints a file into the project belongs in a file.
-   - **The last command tried taken as the answer.** It would save writing it
-     twice. A command tried may lean on what an earlier one left in the copy,
-     and the experiment runs on a clean one.
+   - **The command as the answer, in more room.** 8000 characters were too few
+     for the first test of a change to Agconflo's runner, and writing thousands
+     of characters again takes minutes and lets one of them slip.
+   - **The answer held to the commands tried.** It finds the slip and has it
+     written a third time.
+   - **What was tried taken without a clean copy.** The experiment runs on one,
+     where a file written by an earlier try is missing.
 
 .. dec:: An item is handed over with the names of all that are listed
    :id: DEC_ITEM_HANDED_WITH_THE_NAMES_LISTED
