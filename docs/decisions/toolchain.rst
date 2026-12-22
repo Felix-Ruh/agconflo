@@ -544,7 +544,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
 .. dec:: The commit hook's tests start without the variables naming its repository
    :id: DEC_HOOK_TESTS_WITHOUT_THE_REPOSITORY
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-22
    :decided_in: PR_181
    :supported_by: EVD_GIT_HANDS_A_HOOK_THE_REPOSITORY, EVD_HOOK_TESTS_REWROTE_THE_REPOSITORY, EVD_COMMIT_ALL_TOOK_THE_TESTS_FILES
@@ -578,3 +578,6 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    variables set, as ``git rebase --exec`` does in a linked worktree, still
    works on the repository they name: work happens in a clone
    (``RULE_WORK_IN_A_CLONE``), where it sets none.
+
+   Accepted by the maintainer on 2026-12-22 with ``PR_181``, asked for an ok
+   for ``main``: "you got my ok".
