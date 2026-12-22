@@ -3717,3 +3717,48 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    engines, one of which stopped within the hour
    (``EVD_OWN_SEARCH_LEFT_WITH_ONE_ENGINE``), and no page of Stack Overflow
    can be read.
+
+.. pull_request:: Run the one workflow on the local model, and put right what the runs show
+   :id: PR_175
+
+   **Scope.** Stage 6 of ``PR_151``: whole runs on the local model, on the
+   fixtures ``rotate`` and ``wrap`` and then on
+   Felix-Ruh/agconflo-issues#41, the maintainer's choice of a first real
+   task, each measured and recorded as evidence. What a run shows to be wrong
+   in the workflow is put right here. Changed besides: what a run on Agconflo
+   needs and a fixture does not. Out of scope: making a run shorter, since
+   quality comes first (``DEC_QUALITY_BEFORE_RUNTIME``); what costs time
+   without bringing anything is recorded as a flaw.
+
+   **Build order.**
+
+   1. ``--into BRANCH``, and Agconflo's own gate passing inside a tool step.
+   2. ``rotate``, judged against its issue and against the run of the issue
+      workflow it had: 3 h 56 min, three of its four review fixes changing
+      what nobody asked for (``EVD_FIRST_FULL_RUN``).
+   3. ``wrap`` likewise: 52 to 81 min.
+   4. The issue, on the integration branch, its pull request into that branch.
+      The draft of the issue workflow's run on it, Felix-Ruh/agconflo#145, is
+      closed and its branch deleted first, as the maintainer ruled on
+      2026-12-18.
+
+   **How a run is judged.** By its ending and the commit, read as a
+   stranger's: does it do what the issue asks, and nothing else? By each
+   phase: what was found that is not so, what was missed that a reader of the
+   code sees. By its costs: time, requests, tries refused for their form.
+
+   **Pitfalls.**
+
+   1. A fault put right while a run is under way does not reach it: a run
+      works on its own copy of the workflow.
+   2. Tests run beside a run slow its model, which works on the processor
+      too, so times are upper bounds where work went on beside.
+   3. One run is one sample of a model that answers otherwise the next time.
+      Nothing is changed for a single bad answer, only for what the wiring or
+      a question lets through.
+
+   **Most likely wrong:** how long a run on Agconflo takes. **Cannot be
+   verified here:** a run with a person at the asks, which the scenario
+   ``whole`` stands in for. **Estimate:** ``rotate`` 1.5 to 3 h from its
+   first 30 minutes; ``wrap`` 1 to 2 h; the issue 5 to 9 h, from the issue
+   workflow's 1.5 h for understanding and planning alone.

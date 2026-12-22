@@ -1,12 +1,12 @@
 #!/bin/sh
 # Work one issue in a clone of the project, in one run of the workflow (WORKFLOW_AGCONFLO says the rest): sh run.sh --issue N
-# --project DIR --profile FOLDER [--out DIR] [--base REV] [--models FILE] [--agconflo BINARY] [--privileged-engine] [--ask], or
-# --gate for --issue N: the project's checks alone; or --resume OUT [--ask]; or --structure --profile FOLDER: what a run follows.
+# --project DIR --profile FOLDER [--out DIR] [--base REV] [--into BRANCH] [--models FILE] [--agconflo BINARY] [--ask]
+# [--privileged-engine]; or --gate in place of --issue N; or --resume OUT [--ask]; or --structure --profile FOLDER.
 
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
-issue="" project="" profile="" out="" base="" models="" agconflo="" privileged=false gate_only=false resume="" ask=false structure=false
+issue="" project="" profile="" out="" base="" into="" models="" agconflo="" privileged=false gate_only=false resume="" ask=false structure=false
 refuse() { echo "run.sh: $1" >&2; exit 2; }
 
 while [ $# -gt 0 ]; do
@@ -15,7 +15,7 @@ while [ $# -gt 0 ]; do
     --gate) gate_only=true; shift; continue ;;
     --ask) ask=true; shift; continue ;;
     --structure) structure=true; shift; continue ;;
-    --issue | --project | --profile | --out | --base | --models | --agconflo | --resume) ;;
+    --issue | --project | --profile | --out | --base | --into | --models | --agconflo | --resume) ;;
     *) refuse "unknown argument: $1" ;;
   esac
   [ $# -ge 2 ] || refuse "$1 needs a value"
@@ -25,6 +25,7 @@ while [ $# -gt 0 ]; do
     --profile) profile=$2 ;;
     --out) out=$2 ;;
     --base) base=$2 ;;
+    --into) into=$2 ;;
     --models) models=$2 ;;
     --agconflo) agconflo=$2 ;;
     --resume) resume=$2 ;;
@@ -158,6 +159,7 @@ for key in $SETTINGS; do eval "$key=''"; done
 profile_dir=$(cd "$profile" && pwd)
 # shellcheck disable=SC1091
 . "$profile_dir/profile.sh"
+BASE_BRANCH=${into:-$BASE_BRANCH}
 for key in IMAGE BUILD GATE ACTIVITIES RULES FORM_OF_AN_ISSUE RECORD_WRONG_TURN; do
   eval "value=\$$key"
   [ -n "$value" ] || refuse "the profile does not set $key"

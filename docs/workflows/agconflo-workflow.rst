@@ -21,7 +21,8 @@ it, and the maintainer's rulings on it.
    workflows/agconflo-workflow/run.sh --issue N --project DIR --profile
    workflows/agconflo-workflow/profiles/agconflo``. The run works in a clone
    of ``DIR`` at its commit checked out, or at ``--base``, in a new folder or
-   the one ``--out`` names, and takes hours. It is refused, with status 2,
+   the one ``--out`` names, and takes hours. Its pull request goes into the
+   branch the profile names, or the one ``--into`` does. It is refused, with status 2,
    where the issue has a branch or an open pull request already, where the
    app's files are missing, or where ``agconflo check`` would refuse the
    workflow. With ``--ask`` a person at standard input answers its asks;
