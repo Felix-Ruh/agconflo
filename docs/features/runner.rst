@@ -278,3 +278,69 @@ defined in ``components/runner`` with the requirements allocated to them.
    step or router, a router or a script, and a workflow invoked is printed
    under the instance invoking it, named by its file from the top
    manifest's folder, with the instance each parameter fills.
+
+.. feat_req:: A run a person asks to pause finishes its step and begins no other
+   :id: FEAT_RUNNER_PAUSED_WHERE_ASKED
+   :derived_from: STKH_RESUMABLE_RUN, STKH_RUN_FROM_DOCUMENTS
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a person asks a run in progress to pause, Agconflo shall finish the step the run performs, begin no other, and stop the run to be resumed from its record.
+
+   The maintainer on 2026-12-22: "I'd like for all nodes to finish but pause
+   execution to the next one, so it's easily pausable."
+
+   It can be false while both parents hold. Ending the process stops a run that
+   ``FEAT_RUNNER_RESUMES_FROM_THE_FILE`` goes on with, and loses what was
+   underway: the answer a model was writing, and a tool's step, which is
+   performed again whole (``FEAT_TOOL_INTERRUPTED_PERFORMED_AGAIN``).
+
+.. feat_arch:: Pausing a run splits into the script host, the record keeper, the runner and the command line
+   :id: ARCH_PAUSE
+   :realises: FEAT_RUNNER_PAUSED_WHERE_ASKED
+   :uses: COMP_SCRIPT_HOST, COMP_RECORD_KEEPER, COMP_RUNNER, COMP_COMMAND_LINE
+   :statement: Agconflo shall allocate pausing a run to the script host, the record keeper, the runner and the command line.
+
+   Each answers for what the others cannot:
+
+   - The script host answers for where a run may stop: it alone knows whether a
+     step a script performs is begun.
+   - The record keeper answers for the request: whether a run holds the record
+     asked about, and where the run looks for the request.
+   - The runner answers for the whole tree: a tool's step, a workflow's step and
+     every run invoked stop for the one request.
+   - The command line answers for the person: the asking, and where it paused.
+
+.. feat_req:: A resume told to begins a step anew that failed on its recorded answers
+   :id: FEAT_FAILED_STEP_BEGUN_ANEW
+   :derived_from: STKH_FAILED_STEP_ASKED_ANEW
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a person tells the resume of a run to begin its failed step anew, Agconflo shall ask that step's model again where the step fails on the answers its record holds, counting what they cost as spent.
+
+   A step is begun anew once for each resume told so, wherever in the runs
+   invoked it is. A resume not told so asks for no answer its record holds
+   (``FEAT_RESUME_REPEATS_NO_ANSWER``), and neither does this one before the
+   step has failed on all of them: what is asked then is asked for another
+   activation.
+
+   It can be false while the parent holds: a run could be gone on with by
+   throwing its record's answers away, and a run held to a spending limit would
+   spend it once for each time it is resumed.
+
+.. feat_arch:: Beginning a step anew splits into the run, its record, the script host, the runner and the command line
+   :id: ARCH_ANEW
+   :realises: FEAT_FAILED_STEP_BEGUN_ANEW
+   :uses: COMP_WORKFLOW_RUN, COMP_RUN_RECORD, COMP_SCRIPT_HOST, COMP_RUNNER, COMP_COMMAND_LINE
+   :statement: Agconflo shall allocate beginning a failed step anew to the workflow run, the run record, the script host, the runner and the command line.
+
+   Each answers for what the others cannot:
+
+   - The run answers for what becomes of an activation let go: spent, its
+     contexts held, its instance offered another.
+   - The record answers for its being let go still being so after a restart, and
+     for what it was answered staying readable.
+   - The script host answers for performing the step afresh, and for which
+     failures another answer may help.
+   - The runner answers for when: once for each resume told so, in whichever run
+     of the tree failed, and only where nothing new was had.
+   - The command line answers for the person's telling it.

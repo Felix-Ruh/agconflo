@@ -26,8 +26,8 @@ use crate::run::{
 use crate::workflow::WorkflowDefinition;
 
 /// The version of the record this module writes, and the only one it reads.
-// @Records at version 16,TRACE_RECORD_VERSION,trace,[],[DEC_SCRIPT_CALL_IS_AN_ACTIVATION, DEC_RECORD_HOLDS_WHAT_A_LIST_CAME_TO, DEC_ENDING_NAMED_BESIDE_THE_RESULT, DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_THE_MODEL, DEC_NO_BUDGET_RECORDED, DEC_RECORD_HOLDS_REASONING_AND_TIME, DEC_RECORD_HOLDS_GATHERINGS, DEC_FAILED_ITEM_RECORDED, DEC_PASS_FAILURE_RECORDED, DEC_GLOBAL_ARGUMENTS_RECORDED_APART]
-const VERSION: &str = "16";
+// @Records at version 17,TRACE_RECORD_VERSION,trace,[],[DEC_LET_GO_RECORDED, DEC_SCRIPT_CALL_IS_AN_ACTIVATION, DEC_RECORD_HOLDS_WHAT_A_LIST_CAME_TO, DEC_ENDING_NAMED_BESIDE_THE_RESULT, DEC_RECORD_HOLDS_EXCHANGES, DEC_RECORD_HOLDS_REFUSED_CALLS, DEC_RECORD_IN_TOML, DEC_RECORD_IN_CORE, DEC_FIRST_CONTEXT_DECLARED, DEC_ROUTE_RECORDED_ALONE, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_RECORD_HOLDS_THE_MODEL, DEC_NO_BUDGET_RECORDED, DEC_RECORD_HOLDS_REASONING_AND_TIME, DEC_RECORD_HOLDS_GATHERINGS, DEC_FAILED_ITEM_RECORDED, DEC_PASS_FAILURE_RECORDED, DEC_GLOBAL_ARGUMENTS_RECORDED_APART]
+const VERSION: &str = "17";
 
 /// What a record says of a source that has issued every identifier it has.
 const EXHAUSTED: &str = "exhausted";
@@ -138,6 +138,9 @@ pub enum Divergence {
     /// The recorded failure is not one the run takes there: neither its instance's binding nor its
     /// instance declares a failure, the failure is of another type or composed, or the run holds it.
     FailedOtherwise,
+    /// The activation recorded as let go is not the one in progress there, or that one holds no
+    /// exchange and no call to be let go.
+    LetGoOtherwise,
 }
 
 /// Text that cannot be resumed as a run's record, and where in it: a line and
@@ -307,6 +310,7 @@ impl fmt::Display for Divergence {
                 f.write_str("the run takes another branch there than the one recorded")
             }
             Self::FailedOtherwise => f.write_str("the run takes no such failure there"),
+            Self::LetGoOtherwise => f.write_str("the run lets no such activation go there"),
         }
     }
 }
@@ -479,7 +483,10 @@ impl<'a, F> Run<'a, F> {
             .filter(|event| {
                 matches!(
                     event.what,
-                    Happened::Output { .. } | Happened::Routed { .. } | Happened::Failed { .. }
+                    Happened::Output { .. }
+                        | Happened::Routed { .. }
+                        | Happened::Failed { .. }
+                        | Happened::LetGo { .. }
                 )
             })
             .count();
@@ -608,6 +615,16 @@ impl<'a, F> Run<'a, F> {
                     }
                     if !run.refailed(&read.contexts[context]) {
                         return Err(diverged(Divergence::FailedOtherwise));
+                    }
+                    replayed += 1;
+                }
+                // @A recorded letting go repeated only for the activation it names,IMPL_RECORD_LET_GO_AGAIN,impl,[CREQ_RECORD_HOLDS_ACTIVATIONS_LET_GO],[DEC_LET_GO_RECORDED]
+                Happened::LetGo { number } => {
+                    let named = run
+                        .item_activation()
+                        .is_some_and(|item| item.number() == *number);
+                    if !named || !run.let_go() {
+                        return Err(diverged(Divergence::LetGoOtherwise));
                     }
                     replayed += 1;
                 }
@@ -971,6 +988,18 @@ fn written_event(event: &Event) -> Table {
             entry["failed"] = value(id(failure));
             entry["inputs"] = value(inputs(activation.inputs()));
         }
+        // @An activation let go written by its number,IMPL_RECORD_LET_GO,impl,[CREQ_RECORD_HOLDS_ACTIVATIONS_LET_GO],[DEC_LET_GO_RECORDED]
+        Event::LetGo {
+            instance,
+            performing,
+            number,
+        } => {
+            entry["instance"] = value(instance);
+            if let Some(call) = performing {
+                entry["performing"] = value(call);
+            }
+            entry["let_go"] = value(number.to_string());
+        }
         // @A gathering written as its instance and its composition,IMPL_RECORD_GATHERINGS,impl,[CREQ_RECORD_HOLDS_GATHERINGS],[DEC_RECORD_HOLDS_GATHERINGS]
         Event::Gathered {
             instance,
@@ -1092,6 +1121,8 @@ enum Happened {
         context: ContextId,
         inputs: Vec<(String, ContextId)>,
     },
+    /// The activation numbered so let go.
+    LetGo { number: usize },
 }
 
 /// One context as the record writes it, before it is made.
@@ -1168,9 +1199,9 @@ impl<'t> Reading<'t> {
 
         let budget = top
             .get("budget")
-            .map(|budget| self.count(budget, "budget"))
+            .map(|budget| self.count(budget, &["budget"]))
             .transpose()?;
-        let spent = self.count(self.needed(top, None, &["spent"])?, "spent")?;
+        let spent = self.count(self.needed(top, None, &["spent"])?, &["spent"])?;
         if let Some(ending) = top.get("ending") {
             self.string(ending, &["ending"])?;
         }
@@ -1459,6 +1490,12 @@ impl<'t> Reading<'t> {
             Happened::Failed {
                 context: known(failed, &["event", at, "failed"])?,
                 inputs,
+            }
+        } else if let Some(written) = event.get("let_go") {
+            let key = ["event", at, "let_go"];
+            self.only(event, &["event", at], &["instance", "performing", "let_go"])?;
+            Happened::LetGo {
+                number: self.count(written, &key)?,
             }
         } else if let Some(written) = event.get("elsewhere") {
             self.only(
@@ -1851,13 +1888,13 @@ impl<'t> Reading<'t> {
         }
     }
 
-    fn count(&self, item: &Item, key: &str) -> Result<usize, RecordFault> {
-        let value = self.number(item, &[key])?;
+    fn count(&self, item: &Item, key: &[&str]) -> Result<usize, RecordFault> {
+        let value = self.number(item, key)?;
         usize::try_from(value).map_err(|_| {
             self.fault(
                 item.span(),
                 RecordFaultKind::NotANumber {
-                    key: vec![key.to_owned()],
+                    key: owned(key),
                     found: value.to_string(),
                 },
             )
@@ -4693,12 +4730,12 @@ fn pass_failure_recorded_and_resumed() {
     }
 
     // A record of the version before is refused as another version, not as a divergence.
-    let older = finished.replacen("version = \"16\"", "version = \"15\"", 1);
+    let older = finished.replacen(&version_line(VERSION), &version_line(&version_from(-1)), 1);
     match Run::<()>::resume(&workflow, &older) {
         Err(ResumeRefusal::Unreadable(fault)) => assert_eq!(
             fault.kind(),
             &RecordFaultKind::Version {
-                found: "15".to_owned()
+                found: version_from(-1)
             }
         ),
         other => panic!("{:?}", other.map(|_| ())),
@@ -5268,6 +5305,208 @@ fn a_list_taken_short_recorded_and_held_to() {
         assert_eq!(fault(Run::resume(&workflow, &changed)).kind(), &kind);
         assert!(short_lists_in(&changed).is_err());
     }
+}
+
+/// A step's activations, each a list of its exchanges, `true` for one that made a call which was
+/// performed, and whether a call was in progress when it was let go; the last one is not let go.
+#[cfg(test)]
+type Attempts = Vec<(Vec<bool>, bool)>;
+
+/// `asker` of [`crate::run::using`] performed as `attempts` says, every record handed over on the
+/// way, with the number of each activation let go.
+#[cfg(test)]
+fn let_go_as(
+    run: &mut Run<'_, ()>,
+    source: &mut IdSource,
+    attempts: &Attempts,
+) -> (Vec<String>, Vec<usize>) {
+    let step = |run: &mut Run<'_, ()>| match run.step() {
+        Step::Activate(activation) => activation,
+        other => panic!("an activation is offered: {other:?}"),
+    };
+    let ask = |run: &mut Run<'_, ()>, source: &mut IdSource, call: Option<Call>| {
+        let mut made = Exchange::new(note(source, "window"), note(source, "answer"));
+        made = made.by("asking").answered_by("m").taking(Tokens {
+            input: 1,
+            output: 2,
+        });
+        if let Some(call) = call {
+            made = made.calling(call);
+        }
+        run.exchange(made).expect("held");
+    };
+    let mut records = vec![run.record(source)];
+    let mut gone = Vec::new();
+    for (at, (exchanges, beneath)) in attempts.iter().enumerate() {
+        let own = step(run);
+        for called in exchanges {
+            // The same identifier in every activation, as providers repeat theirs.
+            let call = called.then(|| Call::new("call_1", "other"));
+            ask(run, source, call.clone());
+            records.push(run.record(source));
+            if let Some(call) = call {
+                run.call(call).expect("declared");
+                step(run);
+                records.push(run.record(source));
+                let output = note(source, "performed");
+                run.produced(output).expect("performed");
+                records.push(run.record(source));
+            }
+        }
+        if at + 1 == attempts.len() {
+            break;
+        }
+        ask(run, source, None);
+        if *beneath {
+            run.call(crate::run::gate_call(source, "script-1"))
+                .expect("used");
+            step(run);
+            records.push(run.record(source));
+        }
+        assert!(run.let_go());
+        gone.push(own.number());
+        records.push(run.record(source));
+    }
+    (records, gone)
+}
+
+#[cfg(test)]
+proptest! {
+    /// However often a step is let go, after any exchanges and calls and in the midst of one, a
+    /// record names each activation let go by its number and holds every exchange, and resumes to
+    /// the same text, with the exchanges and calls of the activation in progress alone.
+    #[test]
+    fn let_go_recorded_and_resumed(
+        attempts in proptest::collection::vec(
+            (proptest::collection::vec(any::<bool>(), 0..3), any::<bool>()),
+            1..5,
+        ),
+    ) {
+        let workflow = crate::run::using(false);
+        let mut source = IdSource::new();
+        let mut run =
+            Run::<()>::start(&workflow, Arguments::new(), None, &mut source).expect("sound");
+        let (records, gone) = let_go_as(&mut run, &mut source, &attempts);
+        let last = records.last().expect("records");
+        let written: Vec<usize> = last
+            .lines()
+            .filter_map(|line| line.strip_prefix("let_go = \"")?.strip_suffix('"')?.parse().ok())
+            .collect();
+        prop_assert_eq!(&written, &gone);
+
+        // Every exchange counts what it took, those of an activation let go included.
+        let asked: usize = attempts.iter().map(|(exchanges, _)| exchanges.len()).sum();
+        prop_assert_eq!(tokens_in(last).expect("a record").len(), asked + gone.len());
+
+        for record in &records {
+            let (resumed, from) = Run::<()>::resume(&workflow, record).expect("it resumes");
+            prop_assert_eq!(&resumed.record(&from), record);
+        }
+        let (mut resumed, _) = Run::<()>::resume(&workflow, last).expect("it resumes");
+        let Step::Activate(offered) = resumed.step() else {
+            panic!("the step is offered");
+        };
+        let (own, _) = attempts.last().expect("one attempt at least");
+        prop_assert_eq!(offered.instance(), "asker");
+        prop_assert!(gone.last().is_none_or(|&gone| gone < offered.number()));
+        prop_assert_eq!(resumed.exchanges().len(), own.len());
+        prop_assert_eq!(resumed.called("call_1").is_some(), own.contains(&true));
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn let_go_otherwise_refused() {
+    let workflow = crate::run::using(false);
+    let mut source = IdSource::new();
+    let mut run = Run::<()>::start(&workflow, Arguments::new(), None, &mut source).expect("sound");
+    let (records, gone) = let_go_as(
+        &mut run,
+        &mut source,
+        &vec![(vec![], true), (vec![], false)],
+    );
+    assert_eq!(gone, [1]);
+    let record = records.last().expect("records");
+    let refused = |record: &str| match Run::<()>::resume(&workflow, record) {
+        Err(refusal) => refusal,
+        Ok(_) => panic!("expected it refused:\n{record}"),
+    };
+    let changed = |change: &dyn Fn(&mut toml_edit::ArrayOfTables)| {
+        let mut document: toml_edit::DocumentMut = record.parse().expect("TOML");
+        change(document["event"].as_array_of_tables_mut().expect("events"));
+        document.to_string()
+    };
+    let otherwise = |report, instance: &str| ResumeRefusal::Diverged {
+        report,
+        instance: instance.to_owned(),
+        divergence: Divergence::LetGoOtherwise,
+    };
+
+    // Another activation than the one in progress, one that was answered nothing, one of another
+    // instance, and one performing no call where a call is in progress.
+    let named = record.replacen("let_go = \"1\"", "let_go = \"2\"", 1);
+    assert_eq!(refused(&named), otherwise(0, "asker"));
+    let unanswered = Run::<()>::start(&workflow, Arguments::new(), None, &mut IdSource::new())
+        .expect("sound")
+        .record(&IdSource::new())
+        .replacen("spent = \"0\"", "spent = \"1\"", 1)
+        + "\n[[event]]\ninstance = \"asker\"\nlet_go = \"1\"\n";
+    assert_eq!(refused(&unanswered), otherwise(0, "asker"));
+    let elsewhere = changed(&|events| {
+        let last = events.len() - 1;
+        events.get_mut(last).expect("the last")["instance"] = value("after");
+    });
+    assert!(matches!(
+        refused(&elsewhere),
+        ResumeRefusal::Diverged { divergence: Divergence::OtherOffered { offered }, .. }
+            if offered == "asker"
+    ));
+    let uncalled = changed(&|events| {
+        let last = events.len() - 1;
+        events.get_mut(last).expect("the last").remove("performing");
+    });
+    assert!(matches!(
+        refused(&uncalled),
+        ResumeRefusal::Diverged {
+            divergence: Divergence::OtherOffered { .. },
+            ..
+        }
+    ));
+
+    // Its number counts as spent, is a number, and stands with nothing else.
+    let fault = |record: &str| match refused(record) {
+        ResumeRefusal::Unreadable(fault) => fault.kind().clone(),
+        other => panic!("expected it unreadable, got {other:?}"),
+    };
+    let key = |last: &str| owned(&["event", "2", last]);
+    let found = "first".to_owned();
+    let no_number = record.replacen("let_go = \"1\"", "let_go = \"first\"", 1);
+    let not_a_number = RecordFaultKind::NotANumber {
+        key: key("let_go"),
+        found,
+    };
+    assert_eq!(fault(&no_number), not_a_number);
+    let more = record.replacen("let_go = \"1\"", "let_go = \"1\"\ninputs = {}", 1);
+    let unexpected = RecordFaultKind::UnexpectedKey { key: key("inputs") };
+    assert_eq!(fault(&more), unexpected);
+    let spent = record.replacen("spent = \"2\"", "spent = \"0\"", 1);
+    assert_eq!(
+        refused(&spent),
+        ResumeRefusal::SpentDisagrees {
+            spent: 0,
+            reports: 1
+        }
+    );
+    // An engine of the version before, which knows of no such event, refuses it by its version.
+    let older = record.replacen(&version_line(VERSION), &version_line(&version_from(-1)), 1);
+    let version = RecordFaultKind::Version {
+        found: version_from(-1),
+    };
+    assert_eq!(fault(&older), version);
+    assert_eq!(
+        Divergence::LetGoOtherwise.to_string(),
+        "the run lets no such activation go there"
+    );
 }
 
 #[cfg(test)]

@@ -143,6 +143,21 @@ const TWO_MODELS: &str = "name = \"two\"\noutput = \"third\"\n\n[instances.first
 /// its one branch.
 const STOPPED: &str = "name = \"stopped\"\noutput = \"second\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.route]\nnode_type = \"stop\"\nbindings = { before = \"first\" }\nbranches = { on = [\"second\"] }\n\n[instances.second]\nnode_type = \"add\"\nbindings = { before = { from = \"route\", input = \"before\" } }\n";
 
+/// The HTTP response of a provider in OpenAI's chat-completions format answering `answer`.
+fn completion(answer: &str) -> String {
+    let reply = serde_json::json!({
+        "id": "c", "object": "chat.completion", "created": 0, "model": "stub",
+        "choices": [{"index": 0, "finish_reason": "stop",
+                     "message": {"role": "assistant", "content": answer}}],
+        "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}
+    })
+    .to_string();
+    format!(
+        "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{reply}",
+        reply.len()
+    )
+}
+
 /// A stub provider in OpenAI's chat-completions format, answering every
 /// request with one text or holding every one open, and counting them.
 struct Stub {
@@ -175,18 +190,7 @@ impl Stub {
                     held.push(connection);
                     continue;
                 };
-                let reply = serde_json::json!({
-                    "id": "c", "object": "chat.completion", "created": 0, "model": "stub",
-                    "choices": [{"index": 0, "finish_reason": "stop",
-                                 "message": {"role": "assistant", "content": answer}}],
-                    "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}
-                })
-                .to_string();
-                let _ = write!(
-                    connection,
-                    "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{reply}",
-                    reply.len()
-                );
+                let _ = connection.write_all(completion(answer).as_bytes());
             }
         });
         Self { base, requests }
@@ -208,6 +212,29 @@ impl Stub {
             std::thread::sleep(Duration::from_millis(10));
         }
     }
+}
+
+/// A stub provider answering every request with `answer` once it is let to: requests counted, and
+/// the switch letting it.
+fn answering_once_let(answer: &'static str) -> (Stub, Arc<std::sync::atomic::AtomicBool>) {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a loopback port");
+    let base = format!("http://{}/v1/", listener.local_addr().expect("an address"));
+    let (requests, lets) = (Arc::new(Mutex::new(0)), Arc::default());
+    let (counted, let_to): (_, Arc<std::sync::atomic::AtomicBool>) =
+        (requests.clone(), Arc::clone(&lets));
+    std::thread::spawn(move || {
+        for mut connection in listener.incoming().flatten() {
+            if !read_request(&mut connection) {
+                continue;
+            }
+            *counted.lock().expect("the count") += 1;
+            while !let_to.load(std::sync::atomic::Ordering::SeqCst) {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            let _ = connection.write_all(completion(answer).as_bytes());
+        }
+    });
+    (Stub { base, requests }, lets)
 }
 
 /// Whether one whole HTTP request was read from `connection`.
@@ -430,6 +457,130 @@ fn resumed_after_a_kill() {
     ]);
     assert_eq!((status, out.as_str()), (0, "helped"), "{err}");
     assert_eq!(counting.requests(), 1);
+}
+
+#[test]
+fn paused_and_resumed() {
+    let scratch = Scratch::new("paused_and_resumed");
+    scratch.project(TWO_MODELS, 5);
+    let (counting, lets) = answering_once_let("counted");
+    let helping = Stub::answering("helped");
+    scratch.models("models.toml", &helping, &counting);
+    let files = [
+        "manifest.toml",
+        "--record",
+        "run.toml",
+        "--models",
+        "models.toml",
+    ];
+
+    let mut running = Running(
+        scratch
+            .agconflo(&[&["run"], &files[..], &["--arg", "first", "brief", "x"]].concat())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("the run started"),
+    );
+    counting.until(1);
+    // Asked while its second step waits for its model: told at once, and the run goes on.
+    let (status, out, err) = scratch.ran(&["pause", "run.toml"]);
+    assert_eq!((status, out.as_str()), (0, ""), "{err}");
+    assert!(err.contains("once the step it performs is done"), "{err}");
+    assert!(running.0.try_wait().expect("its state").is_none());
+
+    lets.store(true, std::sync::atomic::Ordering::SeqCst);
+    let status = running.0.wait().expect("it stops").code();
+    let mut said = (String::new(), String::new());
+    let (out, err) = (running.0.stdout.take(), running.0.stderr.take());
+    out.expect("piped")
+        .read_to_string(&mut said.0)
+        .expect("text");
+    err.expect("piped")
+        .read_to_string(&mut said.1)
+        .expect("text");
+    assert_eq!((status, said.0.as_str()), (Some(9), ""), "{}", said.1);
+    assert!(
+        said.1.contains("the run is paused before third"),
+        "{}",
+        said.1
+    );
+    assert_eq!(helping.requests(), 0, "the step after it is not begun");
+
+    let (status, out, err) = scratch.ran(&[&["resume"], &files[..]].concat());
+    assert_eq!((status, out.as_str()), (0, "helped"), "{err}");
+    assert_eq!((counting.requests(), helping.requests()), (1, 1));
+
+    // Over, and never there: nothing to pause.
+    for record in ["run.toml", "none.toml"] {
+        let (status, out, err) = scratch.ran(&["pause", record]);
+        assert_eq!((status, out.as_str()), (4, ""), "{err}");
+        assert!(
+            err.contains(&format!("no run holds the record {record}")),
+            "{err}"
+        );
+    }
+}
+
+#[test]
+fn failed_step_begun_anew() {
+    let scratch = Scratch::new("failed_step_begun_anew");
+    scratch.project(TWO_MODELS, 9);
+    scratch.write(
+        "count.lua",
+        "local given, host = ...\nlocal answer = host.complete('counting', given.before)\nif answer:render() ~= 'good' then error('no usable answer') end\nreturn host.text(host.output, 'counted')\n",
+    );
+    let (bad, good) = (Stub::answering("no"), Stub::answering("good"));
+    let helping = Stub::answering("helped");
+    let with = |record: &'static str| {
+        [
+            "manifest.toml",
+            "--record",
+            record,
+            "--models",
+            "models.toml",
+        ]
+    };
+    let failing = |record: &'static str| {
+        scratch.models("models.toml", &helping, &bad);
+        let given = ["--arg", "first", "brief", "x"];
+        let (status, _, err) = scratch.ran(&[&["run"], &with(record)[..], &given].concat());
+        assert_eq!(status, 5, "{err}");
+        assert!(err.contains("no usable answer"), "{err}");
+        let asked = bad.requests();
+        scratch.models("models.toml", &helping, &good);
+        asked
+    };
+
+    // Resumed it fails as it did, on the answer its record holds, though its model would do
+    // better; told to begin the step anew, it asks that model.
+    let asked = failing("run.toml");
+    let (status, out, err) = scratch.ran(&[&["resume"], &with("run.toml")[..]].concat());
+    assert_eq!((status, out.as_str()), (5, ""), "{err}");
+    assert!(err.contains("the node second failed"), "{err}");
+    assert_eq!((bad.requests(), good.requests()), (asked, 0));
+    let anew = [&["resume"], &with("run.toml")[..], &["--anew"]].concat();
+    let (status, out, err) = scratch.ran(&anew);
+    assert_eq!((status, out.as_str()), (0, "helped"), "{err}");
+    assert_eq!((bad.requests(), good.requests()), (asked, 1));
+
+    // So does a resume that asks a person on standard error.
+    let reviewed = TWO_MODELS.replace("node_type = \"ask\"", "node_type = \"review\"");
+    scratch.write("flow.toml", reviewed);
+    failing("asking.toml");
+    let asking = ["--anew", "--answers-from-stdin"];
+    let resumed = [&["resume"], &with("asking.toml")[..], &asking].concat();
+    let (status, out, err) = scratch.fed(&resumed, "fine\n.\n");
+    assert_eq!((status, out.as_str()), (0, "fine\n"), "{err}");
+    assert_eq!(good.requests(), 2);
+
+    // Only a resume is told so.
+    for command in ["run", "answer"] {
+        let line = [&[command], &with("other.toml")[..], &["--anew"]].concat();
+        let (status, _, err) = scratch.ran(&line);
+        assert_eq!(status, 2, "{err}");
+        assert!(err.contains("--anew"), "{err}");
+    }
 }
 
 #[test]

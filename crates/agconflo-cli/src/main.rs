@@ -1,12 +1,6 @@
-//! `agconflo`: checks, runs, resumes and answers a workflow from the documents
-//! that describe it.
-//!
-//! A completed run's result, or the step a run awaits, is printed to standard
-//! output and nothing else is; everything else goes to standard error. Exit
-//! status: 0 completed, or checked with nothing found; 2 a command line that
-//! cannot be read; 3 awaiting a person; 4 refused before anything ran, or a
-//! check that found something; 5 a node failed; 6 the budget ran out; 7 no node
-//! can make further progress; 8 the record not kept, whatever else happened.
+//! `agconflo`: checks, runs, pauses, resumes and answers a workflow from the documents that describe it. A completed run's
+//! result, or the step a run awaits, goes to standard output and all else to standard error; each way a run stops has an
+//! exit status of its own, listed with the usage of `agconflo` in the requirements graph.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -18,7 +12,7 @@ use agconflo_lua::{Outcome, ScriptedRefusal};
 use agconflo_runner::{Argument, Finding, Live, Refusal, Sources, Stopped};
 use clap::{Args, Parser, Subcommand};
 
-/// Checks, runs, resumes and answers a workflow from the documents that
+/// Checks, runs, pauses, resumes and answers a workflow from the documents that
 /// describe it.
 #[derive(Parser)]
 #[command(name = "agconflo", version)]
@@ -63,12 +57,22 @@ enum Command {
         #[command(flatten)]
         asking: Asking,
     },
+    /// Asks the run going on whose record a file holds to pause: it finishes the step it performs,
+    /// begins no other and stops, to be resumed.
+    Pause {
+        /// The file the run's record is kept in.
+        record: PathBuf,
+    },
     /// Resumes the run whose record a file holds.
     Resume {
         #[command(flatten)]
         files: Files,
         #[command(flatten)]
         asking: Asking,
+        /// Begin the step the run was stopped in anew where it fails again on the answers its
+        /// record holds, so that its model is asked again; what they cost stays counted.
+        #[arg(long)]
+        anew: bool,
     },
     /// Answers the step the run whose record a file holds awaits a person for.
     Answer {
@@ -165,6 +169,7 @@ const NODE_FAILED: u8 = 5;
 const BUDGET_EXCEEDED: u8 = 6;
 const STUCK: u8 = 7;
 const NOT_KEPT: u8 = 8;
+const PAUSED: u8 = 9;
 
 /// `command` asked of the runner, reported, and the status to exit with.
 // @Each command asked of the runner with what was typed,IMPL_MAIN_COMMANDS,impl,[CREQ_COMMAND_READS_THE_COMMAND, CREQ_COMMAND_READS_GRANTS],[DEC_COMMAND_LINE_THROUGH_CLAP, DEC_RUNNER_ON_ONE_THREAD, DEC_GRANTS_IN_A_FILE_OF_THEIR_OWN]
@@ -210,16 +215,29 @@ async fn perform(command: Command) -> u8 {
             }
             agconflo_runner::start(files.sources(), &files.record, &arguments).await
         }
-        Command::Resume { files, asking } => {
+        Command::Pause { record } => return paused(&record),
+        // @A resume told to begin a failed step anew,IMPL_MAIN_ANEW,impl,[CREQ_COMMAND_RESUMES_ANEW],[DEC_ANEW_TOLD_BY_THE_REPLAY]
+        Command::Resume {
+            files,
+            asking,
+            anew,
+        } => {
+            let (sources, record) = (files.sources(), &files.record);
             if asking.answers_from_stdin {
                 let waiting = match waiting() {
                     Ok(waiting) => waiting,
                     Err(status) => return status,
                 };
-                let handed = agconflo_runner::resume_live(files.sources(), &files.record).await;
+                let handed = match anew {
+                    true => agconflo_runner::resume_anew_live(sources, record).await,
+                    false => agconflo_runner::resume_live(sources, record).await,
+                };
                 return asked(handed, &waiting).await;
             }
-            agconflo_runner::resume(files.sources(), &files.record).await
+            match anew {
+                true => agconflo_runner::resume_anew(sources, record).await,
+                false => agconflo_runner::resume(sources, record).await,
+            }
         }
         Command::Answer {
             files,
@@ -274,6 +292,20 @@ async fn perform(command: Command) -> u8 {
     match stopped {
         Ok(stopped) => report(&stopped),
         Err(refusal) => refused_run(&refusal),
+    }
+}
+
+/// The run whose record `record` holds asked to pause, and the status.
+// @A run asked to pause from the command line,IMPL_MAIN_PAUSE,impl,[CREQ_COMMAND_ASKS_A_RUN_TO_PAUSE],[DEC_PAUSE_ASKED_BESIDE_THE_RECORD]
+fn paused(record: &Path) -> u8 {
+    match agconflo_runner::ask_to_pause(record) {
+        Ok(()) => {
+            eprintln!(
+                "agconflo: asked; the run stops once the step it performs is done, and `agconflo resume` goes on with it"
+            );
+            COMPLETED
+        }
+        Err(refusal) => refused(&refusal.to_string()),
     }
 }
 
@@ -562,6 +594,13 @@ fn report(stopped: &Stopped) -> u8 {
                 ),
             }
         }
+        // @A paused run told with the step it goes on with,IMPL_MAIN_PAUSED_TOLD,impl,[CREQ_COMMAND_TELLS_WHERE_IT_PAUSED],[DEC_PAUSE_BETWEEN_TWO_STEPS]
+        Outcome::Paused(activation) => {
+            let instance = path_of(&stopped.path, activation);
+            eprintln!(
+                "agconflo: the run is paused before {instance}; `agconflo resume` goes on with it"
+            );
+        }
         Outcome::Ended(RunEnding::NodeFailed { instance, failure }) => {
             eprintln!("agconflo: the node {instance} failed: {failure}");
         }
@@ -590,6 +629,7 @@ fn status(stopped: &Stopped) -> u8 {
     match &stopped.outcome {
         Outcome::Ended(RunEnding::Completed(_) | RunEnding::CompletedAt { .. }) => COMPLETED,
         Outcome::Awaiting(_) => AWAITING,
+        Outcome::Paused(_) => PAUSED,
         Outcome::Ended(RunEnding::NodeFailed { .. }) => NODE_FAILED,
         Outcome::Ended(RunEnding::BudgetExceeded { .. }) => BUDGET_EXCEEDED,
         Outcome::Ended(RunEnding::Quiescent { .. }) => STUCK,

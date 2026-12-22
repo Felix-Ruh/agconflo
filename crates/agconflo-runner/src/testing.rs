@@ -319,6 +319,22 @@ impl Stub {
     }
 }
 
+/// The address of a provider on the loopback interface that refuses every request with status 401.
+pub(crate) fn refusing() -> String {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a loopback port");
+    let base = format!("http://{}/v1/", listener.local_addr().expect("an address"));
+    std::thread::spawn(move || {
+        for mut connection in listener.incoming().flatten() {
+            if read_request(&mut connection).is_some() {
+                let refused =
+                    "HTTP/1.1 401 Unauthorized\r\ncontent-length: 2\r\nconnection: close\r\n\r\n{}";
+                let _ = connection.write_all(refused.as_bytes());
+            }
+        }
+    });
+    base
+}
+
 /// The request whose head is `head` and body `body`, with each key header's
 /// value measured and dropped.
 fn request(head: &str, body: &str) -> Request {

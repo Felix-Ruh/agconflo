@@ -665,3 +665,215 @@ component requirement whose subject is anything else.
 
    - **The sections of an invoked workflow not checked**, as a workflow's
      wiring would be.
+
+.. comp_req:: A run asked to pause is handed back before its next step
+   :id: CREQ_HOST_STOPS_BEFORE_A_STEP
+   :derived_from: FEAT_RUNNER_PAUSED_WHERE_ASKED
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When the caller of a scripted run asks for a pause on being handed a record, Script host shall finish a step already begun and hand back the next step unperformed.
+
+   ``DEC_PAUSE_BETWEEN_TWO_STEPS``. A step is begun once the run holds an
+   answer or a call of it, also one of an earlier start. A person's step is
+   awaited as ever, since the run stops there by itself.
+
+   Failure modes:
+
+   - **Stopped in the midst of a step**, between a model's answer and the call
+     it made.
+   - **A run resumed inside a step and paused again before it**, which never
+     gets past that step however often it is resumed.
+   - **The step handed back counted as performed**, and left out on a resume.
+
+.. comp_req:: One request pauses a run and every run it invoked
+   :id: CREQ_RUNNER_PAUSES_BETWEEN_STEPS
+   :derived_from: FEAT_RUNNER_PAUSED_WHERE_ASKED
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When a pause is asked for beside the record of the run a person started, Runner shall perform no further step of that run or of a run it invoked and hand back the step it paused before with its path.
+
+   ``DEC_PAUSE_ASKED_BESIDE_THE_RECORD``. A call a model makes of a tool or a
+   workflow belongs to the step making it, and is performed. The request is
+   taken back once the run has paused.
+
+   Failure modes:
+
+   - **An invoked run going on to its end**, hours after the pause was asked
+     for, since only the run a person started was asked.
+   - **The request left behind**, and a run resumed pausing at once.
+
+.. comp_req:: A request to pause left by an earlier run is cleared
+   :id: CREQ_RUNNER_HEEDS_NO_OLD_PAUSE
+   :derived_from: FEAT_RUNNER_PAUSED_WHERE_ASKED
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When it comes to hold the record file of a run, Runner shall clear a request to pause left beside that file.
+
+   A run may end, or its process be ended, between the request and the next
+   step.
+
+   Failure modes:
+
+   - **A resume that pauses before it did anything**, for a request made of a
+     run that is no more.
+   - **Cleared before the file is held**, and a request made of the run still
+     holding it lost.
+
+.. comp_req:: A pause is asked only of a run in progress
+   :id: CREQ_KEEPER_ASKS_THE_HOLDER_TO_PAUSE
+   :derived_from: FEAT_RUNNER_PAUSED_WHERE_ASKED
+   :allocated_to: COMP_RECORD_KEEPER
+   :ears_pattern: event
+   :statement: When it is asked to pause the run of a record file, Record keeper shall leave the request beside that file where a run holds it and refuse where none does.
+
+   Failure modes:
+
+   - **A request left where no run is**, and the person waiting for a pause
+     that nothing answers.
+   - **A request beside an invoked run's record**, where no run looks for it:
+     named by that record, the run is asked where the run a person started is.
+   - **A lock file made beside a record that is not there.**
+
+.. comp_req:: The command line asks a run to pause
+   :id: CREQ_COMMAND_ASKS_A_RUN_TO_PAUSE
+   :derived_from: FEAT_RUNNER_PAUSED_WHERE_ASKED
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: event
+   :statement: When it is given pause with a record file, Command line shall ask the run holding that file to pause, say on standard error when it will, and exit without waiting for it.
+
+   Refused, with status 4, where no run holds the file.
+
+   Failure modes:
+
+   - **Waiting for the step to end**, which may take minutes, with nothing said.
+   - **Status 0 where nothing was asked**, and a script taking the computer for
+     free.
+
+.. comp_req:: The command line says where a run paused
+   :id: CREQ_COMMAND_TELLS_WHERE_IT_PAUSED
+   :derived_from: FEAT_RUNNER_PAUSED_WHERE_ASKED, FEAT_RUNNER_TELLS_HOW_IT_STOPPED
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: event
+   :statement: When a run stops paused, Command line shall name on standard error the step it goes on with, print nothing on standard output, and exit with status 9.
+
+   A status of its own (``DEC_EXIT_STATUS_PER_ENDING``): a script driving the
+   command line resumes a paused run and not one a node failed in.
+
+   Failure modes:
+
+   - **Status 3**, and a caller asking a person for an answer nobody needs.
+   - **The step named without its path**, inside an invoked run.
+
+.. comp_req:: An activation let go is spent, and its instance offered another
+   :id: CREQ_RUN_LETS_AN_ACTIVATION_GO
+   :derived_from: FEAT_FAILED_STEP_BEGUN_ANEW
+   :allocated_to: COMP_WORKFLOW_RUN
+   :ears_pattern: event
+   :statement: When its caller lets go the activation in progress, Workflow run shall offer that instance another given the same contexts, the one let go staying counted and its contexts held, and refuse where it holds no exchange and no call.
+
+   ``DEC_ANEW_IS_ANOTHER_ACTIVATION``. A call in progress beneath the
+   activation goes with it (``DEC_ANEW_IS_THE_WHOLE_STEP``).
+
+   Failure modes:
+
+   - **The next activation given the number of the one let go**, and a workflow
+     it calls resumed from the record of the run the first one called.
+   - **What a call of the one let go gave taken for the next one's**, providers
+     naming the calls of every answer alike.
+   - **Not counted**, and a run held to a budget begun anew without end.
+   - **Its contexts forgotten**, and an identifier of theirs given to another.
+
+.. comp_req:: A record holds each activation let go, with what it exchanged
+   :id: CREQ_RECORD_HOLDS_ACTIVATIONS_LET_GO
+   :derived_from: FEAT_FAILED_STEP_BEGUN_ANEW
+   :allocated_to: COMP_RUN_RECORD
+   :ears_pattern: event
+   :statement: When a run's record is written, Run record shall write each activation let go by its number with the call it was performing, after all it exchanged, and on resume let go that very activation and refuse any other.
+
+   ``DEC_LET_GO_RECORDED``. What the run spent and what was in the window of
+   each call are read from the exchanges, let go or not
+   (``CREQ_RUNNER_COUNTS_RECORDED_SPEND``).
+
+   Failure modes:
+
+   - **The exchanges left out**, and a resume counting less than was spent.
+   - **The letting go left out**, and a resume answering the step from the
+     answers it had failed on.
+   - **Taken for an activation it does not name**, and a record another workflow
+     made gone on with.
+   - **Refused by an earlier engine as a record lacking something**, and nobody
+     told that a later one wrote it.
+
+.. comp_req:: The script host performs a step let go afresh
+   :id: CREQ_HOST_BEGINS_A_STEP_ANEW
+   :derived_from: FEAT_FAILED_STEP_BEGUN_ANEW
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When a run's caller asks for the step its record stopped in to be begun anew, Script host shall perform that step with nothing recorded to answer it from, and hand back that there is none where the step holds no answer and no call.
+
+   The step has its model call limit anew, being another activation
+   (``DEC_EVERY_TURN_COUNTED``). Where the run's budget allows no other, the run
+   ends over its budget and no record is handed over, so the answers stay
+   those a resume goes on with.
+
+   Failure modes:
+
+   - **Answered from what was let go**, and failing at once as before.
+   - **The limit already used up**, and the step failing at its first request.
+   - **The record handed over only after an answer**, and a run ended meanwhile
+     resumed with the old answers.
+
+.. comp_req:: The script host tells the failures another answer may help
+   :id: CREQ_HOST_TELLS_WHAT_ANSWERS_HELP
+   :derived_from: FEAT_FAILED_STEP_BEGUN_ANEW
+   :allocated_to: COMP_SCRIPT_HOST
+   :ears_pattern: event
+   :statement: When a step fails, Script host shall tell whether other answers of its model may help it, which they may but for a request refused or unanswered for more than its length and for a failure of the whole run other than a resume that diverged.
+
+   ``DEC_ANEW_ONLY_WHERE_ANSWERS_HELP``.
+
+   Failure modes:
+
+   - **A server that was not there taken for a bad answer**, and the good ones
+     before it thrown away.
+   - **A window grown too long for every model taken for a server's failure**,
+     and the step failing so on every resume.
+
+.. comp_req:: A failed step is begun anew once for each resume told so
+   :id: CREQ_RUNNER_BEGINS_ANEW
+   :derived_from: FEAT_FAILED_STEP_BEGUN_ANEW
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: event
+   :statement: When a resume told to begin the failed step anew finds a step failing that other answers may help, Runner shall begin it anew if no record of the run or of a run it invoked has grown since the resume and no step was begun anew in it.
+
+   ``DEC_ANEW_TOLD_BY_THE_REPLAY``. The innermost run that failed is asked
+   first; where its step holds nothing to let go, the step that called it is
+   the next. A failure an item or a pass keeps is its result
+   (``DEC_FAILED_ITEM_RECORDED``, ``DEC_PASS_FAILURE_RECORDED``), and nothing of
+   it is begun anew.
+
+   Failure modes:
+
+   - **Begun anew over a request that failed**, and answers thrown away that the
+     next try would have gone on from, in this run or in the one that called it.
+   - **Begun anew again and again** in one resume, spending without anybody
+     having asked for it.
+   - **The step of the run a person started begun anew** where one inside an
+     invoked run failed, and hours of steps performed again.
+
+.. comp_req:: The command line resumes a run with its failed step begun anew
+   :id: CREQ_COMMAND_RESUMES_ANEW
+   :derived_from: FEAT_FAILED_STEP_BEGUN_ANEW
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: event
+   :statement: When it is given resume with --anew, Command line shall resume the run telling it to begin its failed step anew, also where it asks for a person's answers on standard input, and take --anew with no other command.
+
+   A run just started has no failed step, and one that awaits an answer has not
+   failed.
+
+   Failure modes:
+
+   - **Taken with ``--answers-from-stdin`` and not heeded**, and the run failing
+     as it did.
+   - **Taken by ``answer`` and passed over**, and a person believing the step
+     asked anew.

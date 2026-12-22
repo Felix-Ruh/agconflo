@@ -27,8 +27,9 @@ it, and the maintainer's rulings on it.
    where the issue has a branch or an open pull request already, where the
    app's files are missing, or where ``agconflo check`` would refuse the
    workflow. With ``--ask`` a person at standard input answers its asks;
-   without, each takes its default. ``--resume OUT`` goes on with a run that
-   was stopped, ``--gate`` runs the project's checks alone, and
+   without, each takes its default. ``--pause OUT``, from any terminal, has a
+   run finish the step it performs and begin no other, which may take minutes;
+   ``--resume OUT`` goes on with a run that was paused or stopped, ``--gate`` runs the project's checks alone, and
    ``--structure`` prints what a run would follow.
 
    **How it ends**, as the exit status: 0 committed, its pull request ready;
@@ -37,7 +38,8 @@ it, and the maintainer's rulings on it.
    change; 5 no edit passed; 6 the checks fail on the finished work; 7 a
    requirement stands that would have to change; 8 the issue asks for
    nothing; 9 the change is wrong, and so was its one correction, why being
-   recorded in a pull request of its own; 10 a step awaits an answer. One that ends with 1, 5, 6, 7 or 9
+   recorded in a pull request of its own; 10 a step awaits an answer; 11 it
+   was paused. One that ends with 1, 5, 6, 7 or 9
    tells its draft why. The run folder holds ``journal.txt``,
    ``run.toml`` with the records of what it invoked beside it, ``said-all.txt``
    and the clone in ``work/project``.
@@ -1059,8 +1061,8 @@ it, and the maintainer's rulings on it.
    hundreds of model steps, each of which may meet a server that is
    starting. The same failure twice is one that a third try would meet as
    well; a step that found no usable answer in five tries meets it at once,
-   being answered from the record (``EVD_RUN_ENDED_OVER_A_LENGTH``), until
-   Felix-Ruh/agconflo-issues#76 lets a resume ask anew.
+   being answered from the record (``EVD_RUN_ENDED_OVER_A_LENGTH``), unless it
+   is begun anew (``DEC_LAUNCHER_BEGINS_A_FAILED_STEP_ANEW``).
 
    The alternatives lose:
 
@@ -2642,3 +2644,63 @@ it, and the maintainer's rulings on it.
      something the model does not see, and it answers all the same.
    - **Shown as "(none)" too.** It would tell the model that there is nothing of
      the kind, which is false.
+
+.. dec:: The launcher asks a run to pause and tells one that did by a status of its own
+   :id: DEC_LAUNCHER_PAUSES_A_RUN
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_180
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall have its launcher ask a run to pause where it is given the run's folder with --pause, and exit with status 11 where the run it drives has paused.
+
+   A run takes hours on the computer its maintainer works on, who asked on
+   2026-12-22 that it be "easily pausable". The folder is all a person has at
+   hand of a run; its engine and its record are in it.
+
+   11 is no ending of the board (``DEC_ENDING_AS_THE_LAUNCHERS_STATUS``): like
+   10, a step awaiting an answer, it says that the run goes on once it is asked
+   to. The run's cache is kept for that, as for a run that is stopped.
+
+   Where a step fails while a pause is asked for, the launcher stops there as
+   well and resumes nothing. The resume that follows a failure
+   (``DEC_RUN_RESUMED_AFTER_A_FAILURE``) takes an old request back, as every
+   start does, and the run went on to its end though it had said that it stops.
+
+   Accepted by the maintainer on 2026-12-22 with ``PR_180``, asked for an ok
+   for ``main``: "you got my ok".
+
+.. dec:: The launcher has a failed step begun anew
+   :id: DEC_LAUNCHER_BEGINS_A_FAILED_STEP_ANEW
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_182
+   :concerns: WORKFLOW_AGCONFLO
+   :follows: DEC_RUN_RESUMED_AFTER_A_FAILURE
+   :supported_by: EVD_RUN_ENDED_OVER_A_LENGTH, EVD_LAUNCHER_ASKED_TWO_STEPS_ANEW
+   :statement: Agconflo's one development workflow shall have its launcher resume a run a step's failure stopped with that step begun anew.
+
+   A step that found no usable answer in five tries is asked five times more,
+   and then ends the run where it fails the same way. The launcher need not know
+   what failed: a step that met a server that was starting keeps its answers
+   under the same flag (``DEC_ANEW_TOLD_BY_THE_REPLAY``).
+
+   Failures are the same where what they say is. Asked anew a step may fail for
+   another reason, and is then tried again, as a run getting on past two
+   failures is.
+
+   A step begun anew finds the project as its first attempt left it
+   (``DEC_ANEW_IS_THE_WHOLE_STEP``). A step that writes a test says why none was
+   written where no answer was usable, rather than failing. A model asked for an
+   edit may have changed the requirements graph with its tools before it
+   answered; it is asked to read the project as it stands, and to answer that
+   nothing is left to do where that is so.
+
+   The alternatives lose:
+
+   - **Anew only where the failure's text says that no answer was usable.** The
+     launcher would have to know the words of the workflow's scripts.
+   - **Resumed as recorded first, and anew after the same failure twice.** The
+     first of the two asks nothing and changes nothing.
+
+   Accepted by the maintainer on 2026-12-22 with ``PR_182``, asked for an ok
+   for ``main``: "you got my ok".

@@ -32,7 +32,7 @@ pub use grants::{
     Action, CommandLimits, Docker, DockerFault, Folder, FolderFault, Grants, GrantsFault,
     ReachFault, Secret, SecretFault, Setting, View, read_grants,
 };
-pub use keeper::{KeeperRefusal, RecordKeeper, Unkept};
+pub use keeper::{KeeperRefusal, PauseRefusal, RecordKeeper, Unkept, ask_to_pause};
 pub use model_map::{ModelMap, ModelsFault, read_models};
 pub use performer::{Container, Ran, parameters, perform, run_fixed};
 pub use project::{
@@ -41,7 +41,8 @@ pub use project::{
 };
 pub use runner::{
     Argument, DefaultFault, Finding, Live, NoBudget, Refusal, Sources, Stopped, ToolFault, answer,
-    answer_live, check, from_folder, resume, resume_live, start, start_live,
+    answer_live, check, from_folder, resume, resume_anew, resume_anew_live, resume_live, start,
+    start_live,
 };
 pub use sandbox::{Done, EngineFailure, Environment, NotReady, SHARED, Sandbox};
 pub use text::{FileFault, KeyFault, Place};

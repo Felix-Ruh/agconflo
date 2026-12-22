@@ -829,3 +829,46 @@ against.
    hours (Felix-Ruh/agconflo-issues#50). A stall is not slowness, and no
    limit cures it; which of the kills in ``EVD_DOCKER_TESTS_NEAR_THE_LIMIT``
    were stalls is not known.
+
+.. evd:: Git hands a commit hook the repository by absolute paths, from a plain clone too
+   :id: EVD_GIT_HANDS_A_HOOK_THE_REPOSITORY
+   :concerns: TOOL_GIT
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: Git 2.55.0 gave a commit hook GIT_DIR and GIT_INDEX_FILE as absolute paths in a linked worktree, and in the main checkout an absolute GIT_INDEX_FILE for commit -a and commit -- path, .git/index for a plain commit.
+
+   A hook printing its environment, in a repository made for it. The index
+   named is a temporary one, ``index.lock`` for ``commit -a`` and
+   ``next-index-<pid>.lock`` for ``commit -- path``, and is what the commit is
+   then made from. ``git rebase --exec`` and an alias running a shell command
+   were given ``GIT_DIR`` in a linked worktree too, and not in the main
+   checkout.
+
+.. evd:: The tests of a commit from a linked worktree rewrote its repository
+   :id: EVD_HOOK_TESTS_REWROTE_THE_REPOSITORY
+   :concerns: TOOL_GIT, TOOL_CARGO, TOOL_NEXTEST
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: At 5d9ae17 an empty commit from a linked worktree set core.bare to true, moved its branch to a commit named base with 2 of 741 files, and made refs/issue/base; all 1027 tests passed.
+
+   In a throwaway clone with no remote, its config, refs and indexes compared
+   before and after. The commit itself ended in "cannot lock ref 'HEAD'". The
+   test is ``guard_read_from_the_base_commit`` of ``workflow-edit``, the one
+   Rust test that builds a repository with plain git commands. With the
+   variables unset before cargo, the same commit landed, empty, and nothing
+   else differed.
+
+.. evd:: The tests of commit -a wrote their files into the commit
+   :id: EVD_COMMIT_ALL_TOOK_THE_TESTS_FILES
+   :concerns: TOOL_GIT, TOOL_CARGO, TOOL_NEXTEST
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :observation: At 5d9ae17 git commit -a in a main checkout failed on an invalid object of the tests; where the tests of a commit from a worktree had left that object before, it landed with 2 files of 741 and exit status 0.
+
+   In the same throwaway clone, one line of ``rustfmt.toml`` changed. The
+   tests' ``git add -A`` wrote their two files over the index the commit was
+   being made from (``EVD_GIT_HANDS_A_HOOK_THE_REPOSITORY``). The objects of
+   those files lay in the tests' own repository, so the commit was refused;
+   once the tests of a commit from a worktree had written the same objects
+   into this one, it landed. With the variables unset before cargo, the
+   commit held the one changed line and all 741 files.

@@ -3996,3 +3996,165 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    plan as one, which no stand-in shows. **Estimate:** 1 h to build, from the
    round of ``PR_178``, which took half an hour; its run on the local model
    10 min to the plan and 70 min to the end.
+
+.. pull_request:: Let a run be paused between two steps
+   :id: PR_180
+   :issues: Felix-Ruh/agconflo-issues#79
+
+   **Scope.** Asked for by the maintainer on 2026-12-22: "is it possible to
+   pause the workflow? Doesn't have to be immediately, but basically I'd like
+   for all nodes to finish but pause execution to the next one, so it's easily
+   pausable. this of course means everything has to be persisted (though because
+   of crashes that would probably make sense anyway?)." Persisted it is already:
+   the record is written after each output and each answer of a model. New is
+   that a run ends by itself between two steps. The plan was shown to the
+   maintainer the same day with the words that it is begun unless they want it
+   otherwise.
+
+   **Decisions.** ``DEC_PAUSE_BETWEEN_TWO_STEPS``,
+   ``DEC_PAUSE_ASKED_BESIDE_THE_RECORD``.
+
+   **Build order.**
+
+   1. The script host: what its caller gives back on a record says whether the
+      run goes on.
+   2. The runner: one request for the run and every run it invokes, looked for
+      before a tool's and a workflow's step as well.
+   3. ``agconflo pause``, and the status and line of a paused run.
+   4. The one workflow's launcher: ``--pause OUT``, and a paused run told as one.
+
+   **Pitfalls.**
+
+   1. A run resumed inside a step and asked to pause at once must finish that
+      step, or it never gets past it.
+   2. Only the innermost run performs steps: asked of the outer one alone, a
+      pause comes hours late.
+   3. A request outliving its run pauses the next one at once.
+   4. A step failing while a pause is asked for is resumed by the launcher,
+      which takes the request back. Found by a review after the build; the
+      scenario ``paused-as-a-step-fails`` ended committed without the fix.
+
+   **Tests.** Between two steps and at the start; a step begun; a person's step;
+   at each depth, by a stand-in asking during each tool's step; an old request;
+   refusals; from the command line with a model that answers only once let to.
+
+   **Most likely wrong:** how long a person waits for a step to end; on the local
+   model a step took up to 5 min. **Estimate:** 80 to 110 min, from the engine
+   features merged on 2026-12-22.
+
+.. pull_request:: Start the hook's tests without the repository they are committed from
+   :id: PR_181
+   :issues: Felix-Ruh/agconflo-issues#80
+
+   **Scope.** The commit hook starts the Rust tests without the variables that
+   name the repository being committed to. Wider than the issue says: they
+   reach the hook from a plain clone too, for ``git commit -a`` and
+   ``git commit -- path`` (``EVD_COMMIT_ALL_TOOK_THE_TESTS_FILES``), and the
+   same line cures both. Out of scope: a test started by hand with the
+   variables set, and ``workflow-edit`` itself, which reads the repository
+   its environment names. No requirement changes. Written by an agent whose
+   brief leaves the approval to the maintainer's look at this pull request.
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Decision
+        - Recommendation
+        - Lost
+      * - Where the variables go
+        - Once in the hook, between the last staged check and cargo
+          (``DEC_HOOK_TESTS_WITHOUT_THE_REPOSITORY``)
+        - In each test; at each command; at the top of the hook
+      * - What holds it
+        - ``scripts/worktree-selftest.sh``, run on the hook itself
+        - A script of its own; the real Rust tests, 40 s and a build each time
+
+   **Build order.** One commit: the hook, its self-test, what names the
+   self-test, and these needs.
+
+   **Pitfalls.**
+
+   1. Unset too early, the staged checks read the plain index, and a commit of
+      named paths passes them unread.
+   2. The self-test's own hook, a copy of what the real one does, would stay
+      green whatever the real one did: the cases run the real one.
+   3. A stand-in whose tests never ran would leave everything alone: each case
+      first looks for the line they print.
+   4. The self-test staged in its own throwaway repository would start itself:
+      the real hook is kept there under another folder's name.
+
+   **Tests.** Positive: commits from the worktree and the main checkout land
+   as staged. Error paths: the self-test with the line taken out of the hook,
+   put at its top, and unsetting only one of the two variables; each fails at
+   the case it should and says what changed.
+
+   **Most likely wrong:** a check of what is staged added below the line,
+   which only its comment warns of. **Cannot be verified here:** Windows.
+   **Most likely to grow:** nothing.
+
+.. pull_request:: Let a resume ask a failed step's model anew
+   :id: PR_182
+   :issues: Felix-Ruh/agconflo-issues#76
+
+   **Scope.** Found on 2026-12-22 by a run on the local model
+   (``EVD_RUN_ENDED_OVER_A_LENGTH``). ``agconflo resume --anew``, and the one
+   workflow's launcher using it after a step's failure. Built on the branch of
+   ``PR_180``, whose lines of the runner it changes. Out of scope: what a resumed
+   run counts of the runs it invoked (Felix-Ruh/agconflo-issues#41), and a line
+   telling which step was begun anew, which the record says.
+
+   **Decisions.**
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Decision
+        - Recommendation
+        - Alternatives
+      * - ``DEC_ANEW_TOLD_BY_THE_REPLAY``
+        - The person says it, and the replay tells whether it is so
+        - The failure recorded; begun anew without a replay; the step named
+      * - ``DEC_ANEW_IS_ANOTHER_ACTIVATION``
+        - Another activation, counted
+        - The same one, its limit used up or given again
+      * - ``DEC_LET_GO_RECORDED``
+        - An event, its exchanges kept, at version 17
+        - The exchanges taken out; the version kept
+      * - ``DEC_ANEW_IS_THE_WHOLE_STEP``
+        - The step, in the innermost run, its tools' changes left
+        - The failed call alone; the outermost step; the folder put back
+      * - ``DEC_ANEW_ONLY_WHERE_ANSWERS_HELP``
+        - Not for a request that brought no answer
+        - For every failure
+      * - ``DEC_LAUNCHER_BEGINS_A_FAILED_STEP_ANEW``
+        - Whatever failed, the replay telling the rest
+        - By the failure's text; as recorded first
+
+   No requirement is changed.
+
+   **Build order.**
+
+   1. The engine: the run lets an activation go, its record says so, the script
+      host performs the step afresh, the runner decides when, ``--anew``.
+   2. The one workflow's launcher, with a scenario.
+
+   **Pitfalls.**
+
+   1. Providers name calls alike in every answer: looked up past the letting go,
+      the first activation's output would answer the second's call.
+   2. A run is resumed inside an invoked one, whose record is kept apart: told
+      only to the outer run, nothing is begun anew.
+   3. An inner request that failed reaches the outer run as a text, and would
+      have its step's answers thrown away.
+   4. A step begun anew finds what its first attempt did to the project: one that
+      changed it before it asked would do so twice.
+
+   **Tests.** At three depths; at the spending limit, below it and above it; the
+   record from every state, by a property. What has to be refused or kept: a
+   record letting go another activation, a budget used up, a step ended between
+   two answers, a provider that refused, a kept failure.
+
+   **Most likely wrong:** what a step finds that its first attempt's tools left.
+   **Cannot be verified here:** whether a model that refused five times does
+   better asked again. **Most likely to grow:** the failures another answer may
+   help. **Estimate:** 90 to 120 min, from the pause built the same day.
