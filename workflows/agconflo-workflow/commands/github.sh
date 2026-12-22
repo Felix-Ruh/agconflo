@@ -42,6 +42,25 @@ as_app() {
 }
 b64() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
 
+# issue_free: stops the command where the issue has a branch of a run's, or an open pull request closing it.
+issue_free() {
+  call GET "repos/$repository/git/matching-refs/heads/$branch"
+  [ "$status" = 200 ] || stop "the branches of $repository could not be listed: $(why)"
+  [ "$(printf '%s' "$answer" | jq --arg ref "refs/heads/$branch" 'map(select(.ref == $ref)) | length')" = 0 ] ||
+    stop "$repository has a branch $branch already: issue $issue has one run at a time"
+
+  page=1
+  while :; do
+    call GET "repos/$repository/pulls?state=open&per_page=100&page=$page"
+    [ "$status" = 200 ] || stop "the open pull requests of $repository could not be listed: $(why)"
+    open=$(printf '%s' "$answer" | jq -r --arg closes "Closes $tracker#$issue" \
+      'map(select((.body // "") | split("\n") | map(rtrimstr("\r")) | index($closes))) | .[0].number // empty')
+    [ -z "$open" ] || stop "pull request $open of $repository is open for issue $issue already"
+    [ "$(field length)" = 100 ] || break
+    page=$((page + 1))
+  done
+}
+
 # call METHOD PATH [FILE]: one call of GitHub's API, FILE the JSON it sends; $status and $answer are what came back,
 # $status 000 and $trouble where nothing usable did. It is made again where it failed for the moment
 # (DEC_GITHUB_CALL_MADE_AGAIN); call_once is for what must not be done twice.

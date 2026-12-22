@@ -46,6 +46,11 @@ in_image() {
     "$IMAGE" sh -c "$asked" workflow "$@"
 }
 
+# opened: whether the run opened a pull request of its own; the issue may have one that is another run's.
+opened() {
+  awk '/^instance = /{ at = ($0 == "instance = \"open_the_pr\"") } at && /^output = /{ made = 1 } END { exit !made }' "$out/run.toml" 2> /dev/null
+}
+
 # told STATUS TEXT: the draft of a run that ended early is told why (DEC_ISSUE_WORKFLOW_LEAVES_A_FAILED_DRAFT).
 told() {
   text="The run stopped before marking this ready for review: $2 (exit status $1).
@@ -58,9 +63,14 @@ Its record stays on the machine that ran it."
 
 finish() {
   say "finished: $2 (exit status $1)"
-  # What ends a run before it has a pull request leaves none to tell.
-  case $1:$gate_only in 0:* | 3:* | 4:* | 8:* | *:true) ;; *) told "$1" "$2" ;; esac
+  [ "$1" = 0 ] || ! opened || told "$1" "$2"
   exit "$1"
+}
+
+# reason: why agconflo stopped last, on one line: what it said, without a script's trace of calls.
+reason() {
+  awk '/^agconflo: /{ said = ""; traced = 0 } /^stack traceback:/{ traced = 1 } !traced { said = said (said == "" ? "" : " ") $0 }
+    END { sub(/^agconflo: /, "", said); print substr(said, 1, 800) }' "$out/said.txt"
 }
 
 # worked: the run goes on until it ends; one stopped by a step's failure is resumed, which performs that step again,
@@ -81,7 +91,7 @@ worked() {
     status=$?
     cat "$out/said.txt" >> "$out/said-all.txt"
     [ "$status" = 5 ] || return "$status"
-    why=$(tail -n 1 "$out/said.txt")
+    why=$(reason)
     say "a step failed: $why"
     [ "$why" != "$before" ] || return 5
     before=$why how=resume
@@ -110,7 +120,7 @@ go_on() {
   case $status in
     0) ended ;;
     3) say "the run awaits an answer; resume it with --resume $out --ask"; exit 10 ;;
-    *) finish 1 "agconflo stopped with status $status: $(tail -n 1 "$out/said.txt")" ;;
+    *) finish 1 "agconflo stopped with status $status: $(reason)" ;;
   esac
 }
 
@@ -295,6 +305,9 @@ if [ "$gate_only" = true ]; then
   [ "$status" = 0 ] || finish 4 "the project's checks do not pass (exit status $status); see $out/gate.txt"
   finish 0 "the project's checks pass"
 fi
+
+in_image "-v $out/workflow/commands:/work/workflow:ro -v $ACCOUNT/app.pem:/run/secrets/github:ro" 'sh workflow/issue-free.sh' > "$out/free.txt" 2>&1 ||
+  refuse "$(tail -n 1 "$out/free.txt")"
 
 # The rules each step is given, by its activity, as they stand in the clone.
 for activity in $ACTIVITIES; do

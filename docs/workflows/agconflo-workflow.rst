@@ -46,7 +46,7 @@ it, and the maintainer's rulings on it.
    its tools. ``profiles/agconflo`` is Agconflo's own.
 
    **Trying a change.** ``sh workflows/agconflo-workflow/scenarios.sh`` runs
-   it on its fixtures with a stand-in for the model, twelve times in about
+   it on its fixtures with a stand-in for the model, fourteen times in about
    two minutes, and holds what the runs took to the board. ``sh
    workflows/agconflo-workflow/fixtures/try.sh FIXTURE NEW/FOLDER`` runs it
    whole on a fixture with the model ``models.toml`` names.
@@ -1567,3 +1567,29 @@ it, and the maintainer's rulings on it.
    - **The files that differ from the last build alone.** What was built last
      is not known: a model's own command may change a file and build it.
    - **No cache.** 35 s more for each build of Agconflo.
+
+.. dec:: An issue has one run at a time, and a run speaks only on its own pull request
+   :id: DEC_ISSUE_HAS_ONE_RUN
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_172
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall refuse, before its first step, an issue that has a branch or an open pull request of a run, and tell only a pull request it opened itself why it ended early.
+
+   The branch is named by the issue, so a second run cannot open one. That
+   was found when the pull request was to be opened, after the issue had been
+   understood and reproduced, which takes the local model a quarter of an
+   hour on the smallest project. The launcher then looked the draft up by the
+   branch's name to say why the run had ended, and so wrote on the draft of
+   the run before it: seen on Felix-Ruh/agconflo#145, where a trial of this
+   launcher left a comment about itself, since deleted.
+
+   The step opening the pull request asks again, as a run takes hours and
+   another may have begun meanwhile.
+
+   The alternatives lose:
+
+   - **A branch named by the run.** Two pull requests would close one issue,
+     and nobody would have asked for the second.
+   - **The older draft closed by the new run.** It may hold work somebody
+     wants to look at.

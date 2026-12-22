@@ -15,6 +15,7 @@ one() {
   fixture=${own%/scenarios/*}
   mkdir -p "$at" && sh "$here/fixtures/lay-out.sh" "${fixture##*/}" "$at" || return 1
   [ ! -f "$own/gate-fails" ] || cp "$own/gate-fails" "$at/profile/"
+  [ ! -f "$own/issue-taken" ] || cp "$own/issue-taken" "$at/profile/commands/"
 
   # The scenario's own answers to a question come before those every scenario shares.
   jq -s '.[0] as $all | .[1] as $own | $all + $own | with_entries(.key as $q | .value = ($own[$q] // []) + ($all[$q] // []))' \
@@ -34,9 +35,13 @@ one() {
   sh "$here/run.sh" --issue 7 --project "$at/source" --profile "$at/profile" --out "$at/run" --models "$at/models.toml" \
     --agconflo "$agconflo" "$@" > "$at/said.txt" 2>&1
   status=$?
-  got="$status $(sed -n 's/^ending = "\(.*\)"$/\1/p' "$at/run/run.toml" 2> /dev/null | head -n 1)"
+  got="$status $(sed -n '/^\[/q; s/^ending = "\(.*\)"$/\1/p' "$at/run/run.toml" 2> /dev/null)"
   [ "$got" = "$(cat "$own/ends")" ] ||
     { echo "it ended with '$got', not '$(cat "$own/ends")'"; tail -n 4 "$at/said.txt"; grep -m 3 'NO ANSWER' "$at/asked.log"; return; }
+  # A draft is told why its run ended early, and told once.
+  asked=$(ls "$at/run/work/project/.git/said" 2> /dev/null)
+  case $status:$asked in 0:*) told=0 ;; *:*opened-*) told=1 ;; *) told=0 ;; esac
+  [ "$(echo "$asked" | grep -c '^comment-')" = "$told" ] || echo "its draft was not told as it should be: $(echo $asked)"
   curl -s "${address%v1/}left" > "$at/left"
   jq -r 'to_entries[] | .key as $q | range(1; 1 + (.value | length)) | "\($q) \(.)"' "$own/model.json" | sort > "$at/own"
   sort "$at/left" | comm -12 - "$at/own" | sed 's/^/its own answer was never asked for: /'

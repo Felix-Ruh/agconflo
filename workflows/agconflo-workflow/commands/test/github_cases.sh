@@ -183,6 +183,20 @@ case_open_beside_another() {
   same "changes made" "$(sent 'POST /repos')" 0
   same "pages asked for" "$(sent 'GET .*/pulls')" 2
 }
+case_issue_free() {
+  begun
+  run issue-free
+  is 0
+  same "what it prints" "$out" ""
+  same "the token's reach" "$(body 'POST /app' '.sent | tojson')" '{"permissions":{"contents":"read","pull_requests":"read"},"repositories":["project"]}'
+  opened
+  run issue-free
+  is 1 "owner/project has a branch workflow/issue-$issue already"
+  issue=9007
+  run issue-free
+  is 1 "pull request 7 of owner/project is open for issue 9007 already"
+  issue=""; run issue-free; is 2 "the setting issue has no text"
+}
 case_open_on_a_base_not_there() {
   begun
   git_p commit -q --allow-empty -m "Known here alone"
