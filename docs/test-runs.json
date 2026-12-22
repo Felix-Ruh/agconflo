@@ -3306,6 +3306,15 @@
           "title": "agconflo-runner runner::awaited_inside_after_a_gathering_not_yet_made",
           "type": "test_run"
         },
+        "RUN_RUNNER_A_BRANCHS_INPUT_COMES_BACK_AS_DECLARED": {
+          "executes": [
+            "TEST_RUNNER_A_BRANCHS_INPUT_COMES_BACK_AS_DECLARED"
+          ],
+          "id": "RUN_RUNNER_A_BRANCHS_INPUT_COMES_BACK_AS_DECLARED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::a_branchs_input_comes_back_as_declared",
+          "type": "test_run"
+        },
         "RUN_RUNNER_BUDGET_HANDED_ON": {
           "executes": [
             "TEST_RUNNER_BUDGET_HANDED_ON"
@@ -3367,6 +3376,15 @@
           "id": "RUN_RUNNER_CHECK_RUNS_NOTHING",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::check_runs_nothing",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_COMPOSITIONS_CROSS_A_SCRIPTS_CALL": {
+          "executes": [
+            "TEST_RUNNER_COMPOSITIONS_CROSS_A_SCRIPTS_CALL"
+          ],
+          "id": "RUN_RUNNER_COMPOSITIONS_CROSS_A_SCRIPTS_CALL",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::compositions_cross_a_scripts_call",
           "type": "test_run"
         },
         "RUN_RUNNER_COMPOSITIONS_CROSS_TWO_WORKFLOWS_DEEP": {
@@ -3691,6 +3709,15 @@
           "id": "RUN_RUNNER_ITEM_FAILURES_OF_INVOCATIONS",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::item_failures_of_invocations",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_LISTS_PAST_ENDINGS_KEEP_THEIR_PARTS": {
+          "executes": [
+            "TEST_RUNNER_LISTS_PAST_ENDINGS_KEEP_THEIR_PARTS"
+          ],
+          "id": "RUN_RUNNER_LISTS_PAST_ENDINGS_KEEP_THEIR_PARTS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::lists_past_endings_keep_their_parts",
           "type": "test_run"
         },
         "RUN_RUNNER_LIST_ANSWERED_FOR_A_MODEL_AND_NOT_BY_HAND": {

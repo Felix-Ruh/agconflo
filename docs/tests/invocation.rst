@@ -629,6 +629,50 @@ that catches it, and where one is caught only in part the case says so.
 
    Catches: a failure given under its own type.
 
+.. test_case:: What a script hands to a workflow it calls, and is given back, keeps its parts
+   :id: TEST_RUNNER_COMPOSITIONS_CROSS_A_SCRIPTS_CALL
+   :verifies: FEAT_INVOKED_PARTS_KEPT, CREQ_RUNNER_CARRIES_PARTS, CREQ_HOST_MAKES_ELSEWHERE_ANEW
+   :test_kind: positive
+   :coverage: partial
+
+   A script composes a sheet holding a list, calls a workflow with it, and
+   calls it again with what that gave back. In each a person answers, so the
+   script runs again, the first call answered from the run's record. What the
+   script reads of both, their types and texts at every place, is what was
+   made, the person's words among them; a resume of the ended run says the
+   same.
+
+   Catches: what a call gives back made of its text alone.
+
+.. test_case:: The lists past a workflow's named endings hold what it made, with its parts
+   :id: TEST_RUNNER_LISTS_PAST_ENDINGS_KEEP_THEIR_PARTS
+   :verifies: FEAT_INVOKED_PARTS_KEPT, CREQ_RUNNER_CARRIES_PARTS, CREQ_RUNNER_PASSES_THE_INVOKED_ENDING
+   :test_kind: positive
+   :coverage: partial
+
+   A workflow invoked for each sheet of a list, going on past ``broken`` and
+   not past ``halt``. Of four sheets, two broken, the list of the kept is read
+   whole and that of the broken part by part, each item with the types and
+   texts it was made of; of four whose third halts, what was made there is
+   read so. Resumed, both runs end the same.
+
+   Catches: an item's text alone made its output.
+
+.. test_case:: What a router's branch ends a workflow with comes back as the step declares it
+   :id: TEST_RUNNER_A_BRANCHS_INPUT_COMES_BACK_AS_DECLARED
+   :verifies: CREQ_RUNNER_CARRIES_PARTS, FEAT_INVOKED_PARTS_KEPT
+   :test_kind: positive
+   :coverage: partial
+
+   A workflow whose router, given a step's list or that step's failure, stops
+   with it. The list comes back with its items and their parts; the failure as
+   a text of the type the invoking step declares, read by the step after it;
+   and where the router goes on, what the next step makes. Resumed, each run
+   ends the same.
+
+   Catches: a failure answering the step under its own type, which the run
+   refuses.
+
 .. test_case:: A list out of a workflow and a sheet into one run through the command
    :id: TEST_COMMAND_COMPOSITIONS_CROSS_AN_INVOCATION
    :verifies: FEAT_INVOKED_PARTS_KEPT

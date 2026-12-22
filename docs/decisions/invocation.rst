@@ -403,8 +403,11 @@ budget as the valve against recursion.
    workflow's signature takes the parameter's type and no other, so the
    failure, always a text, arrives as a text of that type, as it did before,
    and a script inside cannot tell it from an output. Handed over under its
-   own type it had the invoked run refused. A failure held in a list is a part
-   of it and keeps its type.
+   own type it had the invoked run refused. One result can be so too: a router
+   given such a failure, whose branch ends the run with it
+   (``DEC_WORKFLOW_ENDS_ON_A_BRANCH``); it comes back as a text of the type the
+   invoking step declares, and under its own type had that step refused. A
+   failure held in a list is a part of it and keeps its type.
 
    A person's answer and an argument given on the command line are texts as
    before (``DEC_PERSON_SUPPLIES_TEXT``,

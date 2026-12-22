@@ -411,7 +411,9 @@ grammatical subject of the requirements allocated to it, as the gate in
    (``CREQ_VALUE_MADE_ANEW``), and what the run ends with at an ending too.
    That one the script host makes anew (``CREQ_HOST_MAKES_ELSEWHERE_ANEW``). A
    step's failure read in place of its output is a text of another type than
-   the parameter's and is given as one of that. A run that has a record is
+   the parameter's and is given as one of that; one the run ends with, given
+   back by a router's branch (``CREQ_RUN_ENDS_ON_A_BRANCH``), answers the step
+   as a text of the type the step declares. A run that has a record is
    resumed with what its record holds, a text where the engine that began it
    handed on the text alone.
 
@@ -419,6 +421,8 @@ grammatical subject of the requirements allocated to it, as the gate in
 
    - **A failure given under its own type**: the invoked run is refused for an
      argument of a type its signature does not declare.
+   - **A failure answering the step under its own type**: the step fails for
+     an output it does not declare, though the run it invoked ended well.
    - **An input's text given alone**: a script inside reading its parts finds
      none and is told nothing.
    - **An input given as it is**, under the invoking run's identifiers, which

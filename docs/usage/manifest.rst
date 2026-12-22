@@ -175,8 +175,9 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
    their parts, each of the type it had: a composition a script made outside is
    read inside by its ``:parts()``, and a list made inside is taken part by
    part outside (``USE_EACH``). A step's failure read in place of its output
-   (``USE_PASS_FAILURE``) is handed on as a text of the parameter's type. An
-   invoked run is given what the invoking run has left of its budget, or its
+   (``USE_PASS_FAILURE``) is handed on as a text of the parameter's type, and
+   comes back from a router's branch (``USE_ENDINGS``) as one of the output's.
+   An invoked run is given what the invoking run has left of its budget, or its
    own manifest's when smaller, and no budget where the invoking run has none.
 
    A global the invoked workflow reads and does not supply itself is handed
