@@ -2464,3 +2464,24 @@ it, and the maintainer's rulings on it.
      locks its own folder already; what is taken as built is decided before.
    - **The project at another path in each run.** The path stands in every
      command, prompt and record.
+
+.. dec:: Two searches are made before their pages are read
+   :id: DEC_TWO_SEARCHES_BEFORE_THEIR_PAGES_ARE_READ
+   :dec_status: proposed
+   :decided_on: 2026-12-22
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_THIRTY_PAGES_FOR_ONE_LINE
+   :statement: Agconflo's one development workflow shall name at most 2 searches of the web before what their pages say is read, and try what a tool or library of the project does instead of reading about it.
+
+   Each page is a model step of its own. The step that reads what the pages say
+   may ask for one more search, up to five rounds
+   (``DEC_BOARD_QUERY_ROUNDS``), so what two searches miss is still found, and
+   what they settle ends the search.
+
+   The alternatives lose:
+
+   - **As many searches as the step names**, as it was: it names whatever might
+     help, before it knows what the first gives.
+   - **Fewer pages of each search.** The first is often about the thing and not
+     from it (``DEC_PAGES_READ_PER_SEARCH``).

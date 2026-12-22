@@ -140,6 +140,12 @@
  ],
  "QUESTION_RESEARCH_ONLINE": [
   {
+   "say": "posix quoting\nshell word splitting\ndash manual"
+  },
+  {
+   "when": [
+    "it held 3 items, more than 2"
+   ],
    "say": "posix quoting",
    "times": "always",
    "calls": [

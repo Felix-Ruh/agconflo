@@ -653,3 +653,18 @@ while its commands, its image and its search service were built.
 
    A copy of that folder, 4.9 GB, made on the same btrfs file system without
    writing its blocks again, took 1.9 s.
+
+.. evd:: Thirty web pages were read for what one line of code shows
+   :id: EVD_THIRTY_PAGES_FOR_ONE_LINE
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: To decide whether a comment is to say spaces or whitespace, a run on wrap researched what a function of the standard library does: 8 searches named at once, 30 pages read in 9 min, among them forums and a wiki.
+
+   The step choosing had weighed an experiment and left it, since "an
+   experiment can't prove a universal claim". Its question names "the
+   documentation of a tool, a library or a standard" as what research is for,
+   and prefers an experiment "wherever running something here can settle it".
+
+   The three alternatives of the decision before were each tried by an
+   experiment, two of them by the same one: what the code does today.

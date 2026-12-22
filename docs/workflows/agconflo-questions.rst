@@ -228,9 +228,10 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    decision: an experiment on this project, or facts to be found
    elsewhere, such as in the documentation of a tool, a library or a
    standard? Prefer an experiment wherever running something here can
-   settle it. Name exactly what to find out: for an experiment, one claim
-   that it can show to be true or false; for research, the one question
-   whose answer is needed.
+   settle it: what a tool or a library this project uses does is tried here
+   with the inputs in question, and not read about. Name exactly what to find
+   out: for an experiment, one claim that it can show to be true or false; for
+   research, the one question whose answer is needed.
 
 .. question:: What to search for
    :id: QUESTION_RESEARCH_ONLINE
@@ -238,11 +239,12 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :during: ACT_GATHER
 
    First look in the requirements graph: has the project measured or
-   decided this already? Then name the searches most likely to find what
-   is still missing on the web, each a few words as they would be typed
-   into a search engine, and none holding anything private to this
-   project. Prefer words that lead to the source itself: the tool's or the
-   library's own documentation, its code, its standard.
+   decided this already? Then name the one or two searches most likely to
+   find what is still missing on the web, each a few words as they would be
+   typed into a search engine, and none holding anything private to this
+   project: where their pages do not settle it, one more is made. Prefer words
+   that lead to the source itself: the tool's or the library's own
+   documentation, its code, its standard.
 
 .. question:: What one page says
    :id: QUESTION_WHAT_DOES_IT_SAY
