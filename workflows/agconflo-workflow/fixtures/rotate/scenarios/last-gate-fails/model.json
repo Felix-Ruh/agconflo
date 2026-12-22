@@ -1,1 +1,20 @@
-{}
+{
+ "QUESTION_UNDONE": [
+  {
+   "say": "The exit status of 1 for a missing folder is taken back.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_RULES_BROKEN": [
+  {
+   "say": "RULE_ONE_THING: two things are changed at once.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_HOLLOW_TESTS": [
+  {
+   "say": "A test passes with rotate.sh taken away.",
+   "times": "always"
+  }
+ ]
+}

@@ -18,6 +18,13 @@
  "QUESTION_SHOWN": [
   {
    "when": [
+    "A name holding a line end breaks the listing."
+   ],
+   "say": "true",
+   "times": "always"
+  },
+  {
+   "when": [
     "Given a folder with a space in its name, rotate.sh renames nothing and exits 0."
    ],
    "say": "unclear"
@@ -41,12 +48,6 @@
    ],
    "say": "true",
    "times": "always"
-  },
-  {
-   "when": [
-    "The usage message names no folder with a space."
-   ],
-   "say": "true"
   },
   {
    "when": [
@@ -474,7 +475,7 @@
  ],
  "QUESTION_NEW_DEFECTS": [
   {
-   "say": "A log that is a link is renamed, though what it points to is elsewhere.\nA folder whose name begins with a dash is taken for an option.",
+   "say": "A log that is a link is renamed, though what it points to is elsewhere.\nA folder whose name begins with a dash is taken for an option.\nA name holding a line end breaks the listing.",
    "times": "always"
   }
  ],
@@ -564,6 +565,13 @@
  "QUESTION_OLDER_AND_NOT_ASKED_FOR": [
   {
    "when": [
+    "A name holding a line end breaks the listing."
+   ],
+   "say": "NO: it says nothing of line ends",
+   "times": "always"
+  },
+  {
+   "when": [
     "A log that is a link is renamed, though what it points to is elsewhere."
    ],
    "say": "NO: it says nothing of links",
@@ -580,6 +588,13 @@
  "QUESTION_FINDING_TITLE": [
   {
    "when": [
+    "A name holding a line end breaks the listing."
+   ],
+   "say": "A line end in a name breaks the listing",
+   "times": "always"
+  },
+  {
+   "when": [
     "A folder whose name begins with a dash is taken for an option."
    ],
    "say": "A folder named with a dash is refused",
@@ -587,6 +602,13 @@
   }
  ],
  "QUESTION_FINDING_WORDS": [
+  {
+   "when": [
+    "A name holding a line end breaks the listing."
+   ],
+   "say": "line end\nlisting",
+   "times": "always"
+  },
   {
    "when": [
     "A folder whose name begins with a dash is taken for an option."
@@ -598,12 +620,13 @@
  "QUESTION_THE_SAME_DEFECT": [
   {
    "when": [
-    "#3"
+    "#3",
+    "A log that is a link is renamed"
    ],
    "say": "YES: it is the same link"
   },
   {
-   "say": "NO: it is about the usage",
+   "say": "NO: it is about something else",
    "times": "always"
   }
  ]

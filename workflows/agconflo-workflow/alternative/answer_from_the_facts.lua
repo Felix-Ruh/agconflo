@@ -28,5 +28,4 @@ return sheet.make(host, {
   { "ANSWER", search and "Not answered by the pages read." or verdict.why },
   { "SEARCH", search and verdict.why or nil },
   { "SAID", given.said },
-  { "ABOUT", find.ABOUT },
 })

@@ -154,19 +154,23 @@ is "the gate fails" "$status" 1
 renew='cd project && ls tests > docs/runs'; export renew
 said=$(sh workflow/run-tests.sh "$(sheet 'sh tests/one.sh' "$one" 'positive test' tests/one.sh '2 and 3 give 5')" \
   "$(sheet 'echo why; sh tests/two.sh' "$two" 'edge case test' tests/two.sh 'nothing and nothing give nothing'; sheet '' '' 'edge case test' '' 'never written')" "" "" "" 2>&1 | tr '\036' '#')
-is "every test and the gate" "$(printf '%s' "$said" | tr -cd '#' | wc -c)" 3
+is "every test, and not the gate one of them fails" "$(printf '%s' "$said" | tr -cd '#' | wc -c)" 2
 holds "one that passed" "$said" "$(printf 'PASSED\nCOMMAND: sh tests/one.sh\nCOMMIT: %s\nKIND: positive test\nFILE: tests/one.sh\nCASE: 2 and 3 give 5\nFIXES: 0\nOUTPUT:\n#' "$one")"
 holds "one that failed" "$said" "$(printf '#FAILED\nCOMMAND: echo why; sh tests/two.sh\n')"
 holds "what it printed" "$said" "$(printf 'FIXES: 0\nOUTPUT:\nwhy')"
-holds "the gate among them" "$said" "$(printf 'FAILED\nCOMMAND: the project'"'"'s own checks, all of them\n')"
 is "what is written anew is committed" "$(g log -1 --format=%s)" "wip renewed: what the project writes anew after its tests change"
 run apply-test "$(block tests/two.sh '= 1' '= 0')"
 run commit-edit fix "nothing and nothing give nothing"
 fixed=$said
 said=$(sh workflow/run-tests.sh "$(sheet 'sh tests/two.sh' "$two" 'edge case test' tests/two.sh 'nothing and nothing give nothing')" "" "" "" \
   "$(sheet 'sh tests/two.sh' "$fixed" 'edge case test' tests/two.sh 'nothing and nothing give nothing')" 2>&1 | tr '\036' '#')
-is "a test fixed runs once" "$(printf '%s' "$said" | tr -cd '#' | wc -c)" 2
+is "a test fixed runs once, and then the gate" "$(printf '%s' "$said" | tr -cd '#' | wc -c)" 2
+holds "the gate where each passed" "$said" "$(printf '#PASSED\nCOMMAND: the project'"'"'s own checks, all of them\n')"
 holds "as it was fixed, and how often" "$said" "$(printf 'PASSED\nCOMMAND: sh tests/two.sh\nCOMMIT: %s\nKIND: edge case test\nFILE: tests/two.sh\nCASE: nothing and nothing give nothing\nFIXES: 1' "$fixed")"
+said=$(gate='echo old; exit 1' sh workflow/run-tests.sh "$(sheet 'sh tests/one.sh' "$one" 'positive test' tests/one.sh '2 and 3 give 5')" 2>&1 | tr '\036' '#')
+holds "a check failing beside them" "$said" "$(printf '#FAILED\nCOMMAND: the project'"'"'s own checks, all of them\n')"
+said=$(sh workflow/run-tests.sh "" "" "" "" "" 2>&1 | tr '\036' '#')
+is "the gate alone where no test is new" "$(printf '%s' "$said" | tr -cd '#' | wc -c):$(printf '%s' "$said" | sed -n 2p)" "1:COMMAND: the project's own checks, all of them"
 
 run prove-change "$(printf 'COMMIT:\n%s\n\nKIND:\nchange\n\nWHAT:\nit adds' "$change")"
 holds "a change the checks need" "$status$said" "0CAUGHT: without it the checks fail: it adds"

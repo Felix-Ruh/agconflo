@@ -1,0 +1,13 @@
+workflow = "flow.toml"
+types = ["types.toml"]
+
+[scripts]
+what_does_it_say = "what_does_it_say.lua"
+
+[modules]
+ask = "../lib/ask.lua"
+forms = "../lib/forms.lua"
+sheet = "../lib/sheet.lua"
+
+[tools]
+web_page = { action = "run", command = 'sh workflow/read-page.sh "$1"', arguments = ["address"], container = "web", network = true }

@@ -1,0 +1,37 @@
+# The node types of flow.toml.
+
+[types.research_or_experiment]
+required = { alternative = "text" }
+output = "text"
+globals = ["issue", "rules_plan"]
+endings = ["experiment", "research"]
+
+[types.experiment]
+required = { what = "text" }
+output = "text"
+
+[types.research_online]
+required = { find = "text", more = "text" }
+output = "text"
+globals = ["rules_gather"]
+
+[types.each_query]
+required = { query = "text" }
+output = "text"
+
+[types.answer_from_the_facts]
+required = { said = "text", find = "text" }
+output = "text"
+globals = ["rules_gather"]
+
+[types.record_the_evidence]
+required = { alternative = "text", found = "text" }
+output = "text"
+
+[types.web_search]
+required = { query = "text" }
+output = "text"
+
+[types.record_evidence]
+required = { title = "text", observation = "text", body = "text", how = "text" }
+output = "text"

@@ -1,0 +1,18 @@
+# The node types of flow.toml.
+
+[types.write_the_test]
+required = { change = "text", case = "text", tried = "text" }
+output = "text"
+
+[types.proves_it]
+required = { results = "text", test = "text", tried = "text" }
+output = "text"
+endings = ["yes", "no", "given_up"]
+
+[types.run_it_twice]
+required = { test = "text" }
+output = "text"
+
+[types.take_out]
+required = { commit = "text" }
+output = "text"

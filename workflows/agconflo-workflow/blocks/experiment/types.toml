@@ -1,0 +1,40 @@
+# The node types of flow.toml.
+
+[types.find]
+required = { tried = "text", what = "text" }
+output = "text"
+globals = ["issue", "rules_test"]
+
+[types.expect]
+required = { what = "text", command = "text" }
+output = "text"
+globals = ["rules_test"]
+
+[types.carried_out]
+required = { what = "text", command = "text", ran = "text" }
+output = "text"
+globals = ["rules_test"]
+endings = ["yes", "no"]
+
+[types.seen]
+required = { what = "text", command = "text", ran = "text" }
+output = "text"
+globals = ["rules_test"]
+
+[types.shown]
+required = { what = "text", command = "text", expected = "text", ran = "text", seen = "text" }
+output = "text"
+globals = ["rules_test"]
+
+[types.settled]
+required = { what = "text", tried = "text", command = "text", expected = "text", ran = "text", carried_out = "text", seen = "text", shown = "text" }
+output = "text"
+endings = ["done", "again"]
+
+[types.result]
+required = { what = "text", tried = "text" }
+output = "text"
+
+[types.run]
+required = { command = "text" }
+output = "text"

@@ -15,6 +15,7 @@ tried[#tried + 1] = sheet.make(host, {
   { "ITS COMMAND", test.COMMAND },
   { "WHY NONE WAS WRITTEN", test["WHY NONE WAS WRITTEN"] },
   { "WHAT IT SHOWED", sheet.clip(said, 4000) },
+  { "NOTICED", sheet.field(given.test, "NOTICED"):find("%S") and test.NOTICED or nil },
 })
 if test.COMMIT and #tried <= FIXES then
   return sheet.list(host, tried), "no"

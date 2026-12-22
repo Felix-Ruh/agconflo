@@ -23,7 +23,7 @@ for _, name in ipairs(host.uses) do
 end
 return sheet.make(host, {
   { "EVIDENCE", id },
-  { "ABOUT", found.ABOUT },
+  { "ABOUT", given.alternative },
   { "ASKED", asked },
   { "FOUND", seen },
   { "THE CLAIM IS", found.VERDICT },

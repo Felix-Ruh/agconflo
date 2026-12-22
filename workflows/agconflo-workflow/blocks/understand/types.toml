@@ -1,0 +1,45 @@
+# The node types of flow.toml.
+
+[types.asked]
+required = { text = "issue" }
+output = "text"
+globals = ["rules_gather"]
+
+[types.kind]
+required = { asked = "text" }
+output = "text"
+globals = ["issue", "rules_gather"]
+
+[types.files]
+required = { asked = "text" }
+output = "text"
+globals = ["issue", "rules_gather"]
+
+[types.how]
+required = { asked = "text", files = "text" }
+output = "text"
+globals = ["issue", "rules_gather"]
+
+[types.claim]
+required = { asked = "text", how = "text" }
+output = "text"
+globals = ["issue", "rules_gather"]
+
+[types.callers]
+required = { asked = "text", files = "text", how = "text" }
+output = "text"
+globals = ["issue", "rules_gather"]
+
+[types.tests]
+required = { asked = "text", files = "text" }
+output = "text"
+globals = ["issue", "rules_gather"]
+
+[types.docs]
+required = { asked = "text", files = "text" }
+output = "text"
+globals = ["issue", "rules_gather"]
+
+[types.understood]
+required = { asked = "text", kind = "text", files = "text", how = "text", claim = "text", callers = "text", tests = "text", docs = "text" }
+output = "text"

@@ -1,0 +1,5 @@
+workflow = "flow.toml"
+types = ["types.toml"]
+
+[tools]
+revert_label = { action = "run", command = 'sh workflow/prove-change.sh "$1"', arguments = ["commit"], container = "gate", settings = ["gate"], network = true, must_succeed = true }

@@ -763,12 +763,17 @@ it, and the maintainer's rulings on it.
    :decided_on: 2026-12-21
    :decided_in: PR_172
    :concerns: WORKFLOW_AGCONFLO
-   :statement: Agconflo's one development workflow shall run every new test by its own command and then the project's whole gate, and take the gate as one more result.
+   :statement: Agconflo's one development workflow shall run every new test by its own command and then, where each passed, the project's whole gate, and take the gate as one more result.
 
    The board says "All new tests run together (GATE)" and hands on "each
    result", while a gate gives one status and one log. A test that stood
    before and fails now is a failed test too, judged as any other: is it the
    test or the code?
+
+   The gate runs the new tests as well, so after one has failed it fails for
+   the same reason. It was run beside them at first, and the first whole run
+   of the workflow then asked of the gate, too, whether it or the code was
+   wrong. Once each new test passes, what fails stood before.
 
    The alternatives lose:
 

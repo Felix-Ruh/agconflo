@@ -45,4 +45,5 @@ label = "STEP_RECORD_THE_EVIDENCE"
 uses = ["record_evidence"]
 
 [instances.record_the_evidence.bindings]
+alternative = { from = "research_or_experiment", input = "alternative", label = "FLOW_DECISIONS_TO_MAKE_TO_RESEARCH_OR_EXPERIMENT FLOW_RESEARCH_OR_EXPERIMENT_TO_EXPERIMENT FLOW_EXPERIMENT_TO_RECORD_THE_EVIDENCE" }
 found = { either = ["answer_from_the_facts", "experiment"], label = "FLOW_ANSWER_FROM_THE_FACTS_TO_RECORD_THE_EVIDENCE FLOW_EXPERIMENT_TO_RECORD_THE_EVIDENCE" }

@@ -17,17 +17,19 @@ function M.noticed(host, written)
     listed[sheet.field(test, "CASE")] = true
   end
   for _, test in ipairs(written:parts()) do
-    local case = sheet.field(test, "NOTICED")
-    if case ~= "" and not listed[case] then
-      listed[case] = true
-      items[#items + 1] = case
+    for case in sheet.field(test, "NOTICED"):gmatch("[^\n]+") do
+      if not listed[case] then
+        listed[case] = true
+        items[#items + 1] = case
+      end
     end
   end
   return sheet.list(host, items)
 end
 
 -- The edit answering spec, applied and built by the tool apply_test, which takes back one that is refused or
--- does not build, then committed; as a sheet of FILE, COMMIT, KIND and CASE, or of WHY where no try held.
+-- does not build, then committed; as a sheet of FILE, COMMIT, KIND, CASE and what spec.before, the try before it,
+-- was run by and noticed, or of WHY where no try held.
 function M.write(host, spec, kind, case)
   local committed
   spec.form = "edit"
@@ -44,6 +46,7 @@ function M.write(host, spec, kind, case)
     .. "without its line numbers. Where the project's requirements graph has a need for each test, insert the "
     .. "test's with need_insert, need_set and need_link before you answer."
   local edit, why = ask.ask(host, spec)
+  local before = spec.before or {}
   if not edit then
     return sheet.make(host, { { "KIND", kind }, { "CASE", case }, { "WHY NONE WAS WRITTEN", why } })
   end
@@ -53,6 +56,8 @@ function M.write(host, spec, kind, case)
     { "FILE", edit:match("^FILE: ([^\n]+)") },
     { "CASE", case },
     { "EDIT", edit },
+    { "RAN BEFORE BY", before["ITS COMMAND"] },
+    { "NOTICED BEFORE", before.NOTICED },
   })
 end
 

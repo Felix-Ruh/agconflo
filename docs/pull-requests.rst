@@ -3374,6 +3374,18 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    grow:** the commands of phase 3. **Estimate:** none yet; no past work is
    like it. To be made from phase 1's own time.
 
+   **Changed from the plan.** The manifests and types went in last and all at
+   once, written by a program from the flows and the scripts, once the engine
+   took every shape the flows have. The eleven runs of stage 5 came with
+   them, as they showed what no reading had: the evidence on an alternative
+   did not say which alternative it was on, so no decision could be made; a
+   test set right by an edit of one line was run by a command guessed from
+   that line; a case noticed while a test was written was lost once the test
+   was written again; and one new test failing made the project's gate a
+   second failed test (``DEC_BOARD_GATE_AMONG_THE_RESULTS``). The check of
+   what the runs took read lists as they were recorded before ``PR_168``.
+   The second pitfall stands as written: no run has met it yet.
+
 .. pull_request:: Read an input where it is needed, in a step, a list and an invoked workflow
    :id: PR_174
    :issues: Felix-Ruh/agconflo-issues#73

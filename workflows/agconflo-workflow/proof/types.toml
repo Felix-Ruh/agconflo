@@ -1,0 +1,5 @@
+# The node types of flow.toml.
+
+[types.revert_label]
+required = { commit = "text" }
+output = "text"

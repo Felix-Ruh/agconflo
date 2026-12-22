@@ -354,3 +354,11 @@ jobs:
         run: |
           docker run --rm --network none -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/r:ro" -w /tmp \
             "$(cat workflows/agconflo-workflow/.local/image-*)" sh /r/workflows/agconflo-workflow/commands/test/project_cases.sh
+
+      - name: Install the pinned ubc
+        run: sh scripts/get-ubc.sh
+
+      # The workflow whole, a stand-in for its model (DEC_SCENARIOS_ANSWER_BY_QUESTION); its queries are
+      # licence-gated, as the docs job's are.
+      - name: Run the workflow on its fixture and hold what it took to its board
+        run: sh workflows/agconflo-workflow/scenarios.sh

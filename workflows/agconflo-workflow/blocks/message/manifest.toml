@@ -1,0 +1,14 @@
+workflow = "flow.toml"
+types = ["types.toml"]
+
+[scripts]
+known = "known.lua"
+subject = "subject.lua"
+problem = "problem.lua"
+change = "change.lua"
+message = "message.lua"
+
+[modules]
+ask = "../../lib/ask.lua"
+forms = "../../lib/forms.lua"
+sheet = "../../lib/sheet.lua"

@@ -23,13 +23,31 @@ struct Activation {
     inputs: BTreeMap<String, String>,
 }
 
+/// Where a context was made: at the ending named, none for a step naming none, or as the list of the parts
+/// that ended at the list's own ending, which a record tells from the endings named beside it alone.
+#[derive(PartialEq)]
+enum Way {
+    At(Option<String>),
+    Besides(Vec<String>),
+}
+
+impl Way {
+    /// Whether a binding taking `ending`, or any, is given what was made here.
+    fn gives(&self, ending: Option<&String>) -> bool {
+        ending.is_none_or(|ending| match self {
+            Self::At(way) => way.as_ref() == Some(ending),
+            Self::Besides(others) => !others.contains(ending),
+        })
+    }
+}
+
 /// A record as far as this needs it.
 #[derive(Default)]
 struct Read {
     ending: Option<String>,
     activations: Vec<Activation>,
-    /// What each instance made, the ending it was made at beside it: outputs and gatherings.
-    made: Vec<(String, Option<String>, String)>,
+    /// What each instance made, where it was made beside it: outputs and gatherings.
+    made: Vec<(String, Way, String)>,
     /// The parts of each composition, and whether each context's text holds anything.
     parts: BTreeMap<String, Vec<String>>,
     full: BTreeSet<String>,
@@ -81,9 +99,12 @@ impl Read {
                 continue;
             };
             if let Some(gathered) = word(event, "gathered") {
-                read.made.push((instance.clone(), None, gathered));
-                for (ending, made) in words(event, "going_on") {
-                    read.made.push((instance.clone(), Some(ending), made));
+                let others = words(event, "going_on");
+                let own = Way::Besides(others.keys().cloned().collect());
+                read.made.push((instance.clone(), own, gathered));
+                for (ending, made) in others {
+                    let way = Way::At(Some(ending));
+                    read.made.push((instance.clone(), way, made));
                 }
                 continue;
             }
@@ -94,7 +115,8 @@ impl Read {
             }
             let way = word(event, "ending");
             if let Some(output) = output {
-                read.made.push((instance.clone(), way.clone(), output));
+                let made = (instance.clone(), Way::At(way.clone()), output);
+                read.made.push(made);
             }
             read.activations.push(Activation {
                 instance,
@@ -126,14 +148,15 @@ impl Read {
     /// Whether the context `id` is what `source` reads: what its instance made, at the ending it
     /// names, or was given for the input it names.
     fn comes_from(&self, id: &str, source: &Source) -> bool {
-        let at = |way: &Option<String>| source.ending.is_none() || *way == source.ending;
         match &source.input {
             None => self.made.iter().any(|(instance, way, made)| {
-                *instance == source.instance && at(way) && self.is_of(id, made)
+                *instance == source.instance
+                    && way.gives(source.ending.as_ref())
+                    && self.is_of(id, made)
             }),
             Some(input) => self.activations.iter().any(|activation| {
                 activation.instance == source.instance
-                    && at(&activation.way)
+                    && (source.ending.is_none() || activation.way == source.ending)
                     && activation
                         .inputs
                         .get(input)
@@ -192,11 +215,16 @@ impl Taken {
                 }
             }
             for (at, order) in built.orders.iter().enumerate() {
-                let ended = |name: &str, way: &Option<String>| {
-                    *name == order.after && (order.ending.is_none() || *way == order.ending)
+                let so = Way::At(order.ending.clone());
+                let made = |name: &str, way: &Way| {
+                    *name == order.after && (order.ending.is_none() || *way == so)
                 };
-                let kept = read.made.iter().any(|(name, way, _)| ended(name, way))
-                    || read.activations.iter().any(|a| ended(&a.instance, &a.way));
+                let routed = |activation: &Activation| {
+                    activation.instance == order.after
+                        && (order.ending.is_none() || activation.way == order.ending)
+                };
+                let kept = read.made.iter().any(|(name, way, _)| made(name, way))
+                    || read.activations.iter().any(routed);
                 if order.instance == index && kept {
                     self.elements.insert(Element::Order(at));
                 }
@@ -483,6 +511,30 @@ mod tests {
         );
         runs.remove(1);
         assert_eq!(said(&runs), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_list_of_the_parts_at_its_own_ending_is_given_to_what_takes_that_ending() {
+        let mut runs = all();
+        // The list 7 of the parts ending fine, which no part made; 5 is the list of those that went on.
+        let events = ["loop fine 3 | item=2", "loop gathered 7 |"];
+        let taken = |runs: &mut Vec<Run>, given: &str| {
+            runs[0].record = record("done", &[&START[..], &events, &[given]].concat());
+            said(runs)
+        };
+        assert_eq!(
+            taken(&mut runs, "run - 6 | results=7 facts=2"),
+            Vec::<String>::new()
+        );
+        runs.remove(1);
+        one(
+            &taken(&mut runs, "run - 6 | results=5 wrong=7 facts=2"),
+            "FLOW_LOOP_RUN: no run handed anything on by this arrow",
+        );
+        one(
+            &taken(&mut runs, "run - 6 | results=5 wrong=7 facts=2"),
+            "FLOW_JUDGE_RUN: no run handed anything on by this arrow",
+        );
     }
 
     #[test]

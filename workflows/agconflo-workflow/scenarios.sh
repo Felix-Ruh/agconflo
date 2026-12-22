@@ -68,7 +68,8 @@ agconflo=$built/agconflo stub=$built/workflow-stub
   'MATCH (q:question) RETURN q.id AS id, q.content AS content' > "$out/questions.json" || cannot "the graph gives no questions"
 
 all=no
-[ $# -gt 0 ] || { all=yes; set -- $(cd "$fixture/scenarios" && ls -d */ | tr -d /); }
+# The one taking longest first.
+[ $# -gt 0 ] || { all=yes; set -- whole $(cd "$fixture/scenarios" && ls -d */ | tr -d / | grep -vx whole); }
 for name in "$@"; do
   [ -f "$fixture/scenarios/$name/ends" ] || cannot "there is no scenario $name"
   [ ! -e "$out/$name" ] || cannot "$out holds a run of $name already"

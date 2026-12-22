@@ -1,0 +1,6 @@
+# The node types of flow.toml.
+
+[types.does_the_evidence_support_it]
+required = { cause = "text" }
+output = "text"
+globals = ["issue", "rules_review"]

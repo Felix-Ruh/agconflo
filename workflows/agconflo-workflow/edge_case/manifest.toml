@@ -1,0 +1,5 @@
+workflow = "flow.toml"
+types = ["types.toml"]
+
+[workflows]
+write_the_test = { manifest = "../blocks/write_the_test/manifest-edge.toml", fills = { change = "write.change", case = "write.case" } }

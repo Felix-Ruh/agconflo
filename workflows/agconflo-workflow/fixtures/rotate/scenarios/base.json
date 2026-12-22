@@ -347,6 +347,13 @@
    ],
    "say": "sh tests/run.sh test_noticed_proof",
    "times": "always"
+  },
+  {
+   "when": [
+    "## The command that ran it before this edit\n\nsh tests/run.sh test_proves_nothing_twice"
+   ],
+   "say": "sh tests/run.sh test_proves_nothing_twice",
+   "times": "always"
   }
  ],
  "QUESTION_CASE_NOTICED": [

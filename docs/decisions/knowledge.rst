@@ -470,8 +470,8 @@ to answer, and an existing one was taken only where it answered as well
    section is declared its needs are named, not refused: the hook and CI
    hold every phase built so far and none not yet begun. An element no
    need names, or one built otherwise than its need says, is refused from
-   the start. The hook and CI give ``--complete`` once the last phase is
-   merged, a change recorded then.
+   the start. The hook and CI give ``--complete`` since ``PR_172``, which put
+   in the last phase.
 
    The alternatives lose:
 

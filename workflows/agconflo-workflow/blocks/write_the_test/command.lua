@@ -9,7 +9,10 @@ end
 return ask.step(host, {
   form = "command",
   rules = given.rules_test,
-  facts = { { "The test, as the edit adding it", written.EDIT } },
+  facts = {
+    { "The test, as the edit adding or changing it", written.EDIT },
+    { "The command that ran it before this edit", written["RAN BEFORE BY"] },
+  },
   question = [[Which command runs this one test and no other, and exits 0 when it passes and with another status
     when it fails? Take it from how this project runs its tests.]],
   look = "Look at how the project's own scripts run its tests.",

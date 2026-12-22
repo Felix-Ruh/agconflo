@@ -1,0 +1,9 @@
+# The node types of flow.toml.
+
+[types.what]
+required = { hypothesis = "text", change = "text", fixed = "text" }
+output = "text"
+
+[types.experiment]
+required = { what = "text" }
+output = "text"
