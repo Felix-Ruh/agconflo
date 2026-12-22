@@ -331,10 +331,11 @@ manifest names (``DEC_USAGE_IS_A_NEED_TYPE``).
    that node's output, each run given one part for the parameter; whatever
    reads the instance is given their outputs composed in the parts' order. The
    list is a composition its maker's script returns, ``host.compose(type,
-   parts, separator)``, its parts of the parameter's type, or what a tool
-   prints (``USE_MANIFEST_TOOL_RESULT``); a list with no part runs nothing. A
-   run once for each item that has a router or a loop inside is
-   a workflow the node type names (``USE_MANIFEST_WORKFLOWS``).
+   parts, separator)``, its parts of the parameter's type, or one the workflow
+   its maker invokes ends with, or what a tool prints
+   (``USE_MANIFEST_TOOL_RESULT``); a list with no part runs nothing. A run once
+   for each item that has a router or a loop inside is a workflow the node type
+   names (``USE_MANIFEST_WORKFLOWS``).
 
    .. code-block:: toml
 

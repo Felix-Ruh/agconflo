@@ -271,7 +271,9 @@ wire drawn to each (``ARCH_GLOBALS``).
 
    As an argument of the invoked run, so its record holds it
    (``CREQ_RECORD_HOLDS_GLOBALS``) and a run resumed from that record is given
-   the same. A step a model called is performed the same way.
+   the same. It has the parts the invoking step's has, as every input does
+   (``CREQ_RUNNER_CARRIES_PARTS``). A step a model called is performed the
+   same way.
 
    Failure modes:
 

@@ -240,3 +240,48 @@ be shown to pass.
 
    The lineage of a chain 100,000 levels deep is reported, 100,000 contexts
    long, on a test thread with the default stack.
+
+.. test_case:: A context made anew is alike and its own
+   :id: TEST_CONTEXT_MADE_ANEW_ALIKE
+   :verifies: CREQ_VALUE_MADE_ANEW
+   :test_kind: property
+   :coverage: partial
+
+   For any graph of texts and compositions, types, separators and shared parts
+   drawn at random, the context made anew from a source standing at 1000 has
+   at every place the type, the text or separator and the number of parts of
+   the original there, and is never the original. One context stands for each
+   of the original's, wherever it is held, and the identifiers issued are the
+   next ones of that source, as many as there are contexts. Made again from a
+   source at the same place, every one has the same identifier.
+
+.. test_case:: A deep and doubled context is made anew once
+   :id: TEST_CONTEXT_MADE_ANEW_ONCE_EACH
+   :verifies: CREQ_VALUE_MADE_ANEW
+   :test_kind: positive
+   :coverage: partial
+
+   A chain 100,000 levels deep, each level holding the one below twice, is made
+   anew on a test thread with the default stack: 100,001 contexts, both parts
+   of each level one context, the text at the bottom. One made for each path
+   never ends, and one frame for each level aborts.
+
+.. test_case:: Awkward compositions are made anew
+   :id: TEST_CONTEXT_MADE_ANEW_EDGE_CASES
+   :verifies: CREQ_VALUE_MADE_ANEW
+   :test_kind: positive
+   :coverage: partial
+
+   A composition of no parts comes out a composition, with its separator. One
+   of two contexts from two sources, sharing an identifier, keeps both texts,
+   each under an identifier of its own.
+
+.. test_case:: A source running out makes no context anew
+   :id: TEST_CONTEXT_MADE_ANEW_SOURCE_RUNS_OUT
+   :verifies: CREQ_VALUE_MADE_ANEW
+   :test_kind: error_path
+   :coverage: partial
+
+   A composition of two texts, made anew from a source with two identifiers
+   left, is refused as exhausted, the source stays exhausted, and the
+   composition renders as before; from one with three left it is made.

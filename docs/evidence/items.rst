@@ -91,7 +91,8 @@ Measurements behind ``STKH_EACH_ITEM`` and the decisions of
    result part by part is then refused as a text is; a step splitting it at
    the boundary makes the list. The decision itself names a workflow shown to
    need the parts of an invoked result as what would reopen it, and one
-   splitting step is not that.
+   splitting step is not that. One was shown since, and the list crosses with
+   its parts (``DEC_PARTS_ACROSS_AN_INVOCATION``).
 
 .. evd:: The second of three items failing inside an invoked workflow ended the list and the run
    :id: EVD_ITEM_FAILURE_ENDS_THE_LIST

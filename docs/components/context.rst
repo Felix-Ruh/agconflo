@@ -241,3 +241,30 @@ being infallible is a design choice, and it gets asserted like any other.
 
    The defect to guard against is the stack, as for rendering: the walk must not
    spend a frame per level of nesting.
+
+.. comp_req:: A context is made anew from another source with its parts
+   :id: CREQ_VALUE_MADE_ANEW
+   :derived_from: FEAT_INVOKED_PARTS_KEPT
+   :allocated_to: COMP_CONTEXT_VALUE
+   :ears_pattern: event
+   :statement: When a context is made anew from an identifier source, Context value shall give a context of its type and content whose parts at any depth are made anew likewise, each context once under an identifier that source issues.
+
+   Content is a text or parts and the separator joining them, so what is made
+   renders to the same bytes. The same context made anew from two sources
+   standing at one place comes out under the same identifiers, which a run
+   resumed from its record needs.
+
+   Failure modes:
+
+   - **The source runs out.** Reported as exhaustion
+     (``CREQ_SOURCE_NO_REPEAT``); no context is given back, and the one it was
+     asked of is as it was.
+   - **A context held at several places made once for each.** They are counted
+     by paths, and paths double with every level that holds the one below
+     twice.
+   - **Two contexts of one identifier**, from two sources, taken for one: the
+     content of the second is lost.
+   - **A composition of no parts made a text**, which is no list.
+
+   The defect to guard against is the stack again: nesting has no fixed depth,
+   and making one anew must not spend a frame per level.
