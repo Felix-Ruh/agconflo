@@ -113,7 +113,7 @@ after = [{ from = "baseline", ending = "passed", label = "FLOW_BASELINE_TO_REPRO
 [instances.repro.bindings]
 understood = { from = "understand", label = "FLOW_UNDERSTAND_TO_REPRO" }
 hint = { from = "the_hint_for_repro", first = { text = "" }, label = "FLOW_THE_HINT_FOR_REPRO_TO_REPRO" }
-tried = { from = "ask_not_shown", input = "tried", first = { text = "" }, label = "FLOW_REPRO_TO_ASK_NOT_SHOWN FLOW_ASK_NOT_SHOWN_TO_THE_HINT_FOR_REPRO FLOW_THE_HINT_FOR_REPRO_TO_REPRO" }
+tried = { from = "the_hint_for_repro", input = "tried", first = { text = "" }, label = "FLOW_REPRO_TO_ASK_NOT_SHOWN FLOW_ASK_NOT_SHOWN_TO_THE_HINT_FOR_REPRO FLOW_THE_HINT_FOR_REPRO_TO_REPRO" }
 
 [instances.ask_not_shown]
 node_type = "ask_not_shown"
