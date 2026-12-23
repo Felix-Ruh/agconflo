@@ -12,6 +12,7 @@ local KINDS = {
   { "rules_broken", "a rule broken" },
   { "hollow_tests", "a hollow test" },
   { "cost", "a cost" },
+  { "done_quickly", "a quick way taken" },
   { "broken", "a rule broken" },
 }
 

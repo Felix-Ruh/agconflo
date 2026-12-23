@@ -1,0 +1,7 @@
+# One question to decide, held against those listed before it (PART_PLAN_EACH_QUESTION).
+name = "question"
+output = "asked_already"
+
+[instances.asked_already]
+node_type = "asked_already"
+label = "STEP_IS_IT_ON_THE_LIST_ALREADY"
