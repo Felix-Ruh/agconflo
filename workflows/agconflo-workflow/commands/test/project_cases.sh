@@ -186,6 +186,18 @@ echo '// DEC_TWO in a comment is no marker' >> "$marks/src/a.rs"
 unmarked
 is "what no marker names yet, one in a new file counted" "$status:$said" "0:DEC_TWO: DEC_TWO shall hold."
 
+# The Agconflo profile's needs beside what a plan changes, in each file a change goes through
+both=$work/both
+mkdir -p "$both/src"
+printf '%s\n' '// @One,IMPL_ONE,impl,[CREQ_ONE],[]' 'fn one() {' '    // @Within,IMPL_WITHIN,impl,[CREQ_WITHIN],[]' '    two()' '}' '' '// @Two,IMPL_TWO,impl,[CREQ_TWO],[]' 'fn two() {}' > "$both/src/a.rs"
+printf '%s\n' '// @Three,IMPL_THREE,impl,[CREQ_THREE],[]' 'fn three() {}' '' '// @Four,IMPL_FOUR,impl,[CREQ_FOUR],[]' 'fn four() {}' > "$both/src/b.rs"
+git -C "$both" init -q
+said=$(AGCONFLO_PROJECT=$both sh "$commands/../profiles/agconflo/markers-in.sh" 'src/a.rs: `one` takes a number, which `three` in `b.rs` gives it
+src/gone.rs: `four` goes' 2>&1) && status=0 || status=$?
+is "the needs beside a change in both its files" "$status:$said" "0:CREQ_ONE
+CREQ_THREE
+CREQ_WITHIN"
+
 # Editing
 export build='sh -n project/src/sum.sh' graph_check=''
 run apply "$(block src/sum.sh 'add_numbers() { echo $(($1 - $2)); }' 'add_numbers() { echo $(($1 + $2)); }')"

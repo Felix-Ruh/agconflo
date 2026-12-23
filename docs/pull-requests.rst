@@ -4836,3 +4836,37 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely wrong:** a marker put where the code does not follow the decision,
    which the gut check is shown. **Cannot be verified here:** how often the local
    model marks rightly. **Most likely to grow:** nothing.
+
+.. pull_request:: Plan changes that each pass the project's checks
+   :id: PR_200
+   :issues: Felix-Ruh/agconflo-issues#78
+
+   **Scope.** The words and the form by which a plan's changes are asked for, and
+   the search for the requirements beside them, which read one file a change. Found
+   in the run on Felix-Ruh/agconflo-issues#41, at its first change of code. Nothing
+   changes on the board. Out of scope: what the step that edits is asked.
+
+   One decision, ``DEC_PLANNED_CHANGE_PASSES_THE_CHECKS``, with its alternatives.
+
+   **Build order.** The question, its text in the graph, the search and its case,
+   the evidence.
+
+   **Pitfalls.**
+
+   1. Everything put into one change, so that nothing can be taken out alone: the
+      measurement looks at how many there are.
+   2. A change without a file's name, which later steps read: the form still asks
+      for one.
+   3. Requirements missed that stand beside what a change does in its second file:
+      every file it names between backquotes is read.
+   4. Requirements taken that stand beside the next function: the search ended an
+      item only where the next was declared, below its marker.
+
+   **Tests.** The scenarios, whose stand-in knows a question by its words. A case of
+   the search with a change in two files, which fails without each of its two parts.
+   The question on the real model, from what the run handed it.
+
+   **Most likely wrong:** a plan of fewer and larger changes, each harder to make in
+   three tries. **Cannot be verified here:** whether the changes of the measured
+   answer pass the checks, as none of them was made. **Most likely to grow:**
+   nothing.

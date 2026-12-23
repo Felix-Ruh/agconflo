@@ -1121,3 +1121,28 @@ while its commands, its image and its search service were built.
    functions put at the end of one file. That code carries no marker is right for
    most functions, so nothing there can refuse it. The review is shown the
    decisions that markers name, so one that none names was seen by nobody.
+
+.. evd:: A plan cut by files had its first change refused, and the same plan can be cut in two
+   :id: EVD_PLAN_CUT_BY_FILES_REFUSED
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Of a plan's four changes, one a file, the first was refused by the project's lints, as nothing read the two fields it added; asked for what has to go in together, the model cut the same plan into two changes.
+
+   The run on Felix-Ruh/agconflo-issues#41. Its first change went through three
+   files in 29 edits, all applied, and was left with one fault: "fields ``model``
+   and ``tokens`` are never read". The second try took 452 seconds and brought
+   forward the code of the next change that reads them.
+
+   The question was then asked twice more on the same model with its tools, from
+   what the run had handed it. Other words alone gave four items again, the first
+   of them "First of one change spanning this file" and two more: the form asked
+   for one item a file. With the form asking for the whole change, in every file it
+   goes through, there were two: the kept failure and the record, then the count.
+   Neither was made, so that each passes the checks is read and not run.
+
+   The search for the requirements beside the changes found 19 for the run's list,
+   five of them beside the next function in the file, and all five were judged to
+   stay as they are. The list of two named two further files without their folders,
+   and the search passed them over. As it reads now it finds the same 14 for each
+   of the three lists.
