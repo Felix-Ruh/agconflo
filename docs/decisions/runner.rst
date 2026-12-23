@@ -572,3 +572,31 @@ arguments other than text are given.
 
    Accepted by the maintainer on 2026-12-22 with ``PR_182``, asked for an ok
    for ``main``: "you got my ok".
+
+.. dec:: A message standard error does not take is lost and nothing else
+   :id: DEC_MESSAGE_LOST_NOT_THE_RUN
+   :dec_status: proposed
+   :decided_on: 2026-12-23
+   :decided_in: PR_186
+   :supported_by: EVD_UNREAD_MESSAGE_PANICKED, EVD_PRINTING_PANICS_BY_THE_LIBRARY
+   :statement: Agconflo shall lose a message its standard error does not take and go on without it, to the status it would have ended with.
+
+   A reader that has gone, a full disk and a full pipe that does not block
+   refuse a message alike, and none says anything about the run. How it stopped
+   is told by its status and its record as well, which whoever still looks at it
+   reads. The line told where a signal lets a run go was lost so already
+   (``DEC_ASKING_PROCESS_ENDS_BY_ITS_SIGNAL``).
+
+   A reader that is only slow loses nothing: a full pipe that blocks is waited
+   for, as before.
+
+   The alternatives lose:
+
+   - **Ended by SIGPIPE**, as ``cat`` is where ``head`` has read enough. Hours of
+     a run would stop for a stream that carries none of its result, its
+     containers left behind, and by none of ``agconflo``'s statuses.
+   - **The panic caught and turned into a status.** The run has ended by then
+     where its message failed: the question's answer is not read, and the request
+     a model dropped is not sent again.
+   - **A status of its own.** It would tell a caller that it stopped reading,
+     which it knows, in place of how the run stopped.

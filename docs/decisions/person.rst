@@ -473,3 +473,31 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
 
    Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
    whether it may be merged: "yes to both".
+
+.. dec:: A question nobody could read is still answered from standard input
+   :id: DEC_QUESTION_UNREAD_STILL_ANSWERED
+   :dec_status: proposed
+   :decided_on: 2026-12-23
+   :decided_in: PR_186
+   :supported_by: EVD_UNREAD_MESSAGE_PANICKED
+   :statement: Agconflo shall wait for the answer to a person's step on standard input whether or not its standard error took the question.
+
+   What a caller does with one stream says nothing about the other. One that
+   writes its answers without reading the questions has its run completed. One
+   that went away in the middle of a question leaves an input that ends, and the
+   run is held at that step with status 3 (``DEC_UNANSWERED_STEP_HOLDS_THE_RUN``);
+   where its terminal went with it, a signal lets the run go
+   (``DEC_SIGNALS_THAT_STOP_AN_ASKING_RUN``). Each leaves the record awaiting the
+   step.
+
+   The alternatives lose:
+
+   - **Held at once, as a run nobody can answer.** The answers a caller has
+     already written are thrown away, as the panic threw away both of the
+     probe's (``EVD_UNREAD_MESSAGE_PANICKED``).
+   - **A status of its own.** The run awaits a person whichever stream failed,
+     and is gone on with the same way.
+
+   The cost: a person whose terminal still gives the input, the questions piped
+   to a reader that has gone, is waited for in silence, until Ctrl-D or Ctrl-C
+   leaves the run held.

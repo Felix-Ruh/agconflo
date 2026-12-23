@@ -5,6 +5,8 @@
 //! 0 with the file printed; 1 when the report cannot be read or imported, with
 //! nothing printed; 2 for a malformed command line.
 
+#![allow(clippy::print_stderr)]
+
 use std::io::Write;
 use std::process::ExitCode;
 
