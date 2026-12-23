@@ -106,6 +106,74 @@ development workflow's stage first ran invoked as a node.
    deep. The process ended with ``fatal runtime error: stack overflow``,
    which no record or exit status of the engine reports.
 
+.. evd:: Each run invoked cost its thread 25 KiB of stack, 88 in a debug build
+   :id: EVD_NESTED_RUNS_COST_STACK
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :observation: At e9b78a0 agconflo run of a workflow invoking itself aborted 78 runs deep on a stack of 2 MiB in a release build and 19 in a debug one; on 8 MiB the debug one aborted at 88 and the release one was refused 185 deep, status 4.
+
+   The shape of ``EVD_SELF_INVOCATION_WITHOUT_A_BUDGET_OVERFLOWS`` from the
+   command line, the stack set by ``ulimit -s``. Refused, it said "File name
+   too long" after the path of the record's lock, 4 KB on standard error.
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Stack
+        - Release build
+        - Debug build
+      * - 256 KiB
+        - aborted at 7
+        - not run
+      * - 512 KiB
+        - aborted at 17
+        - not run
+      * - 1 MiB
+        - aborted at 38
+        - not run
+      * - 2 MiB
+        - aborted at 78
+        - aborted at 19
+      * - 4 MiB
+        - aborted at 160
+        - aborted at 42
+      * - 8 MiB
+        - refused at 185
+        - aborted at 88
+      * - 16 MiB
+        - not run
+        - aborted at 181
+      * - 32 MiB
+        - not run
+        - refused at 185
+
+.. evd:: Kept in a list, a workflow invoking itself ends 185 runs deep on 1 MiB in either build
+   :id: EVD_NESTED_RUNS_BUILT
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :observation: On a stack of 1 MiB both builds ran the workflow invoking itself 185 runs deep and ended it with a failed step, exit status 5, in 0.14 and 0.32 s; a person's step 160 runs deep was answered and the run completed.
+
+   Through ``agconflo run``, ``resume`` and ``answer`` on Linux, on the branch
+   of ``PR_191``. Run and resumed alike it said "the node second failed: the
+   workflow manifest.toml ended with the node second failed: the workflow
+   manifest.toml was not started: its record
+   2-second.toml.invoked/2-second.toml, nested 186 deep, cannot be kept: File
+   name too long (os error 36)". The longest path below the folder it was run
+   in had 4,088 bytes.
+
+   Allowed 64 open files, of which every run holds one, it ended 58 deep with
+   "Too many open files (os error 24)" and exit status 8, for the last run
+   started could not write its record. A file in the place of the records'
+   folder ended it one deep with "Not a directory (os error 20)".
+
+   A run that invokes nothing takes more stack than at e9b78a0: it needed
+   between 100 and 150 KiB in the release build where 100 were enough, and
+   between 500 and 550 in the debug one where it had been 350 to 400.
+
+   What a failed run spent was first counted by reading the records below it
+   once more at every level, 1.0 s in the release build and 6.6 in the debug
+   one; each run now hands up what it was counted at.
+
 .. evd:: An invoked workflow's tool ran in its invoker's container and image
    :id: EVD_INVOKED_TOOL_RAN_IN_ITS_INVOKERS_IMAGE
    :evd_kind: measurement

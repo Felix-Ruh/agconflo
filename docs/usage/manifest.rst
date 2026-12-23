@@ -168,7 +168,7 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A manifest names the node types other workflows perform
    :id: USE_MANIFEST_WORKFLOWS
    :written_in: manifest
-   :specified_by: CREQ_PROJECT_READS_WORKFLOWS, CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION, CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_RECORD, CREQ_RUNNER_HANDS_ON_THE_BUDGET, CREQ_RUNNER_SETTLES_INVOKED_ENDING, CREQ_RUNNER_INVOKED_TOOLS, CREQ_PROJECT_HANDS_ON_GLOBALS, CREQ_PROJECT_REFUSES_MISMATCHED_GLOBALS, CREQ_PROJECT_READS_FILLS, CREQ_PROJECT_REFUSES_FILLS, CREQ_RUNNER_CARRIES_PARTS
+   :specified_by: CREQ_PROJECT_READS_WORKFLOWS, CREQ_PROJECT_REFUSES_MISMATCHED_INVOCATION, CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_RECORD, CREQ_RUNNER_HANDS_ON_THE_BUDGET, CREQ_RUNNER_SETTLES_INVOKED_ENDING, CREQ_RUNNER_INVOKED_TOOLS, CREQ_PROJECT_HANDS_ON_GLOBALS, CREQ_PROJECT_REFUSES_MISMATCHED_GLOBALS, CREQ_PROJECT_READS_FILLS, CREQ_PROJECT_REFUSES_FILLS, CREQ_RUNNER_CARRIES_PARTS, CREQ_RUNNER_FAILS_A_STEP_WITHOUT_A_RECORD
 
    By the path of each workflow's manifest. Each parameter of the node type
    is named for the instance of the invoked workflow it fills, an instance
@@ -186,6 +186,11 @@ named to the runner (``DEC_USAGE_IS_A_NEED_TYPE``).
    comes back from a router's branch (``USE_ENDINGS``) as one of the output's.
    An invoked run is given what the invoking run has left of its budget, or its
    own manifest's when smaller, and no budget where the invoking run has none.
+   A workflow may invoke itself, or one that invokes it. Where nothing in it
+   and no budget ends that, the run ends with a failed step (exit status 5),
+   saying how deep it went, once the next run's record cannot be kept: on
+   Linux where its path has 4,096 bytes, some 185 runs deep for a step named
+   ``second``. No ``failed`` keeps that failure as a result.
 
    A global the invoked workflow reads and does not supply itself is handed
    to it by the invoking run, at any depth and with nothing written for it

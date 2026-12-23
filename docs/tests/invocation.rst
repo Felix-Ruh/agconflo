@@ -327,6 +327,87 @@ that catches it, and where one is caught only in part the case says so.
    Catches: the invoked run given the whole budget, a budget handed on taken
    for the invoked manifest's own.
 
+.. test_case:: Without a budget, a workflow invoking itself and two invoking each other end at a failed step
+   :id: TEST_RUNNER_NESTING_WITHOUT_A_BUDGET_ENDS
+   :verifies: CREQ_RUNNER_FAILS_A_STEP_WITHOUT_A_RECORD, CREQ_RUNNER_NESTS_WITHOUT_STACK, CREQ_RUNNER_SETTLES_INVOKED_ENDING, FEAT_NESTING_ENDS_AT_A_FAILED_STEP
+   :test_kind: error_path
+   :coverage: full
+
+   Each workflow's second step invokes the next, keeps its failure as a
+   result and has a third step take either. With no model mapping the run
+   goes down until no record can be kept and ends with the second step failed
+   for the whole run: the reason names the workflow that was not started, its
+   record and one more than the records there are as its depth, and each
+   workflow it came up through once. Resumed it ends the same, every record
+   as it was.
+
+   Catches: the stack running out before the paths do; the failure kept as a
+   result, and the run completing on it; a sentence for every run; a depth
+   miscounted.
+
+.. test_case:: A hundred and fifty runs inside one another await, are answered and complete on a stack of 1 MiB
+   :id: TEST_RUNNER_NESTED_FAR_ON_A_SMALL_STACK
+   :verifies: CREQ_RUNNER_NESTS_WITHOUT_STACK, CREQ_RUNNER_INVOKED_STEP_AWAITED, FEAT_INVOKED_PERFORMED
+   :test_kind: positive
+   :coverage: partial
+
+   A workflow invoking itself until a text is 150 long, where a person is
+   asked: the step is awaited by a path of 149 invoking steps, and answered
+   by it each run adds its part to what came back, 150 of them.
+
+   Catches: a run performed inside the call performing the one above it, and
+   a search for the awaited step that calls itself at each level.
+
+.. test_case:: A step whose run has no place for its record fails the run, and a resume performs it once there is
+   :id: TEST_RUNNER_STEP_WITHOUT_A_RECORD_FAILS_THE_RUN
+   :verifies: CREQ_RUNNER_FAILS_A_STEP_WITHOUT_A_RECORD
+   :test_kind: error_path
+   :coverage: partial
+
+   A file stands where the folder of the invoked runs' records is to be: the
+   step fails for the whole run, naming the workflow, the record and a depth
+   of one, and so it does for an item of a list keeping what its items fail
+   for. With the file gone a resume performs the step and the run completes.
+
+   Catches: the run refused in its middle; the failure kept as the item's; a
+   run that cannot be resumed after it.
+
+.. test_case:: What a failed run spent two invocations down is counted for the step at the top
+   :id: TEST_RUNNER_FAILURE_TWO_INVOCATIONS_DOWN_COUNTED
+   :verifies: CREQ_RUNNER_HANDS_ON_THE_BUDGET
+   :test_kind: error_path
+   :coverage: partial
+
+   Two items of a list, each handed to a workflow that invokes one failing at
+   its third step, the list keeping what its items fail for: each item is
+   recorded with the five activations of its two runs, and the run with 14.
+
+   Catches: what the lower run spent left out, or counted for one run alone.
+
+.. test_case:: A record two invocations down that was not kept is told when the run completes
+   :id: TEST_RUNNER_RECORD_UNKEPT_TWO_INVOCATIONS_DOWN_TOLD
+   :verifies: CREQ_RUNNER_NESTS_WITHOUT_STACK, CREQ_KEEPER_TELLS_WHICH_IS_KEPT
+   :test_kind: error_path
+   :coverage: partial
+
+   Every write of the lowest of three runs' records is blocked. The run
+   completes, and tells that record file by its path and that it holds none.
+
+   Catches: an unkept record forgotten once the step its run performed is
+   settled, by the run above it or the one above that.
+
+.. test_case:: Lists taken short are told in the order their runs were invoked
+   :id: TEST_RUNNER_SHORT_LISTS_TOLD_IN_THE_ORDER_INVOKED
+   :verifies: CREQ_RUNNER_TELLS_LISTS_TAKEN_SHORT, CREQ_RUNNER_NESTS_WITHOUT_STACK
+   :test_kind: positive
+   :coverage: partial
+
+   A list of two of three lines, each handed to a workflow taking one word of
+   it: told are the list of lines, then the first line's words and the
+   second's, each by its path.
+
+   Catches: the runs invoked told last first, or before the run invoking them.
+
 .. test_case:: An invoked run is handed no budget where its invoking run has none
    :id: TEST_RUNNER_NO_BUDGET_HANDED_ON
    :verifies: CREQ_RUNNER_HANDS_ON_THE_BUDGET

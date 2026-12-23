@@ -79,6 +79,16 @@ impl fmt::Display for KeeperRefusal {
 
 impl std::error::Error for KeeperRefusal {}
 
+impl KeeperRefusal {
+    /// Why, the file left out where the operating system told it.
+    pub(crate) fn why(&self) -> String {
+        match self {
+            Self::Lock { message, .. } => message.clone(),
+            other => other.to_string(),
+        }
+    }
+}
+
 /// Where the run a record file is held for is asked to pause: by the file `<record>.pause`
 /// beside it. A run it invokes looks for the same one.
 #[derive(Clone, Debug)]

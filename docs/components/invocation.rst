@@ -310,7 +310,7 @@ grammatical subject of the requirements allocated to it, as the gate in
      activation, with what any run it was invoking spent, never counted
      (``EVD_ITEM_FAILURE_KEPT_BUILT``). Counted since as a resume would count
      it: the activation it stopped in, and what a workflow performing that
-     spent, found so in its record.
+     spent, as its run was counted when it ended.
 
 .. comp_req:: How an invoked run ended settles the step that invoked it
    :id: CREQ_RUNNER_SETTLES_INVOKED_ENDING
@@ -334,6 +334,48 @@ grammatical subject of the requirements allocated to it, as the gate in
    - **Each workflow named from another folder**, and a failure passed up
      through several invocations that no one folder resolves
      (``EVD_NESTED_FAILURE_NAMES_PATHS_AS_WRITTEN``).
+   - **A workflow named at every run of it a failure comes up through**, 185
+     times before the reason (``DEC_NESTED_FAILURE_TOLD_ONCE``).
+
+.. comp_req:: A step whose run's record cannot be kept fails for the whole run
+   :id: CREQ_RUNNER_FAILS_A_STEP_WITHOUT_A_RECORD
+   :derived_from: FEAT_NESTING_ENDS_AT_A_FAILED_STEP
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: unwanted
+   :statement: If the record of a run that a step invokes cannot be kept, then Runner shall fail that step as the whole run's failure naming the workflow, the record, how deep the run is nested and why, with nothing counted as spent for it.
+
+   ``DEC_NESTING_ENDS_WHERE_NO_RECORD_FITS``. Known before the run is started,
+   as its record file is held first. The record is named as the step's answer
+   would name it, by its folder and its file: its whole path is as long as a
+   path may be. A record found there is another matter: its run is resumed
+   (``CREQ_RUNNER_RESUMES_INVOKED``).
+
+   Failure modes:
+
+   - **The run refused**, with the status of one that ran nothing.
+   - **Taken as the step's own failure**, by a workflow that keeps those, so
+     that every level goes on and the run completes on nothing.
+   - **The invoked run started without a record**, and nothing to resume it
+     from.
+   - **The reason left out**, and a folder nobody may write taken for a
+     workflow without end.
+
+.. comp_req:: A run invoked at any depth takes the stack that one run takes
+   :id: CREQ_RUNNER_NESTS_WITHOUT_STACK
+   :derived_from: FEAT_NESTING_ENDS_AT_A_FAILED_STEP, FEAT_INVOKED_PERFORMED
+   :allocated_to: COMP_RUNNER
+   :ears_pattern: ubiquitous
+   :statement: Runner shall perform, resume and answer a run invoked at any depth on no more of its thread's stack than one invoked by the run a person asked for.
+
+   ``DEC_NESTED_RUNS_IN_A_LIST``. A stack that runs out ends the process, and
+   neither a record nor an exit status of the command line says why
+   (``EVD_SELF_INVOCATION_WITHOUT_A_BUDGET_OVERFLOWS``).
+
+   Failure modes:
+
+   - **Each run performed inside the call performing the one above it.**
+   - **A walk down the records of the tree that calls itself**: to find the
+     step awaited, or the lists taken short.
 
 .. comp_req:: A step awaited inside an invoked run is handed back named by its path
    :id: CREQ_RUNNER_INVOKED_STEP_AWAITED

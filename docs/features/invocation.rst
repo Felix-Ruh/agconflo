@@ -161,6 +161,22 @@ which is in ``components/context``.
    result, that is no result - and every failure is still reported, as text
    a later node may take for data.
 
+.. feat_req:: Runs invoking one another without end stop at a failed step
+   :id: FEAT_NESTING_ENDS_AT_A_FAILED_STEP
+   :derived_from: STKH_WORKFLOW_AS_NODE, STKH_TYPED_FAILURE
+   :ears_pattern: unwanted
+   :verification_method: test
+   :statement: If the record of a run that a step invokes cannot be kept, then Agconflo shall fail that step and end the run a person asked for, saying how deep it had gone and why it went no further.
+
+   A workflow invoked as a node may invoke itself, and two may invoke each
+   other. Where no budget holds the run (``STKH_STEPS_BOUNDED_BY_COST``) what
+   cannot go on for ever is the records, each of which lies deeper than the
+   last (``FEAT_INVOKED_RECORD_SCOPED``).
+
+   It can be false while both parents hold: a host whose process ends at some
+   depth has invoked every workflow as a node up to there, and no node of its
+   has failed that it could report.
+
 .. feat_req:: What crosses an invocation keeps its parts
    :id: FEAT_INVOKED_PARTS_KEPT
    :derived_from: STKH_WORKFLOW_AS_NODE, STKH_EXPLICIT_CONTEXT
@@ -239,3 +255,16 @@ which is in ``components/context``.
 
    Built against ``DEC_PARTS_ACROSS_AN_INVOCATION``. The run and its record
    meet an argument or an output that is a composition as any other.
+
+.. feat_arch:: Runs nested without end are ended by the runner
+   :id: ARCH_NESTING_ENDED
+   :realises: FEAT_NESTING_ENDS_AT_A_FAILED_STEP
+   :uses: COMP_RUNNER
+   :statement: Agconflo shall allocate ending runs that invoke one another without end to the runner.
+
+   The runner alone holds more than one run at a time. It holds those of a
+   nesting beside one another, so that none stands on the stack of the next
+   (``DEC_NESTED_RUNS_IN_A_LIST``), and the record file of each before it is
+   started, so that it knows first where a nesting can go no further
+   (``DEC_NESTING_ENDS_WHERE_NO_RECORD_FITS``). The script host fails the step
+   as it fails any other, and the record keeper says why it holds no file.
