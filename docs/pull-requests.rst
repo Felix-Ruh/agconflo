@@ -4741,3 +4741,37 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely wrong:** a decision that speaks of the outcome only in part.
    **Cannot be verified here:** a project whose decisions are not in a graph. **Most
    likely to grow:** nothing.
+
+.. pull_request:: Make a change by every edit it takes
+   :id: PR_197
+   :issues: Felix-Ruh/agconflo-issues#78
+
+   **Scope.** Found by reading ahead of the run on Felix-Ruh/agconflo-issues#41,
+   before it reached its first change of code. The box "edit" keeps its place and
+   its arrows, and its text says what it does: proposed to the maintainer on
+   2026-12-23. Out of scope: the tests' edits, and how the plan cuts its changes.
+
+   Two decisions, ``DEC_CHANGE_MADE_BY_THE_EDITS_IT_TAKES`` and
+   ``DEC_BUILD_SHOWN_WHOLE_TO_THE_NEXT_TRY``, each with its alternatives.
+
+   **Build order.** The tool; the form of the answer; the question, what a try is
+   shown, the board's text; the stand-in's answer.
+
+   **Pitfalls.**
+
+   1. Half of an answer applied: every edit is made in memory first, and a file
+      that cannot be written puts those before it back.
+   2. Two edits of one file: the second finds its words in what the first left.
+   3. One path written in two ways is one file.
+   4. A second edit without its FILE line taken for the first one's text: as many
+      edits are read as begin, or the answer is refused.
+
+   **Tests.** A property: edits together do what they do one by one, or nothing. A
+   later edit refused, a file that cannot be written. The form on 13 answers. A case
+   of the command in its image. A scenario whose change takes three edits in two
+   files. Pieces taken out fail them.
+
+   **Most likely wrong:** an answer that does more than its one change, which the gut
+   check is shown. **Cannot be verified here:** how often the local model finds every
+   place; the run going on shows it. **Most likely to grow:** a test that takes more
+   than one edit.

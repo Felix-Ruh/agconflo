@@ -2989,3 +2989,52 @@ it, and the maintainer's rulings on it.
    Accepted on 2026-12-23 with ``PR_196``, by the maintainer's word for the
    chat it was made in: "I also allow you again to push and merge anything you
    want in this chat if you think it's good enough".
+
+.. dec:: A change is made by every edit it takes, all applied or none
+   :id: DEC_CHANGE_MADE_BY_THE_EDITS_IT_TAKES
+   :dec_status: proposed
+   :decided_on: 2026-12-23
+   :decided_in: PR_197
+   :concerns: WORKFLOW_AGCONFLO
+   :refines: DEC_EDIT_BLOCK_READ_BY_THE_RUST_TOOL
+   :supported_by: EVD_ONE_CHANGE_BREAKS_MANY_PLACES
+   :statement: Agconflo's one development workflow shall take a change of its work list as every edit it takes for the project to build again, in as many places and files as that is, and apply all of them or none.
+
+   A change is one thing to do and seldom one place: whatever declares something
+   changes with whatever uses it. Held to one place, a change of a type cannot be
+   made at all, as nothing builds between its first edit and its last.
+
+   The edits come in one answer, each in the layout an edit had. ``workflow-edit``
+   applies each on what those before it left and writes the files once all of them
+   can be, so a refused one leaves nothing half made and says which it was. The
+   tries stay three, each going on from what the one before it left.
+
+   Writing a test stays one edit to one file: what a test needs beside it is a
+   change.
+
+   The alternatives lose:
+
+   - **More tries of one edit each.** Twenty of them, each with a build that is
+     known to fail.
+   - **The build held only once every change is made.** The step that wrote a line
+     would not see its error, and no change could be taken out alone.
+   - **The plan cut into changes that build one by one.** Not every change can be,
+     and a plan would be written for the build and not for its reader.
+   - **A shell for the step that edits.** What it did would have to be read out of
+     the project afterwards, and it could change what no edit may.
+
+.. dec:: A change's next try is shown all the build said
+   :id: DEC_BUILD_SHOWN_WHOLE_TO_THE_NEXT_TRY
+   :dec_status: proposed
+   :decided_on: 2026-12-23
+   :decided_in: PR_197
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_ONE_CHANGE_BREAKS_MANY_PLACES
+   :statement: Agconflo's one development workflow shall show the next try of a change up to 30000 characters of what the build said, its start and its end where that is longer.
+
+   Each error names a place that has to change as well. What the first change on
+   Agconflo left, 20245 characters, fits in, with room for half as much again.
+   Three tries of it are some 25000 tokens, of the million the model has.
+
+   Lost: 4000, as it was, which names 4 places of 22; and no end to it, where a
+   broken macro repeats itself.

@@ -1,6 +1,6 @@
 #!/bin/sh
-# Apply one edit, given as the block a model answered with, or nothing for NONE, where its old text stands in the
-# file once (DEC_EDIT_APPLIED_BY_ITS_STATUS): sh workflow/apply.sh BLOCK; setting graph_files.
+# Apply every edit of the block a model answered with, or none of them, or nothing for NONE, each where its old text
+# stands in its file once (DEC_CHANGE_MADE_BY_THE_EDITS_IT_TAKES): sh workflow/apply.sh BLOCK; setting graph_files.
 
 . "$(dirname "$0")/project.sh"
 cd "$clone" || stop "there is no project" 2

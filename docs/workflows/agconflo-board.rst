@@ -476,7 +476,7 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :within: PART_BUILD_EACH_ITEM
 
    **edit**
-   model: one edit to one file; on a retry, with the whole history
+   model: each edit the change takes, in every file; on a retry, with the whole history
 
 .. step:: apply
    :id: STEP_APPLY

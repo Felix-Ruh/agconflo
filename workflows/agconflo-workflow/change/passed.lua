@@ -22,7 +22,7 @@ local passed = applied == 0 and built == 0
 history[#history + 1] = sheet.make(host, {
   { "TRIED", given.edit },
   { "APPLIED", (applied == 0 and "yes, and it is in the project now: " or "no, so the file is as it was: ") .. said },
-  { "THE BUILD AND THE GRAPH'S CHECK", applied == 0 and (built == 0 and "passed" or "failed: " .. sheet.clip(printed, 4000)) or nil },
+  { "THE BUILD AND THE GRAPH'S CHECK", applied == 0 and (built == 0 and "passed" or "failed: " .. sheet.clip(printed, 30000)) or nil },
 })
 if passed then
   return sheet.make(host, {
