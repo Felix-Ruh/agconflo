@@ -2,6 +2,8 @@
 //! SearXNG on 8080, each from what FOLDER holds and logging there what it was asked; `model` as a
 //! model on a loopback port it prints. Exit status: 1 it cannot start; 2 a malformed command.
 
+#![allow(clippy::print_stderr)]
+
 mod github;
 mod http;
 mod model;

@@ -805,14 +805,16 @@ fn unanswered(error: &reqwest::Error, priced: bool) -> bool {
     error.status().is_none() && (error.is_connect() || (!priced && error.is_request()))
 }
 
-/// Say on standard error that a request to `model` for `role` got no answer, why, and when it goes again.
-// @A failed try told on standard error,IMPL_MODELS_TRIED_AGAIN,impl,[CREQ_ROSTER_TRIES_AGAIN_UNANSWERED],[DEC_MODEL_FAILED_TRY_REPORTED]
+/// Say on standard error that a request to `model` for `role` got no answer, why, and when it goes again;
+/// lost where it cannot be written.
+// @A failed try told on standard error,IMPL_MODELS_TRIED_AGAIN,impl,[CREQ_ROSTER_TRIES_AGAIN_UNANSWERED],[DEC_MODEL_FAILED_TRY_REPORTED, DEC_MESSAGE_LOST_NOT_THE_RUN]
 fn tried_again(model: &str, role: &str, wait: std::time::Duration, causes: &str) {
-    eprintln!(
-        "agconflo: a request to the model {model} for {role} got no answer, sent again in {} s: {}",
+    let told = format!(
+        "agconflo: a request to the model {model} for {role} got no answer, sent again in {} s: {}\n",
         wait.as_secs_f64(),
         causes.replace('\n', " ")
     );
+    let _ = std::io::Write::write_all(&mut std::io::stderr(), told.as_bytes());
 }
 
 /// `message`, then each cause from `cause` down, a line of its own.

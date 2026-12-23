@@ -565,6 +565,23 @@ component requirement whose subject is anything else.
    - **A node's failure printed without which node**, or without its message.
    - **Part of a result printed** before the failure.
 
+.. comp_req:: What standard error does not take changes nothing else
+   :id: CREQ_COMMAND_GOES_ON_WITHOUT_STANDARD_ERROR
+   :derived_from: FEAT_RUNNER_TELLS_HOW_IT_STOPPED, FEAT_PERSON_ANSWERED_IN_THE_SAME_RUN
+   :allocated_to: COMP_COMMAND_LINE
+   :ears_pattern: unwanted
+   :statement: If standard error does not take a message, then Command line shall go on without it, its standard output, the answers it takes and its exit status as they would have been.
+
+   ``DEC_MESSAGE_LOST_NOT_THE_RUN`` and ``DEC_QUESTION_UNREAD_STILL_ANSWERED``.
+   Its reader has gone, its disk is full, or a full pipe does not block.
+
+   Failure modes:
+
+   - **A panic's 101** in place of the status that says how the run stopped.
+   - **The run held or ended at a question nobody read**, its answers already
+     on standard input.
+   - **The result lost with the message** told before it.
+
 .. comp_req:: A record not kept is named on standard error
    :id: CREQ_COMMAND_UNKEPT_RECORD_TOLD
    :derived_from: FEAT_RUNNER_RECORD_NOT_KEPT_TOLD
