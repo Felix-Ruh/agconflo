@@ -558,11 +558,12 @@ from.
    :test_kind: property
    :coverage: partial
 
-   Any two sets over four routers of two branches, each written as routers
-   taking branches, met and joined in any way: they are held at one place
-   exactly where they hold the same of all 81 routes. For each of those
-   routes and any part of it told, a set answers yes or no where every way
-   of going on agrees, and that it cannot tell yet where they do not.
+   Any two sets over four routers of two branches, asked in any order, each
+   written as routers taking branches, met and joined in any way: they are
+   held at one place exactly where they hold the same of all 81 routes. For
+   each of those routes and any part of it told, a set answers yes or no
+   where every way of going on agrees, and that it cannot tell yet where
+   they do not.
 
    Catches: a loop taken as ended, or a pass as one of a step's, before the
    routes settle it.
@@ -739,6 +740,54 @@ them.
    Catches: a context of another pass given; a loop taken as ended while
    another way back leads round it; a pass that made none of a binding's
    sources waited on; a hint read otherwise on the pass it was made for.
+
+.. test_case:: Steps picked among beside forks of their own take no sets that double
+   :id: TEST_PASSES_PICKS_BESIDE_FORKS_STAY_SMALL
+   :verifies: CREQ_VALIDATOR_REPORTS_SHARED_SOURCES, CREQ_VALIDATOR_ACCEPTS_WELL_FORMED
+   :test_kind: positive
+   :coverage: partial
+
+   A binding picking one of n steps on the branches of one router, each beside
+   a fork numbered before that router and one after it; n such picks of four
+   in a row; one of n steps picked that each read such a pick; and one of the
+   exits of n routers in a row. Each at 2, 4 and 8: sound, and twice the
+   steps take under eight times the sets. Until this order one pick of 8
+   took ten times those of 4.
+
+   Catches: a router parting a binding's sources asked after forks that only
+   some of them read, of one binding, of one inside another, and of one parted
+   by several routers.
+
+.. test_case:: The passes of any small workflow are told in the same words whatever order the routers are asked in
+   :id: TEST_PASSES_PASSES_TOLD_ALIKE_IN_ANY_ORDER
+   :verifies: CREQ_VALIDATOR_REPORTS_SHARED_SOURCES, CREQ_VALIDATOR_REPORTS_UNPAIRED, CREQ_VALIDATOR_OTHERWISE_FITS
+   :test_kind: property
+   :coverage: partial
+
+   Workflows of up to eight parts, a quarter of them sound: forks with a step
+   on each branch, steps reading any sources by up to three bindings, some
+   read otherwise, and loops gone back to from one or two routers. Each
+   instance's passes in words, the first instance sharing them, and every
+   fault of inputs, sources and texts read otherwise are the same with the
+   routers asked in the order chosen, from the last to the first as before it,
+   and in any other.
+
+   Catches: a refusal naming another router or branch, or one more or fewer,
+   for the order sets are held in.
+
+.. test_case:: A step picked from twelve beside forks, two of them on one branch, is refused naming each one's passes
+   :id: TEST_PASSES_PICKS_SHARING_A_PASS_REFUSED
+   :verifies: CREQ_VALIDATOR_REPORTS_SHARED_SOURCES
+   :test_kind: error_path
+   :coverage: partial
+
+   One pick of twelve, the last step put on the first one's branch: the forks
+   of their own tell the two apart on no pass, so the binding is the one
+   defect, two of its sources could be made on one pass, and the passes of
+   all twelve are named by their three routers.
+
+   Catches: a fork asked after the picking router taken as what parts two
+   sources; a refusal of a large pick lost or cut short.
 
 .. test_case:: Loops after one another with rounds between them and exits joined run end to end through agconflo
    :id: TEST_COMMAND_LOOPS_FOLLOW_ONE_ANOTHER_END_TO_END

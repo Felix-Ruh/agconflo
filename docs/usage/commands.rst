@@ -81,7 +81,7 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A run asks for each step a person performs and takes the answer from standard input
    :id: USE_COMMAND_ANSWERS_FROM_STDIN
    :written_in: command
-   :specified_by: CREQ_COMMAND_ANSWERS_FROM_STDIN, CREQ_COMMAND_READS_THE_ANSWER_TO_ITS_DOT, CREQ_COMMAND_ASKS_AGAIN_AFTER_A_REFUSAL, CREQ_COMMAND_HOLDS_THE_RUN_WHERE_INPUT_ENDS, CREQ_COMMAND_LETS_THE_RUN_GO_ON_A_SIGNAL
+   :specified_by: CREQ_COMMAND_ANSWERS_FROM_STDIN, CREQ_COMMAND_READS_THE_ANSWER_TO_ITS_DOT, CREQ_COMMAND_ASKS_AGAIN_AFTER_A_REFUSAL, CREQ_COMMAND_HOLDS_THE_RUN_WHERE_INPUT_ENDS, CREQ_COMMAND_LETS_THE_RUN_GO_ON_A_SIGNAL, CREQ_COMMAND_GOES_ON_WITHOUT_STANDARD_ERROR
 
    ``--answers-from-stdin`` on ``run``, ``resume`` or ``answer``. Each step
    is asked on standard error; its answer is the lines written to standard
@@ -90,9 +90,10 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
    branch's name (``USE_COMMAND_ANSWER``). The run
    goes on in the same process, its containers and copies kept for as long
    as the answer takes. Where standard input ends first, the run is held
-   as without the flag. Ctrl-C, or SIGTERM or SIGHUP, while it asks removes
-   the run's containers and leaves it held for ``agconflo answer``. A
-   named pipe lets later commands answer it.
+   as without the flag. Answers may be written without reading the questions.
+   Ctrl-C, or SIGTERM or SIGHUP, while it asks removes the run's containers and
+   leaves it held for ``agconflo answer``. A named pipe lets later commands
+   answer it.
 
    .. code-block:: sh
 
@@ -127,11 +128,14 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
 .. usage:: A script driving agconflo reads how a run stopped from its exit status
    :id: USE_EXIT_STATUS
    :written_in: command
-   :specified_by: CREQ_COMMAND_EXIT_STATUS, CREQ_COMMAND_RESULT_ON_STDOUT, CREQ_COMMAND_FAILURE_ON_STDERR, CREQ_COMMAND_TELLS_WHERE_IT_PAUSED
+   :specified_by: CREQ_COMMAND_EXIT_STATUS, CREQ_COMMAND_RESULT_ON_STDOUT, CREQ_COMMAND_FAILURE_ON_STDERR, CREQ_COMMAND_TELLS_WHERE_IT_PAUSED, CREQ_COMMAND_GOES_ON_WITHOUT_STANDARD_ERROR
 
    A result or an awaited step is all that goes to standard output; the
    statuses are ``DEC_EXIT_STATUS_PER_ENDING``'s, and 9 for a run that was
-   paused (``USE_COMMAND_PAUSE``).
+   paused (``USE_COMMAND_PAUSE``). Both are the same where nobody reads
+   standard error any more, or its disk is full: a script may keep the
+   beginning of what is said, as ``2> >(head -c 10000 > said.txt)`` does in
+   bash.
 
    .. code-block:: sh
 

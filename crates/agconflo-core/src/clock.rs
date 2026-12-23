@@ -3,7 +3,7 @@
 //! every instance whose inputs come on passes no one of which encloses the
 //! rest.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::fmt;
 
 use crate::routes::{EVERY, NONE, Routes, Taken, Went};
@@ -417,6 +417,10 @@ fn groups(leads: &[Vec<usize>]) -> Vec<usize> {
 /// branches of it the source is made on, none where it does not route.
 type Named = (Option<usize>, Option<Vec<usize>>);
 
+/// The routers an instance or a source needs, each by its place, with the routes on which it takes
+/// one of the branches some way to it goes along.
+type Needs = BTreeMap<usize, Taken>;
+
 /// A binding, by the parameter it fills, or an order, by the instance it comes after.
 struct Wire<'d> {
     named: &'d str,
@@ -540,6 +544,11 @@ impl<'d> Work<'d> {
         work.group = groups(&leads);
         work.cycles = work.find_cycles();
         work.find_rounds();
+        for at in work.ordered().into_iter().flatten() {
+            work.number[at] = work.numbered.len();
+            work.numbered.push(at);
+        }
+        work.routes = Routes::asking(&work.asked());
         work
     }
 
@@ -840,12 +849,7 @@ impl<'d> Work<'d> {
     /// same routes.
     // @Loops told apart by the routes that go back round them,IMPL_CLOCK_LOOPS_TOLD_APART,impl,[CREQ_SCHEDULER_REPORTS_UNPAIRED],[DEC_PASSES_ARE_A_LOOPS_ROUTES]
     fn settle(&mut self) {
-        let ordered = self.ordered();
-        for &at in ordered.iter().flatten() {
-            self.number[at] = self.numbered.len();
-            self.numbered.push(at);
-        }
-        for members in ordered {
+        for members in self.ordered() {
             let mut back = Vec::new();
             let mut firsts = Vec::new();
             for &at in &members {
@@ -902,6 +906,95 @@ impl<'d> Work<'d> {
                 self.check_followed(at, wire);
             }
         }
+    }
+
+    /// The numbers in the order sets of routes ask them: from the last to the first, but each router
+    /// that parts sources of a binding before every one fewer of its sources need.
+    // @A router parting sources asked before those fewer of them need,IMPL_CLOCK_ASKED,impl,[CREQ_VALIDATOR_REPORTS_SHARED_SOURCES],[DEC_PARTING_ROUTERS_ASKED_FIRST]
+    fn asked(&self) -> Vec<usize> {
+        let wires = self.nodes.iter().flat_map(|node| &node.wires);
+        let picks: Vec<&Wire<'d>> = wires.filter(|wire| wire.sources.len() > 1).collect();
+        if picks.is_empty() {
+            return (0..self.numbered.len()).rev().collect();
+        }
+        let mut sets = Routes::asking(&(0..self.nodes.len()).collect::<Vec<usize>>());
+        let needs = self.needs(&mut sets);
+        let mut before: Vec<BTreeSet<usize>> = vec![BTreeSet::new(); self.nodes.len()];
+        for wire in picks {
+            let mut above: BTreeMap<usize, Vec<Taken>> = BTreeMap::new();
+            for source in &wire.sources {
+                for (router, taken) in self.needed_by(source, &needs, &mut sets) {
+                    above.entry(router).or_default().push(taken);
+                }
+            }
+            for (&parting, taken) in &above {
+                let parts = taken.iter().enumerate().any(|(at, &one)| {
+                    taken[at + 1..]
+                        .iter()
+                        .any(|&other| sets.both(one, other) == NONE)
+                });
+                if parts {
+                    for (&router, fewer) in &above {
+                        if fewer.len() < taken.len() {
+                            before[router].insert(self.number[parting]);
+                        }
+                    }
+                }
+            }
+        }
+        let mut left: BTreeSet<usize> = (0..self.numbered.len()).collect();
+        let mut asked = Vec::new();
+        while let Some(&last) = left.last() {
+            let free = |&number: &usize| before[self.numbered[number]].is_disjoint(&left);
+            let next = left.iter().rev().copied().find(free).unwrap_or(last);
+            left.remove(&next);
+            asked.push(next);
+        }
+        asked
+    }
+
+    /// What each instance needs of the routers above it for the wires that hold it to their passes,
+    /// a first context's left out: of a wire of several sources, the routers all of them need.
+    fn needs(&self, sets: &mut Routes) -> Vec<Needs> {
+        let mut needs = vec![Needs::new(); self.nodes.len()];
+        for &at in &self.numbered {
+            let mut own = Needs::new();
+            for wire in &self.nodes[at].wires {
+                if wire.first || wire.otherwise {
+                    continue;
+                }
+                let made = wire.sources.iter();
+                let made: Vec<Needs> = made
+                    .map(|source| self.needed_by(source, &needs, sets))
+                    .collect();
+                let any = made.into_iter().reduce(|mut any, one| {
+                    any.retain(|router, _| one.contains_key(router));
+                    for (router, taken) in &mut any {
+                        *taken = sets.either(*taken, one[router]);
+                    }
+                    any
+                });
+                for (router, taken) in any.unwrap_or_default() {
+                    let known = own.entry(router).or_insert(EVERY);
+                    *known = sets.both(*known, taken);
+                }
+            }
+            needs[at] = own;
+        }
+        needs
+    }
+
+    /// What `source` needs, `needs` being what each instance does: that and its own branches.
+    fn needed_by(&self, source: &Named, needs: &[Needs], sets: &mut Routes) -> Needs {
+        let (Some(place), branches) = source else {
+            return Needs::new();
+        };
+        let mut own = needs[*place].clone();
+        if let Some(branches) = branches {
+            let count = self.nodes[*place].routes.unwrap_or(0);
+            own.insert(*place, sets.on(*place, count, branches));
+        }
+        own
     }
 
     /// Whether the edge `wire` of `at` starts passes with its first context that go on with what is
@@ -1752,6 +1845,37 @@ pub(crate) fn said(workflow: &WorkflowDefinition, instance: &str) -> String {
     work.settle();
     let at = work.places[instance];
     work.describe(at, &mut Vec::new())
+}
+
+/// How many sets of routes the passes of `workflow` take to work out.
+#[cfg(test)]
+pub(crate) fn sets_made(workflow: &WorkflowDefinition) -> usize {
+    Clocks::new(workflow).routes.count()
+}
+
+/// All that is told of the passes of `workflow`, its sets of routes asking the routers in the order
+/// `asking` makes of theirs: each instance's passes in words and the first instance sharing them,
+/// then every fault of them.
+#[cfg(test)]
+pub(crate) fn told_asking(
+    workflow: &WorkflowDefinition,
+    asking: impl Fn(Vec<usize>) -> Vec<usize>,
+) -> Vec<String> {
+    let mut work = Work::new(workflow);
+    work.routes = Routes::asking(&asking(work.asked()));
+    work.settle();
+    let mut told: Vec<String> = Vec::new();
+    for at in 0..work.nodes.len() {
+        let shares = work.of.iter().position(|clock| *clock == work.of[at]);
+        let passes = work.describe(at, &mut Vec::new());
+        let name = &work.instances[at].name;
+        told.push(format!("{name} as {shares:?} on {passes}"));
+    }
+    let clocks = work.finish();
+    told.extend(clocks.unpaired().iter().map(ToString::to_string));
+    told.extend(clocks.unsound().iter().map(ToString::to_string));
+    told.extend(clocks.unfit().iter().map(ToString::to_string));
+    told
 }
 
 #[cfg(test)]

@@ -237,6 +237,29 @@ fn answering_once_let(answer: &'static str) -> (Stub, Arc<std::sync::atomic::Ato
     (Stub { base, requests }, lets)
 }
 
+/// A stub provider answering every request with `answer` over connections it keeps, each closed
+/// once it has been idle for `idle` after an answer.
+fn keeping(answer: &str, idle: Duration) -> Stub {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a loopback port");
+    let base = format!("http://{}/v1/", listener.local_addr().expect("an address"));
+    let requests = Arc::new(Mutex::new(0));
+    let counted = Arc::clone(&requests);
+    let reply = completion(answer).replace("connection: close\r\n", "");
+    std::thread::spawn(move || {
+        for mut connection in listener.incoming().flatten() {
+            let (counted, reply) = (Arc::clone(&counted), reply.clone());
+            std::thread::spawn(move || {
+                while read_request(&mut connection) {
+                    *counted.lock().expect("the count") += 1;
+                    let _ = connection.write_all(reply.as_bytes());
+                    let _ = connection.set_read_timeout(Some(idle));
+                }
+            });
+        }
+    });
+    Stub { base, requests }
+}
+
 /// Whether one whole HTTP request was read from `connection`.
 fn read_request(connection: &mut std::net::TcpStream) -> bool {
     let mut received = Vec::new();
@@ -3088,6 +3111,48 @@ fn input_ending_holds_the_run() {
 }
 
 #[test]
+fn model_called_after_a_slow_answer() {
+    let scratch = Scratch::new("model_called_after_a_slow_answer");
+    scratch.project(
+        "name = \"slow\"\noutput = \"last\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.asked]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\n\n[instances.second]\nnode_type = \"review\"\nbindings = { before = \"asked\" }\n\n[instances.last]\nnode_type = \"ask\"\nbindings = { before = \"second\" }\n",
+        10,
+    );
+    // A failed request goes again after 5 s to a model without a price, and fails the run with one
+    // that has a price.
+    for (record, spend, price) in [
+        ("free.toml", "", ""),
+        (
+            "priced.toml",
+            "spend = 5\n",
+            ", price = { input = 1, output = 1 }",
+        ),
+    ] {
+        let model = keeping("helped", Duration::from_millis(200));
+        scratch.write(
+            "models.toml",
+            format!(
+                "{spend}[models]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\"{price} }}\n[roles]\nhelping = [\"helping\"]\n",
+                model.base
+            ),
+        );
+        let mut args = asking_run(record).to_vec();
+        args.extend(["--models", "models.toml"]);
+        let mut run = Asking::start(&mut scratch.agconflo(&args), Stdio::piped());
+        run.until(ANSWER_ENDS);
+        std::thread::sleep(Duration::from_millis(800));
+
+        let answered = Instant::now();
+        let mut stdin = run.child.stdin.take().expect("its standard input");
+        stdin.write_all(b"ok\n.\n").expect("the answer");
+        let (ended, out, err) = run.ended(Duration::from_secs(30));
+        assert_eq!((ended, out.as_str()), (Ended::Status(0), "helped"), "{err}");
+        assert!(answered.elapsed() < Duration::from_secs(5), "{err}");
+        assert!(!err.contains("got no answer"), "{err}");
+        assert_eq!(model.requests(), 2, "{err}");
+    }
+}
+
+#[test]
 fn input_unread_without_the_flag() {
     let scratch = Scratch::new("input_unread_without_the_flag");
     scratch.project(TWO_REVIEWS, 10);
@@ -5281,4 +5346,180 @@ fn argument_part_by_part_end_to_end() {
         ),
         "{err}"
     );
+}
+
+/// The writing end of a pipe whose reader has gone.
+fn unread() -> std::io::PipeWriter {
+    let (reader, writer) = std::io::pipe().expect("a pipe");
+    drop(reader);
+    writer
+}
+
+impl Scratch {
+    /// As [`Scratch::fed`], with nobody reading the binary's standard error, nor its standard
+    /// output where `neither`: its status and standard output.
+    fn fed_unread(&self, args: &[&str], input: &str, neither: bool) -> (Ended, String) {
+        let stderr = unread();
+        let stdout = match neither {
+            true => Stdio::from(stderr.try_clone().expect("a second handle")),
+            false => Stdio::piped(),
+        };
+        let mut running = Running(
+            self.agconflo(args)
+                .stdin(Stdio::piped())
+                .stdout(stdout)
+                .stderr(stderr)
+                .spawn()
+                .expect("the binary started"),
+        );
+        let mut stdin = running.0.stdin.take().expect("its standard input");
+        let _ = stdin.write_all(input.as_bytes());
+        drop(stdin);
+        let ended = ended_within(&mut running.0, Duration::from_secs(30));
+        let mut out = String::new();
+        if let Some(mut stdout) = running.0.stdout.take() {
+            stdout
+                .read_to_string(&mut out)
+                .expect("text on standard output");
+        }
+        (ended, out)
+    }
+}
+
+#[test]
+fn unread_messages_keep_the_status() {
+    let scratch = Scratch::new("unread_messages_keep_the_status");
+    scratch.write(
+        "unpriced.toml",
+        "[models]\nunpriced = \"openai::m\"\n[roles]\nunpriced = [\"unpriced\"]\n",
+    );
+    let ending = "name = \"ends\"\nendings = { done = \"second\" }\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.second]\nnode_type = \"add\"\nbindings = { before = \"first\" }\n";
+    let started = |record| {
+        let mut args = asking_run(record)[..8].to_vec();
+        args.extend(["--models", "unpriced.toml"]);
+        args
+    };
+    let checked = |_| vec!["check", "manifest.toml", "--structure"];
+    let paused = |_| vec!["pause", "none.toml"];
+    let refused = |record| vec!["run", "manifest.toml", "--record", record];
+    // How a command stops, its workflow, budget, arguments by record, and whether the record's
+    // new file is blocked.
+    type Stops<'a> = (
+        i32,
+        &'a str,
+        usize,
+        &'a dyn Fn(&'static str) -> Vec<&'static str>,
+        bool,
+    );
+    let stops: [Stops; 10] = [
+        (0, ending, 5, &started, false),
+        (3, PERSON, 5, &started, false),
+        (4, PERSON, 5, &refused, false),
+        (4, PERSON, 5, &paused, false),
+        (5, &chain("broken"), 5, &started, false),
+        (6, &chain("add"), 1, &started, false),
+        (7, STOPPED, 5, &started, false),
+        (8, &chain("add"), 5, &started, true),
+        (0, &chain("add"), 5, &checked, false),
+        (4, &chain("absent"), 5, &checked, false),
+    ];
+
+    for (index, (status, flow, budget, args, blocked)) in stops.into_iter().enumerate() {
+        scratch.project(flow, budget);
+        for record in ["read.toml", "unread.toml", "neither.toml"] {
+            let _ = std::fs::remove_file(scratch.path(record));
+            let block = scratch.path(&format!("{record}.new"));
+            let _ = std::fs::remove_dir_all(&block);
+            if blocked {
+                std::fs::create_dir_all(block.join("inside")).expect("the block");
+            }
+        }
+
+        // The control: read, it says something on standard error.
+        let (read, out, err) = scratch.ran(&args("read.toml"));
+        assert_eq!(read, status, "{index}: {err}");
+        assert!(err.starts_with("agconflo: "), "{index}: {err}");
+
+        let unread = scratch.fed_unread(&args("unread.toml"), "", false);
+        assert_eq!(unread, (Ended::Status(status), out), "{index}: {err}");
+        let (neither, _) = scratch.fed_unread(&args("neither.toml"), "", true);
+        assert_eq!(neither, Ended::Status(status), "{index}: {err}");
+    }
+}
+
+#[test]
+fn question_unread_still_answered() {
+    let scratch = Scratch::new("question_unread_still_answered");
+    scratch.project(TWO_REVIEWS, 10);
+
+    // Its reader gone once the first question is read, the second is asked of nobody: the
+    // answers still coming are taken.
+    let mut running = Running(
+        scratch
+            .agconflo(&asking_run("left.toml"))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("the run started"),
+    );
+    let child = &mut running.0;
+    let mut stderr = std::io::BufReader::new(child.stderr.take().expect("its standard error"));
+    let mut said = String::new();
+    while !said.ends_with(ANSWER_ENDS) {
+        let read = std::io::BufRead::read_line(&mut stderr, &mut said).expect("its standard error");
+        assert!(read > 0, "it never asked: {said}");
+    }
+    assert!(said.contains("for second:"), "{said}");
+    drop(stderr);
+    let mut stdin = child.stdin.take().expect("its standard input");
+    stdin.write_all(b"one\n.\ntwo\n.\n").expect("the answers");
+    drop(stdin);
+    assert_eq!(
+        ended_within(child, Duration::from_secs(30)),
+        Ended::Status(0)
+    );
+    let mut out = String::new();
+    let mut stdout = child.stdout.take().expect("its standard output");
+    stdout.read_to_string(&mut out).expect("text");
+    assert_eq!(out, "two\n+c");
+
+    // Gone before the first question, its input ending inside the second answer: held at that
+    // step, the record awaiting it.
+    let held = scratch.fed_unread(&asking_run("held.toml"), "one\n.\ntw", false);
+    let awaited = "instance: third\nproduces: note\ninput before (note):\none\n\n";
+    assert_eq!(held, (Ended::Status(3), awaited.to_owned()));
+    let answer = "answer manifest.toml --record held.toml --instance third --text two";
+    let (status, out, err) = scratch.ran(&answer.split(' ').collect::<Vec<_>>());
+    assert_eq!((status, out.as_str()), (0, "two+c"), "{err}");
+}
+
+#[test]
+fn failed_try_unread_still_sent_again() {
+    let scratch = Scratch::new("failed_try_unread_still_sent_again");
+    scratch.project(&chain("ask"), 5);
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a loopback port");
+    let base = format!("http://{}/v1/", listener.local_addr().expect("an address"));
+    let requests = Arc::new(Mutex::new(0));
+    let counted = Arc::clone(&requests);
+    std::thread::spawn(move || {
+        for mut connection in listener.incoming().flatten() {
+            if read_request(&mut connection) {
+                let mut count = counted.lock().expect("the count");
+                *count += 1;
+                if *count > 1 {
+                    let _ = connection.write_all(completion("helped").as_bytes());
+                }
+            }
+        }
+    });
+    let stub = Stub { base, requests };
+    scratch.models("models.toml", &stub, &stub);
+
+    // The first request dropped unanswered, which nobody can be told of.
+    let mut args = asking_run("run.toml")[..8].to_vec();
+    args.extend(["--models", "models.toml"]);
+    let ended = scratch.fed_unread(&args, "", false);
+    assert_eq!(ended, (Ended::Status(0), "helped+c".to_owned()));
+    assert_eq!(stub.requests(), 2);
 }
