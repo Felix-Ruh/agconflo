@@ -924,3 +924,21 @@ while its commands, its image and its search service were built.
    later", it named the three ways in all 6 answers, and in 3 of 4 on the right
    changes also the names of tests, tests said to be doubled and cases nobody
    asked for.
+
+.. evd:: Two fifths of the graph's answers to a run's steps were padding
+   :id: EVD_GRAPH_ANSWERS_PADDED
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Of 4135087 characters the graph tool gave a run on Felix-Ruh/agconflo-issues#41, 1661638 were its tables' padding, and 6 of 648 answers were cut at 100000 characters, one of them with 648 characters of text left in it.
+
+   Up to the run's sixth decision. ``ubc`` pads each column of its table to the
+   longest cell, so that one long content fills every other line with spaces.
+   Counted as padding were runs of three spaces or more and the line under the
+   head. The answer with 648 characters had been asked for four needs by their
+   ids, and the step went on without them.
+
+   Of the 645 distinct queries 28 were asked again of the project as the run had
+   it, the six among them, as before and as rows without padding: the same status
+   and number of rows each time, every value whole in the new answer, and 754213
+   characters in place of 1827862.

@@ -4476,3 +4476,31 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    good change back. **Cannot be verified here:** what it finds on a change of
    Agconflo's size, before the run on Felix-Ruh/agconflo-issues#41 is followed by
    another. **Most likely to grow:** the list of what counts as quick.
+
+.. pull_request:: Print the graph's rows for a step without padding
+   :id: PR_190
+   :issues: Felix-Ruh/agconflo-issues#84
+
+   **Scope.** What the Agconflo profile hands a step that asks the graph. Out of
+   scope: how much an answer may hold, and what a person sees of ``ubc``. Built
+   on the branch of ``PR_189``.
+
+   One decision, ``DEC_GRAPH_ROWS_WITHOUT_PADDING``, with its alternatives.
+
+   **Build order.** The profile's script and its setting; its cases beside the
+   other commands'; the evidence and the decision.
+
+   **Pitfalls.**
+
+   1. A query that is refused has to say why as before, and all of it, with the
+      status it had: the profile's other scripts show its last three lines.
+   2. The fields come in the order of their names and not of the query, as the
+      JSON has them. Each is named, so nothing is taken for another.
+
+   **Tests.** Rows of one line, a value of several, a whole need, none, a query
+   refused, each by the profile's own setting with a stand-in for ``ubc``. The
+   old setting put back fails them.
+
+   **Most likely wrong:** nothing is known to read the table. **Cannot be verified
+   here:** whether a step decides better for it; that shows in the run going on.
+   **Most likely to grow:** nothing.
