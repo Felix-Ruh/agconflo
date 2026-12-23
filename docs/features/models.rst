@@ -135,6 +135,21 @@ steps, ``ARCH_STEP_COST``, the four of a role's models in order,
    holds: a call failing on the first dropped connection still gives every
    capability named before, and loses the stage all the same.
 
+.. feat_req:: A model call does not suffer for the time that passed before it
+   :id: FEAT_MODEL_CALL_AFTER_ANY_PAUSE
+   :derived_from: STKH_RUN_ASKS_ITS_CALLER
+   :ears_pattern: ubiquitous
+   :verification_method: test
+   :statement: Agconflo shall neither delay nor fail a model call for the time that passed since the call before it.
+
+   A run that asked its caller goes on with the answer, however long that took.
+   Its next step mostly calls a model, and that call was late by 5 s, or ended
+   the run where the model has a price (``EVD_CALL_FAILS_AFTER_A_PAUSE``).
+
+   It can be false while the parent holds: the run has gone on with the answer
+   and is answered 5 s later, a warning before it. A tool's step takes time as a
+   person does, so the statement names neither.
+
 .. feat_req:: A failed model call says which failure it was
    :id: FEAT_MODEL_FAILURE_CARRIED
    :derived_from: STKH_TYPED_FAILURE

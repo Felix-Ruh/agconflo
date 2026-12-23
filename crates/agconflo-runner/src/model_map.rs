@@ -736,7 +736,7 @@ fn provider(written: &str) -> Option<(AdapterKind, &str)> {
 
 /// A client that sends each model called as one of `targets` to its target,
 /// with its key, and every other as genai would.
-// @Each role's calls resolved to its target and nothing else,TRACE_MODEL_MAP_RESOLVER,trace,[],[DEC_KEYS_ONLY_BY_NAMED_VARIABLE]
+// @Each role's calls resolved to its target and nothing else,TRACE_MODEL_MAP_RESOLVER,trace,[],[DEC_KEYS_ONLY_BY_NAMED_VARIABLE, DEC_CONNECTION_FOR_EACH_REQUEST]
 fn client(targets: HashMap<String, Target>) -> Result<Client, ModelsFault> {
     let resolver = ServiceTargetResolver::from_resolver_fn(
         move |service: ServiceTarget| -> Result<ServiceTarget, genai::resolver::Error> {
@@ -753,12 +753,13 @@ fn client(targets: HashMap<String, Target>) -> Result<Client, ModelsFault> {
             })
         },
     );
+    let failed = |message: String| ModelsFault::Client { message };
+    let web = agconflo_lua::web_client().map_err(|error| failed(error.to_string()))?;
     Client::builder()
+        .with_reqwest(web)
         .with_service_target_resolver(resolver)
         .build()
-        .map_err(|error| ModelsFault::Client {
-            message: error.to_string(),
-        })
+        .map_err(|error| failed(error.to_string()))
 }
 
 // --- tests -------------------------------------------------------------------
