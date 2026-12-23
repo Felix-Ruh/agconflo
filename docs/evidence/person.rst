@@ -282,6 +282,20 @@ from the debug binary.
    named ``agconflo answer``. ``agconflo answer --instance review --text
    ok`` exited 0 for each of the three.
 
+Taken on 2026-12-23 beside Felix-Ruh/agconflo-issues#83:
+
+.. evd:: A look every 100 ms for a signal ended an asking run a tenth of a second after it, for no processor time
+   :id: EVD_SIGNAL_LOOKED_FOR_COSTS_NOTHING
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :observation: Looking every 100 ms, an asking run ended 64 ms after its signal in the median of 30 and 114 ms at most, against 3 and 4 ms through the iterator; 15 s of waiting took under 10 ms of processor time with either.
+
+   The debug binary of ``6dc50e0`` and of this change, one after the other: a
+   workflow whose second step a person performs, SIGINT, SIGTERM and SIGHUP in
+   turn sent 50 to 170 ms after it asked, 30 times each. Each run ended by its
+   signal. Then both waited side by side for 15 s, woken 5 and 150 times. No
+   step ran in a container, whose removal takes longer than either.
+
 Taken on 2026-12-19 at ``1884061``, while mapping the one development
 workflow's planning board onto the engine (``PR_154``):
 

@@ -48,8 +48,8 @@ tokio = { version = "=1.53.1", features = ["rt", "macros", "net", "io-util", "ti
 # pinned exactly at the newest release.
 clap = { version = "=4.6.7", features = ["derive"] }
 
-# agconflo-cli catches the signals that stop an asking run (DEC_SIGNALS_THROUGH_SIGNAL_HOOK).
-signal-hook = { version = "=0.4.6", default-features = false, features = ["iterator"] }
+# agconflo-cli catches the signals that stop an asking run (DEC_ASKING_RUN_LOOKS_FOR_ITS_SIGNAL).
+signal-hook = { version = "=0.4.6", default-features = false }
 
 # Testing policy: property-based tests wherever a property can be stated,
 # alongside positive tests and error-path ("negative") tests.

@@ -492,11 +492,32 @@ behaviour supplied by naming a person rather than by a script.
 
    The waiting side alone, no signal registered: a signal's number stored
    while the answer is read stops the run though the answer came first, and
-   a signal sent before the answer stops it too, each leaving the default
-   action off. The control: with no signal the answer is given, the default
-   action off while it was asked and on again once it came.
+   leaves the default action off. The control: with no signal the answer is
+   given, the default action off while it was asked and on again once it came.
 
    Catches: the signal lost to an answer or an input end.
+
+.. test_case:: A signal raised while nobody answers ends the wait
+   :id: TEST_ASKING_RAISED_SIGNAL_ENDS_THE_WAIT
+   :verifies: CREQ_COMMAND_LETS_THE_RUN_GO_ON_A_SIGNAL
+   :test_kind: positive
+   :coverage: partial
+
+   The waiting side alone, its signals registered: each of those the system has
+   is raised in the test's own process while an answer takes 20 s. The wait ends
+   by that signal's number in less than 10 s, the default action off. It needs
+   no container and no other process, so it holds the wait on Windows too.
+
+.. test_case:: A reader that ended without a word is an input that ended
+   :id: TEST_ASKING_READER_GONE_ENDS_THE_INPUT
+   :verifies: CREQ_COMMAND_HOLDS_THE_RUN_WHERE_INPUT_ENDS
+   :test_kind: error_path
+   :coverage: partial
+
+   The thread reading the answer panics. The wait gives an input ended with no
+   part read, saying that nothing is left to read it.
+
+   Catches: waiting on without end.
 
 .. test_case:: A second signal during the removal does not cut it short
    :id: TEST_COMMAND_SECOND_SIGNAL_DURING_THE_REMOVAL

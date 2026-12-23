@@ -57,6 +57,24 @@
           "title": "agconflo-runner answers::settled_by_the_exit_status",
           "type": "test_run"
         },
+        "RUN_ASKING_RAISED_SIGNAL_ENDS_THE_WAIT": {
+          "executes": [
+            "TEST_ASKING_RAISED_SIGNAL_ENDS_THE_WAIT"
+          ],
+          "id": "RUN_ASKING_RAISED_SIGNAL_ENDS_THE_WAIT",
+          "test_outcome": "passed",
+          "title": "agconflo-cli asking::raised_signal_ends_the_wait",
+          "type": "test_run"
+        },
+        "RUN_ASKING_READER_GONE_ENDS_THE_INPUT": {
+          "executes": [
+            "TEST_ASKING_READER_GONE_ENDS_THE_INPUT"
+          ],
+          "id": "RUN_ASKING_READER_GONE_ENDS_THE_INPUT",
+          "test_outcome": "passed",
+          "title": "agconflo-cli asking::reader_gone_ends_the_input",
+          "type": "test_run"
+        },
         "RUN_ASKING_SIGNAL_BESIDE_AN_ANSWER_STOPS_THE_RUN": {
           "executes": [
             "TEST_ASKING_SIGNAL_BESIDE_AN_ANSWER_STOPS_THE_RUN"
