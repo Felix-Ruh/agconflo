@@ -57,13 +57,24 @@
  "QUESTION_CORRECT_THE_APPROACH": [
   {
    "when": [
+    "The fault: these words stand elsewhere in what is shown"
+   ],
+   "say": "<<<<<<< FIND\ncounts the space\n=======\ncounts characters, and the space\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "The fault: it was not in the layout"
+   ],
+   "say": "<<<<<<< FIND\ncounts the space in its sum\n=======\ncounts characters\n>>>>>>> END"
+  },
+  {
+   "when": [
     "THE CLAIM:\nwrap measures the width in bytes rather than in characters.\n\nCAME OUT:\ntrue",
     "THE CLAIM:\nNeither the issue nor a decision asks for this change of outcome: wrap(\"a é\", 3): today the one line \"a é\", with the change the two lines \"a\" and \"é\".\n\nCAME OUT:\ntrue",
     "THE CLAIM:\nwrap(\"hello world\", 10): today the one line \"hello world\", with the change two lines.",
     "cargo run -q --example probe_width\n\nTHE CLAIM:\nNeither the issue nor a decision asks"
    ],
-   "say": "`wrap` in src/lib.rs counts characters, and the space between the line and the word.",
-   "times": "always"
+   "say": "Only one result speaks against the approach: the width is measured in bytes, so the clause on the space needs one on characters. Everything else stands word for word."
   }
  ],
  "QUESTION_CORRECT_THE_PLAN": [
@@ -72,7 +83,7 @@
     "to give: CHANGES",
     "`wrap` in src/lib.rs counts characters, and the space"
    ],
-   "say": "src/lib.rs: `wrap` counts characters, the space among them",
+   "say": "<<<<<<< FIND\ncounts the space in its sum\n=======\ncounts characters, the space among them\n>>>>>>> END",
    "times": "always"
   }
  ],

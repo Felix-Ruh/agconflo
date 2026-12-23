@@ -999,3 +999,33 @@ while its commands, its image and its search service were built.
 
    Asked first what would read otherwise "were the claim false", of the seven
    alone, it said no of three and yes of four, the same as the review in five.
+
+.. evd:: Asked to write an approach again, the local model wrote what had to change in it
+   :id: EVD_APPROACH_REPLACED_BY_A_REMARK
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Asked how the approach of its plan on Felix-Ruh/agconflo-issues#41 reads once it agrees with six results, the local model gave an empty answer after 22982 tokens, then a remark on the clause to change, which took the approach's place.
+
+   One of the six results spoke against the plan, for one clause of its test
+   through the command line. The first answer's thinking ends in counting the
+   approach sentence by sentence against the 2500 characters it was allowed,
+   which it nearly had already. The second names the clause and why it goes, says
+   of each other result that it changes nothing, and ends its first half with
+   "Everything else stands word for word": a paragraph within its length, and so
+   taken. The next part was then held to that remark as "the approach, as the
+   experiments left it", and 27 items to test would have been written out again.
+
+.. evd:: Asked for the passages of the approach, the local model changed one of the tests five times over
+   :id: EVD_PASSAGE_OF_ANOTHER_PART
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Shown the whole plan and asked for the passages of its approach that have to read otherwise, the local model gave the right change to a clause that stands in the plan's tests alone, five times over, and the step failed.
+
+   The step of ``EVD_APPROACH_REPLACED_BY_A_REMARK`` taken back and asked for
+   passages. Nothing in the approach had to change. The first answer took 478 s
+   and 28 looks at the project, the four after it 11 to 81 s: told that the words
+   do not stand there as they were copied, and to say the same again, it cut the
+   passage shorter and longer. Nothing had told it that they stand in another
+   part, which a step of its own sets right.

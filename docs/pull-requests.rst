@@ -4675,3 +4675,40 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    Windows console; the rest was tried on a runner once
    (``EVD_COMMAND_BUILT_ON_WINDOWS``). **Most likely to grow:** the time of the
    ``rust`` check, 78 s more, still 2 min less than the longest.
+
+.. pull_request:: Correct a plan by the passages that change
+   :id: PR_195
+   :issues: Felix-Ruh/agconflo-issues#78
+
+   **Scope.** How "Correct the plan" answers, on the board one box as before. Found
+   in the run on Felix-Ruh/agconflo-issues#41, which was taken back to before the
+   step and went on with this. Out of scope: how a second attempt writes its plan,
+   which is asked for anew and not corrected.
+
+   One decision, ``DEC_PLAN_CORRECTED_BY_ITS_PASSAGES``, with its alternatives.
+
+   **Build order.** The form; the two questions and their needs; the stand-in's
+   answers.
+
+   **Pitfalls.**
+
+   1. A passage that holds what a pattern means otherwise, a bracket or a percent
+      sign: it is found and put in as plain text.
+   2. A part that holds nothing yet: the passage to find is empty there, and
+      nowhere else.
+   3. A passage that breaks an item in two or takes the name off it: the part is
+      read as its items again, and what is wrong is told.
+   4. What replaces a passage says what was wrong with the old one: the question
+      asks for how the change is made.
+   5. The approach's step is shown the whole plan and changes a part that is not
+      its own: the question says so, and a refusal names it.
+
+   **Tests.** The form by itself on 24 answers, right and wrong ones, before it was
+   used. A scenario whose first answer is the remark, whose second changes another
+   part, both refused, and whose third is taken; one that changes a clause, adds an
+   item, adds to a part that holds none and leaves two as they are. Four pieces
+   taken out each fail one of them.
+
+   **Most likely wrong:** a passage copied with one letter otherwise, five times
+   over, which ends the run. **Cannot be verified here:** a plan that has to change
+   as a whole. **Most likely to grow:** a second attempt's plan by its passages.

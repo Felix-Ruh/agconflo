@@ -90,7 +90,7 @@ function M.ask(host, spec)
     elseif forms.same(said, spec) then
       return "SAME"
     else
-      value, wrong = form.read(said, try < TRIES and spec or at_last)
+      value, wrong, other = form.read(said, try < TRIES and spec or at_last)
       if value ~= nil and spec.holds then
         wrong, other = spec.holds(value)
       end

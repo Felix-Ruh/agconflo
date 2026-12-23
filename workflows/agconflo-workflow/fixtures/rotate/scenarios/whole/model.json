@@ -193,7 +193,7 @@
  ],
  "QUESTION_CORRECT_THE_APPROACH": [
   {
-   "say": "`rotate_folder` quotes the folder's name; it has one caller.",
+   "say": "<<<<<<< FIND\n, so that it stays one word.\n=======\n; it has one caller.\n>>>>>>> END",
    "times": "always"
   }
  ],
@@ -202,14 +202,14 @@
    "when": [
     "to give: CHANGES"
    ],
-   "say": "rotate.sh: `rotate_folder` quotes $dir in its loop\nrotate.sh: `rotate_folder` says what dir is",
+   "say": "<<<<<<< FIND\nrotate.sh: `rotate_folder` quotes $dir in its loop\n=======\nrotate.sh: `rotate_folder` quotes $dir in its loop\nrotate.sh: `rotate_folder` says what dir is\n>>>>>>> END",
    "times": "always"
   },
   {
    "when": [
     "to give: REQUIREMENTS"
    ],
-   "say": "REQ_RENAMES: renames every log, whatever the folder's name\nREQ_KEEPS_THE_REST: leaves alone what is no log",
+   "say": "SAME",
    "times": "always"
   },
   {
@@ -220,7 +220,10 @@
    "times": "always"
   },
   {
-   "say": "NONE",
+   "when": [
+    "to give: PITFALLS"
+   ],
+   "say": "<<<<<<< FIND\n=======\nthe star in quotes as well expands to nothing: it stays outside them\n>>>>>>> END",
    "times": "always"
   }
  ],

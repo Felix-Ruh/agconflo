@@ -437,26 +437,28 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :asked_at: STEP_CORRECT_THE_PLAN
    :during: ACT_PLAN
 
-   How does the approach of this plan read once it agrees with everything the
-   experiments showed? Take each result by what was seen, not by the word it
-   came out with: a claim worded as a doubt speaks against the plan where it
-   is true. Where the change makes something come out otherwise that neither
-   the issue nor a decision of the plan asks for, or rests on what a result
-   shows to be otherwise, the approach changes so that it does not; that the
-   plan had left it out, or that the outcome could be lived with, is no reason. Change what a result
-   speaks against and what follows from that, and leave everything else word
-   for word as it is.
+   What has to read otherwise in the approach of this plan for it to agree
+   with everything the experiments showed? Take each result by what was seen,
+   not by the word it came out with: a claim worded as a doubt speaks against
+   the plan where it is true. Where the change makes something come out
+   otherwise that neither the issue nor a decision of the plan asks for, or
+   rests on what a result shows to be otherwise, the approach changes so that
+   it does not; that the plan had left it out, or that the outcome could be
+   lived with, is no reason. Change what a result speaks against and what
+   follows from that, and nothing else. What replaces it says how the change is
+   made, as the approach does, and not what was wrong. Only the approach changes
+   here, as it stands under its own heading: each other part of the plan, its
+   tests among them, is set right by a step of its own after this one.
 
 .. question:: How a part of the plan reads once set right
    :id: QUESTION_CORRECT_THE_PLAN
    :asked_at: STEP_CORRECT_THE_PLAN
    :during: ACT_PLAN
 
-   How does this part of the plan read once it follows the approach as it now
-   reads and agrees with what the experiments showed? Take each result by what
-   was seen, not by the word it came out with. Change what either speaks
-   against and what follows from that, and leave everything else word for word
-   as it is.
+   What has to read otherwise in this part of the plan for it to follow the
+   approach as it now reads and to agree with what the experiments showed? Take
+   each result by what was seen, not by the word it came out with. Change what
+   either speaks against and what follows from that, and nothing else.
 
 .. question:: By what right a requirement changes
    :id: QUESTION_PARENT_OR_WRONG

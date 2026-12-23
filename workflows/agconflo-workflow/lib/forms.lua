@@ -325,6 +325,67 @@ M.edit = {
   end,
 }
 
+-- The passages of spec.text that have to read otherwise, each as the words that stand there and those that replace them, what
+-- they have to keep to in spec.keeps and what is shown beside it in spec.beside. Read as the whole text with them replaced, or what
+-- is wrong and true beside it where another answer is wanted (DEC_PLAN_CORRECTED_BY_ITS_PASSAGES).
+M.passages = {
+  say = function(spec)
+    return "Your answer is each passage that has to read otherwise, and nothing else, in exactly this layout, once for each of "
+      .. "them:\n\n<<<<<<< FIND\n<words as they stand there now, copied exactly, enough of them to occur only once>\n=======\n"
+      .. "<the words that replace them, or nothing where they go>\n>>>>>>> END\n\n"
+      .. "Copy the FIND words character for character and keep each passage as small as the change allows: what none of them "
+      .. "names stays as it is, so do not write it again. To add something, FIND the words it follows and repeat them at the "
+      .. "top of the replacement; where nothing stands there yet, leave the FIND part empty."
+      .. (spec.keeps and " " .. spec.keeps or "") .. none_said(spec)
+  end,
+  read = function(text, spec)
+    local found, find, put, into = {}, nil, nil, nil
+    for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+      local mark = trim(line)
+      if mark == "<<<<<<< FIND" then
+        if into then
+          return nil, "a passage began before the one before it had ended"
+        end
+        find, put, into = {}, {}, "find"
+      elseif into == "find" and mark == "=======" then
+        into = "put"
+      elseif into == "put" and mark:sub(1, 11) == ">>>>>>> END" then
+        found[#found + 1] = { find = table.concat(find, "\n"), put = table.concat(put, "\n") }
+        into = nil
+      elseif into == "find" then
+        find[#find + 1] = line
+      elseif into == "put" then
+        put[#put + 1] = line
+      end
+    end
+    if into or #found == 0 then
+      return nil, "it was not in the layout <<<<<<< FIND / ======= / >>>>>>> END"
+    end
+    local reads = spec.text
+    for _, one in ipairs(found) do
+      if trim(reads) == "" then
+        reads = one.put
+      elseif trim(one.find) == "" then
+        return nil, "a FIND part was empty, though something stands there"
+      else
+        local first, last = reads:find(one.find, 1, true)
+        if not first and (spec.beside or ""):find(one.find, 1, true) then
+          return nil, "these words stand elsewhere in what is shown and not in the text asked about, which alone is changed here; "
+            .. "where nothing in that has to change, the answer is SAME: " .. one.find, true
+        end
+        if not first then
+          return nil, "these words do not stand there as they were copied: " .. one.find
+        end
+        if reads:find(one.find, first + 1, true) then
+          return nil, "these words stand there more than once: " .. one.find
+        end
+        reads = reads:sub(1, first - 1) .. one.put .. reads:sub(last + 1)
+      end
+    end
+    return trim(reads)
+  end,
+}
+
 -- Each tool a step may offer, as a prompt names it.
 local TOOLS = {
   read = "read (path, lines): a file of the project with its lines numbered, where lines is FIRST-LAST, such as "
