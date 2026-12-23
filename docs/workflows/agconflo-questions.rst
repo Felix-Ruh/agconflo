@@ -339,16 +339,18 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    around it. Where a first attempt was found wrong, plan so that this
    cannot be found of the second.
 
-.. question:: What is changed, one edit at a time
+.. question:: What is changed, one step at a time
    :id: QUESTION_PLAN_CHANGES
    :asked_at: STEP_WRITE_THE_PLAN
    :during: ACT_PLAN
 
    Which changes does this approach need, in the order they have to be
-   made? Each is one change to one file that leaves the project building.
-   Leave out tests and documents: other steps see to them. What a first
-   attempt made stands in the project: name only what is to be changed
-   from there.
+   made? One change is what has to go in together for the project to build
+   and to pass its own checks of the code: what it adds, with the code that
+   first uses it, in as many files as that takes. What can go in after it is
+   a change of its own. Leave out tests and documents: other steps see to
+   them. What a first attempt made stands in the project: name only what is
+   to be changed from there.
 
 .. question:: Which requirements change
    :id: QUESTION_PLAN_REQUIREMENTS

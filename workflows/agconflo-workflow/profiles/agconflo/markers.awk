@@ -8,6 +8,9 @@ BEGIN {
 }
 /^[ \t]*\/\/ @.*,(IMPL|TRACE)_[A-Z0-9_]+,(impl|trace),/ {
   held = held $0 "\n"
+  match($0, /[^ \t]/)
+  # A marker no deeper than the item is the next one's.
+  if (RSTART <= deep) inside = 0
   if (inside) printf "%s\n", $0
   marks++
   mark[marks] = $0
@@ -18,6 +21,8 @@ match($0, /(^|[ \t(])(fn|struct|enum|trait|mod|const|static|type|macro_rules!)[ 
   item = substr($0, RSTART, RLENGTH)
   sub(/^.*[ \t]/, "", item)
   inside = (item in wanted)
+  match($0, /[^ \t]/)
+  deep = RSTART
   if (inside) printf "%s", held
   held = ""
   next

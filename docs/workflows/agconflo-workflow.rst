@@ -3154,3 +3154,32 @@ it, and the maintainer's rulings on it.
    Accepted on 2026-12-23 with ``PR_199``, by the maintainer's word for the
    chat it was made in: "I also allow you again to push and merge anything you
    want in this chat if you think it's good enough".
+
+.. dec:: After each change of a plan the project passes its own checks
+   :id: DEC_PLANNED_CHANGE_PASSES_THE_CHECKS
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_200
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_PLAN_CUT_BY_FILES_REFUSED
+   :statement: Agconflo's one development workflow shall cut a plan into changes after each of which the project builds and passes its own checks of the code, each in as many files as that takes.
+
+   A change is tried against the project's checks before the next one is made, and
+   those know more than whether it builds: a field nothing reads yet is refused.
+   The question asked for one change to one file that leaves the project building,
+   from when an edit was one place in one file. Since
+   ``DEC_CHANGE_MADE_BY_THE_EDITS_IT_TAKES`` it is every edit the change takes, so
+   a change can hold what it adds and what first uses it.
+
+   The alternatives lose:
+
+   - **A change a file, as before.** The step that edits has to find out that the
+     next change's code is needed, and spends one of its three tries on it.
+   - **The checks held only after the last change.** The step that wrote a line
+     would not see its fault, and no change could be taken out alone.
+   - **Unused code let through until the last change.** The project's own check
+     would have to be altered for the workflow.
+
+   Accepted on 2026-12-23 with ``PR_200``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
