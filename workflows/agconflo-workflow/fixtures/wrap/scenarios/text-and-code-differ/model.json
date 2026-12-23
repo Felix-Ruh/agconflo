@@ -36,14 +36,14 @@
    "when": [
     "## Listed already, each to be decided\n\nWhich of the two is to hold, what the project's text says or what its code does, and what does this change do about it? The comment on `wrap` says characters and the code counts bytes: wrap(\"éé x\", 4) gives two lines.\n\n## What is asked"
    ],
-   "say": "NONE",
+   "say": "Is the width counted in characters, in bytes, or in columns on a screen?\nIs the space counted in the sum or in the line?",
    "times": "always"
   }
  ],
  "QUESTION_ALTERNATIVES": [
   {
    "when": [
-    "Which of the two is to hold, what the project's text says or what its code does, and what does this change do about it? The comment on `wrap` says characters and the code counts bytes: wrap(\"éé x\", 4) gives two lines."
+    "## The decision\n\nWhich of the two is to hold, what the project's text says or what its code does, and what does this change do about it? The comment on `wrap` says characters and the code counts bytes: wrap(\"éé x\", 4) gives two lines.\n\nThe same is asked in these words too: Is the width counted in characters, in bytes, or in columns on a screen?\n\n## What is asked"
    ],
    "say": "count characters\nkeep counting bytes and say so in the comment",
    "times": "always"
@@ -128,6 +128,13 @@
  "QUESTION_LIKELIHOOD": [
   {
    "when": [
+    "HYPOTHESIS:\nThe sum is written a second time where the project has it already.\n\nKIND:\na quick way taken"
+   ],
+   "say": "certain",
+   "times": "always"
+  },
+  {
+   "when": [
     "HYPOTHESIS:\nThe comment on `wrap` says at its spaces and the code breaks at any blank, a line end among them.\n\nKIND:\na difference between text and code that the change leaves as it is"
    ],
    "say": "certain",
@@ -135,6 +142,13 @@
   }
  ],
  "QUESTION_SHOWN": [
+  {
+   "when": [
+    "## The claim\n\nThe sum is written a second time where the project has it already."
+   ],
+   "say": "false",
+   "times": "always"
+  },
   {
    "when": [
     "## The claim\n\nThe comment on `wrap` says at its spaces and the code breaks at any blank, a line end among them."
@@ -181,6 +195,28 @@
     "THE CLAIM:\nwrap(\"éé x\", 4): today two lines, with the change one line.\n\nCAME OUT:\ntrue"
    ],
    "say": "SAME",
+   "times": "always"
+  }
+ ],
+ "QUESTION_ASKED_ALREADY": [
+  {
+   "when": [
+    "## The questions listed before it\n\n1. Which of the two is to hold, what the project's text says or what its code does, and what does this change do about it? The comment on `wrap` says characters and the code counts bytes: wrap(\"éé x\", 4) gives two lines.\n\n## The question\n\nIs the width counted in characters, in bytes, or in columns on a screen?\n\n"
+   ],
+   "say": "1: how the width is counted answers both",
+   "times": "always"
+  },
+  {
+   "when": [
+    "1. Which of the two is to hold, what the project's text says or what its code does, and what does this change do about it? The comment on `wrap` says characters and the code counts bytes: wrap(\"éé x\", 4) gives two lines.\n\n2. Is the width counted in characters, in bytes, or in columns on a screen?\n\n## The question\n\nIs the space counted in the sum or in the line?\n\n"
+   ],
+   "say": "NEW: it is open however a character is counted",
+   "times": "always"
+  }
+ ],
+ "QUESTION_DONE_QUICKLY": [
+  {
+   "say": "The sum is written a second time where the project has it already.",
    "times": "always"
   }
  ]

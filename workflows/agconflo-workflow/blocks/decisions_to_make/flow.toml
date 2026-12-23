@@ -1,7 +1,7 @@
-# The decisions a change needs, and of each the ways it could go: a list of lists. What the issue leaves open between the
-# project's texts and its code is among them; the others a model names.
+# The questions a change leaves to decide, each with those before it. What the issue leaves open between the project's texts
+# and its code is among them; the others a model names.
 name = "decisions_to_make"
-output = "alternatives"
+output = "all"
 
 [instances.known]
 node_type = "known"
@@ -15,9 +15,3 @@ bindings = { known = "known" }
 [instances.all]
 node_type = "all"
 bindings = { open = { from = "decisions", input = "open" }, decisions = "decisions" }
-
-[instances.alternatives]
-node_type = "alternatives"
-label = "QUESTION_ALTERNATIVES"
-calls = ["read", "search", "list", "graph"]
-bindings = { decision = { from = "all", each = true }, known = "known" }

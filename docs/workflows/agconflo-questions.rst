@@ -202,6 +202,17 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    graph says: look there, and leave that out, with what is listed already.
    Write each as a question that names what is to be chosen.
 
+.. question:: Whether a question is asked already
+   :id: QUESTION_ASKED_ALREADY
+   :asked_at: STEP_IS_IT_ON_THE_LIST_ALREADY
+   :during: ACT_PLAN
+
+   Is this question asked already by one of those listed before it? It is
+   asked already if whoever answers that one has answered this one as well,
+   though it is put in other words or names more ways to go. It is NEW if it
+   would still be open then, also where both speak of the same code or the
+   same case.
+
 .. question:: Whether the issue settles a difference
    :id: QUESTION_THE_ISSUE_SETTLES_IT
    :asked_at: STEP_DOES_THE_ISSUE_SETTLE_IT
@@ -226,7 +237,7 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
 .. question:: Which ways one decision could go
    :id: QUESTION_ALTERNATIVES
-   :asked_at: STEP_DECISIONS_TO_MAKE
+   :asked_at: STEP_WHICH_WAYS_COULD_IT_GO
    :during: ACT_PLAN
 
    Which ways could this one decision reasonably go? Name the real
@@ -676,6 +687,24 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    Each is one hypothesis: a sentence stating the cost as if it were
    there, so that an experiment measuring before and after can show it to
    be true or false, naming what is run and on how much.
+
+.. question:: What the change did quickly
+   :id: QUESTION_DONE_QUICKLY
+   :asked_at: STEP_DONE_QUICKLY
+   :during: ACT_REVIEW
+
+   Where does this change get past what was to be done in place of doing it,
+   so that something still comes out wrong or will once the code is changed
+   again? That is: the cause stands and only its sign is put away; the one
+   case of the issue is named in the code so that it alone comes out right;
+   a part of the project is copied where it could be used, so that one copy
+   can be put right without the other; a check or a test that stood before
+   is loosened or taken out. Look at the code and at the tests that stood
+   before, and not at the new tests, which are asked about by themselves.
+   What could be shorter, nicer or better named is none, and most changes
+   have none. Each is one hypothesis: a sentence stating the defect as if it
+   were there, so that an experiment can show it to be true or false, naming
+   the place and an input or a later change for which it comes out wrong.
 
 .. question:: Whether the change breaks one rule
    :id: QUESTION_BREAKS_IT

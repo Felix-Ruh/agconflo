@@ -12,8 +12,3 @@ globals = ["issue", "rules_plan"]
 [types.all]
 required = { open = "text", decisions = "text" }
 output = "text"
-
-[types.alternatives]
-required = { decision = "text", known = "text" }
-output = "text"
-globals = ["issue", "rules_plan"]

@@ -57,6 +57,14 @@ endings = ["open", "apart", "settled"]
 required = { understood = "text", pull_request = "text", why = "text", shown = "text", facts = "text", open = "text" }
 output = "text"
 
+[types.each_question]
+required = { question = "text" }
+output = "text"
+
+[types.which_ways]
+required = { understood = "text", pull_request = "text", why = "text", shown = "text", facts = "text", asked = "text" }
+output = "text"
+
 [types.each_decision]
 required = { facts = "text", alternative = "text", understood = "text" }
 output = "text"

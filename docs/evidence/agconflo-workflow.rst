@@ -879,3 +879,48 @@ while its commands, its image and its search service were built.
    two, behind an edit already applied to the project. The run that had stopped
    was then gone on with by ``--resume`` and a stand-in that answers: it failed
    once from its record, was begun anew by the launcher, and committed.
+
+.. evd:: A run decided one question twice
+   :id: EVD_ONE_QUESTION_DECIDED_TWICE
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Of the six questions a run on Felix-Ruh/agconflo-issues#41 decided, the fourth asked again what the first had settled, with one more way to go. It took 32 min and came to the same answer.
+
+   The first three came from differences between text and code, the others from
+   the step that lists what is left to decide. That step had been shown the
+   three with "leave that out, with what is listed already", and put the first
+   down again in other words. Its third way, a total kept in the record, was
+   one the first question had not named.
+
+.. evd:: The local model told repeated questions from new ones each time
+   :id: EVD_REPEATED_QUESTIONS_TOLD
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Shown each question of two lists with those before it, twice each, the local model said in all 24 answers rightly whether it was asked already and by which: 8 times a repeat, 16 times new.
+
+   Two lists: the six of ``EVD_ONE_QUESTION_DECIDED_TWICE`` and two made up,
+   and the two of a run on the ``wrap`` fixture and four made up. The made up
+   ones say an earlier question in other words, or ask something else about the
+   same code. Three of the six open with the same sentence. An answer took
+   3 to 71 s, half of them within 6 s, beside the run that was going on.
+
+.. evd:: Asked what a change did quickly, the local model named each quick way, and none in a right change
+   :id: EVD_QUICK_WAYS_NAMED
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Shown two right changes twice each, it named nothing in all 4 answers; shown a wrong one done quickly in three ways, each once, it named the way built in all 3 times.
+
+   The right changes are those two runs on the fixtures ``wrap`` and ``rotate``
+   committed. The wrong one is a run's on ``wrap`` with a quick way built in by
+   hand: the issue's own example named in the condition, the function doubled with
+   the space counted in the copy alone, a test that stood before loosened. It was
+   asked in the words of the runs' recorded requests, without the tools the step
+   has. An answer took 14 to 118 s, beside the run that was going on.
+
+   Asked first what the change "did the quick way, so that it has to be put right
+   later", it named the three ways in all 6 answers, and in 3 of 4 on the right
+   changes also the names of tests, tests said to be doubled and cases nobody
+   asked for.

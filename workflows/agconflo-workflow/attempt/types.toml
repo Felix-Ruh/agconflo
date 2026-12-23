@@ -98,7 +98,7 @@ required = { test = "text", change = "text" }
 output = "text"
 endings = ["fixed", "code_wrong"]
 
-[types.seven_branches]
+[types.eight_branches]
 required = { change = "text", facts = "text" }
 output = "text"
 
@@ -137,6 +137,11 @@ required = { work = "text" }
 output = "text"
 globals = ["issue", "rules_review"]
 
+[types.done_quickly]
+required = { work = "text" }
+output = "text"
+globals = ["issue", "rules_review"]
+
 [types.rules_and_decisions_of_the_change]
 required = { work = "text" }
 output = "text"
@@ -147,7 +152,7 @@ output = "text"
 endings = ["broken", "kept_to"]
 
 [types.all_hypotheses]
-required = { work = "text", regressions = "text", undone = "text", new_defects = "text", what_users_see = "text", rules_broken = "text", hollow_tests = "text", cost = "text", broken = "text", apart = "text" }
+required = { work = "text", regressions = "text", undone = "text", new_defects = "text", what_users_see = "text", rules_broken = "text", hollow_tests = "text", cost = "text", done_quickly = "text", broken = "text", apart = "text" }
 output = "text"
 
 [types.each_to_score]

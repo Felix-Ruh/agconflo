@@ -5,11 +5,11 @@ types = ["types.toml", "../../lib/looking.toml"]
 known = "known.lua"
 decisions = "decisions.lua"
 all = "all.lua"
-alternatives = "alternatives.lua"
 
 [modules]
 ask = "../../lib/ask.lua"
 forms = "../../lib/forms.lua"
+found = "../../lib/found.lua"
 sheet = "../../lib/sheet.lua"
 told = "../../lib/told.lua"
 

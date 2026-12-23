@@ -4427,3 +4427,52 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely wrong:** a clone made of a clone knows the first one's
    branches as a remote's, and takes their commits for published. **Cannot be
    verified here:** Windows. **Most likely to grow:** nothing.
+
+.. pull_request:: Decide no question twice, and review what was done quickly
+   :id: PR_189
+   :issues: Felix-Ruh/agconflo-issues#78
+
+   **Scope.** Two boxes proposed to the maintainer on 2026-12-22 after the first
+   planning on Agconflo itself, and approved on 2026-12-23: "do 1-3 how you
+   recommend". Out of scope: the third, the rounds of reading, which waits for
+   what the run's plan shows. In it as well: the same day's "never contact anyone
+   on my behalf", as ``RULE_NOBODY_CONTACTED_FOR_THE_MAINTAINER``. Built on the
+   branch of ``PR_185``.
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Decision
+        - Recommendation
+        - Lost
+      * - ``DEC_QUESTION_ASKED_TWICE_DECIDED_ONCE``
+        - Each held against those before it, joined, its ways sought after
+        - Taken out after the ways; told by code; pair by pair
+      * - ``DEC_REVIEW_ASKS_WHAT_WAS_DONE_QUICKLY``
+        - An eighth kind of hypothesis
+        - Part of "new defects"; asked of each edit
+
+   One box more than proposed: the ways are sought by a box of their own, "Which
+   ways could it go?", as they were hidden in "Decisions to make" and have to
+   come after the joining.
+
+   **Build order.** The ruling; then the board, its snapshot and needs, the steps,
+   the stand-in's answers, and these needs.
+
+   **Pitfalls.**
+
+   1. Two questions each taken for a repeat of the other are both lost: each sees
+      those before it alone.
+   2. A repeat of a repeat has to reach the first of them.
+   3. The board's lower part moves down, and the bends of two arrows that cross
+      the cut with it.
+
+   **Tests.** A scenario lists a question again in other words, naming a third
+   way, and a new one beside it: the ways are asked for once, both wordings in
+   the prompt, and the run commits. It names one thing done quickly, which is
+   scored as that kind, tried and let go. Each part taken out fails it.
+
+   **Most likely wrong:** a kind that finds matters of taste after all and sends a
+   good change back. **Cannot be verified here:** what it finds on a change of
+   Agconflo's size, before the run on Felix-Ruh/agconflo-issues#41 is followed by
+   another. **Most likely to grow:** the list of what counts as quick.

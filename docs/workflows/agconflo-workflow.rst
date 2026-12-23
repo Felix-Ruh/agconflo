@@ -2748,3 +2748,73 @@ it, and the maintainer's rulings on it.
 
    Accepted by the maintainer on 2026-12-22 with ``PR_182``, asked for an ok
    for ``main``: "you got my ok".
+
+.. dec:: A question asked twice is decided once, in both its wordings
+   :id: DEC_QUESTION_ASKED_TWICE_DECIDED_ONCE
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_189
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_ONE_QUESTION_DECIDED_TWICE, EVD_REPEATED_QUESTIONS_TOLD
+   :statement: Agconflo's one development workflow shall hold each question a change leaves to decide against those listed before it, and have the ways of one asked again sought and decided together with the first.
+
+   Asked for by the maintainer on 2026-12-23, "do 1-3 how you recommend", of
+   the box "Is it on the list already?".
+
+   A step told to leave out what is listed finds and judges at once, which does
+   not work (``DEC_FOUND_BY_ONE_JUDGED_BY_ANOTHER``), so another judges each
+   question by itself. It is shown those before it alone: shown all, two alike
+   would each be left out for the other.
+
+   What makes a question the same is that whoever answers the one has answered
+   the other. The second wording is kept beside the first, as it may name a way
+   that one does not, and the ways are sought after that by a step of its own.
+
+   The alternatives lose:
+
+   - **The ways sought first, as they were, and the repeats taken out after.**
+     A way only the repeat names would go with it, or a further step would have
+     to tell the ways of both apart.
+   - **Told by code, by the words two questions share.** Three questions of one
+     run share their first sentence and ask of three things, and the one asked
+     again shared none.
+   - **Each pair asked by itself.** Fifteen questions for six, for what the one
+     answers.
+
+   Accepted on 2026-12-23 with ``PR_189``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
+.. dec:: The review asks what a change did the quick way
+   :id: DEC_REVIEW_ASKS_WHAT_WAS_DONE_QUICKLY
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_189
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_QUICK_WAYS_NAMED
+   :statement: Agconflo's one development workflow shall have its review state what its change did the quick way and left to be put right later, each a hypothesis its experiment settles.
+
+   Asked for by the maintainer on 2026-12-23, "do 1-3 how you recommend", of a
+   box "What was done quickly instead of cleanly?". The plan takes the clean way
+   (``DEC_CLEAN_WAY_NOT_THE_SMALL_ONE``), and nothing held what was built from it
+   to that.
+
+   Asked for is where the change gets past what was to be done, so that it still
+   comes out wrong or will once the code is changed again, by the four ways that
+   is done, and not what could be shorter or nicer. A hypothesis that holds and is the change's own sends the run back to
+   its plan, and ends it the second time (``DEC_OWN_PLAN_IS_NO_INTENT`` tells
+   what is meant from what is wrong), so a matter of taste has no place here.
+
+   The alternatives lose:
+
+   - **More words for the kind** "new defects". One question for two things
+     brings what is nearest of either.
+   - **What has to be put right later**, as it was asked first. It found every
+     quick way too, and in three of four answers matters of taste in a change
+     that was right.
+   - **The reader of each edit.** It sees one edit, and what is written twice or
+     left out shows in the whole.
+
+   Accepted on 2026-12-23 with ``PR_189``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".

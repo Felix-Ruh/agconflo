@@ -172,13 +172,34 @@ understood = { from = "understand", label = "FLOW_UNDERSTAND_TO_PLAN" }
 facts = { from = "each_item", label = "FLOW_UNDERSTAND_TO_PLAN" }
 shown = { from = "repro", ending = "shown", label = "FLOW_UNDERSTAND_TO_PLAN" }
 
+[instances.each_question]
+node_type = "each_question"
+section = "plan"
+label = "PART_PLAN_EACH_QUESTION"
+
+[instances.each_question.bindings]
+question = { from = "decisions_to_make", each = true, label = "FLOW_DECISIONS_TO_MAKE_TO_IS_IT_ON_THE_LIST_ALREADY" }
+
+[instances.which_ways]
+node_type = "which_ways"
+section = "plan"
+label = "STEP_WHICH_WAYS_COULD_IT_GO"
+
+[instances.which_ways.bindings]
+asked = { from = "each_question", label = "FLOW_PLAN_EACH_QUESTION_TO_WHICH_WAYS_COULD_IT_GO" }
+pull_request = { from = "open_the_pr", label = "FLOW_OPEN_THE_PR_TO_DECISIONS_TO_MAKE FLOW_DECISIONS_TO_MAKE_TO_IS_IT_ON_THE_LIST_ALREADY FLOW_PLAN_EACH_QUESTION_TO_WHICH_WAYS_COULD_IT_GO" }
+why = { from = "open_the_pr", input = "why", label = "FLOW_DECIDE_TO_CHANGE_TO_OPEN_THE_PR FLOW_WHAT_TO_CHANGE_TO_OPEN_THE_PR FLOW_OPEN_THE_PR_TO_DECISIONS_TO_MAKE FLOW_DECISIONS_TO_MAKE_TO_IS_IT_ON_THE_LIST_ALREADY FLOW_PLAN_EACH_QUESTION_TO_WHICH_WAYS_COULD_IT_GO" }
+understood = { from = "understand", label = "FLOW_UNDERSTAND_TO_PLAN" }
+facts = { from = "each_item", label = "FLOW_UNDERSTAND_TO_PLAN" }
+shown = { from = "repro", ending = "shown", label = "FLOW_UNDERSTAND_TO_PLAN" }
+
 [instances.each_decision]
 node_type = "each_decision"
 section = "plan"
 label = "PART_PLAN_EACH_DECISION"
 
 [instances.each_decision.bindings]
-alternative = { from = "decisions_to_make", each = true, label = "FLOW_DECISIONS_TO_MAKE_TO_RESEARCH_OR_EXPERIMENT" }
+alternative = { from = "which_ways", each = true, label = "FLOW_WHICH_WAYS_COULD_IT_GO_TO_RESEARCH_OR_EXPERIMENT" }
 understood = { from = "understand", label = "FLOW_UNDERSTAND_TO_PLAN" }
 facts = { from = "each_item", label = "FLOW_UNDERSTAND_TO_PLAN" }
 

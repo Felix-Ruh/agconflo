@@ -500,5 +500,17 @@
    "say": "YES: the plan's approach names one way",
    "times": "always"
   }
+ ],
+ "QUESTION_DONE_QUICKLY": [
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_ASKED_ALREADY": [
+  {
+   "say": "NEW: none of them asks this",
+   "times": "always"
+  }
  ]
 }
