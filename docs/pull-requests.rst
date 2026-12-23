@@ -4870,3 +4870,30 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    three tries. **Cannot be verified here:** whether the changes of the measured
    answer pass the checks, as none of them was made. **Most likely to grow:**
    nothing.
+
+.. pull_request:: Show the gut check what the changes before it made
+   :id: PR_201
+   :issues: Felix-Ruh/agconflo-issues#78
+
+   **Scope.** What the box "Gut check" is given. Found in the run on
+   Felix-Ruh/agconflo-issues#41, at its second change of code. Nothing changes on
+   the board. Out of scope: the gut check of needs and of texts, whose edits stand
+   alone.
+
+   One decision, ``DEC_GUT_CHECK_SHOWN_EARLIER_CHANGES``, with its alternatives.
+
+   **Build order.** The command, its case; the step; the fixture's stand-in; the
+   evidence.
+
+   **Pitfalls.**
+
+   1. What is really left half done let by: the measurement holds such a change too.
+   2. Many changes before: what is shown is clipped, its beginning and its end left.
+   3. The first change, before which there is none: nothing is shown.
+
+   **Tests.** The command with no change, with a record's commit and with a change of
+   the code. A scenario whose reader refuses only what it is shown with the change
+   before it. The step on the real model, from what the run handed it.
+
+   **Most likely wrong:** a fault of an earlier change laid on this one. **Cannot be
+   verified here:** how often that happens. **Most likely to grow:** nothing.

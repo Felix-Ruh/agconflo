@@ -361,7 +361,8 @@
  "QUESTION_GUT_CHECK": [
   {
    "when": [
-    "says what dir is\n\n"
+    "says what dir is\n\n",
+    "## What the changes before this one made of the code, which stands in the project\n\nwip change: rotate.sh: `rotate_folder` quotes $dir in its loop\n\ndiff --git a/rotate.sh b/rotate.sh\n"
    ],
    "say": "WRONG: the comment says nothing"
   }

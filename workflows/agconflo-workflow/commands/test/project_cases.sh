@@ -208,6 +208,8 @@ run check "$(printf 'exit status 0\napplied: changed src/sum.sh')"
 is "it builds" "$status:$said" "0:it builds, and the requirements graph is as it has to be"
 run check "$(printf 'exit status 3\nrefused: x')"
 is "a refused edit is not checked" "$status:$said" "1:not checked: the edit was not applied"
+run work changes
+is "no change of the code stands yet" "$status:$said" "0:"
 run commit-edit change "$(printf 'src/sum.sh: `add_numbers` adds\nand more')"
 change=$said
 is "a commit" "$status:$(g log -1 --format=%s)" '0:wip change: src/sum.sh: `add_numbers` adds'
@@ -342,6 +344,12 @@ holds "the work's changes" "$said" "tests/one.sh"
 without "but what is generated" "$said" "docs/runs"
 run work commits
 holds "its commits by kind" "$said" "wip edge case test: nothing and nothing give nothing"
+run work changes
+holds "its changes of the code, each with its diff" "$said" 'wip change: src/sum.sh: `add_numbers` adds
+
+diff --git a/src/sum.sh b/src/sum.sh'
+holds "the next one after it" "$said" "wip change: src/more.sh: more"
+without "and none of its tests" "$said" "wip edge case test"
 run take-out "$two"
 holds "a test later changed is left in" "$said" "left in, for it could not be taken out alone"
 is "and nothing half done" "$(g status --porcelain)" ""
