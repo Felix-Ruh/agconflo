@@ -176,6 +176,32 @@ request line, the body's ``model`` field, and whether an ``authorization`` or
    1.89. Only Windows was measured; the tests that rest on this run on Linux
    in continuous integration as well.
 
+.. evd:: A lock let go by closing its file is held on by a child being started
+   :id: EVD_CLOSED_LOCK_HELD_BY_A_CHILD
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :observation: On Linux, with two threads starting children, a file lock let go by closing its file was still refused to the next try_lock in 82 of 88107 rounds, for up to 0.28 ms, and in none of 86984 where the file was unlocked first.
+
+   A program of its own on the standard library of Rust 1.100.1, 10 s each: a
+   thread opens a lock file, takes ``try_lock``, lets it go, opens the file
+   again and takes ``try_lock`` at once, while the two others run
+   ``/bin/true`` over and over, 6762 and 6464 times. In 8 s with no thread
+   starting children, neither way was refused once in some 71600 rounds.
+
+.. evd:: Two of the record keeper's tests fail where all share a process
+   :id: EVD_KEEPER_TESTS_IN_ONE_PROCESS
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :observation: On Linux at e9b78a0, the record keeper's seven tests run together in one process failed in 117 of 150 rounds, and with the lock file unlocked before it is closed in none of 150.
+
+   The test binary was run with ``keeper::``, which gives each test a thread
+   of one process, as ``cargo test`` does. ``unkept_record_told`` failed in 110
+   rounds, ``pause_asked_only_of_a_run_going_on`` in 37 and
+   ``held_file_refused`` in one, each where it takes a record again that was
+   let go just before, while ``killed_holder_releases`` was starting its child.
+   With the change there are eight tests; built with its one line taken out,
+   the new one failed in all of 150 rounds and the same three now and then.
+
 .. evd:: A workflow runs from its documents against the local model
    :id: EVD_RUNNER_LIVE_RUN
    :evd_kind: measurement

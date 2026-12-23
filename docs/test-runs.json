@@ -1623,6 +1623,15 @@
           "title": "agconflo-runner keeper::killed_holder_releases",
           "type": "test_run"
         },
+        "RUN_KEEPER_LET_GO_BESIDE_A_COPY_OF_ITS_LOCK": {
+          "executes": [
+            "TEST_KEEPER_LET_GO_BESIDE_A_COPY_OF_ITS_LOCK"
+          ],
+          "id": "RUN_KEEPER_LET_GO_BESIDE_A_COPY_OF_ITS_LOCK",
+          "test_outcome": "passed",
+          "title": "agconflo-runner keeper::let_go_beside_a_copy_of_its_lock",
+          "type": "test_run"
+        },
         "RUN_KEEPER_PAUSE_ASKED_ONLY_OF_A_RUN_GOING_ON": {
           "executes": [
             "TEST_KEEPER_PAUSE_ASKED_ONLY_OF_A_RUN_GOING_ON"
