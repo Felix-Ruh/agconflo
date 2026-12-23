@@ -2992,7 +2992,7 @@ it, and the maintainer's rulings on it.
 
 .. dec:: A change is made by every edit it takes, all applied or none
    :id: DEC_CHANGE_MADE_BY_THE_EDITS_IT_TAKES
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_197
    :concerns: WORKFLOW_AGCONFLO
@@ -3023,9 +3023,13 @@ it, and the maintainer's rulings on it.
    - **A shell for the step that edits.** What it did would have to be read out of
      the project afterwards, and it could change what no edit may.
 
+   Accepted by the maintainer on 2026-12-23 with ``PR_197``, asked whether the
+   board's box may say so, the run going on use it and it be merged: "yes, you
+   can".
+
 .. dec:: A change's next try is shown all the build said
    :id: DEC_BUILD_SHOWN_WHOLE_TO_THE_NEXT_TRY
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_197
    :concerns: WORKFLOW_AGCONFLO
@@ -3039,9 +3043,13 @@ it, and the maintainer's rulings on it.
    Lost: 4000, as it was, which names 4 places of 22; and no end to it, where a
    broken macro repeats itself.
 
+   Accepted by the maintainer on 2026-12-23 with ``PR_197``, asked whether the
+   board's box may say so, the run going on use it and it be merged: "yes, you
+   can".
+
 .. dec:: A mark is read whatever the number of its signs, and none is passed over
    :id: DEC_MARK_READ_BY_ITS_WORD
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_197
    :concerns: WORKFLOW_AGCONFLO
@@ -3057,3 +3065,7 @@ it, and the maintainer's rulings on it.
 
    - **Refusing every mark that is not exact.** One more answer for two signs.
    - **Marks of one sign or none.** A line of code can read so.
+
+   Accepted by the maintainer on 2026-12-23 with ``PR_197``, asked whether the
+   board's box may say so, the run going on use it and it be merged: "yes, you
+   can".
