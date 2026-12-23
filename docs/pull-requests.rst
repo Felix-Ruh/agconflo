@@ -4527,3 +4527,67 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely wrong:** an issue whose first round is far from what decides it,
    with no plan of an earlier run in its comments. **Cannot be verified here:**
    that one; the next run on Agconflo shows it. **Most likely to grow:** nothing.
+
+.. pull_request:: End a workflow invoking itself without end with a failed step
+   :id: PR_191
+   :issues: Felix-Ruh/agconflo-issues#24
+
+   **Scope.** Runs invoking one another with no budget overflowed the stack
+   and aborted the process, or, where it was large enough, were refused with
+   status 4 once their records lay too deep (``EVD_NESTED_RUNS_COST_STACK``).
+   They end with a failed step now, exit status 5, on any stack one run fits.
+   No requirement changes; one feature, its architecture and two component
+   requirements are added. Of the issue's "kept in its record": as for any
+   failed run (``DEC_RUN_ENDING_FAILURE_UNRECORDED``) the record holds all up
+   to the step and not the failure, which a resume shows again. Written by an
+   agent whose brief leaves the approval to the maintainer's look at this pull
+   request.
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Decision
+        - Recommendation
+        - Lost
+      * - ``DEC_NESTED_RUNS_IN_A_LIST``
+        - The runs of a nesting in a list, the last performed
+        - The depth noticed on the stack; a crate growing the stack; a thread
+          for each run
+      * - ``DEC_NESTING_ENDS_WHERE_NO_RECORD_FITS``
+        - The step fails for the whole run where the next record cannot be
+          kept, and no depth is set
+        - Over its budget; an ending of its own; all records in one folder
+      * - ``DEC_NESTED_FAILURE_TOLD_ONCE``
+        - A workflow and its node named once however many runs of it
+        - Every run; the lowest alone; a count
+
+   **Build order.** One commit: the runner, its tests, the usage and these
+   needs.
+
+   **Pitfalls.**
+
+   1. The failure taken as the step's own: a workflow keeping its step's
+      failure would go on at each level and complete.
+   2. What each run held on the stack has to be held beside it: a record file
+      that lost a write, what the run below spent, the answer still to be
+      handed further in. Each has a test that fails without it.
+   3. What a failed run spent, counted by reading every record below it again
+      at each level: 6.6 s for 185 runs in a debug build. Handed up instead.
+   4. The path of a record is 4 KB there, and a sentence for every run 11 KB:
+      neither is printed.
+
+   **Tests.** Error paths: one workflow and two, each keeping its step's
+   failure, run and resumed; a file where the records' folder is to be, for a
+   step and for a list's item, gone before the resume. Positive: 150 runs
+   deep on a stack of 1 MiB, a person asked at the bottom. The three fail on
+   the runner before, two of them by the abort. Three more, which passed
+   there, hold what no test held: the spending, the unkept record and the
+   short lists of runs two invocations down.
+
+   **Beside other work.** ``counted``, which the branch for
+   Felix-Ruh/agconflo-issues#41 changes, is left as it is; ``spent_by``, which
+   stands near it, no longer reads records.
+
+   **Most likely wrong:** nothing found. **Cannot be verified here:** Windows
+   and macOS, whose paths end sooner, and a model called at every level.
+   **Most likely to grow:** nothing. **Estimate:** 2 h; built in one.

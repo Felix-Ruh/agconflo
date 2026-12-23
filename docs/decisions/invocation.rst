@@ -55,8 +55,9 @@ budget as the valve against recursion.
    Every manifest reachable this way is read once, by the path it resolves to,
    so a workflow may invoke itself or one that invokes it: the recursion is
    the budget's to stop (``STKH_STEP_BUDGET``'s body) where the run has one
-   and the person's where not (``STKH_STEPS_BOUNDED_BY_COST``), and reading
-   does not loop. A manifest reached that cannot be read refuses the run that
+   and the person's where not (``STKH_STEPS_BOUNDED_BY_COST``), at the latest
+   its records' (``DEC_NESTING_ENDS_WHERE_NO_RECORD_FITS``), and reading does
+   not loop. A manifest reached that cannot be read refuses the run that
    reaches it, as its own manifest would.
 
    Naming the workflow in the workflow document or in the node type document
@@ -218,6 +219,9 @@ budget as the valve against recursion.
    - **a tool step the container engine failed**: the same, as for a tool
      step of the invoking run (``DEC_ENGINE_FAILURE_LEAVES_THE_STEP``).
 
+   A run that could not be started for want of a record has a meaning of its
+   own (``DEC_NESTING_ENDS_WHERE_NO_RECORD_FITS``).
+
    Answering the step with the text of the failure was the alternative, and
    hands the invoking run an error as if it were a result, to go on with.
    Ending the invoking run directly was the other, and would skip the run's
@@ -368,6 +372,112 @@ budget as the valve against recursion.
    names it, which ``EVD_CHECK_NAMES_THE_JOINED_PATH`` then showed false.
    Asked again the same day, the maintainer chose "File, relative to top
    (Recommended)".
+
+.. dec:: Runs invoked one inside another are kept in a list and performed one after another
+   :id: DEC_NESTED_RUNS_IN_A_LIST
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_191
+   :supported_by: EVD_SELF_INVOCATION_WITHOUT_A_BUDGET_OVERFLOWS, EVD_NESTED_RUNS_COST_STACK, EVD_NESTED_RUNS_BUILT
+   :statement: Agconflo shall keep the runs invoked one inside another in a list and perform the last of them, and perform none inside the call that performs the run above it.
+
+   The runner called itself for each workflow invoked, so every run stood on
+   the thread's stack until it ended, 25 KiB each in a release build and 88
+   in a debug one (``EVD_NESTED_RUNS_COST_STACK``). Where the stack ran out the
+   process aborted, at a depth that turned on the build and the thread. In a
+   list a run costs what is held of it, its latest record above all, and what
+   ends a nesting is the disk (``DEC_NESTING_ENDS_WHERE_NO_RECORD_FITS``).
+
+   A run stopped inside another is still told by the path to it, and the
+   walks that read a tree of records, for the step awaited and for the lists
+   taken short, go down it by a list too.
+
+   The alternatives lose:
+
+   - **The depth noticed before the stack runs out, and the run ended there.**
+     The standard library does not tell what is left of a stack, and the
+     workspace forbids the unsafe code that would ask. A count of runs in its
+     place is a count nobody chose, right for one build and one thread. And
+     a nesting its records have room for would be ended.
+   - **A crate that moves to another stack when one runs out.** Less code
+     changed, but a dependency that switches stacks in assembly written for
+     each platform, for what a list does.
+   - **A thread for each invoked run.** What a script runs in cannot leave its
+     thread (``DEC_RUNNER_ON_ONE_THREAD``), and threads run out too.
+
+   Accepted on 2026-12-23 with ``PR_191``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
+.. dec:: A nesting ends where the record of the next run cannot be kept
+   :id: DEC_NESTING_ENDS_WHERE_NO_RECORD_FITS
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_191
+   :supported_by: EVD_NESTED_RUNS_COST_STACK, EVD_NESTED_RUNS_BUILT
+   :statement: Agconflo shall fail the step that invokes a run whose record cannot be kept, as a failure of the whole run, and end no nesting of runs at a depth of its own choosing.
+
+   Each invoked run's record lies in a folder beside the record above it
+   (``DEC_INVOKED_RECORD_BESIDE_ITS_STEP``), so its path is longer with every
+   level, and a run whose record cannot be kept is not started: nothing could
+   resume it. That ends a workflow invoking itself with no number set. On
+   Linux, whose paths take 4,096 bytes, a step named ``second`` goes 185 runs
+   deep (``EVD_NESTED_RUNS_BUILT``), one of a shorter name deeper, and another
+   file system or fewer files allowed open end it elsewhere. A budget, where
+   one holds the run, still ends it sooner.
+
+   It is a failed step, with a failed step's exit status, and not a run
+   refused, which says nothing ran (``DEC_EXIT_STATUS_PER_ENDING``). As with
+   any failure that ends a run, its record stays as it was before the step
+   (``DEC_RUN_ENDING_FAILURE_UNRECORDED``), so a resume tries again and says
+   the same. It is the whole run's, as the spending limit is
+   (``DEC_ITEM_FAILURE_IS_ITS_OWN``): a workflow keeping its step's failure as
+   a result would otherwise go on with it at each of the 185 levels and
+   complete, and a list would begin such a nesting for each item.
+
+   Any reason a record cannot be kept is told so, a folder nobody may write
+   among them. Each used to refuse the run in its middle.
+
+   The alternatives lose:
+
+   - **Ended as over its budget.** No budget was given, and a person would
+     look for one.
+   - **An ending of its own**, with an exit status of its own. It says nothing
+     the step's reason does not, and every reader of endings has to learn it.
+   - **All records of a tree in one folder**, no path longer than another. A
+     nesting then ends once the disk is full, and with it whatever else
+     writes there.
+
+   Accepted on 2026-12-23 with ``PR_191``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
+.. dec:: A failure coming up through several runs of one workflow names it once
+   :id: DEC_NESTED_FAILURE_TOLD_ONCE
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_191
+   :supported_by: EVD_NESTED_RUNS_BUILT
+   :statement: Agconflo shall name a workflow and the node it ended with once in a failure that comes up through several runs of that workflow ending with that node.
+
+   Every run a failure comes up through says before it which workflow ended,
+   by its file (``DEC_INVOKED_NAMED_BY_ITS_FILE``), and with which node. From
+   185 runs of one workflow that is the same sentence 185 times, 11 KB on
+   standard error, and the reason after it. Each is told where the failure
+   first came through it and not again; two workflows invoking each other are
+   both told.
+
+   The alternatives lose:
+
+   - **Every run told.** Which runs they were is the tree of their records.
+   - **The lowest run alone.** Of two workflows invoking each other one would
+     go unnamed, and so would any workflow that invoked the one that failed.
+   - **Told once with a count of the runs.** With two workflows taking turns
+     the count belongs to neither.
+
+   Accepted on 2026-12-23 with ``PR_191``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
 
 .. dec:: A context crosses an invocation made anew on the other side, with its parts
    :id: DEC_PARTS_ACROSS_AN_INVOCATION

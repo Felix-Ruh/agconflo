@@ -4188,6 +4188,15 @@
           "title": "agconflo-runner runner::failure_inside_nested_loops_fails_the_run",
           "type": "test_run"
         },
+        "RUN_RUNNER_FAILURE_TWO_INVOCATIONS_DOWN_COUNTED": {
+          "executes": [
+            "TEST_RUNNER_FAILURE_TWO_INVOCATIONS_DOWN_COUNTED"
+          ],
+          "id": "RUN_RUNNER_FAILURE_TWO_INVOCATIONS_DOWN_COUNTED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::failure_two_invocations_down_counted",
+          "type": "test_run"
+        },
         "RUN_RUNNER_FIXED_TOOL_PARAMETERS_REFUSED": {
           "executes": [
             "TEST_RUNNER_FIXED_TOOL_PARAMETERS_REFUSED"
@@ -4485,6 +4494,24 @@
           "title": "agconflo-runner runner::model_sees_run_as_before",
           "type": "test_run"
         },
+        "RUN_RUNNER_NESTED_FAR_ON_A_SMALL_STACK": {
+          "executes": [
+            "TEST_RUNNER_NESTED_FAR_ON_A_SMALL_STACK"
+          ],
+          "id": "RUN_RUNNER_NESTED_FAR_ON_A_SMALL_STACK",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::nested_far_on_a_small_stack",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_NESTING_WITHOUT_A_BUDGET_ENDS": {
+          "executes": [
+            "TEST_RUNNER_NESTING_WITHOUT_A_BUDGET_ENDS"
+          ],
+          "id": "RUN_RUNNER_NESTING_WITHOUT_A_BUDGET_ENDS",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::nesting_without_a_budget_ends",
+          "type": "test_run"
+        },
         "RUN_RUNNER_NO_BUDGET_HANDED_ON": {
           "executes": [
             "TEST_RUNNER_NO_BUDGET_HANDED_ON"
@@ -4627,6 +4654,15 @@
           "id": "RUN_RUNNER_RECORDED_TOOL_STEP_NOT_REPEATED",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::recorded_tool_step_not_repeated",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_RECORD_UNKEPT_TWO_INVOCATIONS_DOWN_TOLD": {
+          "executes": [
+            "TEST_RUNNER_RECORD_UNKEPT_TWO_INVOCATIONS_DOWN_TOLD"
+          ],
+          "id": "RUN_RUNNER_RECORD_UNKEPT_TWO_INVOCATIONS_DOWN_TOLD",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::record_unkept_two_invocations_down_told",
           "type": "test_run"
         },
         "RUN_RUNNER_RECURSION_STOPS_AT_BUDGET": {
@@ -4827,6 +4863,15 @@
           "title": "agconflo-runner runner::secret_tool_called_by_a_script_and_offered_to_no_model",
           "type": "test_run"
         },
+        "RUN_RUNNER_SHORT_LISTS_TOLD_IN_THE_ORDER_INVOKED": {
+          "executes": [
+            "TEST_RUNNER_SHORT_LISTS_TOLD_IN_THE_ORDER_INVOKED"
+          ],
+          "id": "RUN_RUNNER_SHORT_LISTS_TOLD_IN_THE_ORDER_INVOKED",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::short_lists_told_in_the_order_invoked",
+          "type": "test_run"
+        },
         "RUN_RUNNER_STEPS_IN_THEIR_ENVIRONMENT": {
           "executes": [
             "TEST_RUNNER_STEPS_IN_THEIR_ENVIRONMENT"
@@ -4852,6 +4897,15 @@
           "id": "RUN_RUNNER_STEP_BEGUN_ANEW_OVER_ITS_FAILED_CALL",
           "test_outcome": "passed",
           "title": "agconflo-runner runner::step_begun_anew_over_its_failed_call",
+          "type": "test_run"
+        },
+        "RUN_RUNNER_STEP_WITHOUT_A_RECORD_FAILS_THE_RUN": {
+          "executes": [
+            "TEST_RUNNER_STEP_WITHOUT_A_RECORD_FAILS_THE_RUN"
+          ],
+          "id": "RUN_RUNNER_STEP_WITHOUT_A_RECORD_FAILS_THE_RUN",
+          "test_outcome": "passed",
+          "title": "agconflo-runner runner::step_without_a_record_fails_the_run",
           "type": "test_run"
         },
         "RUN_RUNNER_TEXTS_GIVEN_MAKE_A_LIST": {

@@ -5,9 +5,7 @@
 
 use std::cell::Cell;
 use std::fmt;
-use std::future::Future;
 use std::path::{Component, Path, PathBuf};
-use std::pin::Pin;
 use std::rc::Rc;
 
 use agconflo_core::{
@@ -1429,6 +1427,27 @@ impl Kept {
     }
 }
 
+/// The run performed now, the last of those `nested` or else the one of `level`, with what keeps its
+/// record and what it has of the runs it invoked.
+fn innermost<'a, 'p>(
+    nested: &'a mut [Box<Nested<'p>>],
+    level: Level<'p, 'a>,
+    kept: &'a mut Kept,
+    below: &'a mut Under,
+) -> (Level<'p, 'a>, &'a mut Kept, &'a mut Under) {
+    match nested.last_mut() {
+        None => (level, kept, below),
+        Some(run) => {
+            let level = Level {
+                project: run.project,
+                record: &run.record,
+                budget: run.budget,
+            };
+            (level, &mut run.kept, &mut run.below)
+        }
+    }
+}
+
 /// What every run of a tree is performed against: every project its
 /// manifest reaches, and the models.
 struct Tree<'p> {
@@ -1479,10 +1498,11 @@ struct Below<'a> {
     route: Option<&'a [String]>,
 }
 
-/// How a step another workflow performs came out: settled, with what the
+/// How a step another workflow performs came out: settled, with the step's instance, what the
 /// invoked run spent and where its record is, or stopped inside that run.
 enum Performed<'p> {
     Settled {
+        instance: String,
         activations: usize,
         place: String,
         came_out: Came,
@@ -1500,447 +1520,544 @@ enum Came {
     OverBudget,
 }
 
-/// A future borrowing what it runs on, driven on one thread.
-type Driven<'s, T> = Pin<Box<dyn Future<Output = T> + 's>>;
+/// A run another invoked, under way: the step of that run it performs, the workflow it is a run of,
+/// its record file and what keeps it.
+struct Nested<'p> {
+    step: Activation,
+    invoked: &'p Invoked,
+    project: &'p Project,
+    record: PathBuf,
+    /// The record file as the step's answer names it.
+    place: String,
+    /// What the run invoking it had left of its budget, and the budget it was started with.
+    left: Option<usize>,
+    budget: Option<usize>,
+    kept: Kept,
+    below: Under,
+}
+
+/// What a run has of the runs it invoked: what the last of them spent, and the record file of one
+/// that does not hold its latest record.
+#[derive(Default)]
+struct Under {
+    spent: usize,
+    unkept: Option<Unkept>,
+}
+
+/// What the run performed now goes on from, or where it stopped.
+enum Now<'p> {
+    GoesOn(Result<Outcome, ScriptedRefusal>),
+    Stopped(Reached<'p>),
+}
+
+/// Where a run performed by itself halted: at a step another workflow performs, or stopped.
+enum Halted<'p> {
+    Invoking(Activation, &'p Invoked),
+    Stopped(Reached<'p>),
+}
+
+/// What a step another workflow performs was begun as: a run of that workflow, how far it came and
+/// what is left to answer in it, or, where that run could not be started, the step settled.
+enum Begun<'p, 'b> {
+    Run(
+        Box<Nested<'p>>,
+        Result<Outcome, ScriptedRefusal>,
+        Option<Below<'b>>,
+    ),
+    Settled(Performed<'p>),
+}
 
 impl<'p> Tree<'p> {
-    /// The run of `level`, from `outcome`: while it awaits a step of a node
-    /// type a tool or another workflow performs, that step performed and the
-    /// run continued from it, each record kept by `kept`; then where it
-    /// stopped. `below`, when given, answers a step inside the first step it
-    /// awaits. A tool step the engine failed to perform is handed back as
-    /// awaited, with the engine's failure, and so is a step awaited inside an
-    /// invoked run, named by its path.
-    // @Each awaited tool or workflow step performed and the run continued from it,IMPL_RUNNER_TOOLS,impl,[CREQ_RUNNER_PERFORMS_TOOLS, CREQ_RUNNER_ENGINE_FAILURE_STOPS, CREQ_RUNNER_STEPS_IN_THEIR_ENVIRONMENT, CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_TOOLS, CREQ_RUNNER_INVOKED_STEP_AWAITED, CREQ_RUNNER_STEPS_IN_THEIR_RUNS_CONTAINERS, CREQ_RUNNER_STEPS_IN_THEIR_FOLDERS],[DEC_TOOL_PERFORMED_BY_THE_RUNNER, DEC_ENGINE_FAILURE_LEAVES_THE_STEP, DEC_ONE_CONTAINER_PER_NAME, DEC_TOOL_NAMES_ITS_ENVIRONMENT, DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER, DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN]
-    fn settle<'s, C: Container>(
-        &'s self,
-        level: Level<'p, 's>,
-        mut prepared: Option<&'s mut Prepared<C>>,
-        kept: &'s mut Kept,
-        mut outcome: Result<Outcome, ScriptedRefusal>,
-        mut below: Option<Below<'s>>,
-    ) -> Driven<'s, Result<Reached<'p>, Refusal>>
-    where
-        'p: 's,
-    {
-        Box::pin(async move {
-            let project = level.project;
-            let behaviours = project.behaviours();
-            let mut unkept_below = None;
-            let mut reached = loop {
-                // @A step that failed again on what its record holds begun anew,IMPL_RUNNER_BEGINS_ANEW,impl,[CREQ_RUNNER_BEGINS_ANEW],[DEC_ANEW_TOLD_BY_THE_REPLAY, DEC_ANEW_IS_ANOTHER_ACTIVATION]
-                if let Ok(Outcome::Ended(RunEnding::NodeFailed { failure, .. })) = &outcome
-                    && kept.told.anew.may_begin(failure)
-                {
-                    let held = kept.latest.clone();
-                    let begun = anew_scripted(
-                        project.definition(),
-                        &behaviours,
-                        self.models.roster(),
-                        &held,
-                        project.limits(),
-                        |record| kept.keep(record),
-                    )
-                    .await;
-                    if let Some(begun) = begun.transpose() {
-                        outcome = begun.map(|(outcome, _)| outcome);
-                        continue;
+    /// The run of `level`, from `outcome`: while it awaits a step of a node type a tool or another
+    /// workflow performs, that step performed and the run continued from it, each record kept by
+    /// `kept`; then where it stopped. `below`, when given, answers a step inside the first it awaits.
+    // @Each run invoked performed beside the one invoking it and settled as its step,IMPL_RUNNER_NESTED,impl,[CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_TOOLS, CREQ_RUNNER_INVOKED_STEP_AWAITED, CREQ_RUNNER_NESTS_WITHOUT_STACK],[DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER, DEC_NESTED_RUNS_IN_A_LIST]
+    async fn settle<C: Container>(
+        &self,
+        level: Level<'p, '_>,
+        mut prepared: Option<&mut Prepared<C>>,
+        kept: &mut Kept,
+        outcome: Result<Outcome, ScriptedRefusal>,
+        mut below: Option<Below<'_>>,
+    ) -> Result<Reached<'p>, Refusal> {
+        // Each run invoked and not ended performs the step the one before it awaits.
+        let mut nested: Vec<Box<Nested<'p>>> = Vec::new();
+        let mut under = Under::default();
+        let mut now = Now::GoesOn(outcome);
+        loop {
+            let deep = nested.len() + 1;
+            let (run, keeps, _) = innermost(&mut nested, level, kept, &mut under);
+            let halted = match now {
+                Now::Stopped(reached) => Halted::Stopped(reached),
+                Now::GoesOn(outcome) => {
+                    self.drive(run, prepared.as_deref_mut(), keeps, outcome)
+                        .await
+                }
+            };
+            let performed = match halted {
+                Halted::Invoking(step, invoked) => {
+                    let told = keeps.told.clone();
+                    let begun = self.begin(run, step, invoked, deep, below.take(), told);
+                    match begun.await? {
+                        Begun::Settled(performed) => performed,
+                        Begun::Run(run, outcome, next) => {
+                            nested.push(run);
+                            below = next;
+                            now = Now::GoesOn(outcome);
+                            continue;
+                        }
                     }
                 }
-                let Ok(Outcome::Awaiting(activation)) = &outcome else {
-                    break Reached::here(level, outcome);
-                };
-                let activation = activation.clone();
-                let instance = activation.instance().to_owned();
-                // A person's step stops the run as it is, and a call is part of a step begun.
-                // @A tool's or a workflow's step not begun once a pause was asked for,IMPL_RUNNER_PAUSED,impl,[CREQ_RUNNER_PAUSES_BETWEEN_STEPS],[DEC_PAUSE_BETWEEN_TWO_STEPS]
-                let performed_here = project.tool(activation.node_type()).is_some()
-                    || project.invoking(activation.node_type()).is_some();
-                if performed_here && activation.call().is_none() && kept.told.pause.made() {
-                    break Reached::here(level, Ok(Outcome::Paused(activation)));
-                }
-                if let Some(tool) = project.tool(activation.node_type()) {
-                    let Some(Prepared {
-                        container,
-                        image,
-                        settings,
-                    }) = prepared.as_deref_mut()
-                    else {
-                        break Reached::here(level, outcome);
+                Halted::Stopped(mut reached) => match nested.pop() {
+                    Some(run) => self.end(*run, reached, prepared.as_deref_mut()),
+                    None => {
+                        reached.unkept = reached.unkept.or(under.unkept);
+                        return Ok(reached);
+                    }
+                },
+            };
+            now = match performed {
+                Performed::Stopped(reached) => Now::Stopped(reached),
+                Performed::Settled {
+                    instance,
+                    activations,
+                    place,
+                    came_out,
+                    unkept,
+                } => {
+                    let (run, keeps, under) = innermost(&mut nested, level, kept, &mut under);
+                    under.spent = activations;
+                    under.unkept = under.unkept.take().or(unkept);
+                    let came_out = match &came_out {
+                        Came::Made(output, ending) => CameOut::Made {
+                            output,
+                            ending: ending.as_deref(),
+                        },
+                        Came::Failed(reason) => CameOut::Failed(reason),
+                        Came::FailedForTheRun(reason) => CameOut::FailedForTheRun(reason),
+                        Came::OverBudget => CameOut::OverBudget,
                     };
-                    // @A tool's step handed its secrets and settings and what it asks for,IMPL_RUNNER_HANDS_REACH,impl,[CREQ_RUNNER_HANDS_THE_TOOL_ITS_REACH, CREQ_RUNNER_HANDS_THE_ENGINE_ASKED, CREQ_RUNNER_HANDS_THE_TOOL_ITS_SETTINGS],[DEC_TOOL_SECRET_GRANTED_AND_NAMED, DEC_NETWORK_ASKED_BY_THE_TOOL, DEC_ENGINE_ASKED_BY_THE_TOOL, DEC_SETTING_AS_AN_ENVIRONMENT_VARIABLE]
-                    let given: Vec<Setting> = settings
-                        .iter()
-                        .filter(|setting| tool.settings.contains(&setting.name))
-                        .cloned()
-                        .collect();
-                    let environment = Environment::new(
-                        &tool.container,
-                        tool.image.as_deref().unwrap_or(image.as_str()),
-                        level.record,
-                    )
-                    .seeing(&tool.folders)
-                    .holding(&tool.secrets)
-                    .online(tool.network)
-                    .with_engine(tool.docker)
-                    .given(&given);
-                    // @A model's call answered as any and a step by its command,IMPL_RUNNER_TOOL_ANSWERED,impl,[CREQ_RUNNER_ENDS_A_TOOLS_STEP, CREQ_RUNNER_FAILS_A_TOOL_THAT_HAD_TO_SUCCEED, CREQ_RUNNER_FAILS_A_STEP_WITHOUT_AN_ANSWER, CREQ_RUNNER_ANSWERS_A_MODELS_CALL_AS_ANY],[DEC_MODELS_CALL_ANSWERED_AS_ANY]
-                    let performed = match &tool.fixed {
-                        Some(fixed) => {
-                            let of_a_model = made_by_a_model(&activation);
-                            let apart = tool.list.is_some() && !of_a_model;
-                            run_fixed(fixed, apart, environment, activation.inputs(), container)
-                                .map(|ran| match of_a_model {
-                                    true => Answer::Output(ran.as_any()),
-                                    false => {
-                                        settled(tool, project.endings_of(&tool.node_type), ran)
-                                    }
-                                })
-                        }
-                        None => perform(tool.action, environment, activation.inputs(), container)
-                            .map(Answer::Output),
-                    };
-                    let answer = match performed {
-                        Ok(answer) => answer,
-                        Err(failure) => {
-                            let mut reached = Reached::here(level, outcome);
-                            reached.engine = Some(failure);
-                            break reached;
-                        }
-                    };
-                    let held = kept.latest.clone();
-                    outcome = supply_scripted(
-                        project.definition(),
-                        &behaviours,
+                    let held = keeps.latest.clone();
+                    let settled = settle_scripted(
+                        run.project.definition(),
+                        &run.project.behaviours(),
                         self.models.roster(),
                         &held,
                         &instance,
-                        answer.supply(),
-                        project.limits(),
-                        |record| kept.keep(record),
+                        Elsewhere {
+                            activations,
+                            place: &place,
+                            came_out,
+                        },
+                        run.project.limits(),
+                        |record| keeps.keep(record),
                     )
-                    .await
-                    .map(|(outcome, _)| outcome);
+                    .await;
+                    Now::GoesOn(settled.map(|(outcome, _)| outcome))
+                }
+            };
+        }
+    }
+
+    /// The run of `level` by itself, from `outcome`: each tool step it awaits performed and the run
+    /// continued from it, each record kept by `kept`, up to where it halts. A tool step the engine
+    /// failed to perform is handed back as awaited, with the engine's failure.
+    // @Each awaited tool step performed and the run continued from it,IMPL_RUNNER_TOOLS,impl,[CREQ_RUNNER_PERFORMS_TOOLS, CREQ_RUNNER_ENGINE_FAILURE_STOPS, CREQ_RUNNER_STEPS_IN_THEIR_ENVIRONMENT, CREQ_RUNNER_INVOKED_TOOLS, CREQ_RUNNER_STEPS_IN_THEIR_RUNS_CONTAINERS, CREQ_RUNNER_STEPS_IN_THEIR_FOLDERS],[DEC_TOOL_PERFORMED_BY_THE_RUNNER, DEC_ENGINE_FAILURE_LEAVES_THE_STEP, DEC_ONE_CONTAINER_PER_NAME, DEC_TOOL_NAMES_ITS_ENVIRONMENT, DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN]
+    async fn drive<C: Container>(
+        &self,
+        level: Level<'p, '_>,
+        mut prepared: Option<&mut Prepared<C>>,
+        kept: &mut Kept,
+        mut outcome: Result<Outcome, ScriptedRefusal>,
+    ) -> Halted<'p> {
+        let project = level.project;
+        let behaviours = project.behaviours();
+        let reached = loop {
+            // @A step that failed again on what its record holds begun anew,IMPL_RUNNER_BEGINS_ANEW,impl,[CREQ_RUNNER_BEGINS_ANEW],[DEC_ANEW_TOLD_BY_THE_REPLAY, DEC_ANEW_IS_ANOTHER_ACTIVATION]
+            if let Ok(Outcome::Ended(RunEnding::NodeFailed { failure, .. })) = &outcome
+                && kept.told.anew.may_begin(failure)
+            {
+                let held = kept.latest.clone();
+                let begun = anew_scripted(
+                    project.definition(),
+                    &behaviours,
+                    self.models.roster(),
+                    &held,
+                    project.limits(),
+                    |record| kept.keep(record),
+                )
+                .await;
+                if let Some(begun) = begun.transpose() {
+                    outcome = begun.map(|(outcome, _)| outcome);
                     continue;
                 }
-                let Some(invoked) = project.invoking(activation.node_type()) else {
+            }
+            let Ok(Outcome::Awaiting(activation)) = &outcome else {
+                break Reached::here(level, outcome);
+            };
+            let activation = activation.clone();
+            let instance = activation.instance().to_owned();
+            // A person's step stops the run as it is, and a call is part of a step begun.
+            // @A tool's or a workflow's step not begun once a pause was asked for,IMPL_RUNNER_PAUSED,impl,[CREQ_RUNNER_PAUSES_BETWEEN_STEPS],[DEC_PAUSE_BETWEEN_TWO_STEPS]
+            let performed_here = project.tool(activation.node_type()).is_some()
+                || project.invoking(activation.node_type()).is_some();
+            if performed_here && activation.call().is_none() && kept.told.pause.made() {
+                break Reached::here(level, Ok(Outcome::Paused(activation)));
+            }
+            if let Some(tool) = project.tool(activation.node_type()) {
+                let Some(Prepared {
+                    container,
+                    image,
+                    settings,
+                }) = prepared.as_deref_mut()
+                else {
                     break Reached::here(level, outcome);
                 };
-                let performed = self
-                    .invoke(
-                        level,
-                        &activation,
-                        invoked,
-                        prepared.as_deref_mut(),
-                        below.take(),
-                        kept.told.clone(),
-                    )
-                    .await?;
-                let (activations, place, came, inner_unkept) = match performed {
-                    Performed::Settled {
-                        activations,
-                        place,
-                        came_out,
-                        unkept,
-                    } => (activations, place, came_out, unkept),
-                    Performed::Stopped(mut reached) => {
-                        reached.path.insert(0, instance);
+                // @A tool's step handed its secrets and settings and what it asks for,IMPL_RUNNER_HANDS_REACH,impl,[CREQ_RUNNER_HANDS_THE_TOOL_ITS_REACH, CREQ_RUNNER_HANDS_THE_ENGINE_ASKED, CREQ_RUNNER_HANDS_THE_TOOL_ITS_SETTINGS],[DEC_TOOL_SECRET_GRANTED_AND_NAMED, DEC_NETWORK_ASKED_BY_THE_TOOL, DEC_ENGINE_ASKED_BY_THE_TOOL, DEC_SETTING_AS_AN_ENVIRONMENT_VARIABLE]
+                let given: Vec<Setting> = settings
+                    .iter()
+                    .filter(|setting| tool.settings.contains(&setting.name))
+                    .cloned()
+                    .collect();
+                let environment = Environment::new(
+                    &tool.container,
+                    tool.image.as_deref().unwrap_or(image.as_str()),
+                    level.record,
+                )
+                .seeing(&tool.folders)
+                .holding(&tool.secrets)
+                .online(tool.network)
+                .with_engine(tool.docker)
+                .given(&given);
+                // @A model's call answered as any and a step by its command,IMPL_RUNNER_TOOL_ANSWERED,impl,[CREQ_RUNNER_ENDS_A_TOOLS_STEP, CREQ_RUNNER_FAILS_A_TOOL_THAT_HAD_TO_SUCCEED, CREQ_RUNNER_FAILS_A_STEP_WITHOUT_AN_ANSWER, CREQ_RUNNER_ANSWERS_A_MODELS_CALL_AS_ANY],[DEC_MODELS_CALL_ANSWERED_AS_ANY]
+                let performed = match &tool.fixed {
+                    Some(fixed) => {
+                        let of_a_model = made_by_a_model(&activation);
+                        let apart = tool.list.is_some() && !of_a_model;
+                        run_fixed(fixed, apart, environment, activation.inputs(), container).map(
+                            |ran| match of_a_model {
+                                true => Answer::Output(ran.as_any()),
+                                false => settled(tool, project.endings_of(&tool.node_type), ran),
+                            },
+                        )
+                    }
+                    None => perform(tool.action, environment, activation.inputs(), container)
+                        .map(Answer::Output),
+                };
+                let answer = match performed {
+                    Ok(answer) => answer,
+                    Err(failure) => {
+                        let mut reached = Reached::here(level, outcome);
+                        reached.engine = Some(failure);
                         break reached;
                     }
                 };
-                unkept_below = unkept_below.or(inner_unkept);
-                let came_out = match &came {
-                    Came::Made(output, ending) => CameOut::Made {
-                        output,
-                        ending: ending.as_deref(),
-                    },
-                    Came::Failed(reason) => CameOut::Failed(reason),
-                    Came::FailedForTheRun(reason) => CameOut::FailedForTheRun(reason),
-                    Came::OverBudget => CameOut::OverBudget,
-                };
                 let held = kept.latest.clone();
-                outcome = settle_scripted(
+                outcome = supply_scripted(
                     project.definition(),
                     &behaviours,
                     self.models.roster(),
                     &held,
                     &instance,
-                    Elsewhere {
-                        activations,
-                        place: &place,
-                        came_out,
-                    },
+                    answer.supply(),
                     project.limits(),
                     |record| kept.keep(record),
                 )
                 .await
                 .map(|(outcome, _)| outcome);
+                continue;
+            }
+            let Some(invoked) = project.invoking(activation.node_type()) else {
+                break Reached::here(level, outcome);
             };
-            reached.unkept = reached.unkept.or(unkept_below);
-            Ok(reached)
-        })
+            return Halted::Invoking(activation, invoked);
+        };
+        Halted::Stopped(reached)
     }
 
-    /// How the step `activation` of the run of `level` came out, performed by
-    /// starting or resuming - answered with `below` when given - the run of the
-    /// workflow `invoked` and driving it as [`Tree::settle`] does, then releasing it.
-    // @A step performed by running the workflow that performs it,IMPL_RUNNER_INVOKE,impl,[CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_RECORD, CREQ_RUNNER_RESUMES_INVOKED, CREQ_RUNNER_HANDS_ON_THE_BUDGET, CREQ_RUNNER_SETTLES_INVOKED_ENDING, CREQ_RUNNER_RELEASES_INVOKED, CREQ_RUNNER_CARRIES_PARTS],[DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER, DEC_PARTS_ACROSS_AN_INVOCATION, DEC_INVOKED_RECORD_BESIDE_ITS_STEP, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_INVOKED_ENDING_SETTLES_THE_STEP, DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN]
-    fn invoke<'s, C: Container>(
-        &'s self,
-        level: Level<'p, 's>,
-        activation: &'s Activation,
+    /// The step `step` of the run of `level` begun as a run of the workflow `invoked`, `deep` runs
+    /// below the one asked for: started, or where it has a record resumed or answered with `below`.
+    /// Where no record of it can be kept, the step failed for the whole run.
+    // @A step begun as a run of the workflow that performs it,IMPL_RUNNER_INVOKE,impl,[CREQ_RUNNER_PERFORMS_INVOKED, CREQ_RUNNER_INVOKED_RECORD, CREQ_RUNNER_RESUMES_INVOKED, CREQ_RUNNER_HANDS_ON_THE_BUDGET, CREQ_RUNNER_CARRIES_PARTS, CREQ_RUNNER_FAILS_A_STEP_WITHOUT_A_RECORD],[DEC_WORKFLOW_PERFORMED_BY_THE_RUNNER, DEC_PARTS_ACROSS_AN_INVOCATION, DEC_INVOKED_RECORD_BESIDE_ITS_STEP, DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION, DEC_NESTING_ENDS_WHERE_NO_RECORD_FITS]
+    async fn begin<'b>(
+        &self,
+        level: Level<'p, '_>,
+        step: Activation,
         invoked: &'p Invoked,
-        mut prepared: Option<&'s mut Prepared<C>>,
-        below: Option<Below<'s>>,
+        deep: usize,
+        below: Option<Below<'b>>,
         told: Told,
-    ) -> Driven<'s, Result<Performed<'p>, Refusal>>
-    where
-        'p: 's,
-    {
-        Box::pin(async move {
-            let project = self.projects.of(invoked);
-            let definition = project.definition();
-            let behaviours = project.behaviours();
-            let file = format!("{}-{}.toml", activation.number(), activation.instance());
-            let folder = invoked_folder(level.record);
-            let record = folder.join(&file);
-            let place = format!(
-                "{}/{file}",
-                folder
-                    .file_name()
-                    .map(|name| name.to_string_lossy().into_owned())
-                    .unwrap_or_default()
-            );
-            let left = level
-                .budget
-                .map(|budget| budget.saturating_sub(activation.number()));
-            let own_smaller = |left: usize| project.budget().is_some_and(|own| own < left);
-            let budget = left.map(|left| project.budget().map_or(left, |own| own.min(left)));
-            let mut next = None;
+    ) -> Result<Begun<'p, 'b>, Refusal> {
+        let project = self.projects.of(invoked);
+        let definition = project.definition();
+        let behaviours = project.behaviours();
+        let file = format!("{}-{}.toml", step.number(), step.instance());
+        let folder = invoked_folder(level.record);
+        let record = folder.join(&file);
+        let place = format!(
+            "{}/{file}",
+            folder
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default()
+        );
+        let left = level
+            .budget
+            .map(|budget| budget.saturating_sub(step.number()));
+        let budget = left.map(|left| project.budget().map_or(left, |own| own.min(left)));
+        let mut next = None;
 
-            let (mut kept, outcome) = if record.exists() {
-                let (keeper, text) = RecordKeeper::resume(&record).map_err(Refusal::Record)?;
-                let mut kept = Kept::invoked(keeper, told);
-                kept.latest = text.clone();
-                let outcome = match below {
-                    Some(Below {
-                        path: [instance],
-                        text: answer,
-                        route,
-                    }) => answer_scripted(
-                        definition,
-                        &behaviours,
-                        self.models.roster(),
-                        &text,
-                        instance,
-                        answer,
-                        route,
-                        project.limits(),
-                        |record| kept.keep(record),
-                    )
-                    .await
-                    .map(|(outcome, _)| outcome),
-                    Some(Below {
-                        path: [_, rest @ ..],
-                        text: answer,
-                        route,
-                    }) => {
-                        next = Some(Below {
-                            path: rest,
-                            text: answer,
-                            route,
-                        });
-                        awaited_step(definition, &text)
-                    }
-                    _ => resume_scripted(
-                        definition,
-                        &behaviours,
-                        self.models.roster(),
-                        &text,
-                        project.limits(),
-                        |record| kept.keep(record),
-                    )
-                    .await
-                    .map(|(outcome, _)| outcome),
-                };
-                (kept, outcome)
-            } else {
-                let mut source = IdSource::new();
-                // The step's input `input` made anew; one of another type than `declared`, which
-                // is a step's failure, as its text of that type.
-                let mut given = |input: &str, declared: &ContextType| {
-                    let mut inputs = activation.inputs().iter();
-                    let (_, context) = inputs.find(|(given, _)| given == input)?;
-                    let anew = if context.declared_type() == declared {
-                        context.made_anew(&mut source)
-                    } else {
-                        Context::text(&mut source, declared.clone(), &*context.render())
-                    };
-                    Some(anew.expect("a new source has identifiers to issue"))
-                };
-                let mut supplied = Arguments::new();
-                for (parameter, instance, filled) in invoked.fills() {
-                    let input = declared(definition, instance, filled)
-                        .and_then(|declared| given(parameter, declared));
-                    if let Some(context) = input {
-                        supplied = supplied.supply(instance, filled, context);
-                    }
-                }
-                // @An invoked run given each global it needs from the run invoking it,IMPL_RUNNER_HANDS_ON_GLOBALS,impl,[CREQ_RUNNER_HANDS_ON_GLOBALS],[DEC_GLOBAL_HANDED_ON_BY_THE_INVOKING_RUN, DEC_PARTS_ACROSS_AN_INVOCATION]
-                for read in definition.globals_needed() {
-                    if let Some(context) = given(read.context_type.as_str(), &read.context_type) {
-                        supplied = supplied.supply_global(context);
-                    }
-                }
-                // A keeper finding no folder refuses the run with the reason,
-                // so a folder that cannot be made is told there.
-                let _ = std::fs::create_dir_all(&folder);
-                let mut kept = Kept::invoked(
-                    RecordKeeper::new_run(&record).map_err(Refusal::Record)?,
-                    told,
-                );
-                let outcome = run_scripted(
+        let (kept, outcome) = if record.exists() {
+            let (keeper, text) = RecordKeeper::resume(&record).map_err(Refusal::Record)?;
+            let mut kept = Kept::invoked(keeper, told);
+            kept.latest = text.clone();
+            let outcome = match below {
+                Some(Below {
+                    path: [instance],
+                    text: answer,
+                    route,
+                }) => answer_scripted(
                     definition,
                     &behaviours,
                     self.models.roster(),
-                    supplied,
-                    &mut source,
-                    budget,
+                    &text,
+                    instance,
+                    answer,
+                    route,
                     project.limits(),
                     |record| kept.keep(record),
                 )
-                .await;
-                (kept, outcome)
-            };
-
-            let inner = Level {
-                project,
-                record: &record,
-                budget,
-            };
-            let reached = self
-                .settle(inner, prepared.as_deref_mut(), &mut kept, outcome, next)
-                .await;
-            // @An invoked run's containers kept while it awaits and released once it ends,IMPL_RUNNER_RELEASES_ENDED,impl,[CREQ_RUNNER_RELEASES_INVOKED, CREQ_RUNNER_KEEPS_AN_AWAITING_INVOKED_RUN],[DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN, DEC_PERSON_ANSWERED_FROM_STANDARD_INPUT]
-            if let Some(prepared) = prepared
-                && matches!(
-                    &reached,
-                    Ok(Reached {
-                        outcome: Ok(Outcome::Ended(_)),
-                        ..
-                    })
+                .await
+                .map(|(outcome, _)| outcome),
+                Some(Below {
+                    path: [_, rest @ ..],
+                    text: answer,
+                    route,
+                }) => {
+                    next = Some(Below {
+                        path: rest,
+                        text: answer,
+                        route,
+                    });
+                    awaited_step(definition, &text)
+                }
+                _ => resume_scripted(
+                    definition,
+                    &behaviours,
+                    self.models.roster(),
+                    &text,
+                    project.limits(),
+                    |record| kept.keep(record),
                 )
-            {
-                prepared.container.release(&record);
+                .await
+                .map(|(outcome, _)| outcome),
+            };
+            (kept, outcome)
+        } else {
+            let mut source = IdSource::new();
+            // The step's input `input` made anew; one of another type than `declared`, which
+            // is a step's failure, as its text of that type.
+            let mut given = |input: &str, declared: &ContextType| {
+                let mut inputs = step.inputs().iter();
+                let (_, context) = inputs.find(|(given, _)| given == input)?;
+                let anew = if context.declared_type() == declared {
+                    context.made_anew(&mut source)
+                } else {
+                    Context::text(&mut source, declared.clone(), &*context.render())
+                };
+                Some(anew.expect("a new source has identifiers to issue"))
+            };
+            let mut supplied = Arguments::new();
+            for (parameter, instance, filled) in invoked.fills() {
+                let input = declared(definition, instance, filled)
+                    .and_then(|declared| given(parameter, declared));
+                if let Some(context) = input {
+                    supplied = supplied.supply(instance, filled, context);
+                }
             }
-            let reached = reached?;
-            let unkept = kept.keeper.release().or(reached.unkept);
-            let manifest = from_folder(invoked.path(), self.projects.folder());
-            let manifest = manifest.display();
-            let ending = match reached.outcome {
-                Ok(Outcome::Ended(ending)) => ending,
-                // @A step failed for handing in no list where its workflow takes one,IMPL_RUNNER_NO_LIST_HANDED_IN,impl,[CREQ_RUNNER_FAILS_A_STEP_HANDING_NO_LIST],[DEC_ARGUMENT_TAKEN_PART_BY_PART]
-                Err(ScriptedRefusal::Start(refusal)) if of_no_list(&refusal) => {
-                    return Ok(Performed::Settled {
+            // @An invoked run given each global it needs from the run invoking it,IMPL_RUNNER_HANDS_ON_GLOBALS,impl,[CREQ_RUNNER_HANDS_ON_GLOBALS],[DEC_GLOBAL_HANDED_ON_BY_THE_INVOKING_RUN, DEC_PARTS_ACROSS_AN_INVOCATION]
+            for read in definition.globals_needed() {
+                if let Some(context) = given(read.context_type.as_str(), &read.context_type) {
+                    supplied = supplied.supply_global(context);
+                }
+            }
+            // A folder that cannot be made is told by the keeper, which finds none.
+            let _ = std::fs::create_dir_all(&folder);
+            let keeper = match RecordKeeper::new_run(&record) {
+                Ok(keeper) => keeper,
+                Err(refusal) => {
+                    let reason = format!(
+                        "the workflow {} was not started: its record {place}, nested {deep} deep, cannot be kept: {}",
+                        self.named(invoked),
+                        refusal.why()
+                    );
+                    return Ok(Begun::Settled(Performed::Settled {
+                        instance: step.instance().to_owned(),
                         activations: 0,
                         place,
-                        came_out: Came::Failed(format!(
-                            "the workflow {manifest} was not started: {refusal}"
-                        )),
-                        unkept,
-                    });
-                }
-                outcome => {
-                    return Ok(Performed::Stopped(Reached {
-                        outcome,
-                        unkept,
-                        ..reached
+                        came_out: Came::FailedForTheRun(reason),
+                        unkept: None,
                     }));
                 }
             };
-            let failed = matches!(ending, RunEnding::NodeFailed { .. });
-            // What a router's branch gave back; one of another type than the step declares, which
-            // is a step's failure, as its text of that type.
-            let as_declared = |result: Context| match activation.output() {
-                Some(declared) if result.declared_type() != declared => {
-                    Context::text(&mut IdSource::new(), declared.clone(), &*result.render())
-                        .expect("a new source has identifiers to issue")
-                }
-                _ => result,
-            };
-            let came_out = match ending {
-                RunEnding::Completed(result) => Came::Made(result, None),
-                // @An invoked run's ending passed on as its step's,IMPL_RUNNER_PASSES_THE_ENDING,impl,[CREQ_RUNNER_PASSES_THE_INVOKED_ENDING],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
-                RunEnding::CompletedAt { ending, result } => {
-                    Came::Made(as_declared(result), Some(ending))
-                }
-                // @An invoked run's failure that is the whole run's settled as the run's,IMPL_RUNNER_RUNS_FAILURE_CROSSES,impl,[CREQ_RUNNER_RUNS_FAILURE_CROSSES],[DEC_ITEM_FAILURE_IS_ITS_OWN]
-                RunEnding::NodeFailed { instance, failure } => {
-                    let reason = format!(
-                        "the workflow {manifest} ended with the node {instance} failed: {failure}"
-                    );
-                    if failure.is_the_runs() {
-                        Came::FailedForTheRun(reason)
-                    } else {
-                        Came::Failed(reason)
-                    }
-                }
-                RunEnding::Quiescent { waiting } => Came::Failed(format!(
-                    "the workflow {manifest} could make no further progress; nothing came from {}",
-                    waiting.join(", ")
-                )),
-                RunEnding::BudgetExceeded { budget: own } if left.is_some_and(own_smaller) => {
-                    Came::Failed(format!(
-                        "the workflow {manifest} stopped at its own budget of {own} activations"
-                    ))
-                }
-                RunEnding::BudgetExceeded { .. } => Came::OverBudget,
-            };
-            // A run ended any other way handed over a record after all it spent.
-            let ended = Level {
-                project,
-                record: &record,
+            let mut kept = Kept::invoked(keeper, told);
+            let outcome = run_scripted(
+                definition,
+                &behaviours,
+                self.models.roster(),
+                supplied,
+                &mut source,
                 budget,
-            };
-            let spent = if failed {
-                self.spent_by(ended, &kept.latest)
-            } else {
-                spent_in(&kept.latest).ok()
-            };
-            Ok(Performed::Settled {
-                activations: spent.unwrap_or(budget.unwrap_or(0)),
-                place,
-                came_out,
-                unkept,
-            })
-        })
+                project.limits(),
+                |record| kept.keep(record),
+            )
+            .await;
+            (kept, outcome)
+        };
+
+        let run = Nested {
+            step,
+            invoked,
+            project,
+            record,
+            place,
+            left,
+            budget,
+            kept,
+            below: Under::default(),
+        };
+        Ok(Begun::Run(Box::new(run), outcome, next))
     }
 
-    /// The activations the run of `level`, whose latest record is `record`, spent as a resume
-    /// would count them: the record's, or where an activation was in progress when it stopped,
-    /// that activation's number and what a workflow performing it spent, found so in its record.
-    // @What a stopped run spent counted as a resume would,IMPL_RUNNER_SPENT_BY,impl,[CREQ_RUNNER_HANDS_ON_THE_BUDGET],[DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION]
-    fn spent_by(&self, level: Level<'_, '_>, record: &str) -> Option<usize> {
-        let Ok(Outcome::Awaiting(activation)) = awaited_step(level.project.definition(), record)
-        else {
-            return spent_in(record).ok();
-        };
-        let mut spent = activation.number();
-        if let Some(invoked) = level.project.invoking(activation.node_type()) {
-            let file = format!("{}-{}.toml", activation.number(), activation.instance());
-            let inner = invoked_folder(level.record).join(file);
-            if let Ok(text) = std::fs::read_to_string(&inner) {
-                let project = self.projects.of(invoked);
-                let below = Level {
-                    project,
-                    record: &inner,
-                    budget: project.budget(),
-                };
-                spent += self.spent_by(below, &text).unwrap_or(0);
-            }
+    /// How the step `run` performs came out, `run` having stopped as `reached`: its containers
+    /// released where it ended, and its record file let go.
+    // @An invoked run's ending settled as the step it performed,IMPL_RUNNER_INVOKED_ENDED,impl,[CREQ_RUNNER_SETTLES_INVOKED_ENDING, CREQ_RUNNER_RELEASES_INVOKED, CREQ_RUNNER_HANDS_ON_THE_BUDGET],[DEC_INVOKED_ENDING_SETTLES_THE_STEP, DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN]
+    fn end<C: Container>(
+        &self,
+        run: Nested<'p>,
+        reached: Reached<'p>,
+        prepared: Option<&mut Prepared<C>>,
+    ) -> Performed<'p> {
+        let Nested {
+            step,
+            invoked,
+            project,
+            record,
+            place,
+            left,
+            budget,
+            kept,
+            below,
+        } = run;
+        let instance = step.instance().to_owned();
+        let own_smaller = |left: usize| project.budget().is_some_and(|own| own < left);
+        // @An invoked run's containers kept while it awaits and released once it ends,IMPL_RUNNER_RELEASES_ENDED,impl,[CREQ_RUNNER_RELEASES_INVOKED, CREQ_RUNNER_KEEPS_AN_AWAITING_INVOKED_RUN],[DEC_INVOKED_RUN_IN_CONTAINERS_OF_ITS_OWN, DEC_PERSON_ANSWERED_FROM_STANDARD_INPUT]
+        if let Some(prepared) = prepared
+            && matches!(reached.outcome, Ok(Outcome::Ended(_)))
+        {
+            prepared.container.release(&record);
         }
-        Some(spent)
+        let unkept = kept.keeper.release().or(reached.unkept).or(below.unkept);
+        let manifest = self.named(invoked);
+        let ending = match reached.outcome {
+            Ok(Outcome::Ended(ending)) => ending,
+            // @A step failed for handing in no list where its workflow takes one,IMPL_RUNNER_NO_LIST_HANDED_IN,impl,[CREQ_RUNNER_FAILS_A_STEP_HANDING_NO_LIST],[DEC_ARGUMENT_TAKEN_PART_BY_PART]
+            Err(ScriptedRefusal::Start(refusal)) if of_no_list(&refusal) => {
+                return Performed::Settled {
+                    instance,
+                    activations: 0,
+                    place,
+                    came_out: Came::Failed(format!(
+                        "the workflow {manifest} was not started: {refusal}"
+                    )),
+                    unkept,
+                };
+            }
+            outcome => {
+                let mut path = reached.path;
+                path.insert(0, instance);
+                return Performed::Stopped(Reached {
+                    outcome,
+                    unkept,
+                    path,
+                    ..reached
+                });
+            }
+        };
+        let failed = matches!(ending, RunEnding::NodeFailed { .. });
+        // What a router's branch gave back; one of another type than the step declares, which
+        // is a step's failure, as its text of that type.
+        let as_declared = |result: Context| match step.output() {
+            Some(declared) if result.declared_type() != declared => {
+                Context::text(&mut IdSource::new(), declared.clone(), &*result.render())
+                    .expect("a new source has identifiers to issue")
+            }
+            _ => result,
+        };
+        let came_out = match ending {
+            RunEnding::Completed(result) => Came::Made(result, None),
+            // @An invoked run's ending passed on as its step's,IMPL_RUNNER_PASSES_THE_ENDING,impl,[CREQ_RUNNER_PASSES_THE_INVOKED_ENDING],[DEC_ENDING_A_BRANCH_OF_ITS_INSTANCE]
+            RunEnding::CompletedAt { ending, result } => {
+                Came::Made(as_declared(result), Some(ending))
+            }
+            // @An invoked run's failure that is the whole run's settled as the run's,IMPL_RUNNER_RUNS_FAILURE_CROSSES,impl,[CREQ_RUNNER_RUNS_FAILURE_CROSSES],[DEC_ITEM_FAILURE_IS_ITS_OWN]
+            RunEnding::NodeFailed { instance, failure } => {
+                // @A failure passed up through runs of one workflow told once of it,IMPL_RUNNER_FAILURE_TOLD_ONCE,impl,[CREQ_RUNNER_SETTLES_INVOKED_ENDING],[DEC_NESTED_FAILURE_TOLD_ONCE]
+                let ended =
+                    format!("the workflow {manifest} ended with the node {instance} failed: ");
+                let mut reason = failure.to_string();
+                if !reason.contains(&ended) {
+                    reason.insert_str(0, &ended);
+                }
+                if failure.is_the_runs() {
+                    Came::FailedForTheRun(reason)
+                } else {
+                    Came::Failed(reason)
+                }
+            }
+            RunEnding::Quiescent { waiting } => Came::Failed(format!(
+                "the workflow {manifest} could make no further progress; nothing came from {}",
+                waiting.join(", ")
+            )),
+            RunEnding::BudgetExceeded { budget: own } if left.is_some_and(own_smaller) => {
+                Came::Failed(format!(
+                    "the workflow {manifest} stopped at its own budget of {own} activations"
+                ))
+            }
+            RunEnding::BudgetExceeded { .. } => Came::OverBudget,
+        };
+        // A run ended any other way handed over a record after all it spent.
+        let spent = if failed {
+            spent_by(project, &kept.latest, below.spent)
+        } else {
+            spent_in(&kept.latest).ok()
+        };
+        Performed::Settled {
+            instance,
+            activations: spent.unwrap_or(budget.unwrap_or(0)),
+            place,
+            came_out,
+            unkept,
+        }
     }
+
+    /// The workflow `invoked` as a failure names it.
+    fn named(&self, invoked: &Invoked) -> String {
+        let manifest = from_folder(invoked.path(), self.projects.folder());
+        manifest.display().to_string()
+    }
+}
+
+/// The activations a run of `project` that failed, `record` being its latest record, spent as a
+/// resume would count them: up to the activation in progress when it stopped and, where a workflow
+/// performed that one, the `inside` its run spent.
+// @What a stopped run spent counted as a resume would,IMPL_RUNNER_SPENT_BY,impl,[CREQ_RUNNER_HANDS_ON_THE_BUDGET],[DEC_ONE_BUDGET_OR_NONE_FOR_AN_INVOCATION]
+fn spent_by(project: &Project, record: &str, inside: usize) -> Option<usize> {
+    let Ok(Outcome::Awaiting(activation)) = awaited_step(project.definition(), record) else {
+        return spent_in(record).ok();
+    };
+    let invoked = project.invoking(activation.node_type()).is_some();
+    Some(activation.number() + if invoked { inside } else { 0 })
 }
 
 /// Whether `activation` performs a call a model made, rather than an instance's own step or a
@@ -1994,35 +2111,32 @@ impl Tree<'_> {
         level: Level<'_, '_>,
         record: &str,
     ) -> Result<(Vec<String>, Option<String>), Refusal> {
-        let Ok(Outcome::Awaiting(activation)) = awaited_step(level.project.definition(), record)
-        else {
-            return Ok((Vec::new(), None));
-        };
-        let mut path = vec![activation.instance().to_owned()];
-        let mut goes_on = level
-            .project
-            .tool(activation.node_type())
-            .filter(|_| !made_by_a_model(&activation))
-            .filter(|tool| by_its_command(tool, level.project.endings_of(&tool.node_type)))
-            .map(|tool| tool.node_type.clone());
-        if let Some(invoked) = level.project.invoking(activation.node_type()) {
-            let file = format!("{}-{}.toml", activation.number(), activation.instance());
-            let inner = invoked_folder(level.record).join(file);
-            if inner.exists() {
-                let text = crate::text::read_text(&inner, &inner.display().to_string())
-                    .map_err(|fault| Refusal::Project(ProjectFault::File(fault)))?;
-                let project = self.projects.of(invoked);
-                let below = Level {
-                    project,
-                    record: &inner,
-                    budget: project.budget(),
-                };
-                let (inside, tool) = self.awaited_path(below, &text)?;
-                path.extend(inside);
-                goes_on = tool;
+        let mut path = Vec::new();
+        let (mut project, mut file, mut text) =
+            (level.project, level.record.to_owned(), record.to_owned());
+        loop {
+            let Ok(Outcome::Awaiting(activation)) = awaited_step(project.definition(), &text)
+            else {
+                return Ok((path, None));
+            };
+            path.push(activation.instance().to_owned());
+            let goes_on = project
+                .tool(activation.node_type())
+                .filter(|_| !made_by_a_model(&activation))
+                .filter(|tool| by_its_command(tool, project.endings_of(&tool.node_type)))
+                .map(|tool| tool.node_type.clone());
+            let Some(invoked) = project.invoking(activation.node_type()) else {
+                return Ok((path, goes_on));
+            };
+            let name = format!("{}-{}.toml", activation.number(), activation.instance());
+            file = invoked_folder(&file).join(name);
+            if !file.exists() {
+                return Ok((path, goes_on));
             }
+            text = crate::text::read_text(&file, &file.display().to_string())
+                .map_err(|fault| Refusal::Project(ProjectFault::File(fault)))?;
+            project = self.projects.of(invoked);
         }
-        Ok((path, goes_on))
     }
 }
 
@@ -2051,25 +2165,30 @@ fn awaited_step(definition: &WorkflowDefinition, record: &str) -> Result<Outcome
 /// Every list the run whose record `text` is, kept at `record`, and the runs it invoked took
 /// short: its own first, then each invoked run's in the order it was invoked, by its path.
 fn taken_short(record: &Path, text: &str) -> Vec<ShortList> {
-    let mut short = short_lists_in(text).unwrap_or_default();
-    let folder = std::fs::read_dir(invoked_folder(record));
-    let mut invoked: Vec<(usize, String, PathBuf)> = folder
-        .into_iter()
-        .flatten()
-        .filter_map(|entry| {
-            let path = entry.ok()?.path();
-            let name = path.file_name()?.to_str()?.strip_suffix(".toml")?;
-            let (number, instance) = name.split_once('-')?;
-            Some((number.parse().ok()?, instance.to_owned(), path.clone()))
-        })
-        .collect();
-    invoked.sort();
-    for (_, instance, path) in invoked {
-        let text = std::fs::read_to_string(&path).unwrap_or_default();
-        short.extend(taken_short(&path, &text).into_iter().map(|list| ShortList {
-            instance: format!("{instance}/{}", list.instance),
+    let mut short = Vec::new();
+    // The runs not looked into yet, the next one last, each with the path of instances to it.
+    let mut left = vec![(String::new(), record.to_owned(), Some(text.to_owned()))];
+    while let Some((path, record, text)) = left.pop() {
+        let text = text.unwrap_or_else(|| std::fs::read_to_string(&record).unwrap_or_default());
+        let own = short_lists_in(&text).unwrap_or_default();
+        short.extend(own.into_iter().map(|list| ShortList {
+            instance: format!("{path}{}", list.instance),
             ..list
         }));
+        let folder = std::fs::read_dir(invoked_folder(&record));
+        let mut invoked: Vec<(usize, String, PathBuf)> = folder
+            .into_iter()
+            .flatten()
+            .filter_map(|entry| {
+                let path = entry.ok()?.path();
+                let name = path.file_name()?.to_str()?.strip_suffix(".toml")?;
+                let (number, instance) = name.split_once('-')?;
+                Some((number.parse().ok()?, instance.to_owned(), path.clone()))
+            })
+            .collect();
+        invoked.sort();
+        let invoked = invoked.into_iter().rev();
+        left.extend(invoked.map(|(_, instance, file)| (format!("{path}{instance}/"), file, None)));
     }
     short
 }
@@ -7268,6 +7387,291 @@ fn recursion_stops_at_budget() {
         level = invoked_folder(&level).join("2-second.toml");
     }
     assert!(!level.exists(), "no run past the one given nothing");
+}
+
+/// The manifest of a workflow in `scratch`'s folder `folder`: `first` begins, `second` invokes the
+/// workflow in the folder `other` with that, its failure kept as its result, and `third` takes either.
+#[cfg(test)]
+fn handing_on(scratch: &Scratch, folder: &str, other: &str) -> std::path::PathBuf {
+    let write = |file: &str, text: &str| scratch.write(&format!("{folder}/{file}"), text);
+    write(
+        "types.toml",
+        "[types.begin]\nrequired = { brief = \"note\" }\noutput = \"note\"\n\n[types.on]\nrequired = { first = \"note\" }\noutput = \"note\"\n\n[types.last]\nrequired = { came = \"note\" }\noutput = \"note\"\n",
+    );
+    write(
+        "flow.toml",
+        "name = \"handing on\"\noutput = \"third\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.second]\nnode_type = \"on\"\nfailed = \"lost\"\nbindings = { first = \"first\" }\n\n[instances.third]\nnode_type = \"last\"\nbindings = { came = { either = [\"second\", { failure = \"second\" }] } }\n",
+    );
+    write("begin.lua", SCRIPTS[0].1);
+    write(
+        "last.lua",
+        "local given, host = ...\nreturn host.text(host.output, given.came:render())\n",
+    );
+    write(
+        "manifest.toml",
+        &format!(
+            "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\n\n[scripts]\nbegin = \"begin.lua\"\nlast = \"last.lua\"\n\n[workflows]\non = \"../{other}/manifest.toml\"\n"
+        ),
+    )
+}
+
+/// Why the step `second` of a run failed for the whole run, or a panic naming how it stopped.
+#[cfg(test)]
+fn failed_for_the_run(stopped: Result<Stopped, Refusal>) -> String {
+    match stopped {
+        Ok(Stopped {
+            outcome:
+                Outcome::Ended(RunEnding::NodeFailed {
+                    instance,
+                    failure: ScriptFailure::ReportedForTheRun { reason },
+                }),
+            unkept: None,
+            ..
+        }) => {
+            assert_eq!(instance, "second");
+            reason
+        }
+        other => panic!("expected the invoking step failed for the run, got {other:?}"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn nesting_without_a_budget_ends() {
+    // A workflow invoking itself, and two invoking each other, each keeping its step's failure as
+    // a result to go on with: no level goes on.
+    for (test, other, named) in [
+        ("one", "ours", &["manifest.toml"][..]),
+        (
+            "two",
+            "theirs",
+            &["manifest.toml", "../theirs/manifest.toml"],
+        ),
+    ] {
+        let scratch = Scratch::new(&format!("nesting_without_a_budget_ends_{test}"));
+        let manifest = handing_on(&scratch, "ours", other);
+        if other != "ours" {
+            handing_on(&scratch, other, "ours");
+        }
+        let record = scratch.path("run.toml");
+        let started = runtime().block_on(start(plain(&manifest), &record, &brief("x")));
+        let reason = failed_for_the_run(started);
+
+        let mut records = vec![record.clone()];
+        loop {
+            let last = &records[records.len() - 1];
+            let next = invoked_folder(last).join("2-second.toml");
+            if !next.exists() {
+                break;
+            }
+            records.push(next);
+        }
+        let deep = records.len();
+        assert!(deep > 40, "{deep} runs");
+        let why = format!(
+            "the workflow {} was not started: its record 2-second.toml.invoked/2-second.toml, nested {deep} deep, cannot be kept: ",
+            named[deep % named.len()]
+        );
+        assert_eq!(reason.matches(&why).count(), 1, "{reason}");
+        // Each workflow once, however many runs of it the failure came up through.
+        for name in named {
+            let ended = format!("the workflow {name} ended with the node second failed: ");
+            assert_eq!(reason.matches(&ended).count(), 1, "{reason}");
+        }
+        assert!(reason.len() < 600, "{reason}");
+
+        // Resumed, it goes down the same runs, starts none again and ends the same.
+        let texts = || -> Vec<String> {
+            let read = |file| std::fs::read_to_string(file).expect("a record");
+            records.iter().map(read).collect()
+        };
+        let before = texts();
+        let resumed = runtime().block_on(resume(plain(&manifest), &record));
+        assert_eq!(failed_for_the_run(resumed), reason);
+        assert_eq!(texts(), before);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn nested_far_on_a_small_stack() {
+    // Each run adds an `x` and invokes the workflow again until there are 150, where a person is
+    // asked; each then adds a point to what came back.
+    let scratch = Scratch::new("nested_far_on_a_small_stack");
+    for (file, text) in [
+        (
+            "types.toml",
+            "[types.begin]\nrequired = { brief = \"note\" }\noutput = \"note\"\n\n[types.way]\nrequired = { text = \"note\" }\nroutes = true\n\n[types.again]\nrequired = { first = \"note\" }\noutput = \"note\"\n\n[types.review]\nrequired = { text = \"note\" }\noutput = \"note\"\n\n[types.last]\nrequired = { came = \"note\" }\noutput = \"note\"\n",
+        ),
+        (
+            "flow.toml",
+            "name = \"far\"\noutput = \"last\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.way]\nnode_type = \"way\"\nbindings = { text = \"first\" }\nbranches = { on = [\"in\"], up = [\"ask\"] }\n\n[instances.in]\nnode_type = \"again\"\nbindings = { first = { from = \"way\", input = \"text\" } }\n\n[instances.ask]\nnode_type = \"review\"\nbindings = { text = { from = \"way\", input = \"text\" } }\n\n[instances.last]\nnode_type = \"last\"\nbindings = { came = { either = [\"in\", \"ask\"] } }\n",
+        ),
+        (
+            "begin.lua",
+            "local given, host = ...\nreturn host.text(host.output, given.brief:render() .. 'x')\n",
+        ),
+        (
+            "way.lua",
+            "local given, host = ...\nhost.route(#given.text:render() < 150 and 'on' or 'up')\n",
+        ),
+        (
+            "last.lua",
+            "local given, host = ...\nreturn host.text(host.output, given.came:render() .. '.')\n",
+        ),
+        (
+            "manifest.toml",
+            "workflow = \"flow.toml\"\ntypes = [\"types.toml\"]\npersons = [\"review\"]\n\n[scripts]\nbegin = \"begin.lua\"\nway = \"way.lua\"\nlast = \"last.lua\"\n\n[workflows]\nagain = \"manifest.toml\"\n",
+        ),
+    ] {
+        scratch.write(file, text);
+    }
+    let (manifest, record) = (scratch.path("manifest.toml"), scratch.path("run.toml"));
+    let far = move || {
+        let (path, step) =
+            awaiting_inside(runtime().block_on(start(plain(&manifest), &record, &brief(""))));
+        assert_eq!(path, vec!["in"; 149]);
+        assert_eq!(step.instance(), "ask");
+        let step = format!("{}/ask", path.join("/"));
+        let answered = answer(plain(&manifest), &record, &step, Some("seen"), None);
+        completed(runtime().block_on(answered))
+    };
+    let small = std::thread::Builder::new().stack_size(1024 * 1024);
+    let made = small.spawn(far).expect("a thread").join();
+    assert_eq!(made.expect("ended"), format!("seen{}", ".".repeat(150)));
+}
+
+#[cfg(test)]
+#[test]
+fn step_without_a_record_fails_the_run() {
+    // A file where the folder of the invoked runs' records is to be. A list keeping what its items
+    // fail for keeps no such failure.
+    for each in [false, true] {
+        let scratch = Scratch::new(&format!("step_without_a_record_fails_the_run_{each}"));
+        stage(&scratch, "stage", &["add"], 20, &[], "");
+        let manifest = if each {
+            invoking_each(&scratch, 20)
+        } else {
+            invoking(&scratch, 20, "")
+        };
+        let record = scratch.path("run.toml");
+        let in_the_way = scratch.write("run.toml.invoked", "");
+        let started = runtime().block_on(start(plain(&manifest), &record, &brief("x")));
+        let reason = failed_for_the_run(started);
+        assert!(
+            reason.starts_with("the workflow stage/manifest.toml was not started: its record run.toml.invoked/2-second.toml, nested 1 deep, cannot be kept: "),
+            "{reason}"
+        );
+
+        // Out of the way, a resume performs the step.
+        std::fs::remove_file(in_the_way).expect("the file");
+        let resumed = runtime().block_on(resume(plain(&manifest), &record));
+        let expected = if each { "x+a+c+c" } else { "x+a+a+c+c" };
+        assert_eq!(completed(resumed), expected);
+    }
+}
+
+/// A workflow in `scratch`'s folder `deeper` of the node types of `rest`, invoked by the one in
+/// `stage`, as `invoked_person_step_by_path` has it.
+#[cfg(test)]
+fn stage_invoking_deeper(scratch: &Scratch, rest: &[&str]) {
+    stage(scratch, "deeper", rest, 20, &[], "");
+    let deeper = "\n[workflows]\nstaged = \"../deeper/manifest.toml\"\n";
+    stage(scratch, "stage", &[], 20, &[], deeper);
+    scratch.write(
+        "stage/flow.toml",
+        "name = \"stage\"\noutput = \"s1\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.s1]\nnode_type = \"staged\"\nbindings = { first = \"first\" }\n",
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn failure_two_invocations_down_counted() {
+    // Each item's invoked run invokes one that fails at its third step: three activations there,
+    // two in the run between, five of the item's.
+    let scratch = Scratch::new("failure_two_invocations_down_counted");
+    stage_invoking_deeper(&scratch, &["add", "broken"]);
+    let manifest = invoking_each(&scratch, 30);
+    let record = scratch.path("run.toml");
+    let stopped = runtime().block_on(start(plain(&manifest), &record, &brief("a\nb")));
+    let text = completed(stopped);
+    assert_eq!(text.matches("node s2 failed").count(), 2, "{text}");
+    let outer = std::fs::read_to_string(&record).expect("the record");
+    assert_eq!(outer.matches("activations = \"5\"").count(), 2, "{outer}");
+    assert_eq!(
+        top_value(&outer, "spent"),
+        "14",
+        "split, two items of 6, third"
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn record_unkept_two_invocations_down_told() {
+    let scratch = Scratch::new("record_unkept_two_invocations_down_told");
+    stage_invoking_deeper(&scratch, &["add"]);
+    let manifest = invoking(&scratch, 20, "");
+    // Every write of the lowest record blocked by a directory where it goes first.
+    let blocked = "run.toml.invoked/2-second.toml.invoked/2-s1.toml";
+    let block = scratch.path(&format!("{blocked}.new/inside"));
+    std::fs::create_dir_all(block).expect("the block");
+    let stopped = runtime()
+        .block_on(start(
+            plain(&manifest),
+            &scratch.path("run.toml"),
+            &brief("x"),
+        ))
+        .expect("the run starts");
+    assert!(
+        matches!(&stopped.outcome, Outcome::Ended(RunEnding::Completed(_))),
+        "{stopped:?}"
+    );
+    let unkept = stopped.unkept.expect("told");
+    assert_eq!(unkept.file, scratch.path(blocked).display().to_string());
+    assert_eq!(unkept.holds, 0);
+}
+
+#[cfg(test)]
+#[test]
+fn short_lists_told_in_the_order_invoked() {
+    // A list of two of its three lines, each handed to a workflow taking one of the line's words.
+    let scratch = Scratch::new("short_lists_told_in_the_order_invoked");
+    let words = "\n[types.words]\nrequired = { brief = \"note\" }\noutput = \"note\"\n";
+    stage(&scratch, "stage", &["add"], 20, &[], "");
+    scratch.write("stage/types.toml", format!("{TYPES}{words}"));
+    scratch.write(
+        "stage/words.lua",
+        "local given, host = ...\nlocal parts = {}\nfor word in given.brief:render():gmatch('%S+') do parts[#parts + 1] = host.text(host.output, word) end\nreturn host.compose(host.output, parts, ' ')\n",
+    );
+    scratch.write(
+        "stage/flow.toml",
+        "name = \"stage\"\noutput = \"s1\"\n\n[instances.first]\nnode_type = \"words\"\n\n[instances.s1]\nnode_type = \"add\"\nbindings = { before = { from = \"first\", each = true, most = 1 } }\n",
+    );
+    let text = std::fs::read_to_string(scratch.path("stage/manifest.toml")).expect("written");
+    let text = text.replace("[scripts]\n", "[scripts]\nwords = \"words.lua\"\n");
+    scratch.write("stage/manifest.toml", text);
+    let manifest = invoking_each(&scratch, 30);
+    let flow = std::fs::read_to_string(scratch.path("flow.toml")).expect("written");
+    let flow = flow.replace("each = true, ", "each = true, most = 2, ");
+    scratch.write("flow.toml", flow);
+
+    let stopped = runtime()
+        .block_on(start(
+            plain(&manifest),
+            &scratch.path("run.toml"),
+            &brief("a b c\nd e\nf"),
+        ))
+        .expect("the run starts");
+    let told: Vec<(&str, usize, usize)> = stopped
+        .short
+        .iter()
+        .map(|list| (list.instance.as_str(), list.taken, list.of))
+        .collect();
+    assert_eq!(
+        told,
+        [("second", 2, 3), ("second/s1", 1, 3), ("second/s1", 1, 2)],
+        "{stopped:?}"
+    );
 }
 
 #[cfg(test)]
