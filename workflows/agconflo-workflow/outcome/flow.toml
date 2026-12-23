@@ -6,3 +6,4 @@ output = "asked_for"
 [instances.asked_for]
 node_type = "asked_for"
 label = "STEP_DOES_THE_ISSUE_ASK_FOR_IT"
+calls = ["read", "search", "list", "graph"]

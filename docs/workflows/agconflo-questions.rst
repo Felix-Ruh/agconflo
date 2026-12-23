@@ -430,7 +430,10 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    issue's own words ask for that, with this kind of input, or those of a
    decision made for this change, or of what was found wrong with a first
    attempt? Go by these words alone, and not by whether the outcome could be
-   lived with: that none of them speaks of this kind of input is a NO.
+   lived with: that none of them speaks of this kind of input is a NO. Where
+   none of these speaks of it, look up whether the project has decided the same
+   kind of outcome before, for whatever change: a decision it holds that says
+   what is to come out then asks for it as well.
 
 .. question:: How the plan's approach reads once set right
    :id: QUESTION_CORRECT_THE_APPROACH
@@ -441,11 +444,14 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    with everything the experiments showed? Take each result by what was seen,
    not by the word it came out with: a claim worded as a doubt speaks against
    the plan where it is true. Where the change makes something come out
-   otherwise that neither the issue nor a decision of the plan asks for, or
-   rests on what a result shows to be otherwise, the approach changes so that
-   it does not; that the plan had left it out, or that the outcome could be
-   lived with, is no reason. Change what a result speaks against and what
-   follows from that, and nothing else. What replaces it says how the change is
+   otherwise that neither the issue nor a decision of the plan nor one the
+   project holds already asks for, or rests on what a result shows to be
+   otherwise, the approach changes so that it does not; that the plan had left
+   it out, or that the outcome could be lived with, is no reason. A claim that
+   says nobody asks for its outcome was judged by words that may have missed a
+   decision of the project: before the approach changes for it, look up how the
+   project has decided the same kind of outcome before, and follow that. Change
+   what a result speaks against and what follows from that, and nothing else. What replaces it says how the change is
    made, as the approach does, and not what was wrong. Only the approach changes
    here, as it stands under its own heading: each other part of the plan, its
    tests among them, is set right by a step of its own after this one.

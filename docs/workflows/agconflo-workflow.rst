@@ -2958,3 +2958,30 @@ it, and the maintainer's rulings on it.
    Accepted on 2026-12-23 with ``PR_195``, by the maintainer's word for the
    chat it was made in: "I also allow you again to push and merge anything you
    want in this chat if you think it's good enough".
+
+.. dec:: What the project has decided is asked for
+   :id: DEC_PROJECTS_DECISIONS_ASK_TOO
+   :dec_status: proposed
+   :decided_on: 2026-12-23
+   :decided_in: PR_196
+   :concerns: WORKFLOW_AGCONFLO
+   :refines: DEC_FOUND_BY_ONE_JUDGED_BY_ANOTHER
+   :supported_by: EVD_PROJECTS_DECISION_LEFT_TO_CHANCE, EVD_OUTCOMES_JUDGED_WITH_A_LOOK, EVD_DECIDED_OUTCOME_MARKED_UNASKED
+   :statement: Agconflo's one development workflow shall take an outcome that a decision the project holds already asks for as asked for, and look such decisions up where the issue and those made for the change do not speak of it.
+
+   A project decides a kind of outcome once, and an issue does not say it again.
+   What is marked as asked for by nobody is tried, goes back to the plan to be
+   undone and is a hypothesis of the review, so a decision missed there is turned
+   round by the very steps that guard what nobody asked for.
+
+   The judge looks for itself, with the tools of the steps beside it, and only
+   where the words it is shown do not settle it. Correcting the plan is asked in
+   the same words, as a judge can miss a decision.
+
+   The alternatives lose:
+
+   - **The project's decisions handed to the judge.** Agconflo holds hundreds, and
+     which of them speak of an outcome is what is to be found.
+   - **A step of its own that looks for them**, for each outcome. Eight of the nine
+     of the first run are settled by the words shown, in seconds.
+   - **Left to the review.** By then the change is built the other way.

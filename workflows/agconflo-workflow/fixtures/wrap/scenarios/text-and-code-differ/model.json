@@ -183,10 +183,20 @@
   {
    "when": [
     "Characters are counted, as the comment says: keeping bytes would break lines that fit.",
-    "wrap(\"éé x\", 4): today two lines, with the change one line."
+    "wrap(\"éé x\", 4): today two lines, with the change one line.",
+    "- search (pattern, folder)"
    ],
    "say": "YES: \"Characters are counted\", in the decision",
-   "times": "always"
+   "times": "always",
+   "calls": [
+    [
+     "search",
+     {
+      "pattern": "characters",
+      "folder": "src"
+     }
+    ]
+   ]
   }
  ],
  "QUESTION_CORRECT_THE_APPROACH": [
