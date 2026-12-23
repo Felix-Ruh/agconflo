@@ -898,3 +898,16 @@ against.
 
    What signal-hook has on Windows is ``flag`` and ``low_level``, over the
    signals of the C library there, SIGINT and SIGTERM among them.
+
+.. evd:: On Windows the command is built, starts, and stops waiting on a signal
+   :id: EVD_COMMAND_BUILT_ON_WINDOWS
+   :concerns: TOOL_CARGO
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :observation: At 38c0190 a GitHub runner with Windows Server 2025 built the command for x86_64-pc-windows-msvc with Rust 1.100.1 and started it, and the tests of its waiting side passed, a SIGINT and a SIGTERM raised there ending the wait.
+
+   Run once, from a branch of its own deleted again, in 4 min. All 417 tests of
+   ``agconflo-core`` passed and 178 of 180 of ``agconflo-lua``: two looked for
+   "Connection refused", which is Linux's way to say it, and look for "refused"
+   since. The tests of the runner and of the binary start Linux containers and
+   were not run. Nobody pressed Ctrl-C in a console.

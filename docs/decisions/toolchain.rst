@@ -655,7 +655,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
 .. dec:: What runs on Windows is compiled for it before a merge
    :id: DEC_WINDOWS_COMPILED_BEFORE_A_MERGE
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_194
    :supported_by: EVD_NO_SIGNAL_ITERATOR_ON_WINDOWS
@@ -679,3 +679,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
      runner has not (``DEC_TESTS_NEED_DOCKER``).
    - **The commit hook as well.** Every commit would wait for it, and every
      machine need a C compiler for Windows.
+
+   Accepted on 2026-12-23 with ``PR_194``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".

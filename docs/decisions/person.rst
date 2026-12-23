@@ -442,11 +442,11 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
 
 .. dec:: A wait for an answer looks for a signal caught, on every system alike
    :id: DEC_ASKING_RUN_LOOKS_FOR_ITS_SIGNAL
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_194
    :supersedes: DEC_SIGNALS_THROUGH_SIGNAL_HOOK
-   :supported_by: EVD_NO_SIGNAL_ITERATOR_ON_WINDOWS, EVD_SIGNAL_LOOKED_FOR_COSTS_NOTHING, EVD_SIGNAL_KEEPS_ITS_DEFAULT_OUTSIDE_THE_WAIT, EVD_INPUT_END_OUTRUNS_THE_SIGNAL, EVD_TOKIO_SIGNAL_HANDLER_STAYS
+   :supported_by: EVD_NO_SIGNAL_ITERATOR_ON_WINDOWS, EVD_COMMAND_BUILT_ON_WINDOWS, EVD_SIGNAL_LOOKED_FOR_COSTS_NOTHING, EVD_SIGNAL_KEEPS_ITS_DEFAULT_OUTSIDE_THE_WAIT, EVD_INPUT_END_OUTRUNS_THE_SIGNAL, EVD_TOKIO_SIGNAL_HANDLER_STAYS
    :statement: Agconflo shall catch a signal to stop an asking run through the flags of signal-hook 0.4.6, registered only with --answers-from-stdin and with their default kept outside the wait, which looks at them every 100 ms.
 
    What ``DEC_SIGNALS_THROUGH_SIGNAL_HOOK`` says of the default action, of the
@@ -469,9 +469,13 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
    - **A thread that looks and sends to the channel the answers arrive on.** The
      same look, and one more way for the two to cross.
 
+   Accepted on 2026-12-23 with ``PR_194``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
 .. dec:: Windows has no signal for a console that is closed
    :id: DEC_NO_HANGUP_ON_WINDOWS
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_194
    :refines: DEC_SIGNALS_THAT_STOP_AN_ASKING_RUN
@@ -485,6 +489,10 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
 
    Lost: **SIGBREAK**, the C library's own signal there. signal-hook knows no
    default action for it, so a step could not be ended by it as before.
+
+   Accepted on 2026-12-23 with ``PR_194``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
 
 .. dec:: A person's router declaring a default takes it where nobody answers
    :id: DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS

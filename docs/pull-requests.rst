@@ -4672,4 +4672,6 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    ended for a reader gone, which waits without end; the default kept outside.
 
    **Most likely wrong:** nothing found. **Cannot be verified here:** a Ctrl-C in a
-   Windows console. **Most likely to grow:** the time of the ``rust`` check.
+   Windows console; the rest was tried on a runner once
+   (``EVD_COMMAND_BUILT_ON_WINDOWS``). **Most likely to grow:** the time of the
+   ``rust`` check, 78 s more, still 2 min less than the longest.
