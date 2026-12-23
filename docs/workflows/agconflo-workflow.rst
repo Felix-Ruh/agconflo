@@ -2923,3 +2923,34 @@ it, and the maintainer's rulings on it.
    Accepted on 2026-12-23 with ``PR_193``, by the maintainer's word for the
    chat it was made in: "I also allow you again to push and merge anything you
    want in this chat if you think it's good enough".
+
+.. dec:: A plan is corrected by the passages that change
+   :id: DEC_PLAN_CORRECTED_BY_ITS_PASSAGES
+   :dec_status: proposed
+   :decided_on: 2026-12-23
+   :decided_in: PR_195
+   :concerns: WORKFLOW_AGCONFLO
+   :refines: DEC_UNCHANGED_PART_SAID_IN_ONE_WORD
+   :supported_by: EVD_APPROACH_REPLACED_BY_A_REMARK, EVD_PASSAGE_OF_ANOTHER_PART, EVD_COMMAND_TYPED_AGAIN_WENT_WRONG
+   :statement: Agconflo's one development workflow shall take a correction of a plan's approach or of another of its parts as the passages that change, put in by code, each found once in the text as it stands.
+
+   What a part says already is not written again, as a command that was tried is
+   not (``EVD_COMMAND_TYPED_AGAIN_WENT_WRONG``): it could be lost on the way, and
+   nothing would say so. A remark in the place of a correction is told by its
+   form and asked for again, and no length has to be kept, so none is counted.
+
+   The layout is that of an edit to a file, which the same model writes for every
+   change of code. A passage that is not there, or there twice, is refused with
+   its words; one that stands in another part of the plan is told as that, and
+   another answer asked for (``EVD_PASSAGE_OF_ANOTHER_PART``). A part of items is
+   held to being one after the passages are in it.
+
+   The alternatives lose:
+
+   - **The whole text again, and a check of how much of it is the same.** Where a
+     part changes rightly, how much it may change cannot be told by code
+     (``DEC_UNCHANGED_PART_SAID_IN_ONE_WORD``).
+   - **The question worded more sharply.** It said "leave everything else word for
+     word as it is", which is what the remark said back.
+   - **Changes listed and an own step writing the text with them.** Written again
+     all the same.
