@@ -366,6 +366,99 @@ is of an instance naming another it comes after.
    5f823cc refused the shape, from n = 4 to 16. A chain of 200 routers, each
    with a second branch, was checked in 0.39 s, and by that engine in 0.35.
 
+.. evd:: Asking the routers that part a binding's sources early ends the doubling and changes no answer
+   :id: EVD_ORDERS_OF_ROUTERS_COMPARED
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :observation: With parting routers asked early one pick of 20 steps is checked in 3 ms for 36 s, and of 40 in 18 ms; 200 random workflows of 120 steps took 1.10 times the sets, and 100,000 small ones were told the same.
+
+   The check at e9b78a0 with its sets asking in six orders, a release build on
+   a machine at work: the shape of ``EVD_ROUTES_DOUBLE_BESIDE_A_PICK`` at n
+   sources; six picks of ten steps in a row, each entered from the last; one
+   of four steps picked that each read a pick of five; and the sets made for
+   200 workflows grown at random to 120 steps. Stopped at 40 s.
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Asked first
+        - n = 12
+        - 16
+        - 18
+        - 20
+        - 40
+        - In a row
+        - Of picks
+        - Random
+      * - The last router, as until now
+        - 74 ms
+        - 1.7 s
+        - 8.2 s
+        - 36 s
+        - over 40 s
+        - 2.8 s
+        - over 40 s
+        - 52,198
+      * - The first router
+        - 138 ms
+        - 5.9 s
+        - 27 s
+        - over 40 s
+        - over 40 s
+        - over 40 s
+        - 10 ms
+        - 115,267
+      * - The one parting the most sources
+        - 2 ms
+        - 2 ms
+        - 4 ms
+        - 5 ms
+        - 17 ms
+        - over 40 s
+        - 93 ms
+        - 83,214
+      * - Those of the last binding, then of the one before
+        - 1 ms
+        - 2 ms
+        - 2 ms
+        - 3 ms
+        - 17 ms
+        - 165 ms
+        - 6 ms
+        - 88,199
+      * - The last, moved from 1,000 sets on
+        - 10 ms
+        - 34 ms
+        - 46 ms
+        - 54 ms
+        - 436 ms
+        - 2.1 s
+        - 46 ms
+        - 52,198
+      * - ``DEC_PARTING_ROUTERS_ASKED_FIRST``
+        - 1 ms
+        - 2 ms
+        - 2 ms
+        - 3 ms
+        - 18 ms
+        - 160 ms
+        - 3 ms
+        - 57,258
+
+   Through ``agconflo check``, the documents read among it, 20 sources took
+   0.01 s and 40 took 0.03; a chain of 200 routers with a second branch each
+   took 0.45 s before and 0.42 after, ten checks each and three times over.
+   The worst of the random workflows took 2.9 times its sets.
+
+   The check before and this one said the same, word for word, of 60,000
+   workflows drawn at random and 40,000 grown part by part: 28,086 of those
+   sound, the others with each fault of passes there is. The comparison was
+   kept outside the repository.
+
+   Three bindings, each of the steps two routers' branches make where a
+   clause over them holds, pass when one step reads them all, and are refused
+   as sharing no pass when a fourth leaves no way to meet the four.
+
 .. evd:: The five shapes refused before run through the binary, and check and run take no longer
    :id: EVD_LOOPS_IN_A_ROW_RUN
    :evd_kind: measurement

@@ -1002,15 +1002,16 @@ to leave every one of them open.
    common, which tells alternatives apart and what can never come together;
    whether they are the same; and, while a run goes, whether the routes taken
    so far settle one. A decision diagram asks one router after another; with
-   the later routers asked first and equal sets held once, each question is a
+   the routers asked in one order and equal sets held once, each question is a
    walk of it. A test holds sixty choices, one after another and beside each
    other, to fewer than 1,000 nodes.
 
-   It is no bound for every workflow: a binding picking one of n steps, each
-   reading a fork of its own before the pick and one after it, needs sets
-   doubling with n, seconds at 16 and half a minute at 20
-   (``EVD_ROUTES_DOUBLE_BESIDE_A_PICK``). No workflow at hand is near it, and
-   it costs time, never a wrong pairing.
+   It is no bound for every workflow, and costs time, never a wrong pairing.
+   With the later routers asked first, whatever a binding picks from, a
+   binding picking one of n steps, each reading a fork of its own before the
+   pick and one after it, needed sets doubling with n
+   (``EVD_ROUTES_DOUBLE_BESIDE_A_PICK``); ``DEC_PARTING_ROUTERS_ASKED_FIRST``
+   ended that.
 
    The alternatives lose:
 
@@ -1022,3 +1023,53 @@ to leave every one of them open.
 
    Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
    whether it may be merged: "yes to both".
+
+.. dec:: A set of routes asks a router that parts a binding's sources before those fewer of them need
+   :id: DEC_PARTING_ROUTERS_ASKED_FIRST
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_187
+   :supported_by: EVD_ORDERS_OF_ROUTERS_COMPARED, EVD_ROUTES_DOUBLE_BESIDE_A_PICK
+   :statement: Agconflo shall have a set of routes ask its routers from the last to the first, but each router that parts sources of one binding before every router that fewer of those sources need.
+
+   Sets of routes are decision diagrams (``DEC_ROUTES_AS_DECISION_DIAGRAMS``).
+   The order they ask the routers in decides how many nodes one takes, and
+   never what it holds. Asked from the last to the first, what is made on a
+   branch takes the set of its router and one node more. Only joining a
+   binding's sources can take more than they took: with the router that parts
+   them asked first, each source's set stands below a branch of its own and
+   the join takes one node more; asked after forks only one source reads, it
+   leaves a node for every combination of those.
+
+   A source needs a router where every way to it goes along a branch of it, as
+   the wiring says before any set is made; a router parts two sources that
+   need it on different branches. Where two bindings want two routers the
+   other way round, the later router goes first. The numbers by which a
+   refusal names the first router at fault are kept apart from the order, so
+   that it changes no word.
+
+   It is no bound for every workflow. Several such picks read together by one
+   step still multiply, as they did. And a step can read one binding for each
+   clause of any formula over its routers, so that a workflow is sound only
+   where the formula can be met: no order is short for all of those.
+
+   The alternatives lose:
+
+   - **From the first router to the last.** The shape doubles there too, and
+     takes more than three times as long at 16.
+   - **Those parting the most sources first, whatever they stand beside.** A
+     row of six picks, 3 s until now, took over 40.
+   - **Binding by binding from the last, the routers of each in this order.**
+     As fast on every shape drawn, but it asks early what the last bindings
+     need, and random workflows take 1.7 times the sets.
+   - **An order moved while the sets are made**, each router put where the
+     fewest are, as decision diagram libraries do. It needs no rule about
+     bindings and cured each shape, 24 times slower at 40 sources; it has to
+     know which sets are still held, and begins at a size somebody has to
+     choose.
+   - **A refusal naming the binding.** The workflow is sound, and how many
+     sources are too many is a count nobody chose.
+
+   Accepted on 2026-12-23 with ``PR_187``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
