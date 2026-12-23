@@ -375,7 +375,7 @@ budget as the valve against recursion.
 
 .. dec:: Runs invoked one inside another are kept in a list and performed one after another
    :id: DEC_NESTED_RUNS_IN_A_LIST
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_191
    :supported_by: EVD_SELF_INVOCATION_WITHOUT_A_BUDGET_OVERFLOWS, EVD_NESTED_RUNS_COST_STACK, EVD_NESTED_RUNS_BUILT
@@ -405,9 +405,13 @@ budget as the valve against recursion.
    - **A thread for each invoked run.** What a script runs in cannot leave its
      thread (``DEC_RUNNER_ON_ONE_THREAD``), and threads run out too.
 
+   Accepted on 2026-12-23 with ``PR_191``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
 .. dec:: A nesting ends where the record of the next run cannot be kept
    :id: DEC_NESTING_ENDS_WHERE_NO_RECORD_FITS
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_191
    :supported_by: EVD_NESTED_RUNS_COST_STACK, EVD_NESTED_RUNS_BUILT
@@ -444,9 +448,13 @@ budget as the valve against recursion.
      nesting then ends once the disk is full, and with it whatever else
      writes there.
 
+   Accepted on 2026-12-23 with ``PR_191``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
 .. dec:: A failure coming up through several runs of one workflow names it once
    :id: DEC_NESTED_FAILURE_TOLD_ONCE
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_191
    :supported_by: EVD_NESTED_RUNS_BUILT
@@ -466,6 +474,10 @@ budget as the valve against recursion.
      go unnamed, and so would any workflow that invoked the one that failed.
    - **Told once with a count of the runs.** With two workflows taking turns
      the count belongs to neither.
+
+   Accepted on 2026-12-23 with ``PR_191``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
 
 .. dec:: A context crosses an invocation made anew on the other side, with its parts
    :id: DEC_PARTS_ACROSS_AN_INVOCATION

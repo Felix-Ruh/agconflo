@@ -101,6 +101,50 @@ graph='printf "%s|%s\n" "$1" "$PWD"; exit 3'; export graph
 run asked graph "a b'c"
 is "a setting run with its values in /work" "$status:$said" "3:a b'c|$work"
 
+# What Agconflo's own profile hands a step of its graph, ubc a stand-in that answers with the files answer, said and ends.
+ln -s "$commands/../profiles/agconflo" "$work/profile"
+graph=$(sed -n "s/^GRAPH='\(.*\)'$/\1/p" profile/profile.sh)
+printf '#!/bin/sh\nfor asked; do :; done\nprintf %%s "$asked" > ../asked\ncat ../said >&2\ncat ../answer\nexit "$(cat ../ends)"\n' > project/tools/ubc
+chmod +x project/tools/ubc
+echo 'Processing 3 files' > said
+echo 0 > ends
+echo '[{"n.id": "REQ_A", "n.title": "One"}, {"n.id": "REQ_LONGER", "n.title": "Two"}]' > answer
+run asked graph 'MATCH (n) WHERE n.id = "A" RETURN n.id'
+is "rows of one line each" "$status:$said" "0:n.id | n.title
+REQ_A | One
+REQ_LONGER | Two
+2 rows returned."
+is "the query as it was given" "$(cat asked)" 'MATCH (n) WHERE n.id = "A" RETURN n.id'
+printf '%s' '[{"n.content": "first\n\n  indented | \"quoted\"", "n.id": "REQ_A", "n.kind": null}, {"n.content": "short", "n.id": "REQ_B", "n.kind": 7}]' > answer
+run asked graph x
+is "a value of several lines as it stands" "$status:$said" "0:n.content:
+first
+
+  indented | \"quoted\"
+n.id: REQ_A
+n.kind: null
+
+n.content: short
+n.id: REQ_B
+n.kind: 7
+
+2 rows returned."
+echo '[{"n": {"labels": ["dec"], "properties": {"board": null, "hide": false, "id": "DEC_A"}}}]' > answer
+run asked graph x
+is "a need without the fields it does not have" "$status:$said" '0:n
+{"labels":["dec"],"properties":{"hide":false,"id":"DEC_A"}}
+1 row returned.'
+echo '[]' > answer
+run asked graph x
+is "no rows" "$status:$said" "0:0 rows returned."
+printf 'Building the index\nunknown label `rulee`\ndid you mean `rule`?\n' > said
+echo 2 > ends
+: > answer
+run asked graph x
+is "a query refused, with all that is said of it" "$status:$said" "2:unknown label \`rulee\`
+did you mean \`rule\`?"
+rm profile project/tools/ubc asked said ends answer
+
 # Editing
 export build='sh -n project/src/sum.sh' graph_check=''
 run apply "$(block src/sum.sh 'add_numbers() { echo $(($1 - $2)); }' 'add_numbers() { echo $(($1 + $2)); }')"
@@ -210,8 +254,16 @@ run experiment 'cat src/sum.sh'
 holds "and the change again after it" "$said" '$1 + $2'
 run experiment ""
 is "no command" "$status:$said" "1:experiment: no command was found to run"
-run try 'pwd'
-is "a command tried in the project" "$said" "$work/project"
+run tried
+is "none is tried yet" "$status:$said" "0:"
+run try "$(printf 'echo tried > probe_x\npwd\nexit 3')"
+is "a command of several lines tried in the project" "$status:$said" "3:$work/project"
+run try 'echo "$(ls probe_x 2> /dev/null)|"'
+is "the next begins on the project as it stands" "$said" "|"
+run tried
+is "the one tried last is told word for word" "$said" 'echo "$(ls probe_x 2> /dev/null)|"'
+run tried
+is "and told once" "$status:$said" "0:"
 
 # A defect older than the change, met by a test
 run work older

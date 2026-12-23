@@ -35,7 +35,7 @@ git init -q -b main "$repo" || exit 2
 ) || exit 2
 mkdir -p "$repo/scripts" "$repo/.githooks" "$repo/crates/junit-to-needs/src" \
     "$repo/gate" "$repo/.claude/hooks" "$scratch/bin" || exit 2
-cp "$root"/scripts/*.sh "$repo/scripts/" || exit 2
+cp "$root"/scripts/*.sh "$repo/scripts/" && cp "$root/.githooks/pre-push" "$repo/.githooks/" || exit 2
 printf '//! A crate.\n' > "$repo/crates/junit-to-needs/src/lib.rs"
 # A hook running both self-tests, which says the GIT_DIR it is given.
 cat > "$repo/.githooks/pre-commit" <<'HOOK'

@@ -237,6 +237,29 @@ fn answering_once_let(answer: &'static str) -> (Stub, Arc<std::sync::atomic::Ato
     (Stub { base, requests }, lets)
 }
 
+/// A stub provider answering every request with `answer` over connections it keeps, each closed
+/// once it has been idle for `idle` after an answer.
+fn keeping(answer: &str, idle: Duration) -> Stub {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a loopback port");
+    let base = format!("http://{}/v1/", listener.local_addr().expect("an address"));
+    let requests = Arc::new(Mutex::new(0));
+    let counted = Arc::clone(&requests);
+    let reply = completion(answer).replace("connection: close\r\n", "");
+    std::thread::spawn(move || {
+        for mut connection in listener.incoming().flatten() {
+            let (counted, reply) = (Arc::clone(&counted), reply.clone());
+            std::thread::spawn(move || {
+                while read_request(&mut connection) {
+                    *counted.lock().expect("the count") += 1;
+                    let _ = connection.write_all(reply.as_bytes());
+                    let _ = connection.set_read_timeout(Some(idle));
+                }
+            });
+        }
+    });
+    Stub { base, requests }
+}
+
 /// Whether one whole HTTP request was read from `connection`.
 fn read_request(connection: &mut std::net::TcpStream) -> bool {
     let mut received = Vec::new();
@@ -3085,6 +3108,48 @@ fn input_ending_holds_the_run() {
         ),
         "{err}"
     );
+}
+
+#[test]
+fn model_called_after_a_slow_answer() {
+    let scratch = Scratch::new("model_called_after_a_slow_answer");
+    scratch.project(
+        "name = \"slow\"\noutput = \"last\"\n\n[instances.first]\nnode_type = \"begin\"\n\n[instances.asked]\nnode_type = \"ask\"\nbindings = { before = \"first\" }\n\n[instances.second]\nnode_type = \"review\"\nbindings = { before = \"asked\" }\n\n[instances.last]\nnode_type = \"ask\"\nbindings = { before = \"second\" }\n",
+        10,
+    );
+    // A failed request goes again after 5 s to a model without a price, and fails the run with one
+    // that has a price.
+    for (record, spend, price) in [
+        ("free.toml", "", ""),
+        (
+            "priced.toml",
+            "spend = 5\n",
+            ", price = { input = 1, output = 1 }",
+        ),
+    ] {
+        let model = keeping("helped", Duration::from_millis(200));
+        scratch.write(
+            "models.toml",
+            format!(
+                "{spend}[models]\nhelping = {{ model = \"openai::helper\", endpoint = \"{}\"{price} }}\n[roles]\nhelping = [\"helping\"]\n",
+                model.base
+            ),
+        );
+        let mut args = asking_run(record).to_vec();
+        args.extend(["--models", "models.toml"]);
+        let mut run = Asking::start(&mut scratch.agconflo(&args), Stdio::piped());
+        run.until(ANSWER_ENDS);
+        std::thread::sleep(Duration::from_millis(800));
+
+        let answered = Instant::now();
+        let mut stdin = run.child.stdin.take().expect("its standard input");
+        stdin.write_all(b"ok\n.\n").expect("the answer");
+        let (ended, out, err) = run.ended(Duration::from_secs(30));
+        assert_eq!((ended, out.as_str()), (Ended::Status(0), "helped"), "{err}");
+        assert!(answered.elapsed() < Duration::from_secs(5), "{err}");
+        assert!(!err.contains("got no answer"), "{err}");
+        assert_eq!(model.requests(), 2, "{err}");
+    }
 }
 
 #[test]

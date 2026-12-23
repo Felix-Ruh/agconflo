@@ -64,8 +64,25 @@ Its record stays on the machine that ran it."
     say "the pull request could not be told: $(tail -n 1 "$out/comment.txt")"
 }
 
+# cache_of_its_own: the run's folder for what its tools keep, made from the profile's CACHE, never that one itself: another
+# run on the same project would build over what this one builds (DEC_RUN_BUILDS_IN_A_CACHE_OF_ITS_OWN).
+cache_of_its_own() {
+  mkdir -p "$out/cache/cargo" "$out/cache/target" || refuse "$out/cache cannot be made"
+  [ -n "${CACHE:-}" ] && [ -d "$CACHE" ] || return 0
+  # Whole where the file system copies without writing, else without what was built, which is large.
+  if cp --reflink=always "$out/models.toml" "$out/cache/.copied" 2> /dev/null &&
+    [ "$(stat -c %d "$CACHE" 2> /dev/null)" = "$(stat -c %d "$out" 2> /dev/null)" ]; then
+    cp -a --reflink=always "$CACHE/." "$out/cache/"
+  elif [ -d "$CACHE/cargo" ]; then
+    cp -a "$CACHE/cargo/." "$out/cache/cargo/"
+  fi || refuse "$CACHE cannot be copied into $out/cache"
+  rm -f "$out/cache/.copied"
+}
+
 finish() {
   say "finished: $2 (exit status $1)"
+  # One that agconflo stopped may be resumed and builds on; the others are done with it.
+  [ "$1" = 1 ] || rm -rf "${out:?}/cache"
   [ "$1" = 0 ] || ! opened || told "$1" "$2"
   exit "$1"
 }
@@ -143,6 +160,7 @@ if [ -n "$resume" ]; then
   out=$(cd "$resume" 2> /dev/null && pwd) && [ -f "$out/run.env" ] || refuse "$resume is no run's folder"
   # shellcheck disable=SC1091
   . "$out/run.env"
+  [ -d "$out/cache" ] || cache_of_its_own
   if [ -n "$SEARCHED" ]; then sh "$here/search/start.sh" > /dev/null || refuse "the search service could not be started"; fi
   say "resumed"
   [ -f "$out/run.toml" ] && go_on resume || go_on run
@@ -168,7 +186,7 @@ agconflo=${agconflo:-$here/../../target/debug/agconflo}
 IMAGE="" CACHE="" STEP_SECONDS=600 HOSTS="" COPY="" ORIGIN="" ENGINE="" ENGINE_IMAGES="" SEARCH=true
 TRACKER="" REPOSITORY="" BASE_BRANCH="" ACCOUNT="" ACTIVITIES="" RULES=""
 SETTINGS="BUILD GATE RENEW GENERATED GRAPH GRAPH_FILES GRAPH_CHECK GRAPH_KEPT GRAPH_STATUS IMPACT MARKERS_IN REQUIREMENTS_AMONG
-NEEDS_NAMING RULES_OF_THE_CHANGE DECISIONS_OF_THE_CHANGE RECORD_EVIDENCE RECORD_WRONG_TURN RECORD_OF_A_DECISION RECORD_OF_A_CHANGE
+PLACE_OF NEEDS_NAMING RULES_OF_THE_CHANGE DECISIONS_OF_THE_CHANGE RECORD_EVIDENCE RECORD_WRONG_TURN RECORD_OF_A_DECISION RECORD_OF_A_CHANGE
 FORM_OF_AN_ISSUE"
 for key in $SETTINGS; do eval "$key=''"; done
 profile_dir=$(cd "$profile" && pwd)
@@ -207,7 +225,7 @@ grants() {
   printf 'image = "%s"\nactions = ["run"]\nnetwork = true\n' "$IMAGE"
   [ -z "$proxy" ] || printf 'proxy = "%s"\n' "$proxy"
   printf '\n[folders.project]\npath = "project"\nwritable = true\n\n[folders.workflow]\npath = "../workflow/commands"\n\n[folders.profile]\npath = "../profile"\n'
-  [ -z "$CACHE" ] || printf '\n[folders.cache]\npath = "%s"\nwritable = true\n' "$CACHE"
+  [ ! -d "$out/cache" ] || printf '\n[folders.cache]\npath = "../cache"\nwritable = true\n'
   if [ -n "$hosts" ]; then
     printf '\n[hosts]\n'
     for pair in $hosts; do printf '"%s" = "%s"\n' "${pair%%=*}" "${pair#*=}"; done
@@ -299,6 +317,7 @@ for file in $COPY; do
 done
 
 laid_out
+cache_of_its_own
 
 searched=""
 if [ "$gate_only" = false ]; then
@@ -311,13 +330,13 @@ branch="workflow/issue-$issue"
 grants > "$out/work/grants.toml"
 printf 'issue=%s\ntracker=%s\nrepository=%s\nbase_branch=%s\nbranch=%s\ngithub_client=%s\ngithub_installation=%s\n' \
   "$issue" "$TRACKER" "$REPOSITORY" "$BASE_BRANCH" "$branch" "${CLIENT_ID:-}" "${INSTALLATION_ID:-}" > "$out/github.env"
-printf "agconflo='%s'\nIMAGE='%s'\nACCOUNT='%s'\nSEARCHED='%s'\nproxy='%s'\nissue='%s'\n" \
-  "$agconflo" "$IMAGE" "$ACCOUNT" "$searched" "$proxy" "$issue" > "$out/run.env"
+printf "agconflo='%s'\nIMAGE='%s'\nCACHE='%s'\nACCOUNT='%s'\nSEARCHED='%s'\nproxy='%s'\nissue='%s'\n" \
+  "$agconflo" "$IMAGE" "$CACHE" "$ACCOUNT" "$searched" "$proxy" "$issue" > "$out/run.env"
 
 say "a run on issue ${issue:-(none)}, base $base, in $out"
 shown="-v $clone:/work/project -v $out/profile:/work/profile:ro -v $out/workflow/commands:/work/workflow:ro"
 if [ "$gate_only" = true ]; then
-  in_image "$shown ${CACHE:+-v $CACHE:/work/cache} -e gate" 'sh workflow/gate.sh' > "$out/gate.txt" 2>&1
+  in_image "$shown -v $out/cache:/work/cache -e gate" 'sh workflow/gate.sh' > "$out/gate.txt" 2>&1
   status=$?
   [ "$status" = 0 ] || finish 4 "the project's checks do not pass (exit status $status); see $out/gate.txt"
   finish 0 "the project's checks pass"

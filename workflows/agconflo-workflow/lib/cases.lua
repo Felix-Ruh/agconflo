@@ -6,13 +6,13 @@ local M = {}
 -- The text a kind's list step is given in place of tests written, on its first round.
 local FIRST = "(no test written yet)"
 
--- The case of each test this work holds so far, of every kind, an item a line; nothing where there is none.
+-- The case of each test this work holds so far, of every kind, an item a line; "" where there is none.
 function M.tested(host)
   local cases = {}
   for case in host.call("commits_of_the_work", {}):render():gmatch("wip [%a ]+ test: ([^\n]+)") do
     cases[#cases + 1] = "- " .. case
   end
-  return #cases > 0 and table.concat(cases, "\n") or nil
+  return table.concat(cases, "\n")
 end
 
 -- The cases noticed while the tests of the rounds so far were written and not yet listed; nothing on the

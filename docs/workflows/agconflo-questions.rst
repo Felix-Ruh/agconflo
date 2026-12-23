@@ -84,6 +84,19 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    about, so that they have to be kept true when it changes? Look before
    you answer, and name nothing you have not seen.
 
+.. question:: Where the code does otherwise than the texts say
+   :id: QUESTION_DIFFERS
+   :asked_at: STEP_WHERE_DO_TEXT_AND_CODE_DIFFER
+   :during: ACT_GATHER
+
+   Where does this code do otherwise than the project's texts say? Read both,
+   take each thing the texts promise, and hold every word of it against what
+   the code does: what is counted and how, where a limit lies, in which
+   order, what comes out for nothing, for much and for unusual input, what
+   happens on a failure. This is only to be found out and not to be judged:
+   name each difference, however small, whether or not it matters to anyone
+   and whether or not it should be changed.
+
 .. question:: What in one item bears on the issue
    :id: QUESTION_ITEM_MATTERS
    :asked_at: STEP_WHAT_MATTERS_HERE
@@ -112,16 +125,20 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :during: ACT_TEST
 
    Find one command that, run now, shows whether the claim is true of the
-   project as it stands. The command you answer with is then run once by
-   itself on a copy of the project, and its output is all that the next
-   step sees, so it must print what it finds. It must be able to come out
+   project as it stands. Where the claim is said of a change not made yet,
+   the command makes that change on the copy first, and shows what comes out
+   before it and after. The command you run last with try is taken as the
+   experiment, word for word: it is run once more by itself on a fresh copy
+   of the project, and its output is all that the next step sees, so it must
+   do all it needs and print what it finds. It must be able to come out
    either way: a command that would print the same whether the claim is
    true or false shows nothing. Reading the code is not an experiment; run
    the code. Only a claim about the text itself, what stands where or how
    often, is settled by a command printing that text. Look first at what
    the requirements graph says has been measured or decided about this. The
    command may write a small throwaway file if the experiment needs one,
-   under a name that starts with the word probe.
+   under a name that starts with the word probe. When the command you ran
+   last shows what it should, answer with what its output shows of the claim.
 
 .. question:: What the command will show either way
    :id: QUESTION_EXPECTED
@@ -169,7 +186,8 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
    Does anything in the repository have to change for what the issue asks?
    Go by what the experiment showed and by the facts gathered, not by the
-   issue's own account of itself.
+   issue's own account of itself. Say what has to be otherwise and leave out
+   how that is done, which is decided later.
 
 .. question:: Which decisions the change needs
    :id: QUESTION_DECISIONS
@@ -179,19 +197,58 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    Which decisions does this change need before it can be built? A
    decision is a point where the work could reasonably be done in more
    than one way and the choice changes what users see, what the code
-   promises, what it costs, or how hard it is to change later. Look in the
-   requirements graph for what has been decided already, and leave that
-   out. Write each as a question that names what is to be chosen.
+   promises, what it costs, or how hard it is to change later. Decided is
+   only what the issue's own text, a rule or a decision in the requirements
+   graph says: look there, and leave that out, with what is listed already.
+   Write each as a question that names what is to be chosen.
+
+.. question:: Whether a question is asked already
+   :id: QUESTION_ASKED_ALREADY
+   :asked_at: STEP_IS_IT_ON_THE_LIST_ALREADY
+   :during: ACT_PLAN
+
+   Is this question asked already by one of those listed before it? It is
+   asked already if whoever answers that one has answered this one as well,
+   though it is put in other words or names more ways to go. It is NEW if it
+   would still be open then, also where both speak of the same code or the
+   same case.
+
+.. question:: Whether the issue settles a difference
+   :id: QUESTION_THE_ISSUE_SETTLES_IT
+   :asked_at: STEP_DOES_THE_ISSUE_SETTLE_IT
+   :during: ACT_PLAN
+
+   A text of this project and its code differ here. Do the issue's own words
+   say which of the two is to hold? Go by its words alone and not by what
+   would be a small change: that the issue does not speak of it is a NO.
+
+.. question:: Whether the change alters the code of a difference anyway
+   :id: QUESTION_ITS_CODE_ALTERED
+   :asked_at: STEP_HAS_ITS_CODE_TO_BE_ALTERED
+   :during: ACT_PLAN
+
+   A text of this project and its code differ here, and the issue does not
+   say which of the two is to hold. Does the code the difference lies in have
+   to be altered for what the issue asks? Go by where the code stands: name
+   the line that has to be altered for the issue, and the line that makes the
+   difference. YES if they are the same, whatever altering it for the
+   difference as well would mean; NO if the one can be altered and the other
+   stays as it is.
 
 .. question:: Which ways one decision could go
    :id: QUESTION_ALTERNATIVES
-   :asked_at: STEP_DECISIONS_TO_MAKE
+   :asked_at: STEP_WHICH_WAYS_COULD_IT_GO
    :during: ACT_PLAN
 
    Which ways could this one decision reasonably go? Name the real
-   alternatives, each as what would be done, two at least, and among them
-   the simplest that could work. Leave out what a decision or a rule of
-   the project already excludes.
+   alternatives, two at least, among them the one that does all that the
+   issue asks and the project promises, whole and cleanly, and nothing beyond
+   it, each so that it could be carried out from its sentence alone and
+   without the others. Leave out what a decision or a rule of the project already
+   excludes. Which of them is best is not asked: each is tried by itself
+   after this, and one is chosen then by what that showed. So say of none
+   that it is the simplest, better, weaker or ruled out, and add no line
+   that is not a way to go.
 
 .. question:: How to find out about one alternative
    :id: QUESTION_RESEARCH_OR_EXPERIMENT
@@ -202,9 +259,22 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    decision: an experiment on this project, or facts to be found
    elsewhere, such as in the documentation of a tool, a library or a
    standard? Prefer an experiment wherever running something here can
-   settle it. Name exactly what to find out: for an experiment, one claim
-   that it can show to be true or false; for research, the one question
-   whose answer is needed.
+   settle it: what a tool or a library this project uses does is tried here
+   with the inputs in question, and not read about. Name exactly what to find
+   out: for an experiment, one claim that it can show to be true or false; for
+   research, the one question whose answer is needed. An experiment tries the
+   alternative itself. Where it alters a text alone, the claim is that the
+   text, as it would read then, is true, for an input that could prove it
+   false. Where it alters code, it is one shell command, run once on a copy
+   of the project, that alters one place of the code, by some twenty lines at
+   most, and shows what comes out then: so the claim is not the whole
+   alternative but the one thing in it that would sink it if it were false:
+   the one change that brings it about, one input, what comes out then, and
+   at most that the tests of that place still pass. Leave out what else the
+   alternative takes, such as other files, a version, a text or a second
+   case, and what every way to decide this would have to do as well. What the
+   decision says already of the project today is known, and tells the
+   alternatives apart in nothing.
 
 .. question:: What to search for
    :id: QUESTION_RESEARCH_ONLINE
@@ -212,11 +282,12 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :during: ACT_GATHER
 
    First look in the requirements graph: has the project measured or
-   decided this already? Then name the searches most likely to find what
-   is still missing on the web, each a few words as they would be typed
-   into a search engine, and none holding anything private to this
-   project. Prefer words that lead to the source itself: the tool's or the
-   library's own documentation, its code, its standard.
+   decided this already? Then name the one or two searches most likely to
+   find what is still missing on the web, each a few words as they would be
+   typed into a search engine, and none holding anything private to this
+   project: where their pages do not settle it, one more is made. Prefer words
+   that lead to the source itself: the tool's or the library's own
+   documentation, its code, its standard.
 
 .. question:: What one page says
    :id: QUESTION_WHAT_DOES_IT_SAY
@@ -245,9 +316,17 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :asked_at: STEP_DECIDE
    :during: ACT_PLAN
 
-   Which alternative does the evidence support? Choose one. Go by what was
-   measured or found, and where the evidence is even, choose the simpler.
-   Say of each other alternative the one concrete reason why it lost.
+   Which alternative is the right one to build? Choose one. Hold each to what
+   the issue asks and to what the project's texts, requirements and decisions
+   promise, by what was measured or found of it, and also for the cases nobody
+   tried. Name what it would leave wrong, worked around or for later, and what
+   it would build that none of them asks for. The one that leaves nothing of
+   the first is taken, however much more work it is, and among several such
+   the one that builds nothing of the second. That a way is smaller or
+   quicker, that another comes close to it, or that the experiments came out
+   alike for both, is no reason for it. Say of each other alternative the one
+   concrete thing it would leave wrong or build unasked, or what was measured
+   against it.
 
 .. question:: How the change is made
    :id: QUESTION_PLAN_APPROACH
@@ -288,8 +367,8 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
    What will have to be shown by tests before this change can be trusted?
    Name behaviours, not test functions: what works now that did not, what
-   must fail and how, and what must stay as it is. What was wrong in a
-   first attempt is one of them.
+   must fail and how, and what must stay as it is. Where a first
+   attempt was found wrong, what was wrong is one of them.
 
 .. question:: What could go wrong
    :id: QUESTION_PLAN_PITFALLS
@@ -307,18 +386,62 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
    Which claims and counts does this plan rest on that an experiment on
    the project could show to be wrong? Each as one sentence that is true
-   or false of the project as it stands. Leave out what an experiment has
-   already shown, what a look at the file shows, such as what a line of it
-   says, and what only the finished change could show.
+   or false of the project as it stands. Each names what is done and what
+   comes out, or what is counted and how many, so that a run of it prints a
+   yes or a no; what is right, meant, enough, likely or used elsewhere is for
+   no experiment to say. Leave out what an experiment has already shown, what
+   a look at the file shows, such as what a line of it says, and what only the
+   finished change could show.
+
+.. question:: What comes out otherwise with the planned change
+   :id: QUESTION_WHAT_COMES_OUT_OTHERWISE
+   :asked_at: STEP_WHAT_COMES_OUT_OTHERWISE
+   :during: ACT_PLAN
+
+   For which inputs does something else come out with this planned change than
+   comes out today? Go through the kinds of input this code takes, the usual
+   and the unusual, and work out for each what comes out today and what comes
+   out with the change. Name each kind for which the two differ, by one input
+   of it with both outcomes. This is only to be found out and not to be
+   judged: name it whether or not it is meant, whether or not either outcome
+   is wrong, and whatever the plan says of it.
+
+.. question:: Whether the issue asks for another outcome
+   :id: QUESTION_ASKED_TO_BE_OTHERWISE
+   :asked_at: STEP_DOES_THE_ISSUE_ASK_FOR_IT
+   :during: ACT_PLAN
+
+   With a planned change something else comes out here than today. Do the
+   issue's own words ask for that, with this kind of input, or those of a
+   decision made for this change, or of what was found wrong with a first
+   attempt? Go by these words alone, and not by whether the outcome could be
+   lived with: that none of them speaks of this kind of input is a NO.
+
+.. question:: How the plan's approach reads once set right
+   :id: QUESTION_CORRECT_THE_APPROACH
+   :asked_at: STEP_CORRECT_THE_PLAN
+   :during: ACT_PLAN
+
+   How does the approach of this plan read once it agrees with everything the
+   experiments showed? Take each result by what was seen, not by the word it
+   came out with: a claim worded as a doubt speaks against the plan where it
+   is true. Where the change makes something come out otherwise that neither
+   the issue nor a decision of the plan asks for, or rests on what a result
+   shows to be otherwise, the approach changes so that it does not; that the
+   plan had left it out, or that the outcome could be lived with, is no reason. Change what a result
+   speaks against and what follows from that, and leave everything else word
+   for word as it is.
 
 .. question:: How a part of the plan reads once set right
    :id: QUESTION_CORRECT_THE_PLAN
    :asked_at: STEP_CORRECT_THE_PLAN
    :during: ACT_PLAN
 
-   How does this part of the plan read once it agrees with what the
-   experiments showed? Change what a result contradicts and what follows
-   from that, and leave everything else word for word as it is.
+   How does this part of the plan read once it follows the approach as it now
+   reads and agrees with what the experiments showed? Take each result by what
+   was seen, not by the word it came out with. Change what either speaks
+   against and what follows from that, and leave everything else word for word
+   as it is.
 
 .. question:: By what right a requirement changes
    :id: QUESTION_PARENT_OR_WRONG
@@ -465,11 +588,12 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :during: ACT_TEST
 
    This test fails. Which of the two is wrong, measured by the intent:
-   what the issue asks for and what the plan says should happen? The test
-   is wrong where it expects something the intent does not say, or where
-   it fails for a reason of its own. The code is wrong where it does not
-   do what the intent says. What was so before this change, and the issue
-   does not ask for, is no fault of the change.
+   what the issue asks for and what the project's own texts say should
+   happen? What this change was planned to do counts only where both are
+   silent. The test is wrong where it expects something the intent does not
+   say, or where it fails for a reason of its own. The code is wrong where it
+   does not do what the intent says. What was so before this change, and the
+   issue does not ask for, is no fault of the change.
 
 .. question:: Which edit sets a test right
    :id: QUESTION_FIX_THE_TEST
@@ -564,6 +688,24 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    there, so that an experiment measuring before and after can show it to
    be true or false, naming what is run and on how much.
 
+.. question:: What the change did quickly
+   :id: QUESTION_DONE_QUICKLY
+   :asked_at: STEP_DONE_QUICKLY
+   :during: ACT_REVIEW
+
+   Where does this change get past what was to be done in place of doing it,
+   so that something still comes out wrong or will once the code is changed
+   again? That is: the cause stands and only its sign is put away; the one
+   case of the issue is named in the code so that it alone comes out right;
+   a part of the project is copied where it could be used, so that one copy
+   can be put right without the other; a check or a test that stood before
+   is loosened or taken out. Look at the code and at the tests that stood
+   before, and not at the new tests, which are asked about by themselves.
+   What could be shorter, nicer or better named is none, and most changes
+   have none. Each is one hypothesis: a sentence stating the defect as if it
+   were there, so that an experiment can show it to be true or false, naming
+   the place and an input or a later change for which it comes out wrong.
+
 .. question:: Whether the change breaks one rule
    :id: QUESTION_BREAKS_IT
    :asked_at: STEP_BREAKS_IT
@@ -607,10 +749,11 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :asked_at: STEP_FIX_THE_EXPERIMENT
    :during: ACT_TEST
 
-   Which command tests the same hypothesis rightly? It is run once by
-   itself on a copy of the project and has to print what it finds; it must
-   be able to come out either way; and it must not repeat the fault named
-   here. Run it before you answer.
+   Which command tests the same hypothesis rightly? The one you run last
+   with try is taken, word for word: it is run once more by itself on a
+   fresh copy of the project and has to print what it finds; it must be able
+   to come out either way; and it must not repeat the fault named here.
+   Answer with what its output shows.
 
 .. question:: Whether a defect is the issue's to put right
    :id: QUESTION_OLDER_AND_NOT_ASKED_FOR

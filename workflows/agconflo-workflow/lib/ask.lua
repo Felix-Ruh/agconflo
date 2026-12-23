@@ -39,7 +39,7 @@ local function holds_markup(text)
   return false
 end
 
--- The answer to spec.question, given spec.rules, issue and facts ({ heading, context or text }), read in spec.form, or
+-- The answer to spec.question, given spec.rules, issue and facts ({ heading, context or text }, each there), in spec.form, or
 -- "SAME" where spec.same is so. One that cannot be read, or that spec.holds names a fault of, and true beside it where
 -- another is wanted, is asked again (DEC_ASKED_AGAIN_INSIDE_OR_SENT_BACK), then fails, or with spec.may_fail says why.
 function M.ask(host, spec)
@@ -58,11 +58,10 @@ function M.ask(host, spec)
     put(parts, "## The rules this step keeps")
     put(parts, spec.rules)
     for _, fact in ipairs(spec.facts or {}) do
-      if fact[2] ~= nil then
-        put(parts, "## " .. fact[1])
-        local empty = (type(fact[2]) == "string" and fact[2] or fact[2]:render()) == ""
-        put(parts, empty and "(none)" or fact[2])
-      end
+      -- One that is not there is a fault of the workflow and not of the model (DEC_FACT_NOT_THERE_FAILS_THE_STEP).
+      local value = fact[2] or error("this step was to be shown '" .. fact[1] .. "', and there is none")
+      put(parts, "## " .. fact[1])
+      put(parts, (type(value) == "string" and value or value:render()) == "" and "(none)" or value)
     end
     put(parts, "## What is asked")
     put(parts, flowed(spec.question))

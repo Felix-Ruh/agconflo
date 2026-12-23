@@ -36,6 +36,7 @@ How an agent makes a commit and a pull request, and who pushes and merges.
    - ``sh scripts/markdown-files.sh`` - no Markdown file but the README and fixture data;
    - ``sh scripts/comment-length.sh --staged`` - no comment block over three lines written, ``sh scripts/comment-length.sh`` lists the rest;
    - ``sh .claude/hooks/graph-files.sh --selftest`` - the hook guarding the graph's documents refuses what it must;
+   - ``sh scripts/published-commits.sh --selftest`` - the hook guarding what a push publishes refuses what it must;
    - ``sh scripts/worktree-selftest.sh`` - the hook's tests change nothing in the repository being committed to.
 
    The metamodel self-test runs only when what can affect it is staged, and
@@ -52,7 +53,7 @@ How an agent makes a commit and a pull request, and who pushes and merges.
    :audience: all
    :authority: never
    :checked: review
-   :statement: An agent shall never pass --no-verify to git commit to get past a gate.
+   :statement: An agent shall never pass --no-verify to git commit or git push to get past a gate.
 
 .. rule:: One branch for each unit of work
    :id: RULE_BRANCH_PER_UNIT_OF_WORK
@@ -217,6 +218,23 @@ How an agent makes a commit and a pull request, and who pushes and merges.
    account on the maintainer's machine. Issue text belongs in the private
    issues repository.
 
+.. rule:: Nobody is contacted for the maintainer
+   :id: RULE_NOBODY_CONTACTED_FOR_THE_MAINTAINER
+   :during: ACT_COMMIT, ACT_REPORT, ACT_GATHER
+   :derived_from: STKH_SELF_HOSTING
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: never
+   :checked: review
+   :statement: An agent shall never contact anyone on the maintainer's behalf.
+
+   The maintainer on 2026-12-23, offered a request to GitHub's support: "never
+   contact anyone on my behalf". A mail, a message or a form is meant, and an
+   issue, a comment or a pull request in somebody else's repository as well.
+   What somebody should be told is told to the maintainer, who tells them or
+   does not. Writing to the project's own two repositories, where its work is
+   recorded, contacts nobody.
+
 .. rule:: No provider key from the environment
    :id: RULE_NO_PROVIDER_KEY_FROM_THE_ENVIRONMENT
    :during: ACT_TEST, ACT_IMPLEMENT, ACT_WORKFLOW
@@ -286,6 +304,27 @@ How an agent makes a commit and a pull request, and who pushes and merges.
    skip themselves and nothing says the work went unchecked. A clone whose
    origin is a local path is refused too, so a clone's origin is set to the
    repository on GitHub.
+
+.. rule:: A clone is given the checkout's identity and signing
+   :id: RULE_CLONE_GIVEN_THE_IDENTITY
+   :during: ACT_SETUP
+   :derived_from: STKH_SELF_HOSTING
+   :supported_by: EVD_CLONES_COMMITTED_UNDER_ANOTHER_ADDRESS, EVD_UNSIGNED_COMMITS_BLOCK_THE_MERGE
+   :follows: DEC_PUBLISHED_COMMITS_CHECKED
+   :concerns: TOOL_GIT
+   :ears_pattern: event
+   :audience: all
+   :authority: do
+   :checked: gate
+   :statement: When it has made a clone of the repository, An agent shall copy the identity and the signing the checkout's own configuration holds into the clone's before its first commit.
+
+   Git takes nothing of a checkout's own configuration along. What is copied is
+   ``user.name``, ``user.email``, ``commit.gpgsign``, ``gpg.format``,
+   ``user.signingkey`` and ``gpg.ssh.allowedSignersFile``, each as
+   ``git config --local`` gives it there. An agent that has another make a
+   clone tells it so. ``core.hooksPath`` is set as well: it puts the commit
+   hook in force, and ``.githooks/pre-push``, which refuses to publish the
+   commits of a clone that was not given the rest.
 
 .. rule:: No decision is merged while it is proposed
    :id: RULE_NO_PROPOSED_DECISION_MERGED

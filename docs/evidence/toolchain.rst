@@ -872,3 +872,13 @@ against.
    once the tests of a commit from a worktree had written the same objects
    into this one, it landed. With the variables unset before cargo, the
    commit held the one changed line and all 741 files.
+
+.. evd:: Git runs no commit hook for a merge, a rebase or a cherry-pick
+   :id: EVD_COMMIT_HOOK_NOT_RUN_FOR_A_MERGE
+   :concerns: TOOL_GIT
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :observation: Git 2.55.0 ran the pre-commit hook for git commit and git commit --amend, and not for the commits git merge, git rebase and git cherry-pick made; git push ran the pre-push hook once for three branches.
+
+   A throwaway repository whose two hooks write their names into a file, one
+   of each command, none of them stopping on a conflict.

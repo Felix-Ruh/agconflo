@@ -253,3 +253,133 @@ against the local model server (``TOOL_MODEL_SERVER``) and with
    one of 4096, a question asking for one word was answered ``YES``.
    ``genai`` 0.7.0-beta.24 sends the ceiling as ``max_tokens`` for this
    model's name and reads ``length`` as its stop reason ``MaxTokens``.
+
+Taken on 2026-12-23 at ``e9b78a0``, while planning ``PR_188``, with debug
+builds of ``agconflo`` against a stand-in on the loopback in OpenAI's format:
+
+.. evd:: A model call after a longer step failed its first try, and with a priced model the run
+   :id: EVD_CALL_FAILS_AFTER_A_PAUSE
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :observation: Where a model server closed connections idle for 1 s, the call after a person's step or a tool's of 2 s failed its first try: it was sent again 5 s later to a model without a price and ended the run with a priced one.
+
+   A workflow of a model call, the step, and a second call. The person's answer
+   came through standard input under ``--answers-from-stdin``; the tool's step
+   ran ``sleep 2`` in a container. Without a price the run exited 0 after "got no
+   answer, sent again in 5 s"; with one it exited 5, "connection closed before
+   message completed", its answer already given. Felix-Ruh/agconflo-issues#56
+   knew of the person's step and the 5 s.
+
+   A server that closes a connection right after its answer, saying nothing of
+   it in the answer, failed the second of two calls with no step between them
+   in the same two ways, in 5 of 5 runs.
+
+.. evd:: The request after a pause was written into a connection already closed
+   :id: EVD_REQUEST_WRITTEN_TO_A_CLOSED_CONNECTION
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :observation: Traced with strace, the run wrote its second request into the connection its server had closed a second before, and only then read from it and found its end; the 5 s passed before it connected again.
+
+   The run of ``EVD_CALL_FAILS_AFTER_A_PAUSE`` with a person's step. Between the
+   first answer and the second request the run's one thread did nothing: it
+   waited for the person (``DEC_RUNNER_ON_ONE_THREAD``), and nothing looked at
+   the connection.
+
+.. evd:: The libraries find a connection closed only where their tasks run
+   :id: EVD_POOL_SEES_A_CLOSING_ONLY_WHEN_POLLED
+   :evd_kind: vendor_doc
+   :observed_on: 2026-12-23
+   :concerns: TOOL_GENAI
+   :observation: hyper-util 0.1.20 takes a kept connection unless its task has seen it closed or its time is up, and sends a request again only where it was handed back unsent; genai 0.7.0-beta.24 keeps 4 for each server, for up to 90 s.
+
+   Read in their sources, at the versions ``Cargo.lock`` pins.
+   ``IdlePopper::pop`` in ``hyper-util``'s ``client/legacy/pool.rs`` asks a kept
+   connection whether it is open, which ``hyper`` 1.11.1 answers from what the
+   connection's own task last saw, and compares its age with the clock.
+   ``try_send_request`` in ``client.rs`` beside it can send again what ``hyper``
+   hands back; a request already written is not handed back.
+
+   ``WebConfig::apply_to_builder`` in ``genai``'s ``client/web_config.rs`` sets 4
+   for each server and offers no field for it; ``with_reqwest`` takes a client
+   made elsewhere. The 90 s are the default of ``reqwest`` 0.13.5, whose
+   ``pool_max_idle_per_host`` of 0 has ``hyper-util`` keep no pool.
+
+.. evd:: Of four ways past a closed connection only a connection for each request answered every call
+   :id: EVD_WAYS_PAST_A_CLOSED_CONNECTION
+   :evd_kind: prototype
+   :observed_on: 2026-12-23
+   :observation: Of four ways past a closed idle connection, only opening one for each request answered every second call at once: after a person's step and a tool's, with a priced model, and with servers that keep one for 1 s, 0.3 s or not at all.
+
+   The second call of ``EVD_CALL_FAILS_AFTER_A_PAUSE``: ``0`` answered at once,
+   ``5 s`` sent again after the wait, ``failed`` the run ended with status 5.
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Way
+        - Person
+        - Person, priced
+        - Tool
+        - Tool, priced
+        - Kept 0.3 s
+        - Not kept
+        - Not kept, priced
+      * - As it was
+        - 5 s
+        - failed
+        - 5 s
+        - failed
+        - 5 s
+        - 5 s
+        - failed
+      * - Sent again at once
+        - 0
+        - failed
+        - 0
+        - failed
+        - 0
+        - 0
+        - failed
+      * - Kept for at most 0.5 s
+        - 0
+        - 0
+        - 0
+        - 0
+        - 5 s
+        - 5 s
+        - failed
+      * - The thread left free while a person is waited for
+        - 0
+        - 0
+        - 5 s
+        - failed
+        - 0
+        - 5 s
+        - failed
+      * - A connection for each request
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+
+   The last three columns had a person's step of 0.45 s and no step. With the
+   thread left free the connection's closing is seen while the run waits, so
+   that no call after a person's step meets it: what dropping the idle
+   connections after such a step does, or keeping none across it. A request the
+   server read and dropped was sent again after 5 s by every way but the second,
+   which sent it at once.
+
+.. evd:: A connection for each request cost half a millisecond on the loopback and 48 ms to a far server
+   :id: EVD_COST_OF_A_CONNECTION_FOR_EACH_REQUEST
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :observation: A request over a connection of its own took 0.5 ms on the loopback, and to a public server behind TLS, over HTTP/2, 72 ms at the median where one over a kept connection took 24 ms.
+
+   ``reqwest`` 0.13.5 with ``genai``'s settings, a debug build, one request after
+   another: 199 to a small HTTP/1.1 server, 39 to the index of crates.io. Looked
+   at every 0.3 s with ``ss``, the second had one connection open at the most, so
+   HTTP/2 leaves none behind either. The calls of a stage on the local model took
+   2482 to 18463 ms (``EVD_RECORD_HOLDS_REASONING_LIVE``).

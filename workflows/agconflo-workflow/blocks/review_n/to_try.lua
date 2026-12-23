@@ -6,7 +6,7 @@ local sheet = require('sheet')
 local hypothesis, fixed = sheet.read(given.hypothesis), sheet.read(given.fixed)
 if fixed["NO DEFECT"] then
   return sheet.make(host, {
-    { "VERDICT", "false" },
+    { "VERDICT", "true, and no defect" },
     { "CLAIM", hypothesis.HYPOTHESIS },
     { "SEEN", "It is so, and it is no defect: " .. fixed["NO DEFECT"]:render() },
   }), "no"

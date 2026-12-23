@@ -15,6 +15,14 @@ function M.list(host, given, question, look)
     facts = { { "The change", given.work } },
     question = question,
     look = look,
+    -- One the model broke off is worth no experiment.
+    holds = function(hypotheses)
+      for _, hypothesis in ipairs(hypotheses) do
+        if not hypothesis:find("%s") then
+          return "an item was no sentence: " .. hypothesis
+        end
+      end
+    end,
   }))
 end
 

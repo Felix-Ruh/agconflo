@@ -1,10 +1,10 @@
 # The node types of flow.toml.
 
 [types.each_alternative]
-required = { alternative = "text" }
+required = { facts = "text", alternative = "text" }
 output = "text"
 
 [types.decide]
-required = { evidence = "text" }
+required = { evidence = "text", facts = "text", understood = "text" }
 output = "text"
 globals = ["issue", "rules_plan"]

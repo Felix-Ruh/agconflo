@@ -1,28 +1,16 @@
--- Code, no model: each part of the plan with the results showing a claim of it to be wrong; none where
--- no result does.
+-- Code, no model: each further part of the plan beside the results and the approach as these left it; none where
+-- nothing was tried.
 local given, host = ...
 local sheet = require('sheet')
 
-local wrong = {}
-for _, result in ipairs(given.results:parts()) do
-  local fields = sheet.read(result)
-  if fields.VERDICT:render() == "false" then
-    wrong[#wrong + 1] = sheet.make(host, {
-      { "THE PLAN CLAIMED", fields.CLAIM },
-      { "WHICH IS NOT SO", fields.SEEN },
-      { "SHOWN BY", fields.COMMAND },
-    })
-  end
-end
-local items = {}
-if #wrong > 0 then
-  local plan = sheet.read(given.plan)
-  for _, name in ipairs({ "APPROACH", "CHANGES", "REQUIREMENTS", "TESTS", "PITFALLS" }) do
+local items, plan = {}, sheet.read(given.plan)
+if #given.shown:parts() > 0 then
+  for _, name in ipairs({ "CHANGES", "REQUIREMENTS", "TESTS", "PITFALLS" }) do
     items[#items + 1] = sheet.make(host, {
       { "PART", name },
       { "READS", plan[name] },
-      { "RESULTS", sheet.list(host, wrong) },
-      { "PLAN", given.plan },
+      { "APPROACH", given.approach },
+      { "RESULTS", given.shown },
     })
   end
 end

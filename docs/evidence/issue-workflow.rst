@@ -831,6 +831,19 @@ what the engine refused, and how the model's server can be set for it.
    ``CLEAN`` and the merge went through as 7eba364. ``main``'s required
    signatures hold for every commit of a pull request, a squash merge too.
 
+.. evd:: Commits from two clones were published under another address
+   :id: EVD_CLONES_COMMITTED_UNDER_ANOTHER_ADDRESS
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: TOOL_GIT
+   :observation: Seven commits of two pull requests, made in clones that held no identity of their own, were pushed unsigned and under the address the machine's general git configuration has, which no commit on main carries.
+
+   Nothing said so: the commit hook passed, and so did the CI. It showed when
+   ``main`` refused the first of the two for its missing signatures. Written
+   anew with the checkout's identity and signing, their trees unchanged, all
+   seven read verified. What was pushed before stays reachable on GitHub by
+   its hash.
+
 .. evd:: A whole run on issue 41 opened its pull request and stopped for the maintainer after its plan
    :id: EVD_WHOLE_RUN_ON_ISSUE_41
    :evd_kind: measurement

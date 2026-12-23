@@ -9,6 +9,7 @@ record_the_evidence = "record_the_evidence.lua"
 
 [modules]
 ask = "../lib/ask.lua"
+evidence = "../lib/evidence.lua"
 forms = "../lib/forms.lua"
 sheet = "../lib/sheet.lua"
 

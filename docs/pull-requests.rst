@@ -3919,6 +3919,84 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    sight, which no stand-in shows. **Estimate:** 2 to 3 h to build, from the
    day's steps; built in half an hour.
 
+.. pull_request:: Keep and use every result of a run's experiments
+   :id: PR_179
+   :issues: Felix-Ruh/agconflo-issues#78
+
+   **Scope.** Three improvements of how the one workflow plans, shown to the
+   maintainer on 2026-12-22 after a run had planned past its own result
+   (``EVD_PLANNED_PAST_ITS_OWN_RESULT``), and approved the same day: "Every
+   experiment result goes back to the plan, whatever the verdict", "yes of
+   course", then "yes, implement your 2 improvements", set right at once to
+   three, and "also see if other parts of the workflow have similar issues".
+   Out of scope: a resume asking a failed step anew
+   (Felix-Ruh/agconflo-issues#76), and showing a person the findings that are
+   so and taken as no defect.
+
+   **As approved.**
+
+   1. Every result of an experiment on a claim of the plan goes back to the
+      plan (``DEC_EVERY_RESULT_IS_EVIDENCE``).
+   2. Ideas of earlier steps are marked as the run's own and undecided, and
+      where the project's texts and its code differ, a decision is made of it
+      (``DEC_OWN_IDEA_IS_NOT_DECIDED``).
+   3. The planned change is tried on a copy for what it could break
+      (``DEC_PLANNED_CHANGE_TRIED_FIRST``).
+
+   **Found by reading every step**, and put right here: what these experiments
+   showed goes to the tests and the review and is recorded as evidence, for
+   which the board has the box "Record it" in "For each claim"; an experiment
+   that settled nothing is no evidence; a failed test is judged by the issue
+   and the project's texts first (``DEC_PLAN_JUDGES_NO_TEST_ALONE``); a
+   reader's doubt left with an edit is tested
+   (``DEC_LEFT_DOUBT_IS_A_HYPOTHESIS``); what is so and no defect, and what an
+   experiment left open on the code before, are written down as that.
+
+   **Changed from the plan.** The first run on the local model found what it was
+   to find in both places and argued it away in both
+   (``EVD_FOUND_AND_ARGUED_AWAY``). So the second and the third improvement are
+   two questions each, one that finds and one that judges each finding
+   (``DEC_FOUND_BY_ONE_JUDGED_BY_ANOTHER``), and boxes of their own on the board:
+   "Where do text and code differ?", "Does the issue settle it?" and "Has its
+   code to be altered?" for each difference, "What comes out otherwise?", "Does the issue ask for it?" for each
+   such outcome. Going through that run box by box
+   showed two more: a marker of a file on the list looked at as an item of its
+   own (``DEC_MARKER_LOOKED_AT_WITH_ITS_FILE``), requirements asked for in a
+   project that has none, and 30 web pages read for what one line of code shows
+   (``DEC_TWO_SEARCHES_BEFORE_THEIR_PAGES_ARE_READ``). The next run showed most
+   ways to decide a question tried by what the project does today
+   (``DEC_WAYS_CARRIED_OUT_AND_NOT_RATED``), and the maintainer that "choose the
+   simpler" where the evidence is even invites the quick and dirty way
+   (``DEC_CLEAN_WAY_NOT_THE_SMALL_ONE``). Every question of the workflow was
+   then read against what its step is handed
+   (``DEC_STEP_HANDED_WHAT_ITS_QUESTION_NAMES``).
+
+   **Build order.**
+
+   1. The plan's correction: the approach held to all results, then each part
+      to the approach and the results.
+   2. The claims on the planned change, and the questions of the decisions.
+   3. The places found, the board, its snapshot and its needs.
+   4. A scenario of a claim worded as a doubt that comes out true, and proofs
+      by taking each piece out.
+   5. A run on the local model on ``wrap`` without a recorded wrong turn: does
+      its plan count characters before anything is built?
+
+   **Pitfalls.**
+
+   1. The approach and the parts corrected side by side would come to differ;
+      so the approach comes first and each part sees it.
+   2. A copy an experiment runs on does not hold the planned change; its
+      command has to make it, and is told the edits.
+   3. More is asked of each run: five questions on the plan, and an experiment
+      for each case the change could break. On Agconflo an experiment takes
+      minutes.
+
+   **Most likely wrong:** whether the local model takes a result against its
+   plan as one, which no stand-in shows. **Estimate:** 1 h to build, from the
+   round of ``PR_178``, which took half an hour; its run on the local model
+   10 min to the plan and 70 min to the end.
+
 .. pull_request:: Let a run be paused between two steps
    :id: PR_180
    :issues: Felix-Ruh/agconflo-issues#79
@@ -4183,6 +4261,272 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely wrong:** that a person whose questions go nowhere wants to be
    waited for. **Cannot be verified here:** Windows. **Most likely to grow:**
    the tools the lint excepts.
+
+.. pull_request:: Call a model at once however long the step before it took
+   :id: PR_188
+   :issues: Felix-Ruh/agconflo-issues#56
+
+   **Scope.** The engine keeps no connection to a model's server between two
+   requests. Wider than the issue says: a tool's step brings the same failure as
+   a person's, and with a priced model it ended the run, where the issue knew of
+   5 s and a warning (``EVD_CALL_FAILS_AFTER_A_PAUSE``). Out of scope: when a
+   request that got no answer is sent again, which stays as
+   ``DEC_MODEL_REQUEST_TRIED_AGAIN`` has it. Written by an agent whose brief
+   leaves the approval to the maintainer's look at this pull request.
+
+   **Decision.** ``DEC_CONNECTION_FOR_EACH_REQUEST``, out of four ways built and
+   measured (``EVD_WAYS_PAST_A_CLOSED_CONNECTION``). The issue names three: the
+   request sent again at once, and two that act at a person's step alone. Those
+   two were measured as one, by leaving the run's thread free during that step,
+   which has the server's closing seen:
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Way
+        - What is left
+      * - A connection for each request (recommended)
+        - 48 ms for each request to a far server
+      * - The idle ones dropped after a person's step, or none kept across it
+        - Every tool's step, and with a priced model the run
+      * - Sent again at once
+        - A priced model's call, which fails
+      * - Kept for a shorter time
+        - Any server that keeps them shorter still
+
+   No requirement is changed. New are ``FEAT_MODEL_CALL_AFTER_ANY_PAUSE`` and
+   ``CREQ_ROSTER_NO_IDLE_CONNECTION``.
+
+   **Build order.** One commit: the client in ``agconflo-lua``, taken by its
+   decisions and by the runner's model mapping, the tests and these needs.
+
+   **Pitfalls.**
+
+   1. ``genai`` sets its pool after whatever its own configuration says: the
+      client is handed over whole, with the settings ``genai`` gives its own, or
+      gzip and the pings of HTTP/2 are lost with it.
+   2. A test whose runtime runs between the two requests sees the connection
+      closed and passes with the defect: the thread is held, and each kind of
+      request is the first after its pause. The first build of the test had the
+      decision second and passed without the fix.
+   3. A decision goes through a client of its own, which a change to the chat
+      models' would leave as it was.
+
+   **Tests.** Positive: the answers themselves. Error paths: a chat call and a
+   decision after the server closed, with no further try to hide a failure; and
+   through the binary with a model that has no price and with one that has,
+   since the two failed differently.
+
+   **Most likely wrong:** nothing measured points at anything. **Cannot be
+   verified here:** a provider that counts new connections against a caller.
+   **Most likely to grow:** steps performed beside each other, whose requests
+   would each open a connection at once.
+
+.. pull_request:: Check a workflow without doubling at each fork beside a pick
+   :id: PR_187
+   :issues: Felix-Ruh/agconflo-issues#75
+
+   **Scope.** A binding that picks one of n steps, each reading a fork
+   numbered before the picking router and one numbered after it, is checked in
+   a time that no longer doubles with n (``EVD_ROUTES_DOUBLE_BESIDE_A_PICK``,
+   measured again in ``EVD_ORDERS_OF_ROUTERS_COMPARED``). Sets of routes stay
+   decision diagrams; what changes is the order in which each asks its routers,
+   and no answer. No requirement changes. Out of scope: the rest of the check,
+   which grows with the cube of the workflow's steps where cycles are looked
+   for (8 s for 200 routers whose branches meet again, before and after).
+   Written by an agent whose brief leaves the approval to the maintainer's
+   look at this pull request.
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Decision
+        - Recommendation
+        - Lost
+      * - ``DEC_PARTING_ROUTERS_ASKED_FIRST``
+        - From the last router to the first as until now, but one that parts a
+          binding's sources before those fewer of them need
+        - The first router first; those parting most first, everywhere;
+          binding by binding; an order moved while sets are made; a refusal
+
+   **Build order.** One commit: the order told to ``Routes``, worked out in
+   ``clock``, the tests, and these needs.
+
+   **Pitfalls.**
+
+   1. The numbers also say which router a refusal names, the first of several:
+      the order asked is kept apart from them, or a refusal changes its words.
+      Five tests from before fail with the routers numbered in the new order.
+   2. An order that cures this shape and is worse for the rest: a row of picks
+      doubles under two of the orders that lost, and random workflows are the
+      measure of the others.
+   3. Two bindings wanting two routers the other way round: the one asked first
+      until now goes first, and no order is waited for forever.
+
+   **Tests.** Positive: four shapes at 2, 4 and 8, the sets counted and
+   never eight times as many for twice the steps. Refused: two of twelve
+   steps on one branch, word for word. Answers: any small workflow, sound or
+   refused, told in the same words in this order, in the one until now and in
+   any other. Outside the repository the check before and this one were given
+   100,000 random workflows and said the same of each, and 21,276 runs of
+   sound ones made the same activations.
+
+   **Most likely wrong:** a shape nobody drew that this order makes slower; the
+   worst of 200 random ones of 120 steps held three times as many sets.
+   **Cannot be verified here:** that no shape doubles still. **Most likely to
+   grow:** nothing. **Estimate:** 2 to 3 h; built in one.
+
+.. pull_request:: Refuse to publish a commit unsigned or under an address not chosen
+   :id: PR_185
+   :issues: Felix-Ruh/agconflo-issues#81
+
+   **Scope.** A push from a clone that was not given the checkout's identity is
+   refused before anything is published. Wider than the issue in one point:
+   it names the commit hook, and the check stands at the push instead, which
+   sees merges and rebases as well. Built on the branch of ``PR_179``, which
+   holds ``RULE_CLONE_GIVEN_THE_IDENTITY``. Out of scope: a clone whose
+   ``core.hooksPath`` is not set, where no hook runs at all; the seven commits
+   published before.
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Decision
+        - Recommendation
+        - Lost
+      * - Where it is checked, and what (``DEC_PUBLISHED_COMMITS_CHECKED``)
+        - The commits themselves, at the push
+        - The settings, at the commit; in CI
+      * - Which address is right
+        - Set here, or on ``main`` already
+        - A list of addresses in a file
+
+   One rule is widened: ``RULE_NEVER_NO_VERIFY`` names ``git push`` too.
+
+   **Build order.** One commit: the script and its self-test, the hook, where
+   the self-test runs, and these needs.
+
+   **Pitfalls.**
+
+   1. A branch taking ``main`` in brings commits by others: only what no remote
+      has is held to it.
+   2. The self-test runs in the commit hook, which git hands its repository
+      and the commit's author: it unsets both before it builds its own. With
+      the author left, every commit would have been refused.
+   3. A refusal that quotes the address puts it into whatever keeps the
+      output: it names the commit and the role.
+
+   **Tests.** Twelve pushes of a throwaway repository. Lands: a first push, a
+   good commit, one meant so, a branch taking in what is published, the
+   machine's address where ``main`` has it, a branch taken away. Refused: an
+   unsigned commit alone, beside a good branch and under a signed one, an
+   unsigned merge, another author's address, the machine's address. Each of
+   eleven pieces taken out fails a case that names it, two of them in
+   ``scripts/worktree-selftest.sh``.
+
+   **Most likely wrong:** a clone made of a clone knows the first one's
+   branches as a remote's, and takes their commits for published. **Cannot be
+   verified here:** Windows. **Most likely to grow:** nothing.
+
+.. pull_request:: Decide no question twice, and review what was done quickly
+   :id: PR_189
+   :issues: Felix-Ruh/agconflo-issues#78
+
+   **Scope.** Two boxes proposed to the maintainer on 2026-12-22 after the first
+   planning on Agconflo itself, and approved on 2026-12-23: "do 1-3 how you
+   recommend". Out of scope: the third, the rounds of reading, which waits for
+   what the run's plan shows. In it as well: the same day's "never contact anyone
+   on my behalf", as ``RULE_NOBODY_CONTACTED_FOR_THE_MAINTAINER``. Built on the
+   branch of ``PR_185``.
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Decision
+        - Recommendation
+        - Lost
+      * - ``DEC_QUESTION_ASKED_TWICE_DECIDED_ONCE``
+        - Each held against those before it, joined, its ways sought after
+        - Taken out after the ways; told by code; pair by pair
+      * - ``DEC_REVIEW_ASKS_WHAT_WAS_DONE_QUICKLY``
+        - An eighth kind of hypothesis
+        - Part of "new defects"; asked of each edit
+
+   One box more than proposed: the ways are sought by a box of their own, "Which
+   ways could it go?", as they were hidden in "Decisions to make" and have to
+   come after the joining.
+
+   **Build order.** The ruling; then the board, its snapshot and needs, the steps,
+   the stand-in's answers, and these needs.
+
+   **Pitfalls.**
+
+   1. Two questions each taken for a repeat of the other are both lost: each sees
+      those before it alone.
+   2. A repeat of a repeat has to reach the first of them.
+   3. The board's lower part moves down, and the bends of two arrows that cross
+      the cut with it.
+
+   **Tests.** A scenario lists a question again in other words, naming a third
+   way, and a new one beside it: the ways are asked for once, both wordings in
+   the prompt, and the run commits. It names one thing done quickly, which is
+   scored as that kind, tried and let go. Each part taken out fails it.
+
+   **Most likely wrong:** a kind that finds matters of taste after all and sends a
+   good change back. **Cannot be verified here:** what it finds on a change of
+   Agconflo's size, before the run on Felix-Ruh/agconflo-issues#41 is followed by
+   another. **Most likely to grow:** the list of what counts as quick.
+
+.. pull_request:: Print the graph's rows for a step without padding
+   :id: PR_190
+   :issues: Felix-Ruh/agconflo-issues#84
+
+   **Scope.** What the Agconflo profile hands a step that asks the graph. Out of
+   scope: how much an answer may hold, and what a person sees of ``ubc``. Built
+   on the branch of ``PR_189``.
+
+   One decision, ``DEC_GRAPH_ROWS_WITHOUT_PADDING``, with its alternatives.
+
+   **Build order.** The profile's script and its setting; its cases beside the
+   other commands'; the evidence and the decision.
+
+   **Pitfalls.**
+
+   1. A query that is refused has to say why as before, and all of it, with the
+      status it had: the profile's other scripts show its last three lines.
+   2. The fields come in the order of their names and not of the query, as the
+      JSON has them. Each is named, so nothing is taken for another.
+
+   **Tests.** Rows of one line, a value of several, a whole need, none, a query
+   refused, each by the profile's own setting with a stand-in for ``ubc``. The
+   old setting put back fails them.
+
+   **Most likely wrong:** nothing is known to read the table. **Cannot be verified
+   here:** whether a step decides better for it; that shows in the run going on.
+   **Most likely to grow:** nothing.
+
+.. pull_request:: Go through an issue's items in two rounds at most
+   :id: PR_192
+   :issues: Felix-Ruh/agconflo-issues#78
+
+   **Scope.** The third of the maintainer's answers of 2026-12-23, "do 1-3 how you
+   recommend", which waited for the first plan on Agconflo itself. One value of
+   the workflow, whose decision is superseded. Out of scope: the rounds of
+   research and of test cases, which nothing has measured. Built on the branch of
+   ``PR_190``.
+
+   One decision, ``DEC_ITEMS_FOLLOWED_FOR_TWO_ROUNDS``, with its alternatives.
+
+   **Build order.** The evidence, the decision and the value.
+
+   **Pitfall.** The check of what is built against the board takes the value from
+   the decision that bounds the loop: the superseded one bounds nothing any more.
+
+   **Tests.** The check named refuses the value and the decision apart.
+
+   **Most likely wrong:** an issue whose first round is far from what decides it,
+   with no plan of an earlier run in its comments. **Cannot be verified here:**
+   that one; the next run on Agconflo shows it. **Most likely to grow:** nothing.
 
 .. pull_request:: End a workflow invoking itself without end with a failed step
    :id: PR_191

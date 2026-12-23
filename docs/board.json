@@ -81,7 +81,7 @@
       "y": 370
     },
     "e121": {
-      "h": 720,
+      "h": 976,
       "text": "2 · Plan: every decision settled by evidence first",
       "type": "container",
       "w": 1880,
@@ -92,11 +92,11 @@
       "color": "blue",
       "h": 110,
       "kind": "rounded",
-      "text": "**Decisions to make** (new)\nmodel: each with its alternatives",
+      "text": "**Decisions to make** (new)\nmodel: lists the questions, no more",
       "type": "shape",
       "w": 176,
       "x": 24,
-      "y": 1237
+      "y": 1657
     },
     "e123": {
       "h": 626,
@@ -172,7 +172,7 @@
       "type": "shape",
       "w": 176,
       "x": 24,
-      "y": 1787
+      "y": 2043
     },
     "e131": {
       "color": "blue",
@@ -182,7 +182,7 @@
       "type": "shape",
       "w": 176,
       "x": 344,
-      "y": 1780
+      "y": 2036
     },
     "e132": {
       "color": "orange",
@@ -191,8 +191,8 @@
       "text": "**The plan pushed**\ninto the PR's need, wired",
       "type": "shape",
       "w": 176,
-      "x": 1304,
-      "y": 1792
+      "x": 1580,
+      "y": 2048
     },
     "e133": {
       "color": "blue",
@@ -202,13 +202,13 @@
       "type": "shape",
       "w": 240,
       "x": 708,
-      "y": 2085
+      "y": 2511
     },
     "e134": {
       "text": "PARENT or WRONG: next; neither: ends 7",
       "type": "text",
       "x": 552,
-      "y": 2240
+      "y": 2666
     },
     "e135": {
       "from": "e114",
@@ -239,7 +239,7 @@
       "type": "arrow"
     },
     "e140": {
-      "from": "e122",
+      "from": "e474",
       "label": "each alternative",
       "to": "e125",
       "type": "arrow"
@@ -280,7 +280,7 @@
       "type": "container",
       "w": 1880,
       "x": 0,
-      "y": 2681
+      "y": 3107
     },
     "e147": {
       "h": 434,
@@ -288,7 +288,7 @@
       "type": "container",
       "w": 1832,
       "x": 24,
-      "y": 2737
+      "y": 3163
     },
     "e148": {
       "color": "blue",
@@ -298,7 +298,7 @@
       "type": "shape",
       "w": 176,
       "x": 48,
-      "y": 2759
+      "y": 3185
     },
     "e149": {
       "color": "green",
@@ -308,7 +308,7 @@
       "type": "shape",
       "w": 176,
       "x": 368,
-      "y": 2781
+      "y": 3207
     },
     "e150": {
       "color": "green",
@@ -318,7 +318,7 @@
       "type": "shape",
       "w": 176,
       "x": 688,
-      "y": 2781
+      "y": 3207
     },
     "e151": {
       "color": "gray",
@@ -328,7 +328,7 @@
       "type": "shape",
       "w": 184,
       "x": 1004,
-      "y": 2769
+      "y": 3195
     },
     "e152": {
       "color": "blue",
@@ -338,13 +338,13 @@
       "type": "shape",
       "w": 176,
       "x": 1328,
-      "y": 2759
+      "y": 3185
     },
     "e153": {
       "text": "stop: ends 5",
       "type": "text",
       "x": 1216,
-      "y": 3072
+      "y": 3498
     },
     "e154": {
       "from": "e148",
@@ -377,22 +377,22 @@
       "type": "arrow"
     },
     "e159": {
-      "h": 1228,
+      "h": 1292,
       "text": "4 · Review: hypotheses, each tested by experiment",
       "type": "container",
       "w": 1880,
       "x": 0,
-      "y": 4965
+      "y": 5391
     },
     "e160": {
       "color": "gray",
       "h": 76,
       "kind": "rounded",
-      "text": "**Seven branches**\neach with its own instructions",
+      "text": "**Eight branches**\neach with its own instructions",
       "type": "shape",
       "w": 176,
       "x": 48,
-      "y": 5195
+      "y": 5621
     },
     "e161": {
       "h": 450,
@@ -400,7 +400,7 @@
       "type": "container",
       "w": 1832,
       "x": 24,
-      "y": 5719
+      "y": 6209
     },
     "e162": {
       "color": "blue",
@@ -410,7 +410,7 @@
       "type": "shape",
       "w": 176,
       "x": 48,
-      "y": 5779
+      "y": 6269
     },
     "e163": {
       "color": "gray",
@@ -420,7 +420,7 @@
       "type": "shape",
       "w": 184,
       "x": 364,
-      "y": 5767
+      "y": 6257
     },
     "e164": {
       "color": "blue",
@@ -430,7 +430,7 @@
       "type": "shape",
       "w": 176,
       "x": 1008,
-      "y": 5769
+      "y": 6259
     },
     "e165": {
       "color": "blue",
@@ -440,19 +440,19 @@
       "type": "shape",
       "w": 184,
       "x": 1324,
-      "y": 5767
+      "y": 6257
     },
     "e167": {
       "text": "no: next",
       "type": "text",
       "x": 380,
-      "y": 5875
+      "y": 6365
     },
     "e168": {
       "text": "yes: kept for filing",
       "type": "text",
       "x": 1440,
-      "y": 5879
+      "y": 6369
     },
     "e169": {
       "from": "e265",
@@ -490,7 +490,7 @@
       "type": "container",
       "w": 1880,
       "x": 0,
-      "y": 6265
+      "y": 6755
     },
     "e176": {
       "h": 291,
@@ -498,7 +498,7 @@
       "type": "container",
       "w": 1832,
       "x": 24,
-      "y": 6321
+      "y": 6811
     },
     "e177": {
       "color": "blue",
@@ -508,7 +508,7 @@
       "type": "shape",
       "w": 176,
       "x": 48,
-      "y": 6424
+      "y": 6914
     },
     "e178": {
       "color": "orange",
@@ -518,7 +518,7 @@
       "type": "shape",
       "w": 176,
       "x": 368,
-      "y": 6429
+      "y": 6919
     },
     "e179": {
       "color": "blue",
@@ -528,7 +528,7 @@
       "type": "shape",
       "w": 240,
       "x": 684,
-      "y": 6399
+      "y": 6889
     },
     "e180": {
       "color": "blue",
@@ -538,7 +538,7 @@
       "type": "shape",
       "w": 176,
       "x": 1148,
-      "y": 6429
+      "y": 6919
     },
     "e181": {
       "color": "orange",
@@ -548,13 +548,13 @@
       "type": "shape",
       "w": 176,
       "x": 1468,
-      "y": 6429
+      "y": 6919
     },
     "e182": {
       "text": "yes: noted",
       "type": "text",
       "x": 750,
-      "y": 6545
+      "y": 7035
     },
     "e183": {
       "from": "e177",
@@ -591,7 +591,7 @@
       "type": "container",
       "w": 1880,
       "x": 0,
-      "y": 6715
+      "y": 7205
     },
     "e189": {
       "h": 128,
@@ -599,7 +599,7 @@
       "type": "container",
       "w": 248,
       "x": 24,
-      "y": 6771
+      "y": 7261
     },
     "e190": {
       "color": "green",
@@ -609,7 +609,7 @@
       "type": "shape",
       "w": 176,
       "x": 48,
-      "y": 6795
+      "y": 7285
     },
     "e191": {
       "color": "green",
@@ -619,7 +619,7 @@
       "type": "shape",
       "w": 176,
       "x": 368,
-      "y": 6795
+      "y": 7285
     },
     "e192": {
       "color": "blue",
@@ -629,7 +629,7 @@
       "type": "shape",
       "w": 176,
       "x": 688,
-      "y": 6795
+      "y": 7285
     },
     "e193": {
       "color": "gray",
@@ -639,7 +639,7 @@
       "type": "shape",
       "w": 176,
       "x": 1008,
-      "y": 6795
+      "y": 7285
     },
     "e194": {
       "color": "orange",
@@ -649,13 +649,13 @@
       "type": "shape",
       "w": 176,
       "x": 1328,
-      "y": 6795
+      "y": 7285
     },
     "e195": {
       "text": "ends 0: committed",
       "type": "text",
       "x": 1648,
-      "y": 6825
+      "y": 7315
     },
     "e196": {
       "from": "e190",
@@ -693,7 +693,7 @@
     "e202": {
       "dash": true,
       "from": "e113",
-      "label": "the issue, facts, what repro showed",
+      "label": "the issue, facts, differences, what repro showed",
       "to": "e121",
       "type": "arrow"
     },
@@ -791,7 +791,7 @@
       "type": "shape",
       "w": 184,
       "x": 1644,
-      "y": 2769
+      "y": 3195
     },
     "e217": {
       "from": "e152",
@@ -811,7 +811,7 @@
       "type": "container",
       "w": 1832,
       "x": 24,
-      "y": 3239
+      "y": 3665
     },
     "e221": {
       "color": "gray",
@@ -821,7 +821,7 @@
       "type": "shape",
       "w": 176,
       "x": 48,
-      "y": 3617
+      "y": 4043
     },
     "e222": {
       "color": "blue",
@@ -831,7 +831,7 @@
       "type": "shape",
       "w": 176,
       "x": 368,
-      "y": 3300
+      "y": 3726
     },
     "e223": {
       "color": "blue",
@@ -841,7 +841,7 @@
       "type": "shape",
       "w": 176,
       "x": 368,
-      "y": 3500
+      "y": 3926
     },
     "e224": {
       "color": "blue",
@@ -851,7 +851,7 @@
       "type": "shape",
       "w": 176,
       "x": 368,
-      "y": 3700
+      "y": 4126
     },
     "e225": {
       "color": "blue",
@@ -861,7 +861,7 @@
       "type": "shape",
       "w": 176,
       "x": 368,
-      "y": 3900
+      "y": 4326
     },
     "e226": {
       "color": "green",
@@ -871,7 +871,7 @@
       "type": "shape",
       "w": 176,
       "x": 1008,
-      "y": 3903
+      "y": 4329
     },
     "e228": {
       "color": "gray",
@@ -881,7 +881,7 @@
       "type": "shape",
       "w": 184,
       "x": 1324,
-      "y": 3903
+      "y": 4329
     },
     "e229": {
       "color": "green",
@@ -891,7 +891,7 @@
       "type": "shape",
       "w": 176,
       "x": 1648,
-      "y": 4077
+      "y": 4503
     },
     "e230": {
       "color": "gray",
@@ -901,7 +901,7 @@
       "type": "shape",
       "w": 200,
       "x": 1636,
-      "y": 4209
+      "y": 4635
     },
     "e231": {
       "from": "e221",
@@ -987,7 +987,7 @@
       "type": "container",
       "w": 552,
       "x": 1304,
-      "y": 4359
+      "y": 4785
     },
     "e245": {
       "color": "blue",
@@ -997,7 +997,7 @@
       "type": "shape",
       "w": 200,
       "x": 1636,
-      "y": 4383
+      "y": 4809
     },
     "e246": {
       "color": "blue",
@@ -1007,7 +1007,7 @@
       "type": "shape",
       "w": 176,
       "x": 1328,
-      "y": 4392
+      "y": 4818
     },
     "e247": {
       "color": "blue",
@@ -1017,7 +1017,7 @@
       "type": "shape",
       "w": 200,
       "x": 2070,
-      "y": 4393
+      "y": 4819
     },
     "e248": {
       "color": "gray",
@@ -1027,13 +1027,13 @@
       "type": "shape",
       "w": 200,
       "x": 2070,
-      "y": 4771
+      "y": 5197
     },
     "e249": {
       "text": "then: the run fails",
       "type": "text",
       "x": 2104,
-      "y": 4857
+      "y": 5283
     },
     "e250": {
       "from": "e230",
@@ -1083,12 +1083,12 @@
       "type": "arrow"
     },
     "e258": {
-      "h": 659,
-      "text": "Hypotheses: seven kinds, each its own branch writing all of its kind (new)",
+      "h": 723,
+      "text": "Hypotheses: eight kinds, each its own branch writing all of its kind (new)",
       "type": "container",
       "w": 1020,
       "x": 24,
-      "y": 5021
+      "y": 5447
     },
     "e259": {
       "color": "blue",
@@ -1098,7 +1098,7 @@
       "type": "shape",
       "w": 300,
       "x": 368,
-      "y": 5045
+      "y": 5471
     },
     "e260": {
       "color": "blue",
@@ -1108,7 +1108,7 @@
       "type": "shape",
       "w": 300,
       "x": 368,
-      "y": 5109
+      "y": 5535
     },
     "e261": {
       "color": "blue",
@@ -1118,7 +1118,7 @@
       "type": "shape",
       "w": 300,
       "x": 368,
-      "y": 5173
+      "y": 5599
     },
     "e262": {
       "color": "blue",
@@ -1128,7 +1128,7 @@
       "type": "shape",
       "w": 300,
       "x": 368,
-      "y": 5237
+      "y": 5663
     },
     "e263": {
       "color": "blue",
@@ -1138,7 +1138,7 @@
       "type": "shape",
       "w": 300,
       "x": 368,
-      "y": 5301
+      "y": 5727
     },
     "e264": {
       "color": "blue",
@@ -1148,7 +1148,7 @@
       "type": "shape",
       "w": 300,
       "x": 368,
-      "y": 5365
+      "y": 5791
     },
     "e265": {
       "color": "gray",
@@ -1158,7 +1158,7 @@
       "type": "shape",
       "w": 176,
       "x": 1136,
-      "y": 5195
+      "y": 5621
     },
     "e266": {
       "color": "blue",
@@ -1168,7 +1168,7 @@
       "type": "shape",
       "w": 176,
       "x": 1456,
-      "y": 5188
+      "y": 5614
     },
     "e267": {
       "color": "blue",
@@ -1178,7 +1178,7 @@
       "type": "shape",
       "w": 220,
       "x": 674,
-      "y": 5744
+      "y": 6234
     },
     "e268": {
       "color": "blue",
@@ -1188,7 +1188,7 @@
       "type": "shape",
       "w": 176,
       "x": 688,
-      "y": 5995
+      "y": 6485
     },
     "e269": {
       "from": "e267",
@@ -1504,7 +1504,7 @@
       "type": "container",
       "w": 420,
       "x": 1960,
-      "y": 4109
+      "y": 4535
     },
     "e319": {
       "color": "gray",
@@ -1605,9 +1605,9 @@
       "h": 138,
       "text": "For each claim",
       "type": "container",
-      "w": 224,
+      "w": 500,
       "x": 640,
-      "y": 1773
+      "y": 2029
     },
     "e332": {
       "color": "blue",
@@ -1617,13 +1617,13 @@
       "type": "shape",
       "w": 176,
       "x": 664,
-      "y": 1797
+      "y": 2053
     },
     "e333": {
       "text": "**Net:** the review's hypotheses test what no claim said",
       "type": "text",
       "x": 640,
-      "y": 1918
+      "y": 2174
     },
     "e334": {
       "color": "blue",
@@ -1632,8 +1632,8 @@
       "text": "**Correct the plan** (new)\nmodel: set right by what the experiments showed",
       "type": "shape",
       "w": 176,
-      "x": 984,
-      "y": 1780
+      "x": 1260,
+      "y": 2036
     },
     "e335": {
       "from": "e131",
@@ -1655,7 +1655,7 @@
       "type": "shape",
       "w": 220,
       "x": 24,
-      "y": 2098
+      "y": 2524
     },
     "e338": {
       "color": "blue",
@@ -1664,7 +1664,7 @@
       "type": "container",
       "w": 608,
       "x": 364,
-      "y": 2061
+      "y": 2487
     },
     "e339": {
       "color": "green",
@@ -1674,7 +1674,7 @@
       "type": "shape",
       "w": 176,
       "x": 388,
-      "y": 2115
+      "y": 2541
     },
     "e340": {
       "from": "e337",
@@ -1702,13 +1702,13 @@
       "type": "shape",
       "w": 260,
       "x": 1100,
-      "y": 2107
+      "y": 2533
     },
     "e344": {
       "text": "**Net:** the review's *what users see* branch catches a doc no list held",
       "type": "text",
       "x": 1390,
-      "y": 2096
+      "y": 2522
     },
     "e345": {
       "color": "blue",
@@ -1717,7 +1717,7 @@
       "type": "container",
       "w": 224,
       "x": 664,
-      "y": 3291
+      "y": 3717
     },
     "e346": {
       "color": "blue",
@@ -1726,7 +1726,7 @@
       "type": "container",
       "w": 224,
       "x": 664,
-      "y": 3491
+      "y": 3917
     },
     "e347": {
       "color": "blue",
@@ -1735,7 +1735,7 @@
       "type": "container",
       "w": 224,
       "x": 664,
-      "y": 3691
+      "y": 4117
     },
     "e348": {
       "color": "blue",
@@ -1744,7 +1744,7 @@
       "type": "container",
       "w": 868,
       "x": 664,
-      "y": 3891
+      "y": 4317
     },
     "e349": {
       "color": "blue",
@@ -1754,7 +1754,7 @@
       "type": "shape",
       "w": 176,
       "x": 688,
-      "y": 3315
+      "y": 3741
     },
     "e350": {
       "color": "blue",
@@ -1764,7 +1764,7 @@
       "type": "shape",
       "w": 176,
       "x": 688,
-      "y": 3515
+      "y": 3941
     },
     "e351": {
       "color": "blue",
@@ -1774,7 +1774,7 @@
       "type": "shape",
       "w": 176,
       "x": 688,
-      "y": 3715
+      "y": 4141
     },
     "e352": {
       "color": "blue",
@@ -1784,7 +1784,7 @@
       "type": "shape",
       "w": 176,
       "x": 688,
-      "y": 3915
+      "y": 4341
     },
     "e353": {
       "from": "e349",
@@ -1832,7 +1832,7 @@
       "text": "**Net:** the review's *hollow tests* branch catches a case no list held",
       "type": "text",
       "x": 48,
-      "y": 3709
+      "y": 4135
     },
     "e362": {
       "color": "blue",
@@ -1841,7 +1841,7 @@
       "type": "container",
       "w": 320,
       "x": 2010,
-      "y": 4553
+      "y": 4979
     },
     "e363": {
       "color": "blue",
@@ -1851,7 +1851,7 @@
       "type": "shape",
       "w": 200,
       "x": 2070,
-      "y": 4577
+      "y": 5003
     },
     "e365": {
       "color": "gray",
@@ -1861,7 +1861,7 @@
       "type": "shape",
       "w": 300,
       "x": 368,
-      "y": 5502
+      "y": 5992
     },
     "e366": {
       "color": "blue",
@@ -1870,7 +1870,7 @@
       "type": "container",
       "w": 232,
       "x": 788,
-      "y": 5478
+      "y": 5968
     },
     "e367": {
       "color": "blue",
@@ -1880,7 +1880,7 @@
       "type": "shape",
       "w": 184,
       "x": 812,
-      "y": 5502
+      "y": 5992
     },
     "e368": {
       "from": "e160",
@@ -1907,7 +1907,7 @@
       "type": "container",
       "w": 224,
       "x": 1432,
-      "y": 5164
+      "y": 5590
     },
     "e372": {
       "color": "gray",
@@ -1917,7 +1917,7 @@
       "type": "shape",
       "w": 176,
       "x": 1456,
-      "y": 5372
+      "y": 5798
     },
     "e373": {
       "from": "e371",
@@ -1932,7 +1932,7 @@
       "type": "container",
       "w": 288,
       "x": 660,
-      "y": 6375
+      "y": 6865
     },
     "e377": {
       "color": "blue",
@@ -1959,7 +1959,7 @@
       "text": "yes: a hypothesis",
       "type": "text",
       "x": 830,
-      "y": 5612
+      "y": 6102
     },
     "e381": {
       "from": "e362",
@@ -2145,7 +2145,7 @@
       "type": "shape",
       "w": 220,
       "x": 718,
-      "y": 2385
+      "y": 2811
     },
     "e404": {
       "color": "#e879a6",
@@ -2159,7 +2159,7 @@
       "text": "stop: ends 7",
       "type": "text",
       "x": 578,
-      "y": 2496
+      "y": 2922
     },
     "e406": {
       "color": "pink",
@@ -2169,7 +2169,7 @@
       "type": "shape",
       "w": 176,
       "x": 388,
-      "y": 2405
+      "y": 2831
     },
     "e407": {
       "color": "#e879a6",
@@ -2195,7 +2195,7 @@
       "type": "shape",
       "w": 260,
       "x": 1100,
-      "y": 2405
+      "y": 2831
     },
     "e410": {
       "color": "#e879a6",
@@ -2221,7 +2221,7 @@
       "type": "shape",
       "w": 200,
       "x": 996,
-      "y": 3017
+      "y": 3443
     },
     "e413": {
       "color": "pink",
@@ -2231,7 +2231,7 @@
       "type": "shape",
       "w": 176,
       "x": 48,
-      "y": 3042
+      "y": 3468
     },
     "e414": {
       "color": "pink",
@@ -2241,7 +2241,7 @@
       "type": "shape",
       "w": 200,
       "x": 1636,
-      "y": 4657
+      "y": 5083
     },
     "e415": {
       "color": "#e879a6",
@@ -2259,7 +2259,7 @@
       "type": "shape",
       "w": 176,
       "x": 1328,
-      "y": 4677
+      "y": 5103
     },
     "e417": {
       "color": "#e879a6",
@@ -2309,7 +2309,7 @@
       "type": "shape",
       "w": 200,
       "x": 1316,
-      "y": 5970
+      "y": 6460
     },
     "e423": {
       "color": "#e879a6",
@@ -2327,7 +2327,7 @@
       "type": "shape",
       "w": 186,
       "x": 974,
-      "y": 5985
+      "y": 6475
     },
     "e425": {
       "color": "#e879a6",
@@ -2355,19 +2355,19 @@
       "text": "none in 3 tries: ends 5",
       "type": "text",
       "x": 1110,
-      "y": 2885
+      "y": 3311
     },
     "e441": {
       "text": "agree: as code wrong",
       "type": "text",
       "x": 1650,
-      "y": 4794
+      "y": 5220
     },
     "e442": {
       "text": "agree: as the change's own",
       "type": "text",
       "x": 1526,
-      "y": 6024
+      "y": 6514
     },
     "e443": {
       "text": "an exit",
@@ -2396,7 +2396,7 @@
       "type": "shape",
       "w": 300,
       "x": 368,
-      "y": 5429
+      "y": 5855
     },
     "e447": {
       "from": "e160",
@@ -2411,20 +2411,20 @@
       "type": "arrow"
     },
     "e449": {
-      "h": 5318,
+      "h": 5552,
       "text": "For each attempt: planned, built, tested, reviewed and finished (new)",
       "type": "container",
       "w": 2940,
       "x": -40,
-      "y": 1650
+      "y": 1906
     },
     "e450": {
-      "h": 891,
+      "h": 1061,
       "text": "The attempt's plan: written, its claims measured, pushed, what it changes, the work list (new)",
       "type": "container",
       "w": 1880,
       "x": 0,
-      "y": 1710
+      "y": 1966
     },
     "e451": {
       "color": "gray",
@@ -2434,7 +2434,7 @@
       "type": "shape",
       "w": 240,
       "x": 2050,
-      "y": 4212
+      "y": 4638
     },
     "e452": {
       "from": "e451",
@@ -2446,6 +2446,208 @@
       "from": "e451",
       "label": "yes: why",
       "to": "e247",
+      "type": "arrow"
+    },
+    "e454": {
+      "color": "gray",
+      "h": 100,
+      "kind": "rounded",
+      "text": "**Record it** (new)\nas evidence, in this step",
+      "type": "shape",
+      "w": 176,
+      "x": 940,
+      "y": 2048
+    },
+    "e455": {
+      "from": "e332",
+      "label": "what it showed",
+      "to": "e454",
+      "type": "arrow"
+    },
+    "e456": {
+      "color": "blue",
+      "h": 120,
+      "kind": "rounded",
+      "text": "**Where do text and code differ?** (new)\nmodel: only finds, judges nothing",
+      "type": "shape",
+      "w": 176,
+      "x": 1624,
+      "y": 140
+    },
+    "e457": {
+      "from": "e320",
+      "label": "what each holds",
+      "to": "e456",
+      "type": "arrow"
+    },
+    "e458": {
+      "color": "blue",
+      "h": 440,
+      "text": "For each difference",
+      "type": "container",
+      "w": 212,
+      "x": 4,
+      "y": 936
+    },
+    "e459": {
+      "color": "blue",
+      "h": 136,
+      "kind": "diamond",
+      "text": "**Does the issue settle it?** (new)\nmodel: its words, or no",
+      "type": "shape",
+      "w": 192,
+      "x": 14,
+      "y": 962
+    },
+    "e460": {
+      "text": "yes: a decision",
+      "type": "text",
+      "x": 24,
+      "y": 1300
+    },
+    "e461": {
+      "from": "e458",
+      "label": "each yes",
+      "to": "e122",
+      "type": "arrow"
+    },
+    "e462": {
+      "color": "blue",
+      "h": 120,
+      "kind": "rounded",
+      "text": "**What comes out otherwise?** (new)\nmodel: only finds, judges nothing",
+      "type": "shape",
+      "w": 176,
+      "x": 24,
+      "y": 2240
+    },
+    "e463": {
+      "color": "blue",
+      "h": 138,
+      "text": "For each such outcome",
+      "type": "container",
+      "w": 224,
+      "x": 320,
+      "y": 2231
+    },
+    "e464": {
+      "color": "blue",
+      "h": 90,
+      "kind": "rounded",
+      "text": "**Does the issue ask for it?** (new)\nmodel: its words or a decision's, or no",
+      "type": "shape",
+      "w": 176,
+      "x": 344,
+      "y": 2255
+    },
+    "e465": {
+      "from": "e130",
+      "label": "the plan",
+      "to": "e462",
+      "type": "arrow"
+    },
+    "e466": {
+      "from": "e462",
+      "label": "each outcome",
+      "to": "e464",
+      "type": "arrow"
+    },
+    "e467": {
+      "from": "e463",
+      "label": "each, and if asked for",
+      "to": "e131",
+      "type": "arrow"
+    },
+    "e468": {
+      "text": "no: a hypothesis",
+      "type": "text",
+      "x": 24,
+      "y": 1326
+    },
+    "e469": {
+      "color": "blue",
+      "h": 136,
+      "kind": "diamond",
+      "text": "**Has its code to be altered?** (new)\nmodel: for what the issue asks",
+      "type": "shape",
+      "w": 192,
+      "x": 14,
+      "y": 1150
+    },
+    "e470": {
+      "from": "e459",
+      "label": "no: the difference",
+      "to": "e469",
+      "type": "arrow"
+    },
+    "e471": {
+      "dash": true,
+      "from": "e458",
+      "label": "each the change leaves as it is",
+      "to": "e265",
+      "type": "arrow"
+    },
+    "e472": {
+      "color": "blue",
+      "h": 190,
+      "text": "For each question",
+      "type": "container",
+      "w": 224,
+      "x": 328,
+      "y": 1617
+    },
+    "e473": {
+      "color": "blue",
+      "h": 110,
+      "kind": "rounded",
+      "text": "**Is it on the list already?** (new)\nmodel: the question it repeats, or none",
+      "type": "shape",
+      "w": 176,
+      "x": 352,
+      "y": 1657
+    },
+    "e474": {
+      "color": "blue",
+      "h": 110,
+      "kind": "rounded",
+      "text": "**Which ways could it go?** (new)\nmodel: of a question asked twice, once",
+      "type": "shape",
+      "w": 200,
+      "x": 704,
+      "y": 1657
+    },
+    "e475": {
+      "from": "e122",
+      "label": "each question",
+      "to": "e473",
+      "type": "arrow"
+    },
+    "e476": {
+      "from": "e472",
+      "label": "what each repeats",
+      "to": "e474",
+      "type": "arrow"
+    },
+    "e477": {
+      "color": "blue",
+      "h": 56,
+      "kind": "rounded",
+      "text": "**Done quickly** (new)\nworked around, doubled or left for later",
+      "type": "shape",
+      "w": 300,
+      "x": 368,
+      "y": 5919
+    },
+    "e478": {
+      "from": "e160",
+      "label": "the diff",
+      "to": "e477",
+      "type": "arrow"
+    },
+    "e479": {
+      "from": "e477",
+      "label": "its list",
+      "to": "e265",
       "type": "arrow"
     }
   }

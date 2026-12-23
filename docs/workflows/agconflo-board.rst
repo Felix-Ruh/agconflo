@@ -47,6 +47,22 @@ text beside them a mark, each arrow a flow, every one naming its element in
 
    For each decision
 
+.. part:: For each difference
+   :id: PART_PLAN_EACH_DIFFERENCE
+   :board: e458
+   :part_kind: suggested_for_each
+   :within: PART_PLAN
+
+   For each difference
+
+.. part:: For each question
+   :id: PART_PLAN_EACH_QUESTION
+   :board: e472
+   :part_kind: suggested_for_each
+   :within: PART_PLAN
+
+   For each question
+
 .. part:: For each of its alternatives
    :id: PART_PLAN_EACH_ALTERNATIVE
    :board: e124
@@ -135,13 +151,13 @@ text beside them a mark, each arrow a flow, every one naming its element in
 
    Each failed test (new)
 
-.. part:: Hypotheses: seven kinds, each its own branch writing all of its kind
+.. part:: Hypotheses: eight kinds, each its own branch writing all of its kind
    :id: PART_HYPOTHESES
    :board: e258
    :part_kind: group
    :within: PART_REVIEW
 
-   Hypotheses: seven kinds, each its own branch writing all of its kind (new)
+   Hypotheses: eight kinds, each its own branch writing all of its kind (new)
 
 .. part:: Other exit: the change is wrong
    :id: PART_CHANGE_IS_WRONG
@@ -174,6 +190,14 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :within: PART_ATTEMPT_PLAN
 
    For each claim
+
+.. part:: For each such outcome
+   :id: PART_PLAN_EACH_OUTCOME
+   :board: e463
+   :part_kind: suggested_for_each
+   :within: PART_ATTEMPT_PLAN
+
+   For each such outcome
 
 .. part:: For each requirement
    :id: PART_PLAN_EACH_REQUIREMENT
@@ -308,7 +332,43 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :within: PART_PLAN
 
    **Decisions to make** (new)
-   model: each with its alternatives
+   model: lists the questions, no more
+
+.. step:: Is it on the list already?
+   :id: STEP_IS_IT_ON_THE_LIST_ALREADY
+   :board: e473
+   :step_kind: model
+   :within: PART_PLAN_EACH_QUESTION
+
+   **Is it on the list already?** (new)
+   model: the question it repeats, or none
+
+.. step:: Which ways could it go?
+   :id: STEP_WHICH_WAYS_COULD_IT_GO
+   :board: e474
+   :step_kind: model
+   :within: PART_PLAN
+
+   **Which ways could it go?** (new)
+   model: of a question asked twice, once
+
+.. step:: Does the issue settle it?
+   :id: STEP_DOES_THE_ISSUE_SETTLE_IT
+   :board: e459
+   :step_kind: model_fork
+   :within: PART_PLAN_EACH_DIFFERENCE
+
+   **Does the issue settle it?** (new)
+   model: its words, or no
+
+.. step:: Has its code to be altered?
+   :id: STEP_HAS_ITS_CODE_TO_BE_ALTERED
+   :board: e469
+   :step_kind: model_fork
+   :within: PART_PLAN_EACH_DIFFERENCE
+
+   **Has its code to be altered?** (new)
+   model: for what the issue asks
 
 .. step:: Research or experiment?
    :id: STEP_RESEARCH_OR_EXPERIMENT
@@ -373,6 +433,24 @@ text beside them a mark, each arrow a flow, every one naming its element in
    **Measure it again** (new)
    model: the plan's claims and counts, listed
 
+.. step:: What comes out otherwise?
+   :id: STEP_WHAT_COMES_OUT_OTHERWISE
+   :board: e462
+   :step_kind: model
+   :within: PART_ATTEMPT_PLAN
+
+   **What comes out otherwise?** (new)
+   model: only finds, judges nothing
+
+.. step:: Does the issue ask for it?
+   :id: STEP_DOES_THE_ISSUE_ASK_FOR_IT
+   :board: e464
+   :step_kind: model
+   :within: PART_PLAN_EACH_OUTCOME
+
+   **Does the issue ask for it?** (new)
+   model: its words or a decision's, or no
+
 .. step:: The plan pushed
    :id: STEP_THE_PLAN_PUSHED
    :board: e132
@@ -436,13 +514,13 @@ text beside them a mark, each arrow a flow, every one naming its element in
    **Gut check** (new)
    the one model, no tools: the edit and the whole history in context
 
-.. step:: Seven branches
-   :id: STEP_SEVEN_BRANCHES
+.. step:: Eight branches
+   :id: STEP_EIGHT_BRANCHES
    :board: e160
    :step_kind: code
    :within: PART_HYPOTHESES
 
-   **Seven branches**
+   **Eight branches**
    each with its own instructions
 
 .. step:: review-n
@@ -803,6 +881,15 @@ text beside them a mark, each arrow a flow, every one naming its element in
    **What matters here?** (new)
    model: one file, test, doc or caller
 
+.. step:: Where do text and code differ?
+   :id: STEP_WHERE_DO_TEXT_AND_CODE_DIFFER
+   :board: e456
+   :step_kind: model
+   :within: PART_UNDERSTAND
+
+   **Where do text and code differ?** (new)
+   model: only finds, judges nothing
+
 .. step:: What does it say?
    :id: STEP_WHAT_DOES_IT_SAY
    :board: e326
@@ -829,6 +916,15 @@ text beside them a mark, each arrow a flow, every one naming its element in
 
    **Experiment** (new)
    one claim: does it hold?
+
+.. step:: Record it
+   :id: STEP_RECORD_WHAT_A_CLAIM_SHOWED
+   :board: e454
+   :step_kind: code
+   :within: PART_PLAN_EACH_CLAIM
+
+   **Record it** (new)
+   as evidence, in this step
 
 .. step:: Correct the plan
    :id: STEP_CORRECT_THE_PLAN
@@ -1082,6 +1178,15 @@ text beside them a mark, each arrow a flow, every one naming its element in
    **Cost** (new)
    what the change could make slower where code runs often
 
+.. step:: Done quickly
+   :id: STEP_DONE_QUICKLY
+   :board: e477
+   :step_kind: model
+   :within: PART_HYPOTHESES
+
+   **Done quickly** (new)
+   worked around, doubled or left for later
+
 .. mark:: PARENT or WRONG: next; neither: ends 7
    :id: MARK_PARENT_OR_WRONG_NEXT_NEITHER_ENDS_7
    :board: e134
@@ -1166,6 +1271,20 @@ text beside them a mark, each arrow a flow, every one naming its element in
 
    yes: a hypothesis
 
+.. mark:: yes: a decision
+   :id: MARK_YES_A_DECISION
+   :board: e460
+   :within: PART_PLAN_EACH_DIFFERENCE
+
+   yes: a decision
+
+.. mark:: no: a hypothesis
+   :id: MARK_NO_A_HYPOTHESIS
+   :board: e468
+   :within: PART_PLAN_EACH_DIFFERENCE
+
+   no: a hypothesis
+
 .. mark:: stop: ends 4
    :id: MARK_STOP_ENDS_4
    :board: e388
@@ -1237,6 +1356,14 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :leaves: PART_UNDERSTAND_EACH_ITEM
    :enters: STEP_BASELINE
 
+.. flow:: For each item to Where do text and code differ?
+   :id: FLOW_UNDERSTAND_EACH_ITEM_TO_WHERE_DO_TEXT_AND_CODE_DIFFER
+   :board: e457
+   :flow_kind: hands_on
+   :carries: what each holds
+   :leaves: PART_UNDERSTAND_EACH_ITEM
+   :enters: STEP_WHERE_DO_TEXT_AND_CODE_DIFFER
+
 .. flow:: baseline to repro
    :id: FLOW_BASELINE_TO_REPRO
    :board: e137
@@ -1260,12 +1387,28 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :leaves: STEP_DECIDE_TO_CHANGE
    :enters: STEP_OPEN_THE_PR
 
-.. flow:: Decisions to make to Research or experiment?
-   :id: FLOW_DECISIONS_TO_MAKE_TO_RESEARCH_OR_EXPERIMENT
+.. flow:: Decisions to make to Is it on the list already?
+   :id: FLOW_DECISIONS_TO_MAKE_TO_IS_IT_ON_THE_LIST_ALREADY
+   :board: e475
+   :flow_kind: hands_on
+   :carries: each question
+   :leaves: STEP_DECISIONS_TO_MAKE
+   :enters: STEP_IS_IT_ON_THE_LIST_ALREADY
+
+.. flow:: For each question to Which ways could it go?
+   :id: FLOW_PLAN_EACH_QUESTION_TO_WHICH_WAYS_COULD_IT_GO
+   :board: e476
+   :flow_kind: hands_on
+   :carries: what each repeats
+   :leaves: PART_PLAN_EACH_QUESTION
+   :enters: STEP_WHICH_WAYS_COULD_IT_GO
+
+.. flow:: Which ways could it go? to Research or experiment?
+   :id: FLOW_WHICH_WAYS_COULD_IT_GO_TO_RESEARCH_OR_EXPERIMENT
    :board: e140
    :flow_kind: hands_on
    :carries: each alternative
-   :leaves: STEP_DECISIONS_TO_MAKE
+   :leaves: STEP_WHICH_WAYS_COULD_IT_GO
    :enters: STEP_RESEARCH_OR_EXPERIMENT
 
 .. flow:: Research or experiment? to Research online
@@ -1476,7 +1619,7 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :id: FLOW_UNDERSTAND_TO_PLAN
    :board: e202
    :flow_kind: from_back
-   :carries: the issue, facts, what repro showed
+   :carries: the issue, facts, differences, what repro showed
    :leaves: PART_UNDERSTAND
    :enters: PART_PLAN
 
@@ -1552,6 +1695,30 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :leaves: STEP_WRITE_THE_PLAN
    :enters: STEP_MEASURE_IT_AGAIN
 
+.. flow:: Write the plan to What comes out otherwise?
+   :id: FLOW_WRITE_THE_PLAN_TO_WHAT_COMES_OUT_OTHERWISE
+   :board: e465
+   :flow_kind: hands_on
+   :carries: the plan
+   :leaves: STEP_WRITE_THE_PLAN
+   :enters: STEP_WHAT_COMES_OUT_OTHERWISE
+
+.. flow:: What comes out otherwise? to Does the issue ask for it?
+   :id: FLOW_WHAT_COMES_OUT_OTHERWISE_TO_DOES_THE_ISSUE_ASK_FOR_IT
+   :board: e466
+   :flow_kind: hands_on
+   :carries: each outcome
+   :leaves: STEP_WHAT_COMES_OUT_OTHERWISE
+   :enters: STEP_DOES_THE_ISSUE_ASK_FOR_IT
+
+.. flow:: For each such outcome to Measure it again
+   :id: FLOW_PLAN_EACH_OUTCOME_TO_MEASURE_IT_AGAIN
+   :board: e467
+   :flow_kind: hands_on
+   :carries: each, and if asked for
+   :leaves: PART_PLAN_EACH_OUTCOME
+   :enters: STEP_MEASURE_IT_AGAIN
+
 .. flow:: Correct the plan to The plan pushed
    :id: FLOW_CORRECT_THE_PLAN_TO_THE_PLAN_PUSHED
    :board: e212
@@ -1575,6 +1742,30 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :carries: the PR's number
    :leaves: STEP_OPEN_THE_PR
    :enters: STEP_DECISIONS_TO_MAKE
+
+.. flow:: For each difference to Decisions to make
+   :id: FLOW_PLAN_EACH_DIFFERENCE_TO_DECISIONS_TO_MAKE
+   :board: e461
+   :flow_kind: hands_on
+   :carries: each yes
+   :leaves: PART_PLAN_EACH_DIFFERENCE
+   :enters: STEP_DECISIONS_TO_MAKE
+
+.. flow:: Does the issue settle it? to Has its code to be altered?
+   :id: FLOW_DOES_THE_ISSUE_SETTLE_IT_TO_HAS_ITS_CODE_TO_BE_ALTERED
+   :board: e470
+   :flow_kind: hands_on
+   :carries: no: the difference
+   :leaves: STEP_DOES_THE_ISSUE_SETTLE_IT
+   :enters: STEP_HAS_ITS_CODE_TO_BE_ALTERED
+
+.. flow:: For each difference to All hypotheses
+   :id: FLOW_PLAN_EACH_DIFFERENCE_TO_ALL_HYPOTHESES
+   :board: e471
+   :flow_kind: from_back
+   :carries: each the change leaves as it is
+   :leaves: PART_PLAN_EACH_DIFFERENCE
+   :enters: STEP_ALL_HYPOTHESES
 
 .. flow:: understand to repro
    :id: FLOW_UNDERSTAND_TO_REPRO
@@ -1743,12 +1934,12 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :leaves: STEP_RECORD_WHAT_WENT_WRONG
    :enters: MARK_THEN_THE_RUN_FAILS
 
-.. flow:: any failed? to Seven branches
-   :id: FLOW_ANY_FAILED_TO_SEVEN_BRANCHES
+.. flow:: any failed? to Eight branches
+   :id: FLOW_ANY_FAILED_TO_EIGHT_BRANCHES
    :board: e255
    :flow_kind: orders
    :leaves: STEP_ANY_FAILED
-   :enters: STEP_SEVEN_BRANCHES
+   :enters: STEP_EIGHT_BRANCHES
 
 .. flow:: For each item to decide
    :id: FLOW_UNDERSTAND_EACH_ITEM_TO_DECIDE_TO_CHANGE
@@ -1806,52 +1997,52 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :leaves: STEP_CORRECTED_ALREADY
    :enters: STEP_WHAT_WENT_WRONG
 
-.. flow:: Seven branches to Regressions
-   :id: FLOW_SEVEN_BRANCHES_TO_REGRESSIONS
+.. flow:: Eight branches to Regressions
+   :id: FLOW_EIGHT_BRANCHES_TO_REGRESSIONS
    :board: e273
    :flow_kind: hands_on
    :carries: the diff
-   :leaves: STEP_SEVEN_BRANCHES
+   :leaves: STEP_EIGHT_BRANCHES
    :enters: STEP_REGRESSIONS
 
-.. flow:: Seven branches to Undone
-   :id: FLOW_SEVEN_BRANCHES_TO_UNDONE
+.. flow:: Eight branches to Undone
+   :id: FLOW_EIGHT_BRANCHES_TO_UNDONE
    :board: e274
    :flow_kind: hands_on
    :carries: the diff
-   :leaves: STEP_SEVEN_BRANCHES
+   :leaves: STEP_EIGHT_BRANCHES
    :enters: STEP_UNDONE
 
-.. flow:: Seven branches to New defects
-   :id: FLOW_SEVEN_BRANCHES_TO_NEW_DEFECTS
+.. flow:: Eight branches to New defects
+   :id: FLOW_EIGHT_BRANCHES_TO_NEW_DEFECTS
    :board: e275
    :flow_kind: hands_on
    :carries: the diff
-   :leaves: STEP_SEVEN_BRANCHES
+   :leaves: STEP_EIGHT_BRANCHES
    :enters: STEP_NEW_DEFECTS
 
-.. flow:: Seven branches to What users see
-   :id: FLOW_SEVEN_BRANCHES_TO_WHAT_USERS_SEE
+.. flow:: Eight branches to What users see
+   :id: FLOW_EIGHT_BRANCHES_TO_WHAT_USERS_SEE
    :board: e276
    :flow_kind: hands_on
    :carries: the diff
-   :leaves: STEP_SEVEN_BRANCHES
+   :leaves: STEP_EIGHT_BRANCHES
    :enters: STEP_WHAT_USERS_SEE
 
-.. flow:: Seven branches to Rules broken
-   :id: FLOW_SEVEN_BRANCHES_TO_RULES_BROKEN
+.. flow:: Eight branches to Rules broken
+   :id: FLOW_EIGHT_BRANCHES_TO_RULES_BROKEN
    :board: e277
    :flow_kind: hands_on
    :carries: the diff
-   :leaves: STEP_SEVEN_BRANCHES
+   :leaves: STEP_EIGHT_BRANCHES
    :enters: STEP_RULES_BROKEN
 
-.. flow:: Seven branches to Hollow tests
-   :id: FLOW_SEVEN_BRANCHES_TO_HOLLOW_TESTS
+.. flow:: Eight branches to Hollow tests
+   :id: FLOW_EIGHT_BRANCHES_TO_HOLLOW_TESTS
    :board: e278
    :flow_kind: hands_on
    :carries: the diff
-   :leaves: STEP_SEVEN_BRANCHES
+   :leaves: STEP_EIGHT_BRANCHES
    :enters: STEP_HOLLOW_TESTS
 
 .. flow:: Regressions to All hypotheses
@@ -1966,6 +2157,14 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :leaves: STEP_MEASURE_IT_AGAIN
    :enters: STEP_EXPERIMENT_ON_A_CLAIM
 
+.. flow:: Experiment to Record it
+   :id: FLOW_EXPERIMENT_ON_A_CLAIM_TO_RECORD_WHAT_A_CLAIM_SHOWED
+   :board: e455
+   :flow_kind: hands_on
+   :carries: what it showed
+   :leaves: STEP_EXPERIMENT_ON_A_CLAIM
+   :enters: STEP_RECORD_WHAT_A_CLAIM_SHOWED
+
 .. flow:: For each claim to Correct the plan
    :id: FLOW_PLAN_EACH_CLAIM_TO_CORRECT_THE_PLAN
    :board: e336
@@ -2054,12 +2253,12 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :leaves: STEP_NEGATIVE_TESTS
    :enters: STEP_WRITE_A_NEGATIVE_TEST
 
-.. flow:: Seven branches to Rules and decisions of the change
-   :id: FLOW_SEVEN_BRANCHES_TO_RULES_AND_DECISIONS_OF_THE_CHANGE
+.. flow:: Eight branches to Rules and decisions of the change
+   :id: FLOW_EIGHT_BRANCHES_TO_RULES_AND_DECISIONS_OF_THE_CHANGE
    :board: e368
    :flow_kind: hands_on
    :carries: the diff
-   :leaves: STEP_SEVEN_BRANCHES
+   :leaves: STEP_EIGHT_BRANCHES
    :enters: STEP_RULES_AND_DECISIONS_OF_THE_CHANGE
 
 .. flow:: Rules and decisions of the change to breaks it?
@@ -2270,12 +2469,12 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :leaves: STEP_WHY_THE_EXPERIMENT_IS_WRONG
    :enters: STEP_FIX_THE_EXPERIMENT
 
-.. flow:: Seven branches to Cost
-   :id: FLOW_SEVEN_BRANCHES_TO_COST
+.. flow:: Eight branches to Cost
+   :id: FLOW_EIGHT_BRANCHES_TO_COST
    :board: e447
    :flow_kind: hands_on
    :carries: the diff
-   :leaves: STEP_SEVEN_BRANCHES
+   :leaves: STEP_EIGHT_BRANCHES
    :enters: STEP_COST
 
 .. flow:: Cost to All hypotheses
@@ -2284,4 +2483,20 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :flow_kind: hands_on
    :carries: its list
    :leaves: STEP_COST
+   :enters: STEP_ALL_HYPOTHESES
+
+.. flow:: Eight branches to Done quickly
+   :id: FLOW_EIGHT_BRANCHES_TO_DONE_QUICKLY
+   :board: e478
+   :flow_kind: hands_on
+   :carries: the diff
+   :leaves: STEP_EIGHT_BRANCHES
+   :enters: STEP_DONE_QUICKLY
+
+.. flow:: Done quickly to All hypotheses
+   :id: FLOW_DONE_QUICKLY_TO_ALL_HYPOTHESES
+   :board: e479
+   :flow_kind: hands_on
+   :carries: its list
+   :leaves: STEP_DONE_QUICKLY
    :enters: STEP_ALL_HYPOTHESES

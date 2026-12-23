@@ -34,6 +34,7 @@ change = { from = "review_n", input = "change", label = "FLOW_BUILD_TO_REVIEW FL
 node_type = "fix_the_experiment"
 label = "STEP_FIX_THE_EXPERIMENT"
 calls = ["read", "search", "list", "graph", "try"]
+uses = ["tried"]
 
 [instances.fix_the_experiment.bindings]
 why = { either = [{ from = "experiment_or_code", ending = "experiment_wrong" }, "why_the_experiment_is_wrong"], label = "FLOW_EXPERIMENT_OR_CODE_TO_FIX_THE_EXPERIMENT FLOW_WHY_THE_EXPERIMENT_IS_WRONG_TO_FIX_THE_EXPERIMENT" }

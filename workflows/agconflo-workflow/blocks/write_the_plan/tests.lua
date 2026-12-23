@@ -13,6 +13,6 @@ return require('again').part(host, given, "TESTS", {
     { "The changes", given.changes },
   },
   question = [[What will have to be shown by tests before this change can be trusted? Name behaviours, not test
-    functions: what works now that did not, what must fail and how, and what must stay as it is. What was
-    wrong in a first attempt is one of them.]],
+    functions: what works now that did not, what must fail and how, and what must stay as it is. Where a
+    first attempt was found wrong, what was wrong is one of them.]],
 })

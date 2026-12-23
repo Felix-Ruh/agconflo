@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuses a push that would publish an unsigned commit, or one under an address not chosen here (DEC_PUBLISHED_COMMITS_CHECKED).
+
+exec sh "$(dirname -- "$0")/../scripts/published-commits.sh" --push "$1"

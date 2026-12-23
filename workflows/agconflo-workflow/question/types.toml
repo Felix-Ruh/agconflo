@@ -1,0 +1,6 @@
+# The node types of flow.toml.
+
+[types.asked_already]
+required = { question = "text" }
+output = "text"
+globals = ["issue", "rules_plan"]

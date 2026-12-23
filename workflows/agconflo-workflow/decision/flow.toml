@@ -7,7 +7,7 @@ node_type = "each_alternative"
 label = "PART_PLAN_EACH_ALTERNATIVE"
 
 [instances.each_alternative.bindings]
-alternative = { argument = true, each = true, label = "FLOW_DECISIONS_TO_MAKE_TO_RESEARCH_OR_EXPERIMENT" }
+alternative = { argument = true, each = true, label = "FLOW_WHICH_WAYS_COULD_IT_GO_TO_RESEARCH_OR_EXPERIMENT" }
 
 [instances.decide]
 node_type = "decide"
@@ -15,3 +15,4 @@ label = "STEP_DECIDE"
 
 [instances.decide.bindings]
 evidence = { from = "each_alternative", label = "FLOW_RECORD_THE_EVIDENCE_TO_DECIDE" }
+facts = { from = "each_alternative", input = "facts", label = "FLOW_UNDERSTAND_TO_PLAN FLOW_RECORD_THE_EVIDENCE_TO_DECIDE" }

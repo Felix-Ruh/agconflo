@@ -175,6 +175,10 @@ jobs:
       - name: The hook guarding the graph's documents
         run: sh .claude/hooks/graph-files.sh --selftest
 
+      # DEC_PUBLISHED_COMMITS_CHECKED.
+      - name: The hook guarding what a push publishes
+        run: sh scripts/published-commits.sh --selftest
+
       # The commit hook's tests, stand-ins for the Rust ones among them, leave the
       # repository they are run for alone (DEC_HOOK_TESTS_WITHOUT_THE_REPOSITORY).
       - name: Self-tests from a worktree

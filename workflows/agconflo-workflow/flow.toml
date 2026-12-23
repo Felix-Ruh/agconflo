@@ -41,7 +41,7 @@ text = { from = "read_the_issue", label = "FLOW_READ_THE_ISSUE_TO_UNDERSTAND" }
 node_type = "candidates"
 section = "understand"
 label = "STEP_CANDIDATES"
-uses = ["names_in"]
+uses = ["names_in", "place_of"]
 
 [instances.candidates.bindings]
 understood = { from = "understand", label = "FLOW_UNDERSTAND_TO_CANDIDATES" }
@@ -53,7 +53,17 @@ section = "understand"
 label = "PART_UNDERSTAND_EACH_ITEM"
 
 [instances.each_item.bindings]
-item = { from = "candidates", each = true, rounds = 5, label = "FLOW_CANDIDATES_TO_WHAT_MATTERS_HERE" }
+item = { from = "candidates", each = true, rounds = 2, label = "FLOW_CANDIDATES_TO_WHAT_MATTERS_HERE" }
+
+[instances.where_text_and_code_differ]
+node_type = "where_text_and_code_differ"
+section = "understand"
+label = "STEP_WHERE_DO_TEXT_AND_CODE_DIFFER"
+calls = ["read", "search", "list", "graph"]
+
+[instances.where_text_and_code_differ.bindings]
+facts = { from = "each_item", label = "FLOW_UNDERSTAND_EACH_ITEM_TO_WHERE_DO_TEXT_AND_CODE_DIFFER" }
+understood = { from = "understand", label = "FLOW_UNDERSTAND_TO_CANDIDATES FLOW_CANDIDATES_TO_WHAT_MATTERS_HERE FLOW_UNDERSTAND_EACH_ITEM_TO_WHERE_DO_TEXT_AND_CODE_DIFFER" }
 
 [instances.baseline]
 node_type = "baseline"
@@ -140,14 +150,45 @@ why = { either = [{ from = "decide_to_change", ending = "change" }, "what_to_cha
 
 # 2 · Plan
 
+[instances.each_difference]
+node_type = "each_difference"
+section = "plan"
+label = "PART_PLAN_EACH_DIFFERENCE"
+
+[instances.each_difference.bindings]
+difference = { from = "where_text_and_code_differ", each = true, goes_on = ["settled", "apart"], label = "FLOW_UNDERSTAND_TO_PLAN" }
+understood = { from = "understand", label = "FLOW_UNDERSTAND_TO_PLAN" }
+
 [instances.decisions_to_make]
 node_type = "decisions_to_make"
 section = "plan"
 label = "STEP_DECISIONS_TO_MAKE"
 
 [instances.decisions_to_make.bindings]
+open = { from = "each_difference", ending = "open", label = "FLOW_PLAN_EACH_DIFFERENCE_TO_DECISIONS_TO_MAKE" }
 pull_request = { from = "open_the_pr", label = "FLOW_OPEN_THE_PR_TO_DECISIONS_TO_MAKE" }
 why = { from = "open_the_pr", input = "why", label = "FLOW_DECIDE_TO_CHANGE_TO_OPEN_THE_PR FLOW_WHAT_TO_CHANGE_TO_OPEN_THE_PR FLOW_OPEN_THE_PR_TO_DECISIONS_TO_MAKE" }
+understood = { from = "understand", label = "FLOW_UNDERSTAND_TO_PLAN" }
+facts = { from = "each_item", label = "FLOW_UNDERSTAND_TO_PLAN" }
+shown = { from = "repro", ending = "shown", label = "FLOW_UNDERSTAND_TO_PLAN" }
+
+[instances.each_question]
+node_type = "each_question"
+section = "plan"
+label = "PART_PLAN_EACH_QUESTION"
+
+[instances.each_question.bindings]
+question = { from = "decisions_to_make", each = true, label = "FLOW_DECISIONS_TO_MAKE_TO_IS_IT_ON_THE_LIST_ALREADY" }
+
+[instances.which_ways]
+node_type = "which_ways"
+section = "plan"
+label = "STEP_WHICH_WAYS_COULD_IT_GO"
+
+[instances.which_ways.bindings]
+asked = { from = "each_question", label = "FLOW_PLAN_EACH_QUESTION_TO_WHICH_WAYS_COULD_IT_GO" }
+pull_request = { from = "open_the_pr", label = "FLOW_OPEN_THE_PR_TO_DECISIONS_TO_MAKE FLOW_DECISIONS_TO_MAKE_TO_IS_IT_ON_THE_LIST_ALREADY FLOW_PLAN_EACH_QUESTION_TO_WHICH_WAYS_COULD_IT_GO" }
+why = { from = "open_the_pr", input = "why", label = "FLOW_DECIDE_TO_CHANGE_TO_OPEN_THE_PR FLOW_WHAT_TO_CHANGE_TO_OPEN_THE_PR FLOW_OPEN_THE_PR_TO_DECISIONS_TO_MAKE FLOW_DECISIONS_TO_MAKE_TO_IS_IT_ON_THE_LIST_ALREADY FLOW_PLAN_EACH_QUESTION_TO_WHICH_WAYS_COULD_IT_GO" }
 understood = { from = "understand", label = "FLOW_UNDERSTAND_TO_PLAN" }
 facts = { from = "each_item", label = "FLOW_UNDERSTAND_TO_PLAN" }
 shown = { from = "repro", ending = "shown", label = "FLOW_UNDERSTAND_TO_PLAN" }
@@ -158,7 +199,9 @@ section = "plan"
 label = "PART_PLAN_EACH_DECISION"
 
 [instances.each_decision.bindings]
-alternative = { from = "decisions_to_make", each = true, label = "FLOW_DECISIONS_TO_MAKE_TO_RESEARCH_OR_EXPERIMENT" }
+alternative = { from = "which_ways", each = true, label = "FLOW_WHICH_WAYS_COULD_IT_GO_TO_RESEARCH_OR_EXPERIMENT" }
+understood = { from = "understand", label = "FLOW_UNDERSTAND_TO_PLAN" }
+facts = { from = "each_item", label = "FLOW_UNDERSTAND_TO_PLAN" }
 
 # From the plan to the end once, and once more where a test or the review finds the change itself wrong
 
@@ -167,6 +210,7 @@ node_type = "each_attempt"
 label = "PART_ATTEMPT"
 
 [instances.each_attempt.bindings]
+apart = { from = "each_difference", ending = "apart", label = "FLOW_PLAN_EACH_DIFFERENCE_TO_ALL_HYPOTHESES" }
 decided = { from = "each_decision", label = "FLOW_DECIDE_TO_WRITE_THE_PLAN" }
 found = { from = "each_attempt", ending = "again", first = { text = "" }, label = "FLOW_CORRECTED_ALREADY_TO_WRITE_THE_PLAN" }
 understood = { from = "understand", label = "FLOW_UNDERSTAND_TO_PLAN FLOW_DECIDE_TO_WRITE_THE_PLAN" }

@@ -1,7 +1,13 @@
-# One claim of the plan, held to an experiment (PART_PLAN_EACH_CLAIM).
+# One claim of the plan, held to an experiment, and what that showed recorded as evidence (PART_PLAN_EACH_CLAIM).
 name = "claim"
-output = "experiment"
+output = "record_what_it_showed"
 
 [instances.experiment]
 node_type = "experiment"
 label = "STEP_EXPERIMENT_ON_A_CLAIM"
+
+[instances.record_what_it_showed]
+node_type = "record_what_it_showed"
+label = "STEP_RECORD_WHAT_A_CLAIM_SHOWED"
+uses = ["record_evidence"]
+bindings = { found = { from = "experiment", label = "FLOW_EXPERIMENT_ON_A_CLAIM_TO_RECORD_WHAT_A_CLAIM_SHOWED" } }

@@ -40,6 +40,15 @@ anew() {
     stop "the project's files could not be given a new time"
 }
 
+# as_found: this container's copy of the project put back to how the run found it, whatever a command did to it before.
+as_found() {
+  started=refs/agconflo/started
+  git_w rev-parse -q --verify "$started" > /dev/null || git_w update-ref "$started" HEAD || stop "the project's copy has no commit"
+  { git_w reset -q --hard && git_w checkout -q --detach "$started" && git_w clean -fdq; } 2> "$scratch/said" ||
+    stop "the project's copy could not be put back: $(tail -n 1 "$scratch/said")"
+  anew "$clone"
+}
+
 # copied: a copy of the clone as it stands, the profile beside it as in /work, at the same path each time so that
 # what was built there before is used again, its folder in $copy; removed when the command ends.
 copied() {

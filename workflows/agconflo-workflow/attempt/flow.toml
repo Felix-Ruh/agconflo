@@ -28,7 +28,7 @@ title = "4 · Review: hypotheses, each tested by experiment"
 label = "PART_REVIEW"
 
 [sections.hypotheses]
-title = "Hypotheses: seven kinds, each its own branch"
+title = "Hypotheses: eight kinds, each its own branch"
 within = "review"
 label = "PART_HYPOTHESES"
 
@@ -53,6 +53,24 @@ label = "STEP_WRITE_THE_PLAN"
 keep = { from = "each_requirement", ending = "plan_around_it", first = { text = "" }, label = "FLOW_WHAT_TO_KEEP_TO_WRITE_THE_PLAN" }
 before = { from = "each_requirement", input = "plan", ending = "plan_around_it", first = { text = "" }, label = "FLOW_CORRECT_THE_PLAN_TO_THE_PLAN_PUSHED FLOW_THE_PLAN_PUSHED_TO_REQUIREMENTS_CHANGED FLOW_REQUIREMENTS_CHANGED_TO_IMPACT FLOW_IMPACT_TO_PARENT_OR_WRONG FLOW_PARENT_OR_WRONG_TO_ASK_CHANGE_IT_ANYWAY FLOW_ASK_CHANGE_IT_ANYWAY_TO_WHAT_TO_KEEP FLOW_WHAT_TO_KEEP_TO_WRITE_THE_PLAN" }
 
+[instances.what_comes_out_otherwise]
+node_type = "what_comes_out_otherwise"
+section = "plan"
+label = "STEP_WHAT_COMES_OUT_OTHERWISE"
+calls = ["read", "search", "list", "graph"]
+
+[instances.what_comes_out_otherwise.bindings]
+plan = { from = "write_the_plan", label = "FLOW_WRITE_THE_PLAN_TO_WHAT_COMES_OUT_OTHERWISE" }
+
+[instances.each_outcome]
+node_type = "each_outcome"
+section = "plan"
+label = "PART_PLAN_EACH_OUTCOME"
+
+[instances.each_outcome.bindings]
+otherwise = { from = "what_comes_out_otherwise", each = true, label = "FLOW_WHAT_COMES_OUT_OTHERWISE_TO_DOES_THE_ISSUE_ASK_FOR_IT" }
+plan = { from = "write_the_plan", label = "FLOW_WRITE_THE_PLAN_TO_WHAT_COMES_OUT_OTHERWISE FLOW_WHAT_COMES_OUT_OTHERWISE_TO_DOES_THE_ISSUE_ASK_FOR_IT" }
+
 [instances.measure_it_again]
 node_type = "measure_it_again"
 section = "plan"
@@ -60,6 +78,7 @@ label = "STEP_MEASURE_IT_AGAIN"
 
 [instances.measure_it_again.bindings]
 plan = { from = "write_the_plan", label = "FLOW_WRITE_THE_PLAN_TO_MEASURE_IT_AGAIN" }
+asked_for = { from = "each_outcome", label = "FLOW_PLAN_EACH_OUTCOME_TO_MEASURE_IT_AGAIN" }
 
 [instances.each_claim]
 node_type = "each_claim"
@@ -258,14 +277,14 @@ change = { from = "four_branches", label = "FLOW_FOUR_BRANCHES_TO_POSITIVE_TESTS
 
 # 4 · Review
 
-[instances.seven_branches]
-node_type = "seven_branches"
+[instances.eight_branches]
+node_type = "eight_branches"
 section = "hypotheses"
-label = "STEP_SEVEN_BRANCHES"
+label = "STEP_EIGHT_BRANCHES"
 uses = ["diff_of_the_work", "commits_of_the_work"]
-after = [{ from = "any_failed", ending = "none", label = "FLOW_ANY_FAILED_TO_SEVEN_BRANCHES" }]
+after = [{ from = "any_failed", ending = "none", label = "FLOW_ANY_FAILED_TO_EIGHT_BRANCHES" }]
 
-[instances.seven_branches.bindings]
+[instances.eight_branches.bindings]
 change = { from = "four_branches", label = "FLOW_BUILD_TO_REVIEW" }
 facts = { from = "write_the_plan", input = "facts", label = "FLOW_UNDERSTAND_TO_REVIEW" }
 
@@ -274,56 +293,63 @@ node_type = "regressions"
 section = "hypotheses"
 label = "STEP_REGRESSIONS"
 calls = ["read", "search", "list", "graph"]
-bindings = { work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_REGRESSIONS" } }
+bindings = { work = { from = "eight_branches", label = "FLOW_EIGHT_BRANCHES_TO_REGRESSIONS" } }
 
 [instances.undone]
 node_type = "undone"
 section = "hypotheses"
 label = "STEP_UNDONE"
 calls = ["read", "search", "list", "history", "graph"]
-bindings = { work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_UNDONE" } }
+bindings = { work = { from = "eight_branches", label = "FLOW_EIGHT_BRANCHES_TO_UNDONE" } }
 
 [instances.new_defects]
 node_type = "new_defects"
 section = "hypotheses"
 label = "STEP_NEW_DEFECTS"
 calls = ["read", "search", "list", "graph"]
-bindings = { work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_NEW_DEFECTS" } }
+bindings = { work = { from = "eight_branches", label = "FLOW_EIGHT_BRANCHES_TO_NEW_DEFECTS" } }
 
 [instances.what_users_see]
 node_type = "what_users_see"
 section = "hypotheses"
 label = "STEP_WHAT_USERS_SEE"
 calls = ["read", "search", "list", "graph"]
-bindings = { work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_WHAT_USERS_SEE" } }
+bindings = { work = { from = "eight_branches", label = "FLOW_EIGHT_BRANCHES_TO_WHAT_USERS_SEE" } }
 
 [instances.rules_broken]
 node_type = "rules_broken"
 section = "hypotheses"
 label = "STEP_RULES_BROKEN"
 calls = ["read", "search", "graph"]
-bindings = { work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_RULES_BROKEN" } }
+bindings = { work = { from = "eight_branches", label = "FLOW_EIGHT_BRANCHES_TO_RULES_BROKEN" } }
 
 [instances.hollow_tests]
 node_type = "hollow_tests"
 section = "hypotheses"
 label = "STEP_HOLLOW_TESTS"
 calls = ["read", "search", "list", "graph"]
-bindings = { work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_HOLLOW_TESTS" } }
+bindings = { work = { from = "eight_branches", label = "FLOW_EIGHT_BRANCHES_TO_HOLLOW_TESTS" } }
 
 [instances.cost]
 node_type = "cost"
 section = "hypotheses"
 label = "STEP_COST"
 calls = ["read", "search", "list", "graph"]
-bindings = { work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_COST" } }
+bindings = { work = { from = "eight_branches", label = "FLOW_EIGHT_BRANCHES_TO_COST" } }
+
+[instances.done_quickly]
+node_type = "done_quickly"
+section = "hypotheses"
+label = "STEP_DONE_QUICKLY"
+calls = ["read", "search", "list", "graph"]
+bindings = { work = { from = "eight_branches", label = "FLOW_EIGHT_BRANCHES_TO_DONE_QUICKLY" } }
 
 [instances.rules_and_decisions_of_the_change]
 node_type = "rules_and_decisions_of_the_change"
 section = "hypotheses"
 label = "STEP_RULES_AND_DECISIONS_OF_THE_CHANGE"
 uses = ["rules_of_the_change", "decisions_of_the_change"]
-bindings = { work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_RULES_AND_DECISIONS_OF_THE_CHANGE" } }
+bindings = { work = { from = "eight_branches", label = "FLOW_EIGHT_BRANCHES_TO_RULES_AND_DECISIONS_OF_THE_CHANGE" } }
 
 [instances.each_rule]
 node_type = "each_rule"
@@ -332,7 +358,7 @@ label = "PART_HYPOTHESES_EACH_RULE"
 
 [instances.each_rule.bindings]
 rule = { from = "rules_and_decisions_of_the_change", each = true, goes_on = ["kept_to"], label = "FLOW_RULES_AND_DECISIONS_OF_THE_CHANGE_TO_BREAKS_IT" }
-work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_RULES_AND_DECISIONS_OF_THE_CHANGE FLOW_RULES_AND_DECISIONS_OF_THE_CHANGE_TO_BREAKS_IT" }
+work = { from = "eight_branches", label = "FLOW_EIGHT_BRANCHES_TO_RULES_AND_DECISIONS_OF_THE_CHANGE FLOW_RULES_AND_DECISIONS_OF_THE_CHANGE_TO_BREAKS_IT" }
 
 [instances.all_hypotheses]
 node_type = "all_hypotheses"
@@ -341,6 +367,7 @@ label = "STEP_ALL_HYPOTHESES"
 uses = ["older_defects"]
 
 [instances.all_hypotheses.bindings]
+work = { from = "eight_branches", label = "FLOW_EIGHT_BRANCHES_TO_REGRESSIONS FLOW_REGRESSIONS_TO_ALL_HYPOTHESES" }
 regressions = { from = "regressions", label = "FLOW_REGRESSIONS_TO_ALL_HYPOTHESES" }
 undone = { from = "undone", label = "FLOW_UNDONE_TO_ALL_HYPOTHESES" }
 new_defects = { from = "new_defects", label = "FLOW_NEW_DEFECTS_TO_ALL_HYPOTHESES" }
@@ -348,6 +375,7 @@ what_users_see = { from = "what_users_see", label = "FLOW_WHAT_USERS_SEE_TO_ALL_
 rules_broken = { from = "rules_broken", label = "FLOW_RULES_BROKEN_TO_ALL_HYPOTHESES" }
 hollow_tests = { from = "hollow_tests", label = "FLOW_HOLLOW_TESTS_TO_ALL_HYPOTHESES" }
 cost = { from = "cost", label = "FLOW_COST_TO_ALL_HYPOTHESES" }
+done_quickly = { from = "done_quickly", label = "FLOW_DONE_QUICKLY_TO_ALL_HYPOTHESES" }
 broken = { from = "each_rule", ending = "broken", label = "FLOW_HYPOTHESES_EACH_RULE_TO_ALL_HYPOTHESES" }
 
 [instances.each_to_score]
@@ -357,7 +385,7 @@ label = "PART_HYPOTHESES_EACH_TO_SCORE"
 
 [instances.each_to_score.bindings]
 hypothesis = { from = "all_hypotheses", each = true, label = "FLOW_ALL_HYPOTHESES_TO_SCORE_IT" }
-work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_REGRESSIONS FLOW_REGRESSIONS_TO_ALL_HYPOTHESES FLOW_ALL_HYPOTHESES_TO_SCORE_IT" }
+work = { from = "eight_branches", label = "FLOW_EIGHT_BRANCHES_TO_REGRESSIONS FLOW_REGRESSIONS_TO_ALL_HYPOTHESES FLOW_ALL_HYPOTHESES_TO_SCORE_IT" }
 
 [instances.sort]
 node_type = "sort"

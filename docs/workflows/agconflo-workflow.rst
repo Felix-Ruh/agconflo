@@ -758,12 +758,10 @@ it, and the maintainer's rulings on it.
 
 .. dec:: What a change touches is followed for five rounds at most
    :id: DEC_BOARD_ITEM_ROUNDS
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-22
    :decided_in: PR_166
    :concerns: WORKFLOW_AGCONFLO
-   :bounds: PART_UNDERSTAND_EACH_ITEM
-   :value: 5
    :statement: Agconflo's one development workflow shall go through the items its understanding turns up in at most 5 rounds.
 
    The maintainer took the loops that add items on 2026-12-18 as the agent
@@ -2096,6 +2094,35 @@ it, and the maintainer's rulings on it.
    Accepted by the maintainer on 2026-12-22 with the rest of ``PR_151``, asked
    whether it may be merged: "yes to both".
 
+.. dec:: The command a model tried last is the experiment, word for word
+   :id: DEC_COMMAND_TAKEN_AS_TRIED
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_PROVEN_COMMAND_BROKEN_TO_FIT, EVD_COMMAND_TYPED_AGAIN_WENT_WRONG
+   :statement: Agconflo's one development workflow shall take as the experiment the command its model tried last, word for word, each command tried beginning on the project as the run found it.
+
+   An experiment has shown what it can before it is run, or it has not been
+   tried. What was tried is run once more by itself, so its output comes from
+   the project alone. As each try begins there as well, a command leaning on
+   what an earlier one left fails while its model can still mend it. A model
+   that ran none is asked again.
+
+   The alternatives lose:
+
+   - **The command as the answer, in more room.** 8000 characters were too few
+     for the first test of a change to Agconflo's runner, and writing thousands
+     of characters again takes minutes and lets one of them slip.
+   - **The answer held to the commands tried.** It finds the slip and has it
+     written a third time.
+   - **What was tried taken without a clean copy.** The experiment runs on one,
+     where a file written by an earlier try is missing.
+
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
 .. dec:: An item is handed over with the names of all that are listed
    :id: DEC_ITEM_HANDED_WITH_THE_NAMES_LISTED
    :dec_status: accepted
@@ -2275,6 +2302,391 @@ it, and the maintainer's rulings on it.
    Accepted by the maintainer on 2026-12-22 with ``PR_178``, asked
    whether it may go into ``main``: "yes, that can go in".
 
+.. dec:: Every result of an experiment carried out is evidence and goes on, whatever its claim came out as
+   :id: DEC_EVERY_RESULT_IS_EVIDENCE
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_PLANNED_PAST_ITS_OWN_RESULT
+   :statement: Agconflo's one development workflow shall record the result of every experiment on a claim of its plan as evidence, and hand each result to the correcting of the plan, the tests and the review.
+
+   Whether a result speaks for or against a plan depends on how its claim was
+   worded, which code cannot tell. So the approach is held to all results
+   first, and the other parts to the results and to the approach as they left
+   it. A part nothing speaks against stays by one word
+   (``DEC_UNCHANGED_PART_SAID_IN_ONE_WORD``).
+
+   An experiment that broke down or settled nothing is no evidence and is not
+   recorded as any; that a claim is not settled is still told. A hypothesis
+   that is so and no defect is written down as so.
+
+   The alternatives lose:
+
+   - **Only the results against the plan**, as it was, a claim that came out
+     false. The one that mattered came out true.
+   - **Claims asked for so that true speaks for the plan.** The question asked
+     for what the plan rests on already, and one claim worded as a doubt is
+     enough.
+   - **A question to each result**, whether it speaks against the plan. That is
+     ten questions for what the approach's correction reads at once.
+
+   Approved by the maintainer on 2026-12-22 with the plan of ``PR_179``: "yes
+   of course. as long as the experiment was made correctly it's evidence, why
+   would you then discard some of that?"; and of recording it already on
+   2026-12-18: "these should get recorded as evidence already in that step".
+
+.. dec:: What comes out otherwise with the planned change is tried on a copy before it is built
+   :id: DEC_PLANNED_CHANGE_TRIED_FIRST
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_PLANNED_PAST_ITS_OWN_RESULT
+   :statement: Agconflo's one development workflow shall ask of a plan for which inputs something else comes out with its change than today, and try each on a copy with the change made, before it is built.
+
+   The plan's claims were asked for of the project as it stands, so what the
+   change itself does was first tried in the review, after the build and its
+   tests. The cases are claims like the others: each goes to an experiment,
+   whose command makes the change on its copy.
+
+   The alternatives lose:
+
+   - **The change made once on a copy all the cases share.** An edit to share
+     would be the build, made before its plan is settled.
+   - **One question for both kinds of claim.** What a plan takes for granted
+     and what it alters are looked for differently, and a list asked for both
+     holds the easier one.
+   - **What the change could break asked for**, as it was at first. The answer
+     judged first and found nothing (``EVD_FOUND_AND_ARGUED_AWAY``).
+
+   Approved by the maintainer on 2026-12-22 with the plan of ``PR_179``: "yes,
+   implement your 2 improvements", set right at once to three.
+
+.. dec:: What a run thought of itself is told as an idea, not as decided
+   :id: DEC_OWN_IDEA_IS_NOT_DECIDED
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_PLANNED_PAST_ITS_OWN_RESULT
+   :statement: Agconflo's one development workflow shall tell the steps deciding that a way to make the change named by an earlier step is that step's idea, and have them decide wherever the code a change touches and the project's texts differ.
+
+   ``DEC_OWN_PLAN_IS_NO_INTENT`` says it of the judge of a hypothesis. The
+   step listing the decisions met the same: a sentence of the run's own read
+   as the issue's. The step before it, which says why something has to change,
+   is asked to leave out how.
+
+   The alternative loses:
+
+   - **Leaving out what earlier steps found.** Their facts, with the lines they
+     stand in, are what the decisions are found from.
+
+   Approved by the maintainer on 2026-12-22 with the plan of ``PR_179``: "yes,
+   implement your 2 improvements", set right at once to three.
+
+.. dec:: A failed test is judged by the issue and the project's texts before the plan
+   :id: DEC_PLAN_JUDGES_NO_TEST_ALONE
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_PLANNED_PAST_ITS_OWN_RESULT
+   :statement: Agconflo's one development workflow shall judge a failed test by what the issue asks for and the project's texts say, and by what the change was planned to do only where both are silent.
+
+   Judged by the plan, a test that is right against a plan that is wrong would
+   be set to agree with the code. The plan still settles what nothing else
+   does, such as the name of something new.
+
+   The alternative loses:
+
+   - **The plan left out altogether**, as for a hypothesis. A test of what the
+     issue leaves open has nothing else to go by.
+
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
+.. dec:: A doubt a reader is left with is tested by the review
+   :id: DEC_LEFT_DOUBT_IS_A_HYPOTHESIS
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_PLANNED_PAST_ITS_OWN_RESULT
+   :statement: Agconflo's one development workflow shall hand what a reader of an edit still doubted when the edit went in to the review as one of its hypotheses.
+
+   After its refusals are used up a doubted edit is taken
+   (``DEC_BOARD_GUT_CHECK_REFUSALS``). The doubt was kept with the commit, and
+   the review was not told of it.
+
+   The alternative loses:
+
+   - **Told to the steps listing hypotheses alone.** Each could leave it out,
+     and no experiment would settle it.
+
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
+.. dec:: What may be argued away is found by one question and judged by another
+   :id: DEC_FOUND_BY_ONE_JUDGED_BY_ANOTHER
+   :dec_status: accepted
+   :decided_on: 2026-12-22
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_FOUND_AND_ARGUED_AWAY, EVD_DECIDED_OUTCOME_MARKED_UNASKED
+   :statement: Agconflo's one development workflow shall have the differences between text and code, and those between what comes out today and with a planned change, listed by a question that judges none, and judge each by a question of its own.
+
+   Finding and judging were one question, and the judging ate the finding. The
+   question that finds is told not to judge. The one that judges is shown one
+   finding and asks only what the issue's own words say of it, a yes with the
+   words quoted. What follows is code: a difference between text and code that
+   the issue does not settle is a decision, with its alternatives, their
+   experiments and their evidence, where the change alters its code anyway
+   (``DEC_DIFFERENCE_LEFT_AS_IT_IS_IS_FILED``); an outcome that changes and that
+   neither the issue nor a decision the run has made asks for is tried, goes back
+   to the plan marked so, and is a hypothesis of the review if it is still so.
+   Held to the issue alone, what the run had decided from its experiments was
+   marked unasked and to be undone (``EVD_DECIDED_OUTCOME_MARKED_UNASKED``). Leaving something for an issue of
+   its own is an alternative like any other.
+
+   The alternatives lose:
+
+   - **A stronger wording of the one question.** It had said "whether the issue
+     speaks of it or not", and was read, quoted and argued away.
+   - **Every finding taken without a judgement**, what the issue asks for among
+     them. Trying the alternatives of what is decided takes minutes for nothing.
+   - **The differences looked for with each item the issue touches.** On Agconflo
+     these are 80, a question more for each.
+
+   Approved by the maintainer on 2026-12-22 with the plan of ``PR_179``, whose
+   second and third improvement it carries out: "yes, implement your 2
+   improvements", set right at once to three.
+
+.. dec:: A marker is looked at with the file it stands in
+   :id: DEC_MARKER_LOOKED_AT_WITH_ITS_FILE
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_MARKERS_LOOKED_AT_AS_ITEMS, EVD_ITEMS_NAMED_OTHERWISE, EVD_DOCUMENT_OF_THE_GRAPH_AS_AN_ITEM
+   :statement: Agconflo's one development workflow shall list the file a marker or a test stands in, in place of the marker or the test, among what an issue touches, where the project's profile can tell that file.
+
+   The profile knows how the project marks its code; the workflow does not. A
+   file on the list already is not looked at again, and one that is not comes
+   onto it, so nothing a step was led to is lost. In the same way a file named
+   without its folder, or in a wrong one, is the one file of the project of that
+   name, and a superseded decision the one that took its place. A document of
+   the graph is no item, as no step may read one: its needs are, each by its id.
+
+   The alternatives lose:
+
+   - **Leaving such names out.** One in a file not listed yet would be lost with
+     its file.
+   - **Asking for it in the question**, which it does. Code settles it.
+
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
+.. dec:: A run builds in a cache of its own, made from the shared one
+   :id: DEC_RUN_BUILDS_IN_A_CACHE_OF_ITS_OWN
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_RUNS_SHARED_A_BUILD
+   :statement: Agconflo's one development workflow shall give each run a folder of its own for what its tools keep, made at its start from the profile's cache and removed at its end, and let no run write the profile's cache.
+
+   Where the file system copies without writing, the folder is the profile's
+   whole; elsewhere what was built, which is large, is left out and built again.
+   A run stopped by a failure keeps its folder, as it may be resumed.
+
+   The alternatives lose:
+
+   - **One run on a project at a time.** Several issues worked on at once is
+     what the workflow is for.
+   - **A lock held from the new times to the end of a build.** A build tool
+     locks its own folder already; what is taken as built is decided before.
+   - **The project at another path in each run.** The path stands in every
+     command, prompt and record.
+
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
+.. dec:: Two searches are made before their pages are read
+   :id: DEC_TWO_SEARCHES_BEFORE_THEIR_PAGES_ARE_READ
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_THIRTY_PAGES_FOR_ONE_LINE
+   :statement: Agconflo's one development workflow shall name at most 2 searches of the web before what their pages say is read, and try what a tool or library of the project does instead of reading about it.
+
+   Each page is a model step of its own. The step that reads what the pages say
+   may ask for one more search, up to five rounds
+   (``DEC_BOARD_QUERY_ROUNDS``), so what two searches miss is still found, and
+   what they settle ends the search.
+
+   The alternatives lose:
+
+   - **As many searches as the step names**, as it was: it names whatever might
+     help, before it knows what the first gives.
+   - **Fewer pages of each search.** The first is often about the thing and not
+     from it (``DEC_PAGES_READ_PER_SEARCH``).
+
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
+.. dec:: A difference whose code the change leaves as it is goes to the review and is filed
+   :id: DEC_DIFFERENCE_LEFT_AS_IT_IS_IS_FILED
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_WHERE_A_DIFFERENCE_STANDS
+   :statement: Agconflo's one development workflow shall decide a difference between text and code with the change where the change has to alter that code, and else hand it to the review as a hypothesis.
+
+   The maintainer on 2026-12-18 of what earlier steps come across: "those can
+   file a finding and these just get collected and validated etc in that last
+   step". The review tries it on the code before the change too, finds it older
+   and not asked for, and has it filed.
+
+   The question goes by where the code stands and not by whether the difference
+   matters, which a model answers with what would be a small change
+   (``EVD_FOUND_AND_ARGUED_AWAY``).
+
+   The alternatives lose:
+
+   - **Each a decision of this change.** Its alternatives are tried and its
+     outcome is work nobody asked for.
+   - **Those the change leaves alone dropped.** They were found, and are lost.
+
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
+.. dec:: The ways to decide a question are named without a rating and each is carried out to be tried
+   :id: DEC_WAYS_CARRIED_OUT_AND_NOT_RATED
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_WAYS_TRIED_AS_THE_CODE_STANDS, EVD_WHOLE_CHANGE_IN_ONE_EXPERIMENT
+   :statement: Agconflo's one development workflow shall name the alternatives of a decision without rating them, and try each by an experiment that carries it out on a copy of the project.
+
+   The step that decides goes by the evidence, and "where the evidence is even"
+   takes the simpler. Experiments that all show what the project does today are
+   even whatever is asked, so the smallest change won by them, not by what it
+   brings.
+
+   An alternative that alters a text alone is tried by whether the text is true
+   as it would read then. Of any other the one thing is carried out that would
+   sink it if it were false, in some twenty lines at one place, as an experiment
+   is one command.
+
+   The alternatives lose:
+
+   - **A remark told from an alternative by code.** Each came in other words,
+     and an alternative may begin with any.
+   - **One experiment for a decision, all its alternatives in it.** The
+     maintainer on 2026-12-18: "for each alternative per decision there should
+     probably be a branch".
+
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
+.. dec:: The clean way is built and not the small one, and nothing beyond what is asked
+   :id: DEC_CLEAN_WAY_NOT_THE_SMALL_ONE
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_EVEN_EVIDENCE_TOOK_THE_FAULTY_WAY
+   :statement: Agconflo's one development workflow shall take the alternative that leaves nothing of what is asked or promised wrong, worked around or for later, however much work it is, and of several such the one that builds nothing unasked.
+
+   The maintainer on 2026-12-22, of the rule before, "where the evidence is
+   even, choose the simpler": it "has the risk of the small model overvaluing
+   the meaning of 'even'", with "quick and dirty, when clean is really what
+   we're after" and "cutting corners because it thinks its 'even enough'". No
+   requirement and no decision had asked for that rule.
+
+   Each alternative is held to the issue and to the project's texts,
+   requirements and decisions, also for the cases nobody tried, and each that
+   loses is given the one concrete thing that is wrong with it. The step is
+   handed what the first phase read of them; it had been handed the evidence
+   alone, by which no promise of the project can be kept.
+
+   The alternatives lose:
+
+   - **The simpler one where the evidence is even.** Whether it is even is a
+     judgement, and alike experiments say that they did not tell the ways
+     apart, not that the ways are alike.
+   - **Only what a way leaves wrong**, without what it builds unasked. The most
+     thorough way then has nothing against it.
+   - **A step of its own that lists what each alternative leaves wrong**, before
+     the one that decides. Not needed while the one question names it each time.
+
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
+.. dec:: A step is handed everything its question tells it to go by
+   :id: DEC_STEP_HANDED_WHAT_ITS_QUESTION_NAMES
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_QUESTIONS_NAME_WHAT_IS_NOT_HANDED
+   :statement: Agconflo's one development workflow shall hand each step that asks a model every fact its question tells it to go by, where an earlier step of the run has found that fact.
+
+   The maintainer on 2026-12-22 of the first run on Agconflo itself: to be
+   analysed is "which inputs you'd expect and which ones it actually got in
+   reality".
+
+   What is alike for all items of a list stands before what differs, so the
+   model reads it once for all of them.
+
+   The alternatives lose:
+
+   - **The step's tools find it.** It takes minutes for each item, two steps may
+     find different things, and a judge without tools has none.
+   - **Everything handed to every step.** What a question does not name draws an
+     answer to something else: the step told what comes out otherwise is left
+     without the issue on purpose (``DEC_FOUND_BY_ONE_JUDGED_BY_ANOTHER``).
+
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
+.. dec:: A fact a step was to be shown and that is not there fails the step
+   :id: DEC_FACT_NOT_THERE_FAILS_THE_STEP
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_179
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_FACT_MISSING_AND_GUESSED
+   :statement: Agconflo's one development workflow shall fail a step that asks a model where a fact it is to be shown does not exist, naming that fact.
+
+   A fact that is there and empty is shown as "(none)", which tells the model as
+   much. One that is not there is a field nobody wrote or one read by another
+   name: no model can put that right, and none says so.
+
+   The alternatives lose:
+
+   - **Left out of what is asked, as it was.** The question then speaks of
+     something the model does not see, and it answers all the same.
+   - **Shown as "(none)" too.** It would tell the model that there is nothing of
+     the kind, which is false.
+
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
 .. dec:: The launcher asks a run to pause and tells one that did by a status of its own
    :id: DEC_LAUNCHER_PAUSES_A_RUN
    :dec_status: accepted
@@ -2334,3 +2746,134 @@ it, and the maintainer's rulings on it.
 
    Accepted by the maintainer on 2026-12-22 with ``PR_182``, asked for an ok
    for ``main``: "you got my ok".
+
+.. dec:: A question asked twice is decided once, in both its wordings
+   :id: DEC_QUESTION_ASKED_TWICE_DECIDED_ONCE
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_189
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_ONE_QUESTION_DECIDED_TWICE, EVD_REPEATED_QUESTIONS_TOLD
+   :statement: Agconflo's one development workflow shall hold each question a change leaves to decide against those listed before it, and have the ways of one asked again sought and decided together with the first.
+
+   Asked for by the maintainer on 2026-12-23, "do 1-3 how you recommend", of
+   the box "Is it on the list already?".
+
+   A step told to leave out what is listed finds and judges at once, which does
+   not work (``DEC_FOUND_BY_ONE_JUDGED_BY_ANOTHER``), so another judges each
+   question by itself. It is shown those before it alone: shown all, two alike
+   would each be left out for the other.
+
+   What makes a question the same is that whoever answers the one has answered
+   the other. The second wording is kept beside the first, as it may name a way
+   that one does not, and the ways are sought after that by a step of its own.
+
+   The alternatives lose:
+
+   - **The ways sought first, as they were, and the repeats taken out after.**
+     A way only the repeat names would go with it, or a further step would have
+     to tell the ways of both apart.
+   - **Told by code, by the words two questions share.** Three questions of one
+     run share their first sentence and ask of three things, and the one asked
+     again shared none.
+   - **Each pair asked by itself.** Fifteen questions for six, for what the one
+     answers.
+
+   Accepted on 2026-12-23 with ``PR_189``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
+.. dec:: The review asks what a change did the quick way
+   :id: DEC_REVIEW_ASKS_WHAT_WAS_DONE_QUICKLY
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_189
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_QUICK_WAYS_NAMED
+   :statement: Agconflo's one development workflow shall have its review state what its change did the quick way and left to be put right later, each a hypothesis its experiment settles.
+
+   Asked for by the maintainer on 2026-12-23, "do 1-3 how you recommend", of a
+   box "What was done quickly instead of cleanly?". The plan takes the clean way
+   (``DEC_CLEAN_WAY_NOT_THE_SMALL_ONE``), and nothing held what was built from it
+   to that.
+
+   Asked for is where the change gets past what was to be done, so that it still
+   comes out wrong or will once the code is changed again, by the four ways that
+   is done, and not what could be shorter or nicer. A hypothesis that holds and is the change's own sends the run back to
+   its plan, and ends it the second time (``DEC_OWN_PLAN_IS_NO_INTENT`` tells
+   what is meant from what is wrong), so a matter of taste has no place here.
+
+   The alternatives lose:
+
+   - **More words for the kind** "new defects". One question for two things
+     brings what is nearest of either.
+   - **What has to be put right later**, as it was asked first. It found every
+     quick way too, and in three of four answers matters of taste in a change
+     that was right.
+   - **The reader of each edit.** It sees one edit, and what is written twice or
+     left out shows in the whole.
+
+   Accepted on 2026-12-23 with ``PR_189``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
+.. dec:: A step is handed the graph's rows without padding
+   :id: DEC_GRAPH_ROWS_WITHOUT_PADDING
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_190
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_GRAPH_ANSWERS_PADDED
+   :statement: Agconflo's one development workflow shall hand a step the rows of its query of Agconflo's graph without padding, a value of several lines as it stands under the name of its field.
+
+   Rows of one line each stand under one line of the fields' names, which costs
+   the least. Where a value has several lines, as a need's content does, each
+   field stands by its name, as a row is no line then. The fields a whole need
+   does not have are left out of it.
+
+   The alternatives lose:
+
+   - **The table with runs of spaces taken out.** It cannot tell a column's
+     padding from the indentation of a command an evidence holds, and a content
+     of several lines runs into the next field in it.
+   - **The JSON as it is printed.** A content is one line full of escapes there,
+     which a model has to undo before it can use a command again.
+   - **A longer answer let through.** The spaces take the model's context as
+     well as the tool's limit.
+
+   Accepted on 2026-12-23 with ``PR_190``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
+.. dec:: What a change touches is followed for two rounds at most
+   :id: DEC_ITEMS_FOLLOWED_FOR_TWO_ROUNDS
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_192
+   :concerns: WORKFLOW_AGCONFLO
+   :supersedes: DEC_BOARD_ITEM_ROUNDS
+   :supported_by: EVD_TWO_ROUNDS_OF_ITEMS_SUFFICED
+   :bounds: PART_UNDERSTAND_EACH_ITEM
+   :value: 2
+   :statement: Agconflo's one development workflow shall go through the items its understanding turns up in at most 2 rounds.
+
+   Asked whether the limit goes from 5 to 2 for good, with the agent's word to
+   wait until the first run's plan shows whether anything was missing, the
+   maintainer said on 2026-12-23: "do 1-3 how you recommend". Nothing was.
+
+   The first round looks at what the issue touches and the second at what that
+   leads to. From there on it is kin of kin, and each step of the plan has the
+   same tools to look up what it misses.
+
+   The alternatives lose:
+
+   - **Five, as before.** A third round alone is 3 hours for two needs the plan
+     had found.
+   - **Three.** It is the third that brings nothing.
+   - **A short question before each item, whether the change touches it.** Tried
+     on 41 items of the same run it left out three needs that were wanted and
+     let 6 of 10 through that were not.
+
+   Accepted on 2026-12-23 with ``PR_192``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".

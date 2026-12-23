@@ -13,6 +13,26 @@ for _, seen in ipairs(looked_at) do
   names_listed[#names_listed + 1] = name
 end
 
+-- The items, each that only marks a place in a file under that file and those the project does not have left out, where
+-- its profile can tell (DEC_MARKER_LOOKED_AT_WITH_ITS_FILE).
+local function placed(items)
+  if #items == 0 or not table.concat(host.uses, " "):find("place_of", 1, true) then
+    return items
+  end
+  local whats = {}
+  for at, item in ipairs(items) do
+    whats[at] = (sheet.about(item))
+  end
+  local places, out = host.call("place_of", { names = table.concat(whats, "\n") }):parts(), {}
+  for at, item in ipairs(items) do
+    local place = #places == #items and places[at]:render() or whats[at]
+    if place ~= "-" then
+      out[#out + 1] = place == whats[at] and item or place .. ": " .. item
+    end
+  end
+  return out
+end
+
 local function handed()
   for _, item in ipairs(listed.items) do
     names_listed[#names_listed + 1] = (sheet.about(item))
@@ -24,22 +44,29 @@ local function handed()
   return sheet.list(host, items)
 end
 if #looked_at > 0 then
+  local turned_up = {}
   for _, seen in ipairs(looked_at) do
     local also = sheet.read(seen).ALSO
     for _, item in ipairs(also and also:parts() or {}) do
-      if not done[sheet.about(item:render())] then
-        listed.add(item:render())
-      end
+      turned_up[#turned_up + 1] = item:render()
+    end
+  end
+  for _, item in ipairs(placed(turned_up)) do
+    if not done[sheet.about(item)] then
+      listed.add(item)
     end
   end
   return handed()
 end
 
-local understood = sheet.read(given.understood)
+local understood, named = sheet.read(given.understood), {}
 for _, name in ipairs({ "FILES", "CALLERS", "TESTS", "DOCS" }) do
   for _, item in ipairs(understood[name]:parts()) do
-    listed.add(item:render())
+    named[#named + 1] = item:render()
   end
+end
+for _, item in ipairs(placed(named)) do
+  listed.add(item)
 end
 for _, found in ipairs(names.found(host, understood.HOW:render() .. "\n" .. understood.FILES:render())) do
   if not listed.holds(found) then

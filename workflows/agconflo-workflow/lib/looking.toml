@@ -31,6 +31,6 @@ required = { id = "text" }
 output = "text"
 
 [types.try]
-description = "Run one shell command with sh -c in a throwaway copy of the project, in its own folder, and get back its exit status and what it printed, start and end where that is long."
+description = "Run a shell command with sh -c in the folder of a throwaway copy of the project, and get back its exit status and what it printed, start and end where that is long. It may have as many lines as it needs, and files written in it. Each begins on the project as it stands: nothing in its folder is left of the one before."
 required = { command = "text" }
 output = "text"

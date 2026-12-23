@@ -2,6 +2,7 @@ local given, host = ...
 local ask = require('ask')
 local sheet = require('sheet')
 
+local plan = sheet.read(given.plan)
 local verdict = ask.ask(host, {
   form = "verdict",
   why = "why, naming the parent it is judged by",
@@ -16,7 +17,8 @@ local verdict = ask.ask(host, {
   rules = given.rules_author_need,
   facts = {
     { "The requirement and how the plan would have it read", given.requirement },
-    { "The plan's approach", sheet.read(given.plan).APPROACH },
+    { "The plan's approach", plan.APPROACH },
+    { "Every requirement the plan changes, this one among them", plan.REQUIREMENTS },
     { "Its impact", given.impact },
   },
   question = [[By what right would this requirement's wording change? Judge it against the needs it is derived

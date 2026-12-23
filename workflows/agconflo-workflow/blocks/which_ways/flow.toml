@@ -1,0 +1,15 @@
+# The ways each question could be decided: a list of lists. One asked twice is taken once, in both its wordings.
+name = "which_ways"
+output = "alternatives"
+
+[instances.known]
+node_type = "known"
+
+[instances.once]
+node_type = "once"
+
+[instances.alternatives]
+node_type = "alternatives"
+label = "QUESTION_ALTERNATIVES"
+calls = ["read", "search", "list", "graph"]
+bindings = { decision = { from = "once", each = true }, known = "known" }
