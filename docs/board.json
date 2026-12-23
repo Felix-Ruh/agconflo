@@ -294,7 +294,7 @@
       "color": "blue",
       "h": 124,
       "kind": "rounded",
-      "text": "**edit**\nmodel: one edit to one file; on a retry, with the whole history",
+      "text": "**edit**\nmodel: each edit the change takes, in every file; on a retry, with the whole history",
       "type": "shape",
       "w": 176,
       "x": 48,

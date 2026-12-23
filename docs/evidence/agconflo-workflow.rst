@@ -1069,3 +1069,30 @@ while its commands, its image and its search service were built.
    - Tokens counted as zero where the plan's decision says "never guessed": no, by
      that decision. It took 494 s and read the code, though the words it was shown
      settle it.
+
+.. evd:: The first change of a plan on Agconflo broke 22 places in two files
+   :id: EVD_ONE_CHANGE_BREAKS_MANY_PLACES
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: The first change of code the plan on Felix-Ruh/agconflo-issues#41 names, made where it is declared, left agconflo-core with errors at 22 places of two files, told in 20245 characters, before any crate that uses it was compiled.
+
+   Two fields more on ``Event::Failed`` and one parameter more of ``fail_item``,
+   made in a throwaway copy, held to the profile's ``cargo clippy --workspace
+   --all-targets``. 20 of the places are tests that stand. ``scripted.rs`` of
+   ``agconflo-lua``, which calls ``fail_item`` as well, was not reached.
+
+   An answer could change one place of one file, the project has to build after
+   it, and three tries are made. The next try was shown 4000 characters of what
+   the build said, which name 4 of the 22. In the fixtures the workflow was built
+   with, a change is one place.
+
+.. evd:: A passage begun by a mark of five signs was lost without a word
+   :id: EVD_PASSAGE_LOST_BY_ITS_MARK
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Correcting the tests of the plan on Felix-Ruh/agconflo-issues#41, the local model wrote the first of two passages after a line of five angle signs and FIND where seven were asked for; only the second was put in, and nothing said so.
+
+   It was the lesser of two corrections of one kind. Every other mark of that
+   answer had seven signs, as had those of the ten answers before it.

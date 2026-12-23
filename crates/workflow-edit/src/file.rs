@@ -1,8 +1,18 @@
-//! One edit to one file: the text to find, which must stand in the file exactly once, and the text
-//! to put in its place; an empty find creates a file that does not exist yet.
+//! Edits to files: each the text to find, which must stand in its file exactly once, and the text to
+//! put in its place; an empty find creates a file that does not exist yet. All of an answer or none.
 
 use std::fs;
 use std::path::{Component, Path, PathBuf};
+
+/// One edit: the file's path, the text to find in it and the text to put there.
+type Edit<'a> = (&'a str, &'a [u8], &'a [u8]);
+
+/// A file the edits of an answer touch: where it is, what stood there, and what they make of it.
+struct Touched {
+    at: PathBuf,
+    before: Option<Vec<u8>>,
+    now: Option<Vec<u8>>,
+}
 
 /// Applies `put` in place of `find` in the file at `path` under `root`, refusing one under `refused`.
 /// Gives back the line saying what was done, or the line saying why nothing was.
@@ -14,31 +24,77 @@ pub fn apply(
     put: &[u8],
     refused: Option<&str>,
 ) -> Result<String, String> {
-    inside(root, path, refused)?;
-    let at = root.join(path);
+    apply_all(root, &[(path, find, put)], refused)
+}
+
+/// Applies `edits` in their order, each on what those before it left, and writes the files once all
+/// of them can be: a line for each, or the line saying why none was applied.
+// @Every edit of an answer applied or none,TRACE_FILE_APPLY_ALL,trace,[],[DEC_CHANGE_MADE_BY_THE_EDITS_IT_TAKES]
+fn apply_all(root: &Path, edits: &[Edit<'_>], refused: Option<&str>) -> Result<String, String> {
+    let mut files: Vec<Touched> = Vec::new();
+    let mut said = Vec::with_capacity(edits.len());
+    for (number, (path, find, put)) in edits.iter().enumerate() {
+        let one = inside(root, path, refused).and_then(|()| {
+            let file = touched(&mut files, root.join(path));
+            let (now, line) = changed(path, file, find, put)?;
+            file.now = Some(now);
+            Ok(line)
+        });
+        said.push(one.map_err(|why| match edits.len() {
+            1 => why,
+            all => format!("edit {} of {all}, and so none of them: {why}", number + 1),
+        })?);
+    }
+    for at in 0..files.len() {
+        if let Err(why) = written(&files[at]) {
+            for file in &files[..=at] {
+                put_back(file);
+            }
+            return Err(why);
+        }
+    }
+    Ok(said.join("\n"))
+}
+
+/// The file at `at` among `files`, read and added to them where no edit before has touched it.
+fn touched(files: &mut Vec<Touched>, at: PathBuf) -> &mut Touched {
+    let at = resolved(&at);
+    let place = files.iter().position(|file| file.at == at);
+    let place = place.unwrap_or_else(|| {
+        let before = fs::read(&at).ok();
+        let now = before.clone();
+        files.push(Touched { at, before, now });
+        files.len() - 1
+    });
+    &mut files[place]
+}
+
+/// What the edit of `find` and `put` makes of `file`, named `path`, and the line saying so, or why it
+/// cannot be made.
+fn changed(
+    path: &str,
+    file: &Touched,
+    find: &[u8],
+    put: &[u8],
+) -> Result<(Vec<u8>, String), String> {
     if find.is_empty() {
-        if at.exists() {
+        if file.now.is_some() || file.at.exists() {
             return Err(format!(
                 "the FIND part is empty, but {path} exists; to change a file, FIND the lines to replace"
             ));
         }
-        if let Some(folder) = at.parent() {
-            fs::create_dir_all(folder)
-                .map_err(|_| format!("cannot make the folder {}", folder.display()))?;
-        }
         let mut text = put.to_vec();
         text.push(b'\n');
-        fs::write(&at, text).map_err(|error| format!("cannot create {path}: {error}"))?;
-        return Ok(format!("applied: created {path}"));
+        return Ok((text, format!("applied: created {path}")));
     }
-    let text = fs::read(&at).map_err(|_| format!("no such file: {path}"))?;
-    let count = occurrences(&text, find);
+    let text = (file.now.as_deref()).ok_or_else(|| format!("no such file: {path}"))?;
+    let count = occurrences(text, find);
     if count != 1 {
         return Err(format!(
             "the FIND text stands {count} times in {path}; it must stand there exactly once, copied character for character"
         ));
     }
-    let start = position(&text, find).unwrap_or_default();
+    let start = position(text, find).unwrap_or_default();
     let mut end = start + find.len();
     if put.is_empty() && text.get(end) == Some(&b'\n') {
         end += 1;
@@ -46,31 +102,58 @@ pub fn apply(
     let mut changed = text[..start].to_vec();
     changed.extend_from_slice(put);
     changed.extend_from_slice(&text[end..]);
-    fs::write(&at, changed).map_err(|error| format!("cannot write {path}: {error}"))?;
-    Ok(format!("applied: changed {path}"))
+    Ok((changed, format!("applied: changed {path}")))
 }
 
-/// Applies an edit given as the block a model writes, `FILE: path`, then the lines to find and those
-/// replacing them between their marks; `NONE` changes nothing. As [`apply`] says and refuses it.
-// @An edit read from the block it was written as,TRACE_FILE_BLOCK,trace,[],[DEC_EDIT_BLOCK_READ_BY_THE_RUST_TOOL]
+/// Writes what the edits made of `file`, its folder made where there is none.
+fn written(file: &Touched) -> Result<(), String> {
+    let Some(text) = &file.now else { return Ok(()) };
+    if let Some(folder) = file.at.parent() {
+        fs::create_dir_all(folder)
+            .map_err(|_| format!("cannot make the folder {}", folder.display()))?;
+    }
+    fs::write(&file.at, text)
+        .map_err(|error| format!("cannot write {}: {error}", file.at.display()))
+}
+
+/// Puts `file` back to what stood there, as far as that can be written.
+fn put_back(file: &Touched) {
+    let _ = match &file.before {
+        Some(text) => fs::write(&file.at, text),
+        None => fs::remove_file(&file.at),
+    };
+}
+
+/// Applies the edits given as the block a model writes, for each `FILE: path`, then the lines to find
+/// and those replacing them between their marks; `NONE` changes nothing. All of them or none.
+// @Edits read from the block they were written as,TRACE_FILE_BLOCK,trace,[],[DEC_EDIT_BLOCK_READ_BY_THE_RUST_TOOL, DEC_CHANGE_MADE_BY_THE_EDITS_IT_TAKES]
 pub fn apply_block(root: &Path, block: &[u8], refused: Option<&str>) -> Result<String, String> {
     if block.trim_ascii() == b"NONE" {
         return Ok("applied: nothing, for no file was to be changed".into());
     }
-    let (path, find, put) = parts(block).ok_or(
-        "the edit is not written as FILE, <<<<<<< FIND, =======, >>>>>>> END, each mark a line of its own and once",
-    )?;
-    let path = std::str::from_utf8(path).map_err(|_| "the path is not UTF-8")?;
-    apply(root, path.trim(), find, put, refused)
+    let mut edits = Vec::new();
+    let mut rest = block.trim_ascii_start();
+    while edits.is_empty() || !rest.is_empty() {
+        let ((path, find, put), after) = parts(rest).ok_or(
+            "the edit is not written as FILE, <<<<<<< FIND, =======, >>>>>>> END, each mark a line of its own and once, and nothing between one edit and the next",
+        )?;
+        let path = std::str::from_utf8(path).map_err(|_| "the path is not UTF-8")?;
+        edits.push((path.trim(), find, put));
+        rest = after.trim_ascii_start();
+    }
+    apply_all(root, &edits, refused)
 }
 
-/// The path, the text to find and the text replacing it of an edit's block, or nothing where a mark is
-/// missing or stands twice.
-fn parts(block: &[u8]) -> Option<(&[u8], &[u8], &[u8])> {
+/// The path, the text to find and the text replacing it of an edit's block.
+type Parts<'a> = (&'a [u8], &'a [u8], &'a [u8]);
+
+/// The first edit of `block` and what stands after its last line, or nothing where a mark is missing
+/// or stands twice.
+fn parts(block: &[u8]) -> Option<(Parts<'_>, &[u8])> {
     const FIND: &[u8] = b"\n<<<<<<< FIND\n";
     const PUT: &[u8] = b"\n=======\n";
     const END: &[u8] = b"\n>>>>>>> END";
-    let path = block.trim_ascii_start().strip_prefix(b"FILE:")?;
+    let path = block.strip_prefix(b"FILE:")?;
     let opened = position(path, FIND)?;
     // A mark's own line end is the next one's too, where nothing stands between them.
     let body = &path[opened + FIND.len() - 1..];
@@ -78,10 +161,15 @@ fn parts(block: &[u8]) -> Option<(&[u8], &[u8], &[u8])> {
     let inside = &body[..=closed];
     let middle = position(inside, PUT)?;
     let put = &inside[middle + PUT.len() - 1..];
-    let once = position(&body[closed + 1..], FIND).is_none()
+    let once = position(inside, FIND).is_none()
         && position(put, PUT).is_none()
         && !path[..opened].contains(&b'\n');
-    once.then(|| (&path[..opened], between(&inside[..=middle]), between(put)))
+    let last = &body[closed + END.len()..];
+    let after = position(last, b"\n").map_or(&b""[..], |line| &last[line..]);
+    once.then(|| {
+        let edit = (&path[..opened], between(&inside[..=middle]), between(put));
+        (edit, after)
+    })
 }
 
 /// The lines between two marks, `held` beginning with the first's line end and ending with the last
@@ -141,6 +229,19 @@ fn inside(root: &Path, path: &str, refused: Option<&str>) -> Result<(), String> 
 /// The path as it resolves, or the nearest folder above it that exists, links followed.
 fn existing(path: &Path) -> Option<PathBuf> {
     path.ancestors().find_map(|above| above.canonicalize().ok())
+}
+
+/// The path with the links of what exists of it followed, whether or not it exists as a whole.
+fn resolved(path: &Path) -> PathBuf {
+    let found = path.ancestors().find_map(|above| {
+        let top = above.canonicalize().ok()?;
+        Some(
+            top.components()
+                .chain(path.strip_prefix(above).ok()?.components())
+                .collect(),
+        )
+    });
+    found.unwrap_or_else(|| path.to_path_buf())
 }
 
 /// How often `needle` stands in `hay`, counted without overlaps from the start.
@@ -227,14 +328,15 @@ mod tests {
     fn a_block_not_whole_or_ambiguous_changes_nothing() {
         let dir = folder();
         fs::write(dir.join("f"), b"x\n").unwrap();
-        let blocks: [&[u8]; 8] = [
+        let blocks: [&[u8]; 9] = [
             b"",
             b"f\n<<<<<<< FIND\nx\n=======\ny\n>>>>>>> END",
             b"FILE: f\nx\n=======\ny\n>>>>>>> END",
             b"FILE: f\n<<<<<<< FIND\nx\ny\n>>>>>>> END",
             b"FILE: f\n<<<<<<< FIND\nx\n=======\ny",
             b"FILE: f\n<<<<<<< FIND\nx\n=======\ny\n=======\nz\n>>>>>>> END",
-            b"FILE: f\n<<<<<<< FIND\nx\n=======\ny\n>>>>>>> END\nFILE: g\n<<<<<<< FIND\n\n=======\nz\n>>>>>>> END",
+            b"FILE: f\n<<<<<<< FIND\nx\n=======\ny\n>>>>>>> END\nFILE: g\n<<<<<<< FIND\n\n=======\nz",
+            b"FILE: f\n<<<<<<< FIND\nx\n=======\ny\n>>>>>>> END\nand then\nFILE: g\n<<<<<<< FIND\n\n=======\nz\n>>>>>>> END",
             b"FILE: f\nand more\n<<<<<<< FIND\nx\n=======\ny\n>>>>>>> END",
         ];
         for block in blocks {
@@ -254,8 +356,91 @@ mod tests {
             let whole = |text: &str| marks.iter().all(|mark| !format!("\n{text}\n").contains(mark));
             prop_assume!(whole(&find) && whole(&put));
             let written = block("f", &find, &put);
-            prop_assert_eq!(parts(&written), Some((&b" f"[..], find.as_bytes(), put.as_bytes())));
+            prop_assert_eq!(parts(&written), Some(((&b" f"[..], find.as_bytes(), put.as_bytes()), &b""[..])));
         }
+
+        #[test]
+        fn edits_together_are_edits_one_by_one_or_none(
+            edits in proptest::collection::vec(("(\\./)?[fgh]", "[ab]{0,2}", "[ab\n]{0,3}"), 1..5),
+        ) {
+            let files = |dir: &Path| ["f", "g", "h"].map(|name| fs::read(dir.join(name)).ok());
+            let (alone, together) = (folder(), folder());
+            for dir in [&alone, &together] {
+                fs::write(dir.join("f"), b"ab\n").unwrap();
+                fs::write(dir.join("g"), b"bba\na\n").unwrap();
+            }
+            let stood = files(&together);
+            let one_by_one: Result<Vec<_>, _> = (edits.iter())
+                .map(|(path, find, put)| apply(&alone, path, find.as_bytes(), put.as_bytes(), None))
+                .collect();
+            let written: Vec<_> = (edits.iter()).map(|(path, find, put)| block(path, find, put)).collect();
+            match (apply_block(&together, &written.join(&b"\n\n"[..]), None), one_by_one) {
+                (Ok(said), Ok(each)) => {
+                    prop_assert_eq!(said, each.join("\n"));
+                    prop_assert_eq!(files(&together), files(&alone));
+                }
+                (Err(_), Err(_)) => prop_assert_eq!(files(&together), stood),
+                (all, each) => prop_assert!(false, "{:?} beside {:?}", all, each),
+            }
+        }
+    }
+
+    #[test]
+    fn a_later_edit_refused_leaves_every_file() {
+        let dir = folder();
+        fs::write(dir.join("f"), b"x\n").unwrap();
+        fs::write(dir.join("g"), b"y\n").unwrap();
+        let written = |last: &str| {
+            [
+                block("f", "x", "X"),
+                block("new/h", "", "h"),
+                block("g", last, "Y"),
+            ]
+            .join(&b"\n"[..])
+        };
+        let said = apply_block(&dir, &written("z"), None).expect_err("refused");
+        assert!(
+            said.starts_with("edit 3 of 3, and so none of them: the FIND text stands 0 times in g"),
+            "{said:?}"
+        );
+        assert_eq!(fs::read(dir.join("f")).unwrap(), b"x\n");
+        assert!(!dir.join("new").exists());
+        let said = apply_block(&dir, &written("y"), None);
+        assert_eq!(
+            said,
+            Ok("applied: changed f\napplied: created new/h\napplied: changed g".into())
+        );
+        assert_eq!(fs::read(dir.join("g")).unwrap(), b"Y\n");
+    }
+
+    #[test]
+    fn a_new_file_named_twice_is_one_file() {
+        // Once directly and once through a link to its folder: the second edit finds what the first made.
+        let dir = folder();
+        fs::create_dir(dir.join("src")).unwrap();
+        symlink("src", dir.join("alias")).unwrap();
+        let twice = |find: &str| {
+            [block("src/a", "", "one"), block("alias/a", find, "two")].join(&b"\n"[..])
+        };
+        let said = apply_block(&dir, &twice(""), None).expect_err("refused");
+        assert!(
+            said.contains("the FIND part is empty, but alias/a exists"),
+            "{said:?}"
+        );
+        assert!(!dir.join("src/a").exists());
+        apply_block(&dir, &twice("one"), None).expect("applied");
+        assert_eq!(fs::read(dir.join("src/a")).unwrap(), b"two\n");
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_written_leaves_those_before_it() {
+        // The second edit's folder is a file, which is found out as it is written.
+        let dir = folder();
+        fs::write(dir.join("f"), b"x\n").unwrap();
+        let both = [block("f", "x", "X"), block("f/under", "", "u")].join(&b"\n"[..]);
+        let said = apply_block(&dir, &both, None).expect_err("refused");
+        assert!(said.contains("cannot make the folder"), "{said:?}");
+        assert_eq!(fs::read(dir.join("f")).unwrap(), b"x\n");
     }
 
     #[test]

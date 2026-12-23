@@ -10,6 +10,6 @@ for name in build graph_check; do
   eval "asked=\${$name:-}"
   [ -n "$asked" ] || continue
   run_in "$clone/.." "$asked"
-  [ "$status" = 0 ] || { clip 12000 < "$scratch/out"; exit "$status"; }
+  [ "$status" = 0 ] || { clip 30000 < "$scratch/out"; exit "$status"; }
 done
 echo "it builds, and the requirements graph is as it has to be"

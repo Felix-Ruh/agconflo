@@ -325,6 +325,57 @@ M.edit = {
   end,
 }
 
+-- `text` with each line that is a mark of FIND or END but for how many signs it has, or for blanks, written as that mark.
+local function marked(text)
+  local lines = {}
+  for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+    lines[#lines + 1] = line:find("^%s*<<<+%s*FIND%s*$") and "<<<<<<< FIND"
+      or line:find("^%s*>>>+%s*END%s*$") and ">>>>>>> END" or line
+  end
+  return table.concat(lines, "\n")
+end
+
+-- Every edit one change takes, each in the layout of an edit, as the command applying them reads them: all or none
+-- (DEC_CHANGE_MADE_BY_THE_EDITS_IT_TAKES). Read as that text, or "NONE" where spec.none is the case.
+M.edits = {
+  say = function(spec)
+    return "Your answer is every edit this takes, one after another and nothing else, each in exactly this layout:\n\n"
+      .. "FILE: <path of the file, from the project folder>\n<<<<<<< FIND\n"
+      .. "<lines as they stand in the file now, copied exactly, enough of them to occur only once>\n=======\n"
+      .. "<the lines that replace them>\n>>>>>>> END\n\n"
+      .. "Several places of one file are an edit each, every one beginning with its FILE line. They are applied together, in "
+      .. "their order, or none of them where one cannot be. Copy the FIND lines character for character, indentation included, "
+      .. "and keep each edit as small as the change allows. To create a new file, leave the FIND part empty. To add lines, "
+      .. "FIND the line they follow and repeat it at the top of the replacement." .. none_said(spec)
+  end,
+  read = function(text, spec)
+    if is_none(text, spec) or (none_after_more(text, spec) and not text:find("<<<<<<<", 1, true)) then
+      return "NONE"
+    end
+    text = marked(text)
+    local found, rest = {}, "\n" .. text .. "\n"
+    while true do
+      local from = rest:find("\nFILE:[^\n]+\n<<<<<<< FIND\n")
+      local _, last = rest:find("\n>>>>>>> END[^\n]*\n", from or #rest)
+      if not from or not last then
+        break
+      end
+      local one, wrong = M.edit.read(rest:sub(from + 1, last - 1), {})
+      if not one then
+        return nil, "of edit " .. #found + 1 .. ", " .. wrong
+      end
+      found[#found + 1] = one
+      rest = rest:sub(last)
+    end
+    local _, begun = ("\n" .. text .. "\n"):gsub("\n<<<<<<< FIND%f[\n]", "")
+    local _, ended = ("\n" .. text .. "\n"):gsub("\n>>>>>>> END%f[^%w]", "")
+    if #found == 0 or begun ~= #found or ended ~= #found then
+      return nil, "it was not in the layout FILE / <<<<<<< FIND / ======= / >>>>>>> END, each edit with a FILE line of its own"
+    end
+    return table.concat(found, "\n\n")
+  end,
+}
+
 -- The passages of spec.text that have to read otherwise, each as the words that stand there and those that replace them, what
 -- they have to keep to in spec.keeps and what is shown beside it in spec.beside. Read as the whole text with them replaced, or what
 -- is wrong and true beside it where another answer is wanted (DEC_PLAN_CORRECTED_BY_ITS_PASSAGES).
@@ -340,7 +391,7 @@ M.passages = {
   end,
   read = function(text, spec)
     local found, find, put, into = {}, nil, nil, nil
-    for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+    for line in (marked(text) .. "\n"):gmatch("([^\n]*)\n") do
       local mark = trim(line)
       if mark == "<<<<<<< FIND" then
         if into then
@@ -352,6 +403,8 @@ M.passages = {
       elseif into == "put" and mark:sub(1, 11) == ">>>>>>> END" then
         found[#found + 1] = { find = table.concat(find, "\n"), put = table.concat(put, "\n") }
         into = nil
+      elseif not into and (mark == "=======" or mark == ">>>>>>> END") then
+        return nil, "a line of " .. mark .. " stood outside a passage, which begins with a line of <<<<<<< FIND"
       elseif into == "find" then
         find[#find + 1] = line
       elseif into == "put" then

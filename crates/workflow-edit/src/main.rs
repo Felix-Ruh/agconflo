@@ -1,5 +1,5 @@
-//! `workflow-edit file|edit|set|insert|link|delete <values>...` makes one edit to a file or to a need
-//! of a requirements graph and prints what it did. Exit status: 0 done or nothing to do; 3 refused,
+//! `workflow-edit file|edit|set|insert|link|delete <values>...` makes one edit to a file or a need of
+//! a requirements graph, or with `edit` each edit of a block, and prints what it did. Exit status: 0 done or nothing to do; 3 refused,
 //! every file left as it was; 2 a malformed command line.
 
 #![allow(clippy::print_stderr)]
