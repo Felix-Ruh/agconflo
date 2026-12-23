@@ -427,6 +427,21 @@ behaviour supplied by naming a person rather than by a script.
 
    Catches: a step the engine could not perform asked of the caller.
 
+.. test_case:: Answers are taken for questions nobody read
+   :id: TEST_COMMAND_QUESTION_UNREAD_STILL_ANSWERED
+   :verifies: CREQ_COMMAND_GOES_ON_WITHOUT_STANDARD_ERROR
+   :test_kind: error_path
+   :coverage: partial
+
+   The reader of a run's standard error goes once it has read the first of two
+   questions. The two answers, written after it left, complete the run with
+   status 0 and its result. A run whose reader was gone before its first
+   question takes the first answer, and its input ending inside the second
+   holds it at that step with status 3; ``agconflo answer`` completes it from
+   its record.
+
+   Catches: the run held or ended at a question nobody read; a panic's 101.
+
 .. test_case:: A run asking is let go on SIGINT, SIGTERM and SIGHUP and answered later
    :id: TEST_COMMAND_ASKING_RUN_LET_GO_ON_A_SIGNAL
    :verifies: CREQ_COMMAND_LETS_THE_RUN_GO_ON_A_SIGNAL

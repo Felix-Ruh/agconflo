@@ -69,3 +69,5 @@ unsafe_code = "forbid"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
+# eprint! and eprintln! refused (DEC_PANICKING_PRINT_REFUSED).
+print_stderr = "deny"

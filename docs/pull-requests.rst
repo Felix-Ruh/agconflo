@@ -4120,6 +4120,70 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely wrong:** nothing found. **Cannot be verified here:** Windows,
    where a child gets no copy of a file. **Most likely to grow:** nothing.
 
+.. pull_request:: End a run as it would have ended when nobody reads its standard error
+   :id: PR_186
+   :issues: Felix-Ruh/agconflo-issues#57
+
+   **Scope.** A message standard error does not take is lost, and the run goes
+   on to the status it would have had. Wider than the issue says in one line:
+   ``check --structure`` printed by a macro that panics too, so ``2>&1 | head``
+   still ended with 101. Out of scope: what standard output does not take, told
+   on standard error with the status unchanged, as it was; the four tools of
+   the workspace's development; and building for Windows
+   (``EVD_ASKING_NOT_BUILT_FOR_WINDOWS``). Written by an agent whose brief
+   leaves the approval to the maintainer's look at this pull request.
+
+   **What writes there**, in every crate the binary is made of: 23 places of
+   ``agconflo-cli``, one of ``agconflo-lua``, and the line told on a signal,
+   which was lost already. ``agconflo-core`` and ``agconflo-runner`` write
+   nothing, and every ``docker`` they start has its standard error piped. No
+   thread writes: one sends a signal on, one reads standard input. The panic
+   hook and ``clap`` drop what fails (``EVD_PRINTING_PANICS_BY_THE_LIBRARY``). The
+   libraries' sources hold such a macro only in tests, behind features that are
+   off, in ``genai``'s embeddings, which nothing asks for, and in ``tokio``'s
+   runtime of several threads, which is not the one used.
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Decision
+        - Recommendation
+        - Alternatives
+      * - ``DEC_MESSAGE_LOST_NOT_THE_RUN``
+        - The message is lost, and nothing else
+        - Ended by SIGPIPE; the panic caught; a status of its own
+      * - ``DEC_QUESTION_UNREAD_STILL_ANSWERED``
+        - The answer is waited for; status 3 where the input ends
+        - Held at once; a status of its own
+      * - ``DEC_PANICKING_PRINT_REFUSED``
+        - clippy refuses the macros in the workspace, the tools excepted
+        - A line in each crate; a test searching the sources
+
+   No requirement is changed; one is new,
+   ``CREQ_COMMAND_GOES_ON_WITHOUT_STANDARD_ERROR``.
+
+   **Build order.** One commit: the command line's messages through one
+   function, the roster's written alike, the lint, the tests and these needs.
+
+   **Pitfalls.**
+
+   1. A test whose reader is still there when the message is written passes
+      with the defect: the reader is gone before the process starts, or before
+      the next question is asked, and the same command read is the control.
+   2. The question lost but the answer thrown away with it: the answers are
+      written after the reader has gone, and the result shows both.
+   3. The roster's message is another crate's, and is told while a script is
+      performed: through the binary, with a model that drops its first request.
+
+   **Tests.** Positive: each command read is the control. Error paths: every
+   status with the reader gone and with both streams gone; questions unread, the
+   input whole and ending early, the record answered afterwards; a dropped
+   request sent again unread.
+
+   **Most likely wrong:** that a person whose questions go nowhere wants to be
+   waited for. **Cannot be verified here:** Windows. **Most likely to grow:**
+   the tools the lint excepts.
+
 .. pull_request:: Call a model at once however long the step before it took
    :id: PR_188
    :issues: Felix-Ruh/agconflo-issues#56

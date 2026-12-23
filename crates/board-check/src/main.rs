@@ -2,6 +2,8 @@
 //! workflow built as, `taken` each need no run of it took. Exit status: 0 none; 1 differences; 2 a malformed
 //! command or input.
 
+#![allow(clippy::print_stderr)]
+
 use board_check::built::taken::{Run, compare_taken};
 use std::process::ExitCode;
 

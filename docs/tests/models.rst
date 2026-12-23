@@ -158,6 +158,18 @@ unless they are set where the script runs (``EVD_LUA_HOOK_PER_THREAD``).
 
    Catches: no end to the tries; the failure without its causes.
 
+.. test_case:: A request goes again where nobody can be told of its failed try
+   :id: TEST_COMMAND_FAILED_TRY_UNREAD_STILL_SENT_AGAIN
+   :verifies: CREQ_ROSTER_TRIES_AGAIN_UNANSWERED, CREQ_COMMAND_GOES_ON_WITHOUT_STANDARD_ERROR
+   :test_kind: error_path
+   :coverage: partial
+
+   Through the binary, a run whose standard error's reader has gone and whose
+   model closes the connection of its first request unanswered. It completes
+   with status 0 and the model's answer, and the model saw two requests.
+
+   Catches: the tries ended by telling of one.
+
 .. test_case:: A dropped decision is sent again and answered
    :id: TEST_MODELS_DROPPED_DECISION_SENT_AGAIN
    :verifies: CREQ_ROSTER_TRIES_AGAIN_UNANSWERED

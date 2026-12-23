@@ -122,6 +122,8 @@ component requirement whose subject is anything else.
    - **An answer with a status sent again.** A refusal fails slower and is
      charged again.
    - **No end to the tries.** A run hangs on a server that is gone.
+   - **Ended by telling of a failed try.** Nobody reads standard error, and the
+     request is not sent again for it (``DEC_MESSAGE_LOST_NOT_THE_RUN``).
 
 .. comp_req:: A provider's failure is carried as values
    :id: CREQ_ROSTER_PROVIDER_FAILURE

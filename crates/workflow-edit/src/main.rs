@@ -2,6 +2,8 @@
 //! of a requirements graph and prints what it did. Exit status: 0 done or nothing to do; 3 refused,
 //! every file left as it was; 2 a malformed command line.
 
+#![allow(clippy::print_stderr)]
+
 mod file;
 mod needs;
 #[cfg(test)]
