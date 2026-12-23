@@ -4132,9 +4132,11 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    ``DEC_MODEL_REQUEST_TRIED_AGAIN`` has it. Written by an agent whose brief
    leaves the approval to the maintainer's look at this pull request.
 
-   **Decision.** ``DEC_CONNECTION_FOR_EACH_REQUEST``. Each way the issue names
-   was built and measured, and a fourth
-   (``EVD_WAYS_PAST_A_CLOSED_CONNECTION``):
+   **Decision.** ``DEC_CONNECTION_FOR_EACH_REQUEST``, out of four ways built and
+   measured (``EVD_WAYS_PAST_A_CLOSED_CONNECTION``). The issue names three: the
+   request sent again at once, and two that act at a person's step alone. Those
+   two were measured as one, by leaving the run's thread free during that step,
+   which has the server's closing seen:
 
    .. list-table::
       :header-rows: 1
