@@ -3127,7 +3127,7 @@ it, and the maintainer's rulings on it.
 
 .. dec:: What a change decided is shown to its coding until a marker names it
    :id: DEC_DECIDED_IS_SHOWN_UNTIL_MARKED
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_199
    :concerns: WORKFLOW_AGCONFLO
@@ -3150,3 +3150,7 @@ it, and the maintainer's rulings on it.
    - **A decision without a marker refused at the gate.** Some are about no code.
    - **An item of the work list for the markers alone.** By then the step that knew
      which line follows what is over.
+
+   Accepted on 2026-12-23 with ``PR_199``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
