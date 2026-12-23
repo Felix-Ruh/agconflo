@@ -1,13 +1,23 @@
-# One claim of the plan, held to an experiment, and what that showed recorded as evidence (PART_PLAN_EACH_CLAIM).
+# One claim of the plan, held to an experiment where the plan depends on how it comes out, and what that showed recorded as evidence,
+# or why it was not tried handed on (PART_PLAN_EACH_CLAIM).
 name = "claim"
 output = "record_what_it_showed"
+
+[instances.depends_on_it]
+node_type = "depends_on_it"
+label = "STEP_DOES_THE_PLAN_DEPEND_ON_IT"
 
 [instances.experiment]
 node_type = "experiment"
 label = "STEP_EXPERIMENT_ON_A_CLAIM"
 
+[instances.experiment.bindings]
+what = { from = "depends_on_it", ending = "yes", label = "FLOW_DOES_THE_PLAN_DEPEND_ON_IT_TO_EXPERIMENT_ON_A_CLAIM" }
+
 [instances.record_what_it_showed]
 node_type = "record_what_it_showed"
 label = "STEP_RECORD_WHAT_A_CLAIM_SHOWED"
 uses = ["record_evidence"]
-bindings = { found = { from = "experiment", label = "FLOW_EXPERIMENT_ON_A_CLAIM_TO_RECORD_WHAT_A_CLAIM_SHOWED" } }
+
+[instances.record_what_it_showed.bindings]
+found = { either = ["experiment", { from = "depends_on_it", ending = "no" }], label = "FLOW_EXPERIMENT_ON_A_CLAIM_TO_RECORD_WHAT_A_CLAIM_SHOWED FLOW_DOES_THE_PLAN_DEPEND_ON_IT_TO_RECORD_WHAT_A_CLAIM_SHOWED" }

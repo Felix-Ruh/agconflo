@@ -1,6 +1,6 @@
 -- Code, no model: each claim with what its experiment has to know: the plan resting on it, and for what comes out
 -- otherwise with the planned change that change, which the copy it is tried on does not hold yet
--- (DEC_PLANNED_CHANGE_TRIED_FIRST), and whether the issue or a decision asks for it.
+-- (DEC_TRIED_WHERE_THE_PLAN_DEPENDS_ON_IT), and whether the issue or a decision asks for it.
 local given, host = ...
 local sheet = require('sheet')
 

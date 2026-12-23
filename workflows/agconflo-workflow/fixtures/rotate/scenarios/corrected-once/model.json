@@ -22,7 +22,8 @@
   {
    "when": [
     "WHAT WAS WRONG IN A FIRST ATTEMPT:\n",
-    "THE PLAN BEFORE:\n"
+    "THE PLAN BEFORE:\n",
+    "NOT TRIED, AS THE PLAN DOES NOT DEPEND ON IT:\nAnother script quotes the name in the same way. Why not: the plan quotes it itself either way"
    ],
    "say": "`rotate_folder` quotes the folder's name, and `mv` is told by -- that what follows are names."
   }
@@ -118,6 +119,19 @@
     "a folder named with a dash first"
    ],
    "say": "Its test stands.\nNONE"
+  }
+ ],
+ "QUESTION_MEASURE_IT_AGAIN": [
+  {
+   "say": "Another script quotes the name in the same way."
+  }
+ ],
+ "QUESTION_DOES_THE_PLAN_DEPEND_ON_IT": [
+  {
+   "when": [
+    "## The claim\n\nAnother script quotes the name in the same way.\n\n"
+   ],
+   "say": "NO: the plan quotes it itself either way"
   }
  ]
 }

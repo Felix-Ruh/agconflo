@@ -426,5 +426,18 @@
    "say": "NEW: none of them asks this",
    "times": "always"
   }
+ ],
+ "QUESTION_DOES_THE_PLAN_DEPEND_ON_IT": [
+  {
+   "when": [
+    "## The claim\n\nNeither the issue nor a decision asks for this change of outcome: "
+   ],
+   "say": "NO: it could be lived with",
+   "times": "always"
+  },
+  {
+   "say": "YES: a test of it would read otherwise were it false",
+   "times": "always"
+  }
  ]
 }

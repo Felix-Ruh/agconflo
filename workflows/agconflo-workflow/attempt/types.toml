@@ -18,7 +18,7 @@ required = { plan = "text", asked_for = "text" }
 output = "text"
 
 [types.each_claim]
-required = { what = "text" }
+required = { what = "text", plan = "text" }
 output = "text"
 
 [types.correct_the_plan]

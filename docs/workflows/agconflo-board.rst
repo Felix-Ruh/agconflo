@@ -908,6 +908,15 @@ text beside them a mark, each arrow a flow, every one naming its element in
    **Answer from the facts** (new)
    model, one answer
 
+.. step:: Does the plan depend on it?
+   :id: STEP_DOES_THE_PLAN_DEPEND_ON_IT
+   :board: e480
+   :step_kind: model_fork
+   :within: PART_PLAN_EACH_CLAIM
+
+   **Does the plan depend on it?** (new)
+   model: on how it comes out
+
 .. step:: Experiment
    :id: STEP_EXPERIMENT_ON_A_CLAIM
    :board: e332
@@ -924,7 +933,7 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :within: PART_PLAN_EACH_CLAIM
 
    **Record it** (new)
-   as evidence, in this step
+   as evidence, or why it was not tried
 
 .. step:: Correct the plan
    :id: STEP_CORRECT_THE_PLAN
@@ -2149,13 +2158,29 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :leaves: STEP_WHAT_DOES_IT_SAY
    :enters: STEP_ANSWER_FROM_THE_FACTS
 
-.. flow:: Measure it again to Experiment
-   :id: FLOW_MEASURE_IT_AGAIN_TO_EXPERIMENT_ON_A_CLAIM
+.. flow:: Measure it again to Does the plan depend on it?
+   :id: FLOW_MEASURE_IT_AGAIN_TO_DOES_THE_PLAN_DEPEND_ON_IT
    :board: e335
    :flow_kind: hands_on
    :carries: each claim
    :leaves: STEP_MEASURE_IT_AGAIN
+   :enters: STEP_DOES_THE_PLAN_DEPEND_ON_IT
+
+.. flow:: Does the plan depend on it? to Experiment
+   :id: FLOW_DOES_THE_PLAN_DEPEND_ON_IT_TO_EXPERIMENT_ON_A_CLAIM
+   :board: e481
+   :flow_kind: hands_on
+   :carries: yes: the claim
+   :leaves: STEP_DOES_THE_PLAN_DEPEND_ON_IT
    :enters: STEP_EXPERIMENT_ON_A_CLAIM
+
+.. flow:: Does the plan depend on it? to Record it
+   :id: FLOW_DOES_THE_PLAN_DEPEND_ON_IT_TO_RECORD_WHAT_A_CLAIM_SHOWED
+   :board: e482
+   :flow_kind: hands_on
+   :carries: no: why
+   :leaves: STEP_DOES_THE_PLAN_DEPEND_ON_IT
+   :enters: STEP_RECORD_WHAT_A_CLAIM_SHOWED
 
 .. flow:: Experiment to Record it
    :id: FLOW_EXPERIMENT_ON_A_CLAIM_TO_RECORD_WHAT_A_CLAIM_SHOWED
