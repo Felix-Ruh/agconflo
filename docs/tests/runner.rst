@@ -266,6 +266,20 @@ catches it.
    Catches: checked and then taken; taken after the record is read; a refused
    run deleting the lock file the holder has locked.
 
+.. test_case:: A record let go is free though a copy of its lock file is open
+   :id: TEST_KEEPER_LET_GO_BESIDE_A_COPY_OF_ITS_LOCK
+   :verifies: CREQ_KEEPER_ONE_HOLDER
+   :test_kind: error_path
+   :coverage: partial
+
+   A keeper's lock file is copied as a starting child process gets it, and
+   another keeper is refused the record. The first is let go, by releasing it
+   and in a second round by dropping it, the copy still open: the record is
+   free at once, for a resume and for a request to pause, which finds no run.
+   With a copy closed and the keeper still there, it stays refused.
+
+   Catches: a record let go and still refused.
+
 .. test_case:: A killed holder's lock is released
    :id: TEST_KEEPER_KILLED_HOLDER_RELEASES
    :verifies: CREQ_KEEPER_ONE_HOLDER

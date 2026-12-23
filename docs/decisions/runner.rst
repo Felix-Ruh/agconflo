@@ -257,6 +257,37 @@ arguments other than text are given.
    declares that as its own ``rust-version``, as ``agconflo-lua`` declares
    what ``mlua`` needs.
 
+.. dec:: A record's lock is let go by unlocking it
+   :id: DEC_LOCK_LET_GO_BY_UNLOCKING
+   :dec_status: proposed
+   :decided_on: 2026-12-23
+   :decided_in: PR_184
+   :refines: DEC_RECORD_FILE_LOCKED
+   :supported_by: EVD_CLOSED_LOCK_HELD_BY_A_CHILD, EVD_KEEPER_TESTS_IN_ONE_PROCESS
+   :statement: Agconflo shall let a record's lock go by unlocking its lock file before it closes it.
+
+   A child process has every file its parent has open from the moment it is
+   forked until it runs its own program, those marked to be closed then among
+   them. The lock belongs to the open file and not to who opened it, so it
+   stands until the last of them is closed
+   (``EVD_CLOSED_LOCK_HELD_BY_A_CHILD``). Unlocked, it is gone whoever has the
+   file open. A killed process unlocks nothing, and what
+   ``DEC_RECORD_FILE_LOCKED`` rests on is left as it is: the system lets the
+   lock go once no process has the file.
+
+   The alternatives lose:
+
+   - **Trying again for a moment before a record is refused.** Every refusal
+     of a record that is held comes later, and how long is enough depends on
+     how busy the machine is.
+   - **The tests alone made safe**, those taking a lock kept apart from those
+     starting a child. The engine starts children while it holds a record,
+     and a person resuming at that moment would be told that another run
+     holds it.
+   - **Tests under nextest only**, which gives each a process of its own. The
+     hook's fallback and whoever tries a change by hand use ``cargo test``
+     (``DEC_TESTS_UNDER_NEXTEST``).
+
 .. dec:: A record not kept is told once the run has stopped
    :id: DEC_RECORD_NOT_KEPT_TOLD
    :dec_status: accepted

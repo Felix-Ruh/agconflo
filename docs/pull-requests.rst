@@ -4080,3 +4080,42 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Cannot be verified here:** whether a model that refused five times does
    better asked again. **Most likely to grow:** the failures another answer may
    help. **Estimate:** 90 to 120 min, from the pause built the same day.
+
+.. pull_request:: Let a record's lock go at once, whatever the process starts then
+   :id: PR_184
+   :issues: Felix-Ruh/agconflo-issues#82
+
+   **Scope.** Found on 2026-12-22 by the local model working on
+   Felix-Ruh/agconflo-issues#41: tests of the record keeper fail when all share
+   a process, two by the issue and three as measured
+   (``EVD_KEEPER_TESTS_IN_ONE_PROCESS``). The cause is the engine's and not the
+   tests' (``EVD_CLOSED_LOCK_HELD_BY_A_CHILD``), so the engine is changed and
+   the tests are left as they are. No requirement changes; one gets a failure
+   mode.
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Decision
+        - Recommendation
+        - Lost
+      * - How a record's lock is let go
+        - Unlocked, then closed (``DEC_LOCK_LET_GO_BY_UNLOCKING``)
+        - Trying again; the tests alone made safe; nextest only
+
+   **Build order.** One commit: the lock's own type, its test, and these needs.
+
+   **Pitfalls.**
+
+   1. Unlocked in ``release`` alone, a keeper dropped on the way, as a new run
+      refused for a record already there, would keep the fault: the lock's own
+      type lets go wherever it is dropped.
+   2. A lock file that was refused is closed and never unlocked, for it was
+      never held.
+
+   **Tests.** A copy of the lock file stands for the child, so the fault shows
+   each time and not one time in a thousand. Error paths: still refused while
+   it is held, whatever becomes of a copy.
+
+   **Most likely wrong:** nothing found. **Cannot be verified here:** Windows,
+   where a child gets no copy of a file. **Most likely to grow:** nothing.
