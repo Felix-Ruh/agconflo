@@ -3186,7 +3186,7 @@ it, and the maintainer's rulings on it.
 
 .. dec:: The gut check of a change is shown what the changes before it made
    :id: DEC_GUT_CHECK_SHOWN_EARLIER_CHANGES
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_201
    :concerns: WORKFLOW_AGCONFLO
@@ -3206,3 +3206,7 @@ it, and the maintainer's rulings on it.
      really half done.
    - **The step that edits says it again on the next try.** That is a try of three,
      and in the run it cost nine minutes.
+
+   Accepted on 2026-12-23 with ``PR_201``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
