@@ -703,7 +703,7 @@ not exist yet.
 
 .. dec:: Each request to a model has a connection of its own
    :id: DEC_CONNECTION_FOR_EACH_REQUEST
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_188
    :supported_by: EVD_CALL_FAILS_AFTER_A_PAUSE, EVD_REQUEST_WRITTEN_TO_A_CLOSED_CONNECTION, EVD_POOL_SEES_A_CLOSING_ONLY_WHEN_POLLED, EVD_WAYS_PAST_A_CLOSED_CONNECTION, EVD_COST_OF_A_CONNECTION_FOR_EACH_REQUEST
@@ -738,3 +738,7 @@ not exist yet.
    - **The thread left free while a step is performed.** A change to how the
      runner performs every step, and a server closing just as the request goes
      out is still met.
+
+   Accepted on 2026-12-23 with ``PR_188``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
