@@ -4808,3 +4808,31 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
 
    **Most likely wrong:** nothing found. **Cannot be verified here:** how the next
    run's decisions read. **Most likely to grow:** the same for a run's evidence.
+
+.. pull_request:: Show a change's coding what it decided and has not marked
+   :id: PR_199
+   :issues: Felix-Ruh/agconflo-issues#78
+
+   **Scope.** Asked for by the maintainer on 2026-12-23: a run links its code to what
+   it decided, and is held to short comments. The second was so already
+   (``EVD_CODE_WITHOUT_A_MARKER_PASSES``). Nothing changes on the board.
+
+   One decision, ``DEC_DECIDED_IS_SHOWN_UNTIL_MARKED``, with its alternatives.
+
+   **Build order.** The profile's list and its cases; the step that edits; the
+   review's list; the fixture's stand-in.
+
+   **Pitfalls.**
+
+   1. A decision named in a comment taken for marked: markers alone are read.
+   2. A marker in a file not yet committed missed: untracked files are read too.
+   3. The record of why a requirement changes asked a marker for: it is left out.
+   4. A project without markers: the profile gives no such list, and nothing is shown.
+
+   **Tests.** The list on a project of two files, before and after what it decided is
+   marked. A scenario whose edit is asked with the decision in sight and whose review
+   is asked about it; without the list each part of it fails.
+
+   **Most likely wrong:** a marker put where the code does not follow the decision,
+   which the gut check is shown. **Cannot be verified here:** how often the local
+   model marks rightly. **Most likely to grow:** nothing.

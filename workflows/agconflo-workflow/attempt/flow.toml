@@ -349,7 +349,7 @@ bindings = { work = { from = "eight_branches", label = "FLOW_EIGHT_BRANCHES_TO_D
 node_type = "rules_and_decisions_of_the_change"
 section = "hypotheses"
 label = "STEP_RULES_AND_DECISIONS_OF_THE_CHANGE"
-uses = ["rules_of_the_change", "decisions_of_the_change"]
+uses = ["rules_of_the_change", "decisions_of_the_change", "unmarked"]
 bindings = { work = { from = "eight_branches", label = "FLOW_EIGHT_BRANCHES_TO_RULES_AND_DECISIONS_OF_THE_CHANGE" } }
 
 [instances.each_rule]

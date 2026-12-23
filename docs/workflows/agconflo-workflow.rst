@@ -3124,3 +3124,29 @@ it, and the maintainer's rulings on it.
    Accepted on 2026-12-23 with ``PR_198``, by the maintainer's word for the
    chat it was made in: "I also allow you again to push and merge anything you
    want in this chat if you think it's good enough".
+
+.. dec:: What a change decided is shown to its coding until a marker names it
+   :id: DEC_DECIDED_IS_SHOWN_UNTIL_MARKED
+   :dec_status: proposed
+   :decided_on: 2026-12-23
+   :decided_in: PR_199
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_CODE_WITHOUT_A_MARKER_PASSES
+   :statement: Agconflo's one development workflow shall show each change of code the decisions and requirements written for it that no marker of the code names, and hand those still left to the review.
+
+   Asked for by the maintainer on 2026-12-23: "it also when coding needs to be able
+   to create codelinks and also have the checks that it can't put long
+   descriptions in code, just like you". The checks were there: an edit is held to
+   the comment rules an agent in a chat is held to, and a marker to the graph.
+   What was missing is what to mark.
+
+   Which code follows a decision is a judgement, and whether any marker names it is
+   not. So code lists what is left, the step that writes the code marks it, and the
+   review asks of each that is left whether the change keeps to it.
+
+   The alternatives lose:
+
+   - **Code without a marker refused.** Most functions rightly have none.
+   - **A decision without a marker refused at the gate.** Some are about no code.
+   - **An item of the work list for the markers alone.** By then the step that knew
+     which line follows what is over.
