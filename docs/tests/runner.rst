@@ -619,6 +619,21 @@ catches it.
 
    Catches: said only when the run failed.
 
+.. test_case:: A command whose messages nobody reads ends as when they are read
+   :id: TEST_COMMAND_UNREAD_MESSAGES_KEEP_THE_STATUS
+   :verifies: CREQ_COMMAND_GOES_ON_WITHOUT_STANDARD_ERROR, CREQ_COMMAND_EXIT_STATUS
+   :test_kind: error_path
+   :coverage: partial
+
+   Seven runs stopping each its own way, completed at a named ending or with
+   status 3 to 8, a refused ``pause``, and a ``check --structure`` that passes
+   and one that finds a fault. Each is run with its standard error read, where
+   it says something, the control; then with that pipe's reader gone, where
+   status and standard output are the same; then with both streams one pipe
+   nobody reads, where the status is.
+
+   Catches: a panic's 101; the result lost with the message told before it.
+
 .. test_case:: What cannot be read as a command exits 2 and makes nothing
    :id: TEST_COMMAND_MISUSE_EXITS_2
    :verifies: CREQ_COMMAND_MISUSE
