@@ -581,3 +581,43 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
    Accepted by the maintainer on 2026-12-22 with ``PR_181``, asked for an ok
    for ``main``: "you got my ok".
+
+.. dec:: Commits are held to a signature and a chosen address before they are published
+   :id: DEC_PUBLISHED_COMMITS_CHECKED
+   :dec_status: proposed
+   :decided_on: 2026-12-23
+   :decided_in: PR_185
+   :supported_by: EVD_CLONES_COMMITTED_UNDER_ANOTHER_ADDRESS, EVD_UNSIGNED_COMMITS_BLOCK_THE_MERGE, EVD_COMMIT_HOOK_NOT_RUN_FOR_A_MERGE
+   :concerns: TOOL_GIT, TOOL_SH
+   :statement: Agconflo shall refuse a push that would publish a commit without a signature, or with an address that neither the repository's own configuration sets nor main has.
+
+   What is published stays readable by its hash whatever becomes of the
+   branch, so the push is where it has to stop. ``.githooks/pre-push`` hands
+   the pushed refs to ``scripts/published-commits.sh``, which reads each
+   commit no branch known of a remote holds: whether it has a signature, and
+   its author's and its committer's address. Whose signature it is, is
+   ``main``'s to say (``DEC_MAIN_IS_PROTECTED``).
+
+   An address set in the repository's own configuration was chosen for this
+   repository, the machine's was not. Those ``main`` has are published
+   already, so somebody whose machine has the right one sets nothing. None
+   is named in the code, and a refusal names the commit and not the address.
+   Another person's commit is published on purpose with ``git push
+   --no-verify``, which is a person's to say (``RULE_NEVER_NO_VERIFY``).
+
+   The alternatives lose:
+
+   - **The commit hook refusing where** ``commit.gpgsign`` **is off.** Git
+     runs it for no merge, rebase or cherry-pick
+     (``EVD_COMMIT_HOOK_NOT_RUN_FOR_A_MERGE``), it reads a setting and not the
+     commit, and it would have to tell a commit from the hook run by hand,
+     as a workflow's gate does in a clone that is never pushed.
+   - **The check in continuous integration.** By then it is published.
+   - **The allowed addresses in a file.** They would be published by the
+     check that guards them.
+
+   ``--selftest`` pushes from a throwaway repository to another, with a
+   stand-in for gpg, as a workflow's tool image has neither that nor
+   ``ssh-keygen``. It takes under a second, so the commit hook runs it each
+   time; ``scripts/worktree-selftest.sh`` holds that it leaves the repository
+   being committed to alone.

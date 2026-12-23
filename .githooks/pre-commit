@@ -378,11 +378,18 @@ echo "pre-commit: the hook guarding the graph's documents"
 sh .claude/hooks/graph-files.sh --selftest > /dev/null ||
     fail "the hook guarding the graph's documents did not refuse what it must - run 'sh .claude/hooks/graph-files.sh --selftest'"
 
+# --- what a push publishes ---------------------------------------------------
+# DEC_PUBLISHED_COMMITS_CHECKED. The check itself is .githooks/pre-push.
+
+echo "pre-commit: the hook guarding what a push publishes"
+sh scripts/published-commits.sh --selftest > /dev/null ||
+    fail "the hook guarding what a push publishes did not refuse what it must - run 'sh scripts/published-commits.sh --selftest'"
+
 # --- self-tests from a worktree ----------------------------------------------
 # DEC_HOOK_TESTS_WITHOUT_THE_REPOSITORY.
 
 if git diff --cached --name-only |
-    grep -qE '^(\.githooks/pre-commit|scripts/(comment-rules|change-records|worktree-selftest)\.sh)$'; then
+    grep -qE '^(\.githooks/pre-(commit|push)|scripts/(comment-rules|change-records|published-commits|worktree-selftest)\.sh)$'; then
     echo "pre-commit: self-tests from a worktree"
     sh scripts/worktree-selftest.sh ||
         fail "a test changed the repository being committed to, or a check read another index - run 'sh scripts/worktree-selftest.sh'"
