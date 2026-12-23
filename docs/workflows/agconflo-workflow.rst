@@ -2926,7 +2926,7 @@ it, and the maintainer's rulings on it.
 
 .. dec:: A plan is corrected by the passages that change
    :id: DEC_PLAN_CORRECTED_BY_ITS_PASSAGES
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_195
    :concerns: WORKFLOW_AGCONFLO
@@ -2954,3 +2954,7 @@ it, and the maintainer's rulings on it.
      word as it is", which is what the remark said back.
    - **Changes listed and an own step writing the text with them.** Written again
      all the same.
+
+   Accepted on 2026-12-23 with ``PR_195``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".

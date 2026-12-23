@@ -4626,6 +4626,56 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    be verified here:** how often; the tests and the review of the run going on show
    it for one plan. **Most likely to grow:** nothing.
 
+.. pull_request:: Compile the command for Windows, and keep it so
+   :id: PR_194
+   :issues: Felix-Ruh/agconflo-issues#83
+
+   **Scope.** What the issue asks: the command compiles for Windows, and a change
+   that breaks that is refused. The tests compile for it too, which took one
+   helper. Out of scope: running the tests there, and the two tools that run in
+   Linux containers alone.
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Decision
+        - Recommendation
+        - Lost
+      * - ``DEC_ASKING_RUN_LOOKS_FOR_ITS_SIGNAL``
+        - The wait looks at the flag, on every system
+        - The iterator kept but for Windows; a thread that looks
+      * - ``DEC_NO_HANGUP_ON_WINDOWS``
+        - SIGINT and SIGTERM there
+        - SIGBREAK
+      * - ``DEC_WINDOWS_COMPILED_BEFORE_A_MERGE``
+        - A step of the ``rust`` check
+        - A job with Windows; the commit hook
+
+   No requirement's statement changes: "a signal to stop" is what the decisions
+   say it is.
+
+   **Build order.** One commit: the wait, its tests, the step and these needs.
+
+   **Pitfalls.**
+
+   1. A signal between the last look and the answer: the flag is read after every
+      answer too, as before.
+   2. Two different signals within one look: the later one is told and ends the
+      process, where the first did.
+   3. A test that raises a signal in its own process ends the whole test binary
+      where nothing catches it: it is raised only once the wait has begun.
+
+   **Tests.** Each signal raised in the test's own process ends the wait, which
+   can run on Windows; a reader gone ends the input. The tests that send signals
+   to the binary stay as they were. Five pieces taken out each fail one of them:
+   the look while nobody answers, twice; the flag read after an answer; the input
+   ended for a reader gone, which waits without end; the default kept outside.
+
+   **Most likely wrong:** nothing found. **Cannot be verified here:** a Ctrl-C in a
+   Windows console; the rest was tried on a runner once
+   (``EVD_COMMAND_BUILT_ON_WINDOWS``). **Most likely to grow:** the time of the
+   ``rust`` check, 78 s more, still 2 min less than the longest.
+
 .. pull_request:: Correct a plan by the passages that change
    :id: PR_195
    :issues: Felix-Ruh/agconflo-issues#78

@@ -652,3 +652,34 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    Accepted on 2026-12-23 with ``PR_186``, by the maintainer's word for the
    chat it was made in: "I also allow you again to push and merge anything you
    want in this chat if you think it's good enough".
+
+.. dec:: What runs on Windows is compiled for it before a merge
+   :id: DEC_WINDOWS_COMPILED_BEFORE_A_MERGE
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_194
+   :supported_by: EVD_NO_SIGNAL_ITERATOR_ON_WINDOWS
+   :concerns: TOOL_CARGO
+   :statement: Agconflo's rust check shall compile the workspace and its tests for Windows, but for the tools that run in Linux containers alone.
+
+   The README names Windows as a platform to develop on, and the command stood
+   uncompilable for it on ``main`` for five days without a word. It is a step of
+   the ``rust`` check, which ``main`` demands (``DEC_MAIN_IS_PROTECTED``) and
+   which ends before the ``commands`` check does. The target is
+   ``x86_64-pc-windows-gnu``, as Lua's C sources need no more for it than a
+   package of the runner. A crate added later is in it by itself; the two left
+   out are named.
+
+   It says nothing of how the command behaves there.
+
+   Lost:
+
+   - **A job on a runner with Windows.** It would say more, but ``main`` demands
+     no check of that name, and most tests start Linux containers, which such a
+     runner has not (``DEC_TESTS_NEED_DOCKER``).
+   - **The commit hook as well.** Every commit would wait for it, and every
+     machine need a C compiler for Windows.
+
+   Accepted on 2026-12-23 with ``PR_194``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".

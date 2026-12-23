@@ -882,3 +882,32 @@ against.
 
    A throwaway repository whose two hooks write their names into a file, one
    of each command, none of them stopping on a conflict.
+
+.. evd:: The command did not compile for Windows, for what signal-hook leaves out there
+   :id: EVD_NO_SIGNAL_ITERATOR_ON_WINDOWS
+   :concerns: TOOL_CARGO
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :observation: At 6dc50e0 cargo check for x86_64-pc-windows-gnu refused agconflo-cli for two names of signal-hook 0.4.6 that crate leaves out on Windows, SIGHUP and the module iterator, and passed the crates it is built from.
+
+   Both came with ``PR_149`` on 2026-12-18, and every check since was green: they
+   compile for Linux alone. Two tools that run in Linux containers alone,
+   ``workflow-edit`` and ``workflow-stub``, were refused for ``std::os::unix``,
+   and so was one helper of the command line's tests. With the libraries built,
+   the check of the rest took 5 s here; from nothing, 49 s for the command alone.
+
+   What signal-hook has on Windows is ``flag`` and ``low_level``, over the
+   signals of the C library there, SIGINT and SIGTERM among them.
+
+.. evd:: On Windows the command is built, starts, and stops waiting on a signal
+   :id: EVD_COMMAND_BUILT_ON_WINDOWS
+   :concerns: TOOL_CARGO
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :observation: At 38c0190 a GitHub runner with Windows Server 2025 built the command for x86_64-pc-windows-msvc with Rust 1.100.1 and started it, and the tests of its waiting side passed, a SIGINT and a SIGTERM raised there ending the wait.
+
+   Run once, from a branch of its own deleted again, in 4 min. All 417 tests of
+   ``agconflo-core`` passed and 178 of 180 of ``agconflo-lua``: two looked for
+   "Connection refused", which is Linux's way to say it, and look for "refused"
+   since. The tests of the runner and of the binary start Linux containers and
+   were not run. Nobody pressed Ctrl-C in a console.

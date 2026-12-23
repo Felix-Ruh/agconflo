@@ -1866,7 +1866,7 @@ fn unreachable_provider_has_no_status() {
             assert_eq!(role, "drafting");
             assert_eq!(status, None, "there was no answer to have a status");
             assert!(
-                message.contains("\nCause: ") && message.contains("Connection refused"),
+                message.contains("\nCause: ") && message.contains("refused"),
                 "the message names what failed below the request: {message}"
             );
         }
@@ -2766,7 +2766,7 @@ fn unreachable_decisions_endpoint_names_its_causes() {
             message,
             ..
         }) => assert!(
-            message.contains("\nCause: ") && message.contains("Connection refused"),
+            message.contains("\nCause: ") && message.contains("refused"),
             "the message names what failed below the request: {message}"
         ),
         other => panic!("expected the decision to fail unanswered, got {other:?}"),

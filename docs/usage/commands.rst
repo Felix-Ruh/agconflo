@@ -92,8 +92,9 @@ reads (``DEC_USAGE_IS_A_NEED_TYPE``).
    as the answer takes. Where standard input ends first, the run is held
    as without the flag. Answers may be written without reading the questions.
    Ctrl-C, or SIGTERM or SIGHUP, while it asks removes the run's containers and
-   leaves it held for ``agconflo answer``. A named pipe lets later commands
-   answer it.
+   leaves it held for ``agconflo answer``; Windows has no SIGHUP, and a console
+   closed there leaves the containers to the next command on the record. A named
+   pipe lets later commands answer it.
 
    .. code-block:: sh
 
