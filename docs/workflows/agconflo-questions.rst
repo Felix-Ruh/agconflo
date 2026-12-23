@@ -393,6 +393,21 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    a look at the file shows, such as what a line of it says, and what only the
    finished change could show.
 
+.. question:: Whether the plan depends on a claim
+   :id: QUESTION_DOES_THE_PLAN_DEPEND_ON_IT
+   :asked_at: STEP_DOES_THE_PLAN_DEPEND_ON_IT
+   :during: ACT_PLAN
+
+   An experiment will show this claim to be true or to be false. Does this
+   plan depend on which? Go through its approach, changes, requirements,
+   tests and pitfalls, once as if the claim had come out true and once as if
+   it had come out false. It is YES where in one of the two cases something
+   in them would have to read otherwise. It is NO where the plan would be
+   carried out word for word as it is in both: where the claim only says
+   that something is done elsewhere in the same way, where it says again
+   what a decision of the plan names as shown by an experiment, or where the
+   plan makes what it speaks of itself.
+
 .. question:: What comes out otherwise with the planned change
    :id: QUESTION_WHAT_COMES_OUT_OTHERWISE
    :asked_at: STEP_WHAT_COMES_OUT_OTHERWISE

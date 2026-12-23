@@ -1,5 +1,11 @@
 # The node types of flow.toml.
 
+[types.depends_on_it]
+required = { what = "text", plan = "text" }
+output = "text"
+globals = ["issue", "rules_plan"]
+endings = ["yes", "no"]
+
 [types.experiment]
 required = { what = "text" }
 output = "text"

@@ -962,3 +962,40 @@ while its commands, its image and its search service were built.
 
    One thing speaks against taking this for every issue: this one's comments held
    the plan of an earlier run, which named most of the places.
+
+.. evd:: A claim was tried for half an hour that nothing of the plan rested on
+   :id: EVD_CLAIM_TRIED_FOR_NOTHING
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: The first of the 16 claims a run on Felix-Ruh/agconflo-issues#41 had to try took 29 min and came out true, and no word of its plan would have read otherwise had it come out false.
+
+   It said that two walks of the project reach as deep as the one the plan was to
+   write. The step that lists the claims is told to leave out what is "used
+   elsewhere", and listed it. Three of the 35 answers of its experiment ended at
+   the server's limit of 98304 tokens of thinking, the only three of the 2087 the
+   run had been given until then.
+
+   Of the 16 claims the plan takes 7 for granted, and 9 are what comes out
+   otherwise with its change. The experiments of the run's decisions had taken 10
+   to 23 min each.
+
+.. evd:: Asked whether a plan depends on a claim, the local model left out what the plan shows itself
+   :id: EVD_PLANS_DEPENDENCE_TOLD
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Asked once of each of 16 claims whether the plan depends on how it comes out, the local model said yes of 2 of the 7 the plan takes for granted and of 1 of the 9 outcomes, the one nobody asks for.
+
+   The claims of ``EVD_CLAIM_TRIED_FOR_NOTHING``. An answer took 6 to 196 s beside
+   the run that was going on, and 481 to 6885 tokens. Each no names the decision,
+   the test or the experiment of the plan that shows the same.
+
+   Held against what the review had written down before: the same of the seven but
+   for one it had left open and one it held to matter a little, which a need of the
+   project promises. Of the outcomes it had written down three, and expected a yes
+   of each: so it came for the one nobody asks for, and as a no for two the issue
+   asks for, for both of which the plan names a test.
+
+   Asked first what would read otherwise "were the claim false", of the seven
+   alone, it said no of three and yes of four, the same as the review in five.

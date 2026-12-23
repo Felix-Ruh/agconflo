@@ -182,7 +182,7 @@
       "type": "shape",
       "w": 176,
       "x": 344,
-      "y": 2036
+      "y": 2059
     },
     "e132": {
       "color": "orange",
@@ -192,7 +192,7 @@
       "type": "shape",
       "w": 176,
       "x": 1580,
-      "y": 2048
+      "y": 2137
     },
     "e133": {
       "color": "blue",
@@ -1602,10 +1602,10 @@
     },
     "e331": {
       "color": "blue",
-      "h": 138,
+      "h": 317,
       "text": "For each claim",
       "type": "container",
-      "w": 500,
+      "w": 520,
       "x": 640,
       "y": 2029
     },
@@ -1616,14 +1616,14 @@
       "text": "**Experiment** (new)\none claim: does it hold?",
       "type": "shape",
       "w": 176,
-      "x": 664,
-      "y": 2053
+      "x": 960,
+      "y": 2076
     },
     "e333": {
       "text": "**Net:** the review's hypotheses test what no claim said",
       "type": "text",
       "x": 640,
-      "y": 2174
+      "y": 2360
     },
     "e334": {
       "color": "blue",
@@ -1633,12 +1633,12 @@
       "type": "shape",
       "w": 176,
       "x": 1260,
-      "y": 2036
+      "y": 2125
     },
     "e335": {
       "from": "e131",
       "label": "each claim",
-      "to": "e332",
+      "to": "e480",
       "type": "arrow"
     },
     "e336": {
@@ -2452,11 +2452,11 @@
       "color": "gray",
       "h": 100,
       "kind": "rounded",
-      "text": "**Record it** (new)\nas evidence, in this step",
+      "text": "**Record it** (new)\nas evidence, or why it was not tried",
       "type": "shape",
       "w": 176,
-      "x": 940,
-      "y": 2048
+      "x": 960,
+      "y": 2222
     },
     "e455": {
       "from": "e332",
@@ -2648,6 +2648,28 @@
       "from": "e477",
       "label": "its list",
       "to": "e265",
+      "type": "arrow"
+    },
+    "e480": {
+      "color": "blue",
+      "h": 136,
+      "kind": "diamond",
+      "text": "**Does the plan depend on it?** (new)\nmodel: on how it comes out",
+      "type": "shape",
+      "w": 192,
+      "x": 664,
+      "y": 2053
+    },
+    "e481": {
+      "from": "e480",
+      "label": "yes: the claim",
+      "to": "e332",
+      "type": "arrow"
+    },
+    "e482": {
+      "from": "e480",
+      "label": "no: why",
+      "to": "e454",
       "type": "arrow"
     }
   }

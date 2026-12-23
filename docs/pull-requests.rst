@@ -4591,3 +4591,37 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely wrong:** nothing found. **Cannot be verified here:** Windows
    and macOS, whose paths end sooner, and a model called at every level.
    **Most likely to grow:** nothing. **Estimate:** 2 h; built in one.
+
+.. pull_request:: Try only the claims a plan depends on
+   :id: PR_193
+   :issues: Felix-Ruh/agconflo-issues#78
+
+   **Scope.** One box proposed to the maintainer on 2026-12-23 during the first run
+   on Agconflo itself, and approved the same day: "yes, pls do". Out of scope: how
+   the claims are listed, and what an experiment may take.
+
+   One decision, ``DEC_TRIED_WHERE_THE_PLAN_DEPENDS_ON_IT``, with its alternatives.
+   It supersedes ``DEC_PLANNED_CHANGE_TRIED_FIRST``, which had every outcome of the
+   change tried.
+
+   **Build order.** The board, its snapshot and needs; the step and what it hands
+   on; the plan's new part; the stand-in's answers.
+
+   **Pitfalls.**
+
+   1. A claim worded as a doubt: the question asks of both ways it can come out.
+   2. What nobody asks for, argued away by the question: code sends it to its
+      experiment without asking.
+   3. What was not tried taken for a result: it goes to no correcting of the plan
+      and is recorded as no evidence.
+   4. The frame of the phase as wide as the others: the box stands in the frame of
+      the claims, what is recorded below the experiment.
+
+   **Tests.** A scenario leaves one claim out beside one that is tried and one
+   nobody asks for, which its stand-in would leave out were it asked. Another
+   leaves out the only one, and its second attempt is shown the reason. Four
+   pieces taken out each fail one of them.
+
+   **Most likely wrong:** a no on what the plan rests on without saying so. **Cannot
+   be verified here:** how often; the tests and the review of the run going on show
+   it for one plan. **Most likely to grow:** nothing.

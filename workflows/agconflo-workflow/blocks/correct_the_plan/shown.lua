@@ -4,13 +4,15 @@ local given, host = ...
 local sheet = require('sheet')
 
 local shown = {}
-for at, result in ipairs(given.results:parts()) do
+for _, result in ipairs(given.results:parts()) do
   local fields = sheet.read(result)
-  shown[at] = sheet.make(host, {
-    { "THE CLAIM", fields.CLAIM },
-    { "CAME OUT", fields.VERDICT },
-    { "WHAT WAS SEEN", fields.SEEN },
-    { "SHOWN BY", fields.COMMAND },
-  })
+  if not fields["NOT TRIED"] then
+    shown[#shown + 1] = sheet.make(host, {
+      { "THE CLAIM", fields.CLAIM },
+      { "CAME OUT", fields.VERDICT },
+      { "WHAT WAS SEEN", fields.SEEN },
+      { "SHOWN BY", fields.COMMAND },
+    })
+  end
 end
 return sheet.list(host, shown)

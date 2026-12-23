@@ -2338,7 +2338,7 @@ it, and the maintainer's rulings on it.
 
 .. dec:: What comes out otherwise with the planned change is tried on a copy before it is built
    :id: DEC_PLANNED_CHANGE_TRIED_FIRST
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-22
    :decided_in: PR_179
    :concerns: WORKFLOW_AGCONFLO
@@ -2875,5 +2875,51 @@ it, and the maintainer's rulings on it.
      let 6 of 10 through that were not.
 
    Accepted on 2026-12-23 with ``PR_192``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
+.. dec:: What the plan does not depend on is not tried
+   :id: DEC_TRIED_WHERE_THE_PLAN_DEPENDS_ON_IT
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_193
+   :concerns: WORKFLOW_AGCONFLO
+   :supersedes: DEC_PLANNED_CHANGE_TRIED_FIRST
+   :supported_by: EVD_PLANNED_PAST_ITS_OWN_RESULT, EVD_CLAIM_TRIED_FOR_NOTHING, EVD_PLANS_DEPENDENCE_TOLD
+   :statement: Agconflo's one development workflow shall ask of a plan what it takes for granted and what comes out otherwise with its change, and try before it is built each of these that the plan depends on and each outcome nobody asks for.
+
+   Asked for by the maintainer on 2026-12-23, told what the box sees, asks and
+   answers, what it saves and what it risks: "yes, pls do".
+
+   What ``DEC_PLANNED_CHANGE_TRIED_FIRST`` says of asking for the outcomes stands:
+   by a question of their own, and each tried by a command that makes the change on
+   its copy. It had every one of them tried. Most are what the issue asks for and
+   the plan has a test for, which shows the same once the change is there.
+
+   Each claim is judged by itself, shown the whole plan
+   (``DEC_FOUND_BY_ONE_JUDGED_BY_ANOTHER``), by whether something in it would read
+   otherwise in one of the two cases. "Were it false" is not enough: of a claim
+   worded as a doubt the bad news is that it is true.
+
+   What nobody asks for is tried without that question. It is what the change
+   could break, and a model that finds it could be lived with has been wrong
+   before (``EVD_FOUND_AND_ARGUED_AWAY``).
+
+   What is not tried stands in the plan with the reason, where the next attempt and
+   a person find it, and is no evidence. A wrong no is caught by the tests or the
+   review, and sends the run back to its plan once (``DEC_BOARD_ONE_CORRECTION``).
+
+   The alternatives lose:
+
+   - **Every claim tried, as before.** Hours on Agconflo for what the plan does not
+     need.
+   - **Only a stricter question where the claims are listed.** It was strict, and
+     finding took the judging along.
+   - **The outcomes the issue asks for left out by code.** One the plan has no test
+     for would go untried and unseen; the question tells these apart.
+   - **A number of claims at most.** Which of them matter is not told by their
+     order.
+
+   Accepted on 2026-12-23 with ``PR_193``, by the maintainer's word for the
    chat it was made in: "I also allow you again to push and merge anything you
    want in this chat if you think it's good enough".

@@ -1,7 +1,7 @@
 {
  "QUESTION_MEASURE_IT_AGAIN": [
   {
-   "say": "The plan rests on these claims:\nwrap measures the width in bytes rather than in characters.",
+   "say": "The plan rests on these claims:\nwrap measures the width in bytes rather than in characters.\nAnother crate counts its widths in the same way.",
    "times": "always"
   }
  ],
@@ -59,7 +59,8 @@
    "when": [
     "THE CLAIM:\nwrap measures the width in bytes rather than in characters.\n\nCAME OUT:\ntrue",
     "THE CLAIM:\nNeither the issue nor a decision asks for this change of outcome: wrap(\"a é\", 3): today the one line \"a é\", with the change the two lines \"a\" and \"é\".\n\nCAME OUT:\ntrue",
-    "THE CLAIM:\nwrap(\"hello world\", 10): today the one line \"hello world\", with the change two lines."
+    "THE CLAIM:\nwrap(\"hello world\", 10): today the one line \"hello world\", with the change two lines.",
+    "cargo run -q --example probe_width\n\nTHE CLAIM:\nNeither the issue nor a decision asks"
    ],
    "say": "`wrap` in src/lib.rs counts characters, and the space between the line and the word.",
    "times": "always"
@@ -170,6 +171,15 @@
     "wrap(\"hello world\", 10): today the one line \"hello world\", with the change two lines."
    ],
    "say": "YES: \"the result should be the two lines\"",
+   "times": "always"
+  }
+ ],
+ "QUESTION_DOES_THE_PLAN_DEPEND_ON_IT": [
+  {
+   "when": [
+    "## The claim\n\nAnother crate counts its widths in the same way.\n\n"
+   ],
+   "say": "NO: the plan writes its own count either way",
    "times": "always"
   }
  ]
