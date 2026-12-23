@@ -2766,3 +2766,27 @@ it, and the maintainer's rulings on it.
      that was right.
    - **The reader of each edit.** It sees one edit, and what is written twice or
      left out shows in the whole.
+
+.. dec:: A step is handed the graph's rows without padding
+   :id: DEC_GRAPH_ROWS_WITHOUT_PADDING
+   :dec_status: proposed
+   :decided_on: 2026-12-23
+   :decided_in: PR_190
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_GRAPH_ANSWERS_PADDED
+   :statement: Agconflo's one development workflow shall hand a step the rows of its query of Agconflo's graph without padding, a value of several lines as it stands under the name of its field.
+
+   Rows of one line each stand under one line of the fields' names, which costs
+   the least. Where a value has several lines, as a need's content does, each
+   field stands by its name, as a row is no line then. The fields a whole need
+   does not have are left out of it.
+
+   The alternatives lose:
+
+   - **The table with runs of spaces taken out.** It cannot tell a column's
+     padding from the indentation of a command an evidence holds, and a content
+     of several lines runs into the next field in it.
+   - **The JSON as it is printed.** A content is one line full of escapes there,
+     which a model has to undo before it can use a command again.
+   - **A longer answer let through.** The spaces take the model's context as
+     well as the tool's limit.
