@@ -584,7 +584,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
 .. dec:: The macros that panic where standard error fails are refused by clippy
    :id: DEC_PANICKING_PRINT_REFUSED
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_186
    :supported_by: EVD_PRINTING_PANICS_BY_THE_LIBRARY
@@ -604,3 +604,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    Lost: a line in each crate of the binary, which a new crate would be without;
    a test that searches the sources for the macros, which clippy does already;
    and the four tools changed as well, which nobody has seen fail.
+
+   Accepted on 2026-12-23 with ``PR_186``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".

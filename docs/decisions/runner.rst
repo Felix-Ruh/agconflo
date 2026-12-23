@@ -610,7 +610,7 @@ arguments other than text are given.
 
 .. dec:: A message standard error does not take is lost and nothing else
    :id: DEC_MESSAGE_LOST_NOT_THE_RUN
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_186
    :supported_by: EVD_UNREAD_MESSAGE_PANICKED, EVD_PRINTING_PANICS_BY_THE_LIBRARY
@@ -635,3 +635,7 @@ arguments other than text are given.
      a model dropped is not sent again.
    - **A status of its own.** It would tell a caller that it stopped reading,
      which it knows, in place of how the run stopped.
+
+   Accepted on 2026-12-23 with ``PR_186``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".

@@ -476,7 +476,7 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
 
 .. dec:: A question nobody could read is still answered from standard input
    :id: DEC_QUESTION_UNREAD_STILL_ANSWERED
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_186
    :supported_by: EVD_UNREAD_MESSAGE_PANICKED
@@ -501,3 +501,7 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
    The cost: a person whose terminal still gives the input, the questions piped
    to a reader that has gone, is waited for in silence, until Ctrl-D or Ctrl-C
    leaves the run held.
+
+   Accepted on 2026-12-23 with ``PR_186``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
