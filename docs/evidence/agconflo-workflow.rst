@@ -1029,3 +1029,43 @@ while its commands, its image and its search service were built.
    do not stand there as they were copied, and to say the same again, it cut the
    passage shorter and longer. Nothing had told it that they stand in another
    part, which a step of its own sets right.
+
+.. evd:: Not shown what the project had decided, two tries at one plan went two ways
+   :id: EVD_PROJECTS_DECISION_LEFT_TO_CHANCE
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Told that nobody asks for a record of an older version to be refused, one try at correcting the plan on Felix-Ruh/agconflo-issues#41 found the project's decisions for it and kept them, and the next set the record's version back.
+
+   ``DEC_RECORD_HOLDS_TOKENS`` decides just that case: such a record "is refused
+   as another version, as every earlier change of the record was; reading it as
+   holding no tokens would forget what it spent". The judge of the outcome is
+   shown the issue and what was decided for this change, and has no way to look.
+   The step that corrects the plan can look, and was asked by words that name the
+   issue and the decisions of the plan alone. In the second try it named
+   ``DEC_PASS_FAILURE_RECORDED`` as speaking for the refusal and held those words
+   against it.
+
+   Told that what the project has decided counts and is to be looked up first, a
+   third try quoted three such decisions and left the plan as it was.
+
+.. evd:: With a look at the project's decisions, the judge said yes and no of four outcomes as expected
+   :id: EVD_OUTCOMES_JUDGED_WITH_A_LOOK
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Able to look decisions up, the local model said yes of a refused record of an older version by three decisions of the project, yes of an outcome decided for the change, and no of two made up, as written down before.
+
+   Once each, on the decisions of the plan of
+   ``EVD_PROJECTS_DECISION_LEFT_TO_CHANCE``, beside the run going on:
+
+   - The older record: 140 s, 11 queries of the graph. It quotes
+     ``DEC_RECORD_HOLDS_TOKENS``, ``DEC_RECORD_HOLDS_THE_MODEL`` and
+     ``DEC_NO_BUDGET_RECORDED``. Without the look the same outcome had been a no,
+     in 9 s.
+   - A record beside it that cannot be read: 17 s, by the plan's own decision.
+   - A line on standard error that nobody asks for: no, 81 s, naming the two
+     requirements nearest to it and why they do not ask for it.
+   - Tokens counted as zero where the plan's decision says "never guessed": no, by
+     that decision. It took 494 s and read the code, though the words it was shown
+     settle it.

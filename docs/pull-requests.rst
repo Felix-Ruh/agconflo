@@ -4712,3 +4712,32 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely wrong:** a passage copied with one letter otherwise, five times
    over, which ends the run. **Cannot be verified here:** a plan that has to change
    as a whole. **Most likely to grow:** a second attempt's plan by its passages.
+
+.. pull_request:: Count what the project has decided as asked for
+   :id: PR_196
+   :issues: Felix-Ruh/agconflo-issues#78
+
+   **Scope.** Two questions of the planning, and the tools of the first. Found in
+   the run on Felix-Ruh/agconflo-issues#41. Nothing changes on the board: "its words
+   or a decision's" is what the box says already. Out of scope: the review's
+   hypothesis on what is new and was not asked for, which reads the same verdicts.
+
+   One decision, ``DEC_PROJECTS_DECISIONS_ASK_TOO``, with its alternatives.
+
+   **Build order.** The two questions and their needs; the tools; the stand-in's
+   answer.
+
+   **Pitfalls.**
+
+   1. With tools at hand a judge finds some decision near anything and says yes: it
+      has to quote words that say what is to come out.
+   2. Nine outcomes looked up at length: it looks only where the words it is shown
+      do not settle it.
+
+   **Tests.** On the real model four outcomes, two of them made up to be a no
+   (``EVD_OUTCOMES_JUDGED_WITH_A_LOOK``). A scenario whose judge asks the graph before
+   its yes; without the tools it fails.
+
+   **Most likely wrong:** a decision that speaks of the outcome only in part.
+   **Cannot be verified here:** a project whose decisions are not in a graph. **Most
+   likely to grow:** nothing.
