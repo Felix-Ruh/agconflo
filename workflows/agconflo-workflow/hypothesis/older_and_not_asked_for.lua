@@ -20,6 +20,9 @@ if older then
   })
   older = verdict.word == "NO"
   why = "It was there before the change. Does the issue ask for it to be put right? " .. verdict.word .. ": " .. verdict.why
+elseif base.VERDICT:render() == "unsettled" then
+  why = "Whether it was there before the change is not shown, as its experiment settled nothing there ("
+    .. base.SEEN:render() .. "), so it is taken as the change's own."
 else
   why = "It was not shown on the code before the change (there: " .. base.SEEN:render() .. "), so the change brought it."
 end

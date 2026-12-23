@@ -3919,6 +3919,84 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    sight, which no stand-in shows. **Estimate:** 2 to 3 h to build, from the
    day's steps; built in half an hour.
 
+.. pull_request:: Keep and use every result of a run's experiments
+   :id: PR_179
+   :issues: Felix-Ruh/agconflo-issues#78
+
+   **Scope.** Three improvements of how the one workflow plans, shown to the
+   maintainer on 2026-12-22 after a run had planned past its own result
+   (``EVD_PLANNED_PAST_ITS_OWN_RESULT``), and approved the same day: "Every
+   experiment result goes back to the plan, whatever the verdict", "yes of
+   course", then "yes, implement your 2 improvements", set right at once to
+   three, and "also see if other parts of the workflow have similar issues".
+   Out of scope: a resume asking a failed step anew
+   (Felix-Ruh/agconflo-issues#76), and showing a person the findings that are
+   so and taken as no defect.
+
+   **As approved.**
+
+   1. Every result of an experiment on a claim of the plan goes back to the
+      plan (``DEC_EVERY_RESULT_IS_EVIDENCE``).
+   2. Ideas of earlier steps are marked as the run's own and undecided, and
+      where the project's texts and its code differ, a decision is made of it
+      (``DEC_OWN_IDEA_IS_NOT_DECIDED``).
+   3. The planned change is tried on a copy for what it could break
+      (``DEC_PLANNED_CHANGE_TRIED_FIRST``).
+
+   **Found by reading every step**, and put right here: what these experiments
+   showed goes to the tests and the review and is recorded as evidence, for
+   which the board has the box "Record it" in "For each claim"; an experiment
+   that settled nothing is no evidence; a failed test is judged by the issue
+   and the project's texts first (``DEC_PLAN_JUDGES_NO_TEST_ALONE``); a
+   reader's doubt left with an edit is tested
+   (``DEC_LEFT_DOUBT_IS_A_HYPOTHESIS``); what is so and no defect, and what an
+   experiment left open on the code before, are written down as that.
+
+   **Changed from the plan.** The first run on the local model found what it was
+   to find in both places and argued it away in both
+   (``EVD_FOUND_AND_ARGUED_AWAY``). So the second and the third improvement are
+   two questions each, one that finds and one that judges each finding
+   (``DEC_FOUND_BY_ONE_JUDGED_BY_ANOTHER``), and boxes of their own on the board:
+   "Where do text and code differ?", "Does the issue settle it?" and "Has its
+   code to be altered?" for each difference, "What comes out otherwise?", "Does the issue ask for it?" for each
+   such outcome. Going through that run box by box
+   showed two more: a marker of a file on the list looked at as an item of its
+   own (``DEC_MARKER_LOOKED_AT_WITH_ITS_FILE``), requirements asked for in a
+   project that has none, and 30 web pages read for what one line of code shows
+   (``DEC_TWO_SEARCHES_BEFORE_THEIR_PAGES_ARE_READ``). The next run showed most
+   ways to decide a question tried by what the project does today
+   (``DEC_WAYS_CARRIED_OUT_AND_NOT_RATED``), and the maintainer that "choose the
+   simpler" where the evidence is even invites the quick and dirty way
+   (``DEC_CLEAN_WAY_NOT_THE_SMALL_ONE``). Every question of the workflow was
+   then read against what its step is handed
+   (``DEC_STEP_HANDED_WHAT_ITS_QUESTION_NAMES``).
+
+   **Build order.**
+
+   1. The plan's correction: the approach held to all results, then each part
+      to the approach and the results.
+   2. The claims on the planned change, and the questions of the decisions.
+   3. The places found, the board, its snapshot and its needs.
+   4. A scenario of a claim worded as a doubt that comes out true, and proofs
+      by taking each piece out.
+   5. A run on the local model on ``wrap`` without a recorded wrong turn: does
+      its plan count characters before anything is built?
+
+   **Pitfalls.**
+
+   1. The approach and the parts corrected side by side would come to differ;
+      so the approach comes first and each part sees it.
+   2. A copy an experiment runs on does not hold the planned change; its
+      command has to make it, and is told the edits.
+   3. More is asked of each run: five questions on the plan, and an experiment
+      for each case the change could break. On Agconflo an experiment takes
+      minutes.
+
+   **Most likely wrong:** whether the local model takes a result against its
+   plan as one, which no stand-in shows. **Estimate:** 1 h to build, from the
+   round of ``PR_178``, which took half an hour; its run on the local model
+   10 min to the plan and 70 min to the end.
+
 .. pull_request:: Let a run be paused between two steps
    :id: PR_180
    :issues: Felix-Ruh/agconflo-issues#79

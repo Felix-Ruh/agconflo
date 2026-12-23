@@ -1,0 +1,187 @@
+{
+ "QUESTION_DIFFERS": [
+  {
+   "when": [
+    "## What was seen in each file, test, text and need it touches\n\nITEM:\n"
+   ],
+   "say": "The comment on `wrap` says characters and the code counts bytes: wrap(\"éé x\", 4) gives two lines.\nThe comment on `wrap` says at most the width and the code lets one more through: wrap(\"hello world\", 10) has 11.\nThe comment on `wrap` says at its spaces and the code breaks at any blank, a line end among them.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_THE_ISSUE_SETTLES_IT": [
+  {
+   "when": [
+    "The comment on `wrap` says at most the width and the code lets one more through: wrap(\"hello world\", 10) has 11."
+   ],
+   "say": "YES: \"no line is longer than the width\"",
+   "times": "always"
+  },
+  {
+   "when": [
+    "The comment on `wrap` says characters and the code counts bytes: wrap(\"éé x\", 4) gives two lines."
+   ],
+   "say": "NO: it speaks of two words without an accent",
+   "times": "always"
+  },
+  {
+   "when": [
+    "The comment on `wrap` says at its spaces and the code breaks at any blank, a line end among them."
+   ],
+   "say": "NO: it speaks of the width alone",
+   "times": "always"
+  }
+ ],
+ "QUESTION_DECISIONS": [
+  {
+   "when": [
+    "## Listed already, each to be decided\n\nWhich of the two is to hold, what the project's text says or what its code does, and what does this change do about it? The comment on `wrap` says characters and the code counts bytes: wrap(\"éé x\", 4) gives two lines.\n\n## What is asked"
+   ],
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_ALTERNATIVES": [
+  {
+   "when": [
+    "Which of the two is to hold, what the project's text says or what its code does, and what does this change do about it? The comment on `wrap` says characters and the code counts bytes: wrap(\"éé x\", 4) gives two lines."
+   ],
+   "say": "count characters\nkeep counting bytes and say so in the comment",
+   "times": "always"
+  }
+ ],
+ "QUESTION_RESEARCH_OR_EXPERIMENT": [
+  {
+   "when": [
+    "ALTERNATIVE:\ncount characters",
+    "It says what `wrap` promises, which has to stay true."
+   ],
+   "say": "EXPERIMENT: Counting characters breaks no test.",
+   "times": "always"
+  },
+  {
+   "when": [
+    "ALTERNATIVE:\nkeep counting bytes"
+   ],
+   "say": "EXPERIMENT: Counting bytes breaks a line that fits.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_DECIDE": [
+  {
+   "when": [
+    "Which of the two is to hold, what the project's text says or what its code does, and what does this change do about it? The comment on `wrap` says characters and the code counts bytes: wrap(\"éé x\", 4) gives two lines.",
+    "src/lib.rs: the comment on `wrap` says at most width characters",
+    "It says what `wrap` promises, which has to stay true."
+   ],
+   "say": "Characters are counted, as the comment says: keeping bytes would break lines that fit.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_PLAN_APPROACH": [
+  {
+   "when": [
+    "Characters are counted, as the comment says: keeping bytes would break lines that fit."
+   ],
+   "say": "`wrap` in src/lib.rs counts characters, and the space between the line and the word.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_PLAN_CHANGES": [
+  {
+   "when": [
+    "`wrap` in src/lib.rs counts characters, and the space"
+   ],
+   "say": "src/lib.rs: `wrap` counts characters, the space among them",
+   "times": "always"
+  }
+ ],
+ "QUESTION_EDIT": [
+  {
+   "when": [
+    "counts characters, the space among them\n\n"
+   ],
+   "say": "FILE: src/lib.rs\n<<<<<<< FIND\nline.len() + word.len() > width\n=======\nline.chars().count() + 1 + word.chars().count() > width\n>>>>>>> END"
+  }
+ ],
+ "QUESTION_NEW_DEFECTS": [
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_ITS_CODE_ALTERED": [
+  {
+   "when": [
+    "## The difference\n\nThe comment on `wrap` says characters and the code counts bytes: wrap(\"éé x\", 4) gives two lines."
+   ],
+   "say": "YES: both are the sum compared with the width",
+   "times": "always"
+  },
+  {
+   "when": [
+    "## The difference\n\nThe comment on `wrap` says at its spaces and the code breaks at any blank, a line end among them."
+   ],
+   "say": "NO: the sum, and the line taking the words apart",
+   "times": "always"
+  }
+ ],
+ "QUESTION_LIKELIHOOD": [
+  {
+   "when": [
+    "HYPOTHESIS:\nThe comment on `wrap` says at its spaces and the code breaks at any blank, a line end among them.\n\nKIND:\na difference between text and code that the change leaves as it is"
+   ],
+   "say": "certain",
+   "times": "always"
+  }
+ ],
+ "QUESTION_SHOWN": [
+  {
+   "when": [
+    "## The claim\n\nThe comment on `wrap` says at its spaces and the code breaks at any blank, a line end among them."
+   ],
+   "say": "true",
+   "times": "always"
+  },
+  {
+   "when": [
+    "## The claim\n\nwrap(\"éé x\", 4): today two lines, with the change one line."
+   ],
+   "say": "true",
+   "times": "always"
+  }
+ ],
+ "QUESTION_FINDING_TITLE": [
+  {
+   "when": [
+    "The comment on `wrap` says at its spaces and the code breaks at any blank, a line end among them."
+   ],
+   "say": "wrap breaks at a line end where it says spaces",
+   "times": "always"
+  }
+ ],
+ "QUESTION_WHAT_COMES_OUT_OTHERWISE": [
+  {
+   "say": "What comes out otherwise:\nwrap(\"éé x\", 4): today two lines, with the change one line.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_ASKED_TO_BE_OTHERWISE": [
+  {
+   "when": [
+    "Characters are counted, as the comment says: keeping bytes would break lines that fit.",
+    "wrap(\"éé x\", 4): today two lines, with the change one line."
+   ],
+   "say": "YES: \"Characters are counted\", in the decision",
+   "times": "always"
+  }
+ ],
+ "QUESTION_CORRECT_THE_APPROACH": [
+  {
+   "when": [
+    "THE CLAIM:\nwrap(\"éé x\", 4): today two lines, with the change one line.\n\nCAME OUT:\ntrue"
+   ],
+   "say": "SAME",
+   "times": "always"
+  }
+ ]
+}

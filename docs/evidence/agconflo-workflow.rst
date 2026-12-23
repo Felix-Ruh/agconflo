@@ -560,6 +560,313 @@ while its commands, its image and its search service were built.
    Two ways back into that instance, one to itself and one to a step before
    it, were refused, so both enter at the step writing the plan.
 
+.. evd:: A run measured what spoke against its plan and went on with the plan
+   :id: EVD_PLANNED_PAST_ITS_OWN_RESULT
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: On wrap the local model tested whether the width is counted in bytes and not in characters, as the function's comment says. It is. The claim came out true, so no step was asked to correct the plan, which breaks a line that fits today.
+
+   The run of 15:02 on ``5d9ae17``'s workflow, read from its record.
+
+   **Decisions.** The step listing them thought of "character count or byte
+   count" and left it out as "scope expansion". It took the way to make the
+   change, "+1", for the issue's word; the issue names none, and the text it
+   read that in was an earlier step's of the same run. It listed no decision,
+   so nothing was researched and nothing tried.
+
+   **Plan.** Counting characters stood among what could go wrong, as "scope
+   creep", with the reason that the comment's promises "are already true once
+   the space is counted".
+
+   **Experiments.** Ten claims, ten true. The eighth asked "whether ``wrap``
+   measures width in bytes rather than characters, which would make the doc
+   comment's 'no line longer than the width' promise false", and
+   ``wrap("éé x", 4)`` gave two lines. The step correcting the plan read only
+   results that came out false: it asked the model nothing.
+
+   **What the plan breaks**, tried by hand on the function before and after its
+   change: ``wrap("a é", 3)`` is one line of three characters today and two
+   lines with it.
+
+   Reading every step for the same fault found six more places: what these
+   experiments showed reached neither the tests nor the review; the judge of a
+   failed test went by "what the plan says should happen"; an experiment that
+   settled nothing was recorded as evidence of its alternative; a reader's
+   doubt about an edit that went in was dropped; a hypothesis that is so and
+   no defect was written down as false, 14 of the 20 of the two runs that
+   committed; and an experiment settling nothing on the code before was
+   written down as the change having brought the defect.
+
+.. evd:: Asked to find and to judge at once, a model found the defect twice and argued it away twice
+   :id: EVD_FOUND_AND_ARGUED_AWAY
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: In one run on wrap the local model named a comment saying characters where the code counts bytes, then a text that is one line today and two with its change, and answered NONE to what is to be decided and to what could break.
+
+   The run begun at 15:45, on the workflow of ``c752135``, from what the model
+   wrote for itself before it answered.
+
+   **Which decisions the change needs**, with the instruction that wherever text
+   and code differ a decision is needed "whether the issue speaks of it or
+   not": "Does the project's text say 'characters'? Yes (the doc comment). Does
+   the code do otherwise? Yes (bytes). So by the literal rule, it's a decision
+   item. But ...", then that speaking of it "is scope creep", then NONE. The run
+   before, without the instruction, had left the same point out for the same
+   reason (``EVD_PLANNED_PAST_ITS_OWN_RESULT``).
+
+   **What comes out right today and could come out wrong**: "héllo wörld" at
+   width 12 worked out as one line today and two after the change, then "Is
+   that 'coming out wrong'?", then that splitting is still valid, that the plan
+   puts such text "out of scope", then NONE.
+
+   In the same run the question which requirements a change alters, asked in a
+   project without a requirements graph, took 56 s and 28 guesses at the name of
+   a file that might hold one; and the question what the tests have to show,
+   which named a first attempt though there was none, had one made up.
+
+.. evd:: Markers of files already listed were looked at as items of their own
+   :id: EVD_MARKERS_LOOKED_AT_AS_ITEMS
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Of the 65 names the first 40 items of the run on Felix-Ruh/agconflo-issues#41 led to, 18 were IMPL_, TEST_, RUN_ or TRACE_ needs, each a place in a file on the list, and each to be looked at by itself for some 2 min.
+
+   Every one of the 40 answers bore on the issue. The question asking what else
+   an item leads to says that a marker in a file listed is not to be named; they
+   were named all the same.
+
+.. evd:: Two runs on one project tested each other's builds
+   :id: EVD_RUNS_SHARED_A_BUILD
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: With four runs at work on the wrap fixture at once, one ended as failing its last checks: the function in its clone was right, and what was tested was a build without the change.
+
+   The scenario had ended rightly a few minutes before, alone, and its clone's
+   ``src/lib.rs`` counted the space the failing test asks for. All runs on this
+   machine built in one folder, ``~/.cache/agconflo-workflow/target``, and each
+   from a copy at the same path. Files given a new time before a build
+   (``DEC_COPY_BUILT_ANEW``) are older again than what another run builds a
+   moment later, and are then taken as built.
+
+   A copy of that folder, 4.9 GB, made on the same btrfs file system without
+   writing its blocks again, took 1.9 s.
+
+.. evd:: Thirty web pages were read for what one line of code shows
+   :id: EVD_THIRTY_PAGES_FOR_ONE_LINE
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: To decide whether a comment is to say spaces or whitespace, a run on wrap researched what a function of the standard library does: 8 searches named at once, 30 pages read in 9 min, among them forums and a wiki.
+
+   The step choosing had weighed an experiment and left it, since "an
+   experiment can't prove a universal claim". Its question names "the
+   documentation of a tool, a library or a standard" as what research is for,
+   and prefers an experiment "wherever running something here can settle it".
+
+   The three alternatives of the decision before were each tried by an
+   experiment, two of them by the same one: what the code does today.
+
+.. evd:: Asked where a difference stands, a model tells what a change alters anyway
+   :id: EVD_WHERE_A_DIFFERENCE_STANDS
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Asked to name the line an issue has altered and the line a difference lies in, the local model told both of wrap's differences rightly each of 3 times: the one in the condition the fix changes, the one in the line above it.
+
+   The two are the comment's characters against the bytes counted, in the
+   condition on line 11 the issue has altered, and its spaces against any blank,
+   on line 10. It took 2 to 36 s an answer.
+
+   Made a decision like the first, the second had taken a run 10 min for the
+   first of its four alternatives, most of them reading web pages
+   (``EVD_THIRTY_PAGES_FOR_ONE_LINE``).
+
+.. evd:: Most trials of the ways to decide a question measured what the project does today
+   :id: EVD_WAYS_TRIED_AS_THE_CODE_STANDS
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: In two runs on wrap, 4 of 6 experiments on the ways to decide between characters and bytes only showed that bytes are counted today, which the decision had said, and 2 of 5 lists of ways held a remark on them as a way of its own.
+
+   The remarks were "What is ruled out: the width/off-by-one fix itself ..."
+   and "The simplest that works is the first ...", the second an answer to the
+   question's own words, which asked for "the simplest that could work" among
+   the ways. Each was then tried as an alternative, which takes a minute or two
+   on ``wrap``, and handed to the step that decides.
+
+   One of the six carried its way out: the condition changed on a copy, both
+   inputs and the tests run again. It is the one that decided its run.
+
+   Asked with other words on the recorded inputs of these runs, the local model
+   gave six lists without a remark in them, and named seven trials, four of
+   them for ways to do Felix-Ruh/agconflo-issues#41, which all carry the way
+   out and none of which shows what the project does today.
+
+.. evd:: Told to take the simpler way where the evidence is even, a model called it even and took the faulty one
+   :id: EVD_EVEN_EVIDENCE_TOOK_THE_FAULTY_WAY
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: On three decisions whose experiments came out alike and whose small way was the wrong one, the local model took the small way in 6 of 7 answers while the simpler was to win on even evidence, and in none of 9 with other words.
+
+   "On the measured behaviour they are indistinguishable, and the tie-break is
+   simplicity: A is the four-line loop ...". The issue in the same prompt asks
+   for "everything the run has spent, its invoked runs included".
+
+   The decisions were made up for the trial: one level of invoked runs counted
+   or all of them, from Felix-Ruh/agconflo-issues#41; the space counted alone or
+   characters with it; a check copied, or shared with a third caller that lacks
+   it too. Told that alike experiments are no reason, each answer named what
+   the small way leaves wrong, such as a run invoked by an invoked run.
+
+   A fourth decision, whose most thorough way is 200 lines nobody asked for,
+   was answered rightly in 3 of 3. It is there for what the first wording
+   brought. Asked for the way that
+   settles a question "whole and cleanly", "however much work it is", 3 of 6
+   lists of alternatives offered text split into grapheme clusters by hand; asked for it
+   with "nothing beyond" what is asked and promised, 1 of 6 did.
+
+.. evd:: What a run had just decided was marked as asked for by nobody
+   :id: EVD_DECIDED_OUTCOME_MARKED_UNASKED
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: A run on wrap decided from three experiments to count characters; two steps later the judge held to the issue's words alone said NO of a text with accents staying on one line, and the plan's correction is told to undo what is unasked.
+
+   The run begun at 16:21, on the workflow of ``4e3549d``. The judge did what it
+   was asked: the issue speaks of no letter with an accent. What was missing was
+   the run's own decision, which stands in the plan and was not handed to it.
+
+   Found by listing for each question of the workflow what its step is handed.
+   The same list showed the step that decides handed no text of the project
+   (``DEC_CLEAN_WAY_NOT_THE_SMALL_ONE``).
+
+   In the same run the first of the outcomes was a line leading up to them, "...
+   so the kinds are:", judged and tried as an outcome. Of 192 lists in nine live
+   runs two began so; code now drops such a line.
+
+.. evd:: A claim about what is right kept an experiment busy and settled nothing
+   :id: EVD_CLAIM_NO_EXPERIMENT_SETTLES
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Of four claims a plan on wrap was said to rest on, one asked whether counting characters is the right reading of a comment; the step looking for a command to show it had found none after 732 s, when the run was stopped.
+
+   It had made 14 requests of the model, trying commands on a copy between them.
+
+   The same step listed as a claim that a cost is "immaterial at the scale of
+   inputs this crate sees". The two others name what is run and what it prints,
+   and each came out.
+
+   Asked on the same plan with the sentence that a claim names what is done and
+   what comes out, and that what is right or enough is for no experiment to say,
+   the local model named two claims, both of that kind. It was asked once.
+
+.. evd:: Three questions of the workflow told a step to go by what it was not handed
+   :id: EVD_QUESTIONS_NAME_WHAT_IS_NOT_HANDED
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Of the 66 scripts that ask a model, each read against what its step is handed, three told the step to go by something it was not handed, and a fourth had it read again what the run had read before.
+
+   - The step that decides was to hold each alternative to the project's
+     requirements and decisions, and was handed the evidence alone.
+   - The judge of what comes out otherwise was to say whether it is asked for,
+     and was not handed what the run had decided
+     (``EVD_DECIDED_OUTCOME_MARKED_UNASKED``).
+   - The judge of a requirement's change was to say whether a need above it
+     changes too, and was not handed the other requirements the plan changes.
+   - The step choosing how to try an alternative read the files again for each,
+     which on Agconflo takes minutes, and was not handed what the first phase
+     had seen in them.
+
+   A step told so finds the thing with its tools, where it has any, or answers
+   without it and does not say so.
+
+.. evd:: Asked about an item it was not shown, a model chose one and answered
+   :id: EVD_FACT_MISSING_AND_GUESSED
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Told three times to look at "this one item" with no item shown, the local model named one of its own choice, answered in 2000 characters, and said in none of the answers that it was missing.
+
+   A trial of the step by itself had handed the item over in another form than
+   the step reads, and the step left out the field it did not find without a
+   word. The model took the issue for the item, then a function the issue names,
+   then the issue with its comments. Each answer read well; it was seen by
+   listing what the step had been handed.
+
+.. evd:: One thing named in two ways was looked at twice
+   :id: EVD_ITEMS_NAMED_OTHERWISE
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Of 75 items in two rounds of a run on Felix-Ruh/agconflo-issues#41, one was a file listed with its folder as well, two were tests of a file looked at before, and one a superseded decision, which took 259 s to be told from the one after it.
+
+   The tests stand in a crate's folder of tests, whose runs are titled with that
+   file's name beside the crate's, which the profile's script did not read.
+
+   With the script as it is now, the 104 names of this run's second round and of
+   the run before it come out as they should, files named in a folder they are
+   not in as the one file of that name among them, and two names the project
+   does not have as none.
+
+.. evd:: A document of the graph was looked at as an item
+   :id: EVD_DOCUMENT_OF_THE_GRAPH_AS_AN_ITEM
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: One of 75 items of a run on Felix-Ruh/agconflo-issues#41 was a document of the requirements graph, which no step may read. Looking at it took 267 s and led to a second document and to the graph's configuration.
+
+   The answer says so itself: "read refused, so what I saw is what the graph and
+   code show". That document holds the markers of a crate's code and ten notes
+   on it, each a need an item can name.
+
+.. evd:: A proven command was broken to fit a length
+   :id: EVD_PROVEN_COMMAND_BROKEN_TO_FIT
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Reproducing Felix-Ruh/agconflo-issues#41, the model tried commands of 4255 and 4410 characters that showed the defect. Each was refused as over 1500 characters, and each shorter one it wrote instead broke down, unable to show anything.
+
+   Both write a throwaway test into the runner's code and run it. The first of
+   the shorter ones named a model's role otherwise in two places; the second
+   did not compile. Two of the three attempts at the claim went that way. In six
+   runs on small projects 91 commands had 10 to 1508 characters, and 8 times a
+   command was asked for again over its length.
+
+.. evd:: A command written a second time went wrong in one character
+   :id: EVD_COMMAND_TYPED_AGAIN_WENT_WRONG
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Given room for 8000 characters, the model answered with one of 11585 for the next experiment, was refused, and took 103 s to write it again in 6359. A closure in it began with one bar too many, and nothing compiled.
+
+   The test was carried in the command as base64, since an answer was to be one
+   line. Run with ``try`` before, as a command of 11743 characters, it had shown
+   all it was to show: under a limit of 2 a resumed run sent nothing, under one
+   of 3 it ended. With the two of ``EVD_PROVEN_COMMAND_BROKEN_TO_FIT`` that is
+   three commands of one run that showed something when they were tried and
+   nothing as they were written again.
+
+.. evd:: A whole change was to be shown by one experiment
+   :id: EVD_WHOLE_CHANGE_IN_ONE_EXPERIMENT
+   :evd_kind: measurement
+   :observed_on: 2026-12-22
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Asked how to try the first way of a decision on Felix-Ruh/agconflo-issues#41, the local model wanted all of it built by one command: both gaps closed, the record's version raised, six properties shown.
+
+   8 min on it was still reading for that. The question had said that where the
+   way takes more than a few lines, the one thing it rests on is to be tried. Told that an experiment is one command
+   altering one place by some twenty lines at most, the model answered the same
+   recorded request twice with the change of one function, one input and what
+   comes out then. On a way of ``wrap`` to alter a text it asked for research
+   three times of four, until this case stood first in the question, and for an
+   experiment on the text three times of three then.
+
 .. evd:: A run whose launcher had two failed steps begun anew committed
    :id: EVD_LAUNCHER_ASKED_TWO_STEPS_ANEW
    :evd_kind: measurement

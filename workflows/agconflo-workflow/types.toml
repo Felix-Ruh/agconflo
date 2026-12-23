@@ -12,6 +12,11 @@ output = "text"
 required = { item = "text" }
 output = "text"
 
+[types.where_text_and_code_differ]
+required = { facts = "text", understood = "text" }
+output = "text"
+globals = ["rules_gather"]
+
 [types.ask_the_gate_fails]
 required = { failed = "text" }
 routes = true
@@ -43,16 +48,21 @@ routes = true
 required = { why = "text" }
 output = "text"
 
+[types.each_difference]
+required = { difference = "text", understood = "text" }
+output = "text"
+endings = ["open", "apart", "settled"]
+
 [types.decisions_to_make]
-required = { understood = "text", pull_request = "text", why = "text", shown = "text", facts = "text" }
+required = { understood = "text", pull_request = "text", why = "text", shown = "text", facts = "text", open = "text" }
 output = "text"
 
 [types.each_decision]
-required = { alternative = "text" }
+required = { facts = "text", alternative = "text", understood = "text" }
 output = "text"
 
 [types.each_attempt]
-required = { understood = "text", found = "text", shown = "text", facts = "text", decided = "text" }
+required = { understood = "text", found = "text", shown = "text", facts = "text", decided = "text", apart = "text" }
 output = "text"
 endings = ["committed", "again", "no_edit_passed", "final_gate_fails", "requirement_stands", "change_is_wrong"]
 
@@ -61,6 +71,10 @@ required = {}
 output = "issue"
 
 [types.names_in]
+required = { names = "text" }
+output = "text"
+
+[types.place_of]
 required = { names = "text" }
 output = "text"
 

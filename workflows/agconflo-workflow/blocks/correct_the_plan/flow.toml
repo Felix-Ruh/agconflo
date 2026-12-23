@@ -1,9 +1,20 @@
-# A plan held to what the experiments showed: each part a result may contradict written again.
+# A plan held to all that the experiments on its claims showed: its approach written again first, then each part that
+# follows from it, any of which may stay as it is.
 name = "correct_the_plan"
 output = "plan"
 
+[instances.shown]
+node_type = "shown"
+
+[instances.approach]
+node_type = "approach"
+label = "QUESTION_CORRECT_THE_APPROACH"
+calls = ["read", "search", "list", "graph"]
+bindings = { shown = "shown" }
+
 [instances.parts]
 node_type = "parts"
+bindings = { plan = { from = "approach", input = "plan" }, shown = "shown", approach = "approach" }
 
 [instances.corrected]
 node_type = "corrected"
@@ -13,4 +24,4 @@ bindings = { part = { from = "parts", each = true } }
 
 [instances.plan]
 node_type = "plan"
-bindings = { plan = { from = "parts", input = "plan" }, results = { from = "parts", input = "results" }, corrected = "corrected" }
+bindings = { plan = { from = "approach", input = "plan" }, results = { from = "shown", input = "results" }, approach = "approach", corrected = "corrected" }

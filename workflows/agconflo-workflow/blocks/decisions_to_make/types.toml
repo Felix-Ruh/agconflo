@@ -5,9 +5,13 @@ required = { understood = "text", pull_request = "text", why = "text", shown = "
 output = "text"
 
 [types.decisions]
-required = { known = "text" }
+required = { known = "text", open = "text" }
 output = "text"
 globals = ["issue", "rules_plan"]
+
+[types.all]
+required = { open = "text", decisions = "text" }
+output = "text"
 
 [types.alternatives]
 required = { decision = "text", known = "text" }

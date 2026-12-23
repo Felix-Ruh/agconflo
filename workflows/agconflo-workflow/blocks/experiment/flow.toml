@@ -7,6 +7,7 @@ output = "result"
 node_type = "find"
 label = "QUESTION_EXPERIMENT"
 calls = ["read", "search", "list", "graph", "try"]
+uses = ["tried"]
 
 [instances.find.bindings]
 tried = { from = "settled", ending = "again", first = { text = "" } }

@@ -1,0 +1,10 @@
+# The node types of flow.toml.
+
+[types.claims]
+required = { plan = "text" }
+output = "text"
+globals = ["issue", "rules_plan"]
+
+[types.listed]
+required = { plan = "text", claims = "text", asked_for = "text" }
+output = "text"

@@ -1,0 +1,176 @@
+{
+ "QUESTION_MEASURE_IT_AGAIN": [
+  {
+   "say": "The plan rests on these claims:\nwrap measures the width in bytes rather than in characters.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_EXPERIMENT": [
+  {
+   "when": [
+    "Neither the issue nor a decision asks for this change of outcome: wrap(\"a é\", 3): today the one line \"a é\", with the change the two lines \"a\" and \"é\".",
+    "THE EDITS OF THAT CHANGE:\nsrc/lib.rs: `wrap` counts the space in its sum"
+   ],
+   "say": "It fits on one line today."
+  },
+  {
+   "when": [
+    "no command was run with try",
+    "Neither the issue nor a decision asks for this change of outcome: wrap(\"a é\", 3): today the one line \"a é\", with the change the two lines \"a\" and \"é\".",
+    "THE EDITS OF THAT CHANGE:\nsrc/lib.rs: `wrap` counts the space in its sum"
+   ],
+   "say": "It prints what the claim is about, whichever way that comes out.",
+   "calls": [
+    [
+     "try",
+     {
+      "command": "sed -i 's/line.len() + word.len() > width/line.len() + 1 + word.len() > width/' src/lib.rs\nmkdir -p examples\ncat > examples/probe_kept.rs <<'END'\nfn main() {\n    println!(\"{:?}\", wrap::wrap(\"a é\", 3));\n    println!(\"5: {:?}\", wrap::wrap(\"hello world\", 5));\n    println!(\"6: {:?}\", wrap::wrap(\"hello world\", 6));\n    println!(\"7: {:?}\", wrap::wrap(\"hello world\", 7));\n    println!(\"8: {:?}\", wrap::wrap(\"hello world\", 8));\n    println!(\"9: {:?}\", wrap::wrap(\"hello world\", 9));\n    println!(\"10: {:?}\", wrap::wrap(\"hello world\", 10));\n    println!(\"11: {:?}\", wrap::wrap(\"hello world\", 11));\n    println!(\"12: {:?}\", wrap::wrap(\"hello world\", 12));\n    println!(\"13: {:?}\", wrap::wrap(\"hello world\", 13));\n    println!(\"14: {:?}\", wrap::wrap(\"hello world\", 14));\n    println!(\"15: {:?}\", wrap::wrap(\"hello world\", 15));\n    println!(\"16: {:?}\", wrap::wrap(\"hello world\", 16));\n    println!(\"17: {:?}\", wrap::wrap(\"hello world\", 17));\n    println!(\"18: {:?}\", wrap::wrap(\"hello world\", 18));\n    println!(\"19: {:?}\", wrap::wrap(\"hello world\", 19));\n    println!(\"20: {:?}\", wrap::wrap(\"hello world\", 20));\n    println!(\"21: {:?}\", wrap::wrap(\"hello world\", 21));\n    println!(\"22: {:?}\", wrap::wrap(\"hello world\", 22));\n    println!(\"23: {:?}\", wrap::wrap(\"hello world\", 23));\n    println!(\"24: {:?}\", wrap::wrap(\"hello world\", 24));\n    println!(\"25: {:?}\", wrap::wrap(\"hello world\", 25));\n    println!(\"26: {:?}\", wrap::wrap(\"hello world\", 26));\n    println!(\"27: {:?}\", wrap::wrap(\"hello world\", 27));\n    println!(\"28: {:?}\", wrap::wrap(\"hello world\", 28));\n    println!(\"29: {:?}\", wrap::wrap(\"hello world\", 29));\n    println!(\"30: {:?}\", wrap::wrap(\"hello world\", 30));\n    println!(\"31: {:?}\", wrap::wrap(\"hello world\", 31));\n    println!(\"32: {:?}\", wrap::wrap(\"hello world\", 32));\n    println!(\"33: {:?}\", wrap::wrap(\"hello world\", 33));\n    println!(\"34: {:?}\", wrap::wrap(\"hello world\", 34));\n    println!(\"35: {:?}\", wrap::wrap(\"hello world\", 35));\n    println!(\"36: {:?}\", wrap::wrap(\"hello world\", 36));\n    println!(\"37: {:?}\", wrap::wrap(\"hello world\", 37));\n    println!(\"38: {:?}\", wrap::wrap(\"hello world\", 38));\n    println!(\"39: {:?}\", wrap::wrap(\"hello world\", 39));\n    println!(\"40: {:?}\", wrap::wrap(\"hello world\", 40));\n    println!(\"41: {:?}\", wrap::wrap(\"hello world\", 41));\n    println!(\"42: {:?}\", wrap::wrap(\"hello world\", 42));\n    println!(\"43: {:?}\", wrap::wrap(\"hello world\", 43));\n    println!(\"44: {:?}\", wrap::wrap(\"hello world\", 44));\n}\nEND\ncargo run -q --example probe_kept"
+     }
+    ]
+   ]
+  }
+ ],
+ "QUESTION_SHOWN": [
+  {
+   "when": [
+    "wrap measures the width in bytes rather than in characters."
+   ],
+   "say": "true",
+   "times": "always"
+  },
+  {
+   "when": [
+    "Neither the issue nor a decision asks for this change of outcome: wrap(\"a é\", 3): today the one line \"a é\", with the change the two lines \"a\" and \"é\".",
+    "[\"a\", \"é\"]"
+   ],
+   "say": "true",
+   "times": "always"
+  },
+  {
+   "when": [
+    "## The claim\n\nwrap(\"hello world\", 10): today the one line \"hello world\", with the change two lines."
+   ],
+   "say": "true",
+   "times": "always"
+  }
+ ],
+ "QUESTION_CORRECT_THE_APPROACH": [
+  {
+   "when": [
+    "THE CLAIM:\nwrap measures the width in bytes rather than in characters.\n\nCAME OUT:\ntrue",
+    "THE CLAIM:\nNeither the issue nor a decision asks for this change of outcome: wrap(\"a é\", 3): today the one line \"a é\", with the change the two lines \"a\" and \"é\".\n\nCAME OUT:\ntrue",
+    "THE CLAIM:\nwrap(\"hello world\", 10): today the one line \"hello world\", with the change two lines."
+   ],
+   "say": "`wrap` in src/lib.rs counts characters, and the space between the line and the word.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_CORRECT_THE_PLAN": [
+  {
+   "when": [
+    "to give: CHANGES",
+    "`wrap` in src/lib.rs counts characters, and the space"
+   ],
+   "say": "src/lib.rs: `wrap` counts characters, the space among them",
+   "times": "always"
+  }
+ ],
+ "QUESTION_EDIT": [
+  {
+   "when": [
+    "counts characters, the space among them\n\n"
+   ],
+   "say": "FILE: src/lib.rs\n<<<<<<< FIND\nline.len() + word.len() > width\n=======\nline.chars().count() + 1 + word.chars().count() > width\n>>>>>>> END"
+  }
+ ],
+ "QUESTION_GUT_CHECK": [
+  {
+   "when": [
+    "counts characters, the space among them\n\n"
+   ],
+   "say": "WRONG: the line is counted anew for each word."
+  },
+  {
+   "when": [
+    "counts characters, the space among them\n\n"
+   ],
+   "say": "WRONG: the line is counted anew for each word."
+  }
+ ],
+ "QUESTION_EDGE_CASES": [
+  {
+   "when": [
+    "WHAT EXPERIMENTS SHOWED WHILE IT WAS PLANNED:\ntrue: wrap measures the width in bytes rather than in characters."
+   ],
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_NEW_DEFECTS": [
+  {
+   "when": [
+    "WHAT EXPERIMENTS SHOWED WHILE IT WAS PLANNED:\ntrue: wrap measures the width in bytes rather than in characters."
+   ],
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_LIKELIHOOD": [
+  {
+   "when": [
+    "HYPOTHESIS:\nthe line is counted anew for each word."
+   ],
+   "say": "certain",
+   "times": "always"
+  },
+  {
+   "when": [
+    "HYPOTHESIS:\nwrap(\"a é\", 3): today the one line \"a é\", with the change the two lines \"a\" and \"é\"."
+   ],
+   "say": "certain",
+   "times": "always"
+  }
+ ],
+ "QUESTION_DECISIONS": [
+  {
+   "when": [
+    "is only their idea: nobody has decided it"
+   ],
+   "say": "Is the space counted in the sum or in the line?",
+   "times": "always"
+  }
+ ],
+ "QUESTION_UNDONE": [
+  {
+   "say": "I\nWords are no longer kept whole."
+  },
+  {
+   "when": [
+    "an item was no sentence: I"
+   ],
+   "say": "NONE"
+  }
+ ],
+ "QUESTION_WHAT_COMES_OUT_OTHERWISE": [
+  {
+   "say": "wrap(\"a é\", 3): today the one line \"a é\", with the change the two lines \"a\" and \"é\".\nwrap(\"hello world\", 10): today the one line \"hello world\", with the change two lines.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_ASKED_TO_BE_OTHERWISE": [
+  {
+   "when": [
+    "wrap(\"a é\", 3): today the one line \"a é\", with the change the two lines \"a\" and \"é\"."
+   ],
+   "say": "NO: it speaks of no letter with an accent",
+   "times": "always"
+  },
+  {
+   "when": [
+    "wrap(\"hello world\", 10): today the one line \"hello world\", with the change two lines."
+   ],
+   "say": "YES: \"the result should be the two lines\"",
+   "times": "always"
+  }
+ ]
+}

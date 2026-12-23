@@ -1,5 +1,6 @@
 -- Code, no model: every hypothesis of every kind, one said twice in the same words once, and first the defects
--- the work's tests met that stood before the change, for the review to test and file.
+-- known to stand before the change, for the review to test and file, what a reader of an edit still doubted when
+-- it went in, and what the plan's experiments showed to come out otherwise unasked.
 local given, host = ...
 local sheet = require('sheet')
 
@@ -25,6 +26,16 @@ local function add(hypotheses, kind)
   end
 end
 add(host.call("older_defects", {}), "a defect older than the change, met by a test")
+add(given.apart, "a difference between text and code that the change leaves as it is")
+local work, unasked = sheet.read(given.work), {}
+if work["WHAT A READER OF AN EDIT STILL DOUBTED WHEN IT WENT IN"] then
+  add(work["WHAT A READER OF AN EDIT STILL DOUBTED WHEN IT WENT IN"], "a doubt left by a reader of an edit")
+end
+for _, measured in ipairs(sheet.items(work["WHAT EXPERIMENTS SHOWED WHILE IT WAS PLANNED"])) do
+  local _, after = measured:render():find("true: " .. require('told').NOT_ASKED_FOR, 1, true)
+  unasked[#unasked + 1] = after and measured:render():sub(after + 1):match("^(.-) Seen: ")
+end
+add(sheet.list(host, unasked), "a regression, as an experiment showed of the plan")
 for _, kind in ipairs(KINDS) do
   add(given[kind[1]], kind[2])
 end

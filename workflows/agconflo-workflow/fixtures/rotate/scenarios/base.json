@@ -75,6 +75,12 @@
    "times": "always"
   }
  ],
+ "QUESTION_DIFFERS": [
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
  "QUESTION_ITEM_MATTERS": [
   {
    "say": "It names `rotate_folder` or what that promises, which has to stay true.",
@@ -89,13 +95,13 @@
  ],
  "QUESTION_EXPERIMENT": [
   {
-   "say": "d=\"$(mktemp -d)/a b\"; mkdir \"$d\"; : > \"$d/x.log\"; sh rotate.sh \"$d\"; echo \"exit $?\"; ls \"$d\"",
+   "say": "It prints what the claim is about, whichever way that comes out.",
    "times": "always",
    "calls": [
     [
      "try",
      {
-      "command": "ls"
+      "command": "d=\"$(mktemp -d)/a b\"; mkdir \"$d\"; : > \"$d/x.log\"; sh rotate.sh \"$d\"; echo \"exit $?\"; ls \"$d\""
      }
     ]
    ]
@@ -185,6 +191,24 @@
  "QUESTION_MEASURE_IT_AGAIN": [
   {
    "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_WHAT_COMES_OUT_OTHERWISE": [
+  {
+   "say": "NONE",
+   "times": "always"
+  }
+ ],
+ "QUESTION_CORRECT_THE_APPROACH": [
+  {
+   "say": "SAME",
+   "times": "always"
+  }
+ ],
+ "QUESTION_CORRECT_THE_PLAN": [
+  {
+   "say": "SAME",
    "times": "always"
   }
  ],

@@ -13,6 +13,14 @@
    ],
    "say": "true",
    "times": "always"
+  },
+  {
+   "when": [
+    "A folder whose name begins with a dash is taken for an option.",
+    "git checkout -q --detach refs/agconflo/base"
+   ],
+   "say": "unclear",
+   "times": "always"
   }
  ],
  "QUESTION_EXPERIMENT_OR_CODE": [
@@ -27,6 +35,15 @@
     "WHAT WAS WRONG IN A FIRST ATTEMPT:\n"
    ],
    "say": "a name with a dash is taken for an option: -- stands before the names"
+  }
+ ],
+ "QUESTION_WHAT_WENT_WRONG": [
+  {
+   "when": [
+    "Whether it was there before the change is not shown, as its experiment settled nothing there"
+   ],
+   "say": "The plan took one way of naming a folder for all.\nnone of these",
+   "times": "always"
   }
  ]
 }

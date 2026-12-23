@@ -15,6 +15,7 @@ local verdict = ask.ask(host, {
     { "What was seen in each file, test, text and need the issue touches", given.facts },
   },
   question = [[Does anything in the repository have to change for what the issue asks? Go by what the
-    experiment showed and by the facts gathered, not by the issue's own account of itself.]],
+    experiment showed and by the facts gathered, not by the issue's own account of itself. Say what has to be
+    otherwise and leave out how that is done, which is decided later.]],
 })
 return host.text(host.output, verdict.why), verdict.word == "CHANGE" and "change" or "nothing"

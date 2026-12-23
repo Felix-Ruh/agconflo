@@ -37,3 +37,7 @@ routes = true
 [types.why_the_experiment_is_wrong]
 required = { why = "text" }
 output = "text"
+
+[types.tried]
+required = {}
+output = "text"

@@ -53,6 +53,24 @@ label = "STEP_WRITE_THE_PLAN"
 keep = { from = "each_requirement", ending = "plan_around_it", first = { text = "" }, label = "FLOW_WHAT_TO_KEEP_TO_WRITE_THE_PLAN" }
 before = { from = "each_requirement", input = "plan", ending = "plan_around_it", first = { text = "" }, label = "FLOW_CORRECT_THE_PLAN_TO_THE_PLAN_PUSHED FLOW_THE_PLAN_PUSHED_TO_REQUIREMENTS_CHANGED FLOW_REQUIREMENTS_CHANGED_TO_IMPACT FLOW_IMPACT_TO_PARENT_OR_WRONG FLOW_PARENT_OR_WRONG_TO_ASK_CHANGE_IT_ANYWAY FLOW_ASK_CHANGE_IT_ANYWAY_TO_WHAT_TO_KEEP FLOW_WHAT_TO_KEEP_TO_WRITE_THE_PLAN" }
 
+[instances.what_comes_out_otherwise]
+node_type = "what_comes_out_otherwise"
+section = "plan"
+label = "STEP_WHAT_COMES_OUT_OTHERWISE"
+calls = ["read", "search", "list", "graph"]
+
+[instances.what_comes_out_otherwise.bindings]
+plan = { from = "write_the_plan", label = "FLOW_WRITE_THE_PLAN_TO_WHAT_COMES_OUT_OTHERWISE" }
+
+[instances.each_outcome]
+node_type = "each_outcome"
+section = "plan"
+label = "PART_PLAN_EACH_OUTCOME"
+
+[instances.each_outcome.bindings]
+otherwise = { from = "what_comes_out_otherwise", each = true, label = "FLOW_WHAT_COMES_OUT_OTHERWISE_TO_DOES_THE_ISSUE_ASK_FOR_IT" }
+plan = { from = "write_the_plan", label = "FLOW_WRITE_THE_PLAN_TO_WHAT_COMES_OUT_OTHERWISE FLOW_WHAT_COMES_OUT_OTHERWISE_TO_DOES_THE_ISSUE_ASK_FOR_IT" }
+
 [instances.measure_it_again]
 node_type = "measure_it_again"
 section = "plan"
@@ -60,6 +78,7 @@ label = "STEP_MEASURE_IT_AGAIN"
 
 [instances.measure_it_again.bindings]
 plan = { from = "write_the_plan", label = "FLOW_WRITE_THE_PLAN_TO_MEASURE_IT_AGAIN" }
+asked_for = { from = "each_outcome", label = "FLOW_PLAN_EACH_OUTCOME_TO_MEASURE_IT_AGAIN" }
 
 [instances.each_claim]
 node_type = "each_claim"
@@ -341,6 +360,7 @@ label = "STEP_ALL_HYPOTHESES"
 uses = ["older_defects"]
 
 [instances.all_hypotheses.bindings]
+work = { from = "seven_branches", label = "FLOW_SEVEN_BRANCHES_TO_REGRESSIONS FLOW_REGRESSIONS_TO_ALL_HYPOTHESES" }
 regressions = { from = "regressions", label = "FLOW_REGRESSIONS_TO_ALL_HYPOTHESES" }
 undone = { from = "undone", label = "FLOW_UNDONE_TO_ALL_HYPOTHESES" }
 new_defects = { from = "new_defects", label = "FLOW_NEW_DEFECTS_TO_ALL_HYPOTHESES" }

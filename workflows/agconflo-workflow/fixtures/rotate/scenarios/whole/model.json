@@ -5,7 +5,7 @@
     "README.md: says",
     "## Already listed, each looked at by itself\n\nrotate.sh, "
    ],
-   "say": "tests/count.txt: counts the tests\nREADME.md: again"
+   "say": "tests/count.txt: counts the tests\nREADME.md: again\nIMPL_ROTATE: marks what lists the logs\ntests/none.sh: made up"
   },
   {
    "when": [
@@ -97,6 +97,13 @@
    ],
    "say": "false",
    "times": "always"
+  },
+  {
+   "when": [
+    "The folder is read once."
+   ],
+   "say": "unclear",
+   "times": "always"
   }
  ],
  "QUESTION_DECISIONS": [
@@ -133,6 +140,12 @@
  ],
  "QUESTION_RESEARCH_ONLINE": [
   {
+   "say": "posix quoting\nshell word splitting\ndash manual"
+  },
+  {
+   "when": [
+    "it held 3 items, more than 2"
+   ],
    "say": "posix quoting",
    "times": "always",
    "calls": [
@@ -174,18 +187,17 @@
  ],
  "QUESTION_MEASURE_IT_AGAIN": [
   {
-   "say": "There are two tests.\nThere are nine callers.",
+   "say": "There are two tests.\nThere are nine callers.\nThe folder is read once.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_CORRECT_THE_APPROACH": [
+  {
+   "say": "`rotate_folder` quotes the folder's name; it has one caller.",
    "times": "always"
   }
  ],
  "QUESTION_CORRECT_THE_PLAN": [
-  {
-   "when": [
-    "to give: APPROACH"
-   ],
-   "say": "`rotate_folder` quotes the folder's name; it has one caller.",
-   "times": "always"
-  },
   {
    "when": [
     "to give: CHANGES"
@@ -215,7 +227,7 @@
  "QUESTION_PARENT_OR_WRONG": [
   {
    "when": [
-    "REQ_RENAMES: renames"
+    "## The requirement and how the plan would have it read\n\nREQ_RENAMES: renames"
    ],
    "say": "PARENT: its goal says every log now",
    "times": "always"
@@ -510,6 +522,10 @@
  ],
  "QUESTION_NEW_DEFECTS": [
   {
+   "when": [
+    "true: There are two tests. Seen: The listing shows what the folder held afterwards. EVD_RUN_",
+    "unsettled: The folder is read once. Seen: The listing shows what the folder held afterwards. (no evidence: its experiment settled nothing)"
+   ],
    "say": "A log that is a link is renamed, though what it points to is elsewhere.\nA folder whose name begins with a dash is taken for an option.\nA name holding a line end breaks the listing.",
    "times": "always"
   }
@@ -585,13 +601,13 @@
  ],
  "QUESTION_FIX_THE_EXPERIMENT": [
   {
-   "say": "sh rotate.sh 2>&1 | head -1",
+   "say": "It prints what the claim is about, whichever way that comes out.",
    "times": "always",
    "calls": [
     [
      "try",
      {
-      "command": "sh rotate.sh"
+      "command": "sh rotate.sh 2>&1 | head -1"
      }
     ]
    ]

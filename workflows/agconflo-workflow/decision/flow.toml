@@ -15,3 +15,4 @@ label = "STEP_DECIDE"
 
 [instances.decide.bindings]
 evidence = { from = "each_alternative", label = "FLOW_RECORD_THE_EVIDENCE_TO_DECIDE" }
+facts = { from = "each_alternative", input = "facts", label = "FLOW_UNDERSTAND_TO_PLAN FLOW_RECORD_THE_EVIDENCE_TO_DECIDE" }

@@ -210,8 +210,16 @@ run experiment 'cat src/sum.sh'
 holds "and the change again after it" "$said" '$1 + $2'
 run experiment ""
 is "no command" "$status:$said" "1:experiment: no command was found to run"
-run try 'pwd'
-is "a command tried in the project" "$said" "$work/project"
+run tried
+is "none is tried yet" "$status:$said" "0:"
+run try "$(printf 'echo tried > probe_x\npwd\nexit 3')"
+is "a command of several lines tried in the project" "$status:$said" "3:$work/project"
+run try 'echo "$(ls probe_x 2> /dev/null)|"'
+is "the next begins on the project as it stands" "$said" "|"
+run tried
+is "the one tried last is told word for word" "$said" 'echo "$(ls probe_x 2> /dev/null)|"'
+run tried
+is "and told once" "$status:$said" "0:"
 
 # A defect older than the change, met by a test
 run work older

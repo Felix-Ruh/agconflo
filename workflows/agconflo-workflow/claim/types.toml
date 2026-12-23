@@ -3,3 +3,11 @@
 [types.experiment]
 required = { what = "text" }
 output = "text"
+
+[types.record_what_it_showed]
+required = { found = "text" }
+output = "text"
+
+[types.record_evidence]
+required = { title = "text", observation = "text", body = "text", how = "text" }
+output = "text"

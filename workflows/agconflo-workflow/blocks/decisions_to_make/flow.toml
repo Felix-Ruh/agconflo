@@ -1,4 +1,5 @@
-# The decisions a change needs, and of each the ways it could go: a list of lists.
+# The decisions a change needs, and of each the ways it could go: a list of lists. What the issue leaves open between the
+# project's texts and its code is among them; the others a model names.
 name = "decisions_to_make"
 output = "alternatives"
 
@@ -11,8 +12,12 @@ label = "QUESTION_DECISIONS"
 calls = ["read", "search", "list", "graph"]
 bindings = { known = "known" }
 
+[instances.all]
+node_type = "all"
+bindings = { open = { from = "decisions", input = "open" }, decisions = "decisions" }
+
 [instances.alternatives]
 node_type = "alternatives"
 label = "QUESTION_ALTERNATIVES"
 calls = ["read", "search", "list", "graph"]
-bindings = { decision = { from = "decisions", each = true }, known = "known" }
+bindings = { decision = { from = "all", each = true }, known = "known" }

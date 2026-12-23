@@ -1,4 +1,5 @@
--- Code, no model: whether the experiment showed the hypothesis to hold; one it left unsettled is let go.
+-- Code, no model: whether the experiment showed the hypothesis to hold; one it left unsettled is let go, and so is one
+-- that holds and is no defect.
 local given, host = ...
 local sheet = require('sheet')
 

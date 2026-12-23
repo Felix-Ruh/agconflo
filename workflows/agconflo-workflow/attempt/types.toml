@@ -4,10 +4,18 @@
 required = { understood = "text", keep = "text", found = "text", shown = "text", facts = "text", decided = "text", before = "text" }
 output = "text"
 
-[types.measure_it_again]
+[types.what_comes_out_otherwise]
 required = { plan = "text" }
 output = "text"
-globals = ["issue", "rules_plan"]
+globals = ["rules_plan"]
+
+[types.each_outcome]
+required = { plan = "text", otherwise = "text" }
+output = "text"
+
+[types.measure_it_again]
+required = { plan = "text", asked_for = "text" }
+output = "text"
 
 [types.each_claim]
 required = { what = "text" }
@@ -139,7 +147,7 @@ output = "text"
 endings = ["broken", "kept_to"]
 
 [types.all_hypotheses]
-required = { regressions = "text", undone = "text", new_defects = "text", what_users_see = "text", rules_broken = "text", hollow_tests = "text", cost = "text", broken = "text" }
+required = { work = "text", regressions = "text", undone = "text", new_defects = "text", what_users_see = "text", rules_broken = "text", hollow_tests = "text", cost = "text", broken = "text", apart = "text" }
 output = "text"
 
 [types.each_to_score]

@@ -1,7 +1,7 @@
 # The node types of flow.toml.
 
 [types.research_or_experiment]
-required = { alternative = "text" }
+required = { facts = "text", alternative = "text" }
 output = "text"
 globals = ["issue", "rules_plan"]
 endings = ["experiment", "research"]

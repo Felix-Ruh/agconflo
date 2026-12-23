@@ -2,6 +2,8 @@ workflow = "flow.toml"
 types = ["types.toml", "../../lib/looking.toml"]
 
 [scripts]
+shown = "shown.lua"
+approach = "approach.lua"
 parts = "parts.lua"
 corrected = "corrected.lua"
 plan = "plan.lua"
