@@ -942,3 +942,23 @@ while its commands, its image and its search service were built.
    it, the six among them, as before and as rows without padding: the same status
    and number of rows each time, every value whole in the new answer, and 754213
    characters in place of 1827862.
+
+.. evd:: A plan lacked nothing that a third round of items would have read
+   :id: EVD_TWO_ROUNDS_OF_ITEMS_SUFFICED
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: A run on Felix-Ruh/agconflo-issues#41 stopped at two rounds of items, 28 in 60 min and 47 in 107. Its plan names 20 needs, 17 read as items; a third round would have brought two of the others, and its steps found all three.
+
+   Two rounds were the limit for that run alone, by the maintainer's word. A
+   third would have held up to 78 names, the markers and tests among them not yet
+   put to their files, at the second's pace some 3 hours. The plan was held
+   against a list of changes, decisions, tests and traps written down before the
+   run began, and lacked none of it. Of the 47 items of the second round some 15
+   were needed.
+
+   The six runs on the fixtures ended by themselves: four after one round and two
+   after two, with 1 to 7 items.
+
+   One thing speaks against taking this for every issue: this one's comments held
+   the plan of an earlier run, which named most of the places.
