@@ -2880,7 +2880,7 @@ it, and the maintainer's rulings on it.
 
 .. dec:: What the plan does not depend on is not tried
    :id: DEC_TRIED_WHERE_THE_PLAN_DEPENDS_ON_IT
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_193
    :concerns: WORKFLOW_AGCONFLO
@@ -2919,3 +2919,7 @@ it, and the maintainer's rulings on it.
      for would go untried and unseen; the question tells these apart.
    - **A number of claims at most.** Which of them matter is not told by their
      order.
+
+   Accepted on 2026-12-23 with ``PR_193``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
