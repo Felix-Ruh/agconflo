@@ -187,6 +187,9 @@ run apply "$(block .git/config core x)"
 holds "git's own is not edited" "$status$said" "3refused: .git/config is git's own"
 run apply NONE
 is "no edit" "$status" 0
+run apply "$(block src/sum.sh 'add_numbers()' 'added()'; echo; block src/new.sh '' ': new'; echo; block src/sum.sh 'no such line' x)"
+holds "several edits, one of them refused" "$status$said" "3refused: edit 3 of 3, and so none of them: the FIND text stands 0 times"
+is "none of them made" "$(g status --porcelain)" ""
 
 run apply-test "$(block src/sum.sh 'echo' 'echo (')"
 is "an edit breaking the build is taken back" "$status:$(g status --porcelain):$(grep -c 'echo (' project/src/sum.sh)" "2::0"

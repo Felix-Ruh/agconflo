@@ -85,7 +85,7 @@ function M.ask(host, spec)
     local answer = host.complete(spec.role or "worker", asking, kind)
     local said = answer:render()
     local value, wrong, other
-    if spec.form ~= "edit" and holds_markup(said) then
+    if spec.form ~= "edit" and spec.form ~= "edits" and holds_markup(said) then
       wrong = "it was a tool call written out as text, not the answer asked for"
     elseif forms.same(said, spec) then
       return "SAME"

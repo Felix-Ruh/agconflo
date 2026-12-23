@@ -2990,9 +2990,89 @@ it, and the maintainer's rulings on it.
    chat it was made in: "I also allow you again to push and merge anything you
    want in this chat if you think it's good enough".
 
+.. dec:: A change is made by every edit it takes, all applied or none
+   :id: DEC_CHANGE_MADE_BY_THE_EDITS_IT_TAKES
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_197
+   :concerns: WORKFLOW_AGCONFLO
+   :refines: DEC_EDIT_BLOCK_READ_BY_THE_RUST_TOOL
+   :supported_by: EVD_ONE_CHANGE_BREAKS_MANY_PLACES
+   :statement: Agconflo's one development workflow shall take a change of its work list as every edit it takes for the project to build again, in as many places and files as that is, and apply all of them or none.
+
+   A change is one thing to do and seldom one place: whatever declares something
+   changes with whatever uses it. Held to one place, a change of a type cannot be
+   made at all, as nothing builds between its first edit and its last.
+
+   The edits come in one answer, each in the layout an edit had. ``workflow-edit``
+   applies each on what those before it left and writes the files once all of them
+   can be, so a refused one leaves nothing half made and says which it was. The
+   tries stay three, each going on from what the one before it left.
+
+   Writing a test stays one edit to one file: what a test needs beside it is a
+   change.
+
+   The alternatives lose:
+
+   - **More tries of one edit each.** Twenty of them, each with a build that is
+     known to fail.
+   - **The build held only once every change is made.** The step that wrote a line
+     would not see its error, and no change could be taken out alone.
+   - **The plan cut into changes that build one by one.** Not every change can be,
+     and a plan would be written for the build and not for its reader.
+   - **A shell for the step that edits.** What it did would have to be read out of
+     the project afterwards, and it could change what no edit may.
+
+   Accepted by the maintainer on 2026-12-23 with ``PR_197``, asked whether the
+   board's box may say so, the run going on use it and it be merged: "yes, you
+   can".
+
+.. dec:: A change's next try is shown all the build said
+   :id: DEC_BUILD_SHOWN_WHOLE_TO_THE_NEXT_TRY
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_197
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_ONE_CHANGE_BREAKS_MANY_PLACES
+   :statement: Agconflo's one development workflow shall show the next try of a change up to 30000 characters of what the build said, its start and its end where that is longer.
+
+   Each error names a place that has to change as well. What the first change on
+   Agconflo left, 20245 characters, fits in, with room for half as much again.
+   Three tries of it are some 25000 tokens, of the million the model has.
+
+   Lost: 4000, as it was, which names 4 places of 22; and no end to it, where a
+   broken macro repeats itself.
+
+   Accepted by the maintainer on 2026-12-23 with ``PR_197``, asked whether the
+   board's box may say so, the run going on use it and it be merged: "yes, you
+   can".
+
+.. dec:: A mark is read whatever the number of its signs, and none is passed over
+   :id: DEC_MARK_READ_BY_ITS_WORD
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_197
+   :concerns: WORKFLOW_AGCONFLO
+   :refines: DEC_PLAN_CORRECTED_BY_ITS_PASSAGES
+   :supported_by: EVD_PASSAGE_LOST_BY_ITS_MARK
+   :statement: Agconflo's one development workflow shall read a line of three or more angle signs and FIND or END as that mark of an edit or a passage, and ask again for an answer with a mark that belongs to none.
+
+   A model counts signs no better than characters, and the word beside them says
+   which mark it is. What is still no whole edit is told and asked for again, as
+   half an answer applied looks like all of it.
+
+   The alternatives lose:
+
+   - **Refusing every mark that is not exact.** One more answer for two signs.
+   - **Marks of one sign or none.** A line of code can read so.
+
+   Accepted by the maintainer on 2026-12-23 with ``PR_197``, asked whether the
+   board's box may say so, the run going on use it and it be merged: "yes, you
+   can".
+
 .. dec:: A decision a run records is as short as the project's own
    :id: DEC_RUNS_DECISIONS_AS_SHORT_AS_THE_PROJECTS
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_198
    :concerns: WORKFLOW_AGCONFLO
@@ -3009,9 +3089,13 @@ it, and the maintainer's rulings on it.
      which knows no project's lengths, and the gut check reads the text that asks.
    - **The texts shortened at the merge.** By a person, for every run.
 
+   Accepted on 2026-12-23 with ``PR_198``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
 .. dec:: A need a run writes names code by its marker
    :id: DEC_CODE_NAMED_BY_ITS_MARKER
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_198
    :concerns: WORKFLOW_AGCONFLO
@@ -3036,3 +3120,7 @@ it, and the maintainer's rulings on it.
      hold of all its marker stands for.
    - **A rule of the project's gates.** None of its decisions names a line, and the
      gate could not name the marker.
+
+   Accepted on 2026-12-23 with ``PR_198``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
