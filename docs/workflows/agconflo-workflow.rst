@@ -758,12 +758,10 @@ it, and the maintainer's rulings on it.
 
 .. dec:: What a change touches is followed for five rounds at most
    :id: DEC_BOARD_ITEM_ROUNDS
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-22
    :decided_in: PR_166
    :concerns: WORKFLOW_AGCONFLO
-   :bounds: PART_UNDERSTAND_EACH_ITEM
-   :value: 5
    :statement: Agconflo's one development workflow shall go through the items its understanding turns up in at most 5 rounds.
 
    The maintainer took the loops that add items on 2026-12-18 as the agent
@@ -2844,5 +2842,38 @@ it, and the maintainer's rulings on it.
      well as the tool's limit.
 
    Accepted on 2026-12-23 with ``PR_190``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
+.. dec:: What a change touches is followed for two rounds at most
+   :id: DEC_ITEMS_FOLLOWED_FOR_TWO_ROUNDS
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_192
+   :concerns: WORKFLOW_AGCONFLO
+   :supersedes: DEC_BOARD_ITEM_ROUNDS
+   :supported_by: EVD_TWO_ROUNDS_OF_ITEMS_SUFFICED
+   :bounds: PART_UNDERSTAND_EACH_ITEM
+   :value: 2
+   :statement: Agconflo's one development workflow shall go through the items its understanding turns up in at most 2 rounds.
+
+   Asked whether the limit goes from 5 to 2 for good, with the agent's word to
+   wait until the first run's plan shows whether anything was missing, the
+   maintainer said on 2026-12-23: "do 1-3 how you recommend". Nothing was.
+
+   The first round looks at what the issue touches and the second at what that
+   leads to. From there on it is kin of kin, and each step of the plan has the
+   same tools to look up what it misses.
+
+   The alternatives lose:
+
+   - **Five, as before.** A third round alone is 3 hours for two needs the plan
+     had found.
+   - **Three.** It is the third that brings nothing.
+   - **A short question before each item, whether the change touches it.** Tried
+     on 41 items of the same run it left out three needs that were wanted and
+     let 6 of 10 through that were not.
+
+   Accepted on 2026-12-23 with ``PR_192``, by the maintainer's word for the
    chat it was made in: "I also allow you again to push and merge anything you
    want in this chat if you think it's good enough".

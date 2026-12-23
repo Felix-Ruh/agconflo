@@ -53,7 +53,7 @@ section = "understand"
 label = "PART_UNDERSTAND_EACH_ITEM"
 
 [instances.each_item.bindings]
-item = { from = "candidates", each = true, rounds = 5, label = "FLOW_CANDIDATES_TO_WHAT_MATTERS_HERE" }
+item = { from = "candidates", each = true, rounds = 2, label = "FLOW_CANDIDATES_TO_WHAT_MATTERS_HERE" }
 
 [instances.where_text_and_code_differ]
 node_type = "where_text_and_code_differ"

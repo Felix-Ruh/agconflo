@@ -4504,3 +4504,26 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely wrong:** nothing is known to read the table. **Cannot be verified
    here:** whether a step decides better for it; that shows in the run going on.
    **Most likely to grow:** nothing.
+
+.. pull_request:: Go through an issue's items in two rounds at most
+   :id: PR_192
+   :issues: Felix-Ruh/agconflo-issues#78
+
+   **Scope.** The third of the maintainer's answers of 2026-12-23, "do 1-3 how you
+   recommend", which waited for the first plan on Agconflo itself. One value of
+   the workflow, whose decision is superseded. Out of scope: the rounds of
+   research and of test cases, which nothing has measured. Built on the branch of
+   ``PR_190``.
+
+   One decision, ``DEC_ITEMS_FOLLOWED_FOR_TWO_ROUNDS``, with its alternatives.
+
+   **Build order.** The evidence, the decision and the value.
+
+   **Pitfall.** The check of what is built against the board takes the value from
+   the decision that bounds the loop: the superseded one bounds nothing any more.
+
+   **Tests.** The check named refuses the value and the decision apart.
+
+   **Most likely wrong:** an issue whose first round is far from what decides it,
+   with no plan of an earlier run in its comments. **Cannot be verified here:**
+   that one; the next run on Agconflo shows it. **Most likely to grow:** nothing.
