@@ -550,6 +550,9 @@ defined in ``components/topology`` and the run scheduler in ``components/run``.
      exits of two forks refused for their good ones.
    - **The defect reported without the binding or the passes**, and the
      author left to find which source is at fault.
+   - **A sound binding looked through for minutes**, the time doubling with
+     each of its sources (``EVD_ROUTES_DOUBLE_BESIDE_A_PICK``,
+     ``DEC_PARTING_ROUTERS_ASKED_FIRST``).
 
 The requirements ``ARCH_TEXT_READ_OTHERWISE`` allocates follow.
 

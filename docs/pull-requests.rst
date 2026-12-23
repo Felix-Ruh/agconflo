@@ -4080,3 +4080,57 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Cannot be verified here:** whether a model that refused five times does
    better asked again. **Most likely to grow:** the failures another answer may
    help. **Estimate:** 90 to 120 min, from the pause built the same day.
+
+.. pull_request:: Check a workflow without doubling at each fork beside a pick
+   :id: PR_187
+   :issues: Felix-Ruh/agconflo-issues#75
+
+   **Scope.** A binding that picks one of n steps, each reading a fork
+   numbered before the picking router and one numbered after it, is checked in
+   a time that no longer doubles with n (``EVD_ROUTES_DOUBLE_BESIDE_A_PICK``,
+   measured again in ``EVD_ORDERS_OF_ROUTERS_COMPARED``). Sets of routes stay
+   decision diagrams; what changes is the order in which each asks its routers,
+   and no answer. No requirement changes. Out of scope: the rest of the check,
+   which grows with the cube of the workflow's steps where cycles are looked
+   for (8 s for 200 routers whose branches meet again, before and after).
+   Written by an agent whose brief leaves the approval to the maintainer's
+   look at this pull request.
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Decision
+        - Recommendation
+        - Lost
+      * - ``DEC_PARTING_ROUTERS_ASKED_FIRST``
+        - From the last router to the first as until now, but one that parts a
+          binding's sources before those fewer of them need
+        - The first router first; those parting most first, everywhere;
+          binding by binding; an order moved while sets are made; a refusal
+
+   **Build order.** One commit: the order told to ``Routes``, worked out in
+   ``clock``, the tests, and these needs.
+
+   **Pitfalls.**
+
+   1. The numbers also say which router a refusal names, the first of several:
+      the order asked is kept apart from them, or a refusal changes its words.
+      Five tests from before fail with the routers numbered in the new order.
+   2. An order that cures this shape and is worse for the rest: a row of picks
+      doubles under two of the orders that lost, and random workflows are the
+      measure of the others.
+   3. Two bindings wanting two routers the other way round: the one asked first
+      until now goes first, and no order is waited for forever.
+
+   **Tests.** Positive: four shapes at 2, 4 and 8, the sets counted and
+   never eight times as many for twice the steps. Refused: two of twelve
+   steps on one branch, word for word. Answers: any small workflow, sound or
+   refused, told in the same words in this order, in the one until now and in
+   any other. Outside the repository the check before and this one were given
+   100,000 random workflows and said the same of each, and 21,276 runs of
+   sound ones made the same activations.
+
+   **Most likely wrong:** a shape nobody drew that this order makes slower; the
+   worst of 200 random ones of 120 steps held three times as many sets.
+   **Cannot be verified here:** that no shape doubles still. **Most likely to
+   grow:** nothing. **Estimate:** 2 to 3 h; built in one.
