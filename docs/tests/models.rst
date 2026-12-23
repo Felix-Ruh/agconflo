@@ -158,6 +158,18 @@ unless they are set where the script runs (``EVD_LUA_HOOK_PER_THREAD``).
 
    Catches: no end to the tries; the failure without its causes.
 
+.. test_case:: A request goes again where nobody can be told of its failed try
+   :id: TEST_COMMAND_FAILED_TRY_UNREAD_STILL_SENT_AGAIN
+   :verifies: CREQ_ROSTER_TRIES_AGAIN_UNANSWERED, CREQ_COMMAND_GOES_ON_WITHOUT_STANDARD_ERROR
+   :test_kind: error_path
+   :coverage: partial
+
+   Through the binary, a run whose standard error's reader has gone and whose
+   model closes the connection of its first request unanswered. It completes
+   with status 0 and the model's answer, and the model saw two requests.
+
+   Catches: the tries ended by telling of one.
+
 .. test_case:: A dropped decision is sent again and answered
    :id: TEST_MODELS_DROPPED_DECISION_SENT_AGAIN
    :verifies: CREQ_ROSTER_TRIES_AGAIN_UNANSWERED
@@ -168,6 +180,35 @@ unless they are set where the script runs (``EVD_LUA_HOOK_PER_THREAD``).
    second. The decision is made, and the stub saw two requests.
 
    Catches: a decision's dropped request failed at once.
+
+.. test_case:: A call and a decision are answered after their server closed an idle connection
+   :id: TEST_MODELS_REQUESTS_ANSWERED_AFTER_THEIR_SERVER_CLOSED_AN_IDLE_CONNECTION
+   :verifies: CREQ_ROSTER_NO_IDLE_CONNECTION
+   :test_kind: error_path
+   :coverage: full
+
+   A server that keeps a connection until it has been idle for 100 ms, and a
+   roster without any further try, so that one failed request fails its call. In
+   one runtime two chat calls, its thread held for 400 ms between them; in
+   another, two decisions likewise. All four are answered, over four requests.
+
+   Catches: a connection's closing not seen; decisions sent over connections
+   kept.
+
+.. test_case:: A model is called at once after an answer that took longer than its server keeps a connection
+   :id: TEST_COMMAND_MODEL_CALLED_AFTER_A_SLOW_ANSWER
+   :verifies: FEAT_MODEL_CALL_AFTER_ANY_PAUSE, CREQ_ROSTER_NO_IDLE_CONNECTION
+   :test_kind: error_path
+   :coverage: partial
+
+   Through the binary, a model call, a person's step answered on standard input
+   after 0.8 s, and a second call, against a server that closes a connection idle
+   for 0.2 s. With a model that has no price and with one that has, the run
+   completes less than 4 s after the answer, tells of no failed try, and the
+   server saw two requests.
+
+   Catches: the call sent again after 5 s, a warning before it; the run of a
+   priced model ended by it.
 
 .. test_case:: A model's answer comes back as a context of the type asked for
    :id: TEST_HOST_MODEL_ANSWER_IS_A_CONTEXT

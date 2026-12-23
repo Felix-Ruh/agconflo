@@ -435,6 +435,15 @@
           "title": "agconflo-cli::command failed_step_begun_anew",
           "type": "test_run"
         },
+        "RUN_COMMAND_FAILED_TRY_UNREAD_STILL_SENT_AGAIN": {
+          "executes": [
+            "TEST_COMMAND_FAILED_TRY_UNREAD_STILL_SENT_AGAIN"
+          ],
+          "id": "RUN_COMMAND_FAILED_TRY_UNREAD_STILL_SENT_AGAIN",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command failed_try_unread_still_sent_again",
+          "type": "test_run"
+        },
         "RUN_COMMAND_FAILURE_ON_STANDARD_ERROR": {
           "executes": [
             "TEST_COMMAND_FAILURE_ON_STANDARD_ERROR"
@@ -597,6 +606,15 @@
           "title": "agconflo-cli::command misuse_exits_2",
           "type": "test_run"
         },
+        "RUN_COMMAND_MODEL_CALLED_AFTER_A_SLOW_ANSWER": {
+          "executes": [
+            "TEST_COMMAND_MODEL_CALLED_AFTER_A_SLOW_ANSWER"
+          ],
+          "id": "RUN_COMMAND_MODEL_CALLED_AFTER_A_SLOW_ANSWER",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command model_called_after_a_slow_answer",
+          "type": "test_run"
+        },
         "RUN_COMMAND_MODULE_FAULT_REFUSED": {
           "executes": [
             "TEST_COMMAND_MODULE_FAULT_REFUSED"
@@ -667,6 +685,15 @@
           "id": "RUN_COMMAND_PRINTED_LIST_END_TO_END",
           "test_outcome": "passed",
           "title": "agconflo-cli::command printed_list_end_to_end",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_QUESTION_UNREAD_STILL_ANSWERED": {
+          "executes": [
+            "TEST_COMMAND_QUESTION_UNREAD_STILL_ANSWERED"
+          ],
+          "id": "RUN_COMMAND_QUESTION_UNREAD_STILL_ANSWERED",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command question_unread_still_answered",
           "type": "test_run"
         },
         "RUN_COMMAND_RESULT_ON_STANDARD_OUTPUT": {
@@ -856,6 +883,15 @@
           "id": "RUN_COMMAND_UNKEPT_RECORD_TOLD",
           "test_outcome": "passed",
           "title": "agconflo-cli::command unkept_record_told",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_UNREAD_MESSAGES_KEEP_THE_STATUS": {
+          "executes": [
+            "TEST_COMMAND_UNREAD_MESSAGES_KEEP_THE_STATUS"
+          ],
+          "id": "RUN_COMMAND_UNREAD_MESSAGES_KEEP_THE_STATUS",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command unread_messages_keep_the_status",
           "type": "test_run"
         },
         "RUN_COMMAND_UNSUPPLIED_MODULE_FAILS": {
@@ -1614,6 +1650,15 @@
           "title": "agconflo-runner keeper::killed_holder_releases",
           "type": "test_run"
         },
+        "RUN_KEEPER_LET_GO_BESIDE_A_COPY_OF_ITS_LOCK": {
+          "executes": [
+            "TEST_KEEPER_LET_GO_BESIDE_A_COPY_OF_ITS_LOCK"
+          ],
+          "id": "RUN_KEEPER_LET_GO_BESIDE_A_COPY_OF_ITS_LOCK",
+          "test_outcome": "passed",
+          "title": "agconflo-runner keeper::let_go_beside_a_copy_of_its_lock",
+          "type": "test_run"
+        },
         "RUN_KEEPER_PAUSE_ASKED_ONLY_OF_A_RUN_GOING_ON": {
           "executes": [
             "TEST_KEEPER_PAUSE_ASKED_ONLY_OF_A_RUN_GOING_ON"
@@ -1945,6 +1990,15 @@
           "id": "RUN_MODELS_REFUSED_CONNECTION_TO_A_PRICED_MODEL_SENT_AGAIN",
           "test_outcome": "passed",
           "title": "agconflo-lua models::refused_connection_to_a_priced_model_sent_again",
+          "type": "test_run"
+        },
+        "RUN_MODELS_REQUESTS_ANSWERED_AFTER_THEIR_SERVER_CLOSED_AN_IDLE_CONNECTION": {
+          "executes": [
+            "TEST_MODELS_REQUESTS_ANSWERED_AFTER_THEIR_SERVER_CLOSED_AN_IDLE_CONNECTION"
+          ],
+          "id": "RUN_MODELS_REQUESTS_ANSWERED_AFTER_THEIR_SERVER_CLOSED_AN_IDLE_CONNECTION",
+          "test_outcome": "passed",
+          "title": "agconflo-lua models::requests_answered_after_their_server_closed_an_idle_connection",
           "type": "test_run"
         },
         "RUN_MODELS_REQUEST_TIMED": {
@@ -2422,6 +2476,33 @@
           "id": "RUN_PASSES_OUTCOME_JUDGED_ON_BOTH_ENDINGS_OF_A_STEP",
           "test_outcome": "passed",
           "title": "agconflo-core passes::outcome_judged_on_both_endings_of_a_step",
+          "type": "test_run"
+        },
+        "RUN_PASSES_PASSES_TOLD_ALIKE_IN_ANY_ORDER": {
+          "executes": [
+            "TEST_PASSES_PASSES_TOLD_ALIKE_IN_ANY_ORDER"
+          ],
+          "id": "RUN_PASSES_PASSES_TOLD_ALIKE_IN_ANY_ORDER",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::passes_told_alike_in_any_order",
+          "type": "test_run"
+        },
+        "RUN_PASSES_PICKS_BESIDE_FORKS_STAY_SMALL": {
+          "executes": [
+            "TEST_PASSES_PICKS_BESIDE_FORKS_STAY_SMALL"
+          ],
+          "id": "RUN_PASSES_PICKS_BESIDE_FORKS_STAY_SMALL",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::picks_beside_forks_stay_small",
+          "type": "test_run"
+        },
+        "RUN_PASSES_PICKS_SHARING_A_PASS_REFUSED": {
+          "executes": [
+            "TEST_PASSES_PICKS_SHARING_A_PASS_REFUSED"
+          ],
+          "id": "RUN_PASSES_PICKS_SHARING_A_PASS_REFUSED",
+          "test_outcome": "passed",
+          "title": "agconflo-core passes::picks_sharing_a_pass_refused",
           "type": "test_run"
         },
         "RUN_PASSES_ROUNDS_BESIDE_EACH_OTHER_AFTER_AN_EXIT_RUN": {

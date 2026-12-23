@@ -2096,8 +2096,8 @@ it, and the maintainer's rulings on it.
 
 .. dec:: The command a model tried last is the experiment, word for word
    :id: DEC_COMMAND_TAKEN_AS_TRIED
-   :dec_status: proposed
-   :decided_on: 2026-12-22
+   :dec_status: accepted
+   :decided_on: 2026-12-23
    :decided_in: PR_179
    :concerns: WORKFLOW_AGCONFLO
    :supported_by: EVD_PROVEN_COMMAND_BROKEN_TO_FIT, EVD_COMMAND_TYPED_AGAIN_WENT_WRONG
@@ -2118,6 +2118,10 @@ it, and the maintainer's rulings on it.
      written a third time.
    - **What was tried taken without a clean copy.** The experiment runs on one,
      where a file written by an earlier try is missing.
+
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
 
 .. dec:: An item is handed over with the names of all that are listed
    :id: DEC_ITEM_HANDED_WITH_THE_NAMES_LISTED
@@ -2383,8 +2387,8 @@ it, and the maintainer's rulings on it.
 
 .. dec:: A failed test is judged by the issue and the project's texts before the plan
    :id: DEC_PLAN_JUDGES_NO_TEST_ALONE
-   :dec_status: proposed
-   :decided_on: 2026-12-22
+   :dec_status: accepted
+   :decided_on: 2026-12-23
    :decided_in: PR_179
    :concerns: WORKFLOW_AGCONFLO
    :supported_by: EVD_PLANNED_PAST_ITS_OWN_RESULT
@@ -2399,10 +2403,14 @@ it, and the maintainer's rulings on it.
    - **The plan left out altogether**, as for a hypothesis. A test of what the
      issue leaves open has nothing else to go by.
 
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
 .. dec:: A doubt a reader is left with is tested by the review
    :id: DEC_LEFT_DOUBT_IS_A_HYPOTHESIS
-   :dec_status: proposed
-   :decided_on: 2026-12-22
+   :dec_status: accepted
+   :decided_on: 2026-12-23
    :decided_in: PR_179
    :concerns: WORKFLOW_AGCONFLO
    :supported_by: EVD_PLANNED_PAST_ITS_OWN_RESULT
@@ -2416,6 +2424,10 @@ it, and the maintainer's rulings on it.
 
    - **Told to the steps listing hypotheses alone.** Each could leave it out,
      and no experiment would settle it.
+
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
 
 .. dec:: What may be argued away is found by one question and judged by another
    :id: DEC_FOUND_BY_ONE_JUDGED_BY_ANOTHER
@@ -2454,8 +2466,8 @@ it, and the maintainer's rulings on it.
 
 .. dec:: A marker is looked at with the file it stands in
    :id: DEC_MARKER_LOOKED_AT_WITH_ITS_FILE
-   :dec_status: proposed
-   :decided_on: 2026-12-22
+   :dec_status: accepted
+   :decided_on: 2026-12-23
    :decided_in: PR_179
    :concerns: WORKFLOW_AGCONFLO
    :supported_by: EVD_MARKERS_LOOKED_AT_AS_ITEMS, EVD_ITEMS_NAMED_OTHERWISE, EVD_DOCUMENT_OF_THE_GRAPH_AS_AN_ITEM
@@ -2474,10 +2486,14 @@ it, and the maintainer's rulings on it.
      its file.
    - **Asking for it in the question**, which it does. Code settles it.
 
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
 .. dec:: A run builds in a cache of its own, made from the shared one
    :id: DEC_RUN_BUILDS_IN_A_CACHE_OF_ITS_OWN
-   :dec_status: proposed
-   :decided_on: 2026-12-22
+   :dec_status: accepted
+   :decided_on: 2026-12-23
    :decided_in: PR_179
    :concerns: WORKFLOW_AGCONFLO
    :supported_by: EVD_RUNS_SHARED_A_BUILD
@@ -2496,10 +2512,14 @@ it, and the maintainer's rulings on it.
    - **The project at another path in each run.** The path stands in every
      command, prompt and record.
 
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
 .. dec:: Two searches are made before their pages are read
    :id: DEC_TWO_SEARCHES_BEFORE_THEIR_PAGES_ARE_READ
-   :dec_status: proposed
-   :decided_on: 2026-12-22
+   :dec_status: accepted
+   :decided_on: 2026-12-23
    :decided_in: PR_179
    :concerns: WORKFLOW_AGCONFLO
    :supported_by: EVD_THIRTY_PAGES_FOR_ONE_LINE
@@ -2517,10 +2537,14 @@ it, and the maintainer's rulings on it.
    - **Fewer pages of each search.** The first is often about the thing and not
      from it (``DEC_PAGES_READ_PER_SEARCH``).
 
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
 .. dec:: A difference whose code the change leaves as it is goes to the review and is filed
    :id: DEC_DIFFERENCE_LEFT_AS_IT_IS_IS_FILED
-   :dec_status: proposed
-   :decided_on: 2026-12-22
+   :dec_status: accepted
+   :decided_on: 2026-12-23
    :decided_in: PR_179
    :concerns: WORKFLOW_AGCONFLO
    :supported_by: EVD_WHERE_A_DIFFERENCE_STANDS
@@ -2541,10 +2565,14 @@ it, and the maintainer's rulings on it.
      outcome is work nobody asked for.
    - **Those the change leaves alone dropped.** They were found, and are lost.
 
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
 .. dec:: The ways to decide a question are named without a rating and each is carried out to be tried
    :id: DEC_WAYS_CARRIED_OUT_AND_NOT_RATED
-   :dec_status: proposed
-   :decided_on: 2026-12-22
+   :dec_status: accepted
+   :decided_on: 2026-12-23
    :decided_in: PR_179
    :concerns: WORKFLOW_AGCONFLO
    :supported_by: EVD_WAYS_TRIED_AS_THE_CODE_STANDS, EVD_WHOLE_CHANGE_IN_ONE_EXPERIMENT
@@ -2568,10 +2596,14 @@ it, and the maintainer's rulings on it.
      maintainer on 2026-12-18: "for each alternative per decision there should
      probably be a branch".
 
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
 .. dec:: The clean way is built and not the small one, and nothing beyond what is asked
    :id: DEC_CLEAN_WAY_NOT_THE_SMALL_ONE
-   :dec_status: proposed
-   :decided_on: 2026-12-22
+   :dec_status: accepted
+   :decided_on: 2026-12-23
    :decided_in: PR_179
    :concerns: WORKFLOW_AGCONFLO
    :supported_by: EVD_EVEN_EVIDENCE_TOOK_THE_FAULTY_WAY
@@ -2599,10 +2631,14 @@ it, and the maintainer's rulings on it.
    - **A step of its own that lists what each alternative leaves wrong**, before
      the one that decides. Not needed while the one question names it each time.
 
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
 .. dec:: A step is handed everything its question tells it to go by
    :id: DEC_STEP_HANDED_WHAT_ITS_QUESTION_NAMES
-   :dec_status: proposed
-   :decided_on: 2026-12-22
+   :dec_status: accepted
+   :decided_on: 2026-12-23
    :decided_in: PR_179
    :concerns: WORKFLOW_AGCONFLO
    :supported_by: EVD_QUESTIONS_NAME_WHAT_IS_NOT_HANDED
@@ -2623,10 +2659,14 @@ it, and the maintainer's rulings on it.
      answer to something else: the step told what comes out otherwise is left
      without the issue on purpose (``DEC_FOUND_BY_ONE_JUDGED_BY_ANOTHER``).
 
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
 .. dec:: A fact a step was to be shown and that is not there fails the step
    :id: DEC_FACT_NOT_THERE_FAILS_THE_STEP
-   :dec_status: proposed
-   :decided_on: 2026-12-22
+   :dec_status: accepted
+   :decided_on: 2026-12-23
    :decided_in: PR_179
    :concerns: WORKFLOW_AGCONFLO
    :supported_by: EVD_FACT_MISSING_AND_GUESSED
@@ -2642,6 +2682,10 @@ it, and the maintainer's rulings on it.
      something the model does not see, and it answers all the same.
    - **Shown as "(none)" too.** It would tell the model that there is nothing of
      the kind, which is false.
+
+   Accepted on 2026-12-23 with ``PR_179``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
 
 .. dec:: The launcher asks a run to pause and tells one that did by a status of its own
    :id: DEC_LAUNCHER_PAUSES_A_RUN
@@ -2705,7 +2749,7 @@ it, and the maintainer's rulings on it.
 
 .. dec:: A question asked twice is decided once, in both its wordings
    :id: DEC_QUESTION_ASKED_TWICE_DECIDED_ONCE
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_189
    :concerns: WORKFLOW_AGCONFLO
@@ -2735,9 +2779,13 @@ it, and the maintainer's rulings on it.
    - **Each pair asked by itself.** Fifteen questions for six, for what the one
      answers.
 
+   Accepted on 2026-12-23 with ``PR_189``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
 .. dec:: The review asks what a change did the quick way
    :id: DEC_REVIEW_ASKS_WHAT_WAS_DONE_QUICKLY
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_189
    :concerns: WORKFLOW_AGCONFLO
@@ -2765,9 +2813,13 @@ it, and the maintainer's rulings on it.
    - **The reader of each edit.** It sees one edit, and what is written twice or
      left out shows in the whole.
 
+   Accepted on 2026-12-23 with ``PR_189``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
 .. dec:: A step is handed the graph's rows without padding
    :id: DEC_GRAPH_ROWS_WITHOUT_PADDING
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_190
    :concerns: WORKFLOW_AGCONFLO
@@ -2789,9 +2841,13 @@ it, and the maintainer's rulings on it.
    - **A longer answer let through.** The spaces take the model's context as
      well as the tool's limit.
 
+   Accepted on 2026-12-23 with ``PR_190``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
 .. dec:: What a change touches is followed for two rounds at most
    :id: DEC_ITEMS_FOLLOWED_FOR_TWO_ROUNDS
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_192
    :concerns: WORKFLOW_AGCONFLO
@@ -2817,3 +2873,7 @@ it, and the maintainer's rulings on it.
    - **A short question before each item, whether the change touches it.** Tried
      on 41 items of the same run it left out three needs that were wanted and
      let 6 of 10 through that were not.
+
+   Accepted on 2026-12-23 with ``PR_192``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
