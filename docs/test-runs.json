@@ -435,6 +435,15 @@
           "title": "agconflo-cli::command failed_step_begun_anew",
           "type": "test_run"
         },
+        "RUN_COMMAND_FAILED_TRY_UNREAD_STILL_SENT_AGAIN": {
+          "executes": [
+            "TEST_COMMAND_FAILED_TRY_UNREAD_STILL_SENT_AGAIN"
+          ],
+          "id": "RUN_COMMAND_FAILED_TRY_UNREAD_STILL_SENT_AGAIN",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command failed_try_unread_still_sent_again",
+          "type": "test_run"
+        },
         "RUN_COMMAND_FAILURE_ON_STANDARD_ERROR": {
           "executes": [
             "TEST_COMMAND_FAILURE_ON_STANDARD_ERROR"
@@ -669,6 +678,15 @@
           "title": "agconflo-cli::command printed_list_end_to_end",
           "type": "test_run"
         },
+        "RUN_COMMAND_QUESTION_UNREAD_STILL_ANSWERED": {
+          "executes": [
+            "TEST_COMMAND_QUESTION_UNREAD_STILL_ANSWERED"
+          ],
+          "id": "RUN_COMMAND_QUESTION_UNREAD_STILL_ANSWERED",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command question_unread_still_answered",
+          "type": "test_run"
+        },
         "RUN_COMMAND_RESULT_ON_STANDARD_OUTPUT": {
           "executes": [
             "TEST_COMMAND_RESULT_ON_STANDARD_OUTPUT"
@@ -856,6 +874,15 @@
           "id": "RUN_COMMAND_UNKEPT_RECORD_TOLD",
           "test_outcome": "passed",
           "title": "agconflo-cli::command unkept_record_told",
+          "type": "test_run"
+        },
+        "RUN_COMMAND_UNREAD_MESSAGES_KEEP_THE_STATUS": {
+          "executes": [
+            "TEST_COMMAND_UNREAD_MESSAGES_KEEP_THE_STATUS"
+          ],
+          "id": "RUN_COMMAND_UNREAD_MESSAGES_KEEP_THE_STATUS",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command unread_messages_keep_the_status",
           "type": "test_run"
         },
         "RUN_COMMAND_UNSUPPLIED_MODULE_FAILS": {
@@ -1612,6 +1639,15 @@
           "id": "RUN_KEEPER_KILLED_HOLDER_RELEASES",
           "test_outcome": "passed",
           "title": "agconflo-runner keeper::killed_holder_releases",
+          "type": "test_run"
+        },
+        "RUN_KEEPER_LET_GO_BESIDE_A_COPY_OF_ITS_LOCK": {
+          "executes": [
+            "TEST_KEEPER_LET_GO_BESIDE_A_COPY_OF_ITS_LOCK"
+          ],
+          "id": "RUN_KEEPER_LET_GO_BESIDE_A_COPY_OF_ITS_LOCK",
+          "test_outcome": "passed",
+          "title": "agconflo-runner keeper::let_go_beside_a_copy_of_its_lock",
           "type": "test_run"
         },
         "RUN_KEEPER_PAUSE_ASKED_ONLY_OF_A_RUN_GOING_ON": {

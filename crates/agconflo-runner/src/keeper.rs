@@ -18,10 +18,21 @@ use crate::text::{FileFault, read_text};
 pub struct RecordKeeper {
     record: PathBuf,
     file: String,
-    _lock: File,
+    _lock: Lock,
     handed: usize,
     kept: usize,
     failure: Option<String>,
+}
+
+/// A lock file this process holds locked, let go when it is dropped.
+#[derive(Debug)]
+struct Lock(File);
+
+// @A lock let go whatever else has its file open,IMPL_KEEPER_LETS_GO,impl,[CREQ_KEEPER_ONE_HOLDER],[DEC_LOCK_LET_GO_BY_UNLOCKING]
+impl Drop for Lock {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
 }
 
 /// Why a record file was not held for a run.
@@ -280,7 +291,7 @@ impl RecordKeeper {
             Ok(()) => Ok(Self {
                 record: record.to_owned(),
                 file: record.display().to_string(),
-                _lock: file,
+                _lock: Lock(file),
                 handed: 0,
                 kept: 0,
                 failure: None,
@@ -474,6 +485,41 @@ fn held_file_refused() {
         .filter(|&won| won)
         .count();
     assert_eq!(won, 1);
+}
+
+#[cfg(test)]
+#[test]
+fn let_go_beside_a_copy_of_its_lock() {
+    let scratch = Scratch::new("let_go_beside_a_copy_of_its_lock");
+    let record = scratch.write("run.toml", "one");
+    // What a child process has of the lock file until it runs its own program.
+    let copied = |keeper: &RecordKeeper| keeper._lock.0.try_clone().expect("a copy");
+    let held = |refused: Result<(), KeeperRefusal>| {
+        assert!(
+            matches!(refused, Err(KeeperRefusal::Held { .. })),
+            "{refused:?}"
+        );
+    };
+
+    let (keeper, _) = RecordKeeper::resume(&record).expect("free");
+    let first = copied(&keeper);
+    held(RecordKeeper::resume(&record).map(|_| ()));
+    assert_eq!(keeper.release(), None);
+
+    let (keeper, _) = RecordKeeper::resume(&record).expect("released, a copy still open");
+    let second = copied(&keeper);
+    drop(first);
+    held(RecordKeeper::resume(&record).map(|_| ()));
+    drop(keeper);
+
+    assert_eq!(
+        ask_to_pause(&record),
+        Err(PauseRefusal::NotRunning {
+            file: record.display().to_string()
+        })
+    );
+    RecordKeeper::resume(&record).expect("dropped, a copy still open");
+    drop(second);
 }
 
 #[cfg(test)]
