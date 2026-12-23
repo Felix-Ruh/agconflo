@@ -4778,3 +4778,33 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    check is shown. **Cannot be verified here:** how often the local model finds every
    place; the run going on shows it. **Most likely to grow:** a test that takes more
    than one edit.
+
+.. pull_request:: Keep a run's decisions as short as the project's
+   :id: PR_198
+   :issues: Felix-Ruh/agconflo-issues#78
+
+   **Scope.** The text by which the Agconflo profile has a decision recorded, and a
+   check that a need names code by its marker, which the maintainer proposed. Found
+   in the run on Felix-Ruh/agconflo-issues#41. Out of scope: the length of a run's
+   evidence, which holds its commands whole.
+
+   Two decisions, ``DEC_RUNS_DECISIONS_AS_SHORT_AS_THE_PROJECTS`` and
+   ``DEC_CODE_NAMED_BY_ITS_MARKER``.
+
+   **Build order.** The profile's text; its check and the check's cases; the evidence
+   and the decisions.
+
+   **Pitfalls.**
+
+   1. What a body has to say left out for its length: 1800 characters hold nine of
+      ten of the project's.
+   2. A need that stood before and names a line refused: only what is new since the
+      base is looked at.
+   3. A plan or evidence refused, where a line is right: both are left out.
+
+   **Tests.** A project of one file: code named by its marker, a line in evidence, in
+   a plan and in a need that stood before pass; two lines and one of a file that is
+   not there are refused, the first two with their markers.
+
+   **Most likely wrong:** nothing found. **Cannot be verified here:** how the next
+   run's decisions read. **Most likely to grow:** the same for a run's evidence.

@@ -145,6 +145,26 @@ is "a query refused, with all that is said of it" "$status:$said" "2:unknown lab
 did you mean \`rule\`?"
 rm profile project/tools/ubc asked said ends answer
 
+# The Agconflo profile's check that a need names code by its marker and not by a line's number
+named=$work/named
+mkdir -p "$named/docs/evidence" "$named/src"
+printf '%s\n' '// @One,IMPL_ONE,impl,[CREQ_A],[]' 'fn one() {}' '' '// @Two,TRACE_TWO,trace,[],[DEC_B]' 'fn two() {' '    // here' '}' > "$named/src/a.rs"
+echo 'See a.rs:2, as it stood.' > "$named/docs/old.rst"
+git -C "$named" init -q && git -C "$named" add -A && git -C "$named" -c user.name=t -c user.email=t@t commit -q -m base
+git -C "$named" update-ref refs/agconflo/base HEAD
+lines_named() { said=$(AGCONFLO_PROJECT=$named sh "$commands/../profiles/agconflo/lines-named.sh" 2>&1) && status=0 || status=$?; }
+echo 'IMPL_ONE does it, for 3:1 reasons.' > "$named/docs/new.rst"
+echo 'Seen at src/a.rs:6.' > "$named/docs/evidence/e.rst"
+echo 'Then a.rs:2 changes.' > "$named/docs/pull-requests.rst"
+git -C "$named" add -A
+lines_named
+is "code named by its marker, evidence and plans by a line" "$status:$said" "0:"
+echo 'It is decided at src/a.rs:6 and a.rs:2–3, not in gone.rs:7.' >> "$named/docs/new.rst"
+lines_named
+is "a line named by its number, with the marker there" "$status:$said" "1:a.rs:2 names a line by its number, and lines move: name the code by its marker, there IMPL_ONE
+gone.rs:7 names a line by its number, and lines move: name the code by its marker
+src/a.rs:6 names a line by its number, and lines move: name the code by its marker, there TRACE_TWO"
+
 # Editing
 export build='sh -n project/src/sum.sh' graph_check=''
 run apply "$(block src/sum.sh 'add_numbers() { echo $(($1 - $2)); }' 'add_numbers() { echo $(($1 + $2)); }')"

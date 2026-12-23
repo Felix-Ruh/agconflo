@@ -3069,3 +3069,58 @@ it, and the maintainer's rulings on it.
    Accepted by the maintainer on 2026-12-23 with ``PR_197``, asked whether the
    board's box may say so, the run going on use it and it be merged: "yes, you
    can".
+
+.. dec:: A decision a run records is as short as the project's own
+   :id: DEC_RUNS_DECISIONS_AS_SHORT_AS_THE_PROJECTS
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_198
+   :concerns: WORKFLOW_AGCONFLO
+   :refines: DEC_TEXTS_AS_SHORT_AS_THE_PROJECTS
+   :supported_by: EVD_RUNS_DECISIONS_LONG
+   :statement: Agconflo's profile for its one development workflow shall ask for a recorded decision's body in at most 1800 characters, each thing once and nothing of what is still to be done.
+
+   Nine of ten of the project's own decisions fit, and what is left to do stands
+   in the plan.
+
+   The alternatives lose:
+
+   - **The length held by code.** The body is set by a tool any need is set with,
+     which knows no project's lengths, and the gut check reads the text that asks.
+   - **The texts shortened at the merge.** By a person, for every run.
+
+   Accepted on 2026-12-23 with ``PR_198``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
+.. dec:: A need a run writes names code by its marker
+   :id: DEC_CODE_NAMED_BY_ITS_MARKER
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_198
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_RUNS_DECISIONS_LONG
+   :statement: Agconflo's profile for its one development workflow shall refuse a need that names a line of a file by its number, outside evidence and plans, and name the marker that stands there.
+
+   Proposed by the maintainer on 2026-12-23, told of the lines' numbers in a run's
+   decisions: "they can link to codelinks though; maybe that should be added as
+   capability?" Each marker is a need the graph links to its file and line, made
+   anew from the source (``DEC_IMPL_FROM_MARKERS``), so its id stays right where a
+   number is wrong with the next change above it. 82 of the project's decisions
+   name one, and none a line.
+
+   The check runs with the others after each change of a need, so the step that
+   wrote it is told while it can still set it right, the marker's id with it.
+   Evidence and a plan speak of the project at one commit and may name a line.
+
+   The alternatives lose:
+
+   - **Asked for in words alone.** They are asked for as well, and are read or not.
+   - **The number put right by code.** What a sentence says of the code need not
+     hold of all its marker stands for.
+   - **A rule of the project's gates.** None of its decisions names a line, and the
+     gate could not name the marker.
+
+   Accepted on 2026-12-23 with ``PR_198``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".

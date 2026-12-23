@@ -1096,3 +1096,15 @@ while its commands, its image and its search service were built.
 
    It was the lesser of two corrections of one kind. Every other mark of that
    answer had seven signs, as had those of the ten answers before it.
+
+.. evd:: The decisions a run recorded were three times as long as the project's
+   :id: EVD_RUNS_DECISIONS_LONG
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: The bodies of the first five decisions the run on Felix-Ruh/agconflo-issues#41 recorded have 2825 characters in the median and four of them name lines of code; the project's 678 have 926, nine of ten under 1781, and none does.
+
+   Each was let by its gut check, which is shown the text asking for it. That
+   text said what a body holds and nothing of its length. One of the five says
+   again what another says: the plan had asked one question twice, which
+   ``STEP_IS_IT_ON_THE_LIST_ALREADY`` ends since.
