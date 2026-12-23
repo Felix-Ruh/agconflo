@@ -584,7 +584,7 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
 
 .. dec:: Commits are held to a signature and a chosen address before they are published
    :id: DEC_PUBLISHED_COMMITS_CHECKED
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_185
    :supported_by: EVD_CLONES_COMMITTED_UNDER_ANOTHER_ADDRESS, EVD_UNSIGNED_COMMITS_BLOCK_THE_MERGE, EVD_COMMIT_HOOK_NOT_RUN_FOR_A_MERGE
@@ -621,3 +621,34 @@ body, and every rule needs a fixture because the tool ignores a malformed one.
    ``ssh-keygen``. It takes under a second, so the commit hook runs it each
    time; ``scripts/worktree-selftest.sh`` holds that it leaves the repository
    being committed to alone.
+
+   Accepted on 2026-12-23 with ``PR_185``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
+.. dec:: The macros that panic where standard error fails are refused by clippy
+   :id: DEC_PANICKING_PRINT_REFUSED
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_186
+   :supported_by: EVD_PRINTING_PANICS_BY_THE_LIBRARY
+   :concerns: TOOL_CARGO
+   :statement: Agconflo's workspace shall refuse eprint! and eprintln! through clippy's print_stderr in every crate but the tools of its development.
+
+   The command line and the model roster said what they had to say through these
+   macros, at 24 places. The next message would be written with the macro
+   everybody knows and bring a panic's status back
+   (``DEC_MESSAGE_LOST_NOT_THE_RUN``) with every test green, since a test knows
+   only the messages that are there. ``unsafe`` is refused in the same table.
+
+   ``board-check``, ``junit-to-needs``, ``workflow-edit`` and ``workflow-stub``
+   allow it, each by one line: they are run for one answer by a script that
+   reads it, and hold no run.
+
+   Lost: a line in each crate of the binary, which a new crate would be without;
+   a test that searches the sources for the macros, which clippy does already;
+   and the four tools changed as well, which nobody has seen fail.
+
+   Accepted on 2026-12-23 with ``PR_186``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".

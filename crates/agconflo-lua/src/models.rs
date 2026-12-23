@@ -189,8 +189,8 @@ impl fmt::Debug for Decider {
 }
 
 impl Roster {
-    /// A roster reaching chat models through `client`, with no model defined
-    /// and no role mapped yet.
+    /// A roster reaching chat models through `client`, itself made with
+    /// [`web_client`], with no model defined and no role mapped yet.
     pub fn new(client: Client) -> Self {
         Self {
             client,
@@ -718,14 +718,22 @@ impl Roster {
             status,
             message,
         };
+        let http = match self.http.get() {
+            Some(http) => http,
+            None => {
+                let made = web_client().map_err(|error| {
+                    let cause = std::error::Error::source(&error);
+                    failed(None, with_causes(error.to_string(), cause))
+                })?;
+                self.http.get_or_init(|| made)
+            }
+        };
         let priced = model.price.is_some_and(|price| !price.free());
         let mut sent;
         let mut tried = 0;
         let response = loop {
             sent = std::time::Instant::now();
-            let sending = self
-                .http
-                .get_or_init(reqwest::Client::new)
+            let sending = http
                 .post(format!("{}decisions", decider.endpoint))
                 .bearer_auth(&decider.key)
                 .header(reqwest::header::CONTENT_TYPE, "application/json")
@@ -774,6 +782,16 @@ impl Roster {
     }
 }
 
+/// A client with the settings `genai` gives its own, except that it opens a connection for each
+/// request and keeps none; or why none can be made.
+// @A connection for each request and none kept,IMPL_MODELS_WEB_CLIENT,impl,[CREQ_ROSTER_NO_IDLE_CONNECTION],[DEC_CONNECTION_FOR_EACH_REQUEST, DEC_DECISIONS_THROUGH_THEIR_ENDPOINT]
+pub fn web_client() -> Result<reqwest::Client, reqwest::Error> {
+    genai::WebConfig::default()
+        .apply_to_builder(reqwest::Client::builder())
+        .pool_max_idle_per_host(0)
+        .build()
+}
+
 /// The `reqwest` error a `genai` failure carries, where the call failed in
 /// reaching the provider rather than in what it answered.
 fn transport(error: &genai::Error) -> Option<&reqwest::Error> {
@@ -805,14 +823,16 @@ fn unanswered(error: &reqwest::Error, priced: bool) -> bool {
     error.status().is_none() && (error.is_connect() || (!priced && error.is_request()))
 }
 
-/// Say on standard error that a request to `model` for `role` got no answer, why, and when it goes again.
-// @A failed try told on standard error,IMPL_MODELS_TRIED_AGAIN,impl,[CREQ_ROSTER_TRIES_AGAIN_UNANSWERED],[DEC_MODEL_FAILED_TRY_REPORTED]
+/// Say on standard error that a request to `model` for `role` got no answer, why, and when it goes again;
+/// lost where it cannot be written.
+// @A failed try told on standard error,IMPL_MODELS_TRIED_AGAIN,impl,[CREQ_ROSTER_TRIES_AGAIN_UNANSWERED],[DEC_MODEL_FAILED_TRY_REPORTED, DEC_MESSAGE_LOST_NOT_THE_RUN]
 fn tried_again(model: &str, role: &str, wait: std::time::Duration, causes: &str) {
-    eprintln!(
-        "agconflo: a request to the model {model} for {role} got no answer, sent again in {} s: {}",
+    let told = format!(
+        "agconflo: a request to the model {model} for {role} got no answer, sent again in {} s: {}\n",
         wait.as_secs_f64(),
         causes.replace('\n', " ")
     );
+    let _ = std::io::Write::write_all(&mut std::io::stderr(), told.as_bytes());
 }
 
 /// `message`, then each cause from `cause` down, a line of its own.
@@ -1681,6 +1701,7 @@ pub(crate) fn client_for(base: &str) -> Client {
         },
     );
     Client::builder()
+        .with_reqwest(web_client().expect("a web client"))
         .with_service_target_resolver(resolver)
         .build()
         .expect("a client")
@@ -2769,6 +2790,71 @@ fn dropped_decision_sent_again() {
         block(roster.decide("routing", &state, &[verdict])).expect("decided on the second try");
     assert_eq!(decided.chosen[0].choice, "accept");
     assert_eq!(stub.requests().len(), 2);
+}
+
+/// A server keeping each connection until it has been idle for `idle` after an answer, which is
+/// "answered" for chat requests and decisions with `accept`: its base address, and how many requests it was sent.
+#[cfg(test)]
+fn keeping(idle: std::time::Duration) -> (String, Arc<Mutex<usize>>) {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a loopback port");
+    let base = format!("http://{}/v1/", listener.local_addr().expect("an address"));
+    let requests = Arc::new(Mutex::new(0));
+    let counted = Arc::clone(&requests);
+    std::thread::spawn(move || {
+        for mut connection in listener.incoming().flatten() {
+            let counted = Arc::clone(&counted);
+            std::thread::spawn(move || {
+                while let Some((path, _)) = read_request(&mut connection) {
+                    *counted.lock().expect("the count") += 1;
+                    let reply = match path.ends_with("/decisions") {
+                        true => Reply::decision(r#"{"verdict":{"choice":"accept"}}"#).decisions(),
+                        false => Reply::text("answered").openai().to_string(),
+                    };
+                    let _ = write!(
+                        connection,
+                        "HTTP/1.1 200 Stub\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{reply}",
+                        reply.len()
+                    );
+                    let _ = connection.set_read_timeout(Some(idle));
+                }
+            });
+        }
+    });
+    (base, requests)
+}
+
+#[cfg(test)]
+#[test]
+fn requests_answered_after_their_server_closed_an_idle_connection() {
+    let (base, requests) = keeping(std::time::Duration::from_millis(100));
+    let roster = Roster::new(client_for(&base))
+        .map("drafting", "openai::m")
+        .map_decisions("routing", "~stub/decider", &base, "the-key")
+        .waiting(&[]);
+    let mut source = IdSource::new();
+    let prompt = note(&mut source, "note", "question");
+    let verdict = question(&mut source, "verdict", "{}", &["accept", "revise"]);
+
+    // The runtime's thread is held between two requests, as a step holds it, so that it sees no
+    // connection closed; one failed try would fail its call. Each kind apart, first after its pause.
+    let pause = || std::thread::sleep(std::time::Duration::from_millis(400));
+    block(async {
+        for round in 0..2 {
+            let answer = roster.call("drafting", &prompt).await;
+            assert_eq!(answer.as_deref(), Ok("answered"), "round {round}");
+            pause();
+        }
+    });
+    block(async {
+        for round in 0..2 {
+            let questions = std::slice::from_ref(&verdict);
+            let decided = roster.decide("routing", &prompt, questions).await;
+            let decided = decided.unwrap_or_else(|failure| panic!("round {round}: {failure}"));
+            assert_eq!(decided.chosen[0].choice, "accept");
+            pause();
+        }
+    });
+    assert_eq!(*requests.lock().expect("the count"), 4);
 }
 
 #[cfg(test)]

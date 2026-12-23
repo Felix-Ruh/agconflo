@@ -155,7 +155,7 @@ fn main() -> ExitCode {
     {
         Ok(runtime) => runtime,
         Err(error) => {
-            eprintln!("agconflo: no runtime to run on: {error}");
+            tell(&format!("no runtime to run on: {error}"));
             return ExitCode::from(REFUSED);
         }
     };
@@ -300,8 +300,8 @@ async fn perform(command: Command) -> u8 {
 fn paused(record: &Path) -> u8 {
     match agconflo_runner::ask_to_pause(record) {
         Ok(()) => {
-            eprintln!(
-                "agconflo: asked; the run stops once the step it performs is done, and `agconflo resume` goes on with it"
+            tell(
+                "asked; the run stops once the step it performs is done, and `agconflo resume` goes on with it",
             );
             COMPLETED
         }
@@ -346,9 +346,9 @@ async fn asked(handed: Result<(Stopped, Live), Refusal>, waiting: &Waiting) -> u
                 } else {
                     ""
                 };
-                eprintln!(
-                    "agconflo: standard input ended before a whole answer for {instance}{why}{dropped}"
-                );
+                tell(&format!(
+                    "standard input ended before a whole answer for {instance}{why}{dropped}"
+                ));
                 break;
             }
         };
@@ -364,7 +364,7 @@ async fn asked(handed: Result<(Stopped, Live), Refusal>, waiting: &Waiting) -> u
         match live.answer(&instance, text, names.as_deref()).await {
             Ok(next) => stopped = next,
             Err(Refusal::Run(refusal)) if refused_answer(&refusal) => {
-                eprintln!("agconflo: refused: {refusal}; answer again");
+                tell(&format!("refused: {refusal}; answer again"));
             }
             Err(refusal) => return refused_run(&refusal),
         }
@@ -395,10 +395,10 @@ fn ask(instance: &str, activation: &Activation, routes: Option<&[String]>) {
         Some(_) => " with one name a line of those it routes to, or none,",
         None => ",",
     };
-    eprint!(
-        "agconflo: the run asks a person for {instance}:\n{}agconflo: answer on standard input{how} ending with a line holding only .\n",
+    tell(&format!(
+        "the run asks a person for {instance}:\n{}agconflo: answer on standard input{how} ending with a line holding only .",
         awaited(instance, activation, routes)
-    );
+    ));
 }
 
 /// A [`Waiting`] with each signal that stops an asking run registered, or the
@@ -418,10 +418,9 @@ fn waiting() -> Result<Waiting, u8> {
 fn let_go(live: Live, instance: &str, signal: i32) -> u8 {
     drop(live);
     let name = signal_hook::low_level::signal_name(signal).unwrap_or("a signal");
-    let told = format!(
-        "agconflo: stopped by {name} while asking for {instance}; the run's containers are removed, and it awaits a person for {instance}; answer it with `agconflo answer`\n"
-    );
-    let _ = std::io::stderr().write_all(told.as_bytes());
+    tell(&format!(
+        "stopped by {name} while asking for {instance}; the run's containers are removed, and it awaits a person for {instance}; answer it with `agconflo answer`"
+    ));
     let _ = signal_hook::low_level::emulate_default_handler(signal);
     AWAITING
 }
@@ -520,8 +519,8 @@ fn checked(sources: Sources<'_>, structure: bool) -> u8 {
     let findings = agconflo_runner::check(sources);
     for finding in &findings {
         match finding {
-            Finding::NoGrants => eprintln!("agconflo: {finding}; name it with --grants"),
-            _ => eprintln!("agconflo: {finding}"),
+            Finding::NoGrants => tell(&format!("{finding}; name it with --grants")),
+            _ => tell(&finding.to_string()),
         }
     }
     if !findings.is_empty() {
@@ -530,29 +529,31 @@ fn checked(sources: Sources<'_>, structure: bool) -> u8 {
     let projects = match agconflo_runner::read_projects(sources.manifest) {
         Ok(projects) => projects,
         Err(fault) => {
-            eprintln!("agconflo: {fault}");
+            tell(&fault.to_string());
             return REFUSED;
         }
     };
     if structure {
         match agconflo_cli::structure::printed(&projects) {
-            Ok(printed) => println!("{printed}"),
+            Ok(printed) => print(&format!("{printed}\n")),
             Err(fault) => {
-                eprintln!("agconflo: {fault}");
+                tell(&fault.to_string());
                 return REFUSED;
             }
         }
     }
-    eprintln!("agconflo: nothing found that would refuse a run");
+    tell("nothing found that would refuse a run");
     for global in projects.root().definition().globals_needed() {
-        eprintln!("agconflo: a run must be given {global}; give it with --global or --global-file");
+        tell(&format!(
+            "a run must be given {global}; give it with --global or --global-file"
+        ));
     }
     COMPLETED
 }
 
 /// A refusal reported, and its status.
 fn refused(message: &str) -> u8 {
-    eprintln!("agconflo: refused: {message}");
+    tell(&format!("refused: {message}"));
     REFUSED
 }
 
@@ -564,58 +565,60 @@ fn refused(message: &str) -> u8 {
 fn report(stopped: &Stopped) -> u8 {
     // @Each default taken told on standard error,IMPL_MAIN_DEFAULTS_TOLD,impl,[CREQ_COMMAND_TELLS_THE_DEFAULTS],[DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS]
     for (step, branch) in &stopped.defaults_taken {
-        eprintln!(
-            "agconflo: {step} was answered with its default, {branch}, as the run does not answer from standard input"
-        );
+        tell(&format!(
+            "{step} was answered with its default, {branch}, as the run does not answer from standard input"
+        ));
     }
     // @Each list taken short told on standard error,IMPL_MAIN_SHORT_LISTS_TOLD,impl,[CREQ_COMMAND_TELLS_LISTS_TAKEN_SHORT],[DEC_SHORT_LIST_TOLD_WHERE_THE_RUN_STOPS]
     for list in &stopped.short {
-        eprintln!(
-            "agconflo: {} took the first {} of the {} parts of its list, the most it takes; the rest were left",
+        tell(&format!(
+            "{} took the first {} of the {} parts of its list, the most it takes; the rest were left",
             list.instance, list.taken, list.of
-        );
+        ));
     }
     match &stopped.outcome {
         Outcome::Ended(RunEnding::Completed(result)) => print(&result.render()),
         // @The ending reached told beside the result,IMPL_MAIN_ENDING_TOLD,impl,[CREQ_COMMAND_TELLS_THE_ENDING],[DEC_ENDING_NAMED_BESIDE_THE_RESULT]
         Outcome::Ended(RunEnding::CompletedAt { ending, result }) => {
             print(&result.render());
-            eprintln!("agconflo: the run ended at {ending}");
+            tell(&format!("the run ended at {ending}"));
         }
         Outcome::Awaiting(activation) => {
             let instance = path_of(&stopped.path, activation);
             print(&awaited(&instance, activation, stopped.routes.as_deref()));
             match &stopped.engine {
-                Some(failure) => eprintln!(
-                    "agconflo: the tool step for {instance} was not performed - {failure}; `agconflo resume` performs it again once the engine is back, or answer it with `agconflo answer`"
-                ),
-                None => eprintln!(
-                    "agconflo: the run awaits a person for {instance}; answer it with `agconflo answer`"
-                ),
+                Some(failure) => tell(&format!(
+                    "the tool step for {instance} was not performed - {failure}; `agconflo resume` performs it again once the engine is back, or answer it with `agconflo answer`"
+                )),
+                None => tell(&format!(
+                    "the run awaits a person for {instance}; answer it with `agconflo answer`"
+                )),
             }
         }
         // @A paused run told with the step it goes on with,IMPL_MAIN_PAUSED_TOLD,impl,[CREQ_COMMAND_TELLS_WHERE_IT_PAUSED],[DEC_PAUSE_BETWEEN_TWO_STEPS]
         Outcome::Paused(activation) => {
             let instance = path_of(&stopped.path, activation);
-            eprintln!(
-                "agconflo: the run is paused before {instance}; `agconflo resume` goes on with it"
-            );
+            tell(&format!(
+                "the run is paused before {instance}; `agconflo resume` goes on with it"
+            ));
         }
         Outcome::Ended(RunEnding::NodeFailed { instance, failure }) => {
-            eprintln!("agconflo: the node {instance} failed: {failure}");
+            tell(&format!("the node {instance} failed: {failure}"));
         }
         Outcome::Ended(RunEnding::BudgetExceeded { budget }) => {
-            eprintln!("agconflo: the run stopped at its budget of {budget} activations");
+            tell(&format!(
+                "the run stopped at its budget of {budget} activations"
+            ));
         }
         Outcome::Ended(RunEnding::Quiescent { waiting }) => {
-            eprintln!(
-                "agconflo: no node can make further progress; nothing came from {}",
+            tell(&format!(
+                "no node can make further progress; nothing came from {}",
                 waiting.join(", ")
-            );
+            ));
         }
     }
     if let Some(unkept) = &stopped.unkept {
-        eprintln!("agconflo: the record was not kept: {unkept}");
+        tell(&format!("the record was not kept: {unkept}"));
     }
     status(stopped)
 }
@@ -670,10 +673,17 @@ fn awaited(instance: &str, activation: &Activation, routes: Option<&[String]>) -
     shown
 }
 
+/// `message` said on standard error in one write, behind the program's name, and lost where it
+/// cannot be written.
+// @A message standard error does not take lost and the run gone on with,IMPL_MAIN_TELL,impl,[CREQ_COMMAND_GOES_ON_WITHOUT_STANDARD_ERROR],[DEC_MESSAGE_LOST_NOT_THE_RUN, DEC_QUESTION_UNREAD_STILL_ANSWERED]
+fn tell(message: &str) {
+    let _ = std::io::stderr().write_all(format!("agconflo: {message}\n").as_bytes());
+}
+
 /// `text` printed to standard output exactly.
 fn print(text: &str) {
     let mut out = std::io::stdout().lock();
     if let Err(error) = out.write_all(text.as_bytes()).and_then(|()| out.flush()) {
-        eprintln!("agconflo: cannot write to standard output: {error}");
+        tell(&format!("cannot write to standard output: {error}"));
     }
 }
