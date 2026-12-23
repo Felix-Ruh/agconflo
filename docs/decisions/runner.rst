@@ -259,7 +259,7 @@ arguments other than text are given.
 
 .. dec:: A record's lock is let go by unlocking it
    :id: DEC_LOCK_LET_GO_BY_UNLOCKING
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_184
    :refines: DEC_RECORD_FILE_LOCKED
@@ -287,6 +287,10 @@ arguments other than text are given.
    - **Tests under nextest only**, which gives each a process of its own. The
      hook's fallback and whoever tries a change by hand use ``cargo test``
      (``DEC_TESTS_UNDER_NEXTEST``).
+
+   Accepted on 2026-12-23 with ``PR_184``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
 
 .. dec:: A record not kept is told once the run has stopped
    :id: DEC_RECORD_NOT_KEPT_TOLD
