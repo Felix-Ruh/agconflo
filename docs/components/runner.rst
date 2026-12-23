@@ -294,6 +294,8 @@ component requirement whose subject is anything else.
      refused.
    - **A refused run deleting the lock file** the holder has locked, so a
      third run takes a new one.
+   - **A record let go and still refused**, a child process started at that
+     moment having the lock file open.
 
 .. comp_req:: A record file behind the run is reported with which record it holds
    :id: CREQ_KEEPER_TELLS_WHICH_IS_KEPT
