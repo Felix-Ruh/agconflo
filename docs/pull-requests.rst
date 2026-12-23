@@ -4751,8 +4751,9 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    its arrows, and its text says what it does: proposed to the maintainer on
    2026-12-23. Out of scope: the tests' edits, and how the plan cuts its changes.
 
-   Two decisions, ``DEC_CHANGE_MADE_BY_THE_EDITS_IT_TAKES`` and
-   ``DEC_BUILD_SHOWN_WHOLE_TO_THE_NEXT_TRY``, each with its alternatives.
+   Three decisions, ``DEC_CHANGE_MADE_BY_THE_EDITS_IT_TAKES``,
+   ``DEC_BUILD_SHOWN_WHOLE_TO_THE_NEXT_TRY`` and ``DEC_MARK_READ_BY_ITS_WORD``, each
+   with its alternatives.
 
    **Build order.** The tool; the form of the answer; the question, what a try is
    shown, the board's text; the stand-in's answer.
@@ -4763,11 +4764,13 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
       that cannot be written puts those before it back.
    2. Two edits of one file: the second finds its words in what the first left.
    3. One path written in two ways is one file.
-   4. A second edit without its FILE line taken for the first one's text: as many
-      edits are read as begin, or the answer is refused.
+   4. An edit passed over without a word, for a FILE line or a mark that is missing
+      or written otherwise, as the run going on lost a passage
+      (``DEC_MARK_READ_BY_ITS_WORD``): as many are read as begin and end, or the
+      answer is refused.
 
    **Tests.** A property: edits together do what they do one by one, or nothing. A
-   later edit refused, a file that cannot be written. The form on 13 answers. A case
+   later edit refused, a file that cannot be written. The form on 16 answers. A case
    of the command in its image. A scenario whose change takes three edits in two
    files. Pieces taken out fail them.
 

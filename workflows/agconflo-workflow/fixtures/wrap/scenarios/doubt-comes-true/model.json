@@ -92,7 +92,7 @@
    "when": [
     "counts characters, the space among them\n\n"
    ],
-   "say": "The width is measured by a function of its own.\n\nFILE: src/lib.rs\n<<<<<<< FIND\nline.len() + word.len() > width\n=======\nmeasure::characters(&line) + 1 + measure::characters(word) > width\n>>>>>>> END\n\nFILE: src/lib.rs\n<<<<<<< FIND\n//! Breaking text into lines.\n=======\n//! Breaking text into lines.\n\nmod measure;\n>>>>>>> END\n\nFILE: src/measure.rs\n<<<<<<< FIND\n=======\n//! How long text is.\n\n/// The characters of `text`.\npub fn characters(text: &str) -> usize {\n    text.chars().count()\n}\n>>>>>>> END"
+   "say": "The width is measured by a function of its own.\n\nFILE: src/lib.rs\n<<<<< FIND\nline.len() + word.len() > width\n=======\nmeasure::characters(&line) + 1 + measure::characters(word) > width\n>>>>>>> END\n\nFILE: src/lib.rs\n<<<<<<< FIND\n//! Breaking text into lines.\n=======\n//! Breaking text into lines.\n\nmod measure;\n>>>>>>> END\n\nFILE: src/measure.rs\n<<<<<<< FIND\n=======\n//! How long text is.\n\n/// The characters of `text`.\npub fn characters(text: &str) -> usize {\n    text.chars().count()\n}\n>>>>>>> END"
   }
  ],
  "QUESTION_GUT_CHECK": [

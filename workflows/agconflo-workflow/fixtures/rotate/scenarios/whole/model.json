@@ -202,7 +202,7 @@
    "when": [
     "to give: CHANGES"
    ],
-   "say": "<<<<<<< FIND\nrotate.sh: `rotate_folder` quotes $dir in its loop\n=======\nrotate.sh: `rotate_folder` quotes $dir in its loop\nrotate.sh: `rotate_folder` says what dir is\n>>>>>>> END",
+   "say": "<<<<< FIND\nrotate.sh: `rotate_folder` quotes $dir in its loop\n=======\nrotate.sh: `rotate_folder` quotes $dir in its loop\nrotate.sh: `rotate_folder` says what dir is\n>>>>>>> END",
    "times": "always"
   },
   {

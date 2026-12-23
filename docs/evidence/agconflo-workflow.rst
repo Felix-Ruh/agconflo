@@ -1086,3 +1086,13 @@ while its commands, its image and its search service were built.
    it, and three tries are made. The next try was shown 4000 characters of what
    the build said, which name 4 of the 22. In the fixtures the workflow was built
    with, a change is one place.
+
+.. evd:: A passage begun by a mark of five signs was lost without a word
+   :id: EVD_PASSAGE_LOST_BY_ITS_MARK
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Correcting the tests of the plan on Felix-Ruh/agconflo-issues#41, the local model wrote the first of two passages after a line of five angle signs and FIND where seven were asked for; only the second was put in, and nothing said so.
+
+   It was the lesser of two corrections of one kind. Every other mark of that
+   answer had seven signs, as had those of the ten answers before it.

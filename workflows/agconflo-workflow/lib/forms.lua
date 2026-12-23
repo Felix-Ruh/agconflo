@@ -325,6 +325,16 @@ M.edit = {
   end,
 }
 
+-- `text` with each line that is a mark of FIND or END but for how many signs it has, or for blanks, written as that mark.
+local function marked(text)
+  local lines = {}
+  for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+    lines[#lines + 1] = line:find("^%s*<<<+%s*FIND%s*$") and "<<<<<<< FIND"
+      or line:find("^%s*>>>+%s*END%s*$") and ">>>>>>> END" or line
+  end
+  return table.concat(lines, "\n")
+end
+
 -- Every edit one change takes, each in the layout of an edit, as the command applying them reads them: all or none
 -- (DEC_CHANGE_MADE_BY_THE_EDITS_IT_TAKES). Read as that text, or "NONE" where spec.none is the case.
 M.edits = {
@@ -342,6 +352,7 @@ M.edits = {
     if is_none(text, spec) or (none_after_more(text, spec) and not text:find("<<<<<<<", 1, true)) then
       return "NONE"
     end
+    text = marked(text)
     local found, rest = {}, "\n" .. text .. "\n"
     while true do
       local from = rest:find("\nFILE:[^\n]+\n<<<<<<< FIND\n")
@@ -357,7 +368,8 @@ M.edits = {
       rest = rest:sub(last)
     end
     local _, begun = ("\n" .. text .. "\n"):gsub("\n<<<<<<< FIND%f[\n]", "")
-    if #found == 0 or begun ~= #found then
+    local _, ended = ("\n" .. text .. "\n"):gsub("\n>>>>>>> END%f[^%w]", "")
+    if #found == 0 or begun ~= #found or ended ~= #found then
       return nil, "it was not in the layout FILE / <<<<<<< FIND / ======= / >>>>>>> END, each edit with a FILE line of its own"
     end
     return table.concat(found, "\n\n")
@@ -379,7 +391,7 @@ M.passages = {
   end,
   read = function(text, spec)
     local found, find, put, into = {}, nil, nil, nil
-    for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+    for line in (marked(text) .. "\n"):gmatch("([^\n]*)\n") do
       local mark = trim(line)
       if mark == "<<<<<<< FIND" then
         if into then
@@ -391,6 +403,8 @@ M.passages = {
       elseif into == "put" and mark:sub(1, 11) == ">>>>>>> END" then
         found[#found + 1] = { find = table.concat(find, "\n"), put = table.concat(put, "\n") }
         into = nil
+      elseif not into and (mark == "=======" or mark == ">>>>>>> END") then
+        return nil, "a line of " .. mark .. " stood outside a passage, which begins with a line of <<<<<<< FIND"
       elseif into == "find" then
         find[#find + 1] = line
       elseif into == "put" then

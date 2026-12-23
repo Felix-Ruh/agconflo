@@ -3038,3 +3038,22 @@ it, and the maintainer's rulings on it.
 
    Lost: 4000, as it was, which names 4 places of 22; and no end to it, where a
    broken macro repeats itself.
+
+.. dec:: A mark is read whatever the number of its signs, and none is passed over
+   :id: DEC_MARK_READ_BY_ITS_WORD
+   :dec_status: proposed
+   :decided_on: 2026-12-23
+   :decided_in: PR_197
+   :concerns: WORKFLOW_AGCONFLO
+   :refines: DEC_PLAN_CORRECTED_BY_ITS_PASSAGES
+   :supported_by: EVD_PASSAGE_LOST_BY_ITS_MARK
+   :statement: Agconflo's one development workflow shall read a line of three or more angle signs and FIND or END as that mark of an edit or a passage, and ask again for an answer with a mark that belongs to none.
+
+   A model counts signs no better than characters, and the word beside them says
+   which mark it is. What is still no whole edit is told and asked for again, as
+   half an answer applied looks like all of it.
+
+   The alternatives lose:
+
+   - **Refusing every mark that is not exact.** One more answer for two signs.
+   - **Marks of one sign or none.** A line of code can read so.
