@@ -7,6 +7,7 @@ use std::convert::Infallible;
 
 use proptest::prelude::*;
 
+use crate::clock::{sets_made, told_asking};
 use crate::workflow::{context_type, definition, ending_at, ending_on, instance, node_type};
 use crate::{
     Arguments, Context, ContextId, IdSource, NodeInstance, Run, RunEnding, Step,
@@ -2097,5 +2098,327 @@ proptest! {
             let (resumed, _) = go_on(&workflow, run, source, &played, before, &mut Vec::new());
             prop_assert_eq!(sorted(&resumed), sorted(&acts), "resumed from record {}", done);
         }
+    }
+}
+
+// --- the order the routers of a set are asked in ----------------------------------------
+
+/// `readers`, each reading two forks of its own as well, one entered from `early` and one from
+/// `late`, and those forks.
+fn beside_forks(readers: Vec<NodeInstance>, early: &str, late: &str) -> Vec<NodeInstance> {
+    let mut instances = Vec::new();
+    for reader in readers {
+        let forks = [format!("a_{}", reader.name), format!("b_{}", reader.name)];
+        for (name, source) in forks.iter().zip([early, late]) {
+            instances.push(fork(name, source, &[("yes", &[&reader.name]), ("no", &[])]));
+        }
+        let reader = reader.taking("c", &forks[0], "v");
+        instances.push(reader.taking("d", &forks[1], "v"));
+    }
+    instances
+}
+
+/// A router named `name` reading `source`, with a branch to each of `readers`, named as it.
+fn parting(name: &str, source: &str, readers: &[String]) -> NodeInstance {
+    let entered: Vec<[&str; 1]> = readers.iter().map(|reader| [reader.as_str()]).collect();
+    let branches: Vec<(&str, &[&str])> = entered.iter().map(|on| (on[0], &on[..])).collect();
+    fork(name, source, &branches)
+}
+
+/// A step named `name` reading whichever of `sources` was made.
+fn whichever(name: &str, sources: &[String]) -> NodeInstance {
+    let sources: Vec<(&str, Option<&str>)> = sources.iter().map(|s| (s.as_str(), None)).collect();
+    instance(name, name, &[]).either("a", &sources)
+}
+
+/// `n` steps named by `tag`, each on a branch of the router `pick` of that tag and beside forks of
+/// its own on either side of it, and `last` reading whichever was made: the router entered from
+/// `mid`, the forks from `early` and `late`.
+fn picked(tag: &str, n: usize, [early, mid, late]: [&str; 3], last: &str) -> Vec<NodeInstance> {
+    let names: Vec<String> = (0..n).map(|at| format!("s{at}{tag}")).collect();
+    let pick = format!("pick{tag}");
+    let readers = names.iter();
+    let readers = readers.map(|name| instance(name, name, &[]).taking("a", &pick, "v"));
+    let mut instances = beside_forks(readers.collect(), early, late);
+    instances.push(parting(&pick, mid, &names));
+    instances.push(whichever(last, &names));
+    instances
+}
+
+/// Three steps, each reading the one before it.
+fn three_steps() -> Vec<NodeInstance> {
+    vec![
+        step("one", &[]),
+        step("two", &["one"]),
+        step("three", &["two"]),
+    ]
+}
+
+/// One of `n` steps picked, each beside forks of its own.
+fn one_pick(n: usize) -> WorkflowDefinition {
+    let mut instances = three_steps();
+    instances.extend(picked("", n, ["one", "two", "three"], "last"));
+    wired(instances, "last")
+}
+
+/// `n` such picks of four steps, each entered from what the one before it picked.
+fn picks_in_a_row(n: usize) -> WorkflowDefinition {
+    let mut instances = vec![step("last0", &[])];
+    for at in 0..n {
+        let (from, mid, late) = (format!("last{at}"), format!("mid{at}"), format!("late{at}"));
+        instances.extend([step(&mid, &[&from]), step(&late, &[&mid])]);
+        let last = format!("last{}", at + 1);
+        instances.extend(picked(&format!("_{at}"), 4, [&from, &mid, &late], &last));
+    }
+    wired(instances, &format!("last{n}"))
+}
+
+/// One of `n` steps picked, each reading such a pick of four of its own, made on every branch.
+fn picks_of_picks(n: usize) -> WorkflowDefinition {
+    let mut instances = three_steps();
+    let names: Vec<String> = (0..n).map(|at| format!("s{at}")).collect();
+    for (at, name) in names.iter().enumerate() {
+        let own = format!("own{at}");
+        let tag = format!("_{at}");
+        instances.extend(picked(&tag, 4, ["one", "two", "three"], &own));
+        instances.push(instance(name, name, &[("a", &own)]).taking("b", "outer", "v"));
+    }
+    instances.push(parting("outer", "one", &names));
+    instances.push(whichever("last", &names));
+    wired(instances, "last")
+}
+
+/// One of the exits of `n` routers in a row read, each beside forks of its own.
+fn exits_in_a_row(n: usize) -> WorkflowDefinition {
+    let mut instances = vec![step("late0", &[])];
+    let mut readers = Vec::new();
+    for at in 0..n {
+        let (router, next) = (format!("r{at}"), format!("r{}", at + 1));
+        let (out, late) = (format!("s{at}"), format!("late{at}"));
+        instances.push(step(&format!("late{}", at + 1), &[&late]));
+        readers.push(instance(&out, &out, &[]).taking("a", &router, "v"));
+        let on: &[&str] = &[&next];
+        let on = if at + 1 < n { on } else { &[] };
+        let entered = match at {
+            0 => instance(&router, &router, &[("v", "late0")]),
+            _ => instance(&router, &router, &[]).taking("v", &format!("r{}", at - 1), "v"),
+        };
+        instances.push(entered.branching(&[("out", &[&out]), ("on", on)]));
+    }
+    let names: Vec<String> = readers.iter().map(|reader| reader.name.clone()).collect();
+    instances.extend(beside_forks(readers, "late0", &format!("late{n}")));
+    instances.push(whichever("last", &names));
+    wired(instances, "last")
+}
+
+/// A workflow of a size.
+type Shape = fn(usize) -> WorkflowDefinition;
+
+#[test]
+fn picks_beside_forks_stay_small() {
+    let shapes: [(&str, Shape); 4] = [
+        ("one pick", one_pick),
+        ("picks in a row", picks_in_a_row),
+        ("picks of picks", picks_of_picks),
+        ("exits in a row", exits_in_a_row),
+    ];
+    for (shape, made) in shapes {
+        // The sets of a workflow twice as large are under eight times as many.
+        let mut before = usize::MAX / 8;
+        for n in [2, 4, 8] {
+            let workflow = made(n);
+            let sets = sets_made(&workflow);
+            assert!(
+                sets < 8 * before,
+                "{shape} of {n}: {sets} sets, {before} of half as many"
+            );
+            before = sets;
+            assert_eq!(validate_wiring(&workflow), Vec::new(), "{shape} of {n}");
+        }
+    }
+}
+
+#[test]
+fn picks_sharing_a_pass_refused() {
+    // The last of twelve steps on the branch of the first, their own forks telling neither apart.
+    let mut workflow = one_pick(12);
+    let picks = workflow.instances.iter_mut();
+    let pick = picks.filter(|node| node.name == "pick").last();
+    let branches = &mut pick.expect("the picking router").branches;
+    branches.pop();
+    branches[0].instances.push("s11".to_owned());
+    let said: Vec<String> = validate_wiring(&workflow)
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    let passes = |at: usize| {
+        format!(
+            "the passes on which 'pick' takes 's{}' and the passes on which 'a_s{at}' takes 'yes' and the passes on which 'b_s{at}' takes 'yes'",
+            at % 11
+        )
+    };
+    let sources: Vec<String> = (0..12)
+        .map(|at| format!("'s{at}' on {}", passes(at)))
+        .collect();
+    assert_eq!(
+        said,
+        [format!(
+            "'a' of the node 'last' is given whichever of its sources was made on a pass, and two of them could be made on one pass: {}",
+            sources.join(", ")
+        )]
+    );
+}
+
+/// What a generated workflow is grown by, each source told by its place among the last ones made.
+#[derive(Clone, Debug)]
+enum Grown {
+    /// A router of this many branches and a step on each.
+    Fork(usize, usize),
+    /// A step reading by each binding any of these, some a text where none was made.
+    Step(Vec<(Vec<usize>, bool)>),
+    /// A step gone back to from this many routers after it, and one on the last's way out.
+    Loop(usize, usize),
+}
+
+/// The parts of a workflow, and which of its steps it ends at.
+fn any_grown() -> impl Strategy<Value = (Vec<Grown>, Vec<bool>)> {
+    let binding = (
+        prop::collection::vec(0..8usize, 1..4),
+        prop::bool::weighted(0.1),
+    );
+    let part = prop_oneof![
+        4 => (0..8usize, 2..4usize).prop_map(|(from, count)| Grown::Fork(from, count)),
+        5 => prop::collection::vec(binding, 1..4).prop_map(Grown::Step),
+        1 => (0..8usize, 1..3usize).prop_map(|(from, forks)| Grown::Loop(from, forks)),
+    ];
+    let ends = prop::collection::vec(prop::bool::weighted(0.8), 40);
+    (prop::collection::vec(part, 2..9), ends)
+}
+
+/// The workflow `parts` make, ending at each step `ends` names.
+fn grown(parts: &[Grown], ends: &[bool]) -> WorkflowDefinition {
+    let mut instances = vec![step("start", &[])];
+    let mut made: Vec<(String, Option<usize>)> = vec![("start".to_owned(), None)];
+    // `reader` reading any of `sources` as `parameter`, on the branches they were made on.
+    let read = |instances: &mut Vec<NodeInstance>,
+                reader: NodeInstance,
+                parameter: &str,
+                sources: &[(String, Option<usize>)]| {
+        for (source, branch) in sources {
+            let router = instances.iter_mut().find(|node| node.name == *source);
+            if let Some((router, &branch)) = router.zip(branch.as_ref()) {
+                router.branches[branch].instances.push(reader.name.clone());
+            }
+        }
+        let named = sources.iter();
+        let named: Vec<(&str, Option<&str>)> = named
+            .map(|(source, branch)| (source.as_str(), branch.map(|_| "v")))
+            .collect();
+        match named.as_slice() {
+            [(source, None)] => reader.bound(parameter, source),
+            [(source, Some(input))] => reader.taking(parameter, source, input),
+            several => reader.either(parameter, several),
+        }
+    };
+    for (at, part) in parts.iter().enumerate() {
+        let near = |made: &[(String, Option<usize>)], from: usize| {
+            made[made.len() - 1 - from % made.len()].clone()
+        };
+        match part {
+            Grown::Fork(from, count) => {
+                let name = format!("r{at}");
+                let from = near(&made, *from);
+                let ways: Vec<String> = (0..*count).map(|way| format!("w{way}")).collect();
+                let none: &[&str] = &[];
+                let ways: Vec<(&str, &[&str])> = ways.iter().map(|w| (w.as_str(), none)).collect();
+                let router = instance(&name, &name, &[]).branching(&ways);
+                let router = read(&mut instances, router, "v", &[from]);
+                instances.push(router);
+                for way in 0..*count {
+                    let on = format!("t{at}{way}");
+                    let source = [(name.clone(), Some(way))];
+                    let reader = read(&mut instances, instance(&on, &on, &[]), "a", &source);
+                    instances.push(reader);
+                    made.push((on, None));
+                }
+                made.push((name, Some(0)));
+            }
+            Grown::Step(bindings) => {
+                let name = format!("s{at}");
+                let mut reader = instance(&name, &name, &[]);
+                for ((sources, otherwise), parameter) in bindings.iter().zip(["a", "b", "c"]) {
+                    let mut from: Vec<(String, Option<usize>)> = Vec::new();
+                    for &source in sources {
+                        let source = near(&made, source);
+                        if !from.contains(&source) {
+                            from.push(source);
+                        }
+                    }
+                    reader = read(&mut instances, reader, parameter, &from);
+                    if *otherwise {
+                        reader = reader.otherwise(parameter, "=");
+                    }
+                }
+                instances.push(reader);
+                made.push((name, None));
+            }
+            Grown::Loop(from, forks) => {
+                let (entry, out) = (format!("e{at}"), format!("o{at}"));
+                let from = near(&made, *from);
+                let reader = read(&mut instances, instance(&entry, &entry, &[]), "a", &[from]);
+                let place = instances.len();
+                instances.push(reader);
+                let mut last = (entry.clone(), None);
+                let mut backs = Vec::new();
+                for fork in 0..*forks {
+                    let name = format!("b{at}{fork}");
+                    let router = instance(&name, &name, &[]);
+                    let router = router.branching(&[("on", &[]), ("back", &[])]);
+                    let router = read(&mut instances, router, "v", &[last]);
+                    instances.push(router);
+                    backs.push((name.clone(), Some(1)));
+                    last = (name, Some(0));
+                }
+                let reader = instances[place].clone();
+                let reader = read(&mut instances, reader, "back", &backs).first("back", "-");
+                instances[place].bindings = reader.bindings;
+                let reader = read(&mut instances, instance(&out, &out, &[]), "a", &[last]);
+                instances.push(reader);
+                made.extend([(entry, None), (out, None)]);
+            }
+        }
+    }
+    let steps = instances.iter().filter(|node| node.branches.is_empty());
+    let mut ends: Vec<&str> = steps
+        .zip(ends.iter().cycle())
+        .filter(|(_, ends)| **ends)
+        .map(|(node, _)| node.name.as_str())
+        .collect();
+    if ends.is_empty() {
+        ends.push("start");
+    }
+    let named: Vec<(&str, &str)> = ends.iter().map(|&end| (end, end)).collect();
+    ending_at(wired(instances.clone(), "start"), &named)
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(400))]
+
+    /// The passes of any small workflow, sound or not, and every fault of them are told in the same
+    /// words whatever order the routers are asked in: their own, from the last to the first, or any.
+    #[test]
+    fn passes_told_alike_in_any_order((parts, ends) in any_grown(), turns in prop::collection::vec(any::<u32>(), 40)) {
+        let workflow = grown(&parts, &ends);
+        let told = told_asking(&workflow, |asked| asked);
+        let from_the_last = told_asking(&workflow, |mut asked| {
+            asked.sort_unstable_by(|one, other| other.cmp(one));
+            asked
+        });
+        prop_assert_eq!(&told, &from_the_last);
+        let any = told_asking(&workflow, |mut asked| {
+            asked.sort_by_key(|&number| turns[number % turns.len()]);
+            asked
+        });
+        prop_assert_eq!(&told, &any);
     }
 }

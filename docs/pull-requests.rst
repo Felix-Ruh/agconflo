@@ -4158,3 +4158,220 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Cannot be verified here:** whether a model that refused five times does
    better asked again. **Most likely to grow:** the failures another answer may
    help. **Estimate:** 90 to 120 min, from the pause built the same day.
+
+.. pull_request:: Let a record's lock go at once, whatever the process starts then
+   :id: PR_184
+   :issues: Felix-Ruh/agconflo-issues#82
+
+   **Scope.** Found on 2026-12-22 by the local model working on
+   Felix-Ruh/agconflo-issues#41: tests of the record keeper fail when all share
+   a process, two by the issue and three as measured
+   (``EVD_KEEPER_TESTS_IN_ONE_PROCESS``). The cause is the engine's and not the
+   tests' (``EVD_CLOSED_LOCK_HELD_BY_A_CHILD``), so the engine is changed and
+   the tests are left as they are. No requirement changes; one gets a failure
+   mode.
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Decision
+        - Recommendation
+        - Lost
+      * - How a record's lock is let go
+        - Unlocked, then closed (``DEC_LOCK_LET_GO_BY_UNLOCKING``)
+        - Trying again; the tests alone made safe; nextest only
+
+   **Build order.** One commit: the lock's own type, its test, and these needs.
+
+   **Pitfalls.**
+
+   1. Unlocked in ``release`` alone, a keeper dropped on the way, as a new run
+      refused for a record already there, would keep the fault: the lock's own
+      type lets go wherever it is dropped.
+   2. A lock file that was refused is closed and never unlocked, for it was
+      never held.
+
+   **Tests.** A copy of the lock file stands for the child, so the fault shows
+   each time and not one time in a thousand. Error paths: still refused while
+   it is held, whatever becomes of a copy.
+
+   **Most likely wrong:** nothing found. **Cannot be verified here:** Windows,
+   where a child gets no copy of a file. **Most likely to grow:** nothing.
+
+.. pull_request:: End a run as it would have ended when nobody reads its standard error
+   :id: PR_186
+   :issues: Felix-Ruh/agconflo-issues#57
+
+   **Scope.** A message standard error does not take is lost, and the run goes
+   on to the status it would have had. Wider than the issue says in one line:
+   ``check --structure`` printed by a macro that panics too, so ``2>&1 | head``
+   still ended with 101. Out of scope: what standard output does not take, told
+   on standard error with the status unchanged, as it was; the four tools of
+   the workspace's development; and building for Windows
+   (``EVD_ASKING_NOT_BUILT_FOR_WINDOWS``). Written by an agent whose brief
+   leaves the approval to the maintainer's look at this pull request.
+
+   **What writes there**, in every crate the binary is made of: 23 places of
+   ``agconflo-cli``, one of ``agconflo-lua``, and the line told on a signal,
+   which was lost already. ``agconflo-core`` and ``agconflo-runner`` write
+   nothing, and every ``docker`` they start has its standard error piped. No
+   thread writes: one sends a signal on, one reads standard input. The panic
+   hook and ``clap`` drop what fails (``EVD_PRINTING_PANICS_BY_THE_LIBRARY``). The
+   libraries' sources hold such a macro only in tests, behind features that are
+   off, in ``genai``'s embeddings, which nothing asks for, and in ``tokio``'s
+   runtime of several threads, which is not the one used.
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Decision
+        - Recommendation
+        - Alternatives
+      * - ``DEC_MESSAGE_LOST_NOT_THE_RUN``
+        - The message is lost, and nothing else
+        - Ended by SIGPIPE; the panic caught; a status of its own
+      * - ``DEC_QUESTION_UNREAD_STILL_ANSWERED``
+        - The answer is waited for; status 3 where the input ends
+        - Held at once; a status of its own
+      * - ``DEC_PANICKING_PRINT_REFUSED``
+        - clippy refuses the macros in the workspace, the tools excepted
+        - A line in each crate; a test searching the sources
+
+   No requirement is changed; one is new,
+   ``CREQ_COMMAND_GOES_ON_WITHOUT_STANDARD_ERROR``.
+
+   **Build order.** One commit: the command line's messages through one
+   function, the roster's written alike, the lint, the tests and these needs.
+
+   **Pitfalls.**
+
+   1. A test whose reader is still there when the message is written passes
+      with the defect: the reader is gone before the process starts, or before
+      the next question is asked, and the same command read is the control.
+   2. The question lost but the answer thrown away with it: the answers are
+      written after the reader has gone, and the result shows both.
+   3. The roster's message is another crate's, and is told while a script is
+      performed: through the binary, with a model that drops its first request.
+
+   **Tests.** Positive: each command read is the control. Error paths: every
+   status with the reader gone and with both streams gone; questions unread, the
+   input whole and ending early, the record answered afterwards; a dropped
+   request sent again unread.
+
+   **Most likely wrong:** that a person whose questions go nowhere wants to be
+   waited for. **Cannot be verified here:** Windows. **Most likely to grow:**
+   the tools the lint excepts.
+
+.. pull_request:: Call a model at once however long the step before it took
+   :id: PR_188
+   :issues: Felix-Ruh/agconflo-issues#56
+
+   **Scope.** The engine keeps no connection to a model's server between two
+   requests. Wider than the issue says: a tool's step brings the same failure as
+   a person's, and with a priced model it ended the run, where the issue knew of
+   5 s and a warning (``EVD_CALL_FAILS_AFTER_A_PAUSE``). Out of scope: when a
+   request that got no answer is sent again, which stays as
+   ``DEC_MODEL_REQUEST_TRIED_AGAIN`` has it. Written by an agent whose brief
+   leaves the approval to the maintainer's look at this pull request.
+
+   **Decision.** ``DEC_CONNECTION_FOR_EACH_REQUEST``, out of four ways built and
+   measured (``EVD_WAYS_PAST_A_CLOSED_CONNECTION``). The issue names three: the
+   request sent again at once, and two that act at a person's step alone. Those
+   two were measured as one, by leaving the run's thread free during that step,
+   which has the server's closing seen:
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Way
+        - What is left
+      * - A connection for each request (recommended)
+        - 48 ms for each request to a far server
+      * - The idle ones dropped after a person's step, or none kept across it
+        - Every tool's step, and with a priced model the run
+      * - Sent again at once
+        - A priced model's call, which fails
+      * - Kept for a shorter time
+        - Any server that keeps them shorter still
+
+   No requirement is changed. New are ``FEAT_MODEL_CALL_AFTER_ANY_PAUSE`` and
+   ``CREQ_ROSTER_NO_IDLE_CONNECTION``.
+
+   **Build order.** One commit: the client in ``agconflo-lua``, taken by its
+   decisions and by the runner's model mapping, the tests and these needs.
+
+   **Pitfalls.**
+
+   1. ``genai`` sets its pool after whatever its own configuration says: the
+      client is handed over whole, with the settings ``genai`` gives its own, or
+      gzip and the pings of HTTP/2 are lost with it.
+   2. A test whose runtime runs between the two requests sees the connection
+      closed and passes with the defect: the thread is held, and each kind of
+      request is the first after its pause. The first build of the test had the
+      decision second and passed without the fix.
+   3. A decision goes through a client of its own, which a change to the chat
+      models' would leave as it was.
+
+   **Tests.** Positive: the answers themselves. Error paths: a chat call and a
+   decision after the server closed, with no further try to hide a failure; and
+   through the binary with a model that has no price and with one that has,
+   since the two failed differently.
+
+   **Most likely wrong:** nothing measured points at anything. **Cannot be
+   verified here:** a provider that counts new connections against a caller.
+   **Most likely to grow:** steps performed beside each other, whose requests
+   would each open a connection at once.
+
+.. pull_request:: Check a workflow without doubling at each fork beside a pick
+   :id: PR_187
+   :issues: Felix-Ruh/agconflo-issues#75
+
+   **Scope.** A binding that picks one of n steps, each reading a fork
+   numbered before the picking router and one numbered after it, is checked in
+   a time that no longer doubles with n (``EVD_ROUTES_DOUBLE_BESIDE_A_PICK``,
+   measured again in ``EVD_ORDERS_OF_ROUTERS_COMPARED``). Sets of routes stay
+   decision diagrams; what changes is the order in which each asks its routers,
+   and no answer. No requirement changes. Out of scope: the rest of the check,
+   which grows with the cube of the workflow's steps where cycles are looked
+   for (8 s for 200 routers whose branches meet again, before and after).
+   Written by an agent whose brief leaves the approval to the maintainer's
+   look at this pull request.
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Decision
+        - Recommendation
+        - Lost
+      * - ``DEC_PARTING_ROUTERS_ASKED_FIRST``
+        - From the last router to the first as until now, but one that parts a
+          binding's sources before those fewer of them need
+        - The first router first; those parting most first, everywhere;
+          binding by binding; an order moved while sets are made; a refusal
+
+   **Build order.** One commit: the order told to ``Routes``, worked out in
+   ``clock``, the tests, and these needs.
+
+   **Pitfalls.**
+
+   1. The numbers also say which router a refusal names, the first of several:
+      the order asked is kept apart from them, or a refusal changes its words.
+      Five tests from before fail with the routers numbered in the new order.
+   2. An order that cures this shape and is worse for the rest: a row of picks
+      doubles under two of the orders that lost, and random workflows are the
+      measure of the others.
+   3. Two bindings wanting two routers the other way round: the one asked first
+      until now goes first, and no order is waited for forever.
+
+   **Tests.** Positive: four shapes at 2, 4 and 8, the sets counted and
+   never eight times as many for twice the steps. Refused: two of twelve
+   steps on one branch, word for word. Answers: any small workflow, sound or
+   refused, told in the same words in this order, in the one until now and in
+   any other. Outside the repository the check before and this one were given
+   100,000 random workflows and said the same of each, and 21,276 runs of
+   sound ones made the same activations.
+
+   **Most likely wrong:** a shape nobody drew that this order makes slower; the
+   worst of 200 random ones of 120 steps held three times as many sets.
+   **Cannot be verified here:** that no shape doubles still. **Most likely to
+   grow:** nothing. **Estimate:** 2 to 3 h; built in one.
