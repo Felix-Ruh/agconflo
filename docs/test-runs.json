@@ -597,6 +597,15 @@
           "title": "agconflo-cli::command misuse_exits_2",
           "type": "test_run"
         },
+        "RUN_COMMAND_MODEL_CALLED_AFTER_A_SLOW_ANSWER": {
+          "executes": [
+            "TEST_COMMAND_MODEL_CALLED_AFTER_A_SLOW_ANSWER"
+          ],
+          "id": "RUN_COMMAND_MODEL_CALLED_AFTER_A_SLOW_ANSWER",
+          "test_outcome": "passed",
+          "title": "agconflo-cli::command model_called_after_a_slow_answer",
+          "type": "test_run"
+        },
         "RUN_COMMAND_MODULE_FAULT_REFUSED": {
           "executes": [
             "TEST_COMMAND_MODULE_FAULT_REFUSED"
@@ -1945,6 +1954,15 @@
           "id": "RUN_MODELS_REFUSED_CONNECTION_TO_A_PRICED_MODEL_SENT_AGAIN",
           "test_outcome": "passed",
           "title": "agconflo-lua models::refused_connection_to_a_priced_model_sent_again",
+          "type": "test_run"
+        },
+        "RUN_MODELS_REQUESTS_ANSWERED_AFTER_THEIR_SERVER_CLOSED_AN_IDLE_CONNECTION": {
+          "executes": [
+            "TEST_MODELS_REQUESTS_ANSWERED_AFTER_THEIR_SERVER_CLOSED_AN_IDLE_CONNECTION"
+          ],
+          "id": "RUN_MODELS_REQUESTS_ANSWERED_AFTER_THEIR_SERVER_CLOSED_AN_IDLE_CONNECTION",
+          "test_outcome": "passed",
+          "title": "agconflo-lua models::requests_answered_after_their_server_closed_an_idle_connection",
           "type": "test_run"
         },
         "RUN_MODELS_REQUEST_TIMED": {

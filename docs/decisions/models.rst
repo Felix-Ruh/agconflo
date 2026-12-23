@@ -700,3 +700,41 @@ not exist yet.
 
    Approved by the maintainer on 2026-12-18 with the plan of ``PR_143``:
    "I approve the decisions".
+
+.. dec:: Each request to a model has a connection of its own
+   :id: DEC_CONNECTION_FOR_EACH_REQUEST
+   :dec_status: proposed
+   :decided_on: 2026-12-23
+   :decided_in: PR_188
+   :supported_by: EVD_CALL_FAILS_AFTER_A_PAUSE, EVD_REQUEST_WRITTEN_TO_A_CLOSED_CONNECTION, EVD_POOL_SEES_A_CLOSING_ONLY_WHEN_POLLED, EVD_WAYS_PAST_A_CLOSED_CONNECTION, EVD_COST_OF_A_CONNECTION_FOR_EACH_REQUEST
+   :statement: Agconflo shall open a connection for each request to a model, a chat call's or a decision's, and keep none after its answer.
+
+   A step holds the run's one thread for as long as a person thinks or a command
+   runs, so nobody sees a kept connection closed, and the next request is
+   written into it. That failure cannot be told from a server's that read the
+   request and dropped it, so a priced model is rightly not asked again
+   (``DEC_MODEL_REQUEST_TRIED_AGAIN``). Where no connection is kept it does not
+   arise, whatever step came before and however short a server keeps one.
+
+   The cost is a connection for each request, 0.5 ms on the loopback and 48 ms to
+   a far server, before an answer of seconds to minutes
+   (``EVD_COST_OF_A_CONNECTION_FOR_EACH_REQUEST``).
+
+   ``genai`` has no setting for it and takes a client made elsewhere, so
+   ``agconflo-lua`` makes one with ``genai``'s own settings but that, for the
+   chat models of the mapping and for its decisions alike. A decision over
+   HTTP/2 is given up, as a chat call is, where its server answers no ping.
+
+   The alternatives lose (``EVD_WAYS_PAST_A_CLOSED_CONNECTION``):
+
+   - **The idle connections dropped after a person's step**, or none kept across
+     one. A tool's step holds the thread as well, and a run with a priced model
+     still ends after it.
+   - **A request sent again at once** where its connection was closed. With a
+     priced model it is not sent again at all, as it may have been charged for;
+     and a server that dropped a request for what was in it gets it at once.
+   - **Connections kept for less time than servers keep them.** No server says how
+     long that is: kept for 0.5 s, the call to one that keeps 0.3 s failed.
+   - **The thread left free while a step is performed.** A change to how the
+     runner performs every step, and a server closing just as the request goes
+     out is still met.
