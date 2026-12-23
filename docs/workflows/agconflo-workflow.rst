@@ -2961,7 +2961,7 @@ it, and the maintainer's rulings on it.
 
 .. dec:: What the project has decided is asked for
    :id: DEC_PROJECTS_DECISIONS_ASK_TOO
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_196
    :concerns: WORKFLOW_AGCONFLO
@@ -2985,3 +2985,7 @@ it, and the maintainer's rulings on it.
    - **A step of its own that looks for them**, for each outcome. Eight of the nine
      of the first run are settled by the words shown, in seconds.
    - **Left to the review.** By then the change is built the other way.
+
+   Accepted on 2026-12-23 with ``PR_196``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
