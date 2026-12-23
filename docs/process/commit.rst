@@ -218,6 +218,23 @@ How an agent makes a commit and a pull request, and who pushes and merges.
    account on the maintainer's machine. Issue text belongs in the private
    issues repository.
 
+.. rule:: Nobody is contacted for the maintainer
+   :id: RULE_NOBODY_CONTACTED_FOR_THE_MAINTAINER
+   :during: ACT_COMMIT, ACT_REPORT, ACT_GATHER
+   :derived_from: STKH_SELF_HOSTING
+   :ears_pattern: ubiquitous
+   :audience: all
+   :authority: never
+   :checked: review
+   :statement: An agent shall never contact anyone on the maintainer's behalf.
+
+   The maintainer on 2026-12-23, offered a request to GitHub's support: "never
+   contact anyone on my behalf". A mail, a message or a form is meant, and an
+   issue, a comment or a pull request in somebody else's repository as well.
+   What somebody should be told is told to the maintainer, who tells them or
+   does not. Writing to the project's own two repositories, where its work is
+   recorded, contacts nobody.
+
 .. rule:: No provider key from the environment
    :id: RULE_NO_PROVIDER_KEY_FROM_THE_ENVIRONMENT
    :during: ACT_TEST, ACT_IMPLEMENT, ACT_WORKFLOW
