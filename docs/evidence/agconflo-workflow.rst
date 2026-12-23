@@ -1146,3 +1146,23 @@ while its commands, its image and its search service were built.
    stay as they are. The list of two named two further files without their folders,
    and the search passed them over. As it reads now it finds the same 14 for each
    of the three lists.
+
+.. evd:: A gut check refused a change twice for a part that stood in the project already
+   :id: EVD_GUT_CHECK_MISSED_WHAT_STOOD
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: The gut check refused a right change twice, missing a part that the change before it had made; shown that change it let the right one by in 2 of 2 answers and refused one with a part taken out in 2 of 2, naming the part.
+
+   The run on Felix-Ruh/agconflo-issues#41. Its first change of the code had to
+   take along the part of the second that writes two fields, or the project's lints
+   would have refused it. The second change's gut check then found that "nothing
+   ever writes those keys". The step that edits took 558 seconds and 44 answers to
+   hold every clause against the files, and answered that nothing was left to do.
+   The gut check, which is not shown that reasoning, refused the change again, and
+   it was committed with a reader's doubt.
+
+   The same question was then asked on the same model from what the run had handed
+   it: as it was, once, and it refused the change for the same reason; with the
+   first change's subject and diff, 14180 characters, twice; and with those and the
+   part of the second change taken out that lists the two fields, twice.

@@ -26,5 +26,6 @@ need_delete = { action = "run", command = 'sh workflow/need.sh delete "$1"', arg
 apply = { action = "run", command = 'sh workflow/apply.sh "$1"', arguments = ["edit"], container = "work", settings = ["graph_files"], network = true }
 check = { action = "run", command = 'sh workflow/check.sh "$1"', arguments = ["applied"], container = "work", settings = ["build", "graph_check"], network = true }
 unmarked = { action = "run", command = "sh workflow/asked.sh unmarked", container = "graph", folders = { project = "read-only" }, settings = ["unmarked"], when = "unmarked", network = true, list = "\n" }
+made_before = { action = "run", command = "sh workflow/work.sh changes", container = "look", folders = { project = "read-only" }, must_succeed = true }
 diff_now = { action = "run", command = "sh workflow/diff-now.sh", container = "work", network = true, must_succeed = true }
 commit_the_edit = { action = "run", command = 'sh workflow/commit-edit.sh "$1" "$2"', arguments = ["kind", "what"], container = "work", network = true, must_succeed = true }

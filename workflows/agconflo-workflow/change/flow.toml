@@ -60,6 +60,7 @@ tries = { from = "ask_no_edit_passed", input = "tries", label = "FLOW_ASK_NO_EDI
 [instances.gut_check]
 node_type = "gut_check"
 label = "STEP_GUT_CHECK"
+uses = ["made_before"]
 
 [instances.gut_check.bindings]
 work = { from = "passed", ending = "yes", label = "FLOW_PASSED_TO_GUT_CHECK" }

@@ -40,6 +40,10 @@ output = "text"
 required = {}
 output = "text"
 
+[types.made_before]
+required = {}
+output = "text"
+
 [types.diff_now]
 required = {}
 output = "text"

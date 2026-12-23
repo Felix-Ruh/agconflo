@@ -3183,3 +3183,30 @@ it, and the maintainer's rulings on it.
    Accepted on 2026-12-23 with ``PR_200``, by the maintainer's word for the
    chat it was made in: "I also allow you again to push and merge anything you
    want in this chat if you think it's good enough".
+
+.. dec:: The gut check of a change is shown what the changes before it made
+   :id: DEC_GUT_CHECK_SHOWN_EARLIER_CHANGES
+   :dec_status: accepted
+   :decided_on: 2026-12-23
+   :decided_in: PR_201
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_GUT_CHECK_MISSED_WHAT_STOOD
+   :statement: Agconflo's one development workflow shall show the gut check of a change of the code what the changes of the code before it made.
+
+   The gut check looks for what was left half done, and it can only tell from what
+   it is shown. A change may do a part of the next one, where the project does not
+   build without it, and the next one's check then finds that part missing. The
+   board gives this box "the whole history", and what was made before belongs to it.
+
+   The alternatives lose:
+
+   - **The gut check looks into the project itself.** The board has it without
+     tools, as a look at the edit and no second review.
+   - **It is told that something may stand already.** Then it lets by what is
+     really half done.
+   - **The step that edits says it again on the next try.** That is a try of three,
+     and in the run it cost nine minutes.
+
+   Accepted on 2026-12-23 with ``PR_201``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
