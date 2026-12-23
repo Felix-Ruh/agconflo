@@ -31,8 +31,8 @@ struct Choice {
     left: Vec<Taken>,
 }
 
-/// Every set made for one workflow, a router told apart by its number: a set asks its routers from
-/// the highest number down.
+/// Every set made for one workflow, a router told apart by its number, each set asking its routers
+/// in one order.
 // @Sets of routes held as decision diagrams,TRACE_ROUTES_DIAGRAMS,trace,[],[DEC_ROUTES_AS_DECISION_DIAGRAMS]
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Routes {
@@ -41,9 +41,23 @@ pub(crate) struct Routes {
     known: HashMap<Choice, Taken>,
     /// Each meeting, or joining where false, of two sets worked out.
     merged: HashMap<(bool, Taken, Taken), Taken>,
+    /// The turn of each router, by its number, in the order they are asked.
+    turns: Vec<usize>,
 }
 
 impl Routes {
+    /// No set yet, each to ask its routers as they stand in `order`, which names every number once.
+    pub(crate) fn asking(order: &[usize]) -> Self {
+        let mut turns = vec![0; order.len()];
+        for (turn, &router) in order.iter().enumerate() {
+            turns[router] = turn;
+        }
+        Self {
+            turns,
+            ..Self::default()
+        }
+    }
+
     /// The routes on which `router`, of `count` branches, takes one of `branches`.
     pub(crate) fn on(&mut self, router: usize, count: usize, branches: &[usize]) -> Taken {
         let mut left = vec![NONE; count + 1];
@@ -116,6 +130,12 @@ impl Routes {
         ends
     }
 
+    /// How many sets were made, the two constant ones left out.
+    #[cfg(test)]
+    pub(crate) fn count(&self) -> usize {
+        self.choices.len()
+    }
+
     /// The set `left` leaves `router`, itself where the router tells nothing apart.
     fn choice(&mut self, router: usize, left: Vec<Taken>) -> Taken {
         if left.iter().all(|&set| set == left[0]) {
@@ -148,7 +168,7 @@ impl Routes {
             return known;
         }
         let (first, second) = (&self.choices[one - 2], &self.choices[other - 2]);
-        let router = first.router.max(second.router);
+        let router = std::cmp::min_by_key(first.router, second.router, |&at| self.turns[at]);
         let parted = |choice: &Choice, set: Taken, width: usize| {
             if choice.router == router {
                 choice.left.clone()
@@ -233,10 +253,16 @@ fn any_written() -> impl Strategy<Value = Written> {
 #[cfg(test)]
 proptest! {
     /// Two sets written in any way hold the same routes exactly when they are one place, and a set
-    /// told some of the routes answers only what every way of going on answers.
+    /// told some of the routes answers only what every way of going on answers, whatever order its
+    /// routers are asked in.
     #[test]
-    fn sets_of_routes_told_apart(one in any_written(), other in any_written(), known in 0..16u8) {
-        let mut routes = Routes::default();
+    fn sets_of_routes_told_apart(
+        one in any_written(),
+        other in any_written(),
+        known in 0..16u8,
+        order in Just(vec![0, 1, 2, 3]).prop_shuffle(),
+    ) {
+        let mut routes = Routes::asking(&order);
         let (first, second) = (one.made(&mut routes), other.made(&mut routes));
         let every: Vec<Vec<usize>> = (0..81usize)
             .map(|at| vec![at % 3, at / 3 % 3, at / 9 % 3, at / 27])
@@ -266,7 +292,7 @@ proptest! {
 #[test]
 fn sets_of_routes_stay_small() {
     // Sixty choices one after another, each joined again, and sixty beside each other, all met.
-    let mut routes = Routes::default();
+    let mut routes = Routes::asking(&(0..60).rev().collect::<Vec<usize>>());
     let (mut after, mut beside) = (EVERY, EVERY);
     for router in 0..60 {
         let (yes, no) = (routes.on(router, 2, &[0]), routes.on(router, 2, &[1]));
@@ -277,5 +303,5 @@ fn sets_of_routes_stay_small() {
     }
     assert_eq!(after, beside);
     assert_eq!(routes.routers(after).len(), 60);
-    assert!(routes.choices.len() < 1000, "{}", routes.choices.len());
+    assert!(routes.count() < 1000, "{}", routes.count());
 }

@@ -176,6 +176,32 @@ request line, the body's ``model`` field, and whether an ``authorization`` or
    1.89. Only Windows was measured; the tests that rest on this run on Linux
    in continuous integration as well.
 
+.. evd:: A lock let go by closing its file is held on by a child being started
+   :id: EVD_CLOSED_LOCK_HELD_BY_A_CHILD
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :observation: On Linux, with two threads starting children, a file lock let go by closing its file was still refused to the next try_lock in 82 of 88107 rounds, for up to 0.28 ms, and in none of 86984 where the file was unlocked first.
+
+   A program of its own on the standard library of Rust 1.100.1, 10 s each: a
+   thread opens a lock file, takes ``try_lock``, lets it go, opens the file
+   again and takes ``try_lock`` at once, while the two others run
+   ``/bin/true`` over and over, 6762 and 6464 times. In 8 s with no thread
+   starting children, neither way was refused once in some 71600 rounds.
+
+.. evd:: Two of the record keeper's tests fail where all share a process
+   :id: EVD_KEEPER_TESTS_IN_ONE_PROCESS
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :observation: On Linux at e9b78a0, the record keeper's seven tests run together in one process failed in 117 of 150 rounds, and with the lock file unlocked before it is closed in none of 150.
+
+   The test binary was run with ``keeper::``, which gives each test a thread
+   of one process, as ``cargo test`` does. ``unkept_record_told`` failed in 110
+   rounds, ``pause_asked_only_of_a_run_going_on`` in 37 and
+   ``held_file_refused`` in one, each where it takes a record again that was
+   let go just before, while ``killed_holder_releases`` was starting its child.
+   With the change there are eight tests; built with its one line taken out,
+   the new one failed in all of 150 rounds and the same three now and then.
+
 .. evd:: A workflow runs from its documents against the local model
    :id: EVD_RUNNER_LIVE_RUN
    :evd_kind: measurement
@@ -206,3 +232,53 @@ request line, the body's ``model`` field, and whether an ``authorization`` or
    file and its lock file were left behind, and ``resume`` took the file at
    once and exited 3 after 1.9 s with a new sentence: the call the kill
    interrupted had no answer in the record, so it was asked again.
+
+Taken on 2026-12-23 at ``e9b78a0``, while planning ``PR_186``:
+
+.. evd:: A message standard error did not take ended the command line with 101
+   :id: EVD_UNREAD_MESSAGE_PANICKED
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :observation: Of 18 commands, all but a misread one and a run with nothing to say ended by a panic with status 101 where standard error was a pipe whose reader had gone, a full disk or a full pipe that does not block.
+
+   The debug binary, driven by a script. Read, the 18 exit with 0 and 2 to 8:
+   runs that complete, with and without a named ending, await a person, are
+   refused, fail, run out of budget, get stuck and lose their record; a
+   misread command; a refused ``pause``; ``check`` with and without a finding
+   and with ``--structure``; four runs asking on standard input; and one whose
+   model drops its first request.
+
+   With both streams one pipe nobody read, as ``2>&1 | head`` leaves them, the
+   run with nothing to say ended with 101 too, telling that its result could
+   not be written, and ``check --structure`` at the structure itself. With
+   standard error closed every command ended as when read.
+
+   No record was harmed: a ``resume`` after each ended as the run would have.
+   But a run given both its answers ended before it took the first, and the
+   dropped request was not sent again.
+
+.. evd:: By the standard library a broken pipe fails a message on Windows as well
+   :id: EVD_PRINTING_PANICS_BY_THE_LIBRARY
+   :evd_kind: vendor_doc
+   :observed_on: 2026-12-23
+   :observation: In Rust 1.100.1 eprintln! panics where writing fails and the panic hook drops such a failure; on Windows a broken pipe is one, and an invalid handle is taken as written, as a closed descriptor is on Unix.
+
+   Read in the source of its ``std``: ``print_to`` and ``handle_ebadf`` in
+   ``io/stdio.rs``, ``default_hook`` in ``panicking.rs``, ``is_ebadf`` in
+   ``sys/stdio/windows.rs``, and ``ERROR_BROKEN_PIPE`` and ``ERROR_NO_DATA`` in
+   ``sys/io/error/windows.rs``. On Unix a Rust program starts with SIGPIPE
+   ignored, so the write fails and no signal ends it. ``clap`` 4.6.7 drops what
+   fails to print a usage or a help (``Error::exit``).
+
+   Nothing was run on Windows.
+
+.. evd:: The command line's waiting for signals does not compile for Windows
+   :id: EVD_ASKING_NOT_BUILT_FOR_WINDOWS
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :concerns: COMP_COMMAND_LINE
+   :observation: The module of agconflo-cli that waits for an answer or a signal compiled for Linux and not for x86_64-pc-windows-gnu, where signal-hook 0.4.6 has neither its iterator nor SIGHUP.
+
+   ``crates/agconflo-cli/src/asking.rs`` as the one file of a throwaway crate,
+   under ``cargo check``. It is there since ``PR_149``, whose tests run on
+   Linux.

@@ -34,7 +34,7 @@ mod scripted;
 
 pub use behaviours::{BehaviourFault, Behaviours};
 pub use host::{Limits, ModelCallFault, ScriptFailure};
-pub use models::{ModelFailure, Price, Roster};
+pub use models::{ModelFailure, Price, Roster, web_client};
 pub use scripted::{
     CameOut, Elsewhere, Onward, Outcome, ScriptedRefusal, Supplied, Supply, anew_scripted,
     answer_scripted, resume_scripted, run_scripted, settle_scripted, supply_scripted,

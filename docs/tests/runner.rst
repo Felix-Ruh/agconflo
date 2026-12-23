@@ -266,6 +266,20 @@ catches it.
    Catches: checked and then taken; taken after the record is read; a refused
    run deleting the lock file the holder has locked.
 
+.. test_case:: A record let go is free though a copy of its lock file is open
+   :id: TEST_KEEPER_LET_GO_BESIDE_A_COPY_OF_ITS_LOCK
+   :verifies: CREQ_KEEPER_ONE_HOLDER
+   :test_kind: error_path
+   :coverage: partial
+
+   A keeper's lock file is copied as a starting child process gets it, and
+   another keeper is refused the record. The first is let go, by releasing it
+   and in a second round by dropping it, the copy still open: the record is
+   free at once, for a resume and for a request to pause, which finds no run.
+   With a copy closed and the keeper still there, it stays refused.
+
+   Catches: a record let go and still refused.
+
 .. test_case:: A killed holder's lock is released
    :id: TEST_KEEPER_KILLED_HOLDER_RELEASES
    :verifies: CREQ_KEEPER_ONE_HOLDER
@@ -604,6 +618,21 @@ catches it.
    which record the file holds, and exits 8.
 
    Catches: said only when the run failed.
+
+.. test_case:: A command whose messages nobody reads ends as when they are read
+   :id: TEST_COMMAND_UNREAD_MESSAGES_KEEP_THE_STATUS
+   :verifies: CREQ_COMMAND_GOES_ON_WITHOUT_STANDARD_ERROR, CREQ_COMMAND_EXIT_STATUS
+   :test_kind: error_path
+   :coverage: partial
+
+   Seven runs stopping each its own way, completed at a named ending or with
+   status 3 to 8, a refused ``pause``, and a ``check --structure`` that passes
+   and one that finds a fault. Each is run with its standard error read, where
+   it says something, the control; then with that pipe's reader gone, where
+   status and standard output are the same; then with both streams one pipe
+   nobody reads, where the status is.
+
+   Catches: a panic's 101; the result lost with the message told before it.
 
 .. test_case:: What cannot be read as a command exits 2 and makes nothing
    :id: TEST_COMMAND_MISUSE_EXITS_2
