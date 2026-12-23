@@ -407,7 +407,7 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
 
 .. dec:: Signals are caught through signal-hook with their default kept outside the wait
    :id: DEC_SIGNALS_THROUGH_SIGNAL_HOOK
-   :dec_status: accepted
+   :dec_status: superseded
    :decided_on: 2026-12-18
    :decided_in: PR_149
    :supported_by: EVD_SIGNAL_KEEPS_ITS_DEFAULT_OUTSIDE_THE_WAIT, EVD_INPUT_END_OUTRUNS_THE_SIGNAL, EVD_TOKIO_SIGNAL_HANDLER_STAYS
@@ -439,6 +439,52 @@ it is an activation, and ``DEC_BUDGET_COUNTS_ACTIVATIONS`` counts those.
 
    Approved by the maintainer on 2026-12-18 with the plan of ``PR_149``:
    "ok, pls implement."
+
+.. dec:: A wait for an answer looks for a signal caught, on every system alike
+   :id: DEC_ASKING_RUN_LOOKS_FOR_ITS_SIGNAL
+   :dec_status: proposed
+   :decided_on: 2026-12-23
+   :decided_in: PR_194
+   :supersedes: DEC_SIGNALS_THROUGH_SIGNAL_HOOK
+   :supported_by: EVD_NO_SIGNAL_ITERATOR_ON_WINDOWS, EVD_SIGNAL_LOOKED_FOR_COSTS_NOTHING, EVD_SIGNAL_KEEPS_ITS_DEFAULT_OUTSIDE_THE_WAIT, EVD_INPUT_END_OUTRUNS_THE_SIGNAL, EVD_TOKIO_SIGNAL_HANDLER_STAYS
+   :statement: Agconflo shall catch a signal to stop an asking run through the flags of signal-hook 0.4.6, registered only with --answers-from-stdin and with their default kept outside the wait, which looks at them every 100 ms.
+
+   What ``DEC_SIGNALS_THROUGH_SIGNAL_HOOK`` says of the default action, of the
+   thread the answer is read on, of the flag read after every answer and of what
+   lost to signal-hook stands. It woke the waiting thread through the crate's
+   iterator, which Windows does not have
+   (``EVD_NO_SIGNAL_ITERATOR_ON_WINDOWS``). The flag a handler sets was read
+   already, and the crate has it everywhere, so the wait looks at that alone,
+   and a thread and the crate's one feature go.
+
+   One way for every system, so that what waits on Windows is what the tests
+   hold here. 100 ms is what nobody pressing Ctrl-C notices, and the looking
+   takes no processor time that can be measured
+   (``EVD_SIGNAL_LOOKED_FOR_COSTS_NOTHING``).
+
+   Lost:
+
+   - **The iterator kept, and the look on Windows alone.** Two ways, the one of
+     them run by no test.
+   - **A thread that looks and sends to the channel the answers arrive on.** The
+     same look, and one more way for the two to cross.
+
+.. dec:: Windows has no signal for a console that is closed
+   :id: DEC_NO_HANGUP_ON_WINDOWS
+   :dec_status: proposed
+   :decided_on: 2026-12-23
+   :decided_in: PR_194
+   :refines: DEC_SIGNALS_THAT_STOP_AN_ASKING_RUN
+   :supported_by: EVD_NO_SIGNAL_ITERATOR_ON_WINDOWS
+   :statement: Agconflo shall take SIGINT and SIGTERM alone as the signals to stop an asking run on Windows, which has no SIGHUP.
+
+   A console's Ctrl-C is SIGINT there. A console closed while the run asks ends
+   the process at once, and the next command on the record removes the
+   containers (``DEC_LEFTOVER_CONTAINERS_REMOVED``), as after a signal during a
+   step.
+
+   Lost: **SIGBREAK**, the C library's own signal there. signal-hook knows no
+   default action for it, so a step could not be ended by it as before.
 
 .. dec:: A person's router declaring a default takes it where nobody answers
    :id: DEC_DEFAULT_ROUTE_WHERE_NOBODY_ANSWERS

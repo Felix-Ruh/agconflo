@@ -83,6 +83,15 @@ jobs:
         if: steps.probe.outputs.empty == 'false'
         run: cargo clippy --workspace --all-targets -- -D warnings
 
+      # DEC_WINDOWS_COMPILED_BEFORE_A_MERGE.
+      - name: Compile for Windows
+        if: steps.probe.outputs.empty == 'false'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -q -y --no-install-recommends gcc-mingw-w64-x86-64
+          rustup target add x86_64-pc-windows-gnu
+          cargo check --workspace --exclude workflow-edit --exclude workflow-stub --all-targets --target x86_64-pc-windows-gnu
+
       # Docker's containerd image store, the default of a new install, which the runner needs (DEC_ENGINE_IMAGES_LOADED).
       - name: Turn on the containerd image store
         if: steps.probe.outputs.empty == 'false'

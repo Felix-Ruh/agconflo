@@ -2699,11 +2699,12 @@ fn engine_off_the_bridge() {
 fn secret_mounted_where_named() {
     needs_docker();
     let scratch = Scratch::new("sandbox_secret_mounted_where_named");
-    let key = scratch.write("keys/app.pem", "dummy-secret-value\n");
+    scratch.write("keys/app.pem", "dummy-secret-value\n");
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&key, std::fs::Permissions::from_mode(0o600)).expect("the mode");
+        let key = scratch.path("keys/app.pem");
+        std::fs::set_permissions(key, std::fs::Permissions::from_mode(0o600)).expect("the mode");
     }
     let grants = crate::grants::read_grants(&scratch.write(
         "grants.toml",

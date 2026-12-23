@@ -411,7 +411,8 @@ and how an activation is performed.
    ``DEC_SIGNAL_WHILE_ASKING_LETS_THE_RUN_GO``,
    ``DEC_ASKING_PROCESS_ENDS_BY_ITS_SIGNAL``, and
    ``DEC_SIGNALS_THAT_STOP_AN_ASKING_RUN`` for which signals stop it:
-   SIGINT, SIGTERM and SIGHUP. The run is let go as it is when
+   SIGINT, SIGTERM and SIGHUP, which Windows does not have
+   (``DEC_NO_HANGUP_ON_WINDOWS``). The run is let go as it is when
    it stops another way, its containers, an invoked run's among them,
    removed before its record file is freed; the record awaits the step
    asked, which ``agconflo answer`` or ``agconflo resume`` goes on from. A
@@ -436,7 +437,7 @@ and how an activation is performed.
    :ears_pattern: state
    :statement: While a run asking on standard input performs a step, Command line shall end at once on SIGINT, SIGTERM or SIGHUP, as it does without --answers-from-stdin.
 
-   ``DEC_SIGNALS_THROUGH_SIGNAL_HOOK``: the signals take their default
+   ``DEC_ASKING_RUN_LOOKS_FOR_ITS_SIGNAL``: the signals take their default
    action wherever the run does not wait for an answer, and without the flag
    nothing is registered. The containers a step was using are removed by
    the next command on the record (``DEC_LEFTOVER_CONTAINERS_REMOVED``).

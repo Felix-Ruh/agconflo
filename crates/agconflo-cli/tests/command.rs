@@ -3418,14 +3418,25 @@ enum Ended {
     Status(i32),
 }
 
+/// The signal that ended the process of `status`.
+#[cfg(unix)]
+fn signal_of(status: std::process::ExitStatus) -> Option<i32> {
+    std::os::unix::process::ExitStatusExt::signal(&status)
+}
+
+/// None, as Windows ends no process by a signal.
+#[cfg(not(unix))]
+fn signal_of(_: std::process::ExitStatus) -> Option<i32> {
+    None
+}
+
 /// How `child` ended, waited for up to `within`; killed, and the test failed,
 /// when it has not ended by then.
 fn ended_within(child: &mut Child, within: Duration) -> Ended {
-    use std::os::unix::process::ExitStatusExt;
     let started = Instant::now();
     loop {
         if let Some(status) = child.try_wait().expect("the process waited for") {
-            return match status.signal() {
+            return match signal_of(status) {
                 Some(signal) => Ended::Signal(signal),
                 None => Ended::Status(status.code().expect("a status")),
             };

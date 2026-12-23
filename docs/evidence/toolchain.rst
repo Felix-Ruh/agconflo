@@ -882,3 +882,19 @@ against.
 
    A throwaway repository whose two hooks write their names into a file, one
    of each command, none of them stopping on a conflict.
+
+.. evd:: The command did not compile for Windows, for what signal-hook leaves out there
+   :id: EVD_NO_SIGNAL_ITERATOR_ON_WINDOWS
+   :concerns: TOOL_CARGO
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :observation: At 6dc50e0 cargo check for x86_64-pc-windows-gnu refused agconflo-cli for two names of signal-hook 0.4.6 that crate leaves out on Windows, SIGHUP and the module iterator, and passed the crates it is built from.
+
+   Both came with ``PR_149`` on 2026-12-18, and every check since was green: they
+   compile for Linux alone. Two tools that run in Linux containers alone,
+   ``workflow-edit`` and ``workflow-stub``, were refused for ``std::os::unix``,
+   and so was one helper of the command line's tests. With the libraries built,
+   the check of the rest took 5 s here; from nothing, 49 s for the command alone.
+
+   What signal-hook has on Windows is ``flag`` and ``low_level``, over the
+   signals of the C library there, SIGINT and SIGTERM among them.
