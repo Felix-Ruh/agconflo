@@ -4375,3 +4375,55 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    worst of 200 random ones of 120 steps held three times as many sets.
    **Cannot be verified here:** that no shape doubles still. **Most likely to
    grow:** nothing. **Estimate:** 2 to 3 h; built in one.
+
+.. pull_request:: Refuse to publish a commit unsigned or under an address not chosen
+   :id: PR_185
+   :issues: Felix-Ruh/agconflo-issues#81
+
+   **Scope.** A push from a clone that was not given the checkout's identity is
+   refused before anything is published. Wider than the issue in one point:
+   it names the commit hook, and the check stands at the push instead, which
+   sees merges and rebases as well. Built on the branch of ``PR_179``, which
+   holds ``RULE_CLONE_GIVEN_THE_IDENTITY``. Out of scope: a clone whose
+   ``core.hooksPath`` is not set, where no hook runs at all; the seven commits
+   published before.
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Decision
+        - Recommendation
+        - Lost
+      * - Where it is checked, and what (``DEC_PUBLISHED_COMMITS_CHECKED``)
+        - The commits themselves, at the push
+        - The settings, at the commit; in CI
+      * - Which address is right
+        - Set here, or on ``main`` already
+        - A list of addresses in a file
+
+   One rule is widened: ``RULE_NEVER_NO_VERIFY`` names ``git push`` too.
+
+   **Build order.** One commit: the script and its self-test, the hook, where
+   the self-test runs, and these needs.
+
+   **Pitfalls.**
+
+   1. A branch taking ``main`` in brings commits by others: only what no remote
+      has is held to it.
+   2. The self-test runs in the commit hook, which git hands its repository
+      and the commit's author: it unsets both before it builds its own. With
+      the author left, every commit would have been refused.
+   3. A refusal that quotes the address puts it into whatever keeps the
+      output: it names the commit and the role.
+
+   **Tests.** Twelve pushes of a throwaway repository. Lands: a first push, a
+   good commit, one meant so, a branch taking in what is published, the
+   machine's address where ``main`` has it, a branch taken away. Refused: an
+   unsigned commit alone, beside a good branch and under a signed one, an
+   unsigned merge, another author's address, the machine's address. Each of
+   eleven pieces taken out fails a case that names it, two of them in
+   ``scripts/worktree-selftest.sh``.
+
+   **Most likely wrong:** a clone made of a clone knows the first one's
+   branches as a remote's, and takes their commits for published. **Cannot be
+   verified here:** Windows. **Most likely to grow:** nothing.
