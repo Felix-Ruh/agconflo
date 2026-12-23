@@ -4184,6 +4184,66 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    waited for. **Cannot be verified here:** Windows. **Most likely to grow:**
    the tools the lint excepts.
 
+.. pull_request:: Call a model at once however long the step before it took
+   :id: PR_188
+   :issues: Felix-Ruh/agconflo-issues#56
+
+   **Scope.** The engine keeps no connection to a model's server between two
+   requests. Wider than the issue says: a tool's step brings the same failure as
+   a person's, and with a priced model it ended the run, where the issue knew of
+   5 s and a warning (``EVD_CALL_FAILS_AFTER_A_PAUSE``). Out of scope: when a
+   request that got no answer is sent again, which stays as
+   ``DEC_MODEL_REQUEST_TRIED_AGAIN`` has it. Written by an agent whose brief
+   leaves the approval to the maintainer's look at this pull request.
+
+   **Decision.** ``DEC_CONNECTION_FOR_EACH_REQUEST``, out of four ways built and
+   measured (``EVD_WAYS_PAST_A_CLOSED_CONNECTION``). The issue names three: the
+   request sent again at once, and two that act at a person's step alone. Those
+   two were measured as one, by leaving the run's thread free during that step,
+   which has the server's closing seen:
+
+   .. list-table::
+      :header-rows: 1
+
+      * - Way
+        - What is left
+      * - A connection for each request (recommended)
+        - 48 ms for each request to a far server
+      * - The idle ones dropped after a person's step, or none kept across it
+        - Every tool's step, and with a priced model the run
+      * - Sent again at once
+        - A priced model's call, which fails
+      * - Kept for a shorter time
+        - Any server that keeps them shorter still
+
+   No requirement is changed. New are ``FEAT_MODEL_CALL_AFTER_ANY_PAUSE`` and
+   ``CREQ_ROSTER_NO_IDLE_CONNECTION``.
+
+   **Build order.** One commit: the client in ``agconflo-lua``, taken by its
+   decisions and by the runner's model mapping, the tests and these needs.
+
+   **Pitfalls.**
+
+   1. ``genai`` sets its pool after whatever its own configuration says: the
+      client is handed over whole, with the settings ``genai`` gives its own, or
+      gzip and the pings of HTTP/2 are lost with it.
+   2. A test whose runtime runs between the two requests sees the connection
+      closed and passes with the defect: the thread is held, and each kind of
+      request is the first after its pause. The first build of the test had the
+      decision second and passed without the fix.
+   3. A decision goes through a client of its own, which a change to the chat
+      models' would leave as it was.
+
+   **Tests.** Positive: the answers themselves. Error paths: a chat call and a
+   decision after the server closed, with no further try to hide a failure; and
+   through the binary with a model that has no price and with one that has,
+   since the two failed differently.
+
+   **Most likely wrong:** nothing measured points at anything. **Cannot be
+   verified here:** a provider that counts new connections against a caller.
+   **Most likely to grow:** steps performed beside each other, whose requests
+   would each open a connection at once.
+
 .. pull_request:: Check a workflow without doubling at each fork beside a pick
    :id: PR_187
    :issues: Felix-Ruh/agconflo-issues#75

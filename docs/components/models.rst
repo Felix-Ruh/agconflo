@@ -82,6 +82,26 @@ component requirement whose subject is anything else.
    - **Failed without the role.** A caller mapping several cannot tell which to
      add.
 
+.. comp_req:: No request goes over a connection its server may have closed for being idle
+   :id: CREQ_ROSTER_NO_IDLE_CONNECTION
+   :derived_from: FEAT_MODEL_CALL_AFTER_ANY_PAUSE
+   :allocated_to: COMP_MODEL_ROSTER
+   :ears_pattern: ubiquitous
+   :statement: Model roster shall send no request, for a chat call or a decision, over a connection its server may have closed for being idle.
+
+   Such a request fails as one the server dropped does, and what follows is the
+   same: after 5 s it is sent again, or, to a priced model, the call fails
+   (``CREQ_ROSTER_TRIES_AGAIN_UNANSWERED``). ``DEC_CONNECTION_FOR_EACH_REQUEST``
+   keeps none that could go idle.
+
+   Failure modes:
+
+   - **A connection's closing not seen**, as the run's one thread was held by the
+     step in between.
+   - **A connection kept for less time than some servers do**, and another
+     server keeps it for less still.
+   - **Decisions sent over connections kept**, by a client of their own.
+
 .. comp_req:: A request that got no answer is sent again after each wait
    :id: CREQ_ROSTER_TRIES_AGAIN_UNANSWERED
    :derived_from: FEAT_MODEL_REQUEST_TRIED_AGAIN

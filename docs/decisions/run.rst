@@ -1026,7 +1026,7 @@ to leave every one of them open.
 
 .. dec:: A set of routes asks a router that parts a binding's sources before those fewer of them need
    :id: DEC_PARTING_ROUTERS_ASKED_FIRST
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_187
    :supported_by: EVD_ORDERS_OF_ROUTERS_COMPARED, EVD_ROUTES_DOUBLE_BESIDE_A_PICK
@@ -1069,3 +1069,7 @@ to leave every one of them open.
      choose.
    - **A refusal naming the binding.** The workflow is sound, and how many
      sources are too many is a count nobody chose.
+
+   Accepted on 2026-12-23 with ``PR_187``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
