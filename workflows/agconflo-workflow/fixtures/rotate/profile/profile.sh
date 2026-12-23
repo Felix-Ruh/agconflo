@@ -29,6 +29,7 @@ PLACE_OF='sh profile/graph.sh places "$1"'
 NEEDS_NAMING='sh profile/graph.sh naming "$1"'
 RULES_OF_THE_CHANGE="sh profile/graph.sh rules reviewed"
 DECISIONS_OF_THE_CHANGE="sh profile/graph.sh decisions"
+UNMARKED="sh profile/graph.sh unmarked"
 RECORD_EVIDENCE='sh profile/graph.sh evidence "$1" "$2" "$3"'
 RECORD_WRONG_TURN='sh profile/graph.sh wrong "$1" "$2"'
 RECORD_OF_A_DECISION="A decision is inserted after DEC_SHELL_ALONE, its id DEC_ and its subject."

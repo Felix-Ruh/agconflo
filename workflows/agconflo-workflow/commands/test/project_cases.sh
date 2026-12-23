@@ -165,6 +165,27 @@ is "a line named by its number, with the marker there" "$status:$said" "1:a.rs:2
 gone.rs:7 names a line by its number, and lines move: name the code by its marker
 src/a.rs:6 names a line by its number, and lines move: name the code by its marker, there TRACE_TWO"
 
+# The Agconflo profile's list of what a change decided and no marker names
+marks=$work/marks
+mkdir -p "$marks/docs" "$marks/src"
+printf '%s\n' '// @One,IMPL_ONE,impl,[CREQ_A],[DEC_OLD]' 'fn one() {}' > "$marks/src/a.rs"
+printf '.. dec:: Old\n   :id: DEC_OLD_UNMARKED\n   :statement: It stood.\n' > "$marks/docs/a.rst"
+git -C "$marks" init -q && git -C "$marks" add -A && git -C "$marks" -c user.name=t -c user.email=t@t commit -q -m plan
+git -C "$marks" update-ref refs/agconflo/plan HEAD
+for id in DEC_ONE DEC_TWO DEC_CHANGE_A CREQ_NEW; do
+  printf '\n.. dec:: Title\n   :id: %s\n   :dec_status: proposed\n   :statement: %s shall hold.\n' "$id" "$id"
+done >> "$marks/docs/a.rst"
+unmarked() { said=$(AGCONFLO_PROJECT=$marks sh "$commands/../profiles/agconflo/unmarked.sh" 2>&1) && status=0 || status=$?; }
+unmarked
+is "what a change decided, but for change records" "$status:$said" "0:CREQ_NEW: CREQ_NEW shall hold.
+DEC_ONE: DEC_ONE shall hold.
+DEC_TWO: DEC_TWO shall hold."
+printf '%s\n' '// @Two,TRACE_TWO,trace,[],[DEC_ONE]' 'fn two() {}' > "$marks/src/new.rs"
+sed -i 's/\[CREQ_A\]/[CREQ_A, CREQ_NEW]/' "$marks/src/a.rs"
+echo '// DEC_TWO in a comment is no marker' >> "$marks/src/a.rs"
+unmarked
+is "what no marker names yet, one in a new file counted" "$status:$said" "0:DEC_TWO: DEC_TWO shall hold."
+
 # Editing
 export build='sh -n project/src/sum.sh' graph_check=''
 run apply "$(block src/sum.sh 'add_numbers() { echo $(($1 - $2)); }' 'add_numbers() { echo $(($1 + $2)); }')"

@@ -39,6 +39,7 @@ PLACE_OF='sh profile/place-of.sh "$1"'
 NEEDS_NAMING='sh profile/needs-naming.sh "$1"'
 RULES_OF_THE_CHANGE="sh profile/rules-of-the-change.sh"
 DECISIONS_OF_THE_CHANGE="sh profile/decisions-of-the-change.sh"
+UNMARKED="sh profile/unmarked.sh"
 RECORD_EVIDENCE='sh profile/record-evidence.sh "$1" "$2" "$3" "$4"'
 RECORD_WRONG_TURN='sh profile/record-wrong-turn.sh "$1" "$2"'
 RECORD_OF_A_DECISION="It is a need of the type dec, inserted after the decision it is nearest to in subject, so in that one's document. Its id is DEC_ and its subject. Set its statement, one sentence that says what Agconflo or a part of it shall do, with exactly one shall; dec_status proposed; decided_on today's date; decided_in the need of this run's pull request, which is the pull_request whose issues name this issue; and supported_by the evidence named here, where it has an id. Its body says why this was chosen and, of each alternative, the one reason it lost, each thing once, in short plain sentences and at most 1800 characters in all. It names code by the marker that stands at it, an IMPL_ or TRACE_ id, which the graph links to its file and line (its property code_url), and never by a line's number, as lines move. It says nothing of what is still to be done. A decision that stands already, asked of the graph first, one this run recorded among them, is not recorded again."

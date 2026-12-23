@@ -310,7 +310,8 @@
   },
   {
    "when": [
-    "quotes $dir in its loop\n\n"
+    "quotes $dir in its loop\n\n",
+    "## Decided for this change and named by no marker of the code yet\n\nDEC_NAME_QUOTED: The name is quoted where it is used\n\n"
    ],
    "say": "FILE: rotate.sh\n<<<<<<< FIND\nno such line\n=======\nx\n>>>>>>> END"
   },
@@ -572,6 +573,12 @@
     "RULE_ONE_THING"
    ],
    "say": "YES: rotate.sh is changed in two places"
+  },
+  {
+   "when": [
+    "DEC_NAME_QUOTED: The name is quoted where it is used (Decided for this change, and no marker of the code names it.)"
+   ],
+   "say": "NO: rotate_folder quotes it"
   }
  ],
  "QUESTION_LIKELIHOOD": [

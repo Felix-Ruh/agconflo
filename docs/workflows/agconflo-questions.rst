@@ -484,7 +484,9 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    Make this one change, and only this change, with every edit it takes: in
    each place and file that has to change with it for the project to build
    again, the tests that stand among them. Read each file as it stands now,
-   and search for every use of what you change, before you answer. Where
+   and search for every use of what you change, before you answer. Code
+   that follows a decision or meets a requirement says so in its marker, as
+   this project marks its code, those decided for this change among them. Where
    earlier tries are shown, what of them was applied is in the project now:
    go on from there, and say something different from what already failed:
    their faults are told with them. Where the change is to the requirements

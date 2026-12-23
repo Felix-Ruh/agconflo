@@ -9,6 +9,7 @@ no_edit_passed = { from = "ask_no_edit_passed", branch = "stop", input = "tries"
 node_type = "edit"
 label = "STEP_EDIT"
 calls = ["read", "search", "list", "graph", "impact", "need_set", "need_insert", "need_link", "need_delete"]
+uses = ["unmarked"]
 
 [instances.edit.bindings]
 history = { either = [{ from = "passed", ending = "again" }, { from = "approved", ending = "no" }, { from = "the_hint_for_the_edit", input = "tries" }], first = { text = "" }, label = "STEP_PASSED FLOW_APPROVED_TO_EDIT FLOW_PASSED_TO_ASK_NO_EDIT_PASSED FLOW_ASK_NO_EDIT_PASSED_TO_THE_HINT_FOR_THE_EDIT FLOW_THE_HINT_FOR_THE_EDIT_TO_EDIT" }

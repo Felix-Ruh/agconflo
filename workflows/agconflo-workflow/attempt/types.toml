@@ -251,6 +251,10 @@ output = "text"
 required = {}
 output = "text"
 
+[types.unmarked]
+required = {}
+output = "text"
+
 [types.older_defects]
 required = {}
 output = "text"

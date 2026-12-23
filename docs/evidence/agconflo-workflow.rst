@@ -1108,3 +1108,16 @@ while its commands, its image and its search service were built.
    text said what a body holds and nothing of its length. One of the five says
    again what another says: the plan had asked one question twice, which
    ``STEP_IS_IT_ON_THE_LIST_ALREADY`` ends since.
+
+.. evd:: Of five edits of code that a run's checks should see, one went by without a word
+   :id: EVD_CODE_WITHOUT_A_MARKER_PASSES
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: The checks after an edit refused a comment of five lines, a need's id in a comment and a marker to a requirement that is not there, each with its file and line, and let a right marker by; a function that carries none passed as well.
+
+   The profile's ``build.sh``, without the compiling, and its ``graph-check.sh``,
+   called as a run calls them on a copy of the project at ``2962fa0``, for five
+   functions put at the end of one file. That code carries no marker is right for
+   most functions, so nothing there can refuse it. The review is shown the
+   decisions that markers name, so one that none names was seen by nobody.
