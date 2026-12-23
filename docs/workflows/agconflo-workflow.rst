@@ -3157,7 +3157,7 @@ it, and the maintainer's rulings on it.
 
 .. dec:: After each change of a plan the project passes its own checks
    :id: DEC_PLANNED_CHANGE_PASSES_THE_CHECKS
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-23
    :decided_in: PR_200
    :concerns: WORKFLOW_AGCONFLO
@@ -3179,3 +3179,7 @@ it, and the maintainer's rulings on it.
      would not see its fault, and no change could be taken out alone.
    - **Unused code let through until the last change.** The project's own check
      would have to be altered for the workflow.
+
+   Accepted on 2026-12-23 with ``PR_200``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
