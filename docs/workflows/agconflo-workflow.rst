@@ -3296,3 +3296,32 @@ it, and the maintainer's rulings on it.
    Accepted on 2026-12-28 with ``PR_202``, by the maintainer's word for the
    chat it was made in: "I also allow you again to push and merge anything you
    want in this chat if you think it's good enough".
+
+.. dec:: A text of the graph is held to the change before a step edits it
+   :id: DEC_TEXT_HELD_TO_THE_CHANGE_FIRST
+   :dec_status: proposed
+   :decided_on: 2026-12-28
+   :decided_in: PR_203
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_TEXTS_EDITED_THAT_STAY, EVD_TEXTS_TOUCHED_TOLD
+   :statement: Agconflo's one development workflow shall ask of each need listed as a text whether the change makes it untrue or leaves it short of what was added, and edit it only where it does.
+
+   The list of texts is made by names, so most of them stay as they are, and to
+   find that out the step that edits holds the whole change against the project
+   once more. The question is asked with the changes of the code and the text in
+   sight and no tools, once the code is made. What it finds is handed to the step
+   that edits.
+
+   A text the plan itself has read otherwise is not asked about: it goes to be
+   edited with how it is to read. Nor is a text in a file of the code, as what it
+   says stands beside what it is about, nor one whose wording was changed as a
+   requirement already.
+
+   The alternatives lose:
+
+   - **Asked whether the text is untrue alone.** An account that leaves out what the
+     change added is true in every sentence, and was let by.
+   - **One question for all texts.** An answer on 27 texts at once is what a small
+     model does worst.
+   - **Fewer texts listed.** A name in common is all that code can go by, and what
+     is not listed is never looked at.

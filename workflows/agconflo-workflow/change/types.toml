@@ -1,5 +1,11 @@
 # The node types of flow.toml.
 
+[types.touches_it]
+required = { item = "text" }
+output = "text"
+globals = ["issue", "rules_implement"]
+endings = ["yes", "no"]
+
 [types.edit]
 required = { history = "text", hint = "text", item = "text", approach = "text" }
 output = "text"
@@ -38,6 +44,10 @@ output = "text"
 
 [types.unmarked]
 required = {}
+output = "text"
+
+[types.need_text]
+required = { id = "text" }
 output = "text"
 
 [types.made_before]

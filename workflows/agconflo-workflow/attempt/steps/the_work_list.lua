@@ -18,9 +18,9 @@ for _, made in ipairs(earlier and earlier:parts() or {}) do
     commits[fields.WHAT:render()] = fields.COMMIT
   end
 end
-local function add(kind, what)
+local function add(kind, what, about)
   local text = type(what) == "string" and what or what:render()
-  items[#items + 1] = sheet.make(host, { { "KIND", kind }, { "WHAT", what }, { "COMMIT", commits[text] } })
+  items[#items + 1] = sheet.make(host, { { "KIND", kind }, { "WHAT", what }, { "COMMIT", commits[text] }, { "ABOUT", about } })
 end
 
 local decided = offered.record_of_a_decision and host.call("record_of_a_decision", {}):render() or ""
@@ -31,8 +31,10 @@ if decided ~= "" then
 end
 
 local record = offered.record_of_a_change and host.call("record_of_a_change", {}):render() or ""
+local reworded, judged = {}, {}
 local function changes(requirement, why)
   local id = requirement:match("%u[%u%d]*_[%u%d_]+") or requirement
+  reworded[id] = true
   if record ~= "" then
     add("record", "Record why " .. id .. " changes, before it does. " .. record .. "\nHow it is to read: " .. requirement
       .. "\nBy what right: " .. why)
@@ -41,6 +43,7 @@ local function changes(requirement, why)
 end
 for _, reason in ipairs(given.reasons:parts()) do
   local fields = sheet.read(reason)
+  judged[fields.REQUIREMENT:render():match("%u[%u%d]*_[%u%d_]+") or ""] = true
   if fields.RIGHT:render() ~= "SAME" then
     changes(fields.REQUIREMENT:render(), fields.RIGHT:render() .. ", " .. fields.WHY:render())
   end
@@ -77,7 +80,20 @@ if offered.needs_naming then
     end
   end
 end
+-- What the plan has read otherwise and no step has judged, as it is no requirement, goes with how it is to read.
+for _, item in ipairs(plan.REQUIREMENTS:parts()) do
+  local named = item:render()
+  local id = named:match("%u[%u%d]*_[%u%d_]+")
+  if id and not reworded[id] and not judged[id] then
+    add("text", "Make this text read as the plan has it, and leave the rest of it as it is: " .. named)
+    reworded[id] = true
+  end
+end
 for _, item in ipairs(texts.items) do
-  add("text", "Where this change makes it untrue, make it true again, and leave it alone where it does not: " .. item)
+  local about = sheet.about(item)
+  if not reworded[about] then
+    add("text", "Where this change makes it untrue, make it true again, and leave it alone where it does not: " .. item,
+      about:match("^%u[%u%d]*_[%u%d_]+$"))
+  end
 end
 return sheet.list(host, items)

@@ -45,7 +45,7 @@ measure_it_again = { manifest = "../blocks/measure_it_again/manifest.toml", fill
 each_claim = { manifest = "../claim/manifest.toml", fills = { what = "depends_on_it.what", plan = "depends_on_it.plan" } }
 correct_the_plan = { manifest = "../blocks/correct_the_plan/manifest.toml", fills = { results = "shown.results", plan = "approach.plan" } }
 each_requirement = { manifest = "../requirement/manifest.toml", fills = { requirement = "impact.requirement", plan = "parent_or_wrong.plan" } }
-each_change_made = { manifest = "../change/manifest.toml", fills = { item = "edit.item", approach = "edit.approach" } }
+each_change_made = { manifest = "../change/manifest.toml", fills = { item = "touches_it.item", approach = "edit.approach" } }
 each_positive_case = { manifest = "../positive_case/manifest.toml", fills = { change = "write_the_test.change", case = "write_the_test.case" } }
 each_edge_case = { manifest = "../edge_case/manifest.toml", fills = { change = "write_the_test.change", case = "write_the_test.case" } }
 each_negative_case = { manifest = "../negative_case/manifest.toml", fills = { change = "write_the_test.change", case = "write_the_test.case" } }

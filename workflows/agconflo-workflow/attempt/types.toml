@@ -45,7 +45,7 @@ output = "text"
 [types.each_change_made]
 required = { item = "text", approach = "text" }
 output = "text"
-endings = ["committed", "no_edit_passed"]
+endings = ["committed", "no_edit_passed", "stays"]
 
 [types.four_branches]
 required = { commits = "text", plan = "text" }

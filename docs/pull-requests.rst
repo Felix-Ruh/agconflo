@@ -4936,3 +4936,34 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    the code, which no part is shown. **Cannot be verified here:** how often that
    happens. **Most likely to grow:** what a plan's other parts name, held to the
    project the same way.
+
+.. pull_request:: Ask of a text whether the change touches it before editing it
+   :id: PR_203
+   :issues: Felix-Ruh/agconflo-issues#78
+
+   **Scope.** A box on the board before "edit", approved by the maintainer, and the
+   list of texts it is asked of. Found in the run on Felix-Ruh/agconflo-issues#41.
+   Out of scope: how a decision that is accepted already is to read otherwise, which
+   the graph's guard leaves to a new decision.
+
+   One decision, ``DEC_TEXT_HELD_TO_THE_CHANGE_FIRST``, with its alternatives.
+
+   **Build order.** The board and its needs; the profile's command that gives a need
+   as a text; the step, its question; the list; the stand-in's answers; the evidence.
+
+   **Pitfalls.**
+
+   1. A text let by that has to change: each hard case of the run is among those
+      measured, and the review reads the texts beside the change.
+   2. A text the plan has read otherwise lost from the list, as no requirement: it
+      is put there with the plan's words.
+   3. A project without a graph: no command gives a text, and every item is edited.
+
+   **Tests.** Scenarios with a text that stays, one that goes to be edited with what
+   was found, one the plan names, and a project without a graph; pieces taken out
+   fail them. The command on a need with a statement, one with an observation and a
+   name that is none. The question on the real model, on 27 texts.
+
+   **Most likely wrong:** a text that is short of something in a way nobody would
+   miss, sent to be edited. **Cannot be verified here:** a change that touches many
+   texts. **Most likely to grow:** the same question for documents outside the graph.
