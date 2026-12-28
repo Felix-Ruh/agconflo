@@ -12,6 +12,9 @@ local facts = {
   { "What could go wrong", plan.PITFALLS },
   { "The one change to make", item.WHAT },
 }
+if item.FOUND then
+  facts[#facts + 1] = { "What a reader of this text found the change to do to it", item.FOUND }
+end
 -- What the change decided is shown to each change of code until a marker names it.
 for _, name in ipairs(host.uses) do
   local left = name == "unmarked" and item.KIND:render() == "change" and host.call(name, {}):render() or ""

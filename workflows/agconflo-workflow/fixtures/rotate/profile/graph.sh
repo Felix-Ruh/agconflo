@@ -1,6 +1,6 @@
 #!/bin/sh
 # The fixture's graph, docs/needs.rst, asked without a query language: sh profile/graph.sh rows|impact|markers|
-# places|requirements|naming|lacking|decisions|unmarked|evidence|wrong|rules|check [VALUE...]
+# places|text|requirements|naming|lacking|decisions|unmarked|evidence|wrong|rules|check [VALUE...]
 
 cd project || exit 2
 needs=docs/needs.rst
@@ -23,6 +23,7 @@ case $1 in
     ;;
   places) printf '%s\n' "$2" | sed 's/^IMPL_ROTATE$/rotate.sh/; s/^tests\/none.sh$/-/' ;;
   markers) grep -rhoE '# @.*,impl,\[[^]]*\]' rotate.sh | sed 's/.*\[//; s/\]//' | tr ',' '\n' | tr -d ' ' ;;
+  text) awk -v id="$2" '/^\.\. / { held = $0; on = 0; next } $1 == ":id:" && $2 == id { on = 1; print held } on' "$needs" ;;
   requirements) printf '%s\n' "$2" | while IFS= read -r id; do awk -v id="$id" '/^\.\. req::/ { on = 1 } /^\.\. [^r]/ { on = 0 } on && $1 == ":id:" && $2 == id { print id }' "$needs"; done ;;
   naming) printf '%s\n' "$2" | while IFS= read -r name; do [ -z "$name" ] || titled "$name"; done | sort -u ;;
   lacking) printf '%s\n' "$2" | grep -oE '(REQ|DEC|EVD)(_[A-Z]+)+' | sort -u | while IFS= read -r id; do grep -q ":id: $id\$" "$needs" || echo "$id"; done ;;

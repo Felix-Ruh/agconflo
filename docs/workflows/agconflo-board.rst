@@ -469,6 +469,15 @@ text beside them a mark, each arrow a flow, every one naming its element in
    **PARENT or WRONG?**
    model, from its impact
 
+.. step:: Does the change touch it?
+   :id: STEP_DOES_THE_CHANGE_TOUCH_IT
+   :board: e483
+   :step_kind: model_fork
+   :within: PART_BUILD_EACH_ITEM
+
+   **Does the change touch it?** (new)
+   model: only a text is asked about
+
 .. step:: edit
    :id: STEP_EDIT
    :board: e148
@@ -1336,6 +1345,13 @@ text beside them a mark, each arrow a flow, every one naming its element in
 
    none in 3 tries: ends 5
 
+.. mark:: no: it stays
+   :id: MARK_NO_IT_STAYS
+   :board: e485
+   :within: PART_BUILD_EACH_ITEM
+
+   no: it stays
+
 .. mark:: agree: as code wrong
    :id: MARK_AGREE_AS_CODE_WRONG
    :board: e441
@@ -1492,12 +1508,20 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :leaves: STEP_PASSED
    :enters: STEP_GUT_CHECK
 
-.. flow:: The work list to edit
-   :id: FLOW_THE_WORK_LIST_TO_EDIT
+.. flow:: The work list to Does the change touch it?
+   :id: FLOW_THE_WORK_LIST_TO_DOES_THE_CHANGE_TOUCH_IT
    :board: e158
    :flow_kind: hands_on
    :carries: each item, the approach
    :leaves: STEP_THE_WORK_LIST
+   :enters: STEP_DOES_THE_CHANGE_TOUCH_IT
+
+.. flow:: Does the change touch it? to edit
+   :id: FLOW_DOES_THE_CHANGE_TOUCH_IT_TO_EDIT
+   :board: e484
+   :flow_kind: hands_on
+   :carries: yes: the item
+   :leaves: STEP_DOES_THE_CHANGE_TOUCH_IT
    :enters: STEP_EDIT
 
 .. flow:: All hypotheses to Score it

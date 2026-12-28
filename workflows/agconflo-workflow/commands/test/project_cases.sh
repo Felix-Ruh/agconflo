@@ -186,6 +186,30 @@ echo '// DEC_TWO in a comment is no marker' >> "$marks/src/a.rs"
 unmarked
 is "what no marker names yet, one in a new file counted" "$status:$said" "0:DEC_TWO: DEC_TWO shall hold."
 
+# The Agconflo profile's need as a text
+one=$work/one
+mkdir -p "$one/tools"
+printf '%s\n' '#!/bin/sh' 'for query; do :; done' 'case $query in *"\"CREQ_ONE\""*) cat need.json ;; *"\"EVD_ONE\""*) cat seen.json ;; *) echo "[]" ;; esac' > "$one/tools/ubc"
+chmod +x "$one/tools/ubc"
+echo '[{"id": "CREQ_ONE", "title": "One adds", "statement": "It shall add.", "observation": null, "content": "And so on.\\nTwo lines."}]' > "$one/need.json"
+echo '[{"id": "EVD_ONE", "title": "Seen", "statement": null, "observation": "It added.", "content": ""}]' > "$one/seen.json"
+need_text() { said=$(AGCONFLO_PROJECT=$one sh "$commands/../profiles/agconflo/need-text.sh" "$1" 2>&1) && status=0 || status=$?; }
+need_text CREQ_ONE
+is "a need with its statement and its body" "$status:$said" "0:CREQ_ONE: One adds
+
+It shall add.
+
+And so on.
+Two lines."
+need_text EVD_ONE
+is "a need with an observation and no body" "$status:$said" "0:EVD_ONE: Seen
+
+It added."
+need_text CREQ_GONE
+is "no text of a need that is none" "$status:$said" "0:"
+need_text 'src/a.rs" OR n.id = "CREQ_ONE'
+is "no text of what is no id" "$status:$said" "0:"
+
 # The Agconflo profile's needs a text names and the graph does not hold
 lacks=$work/lacks
 mkdir -p "$lacks/tools"

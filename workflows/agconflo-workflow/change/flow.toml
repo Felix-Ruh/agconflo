@@ -1,9 +1,16 @@
-# One edit of the work list, tried until it builds and the gut check lets it by (PART_BUILD_EACH_ITEM).
+# One item of the work list: a text the change does not touch stays, any other edit is tried until it builds and the gut check
+# lets it by (PART_BUILD_EACH_ITEM).
 name = "change"
 
 [endings]
 committed = { from = "approved", ending = "yes", label = "FLOW_APPROVED_TO_FOUR_BRANCHES" }
 no_edit_passed = { from = "ask_no_edit_passed", branch = "stop", input = "tries", label = "MARK_STOP_ENDS_5 MARK_NONE_IN_3_TRIES_ENDS_5" }
+stays = { from = "touches_it", ending = "no", label = "MARK_NO_IT_STAYS" }
+
+[instances.touches_it]
+node_type = "touches_it"
+label = "STEP_DOES_THE_CHANGE_TOUCH_IT"
+uses = ["made_before", "need_text"]
 
 [instances.edit]
 node_type = "edit"
@@ -12,6 +19,7 @@ calls = ["read", "search", "list", "graph", "impact", "need_set", "need_insert",
 uses = ["unmarked"]
 
 [instances.edit.bindings]
+item = { from = "touches_it", ending = "yes", label = "FLOW_DOES_THE_CHANGE_TOUCH_IT_TO_EDIT" }
 history = { either = [{ from = "passed", ending = "again" }, { from = "approved", ending = "no" }, { from = "the_hint_for_the_edit", input = "tries" }], first = { text = "" }, label = "STEP_PASSED FLOW_APPROVED_TO_EDIT FLOW_PASSED_TO_ASK_NO_EDIT_PASSED FLOW_ASK_NO_EDIT_PASSED_TO_THE_HINT_FOR_THE_EDIT FLOW_THE_HINT_FOR_THE_EDIT_TO_EDIT" }
 hint = { from = "the_hint_for_the_edit", first = { text = "" }, otherwise = { text = "" }, label = "FLOW_THE_HINT_FOR_THE_EDIT_TO_EDIT" }
 
@@ -64,7 +72,7 @@ uses = ["made_before"]
 
 [instances.gut_check.bindings]
 work = { from = "passed", ending = "yes", label = "FLOW_PASSED_TO_GUT_CHECK" }
-item = { from = "edit", input = "item", label = "FLOW_THE_WORK_LIST_TO_EDIT FLOW_EDIT_TO_APPLY FLOW_APPLY_TO_CHECK FLOW_CHECK_TO_PASSED FLOW_PASSED_TO_GUT_CHECK" }
+item = { from = "edit", input = "item", label = "FLOW_DOES_THE_CHANGE_TOUCH_IT_TO_EDIT FLOW_EDIT_TO_APPLY FLOW_APPLY_TO_CHECK FLOW_CHECK_TO_PASSED FLOW_PASSED_TO_GUT_CHECK" }
 
 [instances.approved]
 node_type = "approved"
@@ -74,4 +82,4 @@ uses = ["commit_the_edit"]
 [instances.approved.bindings]
 verdict = { from = "gut_check", label = "FLOW_GUT_CHECK_TO_APPROVED" }
 work = { from = "gut_check", input = "work", label = "FLOW_PASSED_TO_GUT_CHECK FLOW_GUT_CHECK_TO_APPROVED" }
-item = { from = "gut_check", input = "item", label = "FLOW_THE_WORK_LIST_TO_EDIT FLOW_EDIT_TO_APPLY FLOW_APPLY_TO_CHECK FLOW_CHECK_TO_PASSED FLOW_PASSED_TO_GUT_CHECK FLOW_GUT_CHECK_TO_APPROVED" }
+item = { from = "gut_check", input = "item", label = "FLOW_DOES_THE_CHANGE_TOUCH_IT_TO_EDIT FLOW_EDIT_TO_APPLY FLOW_APPLY_TO_CHECK FLOW_CHECK_TO_PASSED FLOW_PASSED_TO_GUT_CHECK FLOW_GUT_CHECK_TO_APPROVED" }

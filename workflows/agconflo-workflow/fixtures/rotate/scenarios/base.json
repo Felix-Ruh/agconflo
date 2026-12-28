@@ -221,6 +221,13 @@
  "QUESTION_EDIT": [
   {
    "when": [
+    "Make this text read as the plan has it, and leave the rest of it as it is: REQ_"
+   ],
+   "say": "FILE: rotate.sh\n<<<<<<< FIND\nno such line\n=======\nx\n>>>>>>> END",
+   "times": "always"
+  },
+  {
+   "when": [
     "quotes $dir in its loop\n\n"
    ],
    "say": "FILE: rotate.sh\n<<<<<<< FIND\nfor f in $dir/*.log; do\n=======\nfor f in \"$dir\"/*.log; do\n>>>>>>> END",
@@ -523,6 +530,20 @@
   },
   {
    "say": "YES: a test of it would read otherwise were it false",
+   "times": "always"
+  }
+ ],
+ "QUESTION_DOES_THE_CHANGE_TOUCH_IT": [
+  {
+   "when": [
+    "## The text\n\n",
+    "whatever its name, to NAME.log.1."
+   ],
+   "say": "",
+   "times": "always"
+  },
+  {
+   "say": "HOLDS: it says nothing of how a name is written",
    "times": "always"
   }
  ]

@@ -155,7 +155,7 @@ section = "build"
 label = "PART_BUILD_EACH_ITEM"
 
 [instances.each_change_made.bindings]
-item = { from = "the_work_list", each = true, label = "FLOW_THE_WORK_LIST_TO_EDIT" }
+item = { from = "the_work_list", each = true, goes_on = ["stays"], label = "FLOW_THE_WORK_LIST_TO_DOES_THE_CHANGE_TOUCH_IT" }
 approach = { from = "correct_the_plan", label = "FLOW_ATTEMPT_PLAN_TO_BUILD" }
 
 [instances.four_branches]

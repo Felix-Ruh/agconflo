@@ -1237,3 +1237,35 @@ while its commands, its image and its search service were built.
 
    The command that finds such names was then run on the same text: it gave that
    id, and neither a constant of the code in capitals, a marker nor the evidence.
+
+.. evd:: Three texts were held against the whole change for half an hour and more, and stayed
+   :id: EVD_TEXTS_EDITED_THAT_STAY
+   :evd_kind: measurement
+   :observed_on: 2026-12-28
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: The step that edits took 608, 274 and 4554 s, in 73, 58 and 88 answers, over the first three of the 29 texts listed in the run on Felix-Ruh/agconflo-issues#41, and changed nothing of them.
+
+   The third beside other questions to the same model. Each time the step read the
+   files of the change anew and held every promise of the text to them, which is
+   what it is for where something has to be edited. The list is made of what was
+   named while the issue was understood and of the needs that name what the change
+   alters; the review had written down beforehand that 25 of the 29 stay.
+
+.. evd:: The local model told which texts a change touches, with the rules of building beside the question
+   :id: EVD_TEXTS_TOUCHED_TOLD
+   :evd_kind: measurement
+   :observed_on: 2026-12-28
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Asked of each of 27 needs whether a change makes it untrue, leaves it short of what was added or lets it hold, the local model named the 4 that had to change by it, and called 6 of the 22 others touched, in 352 s.
+
+   The texts of ``EVD_TEXTS_EDITED_THAT_STAY`` that are needs, as they stood when the
+   plan was made, each asked with the changes of the code beside it, 32282
+   characters, and no tools. What was expected had been written down before.
+
+   - **Asked for what is untrue alone**, on 2026-12-23, it let two texts by that say
+     what a record and the runner hold and count, and leave out what the change
+     adds: every sentence of them still holds.
+   - **Asked with the rules of reviewing beside it**, it said of one of these two
+     that it holds, 2 of 4 times. With those of building it named both 4 of 4 times.
+   - **A fifth that had to change**, a decision whose ground is gone, it said to hold: the
+     ground had gone before this change. The plan names it with how it is to read.

@@ -185,11 +185,11 @@
     "The fault: the project's graph holds no need of the id REQ_ROTATES, REQ_SPACES\nGive an answer without that fault.",
     "You may look at the project with these tools"
    ],
-   "say": "REQ_RENAMES: renames every log, whatever the folder's name\nREQ_KEEPS_THE_REST: leaves alone what is no log",
+   "say": "REQ_RENAMES: renames every log, whatever the folder's name\nREQ_KEEPS_THE_REST: leaves alone what is no log\nDEC_SHELL_ALONE: it may use what dash reads\nREQ_ENDS_WELL: ends with status 0",
    "times": "always"
   },
   {
-   "say": "REQ_RENAMES: renames every log, as REQ_ROTATES and REQ_KEEPS_THE_REST promise and MAX_LOGS bounds\nREQ_SPACES: made up"
+   "say": "REQ_RENAMES: renames every log, as REQ_ROTATES and REQ_KEEPS_THE_REST promise and MAX_LOGS bounds\nREQ_SPACES: made up\nDEC_SHELL_ALONE: it may use what dash reads\nREQ_ENDS_WELL: ends with status 0"
   }
  ],
  "QUESTION_MEASURE_IT_AGAIN": [
@@ -247,6 +247,12 @@
  "QUESTION_PARENT_OR_WRONG": [
   {
    "when": [
+    "## The requirement and how the plan would have it read\n\nREQ_ENDS_WELL: ends"
+   ],
+   "say": "SAME: it says so already"
+  },
+  {
+   "when": [
     "## The requirement and how the plan would have it read\n\nREQ_RENAMES: renames"
    ],
    "say": "PARENT: its goal says every log now",
@@ -258,6 +264,28 @@
   }
  ],
  "QUESTION_EDIT": [
+  {
+   "when": [
+    "EVD_DASH_READS_IT: says who read it\n\n## What a reader of this text found the change to do to it\n\nSHORT: it says nothing of the quotes"
+   ],
+   "say": "NONE"
+  },
+  {
+   "when": [
+    "Make this text read as the plan has it, and leave the rest of it as it is: DEC_SHELL_ALONE: it may use what dash reads"
+   ],
+   "say": "NONE",
+   "calls": [
+    [
+     "need_set",
+     {
+      "id": "DEC_SHELL_ALONE",
+      "property": "statement",
+      "value": "rotate.sh shall use no feature dash lacks."
+     }
+    ]
+   ]
+  },
   {
    "when": [
     "Record in the requirements graph this one decision",
@@ -716,6 +744,28 @@
    ],
    "say": "a folder without a space: its log is renamed",
    "times": "always"
+  }
+ ],
+ "QUESTION_DOCS": [
+  {
+   "say": "README.md: says what is renamed\nREQ_RENAMES: says which files are renamed\nGOAL_LOGS_ROTATE: says what it is for\nEVD_DASH_READS_IT: says who read it\nDEC_SHELL_ALONE: says what it may use",
+   "times": "always"
+  }
+ ],
+ "QUESTION_DOES_THE_CHANGE_TOUCH_IT": [
+  {
+   "when": [
+    "## What the changes of the code made, which stand in the project\n\nwip change: rotate.sh: `rotate_folder` quotes $dir in its loop\n\ndiff --git a/rotate.sh b/rotate.sh\n",
+    "## The text\n\n.. evd:: The script was read by dash\n   :id: EVD_DASH_READS_IT\n"
+   ],
+   "say": "SHORT: it says nothing of the quotes"
+  },
+  {
+   "when": [
+    "## What the changes of the code made, which stand in the project\n\nwip change: rotate.sh: `rotate_folder` quotes $dir in its loop\n\ndiff --git a/rotate.sh b/rotate.sh\n",
+    "## The text\n\n.. goal:: Logs are rotated by one command\n"
+   ],
+   "say": "HOLDS: one command still does"
   }
  ]
 }

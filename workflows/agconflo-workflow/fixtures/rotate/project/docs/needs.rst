@@ -14,6 +14,11 @@ Needs
    :derived_from: GOAL_LOGS_ROTATE
    :statement: rotate.sh shall leave every file of the folder that is no log as it is.
 
+.. req:: Its status says that it went well
+   :id: REQ_ENDS_WELL
+   :derived_from: GOAL_LOGS_ROTATE
+   :statement: rotate.sh shall end with the status 0 where every log was renamed.
+
 .. goal:: Logs are rotated by one command
    :id: GOAL_LOGS_ROTATE
    :statement: One command shall rotate the logs of a folder.

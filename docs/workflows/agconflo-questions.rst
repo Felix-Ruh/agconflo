@@ -481,6 +481,19 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    hand would be easier is no reason. Its impact lists what it answers to
    and what depends on it.
 
+.. question:: What the change does to a text
+   :id: QUESTION_DOES_THE_CHANGE_TOUCH_IT
+   :asked_at: STEP_DOES_THE_CHANGE_TOUCH_IT
+   :during: ACT_IMPLEMENT
+
+   What does this change do to this text? Look first for a sentence that
+   does not hold any more, and for a ground the text gives that is gone.
+   Then look whether the text is the place where the project sets out what
+   the change adds to, so that a reader relying on it would now be missing
+   something. A promise that the change only keeps better, and a test that
+   goes on showing what it showed, still hold. A decision tells what was
+   decided on its day: the version it moved to then is no fault of it now.
+
 .. question:: Which edit makes one change
    :id: QUESTION_EDIT
    :asked_at: STEP_EDIT
