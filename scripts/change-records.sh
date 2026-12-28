@@ -1,29 +1,7 @@
 #!/bin/sh
-#
-# Refuse a change to an existing requirement that no change record names.
-#
-#     sh scripts/change-records.sh --staged    the index against HEAD (the hook)
-#     sh scripts/change-records.sh <base>      HEAD against <base> (CI)
-#     sh scripts/change-records.sh --selftest  prove the check on planted changes
-#
-# A requirement answers to its parents, and changing one is a change request
-# with a fixed procedure (RULE_CHANGE_NAMED_IN_THE_PLAN on). The procedure is
-# judgement; this is the part of it a machine can hold: whatever changed what an
-# existing requirement obliges must arrive with a record of why.
-#
-# GOVERNED is what obliges: a stakeholder, feature or component requirement's
-# statement, its EARS pattern, its verification method, its stakeholder, and
-# the links that place it - derived_from, and an architecture's realises and
-# uses, and a component requirement's allocated_to. Removing a requirement
-# changes all of them. Editing a body's prose changes none, and neither does
-# reordering a link list or re-wrapping it. Adding a requirement is not a change.
-#
-# A RECORD is a line added to docs/decisions/changes.rst, over the same range,
-# naming the requirement's id as a word. By convention that line is in the body
-# of the `dec` recording the change; the check holds only to the name.
-#
-# Exit status: 0 when every changed requirement is named by a record; 1 when one
-# is not, naming each; 2 for a usage error or a git failure.
+# Refuse a change to an existing requirement that no change record names (DEC_REQUIREMENT_CHANGES_RECORDED,
+# DEC_RESTATED_REQUIREMENT_NAMED_BY_A_STATEMENT): sh scripts/change-records.sh --staged | --staged-since BASE | BASE | --selftest,
+# the index against HEAD or BASE, or HEAD against BASE. Exit status: 0 each is named; 1 one is not, said which; 2 it cannot tell.
 
 set -u
 
@@ -98,7 +76,8 @@ governed() {
     ' | sort -u
 }
 
-# The requirement ids whose governed lines differ between two such listings.
+# The requirement ids whose governed lines differ between two such listings, or
+# only those of the field $3.
 changed_ids() {
     base_lines=$1
     tree_lines=$2
@@ -106,7 +85,7 @@ changed_ids() {
     {
         comm -23 "$base_lines" "$tree_lines"
         comm -13 "$base_lines" "$tree_lines"
-    } | cut -f1 | sort -u | while read -r id; do
+    } | awk -F '\t' -v field="${3:-}" 'field == "" || $2 == field' | cut -f1 | sort -u | while read -r id; do
         printf '%s\n' "$base_ids" | grep -qx -- "$id" && printf '%s\n' "$id"
     done
 }
@@ -119,6 +98,7 @@ check() {
     governed "$base" > "$work/base" || exit 2
     governed "$tree" > "$work/tree" || exit 2
     changed_ids "$work/base" "$work/tree" > "$work/changed"
+    changed_ids "$work/base" "$work/tree" statement > "$work/restated"
 
     if [ "$tree" = INDEX ]; then
         git diff --cached "$base" -- "$records" > "$work/diff" || exit 2
@@ -126,11 +106,18 @@ check() {
         git diff "$base" "$tree" -- "$records" > "$work/diff" || exit 2
     fi
     grep '^+' "$work/diff" | grep -v '^+++' > "$work/added" || true
+    # The statements added, one that runs over several lines with each of them.
+    awk '/^\+   :statement:/ { on = 1; print; next }
+        on && /^\+      +[^ ]/ { print; next }
+        { on = 0 }' "$work/diff" > "$work/stated"
 
     missing=0
     while read -r id; do
         if ! grep -qw -- "$id" "$work/added"; then
             echo "change-records: $id changed with no record naming it in $records" >&2
+            missing=1
+        elif grep -qx -- "$id" "$work/restated" && ! grep -qw -- "$id" "$work/stated"; then
+            echo "change-records: the statement of $id changed and no record's statement in $records names it" >&2
             missing=1
         fi
     done < "$work/changed"
@@ -207,8 +194,24 @@ RST
     }
     plant "body prose edited"                 0 's/Body prose\./Other prose./' ''
     plant "statement changed, no record"      1 's/do a thing/do another thing/' ''
-    plant "statement changed, record"         0 's/do a thing/do another thing/' 'Amends ``FEAT_A``.'
-    plant "record names another id"           1 's/do a thing/do another thing/' 'Amends ``FEAT_AB``.'
+    recorded='
+.. dec:: Restated
+   :id: DEC_CHANGE_A
+   :statement: Agconflo shall state'
+    plant "statement changed, record"         0 's/do a thing/do another thing/' "$recorded FEAT_A as another thing."
+    plant "record states another id"          1 's/do a thing/do another thing/' "$recorded FEAT_AB as another thing."
+    plant "record names it beside another"    1 's/do a thing/do another thing/' "$recorded CREQ_B as another part.
+
+   Sideways, ``FEAT_A``: it holds as it stands."
+    plant "record's statement wrapped"        0 's/do a thing/do another thing/' "$recorded
+      FEAT_A as another thing."
+    plant "two restated, one record of both"  0 's/shall do a/shall do no/' "$recorded FEAT_A and CREQ_B as nothing."
+    plant "two restated, one recorded"        1 's/shall do a/shall do no/' "$recorded FEAT_A as nothing.
+
+   Down, ``CREQ_B``: changes with it."
+    plant "a link follows, named beside"      0 's/COMP_C/COMP_E/' "$recorded FEAT_A as it was.
+
+   Down, ``CREQ_B``: allocated to another part."
     plant "derived_from changed"              1 's/STKH_X, STKH_Y/STKH_X/' ''
     plant "links reordered"                   0 's/STKH_X, STKH_Y/STKH_Y,  STKH_X/' ''
     plant "allocated_to changed"              1 's/COMP_C/COMP_E/' ''

@@ -295,7 +295,9 @@ one may change, and the procedure a change follows.
    and carries the analysis and every verdict; the evidence holds the date,
    the command and the counts per direction; the changed requirement's body
    names the record. ``scripts/change-records.sh`` refuses a commit changing
-   an existing requirement with no record naming it. It cannot tell a good
+   an existing requirement with no record naming it, and one changing its
+   statement with none whose own statement names it
+   (``DEC_RESTATED_REQUIREMENT_NAMED_BY_A_STATEMENT``). It cannot tell a good
    analysis from a bad one - that is the review's.
 
 .. rule:: A change is carried through in the same pull request

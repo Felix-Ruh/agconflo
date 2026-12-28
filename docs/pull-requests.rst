@@ -4967,3 +4967,32 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely wrong:** a text that is short of something in a way nobody would
    miss, sent to be edited. **Cannot be verified here:** a change that touches many
    texts. **Most likely to grow:** the same question for documents outside the graph.
+
+.. pull_request:: Hold a restated requirement to a record that states it
+   :id: PR_204
+   :issues: Felix-Ruh/agconflo-issues#86
+
+   **Scope.** What ``scripts/change-records.sh`` takes for the record of a changed
+   statement. No requirement changes. Out of scope: the change the run on
+   Felix-Ruh/agconflo-issues#41 made, which gets its record when its work is merged.
+
+   One decision, ``DEC_RESTATED_REQUIREMENT_NAMED_BY_A_STATEMENT``, with its
+   alternatives.
+
+   **Build order.** One commit: the check with its self-test, the rule that tells of
+   it, and these needs.
+
+   **Pitfalls.**
+
+   1. Links that follow a recorded change refused: only the statement is held to it.
+   2. A statement that runs over several lines read by its first: each is read.
+   3. One record of two requirements refused: its statement may name both.
+
+   **Tests.** The self-test plants seven more changes in both modes: a record whose
+   statement names it, on one line and on two, one that states another and names it
+   beside that, two restated with one record and with one recorded, and a link that
+   follows. The history of ``main``, commit by commit, against the check as it was.
+
+   **Most likely wrong:** a record written before this one is known, refused for its
+   form; what refuses it says what is missing. **Cannot be verified here:** nothing.
+   **Most likely to grow:** the link from a record to what it restates.

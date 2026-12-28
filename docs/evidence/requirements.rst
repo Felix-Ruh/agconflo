@@ -89,3 +89,26 @@ them. Each is dated, and each says how to re-run it.
    prose, reordered links, a statement re-wrapped with the same words, an added
    requirement, a changed decision, and a changed statement whose record names
    it.
+
+.. evd:: A requirement was restated where the only record naming it said that it stays
+   :id: EVD_RESTATED_BESIDE_ANOTHERS_RECORD
+   :evd_kind: measurement
+   :observed_on: 2026-12-28
+   :concerns: TOOL_SH
+   :observation: In the run on Felix-Ruh/agconflo-issues#41 a step restated a requirement and the change-record check passed it as named, by the record of another requirement's change, which says of it that its text is unchanged.
+
+   ``CREQ_RUNNER_REFUSES_UNKNOWN_RECORDED_MODEL``, restated to speak of every record
+   of a run and not of one, and named among the neighbours of
+   ``CREQ_RUNNER_COUNTS_RECORDED_SPEND`` in that one's record.
+
+   Of the 96 decisions in ``decisions/changes.rst`` 94 name in their statement what
+   they restate. The check as it was and as it is now were run on each of the 162
+   commits of ``main`` at ``4534fe5`` that touch the graph, against the commit before
+   it. As it was it refuses 6, all from before it stood. As it is now it refuses
+   those and two more, ``89560e5`` and ``8aaa7f5``, whose records name two
+   requirements in their bodies alone. It refuses the work of that run, naming
+   the one requirement.
+
+   A first form asked the same of every governed field. It refused two commits more
+   that were right: an architecture's links had followed a requirement that was
+   recorded, and the record says so in its body.
