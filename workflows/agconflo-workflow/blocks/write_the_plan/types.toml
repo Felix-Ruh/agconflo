@@ -29,6 +29,10 @@ required = { known = "text", approach = "text", changes = "text" }
 output = "text"
 globals = ["issue", "rules_plan"]
 
+[types.needs_lacking]
+required = { text = "text" }
+output = "text"
+
 [types.plan]
 required = { known = "text", approach = "text", changes = "text", requirements = "text", tests = "text", pitfalls = "text" }
 output = "text"

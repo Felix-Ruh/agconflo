@@ -27,6 +27,7 @@ MARKERS_IN='sh profile/graph.sh markers "$1"'
 REQUIREMENTS_AMONG='sh profile/graph.sh requirements "$1"'
 PLACE_OF='sh profile/graph.sh places "$1"'
 NEEDS_NAMING='sh profile/graph.sh naming "$1"'
+NEEDS_LACKING='sh profile/graph.sh lacking "$1"'
 RULES_OF_THE_CHANGE="sh profile/graph.sh rules reviewed"
 DECISIONS_OF_THE_CHANGE="sh profile/graph.sh decisions"
 UNMARKED="sh profile/graph.sh unmarked"

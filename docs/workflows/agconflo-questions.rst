@@ -464,9 +464,12 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :during: ACT_PLAN
 
    What has to read otherwise in this part of the plan for it to follow the
-   approach as it now reads and to agree with what the experiments showed? Take
-   each result by what was seen, not by the word it came out with. Change what
-   either speaks against and what follows from that, and nothing else.
+   approach as it now reads and to agree with what the experiments showed? The
+   approach was held to these same results already: what it keeps to although a
+   result speaks against it, or although a claim says that nobody asks for it,
+   is settled, and this part keeps to it as well. Take each result by what was
+   seen, not by the word it came out with. Change what either speaks against and
+   what follows from that, and nothing else.
 
 .. question:: By what right a requirement changes
    :id: QUESTION_PARENT_OR_WRONG

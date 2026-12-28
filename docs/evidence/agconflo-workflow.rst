@@ -1166,3 +1166,74 @@ while its commands, its image and its search service were built.
    it: as it was, once, and it refused the change for the same reason; with the
    first change's subject and diff, 14180 characters, twice; and with those and the
    part of the second change taken out that lists the two fields, twice.
+
+.. evd:: Correcting a plan's parts by looking at the project took 54 minutes for what the results showed
+   :id: EVD_PLAN_CORRECTED_BY_LOOKING
+   :evd_kind: measurement
+   :observed_on: 2026-12-23
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: The run on Felix-Ruh/agconflo-issues#41 corrected four parts of its plan in 84 answers, 9 to 18 minutes a part, and all it changed but one name followed from the results it was shown.
+
+   A share of the time went by beside other questions to the same model. The
+   pitfalls stayed as they were after 18 minutes, each held against the code and the
+   graph once more. The one name is that of ``EVD_PLAN_NAMED_A_NEED_THAT_IS_NOT``.
+
+.. evd:: A plan's parts are corrected from what is shown, once the step is told what a look had told it
+   :id: EVD_PLAN_PARTS_CORRECTED_WITHOUT_LOOKING
+   :evd_kind: measurement
+   :observed_on: 2026-12-28
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Without tools, and told three things, the local model made each correction that the results ask for in the parts of four plans in 18 answers, most of them within two minutes, and none against the plan's approach.
+
+   Asked from the inputs of ``EVD_PLAN_CORRECTED_BY_LOOKING`` and of three smaller
+   plans, at first with the tools taken away and nothing told, it went wrong in
+   three ways, the last once the other two were told:
+
+   - A change was added for the tests, which another step writes.
+   - A pitfall had it that the experiments' files stand in the project, though
+     each experiment ran in a copy that is gone.
+   - One of three answers took back the move of the record's version, which the
+     approach makes, as a claim said that nobody asks for what it brings.
+
+   Told of each of them, it answered so:
+
+   - **The plan of that run**: the changes four times, each as the approach has
+     them, once with a clause more on the records of today; the tests twice, each
+     with the mapping given on the command line; the pitfalls twice and the
+     requirements as they were.
+   - **A small plan with two false claims**: the one pitfall that rested on one of
+     them put right, the changes and the tests left as they are.
+   - **A small plan with no claim against it**: the changes and the tests as they
+     were, and one pitfall that names a file of an experiment told to make it
+     anew.
+   - **The same plan, its approach made to count characters and not bytes**: the
+     condition changed wherever a part names it, and the pitfall that warned of
+     counting characters turned round. No test with a letter of two bytes was
+     added, which the review had written down.
+
+.. evd:: A passage copied with one word otherwise was refused five times over
+   :id: EVD_PASSAGE_MISCOPIED_FIVE_TIMES
+   :evd_kind: measurement
+   :observed_on: 2026-12-28
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: The local model gave the right correction to a part of a plan five times, each time copying "misreading" as "misreads", which is how the plan's approach has it, and the step failed.
+
+   One of three answers on the changes of ``EVD_PLAN_CORRECTED_BY_LOOKING``, 342 s.
+   It was told each time that the words do not stand there as they were copied, and
+   which they were, and not what stands there. A step that fails so twice ends a run.
+
+.. evd:: A plan leaned on a requirement that does not exist, and the next step would not have said so
+   :id: EVD_PLAN_NAMED_A_NEED_THAT_IS_NOT
+   :evd_kind: measurement
+   :observed_on: 2026-12-28
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: The plan on Felix-Ruh/agconflo-issues#41 gave as a ground a requirement the graph does not hold, within a sentence on another need, the only one of the 62 needs it names that is neither in the graph nor the run's own evidence.
+
+   It stood beside two needs that are there, where the part on the requirements says
+   how a decision is to read. The step correcting the plan put the need that was
+   meant in its place after looking each of them up; no result of an experiment had
+   spoken of it. The step after it reads the first id of each item alone, and leaves
+   out one that is no requirement without a word.
+
+   The command that finds such names was then run on the same text: it gave that
+   id, and neither a constant of the code in capitals, a marker nor the evidence.

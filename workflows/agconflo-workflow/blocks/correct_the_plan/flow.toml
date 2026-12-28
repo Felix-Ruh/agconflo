@@ -19,7 +19,7 @@ bindings = { plan = { from = "approach", input = "plan" }, shown = "shown", appr
 [instances.corrected]
 node_type = "corrected"
 label = "QUESTION_CORRECT_THE_PLAN"
-calls = ["read", "search", "list", "graph"]
+uses = ["needs_lacking"]
 bindings = { part = { from = "parts", each = true } }
 
 [instances.plan]

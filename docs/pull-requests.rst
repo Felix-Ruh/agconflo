@@ -4897,3 +4897,42 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
 
    **Most likely wrong:** a fault of an earlier change laid on this one. **Cannot be
    verified here:** how often that happens. **Most likely to grow:** nothing.
+
+.. pull_request:: Correct a plan's parts from what is shown and hold its needs to the graph
+   :id: PR_202
+   :issues: Felix-Ruh/agconflo-issues#78
+
+   **Scope.** What the box "Correct the plan" may look at, and a check by code of the
+   needs a plan names. Found in the run on Felix-Ruh/agconflo-issues#41, where the
+   box took 59 minutes. Nothing changes on the board. Out of scope: the approach,
+   which goes on looking up what the project has decided.
+
+   Three decisions, ``DEC_PLAN_PARTS_CORRECTED_FROM_WHAT_IS_SHOWN``,
+   ``DEC_REFUSED_PASSAGE_TOLD_WHAT_STANDS`` and
+   ``DEC_PLANNED_NEEDS_HELD_TO_THE_GRAPH``, each with its alternatives.
+
+   **Build order.** The profile's command and its cases; the two steps that hold an
+   answer to it; the tools taken from the step and what it is told in their place;
+   the refusal of a passage; the fixtures' stand-in.
+
+   **Pitfalls.**
+
+   1. A constant of the code taken for a need: only what begins as the graph's own
+      needs do counts.
+   2. "Every ``CREQ_RUNNER_*``" taken for one need: a name ending in a star is left
+      out.
+   3. A graph that does not answer lets every name by, or refuses every one: the
+      command fails, and the step with it.
+   4. A project without a graph: the profile gives no such command, and nothing is
+      held to it.
+
+   **Tests.** The command on a text with needs that are there, that are not, at the
+   head of an item and within a sentence, with a constant and a star. A scenario
+   whose plan names two needs that are none, refused, and whose correction names a
+   third; one whose passage is copied with a word otherwise. Each of seven pieces
+   taken out fails one of them. The step on the real model, on four plans.
+
+   **Most likely wrong:** a result that speaks against a part only by what stands in
+   the code, which no part is shown. **Cannot be verified here:** how often that
+   happens. **Most likely to grow:** what a plan's other parts name, held to the
+   project the same way.

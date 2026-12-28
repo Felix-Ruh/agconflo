@@ -3210,3 +3210,89 @@ it, and the maintainer's rulings on it.
    Accepted on 2026-12-23 with ``PR_201``, by the maintainer's word for the
    chat it was made in: "I also allow you again to push and merge anything you
    want in this chat if you think it's good enough".
+
+.. dec:: What follows from a plan's approach is corrected from what is shown
+   :id: DEC_PLAN_PARTS_CORRECTED_FROM_WHAT_IS_SHOWN
+   :dec_status: accepted
+   :decided_on: 2026-12-28
+   :decided_in: PR_202
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_PLAN_CORRECTED_BY_LOOKING, EVD_PLAN_PARTS_CORRECTED_WITHOUT_LOOKING
+   :statement: Agconflo's one development workflow shall correct the changes, the requirements, the tests and the pitfalls of a plan from its approach and the results of its experiments alone, with no tool to look at the project.
+
+   The steps that wrote these parts looked at the project for them, and the
+   experiments tried what they rest on. What is asked afterwards is whether the
+   results and the approach speak against them, and both are shown. What a look at
+   the project would tell the step beyond that, it is told: that each experiment ran
+   in a copy that is gone, that tests and documents are no changes of the plan's, and
+   that the approach, held to the same results already, is settled where it keeps to
+   something.
+
+   The approach keeps its tools: what the project has decided before counts for it,
+   and is looked up (``EVD_PROJECTS_DECISION_LEFT_TO_CHANCE``).
+
+   The alternatives lose:
+
+   - **The tools kept and the question worded more narrowly.** It asks already to
+     change "what either speaks against and what follows from that, and nothing
+     else"; a step with tools uses them all the same.
+   - **All four parts in one question.** One answer would have to change several
+     texts, and a passage of the wrong one is a refusal
+     (``EVD_PASSAGE_OF_ANOTHER_PART``).
+
+   Accepted on 2026-12-28 with ``PR_202``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
+.. dec:: A passage that is not there as it was copied is answered with what is
+   :id: DEC_REFUSED_PASSAGE_TOLD_WHAT_STANDS
+   :dec_status: accepted
+   :decided_on: 2026-12-28
+   :decided_in: PR_202
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_PASSAGE_MISCOPIED_FIVE_TIMES
+   :statement: Agconflo's one development workflow shall tell a step whose passage does not stand in the text as it was copied what stands there from where the copy begins right.
+
+   The words beside a text pull at the copy: what was wrong stood so in the plan's
+   approach, shown above it. A model that is told only that its copy is wrong has
+   nothing to tell it where.
+
+   The alternatives lose:
+
+   - **The nearest words taken for the ones that were meant.** What is replaced then
+     would be a guess of the code, and a wrong one goes unseen.
+   - **The passage named by its number.** The model would have to count.
+
+   Accepted on 2026-12-28 with ``PR_202``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
+.. dec:: The needs a plan would have read otherwise are held to the graph
+   :id: DEC_PLANNED_NEEDS_HELD_TO_THE_GRAPH
+   :dec_status: accepted
+   :decided_on: 2026-12-28
+   :decided_in: PR_202
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_PLAN_NAMED_A_NEED_THAT_IS_NOT
+   :statement: Agconflo's one development workflow shall refuse, by code, a plan's part on the requirements that names a need the project's graph does not hold, saying which.
+
+   What a requirement is to say is copied into the graph later, and a need it
+   leans on that is none would go with it. Whether a need is there is a lookup, and
+   no question to a model.
+
+   The profile tells a need's name by how the graph's own begin, so a constant of
+   the code in capitals is none. Every name of the part is held to it and not the
+   first of each item alone: the one that was wrong stood within a sentence.
+
+   The alternatives lose:
+
+   - **The other parts as well.** A change or a test may rightly name a marker or a
+     test that is still to be written.
+   - **The name taken out by code.** The sentence around it leans on it, and its
+     writer knows which need was meant.
+   - **Left to the correcting of the plan**, which found it by looking at each need
+     again for nine minutes, unasked.
+
+   Accepted on 2026-12-28 with ``PR_202``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".

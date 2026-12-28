@@ -21,6 +21,7 @@ bindings = { known = "known", approach = "approach" }
 node_type = "requirements"
 label = "QUESTION_PLAN_REQUIREMENTS"
 calls = ["graph", "impact", "read"]
+uses = ["needs_lacking"]
 bindings = { known = "known", approach = "approach", changes = "changes" }
 
 [instances.tests]
