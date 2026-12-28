@@ -3213,7 +3213,7 @@ it, and the maintainer's rulings on it.
 
 .. dec:: What follows from a plan's approach is corrected from what is shown
    :id: DEC_PLAN_PARTS_CORRECTED_FROM_WHAT_IS_SHOWN
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-28
    :decided_in: PR_202
    :concerns: WORKFLOW_AGCONFLO
@@ -3240,9 +3240,13 @@ it, and the maintainer's rulings on it.
      texts, and a passage of the wrong one is a refusal
      (``EVD_PASSAGE_OF_ANOTHER_PART``).
 
+   Accepted on 2026-12-28 with ``PR_202``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
 .. dec:: A passage that is not there as it was copied is answered with what is
    :id: DEC_REFUSED_PASSAGE_TOLD_WHAT_STANDS
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-28
    :decided_in: PR_202
    :concerns: WORKFLOW_AGCONFLO
@@ -3259,9 +3263,13 @@ it, and the maintainer's rulings on it.
      would be a guess of the code, and a wrong one goes unseen.
    - **The passage named by its number.** The model would have to count.
 
+   Accepted on 2026-12-28 with ``PR_202``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
+
 .. dec:: The needs a plan would have read otherwise are held to the graph
    :id: DEC_PLANNED_NEEDS_HELD_TO_THE_GRAPH
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-28
    :decided_in: PR_202
    :concerns: WORKFLOW_AGCONFLO
@@ -3284,3 +3292,7 @@ it, and the maintainer's rulings on it.
      writer knows which need was meant.
    - **Left to the correcting of the plan**, which found it by looking at each need
      again for nine minutes, unasked.
+
+   Accepted on 2026-12-28 with ``PR_202``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
