@@ -40,4 +40,19 @@ function M.found(host, text)
   return found
 end
 
+-- What is wrong with a text naming needs that the project's graph does not hold, told by the tool needs_lacking, and true beside it
+-- as another answer is wanted (DEC_PLANNED_NEEDS_HELD_TO_THE_GRAPH); nothing where the step has no such tool.
+function M.lacking(host, text)
+  if text == "" or not table.concat(host.uses, " "):find("needs_lacking", 1, true) then
+    return nil
+  end
+  local ids = {}
+  for _, id in ipairs(host.call("needs_lacking", { text = text }):parts()) do
+    ids[#ids + 1] = id:render()
+  end
+  if #ids > 0 then
+    return "the project's graph holds no need of the id " .. table.concat(ids, ", "), true
+  end
+end
+
 return M

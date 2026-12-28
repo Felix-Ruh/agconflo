@@ -376,6 +376,17 @@ M.edits = {
   end,
 }
 
+-- What `text` has where `words` were meant to stand, about as long as they are, by the longest beginning of theirs in it; nothing
+-- where not even a dozen letters of them are.
+local function nearest(text, words)
+  for length = #words - 1, 12, -1 do
+    local at = text:find(words:sub(1, length), 1, true)
+    if at then
+      return (text:sub(at, at + #words + 20):gsub("[\xC0-\xFF][\x80-\xBF]*$", ""))
+    end
+  end
+end
+
 -- The passages of spec.text that have to read otherwise, each as the words that stand there and those that replace them, what
 -- they have to keep to in spec.keeps and what is shown beside it in spec.beside. Read as the whole text with them replaced, or what
 -- is wrong and true beside it where another answer is wanted (DEC_PLAN_CORRECTED_BY_ITS_PASSAGES).
@@ -427,7 +438,9 @@ M.passages = {
             .. "where nothing in that has to change, the answer is SAME: " .. one.find, true
         end
         if not first then
+          local there = nearest(reads, one.find)
           return nil, "these words do not stand there as they were copied: " .. one.find
+            .. (there and "\nWhat stands there is: " .. there or "")
         end
         if reads:find(one.find, first + 1, true) then
           return nil, "these words stand there more than once: " .. one.find

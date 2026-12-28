@@ -1,4 +1,5 @@
 local given, host = ...
+local names = require('names')
 
 -- A project without a requirements graph has no requirement to change, which is asked of no model.
 if not table.concat(host.calls, " "):find("graph", 1, true) then
@@ -10,6 +11,9 @@ return require('again').part(host, given, "REQUIREMENTS", {
   item = "how its wording has to read",
   none = "every requirement stays true as it is written",
   limit = 800,
+  holds = function(items)
+    return names.lacking(host, table.concat(items, "\n"))
+  end,
   issue = given.issue,
   rules = given.rules_plan,
   facts = {

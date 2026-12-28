@@ -186,6 +186,23 @@ echo '// DEC_TWO in a comment is no marker' >> "$marks/src/a.rs"
 unmarked
 is "what no marker names yet, one in a new file counted" "$status:$said" "0:DEC_TWO: DEC_TWO shall hold."
 
+# The Agconflo profile's needs a text names and the graph does not hold
+lacks=$work/lacks
+mkdir -p "$lacks/tools"
+printf '%s\n' '#!/bin/sh' 'cat rows.json' > "$lacks/tools/ubc"
+chmod +x "$lacks/tools/ubc"
+echo '[{"id": "CREQ_ONE"}, {"id": "CREQ_ONE_MORE"}, {"id": "DEC_ONE"}, {"id": "TEST_A_B"}]' > "$lacks/rows.json"
+lacking() { said=$(AGCONFLO_PROJECT=$lacks sh "$commands/../profiles/agconflo/needs-lacking.sh" "$1" 2>&1) && status=0 || status=$?; }
+lacking 'CREQ_ONE: reads as `DEC_ONE` and `CREQ_GONE` have it, by CREQ_ONE_MORE.
+DEC_ONE_LESS: at most MAX_TOKENS, as every CREQ_ONE_* and DEC_* says, CREQ_GONE among them'
+is "the needs named that are none, within a sentence and at its head" "$status:$said" "0:CREQ_GONE
+DEC_ONE_LESS"
+lacking 'CREQ_ONE: `counted` reads MAX_TOKENS'
+is "no need lacking" "$status:$said" "0:"
+echo '[]' > "$lacks/rows.json"
+lacking 'CREQ_ONE: stays'
+is "a graph that answers nothing is no graph without needs" "$status:$said" "1:needs-lacking: the graph holds no need"
+
 # The Agconflo profile's needs beside what a plan changes, in each file a change goes through
 both=$work/both
 mkdir -p "$both/src"

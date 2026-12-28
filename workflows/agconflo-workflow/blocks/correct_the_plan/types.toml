@@ -18,6 +18,10 @@ required = { part = "text" }
 output = "text"
 globals = ["issue", "rules_plan"]
 
+[types.needs_lacking]
+required = { text = "text" }
+output = "text"
+
 [types.plan]
 required = { plan = "text", results = "text", approach = "text", corrected = "text" }
 output = "text"

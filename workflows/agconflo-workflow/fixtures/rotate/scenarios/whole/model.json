@@ -181,8 +181,15 @@
  ],
  "QUESTION_PLAN_REQUIREMENTS": [
   {
+   "when": [
+    "The fault: the project's graph holds no need of the id REQ_ROTATES, REQ_SPACES\nGive an answer without that fault.",
+    "You may look at the project with these tools"
+   ],
    "say": "REQ_RENAMES: renames every log, whatever the folder's name\nREQ_KEEPS_THE_REST: leaves alone what is no log",
    "times": "always"
+  },
+  {
+   "say": "REQ_RENAMES: renames every log, as REQ_ROTATES and REQ_KEEPS_THE_REST promise and MAX_LOGS bounds\nREQ_SPACES: made up"
   }
  ],
  "QUESTION_MEASURE_IT_AGAIN": [
@@ -200,21 +207,31 @@
  "QUESTION_CORRECT_THE_PLAN": [
   {
    "when": [
-    "to give: CHANGES"
+    "to give: CHANGES",
+    "This step offers no tools: answer from what is shown here.",
+    "Tests and documents are no items of this part"
    ],
    "say": "<<<<< FIND\nrotate.sh: `rotate_folder` quotes $dir in its loop\n=======\nrotate.sh: `rotate_folder` quotes $dir in its loop\nrotate.sh: `rotate_folder` says what dir is\n>>>>>>> END",
    "times": "always"
   },
   {
    "when": [
-    "to give: REQUIREMENTS"
+    "to give: REQUIREMENTS",
+    "The fault: the project's graph holds no need of the id REQ_LISTS\n"
    ],
    "say": "SAME",
    "times": "always"
   },
   {
    "when": [
-    "to give: TESTS"
+    "to give: REQUIREMENTS"
+   ],
+   "say": "<<<<<<< FIND\nleaves alone what is no log\n=======\nleaves alone what is no log, as REQ_LISTS has it\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "to give: TESTS",
+    "## What the experiments showed, each in a copy of the project that is gone since"
    ],
    "say": "Neither result says anything of a test, so this part stays word for word.\n\nSAME",
    "times": "always"
