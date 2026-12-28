@@ -340,3 +340,31 @@ judge.
    because they mean different things and the graph's readers are agents,
    who read a field by its name. A date's pattern refuses as an enum does
    (``RULE_ENUM_IS_A_RULE``).
+
+.. dec:: A requirement restated is named by the statement of its record
+   :id: DEC_RESTATED_REQUIREMENT_NAMED_BY_A_STATEMENT
+   :dec_status: proposed
+   :decided_on: 2026-12-28
+   :decided_in: PR_204
+   :refines: DEC_REQUIREMENT_CHANGES_RECORDED
+   :supported_by: EVD_RESTATED_BESIDE_ANOTHERS_RECORD
+   :concerns: TOOL_SH
+   :statement: Agconflo's requirements project shall refuse a change to the statement of an existing requirement unless the same range adds a change record whose own statement names that requirement.
+
+   A record gives a verdict on every neighbour of the requirement it is about, so
+   its body names them all, most of them to say that they hold as they stand. Taken
+   for a record of theirs, it lets each of them be restated without a word of why.
+
+   What else governs a requirement, its links and its pattern among it, may go on
+   being named anywhere in a record: such a field mostly follows a change that is
+   recorded, and the verdict on it is where that is said.
+
+   The alternatives lose:
+
+   - **The same asked of every governed field.** It refuses what follows a recorded
+     change and is told there.
+   - **A line of its own form in the body**, such as "Amends". Two of the 96 records
+     have it, and nothing would hold the others to it.
+   - **A link from the record to the requirement**, which
+     ``DEC_REQUIREMENT_CHANGES_RECORDED`` defers. It would hold the same, at the cost
+     of a link, its rules and 94 records to give it to.
