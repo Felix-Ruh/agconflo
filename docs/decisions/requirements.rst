@@ -343,7 +343,7 @@ judge.
 
 .. dec:: A requirement restated is named by the statement of its record
    :id: DEC_RESTATED_REQUIREMENT_NAMED_BY_A_STATEMENT
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-28
    :decided_in: PR_204
    :refines: DEC_REQUIREMENT_CHANGES_RECORDED
@@ -368,3 +368,7 @@ judge.
    - **A link from the record to the requirement**, which
      ``DEC_REQUIREMENT_CHANGES_RECORDED`` defers. It would hold the same, at the cost
      of a link, its rules and 94 records to give it to.
+
+   Accepted on 2026-12-28 with ``PR_204``, by the maintainer's word for the
+   chat it was made in: "I also allow you again to push and merge anything you
+   want in this chat if you think it's good enough".
