@@ -3299,7 +3299,7 @@ it, and the maintainer's rulings on it.
 
 .. dec:: A text of the graph is held to the change before a step edits it
    :id: DEC_TEXT_HELD_TO_THE_CHANGE_FIRST
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-28
    :decided_in: PR_203
    :concerns: WORKFLOW_AGCONFLO
@@ -3325,3 +3325,7 @@ it, and the maintainer's rulings on it.
      model does worst.
    - **Fewer texts listed.** A name in common is all that code can go by, and what
      is not listed is never looked at.
+
+   Approved by the maintainer on 2026-12-28, who had asked why it is wanted and what
+   it brings, and was told what was measured and what can go wrong: "ok, yes pls
+   add".
