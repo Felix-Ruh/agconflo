@@ -478,6 +478,15 @@ text beside them a mark, each arrow a flow, every one naming its element in
    **Does the change touch it?** (new)
    model: only a text is asked about
 
+.. step:: Write what takes its place
+   :id: STEP_WRITE_WHAT_TAKES_ITS_PLACE
+   :board: e486
+   :step_kind: model
+   :within: PART_BUILD_EACH_ITEM
+
+   **Write what takes its place** (new)
+   model, no tools: a decision that stands and is to read otherwise gets another
+
 .. step:: edit
    :id: STEP_EDIT
    :board: e148
@@ -1522,6 +1531,22 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :flow_kind: hands_on
    :carries: yes: the item
    :leaves: STEP_DOES_THE_CHANGE_TOUCH_IT
+   :enters: STEP_EDIT
+
+.. flow:: Does the change touch it? to Write what takes its place
+   :id: FLOW_DOES_THE_CHANGE_TOUCH_IT_TO_WRITE_WHAT_TAKES_ITS_PLACE
+   :board: e487
+   :flow_kind: hands_on
+   :carries: a decision that stands
+   :leaves: STEP_DOES_THE_CHANGE_TOUCH_IT
+   :enters: STEP_WRITE_WHAT_TAKES_ITS_PLACE
+
+.. flow:: Write what takes its place to edit
+   :id: FLOW_WRITE_WHAT_TAKES_ITS_PLACE_TO_EDIT
+   :board: e488
+   :flow_kind: hands_on
+   :carries: it is there
+   :leaves: STEP_WRITE_WHAT_TAKES_ITS_PLACE
    :enters: STEP_EDIT
 
 .. flow:: All hypotheses to Score it

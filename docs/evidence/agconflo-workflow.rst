@@ -1315,3 +1315,59 @@ while its commands, its image and its search service were built.
    took 2602 s. The graph's check passed, as a decision may be accepted and a
    superseded one had its successor, and the gut check found it complete. It was
    taken back by hand.
+
+.. evd:: A run's plan had two accepted decisions read otherwise, and no step could do it
+   :id: EVD_STANDING_DECISION_NOT_REWORDED
+   :evd_kind: measurement
+   :observed_on: 2026-12-28
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: The plan of the run on Felix-Ruh/agconflo-issues#41 had two accepted decisions read otherwise, and its work list asked for their wording to be changed, which the graph's tools refuse for a need that stood before the run.
+
+   ``DEC_CEILING_REACHED_FAILS`` and ``DEC_RUN_ENDING_FAILURE_UNRECORDED``. The tools
+   take new links of such a need and its status alone. Both were taken off the list
+   by hand, for whoever merges the work.
+
+.. evd:: Superseding a decision with the graph's tools ended in a body of two words after two hours
+   :id: EVD_SUCCESSOR_BY_THE_GRAPHS_TOOLS
+   :evd_kind: measurement
+   :observed_on: 2026-12-28
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Told what a successor of DEC_CEILING_REACHED_FAILS has to be and given the graph's tools, the local model was stopped after 137 minutes and 239 answers, the new decision there with its links and its body reading "Hello world.".
+
+   On a copy of the project of the run on Felix-Ruh/agconflo-issues#41, by the step
+   that edits. Each call is answered by the graph's check, which fails for a need just
+   inserted until its last part is there.
+
+.. evd:: The local model wrote a decision's successor in one answer, or named the one its work had recorded
+   :id: EVD_SUCCESSOR_IN_ONE_ANSWER
+   :evd_kind: measurement
+   :observed_on: 2026-12-29
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Asked three times each for what takes the place of two decisions, in one answer that code puts into the graph, the local model wrote a right one each time or named the one its work had recorded, in 59 to 152 s with the gut check.
+
+   The two of ``EVD_STANDING_DECISION_NOT_REWORDED``, on copies of the same project, the
+   step without tools. Beside what was right each time, that is the clause that goes
+   and what stands in its place, the links and the markers:
+
+   - **The old one's ground.** Told to leave to the old decision what it tells of its
+     day, two of three new ones left out why a cut answer fails at all, and what had
+     been set aside. Told that the new one is read alone, three of three gave both.
+   - **What the work had recorded.** Not shown it, the model wrote a second decision
+     that said what one of the work's own says already, in 348 s. Shown it, it named
+     that one six of six times.
+   - **The gut check.** Shown of one named alone only the lines that changed, and told
+     the form of a new decision with what was to be made, it twice refused one that was
+     right, as its reasons are no statement of one sentence, in one of three tries:
+     430 s. Shown its words, and the form left out, it refused none of three.
+   - **The form of the answer.** Of the last six, one was refused by the graph's check
+     and right when asked again.
+
+.. evd:: Four markers of the code went on following a superseded decision, and every check passed
+   :id: EVD_FOLLOWED_WHAT_WAS_SUPERSEDED
+   :evd_kind: measurement
+   :observed_on: 2026-12-29
+   :concerns: TOOL_UBC
+   :observation: With a successor of DEC_CEILING_REACHED_FAILS in the graph and the code left as it was, every check of the graph passed and four markers followed the old one; of the 1095 links to decisions only successors' lead to the 69 superseded.
+
+   The four on a copy of the project of the run on Felix-Ruh/agconflo-issues#41, the
+   1095 on ``main``, both by the query of the gate.

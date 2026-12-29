@@ -266,6 +266,24 @@
  "QUESTION_EDIT": [
   {
    "when": [
+    "Record what takes the place of DEC_SHELL_ALONE.\nHow it is to read: DEC_SHELL_ALONE: it may use what dash reads",
+    "## The form of such a decision\n\nThat decision keeps its words, and another takes its place.\n\n## What was done for it\n\nDEC_DASH_ALONE takes the place of DEC_SHELL_ALONE and is in the project, linked by code, as it was written for that.",
+    "it does not say that dash was asked"
+   ],
+   "say": "NONE",
+   "calls": [
+    [
+     "need_set",
+     {
+      "id": "DEC_DASH_ALONE",
+      "property": "statement",
+      "value": "rotate.sh shall use no feature dash, which was asked, lacks."
+     }
+    ]
+   ]
+  },
+  {
+   "when": [
     "TEST_LOG_RENAMED: says what it shows\n\n## What a reader of this text found the change to do to it\n\nUNTRUE: \"a folder named app\" is my app now"
    ],
    "say": "NONE"
@@ -275,22 +293,6 @@
     "EVD_DASH_READS_IT: says who read it\n\n## What a reader of this text found the change to do to it\n\nSHORT: it says nothing of the quotes"
    ],
    "say": "NONE"
-  },
-  {
-   "when": [
-    "Make this text read as the plan has it, and leave the rest of it as it is: DEC_SHELL_ALONE: it may use what dash reads"
-   ],
-   "say": "NONE",
-   "calls": [
-    [
-     "need_set",
-     {
-      "id": "DEC_SHELL_ALONE",
-      "property": "statement",
-      "value": "rotate.sh shall use no feature dash lacks."
-     }
-    ]
-   ]
   },
   {
    "when": [
@@ -418,6 +420,15 @@
   }
  ],
  "QUESTION_GUT_CHECK": [
+  {
+   "when": [
+    "Record what takes the place of DEC_SHELL_ALONE.",
+    "## What was done for it\n\nDEC_DASH_ALONE takes the place of DEC_SHELL_ALONE and is in the project, linked by code, as it was written for that.",
+    "+.. dec:: The script is what dash reads",
+    "It was no feature a POSIX shell lacks."
+   ],
+   "say": "WRONG: it does not say that dash was asked"
+  },
   {
    "when": [
     "says what dir is\n\n",
@@ -794,6 +805,39 @@
     "## The text\n\n.. test:: A log is renamed\n   :id: TEST_LOG_RENAMED\n"
    ],
    "say": "UNTRUE: \"a folder named app\" is my app now"
+  }
+ ],
+ "QUESTION_WHAT_TAKES_ITS_PLACE": [
+  {
+   "when": [
+    "## What is to be recorded\n\nRecord what takes the place of DEC_SHELL_ALONE.\nHow it is to read: DEC_SHELL_ALONE: it may use what dash reads",
+    "## The decision as it stands\n\n.. dec:: The script is POSIX shell alone\n   :id: DEC_SHELL_ALONE\n",
+    "## What this work recorded so far, each by its id\n\n",
+    "## The form of such a decision\n\nThat decision keeps its words, and another takes its place.",
+    "\nDEC_NAME_QUOTED: "
+   ],
+   "say": "ID: DEC_NAME_QUOTED\nTITLE: The script is what dash reads\nEVIDENCE: EVD_DASH_READS_IT\nBODY:\nIt was no feature a POSIX shell lacks.\n\n   dash reads it."
+  },
+  {
+   "when": [
+    "## What is to be recorded\n\nRecord what takes the place of DEC_SHELL_ALONE.\nHow it is to read: DEC_SHELL_ALONE: it may use what dash reads",
+    "The fault: the part STATEMENT was missing"
+   ],
+   "say": "ID: DEC_DASH_ALONE"
+  },
+  {
+   "when": [
+    "## What is to be recorded\n\nRecord what takes the place of DEC_SHELL_ALONE.\nHow it is to read: DEC_SHELL_ALONE: it may use what dash reads",
+    "The fault: a decision named alone is one that stands here"
+   ],
+   "say": "ID: DEC_NAME_QUOTED\nTITLE: The script is what dash reads\nSTATEMENT: rotate.sh shall use no feature dash lacks.\nEVIDENCE: EVD_DASH_READS_IT\nBODY:\nIt was no feature a POSIX shell lacks.\n\n   dash reads it."
+  },
+  {
+   "when": [
+    "## What is to be recorded\n\nRecord what takes the place of DEC_SHELL_ALONE.\nHow it is to read: DEC_SHELL_ALONE: it may use what dash reads",
+    "The fault: a need with the id DEC_NAME_QUOTED stands already"
+   ],
+   "say": "ID: DEC_DASH_ALONE\nTITLE: The script is what dash reads\nSTATEMENT: rotate.sh shall use no feature dash lacks.\nEVIDENCE: EVD_DASH_READS_IT\nBODY:\nIt was no feature a POSIX shell lacks.\n\n   dash reads it."
   }
  ]
 }

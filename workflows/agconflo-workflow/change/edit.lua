@@ -3,8 +3,8 @@ local ask = require('ask')
 local sheet = require('sheet')
 
 local item, plan = sheet.read(given.item), sheet.read(given.approach)
--- What a first attempt made already is not asked for again.
-if item.COMMIT then
+-- What a first attempt made already is not asked for again, nor what was written for the item before a reader has refused it.
+if item.COMMIT or item.WRITTEN and #given.history:parts() == 0 then
   return host.text(host.output, "NONE")
 end
 local facts = {
@@ -14,6 +14,10 @@ local facts = {
 }
 if item.FOUND then
   facts[#facts + 1] = { "What a reader of this text found the change to do to it", item.FOUND }
+end
+if item.WRITTEN then
+  facts[#facts + 1] = { "The form of such a decision", item.FORM }
+  facts[#facts + 1] = { "What was done for it", item.WRITTEN }
 end
 -- What the change decided is shown to each change of code until a marker names it.
 for _, name in ipairs(host.uses) do
